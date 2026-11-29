@@ -1,0 +1,84 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(linux_child_wait_status)
+fn linux_child_wait_status(kind:u64,payload:u64,core:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,payload:u64,core:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  is_exit:bool = compare.eq(kind,one)
+  branch is_exit exited(payload,core) dispatch_signal(kind,payload,core,two,three,four)
+block dispatch_signal(k:u64,p:u64,c:u64,two0:u64,three0:u64,four0:u64)
+  chose_signal:bool = compare.eq(k,two0)
+  branch chose_signal killed(p,c) dispatch_stop(k,p,c,three0,four0)
+block dispatch_stop(kk:u64,pp:u64,cc:u64,three1:u64,four1:u64)
+  chose_stop:bool = compare.eq(kk,three1)
+  branch chose_stop stopped(pp,cc) dispatch_continue(kk,pp,cc,four1)
+block dispatch_continue(kkk:u64,ppp:u64,ccc:u64,four2:u64)
+  chose_continue:bool = compare.eq(kkk,four2)
+  branch chose_continue continued(ppp,ccc) err()
+block err()
+  invalid:u64 = const() {"value":18446744073709551615}
+  ret(invalid)
+block exited(ex:u64,ec:u64)
+  z0:u64 = const() {"value":0}
+  mask:u64 = const() {"value":255}
+  cause1:u64 = const() {"value":1}
+  no_core0:bool = compare.eq(ec,z0)
+  status0:u64 = bit.and(ex,mask)
+  shift0:u64 = const() {"value":8}
+  word0:u64 = int.shl.checked(status0,shift0)
+  branch no_core0 pack(word0,cause1,status0) err()
+block killed(sig:u64,flag:u64)
+  one0:u64 = const() {"value":1}
+  cap0:u64 = const() {"value":64}
+  ge0:bool = compare.ge(sig,one0)
+  le0:bool = compare.le(sig,cap0)
+  valid_sig0:bool = bool.and(ge0,le0)
+  valid_flag0:bool = compare.le(flag,one0)
+  valid0:bool = bool.and(valid_sig0,valid_flag0)
+  branch valid0 encode_signal(sig,flag) err()
+block encode_signal(esig:u64,eflag:u64)
+  two1:u64 = const() {"value":2}
+  seven:u64 = const() {"value":7}
+  core_bit:u64 = int.shl.checked(eflag,seven)
+  cause23:u64 = int.add.wrap(two1,eflag)
+  word1:u64 = bit.or(esig,core_bit)
+  jump pack(word1,cause23,esig)
+block stopped(ssig:u64,sflag:u64)
+  z1:u64 = const() {"value":0}
+  one1:u64 = const() {"value":1}
+  cap1:u64 = const() {"value":64}
+  ng:bool = compare.eq(sflag,z1)
+  ge1:bool = compare.ge(ssig,one1)
+  le1:bool = compare.le(ssig,cap1)
+  valid_sig1:bool = bool.and(ge1,le1)
+  valid1:bool = bool.and(valid_sig1,ng)
+  branch valid1 encode_stop(ssig) err()
+block encode_stop(osig:u64)
+  sh:u64 = const() {"value":8}
+  mark:u64 = const() {"value":127}
+  cause5:u64 = const() {"value":5}
+  shifted:u64 = int.shl.checked(osig,sh)
+  word2:u64 = bit.or(shifted,mark)
+  jump pack(word2,cause5,osig)
+block continued(cpayload:u64,cflag:u64)
+  z2:u64 = const() {"value":0}
+  no_arg:bool = compare.eq(cpayload,z2)
+  no_core2:bool = compare.eq(cflag,z2)
+  valid2:bool = bool.and(no_arg,no_core2)
+  branch valid2 encode_continue() err()
+block encode_continue()
+  word3:u64 = const() {"value":65535}
+  cause6:u64 = const() {"value":6}
+  sigcont:u64 = const() {"value":18}
+  jump pack(word3,cause6,sigcont)
+block pack(status:u64,code:u64,info:u64)
+  s1:u64 = const() {"value":32}
+  s2:u64 = const() {"value":40}
+  cld:u64 = int.shl.checked(code,s1)
+  si_status:u64 = int.shl.checked(info,s2)
+  lo:u64 = bit.or(status,cld)
+  result:u64 = bit.or(lo,si_status)
+  ret(result)
+end

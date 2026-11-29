@@ -1,0 +1,127 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(linux_wait4_preflight,linux_waitid_preflight)
+fn linux_wait4_preflight(pid:u32,options:u32) -> (u64) effects(trap) entry(start)
+block start(pid:u32,options:u32)
+  rejected:u32 = const() {"value":536870900}
+  flags_ok:bool = call(options,rejected) {"function":"valid_flags"}
+  branch flags_ok classify(pid,options) invalid()
+block invalid()
+  ei:u64 = const() {"value":18446744073709551594}
+  ret(ei)
+block classify(p:u32,opts:u32)
+  min:u32 = const() {"value":2147483648}
+  min_signed:bool = compare.eq(p,min)
+  branch min_signed missing() other(p,opts,min)
+block missing()
+  es:u64 = const() {"value":18446744073709551613}
+  ret(es)
+block other(op:u32,oo:u32,sb:u32)
+  all:u32 = const() {"value":4294967295}
+  exited:u32 = const() {"value":4}
+  eff:u32 = bit.or(oo,exited)
+  any:bool = compare.eq(op,all)
+  branch any set_any(eff) classify_sign(op,eff,sb)
+block set_any(ao:u32)
+  a:u64 = const() {"value":0}
+  v0:u64 = call(ao,a) {"function":"pack"}
+  ret(v0)
+block classify_sign(sp:u32,so:u32,b:u32)
+  negative:bool = compare.ge(sp,b)
+  branch negative set_group(so) classify_zero(sp,so)
+block set_group(go:u32)
+  g:u64 = const() {"value":3}
+  v1:u64 = call(go,g) {"function":"pack"}
+  ret(v1)
+block classify_zero(zp:u32,zo:u32)
+  zero:u32 = const() {"value":0}
+  current:bool = compare.eq(zp,zero)
+  branch current set_current(zo) set_pid(zo)
+block set_current(co:u32)
+  cur:u64 = const() {"value":2}
+  v2:u64 = call(co,cur) {"function":"pack"}
+  ret(v2)
+block set_pid(po:u32)
+  a_pid:u64 = const() {"value":1}
+  v3:u64 = call(po,a_pid) {"function":"pack"}
+  ret(v3)
+end
+fn linux_waitid_preflight(which:u32,id:u32,options:u32) -> (u64) effects(trap) entry(start)
+block start(which:u32,id:u32,options:u32)
+  rejected:u32 = const() {"value":520093680}
+  event_mask:u32 = const() {"value":14}
+  zero0:u32 = const() {"value":0}
+  flags_ok:bool = call(options,rejected) {"function":"valid_flags"}
+  enabled:u32 = bit.and(options,event_mask)
+  has_event:bool = compare.ne(enabled,zero0)
+  admitted:bool = bool.and(flags_ok,has_event)
+  branch admitted select(which,id,options) invalid()
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block select(w:u32,i:u32,o:u32)
+  zero1:u32 = const() {"value":0}
+  all:bool = compare.eq(w,zero1)
+  branch all set_any(o) check_pid(w,i,o)
+block set_any(ao:u32)
+  a:u64 = const() {"value":0}
+  p0:u64 = call(ao,a) {"function":"pack"}
+  ret(p0)
+block check_pid(pw:u32,pi:u32,po:u32)
+  neg:u32 = const() {"value":2147483648}
+  one:u32 = const() {"value":1}
+  is_pid:bool = compare.eq(pw,one)
+  branch is_pid select_pid(pi,po,neg,one) check_group(pw,pi,po,neg)
+block select_pid(ip:u32,op:u32,np:u32,lp:u32)
+  lower:bool = compare.ge(ip,lp)
+  upper:bool = compare.lt(ip,np)
+  allowed:bool = bool.and(lower,upper)
+  branch allowed set_pid(op) invalid()
+block set_pid(oo:u32)
+  p:u64 = const() {"value":1}
+  p1:u64 = call(oo,p) {"function":"pack"}
+  ret(p1)
+block check_group(gw:u32,gi:u32,go:u32,gn:u32)
+  two:u32 = const() {"value":2}
+  is_group:bool = compare.eq(gw,two)
+  branch is_group select_group(gi,go,gn) check_pidfd(gw,gi,go,gn)
+block select_group(sgi:u32,sgo:u32,sgn:u32)
+  nonneg:bool = compare.lt(sgi,sgn)
+  branch nonneg zero_group(sgi,sgo) invalid()
+block zero_group(zgi:u32,zgo:u32)
+  zero2:u32 = const() {"value":0}
+  current:bool = compare.eq(zgi,zero2)
+  branch current set_current(zgo) set_group(zgo)
+block set_current(co:u32)
+  c:u64 = const() {"value":2}
+  p2:u64 = call(co,c) {"function":"pack"}
+  ret(p2)
+block set_group(ogg:u32)
+  g:u64 = const() {"value":3}
+  p3:u64 = call(ogg,g) {"function":"pack"}
+  ret(p3)
+block check_pidfd(fw:u32,fi:u32,fo:u32,nf:u32)
+  three:u32 = const() {"value":3}
+  looks_fd:bool = compare.eq(fw,three)
+  valid_fd:bool = compare.lt(fi,nf)
+  both:bool = bool.and(looks_fd,valid_fd)
+  branch both set_fd(fo) invalid()
+block set_fd(fo0:u32)
+  f:u64 = const() {"value":4}
+  p4:u64 = call(fo0,f) {"function":"pack"}
+  ret(p4)
+end
+fn valid_flags(options:u32,reject:u32) -> (bool) effects(trap) entry(start)
+block start(options:u32,reject:u32)
+  bad:u32 = bit.and(options,reject)
+  zero:u32 = const() {"value":0}
+  ok:bool = compare.eq(bad,zero)
+  ret(ok)
+end
+fn pack(options:u32,route:u64) -> (u64) effects(trap) entry(start)
+block start(options:u32,route:u64)
+  shift:u64 = const() {"value":32}
+  h:u64 = int.shl.checked(route,shift)
+  l:u64 = int.cast(options) {"mode":"wrap"}
+  r:u64 = bit.or(h,l)
+  ret(r)
+end
