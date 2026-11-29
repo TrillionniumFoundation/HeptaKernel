@@ -75,7 +75,24 @@ block check_query_run(qryr:mutbuf,qrys:mutbuf,qryop:u64,qrya:u64,qryn:u64,qryc:u
 block check_probe_run(qpr:mutbuf,qps:mutbuf,qpo:u64,qpa:u64,qpb:u64,qpc:u64)
   qp_opcode:u64 = const() {"value":8}
   qp_is_query:bool = compare.eq(qpo,qp_opcode)
-  branch qp_is_query probe_route(qpr,qps,qpa,qpb,qpc) unknown(qpr)
+  branch qp_is_query probe_route(qpr,qps,qpa,qpb,qpc) check_alloc_bytes(qpr,qps,qpo,qpa,qpb,qpc)
+block check_alloc_bytes(abr:mutbuf,abs:mutbuf,abo:u64,abn:u64,abb:u64,abc:u64)
+  ab_opcode:u64 = const() {"value":9}
+  ab_match:bool = compare.eq(abo,ab_opcode)
+  branch ab_match validate_alloc_bytes(abr,abs,abn,abb,abc) unknown(abr)
+block validate_alloc_bytes(abr2:mutbuf,abs2:mutbuf,abn2:u64,abb2:u64,abc2:u64)
+  ab_zero:u64 = const() {"value":0}
+  ab_present:bool = compare.ne(abn2,ab_zero)
+  ab_zero_b:bool = compare.eq(abb2,ab_zero)
+  ab_zero_c:bool = compare.eq(abc2,ab_zero)
+  ab_optional_ok:bool = bool.and(ab_zero_b,ab_zero_c)
+  ab_allowed:bool = bool.and(ab_present,ab_optional_ok)
+  branch ab_allowed execute_alloc_bytes(abr2,abs2,abn2) query_invalid(abr2)
+block execute_alloc_bytes(abr3:mutbuf,abs3:mutbuf,abn3:u64)
+  ab_run:u64 = call(abn3) {"function":"positive_size_to_run"}
+  ab_mode:u64 = const() {"value":0}
+  ab_status:u32 = call(abr3,abs3,ab_run,ab_run,ab_mode) {"function":"allocate_run"}
+  ret(ab_status)
 block probe_route(qpr_reply:mutbuf,qpr_state:mutbuf,qpr_pages:u64,qpr_alignment:u64,qpr_unused:u64)
   qpr_zero:u64 = const() {"value":0}
   qpr_valid:bool = compare.eq(qpr_unused,qpr_zero)
@@ -917,4 +934,23 @@ block start(reply:mutbuf,status:u32,value:u64)
   status_written:u32 = call(reply,status_offset,wide_status) {"function":"write_u64"}
   value_written:u32 = call(reply,value_offset,value) {"function":"write_u64"}
   ret(status)
+end
+fn positive_size_to_run(size:u64) -> (u64) effects(trap) entry(start)
+block start(size:u64)
+  bo_one:u64 = const() {"value":1}
+  bo_shift:u64 = const() {"value":12}
+  bo_adjusted:u64 = int.sub.wrap(size,bo_one)
+  bo_excess:u64 = int.shr.checked(bo_adjusted,bo_shift)
+  jump scan_order(bo_excess,bo_one)
+block scan_order(bo_scan_value:u64,bo_scan_pages:u64)
+  bo_zero:u64 = const() {"value":0}
+  bo_more:bool = compare.ne(bo_scan_value,bo_zero)
+  branch bo_more double_pages(bo_scan_value,bo_scan_pages) done(bo_scan_pages)
+block double_pages(bo_double_value:u64,bo_double_pages:u64)
+  bo_bit:u64 = const() {"value":1}
+  bo_remaining:u64 = int.shr.checked(bo_double_value,bo_bit)
+  bo_doubled:u64 = int.shl.checked(bo_double_pages,bo_bit)
+  jump scan_order(bo_remaining,bo_doubled)
+block done(bo_result:u64)
+  ret(bo_result)
 end
