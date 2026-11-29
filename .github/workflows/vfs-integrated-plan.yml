@@ -1,0 +1,50 @@
+name: Native VFS integrated numeric and dispatch preflight
+on:
+  push:
+    branches: ['automation/vfs-integrated-plan-*']
+  pull_request:
+    paths:
+      - 'src/vfs_integrated_plan.hepta'
+      - 'tests/test_vfs_integrated_plan.py'
+      - '.github/workflows/vfs-integrated-plan.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-vfs-integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 5a1658e9ac1d8318eff4f0703c40f1ea13350685
+          persist-credentials: false
+          path: .upstream/hepta-frame-slab
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y binutils gcc qemu-system-x86
+      - name: Rebuild pinned experimental compiler
+        run: |
+          test "$(git -C .upstream/hepta-frame-slab rev-parse HEAD)" = 5a1658e9ac1d8318eff4f0703c40f1ea13350685
+          python -B .upstream/hepta-frame-slab/tools/qualify_hia_kernel_selfhost_invlpg.py --output "$RUNNER_TEMP/frame-slab-compiler"
+          test "$(sha256sum "$RUNNER_TEMP/frame-slab-compiler/compiler" | cut -d' ' -f1)" = b78a0a4475f71c027d86e2221737e052ad5dba6711eac3a4ddf6e9faeba775bd
+      - name: Retrieve the original pinned Linux helper
+        run: |
+          curl -fLsS --retry 4 https://raw.githubusercontent.com/gregkh/linux/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/fs/read_write.c -o "$RUNNER_TEMP/read_write.c"
+      - name: Native differential execution and mutation controls
+        run: |
+          LC_ALL=C python -B tests/test_vfs_integrated_plan.py --compiler "$RUNNER_TEMP/frame-slab-compiler/compiler" --linux-source "$RUNNER_TEMP/read_write.c" --artifacts "$RUNNER_TEMP/integrated-proof" --report "$RUNNER_TEMP/integrated-report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vfs-integrated-plan-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/integrated-report.json
+            ${{ runner.temp }}/integrated-proof
+            ${{ runner.temp }}/frame-slab-compiler/report.json
+          if-no-files-found: error
