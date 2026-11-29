@@ -1,0 +1,9 @@
+# Native bounded batch timer expiry (experimental HOLD)
+
+Parent #305 exact 734e930fdea6fe1d52186ea36d889483202f8580. Request: exact generation and current monotonic nanoseconds (two LE u64). Reply: status, next generation, bitmap of all newly ready tasks, number removed (four LE u64). The existing 2080-byte timer state is unchanged in layout.
+
+Under exclusive ownership and disjoint buffers, a first pass validates every active row and computes the due bitmap and count without mutation. Reject malformed, stale, empty, no-due and generation exhaustion with unchanged state. The second pass performs stable in-place compaction of the future rows (write index never exceeds read index), zeros exactly the formerly active vacated tail, preserves inactive bytes, sets the ready bits, clears the corresponding blocked bits, and advances the generation once per nonempty batch. Distinct admitted tokens bound the batch to 32 tasks. Deadlines equal to now are due. Reply shorter than 32 bytes is untouched.
+
+Unlike repeated one-at-a-time wake, this operation publishes one generation increment for the whole due set. It does not enforce the exclusive owner, provide atomic multiword publication to concurrent readers, observe a hardware clock, program a timer or wake an actual running kernel task. Those obligations and all full Linux gates remain HOLD.
+
+Local experimental #965 native compiler two identical reports: 14,408 full-byte differential calls each, including guarded page edges, stale replay and six genuinely compiled negative controls. Exact source/object/text SHA256 6aec9ab7f2983778d61b340926717db7b6bc42bdae9af2c9b775863b408c8d7d / ccfd4795aab6d6c8d6409bfde02fc438845418551accea389ca08c200a75d70b / e6afcd4ba8c7f6e7027825e5d43293c9339680d54d126fa774b103c6d34c008b. Hosted locked compiler qualification remains separate. Original tests, source and production locks are untouched.
