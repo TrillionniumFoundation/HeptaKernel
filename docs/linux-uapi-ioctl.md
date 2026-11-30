@@ -72,3 +72,33 @@ driver dispatch, or userspace behavior has been verified.
 The complete 17 acceptance gates remain HOLD, as do the 422 original
 x86-64 syscall obligations. This projection does not replace real ABI
 experiments with unmodified userspace and corresponding handlers.
+
+## Compiler-checked ioctl headers with tracked overrides
+
+The separate `tools/linux_uapi_ioctl_header_profiles.py` check reads the
+generic header and every tracked `arch/*/include/uapi/asm/ioctl.h` override
+from the exact pinned Git tree. The expected override set is Alpha, MIPS,
+PA-RISC, PowerPC and SPARC. A missing or unexpected override fails the
+check. Each input is read from Git and hashed back to its blob OID.
+
+A host C11 compiler checks 219 static assertions with only the two staged
+header locations available as include paths. Each profile checks field
+widths, shifts, direction constants, and the encoding and decoding of
+`_IO`, `_IOR`, `_IOW` and `_IOWR` with fixed-size byte arrays. PA-RISC
+has reversed read/write direction values relative to the generic header.
+The SPARC probes check that an 8,192-byte read's overlapping size and
+direction bit still decodes as size 8,192 and direction READ; the independent
+fixture rejects a decoder without that overlap rule.
+
+```sh
+python3 -I -B tests/test_linux_uapi_ioctl_header_profiles.py
+python3 -I -B tools/linux_uapi_ioctl_header_profiles.py \
+  --repo .upstream/linux --lock compatibility/linux-source-lock.json
+```
+
+CI retains `uapi-ioctl-header-profiles.json` with every source path and
+blob OID. This records the macro behavior of these six tracked headers
+for the fixed C probes. It does not infer which generated header a
+different architecture uses, compute public struct sizes or compat
+packing, enumerate ioctl commands or drivers, or run architecture
+binaries. The full inventory and Linux implementations remain HOLD.
