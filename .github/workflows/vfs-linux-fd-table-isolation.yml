@@ -1,0 +1,37 @@
+name: Linux same-number descriptor tables and cursor isolation
+on:
+  push:
+    paths:
+      - 'tests/test_linux_fd_table_isolation.py'
+      - '.github/workflows/vfs-linux-fd-table-isolation.yml'
+  pull_request:
+    paths:
+      - 'tests/test_linux_fd_table_isolation.py'
+      - '.github/workflows/vfs-linux-fd-table-isolation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-table-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compare isolated and shared open descriptions across fork
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          git rev-parse HEAD > build/linux-fd-table-isolation-commit.txt
+          uname -srvmo > build/linux-fd-table-isolation-host.txt
+          sha256sum tests/test_linux_fd_table_isolation.py > build/linux-fd-table-isolation-source.txt
+          timeout 30s python3 -I -S -B tests/test_linux_fd_table_isolation.py | tee build/linux-fd-table-isolation.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-fd-table-isolation-${{ github.sha }}
+          path: build/linux-fd-table-isolation*
+          if-no-files-found: error
+          retention-days: 14
