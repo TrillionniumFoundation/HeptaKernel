@@ -498,10 +498,14 @@ long_entry:
 hia_idt_next64:
     movq %r12, idt_gate_request(%rip)
     leaq exception64(%rip), %rax
-#ifdef HEPTAKERNEL_TEST_PIT_IRQ
+#if defined(HEPTAKERNEL_TEST_PIT_IRQ) || defined(HEPTAKERNEL_TEST_PIT_CPL3)
     cmpq $32, %r12
     jne 1f
+#ifdef HEPTAKERNEL_TEST_PIT_CPL3
+    leaq guest_pit_cpl3_irq64(%rip), %rax
+#else
     leaq guest_pit_irq64(%rip), %rax
+#endif
 1:
 #endif
     movq %rax, idt_gate_request+8(%rip)
@@ -611,6 +615,8 @@ hia_idt_next64:
     movq $6, idt_gate_request(%rip)
 #if defined(HEPTAKERNEL_TEST_US_FAULT) || defined(HEPTAKERNEL_TEST_US_STALE) || defined(HEPTAKERNEL_TEST_US_BYPASS)
     leaq us_ring3_fault64(%rip), %rax
+#elif defined(HEPTAKERNEL_TEST_PIT_CPL3)
+    leaq guest_pit_cpl3_done64(%rip), %rax
 #else
     leaq rsp0_ring3_fault64(%rip), %rax
 #endif
@@ -2322,6 +2328,11 @@ rsp0_ring3_exercise64:
     movq $0x401000, %rdi
     movl $(elf_stack_ring3_user_end-elf_stack_ring3_user_bytes), %ecx
     rep movsb
+#elif defined(HEPTAKERNEL_TEST_PIT_CPL3)
+    leaq pit_cpl3_user_a(%rip), %rsi
+    movq $ARENA_MIN, %rdi
+    movl $(pit_cpl3_user_end-pit_cpl3_user_a), %ecx
+    rep movsb
 #else
     movq $ARENA_MIN, %rax
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
@@ -2702,6 +2713,8 @@ rsp0_ring3_exercise64:
     pushq $0x2
     pushq $0x33
     pushq $0x401000                 /* equals actual HIA AT_ENTRY */
+#elif defined(HEPTAKERNEL_TEST_PIT_CPL3)
+    jmp guest_pit_cpl3_start64
 #else
     pushq $0x3b                     /* CPL3 SS */
     pushq $0x602000                 /* CPL3 NX stack */
@@ -8266,5 +8279,8 @@ emergency_stack_top:
 
 #ifdef HEPTAKERNEL_TEST_PIT_IRQ
 #include "guest_pit_irq.inc"
+#endif
+#ifdef HEPTAKERNEL_TEST_PIT_CPL3
+#include "guest_pit_cpl3.inc"
 #endif
 .section .note.GNU-stack,"",@progbits
