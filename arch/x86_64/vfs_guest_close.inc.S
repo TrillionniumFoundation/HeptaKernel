@@ -31,14 +31,42 @@ gclose_dispatch:
     jne gclose_bad_state
     cmpq $0, gclose_phase(%rip)
     jne 1f
-    /* Admit one deferred read lease on the routed object, retaining its
-     * native-issued token after the initial one-byte user read. */
-    movq $0, gclose_borrow_q(%rip)
-    movq $0, gclose_borrow_q+16(%rip)
-    call gclose_lease_call
-    cmpq $41, gclose_borrow_r+24(%rip)
+    /* Bind admission to the live kernel-routed descriptor and cookie.
+     * The table below is the same storage used by route and close. */
+    movq gclose_q(%rip), %rax
+    movq %rax, gclose_bound_q+8(%rip)
+    movq gclose_q+8(%rip), %rax
+    movq %rax, gclose_bound_q+16(%rip)
+    movq gclose_r+16(%rip), %rax
+    movq %rax, gclose_bound_q+24(%rip)
+    movq gclose_bound_state+72(%rip), %rax
+    movq %rax, gclose_bound_q+32(%rip)
+    call gclose_bound_call
+    testl %eax, %eax
     jne gclose_bad_state
-    movq gclose_borrow_r+24(%rip), %rax
+    cmpq $0, gclose_bound_r(%rip)
+    jne gclose_bad_state
+    cmpq $101, gclose_bound_r+8(%rip)
+    jne gclose_bad_state
+    movq gclose_bound_r+24(%rip), %rax
+    cmpq gclose_q+8(%rip), %rax
+    jne gclose_bad_state
+    movq gclose_bound_r+32(%rip), %rax
+    cmpq gclose_bound_state(%rip), %rax
+    jne gclose_bad_state
+    movq gclose_bound_r+16(%rip), %rax
+    cmpq $41, %rax
+    jne gclose_bad_state
+    cmpq gclose_bound_state+56(%rip), %rax
+    jne gclose_bad_state
+    cmpq gclose_bound_state+72(%rip), %rax
+    jne gclose_bad_state
+    cmpq $0, gclose_bound_state+64(%rip)
+    jne gclose_bad_state
+    /* The bounded one-CPU bridge projects the issued token and epoch
+     * into the existing native release/reconciliation subject. */
+    movq %rax, gclose_ledger+16(%rip)
+    movq %rax, gclose_ledger+32(%rip)
     movq %rax, gclose_pending_token(%rip)
 1:
     movq gclose_file(%rip), %rax
@@ -86,9 +114,54 @@ gclose_close:
     jne gclose_bad_state
     cmpq $0, gclose_borrow_r+32(%rip)
     jne gclose_bad_state         /* even last ordinary close still leaves the lease */
+    movq %rax, gclose_bound_state+48(%rip)
+    cmpq $1, %rax
+    jne 2f
+    /* Reuse the saved fd-0 identity after its close. A different alias
+     * remains live; the epoch is current and lease slot 1 is vacant. */
+    movq gclose_bound_state+72(%rip), %rax
+    movq %rax, gclose_bound_q+32(%rip)
+    movq $1, gclose_bound_q+40(%rip)
+    call gclose_bound_call
+    cmpl $2, %eax
+    jne gclose_bad_state
+    cmpq $2, gclose_bound_r(%rip)
+    jne gclose_bad_state
+    movq gclose_bound_r+8(%rip), %rax
+    orq gclose_bound_r+16(%rip), %rax
+    orq gclose_bound_r+24(%rip), %rax
+    orq gclose_bound_r+32(%rip), %rax
+    jne gclose_bad_state
+    /* Validate every state word, including both table rows, after
+     * refusal. This deliberately fixed oracle is not an admission path. */
+    leaq gclose_bound_state(%rip), %r8
+    leaq gclose_bound_after_first_close(%rip), %r9
+    xorl %ecx, %ecx
+3:
+    movq (%r8,%rcx,8), %rax
+    cmpq (%r9,%rcx,8), %rax
+    jne gclose_bad_state
+    incl %ecx
+    cmpl $18, %ecx
+    jne 3b
+    leaq gclose_bound_refused(%rip), %rsi
+    call puts64
+2:
     incq gclose_closes(%rip)
     xorl %eax, %eax
 gclose_return:
+    addq $8, %rsp
+    ret
+
+gclose_bound_call:
+    subq $8, %rsp
+    leaq gclose_bound_q(%rip), %rdi
+    movl $48, %esi
+    leaq gclose_bound_r(%rip), %rdx
+    movl $40, %ecx
+    leaq gclose_bound_state(%rip), %r8
+    movl $144, %r9d
+    call gclose_bound_f0
     addq $8, %rsp
     ret
 
@@ -149,6 +222,14 @@ gclose_verify:
     jne gclose_bad_state
     cmpq %rax, gclose_ledger+32(%rip)
     jne gclose_bad_state
+    cmpq $0, gclose_bound_state+48(%rip)
+    jne gclose_bad_state
+    cmpq %rax, gclose_bound_state+56(%rip)
+    jne gclose_bad_state
+    cmpq $0, gclose_bound_state+64(%rip)
+    jne gclose_bad_state
+    cmpq %rax, gclose_bound_state+72(%rip)
+    jne gclose_bad_state
     /* Complete the deferred read against the held description after both
      * user descriptors are retired, then release that exact lease. */
     movq %rax, gclose_borrow_q+16(%rip)
@@ -175,6 +256,11 @@ gclose_verify:
     jne gclose_bad_state
     cmpq $0, gclose_ledger+16(%rip)
     jne gclose_bad_state
+    /* Publish the release projection after committed native release. */
+    movq gclose_ledger+16(%rip), %rax
+    movq %rax, gclose_bound_state+56(%rip)
+    movq gclose_ledger+32(%rip), %rax
+    movq %rax, gclose_bound_state+72(%rip)
     ret
 
 gclose_bad_state:
@@ -242,16 +328,24 @@ gclose_fd: .quad 0
 gclose_reads: .quad 0
 gclose_closes: .quad 0
 gclose_pending_token: .quad 0
+/* Header, ledger metadata, then two rows in table A; table B is empty. */
+gclose_bound_state: .quad 301, 302, 2, 0, 1, 101, 2, 0, 0, 40
 gclose_table: .quad 10, 101, 1, 0, 20, 101, 1, 0
 gclose_ledger: .quad 101, 2, 0, 0, 40
+gclose_bound_after_first_close:
+    .quad 301, 302, 2, 0, 1, 101, 1, 41, 0, 41
+    .quad 11, 0, 0, 0, 20, 101, 1, 0
 gclose_file: .quad 1000, 3, 0, 0x7a7a7a7a7a636261
 gclose_q: .quad 0, 0, 0
 gclose_r: .zero 40
 gclose_borrow_q: .quad 0, 101, 0
 gclose_borrow_r: .zero 40
+gclose_bound_q: .quad 301, 0, 0, 0, 0, 0
+gclose_bound_r: .zero 40
 gclose_io_q: .quad 0, 0, 1
 gclose_io_r: .zero 33
 gclose_state_error: .asciz "HIA GUEST CLOSE STATE MISMATCH\n"
 gclose_user_error: .asciz "HIA GUEST CLOSE USER MISMATCH\n"
+gclose_bound_refused: .asciz "HIA CPL3 CLOSED ALIAS BORROW REFUSED\n"
 gclose_pass: .asciz "HIA CPL3 CLOSE LEASE DRAIN PASS\n"
 .popsection

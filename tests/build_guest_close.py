@@ -16,8 +16,13 @@ SUBJECTS = (
     ("src/vfs_fd_final_close.hepta", "f0", "gclose_close_f0"),
     ("src/vfs_ram_file.hepta", "f0", "gclose_io_f0"),
     ("src/vfs_fd_two_borrow.hepta", "f0", "gclose_borrow_f0"),
+    ("src/vfs_fd_bound_borrow.hepta", "f0", "gclose_bound_f0"),
 )
 CONTROLS = {
+    "omit-bound-token": (
+        "gclose_bound_f0",
+        b'  wr2:u32 = call(kt,koff,issued) {"function":"write_u64"}\n', b"",
+    ),
     "ignore-borrow-on-close": (
         "gclose_borrow_f0",
         b"bool.and(no_alias,no_borrow)", b"bool.and(no_alias,no_alias)",
