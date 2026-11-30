@@ -1,0 +1,351 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* Bounded UP qualification bridge: native HIA selects the task and admits
+ * return frames; assembly performs PIC/PIT I/O and saves/restores CPU state. */
+.set PC3_A_STACK, 0x602000
+.set PC3_B_STACK, 0x603000
+.set PC3_RESUMED, 0x600000
+.set PC3_TOUCHED, 0x600008
+.set PC3_A_VISITS, 0x600010
+.set PC3_A_TAG,   0x41414141
+.set PC3_B_TAG,   0x42424242
+
+/* Fifteen GPRs precede the actual hardware frame. */
+.set PC3_R12,   24
+.set PC3_RAX,   112
+.set PC3_RIP,   120
+.set PC3_CS,    128
+.set PC3_FLAGS, 136
+.set PC3_RSP,   144
+.set PC3_SS,    152
+.set PC3_WORDS, 20
+.set PC3_BYTES, 160
+.set PC3_A_RIP, ARENA_MIN
+.set PC3_B_RIP, ARENA_MIN+pit_cpl3_user_b-pit_cpl3_user_a
+.set PC3_BAD_RIP, ARENA_MIN+pit_cpl3_user_bad-pit_cpl3_user_a
+.set PC3_OK_RIP, ARENA_MIN+pit_cpl3_user_ok-pit_cpl3_user_a
+
+.section .text.boot,"ax",@progbits
+guest_pit_cpl3_start64:
+    /* Two contexts in one fixed address space; stack accesses are in user NX
+     * pages. Keep IF clear until the CPU enters A through the IRET frame. */
+    movq $0, PC3_RESUMED
+    movq $0, PC3_TOUCHED
+    movq $0, PC3_A_VISITS
+    movq $PC3_A_TAG, PC3_A_STACK-8
+    movq $PC3_B_TAG, PC3_B_STACK-8
+    leaq pit_cpl3_b(%rip), %rdi
+    movq $PC3_B_TAG, PC3_RAX(%rdi)
+    movq $PC3_B_TAG, PC3_R12(%rdi)
+    movq $PC3_B_RIP, PC3_RIP(%rdi)
+    movq $0x33, PC3_CS(%rdi)
+    movq $0x202, PC3_FLAGS(%rdi)
+    movq $PC3_B_STACK, PC3_RSP(%rdi)
+    movq $0x3b, PC3_SS(%rdi)
+    leaq pit_cpl3_a(%rip), %rdi
+    movq $PC3_A_TAG, PC3_RAX(%rdi)
+    movq $PC3_A_TAG, PC3_R12(%rdi)
+    movq $PC3_A_RIP, PC3_RIP(%rdi)
+    movq $0x33, PC3_CS(%rdi)
+    movq $0x202, PC3_FLAGS(%rdi)
+    movq $PC3_A_STACK, PC3_RSP(%rdi)
+    movq $0x3b, PC3_SS(%rdi)
+    movb $1, pit_cpl3_request+1(%rip)
+    movb $1, pit_cpl3_request+2(%rip)
+    movb $2, pit_cpl3_request+3(%rip)
+    movb $1, pit_cpl3_request+4(%rip)
+
+    /* Reset channel 0 output before configuring the paired 8259 PICs. */
+    call pit_cpl3_arm64
+    movb $0x11, %al
+    outb %al, $0x20
+    outb %al, $0xa0
+    movb $0x20, %al
+    outb %al, $0x21
+    movb $0x28, %al
+    outb %al, $0xa1
+    movb $4, %al
+    outb %al, $0x21
+    movb $2, %al
+    outb %al, $0xa1
+    movb $1, %al
+    outb %al, $0x21
+    outb %al, $0xa1
+    movb $0xff, %al
+    outb %al, $0xa1
+    movb $0xfe, %al
+    outb %al, $0x21
+    call pit_cpl3_arm64
+    leaq pit_cpl3_a(%rip), %rdi
+    jmp pit_cpl3_restore64
+
+pit_cpl3_arm64:
+    movb $0x30, %al                /* mode 0, binary count, low/high bytes */
+    outb %al, $0x43
+    movw $32768, %ax
+    outb %al, $0x40
+    movb %ah, %al
+    outb %al, $0x40
+    ret
+
+guest_pit_cpl3_irq64:
+    pushq %rax
+    pushq %rcx
+    pushq %rdx
+    pushq %rbx
+    pushq %rbp
+    pushq %rsi
+    pushq %rdi
+    pushq %r8
+    pushq %r9
+    pushq %r10
+    pushq %r11
+    pushq %r12
+    pushq %r13
+    pushq %r14
+    pushq %r15
+    /* HIA-provisioned RSP0 must own the exact five-qword CPL3 entry frame;
+     * the incoming user stack is neither trusted nor used by the handler. */
+    leaq stack_top(%rip), %rax
+    cmpq %rax, tss64+4(%rip)
+    jne pit_cpl3_frame_bad64
+    leaq -PC3_BYTES(%rax), %rdx
+    cmpq %rdx, %rsp
+    jne pit_cpl3_frame_bad64
+    cmpq $0x33, PC3_CS(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $0x3b, PC3_SS(%rsp)
+    jne pit_cpl3_frame_bad64
+    testq $0x200, PC3_FLAGS(%rsp)
+    jz pit_cpl3_frame_bad64
+    movb $0x0b, %al
+    outb %al, $0x20
+    inb $0x20, %al
+    testb $1, %al                  /* actual IRQ0 was acknowledged by CPU */
+    jz pit_cpl3_frame_bad64
+    movb $0x60, %al
+    outb %al, $0x20
+    movb $0x0b, %al
+    outb %al, $0x20
+    inb $0x20, %al
+    testb $1, %al
+    jnz pit_cpl3_frame_bad64
+    cld
+    cmpb $0, pit_cpl3_request(%rip)
+    je pit_cpl3_from_a64
+    cmpb $1, pit_cpl3_request(%rip)
+    jne pit_cpl3_frame_bad64
+
+    /* Second real interrupt must interrupt B, not an assembly-only handoff. */
+    cmpq $PC3_B_STACK, PC3_RSP(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $PC3_B_TAG, PC3_RAX(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $PC3_B_TAG, PC3_R12(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $PC3_B_RIP, PC3_RIP(%rsp)
+    jb pit_cpl3_frame_bad64
+    cmpq $PC3_OK_RIP, PC3_RIP(%rsp)
+    jae pit_cpl3_frame_bad64
+    cmpq $PC3_B_TAG, PC3_TOUCHED
+    jne pit_cpl3_frame_bad64
+    call pit_cpl3_choose64
+    cmpl $1, %eax
+    jne pit_cpl3_order_bad64
+    movb $2, pit_cpl3_request+1(%rip)
+    movb $0xff, %al
+    outb %al, $0x21
+    movq $1, PC3_RESUMED
+    leaq pit_cpl3_a(%rip), %rdi
+#ifdef HEPTAKERNEL_TEST_PC3_LOST_GPR
+    movq $0, PC3_R12(%rdi)        /* observer must catch a lost saved GPR */
+#endif
+#ifdef HEPTAKERNEL_TEST_PC3_RESTART_A
+    movq $PC3_A_RIP, PC3_RIP(%rdi) /* observer rejects a fresh start */
+#endif
+    jmp pit_cpl3_restore64
+
+pit_cpl3_from_a64:
+    cmpq $PC3_A_STACK, PC3_RSP(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $PC3_A_TAG, PC3_RAX(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $PC3_A_TAG, PC3_R12(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $PC3_A_RIP, PC3_RIP(%rsp)
+    jb pit_cpl3_frame_bad64
+    cmpq $PC3_B_RIP, PC3_RIP(%rsp)
+    jae pit_cpl3_frame_bad64
+    cmpq $0, PC3_TOUCHED
+    jne pit_cpl3_frame_bad64
+    cmpq $1, PC3_A_VISITS
+    jne pit_cpl3_frame_bad64
+    /* Save the actual interrupted A frame, never construct its resumed RIP. */
+    movq %rsp, %rsi
+    leaq pit_cpl3_a(%rip), %rdi
+    movl $PC3_WORDS, %ecx
+    rep movsq
+    call pit_cpl3_choose64
+    cmpl $2, %eax
+    jne pit_cpl3_order_bad64
+    movb $2, pit_cpl3_request+2(%rip)
+    call pit_cpl3_arm64
+    leaq pit_cpl3_b(%rip), %rdi
+#ifdef HEPTAKERNEL_TEST_PC3_BAD_FRAME
+    orq $8, PC3_FLAGS(%rdi)       /* native HIA refusal before hardware IRET */
+#endif
+    jmp pit_cpl3_restore64
+
+pit_cpl3_choose64:
+    incb pit_cpl3_request(%rip)
+    leaq pit_cpl3_request(%rip), %rdi
+    movl $5, %esi
+    leaq pit_cpl3_placeholder(%rip), %rdx
+    xorl %ecx, %ecx
+    leaq pit_cpl3_placeholder+1(%rip), %r8
+    xorl %r9d, %r9d
+    subq $8, %rsp
+    call guest_pit_dispatch_f0
+    addq $8, %rsp
+    ret
+
+pit_cpl3_restore64:
+    /* Inputs in the fixed fixture contexts are supervisor-only. The
+     * native return predicate additionally admits selectors and RFLAGS. */
+    movq %rdi, %r12
+    movq PC3_RIP(%r12), %rdi
+    movq PC3_RSP(%r12), %rsi
+    movq PC3_FLAGS(%r12), %rdx
+    /* Initial-user policy intentionally rejects RF. QEMU can put RF in a
+     * genuine interrupted CPL3 frame. Ignore only that hardware-sourced
+     * bit in the policy view, not in the exact frame copied to IRETQ. */
+    cmpb $2, pit_cpl3_request(%rip)
+    jne 1f
+    leaq pit_cpl3_a(%rip), %rax
+    cmpq %rax, %r12
+    jne pit_cpl3_frame_bad64
+    btrq $16, %rdx
+1:
+    movq PC3_CS(%r12), %rcx
+    movq PC3_SS(%r12), %r8
+    andq $-16, %rsp
+    call iret_user_admit
+    testl %eax, %eax
+    jnz pit_cpl3_admit_bad64
+    /* Use a real supervisor-stack frame, not the stored context as RSP. */
+    leaq stack_top-PC3_BYTES(%rip), %rsp
+    movq %r12, %rsi
+    movq %rsp, %rdi
+    movl $PC3_WORDS, %ecx
+    rep movsq
+    popq %r15
+    popq %r14
+    popq %r13
+    popq %r12
+    popq %r11
+    popq %r10
+    popq %r9
+    popq %r8
+    popq %rdi
+    popq %rsi
+    popq %rbp
+    popq %rbx
+    popq %rdx
+    popq %rcx
+    popq %rax
+    iretq
+
+/* Only the returned A user code can reach the observer's completion site. */
+guest_pit_cpl3_done64:
+    leaq stack_top-40(%rip), %rdx
+    cmpq %rdx, %rsp
+    jne pit_cpl3_frame_bad64
+    cmpq $PC3_BAD_RIP, 0(%rsp)
+    je pit_cpl3_gpr_bad64
+    cmpq $PC3_OK_RIP, 0(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $0x33, 8(%rsp)
+    jne pit_cpl3_frame_bad64
+    testq $0x200, 16(%rsp)
+    jz pit_cpl3_frame_bad64
+    cmpq $PC3_A_STACK, 24(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $0x3b, 32(%rsp)
+    jne pit_cpl3_frame_bad64
+    cmpq $PC3_A_TAG, %rax
+    jne pit_cpl3_gpr_bad64
+    cmpq $PC3_A_TAG, %r12
+    jne pit_cpl3_gpr_bad64
+    cmpq $1, PC3_A_VISITS
+    jne pit_cpl3_restart_bad64
+    cmpq $PC3_B_TAG, PC3_TOUCHED
+    jne pit_cpl3_frame_bad64
+    cmpb $2, pit_cpl3_request(%rip)
+    jne pit_cpl3_frame_bad64
+    cmpw $0x0202, pit_cpl3_request+1(%rip)
+    jne pit_cpl3_order_bad64
+    leaq pit_cpl3_pass(%rip), %rsi
+    call puts64
+    movl $26, %eax
+    jmp debug_exit64
+
+pit_cpl3_frame_bad64:
+    leaq pit_cpl3_bad_frame(%rip), %rsi
+    jmp pit_cpl3_refuse64
+pit_cpl3_gpr_bad64:
+    leaq pit_cpl3_bad_gpr(%rip), %rsi
+    jmp pit_cpl3_refuse64
+pit_cpl3_restart_bad64:
+    leaq pit_cpl3_bad_restart(%rip), %rsi
+    jmp pit_cpl3_refuse64
+pit_cpl3_admit_bad64:
+    cmpl $4, %eax                 /* reserved RFLAGS bit must be the refusal */
+    jne pit_cpl3_frame_bad64
+    leaq pit_cpl3_bad_admit(%rip), %rsi
+    jmp pit_cpl3_refuse64
+pit_cpl3_order_bad64:
+    leaq pit_cpl3_bad_order(%rip), %rsi
+pit_cpl3_refuse64:
+    movb $0xff, %al
+    outb %al, $0x21
+    call puts64
+    movl $27, %eax
+    jmp debug_exit64
+
+/* Position-independent benign user continuations copied to the admitted RX
+ * region. Two different canaries are fetched from the actual user stacks. */
+pit_cpl3_user_a:
+    incq PC3_A_VISITS
+1:  pause
+    cmpq $1, PC3_RESUMED
+    jne 1b
+    cmpq $PC3_A_TAG, -8(%rsp)
+    jne pit_cpl3_user_bad
+    cmpq $PC3_A_TAG, %r12
+    jne pit_cpl3_user_bad
+    jmp pit_cpl3_user_ok
+pit_cpl3_user_b:
+    cmpq $PC3_B_TAG, -8(%rsp)
+    jne pit_cpl3_user_bad
+    movq %r12, PC3_TOUCHED
+1:  pause
+    jmp 1b
+pit_cpl3_user_ok:
+    ud2
+pit_cpl3_user_bad:
+    ud2
+pit_cpl3_user_end:
+
+.section .rodata.boot,"a",@progbits
+pit_cpl3_pass:      .asciz "HIA PIT CPL3 A B A RESUME PASS\r\n"
+pit_cpl3_bad_frame: .asciz "HIA PIT CPL3 HARDWARE FRAME REFUSED\r\n"
+pit_cpl3_bad_gpr:   .asciz "HIA PIT CPL3 SAVED CONTEXT REFUSED\r\n"
+pit_cpl3_bad_restart: .asciz "HIA PIT CPL3 FRESH START REFUSED\r\n"
+pit_cpl3_bad_admit: .asciz "HIA PIT CPL3 RETURN POLICY REFUSED\r\n"
+pit_cpl3_bad_order: .asciz "HIA PIT CPL3 WRONG ORDER REFUSED\r\n"
+
+.section .bss.boot,"aw",@nobits
+.balign 16
+pit_cpl3_a: .skip PC3_BYTES
+pit_cpl3_b: .skip PC3_BYTES
+pit_cpl3_request: .skip 5
+pit_cpl3_placeholder: .skip 2
