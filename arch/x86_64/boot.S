@@ -2316,7 +2316,12 @@ rsp0_ring3_exercise64:
 #else
     movq $ARENA_MIN, %rax
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD
+    movl $0x168b050f, (%rax)         /* SYSCALL; MOVL (%rsi), %edx */
+    movw $0x0b0f, 4(%rax)           /* UD2 after actual CPL3 payload load */
+#else
     movl $0x0b0f050f, (%rax)         /* real SYSCALL then deliberate UD2 */
+#endif
 #else
     movw $0x0b0f, (%rax)             /* fixture: UD2 at 0x400000 */
 #endif
@@ -2614,6 +2619,18 @@ rsp0_ring3_exercise64:
 #ifdef HEPTAKERNEL_TEST_SYSCALL_TASK_VIEW
     movl $186, %eax            /* actual Linux x86-64 gettid, worker record */
 #endif
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD
+    movl $0x5a5a5a5a, 0x601000
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD_DENIED
+    movl $1, %edi                   /* write-only fixture descriptor */
+#else
+    xorl %edi, %edi                 /* readable fixture descriptor */
+#endif
+    movl $0x601000, %esi            /* one pre-mapped fixed user address */
+    movl $3, %edx
+    movl $2, %r10d
+    movl $17, %eax                  /* x86-64 pread64 register convention */
+#endif
     sysretq                     /* NON-HIA, actual hardware CPL0 -> CPL3 */
     jmp fail64
 #else
@@ -2669,6 +2686,23 @@ rsp0_ring3_exercise64:
 
 rsp0_ring3_fault64:
     cli
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD
+    /* CPL3 loaded the delivered bytes itself before issuing UD2. */
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD_DENIED
+    cmpq $-9, %rax
+    jne fail64
+    cmpl $0x5a5a5a5a, %edx
+    jne fail64
+    cmpq $0, pread_data_calls(%rip)
+#else
+    cmpq $3, %rax
+    jne fail64
+    cmpl $0x5a656463, %edx
+    jne fail64
+    cmpq $1, pread_data_calls(%rip)
+#endif
+    jne fail64
+#endif
 #ifdef HEPTAKERNEL_TEST_ELF_STACK_RING3
     /* Compare actual ring3 GPR results before the observer clobbers them. */
     cmpq $0, %rax
@@ -2723,7 +2757,12 @@ rsp0_ring3_fault64:
 #ifdef HEPTAKERNEL_TEST_ELF_STACK_RING3
     cmpq $(0x401000+elf_stack_ring3_user_trap-elf_stack_ring3_user_bytes), 0(%rsp)
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP)
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD
+    cmpq $(ARENA_MIN+4), 0(%rsp)
+    jne fail64
+#else
     cmpq $(ARENA_MIN+2), 0(%rsp)
+#endif
     movabsq $0x735441434b475541, %rax
     cmpq %rax, 0x601ff8
     jne fail64
@@ -2786,6 +2825,12 @@ rsp0_ring3_fault64:
 #else
     leaq message_syscall_task_tid(%rip), %rsi
 #endif
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_PREAD)
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD_DENIED
+    leaq pread_denied_message(%rip), %rsi
+#else
+    leaq pread_ok_message(%rip), %rsi
+#endif
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP)
     leaq message_syscall_roundtrip(%rip), %rsi
 #else
@@ -2806,6 +2851,23 @@ syscall_kernel_entry64:
     popq %rax
 #endif
     movabsq $stack_top, %rsp
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD
+    /* Assert the limited register/frame contract before the ordinary preflight
+     * calls can clobber GP arguments. Never dereference an arbitrary pointer. */
+    cmpq $17, %rax
+    jne fail64
+    cmpq $1, %rdi
+    ja fail64
+    cmpq $0x601000, %rsi
+    jne fail64
+    cmpq $3, %rdx
+    jne fail64
+    cmpq $2, %r10
+    jne fail64
+    movq %rdi, pread_route_request(%rip)
+    movq %rdx, pread_data_request+16(%rip)
+    movq %r10, pread_data_request+24(%rip)
+#endif
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ONE_TASK) || defined(HEPTAKERNEL_TEST_SYSCALL_TASK_VIEW)
     /* Actual ring3 RAX survives SYSCALL; retain before other HIA calls. */
     movq %rax, syscall_number(%rip)
@@ -3015,6 +3077,71 @@ syscall_kernel_entry64:
     jne fail64
     movq syscall_task_reply(%rip), %rax
     movq %rax, syscall_result(%rip)
+#endif
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD
+    /* NON-HIA bridge owns the static snapshot and opaque-ID resolution.
+     * Both route admission and actual data extraction are native HIA. */
+    leaq pread_route_request(%rip), %rdi
+    movl $24, %esi
+    leaq pread_route_reply(%rip), %rdx
+    movl $40, %ecx
+    leaq pread_fd_snapshot(%rip), %r8
+    movl $64, %r9d
+    call guest_fd_route_f0
+    testl %eax, %eax
+    jne fail64
+    cmpq $0, pread_route_reply(%rip)
+    jne fail64
+    movq pread_route_reply+8(%rip), %rax
+    testq %rax, %rax
+    je pread_route_admitted
+    cmpq $-9, %rax
+    jne fail64
+    cmpq $0, pread_route_reply+16(%rip)
+    jne fail64
+    jmp pread_done
+pread_route_admitted:
+    cmpq $101, pread_route_reply+16(%rip)
+    jne fail64
+    cmpq $55, pread_route_reply+24(%rip)
+    jne fail64
+    cmpq $1, pread_route_reply+32(%rip)
+    jne fail64
+    incq pread_data_calls(%rip)
+    leaq pread_data_request(%rip), %rdi
+    movl $32, %esi
+    leaq pread_data_reply(%rip), %rdx
+    movl $35, %ecx
+    leaq pread_file(%rip), %r8
+    movl $32, %r9d
+    call guest_fd_data_f0
+    testl %eax, %eax
+    jne fail64
+    cmpq $0, pread_data_reply(%rip)
+    jne fail64
+    movq pread_data_reply+8(%rip), %rax
+    cmpq $3, %rax
+    jne fail64
+    cmpq $4, pread_data_reply+16(%rip)
+    jne fail64
+    cmpq $1010, pread_data_reply+24(%rip)
+    jne fail64
+    /* Fixed three-byte copy only; a fourth user byte is a canary. */
+    movw pread_data_reply+32(%rip), %dx
+    movw %dx, 0x601000
+    movb pread_data_reply+34(%rip), %dl
+    movb %dl, 0x601002
+pread_done:
+    cmpq $1010, pread_file(%rip)
+    jne fail64
+    cmpq $6, pread_file+8(%rip)
+    jne fail64
+    cmpq $4, pread_file+16(%rip)
+    jne fail64
+    movabsq $0x7a7a666564636261, %rdx
+    cmpq %rdx, pread_file+24(%rip)
+    jne fail64
+    movl $0x601000, %esi
 #endif
     movq syscall_saved_rcx(%rip), %rcx
     movq syscall_saved_r11(%rip), %r11
@@ -7616,6 +7743,22 @@ owner_query_b:   .quad 7, 0x601000, 2, 0
 owner_free_a:    .quad 5, 0x402000, 2, 0
 owner_free_b:    .quad 5, 0x601000, 2, 0
 owner_count:     .quad 3, 0, 0, 0
+
+#ifdef HEPTAKERNEL_TEST_SYSCALL_PREAD
+.pushsection .data.boot,"aw",@progbits
+.balign 8
+pread_fd_snapshot: .quad 55, 101, 1, 0, 55, 102, 2, 0
+pread_route_request: .quad 0, 55, 0
+pread_route_reply: .zero 40
+pread_data_request: .quad 7, 1010, 0, 0
+pread_data_reply: .zero 35
+.balign 8
+pread_data_calls: .quad 0
+pread_file: .quad 1010, 6, 4, 0x7a7a666564636261
+pread_ok_message: .asciz "HIA CPL3 PREAD DATA PASS\n"
+pread_denied_message: .asciz "HIA CPL3 PREAD DENIED PASS\n"
+.popsection
+#endif
 
 .section .bss.boot,"aw",@nobits
 .balign 4096
