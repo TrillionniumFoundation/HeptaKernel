@@ -1,0 +1,60 @@
+name: Bounded guest PIT IRQ0 task dispatch (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/guest_pit_irq.inc'
+      - 'arch/x86_64/guest_pit_dispatch.inc'
+      - 'src/guest_pit_dispatch.hepta'
+      - 'src/x86_idt_gate.hepta'
+      - 'tests/test_guest_pit_dispatch.py'
+      - 'Makefile'
+      - '.github/workflows/guest-pit-dispatch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qemu-pit-dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Install QEMU x86
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+      - name: Verify hardware IRQ0 dispatch and native selection on PC and Q35
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/guest-pit-task-commit.txt
+          sha256sum arch/x86_64/guest_pit_irq.inc arch/x86_64/guest_pit_dispatch.inc \
+            src/guest_pit_dispatch.hepta src/x86_idt_gate.hepta > build/guest-pit-task-sources.txt
+          make -j2 test-guest-pit-dispatch HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-pit-task-${{ github.sha }}
+          path: |
+            build/guest-pit-task-*.log
+            build/guest-pit-task-commit.txt
+            build/guest-pit-task-sources.txt
+            build/guest-pit-task-image-sha256.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14

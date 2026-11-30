@@ -1,0 +1,69 @@
+name: Guest PIT and native FD integration (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'arch/x86_64/**'
+      - 'src/guest_pit_dispatch.hepta'
+      - 'src/x86_idt_gate.hepta'
+      - 'src/vfs_fd*.hepta'
+      - 'tests/test_guest_pit*.py'
+      - 'tests/test_vfs_fd*.py'
+      - 'tests/test_vfs_ram_file.py'
+      - 'Makefile'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/guest-scheduler-fd-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-tree:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Install QEMU x86
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+      - name: Build and test both subsystems at the same commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          compiler="$PWD/.toolchain/compiler/native-compiler"
+          mkdir -p build
+          git rev-parse HEAD HEAD^{tree} > build/guest-fd-integration-commit-tree.txt
+          make -j2 test-guest-pit-idle-queue test-guest-pit-dispatch HEPTA_COMPILER="$compiler"
+          python3 -I -S -B tests/test_vfs_fd_cross_table_reissue.py "$compiler" build/guest-fd-integration-a
+          python3 -I -S -B tests/test_vfs_fd_cross_table_reissue.py "$compiler" build/guest-fd-integration-b
+          cmp build/guest-fd-integration-{a,b}/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-scheduler-fd-integration-${{ github.sha }}
+          path: |
+            build/guest-fd-integration-commit-tree.txt
+            build/guest-fd-integration-a/report.json
+            build/guest-fd-integration-b/report.json
+            build/guest-pit-idle-queue-*.log
+            build/guest-pit-idle-queue-image-sha256.txt
+            build/guest-pit-task-*.log
+            build/guest-pit-task-image-sha256.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
