@@ -83,7 +83,39 @@ block check_alloc_bytes(abr:mutbuf,abs:mutbuf,abo:u64,abn:u64,abb:u64,abc:u64)
 block check_largest(lzr:mutbuf,lzs:mutbuf,lzo:u64,lza:u64,lzb:u64,lzc:u64)
   lz_code:u64 = const() {"value":10}
   lz_match:bool = compare.eq(lzo,lz_code)
-  branch lz_match validate_largest(lzr,lzs,lza,lzb,lzc) unknown(lzr)
+  branch lz_match validate_largest(lzr,lzs,lza,lzb,lzc) check_fallback(lzr,lzs,lzo,lza,lzb,lzc)
+block check_fallback(fbr:mutbuf,fbs:mutbuf,fbo:u64,fba:u64,fbb:u64,fbc:u64)
+  fb_code:u64 = const() {"value":11}
+  fb_match:bool = compare.eq(fbo,fb_code)
+  branch fb_match fallback_route(fbr,fbs,fba,fbb,fbc) unknown(fbr)
+block fallback_route(frr:mutbuf,frs:mutbuf,frcap:u64,frb:u64,frc:u64)
+  fr_extent:usize = buffer.len(frr)
+  fr_min:usize = const() {"value":24}
+  fr_room:bool = compare.ge(fr_extent,fr_min)
+  branch fr_room fallback_args(frr,frs,frcap,frb,frc) fallback_short(frr)
+block fallback_short(fsr:mutbuf)
+  fs_code:u32 = const() {"value":1}
+  fs_zero:u64 = const() {"value":0}
+  fs_status:u32 = call(fsr,fs_code,fs_zero) {"function":"write_reply"}
+  ret(fs_status)
+block fallback_args(far:mutbuf,fas:mutbuf,facap:u64,fab:u64,fac:u64)
+  fa_zero:u64 = const() {"value":0}
+  fa_one:u64 = const() {"value":1}
+  fa_limit:u64 = const() {"value":65536}
+  fa_reserved:u64 = bit.or(fab,fac)
+  fa_clean:bool = compare.eq(fa_reserved,fa_zero)
+  fa_bounded:bool = compare.le(facap,fa_limit)
+  fa_positive:bool = compare.gt(facap,fa_zero)
+  fa_less:u64 = int.sub.wrap(facap,fa_one)
+  fa_low:u64 = bit.and(facap,fa_less)
+  fa_power:bool = compare.eq(fa_low,fa_zero)
+  fa_form:bool = bool.and(fa_positive,fa_power)
+  fa_known:bool = bool.and(fa_clean,fa_bounded)
+  fa_ok:bool = bool.and(fa_form,fa_known)
+  branch fa_ok fallback_execute(far,fas,facap) query_invalid(far)
+block fallback_execute(fer:mutbuf,fes:mutbuf,fecap:u64)
+  fe_result:u32 = call(fer,fes,fecap) {"function":"allocate_largest_aligned"}
+  ret(fe_result)
 block validate_largest(lvr:mutbuf,lvs:mutbuf,lva:u64,lvb:u64,lvc:u64)
   lv_zero:u64 = const() {"value":0}
   lv_ab:u64 = bit.or(lva,lvb)
@@ -970,13 +1002,20 @@ end
 fn largest_aligned_run(reply:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
 block start(reply:mutbuf,state:mutbuf)
   lvalid:bool = call(state) {"function":"state_valid"}
-  branch lvalid header(reply,state) invalid(reply)
+  branch lvalid measure(reply,state) invalid(reply)
 block invalid(lir:mutbuf)
   li_code:u32 = const() {"value":4}
   li_zero:u64 = const() {"value":0}
   li_status:u32 = call(lir,li_code,li_zero) {"function":"write_reply"}
   ret(li_status)
-block header(lhr:mutbuf,lhs:mutbuf)
+block measure(lqr:mutbuf,lqs:mutbuf)
+  lq_best:u64 = call(lqs) {"function":"measure_largest"}
+  lq_ok:u32 = const() {"value":0}
+  lq_out:u32 = call(lqr,lq_ok,lq_best) {"function":"write_reply"}
+  ret(lq_out)
+end
+fn measure_largest(lhs:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(lhs:mutbuf)
   lh_page_off:usize = const() {"value":8}
   lh_base_off:usize = const() {"value":16}
   lh_reserved_off:usize = const() {"value":24}
@@ -987,19 +1026,19 @@ block header(lhr:mutbuf,lhs:mutbuf)
   lh_pfn:u64 = int.shr.checked(lh_base,lh_shift)
   lh_zero:u64 = const() {"value":0}
   lh_one:u64 = const() {"value":1}
-  jump scan(lhr,lhs,lh_pages,lh_pfn,lh_reserved,lh_zero,lh_zero,lh_one)
-block scan(lsr:mutbuf,lss:mutbuf,lspages:u64,lspfn:u64,lsi:u64,lssuffix:u64,lsbest:u64,lswant:u64)
+  jump scan(lhs,lh_pages,lh_pfn,lh_reserved,lh_zero,lh_zero,lh_one)
+block scan(lss:mutbuf,lspages:u64,lspfn:u64,lsi:u64,lssuffix:u64,lsbest:u64,lswant:u64)
   ls_more:bool = compare.lt(lsi,lspages)
-  branch ls_more inspect(lsr,lss,lspages,lspfn,lsi,lssuffix,lsbest,lswant) done(lsr,lsbest)
-block inspect(lxr:mutbuf,lxs:mutbuf,lxpages:u64,lxpfn:u64,lxi:u64,lxsuffix:u64,lxbest:u64,lxwant:u64)
+  branch ls_more inspect(lss,lspages,lspfn,lsi,lssuffix,lsbest,lswant) done(lsbest)
+block inspect(lxs:mutbuf,lxpages:u64,lxpfn:u64,lxi:u64,lxsuffix:u64,lxbest:u64,lxwant:u64)
   lx_one:u64 = const() {"value":1}
   lx_next:u64 = int.add.wrap(lxi,lx_one)
   lx_used:bool = call(lxs,lxi) {"function":"bitmap_get"}
-  branch lx_used occupied(lxr,lxs,lxpages,lxpfn,lx_next,lxbest,lxwant) free(lxr,lxs,lxpages,lxpfn,lx_next,lxsuffix,lxbest,lxwant)
-block occupied(lor:mutbuf,los:mutbuf,lopages:u64,lopfn:u64,loi:u64,lobest:u64,lowant:u64)
+  branch lx_used occupied(lxs,lxpages,lxpfn,lx_next,lxbest,lxwant) free(lxs,lxpages,lxpfn,lx_next,lxsuffix,lxbest,lxwant)
+block occupied(los:mutbuf,lopages:u64,lopfn:u64,loi:u64,lobest:u64,lowant:u64)
   lo_zero:u64 = const() {"value":0}
-  jump scan(lor,los,lopages,lopfn,loi,lo_zero,lobest,lowant)
-block free(lfr:mutbuf,lfs:mutbuf,lfpages:u64,lfpfn:u64,lfi:u64,lfsuffix:u64,lfbest:u64,lfwant:u64)
+  jump scan(los,lopages,lopfn,loi,lo_zero,lobest,lowant)
+block free(lfs:mutbuf,lfpages:u64,lfpfn:u64,lfi:u64,lfsuffix:u64,lfbest:u64,lfwant:u64)
   lf_one:u64 = const() {"value":1}
   lf_zero:u64 = const() {"value":0}
   lf_len:u64 = int.add.wrap(lfsuffix,lf_one)
@@ -1009,12 +1048,44 @@ block free(lfr:mutbuf,lfs:mutbuf,lfpages:u64,lfpfn:u64,lfi:u64,lfsuffix:u64,lfbe
   lf_aligned:bool = compare.eq(lf_low,lf_zero)
   lf_enough:bool = compare.ge(lf_len,lfwant)
   lf_found:bool = bool.and(lf_aligned,lf_enough)
-  branch lf_found improve(lfr,lfs,lfpages,lfpfn,lfi,lf_len,lfwant) scan(lfr,lfs,lfpages,lfpfn,lfi,lf_len,lfbest,lfwant)
-block improve(lmr:mutbuf,lms:mutbuf,lmpages:u64,lmpfn:u64,lmi:u64,lmlen:u64,lmbest:u64)
+  branch lf_found improve(lfs,lfpages,lfpfn,lfi,lf_len,lfwant) scan(lfs,lfpages,lfpfn,lfi,lf_len,lfbest,lfwant)
+block improve(lms:mutbuf,lmpages:u64,lmpfn:u64,lmi:u64,lmlen:u64,lmbest:u64)
   lm_want:u64 = int.add.wrap(lmbest,lmbest)
-  jump scan(lmr,lms,lmpages,lmpfn,lmi,lmlen,lmbest,lm_want)
-block done(ldr:mutbuf,ldbest:u64)
-  ld_ok:u32 = const() {"value":0}
-  ld_result:u32 = call(ldr,ld_ok,ldbest) {"function":"write_reply"}
-  ret(ld_result)
+  jump scan(lms,lmpages,lmpfn,lmi,lmlen,lmbest,lm_want)
+block done(ldbest:u64)
+  ret(ldbest)
+end
+fn allocate_largest_aligned(reply:mutbuf,state:mutbuf,cap:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(reply:mutbuf,state:mutbuf,cap:u64)
+  fav_valid:bool = call(state) {"function":"state_valid"}
+  branch fav_valid choose(reply,state,cap) invalid(reply)
+block invalid(fair:mutbuf)
+  fai_code:u32 = const() {"value":4}
+  fai_zero:u64 = const() {"value":0}
+  fai_out:u32 = call(fair,fai_code,fai_zero) {"function":"write_reply"}
+  ret(fai_out)
+block choose(fcr:mutbuf,fcs:mutbuf,fccap:u64)
+  fc_best:u64 = call(fcs) {"function":"measure_largest"}
+  fc_zero:u64 = const() {"value":0}
+  fc_fit:bool = compare.le(fc_best,fccap)
+  fc_count:u64 = select(fc_fit,fc_best,fccap)
+  fc_nonempty:bool = compare.gt(fc_count,fc_zero)
+  branch fc_nonempty commit(fcr,fcs,fc_count) empty(fcr)
+block empty(femr:mutbuf)
+  fem_code:u32 = const() {"value":5}
+  fem_zero:u64 = const() {"value":0}
+  fem_out:u32 = call(femr,fem_code,fem_zero) {"function":"write_reply"}
+  ret(fem_out)
+block commit(fkr:mutbuf,fks:mutbuf,fk_count:u64)
+  fk_mode:u64 = const() {"value":0}
+  fk_success:u32 = const() {"value":0}
+  fk_out:u32 = call(fkr,fks,fk_count,fk_count,fk_mode) {"function":"allocate_run"}
+  fk_ok:bool = compare.eq(fk_out,fk_success)
+  branch fk_ok publish(fkr,fk_count) failure(fk_out)
+block failure(ff_status:u32)
+  ret(ff_status)
+block publish(fpr:mutbuf,fp_count:u64)
+  fp_pages_off:usize = const() {"value":16}
+  fp_done:u32 = call(fpr,fp_pages_off,fp_count) {"function":"write_u64"}
+  ret(fp_done)
 end
