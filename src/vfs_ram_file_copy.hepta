@@ -1,0 +1,717 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn ram_file(b0_q:readbuf,b0_r:mutbuf,b0_s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(b0_q:readbuf,b0_r:mutbuf,b0_s:mutbuf)
+  b0_len:usize = buffer.len(b0_r)
+  b0_min:usize = const() {"value":32}
+  b0_ok:bool = compare.ge(b0_len,b0_min)
+  branch b0_ok shape(b0_q,b0_r,b0_s) short()
+block short()
+  b1_code:u32 = const() {"value":1}
+  ret(b1_code)
+block shape(b2_q:readbuf,b2_r:mutbuf,b2_s:mutbuf)
+  b2_ql:usize = buffer.len(b2_q)
+  b2_sl:usize = buffer.len(b2_s)
+  b2_h:usize = const() {"value":24}
+  b2_mx:usize = const() {"value":4120}
+  b2_a:bool = compare.ge(b2_ql,b2_h)
+  b2_b:bool = compare.ge(b2_sl,b2_h)
+  b2_c:bool = compare.le(b2_sl,b2_mx)
+  b2_d:bool = bool.and(b2_a,b2_b)
+  b2_ok:bool = bool.and(b2_d,b2_c)
+  branch b2_ok decode(b2_q,b2_r,b2_s,b2_ql,b2_sl) invalid(b2_r)
+block invalid(b3_r:mutbuf)
+  b3_code:u32 = const() {"value":2}
+  jump reject(b3_r,b3_code)
+block decode(b4_q:readbuf,b4_r:mutbuf,b4_s:mutbuf,b4_ql:usize,b4_sl:usize)
+  b4_z:usize = const() {"value":0}
+  b4_e:usize = const() {"value":8}
+  b4_f:usize = const() {"value":16}
+  b4_h:usize = const() {"value":24}
+  b4_op:u64 = call(b4_q,b4_z) {"function":"read_u64"}
+  b4_ex:u64 = call(b4_q,b4_e) {"function":"read_u64"}
+  b4_n:u64 = call(b4_q,b4_f) {"function":"read_u64"}
+  b4_g:u64 = call(b4_s,b4_z) {"function":"read_state"}
+  b4_sz:u64 = call(b4_s,b4_e) {"function":"read_state"}
+  b4_pos:u64 = call(b4_s,b4_f) {"function":"read_state"}
+  b4_cs:usize = int.sub.wrap(b4_sl,b4_h)
+  b4_cap:u64 = int.cast(b4_cs) {"mode":"wrap"}
+  b4_one:u64 = const() {"value":1}
+  b4_maxn:u64 = const() {"value":4096}
+  seek_max:u64 = const() {"value":12}
+  seek_op:bool = compare.gt(b4_op,b4_one)
+  b4_a:bool = compare.le(b4_op,seek_max)
+  seek_count:bool = compare.le(b4_n,b4_maxn)
+  b4_b:bool = bool.or(seek_op,seek_count)
+  b4_c:bool = compare.le(b4_sz,b4_cap)
+  b4_d:bool = compare.le(b4_pos,b4_cap)
+  b4_ab:bool = bool.and(b4_a,b4_b)
+  b4_cd:bool = bool.and(b4_c,b4_d)
+  b4_ok:bool = bool.and(b4_ab,b4_cd)
+  branch b4_ok split(b4_q,b4_r,b4_s,b4_ql,b4_op,b4_ex,b4_n,b4_g,b4_sz,b4_pos,b4_cap,seek_op) invalid(b4_r)
+block split(cp_q:readbuf,cp_r:mutbuf,cp_s:mutbuf,cp_ql:usize,cp_op:u64,cp_ex:u64,cp_n:u64,cp_g:u64,cp_sz:u64,cp_pos:u64,cp_cap:u64,cp_seek:bool)
+  cp_twelve:u64 = const() {"value":12}
+  cp_is:bool = compare.eq(cp_op,cp_twelve)
+  branch cp_is copy_wire(cp_q,cp_r,cp_s,cp_ql,cp_ex,cp_n,cp_g,cp_sz,cp_pos,cp_cap) split_prior(cp_q,cp_r,cp_s,cp_ql,cp_op,cp_ex,cp_n,cp_g,cp_sz,cp_pos,cp_cap,cp_seek)
+block copy_wire(cw_q:readbuf,cw_r:mutbuf,cw_s:mutbuf,cw_ql:usize,cw_ex:u64,cw_n:u64,cw_g:u64,cw_sz:u64,cw_pos:u64,cw_cap:u64)
+  cw_h:usize = const() {"value":40}
+  cw_max:u64 = const() {"value":4096}
+  cw_a:bool = compare.eq(cw_ql,cw_h)
+  cw_b:bool = compare.le(cw_n,cw_max)
+  cw_ok:bool = bool.and(cw_a,cw_b)
+  branch cw_ok copy_offsets(cw_q,cw_r,cw_s,cw_ex,cw_n,cw_g,cw_sz,cw_pos,cw_cap) invalid(cw_r)
+block copy_offsets(co_q:readbuf,co_r:mutbuf,co_s:mutbuf,co_ex:u64,co_n:u64,co_g:u64,co_sz:u64,co_pos:u64,co_cap:u64)
+  co_24:usize = const() {"value":24}
+  co_32:usize = const() {"value":32}
+  co_src:u64 = call(co_q,co_24) {"function":"read_u64"}
+  co_dst:u64 = call(co_q,co_32) {"function":"read_u64"}
+  co_max:u64 = const() {"value":9223372036854775807}
+  co_a:bool = compare.le(co_src,co_max)
+  co_b:bool = compare.le(co_dst,co_max)
+  co_ok:bool = bool.and(co_a,co_b)
+  branch co_ok copy_version(co_r,co_s,co_ex,co_n,co_g,co_sz,co_pos,co_cap,co_src,co_dst) seek_range(co_r)
+block copy_version(cv_r:mutbuf,cv_s:mutbuf,cv_ex:u64,cv_n:u64,cv_g:u64,cv_sz:u64,cv_pos:u64,cv_cap:u64,cv_src:u64,cv_dst:u64)
+  cv_ok:bool = compare.eq(cv_ex,cv_g)
+  branch cv_ok copy_source(cv_r,cv_s,cv_n,cv_g,cv_sz,cv_pos,cv_cap,cv_src,cv_dst) stale(cv_r)
+block copy_source(cs_r:mutbuf,cs_s:mutbuf,cs_n:u64,cs_g:u64,cs_sz:u64,cs_pos:u64,cs_cap:u64,cs_src:u64,cs_dst:u64)
+  cs_below:bool = compare.lt(cs_src,cs_sz)
+  cs_clamp:u64 = select(cs_below,cs_src,cs_sz)
+  cs_left:u64 = int.sub.wrap(cs_sz,cs_clamp)
+  cs_fits:bool = compare.le(cs_n,cs_left)
+  cs_amount:u64 = select(cs_fits,cs_n,cs_left)
+  cs_zero:u64 = const() {"value":0}
+  cs_empty:bool = compare.eq(cs_amount,cs_zero)
+  branch cs_empty unchanged(cs_r,cs_g,cs_pos) copy_dest(cs_r,cs_s,cs_amount,cs_g,cs_sz,cs_pos,cs_cap,cs_src,cs_dst)
+block copy_dest(cd_r:mutbuf,cd_s:mutbuf,cd_n:u64,cd_g:u64,cd_sz:u64,cd_pos:u64,cd_cap:u64,cd_src:u64,cd_dst:u64)
+  cd_ok:bool = compare.lt(cd_dst,cd_cap)
+  branch cd_ok copy_room(cd_r,cd_s,cd_n,cd_g,cd_sz,cd_pos,cd_cap,cd_src,cd_dst) no_space(cd_r)
+block copy_room(cr_r:mutbuf,cr_s:mutbuf,cr_n:u64,cr_g:u64,cr_sz:u64,cr_pos:u64,cr_cap:u64,cr_src:u64,cr_dst:u64)
+  cr_left:u64 = int.sub.wrap(cr_cap,cr_dst)
+  cr_fits:bool = compare.le(cr_n,cr_left)
+  cr_amount:u64 = select(cr_fits,cr_n,cr_left)
+  cr_send:u64 = int.add.wrap(cr_src,cr_amount)
+  cr_dend:u64 = int.add.wrap(cr_dst,cr_amount)
+  cr_a:bool = compare.le(cr_send,cr_dst)
+  cr_b:bool = compare.le(cr_dend,cr_src)
+  cr_ok:bool = bool.or(cr_a,cr_b)
+  branch cr_ok copy_generation(cr_r,cr_s,cr_amount,cr_g,cr_sz,cr_pos,cr_src,cr_dst,cr_dend) invalid(cr_r)
+block copy_generation(cg_r:mutbuf,cg_s:mutbuf,cg_n:u64,cg_g:u64,cg_sz:u64,cg_pos:u64,cg_src:u64,cg_dst:u64,cg_end:u64)
+  cg_max:u64 = const() {"value":18446744073709551615}
+  cg_ok:bool = compare.lt(cg_g,cg_max)
+  branch cg_ok copy_prepare(cg_r,cg_s,cg_n,cg_g,cg_sz,cg_pos,cg_src,cg_dst,cg_end) exhausted(cg_r)
+block copy_prepare(cb_r:mutbuf,cb_s:mutbuf,cb_n:u64,cb_g:u64,cb_sz:u64,cb_pos:u64,cb_src:u64,cb_dst:u64,cb_end:u64)
+  cb_one:u64 = const() {"value":1}
+  cb_ng:u64 = int.add.wrap(cb_g,cb_one)
+  cb_ext:bool = compare.gt(cb_end,cb_sz)
+  cb_ns:u64 = select(cb_ext,cb_end,cb_sz)
+  jump copy_gap(cb_r,cb_s,cb_n,cb_ng,cb_ns,cb_pos,cb_src,cb_dst,cb_sz)
+block copy_gap(ca_r:mutbuf,ca_s:mutbuf,ca_n:u64,ca_g:u64,ca_sz:u64,ca_pos:u64,ca_src:u64,ca_dst:u64,ca_i:u64)
+  ca_more:bool = compare.lt(ca_i,ca_dst)
+  branch ca_more copy_gap_byte(ca_r,ca_s,ca_n,ca_g,ca_sz,ca_pos,ca_src,ca_dst,ca_i) copy_begin(ca_r,ca_s,ca_n,ca_g,ca_sz,ca_pos,ca_src,ca_dst)
+block copy_gap_byte(cf_r:mutbuf,cf_s:mutbuf,cf_n:u64,cf_g:u64,cf_sz:u64,cf_pos:u64,cf_src:u64,cf_dst:u64,cf_i:u64)
+  cf_h:u64 = const() {"value":24}
+  cf_addr:u64 = int.add.wrap(cf_i,cf_h)
+  cf_off:usize = int.cast(cf_addr) {"mode":"wrap"}
+  cf_z:u8 = const() {"value":0}
+  _ = buffer.store(cf_s,cf_off,cf_z)
+  cf_one:u64 = const() {"value":1}
+  cf_next:u64 = int.add.wrap(cf_i,cf_one)
+  jump copy_gap(cf_r,cf_s,cf_n,cf_g,cf_sz,cf_pos,cf_src,cf_dst,cf_next)
+block copy_begin(ct_r:mutbuf,ct_s:mutbuf,ct_n:u64,ct_g:u64,ct_sz:u64,ct_pos:u64,ct_src:u64,ct_dst:u64)
+  ct_zero:u64 = const() {"value":0}
+  jump copy_loop(ct_r,ct_s,ct_n,ct_g,ct_sz,ct_pos,ct_src,ct_dst,ct_zero)
+block copy_loop(cl_r:mutbuf,cl_s:mutbuf,cl_n:u64,cl_g:u64,cl_sz:u64,cl_pos:u64,cl_src:u64,cl_dst:u64,cl_i:u64)
+  cl_more:bool = compare.lt(cl_i,cl_n)
+  branch cl_more copy_byte(cl_r,cl_s,cl_n,cl_g,cl_sz,cl_pos,cl_src,cl_dst,cl_i) commit(cl_r,cl_s,cl_g,cl_sz,cl_pos,cl_n)
+block copy_byte(cx_r:mutbuf,cx_s:mutbuf,cx_n:u64,cx_g:u64,cx_sz:u64,cx_pos:u64,cx_src:u64,cx_dst:u64,cx_i:u64)
+  cx_h:u64 = const() {"value":24}
+  cx_base:u64 = int.add.wrap(cx_i,cx_h)
+  cx_sa:u64 = int.add.wrap(cx_src,cx_base)
+  cx_da:u64 = int.add.wrap(cx_dst,cx_base)
+  cx_so:usize = int.cast(cx_sa) {"mode":"wrap"}
+  cx_do:usize = int.cast(cx_da) {"mode":"wrap"}
+  cx_b:u8 = buffer.load(cx_s,cx_so)
+  _ = buffer.store(cx_s,cx_do,cx_b)
+  cx_one:u64 = const() {"value":1}
+  cx_next:u64 = int.add.wrap(cx_i,cx_one)
+  jump copy_loop(cx_r,cx_s,cx_n,cx_g,cx_sz,cx_pos,cx_src,cx_dst,cx_next)
+block split_prior(sp_q:readbuf,sp_r:mutbuf,sp_s:mutbuf,sp_ql:usize,sp_op:u64,sp_ex:u64,sp_n:u64,sp_g:u64,sp_sz:u64,sp_pos:u64,sp_cap:u64,sp_seek:bool)
+  zg_eleven:u64 = const() {"value":11}
+  zg_is:bool = compare.eq(sp_op,zg_eleven)
+  branch zg_is grow_wire(sp_q,sp_r,sp_s,sp_ql,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap) split_zero(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek)
+block split_zero(sp_qz:readbuf,sp_rz:mutbuf,sp_szbuf:mutbuf,sp_qlz:usize,sp_opz:u64,sp_exz:u64,sp_nz:u64,sp_gz:u64,sp_szz:u64,sp_posz:u64,sp_capz:u64,sp_seekz:bool)
+  rz_ten:u64 = const() {"value":10}
+  rz_is:bool = compare.eq(sp_opz,rz_ten)
+  branch rz_is zero_wire(sp_qz,sp_rz,sp_szbuf,sp_qlz,sp_exz,sp_nz,sp_gz,sp_szz,sp_posz) split_metadata(sp_qz,sp_rz,sp_szbuf,sp_qlz,sp_opz,sp_exz,sp_nz,sp_gz,sp_szz,sp_posz,sp_capz,sp_seekz)
+block grow_wire(gw_q:readbuf,gw_r:mutbuf,gw_s:mutbuf,gw_ql:usize,gw_ex:u64,gw_n:u64,gw_g:u64,gw_sz:u64,gw_pos:u64,gw_cap:u64)
+  gw_h:usize = const() {"value":32}
+  gw_max:u64 = const() {"value":4096}
+  gw_zero:u64 = const() {"value":0}
+  gw_a:bool = compare.eq(gw_ql,gw_h)
+  gw_b:bool = compare.le(gw_n,gw_max)
+  gw_c:bool = compare.gt(gw_n,gw_zero)
+  gw_d:bool = bool.and(gw_a,gw_b)
+  gw_ok:bool = bool.and(gw_d,gw_c)
+  branch gw_ok grow_offset(gw_q,gw_r,gw_s,gw_ex,gw_n,gw_g,gw_sz,gw_pos,gw_cap) invalid(gw_r)
+block grow_offset(go_q:readbuf,go_r:mutbuf,go_s:mutbuf,go_ex:u64,go_n:u64,go_g:u64,go_sz:u64,go_pos:u64,go_cap:u64)
+  go_h:usize = const() {"value":24}
+  go_off:u64 = call(go_q,go_h) {"function":"read_u64"}
+  go_max:u64 = const() {"value":9223372036854775807}
+  go_ok:bool = compare.le(go_off,go_max)
+  branch go_ok grow_version(go_r,go_s,go_ex,go_n,go_g,go_sz,go_pos,go_cap,go_off) seek_range(go_r)
+block grow_version(gv_r:mutbuf,gv_s:mutbuf,gv_ex:u64,gv_n:u64,gv_g:u64,gv_sz:u64,gv_pos:u64,gv_cap:u64,gv_off:u64)
+  gv_ok:bool = compare.eq(gv_ex,gv_g)
+  branch gv_ok grow_bound(gv_r,gv_s,gv_n,gv_g,gv_sz,gv_pos,gv_cap,gv_off) stale(gv_r)
+block grow_bound(gb_r:mutbuf,gb_s:mutbuf,gb_n:u64,gb_g:u64,gb_sz:u64,gb_pos:u64,gb_cap:u64,gb_off:u64)
+  gb_ok:bool = compare.le(gb_off,gb_cap)
+  branch gb_ok grow_room(gb_r,gb_s,gb_n,gb_g,gb_sz,gb_pos,gb_cap,gb_off) no_space(gb_r)
+block grow_room(gr_r:mutbuf,gr_s:mutbuf,gr_n:u64,gr_g:u64,gr_sz:u64,gr_pos:u64,gr_cap:u64,gr_off:u64)
+  gr_left:u64 = int.sub.wrap(gr_cap,gr_off)
+  gr_ok:bool = compare.le(gr_n,gr_left)
+  branch gr_ok grow_generation(gr_r,gr_s,gr_n,gr_g,gr_sz,gr_pos,gr_off) no_space(gr_r)
+block grow_generation(gg_r:mutbuf,gg_s:mutbuf,gg_n:u64,gg_g:u64,gg_sz:u64,gg_pos:u64,gg_off:u64)
+  gg_max:u64 = const() {"value":18446744073709551615}
+  gg_ok:bool = compare.lt(gg_g,gg_max)
+  branch gg_ok grow_prepare(gg_r,gg_s,gg_n,gg_g,gg_sz,gg_pos,gg_off) exhausted(gg_r)
+block grow_prepare(gp_r:mutbuf,gp_s:mutbuf,gp_n:u64,gp_g:u64,gp_sz:u64,gp_pos:u64,gp_off:u64)
+  gp_end:u64 = int.add.wrap(gp_off,gp_n)
+  gp_ext:bool = compare.gt(gp_end,gp_sz)
+  gp_newsize:u64 = select(gp_ext,gp_end,gp_sz)
+  gp_gap:bool = compare.gt(gp_off,gp_sz)
+  gp_start:u64 = select(gp_gap,gp_sz,gp_off)
+  gp_one:u64 = const() {"value":1}
+  gp_newgen:u64 = int.add.wrap(gp_g,gp_one)
+  jump grow_loop(gp_r,gp_s,gp_n,gp_newgen,gp_newsize,gp_pos,gp_end,gp_start)
+block grow_loop(gl_r:mutbuf,gl_s:mutbuf,gl_n:u64,gl_g:u64,gl_sz:u64,gl_pos:u64,gl_end:u64,gl_i:u64)
+  gl_more:bool = compare.lt(gl_i,gl_end)
+  branch gl_more grow_byte(gl_r,gl_s,gl_n,gl_g,gl_sz,gl_pos,gl_end,gl_i) commit(gl_r,gl_s,gl_g,gl_sz,gl_pos,gl_n)
+block grow_byte(gx_r:mutbuf,gx_s:mutbuf,gx_n:u64,gx_g:u64,gx_sz:u64,gx_pos:u64,gx_end:u64,gx_i:u64)
+  gx_h:u64 = const() {"value":24}
+  gx_a:u64 = int.add.wrap(gx_i,gx_h)
+  gx_off:usize = int.cast(gx_a) {"mode":"wrap"}
+  gx_zero:u8 = const() {"value":0}
+  _ = buffer.store(gx_s,gx_off,gx_zero)
+  gx_one:u64 = const() {"value":1}
+  gx_next:u64 = int.add.wrap(gx_i,gx_one)
+  jump grow_loop(gx_r,gx_s,gx_n,gx_g,gx_sz,gx_pos,gx_end,gx_next)
+block zero_wire(zw_q:readbuf,zw_r:mutbuf,zw_s:mutbuf,zw_ql:usize,zw_ex:u64,zw_n:u64,zw_g:u64,zw_sz:u64,zw_pos:u64)
+  zw_h:usize = const() {"value":32}
+  zw_max:u64 = const() {"value":4096}
+  zw_a:bool = compare.eq(zw_ql,zw_h)
+  zw_b:bool = compare.le(zw_n,zw_max)
+  zw_ok:bool = bool.and(zw_a,zw_b)
+  branch zw_ok zero_offset(zw_q,zw_r,zw_s,zw_ex,zw_n,zw_g,zw_sz,zw_pos) invalid(zw_r)
+block zero_offset(zo_q:readbuf,zo_r:mutbuf,zo_s:mutbuf,zo_ex:u64,zo_n:u64,zo_g:u64,zo_sz:u64,zo_pos:u64)
+  zo_h:usize = const() {"value":24}
+  zo_off:u64 = call(zo_q,zo_h) {"function":"read_u64"}
+  zo_max:u64 = const() {"value":9223372036854775807}
+  zo_ok:bool = compare.le(zo_off,zo_max)
+  branch zo_ok zero_version(zo_r,zo_s,zo_ex,zo_n,zo_g,zo_sz,zo_pos,zo_off) seek_range(zo_r)
+block zero_version(zv_r:mutbuf,zv_s:mutbuf,zv_ex:u64,zv_n:u64,zv_g:u64,zv_sz:u64,zv_pos:u64,zv_off:u64)
+  zv_ok:bool = compare.eq(zv_ex,zv_g)
+  branch zv_ok zero_amount(zv_r,zv_s,zv_n,zv_g,zv_sz,zv_pos,zv_off) stale(zv_r)
+block zero_amount(za_r:mutbuf,za_s:mutbuf,za_n:u64,za_g:u64,za_sz:u64,za_pos:u64,za_off:u64)
+  za_below:bool = compare.lt(za_off,za_sz)
+  za_base:u64 = select(za_below,za_off,za_sz)
+  za_left:u64 = int.sub.wrap(za_sz,za_base)
+  za_fit:bool = compare.le(za_n,za_left)
+  za_count:u64 = select(za_fit,za_n,za_left)
+  za_zero:u64 = const() {"value":0}
+  za_empty:bool = compare.eq(za_count,za_zero)
+  branch za_empty unchanged(za_r,za_g,za_pos) zero_generation(za_r,za_s,za_g,za_sz,za_pos,za_base,za_count)
+block zero_generation(zg_r:mutbuf,zg_s:mutbuf,zg_g:u64,zg_sz:u64,zg_pos:u64,zg_base:u64,zg_n:u64)
+  zg_max:u64 = const() {"value":18446744073709551615}
+  zg_ok:bool = compare.lt(zg_g,zg_max)
+  branch zg_ok zero_prepare(zg_r,zg_s,zg_g,zg_sz,zg_pos,zg_base,zg_n) exhausted(zg_r)
+block zero_prepare(zp_r:mutbuf,zp_s:mutbuf,zp_g:u64,zp_sz:u64,zp_pos:u64,zp_base:u64,zp_n:u64)
+  zp_one:u64 = const() {"value":1}
+  zp_new:u64 = int.add.wrap(zp_g,zp_one)
+  zp_zero:u64 = const() {"value":0}
+  jump zero_loop(zp_r,zp_s,zp_new,zp_sz,zp_pos,zp_base,zp_n,zp_zero)
+block zero_loop(zl_r:mutbuf,zl_s:mutbuf,zl_g:u64,zl_sz:u64,zl_pos:u64,zl_base:u64,zl_n:u64,zl_i:u64)
+  zl_more:bool = compare.lt(zl_i,zl_n)
+  branch zl_more zero_byte(zl_r,zl_s,zl_g,zl_sz,zl_pos,zl_base,zl_n,zl_i) commit(zl_r,zl_s,zl_g,zl_sz,zl_pos,zl_n)
+block zero_byte(zb_r:mutbuf,zb_s:mutbuf,zb_g:u64,zb_sz:u64,zb_pos:u64,zb_base:u64,zb_n:u64,zb_i:u64)
+  zb_h:u64 = const() {"value":24}
+  zb_ix:u64 = int.add.wrap(zb_base,zb_i)
+  zb_addr:u64 = int.add.wrap(zb_ix,zb_h)
+  zb_off:usize = int.cast(zb_addr) {"mode":"wrap"}
+  zb_zero:u8 = const() {"value":0}
+  _ = buffer.store(zb_s,zb_off,zb_zero)
+  zb_one:u64 = const() {"value":1}
+  zb_next:u64 = int.add.wrap(zb_i,zb_one)
+  jump zero_loop(zb_r,zb_s,zb_g,zb_sz,zb_pos,zb_base,zb_n,zb_next)
+block split_metadata(sm_q:readbuf,sm_r:mutbuf,sm_s:mutbuf,sm_ql:usize,sm_op:u64,sm_ex:u64,sm_n:u64,sm_g:u64,sm_sz:u64,sm_pos:u64,sm_cap:u64,sm_seek:bool)
+  mt_nine:u64 = const() {"value":9}
+  mt_is:bool = compare.eq(sm_op,mt_nine)
+  branch mt_is meta_wire(sm_r,sm_ql,sm_ex,sm_n,sm_g,sm_sz,sm_pos,sm_cap) split_pwrite(sm_q,sm_r,sm_s,sm_ql,sm_op,sm_ex,sm_n,sm_g,sm_sz,sm_pos,sm_cap,sm_seek)
+block meta_wire(mw_r:mutbuf,mw_ql:usize,mw_ex:u64,mw_n:u64,mw_g:u64,mw_sz:u64,mw_pos:u64,mw_cap:u64)
+  mw_header:usize = const() {"value":24}
+  mw_zero:u64 = const() {"value":0}
+  mw_a:bool = compare.eq(mw_ql,mw_header)
+  mw_b:bool = compare.eq(mw_n,mw_zero)
+  mw_ok:bool = bool.and(mw_a,mw_b)
+  branch mw_ok meta_version(mw_r,mw_ex,mw_g,mw_sz,mw_pos,mw_cap) invalid(mw_r)
+block meta_version(mv_r:mutbuf,mv_ex:u64,mv_g:u64,mv_sz:u64,mv_pos:u64,mv_cap:u64)
+  mv_ok:bool = compare.eq(mv_ex,mv_g)
+  branch mv_ok meta_room(mv_r,mv_g,mv_sz,mv_pos,mv_cap) stale(mv_r)
+block meta_room(mr_r:mutbuf,mr_g:u64,mr_sz:u64,mr_pos:u64,mr_cap:u64)
+  mr_len:usize = buffer.len(mr_r)
+  mr_need:usize = const() {"value":40}
+  mr_ok:bool = compare.ge(mr_len,mr_need)
+  branch mr_ok meta_emit(mr_r,mr_g,mr_sz,mr_pos,mr_cap) short()
+block meta_emit(me_r:mutbuf,me_g:u64,me_sz:u64,me_pos:u64,me_cap:u64)
+  me_code:u32 = const() {"value":0}
+  me_rc:u32 = call(me_r,me_code,me_sz,me_pos,me_g) {"function":"response"}
+  me_off:usize = const() {"value":32}
+  me_tail:u32 = call(me_r,me_off,me_cap) {"function":"write_u64"}
+  ret(me_rc)
+block split_pwrite(pwq:readbuf,pwr:mutbuf,pws:mutbuf,pwql:usize,pwop:u64,pwex:u64,pwn:u64,pwg:u64,pwsz:u64,pwpos:u64,pwcap:u64,pwseek:bool)
+  pw_eight:u64 = const() {"value":8}
+  pw_is:bool = compare.eq(pwop,pw_eight)
+  branch pw_is pwrite_shape(pwq,pwr,pws,pwql,pwex,pwn,pwg,pwsz,pwpos,pwcap) split_pread(pwq,pwr,pws,pwql,pwop,pwex,pwn,pwg,pwsz,pwpos,pwcap,pwseek)
+block split_pread(sp_q2:readbuf,sp_r2:mutbuf,sp_s2:mutbuf,sp_ql2:usize,sp_op2:u64,sp_ex2:u64,sp_n2:u64,sp_g2:u64,sp_sz2:u64,sp_pos2:u64,sp_cap2:u64,sp_seek2:bool)
+  pr_seven:u64 = const() {"value":7}
+  pr_is:bool = compare.eq(sp_op2,pr_seven)
+  branch pr_is pread_shape(sp_q2,sp_r2,sp_s2,sp_ql2,sp_ex2,sp_n2,sp_g2,sp_sz2,sp_pos2) split_append(sp_q2,sp_r2,sp_s2,sp_ql2,sp_op2,sp_ex2,sp_n2,sp_g2,sp_sz2,sp_pos2,sp_cap2,sp_seek2)
+block pwrite_shape(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64)
+  ps_max:u64 = const() {"value":4096}
+  ps_ok:bool = compare.le(ps_n,ps_max)
+  branch ps_ok pwrite_wire(ps_q,ps_r,ps_s,ps_ql,ps_ex,ps_n,ps_g,ps_sz,ps_pos,ps_cap) invalid(ps_r)
+block pwrite_wire(pw_q:readbuf,pw_r:mutbuf,pw_s:mutbuf,pw_ql:usize,pw_ex:u64,pw_n:u64,pw_g:u64,pw_sz:u64,pw_pos:u64,pw_cap:u64)
+  pw_h:usize = const() {"value":32}
+  pw_nu:usize = int.cast(pw_n) {"mode":"wrap"}
+  pw_need:usize = int.add.wrap(pw_h,pw_nu)
+  pw_ok:bool = compare.eq(pw_ql,pw_need)
+  branch pw_ok pwrite_offset(pw_q,pw_r,pw_s,pw_ex,pw_n,pw_g,pw_sz,pw_pos,pw_cap) invalid(pw_r)
+block pwrite_offset(px_q:readbuf,px_r:mutbuf,px_s:mutbuf,px_ex:u64,px_n:u64,px_g:u64,px_sz:u64,px_pos:u64,px_cap:u64)
+  px_h:usize = const() {"value":24}
+  px_off:u64 = call(px_q,px_h) {"function":"read_u64"}
+  px_max:u64 = const() {"value":9223372036854775807}
+  px_ok:bool = compare.le(px_off,px_max)
+  branch px_ok pwrite_version(px_q,px_r,px_s,px_ex,px_n,px_g,px_sz,px_pos,px_cap,px_off) seek_range(px_r)
+block pwrite_version(py_q:readbuf,py_r:mutbuf,py_s:mutbuf,py_ex:u64,py_n:u64,py_g:u64,py_sz:u64,py_pos:u64,py_cap:u64,py_off:u64)
+  py_ok:bool = compare.eq(py_ex,py_g)
+  branch py_ok pwrite_empty(py_q,py_r,py_s,py_n,py_g,py_sz,py_pos,py_cap,py_off) stale(py_r)
+block pwrite_empty(pe_q:readbuf,pe_r:mutbuf,pe_s:mutbuf,pe_n:u64,pe_g:u64,pe_sz:u64,pe_pos:u64,pe_cap:u64,pe_off:u64)
+  pe_zero:u64 = const() {"value":0}
+  pe_empty:bool = compare.eq(pe_n,pe_zero)
+  branch pe_empty unchanged(pe_r,pe_g,pe_pos) pwrite_space(pe_q,pe_r,pe_s,pe_n,pe_g,pe_sz,pe_pos,pe_cap,pe_off)
+block pwrite_space(pt_q:readbuf,pt_r:mutbuf,pt_s:mutbuf,pt_n:u64,pt_g:u64,pt_sz:u64,pt_pos:u64,pt_cap:u64,pt_off:u64)
+  pt_ok:bool = compare.lt(pt_off,pt_cap)
+  branch pt_ok pwrite_amount(pt_q,pt_r,pt_s,pt_n,pt_g,pt_sz,pt_pos,pt_cap,pt_off) no_space(pt_r)
+block pwrite_amount(pu_q:readbuf,pu_r:mutbuf,pu_s:mutbuf,pu_n:u64,pu_g:u64,pu_sz:u64,pu_pos:u64,pu_cap:u64,pu_off:u64)
+  pu_space:u64 = int.sub.wrap(pu_cap,pu_off)
+  pu_fit:bool = compare.le(pu_n,pu_space)
+  pu_amount:u64 = select(pu_fit,pu_n,pu_space)
+  pu_max:u64 = const() {"value":18446744073709551615}
+  pu_ok:bool = compare.lt(pu_g,pu_max)
+  branch pu_ok pwrite_prepare(pu_q,pu_r,pu_s,pu_amount,pu_g,pu_sz,pu_pos,pu_off) exhausted(pu_r)
+block pwrite_prepare(pp_q:readbuf,pp_r:mutbuf,pp_s:mutbuf,pp_n:u64,pp_g:u64,pp_sz:u64,pp_pos:u64,pp_off:u64)
+  pp_end:u64 = int.add.wrap(pp_off,pp_n)
+  pp_grow:bool = compare.gt(pp_end,pp_sz)
+  pp_newsize:u64 = select(pp_grow,pp_end,pp_sz)
+  pp_one:u64 = const() {"value":1}
+  pp_newgen:u64 = int.add.wrap(pp_g,pp_one)
+  jump pwrite_gap(pp_q,pp_r,pp_s,pp_n,pp_newgen,pp_newsize,pp_pos,pp_off,pp_sz)
+block pwrite_gap(pg_q:readbuf,pg_r:mutbuf,pg_s:mutbuf,pg_n:u64,pg_g:u64,pg_sz:u64,pg_pos:u64,pg_off:u64,pg_i:u64)
+  pg_more:bool = compare.lt(pg_i,pg_off)
+  branch pg_more pwrite_fill(pg_q,pg_r,pg_s,pg_n,pg_g,pg_sz,pg_pos,pg_off,pg_i) pwrite_begin(pg_q,pg_r,pg_s,pg_n,pg_g,pg_sz,pg_pos,pg_off)
+block pwrite_fill(pf_q:readbuf,pf_r:mutbuf,pf_s:mutbuf,pf_n:u64,pf_g:u64,pf_sz:u64,pf_pos:u64,pf_off:u64,pf_i:u64)
+  pf_h:u64 = const() {"value":24}
+  pf_a:u64 = int.add.wrap(pf_i,pf_h)
+  pf_addr:usize = int.cast(pf_a) {"mode":"wrap"}
+  pf_z:u8 = const() {"value":0}
+  _ = buffer.store(pf_s,pf_addr,pf_z)
+  pf_one:u64 = const() {"value":1}
+  pf_next:u64 = int.add.wrap(pf_i,pf_one)
+  jump pwrite_gap(pf_q,pf_r,pf_s,pf_n,pf_g,pf_sz,pf_pos,pf_off,pf_next)
+block pwrite_begin(pi_q:readbuf,pi_r:mutbuf,pi_s:mutbuf,pi_n:u64,pi_g:u64,pi_sz:u64,pi_pos:u64,pi_off:u64)
+  pi_zero:u64 = const() {"value":0}
+  jump pwrite_loop(pi_q,pi_r,pi_s,pi_n,pi_g,pi_sz,pi_pos,pi_off,pi_zero)
+block pwrite_loop(pj_q:readbuf,pj_r:mutbuf,pj_s:mutbuf,pj_n:u64,pj_g:u64,pj_sz:u64,pj_pos:u64,pj_off:u64,pj_i:u64)
+  pj_more:bool = compare.lt(pj_i,pj_n)
+  branch pj_more pwrite_byte(pj_q,pj_r,pj_s,pj_n,pj_g,pj_sz,pj_pos,pj_off,pj_i) commit(pj_r,pj_s,pj_g,pj_sz,pj_pos,pj_n)
+block pwrite_byte(pk_q:readbuf,pk_r:mutbuf,pk_s:mutbuf,pk_n:u64,pk_g:u64,pk_sz:u64,pk_pos:u64,pk_off:u64,pk_i:u64)
+  pk_qh:u64 = const() {"value":32}
+  pk_sh:u64 = const() {"value":24}
+  pk_src:u64 = int.add.wrap(pk_i,pk_qh)
+  pk_ix:u64 = int.add.wrap(pk_off,pk_i)
+  pk_dst:u64 = int.add.wrap(pk_ix,pk_sh)
+  pk_so:usize = int.cast(pk_src) {"mode":"wrap"}
+  pk_do:usize = int.cast(pk_dst) {"mode":"wrap"}
+  pk_b:u8 = buffer.load(pk_q,pk_so)
+  _ = buffer.store(pk_s,pk_do,pk_b)
+  pk_one:u64 = const() {"value":1}
+  pk_next:u64 = int.add.wrap(pk_i,pk_one)
+  jump pwrite_loop(pk_q,pk_r,pk_s,pk_n,pk_g,pk_sz,pk_pos,pk_off,pk_next)
+block split_append(sa_q:readbuf,sa_r:mutbuf,sa_s:mutbuf,sa_ql:usize,sa_op:u64,sa_ex:u64,sa_n:u64,sa_g:u64,sa_sz:u64,sa_pos:u64,sa_cap:u64,sa_seek:bool)
+  ap_six:u64 = const() {"value":6}
+  ap_append:bool = compare.eq(sa_op,ap_six)
+  branch ap_append append_shape(sa_q,sa_r,sa_s,sa_ql,sa_ex,sa_n,sa_g,sa_sz,sa_pos,sa_cap) split_legacy(sa_q,sa_r,sa_s,sa_ql,sa_op,sa_ex,sa_n,sa_g,sa_sz,sa_pos,sa_cap,sa_seek)
+block pread_shape(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64)
+  pa_h:usize = const() {"value":32}
+  pa_max:u64 = const() {"value":4096}
+  pa_a:bool = compare.eq(pa_ql,pa_h)
+  pa_b:bool = compare.le(pa_n,pa_max)
+  pa_ok:bool = bool.and(pa_a,pa_b)
+  branch pa_ok pread_offset(pa_q,pa_r,pa_s,pa_ex,pa_n,pa_g,pa_sz,pa_pos) invalid(pa_r)
+block pread_offset(po_q:readbuf,po_r:mutbuf,po_s:mutbuf,po_ex:u64,po_n:u64,po_g:u64,po_sz:u64,po_pos:u64)
+  po_h:usize = const() {"value":24}
+  po_off:u64 = call(po_q,po_h) {"function":"read_u64"}
+  po_max:u64 = const() {"value":9223372036854775807}
+  po_ok:bool = compare.le(po_off,po_max)
+  branch po_ok pread_version(po_r,po_s,po_ex,po_n,po_g,po_sz,po_pos,po_off) seek_range(po_r)
+block pread_version(pv_r:mutbuf,pv_s:mutbuf,pv_ex:u64,pv_n:u64,pv_g:u64,pv_sz:u64,pv_pos:u64,pv_off:u64)
+  pv_ok:bool = compare.eq(pv_ex,pv_g)
+  branch pv_ok pread_amount(pv_r,pv_s,pv_n,pv_g,pv_sz,pv_pos,pv_off) stale(pv_r)
+block pread_amount(pm_r:mutbuf,pm_s:mutbuf,pm_n:u64,pm_g:u64,pm_sz:u64,pm_pos:u64,pm_off:u64)
+  pm_below:bool = compare.lt(pm_off,pm_sz)
+  pm_base:u64 = select(pm_below,pm_off,pm_sz)
+  pm_remaining:u64 = int.sub.wrap(pm_sz,pm_base)
+  pm_fits:bool = compare.le(pm_n,pm_remaining)
+  pm_amount:u64 = select(pm_fits,pm_n,pm_remaining)
+  pm_h:usize = const() {"value":32}
+  pm_nu:usize = int.cast(pm_amount) {"mode":"wrap"}
+  pm_need:usize = int.add.wrap(pm_h,pm_nu)
+  pm_len:usize = buffer.len(pm_r)
+  pm_ok:bool = compare.ge(pm_len,pm_need)
+  pm_zero:u64 = const() {"value":0}
+  branch pm_ok pread_loop(pm_r,pm_s,pm_g,pm_pos,pm_base,pm_amount,pm_zero) short()
+block pread_loop(pl_r:mutbuf,pl_s:mutbuf,pl_g:u64,pl_pos:u64,pl_base:u64,pl_n:u64,pl_i:u64)
+  pl_more:bool = compare.lt(pl_i,pl_n)
+  branch pl_more pread_byte(pl_r,pl_s,pl_g,pl_pos,pl_base,pl_n,pl_i) pread_done(pl_r,pl_g,pl_pos,pl_n)
+block pread_byte(pb_r:mutbuf,pb_s:mutbuf,pb_g:u64,pb_pos:u64,pb_base:u64,pb_n:u64,pb_i:u64)
+  pb_sh:u64 = const() {"value":24}
+  pb_rh:u64 = const() {"value":32}
+  pb_ix:u64 = int.add.wrap(pb_base,pb_i)
+  pb_src:u64 = int.add.wrap(pb_ix,pb_sh)
+  pb_dst:u64 = int.add.wrap(pb_i,pb_rh)
+  pb_so:usize = int.cast(pb_src) {"mode":"wrap"}
+  pb_do:usize = int.cast(pb_dst) {"mode":"wrap"}
+  pb_b:u8 = buffer.load(pb_s,pb_so)
+  _ = buffer.store(pb_r,pb_do,pb_b)
+  pb_one:u64 = const() {"value":1}
+  pb_next:u64 = int.add.wrap(pb_i,pb_one)
+  jump pread_loop(pb_r,pb_s,pb_g,pb_pos,pb_base,pb_n,pb_next)
+block pread_done(pn_r:mutbuf,pn_g:u64,pn_pos:u64,pn_n:u64)
+  pn_ok:u32 = const() {"value":0}
+  pn_rc:u32 = call(pn_r,pn_ok,pn_n,pn_pos,pn_g) {"function":"response"}
+  ret(pn_rc)
+block split_legacy(lg_q:readbuf,lg_r:mutbuf,lg_s:mutbuf,lg_ql:usize,lg_op:u64,lg_ex:u64,lg_n:u64,lg_g:u64,lg_sz:u64,lg_pos:u64,lg_cap:u64,lg_seek:bool)
+  branch lg_seek extended(lg_r,lg_s,lg_ql,lg_op,lg_ex,lg_n,lg_g,lg_sz,lg_pos,lg_cap) wire(lg_q,lg_r,lg_s,lg_ql,lg_op,lg_ex,lg_n,lg_g,lg_sz,lg_pos,lg_cap)
+block append_shape(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64)
+  as_max:u64 = const() {"value":4096}
+  as_ok:bool = compare.le(as_n,as_max)
+  branch as_ok append_wire(as_q,as_r,as_s,as_ql,as_ex,as_n,as_g,as_sz,as_pos,as_cap) invalid(as_r)
+block append_wire(aw_q:readbuf,aw_r:mutbuf,aw_s:mutbuf,aw_ql:usize,aw_ex:u64,aw_n:u64,aw_g:u64,aw_sz:u64,aw_pos:u64,aw_cap:u64)
+  aw_h:usize = const() {"value":24}
+  aw_nu:usize = int.cast(aw_n) {"mode":"wrap"}
+  aw_want:usize = int.add.wrap(aw_h,aw_nu)
+  aw_ok:bool = compare.eq(aw_ql,aw_want)
+  branch aw_ok append_version(aw_q,aw_r,aw_s,aw_ex,aw_n,aw_g,aw_sz,aw_pos,aw_cap) invalid(aw_r)
+block append_version(av_q:readbuf,av_r:mutbuf,av_s:mutbuf,av_ex:u64,av_n:u64,av_g:u64,av_sz:u64,av_pos:u64,av_cap:u64)
+  av_ok:bool = compare.eq(av_ex,av_g)
+  branch av_ok append_empty(av_q,av_r,av_s,av_n,av_g,av_sz,av_pos,av_cap) stale(av_r)
+block append_empty(ae_q:readbuf,ae_r:mutbuf,ae_s:mutbuf,ae_n:u64,ae_g:u64,ae_sz:u64,ae_pos:u64,ae_cap:u64)
+  ae_z:u64 = const() {"value":0}
+  ae_empty:bool = compare.eq(ae_n,ae_z)
+  branch ae_empty unchanged(ae_r,ae_g,ae_pos) append_write(ae_q,ae_r,ae_s,ae_n,ae_g,ae_sz,ae_pos,ae_cap)
+block append_write(ax_q:readbuf,ax_r:mutbuf,ax_s:mutbuf,ax_n:u64,ax_g:u64,ax_sz:u64,ax_pos:u64,ax_cap:u64)
+  ax_zero:u64 = const() {"value":0}
+  ax_one:u64 = const() {"value":1}
+  ax_rd:bool = compare.eq(ax_zero,ax_one)
+  jump choose(ax_q,ax_r,ax_s,ax_rd,ax_n,ax_g,ax_sz,ax_sz,ax_cap)
+block extended(ex_r:mutbuf,ex_s:mutbuf,ex_ql:usize,ex_op:u64,ex_ex:u64,ex_n:u64,ex_g:u64,ex_sz:u64,ex_pos:u64,ex_cap:u64)
+  ex_five:u64 = const() {"value":5}
+  ex_truncate:bool = compare.eq(ex_op,ex_five)
+  branch ex_truncate truncate_wire(ex_r,ex_s,ex_ql,ex_ex,ex_n,ex_g,ex_sz,ex_pos,ex_cap) seek_wire(ex_r,ex_s,ex_ql,ex_op,ex_ex,ex_n,ex_g,ex_sz,ex_pos,ex_cap)
+block truncate_wire(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64)
+  tw_header:usize = const() {"value":24}
+  tw_ok:bool = compare.eq(tw_ql,tw_header)
+  branch tw_ok truncate_version(tw_r,tw_s,tw_ex,tw_n,tw_g,tw_sz,tw_pos,tw_cap) invalid(tw_r)
+block truncate_version(tv_r:mutbuf,tv_s:mutbuf,tv_ex:u64,tv_n:u64,tv_g:u64,tv_sz:u64,tv_pos:u64,tv_cap:u64)
+  tv_ok:bool = compare.eq(tv_ex,tv_g)
+  branch tv_ok truncate_range(tv_r,tv_s,tv_n,tv_g,tv_sz,tv_pos,tv_cap) stale(tv_r)
+block truncate_range(tc_r:mutbuf,tc_s:mutbuf,tc_n:u64,tc_g:u64,tc_sz:u64,tc_pos:u64,tc_cap:u64)
+  tc_ok:bool = compare.le(tc_n,tc_cap)
+  branch tc_ok truncate_change(tc_r,tc_s,tc_n,tc_g,tc_sz,tc_pos) seek_range(tc_r)
+block truncate_change(th_r:mutbuf,th_s:mutbuf,th_n:u64,th_g:u64,th_sz:u64,th_pos:u64)
+  th_same:bool = compare.eq(th_n,th_sz)
+  branch th_same unchanged(th_r,th_g,th_pos) truncate_generation(th_r,th_s,th_n,th_g,th_sz,th_pos)
+block truncate_generation(tg_r:mutbuf,tg_s:mutbuf,tg_n:u64,tg_g:u64,tg_sz:u64,tg_pos:u64)
+  tg_max:u64 = const() {"value":18446744073709551615}
+  tg_ok:bool = compare.lt(tg_g,tg_max)
+  branch tg_ok truncate_prepare(tg_r,tg_s,tg_n,tg_g,tg_sz,tg_pos) exhausted(tg_r)
+block truncate_prepare(tp_r:mutbuf,tp_s:mutbuf,tp_n:u64,tp_g:u64,tp_sz:u64,tp_pos:u64)
+  tp_shrink:bool = compare.lt(tp_n,tp_sz)
+  tp_first:u64 = select(tp_shrink,tp_n,tp_sz)
+  tp_end:u64 = select(tp_shrink,tp_sz,tp_n)
+  tp_one:u64 = const() {"value":1}
+  tp_new:u64 = int.add.wrap(tp_g,tp_one)
+  jump truncate_loop(tp_r,tp_s,tp_n,tp_new,tp_pos,tp_first,tp_end)
+block truncate_loop(tl_r:mutbuf,tl_s:mutbuf,tl_n:u64,tl_g:u64,tl_pos:u64,tl_i:u64,tl_end:u64)
+  tl_more:bool = compare.lt(tl_i,tl_end)
+  branch tl_more truncate_zero(tl_r,tl_s,tl_n,tl_g,tl_pos,tl_i,tl_end) truncate_commit(tl_r,tl_s,tl_n,tl_g,tl_pos)
+block truncate_zero(tz_r:mutbuf,tz_s:mutbuf,tz_n:u64,tz_g:u64,tz_pos:u64,tz_i:u64,tz_end:u64)
+  tz_header:u64 = const() {"value":24}
+  tz_addr:u64 = int.add.wrap(tz_i,tz_header)
+  tz_off:usize = int.cast(tz_addr) {"mode":"wrap"}
+  tz_zero:u8 = const() {"value":0}
+  _ = buffer.store(tz_s,tz_off,tz_zero)
+  tz_one:u64 = const() {"value":1}
+  tz_next:u64 = int.add.wrap(tz_i,tz_one)
+  jump truncate_loop(tz_r,tz_s,tz_n,tz_g,tz_pos,tz_next,tz_end)
+block truncate_commit(tk_r:mutbuf,tk_s:mutbuf,tk_n:u64,tk_g:u64,tk_pos:u64)
+  tk_zero:u64 = const() {"value":0}
+  jump commit(tk_r,tk_s,tk_g,tk_n,tk_pos,tk_zero)
+block seek_wire(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64)
+  sw_header:usize = const() {"value":24}
+  sw_ok:bool = compare.eq(sw_ql,sw_header)
+  branch sw_ok seek_version(sw_r,sw_s,sw_op,sw_ex,sw_n,sw_g,sw_sz,sw_pos,sw_cap) invalid(sw_r)
+block seek_version(sv_r:mutbuf,sv_s:mutbuf,sv_op:u64,sv_ex:u64,sv_n:u64,sv_g:u64,sv_sz:u64,sv_pos:u64,sv_cap:u64)
+  sv_ok:bool = compare.eq(sv_ex,sv_g)
+  branch sv_ok seek_base(sv_r,sv_s,sv_op,sv_n,sv_g,sv_sz,sv_pos,sv_cap) stale(sv_r)
+block seek_base(sb_r:mutbuf,sb_s:mutbuf,sb_op:u64,sb_n:u64,sb_g:u64,sb_sz:u64,sb_pos:u64,sb_cap:u64)
+  sb_zero:u64 = const() {"value":0}
+  sb_cur:u64 = const() {"value":3}
+  sb_end:u64 = const() {"value":4}
+  sb_iscur:bool = compare.eq(sb_op,sb_cur)
+  sb_isend:bool = compare.eq(sb_op,sb_end)
+  sb_partial:u64 = select(sb_iscur,sb_pos,sb_zero)
+  sb_base:u64 = select(sb_isend,sb_sz,sb_partial)
+  sb_sign:u64 = const() {"value":9223372036854775808}
+  sb_neg:bool = compare.ge(sb_n,sb_sign)
+  branch sb_neg seek_neg(sb_r,sb_s,sb_n,sb_g,sb_sz,sb_pos,sb_base) seek_pos(sb_r,sb_s,sb_n,sb_g,sb_sz,sb_pos,sb_base,sb_cap)
+block seek_neg(sn_r:mutbuf,sn_s:mutbuf,sn_n:u64,sn_g:u64,sn_sz:u64,sn_pos:u64,sn_base:u64)
+  sn_zero:u64 = const() {"value":0}
+  sn_mag:u64 = int.sub.wrap(sn_zero,sn_n)
+  sn_ok:bool = compare.le(sn_mag,sn_base)
+  sn_target:u64 = int.sub.wrap(sn_base,sn_mag)
+  branch sn_ok seek_change(sn_r,sn_s,sn_g,sn_sz,sn_pos,sn_target) seek_range(sn_r)
+block seek_pos(sx_r:mutbuf,sx_s:mutbuf,sx_n:u64,sx_g:u64,sx_sz:u64,sx_pos:u64,sx_base:u64,sx_cap:u64)
+  sx_space:u64 = int.sub.wrap(sx_cap,sx_base)
+  sx_ok:bool = compare.le(sx_n,sx_space)
+  sx_target:u64 = int.add.wrap(sx_base,sx_n)
+  branch sx_ok seek_change(sx_r,sx_s,sx_g,sx_sz,sx_pos,sx_target) seek_range(sx_r)
+block seek_range(sr_r:mutbuf)
+  sr_code:u32 = const() {"value":8}
+  jump reject(sr_r,sr_code)
+block seek_change(sc_r:mutbuf,sc_s:mutbuf,sc_g:u64,sc_sz:u64,sc_pos:u64,sc_target:u64)
+  sc_same:bool = compare.eq(sc_pos,sc_target)
+  branch sc_same unchanged(sc_r,sc_g,sc_pos) seek_generation(sc_r,sc_s,sc_g,sc_sz,sc_target)
+block seek_generation(sg_r:mutbuf,sg_s:mutbuf,sg_g:u64,sg_sz:u64,sg_target:u64)
+  sg_max:u64 = const() {"value":18446744073709551615}
+  sg_ok:bool = compare.lt(sg_g,sg_max)
+  branch sg_ok seek_commit(sg_r,sg_s,sg_g,sg_sz,sg_target) exhausted(sg_r)
+block seek_commit(sk_r:mutbuf,sk_s:mutbuf,sk_g:u64,sk_sz:u64,sk_target:u64)
+  sk_one:u64 = const() {"value":1}
+  sk_zero:u64 = const() {"value":0}
+  sk_new:u64 = int.add.wrap(sk_g,sk_one)
+  jump commit(sk_r,sk_s,sk_new,sk_sz,sk_target,sk_zero)
+block wire(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64)
+  b5_h:usize = const() {"value":24}
+  b5_nu:usize = int.cast(b5_n) {"mode":"wrap"}
+  b5_wl:usize = int.add.wrap(b5_h,b5_nu)
+  b5_z:u64 = const() {"value":0}
+  b5_rd:bool = compare.eq(b5_op,b5_z)
+  b5_want:usize = select(b5_rd,b5_h,b5_wl)
+  b5_ok:bool = compare.eq(b5_ql,b5_want)
+  branch b5_ok version(b5_q,b5_r,b5_s,b5_rd,b5_ex,b5_n,b5_g,b5_sz,b5_pos,b5_cap) invalid(b5_r)
+block version(b6_q:readbuf,b6_r:mutbuf,b6_s:mutbuf,b6_rd:bool,b6_ex:u64,b6_n:u64,b6_g:u64,b6_sz:u64,b6_pos:u64,b6_cap:u64)
+  b6_ok:bool = compare.eq(b6_ex,b6_g)
+  branch b6_ok choose(b6_q,b6_r,b6_s,b6_rd,b6_n,b6_g,b6_sz,b6_pos,b6_cap) stale(b6_r)
+block stale(b7_r:mutbuf)
+  b7_code:u32 = const() {"value":5}
+  jump reject(b7_r,b7_code)
+block choose(b8_q:readbuf,b8_r:mutbuf,b8_s:mutbuf,b8_rd:bool,b8_n:u64,b8_g:u64,b8_sz:u64,b8_pos:u64,b8_cap:u64)
+  b8_z:u64 = const() {"value":0}
+  b8_below:bool = compare.lt(b8_pos,b8_sz)
+  b8_clamped:u64 = select(b8_below,b8_pos,b8_sz)
+  b8_remaining:u64 = int.sub.wrap(b8_sz,b8_clamped)
+  b8_space:u64 = int.sub.wrap(b8_cap,b8_pos)
+  b8_avail:u64 = select(b8_rd,b8_remaining,b8_space)
+  b8_fits:bool = compare.le(b8_n,b8_avail)
+  b8_amount:u64 = select(b8_fits,b8_n,b8_avail)
+  b8_empty:bool = compare.eq(b8_amount,b8_z)
+  branch b8_empty zero_result(b8_r,b8_rd,b8_n,b8_g,b8_pos) room(b8_q,b8_r,b8_s,b8_rd,b8_g,b8_sz,b8_pos,b8_amount)
+block zero_result(b9_r:mutbuf,b9_rd:bool,b9_n:u64,b9_g:u64,b9_pos:u64)
+  b9_z:u64 = const() {"value":0}
+  b9_is_zero:bool = compare.eq(b9_n,b9_z)
+  b9_ok:bool = bool.or(b9_rd,b9_is_zero)
+  branch b9_ok unchanged(b9_r,b9_g,b9_pos) no_space(b9_r)
+block unchanged(b10_r:mutbuf,b10_g:u64,b10_pos:u64)
+  b10_code:u32 = const() {"value":0}
+  b10_z:u64 = const() {"value":0}
+  b10_rc:u32 = call(b10_r,b10_code,b10_z,b10_pos,b10_g) {"function":"response"}
+  ret(b10_rc)
+block no_space(b11_r:mutbuf)
+  b11_code:u32 = const() {"value":7}
+  jump reject(b11_r,b11_code)
+block room(b12_q:readbuf,b12_r:mutbuf,b12_s:mutbuf,b12_rd:bool,b12_g:u64,b12_sz:u64,b12_pos:u64,b12_n:u64)
+  b12_h:usize = const() {"value":32}
+  b12_nu:usize = int.cast(b12_n) {"mode":"wrap"}
+  b12_rn:usize = int.add.wrap(b12_h,b12_nu)
+  b12_need:usize = select(b12_rd,b12_rn,b12_h)
+  b12_len:usize = buffer.len(b12_r)
+  b12_ok:bool = compare.ge(b12_len,b12_need)
+  branch b12_ok advance(b12_q,b12_r,b12_s,b12_rd,b12_g,b12_sz,b12_pos,b12_n) short()
+block advance(b13_q:readbuf,b13_r:mutbuf,b13_s:mutbuf,b13_rd:bool,b13_g:u64,b13_sz:u64,b13_pos:u64,b13_n:u64)
+  b13_mx:u64 = const() {"value":18446744073709551615}
+  b13_ok:bool = compare.lt(b13_g,b13_mx)
+  branch b13_ok route(b13_q,b13_r,b13_s,b13_rd,b13_g,b13_sz,b13_pos,b13_n) exhausted(b13_r)
+block exhausted(b14_r:mutbuf)
+  b14_code:u32 = const() {"value":6}
+  jump reject(b14_r,b14_code)
+block route(b15_q:readbuf,b15_r:mutbuf,b15_s:mutbuf,b15_rd:bool,b15_g:u64,b15_sz:u64,b15_pos:u64,b15_n:u64)
+  b15_one:u64 = const() {"value":1}
+  b15_ng:u64 = int.add.wrap(b15_g,b15_one)
+  b15_np:u64 = int.add.wrap(b15_pos,b15_n)
+  b15_ext:bool = compare.gt(b15_np,b15_sz)
+  b15_grown:u64 = select(b15_ext,b15_np,b15_sz)
+  b15_ns:u64 = select(b15_rd,b15_sz,b15_grown)
+  b15_z:u64 = const() {"value":0}
+  branch b15_rd read_loop(b15_r,b15_s,b15_ng,b15_ns,b15_np,b15_pos,b15_n,b15_z) gap(b15_q,b15_r,b15_s,b15_ng,b15_ns,b15_np,b15_pos,b15_n,b15_sz)
+block gap(b16_q:readbuf,b16_r:mutbuf,b16_s:mutbuf,b16_g:u64,b16_sz:u64,b16_pos:u64,b16_start:u64,b16_n:u64,b16_i:u64)
+  b16_more:bool = compare.lt(b16_i,b16_start)
+  branch b16_more fill(b16_q,b16_r,b16_s,b16_g,b16_sz,b16_pos,b16_start,b16_n,b16_i) begin_write(b16_q,b16_r,b16_s,b16_g,b16_sz,b16_pos,b16_start,b16_n)
+block fill(b17_q:readbuf,b17_r:mutbuf,b17_s:mutbuf,b17_g:u64,b17_sz:u64,b17_pos:u64,b17_start:u64,b17_n:u64,b17_i:u64)
+  b17_h:u64 = const() {"value":24}
+  b17_addr:u64 = int.add.wrap(b17_i,b17_h)
+  b17_off:usize = int.cast(b17_addr) {"mode":"wrap"}
+  b17_z:u8 = const() {"value":0}
+  _ = buffer.store(b17_s,b17_off,b17_z)
+  b17_one:u64 = const() {"value":1}
+  b17_next:u64 = int.add.wrap(b17_i,b17_one)
+  jump gap(b17_q,b17_r,b17_s,b17_g,b17_sz,b17_pos,b17_start,b17_n,b17_next)
+block begin_write(b18_q:readbuf,b18_r:mutbuf,b18_s:mutbuf,b18_g:u64,b18_sz:u64,b18_pos:u64,b18_start:u64,b18_n:u64)
+  b18_z:u64 = const() {"value":0}
+  jump write_loop(b18_q,b18_r,b18_s,b18_g,b18_sz,b18_pos,b18_start,b18_n,b18_z)
+block write_loop(b19_q:readbuf,b19_r:mutbuf,b19_s:mutbuf,b19_g:u64,b19_sz:u64,b19_pos:u64,b19_start:u64,b19_n:u64,b19_i:u64)
+  b19_more:bool = compare.lt(b19_i,b19_n)
+  branch b19_more write_byte(b19_q,b19_r,b19_s,b19_g,b19_sz,b19_pos,b19_start,b19_n,b19_i) commit(b19_r,b19_s,b19_g,b19_sz,b19_pos,b19_n)
+block write_byte(b20_q:readbuf,b20_r:mutbuf,b20_s:mutbuf,b20_g:u64,b20_sz:u64,b20_pos:u64,b20_start:u64,b20_n:u64,b20_i:u64)
+  b20_h:u64 = const() {"value":24}
+  b20_base:u64 = int.add.wrap(b20_i,b20_h)
+  b20_dst:u64 = int.add.wrap(b20_base,b20_start)
+  b20_src_off:usize = int.cast(b20_base) {"mode":"wrap"}
+  b20_dst_off:usize = int.cast(b20_dst) {"mode":"wrap"}
+  b20_b:u8 = buffer.load(b20_q,b20_src_off)
+  _ = buffer.store(b20_s,b20_dst_off,b20_b)
+  b20_one:u64 = const() {"value":1}
+  b20_next:u64 = int.add.wrap(b20_i,b20_one)
+  jump write_loop(b20_q,b20_r,b20_s,b20_g,b20_sz,b20_pos,b20_start,b20_n,b20_next)
+block read_loop(b21_r:mutbuf,b21_s:mutbuf,b21_g:u64,b21_sz:u64,b21_pos:u64,b21_start:u64,b21_n:u64,b21_i:u64)
+  b21_more:bool = compare.lt(b21_i,b21_n)
+  branch b21_more read_byte(b21_r,b21_s,b21_g,b21_sz,b21_pos,b21_start,b21_n,b21_i) commit(b21_r,b21_s,b21_g,b21_sz,b21_pos,b21_n)
+block read_byte(b22_r:mutbuf,b22_s:mutbuf,b22_g:u64,b22_sz:u64,b22_pos:u64,b22_start:u64,b22_n:u64,b22_i:u64)
+  b22_h:u64 = const() {"value":24}
+  b22_rh:u64 = const() {"value":32}
+  b22_base:u64 = int.add.wrap(b22_i,b22_h)
+  b22_src:u64 = int.add.wrap(b22_base,b22_start)
+  b22_dst:u64 = int.add.wrap(b22_i,b22_rh)
+  b22_src_off:usize = int.cast(b22_src) {"mode":"wrap"}
+  b22_dst_off:usize = int.cast(b22_dst) {"mode":"wrap"}
+  b22_b:u8 = buffer.load(b22_s,b22_src_off)
+  _ = buffer.store(b22_r,b22_dst_off,b22_b)
+  b22_one:u64 = const() {"value":1}
+  b22_next:u64 = int.add.wrap(b22_i,b22_one)
+  jump read_loop(b22_r,b22_s,b22_g,b22_sz,b22_pos,b22_start,b22_n,b22_next)
+block commit(b23_r:mutbuf,b23_s:mutbuf,b23_g:u64,b23_sz:u64,b23_pos:u64,b23_n:u64)
+  b23_z:usize = const() {"value":0}
+  b23_e:usize = const() {"value":8}
+  b23_f:usize = const() {"value":16}
+  b23_a:u32 = call(b23_s,b23_e,b23_sz) {"function":"write_u64"}
+  b23_b:u32 = call(b23_s,b23_f,b23_pos) {"function":"write_u64"}
+  b23_c:u32 = call(b23_s,b23_z,b23_g) {"function":"write_u64"}
+  b23_code:u32 = const() {"value":0}
+  b23_rc:u32 = call(b23_r,b23_code,b23_n,b23_pos,b23_g) {"function":"response"}
+  ret(b23_rc)
+block reject(b24_r:mutbuf,b24_code:u32)
+  b24_z:u64 = const() {"value":0}
+  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {"function":"response"}
+  ret(b24_rc)
+end
+fn response(out:mutbuf,code:u32,amount:u64,position:u64,generation:u64) -> (u32) effects(write,trap) entry(start)
+block start(out:mutbuf,code:u32,amount:u64,position:u64,generation:u64)
+  o0:usize = const() {"value":0}
+  o8:usize = const() {"value":8}
+  o16:usize = const() {"value":16}
+  o24:usize = const() {"value":24}
+  wide:u64 = int.cast(code) {"mode":"wrap"}
+  s0:u32 = call(out,o0,wide) {"function":"write_u64"}
+  s1:u32 = call(out,o8,amount) {"function":"write_u64"}
+  s2:u32 = call(out,o16,position) {"function":"write_u64"}
+  s3:u32 = call(out,o24,generation) {"function":"write_u64"}
+  ret(code)
+end
+fn read_u64(bytes:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,offset:usize)
+  mm_start_first:u64 = const() {"value":0}
+  mm_start_initial:u64 = const() {"value":0}
+  jump loop(bytes,offset,mm_start_first,mm_start_initial)
+block loop(mm_loop_input:readbuf,mm_loop_base_offset:usize,mm_loop_index:u64,mm_loop_accumulator:u64)
+  mm_loop_width:u64 = const() {"value":8}
+  mm_loop_more:bool = compare.lt(mm_loop_index,mm_loop_width)
+  branch mm_loop_more read_byte(mm_loop_input,mm_loop_base_offset,mm_loop_index,mm_loop_accumulator) done(mm_loop_accumulator)
+block read_byte(mm_read_byte_byte_input:readbuf,mm_read_byte_word_offset:usize,mm_read_byte_byte_index:u64,mm_read_byte_current:u64)
+  mm_read_byte_index_usize:usize = int.cast(mm_read_byte_byte_index) {"mode":"wrap"}
+  mm_read_byte_address:usize = int.add.wrap(mm_read_byte_word_offset,mm_read_byte_index_usize)
+  mm_read_byte_octet:u8 = buffer.load(mm_read_byte_byte_input,mm_read_byte_address)
+  mm_read_byte_widened:u64 = int.cast(mm_read_byte_octet) {"mode":"wrap"}
+  mm_read_byte_eight:u64 = const() {"value":8}
+  mm_read_byte_shift:u64 = int.mul.wrap(mm_read_byte_byte_index,mm_read_byte_eight)
+  mm_read_byte_shifted:u64 = int.shl.checked(mm_read_byte_widened,mm_read_byte_shift)
+  mm_read_byte_combined:u64 = bit.or(mm_read_byte_current,mm_read_byte_shifted)
+  mm_read_byte_one:u64 = const() {"value":1}
+  mm_read_byte_next:u64 = int.add.wrap(mm_read_byte_byte_index,mm_read_byte_one)
+  jump loop(mm_read_byte_byte_input,mm_read_byte_word_offset,mm_read_byte_next,mm_read_byte_combined)
+block done(mm_done_value:u64)
+  ret(mm_done_value)
+end
+fn read_state(bytes:mutbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,offset:usize)
+  mm_start_first:u64 = const() {"value":0}
+  mm_start_initial:u64 = const() {"value":0}
+  jump loop(bytes,offset,mm_start_first,mm_start_initial)
+block loop(mm_loop_input:mutbuf,mm_loop_base_offset:usize,mm_loop_index:u64,mm_loop_accumulator:u64)
+  mm_loop_width:u64 = const() {"value":8}
+  mm_loop_more:bool = compare.lt(mm_loop_index,mm_loop_width)
+  branch mm_loop_more read_byte(mm_loop_input,mm_loop_base_offset,mm_loop_index,mm_loop_accumulator) done(mm_loop_accumulator)
+block read_byte(mm_read_byte_byte_input:mutbuf,mm_read_byte_word_offset:usize,mm_read_byte_byte_index:u64,mm_read_byte_current:u64)
+  mm_read_byte_index_usize:usize = int.cast(mm_read_byte_byte_index) {"mode":"wrap"}
+  mm_read_byte_address:usize = int.add.wrap(mm_read_byte_word_offset,mm_read_byte_index_usize)
+  mm_read_byte_octet:u8 = buffer.load(mm_read_byte_byte_input,mm_read_byte_address)
+  mm_read_byte_widened:u64 = int.cast(mm_read_byte_octet) {"mode":"wrap"}
+  mm_read_byte_eight:u64 = const() {"value":8}
+  mm_read_byte_shift:u64 = int.mul.wrap(mm_read_byte_byte_index,mm_read_byte_eight)
+  mm_read_byte_shifted:u64 = int.shl.checked(mm_read_byte_widened,mm_read_byte_shift)
+  mm_read_byte_combined:u64 = bit.or(mm_read_byte_current,mm_read_byte_shifted)
+  mm_read_byte_one:u64 = const() {"value":1}
+  mm_read_byte_next:u64 = int.add.wrap(mm_read_byte_byte_index,mm_read_byte_one)
+  jump loop(mm_read_byte_byte_input,mm_read_byte_word_offset,mm_read_byte_next,mm_read_byte_combined)
+block done(mm_done_value:u64)
+  ret(mm_done_value)
+end
+fn write_u64(bytes:mutbuf,offset:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,offset:usize,value:u64)
+  mm_start_first:u64 = const() {"value":0}
+  jump loop(bytes,offset,value,mm_start_first)
+block loop(mm_loop_output:mutbuf,mm_loop_base_offset:usize,mm_loop_word:u64,mm_loop_index:u64)
+  mm_loop_width:u64 = const() {"value":8}
+  mm_loop_more:bool = compare.lt(mm_loop_index,mm_loop_width)
+  branch mm_loop_more write_byte(mm_loop_output,mm_loop_base_offset,mm_loop_word,mm_loop_index) done()
+block write_byte(mm_write_byte_byte_output:mutbuf,mm_write_byte_word_offset:usize,mm_write_byte_source:u64,mm_write_byte_byte_index:u64)
+  mm_write_byte_index_usize:usize = int.cast(mm_write_byte_byte_index) {"mode":"wrap"}
+  mm_write_byte_address:usize = int.add.wrap(mm_write_byte_word_offset,mm_write_byte_index_usize)
+  mm_write_byte_eight:u64 = const() {"value":8}
+  mm_write_byte_shift:u64 = int.mul.wrap(mm_write_byte_byte_index,mm_write_byte_eight)
+  mm_write_byte_shifted:u64 = int.shr.checked(mm_write_byte_source,mm_write_byte_shift)
+  mm_write_byte_octet:u8 = int.cast(mm_write_byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(mm_write_byte_byte_output,mm_write_byte_address,mm_write_byte_octet)
+  mm_write_byte_one:u64 = const() {"value":1}
+  mm_write_byte_next:u64 = int.add.wrap(mm_write_byte_byte_index,mm_write_byte_one)
+  jump loop(mm_write_byte_byte_output,mm_write_byte_word_offset,mm_write_byte_source,mm_write_byte_next)
+block done()
+  mm_done_success:u32 = const() {"value":0}
+  ret(mm_done_success)
+end
