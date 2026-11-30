@@ -4,6 +4,9 @@ on:
     paths:
       - 'arch/x86_64/boot.S'
       - 'arch/x86_64/guest_pit_cpl3.inc'
+      - 'arch/x86_64/guest_pit_fd.inc'
+      - 'src/vfs_fd_route.hepta'
+      - 'src/vfs_ram_file.hepta'
       - 'src/x86_iret_user_admit.hepta'
       - 'src/guest_pit_dispatch.hepta'
       - 'src/x86_idt_gate.hepta'
@@ -44,7 +47,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86
-      - name: Verify live A/B/A CR3 and private data and executable backing on PC and Q35
+      - name: Verify live A/B/A CR3, private backing and descriptor ownership on PC and Q35
         shell: bash
         run: |
           set -euo pipefail
@@ -52,11 +55,12 @@ jobs:
           mkdir -p build
           git rev-parse HEAD > build/guest-pit-cr3-commit.txt
           sha256sum arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc \
+            arch/x86_64/guest_pit_fd.inc src/vfs_fd_route.hepta src/vfs_ram_file.hepta \
             src/x86_iret_user_admit.hepta src/guest_pit_dispatch.hepta \
             src/x86_idt_gate.hepta src/x86_tss_state.hepta src/x86_user_gdt.hepta \
             src/x86_upper_user_gate.hepta src/x86_pde_2m.hepta src/x86_cr3_gate.hepta \
             src/e820_region.hepta src/reservation_gate.hepta tests/test_guest_pit_cr3.py Makefile > build/guest-pit-cr3-sources.txt
-          make -j2 test-guest-pit-cr3 test-guest-pit-cr3-rx HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
+          make -j2 test-guest-pit-cr3 test-guest-pit-cr3-rx test-guest-pit-cr3-fd HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -67,6 +71,9 @@ jobs:
             build/guest-pit-rx-*.log
             build/guest-pit-rx-*.trace
             build/guest-pit-rx-image-sha256.txt
+            build/guest-pit-fd-*.log
+            build/guest-pit-fd-*.trace
+            build/guest-pit-fd-image-sha256.txt
             build/guest-pit-cr3-commit.txt
             build/guest-pit-cr3-sources.txt
             build/guest-pit-cr3-image-sha256.txt

@@ -56,3 +56,26 @@ second root or page. The earlier data-only guest still builds without
 the RX fixture. Neither target enables PCID: QEMU 10.0.13 TCG does not
 advertise it here. This does not claim generalized process-image
 loading or any new Linux acceptance coverage.
+
+## Same numeric descriptor in separate runnable contexts
+
+`make test-guest-pit-cr3-fd` adds a distinct bounded image on PC/Q35. The
+actual CPL3 A and B contexts share executable bytes but have different
+active CR3 roots and saved stacks. A submits descriptor 0 before the first
+PIT interrupt; B submits descriptor 0 after the switch; A reads descriptor
+0 again after its saved frame is restored. A fixed #UD/IRETQ fixture
+interface carries the request. This is not the Linux SYSCALL ABI.
+
+The kernel selects a separate table and RAM description for the validated
+root and scheduled context, then calls the pinned native HIA route/read
+subjects. The users independently check the returned bytes `a`, `y`,
+`b`. The kernel checks A's cursor advanced from 0 to 2 and B's from 1
+to 2. QEMU traces independently check submitted FD 0, the user trap sites,
+the two distinct roots, and the returned register values at both hardware
+interrupts and A's terminal trap. The same-table control reaches B but
+routes to the wrong object. The same-backing control reaches B with the
+right table, but B receives A's second byte and rejects it itself.
+
+This builds on the one-CPU fixture only. It adds no clone, process lifecycle,
+general syscall, shared-open-description semantics, or SMP ownership claim,
+and no Linux compatibility gate changes.

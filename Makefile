@@ -2952,3 +2952,29 @@ build/guest-pit-rx-%-multiboot.elf: build/guest-pit-rx-%-boot.o build/guest-pit-
 test-guest-pit-cr3-rx: $(PIT_CR3_RX_CASES:%=build/guest-pit-rx-%-multiboot.elf)
 	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/cr3-boot.o build/pde-2m-boot.o > build/guest-pit-rx-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" rx
+
+# Opt-in real user/scheduler test with two descriptor tables and cursors.
+PIT_FD_CASES := ok shared-table shared-backing
+PIT_FD_FLAGS_shared-table := -DHEPTAKERNEL_TEST_PC3_SHARED_FD_TABLE=1
+PIT_FD_FLAGS_shared-backing := -DHEPTAKERNEL_TEST_PC3_SHARED_FD_BACKING=1
+
+build/guest-pit-fd-route.o: src/vfs_fd_route.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.native"
+	objcopy --redefine-sym f0=pit_fd_route_f0 "$@.native" "$@"
+
+build/guest-pit-fd-read.o: src/vfs_ram_file.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.native"
+	objcopy --redefine-sym f0=pit_fd_read_f0 "$@.native" "$@"
+
+build/guest-pit-fd-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-%-multiboot.elf: build/guest-pit-fd-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd
+test-guest-pit-cr3-fd: $(PIT_FD_CASES:%=build/guest-pit-fd-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o > build/guest-pit-fd-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd

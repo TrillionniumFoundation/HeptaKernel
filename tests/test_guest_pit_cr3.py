@@ -71,8 +71,69 @@ RX_CASES = (
 )
 
 
+FD_CASES = (
+    ("ok", 53, b"HIA PIT CR3 A B A PRIVATE FD PASS"),
+    ("shared-table", 55, b"HIA PIT CR3 FD OWNER REFUSED"),
+    ("shared-backing", 55, b"HIA PIT CR3 FD OWNER REFUSED"),
+)
+
+
+def verify_fd_trace(path, elf, case):
+    symbols = {}
+    for line in subprocess.check_output(["nm", elf]).splitlines():
+        fields = line.split()
+        if len(fields) == 3:
+            symbols[fields[2]] = int(fields[0], 16)
+    arena = 0x400000
+    copied_base = symbols[b"pit_cpl3_user_a"]
+    a_stack, b_stack = 0x602000, 0x603000
+    # IRQ0 entries can land anywhere within the task's admitted loop.
+    expected = [
+        (b"06", 0, a_stack, b"pit_fd_a_first"),
+        (b"20", ord("a"), a_stack, None),
+        (b"06", 0, b_stack, b"pit_fd_b_read"),
+    ]
+    if case == "shared-backing":
+        expected.append((b"06", ord("b"), b_stack, b"pit_cpl3_user_bad"))
+    if case == "ok":
+        expected += [
+            (b"20", ord("y"), b_stack, None),
+            (b"06", ord("a"), a_stack, b"pit_fd_a_second"),
+            (b"06", ord("b"), a_stack, b"pit_cpl3_user_ok"),
+        ]
+    events = []
+    event = None
+    for line in path.read_bytes().splitlines():
+        head = re.match(rb"\s*\d+: v=([0-9a-f]+) .*cpl=(\d) IP=0033:([0-9a-f]+) .*SP=003b:([0-9a-f]+) ", line)
+        if head:
+            event = {"vector": head[1], "rip": int(head[3], 16),
+                     "stack": int(head[4], 16)} if head[2] == b"3" else None
+        if event is None:
+            continue
+        for field in (b"R13", b"CR3", b"RDI"):
+            match = re.search(rb"\b" + field + rb"=([0-9a-f]+)\b", line)
+            if match:
+                event[field] = int(match[1], 16)
+        if b"CR3" in event:
+            events.append(event)
+            event = None
+    if len(events) != len(expected):
+        raise SystemExit(f"{path}: expected exact CPL3 read and IRQ count: {events!r}")
+    for event, (vector, tag, stack, site) in zip(events, expected):
+        if ((event["vector"], event.get(b"R13"), event["stack"]) != (vector, tag, stack)
+                or (site is not None and event["rip"] != arena + symbols[site] - copied_base)
+                or (site is not None and site.startswith(b"pit_fd_") and event.get(b"RDI") != 0)):
+            raise SystemExit(f"{path}: unexpected CPL3 read result or frame: {events!r}")
+    roots = {stack: {event[b"CR3"] for event in events if event["stack"] == stack}
+             for stack in (a_stack, b_stack)}
+    if (any(len(r) != 1 for r in roots.values()) or roots[a_stack] == roots[b_stack]
+            or any(root == 0 or root & 0xfff for r in roots.values() for root in r)):
+        raise SystemExit(f"{path}: wrong live address-space or stack ownership: {events!r}")
+    return f"live roots {[hex(next(iter(roots[sp]))) for sp in roots]}, R13 bytes {[event[b'R13'] for event in events]}"
+
+
 def main(qemu, fixture="cr3"):
-    cases = {"cr3": CASES, "rx": RX_CASES}[fixture]
+    cases = {"cr3": CASES, "rx": RX_CASES, "fd": FD_CASES}[fixture]
     for machine in ("pc", "q35"):
         for case, expected, marker in cases:
             image = Path("build") / f"guest-pit-{fixture}-{case}-multiboot.elf"
@@ -85,7 +146,7 @@ def main(qemu, fixture="cr3"):
                    "-no-reboot",
                    "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-kernel", str(image)]
             trace = Path("build") / f"guest-pit-{fixture}-{machine}-{case}.trace"
-            if case == "ok" or fixture == "rx":
+            if case == "ok" or fixture in ("rx", "fd"):
                 trace.unlink(missing_ok=True)
                 cmd.extend(["-d", "int", "-D", str(trace)])
             log.unlink(missing_ok=True)
@@ -101,6 +162,8 @@ def main(qemu, fixture="cr3"):
                                  f"serial: {serial!r}; QEMU: {result.stdout!r}")
             if fixture == "rx":
                 proof = f"; {verify_rx_trace(trace, case)}"
+            elif fixture == "fd":
+                proof = f"; {verify_fd_trace(trace, Path('build') / f'guest-pit-fd-{case}.elf', case)}"
             else:
                 proof = f"; {verify_trace(trace)}" if case == "ok" else ""
             print(f"{machine}/{case}: exit {expected}; {marker.decode('ascii')}{proof}")
