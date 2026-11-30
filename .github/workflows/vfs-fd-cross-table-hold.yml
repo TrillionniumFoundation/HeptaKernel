@@ -1,0 +1,68 @@
+name: Native two-table FD lifetime hold (HOLD)
+on:
+  push:
+    paths:
+      - "src/vfs_fd_cross_table_hold.hepta"
+      - "tests/test_vfs_fd_cross_table_hold.py"
+      - ".github/workflows/vfs-fd-cross-table-hold.yml"
+  pull_request:
+    paths:
+      - 'src/vfs_fd_cross_table_hold.hepta'
+      - 'src/vfs_fd_final_close.hepta'
+      - 'src/vfs_fd_two_borrow.hepta'
+      - 'tests/test_vfs_fd_two_borrow.py'
+      - 'tests/test_vfs_fd_final_close.py'
+      - 'tests/test_vfs_ram_file.py'
+      - 'tests/test_vfs_fd_cross_table_hold.py'
+      - 'tests/test_vfs_ram_cross_copy.py'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-fd-cross-table-hold.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and native two-table FD lifetime and final-close composition
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/fd-cross-table-commit.txt
+          python3 -I -S -B tests/test_vfs_fd_cross_table_hold.py .toolchain/compiler/native-compiler build/fd-cross-table-a
+          python3 -I -S -B tests/test_vfs_fd_cross_table_hold.py .toolchain/compiler/native-compiler build/fd-cross-table-b
+          cmp build/fd-cross-table-a/report.json build/fd-cross-table-b/report.json
+          python3 -I -S -B tests/test_vfs_fd_two_borrow.py .toolchain/compiler/native-compiler build/fd-parent-two-borrow
+          python3 -I -S -B tests/test_vfs_fd_final_close.py .toolchain/compiler/native-compiler build/fd-parent-close
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vfs-fd-cross-table-hold-${{ github.sha }}
+          path: |
+            build/fd-cross-table-a/report.json
+            build/fd-cross-table-b/report.json
+            build/fd-cross-table-commit.txt
+            build/fd-parent-two-borrow/report.json
+            build/fd-parent-close/report.json
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
