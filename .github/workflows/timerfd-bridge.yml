@@ -1,0 +1,59 @@
+name: Native timerfd bridge (HOLD)
+on:
+  push:
+    branches: ["dot/20261130-native-timerfd-bridge"]
+  pull_request:
+    paths:
+      - 'src/timer_irq_plan.hepta'
+      - 'src/timer_arm.hepta'
+      - 'src/timer_cancel.hepta'
+      - 'src/timer_pop.hepta'
+      - 'tests/test_timerfd_bridge.py'
+      - 'tools/timerfd_bridge.mk'
+      - '.github/workflows/timerfd-bridge.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  timer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and two independent native executions
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          compiler="$PWD/.toolchain/compiler/native-compiler"
+          mkdir -p build/timer-qualification
+          git rev-parse HEAD > build/timer-qualification/commit.txt
+          make -f tools/timerfd_bridge.mk test-timerfd-bridge HEPTA_COMPILER="$compiler" OUT=build/timer-a | tee build/timer-qualification/a.log
+          make -f tools/timerfd_bridge.mk test-timerfd-bridge HEPTA_COMPILER="$compiler" OUT=build/timer-b | tee build/timer-qualification/b.log
+          grep -E '^(PASS real host timerfd)' build/timer-qualification/a.log > build/timer-qualification/a.result
+          grep -E '^(PASS real host timerfd)' build/timer-qualification/b.log > build/timer-qualification/b.result
+          cmp build/timer-qualification/a.result build/timer-qualification/b.result
+          cmp build/timer-a/timer_irq_plan.so.object-text build/timer-b/timer_irq_plan.so.object-text
+          sha256sum build/timer-a/*.object-text > build/timer-qualification/text.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-timerfd-bridge-${{ github.sha }}
+          path: |
+            build/timer-qualification
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
