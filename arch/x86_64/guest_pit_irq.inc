@@ -26,6 +26,15 @@ guest_pit_test64:
     movb $0xfe, %al
     outb %al, $0x21
 
+#ifdef HEPTAKERNEL_TEST_PIT_DISPATCH
+    movb $1, guest_sched_request+1(%rip)
+    movb $1, guest_sched_request+2(%rip)
+    movb $2, guest_sched_request+3(%rip)
+    movb $1, guest_sched_request+4(%rip)
+    movabsq $0x51ca1e51ca1e51ca, %rax
+    movq %rax, guest_sched_a_stack(%rip)
+    movq %rax, guest_sched_b_stack(%rip)
+#endif
     movq $0, guest_pit_wakes(%rip)
     movq $1, guest_pit_expected(%rip)
     call guest_pit_wait64
@@ -33,7 +42,17 @@ guest_pit_test64:
     call guest_pit_wait64
     movb $0xff, %al
     outb %al, $0x21
+#ifdef HEPTAKERNEL_TEST_PIT_DISPATCH
+    cmpb $2, guest_sched_request+1(%rip)
+    jne guest_sched_missing64
+    cmpb $2, guest_sched_request+2(%rip)
+    jne guest_sched_missing64
+    cmpw $0x0102, guest_sched_order(%rip)
+    jne guest_sched_wrong64
+    leaq guest_sched_pass(%rip), %rsi
+#else
     leaq guest_pit_pass(%rip), %rsi
+#endif
     call puts64
     movl $26, %eax
     jmp debug_exit64
@@ -55,6 +74,11 @@ guest_pit_wait64:
     hlt
 guest_pit_resume64:
     cli
+#ifdef HEPTAKERNEL_TEST_PIT_DISPATCH
+    movq guest_pit_expected(%rip), %rax
+    cmpq %rax, guest_sched_dispatched(%rip)
+    jne guest_sched_missing64
+#endif
     movq guest_pit_expected(%rip), %rax
     cmpq %rax, guest_pit_wakes(%rip)
     jne guest_pit_missing_wake64
@@ -89,8 +113,12 @@ guest_pit_irq64:
     movb $0x60, %al
     outb %al, $0x20
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_DISPATCH
+    jmp guest_sched_irq_tail64
+#else
     popq %rax
     iretq
+#endif
 
 guest_pit_missing_eoi64:
     leaq guest_pit_bad_eoi(%rip), %rsi
@@ -113,3 +141,7 @@ guest_pit_bad_wake: .asciz "HIA IDT PIT IRQ0 MISSING WAKE REFUSED\r\n"
 .balign 8
 guest_pit_wakes:    .skip 8
 guest_pit_expected: .skip 8
+
+#ifdef HEPTAKERNEL_TEST_PIT_DISPATCH
+#include "guest_pit_dispatch.inc"
+#endif

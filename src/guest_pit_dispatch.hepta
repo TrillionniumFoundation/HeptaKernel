@@ -1,0 +1,38 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn f0(request:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,state:mutbuf)
+  len:usize = buffer.len(request)
+  expected_len:usize = const() {"value":5}
+  valid:bool = compare.eq(len,expected_len)
+  branch valid choose(request) no_task()
+block choose(r:readbuf)
+  zero:usize = const() {"value":0}
+  one:usize = const() {"value":1}
+  two:usize = const() {"value":2}
+  three:usize = const() {"value":3}
+  four:usize = const() {"value":4}
+  blocked:u8 = const() {"value":1}
+  tick:u8 = buffer.load(r,zero)
+  a_state:u8 = buffer.load(r,one)
+  b_state:u8 = buffer.load(r,two)
+  a_due:u8 = buffer.load(r,three)
+  b_due:u8 = buffer.load(r,four)
+  a_pending:bool = compare.eq(a_state,blocked)
+  b_pending:bool = compare.eq(b_state,blocked)
+  a_ready:bool = compare.le(a_due,tick)
+  b_ready:bool = compare.le(b_due,tick)
+  a_can_run:bool = bool.and(a_pending,a_ready)
+  b_can_run:bool = bool.and(b_pending,b_ready)
+  branch a_can_run slot_a() not_a(b_can_run)
+block not_a(ok:bool)
+  branch ok slot_b() no_task()
+block slot_a()
+  a:u32 = const() {"value":1}
+  ret(a)
+block slot_b()
+  b:u32 = const() {"value":2}
+  ret(b)
+block no_task()
+  idle:u32 = const() {"value":0}
+  ret(idle)
+end

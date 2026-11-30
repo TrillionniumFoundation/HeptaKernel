@@ -2828,3 +2828,41 @@ test-guest-pit-irq: $(PIT_IRQ_CASES:%=build/guest-pit-%-multiboot.elf)
 	sha256sum $^ > build/guest-pit-image-sha256.txt
 	cat build/guest-pit-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_guest_pit_irq.py "$(QEMU)"
+
+# Guarded IRQ0-to-task fixture; keep the earlier PIT probes independently built.
+PIT_DISPATCH_FLAGS_no-handoff := -DHEPTAKERNEL_TEST_PIT_SUPPRESS_DISPATCH=1
+PIT_DISPATCH_FLAGS_wrong-stack := -DHEPTAKERNEL_TEST_PIT_SUPPRESS_STACK=1
+PIT_DISPATCH_CASES := ok wrong-order no-handoff wrong-stack
+
+build/guest-pit-dispatch-wrong-order.hepta: src/guest_pit_dispatch.hepta | build
+	@set -eu; test "$$(grep -Fc 'bool.and(a_pending,a_ready)' "$<")" -eq 1; \
+	sed 's/bool.and(a_pending,a_ready)/bool.and(a_pending,a_pending)/' "$<" > "$@"
+
+build/guest-pit-dispatch-ok-src.o: src/guest_pit_dispatch.hepta | build check-compiler
+	@set -eu; tmp=$$(mktemp build/.pit-dispatch.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	objcopy --redefine-sym f0=guest_pit_dispatch_f0 "$$tmp" "$@"
+
+build/guest-pit-dispatch-wrong-order-src.o: build/guest-pit-dispatch-wrong-order.hepta | build check-compiler
+	@set -eu; tmp=$$(mktemp build/.pit-dispatch.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	objcopy --redefine-sym f0=guest_pit_dispatch_f0 "$$tmp" "$@"
+
+build/guest-pit-task-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_irq.inc arch/x86_64/guest_pit_dispatch.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1 -DHEPTAKERNEL_TEST_PIT_DISPATCH=1 $(PIT_DISPATCH_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-task-wrong-order-multiboot.elf: build/guest-pit-task-wrong-order-boot.o build/guest-pit-dispatch-wrong-order-src.o $(PIT_IRQ_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-task-wrong-order.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-task-wrong-order.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-task-wrong-order.elf" "$@"
+
+build/guest-pit-task-%-multiboot.elf: build/guest-pit-task-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_IRQ_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-task-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-task-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-task-$*.elf" "$@"
+
+.PHONY: test-guest-pit-dispatch
+test-guest-pit-dispatch: $(PIT_DISPATCH_CASES:%=build/guest-pit-task-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o > build/guest-pit-task-image-sha256.txt
+	cat build/guest-pit-task-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_dispatch.py "$(QEMU)"
