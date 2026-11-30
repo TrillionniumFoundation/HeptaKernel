@@ -1,0 +1,107 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn ipv4_udp_input(wire:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(wire:readbuf,reply:mutbuf,state:mutbuf)
+  length:usize = buffer.len(wire)
+  min:usize = const() {"value":28}
+  cap:usize = const() {"value":65535}
+  enough:bool = compare.le(min,length)
+  fits:bool = compare.le(length,cap)
+  good:bool = bool.and(enough,fits)
+  branch good layout(wire,length) refuse()
+block layout(raw:readbuf,n:usize)
+  first:usize = const() {"value":0}
+  b:u8 = buffer.load(raw,first)
+  b64:u64 = int.cast(b) {"mode":"wrap"}
+  four:u64 = const() {"value":4}
+  mask:u64 = const() {"value":15}
+  version:u64 = int.shr.checked(b64,four)
+  v4:bool = compare.eq(version,four)
+  words:u64 = bit.and(b64,mask)
+  hlen:u64 = int.mul.wrap(words,four)
+  twenty:u64 = const() {"value":20}
+  oklen:bool = compare.le(twenty,hlen)
+  ok:bool = bool.and(v4,oklen)
+  branch ok checklen(raw,n,hlen) refuse()
+block checklen(p:readbuf,plen:usize,h:u64)
+  off:usize = const() {"value":2}
+  amount:u64 = call(p,off) {"function":"network_u16"}
+  n64:u64 = int.cast(plen) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  required:u64 = int.add.wrap(h,eight)
+  min_ok:bool = compare.le(required,amount)
+  max_ok:bool = compare.le(amount,n64)
+  sizes:bool = bool.and(min_ok,max_ok)
+  branch sizes proto(p,h,amount) refuse()
+block proto(pkt:readbuf,hbytes:u64,iplen:u64)
+  protocol_off:usize = const() {"value":9}
+  frag_off:usize = const() {"value":6}
+  proto_byte:u8 = buffer.load(pkt,protocol_off)
+  udp:u8 = const() {"value":17}
+  is_udp:bool = compare.eq(proto_byte,udp)
+  flags:u64 = call(pkt,frag_off) {"function":"network_u16"}
+  forbidden:u64 = const() {"value":49151}
+  excess:u64 = bit.and(flags,forbidden)
+  z:u64 = const() {"value":0}
+  whole:bool = compare.eq(excess,z)
+  can_parse:bool = bool.and(is_udp,whole)
+  branch can_parse udp_length(pkt,hbytes,iplen) refuse()
+block udp_length(p0:readbuf,h0:u64,t0:u64)
+  ufield:u64 = const() {"value":4}
+  uladdr:u64 = int.add.wrap(h0,ufield)
+  uloff:usize = int.cast(uladdr) {"mode":"wrap"}
+  length0:u64 = call(p0,uloff) {"function":"network_u16"}
+  cap0:u64 = int.sub.wrap(t0,h0)
+  umin:u64 = const() {"value":8}
+  minimum0:bool = compare.le(umin,length0)
+  maximum0:bool = compare.le(length0,cap0)
+  valid0:bool = bool.and(minimum0,maximum0)
+  start_at:u64 = const() {"value":0}
+  sum_at:u64 = const() {"value":0}
+  branch valid0 checksum(p0,h0,length0,start_at,sum_at) refuse()
+block checksum(p1:readbuf,h1:u64,u1:u64,i1:u64,a1:u64)
+  more:bool = compare.lt(i1,h1)
+  branch more sum_step(p1,h1,u1,i1,a1) result(h1,u1,a1)
+block sum_step(p2:readbuf,h2:u64,u2:u64,i2:u64,a2:u64)
+  ioff:usize = int.cast(i2) {"mode":"wrap"}
+  word:u64 = call(p2,ioff) {"function":"network_u16"}
+  a3:u64 = int.add.wrap(a2,word)
+  step:u64 = const() {"value":2}
+  i3:u64 = int.add.wrap(i2,step)
+  jump checksum(p2,h2,u2,i3,a3)
+block result(h3:u64,ulen:u64,acc:u64)
+  sixteen:u64 = const() {"value":16}
+  mask16:u64 = const() {"value":65535}
+  low:u64 = bit.and(acc,mask16)
+  high:u64 = int.shr.checked(acc,sixteen)
+  sum:u64 = int.add.wrap(low,high)
+  lo2:u64 = bit.and(sum,mask16)
+  hi2:u64 = int.shr.checked(sum,sixteen)
+  folded:u64 = int.add.wrap(lo2,hi2)
+  good_sum:bool = compare.eq(folded,mask16)
+  branch good_sum payload(h3,ulen) refuse()
+block payload(h4:u64,ulen4:u64)
+  eight4:u64 = const() {"value":8}
+  sh16:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(h4,eight4)
+  data_n:u64 = int.sub.wrap(ulen4,eight4)
+  shifted:u64 = int.shl.checked(data_n,sh16)
+  packed:u64 = bit.or(shifted,data_at)
+  out:u32 = int.cast(packed) {"mode":"wrap"}
+  ret(out)
+block refuse()
+  fail:u32 = const() {"value":4294967295}
+  ret(fail)
+end
+fn network_u16(buf:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buf:readbuf,at:usize)
+  one:usize = const() {"value":1}
+  loff:usize = int.add.wrap(at,one)
+  hv:u8 = buffer.load(buf,at)
+  lv:u8 = buffer.load(buf,loff)
+  hi:u64 = int.cast(hv) {"mode":"wrap"}
+  lo:u64 = int.cast(lv) {"mode":"wrap"}
+  shift:u64 = const() {"value":8}
+  upper:u64 = int.shl.checked(hi,shift)
+  result:u64 = bit.or(upper,lo)
+  ret(result)
+end
