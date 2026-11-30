@@ -1,0 +1,37 @@
+name: Linux blocked read across close and exact FD reuse
+on:
+  push:
+    paths:
+      - 'tests/test_linux_fd_inflight_close.py'
+      - '.github/workflows/vfs-linux-inflight-close.yml'
+  pull_request:
+    paths:
+      - 'tests/test_linux_fd_inflight_close.py'
+      - '.github/workflows/vfs-linux-inflight-close.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-pipe-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Observe real Linux read, close, descriptor reuse, and release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          git rev-parse HEAD > build/linux-fd-inflight-commit.txt
+          uname -srvmo > build/linux-fd-inflight-host.txt
+          sha256sum tests/test_linux_fd_inflight_close.py > build/linux-fd-inflight-source.txt
+          timeout 30s python3 -I -S -B tests/test_linux_fd_inflight_close.py | tee build/linux-fd-inflight.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-fd-inflight-${{ github.sha }}
+          path: build/linux-fd-inflight*
+          if-no-files-found: error
+          retention-days: 14
