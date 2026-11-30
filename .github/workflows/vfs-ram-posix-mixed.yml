@@ -1,0 +1,55 @@
+name: Native bounded RAM file Linux-host differential (HOLD)
+on:
+  push:
+    branches: ["automation/vfs-ram-posix-mixed-20261129-t100"]
+  pull_request:
+    paths:
+      - 'src/vfs_ram_file_zero.hepta'
+      - 'tests/test_vfs_ram_file*.py'
+      - 'tests/test_vfs_ram_posix_mixed.py'
+      - '.github/workflows/vfs-ram-posix-mixed.yml'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mixed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked native compiler and Linux file differential
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/vfs-ram-posix-mixed-commit.txt
+          python3 -I -S -B tests/test_vfs_ram_posix_mixed.py .toolchain/compiler/native-compiler build/mixed-a
+          python3 -I -S -B tests/test_vfs_ram_posix_mixed.py .toolchain/compiler/native-compiler build/mixed-b
+          cmp build/mixed-a/report.json build/mixed-b/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vfs-ram-posix-mixed-${{ github.sha }}
+          path: |
+            build/mixed-a/report.json
+            build/mixed-b/report.json
+            build/vfs-ram-posix-mixed-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14

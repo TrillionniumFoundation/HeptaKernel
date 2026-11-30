@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Independent Linux host file differential for the bounded HIA data path."""
+import ctypes, json, os, random, runpy, struct, sys, tempfile
+from pathlib import Path
+P=runpy.run_path(str(Path(__file__).with_name('test_vfs_ram_file.py')))
+Q,R,MAX,build,bind,sha=[P[k] for k in ('Q','R','MAX','build','bind','sha')]
+CAP=4096
+def exercise(fn, seed, steps):
+    rng=random.Random(seed)
+    g=1
+    # Actual file starts empty; native storage outside logical EOF has sentinel bytes.
+    live=ctypes.create_string_buffer(b'X'*7+Q.pack(g,0,0)+b'Z'*CAP+b'X'*5, CAP+36)
+    addr=ctypes.addressof(live)+7
+    calls=0; counts=[0]*11
+    with tempfile.TemporaryDirectory() as td:
+      path=Path(td)/'oracle'
+      fd=os.open(path,os.O_CREAT|os.O_RDWR|os.O_EXCL,0o600)
+      afd=os.open(path,os.O_WRONLY|os.O_APPEND)
+      try:
+        def native(q,c,expected,after):
+          nonlocal calls
+          raw=b'X'*3+q+b'X'*8
+          src=ctypes.create_string_buffer(raw,len(raw))
+          dst=ctypes.create_string_buffer(b'X'*(c+14),c+14)
+          rc,rep=expected
+          got=fn(ctypes.addressof(src)+3,len(q),ctypes.addressof(dst)+5,c,addr,CAP+24)
+          calls+=1
+          assert (got,dst.raw,src.raw,live.raw)==(rc,b'X'*5+rep+b'X'*(c+9-len(rep)),raw,b'X'*7+after+b'X'*5),(seed,calls,q[:32].hex(),got,rc)
+        for i in range(steps):
+          old=ctypes.string_at(addr,CAP+24)
+          size=os.fstat(fd).st_size; pos=os.lseek(fd,0,os.SEEK_CUR)
+          assert old[:24]==Q.pack(g,size,pos)
+          op=i%11 if i<22 else rng.randrange(11)
+          if i==0:op=8
+          counts[op]+=1
+          n=rng.choice([0,1,7,64,4096,rng.randrange(4097)])
+          off=rng.choice([0,size,pos,CAP-1,CAP,CAP+1,rng.randrange(CAP+2)])
+          if i==0:n,off=1,32
+          payload=rng.randbytes(n)
+          q=Q.pack(op,g,n); code=0; amount=0; extra=b''; data=bytearray(old[24:]); change=False
+          if op==0:
+            extra=os.read(fd,n); amount=len(extra); change=bool(amount)
+          elif op in (1,6,8):
+            start=pos if op==1 else size if op==6 else off
+            q+= (struct.pack('<Q',off) if op==8 else b'')+payload
+            if n and start>=CAP: code=7
+            elif n:
+              chunk=payload[:CAP-start]
+              if op==1: amount=os.write(fd,chunk)
+              elif op==6:
+                amount=os.write(afd,chunk)
+                os.lseek(fd,os.lseek(afd,0,os.SEEK_CUR),os.SEEK_SET)
+              else: amount=os.pwrite(fd,chunk,off)
+              assert amount==len(chunk)
+              if start>size:data[size:start]=bytes(start-size)
+              data[start:start+amount]=chunk;change=True
+          elif op in (2,3,4):
+            base=(0,pos,size)[op-2]; target=off
+            delta=target-base
+            q=Q.pack(op,g,delta&MAX)
+            if target>CAP:code=8
+            else:
+              actual=os.lseek(fd,delta,(os.SEEK_SET,os.SEEK_CUR,os.SEEK_END)[op-2])
+              assert actual==target
+              change=actual!=pos
+          elif op==5:
+            target=off
+            q=Q.pack(op,g,target)
+            if target>CAP:code=8
+            else:
+              os.ftruncate(fd,target); lo,hi=sorted((size,target));data[lo:hi]=bytes(hi-lo)
+              change=target!=size
+          elif op==7:
+            q+=struct.pack('<Q',off);extra=os.pread(fd,n,off);amount=len(extra)
+          elif op==9:
+            q=Q.pack(op,g,0)
+          elif op==10:
+            q+=struct.pack('<Q',off);amount=min(n,max(0,size-off))
+            if amount:
+              assert os.pwrite(fd,bytes(amount),off)==amount
+              data[off:off+amount]=bytes(amount);change=True
+          newsize=os.fstat(fd).st_size;newpos=os.lseek(fd,0,os.SEEK_CUR)
+          # Independent kernel data/position/size observation, including sparse gaps.
+          assert bytes(data[:newsize])==os.pread(fd,CAP,0)
+          ng=g+int(change)
+          after=Q.pack(ng,newsize,newpos)+bytes(data)
+          rep=R.pack(code,0,0,0) if code else (R.pack(0,newsize,newpos,ng)+struct.pack('<Q',CAP) if op==9 else R.pack(0,amount,newpos,ng)+extra)
+          native(q,4128,(code,rep),after)
+          if change:
+            native(q,4128,(5,R.pack(5,0,0,0)),after)
+          g=ng
+          # Read-only actual metadata and payload from same live native state.
+          native(Q.pack(9,g,0),40,(0,R.pack(0,newsize,newpos,g)+struct.pack('<Q',CAP)),after)
+          native(Q.pack(7,g,CAP)+struct.pack('<Q',0),4128,(0,R.pack(0,newsize,newpos,g)+os.pread(fd,CAP,0)),after)
+      finally:os.close(afd);os.close(fd)
+    return calls,counts
+def main():
+    compiler=Path(sys.argv[1]).resolve();out=Path(sys.argv[2]).resolve();out.mkdir()
+    assert sha(compiler)=='87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54'
+    source=Path(__file__).resolve().parents[1]/'src/vfs_ram_file_zero.hepta'
+    record=build(compiler,source,out/'mixed.so')
+    fn=bind(out/'mixed.so')
+    results=[exercise(fn,0xD000+s,1000) for s in range(16)]
+    data=source.read_bytes()
+    mutants=[
+      ('seek-cur','select(sb_iscur,sb_pos,sb_zero)','select(sb_iscur,sb_zero,sb_zero)'),
+      ('seek-end','select(sb_isend,sb_sz,sb_partial)','select(sb_isend,sb_pos,sb_partial)'),
+      ('truncate-zero','compare.lt(tl_i,tl_end)','compare.lt(tl_i,tl_i)'),
+      ('append-cursor','choose(ax_q,ax_r,ax_s,ax_rd,ax_n,ax_g,ax_sz,ax_sz,ax_cap)','choose(ax_q,ax_r,ax_s,ax_rd,ax_n,ax_g,ax_sz,ax_pos,ax_cap)'),
+      ('pread-offset','select(pm_below,pm_off,pm_sz)','select(pm_below,pm_pos,pm_sz)'),
+      ('pwrite-offset','int.add.wrap(pk_off,pk_i)','int.add.wrap(pk_pos,pk_i)'),
+      ('pwrite-gap','compare.lt(pg_i,pg_off)','compare.lt(pg_off,pg_off)'),
+      ('metadata-size','call(me_r,me_code,me_sz,me_pos,me_g)','call(me_r,me_code,me_cap,me_pos,me_g)'),
+      ('zero-byte','zb_zero:u8 = const() {"value":0}','zb_zero:u8 = const() {"value":1}'),
+      ('zero-stale','compare.eq(zv_ex,zv_g)','compare.eq(zv_g,zv_g)'),
+    ]
+    mutation_objects={}
+    for name,old,new in mutants:
+      old,new=old.encode(),new.encode()
+      assert data.count(old)==1,name
+      src=out/(name+'.hepta');src.write_bytes(data.replace(old,new))
+      so=out/(name+'.so');mutation_objects[name]=build(compiler,src,so)
+      try:exercise(bind(so),0xD000,1000)
+      except AssertionError as exc:
+        # Only a native response/state mismatch qualifies, not an OS-oracle failure.
+        assert exc.args and isinstance(exc.args[0],tuple) and len(exc.args[0])==5,(name,exc)
+      else:raise AssertionError(name+' escaped')
+    report=dict(negative_controls=len(mutants),mutation_objects=mutation_objects,source=record,compiler=sha(compiler),mixed_requests=sum(sum(c) for _,c in results),native_calls=sum(n for n,_ in results),operations=[sum(c[i] for _,c in results) for i in range(11)],independent_posix_oracle=True,persistent_native_state=True,full_linux_acceptance='HOLD')
+    (out/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n'); print(json.dumps(report,sort_keys=True))
+if __name__=='__main__':main()
