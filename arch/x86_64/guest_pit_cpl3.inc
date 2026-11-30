@@ -11,8 +11,10 @@
 
 /* Fifteen GPRs precede the actual hardware frame. */
 .set PC3_R12,   24
-#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+#if defined(HEPTAKERNEL_TEST_PIT_CR3_RX) || defined(HEPTAKERNEL_TEST_PIT_CR3_FD)
 .set PC3_R13,   16
+#endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
 .set PC3_A_RX_TAG, 0x52584131
 .set PC3_B_RX_TAG, 0x52584232
 #endif
@@ -153,6 +155,10 @@ guest_pit_cpl3_irq64:
     cmpq $PC3_B_RX_TAG, PC3_R13(%rsp)
     jne pit_cpl3_rx_bad64
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+    cmpq $0x79, PC3_R13(%rsp)
+    jne pit_fd_bad64
+#endif
     /* Second real interrupt must interrupt B, not an assembly-only handoff. */
     cmpq $PC3_B_STACK, PC3_RSP(%rsp)
     jne pit_cpl3_frame_bad64
@@ -185,6 +191,10 @@ guest_pit_cpl3_irq64:
     jmp pit_cpl3_restore64
 
 pit_cpl3_from_a64:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+    cmpq $0x61, PC3_R13(%rsp)
+    jne pit_fd_bad64
+#endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
     cmpq $PC3_A_RX_TAG, PC3_R13(%rsp)
     jne pit_cpl3_rx_bad64
@@ -300,8 +310,22 @@ guest_pit_cpl3_done64:
     leaq stack_top-40(%rip), %rdx
     cmpq %rdx, %rsp
     jne pit_cpl3_frame_bad64
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+    leaq pit_fd_trap_rips(%rip), %rdx
+    movq 0(%rsp), %rcx
+    cmpq 0(%rdx), %rcx
+    je pit_fd_read64
+    cmpq 8(%rdx), %rcx
+    je pit_fd_read64
+    cmpq 16(%rdx), %rcx
+    je pit_fd_read64
+#endif
     cmpq $PC3_BAD_RIP, 0(%rsp)
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+    je pit_fd_bad64
+#else
     je pit_cpl3_gpr_bad64
+#endif
     cmpq $PC3_OK_RIP, 0(%rsp)
     jne pit_cpl3_frame_bad64
     cmpq $0x33, 8(%rsp)
@@ -335,6 +359,18 @@ guest_pit_cpl3_done64:
     jne pit_cpl3_frame_bad64
     cmpw $0x0202, pit_cpl3_request+1(%rip)
     jne pit_cpl3_order_bad64
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+    cmpq $3, pit_fd_calls(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_file_a+16(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_file_b+16(%rip)
+    jne pit_fd_bad64
+    cmpq $1002, pit_fd_file_a(%rip)
+    jne pit_fd_bad64
+    cmpq $2001, pit_fd_file_b(%rip)
+    jne pit_fd_bad64
+#endif
     leaq pit_cpl3_pass(%rip), %rsi
     call puts64
     movl $26, %eax
@@ -582,6 +618,13 @@ pit_cpl3_user_a:
     call pit_cpl3_user_rx_probe
     addq $8, %rsp
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+    xorl %edi, %edi
+pit_fd_a_first:
+    ud2
+    cmpq $0x61, %r13
+    jne pit_cpl3_user_bad
+#endif
     incq PC3_A_VISITS
 1:  pause
     cmpq $1, PC3_RESUMED
@@ -596,6 +639,13 @@ pit_cpl3_user_a:
     call pit_cpl3_user_rx_probe
     addq $8, %rsp
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+    xorl %edi, %edi
+pit_fd_a_second:
+    ud2
+    cmpq $0x62, %r13
+    jne pit_cpl3_user_bad
+#endif
     jmp pit_cpl3_user_ok
 pit_cpl3_user_b:
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
@@ -604,6 +654,13 @@ pit_cpl3_user_b:
     addq $8, %rsp
 #endif
 
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+    xorl %edi, %edi
+pit_fd_b_read:
+    ud2
+    cmpq $0x79, %r13
+    jne pit_cpl3_user_bad
+#endif
     cmpq $PC3_B_TAG, -8(%rsp)
     jne pit_cpl3_user_bad
     movq %r12, PC3_TOUCHED
@@ -624,7 +681,9 @@ pit_cpl3_user_end:
 
 .section .rodata.boot,"a",@progbits
 #ifdef HEPTAKERNEL_TEST_PIT_CR3
-#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+#if defined(HEPTAKERNEL_TEST_PIT_CR3_FD)
+pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE FD PASS\r\n"
+#elif defined(HEPTAKERNEL_TEST_PIT_CR3_RX)
 pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE RX PASS\r\n"
 pit_cpl3_bad_rx:    .asciz "HIA PIT CR3 WRONG EXECUTED RX REFUSED\r\n"
 #else
@@ -655,4 +714,9 @@ pit_cpl3_placeholder: .skip 2
 pit_cpl3_b_root: .skip 4096
 pit_cpl3_b_pdpt: .skip 4096
 pit_cpl3_b_pd: .skip 4096
+#endif
+
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+.section .text.boot,"ax",@progbits
+#include "guest_pit_fd.inc"
 #endif
