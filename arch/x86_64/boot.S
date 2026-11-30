@@ -2340,7 +2340,12 @@ rsp0_ring3_exercise64:
 #else
     movq $ARENA_MIN, %rax
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
+    leaq gclose_user_start(%rip), %rsi
+    movq %rax, %rdi
+    movl $(gclose_user_end-gclose_user_start), %ecx
+    rep movsb
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
     leaq guest_alias_user_start(%rip), %rsi
     movq %rax, %rdi
     movl $(guest_alias_user_end-guest_alias_user_start), %ecx
@@ -2869,7 +2874,14 @@ rsp0_ring3_fault64:
 #ifdef HEPTAKERNEL_TEST_ELF_STACK_RING3
     cmpq $(0x401000+elf_stack_ring3_user_trap-elf_stack_ring3_user_bytes), 0(%rsp)
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP)
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
+    cmpq $(ARENA_MIN+gclose_user_bad-gclose_user_start), 0(%rsp)
+    je gclose_bad_user
+    cmpq $(ARENA_MIN+gclose_user_ok-gclose_user_start), 0(%rsp)
+    jne fail64
+    call gclose_verify
+    cmpq $(ARENA_MIN+gclose_user_ok-gclose_user_start), 0(%rsp)
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
     cmpq $(ARENA_MIN+guest_alias_user_ok_ud-guest_alias_user_start), 0(%rsp)
     jne fail64
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
@@ -2943,6 +2955,8 @@ rsp0_ring3_fault64:
 #else
     leaq message_syscall_task_tid(%rip), %rsi
 #endif
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE)
+    leaq gclose_pass(%rip), %rsi
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
     leaq guest_alias_pass(%rip), %rsi
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
@@ -2977,7 +2991,24 @@ syscall_kernel_entry64:
     popq %rax
 #endif
     movabsq $stack_top, %rsp
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
+    movq gclose_phase(%rip), %r8
+    cmpq $6, %r8
+    jae fail64
+    cmpq $1, %rdi
+    ja fail64
+    leaq gclose_calls(%rip), %r9
+    cmpq (%r9,%r8,8), %rax
+    jne fail64
+    testq %rax, %rax
+    jne 1f
+    cmpq $0x601000, %rsi
+    jne fail64
+    cmpq $1, %rdx
+    jne fail64
+1:
+    movq %rdi, gclose_fd(%rip)
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
     movq guest_alias_phase(%rip), %r8
     cmpq $8, %r8
     jae fail64
@@ -3044,7 +3075,10 @@ guest_alias_entry_ok:
     movw %ss, %ax
     cmpw $0x10, %ax
     jne fail64
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
+    leaq gclose_ret_addr(%rip), %rax
+    cmpq (%rax,%r8,8), %rcx
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
     leaq guest_alias_ret_addr(%rip), %rax
     cmpq (%rax,%r8,8), %rcx
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
@@ -3105,7 +3139,11 @@ guest_alias_entry_ok:
 #ifdef HEPTAKERNEL_TEST_SYSCALL_FRAME_RSP_STALE
     xorq $16, syscall_user_rsp(%rip)
 #endif
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
+    leaq gclose_ret_addr(%rip), %rax
+    movq gclose_phase(%rip), %rdi
+    movq (%rax,%rdi,8), %rdi
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
     leaq guest_alias_ret_addr(%rip), %rax
     movq guest_alias_phase(%rip), %rdi
     movq (%rax,%rdi,8), %rdi
@@ -3257,7 +3295,10 @@ guest_alias_entry_ok:
     movq syscall_task_reply(%rip), %rax
     movq %rax, syscall_result(%rip)
 #endif
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
+    call gclose_dispatch
+    incq gclose_phase(%rip)
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
     call guest_alias_dispatch
     incq guest_alias_phase(%rip)
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
@@ -3416,7 +3457,9 @@ pread_done:
 #endif
     jmp fail64
 #endif
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
+#include "vfs_guest_close.inc.S"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
 #include "vfs_guest_alias.inc.S"
 #endif
 syscall_stack_corrupt64:
