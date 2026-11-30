@@ -1,0 +1,7 @@
+# Persistent two-slot RAM-file differential (HOLD)
+
+Parent: 36eaea13b60694f277c4aa30dac380a0e4eb94aa (#324). This test connects the existing separately compiled single-slot and two-slot HIA exports to the same persistent guarded memory, with two independent real Linux files kept open through each sequence. It does not replace existing source or tests.
+
+Eight seeded 512-step lifetimes, 4,096 operations, 25,347 actual native calls per run. Cross-file copies in both directions use Linux copy_file_range with explicit offsets; truncate, seek, pread and pwrite act on the same native memory between copies. Both files' metadata, cursor, contents, complete allocated backing bytes, and outer canaries are checked on every step. Source-only and destination-only stale generations are separately refused 1,391 times each; 522 successful copies are replayed and refused. Six independently compiled mutations detected: source/destination version checks, copy gap/source-byte, pwrite offset, truncate zero. Only native response/state mismatches count as mutation detection. Two local reports identical; compiler unchanged. Destination capacity clipping is a bounded contract, not unbounded Linux behavior.
+
+This is sequential host-callable HIA composition, not native FD routing, guest syscalls, concurrent writers, storage durability, or general inode ownership. Full Linux acceptance remains HOLD (17 gates, 422 syscall obligations). No production lock or main change.

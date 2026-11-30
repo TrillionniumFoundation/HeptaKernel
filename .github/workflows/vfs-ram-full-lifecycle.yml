@@ -1,0 +1,57 @@
+name: Native persistent full two-file lifecycle (HOLD)
+on:
+  push:
+    branches: ["automation/vfs-full-lifecycle-20261130-a11"]
+  pull_request:
+    paths:
+      - 'src/vfs_ram_cross_copy.hepta'
+      - 'src/vfs_ram_file_copy.hepta'
+      - 'tests/test_vfs_ram_cross_copy.py'
+      - 'tests/test_vfs_ram_file*.py'
+      - 'tests/test_vfs_ram_full_lifecycle.py'
+      - '.github/workflows/vfs-ram-full-lifecycle.yml'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and native persistent cross-file lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/copy-commit.txt
+          python3 -I -S -B tests/test_vfs_ram_full_lifecycle.py .toolchain/compiler/native-compiler build/copy-a
+          python3 -I -S -B tests/test_vfs_ram_full_lifecycle.py .toolchain/compiler/native-compiler build/copy-b
+          cmp build/copy-a/report.json build/copy-b/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vfs-ram-full-lifecycle-${{ github.sha }}
+          path: |
+            build/copy-a/report.json
+            build/copy-b/report.json
+            build/copy-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
