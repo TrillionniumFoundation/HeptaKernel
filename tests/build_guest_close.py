@@ -83,22 +83,28 @@ def main(compiler):
         print(f"{case} source={hashlib.sha256(changed).hexdigest()}"
               f" text={hashlib.sha256(native_text(control)).hexdigest()}")
 
-    boot = Path("build/guest-close-boot.o")
-    run("cc", "-DHEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP=1", "-DHEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE=1",
-        "-c", "-m64", "-nostdlib", "-fno-pie", "-o", boot, "arch/x86_64/boot.S")
-    for case in ("ok", *CONTROLS):
-        linked = dict(objects)
-        if case in controls:
-            alias, mutant = controls[case]
-            linked[alias] = mutant
-        elf = Path("build", f"guest-close-{case}.elf")
-        shim = Path("build", f"guest-close-{case}-multiboot.elf")
-        run("ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
-            "-T", "arch/x86_64/linker.ld", "-o", elf, boot, *linked.values())
-        if subprocess.check_output(["nm", "-u", elf]).strip():
-            raise SystemExit(f"unresolved guest symbols: {case}")
-        run("objcopy", "-O", "elf32-i386", elf, shim)
-        print(f"{hashlib.sha256(shim.read_bytes()).hexdigest()}  {shim}")
+    variants = (
+        ("", (), ("ok", *CONTROLS)),
+        ("irq-", ("-DHEPTAKERNEL_TEST_GCLOSE_IRQ=1",), ("ok", "omit-release-clear")),
+        ("irq-drop-", ("-DHEPTAKERNEL_TEST_GCLOSE_IRQ=1", "-DHEPTAKERNEL_TEST_GCLOSE_IRQ_DROP=1"), ("ok",)),
+    )
+    for prefix, flags, cases in variants:
+        boot = Path("build", f"guest-close-{prefix}boot.o")
+        run("cc", "-DHEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP=1", "-DHEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE=1",
+            *flags, "-c", "-m64", "-nostdlib", "-fno-pie", "-o", boot, "arch/x86_64/boot.S")
+        for case in cases:
+            linked = dict(objects)
+            if case in controls:
+                alias, mutant = controls[case]
+                linked[alias] = mutant
+            elf = Path("build", f"guest-close-{prefix}{case}.elf")
+            shim = Path("build", f"guest-close-{prefix}{case}-multiboot.elf")
+            run("ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
+                "-T", "arch/x86_64/linker.ld", "-o", elf, boot, *linked.values())
+            if subprocess.check_output(["nm", "-u", elf]).strip():
+                raise SystemExit(f"unresolved guest symbols: {prefix}{case}")
+            run("objcopy", "-O", "elf32-i386", elf, shim)
+            print(f"{hashlib.sha256(shim.read_bytes()).hexdigest()}  {shim}")
 
 
 if __name__ == "__main__":

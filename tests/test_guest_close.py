@@ -5,6 +5,7 @@ import errno
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -54,6 +55,29 @@ def linux_reference(out):
                 os.close(fd)
 
 
+def verify_irq_trace(trace, elf):
+    symbols = subprocess.check_output(["nm", elf]).splitlines()
+    resume = [int(row.split()[0], 16) for row in symbols
+              if row.split()[-1] == b"gclose_irq_resume"]
+    if len(resume) != 1:
+        raise SystemExit(f"missing unique IRQ resume symbol: {elf}")
+    lines = trace.read_bytes().splitlines()
+    user_ud = re.compile(rb"\s*\d+: v=06 .*cpl=3 ")
+    irq = re.compile(rb"\s*\d+: v=20 e=0000 i=0 cpl=0 IP=0008:([0-9a-f]+) ")
+    exits = [i for i, line in enumerate(lines) if user_ud.match(line)]
+    if len(exits) != 1:
+        raise SystemExit(f"missing unique CPL3 observer entry: {trace}")
+    observed = []
+    for i in range(exits[0] + 1, len(lines) - 1):
+        if lines[i] == b"Servicing hardware INT=0x20":
+            match = irq.match(lines[i + 1])
+            if not match:
+                raise SystemExit(f"unexpected IRQ0 execution context: {trace}")
+            observed.append(int(match.group(1), 16))
+    if observed != resume:
+        raise SystemExit(f"expected one hardware IRQ0 at the linked wait boundary: {trace}")
+
+
 def main(qemu):
     build = Path("build")
     linux_reference(build / "guest-close-linux-oracle.json")
@@ -63,13 +87,27 @@ def main(qemu):
         "ignore-borrow-on-close": (35, b"HIA GUEST CLOSE STATE MISMATCH", 4),
         "omit-release-clear": (35, b"HIA GUEST CLOSE STATE MISMATCH", 6),
     }
+    waiting = b"HIA IRQ0 CLOSE DRAIN WAITING"
+    entered = b"HIA IRQ0 CLOSE DRAIN ENTERED"
+    released = b"HIA IRQ0 CLOSE DRAIN RELEASED"
+    resumed = b"HIA IRQ0 CLOSE DRAIN RESUMED"
+    incomplete = b"HIA IRQ0 CLOSE DRAIN INCOMPLETE"
+    irq_cases = {
+        "irq-ok": (45, cases["ok"][1], 6, [waiting, entered, released, resumed]),
+        "irq-omit-release-clear": (35, cases["omit-release-clear"][1], 6, [waiting, entered]),
+        "irq-drop-ok": (35, cases["omit-release-clear"][1], 6, [waiting, entered, incomplete]),
+    }
+    cases = {**{case: (*expect, []) for case, expect in cases.items()}, **irq_cases}
     for machine in ("pc", "q35"):
-        for case, (status, marker, frames) in cases.items():
+        for case, (status, marker, frames, irq_expected) in cases.items():
             image = build / f"guest-close-{case}-multiboot.elf"
             command = [qemu, "-machine", machine, "-cpu", "max", "-m", "128M",
                        "-display", "none", "-monitor", "none", "-serial", "stdio",
                        "-no-reboot", "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04",
                        "-kernel", str(image)]
+            trace = build / f"guest-close-{machine}-{case}.trace"
+            if irq_expected:
+                command.extend(["-d", "int", "-D", str(trace)])
             result = subprocess.run(command, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, timeout=15, check=False)
             (build / f"guest-close-{machine}-{case}.log").write_bytes(result.stdout)
@@ -86,6 +124,14 @@ def main(qemu):
                 raise SystemExit(f"{machine}/{case}: exit {result.returncode}; serial {result.stdout!r}")
             if refused in lines and lines[:lines.index(refused)].count(admit) != 2:
                 raise SystemExit(f"{machine}/{case}: closed alias observed outside first close")
+            irq_actual = [line for line in lines if line.startswith(b"HIA IRQ0 CLOSE DRAIN ")]
+            if irq_actual != irq_expected:
+                raise SystemExit(f"{machine}/{case}: interrupt completion order {irq_actual!r}")
+            if irq_expected:
+                start = lines.index(waiting)
+                if lines[:start].count(admit) != 6 or lines.index(marker) <= lines.index(irq_actual[-1]):
+                    raise SystemExit(f"{machine}/{case}: IRQ work outside post-close observer")
+                verify_irq_trace(trace, build / f"guest-close-{case}.elf")
             print(f"{machine}/{case}: exit {status}, frames {frames}; {marker.decode()}")
 
 

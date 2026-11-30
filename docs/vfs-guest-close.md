@@ -28,6 +28,23 @@ completes the deferred read against the same preallocated description:
 native HIA returns `c` and advances the cursor to 3. Releasing the exact
 token clears the slot and returns native eligibility.
 
+A separately linked variant leaves the original four synchronous images
+byte-identical and turns completion into a bounded hardware event. Once the
+six user comparisons finish, the CPL0 observer checks both closed rows and
+the live token, programs a one-shot PIT and parks with `STI; HLT`. The
+native-built IDT routes the hardware IRQ0 to the deferred read and release.
+The handler checks the captured supervisor wait frame and PIC ISR0, completes
+the read and release using the original native HIA routines, issues EOI and
+returns with IRETQ. The resumed observer requires one completed operation,
+cursor 3, a released token and cleared ISR0 before reporting success.
+
+Both PC and Q35 capture QEMU interrupt traces. The gate requires a CPL3
+observer trap followed by exactly one hardware IRQ0 at the linked CPL0
+resume RIP; the serial order is waiting, entered, released, resumed, pass.
+A handler that acknowledges without doing the work must return to the
+observer and fail explicitly. A native release that omits the token clear
+fails inside the handler. Neither control may report release or success.
+
 The independent Linux oracle uses actual read and close on aliases of
 one open file description. A private duplicate is the ownership analogue
 for the deferred read, not an assertion that Linux uses this lease ABI.
@@ -51,6 +68,6 @@ admission snapshot, while the other table is empty. Assembly projects the
 existing release/reconciliation ledger under exclusive fixture ownership;
 there is no atomic multiword or SMP protocol. It is not a general syscall
 dispatcher or user-copy API,
-not a real asynchronous scheduler, and does not free or reuse backing
+not a general asynchronous scheduler or driver, and does not free or reuse backing
 storage. It validates no cross-table or SMP ownership and promotes no
 Linux compatibility obligation.
