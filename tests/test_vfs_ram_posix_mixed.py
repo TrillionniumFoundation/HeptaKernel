@@ -1,19 +1,33 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """Independent Linux host file differential for the bounded HIA data path."""
-import ctypes, json, os, random, runpy, struct, sys, tempfile
+import ctypes, errno, json, os, random, runpy, struct, sys, tempfile
 from pathlib import Path
 P=runpy.run_path(str(Path(__file__).with_name('test_vfs_ram_file.py')))
 Q,R,MAX,build,bind,sha=[P[k] for k in ('Q','R','MAX','build','bind','sha')]
 CAP=4096
-def exercise(fn, seed, steps):
+def kernel_zero_range(fd, offset, count):
+    """No emulation or unsupported-filesystem fallback in this mode."""
+    call=ctypes.CDLL(None,use_errno=True).fallocate64
+    call.argtypes=(ctypes.c_int,ctypes.c_int,ctypes.c_int64,ctypes.c_int64)
+    call.restype=ctypes.c_int
+    ctypes.set_errno(0)
+    rc=call(fd,0x11,offset,count)  # FALLOC_FL_ZERO_RANGE | FALLOC_FL_KEEP_SIZE
+    observed=(rc,ctypes.get_errno())
+    expected=(-1,errno.EINVAL) if not count else (0,0)
+    if observed!=expected:
+      raise OSError(observed[1],f'Linux ZERO_RANGE at ({offset}, {count}): {observed} != {expected}')
+
+def exercise(fn, seed, steps, linux_zero=False):
     rng=random.Random(seed)
     g=1
     # Actual file starts empty; native storage outside logical EOF has sentinel bytes.
     live=ctypes.create_string_buffer(b'X'*7+Q.pack(g,0,0)+b'Z'*CAP+b'X'*5, CAP+36)
     addr=ctypes.addressof(live)+7
     calls=0; counts=[0]*11
-    with tempfile.TemporaryDirectory() as td:
+    zero_cases={'within_eof':0,'crosses_eof':0,'at_or_beyond_eof':0,'empty_einval':0}
+    # In real mode, use the repository volume rather than a possibly tmpfs /tmp.
+    with tempfile.TemporaryDirectory(dir=Path.cwd() if linux_zero else None) as td:
       path=Path(td)/'oracle'
       fd=os.open(path,os.O_CREAT|os.O_RDWR|os.O_EXCL,0o600)
       afd=os.open(path,os.O_WRONLY|os.O_APPEND)
@@ -77,8 +91,14 @@ def exercise(fn, seed, steps):
             q=Q.pack(op,g,0)
           elif op==10:
             q+=struct.pack('<Q',off);amount=min(n,max(0,size-off))
+            if linux_zero:
+              kernel_zero_range(fd,off,n)
+              case=('empty_einval' if not n else 'at_or_beyond_eof' if off>=size else
+                    'crosses_eof' if off+n>size else 'within_eof')
+              zero_cases[case]+=1
             if amount:
-              assert os.pwrite(fd,bytes(amount),off)==amount
+              if not linux_zero:
+                assert os.pwrite(fd,bytes(amount),off)==amount
               data[off:off+amount]=bytes(amount);change=True
           newsize=os.fstat(fd).st_size;newpos=os.lseek(fd,0,os.SEEK_CUR)
           # Independent kernel data/position/size observation, including sparse gaps.
@@ -94,14 +114,17 @@ def exercise(fn, seed, steps):
           native(Q.pack(9,g,0),40,(0,R.pack(0,newsize,newpos,g)+struct.pack('<Q',CAP)),after)
           native(Q.pack(7,g,CAP)+struct.pack('<Q',0),4128,(0,R.pack(0,newsize,newpos,g)+os.pread(fd,CAP,0)),after)
       finally:os.close(afd);os.close(fd)
-    return calls,counts
+    return calls,counts,zero_cases
 def main():
+    if len(sys.argv) not in (3,4) or (len(sys.argv)==4 and sys.argv[3]!='--linux-zero-range'):
+      raise SystemExit('usage: test_vfs_ram_posix_mixed.py COMPILER OUTPUT [--linux-zero-range]')
+    linux_zero=len(sys.argv)==4
     compiler=Path(sys.argv[1]).resolve();out=Path(sys.argv[2]).resolve();out.mkdir()
     assert sha(compiler)=='87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54'
     source=Path(__file__).resolve().parents[1]/'src/vfs_ram_file_zero.hepta'
     record=build(compiler,source,out/'mixed.so')
     fn=bind(out/'mixed.so')
-    results=[exercise(fn,0xD000+s,1000) for s in range(16)]
+    results=[exercise(fn,0xD000+s,1000,linux_zero) for s in range(16)]
     data=source.read_bytes()
     mutants=[
       ('seek-cur','select(sb_iscur,sb_pos,sb_zero)','select(sb_iscur,sb_zero,sb_zero)'),
@@ -121,11 +144,16 @@ def main():
       assert data.count(old)==1,name
       src=out/(name+'.hepta');src.write_bytes(data.replace(old,new))
       so=out/(name+'.so');mutation_objects[name]=build(compiler,src,so)
-      try:exercise(bind(so),0xD000,1000)
+      try:exercise(bind(so),0xD000,1000,linux_zero)
       except AssertionError as exc:
         # Only a native response/state mismatch qualifies, not an OS-oracle failure.
         assert exc.args and isinstance(exc.args[0],tuple) and len(exc.args[0])==5,(name,exc)
       else:raise AssertionError(name+' escaped')
-    report=dict(negative_controls=len(mutants),mutation_objects=mutation_objects,source=record,compiler=sha(compiler),mixed_requests=sum(sum(c) for _,c in results),native_calls=sum(n for n,_ in results),operations=[sum(c[i] for _,c in results) for i in range(11)],independent_posix_oracle=True,persistent_native_state=True,full_linux_acceptance='HOLD')
+    report=dict(negative_controls=len(mutants),mutation_objects=mutation_objects,source=record,compiler=sha(compiler),mixed_requests=sum(sum(c) for _,c,_ in results),native_calls=sum(n for n,_,_ in results),operations=[sum(c[i] for _,c,_ in results) for i in range(11)],independent_posix_oracle=True,persistent_native_state=True,full_linux_acceptance='HOLD')
+    if linux_zero:
+      cases={k:sum(z[k] for _,_,z in results) for k in results[0][2]}
+      assert all(cases.values()) and sum(cases.values())==report['operations'][10],cases
+      report.update(keep_size_zero_oracle='linux_fallocate64',zero_range_cases=cases,
+                    native_extent_allocation_checked=False,guest_vfs_checked=False)
     (out/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n'); print(json.dumps(report,sort_keys=True))
 if __name__=='__main__':main()
