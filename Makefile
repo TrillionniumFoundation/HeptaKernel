@@ -2808,3 +2808,23 @@ test-linux-kbuild-object-activation:
 	$(PYTHON) tests/test_linux_kbuild_ifdef.py
 
 test: test-linux-kbuild-object-activation
+
+# Isolated single-vCPU PIT IRQ0 guest fixture. Generic boot remains unchanged.
+PIT_IRQ_COMMON := build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o
+PIT_IRQ_FLAGS_no-eoi := -DHEPTAKERNEL_TEST_PIT_DROP_EOI=1
+PIT_IRQ_FLAGS_no-wake := -DHEPTAKERNEL_TEST_PIT_DROP_WAKE=1
+PIT_IRQ_CASES := ok no-eoi no-wake
+
+build/guest-pit-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_irq.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1 $(PIT_IRQ_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-%-multiboot.elf: build/guest-pit-%-boot.o $(PIT_IRQ_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-$*.elf" "$<" $(PIT_IRQ_COMMON)
+	test -z "$$(nm -u "build/guest-pit-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-$*.elf" "$@"
+
+.PHONY: test-guest-pit-irq
+test-guest-pit-irq: $(PIT_IRQ_CASES:%=build/guest-pit-%-multiboot.elf)
+	sha256sum $^ > build/guest-pit-image-sha256.txt
+	cat build/guest-pit-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_irq.py "$(QEMU)"

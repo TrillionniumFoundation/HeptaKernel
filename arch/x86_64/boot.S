@@ -498,6 +498,12 @@ long_entry:
 hia_idt_next64:
     movq %r12, idt_gate_request(%rip)
     leaq exception64(%rip), %rax
+#ifdef HEPTAKERNEL_TEST_PIT_IRQ
+    cmpq $32, %r12
+    jne 1f
+    leaq guest_pit_irq64(%rip), %rax
+1:
+#endif
     movq %rax, idt_gate_request+8(%rip)
     movq $0, idt_gate_request+16(%rip)
     movq $0, idt_gate_request+24(%rip)
@@ -636,6 +642,9 @@ hia_idt_next64:
     lidt idt64_descriptor(%rip)
     leaq message_idt_pass(%rip), %rsi
     call puts64
+#ifdef HEPTAKERNEL_TEST_PIT_IRQ
+    jmp guest_pit_test64
+#endif
 #endif
 
     /* Real Multiboot loader map, passed to the actual HIA-generated
@@ -8157,4 +8166,7 @@ stack_top:
 emergency_stack:  .skip 4096
 emergency_stack_top:
 
+#ifdef HEPTAKERNEL_TEST_PIT_IRQ
+#include "guest_pit_irq.inc"
+#endif
 .section .note.GNU-stack,"",@progbits
