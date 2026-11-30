@@ -1,0 +1,73 @@
+name: Bounded CPL3 descriptor close and lease drain (HOLD)
+on:
+  push:
+    paths:
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/vfs_guest_close.inc.S'
+      - 'tests/*guest_close.py'
+      - 'tests/build_guest_pwrite.py'
+      - 'tests/boot-cases.json'
+      - 'compatibility/hia-toolchain-lock.json'
+      - 'src/vfs_*.hepta'
+      - '.github/workflows/vfs-guest-close.yml'
+  pull_request:
+    paths:
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/vfs_guest_close.inc.S'
+      - 'tests/*guest_close.py'
+      - 'tests/build_guest_pwrite.py'
+      - 'tests/boot-cases.json'
+      - 'compatibility/hia-toolchain-lock.json'
+      - 'src/vfs_*.hepta'
+      - '.github/workflows/vfs-guest-close.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qemu-close:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Install the QEMU x86 test dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+      - name: Rebuild, compare against Linux, and boot PC and Q35
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/guest-close-commit.txt
+          sha256sum arch/x86_64/boot.S arch/x86_64/vfs_guest_close.inc.S \
+            tests/build_guest_close.py tests/test_guest_close.py tests/build_guest_pwrite.py \
+            src/vfs_fd_route.hepta src/vfs_fd_final_close.hepta src/vfs_ram_file.hepta src/vfs_fd_two_borrow.hepta > build/guest-close-sources.txt
+          python3 -I -S -B tests/build_guest_close.py .toolchain/compiler/native-compiler | tee build/guest-close-image-sha256.txt
+          python3 -I -S -B tests/test_guest_close.py qemu-system-x86_64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-close-${{ github.sha }}
+          path: |
+            build/guest-close-*.log
+            build/guest-close-commit.txt
+            build/guest-close-sources.txt
+            build/guest-close-image-sha256.txt
+            build/guest-close-linux-oracle.json
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
