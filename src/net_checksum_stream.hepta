@@ -1,0 +1,102 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn net_checksum_stream(request:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,state:mutbuf)
+  n:usize = buffer.len(request)
+  header:usize = const() {"value":5}
+  cap:usize = const() {"value":65540}
+  enough:bool = compare.le(header,n)
+  fits:bool = compare.le(n,cap)
+  shape:bool = bool.and(enough,fits)
+  branch shape decode(request,n) refuse()
+block decode(wire:readbuf,lim:usize)
+  off0:usize = const() {"value":0}
+  off1:usize = const() {"value":1}
+  off2:usize = const() {"value":2}
+  off3:usize = const() {"value":3}
+  off4:usize = const() {"value":4}
+  b0:u8 = buffer.load(wire,off0)
+  b1:u8 = buffer.load(wire,off1)
+  b2:u8 = buffer.load(wire,off2)
+  b3:u8 = buffer.load(wire,off3)
+  op:u8 = buffer.load(wire,off4)
+  rs:u64 = call(b0,b1) {"function":"decode16"}
+  rp:u64 = call(b2,b3) {"function":"decode16"}
+  bound:u64 = const() {"value":256}
+  legal:bool = compare.le(rp,bound)
+  branch legal command(wire,lim,rs,rp,op) refuse()
+block command(q:readbuf,end:usize,sum:u64,prev:u64,cmd:u8)
+  upd:u8 = const() {"value":0}
+  h:usize = const() {"value":5}
+  isupdate:bool = compare.eq(cmd,upd)
+  branch isupdate walk(q,h,end,sum,prev) finish_check(end,sum,prev,cmd)
+block finish_check(last:usize,base:u64,remaining:u64,instr:u8)
+  h2:usize = const() {"value":5}
+  fin:u8 = const() {"value":1}
+  onlyhead:bool = compare.eq(last,h2)
+  finalop:bool = compare.eq(instr,fin)
+  proper:bool = bool.and(onlyhead,finalop)
+  branch proper finish(base,remaining) refuse()
+block walk(w:readbuf,i:usize,size:usize,acc:u64,pend:u64)
+  more:bool = compare.lt(i,size)
+  branch more step(w,i,size,acc,pend) commit(acc,pend)
+block step(swire:readbuf,at:usize,total:usize,oldsum:u64,oldpending:u64)
+  bb:u8 = buffer.load(swire,at)
+  c:u64 = int.cast(bb) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  enc:u64 = int.add.wrap(c,one)
+  inc:usize = const() {"value":1}
+  next:usize = int.add.wrap(at,inc)
+  zero:u64 = const() {"value":0}
+  first:bool = compare.eq(oldpending,zero)
+  branch first walk(swire,next,total,oldsum,enc) pair(swire,next,total,oldsum,oldpending,c)
+block pair(pwire:readbuf,pnext:usize,psize:usize,psum:u64,hi_encoded:u64,lo:u64)
+  p_one:u64 = const() {"value":1}
+  p_eight:u64 = const() {"value":8}
+  p_hi:u64 = int.sub.wrap(hi_encoded,p_one)
+  p_bits:u64 = int.shl.checked(p_hi,p_eight)
+  p_word:u64 = bit.or(p_bits,lo)
+  p_acc:u64 = call(psum,p_word) {"function":"add16"}
+  p_zero:u64 = const() {"value":0}
+  jump walk(pwire,pnext,psize,p_acc,p_zero)
+block commit(value:u64,trailing:u64)
+  shift:u64 = const() {"value":16}
+  pp:u64 = int.shl.checked(trailing,shift)
+  result:u64 = bit.or(pp,value)
+  narrowed:u32 = int.cast(result) {"mode":"wrap"}
+  ret(narrowed)
+block finish(fsum:u64,fpending:u64)
+  f0:u64 = const() {"value":0}
+  f1:u64 = const() {"value":1}
+  sh8:u64 = const() {"value":8}
+  no_pending:bool = compare.eq(fpending,f0)
+  b:u64 = int.sub.wrap(fpending,f1)
+  picked:u64 = select(no_pending,f0,b)
+  pad:u64 = int.shl.checked(picked,sh8)
+  finalsum:u64 = call(fsum,pad) {"function":"add16"}
+  mask:u64 = const() {"value":65535}
+  comp:u64 = bit.xor(finalsum,mask)
+  fresult:u32 = int.cast(comp) {"mode":"wrap"}
+  ret(fresult)
+block refuse()
+  error:u32 = const() {"value":4294967295}
+  ret(error)
+end
+fn add16(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  s:u64 = int.add.wrap(a,b)
+  sh:u64 = const() {"value":16}
+  m:u64 = const() {"value":65535}
+  c:u64 = int.shr.checked(s,sh)
+  l:u64 = bit.and(s,m)
+  v:u64 = int.add.wrap(l,c)
+  ret(v)
+end
+fn decode16(lo:u8,hi:u8) -> (u64) effects(trap) entry(start)
+block start(lo:u8,hi:u8)
+  a:u64 = int.cast(lo) {"mode":"wrap"}
+  b:u64 = int.cast(hi) {"mode":"wrap"}
+  shift:u64 = const() {"value":8}
+  h:u64 = int.shl.checked(b,shift)
+  out:u64 = bit.or(a,h)
+  ret(out)
+end
