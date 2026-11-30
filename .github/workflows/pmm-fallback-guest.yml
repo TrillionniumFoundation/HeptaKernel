@@ -1,0 +1,51 @@
+name: Native HIA capped PMM fallback in guest (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'src/kernel.hepta'
+      - 'arch/x86_64/**'
+      - 'tests/pmm_fallback_guest.*'
+      - 'tests/test_pmm_fallback_guest.py'
+      - '.github/workflows/pmm-fallback-guest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pc-q35:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Install the existing boot oracle
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86
+      - name: Build with the locked compiler and run PC/Q35 guest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/pmm-fallback-guest-commit.txt
+          make -f tests/pmm_fallback_guest.mk HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pmm-fallback-guest-${{ github.sha }}
+          path: |
+            build/pmm-fallback-guest-report.json
+            build/pmm-fallback-guest-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
