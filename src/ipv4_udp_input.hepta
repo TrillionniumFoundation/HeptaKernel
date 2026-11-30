@@ -60,7 +60,7 @@ block udp_length(p0:readbuf,h0:u64,t0:u64)
   branch valid0 checksum(p0,h0,length0,start_at,sum_at) refuse()
 block checksum(p1:readbuf,h1:u64,u1:u64,i1:u64,a1:u64)
   more:bool = compare.lt(i1,h1)
-  branch more sum_step(p1,h1,u1,i1,a1) result(h1,u1,a1)
+  branch more sum_step(p1,h1,u1,i1,a1) result(p1,h1,u1,a1)
 block sum_step(p2:readbuf,h2:u64,u2:u64,i2:u64,a2:u64)
   ioff:usize = int.cast(i2) {"mode":"wrap"}
   word:u64 = call(p2,ioff) {"function":"network_u16"}
@@ -68,7 +68,7 @@ block sum_step(p2:readbuf,h2:u64,u2:u64,i2:u64,a2:u64)
   step:u64 = const() {"value":2}
   i3:u64 = int.add.wrap(i2,step)
   jump checksum(p2,h2,u2,i3,a3)
-block result(h3:u64,ulen:u64,acc:u64)
+block result(packet:readbuf,h3:u64,ulen:u64,acc:u64)
   sixteen:u64 = const() {"value":16}
   mask16:u64 = const() {"value":65535}
   low:u64 = bit.and(acc,mask16)
@@ -78,7 +78,66 @@ block result(h3:u64,ulen:u64,acc:u64)
   hi2:u64 = int.shr.checked(sum,sixteen)
   folded:u64 = int.add.wrap(lo2,hi2)
   good_sum:bool = compare.eq(folded,mask16)
-  branch good_sum payload(h3,ulen) refuse()
+  branch good_sum udp_checksum(packet,h3,ulen) refuse()
+block udp_checksum(uc_packet:readbuf,uc_start:u64,uc_size:u64)
+  uc_ckoff:u64 = const() {"value":6}
+  uc_ckat:u64 = int.add.wrap(uc_start,uc_ckoff)
+  uc_idx:usize = int.cast(uc_ckat) {"mode":"wrap"}
+  uc_wire:u64 = call(uc_packet,uc_idx) {"function":"network_u16"}
+  uc_zero:u64 = const() {"value":0}
+  uc_absent:bool = compare.eq(uc_wire,uc_zero)
+  branch uc_absent payload(uc_start,uc_size) pseudo(uc_packet,uc_start,uc_size)
+block pseudo(ps_packet:readbuf,ps_start:u64,ps_size:u64)
+  ps_at0:usize = const() {"value":12}
+  ps_at1:usize = const() {"value":14}
+  ps_at2:usize = const() {"value":16}
+  ps_at3:usize = const() {"value":18}
+  ps_a:u64 = call(ps_packet,ps_at0) {"function":"network_u16"}
+  ps_b:u64 = call(ps_packet,ps_at1) {"function":"network_u16"}
+  ps_c:u64 = call(ps_packet,ps_at2) {"function":"network_u16"}
+  ps_d:u64 = call(ps_packet,ps_at3) {"function":"network_u16"}
+  ps_proto:u64 = const() {"value":17}
+  ps_sa:u64 = int.add.wrap(ps_a,ps_b)
+  ps_sb:u64 = int.add.wrap(ps_c,ps_d)
+  ps_sc:u64 = int.add.wrap(ps_proto,ps_size)
+  ps_sd:u64 = int.add.wrap(ps_sa,ps_sb)
+  ps_sum:u64 = int.add.wrap(ps_sd,ps_sc)
+  ps_end:u64 = int.add.wrap(ps_start,ps_size)
+  jump udp_walk(ps_packet,ps_start,ps_size,ps_start,ps_end,ps_sum)
+block udp_walk(uw_packet:readbuf,uw_start:u64,uw_size:u64,uw_ix:u64,uw_end:u64,uw_sum:u64)
+  uw_more:bool = compare.lt(uw_ix,uw_end)
+  branch uw_more udp_tail(uw_packet,uw_start,uw_size,uw_ix,uw_end,uw_sum) udp_validate(uw_start,uw_size,uw_sum)
+block udp_tail(ut_packet:readbuf,ut_start:u64,ut_size:u64,ut_ix:u64,ut_end:u64,ut_sum:u64)
+  ut_one:u64 = const() {"value":1}
+  ut_next:u64 = int.add.wrap(ut_ix,ut_one)
+  ut_pair:bool = compare.lt(ut_next,ut_end)
+  branch ut_pair udp_pair(ut_packet,ut_start,ut_size,ut_ix,ut_end,ut_sum) udp_odd(ut_packet,ut_start,ut_size,ut_ix,ut_sum)
+block udp_pair(up_packet:readbuf,up_start:u64,up_size:u64,up_ix:u64,up_end:u64,up_sum:u64)
+  up_at:usize = int.cast(up_ix) {"mode":"wrap"}
+  up_word:u64 = call(up_packet,up_at) {"function":"network_u16"}
+  up_s:u64 = int.add.wrap(up_sum,up_word)
+  up_two:u64 = const() {"value":2}
+  up_next:u64 = int.add.wrap(up_ix,up_two)
+  jump udp_walk(up_packet,up_start,up_size,up_next,up_end,up_s)
+block udp_odd(uo_packet:readbuf,uo_start:u64,uo_size:u64,uo_ix:u64,uo_sum:u64)
+  uo_at:usize = int.cast(uo_ix) {"mode":"wrap"}
+  uo_byte:u8 = buffer.load(uo_packet,uo_at)
+  uo_wide:u64 = int.cast(uo_byte) {"mode":"wrap"}
+  uo_shift:u64 = const() {"value":8}
+  uo_word:u64 = int.shl.checked(uo_wide,uo_shift)
+  uo_fold:u64 = int.add.wrap(uo_sum,uo_word)
+  jump udp_validate(uo_start,uo_size,uo_fold)
+block udp_validate(uv_start:u64,uv_size:u64,uv_sum:u64)
+  uv_16:u64 = const() {"value":16}
+  uv_mask:u64 = const() {"value":65535}
+  uv_lo:u64 = bit.and(uv_sum,uv_mask)
+  uv_hi:u64 = int.shr.checked(uv_sum,uv_16)
+  uv_half:u64 = int.add.wrap(uv_lo,uv_hi)
+  uv_l2:u64 = bit.and(uv_half,uv_mask)
+  uv_h2:u64 = int.shr.checked(uv_half,uv_16)
+  uv_value:u64 = int.add.wrap(uv_l2,uv_h2)
+  uv_ok:bool = compare.eq(uv_value,uv_mask)
+  branch uv_ok payload(uv_start,uv_size) refuse()
 block payload(h4:u64,ulen4:u64)
   eight4:u64 = const() {"value":8}
   sh16:u64 = const() {"value":16}
