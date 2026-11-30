@@ -27,6 +27,24 @@ guest_sched_irq_tail64:
     call guest_pit_dispatch_f0
     movq %r12, %rsp
     /* Nine saved registers here, then base handler's saved RAX. */
+#ifdef HEPTAKERNEL_TEST_PIT_IDLE_QUEUE
+    testl %eax, %eax
+    jnz 3f
+    movzbl guest_sched_request(%rip), %ecx
+    cmpl $2, %ecx
+    je 4f
+    cmpl $4, %ecx
+    jne guest_sched_missing64
+4:
+#ifndef HEPTAKERNEL_TEST_PIT_DROP_IDLE_ACCOUNT
+    movl $1, %eax
+    shll %cl, %eax
+    orb %al, guest_sched_idle_mask(%rip)
+#endif
+    /* No runnable task: leave the exact verified idle IRET frame intact. */
+    jmp 5f
+3:
+#endif
     cmpl $1, %eax
     je 1f
     cmpl $2, %eax
@@ -39,6 +57,9 @@ guest_sched_irq_tail64:
     movq %rax, guest_sched_target(%rip)
     leaq guest_sched_after_iret64(%rip), %rax
     movq %rax, 80(%rsp)
+#endif
+#ifdef HEPTAKERNEL_TEST_PIT_IDLE_QUEUE
+5:
 #endif
     popq %r12
     popq %r11
@@ -58,7 +79,11 @@ guest_sched_after_iret64:
     jmp *guest_sched_target(%rip)
 
 guest_sched_task_a64:
+#ifdef HEPTAKERNEL_TEST_PIT_IDLE_QUEUE
+    cmpb $3, guest_sched_request(%rip)
+#else
     cmpb $2, guest_sched_request(%rip)
+#endif
     jne guest_sched_wrong64
     cmpb $1, guest_sched_request+1(%rip)
     jne guest_sched_wrong64
@@ -111,7 +136,17 @@ guest_sched_bad_stack64:
     leaq guest_sched_bad_stack(%rip), %rsi
     jmp guest_pit_refuse64
 
+#ifdef HEPTAKERNEL_TEST_PIT_IDLE_QUEUE
+guest_sched_missing_idle64:
+    leaq guest_sched_idle_refused(%rip), %rsi
+    jmp guest_pit_refuse64
+#endif
+
 .section .rodata.boot,"a",@progbits
+#ifdef HEPTAKERNEL_TEST_PIT_IDLE_QUEUE
+guest_sched_idle_pass:    .asciz "HIA PIT TASK IDLE QUEUE PASS\r\n"
+guest_sched_idle_refused: .asciz "HIA PIT TASK IDLE ACCOUNT REFUSED\r\n"
+#endif
 guest_sched_pass:        .asciz "HIA PIT TASK DISPATCH B THEN A PASS\r\n"
 guest_sched_no_dispatch: .asciz "HIA PIT TASK DISPATCH HANDOFF REFUSED\r\n"
 guest_sched_bad_order:   .asciz "HIA PIT TASK DISPATCH WRONG ORDER REFUSED\r\n"
@@ -126,6 +161,9 @@ guest_sched_target: .skip 8
 guest_sched_request: .skip 5
 guest_sched_order: .skip 2
 guest_sched_placeholder: .skip 2
+#ifdef HEPTAKERNEL_TEST_PIT_IDLE_QUEUE
+guest_sched_idle_mask: .skip 1
+#endif
 .balign 16
 guest_sched_a_stack: .skip 4096
 guest_sched_a_top:

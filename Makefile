@@ -2866,3 +2866,32 @@ test-guest-pit-dispatch: $(PIT_DISPATCH_CASES:%=build/guest-pit-task-%-multiboot
 	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o > build/guest-pit-task-image-sha256.txt
 	cat build/guest-pit-task-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_guest_pit_dispatch.py "$(QEMU)"
+
+# A live queue with no due deadline and a completely drained queue both idle.
+PIT_IDLE_QUEUE_CASES := ok early drop-idle
+PIT_IDLE_QUEUE_FLAGS_drop-idle := -DHEPTAKERNEL_TEST_PIT_DROP_IDLE_ACCOUNT=1
+PIT_IDLE_QUEUE_SELECTOR_early := build/guest-pit-dispatch-early-src.o
+
+build/guest-pit-dispatch-early.hepta: src/guest_pit_dispatch.hepta | build
+	@set -eu; test "$$(grep -Fc 'a_ready:bool = compare.le(a_due,tick)' "$<")" -eq 1; \
+	sed 's/a_ready:bool = compare.le(a_due,tick)/early_due:u8 = const() {"value":2}\n  a_ready:bool = compare.le(early_due,tick)/' "$<" > "$@"
+
+build/guest-pit-dispatch-early-src.o: build/guest-pit-dispatch-early.hepta | build check-compiler
+	@set -eu; tmp=$$(mktemp build/.pit-dispatch.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	objcopy --redefine-sym f0=guest_pit_dispatch_f0 "$$tmp" "$@"
+
+build/guest-pit-idle-queue-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_irq.inc arch/x86_64/guest_pit_dispatch.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1 -DHEPTAKERNEL_TEST_PIT_DISPATCH=1 -DHEPTAKERNEL_TEST_PIT_IDLE_QUEUE=1 $(PIT_IDLE_QUEUE_FLAGS_$*) -o "$@" "$<"
+
+.SECONDEXPANSION:
+build/guest-pit-idle-queue-%-multiboot.elf: build/guest-pit-idle-queue-%-boot.o $$(or $$(PIT_IDLE_QUEUE_SELECTOR_$$*),build/guest-pit-dispatch-ok-src.o) $(PIT_IRQ_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-idle-queue-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-idle-queue-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-idle-queue-$*.elf" "$@"
+
+.PHONY: test-guest-pit-idle-queue
+test-guest-pit-idle-queue: $(PIT_IDLE_QUEUE_CASES:%=build/guest-pit-idle-queue-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-early-src.o > build/guest-pit-idle-queue-image-sha256.txt
+	cat build/guest-pit-idle-queue-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_idle_queue.py "$(QEMU)"
