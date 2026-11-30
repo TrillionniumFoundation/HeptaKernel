@@ -7,6 +7,7 @@ on:
       - 'tools/linux_uapi_tags.py'
       - 'tools/linux_uapi_ioctl_macros.py'
       - 'tools/linux_uapi_ioctl_numbers.py'
+      - 'tools/linux_uapi_ioctl_header_profiles.py'
       - 'tools/linux_kconfig_relations.py'
       - 'tools/linux_kconfig_scoped.py'
       - 'tools/linux_kconfig_include_targets.py'
@@ -17,6 +18,7 @@ on:
       - 'tests/test_linux_uapi_tags.py'
       - 'tests/test_linux_uapi_ioctl_macros.py'
       - 'tests/test_linux_uapi_ioctl_numbers.py'
+      - 'tests/test_linux_uapi_ioctl_header_profiles.py'
       - 'tests/test_linux_kconfig_relations.py'
       - 'tests/test_linux_kconfig_scoped.py'
       - 'tests/test_linux_kconfig_include_targets.py'
@@ -36,6 +38,7 @@ on:
       - 'tools/linux_uapi_tags.py'
       - 'tools/linux_uapi_ioctl_macros.py'
       - 'tools/linux_uapi_ioctl_numbers.py'
+      - 'tools/linux_uapi_ioctl_header_profiles.py'
       - 'tools/linux_kconfig_relations.py'
       - 'tools/linux_kconfig_scoped.py'
       - 'tools/linux_kconfig_include_targets.py'
@@ -46,6 +49,7 @@ on:
       - 'tests/test_linux_uapi_tags.py'
       - 'tests/test_linux_uapi_ioctl_macros.py'
       - 'tests/test_linux_uapi_ioctl_numbers.py'
+      - 'tests/test_linux_uapi_ioctl_header_profiles.py'
       - 'tests/test_linux_kconfig_relations.py'
       - 'tests/test_linux_kconfig_scoped.py'
       - 'tests/test_linux_kconfig_include_targets.py'
@@ -80,6 +84,7 @@ jobs:
           python3 -I -B tests/test_linux_uapi_tags.py
           python3 -I -B tests/test_linux_uapi_ioctl_macros.py
           python3 -I -B tests/test_linux_uapi_ioctl_numbers.py
+          python3 -I -B tests/test_linux_uapi_ioctl_header_profiles.py
           python3 -I -B tests/test_linux_kconfig_relations.py
           python3 -I -B tests/test_linux_kconfig_scoped.py
           python3 -I -B tests/test_linux_kconfig_include_targets.py
@@ -115,6 +120,15 @@ jobs:
             --repo .upstream/linux \
             --lock compatibility/linux-source-lock.json \
             --out build/linux-inventory | tee build/linux-inventory/tree-reconstruction.json
+
+      - name: Compile fixed-size ioctl probes against tracked upstream header profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B tools/linux_uapi_ioctl_header_profiles.py \
+            --repo .upstream/linux \
+            --lock compatibility/linux-source-lock.json \
+            | tee build/linux-inventory/uapi-ioctl-header-profiles.json
 
       - name: Bind native and x32 common-plus-special syscall source obligations
         shell: bash
@@ -1121,6 +1135,7 @@ jobs:
             build/linux-inventory/uapi-ioctl-report.json
             build/linux-inventory/uapi-ioctl-x86_64-candidates.jsonl
             build/linux-inventory/uapi-ioctl-x86_64-report.json
+            build/linux-inventory/uapi-ioctl-header-profiles.json
             build/linux-inventory/syscall-table-rows.jsonl
             build/linux-inventory/syscall-x86-native-obligations.jsonl
             build/linux-inventory/syscall-x32-obligations.jsonl
