@@ -32,3 +32,27 @@ same-root guest test is unchanged.
 This does not provision arbitrary processes or prove isolation of
 arbitrary mappings, global/SMP invalidation, generalized asynchronous
 preemption, or Linux acceptance. No compatibility gate is promoted.
+
+## Distinct executable backing
+
+`make test-guest-pit-cr3-rx` additionally admits one fixed private
+firmware-backed 2 MiB user RX leaf for B through the same native HIA E820,
+reservation and PDE gates. The supervisor initializes the fixture bytes
+before enabling the user mapping; A and B both execute a helper at the
+same virtual address. Their executable pages differ only in the helper's
+immediate, while user stacks and data still use the prior private RW/NX
+leaves. The timer observer saves and verifies distinct executed R13 tags
+on the A and B IRQ0 frames. After resuming, A clears R13 and calls the
+helper again, and the final CPL3 completion frame must carry A's tag.
+Separate QEMU traces independently bind all three executed tags and
+the distinct roots.
+
+Two separately built controls retain the same real root switch and B's
+private data path, but either keep A's executable leaf in B's page tree
+or provision B's own executable leaf with A's helper bytes. Both must
+reach B's real timer interrupt with A's tag and refuse there. This
+distinguishes a real instruction-fetch result from simply allocating a
+second root or page. The earlier data-only guest still builds without
+the RX fixture. Neither target enables PCID: QEMU 10.0.13 TCG does not
+advertise it here. This does not claim generalized process-image
+loading or any new Linux acceptance coverage.

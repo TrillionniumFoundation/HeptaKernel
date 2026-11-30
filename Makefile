@@ -2935,3 +2935,20 @@ build/guest-pit-cr3-%-multiboot.elf: build/guest-pit-cr3-%-boot.o build/guest-pi
 test-guest-pit-cr3: $(PIT_CR3_CASES:%=build/guest-pit-cr3-%-multiboot.elf)
 	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/cr3-boot.o build/pde-2m-boot.o > build/guest-pit-cr3-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)"
+
+PIT_CR3_RX_CASES := ok shared-rx same-rx-bytes
+PIT_CR3_RX_FLAGS_shared-rx := -DHEPTAKERNEL_TEST_PC3_SHARED_RX=1
+PIT_CR3_RX_FLAGS_same-rx-bytes := -DHEPTAKERNEL_TEST_PC3_SAME_RX_BYTES=1
+
+build/guest-pit-rx-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_RX=1 $(PIT_CR3_RX_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-rx-%-multiboot.elf: build/guest-pit-rx-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-rx-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-rx-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-rx-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-rx
+test-guest-pit-cr3-rx: $(PIT_CR3_RX_CASES:%=build/guest-pit-rx-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/cr3-boot.o build/pde-2m-boot.o > build/guest-pit-rx-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" rx
