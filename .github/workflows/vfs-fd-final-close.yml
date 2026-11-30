@@ -1,0 +1,56 @@
+name: Native descriptor final-close enumeration (HOLD)
+on:
+  push:
+    branches: ["automation/fd-final-close-20261130-a11"]
+  pull_request:
+    paths:
+      - 'src/vfs_fd_final_close.hepta'
+      - 'tests/test_vfs_fd_final_close.py'
+      - 'tests/test_vfs_ram_cross_copy.py'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-fd-final-close.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and native FD final-close alias enumeration
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/fd-final-close-commit.txt
+          python3 -I -S -B tests/test_vfs_fd_final_close.py .toolchain/compiler/native-compiler build/fd-final-close-a
+          python3 -I -S -B tests/test_vfs_fd_final_close.py .toolchain/compiler/native-compiler build/fd-final-close-b
+          cmp build/fd-final-close-a/report.json build/fd-final-close-b/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vfs-fd-final-close-${{ github.sha }}
+          path: |
+            build/fd-final-close-a/report.json
+            build/fd-final-close-b/report.json
+            build/fd-final-close-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
