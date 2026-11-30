@@ -11,6 +11,11 @@
 
 /* Fifteen GPRs precede the actual hardware frame. */
 .set PC3_R12,   24
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+.set PC3_R13,   16
+.set PC3_A_RX_TAG, 0x52584131
+.set PC3_B_RX_TAG, 0x52584232
+#endif
 .set PC3_RAX,   112
 .set PC3_RIP,   120
 .set PC3_CS,    128
@@ -144,6 +149,10 @@ guest_pit_cpl3_irq64:
     cmpq %rdx, %rax
     jne pit_cpl3_root_bad64
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+    cmpq $PC3_B_RX_TAG, PC3_R13(%rsp)
+    jne pit_cpl3_rx_bad64
+#endif
     /* Second real interrupt must interrupt B, not an assembly-only handoff. */
     cmpq $PC3_B_STACK, PC3_RSP(%rsp)
     jne pit_cpl3_frame_bad64
@@ -176,6 +185,10 @@ guest_pit_cpl3_irq64:
     jmp pit_cpl3_restore64
 
 pit_cpl3_from_a64:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+    cmpq $PC3_A_RX_TAG, PC3_R13(%rsp)
+    jne pit_cpl3_rx_bad64
+#endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3
     leaq pml4(%rip), %rdx
     movq %cr3, %rax
@@ -280,6 +293,10 @@ pit_cpl3_restore64:
 
 /* Only the returned A user code can reach the observer's completion site. */
 guest_pit_cpl3_done64:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+    cmpq $PC3_A_RX_TAG, %r13
+    jne pit_cpl3_rx_bad64
+#endif
     leaq stack_top-40(%rip), %rdx
     cmpq %rdx, %rsp
     jne pit_cpl3_frame_bad64
@@ -404,6 +421,70 @@ pit_cpl3_build_root64:
     leaq pit_cpl3_b_pd(%rip), %rax
     orq $7, %rax
     movq %rax, pit_cpl3_b_pdpt(%rip)
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+    movq $0xa00000, e820_request(%rip)
+    movq $512, e820_request+8(%rip)
+    leaq e820_request(%rip), %rdi
+    movq e820_request+16(%rip), %rsi
+    imulq $24, %rsi, %rsi
+    addq $24, %rsi
+    leaq e820_reply(%rip), %rdx
+    movl $16, %ecx
+    leaq e820_unused(%rip), %r8
+    movl $16, %r9d
+    call e820_f0
+    testl %eax, %eax
+    jne pit_cpl3_backing_bad64
+    cmpq $0, e820_reply(%rip)
+    jne pit_cpl3_backing_bad64
+    cmpq $512, e820_reply+8(%rip)
+    jne pit_cpl3_backing_bad64
+
+    movq $0xa00000, reservation_request(%rip)
+    movq $512, reservation_request+8(%rip)
+    leaq reservation_request(%rip), %rdi
+    movl $80, %esi
+    leaq reservation_reply(%rip), %rdx
+    movl $16, %ecx
+    leaq reservation_unused(%rip), %r8
+    movl $16, %r9d
+    call reservation_f0
+    testl %eax, %eax
+    jne pit_cpl3_backing_bad64
+    cmpq $0, reservation_reply(%rip)
+    jne pit_cpl3_backing_bad64
+    cmpq $512, reservation_reply+8(%rip)
+    jne pit_cpl3_backing_bad64
+
+    leaq pit_cpl3_user_a(%rip), %rsi
+    movq $0xa00000, %rdi
+    movl $(pit_cpl3_user_end-pit_cpl3_user_a), %ecx
+    rep movsb
+#ifndef HEPTAKERNEL_TEST_PC3_SAME_RX_BYTES
+    movl $PC3_B_RX_TAG, 0xa00000+(pit_cpl3_user_rx_tag-pit_cpl3_user_a)
+#endif
+#ifndef HEPTAKERNEL_TEST_PC3_SHARED_RX
+    movq $2, pde_2m_request(%rip)
+    movq pit_cpl3_b_pd+16(%rip), %rax
+    movq %rax, pde_2m_request+8(%rip)
+    movq $0xa00085, pde_2m_request+16(%rip) /* present, user, read/execute */
+    leaq pde_2m_request(%rip), %rdi
+    movl $32, %esi
+    leaq pde_2m_reply(%rip), %rdx
+    movl $16, %ecx
+    leaq pit_cpl3_b_pd(%rip), %r8
+    movl $4096, %r9d
+    call pde_2m_f0
+    testl %eax, %eax
+    jne pit_cpl3_rx_bad64
+    cmpq $0, pde_2m_reply(%rip)
+    jne pit_cpl3_rx_bad64
+    cmpq $0xa00085, pde_2m_reply+8(%rip)
+    jne pit_cpl3_rx_bad64
+    cmpq $0xa00085, pit_cpl3_b_pd+16(%rip)
+    jne pit_cpl3_rx_bad64
+#endif
+#endif
     movq $0, 0x800008
     movq $PC3_B_TAG, 0x802ff8
 #ifndef HEPTAKERNEL_TEST_PC3_SHARED_LEAF
@@ -483,6 +564,11 @@ pit_cpl3_root_bad64:
 pit_cpl3_backing_bad64:
     leaq pit_cpl3_bad_backing(%rip), %rsi
     jmp pit_cpl3_refuse64
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+pit_cpl3_rx_bad64:
+    leaq pit_cpl3_bad_rx(%rip), %rsi
+    jmp pit_cpl3_refuse64
+#endif
 pit_cpl3_private_bad64:
     leaq pit_cpl3_bad_private(%rip), %rsi
     jmp pit_cpl3_refuse64
@@ -491,6 +577,11 @@ pit_cpl3_private_bad64:
 /* Position-independent benign user continuations copied to the admitted RX
  * region. Two different canaries are fetched from the actual user stacks. */
 pit_cpl3_user_a:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+    subq $8, %rsp                /* keep the existing canary at -8 */
+    call pit_cpl3_user_rx_probe
+    addq $8, %rsp
+#endif
     incq PC3_A_VISITS
 1:  pause
     cmpq $1, PC3_RESUMED
@@ -499,8 +590,20 @@ pit_cpl3_user_a:
     jne pit_cpl3_user_bad
     cmpq $PC3_A_TAG, %r12
     jne pit_cpl3_user_bad
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+    xor %r13d, %r13d             /* demand a fresh RX result after resume */
+    subq $8, %rsp                /* keep the existing canary at -8 */
+    call pit_cpl3_user_rx_probe
+    addq $8, %rsp
+#endif
     jmp pit_cpl3_user_ok
 pit_cpl3_user_b:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+    subq $8, %rsp                /* keep the existing canary at -8 */
+    call pit_cpl3_user_rx_probe
+    addq $8, %rsp
+#endif
+
     cmpq $PC3_B_TAG, -8(%rsp)
     jne pit_cpl3_user_bad
     movq %r12, PC3_TOUCHED
@@ -510,11 +613,23 @@ pit_cpl3_user_ok:
     ud2
 pit_cpl3_user_bad:
     ud2
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+pit_cpl3_user_rx_probe:
+    .byte 0x41, 0xbd               /* mov imm32, %r13d */
+pit_cpl3_user_rx_tag:
+    .long PC3_A_RX_TAG
+    ret
+#endif
 pit_cpl3_user_end:
 
 .section .rodata.boot,"a",@progbits
 #ifdef HEPTAKERNEL_TEST_PIT_CR3
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
+pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE RX PASS\r\n"
+pit_cpl3_bad_rx:    .asciz "HIA PIT CR3 WRONG EXECUTED RX REFUSED\r\n"
+#else
 pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE LEAF PASS\r\n"
+#endif
 pit_cpl3_bad_root_policy: .asciz "HIA PIT CR3 ROOT POLICY REFUSED\r\n"
 pit_cpl3_bad_root:    .asciz "HIA PIT CR3 WRONG LIVE ROOT REFUSED\r\n"
 pit_cpl3_bad_backing: .asciz "HIA PIT CR3 PRIVATE RAM REFUSED\r\n"

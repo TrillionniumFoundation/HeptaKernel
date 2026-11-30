@@ -34,11 +34,49 @@ def verify_trace(path):
     return f"CR3 {a:#x} -> {b:#x} -> {restored:#x}"
 
 
-def main(qemu):
+def verify_rx_trace(path, case):
+    """Keep the guest trace independent of the serial marker."""
+    events = []
+    event = None
+    for line in path.read_bytes().splitlines():
+        head = re.match(rb"\s*\d+: v=([0-9a-f]+) .*cpl=(\d) ", line)
+        if head:
+            event = {"vector": head[1]} if head[2] == b"3" else None
+        if event is None:
+            continue
+        for field in (b"R13", b"CR3"):
+            value = re.search(rb"\b" + field + rb"=([0-9a-f]+)\b", line)
+            if value:
+                event[field] = int(value[1], 16)
+        if b"CR3" in event:
+            events.append((event["vector"], event[b"CR3"], event.get(b"R13")))
+            event = None
+    a_tag, b_tag = 0x52584131, 0x52584232
+    expected = [(b"20", a_tag), (b"20", b_tag), (b"06", a_tag)] if case == "ok" else [
+        (b"20", a_tag), (b"20", a_tag)
+    ]
+    if [(v, tag) for v, _, tag in events] != expected:
+        raise SystemExit(f"{path}: wrong fixture IRQ/completion and executed tags: {events!r}")
+    roots = [root for _, root, _ in events]
+    if not (all(roots) and all(root & 0xfff == 0 for root in roots)
+            and roots[0] != roots[1] and (len(roots) == 2 or roots[0] == roots[2])):
+        raise SystemExit(f"{path}: wrong address-space switches: {events!r}")
+    return f"roots {roots}, executed RX tags {[f'{t:#x}' for _, _, t in events]}"
+
+
+RX_CASES = (
+    ("ok", 53, b"HIA PIT CR3 A B A PRIVATE RX PASS"),
+    ("shared-rx", 55, b"HIA PIT CR3 WRONG EXECUTED RX REFUSED"),
+    ("same-rx-bytes", 55, b"HIA PIT CR3 WRONG EXECUTED RX REFUSED"),
+)
+
+
+def main(qemu, fixture="cr3"):
+    cases = {"cr3": CASES, "rx": RX_CASES}[fixture]
     for machine in ("pc", "q35"):
-        for case, expected, marker in CASES:
-            image = Path("build") / f"guest-pit-cr3-{case}-multiboot.elf"
-            log = Path("build") / f"guest-pit-cr3-{machine}-{case}.log"
+        for case, expected, marker in cases:
+            image = Path("build") / f"guest-pit-{fixture}-{case}-multiboot.elf"
+            log = Path("build") / f"guest-pit-{fixture}-{machine}-{case}.log"
             if not image.is_file():
                 raise SystemExit(f"missing exact guest image: {image}")
             cmd = [qemu, "-accel", "tcg", "-machine", machine, "-cpu", "max",
@@ -46,8 +84,8 @@ def main(qemu):
                    "-display", "none", "-monitor", "none", "-serial", f"file:{log}",
                    "-no-reboot",
                    "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-kernel", str(image)]
-            trace = Path("build") / f"guest-pit-cr3-{machine}-ok.trace"
-            if case == "ok":
+            trace = Path("build") / f"guest-pit-{fixture}-{machine}-{case}.trace"
+            if case == "ok" or fixture == "rx":
                 trace.unlink(missing_ok=True)
                 cmd.extend(["-d", "int", "-D", str(trace)])
             log.unlink(missing_ok=True)
@@ -61,9 +99,12 @@ def main(qemu):
             if result.returncode != expected or markers != [marker]:
                 raise SystemExit(f"{machine}/{case}: exit {result.returncode}; "
                                  f"serial: {serial!r}; QEMU: {result.stdout!r}")
-            proof = f"; {verify_trace(trace)}" if case == "ok" else ""
+            if fixture == "rx":
+                proof = f"; {verify_rx_trace(trace, case)}"
+            else:
+                proof = f"; {verify_trace(trace)}" if case == "ok" else ""
             print(f"{machine}/{case}: exit {expected}; {marker.decode('ascii')}{proof}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])
