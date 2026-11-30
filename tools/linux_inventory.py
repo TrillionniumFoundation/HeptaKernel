@@ -36,7 +36,7 @@ DEVICE_TABLE = re.compile(
 
 def git(repo: Path, *arguments: str) -> bytes:
     return subprocess.run(
-        ["git", "-C", str(repo), *arguments], check=True,
+        ["git", "--no-replace-objects", "-C", str(repo), *arguments], check=True,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     ).stdout
 
@@ -55,13 +55,22 @@ def encode_path(path: bytes) -> dict:
     return value
 
 
+def tree_listing_rows(raw: bytes) -> list[bytes]:
+    if not raw:
+        return []
+    if not raw.endswith(b"\0"):
+        raise ValueError("truncated NUL-delimited Git tree listing")
+    rows = raw[:-1].split(b"\0")
+    if b"" in rows:
+        raise ValueError("empty record in Git tree listing")
+    return rows
+
+
 def enumerate_entries(repo: Path, commit: str) -> list[tuple[bytes, dict]]:
     raw = git(repo, "ls-tree", "--full-tree", "-r", "-z", "-l", commit)
     seen = set()
     result = []
-    for entry in raw.split(b"\x00"):
-        if not entry:
-            continue
+    for entry in tree_listing_rows(raw):
         metadata, separator, path = entry.partition(b"\t")
         if separator != b"\t" or not path or path in seen:
             raise ValueError("malformed or duplicated Git tree path")
@@ -102,9 +111,7 @@ def enumerate_directory_objects(repo: Path, commit: str) -> list[tuple[bytes, di
     raw = git(repo, "ls-tree", "--full-tree", "-r", "-t", "-z", commit)
     result = []
     seen = set()
-    for entry in raw.split(b"\x00"):
-        if not entry:
-            continue
+    for entry in tree_listing_rows(raw):
         metadata, separator, path = entry.partition(b"\t")
         if separator != b"\t" or not path:
             raise ValueError("malformed recursive Git directory entry")
@@ -156,7 +163,7 @@ def enumerate_device_table_mentions(
     A match in a comment or inactive conditional is deliberately retained.
     """
     command = [
-        "git", "-C", str(repo), "grep", "--no-color", "-n", "-z",
+        "git", "--no-replace-objects", "-C", str(repo), "grep", "--no-color", "-n", "-z",
         "-I", "-E", r"MODULE_DEVICE_TABLE[[:space:]]*\(",
         commit, "--", "*.c", "*.h", "*.rs",
     ]
@@ -225,7 +232,7 @@ def enumerate_device_table_invocations(
     than inferred from a different line or silently omitted.
     """
     command = [
-        "git", "-C", str(repo), "grep", "--no-color", "-l", "-z",
+        "git", "--no-replace-objects", "-C", str(repo), "grep", "--no-color", "-l", "-z",
         "-I", "-F", "MODULE_DEVICE_TABLE", commit,
         "--", "*.c", "*.h", "*.rs",
     ]
@@ -279,7 +286,63 @@ def enumerate_device_table_invocations(
         raise ValueError("duplicate driver macro byte offset")
     return b"".join(json_line(record) for _, _, record in records)
 
-def build(repo: Path, lock: Path, destination: Path) -> dict:
+def git_object_oid(kind: bytes, payload: bytes) -> str:
+    header = kind + b" " + str(len(payload)).encode("ascii") + b"\0"
+    return hashlib.sha1(header + payload).hexdigest()
+
+
+def verify_tree_rows(entries: list[tuple[bytes, dict]],
+                     directories: list[tuple[bytes, dict]], root: str) -> int:
+    """Rebuild every canonical Git tree from the two flat path ledgers."""
+    expected = {b"": root}
+    children = {b"": []}
+    seen = set()
+    modes = {
+        "040000": ("tree", b"40000"),
+        "100644": ("blob", b"100644"),
+        "100755": ("blob", b"100755"),
+        "120000": ("blob", b"120000"),
+        "160000": ("commit", b"160000"),
+    }
+
+    for path, record in directories:
+        expected[path] = record["oid"]
+        children[path] = []
+
+    for group, must_be_tree in ((entries, False), (directories, True)):
+        for path, record in group:
+            if not path or b"\0" in path or any(p in (b"", b".", b"..")
+                                                 for p in path.split(b"/")):
+                raise ValueError(f"invalid Git tree path: {path!r}")
+            if path in seen:
+                raise ValueError(f"duplicate Git tree path: {path!r}")
+            seen.add(path)
+            mode = modes.get(record["mode"])
+            if (mode is None or mode[0] != record["type"] or
+                    (mode[0] == "tree") != must_be_tree or
+                    not re.fullmatch(r"[0-9a-f]{40}", record["oid"])):
+                raise ValueError(f"invalid Git tree mode/type/OID: {path!r}")
+            parent, _, name = path.rpartition(b"/")
+            if parent not in children:
+                raise ValueError(f"missing parent Git tree: {parent!r} for {path!r}")
+            # Git compares directory names as if suffixed by '/', so eg.
+            # 'x.c' precedes directory 'x'. Raw unsigned bytes are preserved.
+            sort_key = name + (b"/" if must_be_tree else b"")
+            children[parent].append((sort_key, mode[1], name, record["oid"]))
+
+    # Verify deepest objects first. A child tree cannot be omitted or replaced
+    # without changing its verified parent's hash, all the way to the root.
+    for path in sorted(children, key=lambda p: (p.count(b"/"), p), reverse=True):
+        payload = b"".join(mode + b" " + name + b"\0" + bytes.fromhex(oid)
+                           for _, mode, name, oid in sorted(children[path]))
+        observed = git_object_oid(b"tree", payload)
+        if observed != expected[path]:
+            raise ValueError(f"Git tree hash mismatch for {path or b'/'}: "
+                             f"expected={expected[path]} rebuilt={observed}")
+    return len(children)
+
+
+def pinned_root(repo: Path, lock: Path) -> tuple[str, str]:
     pinned = json.loads(lock.read_text(encoding="utf-8"))["linux"]["commit"]
     if not isinstance(pinned, str) or not re.fullmatch(r"[0-9a-f]{40}", pinned):
         raise ValueError("lock must contain a full lowercase Git SHA-1 commit")
@@ -288,9 +351,60 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
         raise ValueError(f"HEAD mismatch: pinned={pinned} actual={actual}")
     if git(repo, "cat-file", "-t", pinned) != b"commit\n":
         raise ValueError("pinned object is not a Git commit")
-    tree = git(repo, "rev-parse", f"{pinned}^{{tree}}").decode("ascii").strip()
+    raw = git(repo, "cat-file", "commit", pinned)
+    if git_object_oid(b"commit", raw) != pinned:
+        raise ValueError("raw commit does not match the pinned Git object ID")
+    first = raw.partition(b"\n")[0]
+    match = re.fullmatch(rb"tree ([0-9a-f]{40})", first)
+    if match is None:
+        raise ValueError("pinned commit lacks a canonical root tree OID")
+    tree = match.group(1).decode("ascii")
+    if git(repo, "rev-parse", f"{pinned}^{{tree}}").decode("ascii").strip() != tree:
+        raise ValueError("Git revision tree does not match the raw pinned commit")
+    return pinned, tree
+
+
+def verify_emitted_tree(repo: Path, lock: Path, destination: Path) -> dict:
+    """Independently consume the written ledgers, without calling ls-tree."""
+    pinned, tree = pinned_root(repo, lock)
+    report = json.loads((destination / "report.json").read_bytes())
+    if (report["linux_commit"], report["linux_root_tree"]) != (pinned, tree):
+        raise ValueError("inventory report commit/root does not match the pinned Git object")
+
+    def read_rows(stem: str, report_field: str) -> list[tuple[bytes, dict]]:
+        payload = (destination / f"{stem}.jsonl").read_bytes()
+        if hashlib.sha256(payload).hexdigest() != report[report_field]:
+            raise ValueError(f"inventory artifact digest mismatch: {stem}")
+        if payload and not payload.endswith(b"\n"):
+            raise ValueError(f"truncated inventory artifact: {stem}")
+        result = []
+        for row in payload.splitlines():
+            record = json.loads(row)
+            path = base64.b64decode(record["path_b64"], validate=True)
+            if (encode_path(path) != {k: record[k] for k in ("path", "path_b64")}
+                    or (result and path <= result[-1][0])):
+                raise ValueError(f"invalid or unordered encoded Git path in {stem}")
+            result.append((path, record))
+        return result
+
+    leaves = read_rows("source-paths", "source_paths_sha256")
+    directories = read_rows("directory-objects", "directory_objects_sha256")
+    count = verify_tree_rows(leaves, directories, tree)
+    if (report["git_tree_objects_verified"] != count
+            or report["counts"]["tracked_paths"] != len(leaves)
+            or report["counts"]["directory_tree_objects"] != len(directories)):
+        raise ValueError("inventory report tree/leaf counts do not match the ledgers")
+    return {"status": "PINNED_GIT_TRACKED_PATHS_MODES_OIDS_COMPLETE",
+            "linux_commit": pinned, "linux_root_tree": tree,
+            "verified_tree_objects": count, "tracked_paths": len(leaves),
+            "blob_content_rehashed": False, "semantic_inventory_complete": False}
+
+
+def build(repo: Path, lock: Path, destination: Path) -> dict:
+    pinned, tree = pinned_root(repo, lock)
     entries = enumerate_entries(repo, pinned)
     directories = enumerate_directory_objects(repo, pinned)
+    tree_objects_verified = verify_tree_rows(entries, directories, tree)
 
     source_lines = bytearray()
     kconfig_lines = bytearray()
@@ -420,6 +534,7 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
         "status": "PARTIAL_SOURCE_INVENTORY_NOT_LINUX_IMPLEMENTATION",
         "linux_commit": pinned,
         "linux_root_tree": tree,
+        "git_tree_objects_verified": tree_objects_verified,
         "source_paths_file": "source-paths.jsonl",
         "source_paths_sha256": hashlib.sha256(source_bytes).hexdigest(),
         "kconfig_declarations_file": "kconfig-declarations.jsonl",
@@ -517,12 +632,19 @@ def main() -> None:
     parser.add_argument("--lock", type=Path,
                         default=Path("compatibility/linux-source-lock.json"))
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--verify", action="store_true",
+                        help="verify existing path/directory ledgers under --out")
     args = parser.parse_args()
+    if args.verify:
+        print(json.dumps(verify_emitted_tree(args.repo.resolve(), args.lock.resolve(),
+                                            args.out.resolve()), sort_keys=True))
+        return
     report = build(args.repo.resolve(), args.lock.resolve(), args.out.resolve())
     print(json.dumps({
         "status": report["status"],
         "linux_commit": report["linux_commit"],
         "linux_root_tree": report["linux_root_tree"],
+        "git_tree_objects_verified": report["git_tree_objects_verified"],
         "counts": report["counts"],
         "source_paths_sha256": report["source_paths_sha256"],
         "kconfig_declarations_sha256": report["kconfig_declarations_sha256"],

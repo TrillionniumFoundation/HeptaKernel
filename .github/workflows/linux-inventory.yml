@@ -107,6 +107,15 @@ jobs:
             --lock compatibility/linux-source-lock.json \
             --out build/linux-inventory
 
+      - name: Rebuild all Git tree IDs from the written path ledgers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B tools/linux_inventory.py --verify \
+            --repo .upstream/linux \
+            --lock compatibility/linux-source-lock.json \
+            --out build/linux-inventory | tee build/linux-inventory/tree-reconstruction.json
+
       - name: Bind native and x32 common-plus-special syscall source obligations
         shell: bash
         run: |
@@ -1119,4 +1128,5 @@ jobs:
             build/linux-inventory/module-device-table-mentions.jsonl
             build/linux-inventory/module-device-table-invocations.jsonl
             build/linux-inventory/report.json
+            build/linux-inventory/tree-reconstruction.json
             build/linux-inventory/closure-state.json
