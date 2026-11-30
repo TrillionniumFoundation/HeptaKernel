@@ -1,0 +1,11 @@
+# Two simultaneous local in-flight FD borrows (HOLD)
+
+Parent: exact #357 b5c9a87bc204834fae1632bbd7eef87a6fdb1ab7. All inherited files and production locks remain unchanged.
+
+The new HIA export uses a 24-byte little-endian request (operation, object ID, operand), a 40-byte reply, and a separate 40-byte ledger (object ID, local alias count, slot A token, slot B token, last issued epoch). Borrow (0) selects slot 0 or 1; release (1) consumes the matching nonzero token only; close receipt (2) requires the exact previous count minus one; query (3) requires zero operand. The two live tokens must be distinct and no larger than the monotonic epoch. Saturation and wrap refuse without mutation. Eligibility requires zero local aliases and both slots empty. A short reply performs no writes.
+
+The independent guarded host oracle covers both release orders after actual native final-close receipts and actual Linux closes, slot reuse while the other is held, stale release, full ledger, overflow, malformed extents and seeded campaigns. Six compiled mutants detect loss of the second pin, token check, wrong slot, rejection of distinct live tokens, saturation and overflow. Two locked native builds each pass 21,106 guarded calls, 72 native close receipts and 72 Linux close calls. Report SHA256 2ea09ff751c5889369a7af4e80d99a754286bcae3a3ffee851c4722ecc7c0283. Native source 819f5ff4345fcb25236b91394113a54583313c289152d617525d918fe165acce, object 7cf7c983e74d540c89c814c32e201d6cdd80fccf2fa6578033bbf88f327d3230, text 844a5ca9d75c31b4c89d065d32a2a5dfcfbf51e15629a1a7e4f4a09b96d8cb7d.
+
+Initial native compile exit 2 due to duplicate SSA names in the new vacancy block; preserved locally, corrected by unique names. The next run detected four mutants but failed a stale test replacement expression referencing the renamed SSA value; fixed the exact expression, without weakening the baseline oracle. Final two reports byte-identical.
+
+This is a serialized bounded experiment with trusted receipts and disjoint caller buffers. It is not a concurrent refcount, cross-table authority, real backing reclamation, async I/O implementation or a Linux acceptance promotion. All 17 gates and 422 syscall obligations remain HOLD.
