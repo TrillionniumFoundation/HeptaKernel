@@ -1,0 +1,56 @@
+name: Native timer arm (HOLD)
+on:
+  push:
+    branches: ["dot/20261130-native-timer-arm"]
+  pull_request:
+    paths:
+      - 'src/timer_arm.hepta'
+      - 'tests/test_timer_arm.py'
+      - 'tools/timer_arm.mk'
+      - '.github/workflows/timer-arm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  timer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and two independent native executions
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          compiler="$PWD/.toolchain/compiler/native-compiler"
+          mkdir -p build/timer-qualification
+          git rev-parse HEAD > build/timer-qualification/commit.txt
+          make -f tools/timer_arm.mk test-timer-arm HEPTA_COMPILER="$compiler" OUT=build/timer-a | tee build/timer-qualification/a.log
+          make -f tools/timer_arm.mk test-timer-arm HEPTA_COMPILER="$compiler" OUT=build/timer-b | tee build/timer-qualification/b.log
+          grep -E '^(PASS native|native .* control rejected)' build/timer-qualification/a.log > build/timer-qualification/a.result
+          grep -E '^(PASS native|native .* control rejected)' build/timer-qualification/b.log > build/timer-qualification/b.result
+          cmp build/timer-qualification/a.result build/timer-qualification/b.result
+          cmp build/timer-a/timer_arm.so.object-text build/timer-b/timer_arm.so.object-text
+          sha256sum build/timer-a/*.object-text > build/timer-qualification/text.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-timer-arm-${{ github.sha }}
+          path: |
+            build/timer-qualification
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
