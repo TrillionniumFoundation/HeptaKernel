@@ -1,0 +1,54 @@
+name: Native bounded descriptor to pread composition (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'src/vfs_fd_route.hepta'
+      - "src/vfs_ram_file_copy.hepta"
+      - "tests/test_vfs_fd_route.py"
+      - 'tests/test_vfs_fd_pread_chain.py'
+      - '.github/workflows/vfs-fd-pread-chain.yml'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fd-pread-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild locked compiler and run the composed read differential
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/vfs-fd-pread-chain-commit.txt
+          python3 -I -S -B tests/test_vfs_fd_pread_chain.py .toolchain/compiler/native-compiler build/fd-pread-chain-a
+          python3 -I -S -B tests/test_vfs_fd_pread_chain.py .toolchain/compiler/native-compiler build/fd-pread-chain-b
+          cmp build/fd-pread-chain-a/report.json build/fd-pread-chain-b/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vfs-fd-pread-chain-${{ github.sha }}
+          path: |
+            build/fd-pread-chain-a/report.json
+            build/fd-pread-chain-b/report.json
+            build/vfs-fd-pread-chain-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
