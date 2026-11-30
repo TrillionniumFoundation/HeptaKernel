@@ -98,6 +98,10 @@ def main(qemu):
         "irq-drop-ok": (35, cases["omit-release-clear"][1], 6, [waiting, entered, incomplete]),
     }
     cases = {**{case: (*expect, []) for case, expect in cases.items()}, **irq_cases}
+    cases["reissue-ok"] = irq_cases["irq-ok"]
+    cases["reissue-omit-scrub"] = (35, cases["omit-release-clear"][1], 6, [waiting, entered, released, resumed])
+    held = b"HIA FIXED BACKING REISSUE HELD REFUSED"
+    reissued = b"HIA FIXED BACKING REISSUE PASS"
     for machine in ("pc", "q35"):
         for case, (status, marker, frames, irq_expected) in cases.items():
             image = build / f"guest-close-{case}-multiboot.elf"
@@ -132,6 +136,17 @@ def main(qemu):
                 if lines[:start].count(admit) != 6 or lines.index(marker) <= lines.index(irq_actual[-1]):
                     raise SystemExit(f"{machine}/{case}: IRQ work outside post-close observer")
                 verify_irq_trace(trace, build / f"guest-close-{case}.elf")
+            reuse_seen = [line for line in lines if line.startswith(b"HIA FIXED BACKING REISSUE ")]
+            reuse_expected = {
+                "reissue-ok": [held, reissued],
+                "reissue-omit-scrub": [held],
+            }.get(case, [])
+            if reuse_seen != reuse_expected:
+                raise SystemExit(f"{machine}/{case}: reissue ordering {reuse_seen!r}")
+            if held in lines and not lines.index(waiting) < lines.index(held) < lines.index(entered):
+                raise SystemExit(f"{machine}/{case}: held refusal was not before IRQ0")
+            if reissued in lines and not lines.index(resumed) < lines.index(reissued) < lines.index(marker):
+                raise SystemExit(f"{machine}/{case}: reissue was not after IRQ return")
             print(f"{machine}/{case}: exit {status}, frames {frames}; {marker.decode()}")
 
 

@@ -1,0 +1,211 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn fixed_backing_reissue(request:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,state:mutbuf)
+  qlen:usize = buffer.len(request)
+  rlen:usize = buffer.len(reply)
+  slen:usize = buffer.len(state)
+  z:usize = const() {"value":0}
+  eight:usize = const() {"value":8}
+  span:usize = const() {"value":176}
+  request_ok:bool = compare.eq(qlen,z)
+  reply_ok:bool = compare.eq(rlen,eight)
+  state_ok:bool = compare.eq(slen,span)
+  sizes1:bool = bool.and(request_ok,reply_ok)
+  sizes2:bool = bool.and(sizes1,state_ok)
+  branch sizes2 verify(reply,state) short()
+block short()
+  short_status:u32 = const() {"value":1}
+  ret(short_status)
+block verify(vreply:mutbuf,vstate:mutbuf)
+  aliases_offset:usize = const() {"value":48}
+  aliases_actual:u64 = call(vstate,aliases_offset) {"function":"read_table_u64"}
+  aliases_expected:u64 = const() {"value":0}
+  aliases_ok:bool = compare.eq(aliases_actual,aliases_expected)
+  pin0_offset:usize = const() {"value":56}
+  pin0_actual:u64 = call(vstate,pin0_offset) {"function":"read_table_u64"}
+  pin0_expected:u64 = const() {"value":0}
+  pin0_ok:bool = compare.eq(pin0_actual,pin0_expected)
+  pin0_gate:bool = bool.and(aliases_ok,pin0_ok)
+  pin1_offset:usize = const() {"value":64}
+  pin1_actual:u64 = call(vstate,pin1_offset) {"function":"read_table_u64"}
+  pin1_expected:u64 = const() {"value":0}
+  pin1_ok:bool = compare.eq(pin1_actual,pin1_expected)
+  pin1_gate:bool = bool.and(pin0_gate,pin1_ok)
+  branch pin1_gate vacant(vreply,vstate) still_held(vreply)
+block still_held(hreply:mutbuf)
+  held:u32 = const() {"value":3}
+  held_word:u64 = const() {"value":3}
+  held_offset:usize = const() {"value":0}
+  held_written:u32 = call(hreply,held_offset,held_word) {"function":"write_u64"}
+  ret(held)
+block vacant(wreply:mutbuf,wstate:mutbuf)
+  object_offset:usize = const() {"value":40}
+  object_actual:u64 = call(wstate,object_offset) {"function":"read_table_u64"}
+  object_expected:u64 = const() {"value":101}
+  object_ok:bool = compare.eq(object_actual,object_expected)
+  counta_offset:usize = const() {"value":16}
+  counta_actual:u64 = call(wstate,counta_offset) {"function":"read_table_u64"}
+  counta_expected:u64 = const() {"value":2}
+  counta_ok:bool = compare.eq(counta_actual,counta_expected)
+  counta_gate:bool = bool.and(object_ok,counta_ok)
+  countb_offset:usize = const() {"value":24}
+  countb_actual:u64 = call(wstate,countb_offset) {"function":"read_table_u64"}
+  countb_expected:u64 = const() {"value":0}
+  countb_ok:bool = compare.eq(countb_actual,countb_expected)
+  countb_gate:bool = bool.and(counta_gate,countb_ok)
+  mode_offset:usize = const() {"value":32}
+  mode_actual:u64 = call(wstate,mode_offset) {"function":"read_table_u64"}
+  mode_expected:u64 = const() {"value":1}
+  mode_ok:bool = compare.eq(mode_actual,mode_expected)
+  mode_gate:bool = bool.and(countb_gate,mode_ok)
+  epoch_offset:usize = const() {"value":72}
+  epoch_actual:u64 = call(wstate,epoch_offset) {"function":"read_table_u64"}
+  epoch_expected:u64 = const() {"value":41}
+  epoch_ok:bool = compare.eq(epoch_actual,epoch_expected)
+  epoch_gate:bool = bool.and(mode_gate,epoch_ok)
+  gen0_offset:usize = const() {"value":80}
+  gen0_actual:u64 = call(wstate,gen0_offset) {"function":"read_table_u64"}
+  gen0_expected:u64 = const() {"value":11}
+  gen0_ok:bool = compare.eq(gen0_actual,gen0_expected)
+  gen0_gate:bool = bool.and(epoch_gate,gen0_ok)
+  obj0_offset:usize = const() {"value":88}
+  obj0_actual:u64 = call(wstate,obj0_offset) {"function":"read_table_u64"}
+  obj0_expected:u64 = const() {"value":0}
+  obj0_ok:bool = compare.eq(obj0_actual,obj0_expected)
+  obj0_gate:bool = bool.and(gen0_gate,obj0_ok)
+  mode0_offset:usize = const() {"value":96}
+  mode0_actual:u64 = call(wstate,mode0_offset) {"function":"read_table_u64"}
+  mode0_expected:u64 = const() {"value":0}
+  mode0_ok:bool = compare.eq(mode0_actual,mode0_expected)
+  mode0_gate:bool = bool.and(obj0_gate,mode0_ok)
+  reserved0_offset:usize = const() {"value":104}
+  reserved0_actual:u64 = call(wstate,reserved0_offset) {"function":"read_table_u64"}
+  reserved0_expected:u64 = const() {"value":0}
+  reserved0_ok:bool = compare.eq(reserved0_actual,reserved0_expected)
+  reserved0_gate:bool = bool.and(mode0_gate,reserved0_ok)
+  gen1_offset:usize = const() {"value":112}
+  gen1_actual:u64 = call(wstate,gen1_offset) {"function":"read_table_u64"}
+  gen1_expected:u64 = const() {"value":21}
+  gen1_ok:bool = compare.eq(gen1_actual,gen1_expected)
+  gen1_gate:bool = bool.and(reserved0_gate,gen1_ok)
+  obj1_offset:usize = const() {"value":120}
+  obj1_actual:u64 = call(wstate,obj1_offset) {"function":"read_table_u64"}
+  obj1_expected:u64 = const() {"value":0}
+  obj1_ok:bool = compare.eq(obj1_actual,obj1_expected)
+  obj1_gate:bool = bool.and(gen1_gate,obj1_ok)
+  mode1_offset:usize = const() {"value":128}
+  mode1_actual:u64 = call(wstate,mode1_offset) {"function":"read_table_u64"}
+  mode1_expected:u64 = const() {"value":0}
+  mode1_ok:bool = compare.eq(mode1_actual,mode1_expected)
+  mode1_gate:bool = bool.and(obj1_gate,mode1_ok)
+  reserved1_offset:usize = const() {"value":136}
+  reserved1_actual:u64 = call(wstate,reserved1_offset) {"function":"read_table_u64"}
+  reserved1_expected:u64 = const() {"value":0}
+  reserved1_ok:bool = compare.eq(reserved1_actual,reserved1_expected)
+  reserved1_gate:bool = bool.and(mode1_gate,reserved1_ok)
+  oldgen_offset:usize = const() {"value":144}
+  oldgen_actual:u64 = call(wstate,oldgen_offset) {"function":"read_table_u64"}
+  oldgen_expected:u64 = const() {"value":1003}
+  oldgen_ok:bool = compare.eq(oldgen_actual,oldgen_expected)
+  oldgen_gate:bool = bool.and(reserved1_gate,oldgen_ok)
+  oldsz_offset:usize = const() {"value":152}
+  oldsz_actual:u64 = call(wstate,oldsz_offset) {"function":"read_table_u64"}
+  oldsz_expected:u64 = const() {"value":3}
+  oldsz_ok:bool = compare.eq(oldsz_actual,oldsz_expected)
+  oldsz_gate:bool = bool.and(oldgen_gate,oldsz_ok)
+  oldpos_offset:usize = const() {"value":160}
+  oldpos_actual:u64 = call(wstate,oldpos_offset) {"function":"read_table_u64"}
+  oldpos_expected:u64 = const() {"value":3}
+  oldpos_ok:bool = compare.eq(oldpos_actual,oldpos_expected)
+  oldpos_gate:bool = bool.and(oldsz_gate,oldpos_ok)
+  branch oldpos_gate install(wreply,wstate) refuse(wreply)
+block refuse(rreply:mutbuf)
+  refused:u32 = const() {"value":2}
+  failure_word:u64 = const() {"value":2}
+  failure_offset:usize = const() {"value":0}
+  rejected:u32 = call(rreply,failure_offset,failure_word) {"function":"write_u64"}
+  ret(refused)
+block install(ireply:mutbuf,istate:mutbuf)
+  new_object_offset:usize = const() {"value":40}
+  new_object_value:u64 = const() {"value":202}
+  new_object_write:u32 = call(istate,new_object_offset,new_object_value) {"function":"write_u64"}
+  one_alias_offset:usize = const() {"value":48}
+  one_alias_value:u64 = const() {"value":1}
+  one_alias_write:u32 = call(istate,one_alias_offset,one_alias_value) {"function":"write_u64"}
+  issued_fd_generation_offset:usize = const() {"value":80}
+  issued_fd_generation_value:u64 = const() {"value":12}
+  issued_fd_generation_write:u32 = call(istate,issued_fd_generation_offset,issued_fd_generation_value) {"function":"write_u64"}
+  issued_fd_object_offset:usize = const() {"value":88}
+  issued_fd_object_value:u64 = const() {"value":202}
+  issued_fd_object_write:u32 = call(istate,issued_fd_object_offset,issued_fd_object_value) {"function":"write_u64"}
+  issued_fd_mode_offset:usize = const() {"value":96}
+  issued_fd_mode_value:u64 = const() {"value":1}
+  issued_fd_mode_write:u32 = call(istate,issued_fd_mode_offset,issued_fd_mode_value) {"function":"write_u64"}
+  issued_backing_generation_offset:usize = const() {"value":144}
+  issued_backing_generation_value:u64 = const() {"value":1004}
+  issued_backing_generation_write:u32 = call(istate,issued_backing_generation_offset,issued_backing_generation_value) {"function":"write_u64"}
+  issued_backing_size_offset:usize = const() {"value":152}
+  issued_backing_size_value:u64 = const() {"value":1}
+  issued_backing_size_write:u32 = call(istate,issued_backing_size_offset,issued_backing_size_value) {"function":"write_u64"}
+  initial_cursor_offset:usize = const() {"value":160}
+  initial_cursor_value:u64 = const() {"value":0}
+  initial_cursor_write:u32 = call(istate,initial_cursor_offset,initial_cursor_value) {"function":"write_u64"}
+  zero_entire_payload_offset:usize = const() {"value":168}
+  zero_entire_payload_value:u64 = const() {"value":0}
+  zero_entire_payload_write:u32 = call(istate,zero_entire_payload_offset,zero_entire_payload_value) {"function":"write_u64"}
+  new_first_byte_offset:usize = const() {"value":168}
+  new_first_byte_value:u8 = const() {"value":120}
+  _ = buffer.store(istate,new_first_byte_offset,new_first_byte_value)
+  ok:u32 = const() {"value":0}
+  result_word:u64 = const() {"value":0}
+  result_offset:usize = const() {"value":0}
+  reply_done:u32 = call(ireply,result_offset,result_word) {"function":"write_u64"}
+  ret(ok)
+end
+fn read_table_u64(bytes:mutbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,offset:usize)
+  first:u64 = const() {"value":0}
+  initial:u64 = const() {"value":0}
+  jump loop(bytes,offset,first,initial)
+block loop(input:mutbuf,base_offset:usize,index:u64,accumulator:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more read_byte(input,base_offset,index,accumulator) done(accumulator)
+block read_byte(byte_input:mutbuf,word_offset:usize,byte_index:u64,current:u64)
+  index_usize:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(word_offset,index_usize)
+  octet:u8 = buffer.load(byte_input,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(current,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_input,word_offset,next,combined)
+block done(value:u64)
+  ret(value)
+end
+fn write_u64(bytes:mutbuf,offset:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,offset:usize,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(bytes,offset,value,first)
+block loop(output:mutbuf,base_offset:usize,word:u64,index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more write_byte(output,base_offset,word,index) done()
+block write_byte(byte_output:mutbuf,word_offset:usize,source:u64,byte_index:u64)
+  index_usize:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(word_offset,index_usize)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  shifted:u64 = int.shr.checked(source,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_output,address,octet)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_output,word_offset,source,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

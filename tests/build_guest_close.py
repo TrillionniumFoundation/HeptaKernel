@@ -18,6 +18,14 @@ SUBJECTS = (
     ("src/vfs_fd_two_borrow.hepta", "f0", "gclose_borrow_f0"),
     ("src/vfs_fd_bound_borrow.hepta", "f0", "gclose_bound_f0"),
 )
+REISSUE = ("src/vfs_fixed_backing_reissue.hepta", "f0", "gclose_recycle_f0")
+REISSUE_CONTROLS = {
+    "omit-scrub": (
+        "gclose_recycle_f0",
+        b'  zero_entire_payload_write:u32 = call(istate,zero_entire_payload_offset,zero_entire_payload_value) {"function":"write_u64"}\n',
+        b"",
+    ),
+}
 CONTROLS = {
     "omit-bound-token": (
         "gclose_bound_f0",
@@ -65,13 +73,13 @@ def main(compiler):
     run(sys.executable, "tools/pack_boot_cases.py", "tests/boot-cases.json", "build/boot-cases.bin")
     objects = {}
     sources = {}
-    for src, original, alias in (*OBJECTS[:-2], *SUBJECTS):
+    for src, original, alias in (*OBJECTS[:-2], *SUBJECTS, REISSUE):
         name = alias or Path(src).stem
         data = Path(src).read_bytes()
         objects[name] = compile_object(compiler, name, data, original, alias)
         sources[name] = data
     controls = {}
-    for case, (name, old, new) in CONTROLS.items():
+    for case, (name, old, new) in {**CONTROLS, **REISSUE_CONTROLS}.items():
         data = sources[name]
         if data.count(old) != 1:
             raise SystemExit(f"lost unique mutation anchor: {case}")
@@ -87,6 +95,8 @@ def main(compiler):
         ("", (), ("ok", *CONTROLS)),
         ("irq-", ("-DHEPTAKERNEL_TEST_GCLOSE_IRQ=1",), ("ok", "omit-release-clear")),
         ("irq-drop-", ("-DHEPTAKERNEL_TEST_GCLOSE_IRQ=1", "-DHEPTAKERNEL_TEST_GCLOSE_IRQ_DROP=1"), ("ok",)),
+        ("reissue-", ("-DHEPTAKERNEL_TEST_GCLOSE_IRQ=1", "-DHEPTAKERNEL_TEST_GCLOSE_RECYCLE=1"),
+         ("ok", *REISSUE_CONTROLS)),
     )
     for prefix, flags, cases in variants:
         boot = Path("build", f"guest-close-{prefix}boot.o")
@@ -94,6 +104,8 @@ def main(compiler):
             *flags, "-c", "-m64", "-nostdlib", "-fno-pie", "-o", boot, "arch/x86_64/boot.S")
         for case in cases:
             linked = dict(objects)
+            if prefix != "reissue-":
+                linked.pop(REISSUE[2])
             if case in controls:
                 alias, mutant = controls[case]
                 linked[alias] = mutant

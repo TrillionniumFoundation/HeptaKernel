@@ -280,6 +280,9 @@ gclose_irq_wait:
     subq $8, %rsp
     leaq gclose_irq_ready(%rip), %rsi
     call puts64
+#ifdef HEPTAKERNEL_TEST_GCLOSE_RECYCLE
+    call gclose_recycle_held
+#endif
     /* Reset PIT output low before initializing the edge-triggered master. */
     movb $0x30, %al
     outb %al, $0x43
@@ -325,6 +328,9 @@ gclose_irq_resume:
     jne gclose_bad_state
     leaq gclose_irq_resumed(%rip), %rsi
     call puts64
+#ifdef HEPTAKERNEL_TEST_GCLOSE_RECYCLE
+    call gclose_recycle_reissue
+#endif
     addq $8, %rsp
     ret
 
@@ -384,6 +390,106 @@ gclose_irq_incomplete:
     leaq gclose_irq_missing(%rip), %rsi
     call puts64
     jmp gclose_bad_state
+#endif
+
+#ifdef HEPTAKERNEL_TEST_GCLOSE_RECYCLE
+gclose_recycle_held:
+    subq $8, %rsp
+    cld
+    leaq gclose_bound_state(%rip), %rsi
+    leaq gclose_recycle_snap(%rip), %rdi
+    movl $22, %ecx
+    rep movsq
+    call gclose_recycle_call
+    cmpl $3, %eax
+    jne gclose_bad_state
+    cmpq $3, gclose_recycle_reply(%rip)
+    jne gclose_bad_state
+    leaq gclose_bound_state(%rip), %rsi
+    leaq gclose_recycle_snap(%rip), %rdi
+    movl $22, %ecx
+    repe cmpsq
+    jne gclose_bad_state
+    leaq gclose_recycle_blocked(%rip), %rsi
+    call puts64
+    addq $8, %rsp
+    ret
+
+gclose_recycle_reissue:
+    subq $8, %rsp
+    call gclose_recycle_call
+    testl %eax, %eax
+    jne gclose_bad_state
+    cmpq $0, gclose_recycle_reply(%rip)
+    jne gclose_bad_state
+    /* The same fixed backing address now belongs to object 202. Observe
+     * the scrubbed payload before routing/reading the new descriptor. */
+    cld
+    leaq gclose_bound_state(%rip), %rsi
+    leaq gclose_recycle_expected(%rip), %rdi
+    movl $22, %ecx
+    repe cmpsq
+    jne gclose_bad_state
+    movq $0, gclose_q(%rip)
+    movq $10, gclose_q+8(%rip)
+    movq $0, gclose_q+16(%rip)
+    call gclose_recycle_route
+    cmpq $-9, gclose_r+8(%rip)
+    jne gclose_bad_state
+    movq $12, gclose_q+8(%rip)
+    call gclose_recycle_route
+    cmpq $0, gclose_r+8(%rip)
+    jne gclose_bad_state
+    cmpq $202, gclose_r+16(%rip)
+    jne gclose_bad_state
+    movq $1004, gclose_io_q+8(%rip)
+    leaq gclose_io_q(%rip), %rdi
+    movl $24, %esi
+    leaq gclose_io_r(%rip), %rdx
+    movl $33, %ecx
+    leaq gclose_file(%rip), %r8
+    movl $32, %r9d
+    call gclose_io_f0
+    testl %eax, %eax
+    jne gclose_bad_state
+    cmpq $1, gclose_io_r+8(%rip)
+    jne gclose_bad_state
+    cmpb $0x78, gclose_io_r+32(%rip)
+    jne gclose_bad_state
+    cmpq $1, gclose_file+16(%rip)
+    jne gclose_bad_state
+    cmpq $1005, gclose_file(%rip)
+    jne gclose_bad_state
+    leaq gclose_recycle_pass(%rip), %rsi
+    call puts64
+    addq $8, %rsp
+    ret
+
+gclose_recycle_call:
+    subq $8, %rsp
+    leaq gclose_recycle_snap(%rip), %rdi  /* empty request */
+    xorl %esi, %esi
+    leaq gclose_recycle_reply(%rip), %rdx
+    movl $8, %ecx
+    leaq gclose_bound_state(%rip), %r8
+    movl $176, %r9d
+    call gclose_recycle_f0
+    addq $8, %rsp
+    ret
+
+gclose_recycle_route:
+    subq $8, %rsp
+    leaq gclose_q(%rip), %rdi
+    movl $24, %esi
+    leaq gclose_r(%rip), %rdx
+    movl $40, %ecx
+    leaq gclose_table(%rip), %r8
+    movl $64, %r9d
+    call gclose_route_f0
+    testl %eax, %eax
+    jne gclose_bad_state
+    addq $8, %rsp
+    ret
 #endif
 
 gclose_bad_state:
@@ -454,11 +560,24 @@ gclose_pending_token: .quad 0
 /* Header, ledger metadata, then two rows in table A; table B is empty. */
 gclose_bound_state: .quad 301, 302, 2, 0, 1, 101, 2, 0, 0, 40
 gclose_table: .quad 10, 101, 1, 0, 20, 101, 1, 0
+#ifdef HEPTAKERNEL_TEST_GCLOSE_RECYCLE
+/* Single owned interval: the 144-byte descriptor snapshot is followed by
+ * the same 32-byte backing used by both the old and new native read. */
+gclose_file: .quad 1000, 3, 0, 0x7a7a7a7a7a636261
+gclose_recycle_reply: .quad 0
+gclose_recycle_snap: .zero 176
+gclose_recycle_expected:
+    .quad 301, 302, 2, 0, 1, 202, 1, 0, 0, 41
+    .quad 12, 202, 1, 0, 21, 0, 0, 0
+    .quad 1004, 1, 0, 0x78
+#endif
 gclose_ledger: .quad 101, 2, 0, 0, 40
 gclose_bound_after_first_close:
     .quad 301, 302, 2, 0, 1, 101, 1, 41, 0, 41
     .quad 11, 0, 0, 0, 20, 101, 1, 0
+#ifndef HEPTAKERNEL_TEST_GCLOSE_RECYCLE
 gclose_file: .quad 1000, 3, 0, 0x7a7a7a7a7a636261
+#endif
 gclose_q: .quad 0, 0, 0
 gclose_r: .zero 40
 gclose_borrow_q: .quad 0, 101, 0
@@ -477,6 +596,10 @@ gclose_irq_entered: .asciz "HIA IRQ0 CLOSE DRAIN ENTERED\n"
 gclose_irq_released: .asciz "HIA IRQ0 CLOSE DRAIN RELEASED\n"
 gclose_irq_resumed: .asciz "HIA IRQ0 CLOSE DRAIN RESUMED\n"
 gclose_irq_missing: .asciz "HIA IRQ0 CLOSE DRAIN INCOMPLETE\n"
+#endif
+#ifdef HEPTAKERNEL_TEST_GCLOSE_RECYCLE
+gclose_recycle_blocked: .asciz "HIA FIXED BACKING REISSUE HELD REFUSED\n"
+gclose_recycle_pass: .asciz "HIA FIXED BACKING REISSUE PASS\n"
 #endif
 gclose_pass: .asciz "HIA CPL3 CLOSE LEASE DRAIN PASS\n"
 .popsection

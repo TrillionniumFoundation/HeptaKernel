@@ -45,6 +45,25 @@ A handler that acknowledges without doing the work must return to the
 observer and fail explicitly. A native release that omits the token clear
 fails inside the handler. Neither control may report release or success.
 
+A further separately linked fixture reissues the same preallocated
+32-byte backing slot. Before the PIT is armed, the new compiled HIA
+subject refuses a reissue while the retired object's lease remains live.
+The supervisor compares all 176 bytes of descriptor and backing state
+against the immediate snapshot. Only after the old held read returns
+`c` and IRQ0 releases token 41 does the subject accept the exact vacant
+shape, clear all eight payload bytes, install new byte `x`, and issue
+object 202 into the same descriptor row with generation 12. The observer
+compares the entire resulting 176-byte state, verifies that the old
+generation 10 cannot route, then uses the fresh generation and native
+RAM read to retrieve `x` at the new cursor. The old release ledger
+remains retired and the fixture ends without borrowing from the new object.
+
+Both PC and Q35 require refusal before IRQ entry and successful reissue
+after IRETQ. A separate control that leaves residual payload bytes fails
+after IRETQ and before any replacement read. All seven previous images
+remain byte-identical. This is one static-slot reuse transition; there is
+no general allocation, physical page free, or user ABI for reissue.
+
 The independent Linux oracle uses actual read and close on aliases of
 one open file description. A private duplicate is the ownership analogue
 for the deferred read, not an assertion that Linux uses this lease ABI.
@@ -68,6 +87,5 @@ admission snapshot, while the other table is empty. Assembly projects the
 existing release/reconciliation ledger under exclusive fixture ownership;
 there is no atomic multiword or SMP protocol. It is not a general syscall
 dispatcher or user-copy API,
-not a general asynchronous scheduler or driver, and does not free or reuse backing
-storage. It validates no cross-table or SMP ownership and promotes no
+not a general asynchronous scheduler or driver, and does not free physical pages or provide a general allocator. It validates no cross-table or SMP ownership and promotes no
 Linux compatibility obligation.
