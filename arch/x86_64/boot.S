@@ -498,6 +498,12 @@ long_entry:
 hia_idt_next64:
     movq %r12, idt_gate_request(%rip)
     leaq exception64(%rip), %rax
+#ifdef HEPTAKERNEL_TEST_PIT_IRQ
+    cmpq $32, %r12
+    jne 1f
+    leaq guest_pit_irq64(%rip), %rax
+1:
+#endif
     movq %rax, idt_gate_request+8(%rip)
     movq $0, idt_gate_request+16(%rip)
     movq $0, idt_gate_request+24(%rip)
@@ -636,6 +642,9 @@ hia_idt_next64:
     lidt idt64_descriptor(%rip)
     leaq message_idt_pass(%rip), %rsi
     call puts64
+#ifdef HEPTAKERNEL_TEST_PIT_IRQ
+    jmp guest_pit_test64
+#endif
 #endif
 
     /* Real Multiboot loader map, passed to the actual HIA-generated
@@ -2316,7 +2325,12 @@ rsp0_ring3_exercise64:
 #else
     movq $ARENA_MIN, %rax
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
-#ifdef HEPTAKERNEL_TEST_SYSCALL_PWRITE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+    leaq guest_alias_user_start(%rip), %rsi
+    movq %rax, %rdi
+    movl $(guest_alias_user_end-guest_alias_user_start), %ecx
+    rep movsb
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
     /* MOVL $0x5a5a5958,(%rsi); SYSCALL; MOVL (%rsi),%edx; UD2. */
     movl $0x595806c7, (%rax)
     movl $0x050f5a5a, 4(%rax)
@@ -2702,7 +2716,58 @@ rsp0_ring3_exercise64:
 
 rsp0_ring3_fault64:
     cli
-#ifdef HEPTAKERNEL_TEST_SYSCALL_PWRITE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+    cmpq $(ARENA_MIN+guest_alias_user_bad_ud-guest_alias_user_start), 0(%rsp)
+    je guest_alias_bad_user
+    cmpq $8, guest_alias_phase(%rip)
+    jne guest_alias_bad_user
+    cmpq $7, guest_alias_reads(%rip)
+    jne guest_alias_bad_user
+    cmpq $1, guest_alias_replaces(%rip)
+    jne guest_alias_bad_user
+    cmpq $0, %rax
+    jne guest_alias_bad_user
+    cmpq $1003, guest_alias_a(%rip)
+    jne guest_alias_bad_user
+    cmpq $3, guest_alias_a+16(%rip)
+    jne guest_alias_bad_user
+    cmpq $2002, guest_alias_b(%rip)
+    jne guest_alias_bad_user
+    cmpq $2, guest_alias_b+16(%rip)
+    jne guest_alias_bad_user
+    cmpq $3, guest_alias_a+8(%rip)
+    jne guest_alias_bad_user
+    cmpq $2, guest_alias_b+8(%rip)
+    jne guest_alias_bad_user
+    movabsq $0x7a7a7a7a7a636261, %rax
+    cmpq %rax, guest_alias_a+24(%rip)
+    jne guest_alias_bad_user
+    movabsq $0x7a7a7a7a7a7a5655, %rax
+    cmpq %rax, guest_alias_b+24(%rip)
+    jne guest_alias_bad_user
+    cmpq $10, guest_alias_table(%rip)
+    jne guest_alias_bad_route
+    cmpq $101, guest_alias_table+8(%rip)
+    jne guest_alias_bad_route
+    cmpq $21, guest_alias_table+32(%rip)
+    jne guest_alias_bad_route
+    cmpq $101, guest_alias_table+40(%rip)
+    jne guest_alias_bad_route
+    cmpq $30, guest_alias_table+64(%rip)
+    jne guest_alias_bad_route
+    cmpq $102, guest_alias_table+72(%rip)
+    jne guest_alias_bad_route
+    cmpq $1, guest_alias_table+16(%rip)
+    jne guest_alias_bad_route
+    cmpq $1, guest_alias_table+48(%rip)
+    jne guest_alias_bad_route
+    cmpq $1, guest_alias_table+80(%rip)
+    jne guest_alias_bad_route
+    movq guest_alias_table+24(%rip), %rax
+    orq guest_alias_table+56(%rip), %rax
+    orq guest_alias_table+88(%rip), %rax
+    jne guest_alias_bad_route
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
     /* User created and read back the source itself. */
     cmpl $0x5a5a5958, %edx
     jne fail64
@@ -2787,7 +2852,10 @@ rsp0_ring3_fault64:
 #ifdef HEPTAKERNEL_TEST_ELF_STACK_RING3
     cmpq $(0x401000+elf_stack_ring3_user_trap-elf_stack_ring3_user_bytes), 0(%rsp)
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP)
-#ifdef HEPTAKERNEL_TEST_SYSCALL_PWRITE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+    cmpq $(ARENA_MIN+guest_alias_user_ok_ud-guest_alias_user_start), 0(%rsp)
+    jne fail64
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
     cmpq $(ARENA_MIN+10), 0(%rsp)
     jne fail64
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_PREAD)
@@ -2858,6 +2926,8 @@ rsp0_ring3_fault64:
 #else
     leaq message_syscall_task_tid(%rip), %rsi
 #endif
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
+    leaq guest_alias_pass(%rip), %rsi
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
 #ifdef HEPTAKERNEL_TEST_SYSCALL_PWRITE_DENIED
     leaq pwrite_denied_message(%rip), %rsi
@@ -2890,7 +2960,31 @@ syscall_kernel_entry64:
     popq %rax
 #endif
     movabsq $stack_top, %rsp
-#ifdef HEPTAKERNEL_TEST_SYSCALL_PWRITE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+    movq guest_alias_phase(%rip), %r8
+    cmpq $8, %r8
+    jae fail64
+    cmpq $2, %r8
+    je guest_alias_entry_dup
+    testq %rax, %rax
+    jne fail64
+    cmpq $2, %rdi
+    ja fail64
+    cmpq $0x601000, %rsi
+    jne fail64
+    cmpq $1, %rdx
+    jne fail64
+    movq %rdi, guest_alias_fd(%rip)
+    jmp guest_alias_entry_ok
+guest_alias_entry_dup:
+    cmpq $33, %rax
+    jne fail64
+    testq %rdi, %rdi
+    jne fail64
+    cmpq $1, %rsi
+    jne fail64
+guest_alias_entry_ok:
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
     cmpq $18, %rax
     jne fail64
     cmpq $1, %rdi
@@ -2933,7 +3027,10 @@ syscall_kernel_entry64:
     movw %ss, %ax
     cmpw $0x10, %ax
     jne fail64
-#ifdef HEPTAKERNEL_TEST_SYSCALL_PWRITE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+    leaq guest_alias_ret_addr(%rip), %rax
+    cmpq (%rax,%r8,8), %rcx
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
     cmpq $(ARENA_MIN+8), %rcx
 #else
     cmpq $(ARENA_MIN+2), %rcx
@@ -2991,7 +3088,11 @@ syscall_kernel_entry64:
 #ifdef HEPTAKERNEL_TEST_SYSCALL_FRAME_RSP_STALE
     xorq $16, syscall_user_rsp(%rip)
 #endif
-#ifdef HEPTAKERNEL_TEST_SYSCALL_PWRITE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+    leaq guest_alias_ret_addr(%rip), %rax
+    movq guest_alias_phase(%rip), %rdi
+    movq (%rax,%rdi,8), %rdi
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
     movq $(ARENA_MIN+8), %rdi
 #else
     movq $(ARENA_MIN+2), %rdi
@@ -3139,7 +3240,10 @@ syscall_kernel_entry64:
     movq syscall_task_reply(%rip), %rax
     movq %rax, syscall_result(%rip)
 #endif
-#ifdef HEPTAKERNEL_TEST_SYSCALL_PWRITE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+    call guest_alias_dispatch
+    incq guest_alias_phase(%rip)
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_PWRITE)
     /* Static bounded registry and copyin remain explicit NON-HIA. */
     leaq pwrite_route_request(%rip), %rdi
     movl $24, %esi
@@ -3294,6 +3398,9 @@ pread_done:
     sysretq                  /* actual NON-HIA privileged return */
 #endif
     jmp fail64
+#endif
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
+#include "vfs_guest_alias.inc.S"
 #endif
 syscall_stack_corrupt64:
     leaq message_syscall_stack_corrupt(%rip), %rsi
@@ -8157,4 +8264,7 @@ stack_top:
 emergency_stack:  .skip 4096
 emergency_stack_top:
 
+#ifdef HEPTAKERNEL_TEST_PIT_IRQ
+#include "guest_pit_irq.inc"
+#endif
 .section .note.GNU-stack,"",@progbits
