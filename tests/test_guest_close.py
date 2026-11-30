@@ -58,6 +58,7 @@ def main(qemu):
     build = Path("build")
     linux_reference(build / "guest-close-linux-oracle.json")
     cases = {
+        "omit-bound-token": (35, b"HIA GUEST CLOSE STATE MISMATCH", 1),
         "ok": (45, b"HIA CPL3 CLOSE LEASE DRAIN PASS", 6),
         "ignore-borrow-on-close": (35, b"HIA GUEST CLOSE STATE MISMATCH", 4),
         "omit-release-clear": (35, b"HIA GUEST CLOSE STATE MISMATCH", 6),
@@ -74,10 +75,17 @@ def main(qemu):
             (build / f"guest-close-{machine}-{case}.log").write_bytes(result.stdout)
             lines = result.stdout.splitlines()
             markers = [line for line in lines
-                       if b"HIA CPL3 CLOSE" in line or b"HIA GUEST CLOSE" in line]
+                       if line.startswith((b"HIA CPL3 CLOSE ", b"HIA GUEST CLOSE "))]
             admit = b"HEPTAKERNEL HIA SYSCALL RETURN FRAME ADMITTED"
-            if result.returncode != status or markers != [marker] or lines.count(admit) != frames:
+            refused = b"HIA CPL3 CLOSED ALIAS BORROW REFUSED"
+            # Admission failure occurs in the first admitted syscall. The other
+            # controls still exercise the closed-alias check exactly once.
+            if (result.returncode != status or markers != [marker]
+                    or lines.count(admit) != frames
+                    or lines.count(refused) != int(case != "omit-bound-token")):
                 raise SystemExit(f"{machine}/{case}: exit {result.returncode}; serial {result.stdout!r}")
+            if refused in lines and lines[:lines.index(refused)].count(admit) != 2:
+                raise SystemExit(f"{machine}/{case}: closed alias observed outside first close")
             print(f"{machine}/{case}: exit {status}, frames {frames}; {marker.decode()}")
 
 
