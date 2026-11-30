@@ -28,7 +28,7 @@ def oracle(q,s,cap):
     old,new,epoch,dom,idx,gen,mode=Q.unpack(q)
     fa,fb,na,nb,om,obj,aliases,a,b,ep=H.unpack_from(s)
     if not fa or not fb or fa==fb or max(na,nb)>64 or len(s)!=80+32*(na+nb): return bad
-    if om not in (1,2,3) or not obj or aliases or a or b or ep==MAX: return bad
+    if om not in (1,2,3) or not obj or aliases or a or b or ep>=MAX-2: return bad
     if old!=obj or new<=old or epoch!=ep or dom not in (fa,fb) or gen>=MAX-1 or mode not in (1,2,3): return bad
     rows=list(ROW.iter_unpack(s[80:]))
     if any(o in (old,new) or res or md>3 or bool(o)!=bool(md) for _,o,md,res in rows): return bad
@@ -60,7 +60,7 @@ def campaign(fn):
         idx=rng.randrange(len(part)); gen=part[idx][0]
         other=b if dom==41 else a
         other[rng.randrange(len(other))]=(19,77,3,0)
-        ep=rng.choice((0,7,MAX-1))
+        ep=rng.choice((0,7,MAX-3))
         q=Q.pack(OID,OID+1,ep,dom,idx,gen,rng.randrange(1,4))
         s=state(a,b,(OID,0,0,0,ep))
         rc,u=check(fn,q,s); assert rc==0
@@ -234,6 +234,32 @@ def terminal_boundary(fn, borrow, close, hold):
             assert BASE["check"](hold,final)==(0,0,0,0,1)
     return 6
 
+def epoch_boundary(fn, borrow, close, hold):
+    close_check=runpy.run_path(str(ROOT/"tests/test_vfs_fd_final_close.py"))["check"]
+    for dom in (41,42):
+        for ep in (MAX-3,MAX-2,MAX-1,MAX):
+            s=state([(7,0,0,0)],[(7,0,0,0)],(OID,0,0,0,ep))
+            q=Q.pack(OID,OID+1,ep,dom,0,7,1)
+            rc,new=check(fn,q,s)
+            if ep>=MAX-2:
+                assert (rc,new)==(2,s)
+                continue
+            assert rc==0 and BASE["check"](hold,new)==(0,int(dom==41),int(dom==42),0,0)
+            ledger=Lease(borrow,new[40:80])
+            t0=ledger.check(OP.pack(0,OID+1,0)); t1=ledger.check(OP.pack(0,OID+1,1))
+            assert t0[1]==t1[1]==0 and (t0[3],t1[3])==(MAX-1,MAX)
+            start=80+32*(dom-41)
+            cleared=close_check(close,CLOSE.pack(0,8),new[start:start+32])
+            assert cleared==ROW.pack(9,0,0,0)
+            assert ledger.check(OP.pack(2,OID+1,0))[4]==0
+            assert ledger.check(OP.pack(1,OID+1,MAX-1))[4]==0
+            assert ledger.check(OP.pack(1,OID+1,MAX))[4]==1
+            final=new[:40]+ledger.state+new[80:start]+cleared+new[start+32:]
+            assert BASE["check"](hold,final)==(0,0,0,0,1)
+            assert check(fn,Q.pack(OID+1,OID+2,MAX,dom,0,9,1),final)==(2,final)
+    return 8
+
+
 def main():
     compiler,out=(Path(x).resolve() for x in sys.argv[1:])
     out.mkdir(parents=True)
@@ -244,6 +270,7 @@ def main():
     calls,accepted=campaign(fn)
     composition=composed(fn,bind(out/"borrow.so"),bind(out/"close.so"),bind(out/"hold.so"))
     boundary=terminal_boundary(fn,bind(out/"borrow.so"),bind(out/"close.so"),bind(out/"hold.so"))
+    epoch_cases=epoch_boundary(fn,bind(out/"borrow.so"),bind(out/"close.so"),bind(out/"hold.so"))
     chain_calls,chain_linux=chains(fn,bind(out/"borrow.so"),bind(out/"close.so"),bind(out/"hold.so"))
     vacant=(7,0,0,0);live=(9,OID,1,0);collision=(9,OID+1,1,0)
     q=Q.pack(OID,OID+1,7,41,0,7,1)
@@ -255,6 +282,7 @@ def main():
         ("epoch","compare.eq(dv2,epoch)","compare.eq(dv2,dv2)",Q.pack(OID,OID+1,6,41,0,7,1),clear),
         ("slot-generation","compare.eq(actualgen,tg)","compare.eq(actualgen,actualgen)",Q.pack(OID,OID+1,7,41,0,6,1),clear),
         ("epoch-overflow","compare.lt(hv9,hmax)","compare.eq(hv9,hv9)",Q.pack(OID,OID+1,MAX,41,0,7,1),state([vacant],[vacant],(OID,0,0,0,MAX))),
+        ("epoch-borrow-headroom",'hmax:u64 = const() {"value":18446744073709551613}','hmax:u64 = const() {"value":18446744073709551615}',Q.pack(OID,OID+1,MAX-2,41,0,7,1),state([vacant],[vacant],(OID,0,0,0,MAX-2))),
         ("slot-close-headroom",'dlast:u64 = const() {"value":18446744073709551614}','dlast:u64 = const() {"value":18446744073709551615}',Q.pack(OID,OID+1,7,41,0,MAX-1,1),state([(MAX-1,0,0,0)],[vacant])),
         ("skip-epoch","int.add.wrap(oldep,cone)","int.add.wrap(oldep,oldep)",q,clear),
     )
@@ -269,7 +297,7 @@ def main():
     receipt=dict(guarded_campaign_calls=calls,successful_random_reissues=accepted,composed_attempts=composition,
                  actual_linux_descriptor_number_reuses=24,actual_linux_alias_closes=48,
                  native_close_receipts=72,stale_new_slot_close_refusals=24,controls=len(mutants),objects=objs,
-                 terminal_boundary_attempts=boundary,carried_chains=8,carried_generation_transitions=256,
+                 terminal_boundary_attempts=boundary,epoch_boundary_attempts=epoch_cases,carried_chains=8,carried_generation_transitions=256,
                  carried_reissue_attempts=chain_calls,carried_linux_descriptor_number_reuses=chain_linux,
                  serialized_only=True,global_reclamation=False)
     (out/"report.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")

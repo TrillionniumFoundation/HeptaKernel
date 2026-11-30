@@ -19,7 +19,7 @@ uses a second. At the boundary the row installs at UINT64_MAX−1, then closes
 to a terminal vacant row at UINT64_MAX. The reissue rejects already exhausted
 destinations without changing the state. The new ID must be strictly greater
 than the old ID; the epoch is preserved monotonically across reissue and
-advanced once. Only after these checks does the native code install the
+advanced once. Admission reserves two further epoch increments for the two independent native borrow slots: the previous epoch may be at most UINT64_MAX−3. At that boundary both leases are issued at MAX−1 and MAX, the descriptor closes, and both tokens drain without wrap. The three higher starting epochs are rejected without state mutation. Only after these checks does the native code install the
 new slot, update mode/object/alias count/epoch in the supplied state.
 Old object release and stale token and descriptor-generation close are
 rejected by the inherited independent native subjects.
@@ -31,11 +31,11 @@ reports, 5,888 guarded randomized calls (256 primary successful reissues),
 Linux alias closes and 24 numerical Linux descriptor reuses opening a
 different file and reading the new bytes. Linux comparator uses actual
 dup/close/open in one process; the inherited cross-table comparator
-separately exercises forked tables. Eight independently compiled mutants
+separately exercises forked tables. Nine independently compiled mutants
 test old reference, new collision, second lease, expected epoch, expected
-slot generation, epoch overflow, insufficient close generation headroom,
+slot generation, epoch overflow, insufficient two-borrow epoch headroom, insufficient close generation headroom,
 and incorrect epoch advance. Six boundary cases cover both table choices,
-including successful native close and ledger drain of the last issuable row.
+including successful native close and ledger drain of the last issuable row. Eight additional epoch boundary cases cover both table choices, with an original-boundary compiled mutant.
 
 Eight 32-generation chains feed the complete returned snapshot into the
 next reissue, alternating between the two tables without resetting rows,
@@ -53,3 +53,11 @@ new ID is only locally checked and requires external global identity
 authority. The complete supplied rows and ledger are caller-owned; no
 claim is made for omitted tables, other observers or DMA. No coverage row,
 production toolchain lock, main, or full-acceptance gate is changed.
+
+2026-11-30 native regression: the exact preceding candidate accepted starting
+epoch MAX−2 (only one borrow possible) and MAX−1 (no borrow possible)
+for both tables. The independent native ledger returned EOVERFLOW (75).
+The original result is retained separately from the fixed qualification.
+Old counterexample JSON SHA256: `29f14b87fe8b62367e416b0e7a9592d1fcb52282a469fe2bc984101a83fde9fe`.
+Two fixed reports matched SHA256
+`46d29e97125937c6530a252353ab99f1a6dd6936e016a32eb424521f29838550`.
