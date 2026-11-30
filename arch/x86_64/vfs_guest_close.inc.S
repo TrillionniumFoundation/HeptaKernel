@@ -181,7 +181,7 @@ gclose_lease_call:
     addq $8, %rsp
     ret
 
-/* Called by the independent completion trap, after actual user comparisons. */
+/* Inspect the outstanding work after the actual user comparisons. */
 gclose_verify:
     cmpq $6, gclose_phase(%rip)
     jne gclose_bad_state
@@ -230,6 +230,12 @@ gclose_verify:
     jne gclose_bad_state
     cmpq %rax, gclose_bound_state+72(%rip)
     jne gclose_bad_state
+#ifdef HEPTAKERNEL_TEST_GCLOSE_IRQ
+    jmp gclose_irq_wait
+gclose_complete:
+    subq $8, %rsp
+    movq gclose_pending_token(%rip), %rax
+#endif
     /* Complete the deferred read against the held description after both
      * user descriptors are retired, then release that exact lease. */
     movq %rax, gclose_borrow_q+16(%rip)
@@ -261,7 +267,124 @@ gclose_verify:
     movq %rax, gclose_bound_state+56(%rip)
     movq gclose_ledger+32(%rip), %rax
     movq %rax, gclose_bound_state+72(%rip)
+#ifdef HEPTAKERNEL_TEST_GCLOSE_IRQ
+    addq $8, %rsp
+#endif
     ret
+
+#ifdef HEPTAKERNEL_TEST_GCLOSE_IRQ
+/* Bounded UP fixture: arm a single timer only after the closed user has
+ * entered the observer. Only this post-close phase enables the IRQ route. */
+gclose_irq_wait:
+    cli
+    subq $8, %rsp
+    leaq gclose_irq_ready(%rip), %rsi
+    call puts64
+    /* Reset PIT output low before initializing the edge-triggered master. */
+    movb $0x30, %al
+    outb %al, $0x43
+    movb $0x11, %al
+    outb %al, $0x20
+    outb %al, $0xa0
+    movb $0x20, %al
+    outb %al, $0x21
+    movb $0x28, %al
+    outb %al, $0xa1
+    movb $0x04, %al
+    outb %al, $0x21
+    movb $0x02, %al
+    outb %al, $0xa1
+    movb $0x01, %al
+    outb %al, $0x21
+    outb %al, $0xa1
+    movb $0xff, %al
+    outb %al, $0xa1
+    movb $0xfe, %al
+    outb %al, $0x21
+    /* Mode 0 binary one-shot, with interrupts only at the HLT boundary. */
+    movw $32768, %ax
+    outb %al, $0x40
+    movb %ah, %al
+    outb %al, $0x40
+    sti
+    hlt
+gclose_irq_resume:
+    cli
+    movb $0xff, %al
+    outb %al, $0x21
+    movb $0x0b, %al
+    outb %al, $0x20
+    inb $0x20, %al
+    testb $1, %al
+    jnz gclose_bad_state
+    cmpq $1, gclose_irq_completed(%rip)
+    jne gclose_irq_incomplete
+    cmpq $3, gclose_file+16(%rip)
+    jne gclose_bad_state
+    cmpq $0, gclose_bound_state+56(%rip)
+    jne gclose_bad_state
+    leaq gclose_irq_resumed(%rip), %rsi
+    call puts64
+    addq $8, %rsp
+    ret
+
+gclose_irq_entry:
+    /* Save call-clobbered GPRs before invoking the completion subject. */
+    pushq %rax
+    leaq gclose_irq_resume(%rip), %rax
+    cmpq %rax, 8(%rsp)
+    jne gclose_bad_state
+    cmpq $0x08, 16(%rsp)
+    jne gclose_bad_state
+    testq $0x200, 24(%rsp)
+    jz gclose_bad_state
+    movb $0x0b, %al
+    outb %al, $0x20
+    inb $0x20, %al
+    testb $1, %al
+    jz gclose_bad_state
+    cmpq $0, gclose_irq_completed(%rip)
+    jne gclose_bad_state
+    cmpq $0, 40(%rsp)            /* interrupted supervisor SS */
+    jne gclose_bad_state
+    testq $15, 32(%rsp)          /* aligned wait stack captured by hardware */
+    jnz gclose_bad_state
+    pushq %rcx
+    pushq %rdx
+    pushq %rsi
+    pushq %rdi
+    pushq %r8
+    pushq %r9
+    pushq %r10
+    pushq %r11
+    /* Hardware saved the RSP on this long-mode interrupt frame. The
+     * interrupted stack is 0 mod 16; nine pushes plus five frame words
+     * leave 0 mod 16 before each call. */
+    leaq gclose_irq_entered(%rip), %rsi
+    call puts64
+#ifndef HEPTAKERNEL_TEST_GCLOSE_IRQ_DROP
+    call gclose_complete
+    incq gclose_irq_completed(%rip)
+    leaq gclose_irq_released(%rip), %rsi
+    call puts64
+#endif
+    movb $0x60, %al
+    outb %al, $0x20
+    popq %r11
+    popq %r10
+    popq %r9
+    popq %r8
+    popq %rdi
+    popq %rsi
+    popq %rdx
+    popq %rcx
+    popq %rax
+    iretq
+gclose_irq_incomplete:
+    leaq gclose_irq_missing(%rip), %rsi
+    call puts64
+    jmp gclose_bad_state
+#endif
 
 gclose_bad_state:
     leaq gclose_state_error(%rip), %rsi
@@ -347,5 +470,13 @@ gclose_io_r: .zero 33
 gclose_state_error: .asciz "HIA GUEST CLOSE STATE MISMATCH\n"
 gclose_user_error: .asciz "HIA GUEST CLOSE USER MISMATCH\n"
 gclose_bound_refused: .asciz "HIA CPL3 CLOSED ALIAS BORROW REFUSED\n"
+#ifdef HEPTAKERNEL_TEST_GCLOSE_IRQ
+gclose_irq_completed: .quad 0
+gclose_irq_ready: .asciz "HIA IRQ0 CLOSE DRAIN WAITING\n"
+gclose_irq_entered: .asciz "HIA IRQ0 CLOSE DRAIN ENTERED\n"
+gclose_irq_released: .asciz "HIA IRQ0 CLOSE DRAIN RELEASED\n"
+gclose_irq_resumed: .asciz "HIA IRQ0 CLOSE DRAIN RESUMED\n"
+gclose_irq_missing: .asciz "HIA IRQ0 CLOSE DRAIN INCOMPLETE\n"
+#endif
 gclose_pass: .asciz "HIA CPL3 CLOSE LEASE DRAIN PASS\n"
 .popsection

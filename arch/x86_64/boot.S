@@ -502,10 +502,12 @@ long_entry:
 hia_idt_next64:
     movq %r12, idt_gate_request(%rip)
     leaq exception64(%rip), %rax
-#if defined(HEPTAKERNEL_TEST_PIT_IRQ) || defined(HEPTAKERNEL_TEST_PIT_CPL3)
+#if defined(HEPTAKERNEL_TEST_PIT_IRQ) || defined(HEPTAKERNEL_TEST_PIT_CPL3) || defined(HEPTAKERNEL_TEST_GCLOSE_IRQ)
     cmpq $32, %r12
     jne 1f
-#ifdef HEPTAKERNEL_TEST_PIT_CPL3
+#if defined(HEPTAKERNEL_TEST_GCLOSE_IRQ)
+    leaq gclose_irq_entry(%rip), %rax
+#elif defined(HEPTAKERNEL_TEST_PIT_CPL3)
     leaq guest_pit_cpl3_irq64(%rip), %rax
 #else
     leaq guest_pit_irq64(%rip), %rax
@@ -2879,7 +2881,13 @@ rsp0_ring3_fault64:
     je gclose_bad_user
     cmpq $(ARENA_MIN+gclose_user_ok-gclose_user_start), 0(%rsp)
     jne fail64
+#ifdef HEPTAKERNEL_TEST_GCLOSE_IRQ
+    subq $8, %rsp
+#endif
     call gclose_verify
+#ifdef HEPTAKERNEL_TEST_GCLOSE_IRQ
+    addq $8, %rsp
+#endif
     cmpq $(ARENA_MIN+gclose_user_ok-gclose_user_start), 0(%rsp)
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
     cmpq $(ARENA_MIN+guest_alias_user_ok_ud-guest_alias_user_start), 0(%rsp)
