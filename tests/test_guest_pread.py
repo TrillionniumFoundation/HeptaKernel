@@ -13,7 +13,7 @@ def main(qemu):
                             ("denied", b"HIA CPL3 PREAD DENIED PASS")):
             command = [qemu, "-machine", model, "-cpu", "max", "-m", "128M",
                        "-display", "none", "-monitor", "none", "-serial", "stdio",
-                       "-no-reboot", "-no-shutdown",
+                       "-no-reboot",
                        "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04",
                        "-kernel", str(built / f"guest-pread-{case}-multiboot.elf")]
             out = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
