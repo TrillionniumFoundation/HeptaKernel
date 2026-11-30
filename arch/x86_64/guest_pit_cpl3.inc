@@ -33,6 +33,9 @@ guest_pit_cpl3_start64:
     movq $0, PC3_A_VISITS
     movq $PC3_A_TAG, PC3_A_STACK-8
     movq $PC3_B_TAG, PC3_B_STACK-8
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+    call pit_cpl3_build_root64
+#endif
     leaq pit_cpl3_b(%rip), %rdi
     movq $PC3_B_TAG, PC3_RAX(%rdi)
     movq $PC3_B_TAG, PC3_R12(%rdi)
@@ -135,6 +138,12 @@ guest_pit_cpl3_irq64:
     cmpb $1, pit_cpl3_request(%rip)
     jne pit_cpl3_frame_bad64
 
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+    leaq pit_cpl3_b_root(%rip), %rdx
+    movq %cr3, %rax
+    cmpq %rdx, %rax
+    jne pit_cpl3_root_bad64
+#endif
     /* Second real interrupt must interrupt B, not an assembly-only handoff. */
     cmpq $PC3_B_STACK, PC3_RSP(%rsp)
     jne pit_cpl3_frame_bad64
@@ -154,7 +163,9 @@ guest_pit_cpl3_irq64:
     movb $2, pit_cpl3_request+1(%rip)
     movb $0xff, %al
     outb %al, $0x21
+#ifndef HEPTAKERNEL_TEST_PIT_CR3
     movq $1, PC3_RESUMED
+#endif
     leaq pit_cpl3_a(%rip), %rdi
 #ifdef HEPTAKERNEL_TEST_PC3_LOST_GPR
     movq $0, PC3_R12(%rdi)        /* observer must catch a lost saved GPR */
@@ -165,6 +176,12 @@ guest_pit_cpl3_irq64:
     jmp pit_cpl3_restore64
 
 pit_cpl3_from_a64:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+    leaq pml4(%rip), %rdx
+    movq %cr3, %rax
+    cmpq %rdx, %rax
+    jne pit_cpl3_root_bad64
+#endif
     cmpq $PC3_A_STACK, PC3_RSP(%rsp)
     jne pit_cpl3_frame_bad64
     cmpq $PC3_A_TAG, PC3_RAX(%rsp)
@@ -231,6 +248,13 @@ pit_cpl3_restore64:
     call iret_user_admit
     testl %eax, %eax
     jnz pit_cpl3_admit_bad64
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+    call pit_cpl3_switch_root64
+    cmpb $2, pit_cpl3_request(%rip)
+    jne 2f
+    movq $1, PC3_RESUMED           /* publish into A's now-active private leaf */
+2:
+#endif
     /* Use a real supervisor-stack frame, not the stored context as RSP. */
     leaq stack_top-PC3_BYTES(%rip), %rsp
     movq %r12, %rsi
@@ -277,8 +301,19 @@ guest_pit_cpl3_done64:
     jne pit_cpl3_gpr_bad64
     cmpq $1, PC3_A_VISITS
     jne pit_cpl3_restart_bad64
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+    leaq pml4(%rip), %rdx
+    movq %cr3, %rax
+    cmpq %rdx, %rax
+    jne pit_cpl3_root_bad64
+    cmpq $0, PC3_TOUCHED
+    jne pit_cpl3_private_bad64
+    cmpq $PC3_B_TAG, 0x800008
+    jne pit_cpl3_private_bad64
+#else
     cmpq $PC3_B_TAG, PC3_TOUCHED
     jne pit_cpl3_frame_bad64
+#endif
     cmpb $2, pit_cpl3_request(%rip)
     jne pit_cpl3_frame_bad64
     cmpw $0x0202, pit_cpl3_request+1(%rip)
@@ -311,6 +346,148 @@ pit_cpl3_refuse64:
     movl $27, %eax
     jmp debug_exit64
 
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+/* Duplicate kernel mappings, with a separate user RW/NX physical leaf for B.
+ * The supervisor's fixed 0x800000 identity alias remains supervisor-only. */
+pit_cpl3_build_root64:
+    subq $8, %rsp
+    /* Extend this fixture's actual boot admission to B's second backing.
+     * The original A range and three real reservations already passed. */
+    movq $0x800000, e820_request(%rip)
+    movq $512, e820_request+8(%rip)
+    leaq e820_request(%rip), %rdi
+    movq e820_request+16(%rip), %rsi
+    imulq $24, %rsi, %rsi
+    addq $24, %rsi
+    leaq e820_reply(%rip), %rdx
+    movl $16, %ecx
+    leaq e820_unused(%rip), %r8
+    movl $16, %r9d
+    call e820_f0
+    testl %eax, %eax
+    jne pit_cpl3_backing_bad64
+    cmpq $0, e820_reply(%rip)
+    jne pit_cpl3_backing_bad64
+    cmpq $512, e820_reply+8(%rip)
+    jne pit_cpl3_backing_bad64
+
+    movq $0x800000, reservation_request(%rip)
+    movq $512, reservation_request+8(%rip)
+    leaq reservation_request(%rip), %rdi
+    movl $80, %esi
+    leaq reservation_reply(%rip), %rdx
+    movl $16, %ecx
+    leaq reservation_unused(%rip), %r8
+    movl $16, %r9d
+    call reservation_f0
+    testl %eax, %eax
+    jne pit_cpl3_backing_bad64
+    cmpq $0, reservation_reply(%rip)
+    jne pit_cpl3_backing_bad64
+    cmpq $512, reservation_reply+8(%rip)
+    jne pit_cpl3_backing_bad64
+    leaq pml4(%rip), %rsi
+    leaq pit_cpl3_b_root(%rip), %rdi
+    movl $512, %ecx
+    rep movsq
+    leaq pdpt(%rip), %rsi
+    leaq pit_cpl3_b_pdpt(%rip), %rdi
+    movl $512, %ecx
+    rep movsq
+    leaq page_directory(%rip), %rsi
+    leaq pit_cpl3_b_pd(%rip), %rdi
+    movl $512, %ecx
+    rep movsq
+    leaq pit_cpl3_b_pdpt(%rip), %rax
+    orq $7, %rax
+    movq %rax, pit_cpl3_b_root(%rip)
+    leaq pit_cpl3_b_pd(%rip), %rax
+    orq $7, %rax
+    movq %rax, pit_cpl3_b_pdpt(%rip)
+    movq $0, 0x800008
+    movq $PC3_B_TAG, 0x802ff8
+#ifndef HEPTAKERNEL_TEST_PC3_SHARED_LEAF
+    movq $3, pde_2m_request(%rip)
+    movq pit_cpl3_b_pd+24(%rip), %rax
+    movq %rax, pde_2m_request+8(%rip)
+    movabsq $0x8000000000800087, %rax
+    movq %rax, pde_2m_request+16(%rip)
+    leaq pde_2m_request(%rip), %rdi
+    movl $32, %esi
+    leaq pde_2m_reply(%rip), %rdx
+    movl $16, %ecx
+    leaq pit_cpl3_b_pd(%rip), %r8
+    movl $4096, %r9d
+    call pde_2m_f0
+    testl %eax, %eax
+    jne pit_cpl3_private_bad64
+    movabsq $0x8000000000800087, %rax
+    cmpq %rax, pit_cpl3_b_pd+24(%rip)
+    jne pit_cpl3_private_bad64
+#endif
+    addq $8, %rsp
+    ret
+
+/* The existing native gate consumes actual long-mode control-register state.
+ * The fixture selects from two owned static roots, never from user data. */
+pit_cpl3_switch_root64:
+    pushq %r13
+    pushq %r14
+    pushq %r15
+    leaq pml4(%rip), %r13
+    leaq pit_cpl3_b(%rip), %rax
+    cmpq %rax, %r12
+    jne 1f
+    leaq pit_cpl3_b_root(%rip), %r13
+#ifdef HEPTAKERNEL_TEST_PC3_BAD_ROOT
+    orq $1, %r13
+#endif
+1:
+    movq %cr3, %r14
+    movl $0xc0000080, %ecx
+    rdmsr
+    shlq $32, %rdx
+    orq %rax, %rdx
+    movq %rdx, %rcx
+    movq %cr4, %rdx
+    movq %cr0, %rsi
+    movq %r13, %rdi
+    movzbl pte_caps(%rip), %r8d     /* width previously sampled from CPUID */
+    call cr3_probe_f0
+    testl %eax, %eax
+    jnz pit_cpl3_root_policy_bad64
+#ifdef HEPTAKERNEL_TEST_PC3_SKIP_ROOT
+    cmpb $1, pit_cpl3_request(%rip)
+    je 2f                          /* deliberate skipped switch into B */
+#endif
+    movq %r13, %cr3
+    movq %cr3, %rax
+    cmpq %r13, %rax
+    jne pit_cpl3_root_bad64
+2:
+    popq %r15
+    popq %r14
+    popq %r13
+    ret
+pit_cpl3_root_policy_bad64:
+    cmpl $4, %eax
+    jne pit_cpl3_root_bad64
+    movq %cr3, %rax
+    cmpq %r14, %rax
+    jne pit_cpl3_root_bad64
+    leaq pit_cpl3_bad_root_policy(%rip), %rsi
+    jmp pit_cpl3_refuse64
+pit_cpl3_root_bad64:
+    leaq pit_cpl3_bad_root(%rip), %rsi
+    jmp pit_cpl3_refuse64
+pit_cpl3_backing_bad64:
+    leaq pit_cpl3_bad_backing(%rip), %rsi
+    jmp pit_cpl3_refuse64
+pit_cpl3_private_bad64:
+    leaq pit_cpl3_bad_private(%rip), %rsi
+    jmp pit_cpl3_refuse64
+#endif
+
 /* Position-independent benign user continuations copied to the admitted RX
  * region. Two different canaries are fetched from the actual user stacks. */
 pit_cpl3_user_a:
@@ -336,7 +513,15 @@ pit_cpl3_user_bad:
 pit_cpl3_user_end:
 
 .section .rodata.boot,"a",@progbits
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE LEAF PASS\r\n"
+pit_cpl3_bad_root_policy: .asciz "HIA PIT CR3 ROOT POLICY REFUSED\r\n"
+pit_cpl3_bad_root:    .asciz "HIA PIT CR3 WRONG LIVE ROOT REFUSED\r\n"
+pit_cpl3_bad_backing: .asciz "HIA PIT CR3 PRIVATE RAM REFUSED\r\n"
+pit_cpl3_bad_private: .asciz "HIA PIT CR3 SHARED LEAF REFUSED\r\n"
+#else
 pit_cpl3_pass:      .asciz "HIA PIT CPL3 A B A RESUME PASS\r\n"
+#endif
 pit_cpl3_bad_frame: .asciz "HIA PIT CPL3 HARDWARE FRAME REFUSED\r\n"
 pit_cpl3_bad_gpr:   .asciz "HIA PIT CPL3 SAVED CONTEXT REFUSED\r\n"
 pit_cpl3_bad_restart: .asciz "HIA PIT CPL3 FRESH START REFUSED\r\n"
@@ -349,3 +534,10 @@ pit_cpl3_a: .skip PC3_BYTES
 pit_cpl3_b: .skip PC3_BYTES
 pit_cpl3_request: .skip 5
 pit_cpl3_placeholder: .skip 2
+
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+.balign 4096
+pit_cpl3_b_root: .skip 4096
+pit_cpl3_b_pdpt: .skip 4096
+pit_cpl3_b_pd: .skip 4096
+#endif

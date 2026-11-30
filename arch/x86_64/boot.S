@@ -158,7 +158,11 @@ import_multiboot_map32:
     ja fail32
     jmp map_location_ok32
 map_above_arena32:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3
+    cmpl $0xa00000, %esi           /* includes B's private 2MiB physical leaf */
+#else
     cmpl $ARENA_MAX, %esi
+#endif
     jb fail32
 map_location_ok32:
     movl %eax, mmap_end32
