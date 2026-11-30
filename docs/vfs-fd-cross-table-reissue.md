@@ -13,7 +13,11 @@ rejection without state mutation; status 0 commits the bounded transition.
 Reissue requires zero declared aliases, both leases empty, a complete scan
 of both row arrays rejecting references to either old or proposed new ID,
 valid row shapes, exact expected epoch and destination generation, a vacant
-destination and nonwrapping increments. The new ID must be strictly greater
+destination and nonwrapping increments. The vacant generation must be at
+most UINT64_MAX−2: installation uses one increment and the inherited close
+uses a second. At the boundary the row installs at UINT64_MAX−1, then closes
+to a terminal vacant row at UINT64_MAX. The reissue rejects already exhausted
+destinations without changing the state. The new ID must be strictly greater
 than the old ID; the epoch is preserved monotonically across reissue and
 advanced once. Only after these checks does the native code install the
 new slot, update mode/object/alias count/epoch in the supplied state.
@@ -29,7 +33,18 @@ different file and reading the new bytes. Linux comparator uses actual
 dup/close/open in one process; the inherited cross-table comparator
 separately exercises forked tables. Eight independently compiled mutants
 test old reference, new collision, second lease, expected epoch, expected
-slot generation, two overflow checks, and incorrect epoch advance.
+slot generation, epoch overflow, insufficient close generation headroom,
+and incorrect epoch advance. Six boundary cases cover both table choices,
+including successful native close and ledger drain of the last issuable row.
+
+Eight 32-generation chains feed the complete returned snapshot into the
+next reissue, alternating between the two tables without resetting rows,
+object IDs or epochs within a chain. Across 1,272 guarded reissue attempts,
+they check 256 successful transitions and refusals for replayed epochs,
+previous slot generations and previous lease tokens. The paired sequential
+Linux open/read/close check obtains 248 same-number descriptor reuses
+while alternating payloads. It does not claim a kernel lease ABI or test
+concurrent reclamation.
 
 This is a serialized exclusive-caller, disjoint-buffer, bounded two-table
 transition, not a global object allocator, concurrent transaction, crash

@@ -29,7 +29,7 @@ def oracle(q,s,cap):
     fa,fb,na,nb,om,obj,aliases,a,b,ep=H.unpack_from(s)
     if not fa or not fb or fa==fb or max(na,nb)>64 or len(s)!=80+32*(na+nb): return bad
     if om not in (1,2,3) or not obj or aliases or a or b or ep==MAX: return bad
-    if old!=obj or new<=old or epoch!=ep or dom not in (fa,fb) or gen==MAX or mode not in (1,2,3): return bad
+    if old!=obj or new<=old or epoch!=ep or dom not in (fa,fb) or gen>=MAX-1 or mode not in (1,2,3): return bad
     rows=list(ROW.iter_unpack(s[80:]))
     if any(o in (old,new) or res or md>3 or bool(o)!=bool(md) for _,o,md,res in rows): return bad
     if idx >= (na if dom==fa else nb): return bad
@@ -138,6 +138,102 @@ def composed(fn,borrow,close,hold):
             assert BASE["check"](hold,final)==(0,0,0,0,1)
     return calls
 
+def chains(fn, borrow, close, hold):
+    """Carry the returned close/lease/slot bytes forward without reseeding."""
+    close_check = runpy.run_path(str(ROOT/"tests/test_vfs_fd_final_close.py"))["check"]
+    calls = linux_reuses = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = [Path(tmp)/str(i) for i in range(2)]
+        for i, p in enumerate(paths):
+            p.write_bytes(bytes((32+i, 34+i)))
+        for seed in range(8):
+            s = state([(seed,0,0,0)], [(seed+9,0,0,0)])
+            prior = None
+            last_tokens = ()
+            prior_fd = None
+            last_generations = [None, None]
+            for turn in range(32):
+                k = (seed+turn)%2
+                dom = 41+k
+                start = 80+32*k
+                row = s[start:start+32]
+                gen = ROW.unpack(row)[0]
+                old, aliases, t0, t1, ep = L.unpack_from(s,40)
+                assert (aliases,t0,t1)==(0,0,0)
+                q = Q.pack(old,old+1,ep,dom,0,gen,1)
+                if prior is not None:
+                    # Change proposed old/new IDs to today's valid pair, keep
+                    # the actual prior lease epoch: refusal still holds.
+                    past_ep = Q.unpack(prior)[2]
+                    assert check(fn,Q.pack(old,old+1,past_ep,dom,0,gen,1),s)==(2,s)
+                    calls += 1
+                rc,new = check(fn,q,s)
+                calls += 1
+                assert rc==0 and new[start:start+32]==ROW.pack(gen+1,old+1,1,0)
+                assert check(fn,q,new)==(2,new)
+                calls += 1
+                assert BASE["check"](hold,new)==(0,1-k,k,0,0)
+                led = Lease(borrow,new[40:80])
+                toks = [led.check(OP.pack(0,old+1,j))[3] for j in range(2)]
+                assert ep < toks[0] < toks[1]
+                live = new[start:start+32]
+                past_gen = last_generations[k]
+                if past_gen is not None:
+                    assert close_check(close,CLOSE.pack(0,past_gen),live)==live
+                for tok in last_tokens:
+                    assert led.check(OP.pack(1,old+1,tok))[1]!=0
+                cleared = close_check(close,CLOSE.pack(0,gen+1),live)
+                assert cleared==ROW.pack(gen+2,0,0,0)
+                led.check(OP.pack(2,old+1,0))
+                s = new[:40]+led.state+new[80:start]+cleared+new[start+32:]
+                for j in range(2):
+                    e = L.unpack_from(s,40)[4]
+                    req = Q.pack(old+1,old+2,e,dom,0,gen+2,1)
+                    assert check(fn,req,s)==(2,s)
+                    calls += 1
+                    assert led.check(OP.pack(1,old+1,toks[j]))[1]==0
+                    s = s[:40]+led.state+s[80:]
+                assert BASE["check"](hold,s)==(0,0,0,0,1)
+                prior, last_tokens, last_generations[k] = q, toks, gen+1
+
+                fd = os.open(paths[turn%2],os.O_RDONLY)
+                try:
+                    if prior_fd is not None:
+                        assert fd==prior_fd
+                        linux_reuses += 1
+                    prior_fd = fd
+                    assert os.read(fd,2)==bytes((32+turn%2,34+turn%2))
+                finally:
+                    os.close(fd)
+    return calls,linux_reuses
+
+
+def terminal_boundary(fn, borrow, close, hold):
+    close_check = runpy.run_path(str(ROOT/"tests/test_vfs_fd_final_close.py"))["check"]
+    for dom in (41,42):
+        for gen in (MAX-2,MAX-1,MAX):
+            k = dom-41
+            rows = [(0,0,0,0),(0,0,0,0)]
+            rows[k] = (gen,0,0,0)
+            s = state(rows[:1],rows[1:])
+            q = Q.pack(OID,OID+1,7,dom,0,gen,1)
+            rc,new = check(fn,q,s)
+            if gen>=MAX-1:
+                assert (rc,new)==(2,s)
+                continue
+            assert rc==0
+            assert BASE["check"](hold,new)==(0,1-k,k,0,0)
+            start = 80+32*k
+            old = new[start:start+32]
+            assert old==ROW.pack(MAX-1,OID+1,1,0)
+            cleared = close_check(close,CLOSE.pack(0,MAX-1),old)
+            assert cleared==ROW.pack(MAX,0,0,0)
+            ledger = Lease(borrow,new[40:80])
+            assert ledger.check(OP.pack(2,OID+1,0))[4]==1
+            final = new[:40]+ledger.state+new[80:start]+cleared+new[start+32:]
+            assert BASE["check"](hold,final)==(0,0,0,0,1)
+    return 6
+
 def main():
     compiler,out=(Path(x).resolve() for x in sys.argv[1:])
     out.mkdir(parents=True)
@@ -147,6 +243,8 @@ def main():
     fn=bind(out/"reissue.so")
     calls,accepted=campaign(fn)
     composition=composed(fn,bind(out/"borrow.so"),bind(out/"close.so"),bind(out/"hold.so"))
+    boundary=terminal_boundary(fn,bind(out/"borrow.so"),bind(out/"close.so"),bind(out/"hold.so"))
+    chain_calls,chain_linux=chains(fn,bind(out/"borrow.so"),bind(out/"close.so"),bind(out/"hold.so"))
     vacant=(7,0,0,0);live=(9,OID,1,0);collision=(9,OID+1,1,0)
     q=Q.pack(OID,OID+1,7,41,0,7,1)
     clear=state([vacant],[vacant])
@@ -157,7 +255,7 @@ def main():
         ("epoch","compare.eq(dv2,epoch)","compare.eq(dv2,dv2)",Q.pack(OID,OID+1,6,41,0,7,1),clear),
         ("slot-generation","compare.eq(actualgen,tg)","compare.eq(actualgen,actualgen)",Q.pack(OID,OID+1,7,41,0,6,1),clear),
         ("epoch-overflow","compare.lt(hv9,hmax)","compare.eq(hv9,hv9)",Q.pack(OID,OID+1,MAX,41,0,7,1),state([vacant],[vacant],(OID,0,0,0,MAX))),
-        ("slot-overflow","compare.lt(dv5,dmax)","compare.eq(dv5,dv5)",Q.pack(OID,OID+1,7,41,0,MAX,1),state([(MAX,0,0,0)],[vacant])),
+        ("slot-close-headroom",'dlast:u64 = const() {"value":18446744073709551614}','dlast:u64 = const() {"value":18446744073709551615}',Q.pack(OID,OID+1,7,41,0,MAX-1,1),state([(MAX-1,0,0,0)],[vacant])),
         ("skip-epoch","int.add.wrap(oldep,cone)","int.add.wrap(oldep,oldep)",q,clear),
     )
     src=(ROOT/"src/vfs_fd_cross_table_reissue.hepta").read_text()
@@ -171,6 +269,8 @@ def main():
     receipt=dict(guarded_campaign_calls=calls,successful_random_reissues=accepted,composed_attempts=composition,
                  actual_linux_descriptor_number_reuses=24,actual_linux_alias_closes=48,
                  native_close_receipts=72,stale_new_slot_close_refusals=24,controls=len(mutants),objects=objs,
+                 terminal_boundary_attempts=boundary,carried_chains=8,carried_generation_transitions=256,
+                 carried_reissue_attempts=chain_calls,carried_linux_descriptor_number_reuses=chain_linux,
                  serialized_only=True,global_reclamation=False)
     (out/"report.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
     print(json.dumps({k:v for k,v in receipt.items() if k!="objects"},sort_keys=True))
