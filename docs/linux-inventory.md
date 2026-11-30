@@ -18,6 +18,10 @@ python3 -I -B tools/linux_inventory.py \
   --repo /path/to/exact-pinned-linux-checkout \
   --lock compatibility/linux-source-lock.json \
   --out build/linux-inventory
+python3 -I -B tools/linux_inventory.py --verify \
+  --repo /path/to/exact-pinned-linux-checkout \
+  --lock compatibility/linux-source-lock.json \
+  --out build/linux-inventory
 ```
 
 ## Outputs
@@ -41,6 +45,24 @@ backslashes, invalid UTF-8, symlinks, a Gitlink, uncommitted source poisoning
 and a deliberately incorrect commit lock. A separate CI step compares the
 complete reconstructed path set against a second `git ls-tree` invocation.
 A source object missing from the Git repository is a hard error.
+
+The exporter also hashes the raw pinned commit and checks its root tree
+header, ignoring local Git replacement refs. It rebuilds every directory
+object from the two flat path ledgers using Git's raw-name ordering
+(directories sort as though suffixed with `/`), exact object modes and
+binary Git IDs. Each rebuilt tree must match its listed OID, including the
+root named by the pinned commit. A missing entire subtree fails even if
+the remaining rows and counts are internally consistent. The separate
+`--verify` run consumes the written ledgers and verifies their SHA-256
+digests and every reconstructed tree without running `git ls-tree` again.
+CI retains this readback as `tree-reconstruction.json`. The counters
+include the root and count directory positions, not distinct tree OIDs.
+
+The tree hashes bind modes, raw names and object IDs, not JSON-only blob
+sizes or generated files. Gitlinks remain opaque. Reconstructing the
+tracked Git tree does not establish architecture ABI completeness,
+evaluated Kconfig dependencies, generated UAPI, resolved device IDs, or
+any behavior of the HIA kernel.
 
 For further work, extract and verify every Kconfig dependency graph, per-arch
 syscall number and UAPI layout, device IDs and driver activation conditions.
