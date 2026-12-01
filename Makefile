@@ -2980,3 +2980,20 @@ build/guest-pit-fd-%-multiboot.elf: build/guest-pit-fd-%-boot.o build/guest-pit-
 test-guest-pit-cr3-fd: $(PIT_FD_CASES:%=build/guest-pit-fd-%-multiboot.elf)
 	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o > build/guest-pit-fd-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd
+
+# This opt-in variant uses hardware SYSCALL, bounded native frame admission,
+# and a supervisor-synthesized IRET frame. The earlier UD2 fixture is unchanged.
+PIT_FD_SYSCALL_CASES := ok shared-table shared-backing
+
+build/guest-pit-fd-syscall-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-syscall-%-multiboot.elf: build/guest-pit-fd-syscall-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-syscall-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-syscall-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-syscall-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-syscall
+test-guest-pit-cr3-fd-syscall: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-syscall-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o > build/guest-pit-fd-syscall-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-syscall

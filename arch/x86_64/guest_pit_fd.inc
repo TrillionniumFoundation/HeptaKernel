@@ -1,5 +1,71 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* Test-only CPL3 #UD/IRETQ read bridge, not a syscall ABI. */
+/* Bounded qualification bridge, not a general syscall ABI. */
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+pit_fd_syscall_setup64:
+    movl $0xc0000081, %ecx         /* IA32_STAR */
+    xorl %eax, %eax
+    movl $0x00300008, %edx         /* same kernel selector as the boot bridge */
+    wrmsr
+    movl $0xc0000084, %ecx         /* IA32_FMASK */
+    movl $0x47700, %eax
+    xorl %edx, %edx
+    wrmsr
+    leaq pit_fd_syscall_entry64(%rip), %rax
+    movq %rax, %rdx
+    shrq $32, %rdx
+    movl $0xc0000082, %ecx         /* IA32_LSTAR */
+    wrmsr
+    movl $0xc0000080, %ecx         /* IA32_EFER */
+    rdmsr
+    orl $1, %eax
+    wrmsr
+    ret
+
+pit_fd_syscall_entry64:
+    /* SYSCALL does not switch stacks, unlike #UD. Do not push, call or
+     * dereference the user RSP before switching to the bounded UP stack. */
+    movq %rsp, pit_fd_user_rsp(%rip)
+    movabsq $stack_top, %rsp
+    pushq %rax
+    pushfq
+    popq %rax
+    testq $0x47700, %rax          /* actual post-SYSCALL kernel flags */
+    jnz pit_fd_bad64
+    testq %rdi, %rdi
+    jne pit_fd_bad64
+    movq pit_fd_calls(%rip), %rax
+    cmpq $2, %rax
+    ja pit_fd_bad64
+    leaq pit_fd_trap_rips(%rip), %rdi
+    movq (%rdi,%rax,8), %rdi      /* fixed known user continuation */
+    movq %rcx, %rsi               /* actual hardware continuation */
+    movq $0x202, %rdx
+    movq %r11, %rcx               /* actual captured user flags */
+    movq $PC3_A_STACK, %r8
+    cmpq $1, %rax
+    jne 1f
+    movq $PC3_B_STACK, %r8
+1:
+    movq pit_fd_user_rsp(%rip), %r9
+    /* Keep captured continuation and stack for the admitted IRET frame. */
+    pushq %rdi
+    pushq %r9
+    subq $8, %rsp
+    call syscall_return_frame_admit_f0
+    addq $8, %rsp
+    testl %eax, %eax
+    jne pit_fd_bad64
+    popq %r8
+    popq %rcx
+    popq %rax
+    pushq $0x3b
+    pushq %r8
+    pushq $0x202
+    pushq $0x33
+    pushq %rcx
+    xorl %edi, %edi
+    /* Reuse native FD/read and live-root checks before bounded IRETQ. */
+#endif
 pit_fd_read64:
     cmpq $0x33, 8(%rsp)
     jne pit_fd_bad64
@@ -76,7 +142,9 @@ pit_fd_read64:
     movzbq pit_fd_read_r+32(%rip), %r13
     incq pit_fd_calls(%rip)
     popq %rax
+#ifndef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
     addq $2, 0(%rsp)                    /* fixed UD2 length, not user input */
+#endif
     iretq
 
 pit_fd_bad64:
@@ -89,10 +157,18 @@ pit_fd_bad: .asciz "HIA PIT CR3 FD OWNER REFUSED\r\n"
 .pushsection .data.boot,"aw",@progbits
 .balign 8
 pit_fd_calls: .quad 0
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+pit_fd_user_rsp: .quad 0
+pit_fd_trap_rips:
+    .quad ARENA_MIN+pit_fd_a_first_return-pit_cpl3_user_a
+    .quad ARENA_MIN+pit_fd_b_read_return-pit_cpl3_user_a
+    .quad ARENA_MIN+pit_fd_a_second_return-pit_cpl3_user_a
+#else
 pit_fd_trap_rips:
     .quad ARENA_MIN+pit_fd_a_first-pit_cpl3_user_a
     .quad ARENA_MIN+pit_fd_b_read-pit_cpl3_user_a
     .quad ARENA_MIN+pit_fd_a_second-pit_cpl3_user_a
+#endif
 pit_fd_a: .quad 7, 101, 1, 0
 pit_fd_b: .quad 7, 202, 1, 0
 pit_fd_file_a: .quad 1000, 2, 0, 0x6261 /* a, b */
