@@ -3010,3 +3010,42 @@ build/guest-pit-fd-read-abi-%-multiboot.elf: build/guest-pit-fd-read-abi-%-boot.
 test-guest-pit-cr3-fd-read-abi: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-read-abi-%-multiboot.elf)
 	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o > build/guest-pit-fd-read-abi-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-read-abi
+
+# Separate native argument admission for the fixed read fixture.
+build/guest-pit-fd-admit.raw.o: src/x86_guest_read_admit.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-admit.o: build/guest-pit-fd-admit.raw.o
+	objcopy --redefine-sym guest_read_admit=pit_fd_read_admit_f0 "$<" "$@"
+
+build/guest-pit-fd-admit.so: build/guest-pit-fd-admit.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-native-admit-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-native-admit-%-multiboot.elf: build/guest-pit-fd-native-admit-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-native-admit-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-native-admit-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-native-admit-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-native-admit
+test-guest-pit-cr3-fd-native-admit: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-native-admit-%-multiboot.elf) build/guest-pit-fd-native-admit-badlen-mutant-multiboot.elf build/guest-pit-fd-admit.so
+	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-admit-mutant.o > build/guest-pit-fd-native-admit-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_admit.py "$(HEPTA_COMPILER)"
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-native-admit
+
+build/guest-pit-fd-admit-mutant.hepta: src/x86_guest_read_admit.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("18446744073709551594")==1; Path("$@").write_text(s.replace("18446744073709551594","0"))'
+
+build/guest-pit-fd-admit-mutant.o: build/guest-pit-fd-admit-mutant.hepta | check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.raw"
+	test -s "$@.raw" && test -z "$$(nm -u "$@.raw")"
+	objcopy --redefine-sym guest_read_admit=pit_fd_read_admit_f0 "$@.raw" "$@"
+
+build/guest-pit-fd-native-admit-badlen-mutant-multiboot.elf: build/guest-pit-fd-native-admit-ok-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-native-admit-badlen-mutant.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-native-admit-badlen-mutant.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-native-admit-badlen-mutant.elf" "$@"

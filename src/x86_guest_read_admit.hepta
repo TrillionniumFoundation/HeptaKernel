@@ -1,0 +1,42 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(guest_read_admit)
+fn guest_read_admit(nr:u64,fd:u64,buf:u64,count:u64) -> (u64) effects(trap) entry(start)
+block start(nr:u64,fd:u64,buf:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  isread:bool = compare.eq(nr,zero)
+  branch isread descriptor(fd,buf,count) enosys()
+block enosys()
+  nosys:u64 = const() {"value":18446744073709551578}
+  ret(nosys)
+block descriptor(fd1:u64,buf1:u64,count1:u64)
+  zfd:u64 = const() {"value":0}
+  isfd:bool = compare.eq(fd1,zfd)
+  branch isfd length(buf1,count1) ebadf()
+block ebadf()
+  badfd:u64 = const() {"value":18446744073709551607}
+  ret(badfd)
+block length(buf2:u64,count2:u64)
+  zlen:u64 = const() {"value":0}
+  empty:bool = compare.eq(count2,zlen)
+  branch empty zero_reply() bounded(buf2,count2)
+block zero_reply()
+  emptyret:u64 = const() {"value":0}
+  ret(emptyret)
+block bounded(buf3:u64,count3:u64)
+  one:u64 = const() {"value":1}
+  bounded_count:bool = compare.eq(count3,one)
+  branch bounded_count address(buf3) einval()
+block einval()
+  invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid)
+block address(buf4:u64)
+  slot:u64 = const() {"value":6291481}
+  exact:bool = compare.eq(buf4,slot)
+  branch exact admitted() efault()
+block efault()
+  badaddr:u64 = const() {"value":18446744073709551602}
+  ret(badaddr)
+block admitted()
+  proceed:u64 = const() {"value":1}
+  ret(proceed)
+end

@@ -36,7 +36,11 @@ pit_fd_syscall_entry64:
     movq %rsi, pit_fd_abi_buf(%rip)
     movq %rdx, pit_fd_abi_len(%rip)
     movq pit_fd_abi_calls(%rip), %rax
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT
+    cmpq $7, %rax
+#else
     cmpq $6, %rax
+#endif
     ja pit_fd_bad64
     leaq pit_fd_abi_rips(%rip), %rdi
 #else
@@ -53,7 +57,11 @@ pit_fd_syscall_entry64:
     movq %r11, %rcx               /* actual captured user flags */
     movq $PC3_A_STACK, %r8
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT
+    cmpq $6, %rax
+#else
     cmpq $5, %rax
+#endif
 #else
     cmpq $1, %rax
 #endif
@@ -79,7 +87,11 @@ pit_fd_syscall_entry64:
     pushq %rcx
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
     leaq pml4(%rip), %rdx
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT
+    cmpq $6, pit_fd_abi_calls(%rip)
+#else
     cmpq $5, pit_fd_abi_calls(%rip)
+#endif
     jne 2f
     leaq pit_cpl3_b_root(%rip), %rdx
 2:
@@ -89,6 +101,19 @@ pit_fd_syscall_entry64:
     incq pit_fd_abi_calls(%rip)
     /* Linux x86-64 read register layout, only the one fixed FD and buffer.
      * All rejection/zero paths precede the native cursor mutation. */
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT
+    movq %rax, %rdi
+    movq pit_fd_abi_fd(%rip), %rsi
+    movq pit_fd_abi_buf(%rip), %rdx
+    movq pit_fd_abi_len(%rip), %rcx
+    subq $8, %rsp
+    call pit_fd_read_admit_f0
+    addq $8, %rsp
+    cmpq $1, %rax
+    je 3f
+    iretq
+3:
+#else
     testq %rax, %rax
     jne pit_fd_abi_enosys
     cmpq $0, pit_fd_abi_fd(%rip)
@@ -99,6 +124,7 @@ pit_fd_syscall_entry64:
     jne pit_fd_abi_einval
     cmpq $PC3_FD_BUF, pit_fd_abi_buf(%rip)
     jne pit_fd_abi_efault
+#endif
 #endif
     xorl %edi, %edi
     /* Reuse native FD/read and live-root checks before bounded IRETQ. */
@@ -234,6 +260,9 @@ pit_fd_abi_rips:
     .quad ARENA_MIN+pit_fd_abi_zero_return-pit_cpl3_user_a
     .quad ARENA_MIN+pit_fd_abi_badfd_return-pit_cpl3_user_a
     .quad ARENA_MIN+pit_fd_abi_badbuf_return-pit_cpl3_user_a
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT
+    .quad ARENA_MIN+pit_fd_abi_badlen_return-pit_cpl3_user_a
+#endif
     .quad ARENA_MIN+pit_fd_a_first_return-pit_cpl3_user_a
     .quad ARENA_MIN+pit_fd_b_read_return-pit_cpl3_user_a
     .quad ARENA_MIN+pit_fd_a_second_return-pit_cpl3_user_a
