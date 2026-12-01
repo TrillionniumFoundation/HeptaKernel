@@ -1,0 +1,125 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn ipv6_tcp_input(wire:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(wire:readbuf,reply:mutbuf,state:mutbuf)
+  n:usize = buffer.len(wire)
+  min:usize = const() {"value":60}
+  cap:usize = const() {"value":65575}
+  lo:bool = compare.le(min,n)
+  hi:bool = compare.le(n,cap)
+  good:bool = bool.and(lo,hi)
+  branch good header(wire,n) refuse()
+block header(p:readbuf,plen:usize)
+  v_at:usize = const() {"value":0}
+  v_byte:u8 = buffer.load(p,v_at)
+  v_wide:u64 = int.cast(v_byte) {"mode":"wrap"}
+  v_shift:u64 = const() {"value":4}
+  v:u64 = int.shr.checked(v_wide,v_shift)
+  six:u64 = const() {"value":6}
+  v_ok:bool = compare.eq(v,six)
+  nh_at:usize = const() {"value":6}
+  nh:u8 = buffer.load(p,nh_at)
+  tcp:u8 = const() {"value":6}
+  nh_ok:bool = compare.eq(nh,tcp)
+  hdr_ok:bool = bool.and(v_ok,nh_ok)
+  branch hdr_ok size_check(p,plen) refuse()
+block size_check(s_pkt:readbuf,s_n:usize)
+  s_len_at:usize = const() {"value":4}
+  s_size:u64 = call(s_pkt,s_len_at) {"function":"network_u16"}
+  s_min:u64 = const() {"value":20}
+  s_good:bool = compare.le(s_min,s_size)
+  s_base:u64 = const() {"value":40}
+  s_end:u64 = int.add.wrap(s_base,s_size)
+  s_n64:u64 = int.cast(s_n) {"mode":"wrap"}
+  s_fits:bool = compare.le(s_end,s_n64)
+  s_both:bool = bool.and(s_good,s_fits)
+  branch s_both tcp_offset6(s_pkt,s_size) refuse()
+block tcp_offset6(l_pkt:readbuf,l_size:u64)
+  l_at:usize = const() {"value":52}
+  l_raw:u8 = buffer.load(l_pkt,l_at)
+  l_wide:u64 = int.cast(l_raw) {"mode":"wrap"}
+  l_shift:u64 = const() {"value":4}
+  l_words:u64 = int.shr.checked(l_wide,l_shift)
+  l_five:u64 = const() {"value":5}
+  l_min:bool = compare.le(l_five,l_words)
+  l_two:u64 = const() {"value":2}
+  l_hdr:u64 = int.shl.checked(l_words,l_two)
+  l_fits:bool = compare.le(l_hdr,l_size)
+  l_valid:bool = bool.and(l_min,l_fits)
+  l_proto:u64 = const() {"value":6}
+  l_sum:u64 = int.add.wrap(l_size,l_proto)
+  l_first:u64 = const() {"value":8}
+  branch l_valid address_walk(l_pkt,l_size,l_first,l_sum,l_hdr) refuse()
+block address_walk(a_pkt:readbuf,a_size:u64,a_ix:u64,a_sum:u64,a_hdr:u64)
+  a_limit:u64 = const() {"value":40}
+  a_more:bool = compare.lt(a_ix,a_limit)
+  branch a_more address_word(a_pkt,a_size,a_ix,a_sum,a_hdr) begin_tcp(a_pkt,a_size,a_sum,a_hdr)
+block address_word(w_pkt:readbuf,w_size:u64,w_ix:u64,w_sum:u64,w_hdr:u64)
+  w_at:usize = int.cast(w_ix) {"mode":"wrap"}
+  w_word:u64 = call(w_pkt,w_at) {"function":"network_u16"}
+  w_next_sum:u64 = int.add.wrap(w_sum,w_word)
+  w_two:u64 = const() {"value":2}
+  w_next:u64 = int.add.wrap(w_ix,w_two)
+  jump address_walk(w_pkt,w_size,w_next,w_next_sum,w_hdr)
+block begin_tcp(b_pkt:readbuf,b_size:u64,b_sum:u64,b_hdr:u64)
+  b_start:u64 = const() {"value":40}
+  b_end:u64 = int.add.wrap(b_start,b_size)
+  jump tcp_walk(b_pkt,b_start,b_size,b_start,b_end,b_sum,b_hdr)
+block tcp_walk(uw_packet:readbuf,uw_start:u64,uw_size:u64,uw_ix:u64,uw_end:u64,uw_sum:u64,uw_hdr:u64)
+  uw_more:bool = compare.lt(uw_ix,uw_end)
+  branch uw_more tcp_tail(uw_packet,uw_start,uw_size,uw_ix,uw_end,uw_sum,uw_hdr) tcp_validate(uw_start,uw_size,uw_sum,uw_hdr)
+block tcp_tail(ut_packet:readbuf,ut_start:u64,ut_size:u64,ut_ix:u64,ut_end:u64,ut_sum:u64,ut_hdr:u64)
+  ut_one:u64 = const() {"value":1}
+  ut_next:u64 = int.add.wrap(ut_ix,ut_one)
+  ut_pair:bool = compare.lt(ut_next,ut_end)
+  branch ut_pair tcp_pair(ut_packet,ut_start,ut_size,ut_ix,ut_end,ut_sum,ut_hdr) tcp_odd(ut_packet,ut_start,ut_size,ut_ix,ut_sum,ut_hdr)
+block tcp_pair(up_packet:readbuf,up_start:u64,up_size:u64,up_ix:u64,up_end:u64,up_sum:u64,up_hdr:u64)
+  up_at:usize = int.cast(up_ix) {"mode":"wrap"}
+  up_word:u64 = call(up_packet,up_at) {"function":"network_u16"}
+  up_s:u64 = int.add.wrap(up_sum,up_word)
+  up_two:u64 = const() {"value":2}
+  up_next:u64 = int.add.wrap(up_ix,up_two)
+  jump tcp_walk(up_packet,up_start,up_size,up_next,up_end,up_s,up_hdr)
+block tcp_odd(uo_packet:readbuf,uo_start:u64,uo_size:u64,uo_ix:u64,uo_sum:u64,uo_hdr:u64)
+  uo_at:usize = int.cast(uo_ix) {"mode":"wrap"}
+  uo_byte:u8 = buffer.load(uo_packet,uo_at)
+  uo_wide:u64 = int.cast(uo_byte) {"mode":"wrap"}
+  uo_shift:u64 = const() {"value":8}
+  uo_word:u64 = int.shl.checked(uo_wide,uo_shift)
+  uo_fold:u64 = int.add.wrap(uo_sum,uo_word)
+  jump tcp_validate(uo_start,uo_size,uo_fold,uo_hdr)
+block tcp_validate(uv_start:u64,uv_size:u64,uv_sum:u64,uv_hdr:u64)
+  uv_16:u64 = const() {"value":16}
+  uv_mask:u64 = const() {"value":65535}
+  uv_lo:u64 = bit.and(uv_sum,uv_mask)
+  uv_hi:u64 = int.shr.checked(uv_sum,uv_16)
+  uv_half:u64 = int.add.wrap(uv_lo,uv_hi)
+  uv_l2:u64 = bit.and(uv_half,uv_mask)
+  uv_h2:u64 = int.shr.checked(uv_half,uv_16)
+  uv_value:u64 = int.add.wrap(uv_l2,uv_h2)
+  uv_ok:bool = compare.eq(uv_value,uv_mask)
+  branch uv_ok payload(uv_start,uv_size,uv_hdr) refuse()
+block payload(h4:u64,ulen4:u64,header4:u64)
+  sh16:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(h4,header4)
+  data_n:u64 = int.sub.wrap(ulen4,header4)
+  shifted:u64 = int.shl.checked(data_n,sh16)
+  packed:u64 = bit.or(shifted,data_at)
+  out:u32 = int.cast(packed) {"mode":"wrap"}
+  ret(out)
+block refuse()
+  fail:u32 = const() {"value":4294967295}
+  ret(fail)
+end
+fn network_u16(buf:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buf:readbuf,at:usize)
+  one:usize = const() {"value":1}
+  loff:usize = int.add.wrap(at,one)
+  hv:u8 = buffer.load(buf,at)
+  lv:u8 = buffer.load(buf,loff)
+  hi:u64 = int.cast(hv) {"mode":"wrap"}
+  lo:u64 = int.cast(lv) {"mode":"wrap"}
+  shift:u64 = const() {"value":8}
+  upper:u64 = int.shl.checked(hi,shift)
+  result:u64 = bit.or(upper,lo)
+  ret(result)
+end
