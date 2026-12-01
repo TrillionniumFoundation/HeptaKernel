@@ -18,3 +18,8 @@ the admitted IPv6 payload, independently detecting that mutation.
 All eight compiled mutants are detected; both deterministic runs agree.
 The workflow repeats the original IPv4 and stream checks and publishes raw
 source, object, text and reports for independent comparison.
+
+Initial push CI 46657444810 passed both IPv6 runs and inherited tests,
+then failed raw artifact identity: objcopy without an output pathname
+rewrote native.o in place. A separate inspection output preserves original
+object bytes; the subsequent repeat-object and exact digest checks remain.

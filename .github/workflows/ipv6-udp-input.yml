@@ -49,9 +49,11 @@ jobs:
           env -i PATH= "$PWD/.toolchain/compiler/native-compiler" < src/ipv6_udp_input.hepta > build/ipv6-udp-input/native.o
           env -i PATH= "$PWD/.toolchain/compiler/native-compiler" < src/ipv6_udp_input.hepta > build/ipv6-udp-input/native-repeat.o
           cmp build/ipv6-udp-input/native.o build/ipv6-udp-input/native-repeat.o
-          objcopy --dump-section .text=build/ipv6-udp-input/native.text build/ipv6-udp-input/native.o
+          objcopy --dump-section .text=build/ipv6-udp-input/native.text build/ipv6-udp-input/native.o "$RUNNER_TEMP/ipv6-udp-inspection.o"
+          cmp build/ipv6-udp-input/native.o build/ipv6-udp-input/native-repeat.o
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("build/ipv6-udp-input"); r=json.loads((p/"first.json").read_text()); assert all(hashlib.sha256((p/f).read_bytes()).hexdigest()==r[k] for f,k in (("source.hepta","source_sha"),("native.o","object_sha"),("native.text","text_sha")))'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ipv6-udp-input-${{ github.sha }}
           path: build/ipv6-udp-input
