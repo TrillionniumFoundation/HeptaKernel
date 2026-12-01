@@ -2997,3 +2997,16 @@ build/guest-pit-fd-syscall-%-multiboot.elf: build/guest-pit-fd-syscall-%-boot.o 
 test-guest-pit-cr3-fd-syscall: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-syscall-%-multiboot.elf)
 	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o > build/guest-pit-fd-syscall-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-syscall
+
+build/guest-pit-fd-read-abi-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-read-abi-%-multiboot.elf: build/guest-pit-fd-read-abi-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-read-abi-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-read-abi-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-read-abi-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-read-abi
+test-guest-pit-cr3-fd-read-abi: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-read-abi-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o > build/guest-pit-fd-read-abi-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-read-abi

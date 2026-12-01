@@ -105,3 +105,23 @@ one byte in R13. The supervisor stack and scratch are bounded to one CPU and
 known task states. It does not provide a Linux syscall-number dispatcher,
 user-buffer copy semantics, general process table, nested syscall handling, or
 a production SMP entry path. No whole-target acceptance obligation changes.
+
+## Bounded read register ABI
+
+The opt-in `make test-guest-pit-cr3-fd-read-abi` fixture dispatches x86-64
+syscall number 0 using RDI (FD), RSI (buffer), and RDX (length). With FD 0 and
+length 1 it copies the native HIA result to the one admitted byte in each
+task's private user RW/NX page and returns count 1 in RAX. The two tasks use
+the same virtual address under different verified roots. Each task verifies
+the actual userspace byte, count, and adjacent canary bytes. Auxiliary A
+calls verify `-ENOSYS` for an unsupported number, zero for a zero-byte read,
+`-EBADF` for an unopened FD, and `-EFAULT` for an address outside the
+fixture's exact byte policy, without changing the buffer. The native
+backing cursor checks also exclude extra consumed bytes. The independent
+observer verifies all seven exact SYSCALL sites and continuations and the
+IRQ/terminal progression; the shared table/backing controls still fail.
+
+This fixed-address fixture is not a general `copy_to_user` implementation:
+even a neighboring valid user address is rejected by design. The syscall
+stack, scratch, entry sites, descriptors, counts and tasks remain narrowly
+bounded. This is not full Linux read behavior, ABI coverage, or SMP safety.
