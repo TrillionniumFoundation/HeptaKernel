@@ -3212,3 +3212,60 @@ test-guest-pit-cr3-fd-transition-copy: $(PIT_FD_TRANSITION_CASES:%=build/guest-p
 	sha256sum $^ build/guest-pit-fd-transition-copy.o build/guest-pit-fd-transition-copy-mutant.o build/guest-pit-fd-transition-copy-payload-mutant.o > build/guest-pit-fd-transition-copy-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_x86_guest_read_transition_copy.py
 	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-transition-copy
+
+# Separate native pre-read snapshot experiment; inherited targets unchanged.
+PIT_FD_FLAGS_bad-pre-size := -DHEPTAKERNEL_TEST_PC3_BAD_PRE_SIZE=1
+PIT_FD_SNAPSHOT_CASES := $(PIT_FD_TRANSITION_CASES) bad-pre-size
+build/guest-pit-fd-snapshot.raw.o: src/x86_guest_read_snapshot.hepta | build check-compiler
+	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-snapshot-mutant.hepta: src/x86_guest_read_snapshot.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("compare.le(size,cap)")==1; Path("$@").write_text(s.replace("compare.le(size,cap)","compare.eq(size,size)"))'
+
+build/guest-pit-fd-snapshot-mutant.raw.o: build/guest-pit-fd-snapshot-mutant.hepta | check-compiler
+	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-snapshot.o: build/guest-pit-fd-snapshot.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_snapshot_f0 "$<" "$@"
+
+build/guest-pit-fd-snapshot.so: build/guest-pit-fd-snapshot.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-snapshot-mutant.o: build/guest-pit-fd-snapshot-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_snapshot_f0 "$<" "$@"
+
+build/guest-pit-fd-snapshot-mutant.so: build/guest-pit-fd-snapshot-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-snapshot-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_SNAPSHOT=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-snapshot-copy-%-multiboot.elf: build/guest-pit-fd-snapshot-copy-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy.o build/guest-pit-fd-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-snapshot-copy-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-snapshot-copy-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-snapshot-copy-$*.elf" "$@"
+
+build/guest-pit-fd-snapshot-copy-transition-bypass-multiboot.elf: build/guest-pit-fd-snapshot-copy-bad-position-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-mutant.o build/guest-pit-fd-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-snapshot-copy-transition-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-snapshot-copy-transition-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-snapshot-copy-transition-bypass.elf" "$@"
+
+build/guest-pit-fd-snapshot-copy-payload-bypass-multiboot.elf: build/guest-pit-fd-snapshot-copy-bad-payload-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-payload-mutant.o build/guest-pit-fd-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-snapshot-copy-payload-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-snapshot-copy-payload-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-snapshot-copy-payload-bypass.elf" "$@"
+
+build/guest-pit-fd-snapshot-copy-snapshot-bypass-multiboot.elf: build/guest-pit-fd-snapshot-copy-bad-pre-size-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy.o build/guest-pit-fd-snapshot-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-snapshot-copy-snapshot-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-snapshot-copy-snapshot-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-snapshot-copy-snapshot-bypass.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-snapshot-copy
+test-guest-pit-cr3-fd-snapshot-copy: $(PIT_FD_SNAPSHOT_CASES:%=build/guest-pit-fd-snapshot-copy-%-multiboot.elf) build/guest-pit-fd-snapshot-copy-transition-bypass-multiboot.elf build/guest-pit-fd-snapshot-copy-payload-bypass-multiboot.elf build/guest-pit-fd-snapshot-copy-snapshot-bypass-multiboot.elf build/guest-pit-fd-snapshot.so build/guest-pit-fd-snapshot-mutant.so
+	sha256sum $^ build/guest-pit-fd-snapshot.o build/guest-pit-fd-snapshot-mutant.o > build/guest-pit-fd-snapshot-copy-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_snapshot.py
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-snapshot-copy
