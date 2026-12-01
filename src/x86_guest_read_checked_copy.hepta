@@ -1,0 +1,41 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn guest_read_copy(reply:readbuf,destination:mutbuf,scratch:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(reply:readbuf,destination:mutbuf,scratch:mutbuf)
+  reply_len:usize = buffer.len(reply)
+  expected_reply:usize = const() {"value":33}
+  valid_reply:bool = compare.eq(reply_len,expected_reply)
+  branch valid_reply check_destination(reply,destination) reject()
+block check_destination(reply1:readbuf,destination1:mutbuf)
+  dst_len:usize = buffer.len(destination1)
+  expected_dst:usize = const() {"value":1}
+  valid_dst:bool = compare.eq(dst_len,expected_dst)
+  branch valid_dst header_start(reply1,destination1) reject()
+block header_start(hs_reply:readbuf,hs_dst:mutbuf)
+  hs_zero:usize = const() {"value":0}
+  jump header_loop(hs_reply,hs_dst,hs_zero)
+block header_loop(hl_reply:readbuf,hl_dst:mutbuf,hl_index:usize)
+  hl_limit:usize = const() {"value":16}
+  hl_more:bool = compare.lt(hl_index,hl_limit)
+  branch hl_more header_byte(hl_reply,hl_dst,hl_index) publish(hl_reply,hl_dst)
+block header_byte(hb_reply:readbuf,hb_dst:mutbuf,hb_index:usize)
+  hb_actual:u8 = buffer.load(hb_reply,hb_index)
+  hb_eight:usize = const() {"value":8}
+  hb_is_count:bool = compare.eq(hb_index,hb_eight)
+  hb_one:u8 = const() {"value":1}
+  hb_zero:u8 = const() {"value":0}
+  hb_expected:u8 = select(hb_is_count,hb_one,hb_zero)
+  hb_valid:bool = compare.eq(hb_actual,hb_expected)
+  hb_step:usize = const() {"value":1}
+  hb_next:usize = int.add.wrap(hb_index,hb_step)
+  branch hb_valid header_loop(hb_reply,hb_dst,hb_next) reject()
+block reject()
+  bad:u32 = const() {"value":0}
+  ret(bad)
+block publish(reply2:readbuf,destination2:mutbuf)
+  byte_offset:usize = const() {"value":32}
+  byte_value:u8 = buffer.load(reply2,byte_offset)
+  dest_offset:usize = const() {"value":0}
+  _ = buffer.store(destination2,dest_offset,byte_value)
+  good:u32 = const() {"value":1}
+  ret(good)
+end

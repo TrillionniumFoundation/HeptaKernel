@@ -178,3 +178,28 @@ unchanged; eight new boots pass locally. This is a fixed one-byte
 publication only, not general copy_to_user, cross-page fault recovery,
 a general read syscall implementation, or SMP qualification.
 The original full acceptance remains HOLD.
+
+### Native checked one-byte reply publication (experimental, HOLD)
+
+The separate checked-copy subject requires reply extent 33 and output extent 1,
+then checks the entire little-endian 64-bit status and amount fields (0 and 1)
+before loading the payload byte. The native routine neither consumes arbitrary
+user pointers nor validates a page walk; the existing live CR3, fixed mapping,
+return frame, syscall admission, and descriptor routing remain in force.
+The new guest target delegates the count-field check to native HIA while keeping
+the original native read's status return check. The old images retain their
+original code.
+
+The host oracle executes 6,144 shape/payload cases, 4,096 single-header-byte
+cases and two compiled guard-bypass calls, preserving adjacent canaries and
+source bytes. On PC and Q35, the positive and shared-resource controls remain,
+and a real successful native read followed by count=2 or high status byte=1
+is rejected before publishing to the private user byte. The same bad-count
+boot observer linked against a separately compiled guard-bypass object detects
+the actual byte write and reports a distinct marker. It checks unchanged
+neighbor bytes, the already-advanced A cursor, unchanged B cursor and the
+injected reply field; no rollback of the committed read is claimed. The
+independent QEMU trace requires no CPL3 IRQ/completion after either refusal
+or observed bypass. This is a fixed single-byte UP qualification, not a
+general Linux read ABI, fault-recoverable copy_to_user, or general SMP safety.
+The original 17 gates, 422 syscall obligations and production lock are unchanged.

@@ -200,8 +200,10 @@ pit_fd_read64:
     call pit_fd_read_f0
     testl %eax, %eax
     jne pit_fd_bad64
+#ifndef HEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY
     cmpq $1, pit_fd_read_r+8(%rip)
     jne pit_fd_bad64
+#endif
 #ifndef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
     movzbq pit_fd_read_r+32(%rip), %r13
 #endif
@@ -211,6 +213,11 @@ pit_fd_read64:
     /* The pointer was checked exactly; use the fixed private RW/NX mapping
      * under the verified active root, never an arbitrary user address. */
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY
+#if defined(HEPTAKERNEL_TEST_PC3_BAD_READ_COUNT)
+    movq $2, pit_fd_read_r+8(%rip)
+#elif defined(HEPTAKERNEL_TEST_PC3_BAD_READ_STATUS)
+    movb $1, pit_fd_read_r+7(%rip)
+#endif
     leaq pit_fd_read_r(%rip), %rdi
     movl $33, %esi
     movq $PC3_FD_BUF, %rdx
@@ -220,6 +227,35 @@ pit_fd_read64:
     subq $8, %rsp
     call pit_fd_read_copy_f0
     addq $8, %rsp
+#if defined(HEPTAKERNEL_TEST_PC3_BAD_READ_COUNT) || defined(HEPTAKERNEL_TEST_PC3_BAD_READ_STATUS)
+    /* Same boot observer for real and mutated native objects. */
+    cmpq $1, pit_fd_calls(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_file_a+16(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_file_b+16(%rip)
+    jne pit_fd_bad64
+#ifdef HEPTAKERNEL_TEST_PC3_BAD_READ_COUNT
+    cmpq $2, pit_fd_read_r+8(%rip)
+    jne pit_fd_bad64
+#else
+    cmpb $1, pit_fd_read_r+7(%rip)
+    jne pit_fd_bad64
+#endif
+    testl %eax, %eax
+    jnz 4f
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_fd_bad64
+    leaq pit_fd_header_bad(%rip), %rsi
+    jmp pit_cpl3_refuse64
+4:
+    cmpl $1, %eax
+    jne pit_fd_bad64
+    cmpq $0x5a613d, PC3_FD_BUF-1
+    jne pit_fd_bad64
+    leaq pit_fd_header_bypassed(%rip), %rsi
+    jmp pit_cpl3_refuse64
+#endif
     cmpl $1, %eax
     jne pit_fd_bad64
 #else
@@ -258,6 +294,10 @@ pit_fd_bad64:
 
 .pushsection .rodata.boot,"a",@progbits
 pit_fd_bad: .asciz "HIA PIT CR3 FD OWNER REFUSED\r\n"
+#if defined(HEPTAKERNEL_TEST_PC3_BAD_READ_COUNT) || defined(HEPTAKERNEL_TEST_PC3_BAD_READ_STATUS)
+pit_fd_header_bad: .asciz "HIA PIT CR3 FD HEADER REFUSED\r\n"
+pit_fd_header_bypassed: .asciz "HIA PIT CR3 FD HEADER BYPASS OBSERVED\r\n"
+#endif
 .popsection
 .pushsection .data.boot,"aw",@progbits
 .balign 8

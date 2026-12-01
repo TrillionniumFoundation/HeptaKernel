@@ -169,6 +169,8 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit
         if not syscall:
             expected.append((b"06", ord("a"), a_stack, b"pit_fd_a_second"))
         expected.append((b"06", ord("b"), a_stack, b"pit_cpl3_user_ok"))
+    if case in ("bad-count", "bad-status", "header-bypass"):
+        expected = []
     events = []
     event = None
     for line in path.read_bytes().splitlines():
@@ -196,6 +198,8 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit
         raise SystemExit(f"{path}: invalid length mutation did not return zero: {events!r}")
     if case == "copy-mutant" and events[0].get(b"RAX") != 1:
         raise SystemExit(f"{path}: copy mutant did not preserve byte-count return: {events!r}")
+    if case in ("bad-count", "bad-status", "header-bypass"):
+        return "no CPL3 completion or IRQ after malformed header"
     roots = {stack: {event[b"CR3"] for event in events if event["stack"] == stack}
              for stack in (a_stack, b_stack)}
     # In the shared-table SYSCALL control, B reaches the kernel and stops
@@ -214,7 +218,11 @@ def main(qemu, fixture="cr3"):
              "fd-read-abi": FD_READ_ABI_CASES, "fd-native-admit": (*FD_READ_ABI_CASES,
                  ("badlen-mutant", 55, b"HIA PIT CR3 FD OWNER REFUSED")),
              "fd-native-copy": (*FD_READ_ABI_CASES,
-                 ("copy-mutant", 55, b"HIA PIT CR3 FD OWNER REFUSED"))}[fixture]
+                 ("copy-mutant", 55, b"HIA PIT CR3 FD OWNER REFUSED")),
+             "fd-checked-copy": (*FD_READ_ABI_CASES,
+                 ("bad-count", 55, b"HIA PIT CR3 FD HEADER REFUSED"),
+                 ("bad-status", 55, b"HIA PIT CR3 FD HEADER REFUSED"),
+                 ("header-bypass", 55, b"HIA PIT CR3 FD HEADER BYPASS OBSERVED"))}[fixture]
     for machine in ("pc", "q35"):
         for case, expected, marker in cases:
             image = Path("build") / f"guest-pit-{fixture}-{case}-multiboot.elf"
@@ -227,7 +235,7 @@ def main(qemu, fixture="cr3"):
                    "-no-reboot",
                    "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-kernel", str(image)]
             trace = Path("build") / f"guest-pit-{fixture}-{machine}-{case}.trace"
-            if case == "ok" or fixture in ("rx", "fd", "fd-syscall", "fd-read-abi", "fd-native-admit", "fd-native-copy"):
+            if case == "ok" or fixture in ("rx", "fd", "fd-syscall", "fd-read-abi", "fd-native-admit", "fd-native-copy", "fd-checked-copy"):
                 trace.unlink(missing_ok=True)
                 cmd.extend(["-d", "int", "-D", str(trace)])
             log.unlink(missing_ok=True)
@@ -243,12 +251,12 @@ def main(qemu, fixture="cr3"):
                                  f"serial: {serial!r}; QEMU: {result.stdout!r}")
             if fixture == "rx":
                 proof = f"; {verify_rx_trace(trace, case)}"
-            elif fixture in ("fd", "fd-syscall", "fd-read-abi", "fd-native-admit", "fd-native-copy"):
+            elif fixture in ("fd", "fd-syscall", "fd-read-abi", "fd-native-admit", "fd-native-copy", "fd-checked-copy"):
                 elf = Path("build") / f"guest-pit-{fixture}-{case}.elf"
                 proof = "; " + verify_fd_trace(trace, elf, case, syscall=fixture != "fd",
-                                              read_abi=fixture in ("fd-read-abi", "fd-native-admit", "fd-native-copy"),
-                                              native_admit=fixture in ("fd-native-admit", "fd-native-copy"),
-                                              native_copy=fixture == "fd-native-copy")
+                                              read_abi=fixture in ("fd-read-abi", "fd-native-admit", "fd-native-copy", "fd-checked-copy"),
+                                              native_admit=fixture in ("fd-native-admit", "fd-native-copy", "fd-checked-copy"),
+                                              native_copy=fixture in ("fd-native-copy", "fd-checked-copy"))
             else:
                 proof = f"; {verify_trace(trace)}" if case == "ok" else ""
             print(f"{machine}/{case}: exit {expected}; {marker.decode('ascii')}{proof}")

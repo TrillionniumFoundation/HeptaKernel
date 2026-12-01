@@ -3094,3 +3094,51 @@ test-guest-pit-cr3-fd-native-copy: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-n
 	sha256sum $^ build/guest-pit-fd-copy.o build/guest-pit-fd-copy-mutant.o > build/guest-pit-fd-native-copy-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_x86_guest_read_copy.py
 	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-native-copy
+
+# Opt-in checked reply header before native publication.
+PIT_FD_FLAGS_bad-count := -DHEPTAKERNEL_TEST_PC3_BAD_READ_COUNT=1
+PIT_FD_FLAGS_bad-status := -DHEPTAKERNEL_TEST_PC3_BAD_READ_STATUS=1
+PIT_FD_CHECKED_CASES := $(PIT_FD_SYSCALL_CASES) bad-count bad-status
+build/guest-pit-fd-checked-copy.raw.o: src/x86_guest_read_checked_copy.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-checked-copy.o: build/guest-pit-fd-checked-copy.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-checked-copy.so: build/guest-pit-fd-checked-copy.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-checked-copy-mutant.hepta: src/x86_guest_read_checked_copy.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("compare.eq(hb_actual,hb_expected)")==1; Path("$@").write_text(s.replace("compare.eq(hb_actual,hb_expected)","compare.eq(hb_expected,hb_expected)"))'
+
+build/guest-pit-fd-checked-copy-mutant.raw.o: build/guest-pit-fd-checked-copy-mutant.hepta | check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-checked-copy-mutant.o: build/guest-pit-fd-checked-copy-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-checked-copy-mutant.so: build/guest-pit-fd-checked-copy-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-checked-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-checked-copy-%-multiboot.elf: build/guest-pit-fd-checked-copy-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-checked-copy.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-checked-copy-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-checked-copy-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-checked-copy-$*.elf" "$@"
+
+build/guest-pit-fd-checked-copy-header-bypass-multiboot.elf: build/guest-pit-fd-checked-copy-bad-count-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-checked-copy-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-checked-copy-header-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-checked-copy-header-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-checked-copy-header-bypass.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-checked-copy
+test-guest-pit-cr3-fd-checked-copy: $(PIT_FD_CHECKED_CASES:%=build/guest-pit-fd-checked-copy-%-multiboot.elf) build/guest-pit-fd-checked-copy-header-bypass-multiboot.elf build/guest-pit-fd-checked-copy.so build/guest-pit-fd-checked-copy-mutant.so
+	sha256sum $^ build/guest-pit-fd-checked-copy.o build/guest-pit-fd-checked-copy-mutant.o > build/guest-pit-fd-checked-copy-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_checked_copy.py
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-checked-copy
