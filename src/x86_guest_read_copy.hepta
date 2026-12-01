@@ -1,0 +1,23 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn guest_read_copy(reply:readbuf,destination:mutbuf,scratch:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(reply:readbuf,destination:mutbuf,scratch:mutbuf)
+  reply_len:usize = buffer.len(reply)
+  expected_reply:usize = const() {"value":33}
+  valid_reply:bool = compare.eq(reply_len,expected_reply)
+  branch valid_reply check_destination(reply,destination) reject()
+block check_destination(reply1:readbuf,destination1:mutbuf)
+  dst_len:usize = buffer.len(destination1)
+  expected_dst:usize = const() {"value":1}
+  valid_dst:bool = compare.eq(dst_len,expected_dst)
+  branch valid_dst publish(reply1,destination1) reject()
+block reject()
+  bad:u32 = const() {"value":0}
+  ret(bad)
+block publish(reply2:readbuf,destination2:mutbuf)
+  byte_offset:usize = const() {"value":32}
+  byte_value:u8 = buffer.load(reply2,byte_offset)
+  dest_offset:usize = const() {"value":0}
+  _ = buffer.store(destination2,dest_offset,byte_value)
+  good:u32 = const() {"value":1}
+  ret(good)
+end

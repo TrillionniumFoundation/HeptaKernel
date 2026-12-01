@@ -210,10 +210,24 @@ pit_fd_read64:
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
     /* The pointer was checked exactly; use the fixed private RW/NX mapping
      * under the verified active root, never an arbitrary user address. */
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY
+    leaq pit_fd_read_r(%rip), %rdi
+    movl $33, %esi
+    movq $PC3_FD_BUF, %rdx
+    movl $1, %ecx
+    leaq pit_fd_read_r(%rip), %r8
+    xorl %r9d, %r9d
+    subq $8, %rsp
+    call pit_fd_read_copy_f0
+    addq $8, %rsp
+    cmpl $1, %eax
+    jne pit_fd_bad64
+#else
     movq $PC3_FD_BUF, %rcx
     movzbl pit_fd_read_r+32(%rip), %eax
     movb %al, (%rcx)
     movl $1, %eax
+#endif
 #endif
 #ifndef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
     addq $2, 0(%rsp)                    /* fixed UD2 length, not user input */

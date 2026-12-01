@@ -122,12 +122,26 @@ def verify_syscall_sites(elf, symbols, read_abi, native_admit=False):
             raise SystemExit(f"{elf}: missing exact SYSCALL/return site {prefix!r}")
 
 
-def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit=False):
+def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit=False, native_copy=False):
     symbols = {}
     for line in subprocess.check_output(["nm", elf]).splitlines():
         fields = line.split()
         if len(fields) == 3:
             symbols[fields[2]] = int(fields[0], 16)
+    if native_copy:
+        target = symbols[b"pit_fd_read_copy_f0"]
+        lo = symbols[b"pit_fd_read64"]
+        hi = symbols[b"pit_fd_abi_enosys"]
+        calls = []
+        for row in subprocess.check_output(["objdump", "-d", elf]).splitlines():
+            m = re.match(rb"\s*([0-9a-f]+):\s+e8 ((?:[0-9a-f]{2} ?){4})\s+callq?\s+", row)
+            if m and lo <= int(m[1], 16) < hi:
+                ip = int(m[1], 16)
+                dest = ip + 5 + int.from_bytes(bytes.fromhex(m[2].decode()), "little", signed=True)
+                if dest == target:
+                    calls.append(ip)
+        if len(calls) != 1:
+            raise SystemExit(f"{elf}: expected one linked native copy call, got {calls}")
     arena = 0x400000
     copied_base = symbols[b"pit_cpl3_user_a"]
     a_stack, b_stack = 0x602000, 0x603000
@@ -144,7 +158,7 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit
         # the final observer. No read-site #UD can masquerade as SYSCALL.
         verify_syscall_sites(elf, symbols, read_abi, native_admit)
         expected = [row for row in expected if row[0] == b"20"]
-    if case == "badlen-mutant":
+    if case in ("badlen-mutant", "copy-mutant"):
         expected = [(b"06", 0, a_stack, b"pit_cpl3_user_bad")]
     if case == "shared-backing":
         expected.append((b"06", ord("b"), b_stack, b"pit_cpl3_user_bad"))
@@ -180,12 +194,14 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit
             raise SystemExit(f"{path}: unexpected CPL3 read result or frame: {events!r}")
     if case == "badlen-mutant" and events[0].get(b"RAX") != 0:
         raise SystemExit(f"{path}: invalid length mutation did not return zero: {events!r}")
+    if case == "copy-mutant" and events[0].get(b"RAX") != 1:
+        raise SystemExit(f"{path}: copy mutant did not preserve byte-count return: {events!r}")
     roots = {stack: {event[b"CR3"] for event in events if event["stack"] == stack}
              for stack in (a_stack, b_stack)}
     # In the shared-table SYSCALL control, B reaches the kernel and stops
     # without an IRQ or exception in B's user code. The positive and the
     # shared-backing control both independently observe B's real root.
-    expected_b_roots = int(not (syscall and case in ("shared-table", "badlen-mutant")))
+    expected_b_roots = int(not (syscall and case in ("shared-table", "badlen-mutant", "copy-mutant")))
     if (len(roots[a_stack]) != 1 or len(roots[b_stack]) != expected_b_roots
             or roots[a_stack] == roots[b_stack]
             or any(root == 0 or root & 0xfff for r in roots.values() for root in r)):
@@ -196,7 +212,9 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit
 def main(qemu, fixture="cr3"):
     cases = {"cr3": CASES, "rx": RX_CASES, "fd": FD_CASES, "fd-syscall": FD_SYSCALL_CASES,
              "fd-read-abi": FD_READ_ABI_CASES, "fd-native-admit": (*FD_READ_ABI_CASES,
-                 ("badlen-mutant", 55, b"HIA PIT CR3 FD OWNER REFUSED"))}[fixture]
+                 ("badlen-mutant", 55, b"HIA PIT CR3 FD OWNER REFUSED")),
+             "fd-native-copy": (*FD_READ_ABI_CASES,
+                 ("copy-mutant", 55, b"HIA PIT CR3 FD OWNER REFUSED"))}[fixture]
     for machine in ("pc", "q35"):
         for case, expected, marker in cases:
             image = Path("build") / f"guest-pit-{fixture}-{case}-multiboot.elf"
@@ -209,7 +227,7 @@ def main(qemu, fixture="cr3"):
                    "-no-reboot",
                    "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-kernel", str(image)]
             trace = Path("build") / f"guest-pit-{fixture}-{machine}-{case}.trace"
-            if case == "ok" or fixture in ("rx", "fd", "fd-syscall", "fd-read-abi", "fd-native-admit"):
+            if case == "ok" or fixture in ("rx", "fd", "fd-syscall", "fd-read-abi", "fd-native-admit", "fd-native-copy"):
                 trace.unlink(missing_ok=True)
                 cmd.extend(["-d", "int", "-D", str(trace)])
             log.unlink(missing_ok=True)
@@ -225,11 +243,12 @@ def main(qemu, fixture="cr3"):
                                  f"serial: {serial!r}; QEMU: {result.stdout!r}")
             if fixture == "rx":
                 proof = f"; {verify_rx_trace(trace, case)}"
-            elif fixture in ("fd", "fd-syscall", "fd-read-abi", "fd-native-admit"):
+            elif fixture in ("fd", "fd-syscall", "fd-read-abi", "fd-native-admit", "fd-native-copy"):
                 elf = Path("build") / f"guest-pit-{fixture}-{case}.elf"
                 proof = "; " + verify_fd_trace(trace, elf, case, syscall=fixture != "fd",
-                                              read_abi=fixture in ("fd-read-abi", "fd-native-admit"),
-                                              native_admit=fixture == "fd-native-admit")
+                                              read_abi=fixture in ("fd-read-abi", "fd-native-admit", "fd-native-copy"),
+                                              native_admit=fixture in ("fd-native-admit", "fd-native-copy"),
+                                              native_copy=fixture == "fd-native-copy")
             else:
                 proof = f"; {verify_trace(trace)}" if case == "ok" else ""
             print(f"{machine}/{case}: exit {expected}; {marker.decode('ascii')}{proof}")

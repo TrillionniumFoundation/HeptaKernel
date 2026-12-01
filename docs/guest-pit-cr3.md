@@ -155,3 +155,26 @@ native entry symbol); after correcting the link, six preliminary boots
 passed. The final version adds the two real mutation boots and host
 oracle. None of these tests qualifies the general Linux read ABI, arbitrary
 user-buffer ranges, multi-byte copies, or concurrent SMP entry.
+
+
+## Native bounded read copy
+
+The opt-in native-copy target moves the single admitted byte publication
+from the assembly bridge into a native HIA buffer operation, retaining
+the live-root, return-frame, descriptor and admission checks. The locked
+compiler requires the legacy three-buffer entry (readbuf, mutbuf, mutbuf)
+and emits symbol f0; the third buffer has length zero and is unused.
+The original two-buffer explicit-export candidate and the two intermediate
+rejected shapes returned compiler exit 2; the failure logs are retained
+in the isolated development directory. The original compiler is unchanged.
+
+The independent host oracle checks all 256 byte values across 24 length
+pairs (6,144 calls), source immutability, destination and scratch canaries,
+and the distinct compiled zero-byte mutation. PC and Q35 each exercise
+the three real CPL3 read results 97,121,98 across A/B/A, both shared-resource
+negative controls and the compiled zero-byte mutation (observed 0).
+All 40 inherited guest boots and six parent image manifests remain
+unchanged; eight new boots pass locally. This is a fixed one-byte
+publication only, not general copy_to_user, cross-page fault recovery,
+a general read syscall implementation, or SMP qualification.
+The original full acceptance remains HOLD.
