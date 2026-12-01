@@ -31,18 +31,32 @@ pit_fd_syscall_entry64:
     popq %rax
     testq $0x47700, %rax          /* actual post-SYSCALL kernel flags */
     jnz pit_fd_bad64
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    movq %rdi, pit_fd_abi_fd(%rip)
+    movq %rsi, pit_fd_abi_buf(%rip)
+    movq %rdx, pit_fd_abi_len(%rip)
+    movq pit_fd_abi_calls(%rip), %rax
+    cmpq $6, %rax
+    ja pit_fd_bad64
+    leaq pit_fd_abi_rips(%rip), %rdi
+#else
     testq %rdi, %rdi
     jne pit_fd_bad64
     movq pit_fd_calls(%rip), %rax
     cmpq $2, %rax
     ja pit_fd_bad64
     leaq pit_fd_trap_rips(%rip), %rdi
+#endif
     movq (%rdi,%rax,8), %rdi      /* fixed known user continuation */
     movq %rcx, %rsi               /* actual hardware continuation */
     movq $0x202, %rdx
     movq %r11, %rcx               /* actual captured user flags */
     movq $PC3_A_STACK, %r8
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    cmpq $5, %rax
+#else
     cmpq $1, %rax
+#endif
     jne 1f
     movq $PC3_B_STACK, %r8
 1:
@@ -63,6 +77,29 @@ pit_fd_syscall_entry64:
     pushq $0x202
     pushq $0x33
     pushq %rcx
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    leaq pml4(%rip), %rdx
+    cmpq $5, pit_fd_abi_calls(%rip)
+    jne 2f
+    leaq pit_cpl3_b_root(%rip), %rdx
+2:
+    movq %cr3, %rcx
+    cmpq %rdx, %rcx
+    jne pit_fd_bad64
+    incq pit_fd_abi_calls(%rip)
+    /* Linux x86-64 read register layout, only the one fixed FD and buffer.
+     * All rejection/zero paths precede the native cursor mutation. */
+    testq %rax, %rax
+    jne pit_fd_abi_enosys
+    cmpq $0, pit_fd_abi_fd(%rip)
+    jne pit_fd_abi_ebadf
+    cmpq $0, pit_fd_abi_len(%rip)
+    je pit_fd_abi_zero_reply
+    cmpq $1, pit_fd_abi_len(%rip)
+    jne pit_fd_abi_einval
+    cmpq $PC3_FD_BUF, pit_fd_abi_buf(%rip)
+    jne pit_fd_abi_efault
+#endif
     xorl %edi, %edi
     /* Reuse native FD/read and live-root checks before bounded IRETQ. */
 #endif
@@ -139,13 +176,41 @@ pit_fd_read64:
     jne pit_fd_bad64
     cmpq $1, pit_fd_read_r+8(%rip)
     jne pit_fd_bad64
+#ifndef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
     movzbq pit_fd_read_r+32(%rip), %r13
+#endif
     incq pit_fd_calls(%rip)
     popq %rax
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    /* The pointer was checked exactly; use the fixed private RW/NX mapping
+     * under the verified active root, never an arbitrary user address. */
+    movq $PC3_FD_BUF, %rcx
+    movzbl pit_fd_read_r+32(%rip), %eax
+    movb %al, (%rcx)
+    movl $1, %eax
+#endif
 #ifndef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
     addq $2, 0(%rsp)                    /* fixed UD2 length, not user input */
 #endif
     iretq
+
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+pit_fd_abi_enosys:
+    movq $-38, %rax
+    iretq
+pit_fd_abi_ebadf:
+    movq $-9, %rax
+    iretq
+pit_fd_abi_zero_reply:
+    xorl %eax, %eax
+    iretq
+pit_fd_abi_einval:
+    movq $-22, %rax
+    iretq
+pit_fd_abi_efault:
+    movq $-14, %rax
+    iretq
+#endif
 
 pit_fd_bad64:
     leaq pit_fd_bad(%rip), %rsi
@@ -159,6 +224,20 @@ pit_fd_bad: .asciz "HIA PIT CR3 FD OWNER REFUSED\r\n"
 pit_fd_calls: .quad 0
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
 pit_fd_user_rsp: .quad 0
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+pit_fd_abi_calls: .quad 0
+pit_fd_abi_fd: .quad 0
+pit_fd_abi_buf: .quad 0
+pit_fd_abi_len: .quad 0
+pit_fd_abi_rips:
+    .quad ARENA_MIN+pit_fd_abi_unknown_return-pit_cpl3_user_a
+    .quad ARENA_MIN+pit_fd_abi_zero_return-pit_cpl3_user_a
+    .quad ARENA_MIN+pit_fd_abi_badfd_return-pit_cpl3_user_a
+    .quad ARENA_MIN+pit_fd_abi_badbuf_return-pit_cpl3_user_a
+    .quad ARENA_MIN+pit_fd_a_first_return-pit_cpl3_user_a
+    .quad ARENA_MIN+pit_fd_b_read_return-pit_cpl3_user_a
+    .quad ARENA_MIN+pit_fd_a_second_return-pit_cpl3_user_a
+#endif
 pit_fd_trap_rips:
     .quad ARENA_MIN+pit_fd_a_first_return-pit_cpl3_user_a
     .quad ARENA_MIN+pit_fd_b_read_return-pit_cpl3_user_a

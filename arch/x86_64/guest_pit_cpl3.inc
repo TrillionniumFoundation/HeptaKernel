@@ -6,6 +6,9 @@
 .set PC3_RESUMED, 0x600000
 .set PC3_TOUCHED, 0x600008
 .set PC3_A_VISITS, 0x600010
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+.set PC3_FD_BUF, 0x600019
+#endif
 .set PC3_A_TAG,   0x41414141
 .set PC3_B_TAG,   0x42424242
 
@@ -363,6 +366,10 @@ guest_pit_cpl3_done64:
     cmpw $0x0202, pit_cpl3_request+1(%rip)
     jne pit_cpl3_order_bad64
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    cmpq $7, pit_fd_abi_calls(%rip)
+    jne pit_fd_bad64
+#endif
     cmpq $3, pit_fd_calls(%rip)
     jne pit_fd_bad64
     cmpq $2, pit_fd_file_a+16(%rip)
@@ -615,14 +622,75 @@ pit_cpl3_private_bad64:
 
 /* Position-independent benign user continuations copied to the admitted RX
  * region. Two different canaries are fetched from the actual user stacks. */
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+.macro pc3_abi_prepare
+    movq $0x5acc3d, PC3_FD_BUF-1
+    xorl %eax, %eax
+    xorl %edi, %edi
+    movl $PC3_FD_BUF, %esi
+    movl $1, %edx
+.endm
+.macro pc3_abi_flags
+    leaq -8(%rsp), %rsp
+    pushq $0x202
+    popfq
+    leaq 8(%rsp), %rsp
+.endm
+#endif
 pit_cpl3_user_a:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    pc3_abi_prepare
+    movl $-1, %eax
+    pc3_abi_flags
+pit_fd_abi_unknown:
+    syscall
+pit_fd_abi_unknown_return:
+    cmpq $-38, %rax
+    jne pit_cpl3_user_bad
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_cpl3_user_bad
+    pc3_abi_prepare
+    xorl %edx, %edx
+    pc3_abi_flags
+pit_fd_abi_zero:
+    syscall
+pit_fd_abi_zero_return:
+    testq %rax, %rax
+    jne pit_cpl3_user_bad
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_cpl3_user_bad
+    pc3_abi_prepare
+    movl $1, %edi
+    pc3_abi_flags
+pit_fd_abi_badfd:
+    syscall
+pit_fd_abi_badfd_return:
+    cmpq $-9, %rax
+    jne pit_cpl3_user_bad
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_cpl3_user_bad
+    pc3_abi_prepare
+    movl $PC3_FD_BUF+1, %esi    /* adjacent mapped byte is not the I/O slot */
+    pc3_abi_flags
+pit_fd_abi_badbuf:
+    syscall
+pit_fd_abi_badbuf_return:
+    cmpq $-14, %rax
+    jne pit_cpl3_user_bad
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_cpl3_user_bad
+#endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
     subq $8, %rsp                /* keep the existing canary at -8 */
     call pit_cpl3_user_rx_probe
     addq $8, %rsp
 #endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    pc3_abi_prepare
+#else
     xorl %edi, %edi
+#endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
     /* Exact user flags for the common native return-frame gate. Scratch
      * sits below the user stack canary and nowhere near a kernel stack. */
@@ -640,8 +708,19 @@ pit_fd_a_first:
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
 pit_fd_a_first_return:
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    cmpq $1, %rax
+    jne pit_cpl3_user_bad
+    cmpq $0, %r13       /* syscall must preserve the prior user tag */
+    jne pit_cpl3_user_bad
+    movzbq PC3_FD_BUF, %r13  /* expose only the byte actually read by CPL3 */
+    cmpq $0x5a613d, PC3_FD_BUF-1
+    jne pit_cpl3_user_bad
+    movq $PC3_A_TAG, %rax
+#else
     cmpq $0x61, %r13
     jne pit_cpl3_user_bad
+#endif
 #endif
     incq PC3_A_VISITS
 1:  pause
@@ -658,7 +737,11 @@ pit_fd_a_first_return:
     addq $8, %rsp
 #endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    pc3_abi_prepare
+#else
     xorl %edi, %edi
+#endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
     /* Exact user flags for the common native return-frame gate. Scratch
      * sits below the user stack canary and nowhere near a kernel stack. */
@@ -676,8 +759,19 @@ pit_fd_a_second:
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
 pit_fd_a_second_return:
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    cmpq $1, %rax
+    jne pit_cpl3_user_bad
+    cmpq $97, %r13       /* syscall must preserve the prior user tag */
+    jne pit_cpl3_user_bad
+    movzbq PC3_FD_BUF, %r13  /* expose only the byte actually read by CPL3 */
+    cmpq $0x5a623d, PC3_FD_BUF-1
+    jne pit_cpl3_user_bad
+    movq $PC3_A_TAG, %rax
+#else
     cmpq $0x62, %r13
     jne pit_cpl3_user_bad
+#endif
 #endif
     jmp pit_cpl3_user_ok
 pit_cpl3_user_b:
@@ -688,7 +782,11 @@ pit_cpl3_user_b:
 #endif
 
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    pc3_abi_prepare
+#else
     xorl %edi, %edi
+#endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
     /* Exact user flags for the common native return-frame gate. Scratch
      * sits below the user stack canary and nowhere near a kernel stack. */
@@ -706,8 +804,19 @@ pit_fd_b_read:
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
 pit_fd_b_read_return:
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+    cmpq $1, %rax
+    jne pit_cpl3_user_bad
+    cmpq $0, %r13       /* syscall must preserve the prior user tag */
+    jne pit_cpl3_user_bad
+    movzbq PC3_FD_BUF, %r13  /* expose only the byte actually read by CPL3 */
+    cmpq $0x5a793d, PC3_FD_BUF-1
+    jne pit_cpl3_user_bad
+    movq $PC3_B_TAG, %rax
+#else
     cmpq $0x79, %r13
     jne pit_cpl3_user_bad
+#endif
 #endif
     cmpq $PC3_B_TAG, -8(%rsp)
     jne pit_cpl3_user_bad
@@ -729,7 +838,9 @@ pit_cpl3_user_end:
 
 .section .rodata.boot,"a",@progbits
 #ifdef HEPTAKERNEL_TEST_PIT_CR3
-#if defined(HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL)
+#if defined(HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI)
+pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE READ ABI PASS\r\n"
+#elif defined(HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL)
 pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE FD SYSCALL PASS\r\n"
 #elif defined(HEPTAKERNEL_TEST_PIT_CR3_FD)
 pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE FD PASS\r\n"

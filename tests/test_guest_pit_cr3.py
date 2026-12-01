@@ -84,20 +84,30 @@ FD_SYSCALL_CASES = (
 )
 
 
-def verify_syscall_sites(elf, symbols):
+FD_READ_ABI_CASES = (
+    ("ok", 53, b"HIA PIT CR3 A B A PRIVATE READ ABI PASS"),
+    *FD_CASES[1:],
+)
+
+
+def verify_syscall_sites(elf, symbols, read_abi):
     rows = subprocess.check_output(["objdump", "-d", elf]).splitlines()
     instructions = {}
     for row in rows:
         match = re.match(rb"\s*([0-9a-f]+):\s+(0f 05|0f 0b)\s+", row)
         if match:
             instructions[int(match[1], 16)] = match[2]
-    for prefix in (b"pit_fd_a_first", b"pit_fd_b_read", b"pit_fd_a_second"):
+    prefixes = (b"pit_fd_a_first", b"pit_fd_b_read", b"pit_fd_a_second")
+    if read_abi:
+        prefixes += (b"pit_fd_abi_unknown", b"pit_fd_abi_zero",
+                     b"pit_fd_abi_badfd", b"pit_fd_abi_badbuf")
+    for prefix in prefixes:
         ip = symbols[prefix]
         if instructions.get(ip) != b"0f 05" or symbols[prefix + b"_return"] != ip + 2:
             raise SystemExit(f"{elf}: missing exact SYSCALL/return site {prefix!r}")
 
 
-def verify_fd_trace(path, elf, case, syscall=False):
+def verify_fd_trace(path, elf, case, syscall=False, read_abi=False):
     symbols = {}
     for line in subprocess.check_output(["nm", elf]).splitlines():
         fields = line.split()
@@ -117,7 +127,7 @@ def verify_fd_trace(path, elf, case, syscall=False):
         # instruction. Bind the three image sites, then require the first
         # two return bytes at independent timer entries and the last at
         # the final observer. No read-site #UD can masquerade as SYSCALL.
-        verify_syscall_sites(elf, symbols)
+        verify_syscall_sites(elf, symbols, read_abi)
         expected = [row for row in expected if row[0] == b"20"]
     if case == "shared-backing":
         expected.append((b"06", ord("b"), b_stack, b"pit_cpl3_user_bad"))
@@ -165,7 +175,8 @@ def verify_fd_trace(path, elf, case, syscall=False):
 
 
 def main(qemu, fixture="cr3"):
-    cases = {"cr3": CASES, "rx": RX_CASES, "fd": FD_CASES, "fd-syscall": FD_SYSCALL_CASES}[fixture]
+    cases = {"cr3": CASES, "rx": RX_CASES, "fd": FD_CASES, "fd-syscall": FD_SYSCALL_CASES,
+             "fd-read-abi": FD_READ_ABI_CASES}[fixture]
     for machine in ("pc", "q35"):
         for case, expected, marker in cases:
             image = Path("build") / f"guest-pit-{fixture}-{case}-multiboot.elf"
@@ -178,7 +189,7 @@ def main(qemu, fixture="cr3"):
                    "-no-reboot",
                    "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-kernel", str(image)]
             trace = Path("build") / f"guest-pit-{fixture}-{machine}-{case}.trace"
-            if case == "ok" or fixture in ("rx", "fd", "fd-syscall"):
+            if case == "ok" or fixture in ("rx", "fd", "fd-syscall", "fd-read-abi"):
                 trace.unlink(missing_ok=True)
                 cmd.extend(["-d", "int", "-D", str(trace)])
             log.unlink(missing_ok=True)
@@ -194,9 +205,10 @@ def main(qemu, fixture="cr3"):
                                  f"serial: {serial!r}; QEMU: {result.stdout!r}")
             if fixture == "rx":
                 proof = f"; {verify_rx_trace(trace, case)}"
-            elif fixture in ("fd", "fd-syscall"):
+            elif fixture in ("fd", "fd-syscall", "fd-read-abi"):
                 elf = Path("build") / f"guest-pit-{fixture}-{case}.elf"
-                proof = f"; {verify_fd_trace(trace, elf, case, fixture == 'fd-syscall')}"
+                proof = "; " + verify_fd_trace(trace, elf, case, syscall=fixture != "fd",
+                                              read_abi=fixture == "fd-read-abi")
             else:
                 proof = f"; {verify_trace(trace)}" if case == "ok" else ""
             print(f"{machine}/{case}: exit {expected}; {marker.decode('ascii')}{proof}")
