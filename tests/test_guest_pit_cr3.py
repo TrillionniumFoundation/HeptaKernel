@@ -90,7 +90,7 @@ FD_READ_ABI_CASES = (
 )
 
 
-def verify_syscall_sites(elf, symbols, read_abi):
+def verify_syscall_sites(elf, symbols, read_abi, native_admit=False):
     rows = subprocess.check_output(["objdump", "-d", elf]).splitlines()
     instructions = {}
     for row in rows:
@@ -101,13 +101,28 @@ def verify_syscall_sites(elf, symbols, read_abi):
     if read_abi:
         prefixes += (b"pit_fd_abi_unknown", b"pit_fd_abi_zero",
                      b"pit_fd_abi_badfd", b"pit_fd_abi_badbuf")
+    if native_admit:
+        prefixes += (b"pit_fd_abi_badlen",)
+        lo = symbols[b"pit_fd_syscall_entry64"]
+        hi = symbols[b"pit_fd_read64"]
+        target = symbols[b"pit_fd_read_admit_f0"]
+        calls = []
+        for row in rows:
+            m = re.match(rb"\s*([0-9a-f]+):\s+e8 ((?:[0-9a-f]{2} ?){4})\s+callq?\s+", row)
+            if m and lo <= int(m[1], 16) < hi:
+                ip = int(m[1], 16)
+                dest = ip + 5 + int.from_bytes(bytes.fromhex(m[2].decode()), "little", signed=True)
+                if dest == target:
+                    calls.append(ip)
+        if len(calls) != 1:
+            raise SystemExit(f"{elf}: expected one linked native admission call, got {calls}")
     for prefix in prefixes:
         ip = symbols[prefix]
         if instructions.get(ip) != b"0f 05" or symbols[prefix + b"_return"] != ip + 2:
             raise SystemExit(f"{elf}: missing exact SYSCALL/return site {prefix!r}")
 
 
-def verify_fd_trace(path, elf, case, syscall=False, read_abi=False):
+def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit=False):
     symbols = {}
     for line in subprocess.check_output(["nm", elf]).splitlines():
         fields = line.split()
@@ -127,8 +142,10 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False):
         # instruction. Bind the three image sites, then require the first
         # two return bytes at independent timer entries and the last at
         # the final observer. No read-site #UD can masquerade as SYSCALL.
-        verify_syscall_sites(elf, symbols, read_abi)
+        verify_syscall_sites(elf, symbols, read_abi, native_admit)
         expected = [row for row in expected if row[0] == b"20"]
+    if case == "badlen-mutant":
+        expected = [(b"06", 0, a_stack, b"pit_cpl3_user_bad")]
     if case == "shared-backing":
         expected.append((b"06", ord("b"), b_stack, b"pit_cpl3_user_bad"))
     if case == "ok":
@@ -147,7 +164,7 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False):
                      "stack": int(head[4], 16)} if head[2] == b"3" else None
         if event is None:
             continue
-        for field in (b"R13", b"CR3", b"RDI"):
+        for field in (b"R13", b"CR3", b"RDI", b"RAX"):
             match = re.search(rb"\b" + field + rb"=([0-9a-f]+)\b", line)
             if match:
                 event[field] = int(match[1], 16)
@@ -161,12 +178,14 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False):
                 or (site is not None and event["rip"] != arena + symbols[site] - copied_base)
                 or (site is not None and site.startswith(b"pit_fd_") and event.get(b"RDI") != 0)):
             raise SystemExit(f"{path}: unexpected CPL3 read result or frame: {events!r}")
+    if case == "badlen-mutant" and events[0].get(b"RAX") != 0:
+        raise SystemExit(f"{path}: invalid length mutation did not return zero: {events!r}")
     roots = {stack: {event[b"CR3"] for event in events if event["stack"] == stack}
              for stack in (a_stack, b_stack)}
     # In the shared-table SYSCALL control, B reaches the kernel and stops
     # without an IRQ or exception in B's user code. The positive and the
     # shared-backing control both independently observe B's real root.
-    expected_b_roots = int(not (syscall and case == "shared-table"))
+    expected_b_roots = int(not (syscall and case in ("shared-table", "badlen-mutant")))
     if (len(roots[a_stack]) != 1 or len(roots[b_stack]) != expected_b_roots
             or roots[a_stack] == roots[b_stack]
             or any(root == 0 or root & 0xfff for r in roots.values() for root in r)):
@@ -176,7 +195,8 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False):
 
 def main(qemu, fixture="cr3"):
     cases = {"cr3": CASES, "rx": RX_CASES, "fd": FD_CASES, "fd-syscall": FD_SYSCALL_CASES,
-             "fd-read-abi": FD_READ_ABI_CASES}[fixture]
+             "fd-read-abi": FD_READ_ABI_CASES, "fd-native-admit": (*FD_READ_ABI_CASES,
+                 ("badlen-mutant", 55, b"HIA PIT CR3 FD OWNER REFUSED"))}[fixture]
     for machine in ("pc", "q35"):
         for case, expected, marker in cases:
             image = Path("build") / f"guest-pit-{fixture}-{case}-multiboot.elf"
@@ -189,7 +209,7 @@ def main(qemu, fixture="cr3"):
                    "-no-reboot",
                    "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-kernel", str(image)]
             trace = Path("build") / f"guest-pit-{fixture}-{machine}-{case}.trace"
-            if case == "ok" or fixture in ("rx", "fd", "fd-syscall", "fd-read-abi"):
+            if case == "ok" or fixture in ("rx", "fd", "fd-syscall", "fd-read-abi", "fd-native-admit"):
                 trace.unlink(missing_ok=True)
                 cmd.extend(["-d", "int", "-D", str(trace)])
             log.unlink(missing_ok=True)
@@ -205,10 +225,11 @@ def main(qemu, fixture="cr3"):
                                  f"serial: {serial!r}; QEMU: {result.stdout!r}")
             if fixture == "rx":
                 proof = f"; {verify_rx_trace(trace, case)}"
-            elif fixture in ("fd", "fd-syscall", "fd-read-abi"):
+            elif fixture in ("fd", "fd-syscall", "fd-read-abi", "fd-native-admit"):
                 elf = Path("build") / f"guest-pit-{fixture}-{case}.elf"
                 proof = "; " + verify_fd_trace(trace, elf, case, syscall=fixture != "fd",
-                                              read_abi=fixture == "fd-read-abi")
+                                              read_abi=fixture in ("fd-read-abi", "fd-native-admit"),
+                                              native_admit=fixture == "fd-native-admit")
             else:
                 proof = f"; {verify_trace(trace)}" if case == "ok" else ""
             print(f"{machine}/{case}: exit {expected}; {marker.decode('ascii')}{proof}")

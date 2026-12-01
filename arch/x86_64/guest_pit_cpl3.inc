@@ -367,7 +367,11 @@ guest_pit_cpl3_done64:
     jne pit_cpl3_order_bad64
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT
+    cmpq $8, pit_fd_abi_calls(%rip)
+#else
     cmpq $7, pit_fd_abi_calls(%rip)
+#endif
     jne pit_fd_bad64
 #endif
     cmpq $3, pit_fd_calls(%rip)
@@ -679,6 +683,18 @@ pit_fd_abi_badbuf_return:
     jne pit_cpl3_user_bad
     cmpq $0x5acc3d, PC3_FD_BUF-1
     jne pit_cpl3_user_bad
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT
+    pc3_abi_prepare
+    movl $2, %edx
+    pc3_abi_flags
+pit_fd_abi_badlen:
+    syscall
+pit_fd_abi_badlen_return:
+    cmpq $-22, %rax
+    jne pit_cpl3_user_bad
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_cpl3_user_bad
+#endif
 #endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_RX
     subq $8, %rsp                /* keep the existing canary at -8 */

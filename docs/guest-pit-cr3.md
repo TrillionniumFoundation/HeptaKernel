@@ -125,3 +125,33 @@ This fixed-address fixture is not a general `copy_to_user` implementation:
 even a neighboring valid user address is rejected by design. The syscall
 stack, scratch, entry sites, descriptors, counts and tasks remain narrowly
 bounded. This is not full Linux read behavior, ABI coverage, or SMP safety.
+
+## Native bounded read admission
+
+The separate opt-in `make test-guest-pit-cr3-fd-native-admit` image replaces
+the fixture's assembly syscall-number, descriptor, length and exact-buffer
+admission branches with one linked HIA function, `guest_read_admit`.
+The function returns 1 only for an admitted one-byte request; its other
+returns are terminal fixture results, including zero-length success
+and `-EINVAL` for a nonzero length other than one. The live CR3 and
+hardware return-frame checks remain before admission. No backing cursor
+is advanced by a rejected or zero-length request.
+
+The independent host oracle exercises 8,192 calls, including all six
+return classes and unsigned boundary values. It compares the raw and
+linked native text and detects a separately compiled invalid-length
+mutation. In the PC and Q35 images a new CPL3 call requests length two,
+checks the real returned `-EINVAL`, and checks that the data/canaries
+remain unchanged. A separately compiled mutation returns zero instead:
+the independent CPL3 observer detects the wrong return value before
+the first successful read. The linked call target and eight actual
+SYSCALL sites are checked by instruction bytes and symbols. The original
+three read results across PIT switches and shared-table/backing controls
+remain. All five earlier guest image manifests are compared against the
+exact parent.
+
+Development evidence retains the initial link failure (missing renamed
+native entry symbol); after correcting the link, six preliminary boots
+passed. The final version adds the two real mutation boots and host
+oracle. None of these tests qualifies the general Linux read ABI, arbitrary
+user-buffer ranges, multi-byte copies, or concurrent SMP entry.
