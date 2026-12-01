@@ -313,12 +313,72 @@ pit_fd_read64:
 #elif defined(HEPTAKERNEL_TEST_PC3_BAD_READ_PAYLOAD)
     movb $113, pit_fd_read_r+32(%rip)
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_POST_SNAPSHOT
+    /* Native post-state capture records actual bytes, including malformed
+     * state, so the subsequent independent publication guard can reject. */
+    pushq %rax
+    pushq %rdi
+    pushq %rsi
+    pushq %rdx
+    pushq %rcx
+    leaq pit_fd_read_q(%rip), %rdi
+    xorl %esi, %esi
+    leaq pit_fd_snapshot(%rip), %rdx
+    movl $49, %ecx
+    movl $32, %r9d
+    call pit_fd_post_snapshot_f0
+    cmpl $1, %eax
+    jne pit_fd_bad64
+    popq %rcx
+    popq %rdx
+    popq %rsi
+    popq %rdi
+    popq %rax
+#ifdef HEPTAKERNEL_TEST_PC3_POST_CAPTURE_CHECK
+    /* Same independent observer for the honest and wrong-cursor object.
+     * Stop before publication and verify the real state and destination. */
+    cmpq $1, pit_fd_calls(%rip)
+    jne pit_fd_bad64
+    cmpq $1001, pit_fd_file_a(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_file_a+8(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_file_a+16(%rip)
+    jne pit_fd_bad64
+    cmpq $0x6261, pit_fd_file_a+24(%rip)
+    jne pit_fd_bad64
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_fd_bad64
+    cmpq $0, pit_fd_snapshot(%rip)
+    jne pit_fd_bad64
+    cmpq $1000, pit_fd_snapshot+8(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_snapshot+16(%rip)
+    jne pit_fd_bad64
+    cmpq $1001, pit_fd_snapshot+32(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_snapshot+40(%rip)
+    jne pit_fd_bad64
+    cmpb $97, pit_fd_snapshot+48(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_snapshot+24(%rip)
+    je 6f
+    cmpq $2, pit_fd_snapshot+24(%rip)
+    jne pit_fd_bad64
+    leaq pit_fd_post_capture_wrong(%rip), %rsi
+    jmp pit_cpl3_refuse64
+6:
+    leaq pit_fd_post_capture_ok(%rip), %rsi
+    jmp pit_cpl3_refuse64
+#endif
+#else
     movq 16(%r8), %r9
     movq %r9, pit_fd_snapshot+24(%rip)
     movq 0(%r8), %r9
     movq %r9, pit_fd_snapshot+32(%rip)
     movq 8(%r8), %r9
     movq %r9, pit_fd_snapshot+40(%rip)
+#endif
     leaq pit_fd_snapshot(%rip), %r8
     movl $49, %r9d
 #else
@@ -523,6 +583,10 @@ pit_fd_bad: .asciz "HIA PIT CR3 FD OWNER REFUSED\r\n"
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_SNAPSHOT
 pit_fd_snapshot_bad: .asciz "HIA PIT CR3 FD SNAPSHOT REFUSED\r\n"
 pit_fd_snapshot_bypassed: .asciz "HIA PIT CR3 FD SNAPSHOT BYPASS OBSERVED\r\n"
+#ifdef HEPTAKERNEL_TEST_PC3_POST_CAPTURE_CHECK
+pit_fd_post_capture_ok: .asciz "HIA PIT CR3 FD POST CAPTURE VERIFIED\r\n"
+pit_fd_post_capture_wrong: .asciz "HIA PIT CR3 FD POST CAPTURE MUTANT DETECTED\r\n"
+#endif
 #endif
 pit_fd_payload_bad: .asciz "HIA PIT CR3 FD PAYLOAD REFUSED\r\n"
 pit_fd_payload_bypassed: .asciz "HIA PIT CR3 FD PAYLOAD BYPASS OBSERVED\r\n"
