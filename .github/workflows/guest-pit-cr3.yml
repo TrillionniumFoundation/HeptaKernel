@@ -8,6 +8,7 @@ on:
       - 'src/vfs_fd_route.hepta'
       - 'src/vfs_ram_file.hepta'
       - 'src/x86_iret_user_admit.hepta'
+      - 'src/x86_syscall_return_frame.hepta'
       - 'src/guest_pit_dispatch.hepta'
       - 'src/x86_idt_gate.hepta'
       - 'src/x86_tss_state.hepta'
@@ -56,11 +57,11 @@ jobs:
           git rev-parse HEAD > build/guest-pit-cr3-commit.txt
           sha256sum arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc \
             arch/x86_64/guest_pit_fd.inc src/vfs_fd_route.hepta src/vfs_ram_file.hepta \
-            src/x86_iret_user_admit.hepta src/guest_pit_dispatch.hepta \
+            src/x86_iret_user_admit.hepta src/x86_syscall_return_frame.hepta src/guest_pit_dispatch.hepta \
             src/x86_idt_gate.hepta src/x86_tss_state.hepta src/x86_user_gdt.hepta \
             src/x86_upper_user_gate.hepta src/x86_pde_2m.hepta src/x86_cr3_gate.hepta \
             src/e820_region.hepta src/reservation_gate.hepta tests/test_guest_pit_cr3.py Makefile > build/guest-pit-cr3-sources.txt
-          make -j2 test-guest-pit-cr3 test-guest-pit-cr3-rx test-guest-pit-cr3-fd HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
+          make -j2 test-guest-pit-cr3 test-guest-pit-cr3-rx test-guest-pit-cr3-fd test-guest-pit-cr3-fd-syscall HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

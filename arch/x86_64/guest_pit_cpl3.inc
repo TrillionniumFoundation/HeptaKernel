@@ -43,6 +43,9 @@ guest_pit_cpl3_start64:
 #ifdef HEPTAKERNEL_TEST_PIT_CR3
     call pit_cpl3_build_root64
 #endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+    call pit_fd_syscall_setup64
+#endif
     leaq pit_cpl3_b(%rip), %rdi
     movq $PC3_B_TAG, PC3_RAX(%rdi)
     movq $PC3_B_TAG, PC3_R12(%rdi)
@@ -310,7 +313,7 @@ guest_pit_cpl3_done64:
     leaq stack_top-40(%rip), %rdx
     cmpq %rdx, %rsp
     jne pit_cpl3_frame_bad64
-#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
+#if defined(HEPTAKERNEL_TEST_PIT_CR3_FD) && !defined(HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL)
     leaq pit_fd_trap_rips(%rip), %rdx
     movq 0(%rsp), %rcx
     cmpq 0(%rdx), %rcx
@@ -620,8 +623,23 @@ pit_cpl3_user_a:
 #endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
     xorl %edi, %edi
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+    /* Exact user flags for the common native return-frame gate. Scratch
+     * sits below the user stack canary and nowhere near a kernel stack. */
+    leaq -8(%rsp), %rsp
+    pushq $0x202
+    popfq
+    leaq 8(%rsp), %rsp
+#endif
 pit_fd_a_first:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+    syscall
+#else
     ud2
+#endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+pit_fd_a_first_return:
+#endif
     cmpq $0x61, %r13
     jne pit_cpl3_user_bad
 #endif
@@ -641,8 +659,23 @@ pit_fd_a_first:
 #endif
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
     xorl %edi, %edi
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+    /* Exact user flags for the common native return-frame gate. Scratch
+     * sits below the user stack canary and nowhere near a kernel stack. */
+    leaq -8(%rsp), %rsp
+    pushq $0x202
+    popfq
+    leaq 8(%rsp), %rsp
+#endif
 pit_fd_a_second:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+    syscall
+#else
     ud2
+#endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+pit_fd_a_second_return:
+#endif
     cmpq $0x62, %r13
     jne pit_cpl3_user_bad
 #endif
@@ -656,8 +689,23 @@ pit_cpl3_user_b:
 
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD
     xorl %edi, %edi
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+    /* Exact user flags for the common native return-frame gate. Scratch
+     * sits below the user stack canary and nowhere near a kernel stack. */
+    leaq -8(%rsp), %rsp
+    pushq $0x202
+    popfq
+    leaq 8(%rsp), %rsp
+#endif
 pit_fd_b_read:
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+    syscall
+#else
     ud2
+#endif
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL
+pit_fd_b_read_return:
+#endif
     cmpq $0x79, %r13
     jne pit_cpl3_user_bad
 #endif
@@ -681,7 +729,9 @@ pit_cpl3_user_end:
 
 .section .rodata.boot,"a",@progbits
 #ifdef HEPTAKERNEL_TEST_PIT_CR3
-#if defined(HEPTAKERNEL_TEST_PIT_CR3_FD)
+#if defined(HEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL)
+pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE FD SYSCALL PASS\r\n"
+#elif defined(HEPTAKERNEL_TEST_PIT_CR3_FD)
 pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE FD PASS\r\n"
 #elif defined(HEPTAKERNEL_TEST_PIT_CR3_RX)
 pit_cpl3_pass:      .asciz "HIA PIT CR3 A B A PRIVATE RX PASS\r\n"

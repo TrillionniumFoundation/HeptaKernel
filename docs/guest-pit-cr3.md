@@ -79,3 +79,29 @@ right table, but B receives A's second byte and rejects it itself.
 This builds on the one-CPU fixture only. It adds no clone, process lifecycle,
 general syscall, shared-open-description semantics, or SMP ownership claim,
 and no Linux compatibility gate changes.
+
+## Bounded hardware SYSCALL variant
+
+`make test-guest-pit-cr3-fd-syscall` runs separate images on PC and Q35.
+Each of the same three read sites uses the CPU's `SYSCALL` instruction
+rather than `UD2`. The opt-in bridge configures STAR, LSTAR, FMASK and EFER,
+saves the untouched user RSP before switching to the fixed supervisor stack,
+and checks that the expected hardware entry flag mask took effect. The same
+native HIA return-frame gate as the original syscall roundtrip validates
+hardware RCX and R11 and the saved RSP against the declared continuation,
+flags and task stack. The common FD path checks the live CR3 and phase before
+native descriptor routing and read, then returns through an IRETQ frame with
+known selectors. It does not use SYSRETQ.
+
+The native FD objects and cursors still yield `a → y → b` across two PIT
+handoffs and both original ownership controls still fail as expected. The
+observer checks exact SYSCALL bytes and continuation symbols, then checks the
+returned values and live roots independently in the IRQ0 and final observer
+trace; no read-site #UD is accepted in this variant. The terminal #UD remains
+an observer marker. The old read-site #UD fixture remains separate.
+
+This intentionally limited call takes the single fixed fd in RDI and returns
+one byte in R13. The supervisor stack and scratch are bounded to one CPU and
+known task states. It does not provide a Linux syscall-number dispatcher,
+user-buffer copy semantics, general process table, nested syscall handling, or
+a production SMP entry path. No whole-target acceptance obligation changes.
