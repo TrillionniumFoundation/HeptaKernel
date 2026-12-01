@@ -1,0 +1,129 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn guest_read_copy(reply:readbuf,destination:mutbuf,scratch:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(reply:readbuf,destination:mutbuf,scratch:mutbuf)
+  reply_len:usize = buffer.len(reply)
+  expected_reply:usize = const() {"value":33}
+  valid_reply:bool = compare.eq(reply_len,expected_reply)
+  branch valid_reply check_destination(reply,destination,scratch) reject()
+block check_destination(reply1:readbuf,destination1:mutbuf,snapshot1:mutbuf)
+  dst_len:usize = buffer.len(destination1)
+  expected_dst:usize = const() {"value":1}
+  valid_dst:bool = compare.eq(dst_len,expected_dst)
+  branch valid_dst snapshot_shape(reply1,destination1,snapshot1) reject()
+block snapshot_shape(sr:readbuf,sd:mutbuf,ss:mutbuf)
+  snap_len:usize = buffer.len(ss)
+  snap_expected:usize = const() {"value":48}
+  snap_ok:bool = compare.eq(snap_len,snap_expected)
+  branch snap_ok snapshot_words(sr,sd,ss) reject()
+block snapshot_words(wr:readbuf,wd:mutbuf,ws:mutbuf)
+  off0:usize = const() {"value":0}
+  off8:usize = const() {"value":8}
+  off16:usize = const() {"value":16}
+  off24:usize = const() {"value":24}
+  off32:usize = const() {"value":32}
+  off40:usize = const() {"value":40}
+  old_pos:u64 = call(ws,off0) {"function":"read_state"}
+  old_gen:u64 = call(ws,off8) {"function":"read_state"}
+  old_size:u64 = call(ws,off16) {"function":"read_state"}
+  new_pos:u64 = call(ws,off24) {"function":"read_state"}
+  new_gen:u64 = call(ws,off32) {"function":"read_state"}
+  new_size:u64 = call(ws,off40) {"function":"read_state"}
+  rep_pos:u64 = call(wr,off16) {"function":"read_u64"}
+  rep_gen:u64 = call(wr,off24) {"function":"read_u64"}
+  cap:u64 = const() {"value":4096}
+  one:u64 = const() {"value":1}
+  next_pos:u64 = int.add.wrap(old_pos,one)
+  next_gen:u64 = int.add.wrap(old_gen,one)
+  before_eof:bool = compare.lt(old_pos,old_size)
+  size_bounded:bool = compare.le(old_size,cap)
+  size_stays:bool = compare.eq(old_size,new_size)
+  position_advances:bool = compare.eq(new_pos,next_pos)
+  generation_advances:bool = compare.eq(new_gen,next_gen)
+  generation_monotone:bool = compare.lt(old_gen,new_gen)
+  position_matches:bool = compare.eq(rep_pos,new_pos)
+  generation_matches:bool = compare.eq(rep_gen,new_gen)
+  range_ok:bool = bool.and(before_eof,size_bounded)
+  pos_ok:bool = bool.and(position_advances,position_matches)
+  gen_ok1:bool = bool.and(generation_advances,generation_monotone)
+  gen_ok2:bool = bool.and(gen_ok1,generation_matches)
+  metadata_ok:bool = bool.and(range_ok,size_stays)
+  transition_ok:bool = bool.and(pos_ok,gen_ok2)
+  accept_transition:bool = bool.and(metadata_ok,transition_ok)
+  branch accept_transition header_start(wr,wd) reject()
+block header_start(hs_reply:readbuf,hs_dst:mutbuf)
+  hs_zero:usize = const() {"value":0}
+  jump header_loop(hs_reply,hs_dst,hs_zero)
+block header_loop(hl_reply:readbuf,hl_dst:mutbuf,hl_index:usize)
+  hl_limit:usize = const() {"value":16}
+  hl_more:bool = compare.lt(hl_index,hl_limit)
+  branch hl_more header_byte(hl_reply,hl_dst,hl_index) publish(hl_reply,hl_dst)
+block header_byte(hb_reply:readbuf,hb_dst:mutbuf,hb_index:usize)
+  hb_actual:u8 = buffer.load(hb_reply,hb_index)
+  hb_eight:usize = const() {"value":8}
+  hb_is_count:bool = compare.eq(hb_index,hb_eight)
+  hb_one:u8 = const() {"value":1}
+  hb_zero:u8 = const() {"value":0}
+  hb_expected:u8 = select(hb_is_count,hb_one,hb_zero)
+  hb_valid:bool = compare.eq(hb_actual,hb_expected)
+  hb_step:usize = const() {"value":1}
+  hb_next:usize = int.add.wrap(hb_index,hb_step)
+  branch hb_valid header_loop(hb_reply,hb_dst,hb_next) reject()
+block reject()
+  bad:u32 = const() {"value":0}
+  ret(bad)
+block publish(reply2:readbuf,destination2:mutbuf)
+  byte_offset:usize = const() {"value":32}
+  byte_value:u8 = buffer.load(reply2,byte_offset)
+  dest_offset:usize = const() {"value":0}
+  _ = buffer.store(destination2,dest_offset,byte_value)
+  good:u32 = const() {"value":1}
+  ret(good)
+end
+fn read_u64(bytes:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,offset:usize)
+  mm_start_first:u64 = const() {"value":0}
+  mm_start_initial:u64 = const() {"value":0}
+  jump loop(bytes,offset,mm_start_first,mm_start_initial)
+block loop(mm_loop_input:readbuf,mm_loop_base_offset:usize,mm_loop_index:u64,mm_loop_accumulator:u64)
+  mm_loop_width:u64 = const() {"value":8}
+  mm_loop_more:bool = compare.lt(mm_loop_index,mm_loop_width)
+  branch mm_loop_more read_byte(mm_loop_input,mm_loop_base_offset,mm_loop_index,mm_loop_accumulator) done(mm_loop_accumulator)
+block read_byte(mm_read_byte_byte_input:readbuf,mm_read_byte_word_offset:usize,mm_read_byte_byte_index:u64,mm_read_byte_current:u64)
+  mm_read_byte_index_usize:usize = int.cast(mm_read_byte_byte_index) {"mode":"wrap"}
+  mm_read_byte_address:usize = int.add.wrap(mm_read_byte_word_offset,mm_read_byte_index_usize)
+  mm_read_byte_octet:u8 = buffer.load(mm_read_byte_byte_input,mm_read_byte_address)
+  mm_read_byte_widened:u64 = int.cast(mm_read_byte_octet) {"mode":"wrap"}
+  mm_read_byte_eight:u64 = const() {"value":8}
+  mm_read_byte_shift:u64 = int.mul.wrap(mm_read_byte_byte_index,mm_read_byte_eight)
+  mm_read_byte_shifted:u64 = int.shl.checked(mm_read_byte_widened,mm_read_byte_shift)
+  mm_read_byte_combined:u64 = bit.or(mm_read_byte_current,mm_read_byte_shifted)
+  mm_read_byte_one:u64 = const() {"value":1}
+  mm_read_byte_next:u64 = int.add.wrap(mm_read_byte_byte_index,mm_read_byte_one)
+  jump loop(mm_read_byte_byte_input,mm_read_byte_word_offset,mm_read_byte_next,mm_read_byte_combined)
+block done(mm_done_value:u64)
+  ret(mm_done_value)
+end
+fn read_state(bytes:mutbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,offset:usize)
+  mm_start_first:u64 = const() {"value":0}
+  mm_start_initial:u64 = const() {"value":0}
+  jump loop(bytes,offset,mm_start_first,mm_start_initial)
+block loop(mm_loop_input:mutbuf,mm_loop_base_offset:usize,mm_loop_index:u64,mm_loop_accumulator:u64)
+  mm_loop_width:u64 = const() {"value":8}
+  mm_loop_more:bool = compare.lt(mm_loop_index,mm_loop_width)
+  branch mm_loop_more read_byte(mm_loop_input,mm_loop_base_offset,mm_loop_index,mm_loop_accumulator) done(mm_loop_accumulator)
+block read_byte(mm_read_byte_byte_input:mutbuf,mm_read_byte_word_offset:usize,mm_read_byte_byte_index:u64,mm_read_byte_current:u64)
+  mm_read_byte_index_usize:usize = int.cast(mm_read_byte_byte_index) {"mode":"wrap"}
+  mm_read_byte_address:usize = int.add.wrap(mm_read_byte_word_offset,mm_read_byte_index_usize)
+  mm_read_byte_octet:u8 = buffer.load(mm_read_byte_byte_input,mm_read_byte_address)
+  mm_read_byte_widened:u64 = int.cast(mm_read_byte_octet) {"mode":"wrap"}
+  mm_read_byte_eight:u64 = const() {"value":8}
+  mm_read_byte_shift:u64 = int.mul.wrap(mm_read_byte_byte_index,mm_read_byte_eight)
+  mm_read_byte_shifted:u64 = int.shl.checked(mm_read_byte_widened,mm_read_byte_shift)
+  mm_read_byte_combined:u64 = bit.or(mm_read_byte_current,mm_read_byte_shifted)
+  mm_read_byte_one:u64 = const() {"value":1}
+  mm_read_byte_next:u64 = int.add.wrap(mm_read_byte_byte_index,mm_read_byte_one)
+  jump loop(mm_read_byte_byte_input,mm_read_byte_word_offset,mm_read_byte_next,mm_read_byte_combined)
+block done(mm_done_value:u64)
+  ret(mm_done_value)
+end

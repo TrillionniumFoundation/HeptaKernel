@@ -190,6 +190,16 @@ pit_fd_read64:
     cmpq %r11, pit_fd_route_r+16(%rip)
     jne pit_fd_bad64
     popq %r8
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY
+    /* Fixed supervisor-owned file pointer, before the native commit. */
+    movq %r8, pit_fd_snapshot_file(%rip)
+    movq 16(%r8), %rax
+    movq %rax, pit_fd_snapshot(%rip)
+    movq 0(%r8), %rax
+    movq %rax, pit_fd_snapshot+8(%rip)
+    movq 8(%r8), %rax
+    movq %rax, pit_fd_snapshot+16(%rip)
+#endif
     movq (%r8), %rax
     movq %rax, pit_fd_read_q+8(%rip)
     leaq pit_fd_read_q(%rip), %rdi
@@ -222,8 +232,31 @@ pit_fd_read64:
     movl $33, %esi
     movq $PC3_FD_BUF, %rdx
     movl $1, %ecx
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY
+    /* Snapshot actual state after the native commit; the reply is NOT
+     * the source of expected metadata. Fault controls occur first. */
+    movq pit_fd_snapshot_file(%rip), %r8
+#if defined(HEPTAKERNEL_TEST_PC3_BAD_READ_POSITION)
+    movq $2, pit_fd_read_r+16(%rip)
+#elif defined(HEPTAKERNEL_TEST_PC3_BAD_READ_GENERATION)
+    movq $1002, pit_fd_read_r+24(%rip)
+#elif defined(HEPTAKERNEL_TEST_PC3_BAD_LIVE_SIZE)
+    movq $3, 8(%r8)
+#elif defined(HEPTAKERNEL_TEST_PC3_BAD_LIVE_CURSOR)
+    movq $2, 16(%r8)
+#endif
+    movq 16(%r8), %r9
+    movq %r9, pit_fd_snapshot+24(%rip)
+    movq 0(%r8), %r9
+    movq %r9, pit_fd_snapshot+32(%rip)
+    movq 8(%r8), %r9
+    movq %r9, pit_fd_snapshot+40(%rip)
+    leaq pit_fd_snapshot(%rip), %r8
+    movl $48, %r9d
+#else
     leaq pit_fd_read_r(%rip), %r8
     xorl %r9d, %r9d
+#endif
     subq $8, %rsp
     call pit_fd_read_copy_f0
     addq $8, %rsp
@@ -254,6 +287,84 @@ pit_fd_read64:
     cmpq $0x5a613d, PC3_FD_BUF-1
     jne pit_fd_bad64
     leaq pit_fd_header_bypassed(%rip), %rsi
+    jmp pit_cpl3_refuse64
+#endif
+#if defined(HEPTAKERNEL_TEST_PC3_BAD_READ_POSITION) || defined(HEPTAKERNEL_TEST_PC3_BAD_READ_GENERATION) || defined(HEPTAKERNEL_TEST_PC3_BAD_LIVE_SIZE) || defined(HEPTAKERNEL_TEST_PC3_BAD_LIVE_CURSOR)
+    /* Independent observer on the same image for native bypass. */
+    cmpq $1, pit_fd_calls(%rip)
+    jne pit_fd_bad64
+    cmpq $0, pit_fd_snapshot(%rip)
+    jne pit_fd_bad64
+    cmpq $1000, pit_fd_snapshot+8(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_snapshot+16(%rip)
+    jne pit_fd_bad64
+    cmpq $1001, pit_fd_file_a(%rip)
+    jne pit_fd_bad64
+    cmpq $1001, pit_fd_snapshot+32(%rip)
+    jne pit_fd_bad64
+    cmpq $2000, pit_fd_file_b(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_file_b+16(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_file_b+8(%rip)
+    jne pit_fd_bad64
+    cmpq $0x6261, pit_fd_file_a+24(%rip)
+    jne pit_fd_bad64
+    cmpq $0x7978, pit_fd_file_b+24(%rip)
+    jne pit_fd_bad64
+#ifdef HEPTAKERNEL_TEST_PC3_BAD_LIVE_CURSOR
+    cmpq $2, pit_fd_file_a+16(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_snapshot+24(%rip)
+    jne pit_fd_bad64
+#else
+    cmpq $1, pit_fd_file_a+16(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_snapshot+24(%rip)
+    jne pit_fd_bad64
+#endif
+#ifdef HEPTAKERNEL_TEST_PC3_BAD_LIVE_SIZE
+    cmpq $3, pit_fd_file_a+8(%rip)
+    jne pit_fd_bad64
+    cmpq $3, pit_fd_snapshot+40(%rip)
+    jne pit_fd_bad64
+#else
+    cmpq $2, pit_fd_file_a+8(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_snapshot+40(%rip)
+    jne pit_fd_bad64
+#endif
+#ifdef HEPTAKERNEL_TEST_PC3_BAD_READ_POSITION
+    cmpq $2, pit_fd_read_r+16(%rip)
+#else
+    cmpq $1, pit_fd_read_r+16(%rip)
+#endif
+    jne pit_fd_bad64
+#ifdef HEPTAKERNEL_TEST_PC3_BAD_READ_GENERATION
+    cmpq $1002, pit_fd_read_r+24(%rip)
+#else
+    cmpq $1001, pit_fd_read_r+24(%rip)
+#endif
+    jne pit_fd_bad64
+    cmpq $0, pit_fd_read_r(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_read_r+8(%rip)
+    jne pit_fd_bad64
+    cmpb $97, pit_fd_read_r+32(%rip)
+    jne pit_fd_bad64
+    testl %eax, %eax
+    jnz 5f
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_fd_bad64
+    leaq pit_fd_transition_bad(%rip), %rsi
+    jmp pit_cpl3_refuse64
+5:
+    cmpl $1, %eax
+    jne pit_fd_bad64
+    cmpq $0x5a613d, PC3_FD_BUF-1
+    jne pit_fd_bad64
+    leaq pit_fd_transition_bypassed(%rip), %rsi
     jmp pit_cpl3_refuse64
 #endif
     cmpl $1, %eax
@@ -294,6 +405,10 @@ pit_fd_bad64:
 
 .pushsection .rodata.boot,"a",@progbits
 pit_fd_bad: .asciz "HIA PIT CR3 FD OWNER REFUSED\r\n"
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY
+pit_fd_transition_bad: .asciz "HIA PIT CR3 FD TRANSITION REFUSED\r\n"
+pit_fd_transition_bypassed: .asciz "HIA PIT CR3 FD TRANSITION BYPASS OBSERVED\r\n"
+#endif
 #if defined(HEPTAKERNEL_TEST_PC3_BAD_READ_COUNT) || defined(HEPTAKERNEL_TEST_PC3_BAD_READ_STATUS)
 pit_fd_header_bad: .asciz "HIA PIT CR3 FD HEADER REFUSED\r\n"
 pit_fd_header_bypassed: .asciz "HIA PIT CR3 FD HEADER BYPASS OBSERVED\r\n"
@@ -339,4 +454,9 @@ pit_fd_route_q: .quad 0, 7, 0
 pit_fd_route_r: .zero 40
 pit_fd_read_q: .quad 0, 0, 1
 pit_fd_read_r: .zero 33
+#ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY
+.balign 8
+pit_fd_snapshot_file: .quad 0
+pit_fd_snapshot: .zero 48
+#endif
 .popsection

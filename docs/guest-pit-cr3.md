@@ -203,3 +203,22 @@ independent QEMU trace requires no CPL3 IRQ/completion after either refusal
 or observed bypass. This is a fixed single-byte UP qualification, not a
 general Linux read ABI, fault-recoverable copy_to_user, or general SMP safety.
 The original 17 gates, 422 syscall obligations and production lock are unchanged.
+
+### Opt-in native read transition check (HOLD)
+
+The fixed one-byte read publication path can additionally compare a supervisor-owned
+48-byte snapshot of the pre/post native file position, generation and size with the
+33-byte reply. The native subject requires a non-EOF bounded old position, unchanged
+size, exactly one position and generation increment without generation wrap, and
+reply metadata equal to the observed post-state, before checking the complete
+status/count header and publishing a byte. The snapshot is captured from the actual
+file, not from reply metadata. The old checked-copy variant is unchanged.
+
+Run `make test-guest-pit-cr3-fd-transition-copy HEPTA_COMPILER=/path/to/native-compiler`.
+The PC/Q35 controls independently corrupt reply position, reply generation, live
+size and live cursor; a separately compiled transition-bypass subject uses the same
+bad-position observer and must actually publish the byte. The observer checks the
+native commit, other file, destination canaries and absence of subsequent user
+completion. The fixed UP supervisor snapshot is trusted; this does not implement
+rollback, concurrent writer exclusion, generic user copy, arbitrary buffers, or a
+general Linux read ABI. All 17 gates and 422 original syscall obligations remain HOLD.
