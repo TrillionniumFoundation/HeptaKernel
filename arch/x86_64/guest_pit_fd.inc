@@ -195,6 +195,11 @@ pit_fd_read64:
     movq %r8, pit_fd_snapshot_file(%rip)
     movq 16(%r8), %rax
     movq %rax, pit_fd_snapshot(%rip)
+    /* Fixed 32-byte supervisor fixture: only eight payload bytes exist. */
+    cmpq $8, %rax
+    jae pit_fd_bad64
+    movzbl 24(%r8,%rax), %eax
+    movb %al, pit_fd_snapshot+48(%rip)
     movq 0(%r8), %rax
     movq %rax, pit_fd_snapshot+8(%rip)
     movq 8(%r8), %rax
@@ -244,6 +249,8 @@ pit_fd_read64:
     movq $3, 8(%r8)
 #elif defined(HEPTAKERNEL_TEST_PC3_BAD_LIVE_CURSOR)
     movq $2, 16(%r8)
+#elif defined(HEPTAKERNEL_TEST_PC3_BAD_READ_PAYLOAD)
+    movb $113, pit_fd_read_r+32(%rip)
 #endif
     movq 16(%r8), %r9
     movq %r9, pit_fd_snapshot+24(%rip)
@@ -252,7 +259,7 @@ pit_fd_read64:
     movq 8(%r8), %r9
     movq %r9, pit_fd_snapshot+40(%rip)
     leaq pit_fd_snapshot(%rip), %r8
-    movl $48, %r9d
+    movl $49, %r9d
 #else
     leaq pit_fd_read_r(%rip), %r8
     xorl %r9d, %r9d
@@ -367,6 +374,52 @@ pit_fd_read64:
     leaq pit_fd_transition_bypassed(%rip), %rsi
     jmp pit_cpl3_refuse64
 #endif
+#ifdef HEPTAKERNEL_TEST_PC3_BAD_READ_PAYLOAD
+    /* Observe actual committed state and the independently corrupted reply. */
+    cmpq $1, pit_fd_calls(%rip)
+    jne pit_fd_bad64
+    cmpq $1001, pit_fd_file_a(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_file_a+8(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_file_a+16(%rip)
+    jne pit_fd_bad64
+    cmpq $0x6261, pit_fd_file_a+24(%rip)
+    jne pit_fd_bad64
+    cmpq $2000, pit_fd_file_b(%rip)
+    jne pit_fd_bad64
+    cmpq $2, pit_fd_file_b+8(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_file_b+16(%rip)
+    jne pit_fd_bad64
+    cmpq $0x7978, pit_fd_file_b+24(%rip)
+    jne pit_fd_bad64
+    cmpq $0, pit_fd_read_r(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_read_r+8(%rip)
+    jne pit_fd_bad64
+    cmpq $1, pit_fd_read_r+16(%rip)
+    jne pit_fd_bad64
+    cmpq $1001, pit_fd_read_r+24(%rip)
+    jne pit_fd_bad64
+    cmpb $113, pit_fd_read_r+32(%rip)
+    jne pit_fd_bad64
+    cmpb $97, pit_fd_snapshot+48(%rip)
+    jne pit_fd_bad64
+    testl %eax, %eax
+    jnz 6f
+    cmpq $0x5acc3d, PC3_FD_BUF-1
+    jne pit_fd_bad64
+    leaq pit_fd_payload_bad(%rip), %rsi
+    jmp pit_cpl3_refuse64
+6:
+    cmpl $1, %eax
+    jne pit_fd_bad64
+    cmpq $0x5a713d, PC3_FD_BUF-1
+    jne pit_fd_bad64
+    leaq pit_fd_payload_bypassed(%rip), %rsi
+    jmp pit_cpl3_refuse64
+#endif
     cmpl $1, %eax
     jne pit_fd_bad64
 #else
@@ -406,6 +459,8 @@ pit_fd_bad64:
 .pushsection .rodata.boot,"a",@progbits
 pit_fd_bad: .asciz "HIA PIT CR3 FD OWNER REFUSED\r\n"
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY
+pit_fd_payload_bad: .asciz "HIA PIT CR3 FD PAYLOAD REFUSED\r\n"
+pit_fd_payload_bypassed: .asciz "HIA PIT CR3 FD PAYLOAD BYPASS OBSERVED\r\n"
 pit_fd_transition_bad: .asciz "HIA PIT CR3 FD TRANSITION REFUSED\r\n"
 pit_fd_transition_bypassed: .asciz "HIA PIT CR3 FD TRANSITION BYPASS OBSERVED\r\n"
 #endif
@@ -457,6 +512,6 @@ pit_fd_read_r: .zero 33
 #ifdef HEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY
 .balign 8
 pit_fd_snapshot_file: .quad 0
-pit_fd_snapshot: .zero 48
+pit_fd_snapshot: .zero 49
 #endif
 .popsection

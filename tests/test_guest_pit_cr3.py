@@ -169,7 +169,7 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit
         if not syscall:
             expected.append((b"06", ord("a"), a_stack, b"pit_fd_a_second"))
         expected.append((b"06", ord("b"), a_stack, b"pit_cpl3_user_ok"))
-    if case in ("bad-count", "bad-status", "header-bypass", "bad-position", "bad-generation", "bad-live-size", "bad-live-cursor", "transition-bypass"):
+    if case in ("bad-count", "bad-status", "header-bypass", "bad-position", "bad-generation", "bad-live-size", "bad-live-cursor", "transition-bypass", "bad-payload", "payload-bypass"):
         expected = []
     events = []
     event = None
@@ -198,7 +198,7 @@ def verify_fd_trace(path, elf, case, syscall=False, read_abi=False, native_admit
         raise SystemExit(f"{path}: invalid length mutation did not return zero: {events!r}")
     if case == "copy-mutant" and events[0].get(b"RAX") != 1:
         raise SystemExit(f"{path}: copy mutant did not preserve byte-count return: {events!r}")
-    if case in ("bad-count", "bad-status", "header-bypass", "bad-position", "bad-generation", "bad-live-size", "bad-live-cursor", "transition-bypass"):
+    if case in ("bad-count", "bad-status", "header-bypass", "bad-position", "bad-generation", "bad-live-size", "bad-live-cursor", "transition-bypass", "bad-payload", "payload-bypass"):
         return "no CPL3 completion or IRQ after malformed header"
     roots = {stack: {event[b"CR3"] for event in events if event["stack"] == stack}
              for stack in (a_stack, b_stack)}
@@ -228,7 +228,9 @@ def main(qemu, fixture="cr3"):
                  ("bad-generation", 55, b"HIA PIT CR3 FD TRANSITION REFUSED"),
                  ("bad-live-size", 55, b"HIA PIT CR3 FD TRANSITION REFUSED"),
                  ("bad-live-cursor", 55, b"HIA PIT CR3 FD TRANSITION REFUSED"),
-                 ("transition-bypass", 55, b"HIA PIT CR3 FD TRANSITION BYPASS OBSERVED"))}[fixture]
+                 ("transition-bypass", 55, b"HIA PIT CR3 FD TRANSITION BYPASS OBSERVED"),
+                 ("bad-payload", 55, b"HIA PIT CR3 FD PAYLOAD REFUSED"),
+                 ("payload-bypass", 55, b"HIA PIT CR3 FD PAYLOAD BYPASS OBSERVED"))}[fixture]
     for machine in ("pc", "q35"):
         for case, expected, marker in cases:
             image = Path("build") / f"guest-pit-{fixture}-{case}-multiboot.elf"

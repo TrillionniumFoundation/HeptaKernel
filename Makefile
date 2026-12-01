@@ -3148,7 +3148,8 @@ PIT_FD_FLAGS_bad-position := -DHEPTAKERNEL_TEST_PC3_BAD_READ_POSITION=1
 PIT_FD_FLAGS_bad-generation := -DHEPTAKERNEL_TEST_PC3_BAD_READ_GENERATION=1
 PIT_FD_FLAGS_bad-live-size := -DHEPTAKERNEL_TEST_PC3_BAD_LIVE_SIZE=1
 PIT_FD_FLAGS_bad-live-cursor := -DHEPTAKERNEL_TEST_PC3_BAD_LIVE_CURSOR=1
-PIT_FD_TRANSITION_CASES := $(PIT_FD_SYSCALL_CASES) bad-position bad-generation bad-live-size bad-live-cursor
+PIT_FD_FLAGS_bad-payload := -DHEPTAKERNEL_TEST_PC3_BAD_READ_PAYLOAD=1
+PIT_FD_TRANSITION_CASES := $(PIT_FD_SYSCALL_CASES) bad-position bad-generation bad-live-size bad-live-cursor bad-payload
 build/guest-pit-fd-transition-copy.raw.o: src/x86_guest_read_transition_copy.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
 	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
@@ -3187,8 +3188,27 @@ build/guest-pit-fd-transition-copy-transition-bypass-multiboot.elf: build/guest-
 	test -z "$$(nm -u "build/guest-pit-fd-transition-copy-transition-bypass.elf")"
 	objcopy -O elf32-i386 "build/guest-pit-fd-transition-copy-transition-bypass.elf" "$@"
 
+build/guest-pit-fd-transition-copy-payload-mutant.hepta: src/x86_guest_read_transition_copy.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("compare.eq(actual_payload,expected_payload)")==1; Path("$@").write_text(s.replace("compare.eq(actual_payload,expected_payload)","compare.eq(actual_payload,actual_payload)"))'
+
+build/guest-pit-fd-transition-copy-payload-mutant.raw.o: build/guest-pit-fd-transition-copy-payload-mutant.hepta | check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-transition-copy-payload-mutant.o: build/guest-pit-fd-transition-copy-payload-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-transition-copy-payload-mutant.so: build/guest-pit-fd-transition-copy-payload-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-transition-copy-payload-bypass-multiboot.elf: build/guest-pit-fd-transition-copy-bad-payload-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-payload-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-transition-copy-payload-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-transition-copy-payload-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-transition-copy-payload-bypass.elf" "$@"
+
 .PHONY: test-guest-pit-cr3-fd-transition-copy
-test-guest-pit-cr3-fd-transition-copy: $(PIT_FD_TRANSITION_CASES:%=build/guest-pit-fd-transition-copy-%-multiboot.elf) build/guest-pit-fd-transition-copy-transition-bypass-multiboot.elf build/guest-pit-fd-transition-copy.so build/guest-pit-fd-transition-copy-mutant.so
-	sha256sum $^ build/guest-pit-fd-transition-copy.o build/guest-pit-fd-transition-copy-mutant.o > build/guest-pit-fd-transition-copy-image-sha256.txt
+test-guest-pit-cr3-fd-transition-copy: $(PIT_FD_TRANSITION_CASES:%=build/guest-pit-fd-transition-copy-%-multiboot.elf) build/guest-pit-fd-transition-copy-transition-bypass-multiboot.elf build/guest-pit-fd-transition-copy.so build/guest-pit-fd-transition-copy-mutant.so build/guest-pit-fd-transition-copy-payload-bypass-multiboot.elf build/guest-pit-fd-transition-copy-payload-mutant.so
+	sha256sum $^ build/guest-pit-fd-transition-copy.o build/guest-pit-fd-transition-copy-mutant.o build/guest-pit-fd-transition-copy-payload-mutant.o > build/guest-pit-fd-transition-copy-image-sha256.txt
 	$(PYTHON) -I -S -B tests/test_x86_guest_read_transition_copy.py
 	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-transition-copy

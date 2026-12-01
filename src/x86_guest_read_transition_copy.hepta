@@ -12,7 +12,7 @@ block check_destination(reply1:readbuf,destination1:mutbuf,snapshot1:mutbuf)
   branch valid_dst snapshot_shape(reply1,destination1,snapshot1) reject()
 block snapshot_shape(sr:readbuf,sd:mutbuf,ss:mutbuf)
   snap_len:usize = buffer.len(ss)
-  snap_expected:usize = const() {"value":48}
+  snap_expected:usize = const() {"value":49}
   snap_ok:bool = compare.eq(snap_len,snap_expected)
   branch snap_ok snapshot_words(sr,sd,ss) reject()
 block snapshot_words(wr:readbuf,wd:mutbuf,ws:mutbuf)
@@ -49,7 +49,14 @@ block snapshot_words(wr:readbuf,wd:mutbuf,ws:mutbuf)
   metadata_ok:bool = bool.and(range_ok,size_stays)
   transition_ok:bool = bool.and(pos_ok,gen_ok2)
   accept_transition:bool = bool.and(metadata_ok,transition_ok)
-  branch accept_transition header_start(wr,wd) reject()
+  branch accept_transition payload_check(wr,wd,ws) reject()
+block payload_check(pr:readbuf,pd:mutbuf,ps:mutbuf)
+  payload_reply_offset:usize = const() {"value":32}
+  payload_snapshot_offset:usize = const() {"value":48}
+  actual_payload:u8 = buffer.load(pr,payload_reply_offset)
+  expected_payload:u8 = buffer.load(ps,payload_snapshot_offset)
+  accept_payload:bool = compare.eq(actual_payload,expected_payload)
+  branch accept_payload header_start(pr,pd) reject()
 block header_start(hs_reply:readbuf,hs_dst:mutbuf)
   hs_zero:usize = const() {"value":0}
   jump header_loop(hs_reply,hs_dst,hs_zero)
