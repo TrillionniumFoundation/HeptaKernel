@@ -1,0 +1,81 @@
+name: Scoped HIA IPv6 TCP incoming ACK window publication (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'src/ipv6_tcp_ack_window_publish.hepta'
+      - 'tests/test_ipv6_tcp_ack_window_publish.py'
+      - '.github/workflows/ipv6-tcp-ack-window-publish.yml'
+      - 'src/ipv6_tcp_ack_window_record.hepta'
+      - 'tests/test_ipv6_tcp_ack_window_record.py'
+      - 'src/ipv6_tcp_ack_tuple.hepta'
+      - 'src/ipv6_tcp_syn_record.hepta'
+      - 'src/ipv6_tcp_ack_build_scale_record.hepta'
+      - 'tests/test_ipv6_tcp_ack_input.py'
+      - 'tests/test_ipv6_tcp_ack_apply.py'
+      - 'tests/test_ipv6_tcp_ack_build_scale_record.py'
+      - 'tests/test_ipv6_tcp_syn_record.py'
+  push:
+    paths:
+      - 'src/ipv6_tcp_ack_window_publish.hepta'
+      - 'tests/test_ipv6_tcp_ack_window_publish.py'
+      - '.github/workflows/ipv6-tcp-ack-window-publish.yml'
+      - 'src/ipv6_tcp_ack_window_record.hepta'
+      - 'tests/test_ipv6_tcp_ack_window_record.py'
+      - 'src/ipv6_tcp_ack_tuple.hepta'
+      - 'src/ipv6_tcp_syn_record.hepta'
+      - 'src/ipv6_tcp_ack_build_scale_record.hepta'
+      - 'tests/test_ipv6_tcp_ack_input.py'
+      - 'tests/test_ipv6_tcp_ack_apply.py'
+      - 'tests/test_ipv6_tcp_ack_build_scale_record.py'
+      - 'tests/test_ipv6_tcp_syn_record.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Native compiler, inherited and new byte-bound evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          p=build/ipv6-tcp-ack-window-publish
+          mkdir -p "$p"
+          git rev-parse HEAD > "$p/commit.txt"
+          c="$PWD/.toolchain/compiler/native-compiler"
+          python3 -I -B tests/test_ipv6_tcp_ack_window_publish.py --compiler "$c" | tee "$p/first.json"
+          python3 -I -B tests/test_ipv6_tcp_ack_window_publish.py --compiler "$c" | tee "$p/second.json"
+          cmp "$p/first.json" "$p/second.json"
+          python3 -I -B tests/test_ipv6_tcp_ack_window_record.py --compiler "$c" | tee "$p/parent-window.json"
+          python3 -I -B tests/test_ipv6_tcp_ack_build_scale_record.py --compiler "$c" | tee "$p/parent.json"
+          python3 -I -B tests/test_ipv6_tcp_ack_tuple.py --compiler "$c" | tee "$p/ack-tuple.json"
+          cp src/ipv6_tcp_ack_window_publish.hepta "$p/source.hepta"
+          env -i PATH= "$c" < "$p/source.hepta" > "$p/native.o"
+          env -i PATH= "$c" < "$p/source.hepta" > "$p/native-repeat.o"
+          cmp "$p/native.o" "$p/native-repeat.o"
+          test "$(nm -g --defined-only "$p/native.o" | awk '{print $3}')" = f0
+          objcopy --dump-section .text="$p/native.text" "$p/native.o" "$RUNNER_TEMP/ack-window-inspect.o"
+          python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("build/ipv6-tcp-ack-window-publish"); r=json.loads((p/"first.json").read_text()); assert all(hashlib.sha256((p/f).read_bytes()).hexdigest()==r[k] for f,k in (("source.hepta","source_sha"),("native.o","object_sha"),("native.text","text_sha")))'
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ipv6-tcp-ack-window-publish-${{ github.sha }}
+          path: build/ipv6-tcp-ack-window-publish
+          if-no-files-found: error
+          retention-days: 14
