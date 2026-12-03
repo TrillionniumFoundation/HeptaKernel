@@ -1,0 +1,63 @@
+name: Native raw F_DUPFD admission (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'src/vfs_fd_fcntl_dupfd_raw.hepta'
+      - 'src/vfs_fd_duplicate_lowest.hepta'
+      - 'src/vfs_fd_lifecycle.hepta'
+      - 'tests/test_vfs_fd_fcntl_dupfd_raw.py'
+      - 'tests/test_vfs_fd_duplicate_lowest.py'
+      - 'tests/test_linux_raw_fcntl_dupfd.py'
+      - 'tests/test_vfs_ram_file.py'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-fd-fcntl-dupfd-raw.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  raw-fcntl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and raw Linux comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/fd-fcntl-raw-commit.txt
+          python3 -I -S -B tests/test_linux_raw_fcntl_dupfd.py > build/fd-fcntl-host.json
+          for run in a b; do
+            python3 -I -S -B tests/test_vfs_fd_fcntl_dupfd_raw.py .toolchain/compiler/native-compiler "build/fd-fcntl-raw-$run"
+          done
+          cmp build/fd-fcntl-raw-a/report.json build/fd-fcntl-raw-b/report.json
+          python3 -I -S -B tests/test_vfs_fd_duplicate_lowest.py .toolchain/compiler/native-compiler build/fd-fcntl-inherited
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vfs-fd-fcntl-raw-${{ github.sha }}
+          path: |
+            build/fd-fcntl-raw-*/report.json
+            build/fd-fcntl-raw-*/*.o
+            build/fd-fcntl-raw-*/*.object.text
+            build/fd-fcntl-inherited/report.json
+            build/fd-fcntl-host.json
+            build/fd-fcntl-raw-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
