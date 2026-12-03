@@ -1,0 +1,33 @@
+name: Scoped host Linux raw F_DUPFD ABI oracle
+on:
+  pull_request:
+    paths:
+      - 'tests/test_linux_raw_fcntl_dupfd.py'
+      - '.github/workflows/linux-raw-fcntl-dupfd.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-raw-fcntl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compare two real x86-64 Linux raw syscall runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/raw-fcntl
+          git rev-parse HEAD > build/raw-fcntl/commit.txt
+          for run in first second; do
+            python3 -I -S -B tests/test_linux_raw_fcntl_dupfd.py | tee "build/raw-fcntl/${run}.json"
+          done
+          cmp build/raw-fcntl/{first,second}.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-raw-fcntl-dupfd-${{ github.sha }}
+          path: build/raw-fcntl
+          if-no-files-found: error
+          retention-days: 14
