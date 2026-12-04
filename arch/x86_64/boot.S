@@ -2342,7 +2342,12 @@ rsp0_ring3_exercise64:
 #else
     movq $ARENA_MIN, %rax
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FCNTL
+    leaq gfcntl_user_start(%rip), %rsi
+    movq %rax, %rdi
+    movl $(gfcntl_user_end-gfcntl_user_start), %ecx
+    rep movsb
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE)
     leaq gclose_user_start(%rip), %rsi
     movq %rax, %rdi
     movl $(gclose_user_end-gclose_user_start), %ecx
@@ -2740,6 +2745,9 @@ rsp0_ring3_exercise64:
 
 rsp0_ring3_fault64:
     cli
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FCNTL
+    jmp gfcntl_fault
+#endif
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS
     cmpq $(ARENA_MIN+guest_alias_user_bad_ud-guest_alias_user_start), 0(%rsp)
     je guest_alias_bad_user
@@ -2993,6 +3001,9 @@ rsp0_ring3_fault64:
 /* NON-HIA isolated CPL0 entry: capture user RSP without touching it, then
  * switch to a supervisor stack before any push, call or memory-return. */
 syscall_kernel_entry64:
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FCNTL
+    jmp gfcntl_entry
+#endif
     movq %rsp, syscall_user_rsp(%rip)
 #ifdef HEPTAKERNEL_TEST_SYSCALL_STACK_BYPASS
     pushfq                  /* deliberately corrupt the user stack */
@@ -3469,6 +3480,8 @@ pread_done:
 #include "vfs_guest_close.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
 #include "vfs_guest_alias.inc.S"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_FCNTL)
+#include "vfs_guest_fcntl.inc.S"
 #endif
 syscall_stack_corrupt64:
     leaq message_syscall_stack_corrupt(%rip), %rsi

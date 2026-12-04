@@ -18,6 +18,9 @@ between the previously separate guest, FD and network implementation lines.
 | Task switching and reads | Real PIT A/B/A CPL3/CR3 transitions; native descriptor routing, file-state update and pre/post publication checks | 11 inherited guest targets, 132 PC/Q35 observations |
 | Guest FD lifetime | Native close/borrow/reissue and occupied descriptor replacement under exclusive ownership | 18 close and 6 alias QEMU cases, with Linux host oracles |
 | Coordinated descriptor flags | New native `F_DUPFD`, `F_GETFD`, `F_SETFD`, `F_DUPFD_CLOEXEC`; destination row and flags initialized in one call | 43,669 model calls, 24 protected calls, 90 raw Linux comparisons and 9 compiled controls |
+| Coordinated descriptor lifecycle | New native close, dup2 and dup3 publish descriptor and flag generations together; occupied replacement and same-fd semantics | 17,280 model calls, 6,144 persistent steps, 172 raw Linux comparisons, 18 protected calls and 10 compiled controls |
+| Native CLOEXEC sweep | Full-table preflight closes flagged rows and emits exact OFD release records; late refusals preserve all state | 1,179 model calls, 610 idempotence checks, 20 protected calls; 8 actual Linux exec images verify 64 closes and 64 survivors |
+| Guest fcntl composition | 34 actual CPL3 calls exercise native fcntl, shared-cursor reads and close/reuse; all preserved GPRs checked | PC/Q35 positive and six hostile images; complete text of 23 native objects bound to final images |
 | Network components | 39 native HIA checksum, IPv4/IPv6, ICMPv6 and bounded TCP components | 38 suites; all 39 sources independently verified and native objects reproduced; 274 mutation controls |
 
 The original foundation replay used the source tree
@@ -26,7 +29,10 @@ The original foundation replay used the source tree
 76 guarded calls and the final 123-case boot matrix, as well as the guest
 campaigns above. Boot prerequisite campaigns ran as actual make dependencies.
 The networking replay and compiler/artifact identities are recorded separately
-in `validation/network-integration-20261203.json`.
+in `validation/network-integration-20261203.json`. The new descriptor and
+user-mode composition reports are in `validation/native-fd-table-ops-20261203.json`,
+`validation/native-fd-exec-close-20261203.json` and
+`validation/guest-fcntl-20261203.json`.
 
 The network integration also fixes a test-artifact defect: GNU objcopy section
 inspection could rewrite its input before its hash was reported. The checksum
@@ -38,9 +44,9 @@ object/shared library remain unchanged. The native machine text is unchanged.
 1. Integrate and qualify the existing experimental HIA privileged backend and
    kernel adoption lines against this candidate, then replace each remaining
    non-HIA privileged/bootstrap function with tested native HIA code.
-2. Connect the newly coordinated descriptor operations to actual user-mode
-   syscall entry, preserve the full register/return contract, and extend
-   process identity, descriptor/OFD lifetime and exec semantics.
+2. Extend the actual user-mode descriptor path from the completed fcntl fixture
+   to coordinated close/dup2/dup3, process identity, descriptor/OFD lifetime and
+   exec semantics, preserving the complete register/return contract.
 3. Advance from bounded supplied-buffer networking to real device queue,
    DMA/IRQ and guest socket data flow, with actual independent peers.
 4. Complete memory ownership/concurrency, scheduler/process lifecycle, signals,
