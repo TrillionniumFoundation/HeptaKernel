@@ -3328,6 +3328,7 @@ build/guest-pit-fd-post-snapshot-copy-post-mutant-multiboot.elf: build/guest-pit
 	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf" "$@"
 
 include tools/privileged_io.mk
+include tools/net_e1000.mk
 
 # A failed external object inspection cannot publish a native build artifact.
 .PHONY: test-build-publication
