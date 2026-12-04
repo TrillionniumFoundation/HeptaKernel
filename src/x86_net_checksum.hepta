@@ -1,0 +1,58 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(linux_x86_csum_fold,linux_x86_csum_block_add)
+fn linux_x86_csum_fold(in_sum:u64) -> (u64) effects(trap) entry(start)
+block start(in_sum:u64)
+  mask32:u64 = const() {"value":4294967295}
+  valid:bool = compare.le(in_sum,mask32)
+  branch valid fold(in_sum) refuse()
+block fold(w:u64)
+  sh:u64 = const() {"value":16}
+  mask16:u64 = const() {"value":65535}
+  hi:u64 = int.shr.checked(w,sh)
+  lo:u64 = bit.and(w,mask16)
+  halfsum:u64 = int.add.wrap(hi,lo)
+  carry:u64 = int.shr.checked(halfsum,sh)
+  wrapped:u64 = bit.and(halfsum,mask16)
+  added:u64 = int.add.wrap(wrapped,carry)
+  complemented:u64 = bit.xor(added,mask16)
+  ret(complemented)
+block refuse()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+end
+fn linux_x86_csum_block_add(left:u64,right:u64,parity:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64,parity:u64)
+  m:u64 = const() {"value":4294967295}
+  valid_l:bool = compare.le(left,m)
+  branch valid_l check_right(left,right,parity,m) refuse()
+block check_right(l0:u64,r0:u64,p0:u64,m0:u64)
+  valid_r:bool = compare.le(r0,m0)
+  branch valid_r check_parity(l0,r0,p0) refuse()
+block check_parity(l1:u64,r1:u64,p1:u64)
+  one:u64 = const() {"value":1}
+  valid_p:bool = compare.le(p1,one)
+  branch valid_p byte_phase(l1,r1,p1,one) refuse()
+block byte_phase(l2:u64,r2:u64,p2:u64,one2:u64)
+  odd:bool = compare.eq(p2,one2)
+  branch odd rotate(l2,r2) combine(l2,r2)
+block rotate(l3:u64,r3:u64)
+  sh8:u64 = const() {"value":8}
+  sh24:u64 = const() {"value":24}
+  byte:u64 = const() {"value":255}
+  high:u64 = int.shr.checked(r3,sh8)
+  low:u64 = bit.and(r3,byte)
+  rotated_high:u64 = int.shl.checked(low,sh24)
+  rotated:u64 = bit.or(high,rotated_high)
+  jump combine(l3,rotated)
+block combine(l4:u64,r4:u64)
+  sh32:u64 = const() {"value":32}
+  mask32:u64 = const() {"value":4294967295}
+  wide:u64 = int.add.wrap(l4,r4)
+  low32:u64 = bit.and(wide,mask32)
+  carry32:u64 = int.shr.checked(wide,sh32)
+  result:u64 = int.add.wrap(low32,carry32)
+  ret(result)
+block refuse()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+end

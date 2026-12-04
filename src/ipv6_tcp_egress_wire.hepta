@@ -1,0 +1,382 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn ipv6_tcp_egress_wire(o:readbuf,s:mutbuf,q:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(o:readbuf,s:mutbuf,q:mutbuf)
+  sl:usize = buffer.len(s)
+  sexact:usize = const() {"value":133}
+  smax:usize = const() {"value":65708}
+  slok:bool = compare.le(sexact,sl)
+  shok:bool = compare.le(sl,smax)
+  sok:bool = bool.and(slok,shok)
+  olen:usize = buffer.len(o)
+  oexact:usize = const() {"value":9}
+  ook:bool = compare.eq(olen,oexact)
+  ql:usize = buffer.len(q)
+  qexact:usize = const() {"value":131158}
+  qok:bool = compare.eq(ql,qexact)
+  sshape:bool = bool.and(sok,qok)
+  shape:bool = bool.and(sshape,ook)
+  branch shape ticket(o,s,q) refuse()
+block ticket(to:readbuf,ts:mutbuf,tq:mutbuf)
+  a52:usize = const() {"value":52}
+  a56:usize = const() {"value":56}
+  a60:usize = const() {"value":60}
+  a64:usize = const() {"value":64}
+  a68:usize = const() {"value":68}
+  h:u32 = call(ts,a52) {"function":"state_be32"}
+  l:u32 = call(ts,a56) {"function":"state_be32"}
+  eh:u32 = call(ts,a60) {"function":"state_be32"}
+  el:u32 = call(ts,a64) {"function":"state_be32"}
+  heq:bool = compare.eq(h,eh)
+  leq:bool = compare.eq(l,el)
+  same:bool = bool.and(heq,leq)
+  max:u32 = const() {"value":4294967295}
+  hmax:bool = compare.eq(h,max)
+  lmax:bool = compare.eq(l,max)
+  exhausted:bool = bool.and(hmax,lmax)
+  available:bool = bool.not(exhausted)
+  op:u8 = buffer.load(ts,a68)
+  three:u8 = const() {"value":3}
+  opcode:bool = compare.eq(op,three)
+  tpair:bool = bool.and(same,available)
+  good:bool = bool.and(tpair,opcode)
+  ti:usize = const() {"value":0}
+  branch good ticketmatch(to,ts,tq,h,l,ti) refuse()
+block ticketmatch(mo:readbuf,ms:mutbuf,mq:mutbuf,mh:u32,ml:u32,mi:usize)
+  nine:usize = const() {"value":9}
+  mmore:bool = compare.lt(mi,nine)
+  branch mmore ticketbyte(mo,ms,mq,mh,ml,mi) slots(ms,mq,mh,ml)
+block ticketbyte(jo:readbuf,js:mutbuf,jq:mutbuf,jh:u32,jl:u32,ji:usize)
+  jbase:usize = const() {"value":60}
+  jat:usize = int.add.wrap(jbase,ji)
+  jexpected:u8 = buffer.load(jo,ji)
+  jactual:u8 = buffer.load(js,jat)
+  jeq:bool = compare.eq(jexpected,jactual)
+  jone:usize = const() {"value":1}
+  jnext:usize = int.add.wrap(ji,jone)
+  branch jeq ticketmatch(jo,js,jq,jh,jl,jnext) refuse()
+block slots(ss:mutbuf,sq:mutbuf,sh:u32,slw:u32)
+  first:usize = const() {"value":0}
+  second:usize = const() {"value":65579}
+  pending:u32 = call(sq,first) {"function":"state_be32"}
+  length:u32 = call(sq,second) {"function":"state_be32"}
+  pvalid:bool = call(pending) {"function":"slot_length_valid"}
+  min:u32 = const() {"value":61}
+  maxlen:u32 = const() {"value":65575}
+  elo:bool = compare.le(min,length)
+  ehi:bool = compare.le(length,maxlen)
+  validpair:bool = bool.and(elo,ehi)
+  wide:usize = int.cast(length) {"mode":"wrap"}
+  extent:usize = buffer.len(ss)
+  prefix:usize = const() {"value":133}
+  capacity:usize = int.sub.wrap(extent,prefix)
+  destmax:usize = const() {"value":65575}
+  fits:bool = compare.le(wide,capacity)
+  bounded:bool = compare.le(capacity,destmax)
+  destgood:bool = bool.and(fits,bounded)
+  pgood:bool = bool.and(pvalid,validpair)
+  sgood:bool = bool.and(pgood,destgood)
+  frontiergood:bool = call(ss,sq,pending,length) {"function":"frontier_admit"}
+  admitted:bool = bool.and(sgood,frontiergood)
+  branch admitted credit_check(ss,sq,sh,slw,pending,wide,length) refuse()
+block credit_check(cs0:mutbuf,cq0:mutbuf,ch0:u32,cl0:u32,cp0:u32,cw0:usize,cn0:u32)
+  creditok:bool = call(cs0,cq0,cn0) {"function":"credit_admit"}
+  branch creditok wire_check(cs0,cq0,ch0,cl0,cp0,cw0,cn0) refuse()
+block wire_check(ws0:mutbuf,wq0:mutbuf,wh0:u32,wl0:u32,wp0:u32,ww0:usize,wn0:u32)
+  wireok:bool = call(wq0,wn0) {"function":"wire_admit"}
+  branch wireok quota(ws0,wq0,wh0,wl0,wp0,ww0,wn0) refuse()
+block quota(qs:mutbuf,qq:mutbuf,qh:u32,qlw:u32,qp:u32,qn:usize,qcount:u32)
+  qmax:u32 = const() {"value":4294967295}
+  qprev:u32 = const() {"value":4294967294}
+  qzero:u32 = const() {"value":0}
+  qhm:bool = compare.eq(qh,qmax)
+  qlm:bool = compare.eq(qlw,qprev)
+  qlast:bool = bool.and(qhm,qlm)
+  qbusy:bool = compare.ne(qp,qzero)
+  qblocked:bool = bool.and(qlast,qbusy)
+  qpass:bool = bool.not(qblocked)
+  qi:usize = const() {"value":0}
+  branch qpass copy(qs,qq,qh,qlw,qn,qcount,qi) refuse()
+block copy(cs:mutbuf,cq:mutbuf,ch:u32,cl:u32,cn:usize,cc:u32,ci:usize)
+  more:bool = compare.lt(ci,cn)
+  branch more byte(cs,cq,ch,cl,cn,cc,ci) release(cs,cq,ch,cl,cc)
+block byte(bs:mutbuf,bq:mutbuf,bh:u32,bl:u32,bn:usize,bc:u32,bi:usize)
+  base:usize = const() {"value":65583}
+  at:usize = int.add.wrap(base,bi)
+  value:u8 = buffer.load(bq,at)
+  bprefix:usize = const() {"value":133}
+  bdest:usize = int.add.wrap(bprefix,bi)
+  _ = buffer.store(bs,bdest,value)
+  bone:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,bone)
+  jump copy(bs,bq,bh,bl,bn,bc,next)
+block release(rs:mutbuf,rq:mutbuf,rh:u32,rl:u32,rc:u32)
+  rsecond:usize = const() {"value":65579}
+  rz:u32 = const() {"value":0}
+  rfrontat:usize = const() {"value":69}
+  rfront:u32 = call(rs,rfrontat) {"function":"state_be32"}
+  rheader:u32 = const() {"value":60}
+  rpayload:u32 = int.sub.wrap(rc,rheader)
+  rnewfront:u32 = int.add.wrap(rfront,rpayload)
+  rfrontdone:u32 = call(rs,rfrontat,rnewfront) {"function":"append_be32"}
+  cleared:u32 = call(rq,rsecond,rz) {"function":"append_be32"}
+  rone:u32 = const() {"value":1}
+  rnext:u32 = int.add.wrap(rl,rone)
+  carry:bool = compare.eq(rnext,rz)
+  branch carry high(rs,rh,rnext,rc) commit(rs,rh,rnext,rc)
+block high(hs:mutbuf,hh:u32,hl:u32,hc:u32)
+  hone:u32 = const() {"value":1}
+  hnext:u32 = int.add.wrap(hh,hone)
+  jump commit(hs,hnext,hl,hc)
+block commit(ps:mutbuf,ph:u32,pl:u32,pc:u32)
+  p52:usize = const() {"value":52}
+  p56:usize = const() {"value":56}
+  phdone:u32 = call(ps,p52,ph) {"function":"append_be32"}
+  pldone:u32 = call(ps,p56,pl) {"function":"append_be32"}
+  ret(pc)
+block refuse()
+  fail:u32 = const() {"value":4294967295}
+  ret(fail)
+end
+fn state_be32(buf:mutbuf,at:usize) -> (u32) effects(read,trap) entry(start)
+block start(buf:mutbuf,at:usize)
+  b0:u8 = buffer.load(buf,at)
+  w0:u32 = int.cast(b0) {"mode":"wrap"}
+  sh0:u32 = const() {"value":24}
+  v0:u32 = int.shl.checked(w0,sh0)
+  k1:usize = const() {"value":1}
+  p1:usize = int.add.wrap(at,k1)
+  b1:u8 = buffer.load(buf,p1)
+  w1:u32 = int.cast(b1) {"mode":"wrap"}
+  sh1:u32 = const() {"value":16}
+  v1:u32 = int.shl.checked(w1,sh1)
+  k2:usize = const() {"value":2}
+  p2:usize = int.add.wrap(at,k2)
+  b2:u8 = buffer.load(buf,p2)
+  w2:u32 = int.cast(b2) {"mode":"wrap"}
+  sh2:u32 = const() {"value":8}
+  v2:u32 = int.shl.checked(w2,sh2)
+  k3:usize = const() {"value":3}
+  p3:usize = int.add.wrap(at,k3)
+  b3:u8 = buffer.load(buf,p3)
+  w3:u32 = int.cast(b3) {"mode":"wrap"}
+  a:u32 = bit.or(v0,v1)
+  b:u32 = bit.or(v2,w3)
+  c:u32 = bit.or(a,b)
+  ret(c)
+end
+fn append_be32(b:mutbuf,i:usize,a:u32) -> (u32) effects(write,trap) entry(start)
+block start(b:mutbuf,i:usize,a:u32)
+  one:usize = const() {"value":1}
+  two:usize = const() {"value":2}
+  three:usize = const() {"value":3}
+  i1:usize = int.add.wrap(i,one)
+  i2:usize = int.add.wrap(i,two)
+  i3:usize = int.add.wrap(i,three)
+  sh24:u32 = const() {"value":24}
+  sh16:u32 = const() {"value":16}
+  sh8:u32 = const() {"value":8}
+  hi:u32 = int.shr.checked(a,sh24)
+  midhi:u32 = int.shr.checked(a,sh16)
+  midlo:u32 = int.shr.checked(a,sh8)
+  b0:u8 = int.cast(hi) {"mode":"wrap"}
+  b1:u8 = int.cast(midhi) {"mode":"wrap"}
+  b2:u8 = int.cast(midlo) {"mode":"wrap"}
+  b3:u8 = int.cast(a) {"mode":"wrap"}
+  _ = buffer.store(b,i,b0)
+  _ = buffer.store(b,i1,b1)
+  _ = buffer.store(b,i2,b2)
+  _ = buffer.store(b,i3,b3)
+  ret(a)
+end
+fn slot_length_valid(n:u32) -> (bool) effects() entry(start)
+block start(n:u32)
+  zero:u32 = const() {"value":0}
+  min:u32 = const() {"value":61}
+  max:u32 = const() {"value":65575}
+  empty:bool = compare.eq(n,zero)
+  low:bool = compare.le(min,n)
+  high:bool = compare.le(n,max)
+  range:bool = bool.and(low,high)
+  good:bool = bool.or(empty,range)
+  ret(good)
+end
+fn frontier_admit(s:mutbuf,q:mutbuf,p:u32,e:u32) -> (bool) effects(read,trap) entry(start)
+block start(s:mutbuf,q:mutbuf,p:u32,e:u32)
+  pvalid:bool = call(p) {"function":"slot_length_valid"}
+  min:u32 = const() {"value":61}
+  max:u32 = const() {"value":65575}
+  elo:bool = compare.le(min,e)
+  ehi:bool = compare.le(e,max)
+  evalid:bool = bool.and(elo,ehi)
+  valid:bool = bool.and(pvalid,evalid)
+  branch valid read(s,q,p,e) no()
+block read(rs:mutbuf,rq:mutbuf,rp:u32,re:u32)
+  a36:usize = const() {"value":36}
+  a40:usize = const() {"value":40}
+  a69:usize = const() {"value":69}
+  epos:usize = const() {"value":65627}
+  una:u32 = call(rs,a36) {"function":"state_be32"}
+  nxt:u32 = call(rs,a40) {"function":"state_be32"}
+  front:u32 = call(rs,a69) {"function":"state_be32"}
+  seq:u32 = call(rq,epos) {"function":"state_be32"}
+  span:u32 = int.sub.wrap(nxt,una)
+  sent:u32 = int.sub.wrap(front,una)
+  half:u32 = const() {"value":2147483648}
+  spanok:bool = compare.lt(span,half)
+  sentok:bool = compare.le(sent,span)
+  seqok:bool = compare.eq(seq,front)
+  rangeok:bool = bool.and(spanok,sentok)
+  allok:bool = bool.and(rangeok,seqok)
+  head:u32 = const() {"value":60}
+  payload:u32 = int.sub.wrap(re,head)
+  endseq:u32 = int.add.wrap(front,payload)
+  zero:u32 = const() {"value":0}
+  empty:bool = compare.eq(rp,zero)
+  branch allok select(rq,rp,nxt,endseq,empty) no()
+block select(sq:mutbuf,sp:u32,sn:u32,se:u32,sempty:bool)
+  branch sempty finish(sn,se) pending(sq,sp,sn,se)
+block pending(pq:mutbuf,pp:u32,pn:u32,pe:u32)
+  ppos:usize = const() {"value":48}
+  pseq:u32 = call(pq,ppos) {"function":"state_be32"}
+  pseqok:bool = compare.eq(pseq,pe)
+  phead:u32 = const() {"value":60}
+  ppayload:u32 = int.sub.wrap(pp,phead)
+  pend:u32 = int.add.wrap(pe,ppayload)
+  branch pseqok finish(pn,pend) no()
+block finish(fnxt:u32,fend:u32)
+  eq:bool = compare.eq(fnxt,fend)
+  ret(eq)
+block no()
+  bad:bool = const() {"value":false}
+  ret(bad)
+end
+fn credit_admit(s:mutbuf,q:mutbuf,e:u32) -> (bool) effects(read,trap) entry(start)
+block start(s:mutbuf,q:mutbuf,e:u32)
+  a36:usize = const() {"value":36}
+  a44:usize = const() {"value":44}
+  a48:usize = const() {"value":48}
+  a69:usize = const() {"value":69}
+  a129:usize = const() {"value":129}
+  una:u32 = call(s,a36) {"function":"state_be32"}
+  legacy:u32 = call(s,a44) {"function":"state_be32"}
+  mss:u32 = call(s,a48) {"function":"state_be32"}
+  front:u32 = call(s,a69) {"function":"state_be32"}
+  canonical:u32 = call(s,a129) {"function":"state_be32"}
+  mirror:bool = compare.eq(legacy,canonical)
+  maxwin:u32 = const() {"value":1073725440}
+  maxmss:u32 = const() {"value":65515}
+  wbound:bool = compare.le(canonical,maxwin)
+  mbound:bool = compare.le(mss,maxmss)
+  sixty:u32 = const() {"value":60}
+  payload:u32 = int.sub.wrap(e,sixty)
+  sent:u32 = int.sub.wrap(front,una)
+  sentwide:u64 = int.cast(sent) {"mode":"wrap"}
+  paywide:u64 = int.cast(payload) {"mode":"wrap"}
+  endflight:u64 = int.add.wrap(sentwide,paywide)
+  winwide:u64 = int.cast(canonical) {"mode":"wrap"}
+  fits:bool = compare.le(endflight,winwide)
+  mfits:bool = compare.le(payload,mss)
+  bounds:bool = bool.and(wbound,mbound)
+  room:bool = bool.and(fits,mfits)
+  pair:bool = bool.and(bounds,room)
+  pass:bool = bool.and(mirror,pair)
+  zero:usize = const() {"value":0}
+  branch pass tuple_scan(s,q,zero) no()
+block tuple_scan(ts:mutbuf,tq:mutbuf,ti:usize)
+  limit:usize = const() {"value":36}
+  more:bool = compare.lt(ti,limit)
+  branch more tuple_byte(ts,tq,ti) yes()
+block tuple_byte(bs:mutbuf,bq:mutbuf,bi:usize)
+  base:usize = const() {"value":65591}
+  at:usize = int.add.wrap(base,bi)
+  a:u8 = buffer.load(bs,bi)
+  b:u8 = buffer.load(bq,at)
+  same:bool = compare.eq(a,b)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,one)
+  branch same tuple_scan(bs,bq,next) no()
+block yes()
+  admitted_yes:bool = const() {"value":true}
+  ret(admitted_yes)
+block no()
+  admitted_no:bool = const() {"value":false}
+  ret(admitted_no)
+end
+fn wire_admit(q:mutbuf,n:u32) -> (bool) effects(read,trap) entry(start)
+block start(q:mutbuf,n:u32)
+  a0:usize = const() {"value":65583}
+  a4:usize = const() {"value":65587}
+  a5:usize = const() {"value":65588}
+  a6:usize = const() {"value":65589}
+  a52:usize = const() {"value":65635}
+  a53:usize = const() {"value":65636}
+  b0:u8 = buffer.load(q,a0)
+  v:u8 = const() {"value":240}
+  vb:u8 = bit.and(b0,v)
+  sixv:u8 = const() {"value":96}
+  vok:bool = compare.eq(vb,sixv)
+  b4:u8 = buffer.load(q,a4)
+  b5:u8 = buffer.load(q,a5)
+  h:u32 = int.cast(b4) {"mode":"wrap"}
+  l:u32 = int.cast(b5) {"mode":"wrap"}
+  eight:u32 = const() {"value":8}
+  high:u32 = int.shl.checked(h,eight)
+  plen:u32 = bit.or(high,l)
+  forty:u32 = const() {"value":40}
+  actual:u32 = int.sub.wrap(n,forty)
+  sizeok:bool = compare.eq(plen,actual)
+  proto:u8 = buffer.load(q,a6)
+  six:u8 = const() {"value":6}
+  pok:bool = compare.eq(proto,six)
+  b52:u8 = buffer.load(q,a52)
+  b53:u8 = buffer.load(q,a53)
+  hdr:u8 = const() {"value":80}
+  ack:u8 = const() {"value":16}
+  hok:bool = compare.eq(b52,hdr)
+  fok:bool = compare.eq(b53,ack)
+  va:bool = bool.and(vok,sizeok)
+  vb2:bool = bool.and(pok,hok)
+  vc:bool = bool.and(va,vb2)
+  shape:bool = bool.and(vc,fok)
+  pwide:u64 = int.cast(actual) {"mode":"wrap"}
+  proto64:u64 = const() {"value":6}
+  initial:u64 = int.add.wrap(pwide,proto64)
+  first:usize = const() {"value":65591}
+  nw:usize = int.cast(n) {"mode":"wrap"}
+  endat:usize = int.add.wrap(a0,nw)
+  branch shape walk(q,first,endat,initial) reject()
+block walk(wq:mutbuf,wi:usize,we:usize,ws:u64)
+  more:bool = compare.lt(wi,we)
+  branch more word(wq,wi,we,ws) fold(ws)
+block word(tq:mutbuf,ti:usize,te:usize,ts:u64)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(ti,one)
+  b:u8 = buffer.load(tq,ti)
+  wide:u64 = int.cast(b) {"mode":"wrap"}
+  shift:u64 = const() {"value":8}
+  upper:u64 = int.shl.checked(wide,shift)
+  total:u64 = int.add.wrap(ts,upper)
+  haslo:bool = compare.lt(next,te)
+  branch haslo low(tq,next,te,total) fold(total)
+block low(lq:mutbuf,li:usize,le:usize,ls:u64)
+  lb:u8 = buffer.load(lq,li)
+  lw:u64 = int.cast(lb) {"mode":"wrap"}
+  lsum:u64 = int.add.wrap(ls,lw)
+  lo:usize = const() {"value":1}
+  ln:usize = int.add.wrap(li,lo)
+  jump walk(lq,ln,le,lsum)
+block fold(fs:u64)
+  mask:u64 = const() {"value":65535}
+  shift16:u64 = const() {"value":16}
+  low16:u64 = bit.and(fs,mask)
+  high16:u64 = int.shr.checked(fs,shift16)
+  half:u64 = int.add.wrap(low16,high16)
+  low2:u64 = bit.and(half,mask)
+  high2:u64 = int.shr.checked(half,shift16)
+  result:u64 = int.add.wrap(low2,high2)
+  good:bool = compare.eq(result,mask)
+  ret(good)
+block reject()
+  bad:bool = const() {"value":false}
+  ret(bad)
+end

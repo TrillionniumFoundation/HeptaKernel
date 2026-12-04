@@ -4,7 +4,7 @@
 build/x86-shootdown-admit.o: src/x86_shootdown_admit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.shootdown.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-shootdown-admit.so: build/x86-shootdown-admit.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-shootdown-liar.o: tests/negative/x86_shootdown_allow_all.hepta | build check-compiler
@@ -26,7 +26,7 @@ test: test-x86-shootdown-admit
 build/x86-shootdown-page-bound.o: src/x86_shootdown_page_bound.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.page-bound.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-shootdown-page-bound.so: build/x86-shootdown-page-bound.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-shootdown-page-bound-liar.o: tests/negative/x86_shootdown_page_bound_allow_all.hepta | build check-compiler

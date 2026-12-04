@@ -1,0 +1,66 @@
+name: Bounded CPL3 pwrite composition (HOLD)
+on:
+  push:
+    paths:
+      - 'tests/*guest_pwrite.py'
+      - '.github/workflows/vfs-guest-pwrite.yml'
+  pull_request:
+    paths:
+      - 'arch/x86_64/boot.S'
+      - 'tests/*guest_pread.py'
+      - 'tests/*guest_pwrite.py'
+      - 'src/vfs_fd_route.hepta'
+      - 'src/vfs_ram_file_copy.hepta'
+      - '.github/workflows/vfs-guest-pwrite.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qemu-pwrite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Install the QEMU x86 test dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+      - name: Boot the pwrite, refusal, mutants and inherited pread cases on PC and Q35
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/guest-pwrite-commit.txt
+          sha256sum src/vfs_fd_route.hepta src/vfs_ram_file_copy.hepta > build/guest-pwrite-subjects.txt
+          python3 -I -S -B tests/build_guest_pwrite.py .toolchain/compiler/native-compiler | tee build/guest-pwrite-image-sha256.txt
+          python3 -I -S -B tests/test_guest_pwrite.py qemu-system-x86_64
+          python3 -I -S -B tests/build_guest_pread.py .toolchain/compiler/native-compiler | tee build/guest-pread-image-sha256.txt
+          python3 -I -S -B tests/test_guest_pread.py qemu-system-x86_64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-pwrite-${{ github.sha }}
+          path: |
+            build/guest-pread-*.log
+            build/guest-pwrite-*.log
+            build/guest-pwrite-commit.txt
+            build/guest-pwrite-subjects.txt
+            build/guest-pwrite-image-sha256.txt
+            build/guest-pread-image-sha256.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14

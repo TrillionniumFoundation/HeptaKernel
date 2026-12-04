@@ -1,0 +1,117 @@
+name: Native HIA descriptor lifecycle through actual CPL3 syscalls
+on:
+  push:
+    paths:
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/vfs_guest_fcntl.inc.S'
+      - 'arch/x86_64/vfs_guest_fd_exec.inc.S'
+      - 'arch/x86_64/vfs_guest_fd_exec_user.inc.S'
+      - 'arch/x86_64/linker.ld'
+      - 'src/vfs_fd_fcntl.hepta'
+      - 'src/vfs_fd_table_ops.hepta'
+      - 'src/vfs_fd_exec_close.hepta'
+      - 'src/vfs_fd_lifecycle.hepta'
+      - 'src/vfs_fd_route.hepta'
+      - 'src/vfs_ram_file.hepta'
+      - 'src/x86_guest_read_admit.hepta'
+      - 'src/x86_guest_read_checked_copy.hepta'
+      - 'src/elf64_load_segments.hepta'
+      - 'src/elf64_page_plan.hepta'
+      - 'src/elf64_page_fill.hepta'
+      - 'src/x86_syscall_stack_admit.hepta'
+      - 'src/x86_syscall_return_frame.hepta'
+      - 'tests/build_guest_fcntl.py'
+      - 'tests/build_guest_fd_exec.py'
+      - 'tests/test_guest_fd_exec.py'
+      - 'tests/fixtures/guest_fd_exec_b.S'
+      - 'tests/fixtures/guest_fd_exec_b.ld'
+      - 'tests/test_guest_fcntl.py'
+      - 'tests/build_guest_pwrite.py'
+      - 'tools/vfs_fcntl.mk'
+      - 'tools/pack_boot_cases.py'
+      - 'tests/boot-cases.json'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-guest-fcntl.yml'
+  pull_request:
+    paths:
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/vfs_guest_fcntl.inc.S'
+      - 'arch/x86_64/vfs_guest_fd_exec.inc.S'
+      - 'arch/x86_64/vfs_guest_fd_exec_user.inc.S'
+      - 'arch/x86_64/linker.ld'
+      - 'src/vfs_fd_fcntl.hepta'
+      - 'src/vfs_fd_table_ops.hepta'
+      - 'src/vfs_fd_exec_close.hepta'
+      - 'src/vfs_fd_lifecycle.hepta'
+      - 'src/vfs_fd_route.hepta'
+      - 'src/vfs_ram_file.hepta'
+      - 'src/x86_guest_read_admit.hepta'
+      - 'src/x86_guest_read_checked_copy.hepta'
+      - 'src/elf64_load_segments.hepta'
+      - 'src/elf64_page_plan.hepta'
+      - 'src/elf64_page_fill.hepta'
+      - 'src/x86_syscall_stack_admit.hepta'
+      - 'src/x86_syscall_return_frame.hepta'
+      - 'tests/build_guest_fcntl.py'
+      - 'tests/build_guest_fd_exec.py'
+      - 'tests/test_guest_fd_exec.py'
+      - 'tests/fixtures/guest_fd_exec_b.S'
+      - 'tests/fixtures/guest_fd_exec_b.ld'
+      - 'tests/test_guest_fcntl.py'
+      - 'tests/build_guest_pwrite.py'
+      - 'tools/vfs_fcntl.mk'
+      - 'tools/pack_boot_cases.py'
+      - 'tests/boot-cases.json'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-guest-fcntl.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  user-mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 build-essential binutils
+      - name: Reproduce the locked HIA compiler
+        run: python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+      - name: Execute native descriptor operations through actual CPL3 syscalls
+        run: |
+          make test-guest-fcntl test-guest-fd-exec HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
+          git rev-parse HEAD > build/guest-fcntl-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-fcntl-${{ github.sha }}
+          path: |
+            build/guest-fcntl-*.json
+            build/guest-fcntl-*.txt
+            build/guest-fcntl-*.log
+            build/guest-fcntl-*.trace
+            build/guest-fcntl-*.elf
+            build/guest-fcntl-*.o
+            build/guest-fcntl-*.hepta
+            build/guest-fd-exec-*.json
+            build/guest-fd-exec-*.log
+            build/guest-fd-exec-*.trace
+            build/guest-fd-exec-*.elf
+            build/guest-fd-exec-*.o
+            build/guest-fd-exec-*.hepta
+            .toolchain/compiler/bootstrap-report.json

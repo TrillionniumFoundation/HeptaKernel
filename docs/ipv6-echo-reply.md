@@ -1,0 +1,9 @@
+# Bounded native ICMPv6 echo reply construction (HOLD)
+
+The native HIA routine exports a bounded transformation of one complete, unextended IPv6 Echo Request into a separate caller-owned output buffer. The existing ingress routine is retained byte-for-byte within this compilation unit. The wrapper requires request type 128, code zero, a verified pseudo-header checksum, nonzero nonmulticast source and destination addresses, a captured declared payload, and sufficient output capacity before the first write. It returns the exact IPv6 packet length, or UINT32_MAX with all buffers unchanged. It does not consume capture padding.
+
+Output uses version 6, zero traffic class and flow label, next header 58, hop limit 64, swapped addresses, type 129 and unchanged identifier, sequence and data. With a valid request the one’s-complement sum changes only by 0x0100 (the type word); the implementation updates the checksum with end-around carry. The independent Python oracle recomputes the entire pseudo-header checksum, including odd and maximal payloads and the computed-zero boundary. It compares every byte, checks input/state preservation, output suffix and adjacent canaries, checks malformed requests and short capacities, and exercises distinct compiled mutants.
+
+The raw ABI requires nonoverlapping, valid, stable caller-owned input, output and state extents. It does not establish pointer authority, synchronization, route/source-address ownership, IPsec, extension headers, fragmentation, NDP, multicast reply policy, NIC, DMA, live packet transmission, sockets or Linux equivalence. A fixed hop limit is a test policy, not a general route policy. No acceptance gate or syscall row is changed.
+
+CI runs the new independent oracle twice, reruns the parent IPv4 UDP, IPv6 UDP, ICMPv6 ingress and streaming checksum checks, and preserves source and two independent empty-PATH native ELF objects plus .text and reports. Full Linux acceptance remains HOLD.

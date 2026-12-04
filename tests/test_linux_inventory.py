@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("linux_inventory", ROOT / "tools/linux_inventory.py")
@@ -196,6 +197,94 @@ def inspect(report_dir: Path, commit: str) -> None:
         assert hashlib.sha256((report_dir / file).read_bytes()).hexdigest() == report[field]
 
 
+def expect_failure(operation, message: str) -> None:
+    try:
+        operation()
+    except ValueError as exc:
+        assert message in str(exc), exc
+    else:
+        raise AssertionError(f"corrupt inventory accepted: {message}")
+
+
+def check_tree_completeness(source: Path, commit: str, lock: Path, out: Path) -> None:
+    leaves = inventory.enumerate_entries(source, commit)
+    directories = inventory.enumerate_directory_objects(source, commit)
+    root = git(source, "rev-parse", "HEAD^{tree}")
+    expect_failure(lambda: inventory.tree_listing_rows(b"truncated"),
+                   "truncated NUL-delimited")
+    expect_failure(lambda: inventory.tree_listing_rows(b"record\0\0"),
+                   "empty record")
+    check = inventory.verify_tree_rows
+    assert check(leaves, directories, root) == len(directories) + 1
+    leaf, original = leaves[0]
+    changed_oid = (leaf, {**original, "oid": "1" * 40})
+    changed_mode = (leaf, {**original, "mode": "160000"})
+    corruptions = (
+        (leaves[1:], directories, root, "Git tree hash mismatch"),
+        ([changed_oid] + leaves[1:], directories, root, "Git tree hash mismatch"),
+        ([changed_mode] + leaves[1:], directories, root, "mode/type/OID"),
+        (leaves + leaves[:1], directories, root, "duplicate Git tree path"),
+        (leaves, directories[1:], root, "missing parent Git tree"),
+        ([r for r in leaves if not r[0].startswith(b"drivers/")],
+         [r for r in directories if r[0] != b"drivers" and not r[0].startswith(b"drivers/")],
+         root, "Git tree hash mismatch for b'/'"),
+        (leaves, directories, "f" * 40, "Git tree hash mismatch for b'/'"),
+    )
+    for entry_rows, dir_rows, root_oid, message in corruptions:
+        expect_failure(lambda: check(entry_rows, dir_rows, root_oid), message)
+
+    verify = inventory.verify_emitted_tree
+    verified = verify(source, lock, out)
+    assert verified["status"] == "PINNED_GIT_TRACKED_PATHS_MODES_OIDS_COMPLETE"
+    assert not verified["blob_content_rehashed"] and not verified["semantic_inventory_complete"]
+    report_path = out / "report.json"
+    report_before = report_path.read_bytes()
+    paths_file = out / "source-paths.jsonl"
+    paths_before = paths_file.read_bytes()
+    omitted = paths_before.split(b"\n", 1)[1]
+    paths_file.write_bytes(omitted)
+    expect_failure(lambda: verify(source, lock, out), "artifact digest mismatch")
+
+    # Re-signing the inventory's own SHA-256/counts cannot hide missing
+    # leaves: completeness is anchored to the original Git commit hash.
+    forged = json.loads(report_before)
+    forged["source_paths_sha256"] = hashlib.sha256(omitted).hexdigest()
+    forged["counts"]["tracked_paths"] -= 1
+    report_path.write_text(json.dumps(forged))
+    expect_failure(lambda: verify(source, lock, out), "Git tree hash mismatch")
+    paths_file.write_bytes(paths_before)
+    report_path.write_bytes(report_before)
+
+    # Verify subprocess argument placement without creating replacement refs.
+    with mock.patch.object(inventory.subprocess, "run") as run:
+        run.return_value.stdout = b""
+        run.return_value.returncode = 1
+        inventory.git(source, "cat-file", "commit", commit)
+        assert inventory.enumerate_device_table_mentions(source, commit, []) == b""
+        assert inventory.enumerate_device_table_invocations(source, commit, []) == b""
+        assert len(run.call_args_list) == 3
+        for call in run.call_args_list:
+            assert call.args[0][:4] == ["git", "--no-replace-objects", "-C", str(source)]
+
+
+def check_git_object_order(root: Path) -> None:
+    root.mkdir()
+    git(root, "init", "-q")
+    put(root, "name/file", "nested\n")
+    put(root, "name.c", "same prefix sorts before directory\n")
+    put(root, "name0", "same prefix sorts after directory\n")
+    put(root, "name0.c", "other prefix sorts after regular file\n")
+    (root / "name.c").chmod(0o755)
+    git(root, "add", "-A")
+    git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+        "commit", "-qm", "sort raw tree with Git")
+    commit = git(root, "rev-parse", "HEAD")
+    leaves = inventory.enumerate_entries(root, commit)
+    directories = inventory.enumerate_directory_objects(root, commit)
+    assert inventory.verify_tree_rows(leaves, directories, git(root, "write-tree")) == 2
+    assert dict(leaves)[b"name.c"]["mode"] == "100755"
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="heptakernel-linux-inventory-") as temp:
         parent = Path(temp)
@@ -204,6 +293,8 @@ def main() -> None:
         first = parent / "first"
         inventory.build(source, lock, first)
         inspect(first, commit)
+        check_tree_completeness(source, commit, lock, first)
+        check_git_object_order(parent / "git-order")
 
         # Worktree mutation must not alter data extracted from immutable tree
         # objects at the pinned commit.
@@ -246,6 +337,9 @@ def main() -> None:
         "fixture_device_table_mentions": 4,
         "non_utf8_and_newline_paths": "PASS",
         "symlink_and_gitlink": "PASS", "immutable_blob_read": "PASS",
+        "tree_hash_reconstruction": "PASS",
+        "omitted_subtree_and_forged_count": "REJECTED",
+        "git_no_replace_subprocess_arguments": "PASS",
         "deterministic_byte_replay": "PASS", "wrong_sha_fail_closed": "PASS",
         "linux_full_rewrite_complete": False,
     }, sort_keys=True))

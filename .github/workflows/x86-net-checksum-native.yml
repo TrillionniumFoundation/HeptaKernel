@@ -1,0 +1,75 @@
+name: Scoped native HIA x86 checksum arithmetic
+
+on:
+  pull_request:
+    paths:
+      - 'src/x86_net_checksum.hepta'
+      - 'tests/test_x86_net_checksum.py'
+      - '.github/workflows/x86-net-checksum-native.yml'
+  push:
+    branches: [main, 'automation/dot-x86-net-checksum-*']
+    paths:
+      - 'src/x86_net_checksum.hepta'
+      - 'tests/test_x86_net_checksum.py'
+      - '.github/workflows/x86-net-checksum-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-x86-net-checksum:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check out locked HIA source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Check out pinned Linux oracle headers
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: torvalds/linux
+          ref: 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d
+          path: .upstream/linux
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /include/net/checksum.h
+            /include/linux/bitops.h
+            /arch/x86/include/asm/checksum_64.h
+      - name: Rebuild compiler, verify HIA, and run exact Linux comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .upstream/linux rev-parse HEAD)" = 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          PYTHONPATH=.toolchain/hepta python3 -B - <<'PY'
+          from pathlib import Path
+          from hepta.hia_agent_assembly import assemble_program
+          assemble_program(Path("src/x86_net_checksum.hepta").read_bytes())
+          PY
+          mkdir -p build
+          python3 -I -B tests/test_x86_net_checksum.py --compiler .toolchain/compiler/native-compiler \
+            --linux-root .upstream/linux --report build/x86-net-checksum-native.json
+      - name: Retain exact candidate evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: x86-net-checksum-native-${{ github.sha }}
+          path: build/x86-net-checksum-native.json
+          if-no-files-found: error
+          retention-days: 14

@@ -1,8 +1,11 @@
 SHELL := /bin/sh
+.DEFAULT_GOAL := all
 HEPTA_COMPILER ?= hia-native-compiler
 QEMU ?= qemu-system-x86_64
 PYTHON ?= python3
 COMPILER_SHA256 := 87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54
+
+include tools/vfs_fcntl.mk
 
 .PHONY: test-page-zero test-cr3-root-hw test-x86-cr3-root test-x86-tlb-plan test-pt-downgrade-single-byte test-x86-pt-user-revoke test-pt-report-isolation test-x86-pt-nx-protect test-x86-pt-write-protect test-x86-pt-revoke test-x86-access-gate test-x86-walk4-physical test-x86-walk4-auto test-x86-walk4-huge test-x86-walk4-indexed test-x86-cr3-gate test-cr3-hw test-x86-upper-user all check-compiler test test-x86-pde-2m test-x86-pdpt-1g test-native test-boot test-guard-pages test-memory-map test-arenas test-owner-binding test-reservations test-x86-pte test-x86-pt-commit test-x86-pt-revoke test-x86-pf-gate test-x86-idt test-x86-user-gdt test-x86-tss-gdt test-x86-tss-state test-closure test-linux-inventory record-build full-acceptance clean
 
@@ -18,7 +21,7 @@ check-compiler:
 build/kernel.o: src/kernel.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.kernel.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/kernel-host.so: build/kernel.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -40,7 +43,7 @@ build/arena-boot.o: build/arena-router.o
 build/owner-binding.o: src/owner_binding.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.owner-binding.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/owner-binding.so: build/owner-binding.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -54,9 +57,9 @@ build/reservation-boot.o: build/reservation-gate.o
 
 # Native HIA writes exactly one leaf in an exclusive caller-owned 4KiB table.
 build/x86-pt-commit.o: src/x86_pt_commit.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-pt-commit.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-pt-commit.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-commit.so: build/x86-pt-commit.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -71,9 +74,9 @@ test-x86-pt-commit: build/x86-pt-commit.so build/e820-allow-all.so
 # Native HIA classifier for hardware-captured #PF records; the CPU exception
 # entry and CRx/MSR sampling remain non-HIA until upstream backend support.
 build/x86-pf-gate.o: src/x86_pf_gate.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-pf-gate.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-pf-gate.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pf-gate.so: build/x86-pf-gate.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -89,9 +92,9 @@ test-x86-pf-gate: build/x86-pf-gate.so build/e820-allow-all.so
 
 # HIA native, single-owner IDT descriptor installer (no privileged LIDT yet).
 build/x86-idt.o: src/x86_idt_gate.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-idt.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-idt.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-idt.so: build/x86-idt.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -106,9 +109,9 @@ test-x86-idt: build/x86-idt.so build/e820-allow-all.so
 
 # Native HIA 64-bit TSS descriptor writes the reserved selector 0x20 GDT pair.
 build/x86-tss-gdt.o: src/x86_tss_gdt.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-tss-gdt.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-tss-gdt.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-tss-gdt.so: build/x86-tss-gdt.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -124,7 +127,7 @@ test-x86-tss-gdt: build/x86-tss-gdt.so build/e820-allow-all.so
 build/x86-user-gdt.o: src/x86_user_gdt.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-user-gdt.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-user-gdt.so: build/x86-user-gdt.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -144,7 +147,7 @@ build/x86-tlb-plan.o: src/x86_tlb_plan.hepta | build check-compiler
 	set +e; "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; status=$$?; set -e; \
 	if test "$$status" -ne 0; then echo "native HIA tlb-plan compiler exit status=$$status (2=invalid source, 3=capacity)" >&2; exit "$$status"; fi; \
 	if ! test -s "$$tmp"; then echo "native HIA tlb-plan emitted empty object" >&2; exit 1; fi; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-tlb-plan.so: build/x86-tlb-plan.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -164,9 +167,9 @@ test-x86-tlb-plan: build/x86-tlb-plan.so build/x86-tlb-plan-unsafe.so
 
 # Real HIA Core v8 2 MiB huge PDE admission, distinct from the 4 KiB PTE writer.
 build/x86-pde-2m.o: src/x86_pde_2m.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-pde-2m.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-pde-2m.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pde-2m.so: build/x86-pde-2m.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -181,9 +184,9 @@ test-x86-pde-2m: build/x86-pde-2m.so build/e820-allow-all.so
 # Native HIA Core v8 1 GiB PDPTE writer (CPUID PDPE1GB required).
 # This is a quiescent single-owner table update, not an atomic operation.
 build/x86-pdpt-1g.o: src/x86_pdpt_1g.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-pdpt-1g.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-pdpt-1g.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pdpt-1g.so: build/x86-pdpt-1g.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -415,7 +418,7 @@ test-native: build/kernel-host.so
 build/%.o: tests/negative/%.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.negative.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/%-multiboot.elf: build/%.o build/boot.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o arch/x86_64/linker.ld
 	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o build/$*.elf build/boot.o build/$*.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o
@@ -489,7 +492,7 @@ test-guard-pages: build/kernel-host.so
 build/e820-region.o: src/e820_region.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.e820-region.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/e820-region.so: build/e820-region.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -497,7 +500,7 @@ build/e820-region.so: build/e820-region.o
 build/e820-allow-all.o: tests/negative/e820_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.e820-negative.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/e820-allow-all.so: build/e820-allow-all.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -508,9 +511,9 @@ test-memory-map: build/e820-region.so build/e820-allow-all.so
 
 # Bounded read-only HIA arena geometry and ownership routing.
 build/arena-router.o: src/arena_router.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.arena-router.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.arena-router.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/arena-router.so: build/arena-router.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -527,9 +530,9 @@ test-owner-binding: build/owner-binding.so build/kernel-host.so build/e820-allow
 
 # An independent native HIA suffix-reservation precondition; no assembly stub.
 build/reservation-gate.o: src/reservation_gate.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.reservation.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.reservation.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/reservation-gate.so: build/reservation-gate.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -541,9 +544,9 @@ test-reservations: build/reservation-gate.so build/e820-allow-all.so
 
 # Native HIA TSS RSP0/IST1/IOPB transactional provisioning, prior to privileged LTR.
 build/x86-tss-state.o: src/x86_tss_state.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-tss-state.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-tss-state.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-tss-state.so: build/x86-tss-state.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -557,9 +560,9 @@ test-x86-tss-state: build/x86-tss-state.so build/e820-allow-all.so
 
 # Genuine HIA 4KiB x86-64 PTE policy encoder; native tests, not MMU activation.
 build/x86-pte.o: src/x86_pte_leaf.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-pte.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-pte.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pte.so: build/x86-pte.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -568,7 +571,9 @@ test-x86-pte: build/x86-pte.so build/e820-allow-all.so
 	timeout 90 $(PYTHON) tests/test_x86_pte_leaf.py build/x86-pte.so
 	$(PYTHON) tests/test_x86_pte_leaf.py build/e820-allow-all.so --expect-unsafe
 
-record-build: build/pde-2m-unmap-fault-multiboot.elf build/pde-2m-unmap-stale-multiboot.elf build/pde-2m-unmap-bypass-multiboot.elf build/us-fault-multiboot.elf build/us-stale-multiboot.elf build/us-bypass-multiboot.elf build/x86-pt-user-revoke.so build/x86-pt-user-revoke.o build/pt-nx-fault-multiboot.elf build/pt-nx-stale-multiboot.elf build/pt-nx-bypass-multiboot.elf build/pt-nx-boot.o build/x86-pt-nx-protect.so build/x86-pt-nx-protect.o build/pt-protect-boot.o build/pt-protect-fault-multiboot.elf build/pt-protect-stale-multiboot.elf build/pt-protect-bypass-multiboot.elf build/x86-pt-write-protect.so build/x86-pt-write-protect.o build/pt-revoke-boot.o build/pt-revoke-fault-multiboot.elf build/pt-revoke-stale-multiboot.elf build/pt-revoke-bypass-multiboot.elf build/upper-user-boot.o build/ring3-upper-stale-multiboot.elf build/x86-upper-user.so build/x86-user-gdt.so build/user-gdt-boot.o build/boot-user-gdt-conflict.o build/user-gdt-conflict-multiboot.elf build/boot-ring3-rsp0.o build/boot-ring3-rsp0-decoy.o build/ring3-rsp0-multiboot.elf build/ring3-rsp0-decoy-multiboot.elf build/boot-tss-rsp0-conflict.o build/tss-rsp0-conflict-multiboot.elf build/boot-tss-state-conflict.o build/tss-state-conflict-multiboot.elf build/boot-tss-conflict.o build/tss-conflict-multiboot.elf build/x86-tss-gdt.so build/boot-idt-conflict.o build/idt-conflict-multiboot.elf build/idt-gate-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/x86-idt.so build/pf-corrupt-multiboot.elf build/boot-pf-corrupt.o build/x86-pf-gate.so build/pf-gate-boot.o build/pt-commit-conflict-multiboot.elf build/x86-pt-commit.so build/wp-fault-multiboot.elf build/wp-bypass-multiboot.elf build/nx-fault-multiboot.elf build/nx-bypass-multiboot.elf build/pte-unsafe-multiboot.elf build/pte-boot.o build/pt-commit-boot.o build/x86-pte.so build/reservation-conflict-multiboot.elf build/reservation-bypass-multiboot.elf build/reservation-gate.so build/owner-binding.so build/owner-boot.o build/owner-alias-multiboot.elf build/arena-bypass-multiboot.elf build/arena-router.so build/kernel-host.so build/kernel-multiboot.elf build/e820-reserved-multiboot.elf build/e820-bypass-multiboot.elf build/e820-persistent-multiboot.elf build/e820-persistent-bypass-multiboot.elf build/x86-pde-2m.o build/x86-pde-2m.so build/x86-pdpt-1g.o build/x86-pdpt-1g.so build/pde-2m-boot.o build/boot-ring3-pde-stale.o build/ring3-pde-stale-multiboot.elf
+# The recorder validates hardware results written by test-boot. A real
+# dependency prevents an early read of boot-report.json in make -j test.
+record-build: test-boot build/pde-2m-unmap-fault-multiboot.elf build/pde-2m-unmap-stale-multiboot.elf build/pde-2m-unmap-bypass-multiboot.elf build/us-fault-multiboot.elf build/us-stale-multiboot.elf build/us-bypass-multiboot.elf build/x86-pt-user-revoke.so build/x86-pt-user-revoke.o build/pt-nx-fault-multiboot.elf build/pt-nx-stale-multiboot.elf build/pt-nx-bypass-multiboot.elf build/pt-nx-boot.o build/x86-pt-nx-protect.so build/x86-pt-nx-protect.o build/pt-protect-boot.o build/pt-protect-fault-multiboot.elf build/pt-protect-stale-multiboot.elf build/pt-protect-bypass-multiboot.elf build/x86-pt-write-protect.so build/x86-pt-write-protect.o build/pt-revoke-boot.o build/pt-revoke-fault-multiboot.elf build/pt-revoke-stale-multiboot.elf build/pt-revoke-bypass-multiboot.elf build/upper-user-boot.o build/ring3-upper-stale-multiboot.elf build/x86-upper-user.so build/x86-user-gdt.so build/user-gdt-boot.o build/boot-user-gdt-conflict.o build/user-gdt-conflict-multiboot.elf build/boot-ring3-rsp0.o build/boot-ring3-rsp0-decoy.o build/ring3-rsp0-multiboot.elf build/ring3-rsp0-decoy-multiboot.elf build/boot-tss-rsp0-conflict.o build/tss-rsp0-conflict-multiboot.elf build/boot-tss-state-conflict.o build/tss-state-conflict-multiboot.elf build/boot-tss-conflict.o build/tss-conflict-multiboot.elf build/x86-tss-gdt.so build/boot-idt-conflict.o build/idt-conflict-multiboot.elf build/idt-gate-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/x86-idt.so build/pf-corrupt-multiboot.elf build/boot-pf-corrupt.o build/x86-pf-gate.so build/pf-gate-boot.o build/pt-commit-conflict-multiboot.elf build/x86-pt-commit.so build/wp-fault-multiboot.elf build/wp-bypass-multiboot.elf build/nx-fault-multiboot.elf build/nx-bypass-multiboot.elf build/pte-unsafe-multiboot.elf build/pte-boot.o build/pt-commit-boot.o build/x86-pte.so build/reservation-conflict-multiboot.elf build/reservation-bypass-multiboot.elf build/reservation-gate.so build/owner-binding.so build/owner-boot.o build/owner-alias-multiboot.elf build/arena-bypass-multiboot.elf build/arena-router.so build/kernel-host.so build/kernel-multiboot.elf build/e820-reserved-multiboot.elf build/e820-bypass-multiboot.elf build/e820-persistent-multiboot.elf build/e820-persistent-bypass-multiboot.elf build/x86-pde-2m.o build/x86-pde-2m.so build/x86-pdpt-1g.o build/x86-pdpt-1g.so build/pde-2m-boot.o build/boot-ring3-pde-stale.o build/ring3-pde-stale-multiboot.elf
 	$(PYTHON) tools/record_build.py --compiler "$(HEPTA_COMPILER)"
 
 # Check that both independent native oracles published non-overlapping,
@@ -596,9 +601,9 @@ test: test-x86-shadow-frame-admit test-x86-pt-pair test-elf64-snapshot test-elf6
 
 # Genuine native HIA single-owner upper-level user-access transition.
 build/x86-upper-user.o: src/x86_upper_user_gate.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-upper-user.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-upper-user.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-upper-user.so: build/x86-upper-user.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -621,9 +626,9 @@ build/ring3-upper-stale-multiboot.elf: build/boot-ring3-upper-stale.o build/kern
 
 # Genuine HIA read-only 4KiB source -> exclusive mutable destination copy.
 build/page-copy.o: src/page_copy.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.page-copy.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.page-copy.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/page-copy.so: build/page-copy.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -636,9 +641,9 @@ build/page-copy-unsafe.so: build/page-copy-unsafe.o
 
 .PHONY: test-page-copy
 test-page-copy: build/page-copy.so build/page-copy-unsafe.so
-	@set -eu; tmp=$(mktemp build/.copy-byte-identity.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	env -i PATH= "$(HEPTA_COMPILER)" < src/page_copy.hepta > "$tmp"; \
-	cmp "$tmp" build/page-copy.o
+	@set -eu; tmp=$$(mktemp build/.copy-byte-identity.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	env -i PATH= "$(HEPTA_COMPILER)" < src/page_copy.hepta > "$$tmp"; \
+	cmp "$$tmp" build/page-copy.o
 	timeout 90 $(PYTHON) tests/test_page_copy.py build/page-copy.so
 	$(PYTHON) tests/test_page_copy.py build/page-copy-unsafe.so --expect-unsafe
 
@@ -654,7 +659,7 @@ clean:
 build/x86-cr3-gate.o: src/x86_cr3_gate.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-cr3-gate.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-cr3-gate.so: build/x86-cr3-gate.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -662,7 +667,7 @@ build/x86-cr3-gate.so: build/x86-cr3-gate.o
 build/cr3-allow-all.o: tests/negative/cr3_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cr3-allow-all.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cr3-allow-all.so: build/cr3-allow-all.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -704,7 +709,7 @@ test-cr3-hw: build/cr3-live-multiboot.elf build/cr3-unsafe-multiboot.elf
 build/x86-walk4.o: src/x86_walk4_entries.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-walk4.so: build/x86-walk4.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -712,7 +717,7 @@ build/x86-walk4.so: build/x86-walk4.o
 build/x86-walk4-unsafe.o: tests/negative/walk4_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-walk4-unsafe.so: build/x86-walk4-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -727,7 +732,7 @@ test-x86-walk4: build/x86-walk4.so build/x86-walk4-unsafe.so
 build/x86-walk4-indexed.o: src/x86_walk4_indexed.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-indexed.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-walk4-indexed.so: build/x86-walk4-indexed.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -735,7 +740,7 @@ build/x86-walk4-indexed.so: build/x86-walk4-indexed.o
 build/x86-walk4-indexed-unsafe.o: tests/negative/walk4_indexed_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-indexed-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-walk4-indexed-unsafe.so: build/x86-walk4-indexed-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -749,7 +754,7 @@ test-x86-walk4-indexed: build/x86-walk4-indexed.so build/x86-walk4-indexed-unsaf
 build/x86-walk4-huge.o: src/x86_walk4_huge.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-huge.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-walk4-huge.so: build/x86-walk4-huge.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -757,7 +762,7 @@ build/x86-walk4-huge.so: build/x86-walk4-huge.o
 build/x86-walk4-huge-unsafe.o: tests/negative/walk4_huge_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-huge-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-walk4-huge-unsafe.so: build/x86-walk4-huge-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -770,9 +775,9 @@ test-x86-walk4-huge: build/x86-walk4-huge.so build/x86-walk4-huge-unsafe.so
 # Genuine HIA CR3-rooted walk through a permutable copied physical window.
 # Not authenticated RAM, a hardware CR3 read, or a concurrent MMU manager.
 build/x86-walk4-physical.o: src/x86_walk4_physical.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.x86-walk4-physical.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.x86-walk4-physical.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-walk4-physical.so: build/x86-walk4-physical.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -785,7 +790,7 @@ test-x86-walk4-physical: build/x86-walk4-physical.so build/x86-walk4-indexed-uns
 build/x86-walk4-auto.o: src/x86_walk4_auto.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-auto.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-walk4-auto.so: build/x86-walk4-auto.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -797,14 +802,14 @@ test-x86-walk4-auto: build/x86-walk4-auto.so build/x86-walk4-indexed-unsafe.so
 # Native HIA effective paging rights for CPL0/CPL3, WP, SMEP, SMAP and NXE.
 build/x86-access-gate.o: src/x86_access_gate.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-access-gate.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-access-gate.so: build/x86-access-gate.o
 	ld -shared -z noexecstack -o "$@" "$<"
 
 build/x86-access-unsafe.o: tests/negative/x86_access_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-access-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-access-unsafe.so: build/x86-access-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -871,7 +876,7 @@ build/pt-protect-bypass-multiboot.elf: build/boot-pt-protect-bypass.o build/kern
 build/x86-pt-revoke.o: src/x86_pt_revoke.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-revoke.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-revoke.so: build/x86-pt-revoke.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -879,7 +884,7 @@ build/x86-pt-revoke.so: build/x86-pt-revoke.o
 build/x86-pt-revoke-unsafe.o: tests/negative/x86_pt_revoke_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-revoke-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-revoke-unsafe.so: build/x86-pt-revoke-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -892,7 +897,7 @@ test-x86-pt-revoke: build/x86-pt-revoke.so build/x86-pt-revoke-unsafe.so
 build/x86-pt-write-protect.o: src/x86_pt_write_protect.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-write-protect.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-write-protect.so: build/x86-pt-write-protect.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -900,7 +905,7 @@ build/x86-pt-write-protect.so: build/x86-pt-write-protect.o
 build/x86-pt-write-protect-unsafe.o: tests/negative/x86_pt_write_protect_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-write-protect-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-write-protect-unsafe.so: build/x86-pt-write-protect-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -939,7 +944,7 @@ build/pt-nx-bypass-multiboot.elf: build/boot-pt-nx-bypass.o build/kernel.o build
 build/x86-pt-nx-protect.o: src/x86_pt_nx_protect.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-nx-protect.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-nx-protect.so: build/x86-pt-nx-protect.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -947,7 +952,7 @@ build/x86-pt-nx-protect.so: build/x86-pt-nx-protect.o
 build/x86-pt-nx-protect-unsafe.o: tests/negative/x86_pt_nx_protect_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-nx-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-nx-protect-unsafe.so: build/x86-pt-nx-protect-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -961,7 +966,7 @@ test-x86-pt-nx-protect: build/x86-pt-nx-protect.so build/x86-pt-nx-protect-unsaf
 build/x86-pt-user-revoke.o: src/x86_pt_user_revoke.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-user-revoke.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-user-revoke.so: build/x86-pt-user-revoke.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -969,7 +974,7 @@ build/x86-pt-user-revoke.so: build/x86-pt-user-revoke.o
 build/x86-pt-user-revoke-unsafe.o: tests/negative/x86_pt_user_revoke_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-user-revoke-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-pt-user-revoke-unsafe.so: build/x86-pt-user-revoke-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -983,7 +988,7 @@ test-x86-pt-user-revoke: build/x86-pt-user-revoke.so build/x86-pt-user-revoke-un
 build/x86-cr3-root.o: src/x86_cr3_root.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-cr3-root.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-cr3-root.so: build/x86-cr3-root.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -991,7 +996,7 @@ build/x86-cr3-root.so: build/x86-cr3-root.o
 build/x86-cr3-root-unsafe.o: tests/negative/x86_cr3_root_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-cr3-root-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-cr3-root-unsafe.so: build/x86-cr3-root-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1008,7 +1013,7 @@ test-x86-cr3-root: build/x86-cr3-root.so build/x86-cr3-root-unsafe.so
 	  test "$$status" -eq 2 && test ! -s "$$bad" || { echo "readonly root store not rejected with invalid-source status=2" >&2; exit 1; }; \
 	  sed 's/_ = buffer.store(root,index,zero)/ignored:u8 = buffer.load(root,index)/g' tests/negative/x86_cr3_root_readonly_store.hepta > "$$source"; \
 	  env -i PATH= "$(HEPTA_COMPILER)" < "$$source" > "$$good"; test -s "$$good"; \
-	  test -z "$$(nm -u "$$good")"; echo "read-only loan store rejected; otherwise-identical read-only helper compiled"
+	  nm_undefined=$$(nm -u "$$good") && test -z "$$nm_undefined" || exit 1; echo "read-only loan store rejected; otherwise-identical read-only helper compiled"
 
 # Isolated CR3-root hardware observer: CPUID/MOV CR3 remain NON-HIA.
 build/root-native-boot.o: build/x86-cr3-root.o
@@ -1037,7 +1042,7 @@ test-cr3-root-hw: build/root-live-multiboot.elf build/root-unsafe-multiboot.elf 
 build/page-zero.o: src/page_zero.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.page-zero.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/page-zero.so: build/page-zero.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1184,7 +1189,7 @@ test-page-copy-hw: build/page-copy-hw-multiboot.elf build/page-copy-dishonest-mu
 build/cow-refcount.o: src/cow_refcount.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-refcount.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cow-refcount.so: build/cow-refcount.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1251,9 +1256,9 @@ test-cow-refcount-hw: build/cow-refcount-hw-multiboot.elf build/cow-refcount-dis
 
 # Genuine HIA Core v8 unpublished COW split abort (page zero + refcount restore).
 build/cow-abort.o: src/cow_abort.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.cow-abort.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.cow-abort.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cow-abort.so: build/cow-abort.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1266,8 +1271,8 @@ build/cow-abort-unsafe.so: build/cow-abort-unsafe.o
 
 .PHONY: test-cow-abort
 test-cow-abort: build/cow-abort.so build/cow-abort-unsafe.so build/cow-split.so
-	@set -eu; tmp=$(mktemp build/.cow-abort-identity.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	env -i PATH= "$(HEPTA_COMPILER)" < src/cow_abort.hepta > "$tmp"; cmp "$tmp" build/cow-abort.o
+	@set -eu; tmp=$$(mktemp build/.cow-abort-identity.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	env -i PATH= "$(HEPTA_COMPILER)" < src/cow_abort.hepta > "$$tmp"; cmp "$$tmp" build/cow-abort.o
 	timeout 90 $(PYTHON) tests/test_cow_abort.py build/cow-abort.so --split-library build/cow-split.so
 	$(PYTHON) tests/test_cow_abort.py build/cow-abort-unsafe.so --expect-unsafe
 
@@ -1275,7 +1280,7 @@ test-cow-abort: build/cow-abort.so build/cow-abort-unsafe.so build/cow-split.so
 build/cow-split.o: src/cow_split.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-split.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cow-split.so: build/cow-split.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1346,14 +1351,14 @@ test-cow-split-hw: build/cow-split-hw-multiboot.elf build/cow-split-dishonest-mu
 # HIA-native restricted COW private-frame PTE transition, single-owner only.
 build/cow-pte-swap.o: src/cow_pte_swap.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-pte-swap.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cow-pte-swap.so: build/cow-pte-swap.o
 	ld -shared -z noexecstack -o "$@" "$<"
 
 build/cow-pte-swap-unsafe.o: tests/negative/cow_pte_swap_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-pte-swap-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cow-pte-swap-unsafe.so: build/cow-pte-swap-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1516,7 +1521,7 @@ test-cow-integrated-hw: build/cow-integrated-hw-multiboot.elf build/cow-integrat
 build/cow-abort-pte-guarded.o: src/cow_abort_pte_guarded.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-abort-pte-guarded.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cow-abort-pte-guarded.so: build/cow-abort-pte-guarded.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1540,7 +1545,7 @@ test-cow-abort-pte-guarded: build/cow-abort-pte-guarded.so build/cow-abort-pte-g
 build/cow-frame-binding.o: src/cow_frame_binding.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-frame-binding.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cow-frame-binding.so: build/cow-frame-binding.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1548,7 +1553,7 @@ build/cow-frame-binding.so: build/cow-frame-binding.o
 build/cow-frame-binding-noop.o: tests/negative/cow_frame_binding_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-frame-binding-noop.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/cow-frame-binding-noop.so: build/cow-frame-binding-noop.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1609,7 +1614,7 @@ test-cow-frame-binding-hw: build/cow-binding-hw-multiboot.elf build/cow-binding-
 build/pmm-bitmap-integrity.o: src/pmm_bitmap_integrity.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.pmm-bitmap.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/pmm-bitmap-integrity.so: build/pmm-bitmap-integrity.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1617,7 +1622,7 @@ build/pmm-bitmap-integrity.so: build/pmm-bitmap-integrity.o
 build/pmm-bitmap-unsafe.o: tests/negative/pmm_bitmap_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.pmm-bitmap-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/pmm-bitmap-unsafe.so: build/pmm-bitmap-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1692,7 +1697,7 @@ test-pmm-bitmap-hw: build/pmm-bitmap-hw-multiboot.elf build/pmm-bitmap-free-stal
 build/elf64-exec-admit.o: src/elf64_exec_admit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-native.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-exec-admit.so: build/elf64-exec-admit.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1700,7 +1705,7 @@ build/elf64-exec-admit.so: build/elf64-exec-admit.o
 build/elf64-exec-unsafe.o: tests/negative/elf64_exec_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-exec-unsafe.so: build/elf64-exec-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1725,7 +1730,7 @@ build/elf64-load-segments.o: src/elf64_load_segments.hepta | build check-compile
 	@set -eu; tmp=$$(mktemp build/.elf64-load-native.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	compiler=$$(command -v "$(HEPTA_COMPILER)"); \
 	env -i PATH='' "$$compiler" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-load-segments.so: build/elf64-load-segments.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1733,7 +1738,7 @@ build/elf64-load-segments.so: build/elf64-load-segments.o
 build/elf64-load-unsafe.o: tests/negative/elf64_load_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-load-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-load-unsafe.so: build/elf64-load-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1752,17 +1757,17 @@ test-elf64-load-segments: build/elf64-load-segments.so build/elf64-load-unsafe.s
 .PHONY: test-elf64-page-plan
 
 build/elf64-page-plan.o: src/elf64_page_plan.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.elf64-plan-native.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.elf64-plan-native.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-page-plan.so: build/elf64-page-plan.o
 	ld -shared -z noexecstack -o "$@" "$<"
 
 build/elf64-page-plan-unsafe.o: tests/negative/elf64_page_plan_noop.hepta | build check-compiler
-	@set -eu; tmp=$(mktemp build/.elf64-plan-unsafe.XXXXXX); trap 'rm -f "$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$tmp"; test -s "$tmp"; \
-	test -z "$(nm -u "$tmp")"; mv "$tmp" "$@"
+	@set -eu; tmp=$$(mktemp build/.elf64-plan-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-page-plan-unsafe.so: build/elf64-page-plan-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1782,7 +1787,7 @@ test-elf64-page-plan: build/elf64-page-plan.so build/elf64-page-plan-unsafe.so b
 build/elf64-page-fill.o: src/elf64_page_fill.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-page-fill.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-page-fill.so: build/elf64-page-fill.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1790,7 +1795,7 @@ build/elf64-page-fill.so: build/elf64-page-fill.o
 build/elf64-page-fill-unsafe.o: tests/negative/elf64_page_fill_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-page-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-page-fill-unsafe.so: build/elf64-page-fill-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1850,7 +1855,7 @@ build/elf64-snapshot.o: src/elf64_snapshot_equal.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf-snapshot.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	compiler=$$(command -v "$(HEPTA_COMPILER)"); \
 	env -i PATH='' "$$compiler" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-snapshot.so: build/elf64-snapshot.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1858,7 +1863,7 @@ build/elf64-snapshot.so: build/elf64-snapshot.o
 build/elf64-snapshot-unsafe.o: tests/negative/elf64_snapshot_always_equal.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf-snapshot-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-snapshot-unsafe.so: build/elf64-snapshot-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1979,7 +1984,7 @@ build/elf64-stage.o: src/elf64_snapshot_stage.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf-stage.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	compiler=$$(command -v "$(HEPTA_COMPILER)"); \
 	env -i PATH='' "$$compiler" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-stage.so: build/elf64-stage.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -1987,7 +1992,7 @@ build/elf64-stage.so: build/elf64-stage.o
 build/elf64-stage-unsafe.o: tests/negative/elf64_snapshot_stage_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf-stage-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/elf64-stage-unsafe.so: build/elf64-stage-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -2010,7 +2015,7 @@ test: test-x86-sysret-admit
 build/x86-syscall-msr-admit.o: src/x86_syscall_msr_admit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-msr.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-syscall-msr-admit.so: build/x86-syscall-msr-admit.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -2018,7 +2023,7 @@ build/x86-syscall-msr-admit.so: build/x86-syscall-msr-admit.o
 build/x86-syscall-msr-unsafe.o: tests/negative/x86_syscall_msr_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-msr-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-syscall-msr-unsafe.so: build/x86-syscall-msr-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -2039,13 +2044,13 @@ test: test-x86-syscall-msr-admit
 build/x86-pt-pair.o: src/x86_pt_pair_commit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-pair.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-pt-pair.so: build/x86-pt-pair.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-pt-pair-unsafe.o: tests/negative/x86_pt_pair_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-pair-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-pt-pair-unsafe.so: build/x86-pt-pair-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
 test-x86-pt-pair: build/x86-pt-pair.so build/x86-pt-pair-unsafe.so
@@ -2091,13 +2096,13 @@ test-boot: test-pt-pair-hw
 build/x86-pt-pair-shadow.o: src/x86_pt_pair_shadow.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-pair-shadow.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-pt-pair-shadow.so: build/x86-pt-pair-shadow.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-pt-pair-shadow-unsafe.o: tests/negative/x86_pt_pair_shadow_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-pair-shadow-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-pt-pair-shadow-unsafe.so: build/x86-pt-pair-shadow-unsafe.o
 	ld -shared -z noexecstack -o "$@" "$<"
 test-x86-pt-pair-shadow: build/x86-pt-pair-shadow.so build/x86-pt-pair-shadow-unsafe.so
@@ -2147,7 +2152,7 @@ test-boot: test-pt-shadow-hw
 build/x86-shadow-frame-admit.o: src/x86_shadow_frame_admit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.shadow-owner.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; \
-	test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-shadow-frame-admit.so: build/x86-shadow-frame-admit.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -2228,7 +2233,7 @@ test-boot: test-shadow-owner-hw
 build/x86-sysret-admit.o: src/x86_sysret_admit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-sysret.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-sysret-admit.so: build/x86-sysret-admit.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -2236,7 +2241,7 @@ build/x86-sysret-admit.so: build/x86-sysret-admit.o
 build/x86-sysret-allow-all.o: tests/negative/x86_sysret_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-sysret-negative.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-sysret-allow-all.so: build/x86-sysret-allow-all.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -2254,14 +2259,14 @@ test-x86-sysret-admit: build/x86-sysret-admit.so build/x86-sysret-allow-all.so
 .PHONY: test-x86-sysret-gdt
 build/x86-sysret-gdt.o: src/x86_sysret_gdt.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.sysret-gdt.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-sysret-gdt.so: build/x86-sysret-gdt.o
 	ld -shared -z noexecstack -o "$@" "$<"
 
 build/x86-sysret-gdt-noop.o: tests/negative/x86_sysret_gdt_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.sysret-gdt-noop.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
 build/x86-sysret-gdt-noop.so: build/x86-sysret-gdt-noop.o
 	ld -shared -z noexecstack -o "$@" "$<"
@@ -2336,7 +2341,7 @@ test-x86-syscall-hw: build/syscall-roundtrip-multiboot.elf build/syscall-msr-sta
 .PHONY: test-x86-syscall-stack
 build/x86-syscall-stack-admit.o: src/x86_syscall_stack_admit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-stack.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-syscall-stack-admit.so: build/x86-syscall-stack-admit.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-syscall-stack-liar.o: tests/negative/x86_syscall_stack_allow_all.hepta | build check-compiler
@@ -2373,7 +2378,7 @@ test-x86-syscall-hw: build/syscall-stack-stale-multiboot.elf build/syscall-stack
 .PHONY: test-x86-syscall-return-frame
 build/x86-syscall-return-frame.o: src/x86_syscall_return_frame.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-frame.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-syscall-return-frame.so: build/x86-syscall-return-frame.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-syscall-return-frame-liar.o: tests/negative/x86_syscall_return_frame_allow_all.hepta | build check-compiler
@@ -2418,7 +2423,7 @@ test-x86-syscall-hw: build/syscall-frame-rcx-stale-multiboot.elf build/syscall-f
 build/x86-syscall-one-task.o: src/x86_syscall_one_task.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-one-task.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-syscall-one-task.so: build/x86-syscall-one-task.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-syscall-one-task-liar.o: tests/negative/x86_syscall_one_task_always_pid.hepta | build check-compiler
@@ -2455,7 +2460,7 @@ test-x86-syscall-hw: build/syscall-one-task-getpid-multiboot.elf build/syscall-o
 build/x86-syscall-task-view.o: src/x86_syscall_task_view.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-task-view.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-syscall-task-view.so: build/x86-syscall-task-view.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-syscall-task-view-liar.o: tests/negative/x86_syscall_task_view_always_pid.hepta | build check-compiler
@@ -2500,7 +2505,7 @@ build/x86-task-lifecycle.o: src/x86_task_lifecycle.hepta | build check-compiler
 	@if test -d .toolchain/hepta; then $(PYTHON) -c 'import sys;sys.path.insert(0,".toolchain/hepta");from hepta.hia_agent_assembly import assemble_program;assemble_program(open("src/x86_task_lifecycle.hepta","rb").read());print("HIA Core source preflight: PASS")'; fi
 	@set -eu; tmp=$$(mktemp build/.task-life.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-task-lifecycle.so: build/x86-task-lifecycle.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-task-lifecycle-liar.o: tests/negative/x86_task_lifecycle_noop.hepta | build check-compiler
@@ -2546,7 +2551,7 @@ build/elf64-start-stack.o: src/elf64_start_stack.hepta | build check-compiler
 	@if test -d .toolchain/hepta; then $(PYTHON) -c 'import sys;sys.path.insert(0,".toolchain/hepta");from hepta.hia_agent_assembly import assemble_program;assemble_program(open("src/elf64_start_stack.hepta","rb").read());print("HIA Core source preflight: PASS")'; fi
 	@set -eu; tmp=$$(mktemp build/.elf-stack.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/elf64-start-stack.so: build/elf64-start-stack.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/elf64-start-stack-liar.o: tests/negative/elf64_start_stack_noop.hepta | build check-compiler
@@ -2625,7 +2630,7 @@ build/x86-iret-user-admit.o: src/x86_iret_user_admit.hepta | build check-compile
 	@if test -d .toolchain/hepta; then $(PYTHON) -c 'import sys;sys.path.insert(0,".toolchain/hepta");from hepta.hia_agent_assembly import assemble_program;assemble_program(open("src/x86_iret_user_admit.hepta","rb").read());print("HIA Core source preflight: PASS")'; fi
 	@set -eu; tmp=$$(mktemp build/.iret-user.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-iret-user-admit.so: build/x86-iret-user-admit.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-iret-user-admit-liar.o: tests/negative/x86_iret_user_allow_all.hepta | build check-compiler
@@ -2659,7 +2664,7 @@ build/pmm-dual-claim.o: src/pmm_dual_claim.hepta | build check-compiler
 	@if test -d .toolchain/hepta; then $(PYTHON) -c 'import sys;sys.path.insert(0,".toolchain/hepta");from hepta.hia_agent_assembly import assemble_program;assemble_program(open("src/pmm_dual_claim.hepta","rb").read());print("HIA Core source preflight: PASS")'; fi
 	@set -eu; tmp=$$(mktemp build/.pmm-dual.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	  env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	  test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	  nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/pmm-dual-claim.so: build/pmm-dual-claim.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/pmm-dual-claim-liar.o: tests/negative/pmm_dual_claim_allow_all.hepta | build check-compiler
@@ -2722,7 +2727,7 @@ test: test-pmm-dual-qemu
 build/pmm-scrub-release.o: src/pmm_scrub_release.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.scrub-release.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	  env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	  test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	  nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/pmm-scrub-release.so: build/pmm-scrub-release.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/pmm-scrub-release-noop.o: tests/negative/pmm_scrub_release_noop.hepta | build check-compiler
@@ -2760,13 +2765,13 @@ build/dual-native-scrub-noop.elf: build/boot-dual-native-scrub-noop.o $(DUAL_BOO
 build/pmm-scrub-claim.o: src/pmm_scrub_claim.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.scrub-claim.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	  env -i PATH='' "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	  test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	  nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/pmm-scrub-claim.so: build/pmm-scrub-claim.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/pmm-scrub-claim-noop.o: tests/negative/pmm_scrub_claim_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.scrub-claim-noop.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	  env -i PATH='' "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	  test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	  nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/pmm-scrub-claim-noop.so: build/pmm-scrub-claim-noop.o
 	ld -shared -z noexecstack -o "$@" "$<"
 test-pmm-scrub-claim: build/pmm-scrub-claim.so build/pmm-scrub-claim-noop.so
@@ -2808,3 +2813,524 @@ test-linux-kbuild-object-activation:
 	$(PYTHON) tests/test_linux_kbuild_ifdef.py
 
 test: test-linux-kbuild-object-activation
+
+# Isolated single-vCPU PIT IRQ0 guest fixture. Generic boot remains unchanged.
+PIT_IRQ_COMMON := build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o
+PIT_IRQ_FLAGS_no-eoi := -DHEPTAKERNEL_TEST_PIT_DROP_EOI=1
+PIT_IRQ_FLAGS_no-wake := -DHEPTAKERNEL_TEST_PIT_DROP_WAKE=1
+PIT_IRQ_CASES := ok no-eoi no-wake
+
+build/guest-pit-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_irq.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1 $(PIT_IRQ_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-%-multiboot.elf: build/guest-pit-%-boot.o $(PIT_IRQ_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-$*.elf" "$<" $(PIT_IRQ_COMMON)
+	test -z "$$(nm -u "build/guest-pit-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-$*.elf" "$@"
+
+.PHONY: test-guest-pit-irq
+test-guest-pit-irq: $(PIT_IRQ_CASES:%=build/guest-pit-%-multiboot.elf)
+	sha256sum $^ > build/guest-pit-image-sha256.txt
+	cat build/guest-pit-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_irq.py "$(QEMU)"
+
+# Guarded IRQ0-to-task fixture; keep the earlier PIT probes independently built.
+PIT_DISPATCH_FLAGS_no-handoff := -DHEPTAKERNEL_TEST_PIT_SUPPRESS_DISPATCH=1
+PIT_DISPATCH_FLAGS_wrong-stack := -DHEPTAKERNEL_TEST_PIT_SUPPRESS_STACK=1
+PIT_DISPATCH_CASES := ok wrong-order no-handoff wrong-stack
+
+build/guest-pit-dispatch-wrong-order.hepta: src/guest_pit_dispatch.hepta | build
+	@set -eu; test "$$(grep -Fc 'bool.and(a_pending,a_ready)' "$<")" -eq 1; \
+	sed 's/bool.and(a_pending,a_ready)/bool.and(a_pending,a_pending)/' "$<" > "$@"
+
+build/guest-pit-dispatch-ok-src.o: src/guest_pit_dispatch.hepta | build check-compiler
+	@set -eu; tmp=$$(mktemp build/.pit-dispatch.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	objcopy --redefine-sym f0=guest_pit_dispatch_f0 "$$tmp" "$@"
+
+build/guest-pit-dispatch-wrong-order-src.o: build/guest-pit-dispatch-wrong-order.hepta | build check-compiler
+	@set -eu; tmp=$$(mktemp build/.pit-dispatch.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	objcopy --redefine-sym f0=guest_pit_dispatch_f0 "$$tmp" "$@"
+
+build/guest-pit-task-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_irq.inc arch/x86_64/guest_pit_dispatch.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1 -DHEPTAKERNEL_TEST_PIT_DISPATCH=1 $(PIT_DISPATCH_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-task-wrong-order-multiboot.elf: build/guest-pit-task-wrong-order-boot.o build/guest-pit-dispatch-wrong-order-src.o $(PIT_IRQ_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-task-wrong-order.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-task-wrong-order.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-task-wrong-order.elf" "$@"
+
+build/guest-pit-task-%-multiboot.elf: build/guest-pit-task-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_IRQ_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-task-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-task-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-task-$*.elf" "$@"
+
+.PHONY: test-guest-pit-dispatch
+test-guest-pit-dispatch: $(PIT_DISPATCH_CASES:%=build/guest-pit-task-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o > build/guest-pit-task-image-sha256.txt
+	cat build/guest-pit-task-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_dispatch.py "$(QEMU)"
+
+# A live queue with no due deadline and a completely drained queue both idle.
+PIT_IDLE_QUEUE_CASES := ok early drop-idle
+PIT_IDLE_QUEUE_FLAGS_drop-idle := -DHEPTAKERNEL_TEST_PIT_DROP_IDLE_ACCOUNT=1
+PIT_IDLE_QUEUE_SELECTOR_early := build/guest-pit-dispatch-early-src.o
+
+build/guest-pit-dispatch-early.hepta: src/guest_pit_dispatch.hepta | build
+	@set -eu; test "$$(grep -Fc 'a_ready:bool = compare.le(a_due,tick)' "$<")" -eq 1; \
+	sed 's/a_ready:bool = compare.le(a_due,tick)/early_due:u8 = const() {"value":2}\n  a_ready:bool = compare.le(early_due,tick)/' "$<" > "$@"
+
+build/guest-pit-dispatch-early-src.o: build/guest-pit-dispatch-early.hepta | build check-compiler
+	@set -eu; tmp=$$(mktemp build/.pit-dispatch.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
+	objcopy --redefine-sym f0=guest_pit_dispatch_f0 "$$tmp" "$@"
+
+build/guest-pit-idle-queue-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_irq.inc arch/x86_64/guest_pit_dispatch.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1 -DHEPTAKERNEL_TEST_PIT_DISPATCH=1 -DHEPTAKERNEL_TEST_PIT_IDLE_QUEUE=1 $(PIT_IDLE_QUEUE_FLAGS_$*) -o "$@" "$<"
+
+.SECONDEXPANSION:
+build/guest-pit-idle-queue-%-multiboot.elf: build/guest-pit-idle-queue-%-boot.o $$(or $$(PIT_IDLE_QUEUE_SELECTOR_$$*),build/guest-pit-dispatch-ok-src.o) $(PIT_IRQ_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-idle-queue-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-idle-queue-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-idle-queue-$*.elf" "$@"
+
+.PHONY: test-guest-pit-idle-queue
+test-guest-pit-idle-queue: $(PIT_IDLE_QUEUE_CASES:%=build/guest-pit-idle-queue-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-early-src.o > build/guest-pit-idle-queue-image-sha256.txt
+	cat build/guest-pit-idle-queue-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_idle_queue.py "$(QEMU)"
+
+# Real CPL3 A -> B -> A timer switch on one CPU with native HIA selection.
+PIT_CPL3_CASES := ok wrong-order lost-gpr restart-a bad-frame
+PIT_CPL3_FLAGS_restart-a := -DHEPTAKERNEL_TEST_PC3_RESTART_A=1
+PIT_CPL3_FLAGS_lost-gpr := -DHEPTAKERNEL_TEST_PC3_LOST_GPR=1
+PIT_CPL3_FLAGS_bad-frame := -DHEPTAKERNEL_TEST_PC3_BAD_FRAME=1
+PIT_CPL3_SELECTOR_wrong-order := build/guest-pit-dispatch-wrong-order-src.o
+PIT_CPL3_COMMON := $(PIT_IRQ_COMMON) build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o
+
+build/guest-pit-cpl3-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 $(PIT_CPL3_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-cpl3-%-multiboot.elf: build/guest-pit-cpl3-%-boot.o $$(or $$(PIT_CPL3_SELECTOR_$$*),build/guest-pit-dispatch-ok-src.o) $(PIT_CPL3_COMMON) arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cpl3-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-cpl3-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-cpl3-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cpl3
+test-guest-pit-cpl3: $(PIT_CPL3_CASES:%=build/guest-pit-cpl3-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o build/x86-iret-user-admit.o > build/guest-pit-cpl3-image-sha256.txt
+	cat build/guest-pit-cpl3-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cpl3.py "$(QEMU)"
+
+PIT_CR3_CASES := ok skip-root shared-leaf bad-root
+PIT_CR3_FLAGS_skip-root := -DHEPTAKERNEL_TEST_PC3_SKIP_ROOT=1
+PIT_CR3_FLAGS_shared-leaf := -DHEPTAKERNEL_TEST_PC3_SHARED_LEAF=1
+PIT_CR3_FLAGS_bad-root := -DHEPTAKERNEL_TEST_PC3_BAD_ROOT=1
+
+build/guest-pit-cr3-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 $(PIT_CR3_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-cr3-%-multiboot.elf: build/guest-pit-cr3-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cr3-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-cr3-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-cr3-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3
+test-guest-pit-cr3: $(PIT_CR3_CASES:%=build/guest-pit-cr3-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/cr3-boot.o build/pde-2m-boot.o > build/guest-pit-cr3-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)"
+
+PIT_CR3_RX_CASES := ok shared-rx same-rx-bytes
+PIT_CR3_RX_FLAGS_shared-rx := -DHEPTAKERNEL_TEST_PC3_SHARED_RX=1
+PIT_CR3_RX_FLAGS_same-rx-bytes := -DHEPTAKERNEL_TEST_PC3_SAME_RX_BYTES=1
+
+build/guest-pit-rx-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_RX=1 $(PIT_CR3_RX_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-rx-%-multiboot.elf: build/guest-pit-rx-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-rx-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-rx-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-rx-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-rx
+test-guest-pit-cr3-rx: $(PIT_CR3_RX_CASES:%=build/guest-pit-rx-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-dispatch-ok-src.o build/cr3-boot.o build/pde-2m-boot.o > build/guest-pit-rx-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" rx
+
+# Opt-in real user/scheduler test with two descriptor tables and cursors.
+PIT_FD_CASES := ok shared-table shared-backing
+PIT_FD_FLAGS_shared-table := -DHEPTAKERNEL_TEST_PC3_SHARED_FD_TABLE=1
+PIT_FD_FLAGS_shared-backing := -DHEPTAKERNEL_TEST_PC3_SHARED_FD_BACKING=1
+
+build/guest-pit-fd-route.o: src/vfs_fd_route.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.native"
+	objcopy --redefine-sym f0=pit_fd_route_f0 "$@.native" "$@"
+
+build/guest-pit-fd-read.o: src/vfs_ram_file.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.native"
+	objcopy --redefine-sym f0=pit_fd_read_f0 "$@.native" "$@"
+
+build/guest-pit-fd-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-%-multiboot.elf: build/guest-pit-fd-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd
+test-guest-pit-cr3-fd: $(PIT_FD_CASES:%=build/guest-pit-fd-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o > build/guest-pit-fd-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd
+
+# This opt-in variant uses hardware SYSCALL, bounded native frame admission,
+# and a supervisor-synthesized IRET frame. The earlier UD2 fixture is unchanged.
+PIT_FD_SYSCALL_CASES := ok shared-table shared-backing
+
+build/guest-pit-fd-syscall-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-syscall-%-multiboot.elf: build/guest-pit-fd-syscall-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-syscall-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-syscall-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-syscall-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-syscall
+test-guest-pit-cr3-fd-syscall: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-syscall-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o > build/guest-pit-fd-syscall-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-syscall
+
+build/guest-pit-fd-read-abi-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-read-abi-%-multiboot.elf: build/guest-pit-fd-read-abi-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-read-abi-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-read-abi-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-read-abi-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-read-abi
+test-guest-pit-cr3-fd-read-abi: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-read-abi-%-multiboot.elf)
+	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o > build/guest-pit-fd-read-abi-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-read-abi
+
+# Separate native argument admission for the fixed read fixture.
+build/guest-pit-fd-admit.raw.o: src/x86_guest_read_admit.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-admit.o: build/guest-pit-fd-admit.raw.o
+	objcopy --redefine-sym guest_read_admit=pit_fd_read_admit_f0 "$<" "$@"
+
+build/guest-pit-fd-admit.so: build/guest-pit-fd-admit.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-native-admit-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-native-admit-%-multiboot.elf: build/guest-pit-fd-native-admit-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-native-admit-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-native-admit-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-native-admit-$*.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-native-admit
+test-guest-pit-cr3-fd-native-admit: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-native-admit-%-multiboot.elf) build/guest-pit-fd-native-admit-badlen-mutant-multiboot.elf build/guest-pit-fd-admit.so
+	sha256sum $^ build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-admit-mutant.o > build/guest-pit-fd-native-admit-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_admit.py "$(HEPTA_COMPILER)"
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-native-admit
+
+build/guest-pit-fd-admit-mutant.hepta: src/x86_guest_read_admit.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("18446744073709551594")==1; Path("$@").write_text(s.replace("18446744073709551594","0"))'
+
+build/guest-pit-fd-admit-mutant.o: build/guest-pit-fd-admit-mutant.hepta | check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.raw"
+	test -s "$@.raw" && test -z "$$(nm -u "$@.raw")"
+	objcopy --redefine-sym guest_read_admit=pit_fd_read_admit_f0 "$@.raw" "$@"
+
+build/guest-pit-fd-native-admit-badlen-mutant-multiboot.elf: build/guest-pit-fd-native-admit-ok-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-native-admit-badlen-mutant.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-native-admit-badlen-mutant.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-native-admit-badlen-mutant.elf" "$@"
+
+# Opt-in native one-byte copy following the fixed read admission.
+build/guest-pit-fd-copy.raw.o: src/x86_guest_read_copy.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-copy.o: build/guest-pit-fd-copy.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-copy.so: build/guest-pit-fd-copy.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-copy-mutant.hepta: src/x86_guest_read_copy.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("buffer.load(reply2,byte_offset)")==1; Path("$@").write_text(s.replace("buffer.load(reply2,byte_offset)","const() {\"value\":0}"))'
+
+build/guest-pit-fd-copy-mutant.raw.o: build/guest-pit-fd-copy-mutant.hepta | check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-copy-mutant.o: build/guest-pit-fd-copy-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-copy-mutant.so: build/guest-pit-fd-copy-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-native-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-native-copy-%-multiboot.elf: build/guest-pit-fd-native-copy-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-copy.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-native-copy-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-native-copy-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-native-copy-$*.elf" "$@"
+
+build/guest-pit-fd-native-copy-copy-mutant-multiboot.elf: build/guest-pit-fd-native-copy-ok-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-copy-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-native-copy-copy-mutant.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-native-copy-copy-mutant.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-native-copy-copy-mutant.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-native-copy
+test-guest-pit-cr3-fd-native-copy: $(PIT_FD_SYSCALL_CASES:%=build/guest-pit-fd-native-copy-%-multiboot.elf) build/guest-pit-fd-native-copy-copy-mutant-multiboot.elf build/guest-pit-fd-copy.so build/guest-pit-fd-copy-mutant.so
+	sha256sum $^ build/guest-pit-fd-copy.o build/guest-pit-fd-copy-mutant.o > build/guest-pit-fd-native-copy-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_copy.py
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-native-copy
+
+# Opt-in checked reply header before native publication.
+PIT_FD_FLAGS_bad-count := -DHEPTAKERNEL_TEST_PC3_BAD_READ_COUNT=1
+PIT_FD_FLAGS_bad-status := -DHEPTAKERNEL_TEST_PC3_BAD_READ_STATUS=1
+PIT_FD_CHECKED_CASES := $(PIT_FD_SYSCALL_CASES) bad-count bad-status
+build/guest-pit-fd-checked-copy.raw.o: src/x86_guest_read_checked_copy.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-checked-copy.o: build/guest-pit-fd-checked-copy.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-checked-copy.so: build/guest-pit-fd-checked-copy.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-checked-copy-mutant.hepta: src/x86_guest_read_checked_copy.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("compare.eq(hb_actual,hb_expected)")==1; Path("$@").write_text(s.replace("compare.eq(hb_actual,hb_expected)","compare.eq(hb_expected,hb_expected)"))'
+
+build/guest-pit-fd-checked-copy-mutant.raw.o: build/guest-pit-fd-checked-copy-mutant.hepta | check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-checked-copy-mutant.o: build/guest-pit-fd-checked-copy-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-checked-copy-mutant.so: build/guest-pit-fd-checked-copy-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-checked-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-checked-copy-%-multiboot.elf: build/guest-pit-fd-checked-copy-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-checked-copy.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-checked-copy-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-checked-copy-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-checked-copy-$*.elf" "$@"
+
+build/guest-pit-fd-checked-copy-header-bypass-multiboot.elf: build/guest-pit-fd-checked-copy-bad-count-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-checked-copy-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-checked-copy-header-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-checked-copy-header-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-checked-copy-header-bypass.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-checked-copy
+test-guest-pit-cr3-fd-checked-copy: $(PIT_FD_CHECKED_CASES:%=build/guest-pit-fd-checked-copy-%-multiboot.elf) build/guest-pit-fd-checked-copy-header-bypass-multiboot.elf build/guest-pit-fd-checked-copy.so build/guest-pit-fd-checked-copy-mutant.so
+	sha256sum $^ build/guest-pit-fd-checked-copy.o build/guest-pit-fd-checked-copy-mutant.o > build/guest-pit-fd-checked-copy-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_checked_copy.py
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-checked-copy
+
+# Opt-in pre/post read transition validation before native publication.
+PIT_FD_FLAGS_bad-position := -DHEPTAKERNEL_TEST_PC3_BAD_READ_POSITION=1
+PIT_FD_FLAGS_bad-generation := -DHEPTAKERNEL_TEST_PC3_BAD_READ_GENERATION=1
+PIT_FD_FLAGS_bad-live-size := -DHEPTAKERNEL_TEST_PC3_BAD_LIVE_SIZE=1
+PIT_FD_FLAGS_bad-live-cursor := -DHEPTAKERNEL_TEST_PC3_BAD_LIVE_CURSOR=1
+PIT_FD_FLAGS_bad-payload := -DHEPTAKERNEL_TEST_PC3_BAD_READ_PAYLOAD=1
+PIT_FD_TRANSITION_CASES := $(PIT_FD_SYSCALL_CASES) bad-position bad-generation bad-live-size bad-live-cursor bad-payload
+build/guest-pit-fd-transition-copy.raw.o: src/x86_guest_read_transition_copy.hepta | build check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-transition-copy.o: build/guest-pit-fd-transition-copy.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-transition-copy.so: build/guest-pit-fd-transition-copy.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-transition-copy-mutant.hepta: src/x86_guest_read_transition_copy.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("bool.and(metadata_ok,transition_ok)")==1; Path("$@").write_text(s.replace("bool.and(metadata_ok,transition_ok)","compare.eq(old_pos,old_pos)"))'
+
+build/guest-pit-fd-transition-copy-mutant.raw.o: build/guest-pit-fd-transition-copy-mutant.hepta | check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-transition-copy-mutant.o: build/guest-pit-fd-transition-copy-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-transition-copy-mutant.so: build/guest-pit-fd-transition-copy-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-transition-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-transition-copy-%-multiboot.elf: build/guest-pit-fd-transition-copy-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-transition-copy-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-transition-copy-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-transition-copy-$*.elf" "$@"
+
+build/guest-pit-fd-transition-copy-transition-bypass-multiboot.elf: build/guest-pit-fd-transition-copy-bad-position-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-transition-copy-transition-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-transition-copy-transition-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-transition-copy-transition-bypass.elf" "$@"
+
+build/guest-pit-fd-transition-copy-payload-mutant.hepta: src/x86_guest_read_transition_copy.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("compare.eq(actual_payload,expected_payload)")==1; Path("$@").write_text(s.replace("compare.eq(actual_payload,expected_payload)","compare.eq(actual_payload,actual_payload)"))'
+
+build/guest-pit-fd-transition-copy-payload-mutant.raw.o: build/guest-pit-fd-transition-copy-payload-mutant.hepta | check-compiler
+	"$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-transition-copy-payload-mutant.o: build/guest-pit-fd-transition-copy-payload-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
+
+build/guest-pit-fd-transition-copy-payload-mutant.so: build/guest-pit-fd-transition-copy-payload-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-transition-copy-payload-bypass-multiboot.elf: build/guest-pit-fd-transition-copy-bad-payload-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-payload-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-transition-copy-payload-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-transition-copy-payload-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-transition-copy-payload-bypass.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-transition-copy
+test-guest-pit-cr3-fd-transition-copy: $(PIT_FD_TRANSITION_CASES:%=build/guest-pit-fd-transition-copy-%-multiboot.elf) build/guest-pit-fd-transition-copy-transition-bypass-multiboot.elf build/guest-pit-fd-transition-copy.so build/guest-pit-fd-transition-copy-mutant.so build/guest-pit-fd-transition-copy-payload-bypass-multiboot.elf build/guest-pit-fd-transition-copy-payload-mutant.so
+	sha256sum $^ build/guest-pit-fd-transition-copy.o build/guest-pit-fd-transition-copy-mutant.o build/guest-pit-fd-transition-copy-payload-mutant.o > build/guest-pit-fd-transition-copy-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_transition_copy.py
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-transition-copy
+
+# Separate native pre-read snapshot experiment; inherited targets unchanged.
+PIT_FD_FLAGS_bad-pre-size := -DHEPTAKERNEL_TEST_PC3_BAD_PRE_SIZE=1
+PIT_FD_SNAPSHOT_CASES := $(PIT_FD_TRANSITION_CASES) bad-pre-size
+build/guest-pit-fd-snapshot.raw.o: src/x86_guest_read_snapshot.hepta | build check-compiler
+	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-snapshot-mutant.hepta: src/x86_guest_read_snapshot.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("compare.le(size,cap)")==1; Path("$@").write_text(s.replace("compare.le(size,cap)","compare.eq(size,size)"))'
+
+build/guest-pit-fd-snapshot-mutant.raw.o: build/guest-pit-fd-snapshot-mutant.hepta | check-compiler
+	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+
+build/guest-pit-fd-snapshot.o: build/guest-pit-fd-snapshot.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_snapshot_f0 "$<" "$@"
+
+build/guest-pit-fd-snapshot.so: build/guest-pit-fd-snapshot.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-snapshot-mutant.o: build/guest-pit-fd-snapshot-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_read_snapshot_f0 "$<" "$@"
+
+build/guest-pit-fd-snapshot-mutant.so: build/guest-pit-fd-snapshot-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+
+build/guest-pit-fd-snapshot-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_SNAPSHOT=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-snapshot-copy-%-multiboot.elf: build/guest-pit-fd-snapshot-copy-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy.o build/guest-pit-fd-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-snapshot-copy-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-snapshot-copy-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-snapshot-copy-$*.elf" "$@"
+
+build/guest-pit-fd-snapshot-copy-transition-bypass-multiboot.elf: build/guest-pit-fd-snapshot-copy-bad-position-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-mutant.o build/guest-pit-fd-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-snapshot-copy-transition-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-snapshot-copy-transition-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-snapshot-copy-transition-bypass.elf" "$@"
+
+build/guest-pit-fd-snapshot-copy-payload-bypass-multiboot.elf: build/guest-pit-fd-snapshot-copy-bad-payload-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-payload-mutant.o build/guest-pit-fd-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-snapshot-copy-payload-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-snapshot-copy-payload-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-snapshot-copy-payload-bypass.elf" "$@"
+
+build/guest-pit-fd-snapshot-copy-snapshot-bypass-multiboot.elf: build/guest-pit-fd-snapshot-copy-bad-pre-size-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy.o build/guest-pit-fd-snapshot-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-snapshot-copy-snapshot-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-snapshot-copy-snapshot-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-snapshot-copy-snapshot-bypass.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-snapshot-copy
+test-guest-pit-cr3-fd-snapshot-copy: $(PIT_FD_SNAPSHOT_CASES:%=build/guest-pit-fd-snapshot-copy-%-multiboot.elf) build/guest-pit-fd-snapshot-copy-transition-bypass-multiboot.elf build/guest-pit-fd-snapshot-copy-payload-bypass-multiboot.elf build/guest-pit-fd-snapshot-copy-snapshot-bypass-multiboot.elf build/guest-pit-fd-snapshot.so build/guest-pit-fd-snapshot-mutant.so
+	sha256sum $^ build/guest-pit-fd-snapshot.o build/guest-pit-fd-snapshot-mutant.o > build/guest-pit-fd-snapshot-copy-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_snapshot.py
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-snapshot-copy
+
+# Independent native post-state capture (raw state, not a validity claim).
+build/guest-pit-fd-post-snapshot.raw.o: src/x86_guest_read_post_snapshot.hepta | build check-compiler
+	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+build/guest-pit-fd-post-snapshot.o: build/guest-pit-fd-post-snapshot.raw.o
+	objcopy --redefine-sym f0=pit_fd_post_snapshot_f0 "$<" "$@"
+build/guest-pit-fd-post-snapshot.so: build/guest-pit-fd-post-snapshot.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-post-snapshot-mutant.hepta: src/x86_guest_read_post_snapshot.hepta | build
+	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("call(si,p,pos)")==1; Path("$@").write_text(s.replace("call(si,p,pos)","call(si,p,size)"))'
+build/guest-pit-fd-post-snapshot-mutant.raw.o: build/guest-pit-fd-post-snapshot-mutant.hepta | check-compiler
+	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
+	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
+	mv "$@.tmp" "$@"
+build/guest-pit-fd-post-snapshot-mutant.so: build/guest-pit-fd-post-snapshot-mutant.raw.o
+	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-post-snapshot-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
+	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_SNAPSHOT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_POST_SNAPSHOT=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
+
+build/guest-pit-fd-post-snapshot-copy-%-multiboot.elf: build/guest-pit-fd-post-snapshot-copy-%-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy.o build/guest-pit-fd-snapshot.o build/guest-pit-fd-post-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-post-snapshot-copy-$*.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-post-snapshot-copy-$*.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-$*.elf" "$@"
+
+build/guest-pit-fd-post-snapshot-copy-transition-bypass-multiboot.elf: build/guest-pit-fd-post-snapshot-copy-bad-position-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-mutant.o build/guest-pit-fd-snapshot.o build/guest-pit-fd-post-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-post-snapshot-copy-transition-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-post-snapshot-copy-transition-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-transition-bypass.elf" "$@"
+
+build/guest-pit-fd-post-snapshot-copy-payload-bypass-multiboot.elf: build/guest-pit-fd-post-snapshot-copy-bad-payload-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-payload-mutant.o build/guest-pit-fd-snapshot.o build/guest-pit-fd-post-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-post-snapshot-copy-payload-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-post-snapshot-copy-payload-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-payload-bypass.elf" "$@"
+
+build/guest-pit-fd-post-snapshot-copy-snapshot-bypass-multiboot.elf: build/guest-pit-fd-post-snapshot-copy-bad-pre-size-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy.o build/guest-pit-fd-snapshot-mutant.o build/guest-pit-fd-post-snapshot.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-post-snapshot-copy-snapshot-bypass.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-post-snapshot-copy-snapshot-bypass.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-snapshot-bypass.elf" "$@"
+
+.PHONY: test-guest-pit-cr3-fd-post-snapshot-copy
+test-guest-pit-cr3-fd-post-snapshot-copy: $(PIT_FD_SNAPSHOT_CASES:%=build/guest-pit-fd-post-snapshot-copy-%-multiboot.elf) build/guest-pit-fd-post-snapshot-copy-transition-bypass-multiboot.elf build/guest-pit-fd-post-snapshot-copy-payload-bypass-multiboot.elf build/guest-pit-fd-post-snapshot-copy-snapshot-bypass-multiboot.elf build/guest-pit-fd-snapshot.so build/guest-pit-fd-snapshot-mutant.so build/guest-pit-fd-post-snapshot.so build/guest-pit-fd-post-snapshot-mutant.so build/guest-pit-fd-post-snapshot-copy-post-check-multiboot.elf build/guest-pit-fd-post-snapshot-copy-post-mutant-multiboot.elf
+	sha256sum $^ build/guest-pit-fd-snapshot.o build/guest-pit-fd-snapshot-mutant.o build/guest-pit-fd-post-snapshot.o build/guest-pit-fd-post-snapshot-mutant.o > build/guest-pit-fd-post-snapshot-copy-image-sha256.txt
+	$(PYTHON) -I -S -B tests/test_x86_guest_read_post_snapshot.py
+	$(PYTHON) -I -S -B tests/test_guest_pit_cr3.py "$(QEMU)" fd-post-snapshot-copy
+
+PIT_FD_FLAGS_post-check := -DHEPTAKERNEL_TEST_PC3_POST_CAPTURE_CHECK=1
+build/guest-pit-fd-post-snapshot-mutant.o: build/guest-pit-fd-post-snapshot-mutant.raw.o
+	objcopy --redefine-sym f0=pit_fd_post_snapshot_f0 "$<" "$@"
+build/guest-pit-fd-post-snapshot-copy-post-mutant-multiboot.elf: build/guest-pit-fd-post-snapshot-copy-post-check-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy.o build/guest-pit-fd-snapshot.o build/guest-pit-fd-post-snapshot-mutant.o arch/x86_64/linker.ld
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf" $(filter %.o,$^)
+	test -z "$$(nm -u "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf")"
+	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf" "$@"
+
+include tools/privileged_io.mk
+
+# A failed external object inspection cannot publish a native build artifact.
+.PHONY: test-build-publication
+test-build-publication: check-compiler | build
+	$(PYTHON) -I -S -B tests/test_build_publication.py "$(HEPTA_COMPILER)"
+test: test-build-publication

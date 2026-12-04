@@ -1,0 +1,54 @@
+name: Native bounded zero range with extension (HOLD)
+on:
+  push:
+    branches: ["automation/vfs-ram-zero-grow-20261129-t102"]
+  pull_request:
+    paths:
+      - 'src/vfs_ram_file_zero_grow.hepta'
+      - 'tests/test_vfs_ram_file*.py'
+      - '.github/workflows/vfs-ram-zero-grow.yml'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and native zero-range extension
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/zero-grow-commit.txt
+          python3 -I -S -B tests/test_vfs_ram_file_zero_grow.py .toolchain/compiler/native-compiler build/grow-a
+          python3 -I -S -B tests/test_vfs_ram_file_zero_grow.py .toolchain/compiler/native-compiler build/grow-b
+          cmp build/grow-a/report.json build/grow-b/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vfs-ram-zero-grow-${{ github.sha }}
+          path: |
+            build/grow-a/report.json
+            build/grow-b/report.json
+            build/zero-grow-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14

@@ -68,3 +68,12 @@ profile-absence conservatism, source-byte checks, malformed `ifdef` rejection,
 repeated `else` denial and the negative check that `CONFIG_X=n` is still defined. This narrows a subset of undecidable source lines; it still
 does not evaluate includes, recursive variables, final Make variable values,
 Kconfig validity, link reachability or build any driver.
+
+### Single CONFIG comparisons with an empty or reversed operand
+
+The scoped evaluator accepts either operand order for a single CONFIG
+reference and a literal tristate or empty string. GNU Make trims the
+right edge of the first operand and the left edge of the second;
+remaining spaces participate in equality. Explicit y/m/n are all
+nonempty. Missing entries are still unknown, and concatenated,
+dynamic or unsupported operands remain unresolved.

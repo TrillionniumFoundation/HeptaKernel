@@ -1,0 +1,136 @@
+name: Scoped HIA IPv6 TCP generation-bound software egress transfer (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'src/ipv6_tcp_send_egress.hepta'
+      - 'src/ipv6_tcp_send_generation.hepta'
+      - 'tests/test_ipv6_tcp_send_generation.py'
+      - 'src/ipv6_tcp_send_cancel.hepta'
+      - 'tests/test_ipv6_tcp_send_cancel.py'
+      - 'src/ipv6_tcp_send_enqueue.hepta'
+      - 'tests/test_ipv6_tcp_send_enqueue.py'
+      - 'src/ipv6_tcp_send_build.hepta'
+      - 'tests/test_ipv6_tcp_send_build.py'
+      - 'src/ipv6_tcp_ack_build.hepta'
+      - 'tests/test_ipv6_tcp_ack_build.py'
+      - 'src/ipv6_tcp_receive_dequeue.hepta'
+      - 'tests/test_ipv6_tcp_receive_dequeue.py'
+      - 'src/ipv6_tcp_data_append.hepta'
+      - 'tests/test_ipv6_tcp_data_append.py'
+      - 'src/ipv6_tcp_ack_apply.hepta'
+      - 'tests/test_ipv6_tcp_ack_apply.py'
+      - 'src/ipv6_tcp_ack_input.hepta'
+      - 'tests/test_ipv6_tcp_ack_input.py'
+      - 'src/ipv6_tcp_window_input.hepta'
+      - 'tests/test_ipv6_tcp_window_input.py'
+      - 'src/ipv6_tcp_options_input.hepta'
+      - 'tests/test_ipv6_tcp_options_input.py'
+      - 'src/ipv6_tcp_input.hepta'
+      - 'tests/test_ipv6_tcp_send_egress.py'
+      - 'tests/test_ipv6_tcp_input.py'
+      - 'src/ipv6_echo_reply.hepta'
+      - 'tests/test_ipv6_echo_reply.py'
+      - 'src/ipv6_echo_input.hepta'
+      - 'tests/test_ipv6_echo_input.py'
+      - 'tests/test_net_checksum_stream.py'
+      - 'tests/test_ipv6_udp_input.py'
+      - '.github/workflows/ipv6-tcp-send-egress.yml'
+  push:
+    paths:
+      - 'src/ipv6_tcp_send_egress.hepta'
+      - 'src/ipv6_tcp_send_generation.hepta'
+      - 'tests/test_ipv6_tcp_send_generation.py'
+      - 'src/ipv6_tcp_send_cancel.hepta'
+      - 'tests/test_ipv6_tcp_send_cancel.py'
+      - 'src/ipv6_tcp_send_enqueue.hepta'
+      - 'tests/test_ipv6_tcp_send_enqueue.py'
+      - 'src/ipv6_tcp_send_build.hepta'
+      - 'tests/test_ipv6_tcp_send_build.py'
+      - 'src/ipv6_tcp_ack_build.hepta'
+      - 'tests/test_ipv6_tcp_ack_build.py'
+      - 'src/ipv6_tcp_receive_dequeue.hepta'
+      - 'tests/test_ipv6_tcp_receive_dequeue.py'
+      - 'src/ipv6_tcp_data_append.hepta'
+      - 'tests/test_ipv6_tcp_data_append.py'
+      - 'src/ipv6_tcp_ack_apply.hepta'
+      - 'tests/test_ipv6_tcp_ack_apply.py'
+      - 'src/ipv6_tcp_ack_input.hepta'
+      - 'tests/test_ipv6_tcp_ack_input.py'
+      - 'src/ipv6_tcp_window_input.hepta'
+      - 'tests/test_ipv6_tcp_window_input.py'
+      - 'src/ipv6_tcp_options_input.hepta'
+      - 'tests/test_ipv6_tcp_options_input.py'
+      - 'src/ipv6_tcp_input.hepta'
+      - 'tests/test_ipv6_tcp_send_egress.py'
+      - 'tests/test_ipv6_tcp_input.py'
+      - 'src/ipv6_echo_reply.hepta'
+      - 'tests/test_ipv6_echo_reply.py'
+      - 'src/ipv6_echo_input.hepta'
+      - 'tests/test_ipv6_echo_input.py'
+      - 'tests/test_net_checksum_stream.py'
+      - 'tests/test_ipv6_udp_input.py'
+      - '.github/workflows/ipv6-tcp-send-egress.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Build locked compiler and check repeatability
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build/ipv6-tcp-send-egress
+          git rev-parse HEAD > build/ipv6-tcp-send-egress/commit.txt
+          python3 -I -B tests/test_ipv6_tcp_send_egress.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/first.json
+          python3 -I -B tests/test_ipv6_tcp_send_egress.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/second.json
+          cmp build/ipv6-tcp-send-egress/first.json build/ipv6-tcp-send-egress/second.json
+          python3 -I -B tests/test_ipv6_tcp_send_generation.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/generation-parent.json
+          python3 -I -B tests/test_ipv6_tcp_send_cancel.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/cancel-parent.json
+          python3 -I -B tests/test_ipv6_tcp_send_enqueue.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/enqueue-parent.json
+          python3 -I -B tests/test_ipv6_tcp_send_build.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/send-build-parent.json
+          python3 -I -B tests/test_ipv6_tcp_ack_build.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/ack-build-parent.json
+          python3 -I -B tests/test_ipv6_tcp_receive_dequeue.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/dequeue-parent.json
+          python3 -I -B tests/test_ipv6_tcp_data_append.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/append-parent.json
+          python3 -I -B tests/test_ipv6_tcp_ack_apply.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/apply-parent.json
+          python3 -I -B tests/test_ipv6_tcp_ack_input.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/ack-parent.json
+          python3 -I -B tests/test_ipv6_tcp_window_input.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/window-parent.json
+          python3 -I -B tests/test_ipv6_tcp_options_input.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/options-parent.json
+          python3 -I -B tests/test_ipv6_tcp_input.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/tcp-parent.json
+          python3 -I -B tests/test_ipv4_udp_input.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/ipv4.json
+          python3 -I -B tests/test_net_checksum_stream.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/stream.json
+          python3 -I -B tests/test_ipv6_udp_input.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/ipv6-udp.json
+          python3 -I -B tests/test_ipv6_echo_input.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/ingress.json
+          python3 -I -B tests/test_ipv6_echo_reply.py --compiler .toolchain/compiler/native-compiler | tee build/ipv6-tcp-send-egress/echo-reply.json
+          cp src/ipv6_tcp_send_egress.hepta build/ipv6-tcp-send-egress/source.hepta
+          env -i PATH= "$PWD/.toolchain/compiler/native-compiler" < src/ipv6_tcp_send_egress.hepta > build/ipv6-tcp-send-egress/native.o
+          env -i PATH= "$PWD/.toolchain/compiler/native-compiler" < src/ipv6_tcp_send_egress.hepta > build/ipv6-tcp-send-egress/native-repeat.o
+          cmp build/ipv6-tcp-send-egress/native.o build/ipv6-tcp-send-egress/native-repeat.o
+          objcopy --dump-section .text=build/ipv6-tcp-send-egress/native.text build/ipv6-tcp-send-egress/native.o "$RUNNER_TEMP/ipv6-tcp-send-egress-inspection.o"
+          cmp build/ipv6-tcp-send-egress/native.o build/ipv6-tcp-send-egress/native-repeat.o
+          test "$(nm -g --defined-only build/ipv6-tcp-send-egress/native.o | awk '{print $NF}')" = f0
+          python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("build/ipv6-tcp-send-egress"); r=json.loads((p/"first.json").read_text()); assert all(hashlib.sha256((p/f).read_bytes()).hexdigest()==r[k] for f,k in (("source.hepta","source_sha"),("native.o","object_sha"),("native.text","text_sha")))'
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ipv6-tcp-send-egress-${{ github.sha }}
+          path: build/ipv6-tcp-send-egress
+          if-no-files-found: error
+          retention-days: 14

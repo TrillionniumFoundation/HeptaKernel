@@ -21,7 +21,12 @@ SHA = re.compile(r"[0-9a-f]{40}\Z")
 NAME = re.compile(rb"CONFIG_[A-Z0-9_]+\Z")
 OBJ = re.compile(rb"obj-(y|m|n|\$\((CONFIG_[A-Z0-9_]+)\))\Z")
 ASSIGN = re.compile(rb"^[ \t]*([^ \t\r\n:=]+)[ \t]*([:+?]?=)[ \t]*(.*?)[ \t\r\n]*\Z", re.S)
-SIMPLE_IF = re.compile(rb"^(ifeq|ifneq)[ \t]*\([ \t]*\$\((CONFIG_[A-Z0-9_]+)\)[ \t]*,[ \t]*(y|m|n)[ \t]*\)[ \t]*$")
+CONDITION_PREFIX = rb"^(ifeq|ifneq)[ \t]+\("
+CONFIG_REF = rb"\$\((CONFIG_[A-Z0-9_]+)\)"
+SIMPLE_IF = re.compile(CONDITION_PREFIX + rb"([ \t]*)" + CONFIG_REF
+                       + rb"[ \t]*,[ \t]*([ymn]?)([ \t]*)\)[ \t]*$")
+REVERSE_IF = re.compile(CONDITION_PREFIX + rb"([ \t]*)([ymn]?)[ \t]*,[ \t]*"
+                        + CONFIG_REF + rb"([ \t]*)\)[ \t]*$")
 SIMPLE_DEFINED = re.compile(rb"^(ifdef|ifndef)[ \t]+(CONFIG_[A-Z0-9_]+)[ \t]*$")
 CONTROL_START = re.compile(rb"^(ifeq|ifneq|ifdef|ifndef)(?=[ \t(]|$)")
 CONTROL_ELSE = re.compile(rb"^else(?=[ \t]|$)")
@@ -113,13 +118,22 @@ def evaluate_simple_condition(text: bytes, profile: dict[bytes, bytes]) -> tuple
     undefined variable. This source-bound analysis is not an evaluated make
     environment, so inferring absence would unsafely activate an else arm.
     """
+    # GNU Make trims only the right side of the first argument and the
+    # left side of the second. Retained spaces participate in comparison.
     match = SIMPLE_IF.fullmatch(text)
-    if match:
-        value = profile.get(match[2])
-        result = None if value is None else value == match[3]
-        if match[1] == b"ifneq":
-            result = tri_not(result)
-        return result, True
+    reverse = REVERSE_IF.fullmatch(text) if match is None else None
+    if match or reverse:
+        if match:
+            op, leading, symbol, literal, trailing = match.groups()
+            value = profile.get(symbol)
+            result = None if value is None else leading + value == literal + trailing
+        else:
+            op, leading, literal, symbol, trailing = reverse.groups()
+            value = profile.get(symbol)
+            # Without a literal, the first argument is wholly trimmed.
+            left = leading + literal if literal else b""
+            result = None if value is None else left == value + trailing
+        return tri_not(result) if op == b"ifneq" else result, True
     defined = SIMPLE_DEFINED.fullmatch(text)
     if defined:
         value = profile.get(defined[2])
@@ -327,7 +341,7 @@ def build(repo: Path, lock: Path, explicit_profile: Path, out: Path) -> dict:
         "full_linux_acceptance": "HOLD",
         "limitations": [
             "ACTIVE_LEXICAL_LITERAL denotes supported assignment-line activation only, not final variable value or linked object.",
-            "Supported else ifeq/ifneq/ifdef/ifndef arms use three-valued first-match semantics; unknown earlier arms never authorize later arms.",
+            "Supported ifeq/ifneq (one CONFIG and one literal tristate or empty operand) and ifdef/ifndef arms use three-valued first-match semantics; unknown earlier arms never authorize later arms.",
             "Unknown or absent-from-profile CONFIG, unsupported conditionals, includes, definitions, recursive Make and dynamic RHS remain unresolved.",
             "The 17 full-system gates and 422 syscall rows are not credited or narrowed.",
         ],

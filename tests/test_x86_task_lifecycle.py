@@ -47,7 +47,7 @@ def oracle(req, reply_length, before):
         result = new_worker
         replacement = (result, tid, parent, 1)
     else:
-        if not (1 <= old_worker <= MAX_PID
+        if not (1 <= old_worker <= MAX_PID and old_worker != tid
                 and worker == (old_worker, tid, parent, 1)):
             return 6, before, None
         if new_worker != 0:
@@ -99,8 +99,8 @@ def invoke(fun, req, before, reply_length=8):
     return rc, updated, result
 
 
-def check_view(view, rows, expected):
-    req = struct.pack("<QQ", 186, 1)
+def check_view(view, rows, expected, nr=186, slot=1):
+    req = struct.pack("<QQ", nr, slot)
     request = ctypes.create_string_buffer(req)
     output = ctypes.create_string_buffer(8)
     state = ctypes.create_string_buffer(rows)
@@ -157,6 +157,33 @@ def run(native, view_path, obj, dishonest):
 
     for req, rows, size in base_samples:
         check(req, rows, size)
+    # Identity integrity is shared with the independently compiled task view:
+    # a duplicate live TID is a malformed table, even if an exit would clear
+    # the duplicate. Assert the refusal directly, without consulting oracle().
+    duplicate_identity_cases = 0
+    for leader_tid in (1, 4242, MAX_PID):
+        for parent in (0, 1, MAX_PID):
+            leader_row = (leader_tid, leader_tid, parent, 1)
+            corrupt = pack_rows((leader_row, leader_row))
+            for new_worker in (0, 1, MAX_PID, U64):
+                request = struct.pack("<4Q", 1, leader_tid, leader_tid,
+                                      new_worker)
+                assert invoke(fun, request, corrupt) == (6, corrupt, None), (
+                    "duplicate live TID accepted for retirement", leader_tid,
+                    parent, new_worker)
+                check(request, corrupt)
+                duplicate_identity_cases += 1
+            if view is not None:
+                for nr in (39, 110, 186):
+                    for slot in (0, 1):
+                        check_view(view, corrupt, U64 - 2, nr, slot)
+            # Restoring a distinct worker must allow a normal retirement.
+            worker_tid = 2 if leader_tid == 1 else leader_tid - 1
+            valid = pack_rows((leader_row,
+                               (worker_tid, leader_tid, parent, 1)))
+            request = struct.pack("<4Q", 1, leader_tid, worker_tid, 0)
+            assert check(request, valid) == (
+                0, pack_rows((leader_row, EMPTY)), 0)
     for _ in range(1152):
         leader_tid = rng.randrange(1, MAX_PID-1)
         parent = rng.randrange(0, MAX_PID+1)
@@ -211,6 +238,7 @@ def run(native, view_path, obj, dishonest):
     assert min(counts.values()) > 0, counts
     report = {"schema": "heptakernel.hia-task-lifecycle.v1",
               "seed": SEED, "cases": total, "by_status": counts,
+              "duplicate_identity_refusals": duplicate_identity_cases,
               "status": "PASS", "native_hia": True,
               "single_owner_only": True, "hardware_task_source": False,
               "atomic_multiword_transaction": False, "linux_clone_exit": False,

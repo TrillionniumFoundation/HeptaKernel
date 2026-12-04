@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Execute typed native HIA IRQ0 EOI in the existing PIT/CPL3/CR3 guests.
+
+The older hardware observers still own ISR readback, task/GPR comparisons,
+private-leaf checks and rejection markers. Both missing and wrong-IRQ native
+EOI subjects must fail those observers. There is no assembly EOI fallback in
+any image built by this runner.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.bootstrap_hia_kernel import validate_compiler
+import test_guest_pit_irq as irq
+import test_guest_pit_cpl3 as cpl3
+import test_guest_pit_cr3 as cr3
+
+SOURCE = ROOT / "src/x86_pic_irq0_eoi.hepta"
+COMMON = ["kernel", "e820-boot", "arena-boot", "owner-boot", "reservation-boot",
+          "pte-boot", "pt-commit-boot", "pf-gate-boot", "idt-gate-boot",
+          "user-gdt-boot", "tss-gdt-boot", "tss-state-boot"]
+USER = ["pde-2m-boot", "upper-user-boot", "x86-iret-user-admit"]
+FLAGS = {
+    "no-eoi": "HEPTAKERNEL_TEST_PIT_DROP_EOI",
+    "no-wake": "HEPTAKERNEL_TEST_PIT_DROP_WAKE",
+    "lost-gpr": "HEPTAKERNEL_TEST_PC3_LOST_GPR",
+    "restart-a": "HEPTAKERNEL_TEST_PC3_RESTART_A",
+    "bad-frame": "HEPTAKERNEL_TEST_PC3_BAD_FRAME",
+    "skip-root": "HEPTAKERNEL_TEST_PC3_SKIP_ROOT",
+    "shared-leaf": "HEPTAKERNEL_TEST_PC3_SHARED_LEAF",
+    "bad-root": "HEPTAKERNEL_TEST_PC3_BAD_ROOT",
+}
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def run(args, **kwargs):
+    return subprocess.run([str(x) for x in args], check=True,
+                          capture_output=True, timeout=40, **kwargs).stdout
+
+
+def text(path, output):
+    before = path.read_bytes()
+    run(["objcopy", "-O", "binary", "--only-section=.text", path, output])
+    assert path.read_bytes() == before, "object text extraction changed input"
+    return output.read_bytes()
+
+
+def symbol(path, name):
+    rows = [x.split() for x in run(["nm", path]).decode().splitlines()
+            if x.split()[-1:] == [name]]
+    assert len(rows) == 1, (path, name)
+    return int(rows[0][0], 16)
+
+
+def compile_subject(compiler, source, directory):
+    directory.mkdir()
+    (directory / "source.hepta").write_bytes(source)
+    first = run([compiler], input=source, env={"PATH": ""})
+    assert first == run([compiler], input=source, env={"PATH": ""})
+    raw, linked = directory / "subject.o", directory / "subject-link.o"
+    raw.write_bytes(first)
+    assert not run(["nm", "-u", raw]).strip()
+    machine = text(raw, directory / "subject.text")
+    run(["objcopy", "--redefine-sym", "f0=native_pic_irq0_eoi", raw, linked])
+    assert text(linked, directory / "subject-link.text") == machine
+    assert raw.read_bytes() == first
+    return linked, machine, {"source_sha256": sha(source), "object_sha256": sha(first),
+                             "text_sha256": sha(machine), "empty_PATH_reproducible": True}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--compiler-dir", type=Path, required=True)
+    ap.add_argument("--legacy-compiler", required=True)
+    ap.add_argument("--qemu", required=True)
+    ap.add_argument("--output", type=Path, required=True)
+    a = ap.parse_args()
+    out = a.output.resolve()
+    out.mkdir(parents=True)
+    compiler_dir = a.compiler_dir.resolve()
+    compiler = compiler_dir / "compiler-rebuilt-2"
+    legacy_compiler = Path(shutil.which(a.legacy_compiler) or a.legacy_compiler).resolve()
+    source = SOURCE.read_bytes()
+    report = {"schema": "heptakernel.native-pic-eoi.v1", "status": "FAIL",
+              "compiler": validate_compiler(compiler_dir), "subjects": {}, "cases": [],
+              "qemu": run([a.qemu, "--version"]).decode().splitlines()[0],
+              "observer_sources": {name: sha((ROOT / name).read_bytes()) for name in (
+                  "arch/x86_64/boot.S", "arch/x86_64/guest_pit_irq.inc",
+                  "arch/x86_64/guest_pit_cpl3.inc", "arch/x86_64/native_pic_eoi.inc",
+                  "arch/x86_64/linker.ld", "tests/test_guest_native_pic_eoi.py")},
+              "full_linux_acceptance": "HOLD", "all_privileged_bridges_removed": False}
+    try:
+        core_lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_text())
+        assert sha(legacy_compiler.read_bytes()) == core_lock["compiler_sha256"]
+        rejected = subprocess.run([str(legacy_compiler)], input=source,
+                                  capture_output=True, timeout=10, env={"PATH": ""})
+        assert rejected.returncode == 2 and not rejected.stdout and not rejected.stderr
+        report["ordinary_core_profile_refused_privileged_source"] = True
+        report["ordinary_core_compiler_sha256"] = core_lock["compiler_sha256"]
+        for name, malformed in {
+            "missing-privilege": source.replace(b"effects(privilege)", b"effects()"),
+            "legacy-profile": source.replace(b"hepta.hia.program.kernel-tlb.v1", b"hepta.hia.program.v8"),
+            "wrong-port-width": source.replace(b"port:u16", b"port:u64"),
+            "wrong-byte-width": source.replace(b"irq0_specific_eoi:u8", b"irq0_specific_eoi:u64"),
+        }.items():
+            r = subprocess.run([str(compiler)], input=malformed, capture_output=True,
+                               timeout=10, env={"PATH": ""})
+            assert r.returncode == 2 and not r.stdout and not r.stderr, name
+        report["typed_profile_refusals"] = 4
+        subjects = {
+            "native": source,
+            "missing-eoi": source.replace(b"  _ = x86.io.out8(port,irq0_specific_eoi)\n", b""),
+            "wrong-irq": source.replace(b'{"value":96}', b'{"value":97}'),
+        }
+        compiled = {}
+        for name, subject in subjects.items():
+            obj, machine, receipt = compile_subject(compiler, subject, out / name)
+            compiled[name] = (obj, machine)
+            report["subjects"][name] = receipt
+        cases = [(kind, case, expected, marker, "native")
+                 for kind, base in (("irq", irq.CASES), ("cpl3", cpl3.CASES), ("cr3", cr3.CASES))
+                 for case, expected, marker in base]
+        for mutant in ("missing-eoi", "wrong-irq"):
+            cases.extend([
+                ("irq", "mutant-" + mutant, 55, irq.CASES[1][2], mutant),
+                ("cpl3", "mutant-" + mutant, 55, b"HIA PIT CPL3 HARDWARE FRAME REFUSED", mutant),
+            ])
+        for kind, case, expected, marker, subject_name in cases:
+            directory = out / (kind + "-" + case)
+            directory.mkdir()
+            flags = ["-DHEPTAKERNEL_NATIVE_PIC_EOI=1"]
+            names = list(COMMON)
+            if kind == "irq":
+                flags.append("-DHEPTAKERNEL_TEST_PIT_IRQ=1")
+            else:
+                flags += ["-DHEPTAKERNEL_TEST_RSP0_RING3=1", "-DHEPTAKERNEL_TEST_PIT_CPL3=1"]
+                names += USER + ["guest-pit-dispatch-wrong-order-src" if case == "wrong-order"
+                                 else "guest-pit-dispatch-ok-src"]
+            if kind == "cr3":
+                flags.append("-DHEPTAKERNEL_TEST_PIT_CR3=1")
+                names.append("cr3-boot")
+            if case in FLAGS:
+                flags.append("-D" + FLAGS[case] + "=1")
+            boot, guest, image = (directory / n for n in ("boot.o", "guest.elf", "guest32.elf"))
+            run(["cc", "-c", "-m64", "-nostdlib", "-fno-pie", *flags,
+                 "-o", boot, ROOT / "arch/x86_64/boot.S"], cwd=ROOT)
+            obj, machine = compiled[subject_name]
+            run(["ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
+                 "-T", ROOT / "arch/x86_64/linker.ld", "-o", guest, boot,
+                 *(ROOT / "build" / (n + ".o") for n in names), obj])
+            assert not run(["nm", "-u", guest]).strip()
+            run(["objcopy", "-O", "elf32-i386", guest, image])
+            raw_text = text(guest, directory / "guest.text")
+            assert text(image, directory / "guest32.text") == raw_text
+            row = next(x.split() for x in run(["objdump", "-h", guest]).decode().splitlines()
+                       if len(x.split()) >= 6 and x.split()[1] == ".text")
+            offset = symbol(guest, "native_pic_irq0_eoi") - int(row[3], 16) - symbol(obj, "native_pic_irq0_eoi")
+            assert raw_text[offset:offset + len(machine)] == machine
+            assembly = run(["objdump", "-d", guest]).decode()
+            direct_calls = len(re.findall(r"\bcall\s+[^\n]*<guest_native_pic_eoi64>", assembly))
+            assert direct_calls == (0 if case == "no-eoi" else 1), (kind, case, direct_calls)
+            for board in ("pc", "q35"):
+                log, trace = directory / (board + ".log"), directory / (board + ".trace")
+                command = [a.qemu, "-accel", "tcg", "-machine", board, "-cpu", "max",
+                           "-smp", "1", "-m", "128M", "-icount",
+                           "shift=0,align=off,sleep=off" if kind == "irq" else "shift=3,align=off,sleep=off",
+                           "-display", "none", "-monitor", "none", "-serial", "stdio", "-no-reboot",
+                           "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-kernel", str(image)]
+                if kind == "cr3" and case == "ok":
+                    command += ["-d", "int", "-D", str(trace)]
+                result = subprocess.run(command, capture_output=True, timeout=20)
+                log.write_bytes(result.stdout + result.stderr)
+                prefix = b"HIA IDT PIT IRQ0" if kind == "irq" else b"HIA PIT "
+                markers = [x for x in result.stdout.splitlines() if x.startswith(prefix)]
+                receipt = {"kind": kind, "case": case, "subject": subject_name, "machine": board,
+                           "expected_exit": expected, "exit": result.returncode,
+                           "expected_marker": marker.decode(), "markers": [x.decode() for x in markers],
+                           "image_sha256": sha(image.read_bytes()), "log_sha256": sha(log.read_bytes()),
+                           "native_text_retained": True, "native_adapter_call_count": direct_calls,
+                           "status": "FAIL"}
+                report["cases"].append(receipt)
+                assert (result.returncode, markers) == (expected, [marker]), receipt
+                if kind == "cr3" and case == "ok":
+                    cr3.verify_trace(trace)
+                    receipt["independent_cpl3_cr3_trace"] = True
+                receipt["status"] = "PASS"
+                print(kind, case, board, result.returncode, marker.decode(), flush=True)
+        assert SOURCE.read_bytes() == source
+        assert validate_compiler(compiler_dir) == report["compiler"]
+        report["status"] = "PASS"
+    finally:
+        (out / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+
+
+if __name__ == "__main__":
+    main()

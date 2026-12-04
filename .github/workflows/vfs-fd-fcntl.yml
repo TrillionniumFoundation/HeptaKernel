@@ -1,0 +1,82 @@
+name: Native HIA descriptor lifetime and flags
+on:
+  push:
+    paths:
+      - 'src/vfs_fd_fcntl.hepta'
+      - 'src/vfs_fd_lifecycle.hepta'
+      - 'src/vfs_fd_table_ops.hepta'
+      - 'src/vfs_fd_exec_close.hepta'
+      - 'tests/test_vfs_fd_exec_close.py'
+      - 'tests/test_vfs_fd_table_ops.py'
+      - 'tests/test_vfs_ram_file.py'
+      - 'tests/test_vfs_fd_fcntl.py'
+      - 'tests/test_vfs_fd_duplicate_lowest.py'
+      - 'tools/vfs_fcntl.mk'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-fd-fcntl.yml'
+  pull_request:
+    paths:
+      - 'src/vfs_fd_fcntl.hepta'
+      - 'src/vfs_fd_lifecycle.hepta'
+      - 'src/vfs_fd_table_ops.hepta'
+      - 'src/vfs_fd_exec_close.hepta'
+      - 'tests/test_vfs_fd_exec_close.py'
+      - 'tests/test_vfs_fd_table_ops.py'
+      - 'tests/test_vfs_ram_file.py'
+      - 'tests/test_vfs_fd_fcntl.py'
+      - 'tests/test_vfs_fd_duplicate_lowest.py'
+      - 'tools/vfs_fcntl.mk'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-fd-fcntl.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Reproduce the compiler and independently verify HIA semantics
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          PYTHONPATH=.toolchain/hepta python3 - <<'PY'
+          from pathlib import Path
+          from hepta.hia_agent_assembly import assemble_program
+          for source in ("src/vfs_fd_fcntl.hepta", "src/vfs_fd_table_ops.hepta", "src/vfs_fd_exec_close.hepta", "src/vfs_fd_lifecycle.hepta"):
+              assemble_program(Path(source).read_bytes())
+              print("Verified", source)
+          PY
+      - name: Test native state changes against independent and real Linux oracles
+        run: |
+          make test-vfs-fd-fcntl test-vfs-fd-table-ops test-vfs-fd-exec-close HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
+          git rev-parse HEAD > build/vfs-fd-fcntl-commit.txt
+          sha256sum src/vfs_fd_fcntl.hepta src/vfs_fd_table_ops.hepta src/vfs_fd_exec_close.hepta tests/test_vfs_fd_fcntl.py tests/test_vfs_fd_table_ops.py tests/test_vfs_fd_exec_close.py > build/vfs-fd-fcntl-sources.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vfs-fd-fcntl-${{ github.sha }}
+          path: |
+            build/vfs-fd-fcntl-*.json
+            build/vfs-fd-fcntl-*.txt
+            build/fcntl.*/native/
+            build/fd-table.*/native/
+            build/vfs-fd-table-ops-report.json
+            build/fd-exec.*/native/
+            build/vfs-fd-exec-close-report.json
+            .toolchain/compiler/bootstrap-report.json

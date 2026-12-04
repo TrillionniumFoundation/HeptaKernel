@@ -10,6 +10,9 @@ on:
       - tests/test_x86_shootdown_full_cohort.py
       - tests/negative/x86_shootdown_full_cohort_allow_all.hepta
       - tools/x86_shootdown.mk
+      - tools/x86_shootdown_full_cohort.mk
+      - tests/test_build_publication.py
+      - Makefile
       - .github/workflows/x86-shootdown-full-cohort.yml
   workflow_dispatch:
 
@@ -50,7 +53,7 @@ jobs:
               assemble_program(Path(path).read_bytes())
               print("HIA Core verified:", path)
           PY
-          make test-x86-shootdown-full-cohort HEPTA_COMPILER="$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler"
+          make test-x86-shootdown-full-cohort test-build-publication HEPTA_COMPILER="$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler"
       - name: Check acceptance stays HOLD without shrinking obligations
         run: |
           python3 - <<'PY'
@@ -68,6 +71,7 @@ jobs:
           name: hia-shootdown-full-cohort
           path: |
             build/x86-shootdown-full-cohort-report.json
+            build/build-publication-report.json
             build/x86-shootdown-full-cohort.o
             build/x86-shootdown-full-cohort-liar.o
           if-no-files-found: warn

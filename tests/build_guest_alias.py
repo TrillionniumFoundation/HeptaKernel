@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Build fixed CPL3 read/dup2 qualification with pinned native HIA subjects."""
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_guest_pwrite import LOCK, OBJECTS, run
+
+
+SUBJECTS = (
+    ("src/vfs_fd_route.hepta", "f0", "guest_alias_route_f0"),
+    ("src/vfs_fd_replace.hepta", "f0", "guest_alias_dup_f0"),
+    ("src/vfs_ram_file.hepta", "f0", "guest_alias_io_f0"),
+)
+CONTROLS = {
+    "cursor-not-advanced": (
+        "guest_alias_io_f0",
+        b"int.add.wrap(b15_pos,b15_n)", b"int.add.wrap(b15_pos,b15_pos)",
+    ),
+    "replacement-keeps-object": (
+        "guest_alias_dup_f0",
+        b'  kw1:u32 = call(kt,koo,kobj) {"function":"write_u64"}\n', b"",
+    ),
+}
+
+
+def compile_object(compiler, name, data, original, alias):
+    raw = Path("build", f"guest-alias-{name}-raw.o")
+    raw.write_bytes(subprocess.check_output(
+        [compiler], input=data, env={"PATH": ""}, timeout=10,
+    ))
+    if not raw.stat().st_size or subprocess.check_output(["nm", "-u", raw]).strip():
+        raise SystemExit(f"empty or undefined native object: {name}")
+    if not alias:
+        return raw
+    renamed = Path("build", f"guest-alias-{name}.o")
+    run("objcopy", "--redefine-sym", f"{original}={alias}", raw, renamed)
+    for obj in (raw, renamed):
+        run("objcopy", "-O", "binary", "-j", ".text", obj, str(obj) + ".text")
+    if native_text(raw) != native_text(renamed):
+        raise SystemExit(f"objcopy changed native text: {name}")
+    return renamed
+
+
+def native_text(obj):
+    return Path(str(obj) + ".text").read_bytes()
+
+
+def main(compiler):
+    compiler = Path(compiler).resolve()
+    os.chdir(Path(__file__).resolve().parents[1])
+    if hashlib.sha256(compiler.read_bytes()).hexdigest() != LOCK:
+        raise SystemExit("wrong HIA compiler identity")
+    Path("build").mkdir(exist_ok=True)
+    run(sys.executable, "tools/pack_boot_cases.py", "tests/boot-cases.json", "build/boot-cases.bin")
+    objects = {}
+    sources = {}
+    for src, original, alias in (*OBJECTS[:-2], *SUBJECTS):
+        name = alias or Path(src).stem
+        data = Path(src).read_bytes()
+        objects[name] = compile_object(compiler, name, data, original, alias)
+        sources[name] = data
+    controls = {}
+    for case, (name, old, new) in CONTROLS.items():
+        data = sources[name]
+        if data.count(old) != 1:
+            raise SystemExit(f"lost unique mutation anchor: {case}")
+        changed = data.replace(old, new)
+        control = compile_object(compiler, case, changed, "f0", name)
+        if native_text(control) == native_text(objects[name]):
+            raise SystemExit(f"control did not change native text: {case}")
+        controls[case] = (name, control)
+        print(f"{case} source={hashlib.sha256(changed).hexdigest()}"
+              f" text={hashlib.sha256(native_text(control)).hexdigest()}")
+
+    boot = Path("build/guest-alias-boot.o")
+    run("cc", "-DHEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP=1", "-DHEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS=1",
+        "-c", "-m64", "-nostdlib", "-fno-pie", "-o", boot, "arch/x86_64/boot.S")
+    for case in ("ok", *CONTROLS):
+        linked = dict(objects)
+        if case in controls:
+            alias, mutant = controls[case]
+            linked[alias] = mutant
+        elf = Path("build", f"guest-alias-{case}.elf")
+        shim = Path("build", f"guest-alias-{case}-multiboot.elf")
+        run("ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
+            "-T", "arch/x86_64/linker.ld", "-o", elf, boot, *linked.values())
+        if subprocess.check_output(["nm", "-u", elf]).strip():
+            raise SystemExit(f"unresolved guest symbols: {case}")
+        run("objcopy", "-O", "elf32-i386", elf, shim)
+        print(f"{hashlib.sha256(shim.read_bytes()).hexdigest()}  {shim}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

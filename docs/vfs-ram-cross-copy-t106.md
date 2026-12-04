@@ -1,0 +1,7 @@
+# Bounded cross-file positional copy (HOLD)
+
+Parent: a9e9f5c1569257ef608062a206c383008db5b6a7 (#323). Two disjoint fixed 4 KiB payload slots, each with its own generation, size and cursor. Both expected generations are checked before mutation. Source is unchanged byte-for-byte; destination gap is zeroed, copy is clipped by source EOF and destination capacity, only destination generation advances on positive copy, and exhaustion is refused. Independent Linux copy_file_range on two actual distinct files, with explicit offsets, checks both files and cursors. No fallback. The host request is clipped to the bounded destination capacity; native no-space is tested separately.
+
+Two local identical reports using the original locked compiler: 11,406 wire calls, 1,024 Linux cases plus 522 stale replays (1,546 native calls), eight separately compiled negative controls. Earlier rejected-r2 source had duplicate SSA v_dn; preserved in isolated local directory, original compiler rejects, renamed only the decode boolean. Source/object/text hashes are in report.json. Independent CI pending.
+
+This is an ordinary host-callable HIA unit, not a guest syscall or a general multi-file VFS. No concurrent writers, inode lifetime authority, descriptor resolution, storage durability or full Linux acceptance is claimed. All 17 HOLD gates and 422 syscall obligations remain, both main branches and production lock unchanged. Historical failures remain.

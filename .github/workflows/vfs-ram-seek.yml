@@ -1,0 +1,60 @@
+name: Native bounded RAM file seek and payload (HOLD)
+on:
+  push:
+    branches: ["automation/vfs-ram-seek-20261129-t93"]
+  pull_request:
+    paths:
+      - 'src/vfs_ram_file_seek.hepta'
+      - 'tests/test_vfs_ram_file_seek.py'
+      - 'src/vfs_ram_file.hepta'
+      - 'tests/test_vfs_ram_file.py'
+      - '.github/workflows/vfs-ram-seek.yml'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ram-file:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Exact locked compiler and two isolated native campaigns
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/vfs-ram-file-commit.txt
+          python3 -I -S -B tests/test_vfs_ram_file.py .toolchain/compiler/native-compiler build/ram-a
+          python3 -I -S -B tests/test_vfs_ram_file.py .toolchain/compiler/native-compiler build/ram-b
+          cmp build/ram-a/report.json build/ram-b/report.json
+          python3 -I -S -B tests/test_vfs_ram_file_seek.py .toolchain/compiler/native-compiler build/seek-a
+          python3 -I -S -B tests/test_vfs_ram_file_seek.py .toolchain/compiler/native-compiler build/seek-b
+          cmp build/seek-a/report.json build/seek-b/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vfs-ram-seek-${{ github.sha }}
+          path: |
+            build/seek-a/report.json
+            build/seek-b/report.json
+            build/ram-a/report.json
+            build/ram-b/report.json
+            build/vfs-ram-file-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14

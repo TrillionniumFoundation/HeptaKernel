@@ -1,0 +1,61 @@
+name: Native generation-bound occupied FD replacement (HOLD)
+on:
+  push:
+    branches: ["automation/fd-replace-20261130-a11"]
+  pull_request:
+    paths:
+      - 'src/vfs_fd_replace.hepta'
+      - 'src/vfs_fd_lifecycle.hepta'
+      - 'src/vfs_fd_route.hepta'
+      - 'tests/test_vfs_fd_replace.py'
+      - 'tests/test_vfs_fd_duplicate.py'
+      - 'src/vfs_ram_file_pwrite.hepta'
+      - 'tests/test_vfs_ram_file.py'
+      - 'tests/test_vfs_ram_cross_copy.py'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-fd-replace.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and native occupied descriptor replacement and old alias isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/fd-replace-commit.txt
+          python3 -I -S -B tests/test_vfs_fd_replace.py .toolchain/compiler/native-compiler build/fd-replace-a
+          python3 -I -S -B tests/test_vfs_fd_replace.py .toolchain/compiler/native-compiler build/fd-replace-b
+          cmp build/fd-replace-a/report.json build/fd-replace-b/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vfs-fd-replace-${{ github.sha }}
+          path: |
+            build/fd-replace-a/report.json
+            build/fd-replace-b/report.json
+            build/fd-replace-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
