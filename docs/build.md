@@ -1,10 +1,11 @@
-# Build and verify the HIA kernel foundation
+# Build and verify native HIA components
 
-HeptaKernel currently builds a native HIA physical-frame allocator and executes
-that same object in an x86-64 boot fixture. Its functional kernel source is
-`src/kernel.hepta`. The temporary architecture bridge is
-`arch/x86_64/boot.S`, written in GNU assembly. The bridge and the remaining Linux
-subsystems still need HIA implementations before the full rewrite can close.
+HeptaKernel builds native HIA components for memory, privileged x86 operations,
+bounded user/file execution and networking. The original foundation target
+compiles `src/kernel.hepta` and executes that object in an x86-64 boot fixture;
+later targets exercise the integrated components described below. Temporary
+GNU assembly bootstrap/transport/observation code remains in `arch/x86_64/`
+and test fixtures. Full Linux acceptance remains a separate HOLD gate.
 
 ## Pinned inputs
 
@@ -19,7 +20,7 @@ The machine-readable lock is `compatibility/hia-toolchain-lock.json`.
 | B1, B2 and B3 machine-image SHA-256 | `bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0` |
 | Standalone compiler SHA-256 | `87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54` |
 | Standalone compiler size | 673,903 bytes |
-| Kernel source profile | `hia-asm.v1 hepta.hia.program.v8 selfhost_elf` |
+| Ordinary Core source profile | `hia-asm.v1 hepta.hia.program.v8 selfhost_elf` |
 | Kernel object target | ELF64, x86-64, SysV ABI |
 
 The Makefile verifies the compiler digest before compiling the allocator or a
@@ -98,7 +99,66 @@ make HEPTA_COMPILER=/absolute/path/to/native-compiler
 make test HEPTA_COMPILER=/absolute/path/to/native-compiler
 ```
 
+## Reproduce the separate privileged compiler
+
+Typed privileged instructions use the separate lock in
+`compatibility/hia-kernel-toolchain-lock.json`. The ordinary Core compiler
+above remains unchanged.
+
+| Input | Identity |
+| --- | --- |
+| Hepta commit | `565ee9bb13c06e6aaf748611747617379b76c4c2` |
+| Profile | `hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf` |
+| Standalone compiler SHA-256 | `b19fe9a9388a8f1fee38dda4549a7728ec88265d6cc51a571737afeb7e190a78` |
+| Final compiler | `.toolchain/kernel-compiler/compiler-rebuilt-2` |
+
+```sh
+git init .toolchain/hepta-kernel
+git -C .toolchain/hepta-kernel remote add origin \
+  https://github.com/TrillionniumFoundation/Hepta.git
+git -C .toolchain/hepta-kernel fetch --depth=1 origin \
+  565ee9bb13c06e6aaf748611747617379b76c4c2
+git -C .toolchain/hepta-kernel checkout --detach FETCH_HEAD
+python3 -B tools/bootstrap_hia_kernel.py \
+  --root .toolchain/hepta-kernel --output .toolchain/kernel-compiler
+```
+
+The source checkout must be clean and the output directory new. Bootstrap
+records three matching native generations and two empty-PATH self-rebuilds.
+Device/privileged campaigns validate those artifacts and their qualification
+receipt against the lock. A typed instruction does not by itself establish
+ownership of an address space, device or resource.
+
+## Current component campaigns
+
+After both bootstraps above, default Make paths locate their compilers. Set
+`HEPTA_COMPILER`, `HEPTA_KERNEL_COMPILER_DIR` and `QEMU` explicitly when using
+other locations.
+
+| Make target | Executed scope |
+| --- | --- |
+| `test-pmm-multi-arena` / `test-pmm-multi-arena-boot` | Persistent multi-arena allocator and real physical-page observations |
+| `test-pmm-multi-init` | Two-pass firmware map/reservation admission and allocator construction |
+| `test-multiboot-mmap` / `test-multiboot-mmap-boot` | Native raw loader record parsing and its actual firmware-to-allocator composition |
+| `test-guest-native-pic-pit` | Native PIC/PIT programming in PIT and CPL3 fixtures |
+| `test-guest-native-idt-pic-pit` | Native IDT activation with actual SIDT/interrupt observations |
+| `test-guest-native-tss-idt-pic-pit` | Native TSS activation and busy-descriptor observations |
+| `test-guest-native-cr3-switch` | Native live CR3 switching in the two-task user fixture |
+| `test-guest-io-native` / `test-guest-io` | Native and actual CPL3 variable-length read/write |
+| `test-guest-pio-native` / `test-guest-pio` | Native and actual CPL3 pread64/pwrite64 |
+| `test-net-e1000` | Privileged queue/ordinary echo validation and independent external packet peer |
+
+Each dedicated campaign retains its explicit scope, negative controls and
+exact native object/image identities. e1000 runs use real emulated DMA on PC
+and Q35, but leave physical wire timing, general IRQ-driven networking and
+guest sockets unqualified. The recorded legacy RF-frame discrepancy also
+remains a separate limitation; the accepted RFLAGS contract has not changed.
+
 ## Build outputs
+
+This section describes the original foundation image. Dedicated campaigns
+produce their own images and source-bound reports, so passing this image alone
+does not execute every integrated component.
 
 After the source bootstrap:
 

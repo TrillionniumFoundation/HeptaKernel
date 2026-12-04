@@ -5,7 +5,7 @@ and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
 gates and 422 x86-64 syscall obligations remain in scope. The gate aggregator
 continues to report HOLD until their full requirements are met.
 
-## Integration completed in this candidate
+## Integrated implementation
 
 The advanced guest line from #391, raw descriptor duplication from #432,
 descriptor flags from #430, cumulative networking from #426 and the
@@ -23,7 +23,57 @@ between the previously separate guest, FD and network implementation lines.
 | Guest fcntl composition | 34 actual CPL3 calls exercise native fcntl, shared-cursor reads and close/reuse; all preserved GPRs checked | PC/Q35 positive and six hostile images; complete text of 23 native objects bound to final images |
 | Guest descriptor and ELF transition | Actual close/dup2/dup3, native user copy, CLOEXEC sweep and native ELF materialization lead from A into distinct ELF B | 36 CPL3 calls; 26 PC/Q35 runs including 12 controls; 35 Linux raw calls and a real exec; 29 native objects per image |
 | Privileged native adoption | Separate reproducible kernel compiler; actual HIA typed PIC EOI in PIT, CPL3 and private-CR3 paths; cumulative native scheduler sources integrated | 202 primitive hardware cases, 32 native EOI guests and 24 legacy guests; separate RF emulator blocker retained |
-| Network components | 39 native HIA checksum, IPv4/IPv6, ICMPv6 and bounded TCP components | 38 suites; all 39 sources independently verified and native objects reproduced; 274 mutation controls |
+| Network protocol components | 39 native HIA checksum, IPv4/IPv6, ICMPv6 and bounded TCP components | 38 suites; all 39 sources independently verified and native objects reproduced; 274 mutation controls |
+
+## Native execution added on 2026-12-04
+
+The integrated history was merged to main through #433. Subsequent increments
+were published directly after their source-bound validation. The following
+completed work extends the earlier integration table; counts belong to their
+individual campaigns and should not be added as disjoint system coverage.
+
+| Area | Executed behavior | Retained evidence |
+| --- | --- | --- |
+| Multi-arena physical allocation | One native bitmap owner across 1–32 disjoint arenas; real frame writes, release and reuse | 7,753 model calls, 314 guarded calls, four compiled controls; 10 PC/Q35 runs in `validation/pmm-multi-arena-*-20261204.json` |
+| Firmware-driven initialization | Native two-pass E820 admission and reservation carving; no allocator publication on preflight failure | 2,861 model calls, 362 guarded calls, five mutants and allocator interoperation in `validation/pmm-multi-init-native-20261204.json` |
+| Raw loader map to owned frames | HIA parses actual variable-length Multiboot records, then initializes the multi-arena allocator | 2,263 parser calls, 374 guards, four mutants; 18 PC/Q35 runs allocate 985 or 2,008 real frames, preserving seven reserved sentinels; `validation/multiboot-mmap-*-20261204.json` |
+| PIC/PIT programming | Typed native port I/O replaces the configuration bridge in the qualified guest variants | 58 PC/Q35 observations, ten profile refusals and 32 original EOI regression cases; `validation/native-pic-pit-20261204/` |
+| IDT and TSS activation | Actual LIDT and LTR after native admission; independent SIDT, STR and busy-descriptor checks | 74 IDT and 88 TSS campaign observations, with real omitted-instruction controls; `validation/native-idt-pic-pit-20261204/` and `validation/native-tss-idt-pic-pit-20261204/` |
+| Live CR3 switching | Actual native CR3 writes between the two owned task roots, with IF/old-root/physical-width admission | 110 PC/Q35 observations and 24 profile refusals; `validation/native-cr3-switch-20261204/` |
+| Sequential user I/O | Actual variable-length CPL3 read/write with staged user-copy and file-state publication | 43 calls, 25 native objects, 28 PC/Q35 cases, six compiled controls and 34 matching Linux calls; `validation/native-guest-io-20261204/` |
+| Positional user I/O | Actual pread64/pwrite64 use R10 offsets while preserving shared file cursors | 40 calls, 28 native objects, 30 PC/Q35 cases, six compiled controls and 36 matching Linux calls; `validation/native-guest-pio-20261204/` |
+| Device DMA and packet replies | Native e1000 MMIO/descriptor ownership plus native Ethernet echo; an external peer supplies packets after readiness | 4,559 byte-model calls and 24 device cases; both boards return 40 exact replies; `validation/net-e1000-native-20261204/` and `validation/net-e1000-dma-20261204/` |
+
+Task retirement now rejects duplicate TID ownership before publication. The
+build recipes also refuse unresolved native symbols before publishing output
+objects. Their exact regression receipts are
+`validation/x86-task-lifecycle-identity-20261204.json` and
+`validation/build-publication-20261204.json`.
+
+The native per-CPU/lease/page-ownership line includes bounded actual two-CPU
+campaigns. Those contracts are retained alongside the predominantly single-CPU
+user/file/device fixtures; general SMP composition remains unfinished.
+
+### Exact commit CI and whole-target state
+
+At remote commit `4585af848764e674f536423f1d21197537e02224`, all **108 push
+workflows and one dynamic check** completed successfully. This verifies the
+main-branch trigger repair and that exact candidate, not subsequent commits.
+Run IDs, URLs, events, attempts and conclusions are in
+`validation/main-ci-4585af84-20261204.json`.
+
+The subsequent e1000 tree is
+`72b95c18d0dd3dd64ca3352faa1edf03b04d5c2b`, published as
+`c9d8d6fa29e37f7fdf384e3fd53d8362d5544804`. An isolated Git archive of that
+tree was checked without concurrent working-copy changes. It contains **233
+HIA sources and 19 non-HIA target files under src/arch**. All **17 whole-system
+gates and 422 complete syscall obligations remain pending**. The command exits
+2/HOLD, recorded in `validation/full-closure-2e2ecf7-20261204.json`. Auxiliary
+assembly fixtures also remain explicit non-HIA execution/observation bridges.
+
+The original RF-frame emulator discrepancy remains recorded. e1000 TIPG
+readback and physical wire timing are also unqualified because the tested
+QEMU model omits that register; the native programming write remains present.
 
 The original foundation replay used the source tree
 `359e7edb10490cbd5c970803290ec56ece7315c4`, published as
@@ -43,15 +93,17 @@ object/shared library remain unchanged. The native machine text is unchanged.
 
 ## Work still required for the full target
 
-1. Continue adopting the integrated privileged HIA backend. The locked second
-   profile and real PIC EOI path are qualified; resolve the recorded QEMU RF
-   frame discrepancy and replace the remaining privileged/bootstrap bridges.
-2. Extend the actual user-mode descriptor/ELF path to variable-length user
-   read/write, process-owned descriptor/OFD lifetime, general exec semantics,
-   old-image removal and fallible loader rollback. The current transition uses
-   an explicit private opcode and a pre-admitted second ELF.
-3. Advance from bounded supplied-buffer networking to real device queue,
-   DMA/IRQ and guest socket data flow, with actual independent peers.
+1. Continue adopting the integrated privileged HIA backend beyond the executed
+   PIC/PIT, IDT, TSS and CR3 paths. Resolve the recorded QEMU RF frame discrepancy
+   and replace the remaining syscall-setup, entry and bootstrap bridges.
+2. Extend the executed sequential/positional I/O and descriptor/ELF paths to
+   dynamic opens, general process-owned FD/OFD lifetime, general exec semantics,
+   old-image removal and fallible loader rollback. The existing ELF transition
+   uses an explicit private opcode and a pre-admitted second image. Extend
+   native physical allocation into general user mmap/munmap ownership.
+3. Compose the executed device DMA queues with the native protocol components,
+   IRQ delivery and actual guest socket data flow. Qualify dynamic resource
+   allocation, IOMMU isolation and physical devices.
 4. Complete memory ownership/concurrency, scheduler/process lifecycle, signals,
    security isolation, persistent VFS/storage and all architecture/driver
    requirements in the original ledger.

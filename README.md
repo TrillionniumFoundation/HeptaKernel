@@ -4,12 +4,13 @@ HeptaKernel is a HIA implementation project targeting the complete Linux kernel
 interface and platform scope at the pinned Linux 7.3.4 baseline. The repository
 started empty on 2026-11-15.
 
-The integrated implementation executes native HIA memory management, page-table
-updates and bounded file operations in freestanding x86-64 QEMU guests. Its
-two-task PIT fixture switches real CPL3 address spaces and exercises private
-descriptor-backed reads. Native descriptor duplication/flags and IPv4/IPv6
-protocol components also run against independent host oracles. Full Linux
-compatibility and a completely HIA kernel remain unfinished.
+The integrated implementation executes native HIA memory discovery, physical
+allocation, privileged register changes, bounded file operations and e1000 DMA
+in freestanding x86-64 QEMU guests. Its two-task PIT fixture switches real CPL3
+address spaces; user programs issue actual read/write and positional-I/O
+syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
+protocol components. Full Linux compatibility and a completely HIA kernel
+remain unfinished.
 
 ## Implemented
 
@@ -25,12 +26,17 @@ compatibility and a completely HIA kernel remain unfinished.
 - `src/arena_router.hepta`: a separately compiled native HIA component that
   verifies non-overlapping physical arenas and routes exact page ranges to
   their non-reserved region. Its native object runs on QEMU after E820
-  admission, but persistent allocation ownership remains unimplemented.
+  admission. `src/pmm_multi_arena.hepta` adds persistent bitmap allocation
+  ownership across up to 32 disjoint arenas.
+- `src/multiboot_mmap.hepta` and `src/pmm_multi_init.hepta`: native parsing of
+  raw, variable-length Multiboot map records and reservation-aware allocator
+  initialization. The runtime memory fixture feeds actual loader bytes into
+  these objects, then allocates, reads, writes and recycles physical pages.
 - `arch/x86_64/boot.S`: an explicitly **non-HIA** Multiboot/long-mode bootstrap and
-  independent boot-test observer. It parses bounded actual loader memory-map
-  entries, calls the native HIA E820 checker before physical-page probes,
-  and provides page tables, a stack, exception failure handlers and serial
-  output while HIA lacks those target primitives.
+  independent boot-test observer. Older fixtures retain their bounded memory
+  map transport. Qualified native kernel-profile modules now perform PIC/PIT
+  programming, IDT activation, TSS activation and live CR3 switching. Initial
+  CPU mode transitions, transport and observation still include assembly.
 - Independent tests: set-model traces, exact bounds and read-only guard pages,
   two QEMU machine configurations, actual physical-page readback, native
   E820 admission, bounded multi-arena routing, and broken-HIA negative controls.
@@ -43,10 +49,19 @@ compatibility and a completely HIA kernel remain unfinished.
   switching, native FD routing, native RAM-file reads and native pre/post
   snapshots. Guest close and descriptor replacement fixtures exercise actual
   CPL3 SYSCALL/SYSRETQ and observe shared backing lifetime and cursor behavior.
+- Variable-length guest `read`/`write` and `pread64`/`pwrite64` stage and validate
+  user-memory and file-state updates before publication. The positional calls
+  use the actual fourth syscall argument in R10 and preserve shared cursors.
+  Their bounded one-page policy and Linux comparisons are documented separately.
 - Native networking includes stream checksums, IPv4/IPv6 packet admission,
   ICMPv6 echo and bounded TCP receive/send/ACK state transformations. The
   independent suites cover supplied packet buffers and persistent bounded
-  state; device RX/TX and guest socket routing remain implementation work.
+  state. Native e1000 queues now drive actual emulated RX/TX DMA and a Core
+  Ethernet echo helper; an external socket peer compares every reply byte.
+  General protocol-to-device composition and guest socket routing remain open.
+- Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
+  ownership, alias and local/remote translation controls. Their fixed contracts
+  do not yet provide general kernel SMP ownership or scheduling.
 - A fixed upstream source/ABI ledger and a full-acceptance command that continues
   to report `HOLD` while any required implementation or evidence is missing.
 
@@ -59,6 +74,9 @@ GNU make, Python 3 for host test orchestration, and QEMU system x86.
 make HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test-vfs-fd-fcntl HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
+make test-multiboot-mmap test-multiboot-mmap-boot
+make test-guest-io test-guest-pio
+make test-net-e1000 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make full-acceptance
 ```
 
@@ -76,12 +94,15 @@ passed the boot fixture; an always-success stub and an out-of-bounds HIA program
 both entered the explicit guest failure path. Source/object/image hashes and
 the exact observed commands are retained in [validation/](validation/).
 
-The current integrated guest fixtures use exclusive ownership and a single CPU.
-They exercise bounded user execution and syscall register conventions; general
-process lifecycle, Linux ABI coverage, SMP ownership, persistent filesystems,
-device networking and the driver/platform matrix remain open. The assembly
-bridge remains part of the unfinished HIA work. The complete target and current
-integration evidence are summarized in [docs/implementation-status.md](docs/implementation-status.md).
+Most user/file/device fixtures use one CPU and exclusive ownership; the
+separate two-CPU campaigns cover only their declared ownership protocols.
+General process lifecycle, Linux ABI coverage, SMP integration, persistent
+filesystems, socket networking and the driver/platform matrix remain open.
+An immutable check of the e1000 integration tree counted 233 HIA sources,
+19 non-HIA files under `src`/`arch`, 17 pending whole-system gates and 422
+pending complete syscall obligations. Component success does not close those
+broader obligations. The exact source and CI receipts are linked from
+[docs/implementation-status.md](docs/implementation-status.md).
 
 - [Initial audit and full target](docs/initial-audit.md)
 - [Allocator ABI and invariants](docs/allocator.md)
@@ -91,6 +112,11 @@ integration evidence are summarized in [docs/implementation-status.md](docs/impl
 - [Full compatibility ledger](compatibility/coverage.json)
 - [Ordered implementation backlog](docs/next-steps.md)
 - [Native descriptor flags and duplication](docs/vfs-fd-fcntl.md)
+- [Native raw memory-map parsing](docs/multiboot-mmap.md)
+- [Multi-arena allocator initialization](docs/pmm-multi-init.md)
+- [Guest variable-length I/O](docs/vfs-guest-io.md)
+- [Guest positional I/O](docs/vfs-guest-pio.md)
+- [Native e1000 DMA and external packet evidence](docs/net-e1000-native.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).
