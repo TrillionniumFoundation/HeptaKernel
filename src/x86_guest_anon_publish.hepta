@@ -1,0 +1,214 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(f0__start__root:u64,f0__start__pdpt:u64,f0__start__kernel_pd:u64,f0__start__user_pd:u64,f0__start__current:u64,f0__start__candidate:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(f0__start__root:u64,f0__start__pdpt:u64,f0__start__kernel_pd:u64,f0__start__user_pd:u64,f0__start__current:u64,f0__start__candidate:u64)
+  f0__start__flags:u64 = x86.rflags.read()
+  f0__start__mask:u64 = const() {"value":512}
+  f0__start__z:u64 = const() {"value":0}
+  f0__start__bits:u64 = bit.and(f0__start__flags,f0__start__mask)
+  f0__start__quiet:bool = compare.eq(f0__start__bits,f0__start__z)
+  branch f0__start__quiet geometry(f0__start__root,f0__start__pdpt,f0__start__kernel_pd,f0__start__user_pd,f0__start__current,f0__start__candidate) busy()
+block geometry(f0__geometry__root:u64,f0__geometry__pdpt:u64,f0__geometry__kernel_pd:u64,f0__geometry__user_pd:u64,f0__geometry__current:u64,f0__geometry__candidate:u64)
+  f0__geometry__p0:bool = call(f0__geometry__root) {"function":"ptr_valid"}
+  f0__geometry__p1:bool = call(f0__geometry__pdpt) {"function":"ptr_valid"}
+  f0__geometry__p2:bool = call(f0__geometry__kernel_pd) {"function":"ptr_valid"}
+  f0__geometry__p3:bool = call(f0__geometry__user_pd) {"function":"ptr_valid"}
+  f0__geometry__p4:bool = call(f0__geometry__current) {"function":"ptr_valid"}
+  f0__geometry__p5:bool = call(f0__geometry__candidate) {"function":"ptr_valid"}
+  f0__geometry__a:bool = bool.and(f0__geometry__p0,f0__geometry__p1)
+  f0__geometry__c:bool = bool.and(f0__geometry__p2,f0__geometry__p3)
+  f0__geometry__d:bool = bool.and(f0__geometry__p4,f0__geometry__p5)
+  f0__geometry__e:bool = bool.and(f0__geometry__a,f0__geometry__c)
+  f0__geometry__okay:bool = bool.and(f0__geometry__e,f0__geometry__d)
+  branch f0__geometry__okay disjoint(f0__geometry__root,f0__geometry__pdpt,f0__geometry__kernel_pd,f0__geometry__user_pd,f0__geometry__current,f0__geometry__candidate) invalid()
+block disjoint(f0__disjoint__root:u64,f0__disjoint__pdpt:u64,f0__disjoint__kernel_pd:u64,f0__disjoint__user_pd:u64,f0__disjoint__current:u64,f0__disjoint__candidate:u64)
+  f0__disjoint__q0_1:bool = compare.ne(f0__disjoint__root,f0__disjoint__pdpt)
+  f0__disjoint__q0_2:bool = compare.ne(f0__disjoint__root,f0__disjoint__kernel_pd)
+  f0__disjoint__q0_3:bool = compare.ne(f0__disjoint__root,f0__disjoint__user_pd)
+  f0__disjoint__q0_4:bool = compare.ne(f0__disjoint__root,f0__disjoint__current)
+  f0__disjoint__q0_5:bool = compare.ne(f0__disjoint__root,f0__disjoint__candidate)
+  f0__disjoint__q1_2:bool = compare.ne(f0__disjoint__pdpt,f0__disjoint__kernel_pd)
+  f0__disjoint__q1_3:bool = compare.ne(f0__disjoint__pdpt,f0__disjoint__user_pd)
+  f0__disjoint__q1_4:bool = compare.ne(f0__disjoint__pdpt,f0__disjoint__current)
+  f0__disjoint__q1_5:bool = compare.ne(f0__disjoint__pdpt,f0__disjoint__candidate)
+  f0__disjoint__q2_3:bool = compare.ne(f0__disjoint__kernel_pd,f0__disjoint__user_pd)
+  f0__disjoint__q2_4:bool = compare.ne(f0__disjoint__kernel_pd,f0__disjoint__current)
+  f0__disjoint__q2_5:bool = compare.ne(f0__disjoint__kernel_pd,f0__disjoint__candidate)
+  f0__disjoint__q3_4:bool = compare.ne(f0__disjoint__user_pd,f0__disjoint__current)
+  f0__disjoint__q3_5:bool = compare.ne(f0__disjoint__user_pd,f0__disjoint__candidate)
+  f0__disjoint__q4_5:bool = compare.ne(f0__disjoint__current,f0__disjoint__candidate)
+  f0__disjoint__a1:bool = bool.and(f0__disjoint__q0_1,f0__disjoint__q0_2)
+  f0__disjoint__a2:bool = bool.and(f0__disjoint__a1,f0__disjoint__q0_3)
+  f0__disjoint__a3:bool = bool.and(f0__disjoint__a2,f0__disjoint__q0_4)
+  f0__disjoint__a4:bool = bool.and(f0__disjoint__a3,f0__disjoint__q0_5)
+  f0__disjoint__a5:bool = bool.and(f0__disjoint__a4,f0__disjoint__q1_2)
+  f0__disjoint__a6:bool = bool.and(f0__disjoint__a5,f0__disjoint__q1_3)
+  f0__disjoint__a7:bool = bool.and(f0__disjoint__a6,f0__disjoint__q1_4)
+  f0__disjoint__a8:bool = bool.and(f0__disjoint__a7,f0__disjoint__q1_5)
+  f0__disjoint__a9:bool = bool.and(f0__disjoint__a8,f0__disjoint__q2_3)
+  f0__disjoint__a10:bool = bool.and(f0__disjoint__a9,f0__disjoint__q2_4)
+  f0__disjoint__a11:bool = bool.and(f0__disjoint__a10,f0__disjoint__q2_5)
+  f0__disjoint__a12:bool = bool.and(f0__disjoint__a11,f0__disjoint__q3_4)
+  f0__disjoint__a13:bool = bool.and(f0__disjoint__a12,f0__disjoint__q3_5)
+  f0__disjoint__a14:bool = bool.and(f0__disjoint__a13,f0__disjoint__q4_5)
+  branch f0__disjoint__a14 hardware(f0__disjoint__root,f0__disjoint__pdpt,f0__disjoint__kernel_pd,f0__disjoint__user_pd,f0__disjoint__current,f0__disjoint__candidate) invalid()
+block hardware(f0__hardware__root:u64,f0__hardware__pdpt:u64,f0__hardware__kernel_pd:u64,f0__hardware__user_pd:u64,f0__hardware__current:u64,f0__hardware__candidate:u64)
+  f0__hardware__active:u64 = x86.cr3.read()
+  f0__hardware__same:bool = compare.eq(f0__hardware__active,f0__hardware__root)
+  branch f0__hardware__same features(f0__hardware__root,f0__hardware__pdpt,f0__hardware__kernel_pd,f0__hardware__user_pd,f0__hardware__current,f0__hardware__candidate) stale()
+block features(f0__features__root:u64,f0__features__pdpt:u64,f0__features__kernel_pd:u64,f0__features__user_pd:u64,f0__features__current:u64,f0__features__candidate:u64)
+  f0__features__index:u32 = const() {"value":3221225600}
+  f0__features__efer:u64 = x86.msr.read(f0__features__index)
+  f0__features__required:u64 = const() {"value":3072}
+  f0__features__bits:u64 = bit.and(f0__features__efer,f0__features__required)
+  f0__features__okay:bool = compare.eq(f0__features__bits,f0__features__required)
+  branch f0__features__okay root_link(f0__features__root,f0__features__pdpt,f0__features__kernel_pd,f0__features__user_pd,f0__features__current,f0__features__candidate) invalid()
+block root_link(f0__root_link__root:u64,f0__root_link__pdpt:u64,f0__root_link__kernel_pd:u64,f0__root_link__user_pd:u64,f0__root_link__current:u64,f0__root_link__candidate:u64)
+  f0__root_link__delta:u64 = const() {"value":0}
+  f0__root_link__at:u64 = int.add.wrap(f0__root_link__root,f0__root_link__delta)
+  f0__root_link__flags:u64 = const() {"value":7}
+  f0__root_link__expected:u64 = bit.or(f0__root_link__pdpt,f0__root_link__flags)
+  f0__root_link__okay:bool = call(f0__root_link__at,f0__root_link__expected) {"function":"parent_matches"}
+  branch f0__root_link__okay kernel_link(f0__root_link__root,f0__root_link__pdpt,f0__root_link__kernel_pd,f0__root_link__user_pd,f0__root_link__current,f0__root_link__candidate) stale()
+block kernel_link(f0__kernel_link__root:u64,f0__kernel_link__pdpt:u64,f0__kernel_link__kernel_pd:u64,f0__kernel_link__user_pd:u64,f0__kernel_link__current:u64,f0__kernel_link__candidate:u64)
+  f0__kernel_link__delta:u64 = const() {"value":0}
+  f0__kernel_link__at:u64 = int.add.wrap(f0__kernel_link__pdpt,f0__kernel_link__delta)
+  f0__kernel_link__flags:u64 = const() {"value":3}
+  f0__kernel_link__expected:u64 = bit.or(f0__kernel_link__kernel_pd,f0__kernel_link__flags)
+  f0__kernel_link__okay:bool = call(f0__kernel_link__at,f0__kernel_link__expected) {"function":"parent_matches"}
+  branch f0__kernel_link__okay user_link(f0__kernel_link__root,f0__kernel_link__pdpt,f0__kernel_link__kernel_pd,f0__kernel_link__user_pd,f0__kernel_link__current,f0__kernel_link__candidate) stale()
+block user_link(f0__user_link__root:u64,f0__user_link__pdpt:u64,f0__user_link__kernel_pd:u64,f0__user_link__user_pd:u64,f0__user_link__current:u64,f0__user_link__candidate:u64)
+  f0__user_link__delta:u64 = const() {"value":8}
+  f0__user_link__at:u64 = int.add.wrap(f0__user_link__pdpt,f0__user_link__delta)
+  f0__user_link__flags:u64 = const() {"value":7}
+  f0__user_link__expected:u64 = bit.or(f0__user_link__user_pd,f0__user_link__flags)
+  f0__user_link__okay:bool = call(f0__user_link__at,f0__user_link__expected) {"function":"parent_matches"}
+  branch f0__user_link__okay leaf_link(f0__user_link__root,f0__user_link__pdpt,f0__user_link__kernel_pd,f0__user_link__user_pd,f0__user_link__current,f0__user_link__candidate) stale()
+block leaf_link(f0__leaf_link__root:u64,f0__leaf_link__pdpt:u64,f0__leaf_link__kernel_pd:u64,f0__leaf_link__user_pd:u64,f0__leaf_link__current:u64,f0__leaf_link__candidate:u64)
+  f0__leaf_link__delta:u64 = const() {"value":0}
+  f0__leaf_link__at:u64 = int.add.wrap(f0__leaf_link__user_pd,f0__leaf_link__delta)
+  f0__leaf_link__flags:u64 = const() {"value":7}
+  f0__leaf_link__expected:u64 = bit.or(f0__leaf_link__current,f0__leaf_link__flags)
+  f0__leaf_link__okay:bool = call(f0__leaf_link__at,f0__leaf_link__expected) {"function":"parent_matches"}
+  branch f0__leaf_link__okay tables(f0__leaf_link__root,f0__leaf_link__pdpt,f0__leaf_link__kernel_pd,f0__leaf_link__user_pd,f0__leaf_link__current,f0__leaf_link__candidate) stale()
+block tables(f0__tables__root:u64,f0__tables__pdpt:u64,f0__tables__kernel_pd:u64,f0__tables__user_pd:u64,f0__tables__current:u64,f0__tables__candidate:u64)
+  f0__tables__a:bool = call(f0__tables__current) {"function":"valid_table"}
+  f0__tables__c:bool = call(f0__tables__candidate) {"function":"valid_table"}
+  f0__tables__okay:bool = bool.and(f0__tables__a,f0__tables__c)
+  branch f0__tables__okay prepare(f0__tables__root,f0__tables__user_pd,f0__tables__current,f0__tables__candidate) bad_table()
+block prepare(f0__prepare__root:u64,f0__prepare__user_pd:u64,f0__prepare__current:u64,f0__prepare__candidate:u64)
+  f0__prepare__z:u64 = const() {"value":0}
+  f0__prepare__seen:u64 = x86.atomic.cmpxchg64(f0__prepare__user_pd,f0__prepare__z,f0__prepare__z)
+  f0__prepare__mask:u64 = const() {"value":18446744073709551583}
+  f0__prepare__flags:u64 = const() {"value":7}
+  f0__prepare__cleared:u64 = bit.and(f0__prepare__seen,f0__prepare__mask)
+  f0__prepare__expected:u64 = bit.or(f0__prepare__current,f0__prepare__flags)
+  f0__prepare__same:bool = compare.eq(f0__prepare__cleared,f0__prepare__expected)
+  f0__prepare__next:u64 = bit.or(f0__prepare__candidate,f0__prepare__flags)
+  branch f0__prepare__same exchange(f0__prepare__root,f0__prepare__user_pd,f0__prepare__seen,f0__prepare__next) stale()
+block exchange(f0__exchange__root:u64,f0__exchange__user_pd:u64,f0__exchange__expected:u64,f0__exchange__candidate:u64)
+  f0__exchange__old:u64 = x86.atomic.cmpxchg64(f0__exchange__user_pd,f0__exchange__expected,f0__exchange__candidate)
+  f0__exchange__same:bool = compare.eq(f0__exchange__old,f0__exchange__expected)
+  branch f0__exchange__same published(f0__exchange__root) stale()
+block published(f0__published__root:u64)
+  _ = x86.cr3.write(f0__published__root)
+  f0__published__code:u64 = const() {"value":0}
+  ret(f0__published__code)
+block invalid()
+  f0__invalid__code:u64 = const() {"value":6}
+  ret(f0__invalid__code)
+block stale()
+  f0__stale__code:u64 = const() {"value":9}
+  ret(f0__stale__code)
+block bad_table()
+  f0__bad_table__code:u64 = const() {"value":10}
+  ret(f0__bad_table__code)
+block busy()
+  f0__busy__code:u64 = const() {"value":16}
+  ret(f0__busy__code)
+end
+fn ptr_valid(ptr_valid__start__address:u64) -> (bool) effects() entry(start)
+block start(ptr_valid__start__address:u64)
+  ptr_valid__start__lo:u64 = const() {"value":4096}
+  ptr_valid__start__hi:u64 = const() {"value":4194304}
+  ptr_valid__start__mask:u64 = const() {"value":4095}
+  ptr_valid__start__z:u64 = const() {"value":0}
+  ptr_valid__start__a:bool = compare.ge(ptr_valid__start__address,ptr_valid__start__lo)
+  ptr_valid__start__c:bool = compare.lt(ptr_valid__start__address,ptr_valid__start__hi)
+  ptr_valid__start__bits:u64 = bit.and(ptr_valid__start__address,ptr_valid__start__mask)
+  ptr_valid__start__d:bool = compare.eq(ptr_valid__start__bits,ptr_valid__start__z)
+  ptr_valid__start__x:bool = bool.and(ptr_valid__start__a,ptr_valid__start__c)
+  ptr_valid__start__okay:bool = bool.and(ptr_valid__start__x,ptr_valid__start__d)
+  ret(ptr_valid__start__okay)
+end
+fn parent_matches(parent_matches__start__address:u64,parent_matches__start__expected:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(parent_matches__start__address:u64,parent_matches__start__expected:u64)
+  parent_matches__start__z:u64 = const() {"value":0}
+  parent_matches__start__seen:u64 = x86.atomic.cmpxchg64(parent_matches__start__address,parent_matches__start__z,parent_matches__start__z)
+  parent_matches__start__mask:u64 = const() {"value":18446744073709551583}
+  parent_matches__start__cleared:u64 = bit.and(parent_matches__start__seen,parent_matches__start__mask)
+  parent_matches__start__same:bool = compare.eq(parent_matches__start__cleared,parent_matches__start__expected)
+  ret(parent_matches__start__same)
+end
+fn valid_table(valid_table__start__table:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(valid_table__start__table:u64)
+  valid_table__start__z:u64 = const() {"value":0}
+  jump scan(valid_table__start__table,valid_table__start__z)
+block scan(valid_table__scan__table:u64,valid_table__scan__i:u64)
+  valid_table__scan__limit:u64 = const() {"value":512}
+  valid_table__scan__more:bool = compare.lt(valid_table__scan__i,valid_table__scan__limit)
+  branch valid_table__scan__more read(valid_table__scan__table,valid_table__scan__i) good()
+block read(valid_table__read__table:u64,valid_table__read__i:u64)
+  valid_table__read__eight:u64 = const() {"value":8}
+  valid_table__read__z:u64 = const() {"value":0}
+  valid_table__read__delta:u64 = int.mul.wrap(valid_table__read__i,valid_table__read__eight)
+  valid_table__read__at:u64 = int.add.wrap(valid_table__read__table,valid_table__read__delta)
+  valid_table__read__value:u64 = x86.atomic.cmpxchg64(valid_table__read__at,valid_table__read__z,valid_table__read__z)
+  valid_table__read__empty:bool = compare.eq(valid_table__read__value,valid_table__read__z)
+  branch valid_table__read__empty next(valid_table__read__table,valid_table__read__i) active(valid_table__read__table,valid_table__read__i,valid_table__read__value)
+block active(valid_table__active__table:u64,valid_table__active__i:u64,valid_table__active__value:u64)
+  valid_table__active__limit:u64 = const() {"value":64}
+  valid_table__active__inside:bool = compare.lt(valid_table__active__i,valid_table__active__limit)
+  branch valid_table__active__inside physical(valid_table__active__table,valid_table__active__i,valid_table__active__value) bad()
+block physical(valid_table__physical__table:u64,valid_table__physical__i:u64,valid_table__physical__value:u64)
+  valid_table__physical__physical_mask:u64 = const() {"value":4503599627366400}
+  valid_table__physical__address:u64 = bit.and(valid_table__physical__value,valid_table__physical__physical_mask)
+  valid_table__physical__lo:u64 = const() {"value":4194304}
+  valid_table__physical__hi:u64 = const() {"value":12582912}
+  valid_table__physical__clear_ad:u64 = const() {"value":18446744073709551519}
+  valid_table__physical__flags:u64 = const() {"value":9223372036854775815}
+  valid_table__physical__expected:u64 = bit.or(valid_table__physical__address,valid_table__physical__flags)
+  valid_table__physical__cleared:u64 = bit.and(valid_table__physical__value,valid_table__physical__clear_ad)
+  valid_table__physical__a:bool = compare.ge(valid_table__physical__address,valid_table__physical__lo)
+  valid_table__physical__c:bool = compare.lt(valid_table__physical__address,valid_table__physical__hi)
+  valid_table__physical__d:bool = compare.eq(valid_table__physical__cleared,valid_table__physical__expected)
+  valid_table__physical__x:bool = bool.and(valid_table__physical__a,valid_table__physical__c)
+  valid_table__physical__okay:bool = bool.and(valid_table__physical__x,valid_table__physical__d)
+  valid_table__physical__z:u64 = const() {"value":0}
+  branch valid_table__physical__okay duplicates(valid_table__physical__table,valid_table__physical__i,valid_table__physical__address,valid_table__physical__z) bad()
+block duplicates(valid_table__duplicates__table:u64,valid_table__duplicates__i:u64,valid_table__duplicates__address:u64,valid_table__duplicates__j:u64)
+  valid_table__duplicates__more:bool = compare.lt(valid_table__duplicates__j,valid_table__duplicates__i)
+  branch valid_table__duplicates__more previous(valid_table__duplicates__table,valid_table__duplicates__i,valid_table__duplicates__address,valid_table__duplicates__j) next(valid_table__duplicates__table,valid_table__duplicates__i)
+block previous(valid_table__previous__table:u64,valid_table__previous__i:u64,valid_table__previous__address:u64,valid_table__previous__j:u64)
+  valid_table__previous__eight:u64 = const() {"value":8}
+  valid_table__previous__z:u64 = const() {"value":0}
+  valid_table__previous__delta:u64 = int.mul.wrap(valid_table__previous__j,valid_table__previous__eight)
+  valid_table__previous__at:u64 = int.add.wrap(valid_table__previous__table,valid_table__previous__delta)
+  valid_table__previous__seen:u64 = x86.atomic.cmpxchg64(valid_table__previous__at,valid_table__previous__z,valid_table__previous__z)
+  valid_table__previous__mask:u64 = const() {"value":4503599627366400}
+  valid_table__previous__physical:u64 = bit.and(valid_table__previous__seen,valid_table__previous__mask)
+  valid_table__previous__distinct:bool = compare.ne(valid_table__previous__physical,valid_table__previous__address)
+  valid_table__previous__one:u64 = const() {"value":1}
+  valid_table__previous__after:u64 = int.add.wrap(valid_table__previous__j,valid_table__previous__one)
+  branch valid_table__previous__distinct duplicates(valid_table__previous__table,valid_table__previous__i,valid_table__previous__address,valid_table__previous__after) bad()
+block next(valid_table__next__table:u64,valid_table__next__i:u64)
+  valid_table__next__one:u64 = const() {"value":1}
+  valid_table__next__after:u64 = int.add.wrap(valid_table__next__i,valid_table__next__one)
+  jump scan(valid_table__next__table,valid_table__next__after)
+block bad()
+  valid_table__bad__no:bool = const() {"value":false}
+  ret(valid_table__bad__no)
+block good()
+  valid_table__good__yes:bool = const() {"value":true}
+  ret(valid_table__good__yes)
+end

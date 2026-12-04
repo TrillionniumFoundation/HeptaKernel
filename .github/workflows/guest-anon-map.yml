@@ -1,0 +1,122 @@
+name: Native HIA guest mmap munmap and live publication
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-mmap-*"]
+    paths:
+      - src/guest_anon_map.hepta
+      - src/guest_anon_shadow.hepta
+      - src/x86_guest_anon_publish.hepta
+      - src/pmm_multi_init.hepta
+      - src/pmm_multi_arena.hepta
+      - src/e820_region.hepta
+      - src/multiboot_mmap.hepta
+      - src/page_zero.hepta
+      - src/x86_guest_io_copy.hepta
+      - src/x86_user_gdt.hepta
+      - src/x86_sysret_gdt.hepta
+      - src/x86_tss_gdt.hepta
+      - src/x86_tss_state.hepta
+      - src/x86_syscall_stack_admit.hepta
+      - src/x86_syscall_return_frame.hepta
+      - tests/test_guest_anon_native.py
+      - tests/test_guest_anon_qemu.py
+      - tests/guest_anon_linux.py
+      - tests/fixtures/guest_anon_map.S
+      - tests/fixtures/pmm_multi_init.S
+      - tests/test_pmm_multi_arena.py
+      - tests/test_pmm_multi_arena_qemu.py
+      - tests/test_pmm_multi_init.py
+      - tests/test_multiboot_mmap.py
+      - arch/x86_64/linker.ld
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - tools/guest_anon.mk
+      - .github/workflows/guest-anon-map.yml
+  pull_request:
+    paths:
+      - src/guest_anon_map.hepta
+      - src/guest_anon_shadow.hepta
+      - src/x86_guest_anon_publish.hepta
+      - src/pmm_multi_init.hepta
+      - src/pmm_multi_arena.hepta
+      - src/e820_region.hepta
+      - src/multiboot_mmap.hepta
+      - src/page_zero.hepta
+      - src/x86_guest_io_copy.hepta
+      - src/x86_user_gdt.hepta
+      - src/x86_sysret_gdt.hepta
+      - src/x86_tss_gdt.hepta
+      - src/x86_tss_state.hepta
+      - src/x86_syscall_stack_admit.hepta
+      - src/x86_syscall_return_frame.hepta
+      - tests/test_guest_anon_native.py
+      - tests/test_guest_anon_qemu.py
+      - tests/guest_anon_linux.py
+      - tests/fixtures/guest_anon_map.S
+      - tests/fixtures/pmm_multi_init.S
+      - tests/test_pmm_multi_arena.py
+      - tests/test_pmm_multi_arena_qemu.py
+      - tests/test_pmm_multi_init.py
+      - tests/test_multiboot_mmap.py
+      - arch/x86_64/linker.ld
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - tools/guest_anon.mk
+      - .github/workflows/guest-anon-map.yml
+permissions:
+  contents: read
+jobs:
+  native-and-cpl3:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install the exact emulator with architectural fault RF behavior
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git gcc make binutils python3 qemu-system-x86=1:10.0.13+ds-0+deb13u1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+          qemu-system-x86_64 --version
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - name: Reproduce both locked native compilers
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
+      - name: Independent native model and guarded memory
+        run: |
+          make -f Makefile -f tools/guest_anon.mk test-guest-anon-native HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler"
+      - name: Actual CPL3 maps faults reuse refusals and raw Linux oracle
+        run: |
+          make -f Makefile -f tools/guest_anon.mk test-guest-anon-boot HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-anon-map-${{ github.sha }}
+          path: |
+            build/guest-anon-*/
+            build/guest-anon-*-report.json
+            ${{ runner.temp }}/core-compiler/bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

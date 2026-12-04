@@ -1,0 +1,907 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * NON-HIA bootstrap/syscall transport and independent CPL3 observer.
+ * Native HIA owns parsing, discovery, PMM allocation, admission, ledger
+ * transition, zeroing, shadow construction and live atomic publication.
+ */
+#define GUEST_ANON_MAP 1
+#if defined(REFUSE_PARENT) || defined(REFUSE_SHADOW) || defined(REFUSE_ALIAS) || defined(REFUSE_IF) || defined(REFUSE_FLAGS) || defined(REFUSE_CR3)
+#define ANON_REFUSAL 1
+#endif
+#include "pmm_multi_init.S"
+.set ANON_BASE,0x40000000
+.set USER_BASE,0x80000000
+.set USER_TOP,0x80002000
+.section .text.boot,"ax",@progbits
+.code64
+.macro CHECK_ZERO
+    testl %eax,%eax
+    jnz anon_failure
+.endm
+.macro COPY source,destination,size
+    leaq \source(%rip),%rdi
+    leaq \destination(%rip),%rdx
+    movq $\size,%rax
+    call anon_copy
+.endm
+.macro FRAME kind,source,size
+    movb $\kind,%al
+    leaq \source(%rip),%rdi
+    movq $\size,%rsi
+    call emit_frame
+.endm
+.macro CORE entry,request,request_size,reply,reply_size,state,state_size
+    leaq \request(%rip),%rdi
+    movq $\request_size,%rsi
+    leaq \reply(%rip),%rdx
+    movq $\reply_size,%rcx
+    leaq \state(%rip),%r8
+    movq $\state_size,%r9
+    call \entry
+    CHECK_ZERO
+.endm
+
+anon_start:
+    movq $1,anon_stage(%rip)
+    cmpq $4120,state_size(%rip)
+    ja anon_failure
+    movabsq $0x313030304d564b48,%rax
+    movq %rax,anon_book(%rip)
+    movq $1,anon_book+8(%rip)
+    movq $1,anon_book+16(%rip)
+    movq $64,anon_book+24(%rip)
+    leaq anon_pt_a(%rip),%rax
+    movq %rax,anon_active(%rip)
+    leaq anon_pt_b(%rip),%rax
+    movq %rax,anon_spare(%rip)
+#ifdef PMM_EXHAUST
+    /* Real allocator occupancy, not a forged free-count or a host model. */
+    movq total_pages(%rip),%r12
+    subq $2,%r12
+    movq %r12,anon_held_count(%rip)
+    xorl %r13d,%r13d
+    movq $0,pmm_request(%rip)
+    movq $1,pmm_request+8(%rip)
+anon_hold:
+    call allocate
+    CHECK_ZERO
+    leaq addresses(%rip),%rax
+    movq reply+8(%rip),%rdi
+    movq %rdi,(%rax,%r13,8)
+    movabsq $0x1234432166778899,%rax
+    xorq %rdi,%rax
+    movl $512,%ecx
+    rep stosq
+    incq %r13
+    cmpq %r12,%r13
+    jb anon_hold
+    leaq addresses(%rip),%rdi
+    leaq (,%r12,8),%rsi
+    movb $'H',%al
+    call emit_frame
+    leaq state(%rip),%rdi
+    leaq original_state(%rip),%rdx
+    movq state_size(%rip),%rax
+    call anon_copy
+#endif
+    movq $201,anon_stage(%rip)
+    CORE user_gdt_f0,anon_descriptor_request,16,anon_reply,16,anon_gdt,64
+    movq anon_gdt+56(%rip),%rax
+    movq %rax,anon_descriptor_request+8(%rip)
+    movq $202,anon_stage(%rip)
+    CORE sysret_gdt_f0,anon_descriptor_request,16,anon_reply,16,anon_gdt,72
+    leaq stack_top(%rip),%rax
+    movq %rax,anon_tss_request(%rip)
+    movq %rax,anon_exchange(%rip)
+    leaq anon_ist_top(%rip),%rax
+    movq %rax,anon_tss_request+8(%rip)
+    movq $203,anon_stage(%rip)
+    CORE tss_state_f0,anon_tss_request,40,anon_reply,16,anon_tss,104
+    leaq anon_tss(%rip),%rax
+    movq %rax,anon_descriptor_request(%rip)
+    movq $103,anon_descriptor_request+8(%rip)
+    movq $204,anon_stage(%rip)
+    CORE tss_gdt_f0,anon_descriptor_request,32,anon_reply,16,anon_gdt,48
+    lgdt anon_gdt_ptr(%rip)
+    movw $0x20,%ax
+    ltr %ax
+    str %ax
+    cmpw $0x20,%ax
+    jne anon_failure
+    /* Kernel identity PD stays supervisor. Anonymous/code/stack aliases
+     * have separate user parent chains; all table pages are reserved. */
+    orq $4,pml4(%rip)
+    leaq anon_pd(%rip),%rax
+    orq $7,%rax
+    movq %rax,pdpt+8(%rip)
+    leaq anon_code_pd(%rip),%rax
+    orq $7,%rax
+    movq %rax,pdpt+16(%rip)
+    leaq anon_pt_a(%rip),%rax
+    orq $7,%rax
+    movq %rax,anon_pd(%rip)
+    leaq anon_code_pt(%rip),%rax
+    orq $7,%rax
+    movq %rax,anon_code_pd(%rip)
+    leaq anon_user_page(%rip),%rax
+    orq $5,%rax
+    movq %rax,anon_code_pt(%rip)
+    leaq anon_user_stack(%rip),%rax
+    movabsq $0x8000000000000007,%rdx
+    orq %rdx,%rax
+    movq %rax,anon_code_pt+8(%rip)
+    leaq anon_fault(%rip),%rax
+    leaq idt+14*16(%rip),%rdi
+    call anon_gate
+    leaq anon_ud(%rip),%rax
+    leaq idt+6*16(%rip),%rdi
+    call anon_gate
+    movl $0xc0000080,%ecx
+    rdmsr
+    orl $0x801,%eax
+    wrmsr
+    leaq pml4(%rip),%rax
+    movq %rax,%cr3
+    movb $0xff,%al
+    outb %al,$0x21
+    outb %al,$0xa1
+    movl $0xc0000081,%ecx
+    xorl %eax,%eax
+    movl $0x00300008,%edx
+    wrmsr
+    movl $0xc0000082,%ecx
+    leaq anon_syscall(%rip),%rax
+    movq %rax,%rdx
+    shrq $32,%rdx
+    wrmsr
+    movl $0xc0000084,%ecx
+    movl $0x40700,%eax
+    xorl %edx,%edx
+    wrmsr
+    FRAME 71,pml4,12288
+    movq $3,anon_stage(%rip)
+    movq $0x11223344,%rbx
+    movq $0x22334455,%rbp
+    movq $0x33445566,%r12
+    movq $0x44556677,%r13
+    movq $0x55667788,%r14
+    xorl %r15d,%r15d
+    movq $USER_TOP,%rsp
+    movq $0x202,%r11
+    movabsq $(USER_BASE+anon_user_start-anon_user_page),%rcx
+    sysretq
+
+anon_gate:
+    movw %ax,(%rdi)
+    movw $0x18,2(%rdi)
+    movb $0,4(%rdi)
+    movb $0x8e,5(%rdi)
+    movq %rax,%rdx
+    shrq $16,%rdx
+    movw %dx,6(%rdi)
+    shrq $16,%rdx
+    movl %edx,8(%rdi)
+    movl $0,12(%rdi)
+    ret
+/* Source RDI, destination RDX, equal length RAX; no external copy helper. */
+anon_copy:
+    movq %rax,%rsi
+    movq %rax,%rcx
+    xorl %r8d,%r8d
+    xorl %r9d,%r9d
+    subq $8,%rsp
+    call copy_f0
+    addq $8,%rsp
+    CHECK_ZERO
+    ret
+
+anon_syscall:
+    /* SYSCALL does not switch RSP. Save every register on owned storage. */
+    xchgq %rsp,anon_exchange(%rip)
+    pushq %r15
+    pushq %r14
+    pushq %r13
+    pushq %r12
+    pushq %rbp
+    pushq %rbx
+    pushq %r11
+    pushq %r10
+    pushq %r9
+    pushq %r8
+    pushq %rdi
+    pushq %rsi
+    pushq %rdx
+    pushq %rcx
+    pushq %rax
+    subq $8,%rsp
+    cld
+    movq $10,anon_stage(%rip)
+    movq %rsp,anon_saved_stack(%rip)
+    movq anon_exchange(%rip),%rdi
+    leaq 128(%rsp),%rsi
+    movq anon_tss+4(%rip),%rdx
+    call stack_admit_f0
+    CHECK_ZERO
+    movabsq $USER_TOP,%rax
+    cmpq %rax,anon_exchange(%rip)
+    jne anon_failure
+    movq anon_sequence(%rip),%rax
+    cmpq $(anon_returns_end-anon_returns)/8,%rax
+    jae anon_failure
+    leaq anon_returns(%rip),%rdx
+    movq (%rdx,%rax,8),%rdi
+    movq 16(%rsp),%rsi
+    movq 72(%rsp),%rdx
+    movq %rdx,%rcx
+    movq $USER_TOP,%r8
+    movq anon_exchange(%rip),%r9
+    call return_admit_f0
+    CHECK_ZERO
+    movq $0,anon_request(%rip)
+    movq 8(%rsp),%rax
+    movq %rax,anon_request+8(%rip)
+    movq 40(%rsp),%rax
+    movq %rax,anon_request+16(%rip)
+    movq 32(%rsp),%rax
+    movq %rax,anon_request+24(%rip)
+    movq 24(%rsp),%rax
+    movq %rax,anon_request+32(%rip)
+    movq 64(%rsp),%rax
+    movq %rax,anon_request+40(%rip)
+    movq 48(%rsp),%rax
+    movq %rax,anon_request+48(%rip)
+    movq 56(%rsp),%rax
+    movq %rax,anon_request+56(%rip)
+    COPY anon_request,anon_trace,64
+    movq anon_sequence(%rip),%rax
+    movq %rax,anon_trace(%rip)
+    movq $-1,anon_trace+72(%rip)
+    movq anon_pd(%rip),%rax
+    movq %rax,anon_trace+80(%rip)
+    movq %cr3,%rax
+    movq %rax,anon_trace+96(%rip)
+    COPY anon_book,anon_before_book,544
+    leaq state(%rip),%rdi
+    leaq anon_before_pmm(%rip),%rdx
+    movq state_size(%rip),%rax
+    call anon_copy
+    movq anon_active(%rip),%rdi
+    leaq anon_before_pt(%rip),%rdx
+    movl $4096,%eax
+    call anon_copy
+    CORE map_f0,anon_request,64,anon_reply,32,anon_book,544
+    movq anon_reply+8(%rip),%rax
+    movq %rax,anon_result(%rip)
+    movq anon_reply+16(%rip),%rax
+    movq %rax,anon_first(%rip)
+    movq anon_reply+24(%rip),%rax
+    movq %rax,anon_count(%rip)
+    testq %rax,%rax
+    jz anon_return
+    movq $11,anon_stage(%rip)
+    /* Releasing all owned pages on a disposable PMM clone authenticates
+     * occupancy/membership without changing the live allocator. */
+    call anon_clone_pmm
+    xorl %r12d,%r12d
+anon_validate_owner:
+    leaq anon_book+32(%rip),%rax
+    movq (%rax,%r12,8),%rax
+    testq %rax,%rax
+    jz anon_owner_next
+    movq %rax,pmm_request+8(%rip)
+    movq $1,pmm_request(%rip)
+    call anon_stage_allocate
+    testl %eax,%eax
+    jnz anon_io_error
+anon_owner_next:
+    incq %r12
+    cmpq $64,%r12
+    jb anon_validate_owner
+    call anon_clone_pmm
+    COPY anon_book,anon_stage_book,544
+    movq anon_first(%rip),%rax
+    movq %rax,anon_transition+8(%rip)
+    movq anon_count(%rip),%rax
+    movq %rax,anon_transition+16(%rip)
+    movq anon_book+16(%rip),%rax
+    movq %rax,anon_transition+24(%rip)
+    movq $32,anon_transition_size(%rip)
+    xorl %r12d,%r12d
+    cmpq $9,anon_request+8(%rip)
+    jne anon_unmap_stage
+    movq $1,anon_transition(%rip)
+    movq $0,pmm_request(%rip)
+    movq $1,pmm_request+8(%rip)
+    movq $12,anon_stage(%rip)
+anon_map_stage:
+    call anon_stage_allocate
+    cmpl $5,%eax
+    je anon_no_memory
+    CHECK_ZERO
+    movq anon_pmm_reply+8(%rip),%r13
+    leaq anon_transition+32(%rip),%rax
+    movq %r13,(%rax,%r12,8)
+    xorl %edi,%edi
+    xorl %esi,%esi
+    leaq anon_zero_reply(%rip),%rdx
+    movl $16,%ecx
+    movq %r13,%r8
+    movl $4096,%r9d
+    call zero_f0
+    CHECK_ZERO
+    incq %r12
+    cmpq anon_count(%rip),%r12
+    jb anon_map_stage
+    leaq 32(,%r12,8),%rax
+    movq %rax,anon_transition_size(%rip)
+    jmp anon_transition_book
+anon_unmap_stage:
+    movq $2,anon_transition(%rip)
+    movq $1,pmm_request(%rip)
+    movq $13,anon_stage(%rip)
+anon_release_stage:
+    movq anon_first(%rip),%rax
+    addq %r12,%rax
+    leaq anon_book+32(%rip),%rdx
+    movq (%rdx,%rax,8),%rax
+    testq %rax,%rax
+    jz anon_release_next
+    movq %rax,pmm_request+8(%rip)
+    call anon_stage_allocate
+    CHECK_ZERO
+anon_release_next:
+    incq %r12
+    cmpq anon_count(%rip),%r12
+    jb anon_release_stage
+anon_transition_book:
+    movq $14,anon_stage(%rip)
+    leaq anon_transition(%rip),%rdi
+    movq anon_transition_size(%rip),%rsi
+    leaq anon_reply(%rip),%rdx
+    movl $32,%ecx
+    leaq anon_stage_book(%rip),%r8
+    movl $544,%r9d
+    call map_f0
+    CHECK_ZERO
+    COPY anon_transition,anon_shadow_request,32
+    COPY anon_book,anon_shadow_request+32,544
+    COPY anon_stage_book,anon_shadow_request+576,544
+    COPY anon_before_pt,anon_shadow_request+1120,4096
+    leaq anon_shadow_request(%rip),%rdi
+    movl $5216,%esi
+    leaq anon_shadow_reply(%rip),%rdx
+    movl $16,%ecx
+    movq anon_spare(%rip),%r8
+    movl $4096,%r9d
+    call shadow_f0
+    CHECK_ZERO
+    movq $15,anon_stage(%rip)
+    leaq pml4(%rip),%rdi
+    leaq pdpt(%rip),%rsi
+    leaq pd(%rip),%rdx
+    leaq anon_pd(%rip),%rcx
+    movq anon_active(%rip),%r8
+    movq anon_spare(%rip),%r9
+#ifdef ANON_REFUSAL
+    cmpq $5,anon_sequence(%rip)
+    jne anon_publish
+#ifdef REFUSE_PARENT
+    xchgq %r8,%r9
+#endif
+#ifdef REFUSE_SHADOW
+    movq $1,4088(%r9)
+#endif
+#ifdef REFUSE_ALIAS
+    movq %r8,%r9
+#endif
+#ifdef REFUSE_FLAGS
+    orq $8,anon_pd(%rip)
+    movq anon_pd(%rip),%rax
+    movq %rax,anon_trace+80(%rip)
+#endif
+#ifdef REFUSE_CR3
+    leaq anon_code_pd(%rip),%rdi
+#endif
+#ifdef REFUSE_IF
+    sti
+#endif
+#endif
+anon_publish:
+    call publish_f0
+    cli
+    movq %rax,anon_trace+72(%rip)
+    testq %rax,%rax
+    jnz anon_io_error
+    /* No fallible operation remains: owned mapped equal-size HIA copies
+     * under exclusive ownership and IF=0, then rotate the two reserved PTs. */
+    leaq anon_stage_pmm(%rip),%rdi
+    leaq state(%rip),%rdx
+    movq state_size(%rip),%rax
+    call anon_copy
+    COPY anon_stage_book,anon_book,544
+    movq anon_active(%rip),%rax
+    movq anon_spare(%rip),%rdx
+    movq %rdx,anon_active(%rip)
+    movq %rax,anon_spare(%rip)
+    jmp anon_return
+anon_no_memory:
+    movq $5,anon_trace+72(%rip)
+    movq $-12,anon_result(%rip)
+    jmp anon_return
+anon_io_error:
+    movq $-5,anon_result(%rip)
+anon_return:
+    movq $16,anon_stage(%rip)
+    movq anon_result(%rip),%rax
+    movq %rax,anon_trace+64(%rip)
+    movq anon_pd(%rip),%rax
+    movq %rax,anon_trace+88(%rip)
+    movq %cr3,%rax
+    movq %rax,anon_trace+104(%rip)
+    FRAME 113,anon_trace,112
+    FRAME 98,anon_before_book,544
+    FRAME 108,anon_book,544
+    movb $'s',%al
+    leaq anon_before_pmm(%rip),%rdi
+    movq state_size(%rip),%rsi
+    call emit_frame
+    movb $'m',%al
+    leaq state(%rip),%rdi
+    movq state_size(%rip),%rsi
+    call emit_frame
+    FRAME 117,anon_before_pt,4096
+    movb $'t',%al
+    movq anon_active(%rip),%rdi
+    movl $4096,%esi
+    call emit_frame
+    incq anon_sequence(%rip)
+    call check_tail
+    movq anon_saved_stack(%rip),%rsp
+    movq anon_result(%rip),%rax
+    movq %rax,8(%rsp)
+    addq $8,%rsp
+    popq %rax
+    popq %rcx
+    popq %rdx
+    popq %rsi
+    popq %rdi
+    popq %r8
+    popq %r9
+    popq %r10
+    popq %r11
+    popq %rbx
+    popq %rbp
+    popq %r12
+    popq %r13
+    popq %r14
+    popq %r15
+    xchgq %rsp,anon_exchange(%rip)
+    sysretq
+anon_clone_pmm:
+    leaq state(%rip),%rdi
+    leaq anon_stage_pmm(%rip),%rdx
+    movq state_size(%rip),%rax
+    subq $8,%rsp
+    call anon_copy
+    addq $8,%rsp
+    ret
+anon_stage_allocate:
+    leaq pmm_request(%rip),%rdi
+    movl $32,%esi
+    leaq anon_pmm_reply(%rip),%rdx
+    movl $24,%ecx
+    leaq anon_stage_pmm(%rip),%r8
+    movq state_size(%rip),%r9
+    subq $8,%rsp
+    call pmm_f0
+    addq $8,%rsp
+    ret
+
+anon_fault:
+    pushq %rax
+    pushq %rcx
+    pushq %rdx
+    pushq %rsi
+    pushq %rdi
+    pushq %r8
+    pushq %r9
+    pushq %r10
+    pushq %r11
+    subq $8,%rsp
+    cld
+    movq $20,anon_stage(%rip)
+    leaq stack_top-128(%rip),%rax
+    cmpq %rax,%rsp
+    jne anon_failure
+    cmpq $4,80(%rsp)
+    jne anon_failure
+    cmpq $0x43,96(%rsp)
+    jne anon_failure
+    movabsq $USER_TOP,%rax
+    cmpq %rax,112(%rsp)
+    jne anon_failure
+    cmpq $0x3b,120(%rsp)
+    jne anon_failure
+    movq anon_faults(%rip),%rax
+    testq %rax,%rax
+    jnz anon_second_fault
+    movabsq $(USER_BASE+anon_fault_load1-anon_user_page),%rax
+    cmpq %rax,88(%rsp)
+    jne anon_failure
+    movq %cr2,%rax
+    cmpq $(ANON_BASE+4096),%rax
+    jne anon_failure
+    movabsq $(USER_BASE+anon_after_fault1-anon_user_page),%rdx
+    jmp anon_fault_record
+anon_second_fault:
+    cmpq $1,%rax
+    jne anon_failure
+    movabsq $(USER_BASE+anon_fault_load2-anon_user_page),%rax
+    cmpq %rax,88(%rsp)
+    jne anon_failure
+    movq %cr2,%rax
+    cmpq $ANON_BASE,%rax
+    jne anon_failure
+    movabsq $(USER_BASE+anon_after_fault2-anon_user_page),%rdx
+anon_fault_record:
+    movq %rax,anon_fault_record_bytes(%rip)
+    movq anon_faults(%rip),%rax
+    movq %rax,anon_fault_record_bytes+8(%rip)
+    leaq 80(%rsp),%rsi
+    leaq anon_fault_record_bytes+16(%rip),%rdi
+    movl $6,%ecx
+    rep movsq
+    movq %rdx,88(%rsp)
+    incq anon_faults(%rip)
+    FRAME 102,anon_fault_record_bytes,64
+    addq $8,%rsp
+    popq %r11
+    popq %r10
+    popq %r9
+    popq %r8
+    popq %rdi
+    popq %rsi
+    popq %rdx
+    popq %rcx
+    popq %rax
+    addq $8,%rsp
+    iretq
+anon_ud:
+    cli
+    cld
+    movq %rax,anon_bad_registers(%rip)
+    movq %rdi,anon_bad_registers+8(%rip)
+    movq %rcx,anon_bad_registers+16(%rip)
+    movq %r15,anon_bad_registers+24(%rip)
+    movq %r15,anon_user_stage(%rip)
+    cmpq $0x43,8(%rsp)
+    jne anon_failure
+    movabsq $USER_TOP,%rax
+    cmpq %rax,24(%rsp)
+    jne anon_failure
+    cmpq $0x3b,32(%rsp)
+    jne anon_failure
+    movabsq $(USER_BASE+anon_user_done-anon_user_page),%rax
+    cmpq %rax,(%rsp)
+    jne anon_bad_ud
+    cmpq $0x11223344,%rbx
+    jne anon_failure
+    cmpq $0x22334455,%rbp
+    jne anon_failure
+    cmpq $0x33445566,%r12
+    jne anon_failure
+    cmpq $0x44556677,%r13
+    jne anon_failure
+    cmpq $0x55667788,%r14
+    jne anon_failure
+    leaq stack_top(%rip),%rsp
+    movq $30,anon_stage(%rip)
+#if defined(ANON_REFUSAL) || defined(PMM_EXHAUST)
+    cmpq $0,anon_faults(%rip)
+#else
+    cmpq $2,anon_faults(%rip)
+#endif
+    jne anon_failure
+#ifndef ANON_REFUSAL
+    leaq state(%rip),%rsi
+    leaq original_state(%rip),%rdi
+    movq state_size(%rip),%rcx
+    repe cmpsb
+    jne anon_failure
+    leaq anon_book+32(%rip),%rdi
+    xorl %eax,%eax
+    movl $64,%ecx
+    repe scasq
+    jne anon_failure
+#endif
+#ifdef PMM_EXHAUST
+    xorl %r12d,%r12d
+anon_check_held:
+    leaq addresses(%rip),%rax
+    movq (%rax,%r12,8),%rdi
+    movabsq $0x1234432166778899,%rax
+    xorq %rdi,%rax
+    movl $512,%ecx
+    repe scasq
+    jne anon_failure
+    incq %r12
+    cmpq anon_held_count(%rip),%r12
+    jb anon_check_held
+#endif
+    call check_tail
+    leaq sentinel_pages(%rip),%r12
+    movl $7,%r13d
+anon_reserved_check:
+    movq (%r12),%rdi
+    movabsq $0xddaa668812345600,%rax
+    xorq %rdi,%rax
+    movl $512,%ecx
+    repe scasq
+    jne anon_failure
+    addq $8,%r12
+    decl %r13d
+    jnz anon_reserved_check
+    FRAME 103,pml4,12288
+    FRAME 122,anon_faults,24
+    movb $'P',%al
+    jmp success
+anon_bad_ud:
+    leaq stack_top(%rip),%rsp
+    FRAME 118,anon_bad_registers,32
+anon_failure:
+    cli
+    movb $'!',%al
+    outb %al,$0xe9
+    movq anon_stage(%rip),%rax
+    movl $8,%ecx
+anon_failure_stage:
+    outb %al,$0xe9
+    shrq $8,%rax
+    loop anon_failure_stage
+    movq anon_user_stage(%rip),%rax
+    movl $8,%ecx
+anon_failure_user:
+    outb %al,$0xe9
+    shrq $8,%rax
+    loop anon_failure_user
+    movb $'F',%al
+    outb %al,$0xe9
+    movl $17,%eax
+    outl %eax,$0xf4
+    jmp halt
+
+.section .text.anon_user,"ax",@progbits
+.balign 4096
+anon_user_page:
+.macro MMAP length,protection=3,flags=0x22,offset=0
+    movl $9,%eax
+    xorl %edi,%edi
+    movq $\length,%rsi
+    movq $\protection,%rdx
+    movq $\flags,%r10
+    movq $-1,%r8
+    movq $\offset,%r9
+.endm
+.macro MUNMAP address,length
+    movl $11,%eax
+    movq $\address,%rdi
+    movq $\length,%rsi
+.endm
+.macro EXPECT value
+    cmpq $\value,%rax
+    jne anon_user_bad
+.endm
+.macro SCAN count
+    movl $\count,%ecx
+    repe scasq
+    jne anon_user_scan_bad
+.endm
+anon_user_start:
+#ifdef PMM_EXHAUST
+    movl $101,%r15d
+    MMAP 12288
+    syscall
+anon_exhaust_return:
+    EXPECT -12
+    jmp anon_user_done
+#else
+    movl $1,%r15d
+    MMAP 0
+    syscall
+anon_ret0:
+    EXPECT -22
+    MMAP 4096,3,0x22,1
+    syscall
+anon_ret1:
+    EXPECT -22
+    MMAP 4096,1
+    syscall
+anon_ret2:
+    EXPECT -95
+    movl $2,%r15d
+    MMAP 12288
+    syscall
+anon_ret3:
+    EXPECT ANON_BASE
+    movq $ANON_BASE,%rdi
+    xorl %eax,%eax
+    SCAN 1536
+    movq $ANON_BASE,%rdi
+    movabsq $0x76543210aabbccdd,%rax
+    movl $1536,%ecx
+    rep stosq
+    MUNMAP (ANON_BASE+1),4096
+    syscall
+anon_ret4:
+    EXPECT -22
+    movl $3,%r15d
+    MUNMAP (ANON_BASE+4096),1
+    syscall
+anon_ret5:
+#ifdef ANON_REFUSAL
+    EXPECT -5
+    movq $ANON_BASE,%rdi
+    movabsq $0x76543210aabbccdd,%rax
+    SCAN 1536
+    jmp anon_user_done
+#else
+    EXPECT 0
+    movl $4,%r15d
+    movq $(ANON_BASE+4096),%rdi
+anon_fault_load1:
+    movq (%rdi),%rax
+    jmp anon_user_bad
+anon_after_fault1:
+    movl $5,%r15d
+    MMAP 4096
+    syscall
+anon_ret6:
+    EXPECT (ANON_BASE+4096)
+    movq %rax,%rdi
+    xorl %eax,%eax
+    SCAN 512
+    movq $ANON_BASE,%rdi
+    movabsq $0x76543210aabbccdd,%rax
+    SCAN 512
+    movq $(ANON_BASE+8192),%rdi
+    SCAN 512
+    movl $6,%r15d
+    MMAP (61*4096)
+    syscall
+anon_ret7:
+    EXPECT (ANON_BASE+12288)
+    movq %rax,%rdi
+    xorl %eax,%eax
+    SCAN (61*512)
+    MMAP 4096
+    syscall
+anon_ret8:
+    EXPECT -12
+    movl $7,%r15d
+    MUNMAP ANON_BASE,(64*4096)
+    syscall
+anon_ret9:
+    EXPECT 0
+    movq $ANON_BASE,%rdi
+anon_fault_load2:
+    movq (%rdi),%rax
+    jmp anon_user_bad
+anon_after_fault2:
+    movl $8,%r15d
+    MUNMAP ANON_BASE,4096
+    syscall
+anon_ret10:
+    EXPECT 0
+    MMAP 4096
+    syscall
+anon_ret11:
+    EXPECT ANON_BASE
+    movq %rax,%rdi
+    xorl %eax,%eax
+    SCAN 512
+    MUNMAP ANON_BASE,4096
+    syscall
+anon_ret12:
+    EXPECT 0
+    MUNMAP ANON_BASE,0
+    syscall
+anon_ret13:
+    EXPECT -22
+    MUNMAP ANON_BASE,-1
+    syscall
+anon_ret14:
+    EXPECT -22
+    movl $1024,%eax
+    syscall
+anon_ret15:
+    EXPECT -38
+#endif
+#endif
+anon_user_done:
+    ud2
+anon_user_scan_bad:
+    movq -8(%rdi),%rax
+    jmp anon_user_bad
+anon_user_bad:
+    ud2
+    jmp anon_user_bad
+#if defined(ANON_REFUSAL) || defined(PMM_EXHAUST)
+anon_fault_load1:
+anon_after_fault1:
+anon_fault_load2:
+anon_after_fault2:
+    ud2
+#endif
+anon_user_end:
+.org anon_user_page+4096
+.section .rodata,"a",@progbits
+.balign 8
+anon_returns:
+#ifdef PMM_EXHAUST
+    .quad USER_BASE+anon_exhaust_return-anon_user_page
+#else
+    .quad USER_BASE+anon_ret0-anon_user_page,USER_BASE+anon_ret1-anon_user_page
+    .quad USER_BASE+anon_ret2-anon_user_page,USER_BASE+anon_ret3-anon_user_page
+    .quad USER_BASE+anon_ret4-anon_user_page,USER_BASE+anon_ret5-anon_user_page
+#ifndef ANON_REFUSAL
+    .quad USER_BASE+anon_ret6-anon_user_page,USER_BASE+anon_ret7-anon_user_page
+    .quad USER_BASE+anon_ret8-anon_user_page,USER_BASE+anon_ret9-anon_user_page
+    .quad USER_BASE+anon_ret10-anon_user_page,USER_BASE+anon_ret11-anon_user_page
+    .quad USER_BASE+anon_ret12-anon_user_page,USER_BASE+anon_ret13-anon_user_page
+    .quad USER_BASE+anon_ret14-anon_user_page,USER_BASE+anon_ret15-anon_user_page
+#endif
+#endif
+anon_returns_end:
+anon_gdt_ptr:
+    .word 71
+    .quad anon_gdt
+.section .data,"aw",@progbits
+.balign 16
+anon_gdt:
+    .quad 0,0x00af9a000000ffff,0x00cf92000000ffff,0x00af9a000000ffff
+    .quad 0,0,0,0,0
+.section .bss,"aw",@nobits
+.balign 4096
+anon_pd: .skip 4096
+anon_pt_a: .skip 4096
+anon_pt_b: .skip 4096
+anon_code_pd: .skip 4096
+anon_code_pt: .skip 4096
+anon_user_stack: .skip 4096
+.balign 16
+anon_book: .skip 544
+anon_before_book: .skip 544
+anon_stage_book: .skip 544
+anon_before_pmm: .skip 4120
+anon_stage_pmm: .skip 4120
+anon_before_pt: .skip 4096
+anon_shadow_request: .skip 5216
+anon_transition: .skip 544
+anon_request: .skip 64
+anon_trace: .skip 112
+anon_reply: .skip 32
+anon_pmm_reply: .skip 24
+anon_shadow_reply: .skip 16
+anon_zero_reply: .skip 16
+anon_descriptor_request: .skip 40
+anon_tss_request: .skip 40
+.balign 16
+anon_tss: .skip 104
+anon_active: .skip 8
+anon_spare: .skip 8
+anon_exchange: .skip 8
+anon_saved_stack: .skip 8
+anon_transition_size: .skip 8
+anon_first: .skip 8
+anon_count: .skip 8
+anon_result: .skip 8
+anon_stage: .skip 8
+anon_held_count: .skip 8
+anon_bad_registers: .skip 32
+anon_fault_record_bytes: .skip 64
+anon_faults: .skip 8
+anon_sequence: .skip 8
+anon_user_stage: .skip 8
+.balign 16
+anon_ist: .skip 16384
+anon_ist_top:
+.section .note.GNU-stack,"",@progbits
