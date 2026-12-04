@@ -99,6 +99,42 @@ detected by the independent oracle.
 The aggregate native report records the observed counts, source/compiler/object
 hashes, guards, and negative controls in `build/pmm-multi-arena-report.json`.
 
+## Physical RAM execution in QEMU
+
+```sh
+make test-pmm-multi-arena-boot HEPTA_COMPILER=/absolute/path/to/native-compiler
+```
+
+The separate Multiboot test observer imports every loader-supplied 20/24-byte
+memory-map record, rejects unsupported or truncated rows, and passes the complete
+canonicalized map through the original native HIA E820 validator for all three
+arenas. The image, bootstrap stack, Multiboot information, and map buffers lie
+below 4 MiB; the physical arenas are disjoint 17-, 3-, and 257-page ranges at
+6 MiB, 4 MiB, and 8 MiB respectively. Their reserved prefixes contain 2, 1, and
+9 pages. Both the allocator and E820 machine-code bytes are bound to the final
+ELF64 image and the QEMU-loadable ELF32 container.
+
+On PC with 32 MiB RAM and Q35 with 64 MiB RAM, the observer executes 537 HIA
+operations per positive boot. It allocates all 265 initially free pages, fills
+every allocated physical page with an address-dependent pattern, observes
+exhaustion, reads back all 512 words on each released page, rejects double
+release, and completes an aligned allocation/release reuse cycle. The complete
+285-byte packed state and its guards are checked after every operation against
+an independently generated expected state. Both runs finish at the exact
+original allocation state.
+
+Each platform also requires an actual malformed-late-arena refusal and three
+detected negative controls: a native HIA implementation that skips later-arena
+validation, a native HIA implementation that omits the bitmap change, and an
+observer that corrupts an allocated physical page. All failures must reach an
+explicit diagnostic exit; timeouts or triple faults do not count. The ten-run
+report is `build/pmm-multi-arena-boot-report.json`; the dedicated workflow retains
+the reports and boot images.
+
+The test observer's mode switch, transport parsing, page tables, physical
+readback, and exit path are GNU assembly. These are explicitly separate from
+the native HIA allocation implementation and do not close the all-HIA boot gate.
+
 ## Integration scope
 
 This component replaces the fixed two-eight-page restriction for allocation
