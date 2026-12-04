@@ -1,0 +1,45 @@
+name: Scoped HIA streaming Internet checksum
+on:
+  pull_request:
+    paths:
+      - 'src/net_checksum_stream.hepta'
+      - 'tests/test_net_checksum_stream.py'
+      - '.github/workflows/net-checksum-stream.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Build locked compiler and check repeatability
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build/net-checksum-stream
+          git rev-parse HEAD > build/net-checksum-stream/commit.txt
+          python3 -I -B tests/test_net_checksum_stream.py --compiler .toolchain/compiler/native-compiler | tee build/net-checksum-stream/first.json
+          python3 -I -B tests/test_net_checksum_stream.py --compiler .toolchain/compiler/native-compiler | tee build/net-checksum-stream/second.json
+          cmp build/net-checksum-stream/first.json build/net-checksum-stream/second.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: net-checksum-stream-${{ github.sha }}
+          path: build/net-checksum-stream
+          if-no-files-found: error
+          retention-days: 14

@@ -4,10 +4,12 @@ HeptaKernel is a HIA implementation project targeting the complete Linux kernel
 interface and platform scope at the pinned Linux 7.3.4 baseline. The repository
 started empty on 2026-11-15.
 
-The current executable milestone is a **real HIA physical-frame allocator running
-in a freestanding x86-64 QEMU guest**. The same HIA object is tested through its
-native ABI against an independent model. Full Linux compatibility and a completely
-HIA kernel remain unfinished.
+The integrated implementation executes native HIA memory management, page-table
+updates and bounded file operations in freestanding x86-64 QEMU guests. Its
+two-task PIT fixture switches real CPL3 address spaces and exercises private
+descriptor-backed reads. Native descriptor duplication/flags and IPv4/IPv6
+protocol components also run against independent host oracles. Full Linux
+compatibility and a completely HIA kernel remain unfinished.
 
 ## Implemented
 
@@ -32,6 +34,19 @@ HIA kernel remain unfinished.
 - Independent tests: set-model traces, exact bounds and read-only guard pages,
   two QEMU machine configurations, actual physical-page readback, native
   E820 admission, bounded multi-arena routing, and broken-HIA negative controls.
+- `src/vfs_fd_fcntl.hepta`: one native operation for `F_DUPFD`, `F_GETFD`,
+  `F_SETFD` and `F_DUPFD_CLOEXEC`. Duplicate publication initializes the new
+  descriptor's generation-bound flags, including reuse after native close.
+  The host comparator issues real Linux raw syscalls and checks shared file
+  offsets and independent descriptor flags.
+- The integrated guest line includes real PIT-driven A/B/A address-space
+  switching, native FD routing, native RAM-file reads and native pre/post
+  snapshots. Guest close and descriptor replacement fixtures exercise actual
+  CPL3 SYSCALL/SYSRETQ and observe shared backing lifetime and cursor behavior.
+- Native networking includes stream checksums, IPv4/IPv6 packet admission,
+  ICMPv6 echo and bounded TCP receive/send/ACK state transformations. The
+  independent suites cover supplied packet buffers and persistent bounded
+  state; device RX/TX and guest socket routing remain implementation work.
 - A fixed upstream source/ABI ledger and a full-acceptance command that continues
   to report `HOLD` while any required implementation or evidence is missing.
 
@@ -43,6 +58,7 @@ GNU make, Python 3 for host test orchestration, and QEMU system x86.
 ```sh
 make HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
+make test-vfs-fd-fcntl HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make full-acceptance
 ```
 
@@ -60,11 +76,12 @@ passed the boot fixture; an always-success stub and an out-of-bounds HIA program
 both entered the explicit guest failure path. Source/object/image hashes and
 the exact observed commands are retained in [validation/](validation/).
 
-This implementation is single-owner and single-CPU. It manages one explicitly
-supplied arena with a permanently reserved prefix. It does not yet discover the
-machine's complete memory map, implement Linux's memory subsystem, run user
-processes, expose Linux syscalls, or supply SMP, filesystems, networking or a
-driver stack. The assembly bridge remains part of the unfinished HIA work.
+The current integrated guest fixtures use exclusive ownership and a single CPU.
+They exercise bounded user execution and syscall register conventions; general
+process lifecycle, Linux ABI coverage, SMP ownership, persistent filesystems,
+device networking and the driver/platform matrix remain open. The assembly
+bridge remains part of the unfinished HIA work. The complete target and current
+integration evidence are summarized in [docs/implementation-status.md](docs/implementation-status.md).
 
 - [Initial audit and full target](docs/initial-audit.md)
 - [Allocator ABI and invariants](docs/allocator.md)
@@ -73,6 +90,7 @@ driver stack. The assembly bridge remains part of the unfinished HIA work.
 - [Build and test instructions](docs/build.md)
 - [Full compatibility ledger](compatibility/coverage.json)
 - [Ordered implementation backlog](docs/next-steps.md)
+- [Native descriptor flags and duplication](docs/vfs-fd-fcntl.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).
