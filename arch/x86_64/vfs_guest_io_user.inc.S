@@ -30,12 +30,12 @@
 
 /* User checks every GPR that Linux SYSCALL preserves, including all supplied
  * argument registers. RAX, RCX and R11 are the three documented clobbers. */
-.macro gio_call phase, nr, fd, cmd, arg, expected
+.macro gio_call phase, nr, fd, cmd, arg, expected, fourth=0x5051525354555657
     movabsq $0x1011121314151617, %rbx
     movabsq $0x2021222324252627, %rbp
     movabsq $0x3031323334353637, %r8
     movabsq $0x4041424344454647, %r9
-    movabsq $0x5051525354555657, %r10
+    movabsq $\fourth, %r10
     movabsq $0x6061626364656667, %r12
     movabsq $0x7071727374757677, %r13
     movabsq $0x18191a1b1c1d1e1f, %r14
@@ -71,7 +71,7 @@ gio_return_\phase:
     movabsq $0x4041424344454647, %rax
     cmpq %rax, %r9
     jne gio_user_bad
-    movabsq $0x5051525354555657, %rax
+    movabsq $\fourth, %rax
     cmpq %rax, %r10
     jne gio_user_bad
     movabsq $0x6061626364656667, %rax
@@ -96,6 +96,9 @@ gio_return_\phase:
 .popsection
 .endm
 
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+#include "vfs_guest_pio_user.inc.S"
+#else
 .pushsection .data.boot,"aw",@progbits
 .balign 8
 gio_return_sites:
@@ -221,3 +224,4 @@ gio_gap_a: .ascii "45"
            .zero 32
            .byte 0x58
 gio_user_end:
+#endif

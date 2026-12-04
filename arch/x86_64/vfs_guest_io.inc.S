@@ -4,7 +4,11 @@
  * bulk copy, complete reply/payload validation and publication. This fixture
  * has a single exclusive owner, fixed OFDs and an already mapped user page.
  */
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+.set GIO_CALLS, 40
+#else
 .set GIO_CALLS, 43
+#endif
 .set GIO_HIGH, 0xa5c31f4800000000
 
 gio_entry:
@@ -78,6 +82,9 @@ gio_entry:
     movq gio_saved+48(%rip), %r8
     movq gio_saved+56(%rip), %r9
     movq gio_saved+64(%rip), %r10
+#ifdef HEPTAKERNEL_TEST_GPIO_CORRUPT_R10
+    xorq $1, %r10
+#endif
 #ifndef HEPTAKERNEL_TEST_GIO_OMIT_R12
     movq gio_saved+72(%rip), %r12
 #endif
@@ -97,6 +104,12 @@ gio_dispatch:
     jbe gio_route
     cmpq $8, %rax
     je gio_route
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+    cmpq $17, %rax
+    je gio_pio_dispatch
+    cmpq $18, %rax
+    je gio_pio_dispatch
+#endif
     movq $-38, %rax
 gio_dispatch_return:
     addq $8, %rsp
@@ -119,6 +132,12 @@ gio_route:
     jne 2f
     movl $2, %eax                   /* lseek needs a live object, not read mode */
 2:
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+    cmpq $17, %rax
+    jb 2f
+    movq gio_pio_operation(%rip), %rax
+2:
+#endif
     movq %rax, gio_route_q+16(%rip)
     leaq gio_route_q(%rip), %rdi
     movl $24, %esi
@@ -146,6 +165,12 @@ gio_route:
     jne gio_internal
 3:
     movq %rdx, gio_current(%rip)
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+    cmpq $17, gio_saved(%rip)
+    je gio_pio_execute
+    cmpq $18, gio_saved(%rip)
+    je gio_pio_execute
+#endif
     cmpq $8, gio_saved(%rip)
     je gio_seek
     /* Admit the entire requested span before any copy or state transition. */
@@ -374,6 +399,12 @@ gio_fault:
     jne gio_bad_state
     cmpq %rax, gio_io_q_after(%rip)
     jne gio_bad_state
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+    cmpq %rax, gio_pio_transaction_after(%rip)
+    jne gio_bad_state
+    cmpq %rax, gio_pio_q_after(%rip)
+    jne gio_bad_state
+#endif
     leaq emergency_stack_top(%rip), %rsp
     leaq gio_pass(%rip), %rsi
     call puts64
@@ -388,6 +419,9 @@ gio_bad_user:
     call puts64
     jmp fail64
 
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+#include "vfs_guest_pio.inc.S"
+#endif
 #include "vfs_guest_io_user.inc.S"
 
 .pushsection .data.boot,"aw",@progbits
@@ -434,29 +468,50 @@ gio_file_c:
     .fill 4096, 1, 0x63
 gio_file_c_after: .quad 0x71b4938adc512ef0
 gio_expected_a:
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+    .quad 1006, 4096, 13
+    .fill 4096, 1, 0x6b
+#else
     .quad 1012, 4096, 4096
     .ascii "HELLOfghijklmnopqrstuvwxyz012345"
     .zero 32
     .byte 0x58
     .fill 4031, 1, 0x6b
+#endif
 gio_expected_b:
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+    .quad 2000, 4096, 0
+#else
     .quad 2001, 4096, 4096
+#endif
     .set gio_pattern_index, 0
     .rept 4096
     .byte (gio_pattern_index*17+3)&255
     .set gio_pattern_index, gio_pattern_index+1
     .endr
 gio_expected_c:
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+    .quad 3002, 4096, 4096
+    .fill 4090, 1, 0x63
+    .zero 4
+    .byte 0x80, 0x81
+#else
     .quad 3003, 4096, 4096
     .fill 4090, 1, 0x63
     .byte 0x80, 0x81, 0x82, 0x83, 0x84, 0x85
+#endif
 gio_transaction: .zero 8288
 gio_transaction_after: .quad 0x71b4938adc512ef0
 gio_io_q: .zero 4120
 gio_io_q_after: .quad 0x71b4938adc512ef0
 gio_frame_pass: .asciz "HIA GUEST IO FRAME ADMITTED\n"
 gio_unchanged: .asciz "HIA GUEST IO REJECTED UNCHANGED\n"
-gio_pass: .asciz "HIA CPL3 VARIABLE IO ALIASES BOUNDS PASS\n"
+gio_pass:
+#ifdef HEPTAKERNEL_TEST_GIO_POSITIONAL
+    .asciz "HIA CPL3 POSITIONAL IO CURSOR PASS\n"
+#else
+    .asciz "HIA CPL3 VARIABLE IO ALIASES BOUNDS PASS\n"
+#endif
 gio_state_fail: .asciz "HIA GUEST IO STATE MISMATCH\n"
 gio_user_fail: .asciz "HIA GUEST IO USER MISMATCH\n"
 .popsection

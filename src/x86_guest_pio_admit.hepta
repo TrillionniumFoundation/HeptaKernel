@@ -1,0 +1,31 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(guest_pio_admit)
+fn guest_pio_admit(nr:u64,offset:u64,count:u64) -> (u64) effects(trap) entry(start)
+block start(nr:u64,offset:u64,count:u64)
+  pread:u64 = const() {"value":17}
+  pwrite:u64 = const() {"value":18}
+  reading:bool = compare.eq(nr,pread)
+  writing:bool = compare.eq(nr,pwrite)
+  supported:bool = bool.or(reading,writing)
+  branch supported signed_offset(nr,offset,count,pread) enosys()
+block signed_offset(sn:u64,so:u64,sc:u64,sbase:u64)
+  signedmax:u64 = const() {"value":9223372036854775807}
+  positive:bool = compare.le(so,signedmax)
+  branch positive range(sn,so,sc,sbase,signedmax) einval()
+block range(rn:u64,ro:u64,rc:u64,rb:u64,rm:u64)
+  limit:u64 = const() {"value":4096}
+  bounded:bool = compare.le(rc,limit)
+  remaining:u64 = int.sub.wrap(rm,ro)
+  nowrap:bool = compare.le(rc,remaining)
+  valid:bool = bool.and(bounded,nowrap)
+  operation:u64 = int.sub.wrap(rn,rb)
+  branch valid success(operation) einval()
+block success(op:u64)
+  ret(op)
+block einval()
+  invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid)
+block enosys()
+  absent:u64 = const() {"value":18446744073709551578}
+  ret(absent)
+end
