@@ -22,7 +22,9 @@ leader and at most `2^31-1`. On success, the HIA native function writes
 `(new_worker_tid, leader_tid, leader_ppid, 1)` into the second record.
 Retiring requires the second record to equal
 `(expected_worker_tid, leader_tid, leader_ppid, 1)`, with a positive
-bounded expected worker TID and requested new worker TID zero. It then
+bounded expected worker TID distinct from the leader and requested new worker
+TID zero. A duplicate live identity is rejected with status 6 before any
+store, matching the independent task-view component's identity invariant. It then
 clears all four worker words. All checks precede all stores.
 
 Status returns are 0 success, 1 malformed request, 2 malformed reply,
@@ -36,7 +38,10 @@ returns the fixture's -ESRCH sentinel.
 
 The independent Python oracle tests the complete 64-byte post-state
 rather than just a status, guard sentinels, invalid lengths, stale IDs,
-leader/worker corruption and random activate/retire sequences. The
+leader/worker corruption and random activate/retire sequences. Explicit
+duplicate-identity retirement cases span the PID boundaries and check exact
+state/reply preservation; both slots must also be rejected by all three
+identity operations in the independently compiled task view. The
 original independent HIA task-view binary is used for cross-component
 interoperability after transitions. A separately compiled dishonest
 HIA no-op control must be detected. Two empty-PATH native recompilations
