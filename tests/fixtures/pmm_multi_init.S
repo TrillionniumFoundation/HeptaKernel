@@ -367,6 +367,11 @@ seed_sentinels:
     movq state_size(%rip),%rcx
     rep movsb
 
+#ifdef GUEST_ANON_MAP
+    /* Isolated consumer of the exact runtime-discovered native PMM state. */
+    jmp anon_start
+#endif
+
     movq $2,pmm_request(%rip)
     movq $0,pmm_request+8(%rip)
     call allocate
