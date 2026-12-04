@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* Isolated UP PIT/PIC qualification. All ports are privileged bridge code. */
+/* Isolated UP PIT/PIC qualification. The explicit native kernel profile moves
+ * IRQ0 EOI to HIA; PIC/PIT setup and independent ISR readback remain here. */
 .section .text.boot,"ax",@progbits
 guest_pit_test64:
     cli
@@ -148,8 +149,12 @@ guest_pit_irq64:
 #endif
 #ifndef HEPTAKERNEL_TEST_PIT_DROP_EOI
     /* Specific EOI for master IRQ0; slave was never unmasked. */
+#ifdef HEPTAKERNEL_NATIVE_PIC_EOI
+    call guest_native_pic_eoi64
+#else
     movb $0x60, %al
     outb %al, $0x20
+#endif
 #endif
 #ifdef HEPTAKERNEL_TEST_PIT_DISPATCH
     jmp guest_sched_irq_tail64

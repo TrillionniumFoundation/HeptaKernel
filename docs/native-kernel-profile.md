@@ -1,0 +1,104 @@
+# Explicit native HIA kernel profile
+
+The ordinary Core v8 compiler remains pinned by
+`compatibility/hia-toolchain-lock.json`. The separate
+`compatibility/hia-kernel-toolchain-lock.json` admits the native privileged
+profile from Hepta commit `565ee9bb13c06e6aaf748611747617379b76c4c2`.
+Neither lock silently substitutes for the other.
+
+The extended compiler is a real HIA selfhost compiler. Its upstream authoring
+step constructs Core compiler source, then B1, B2 and B3 execute native HIA
+machine code. The resulting standalone executable rebuilds itself twice with
+`PATH=''`. The kernel bootstrap checks all seven artifact hashes, the exact
+source commit, and a clean source checkout before and after qualification.
+This bootstrapping boundary still includes Python and GNU ld for B0.
+
+## Build the explicit profile
+
+Use clean Hepta checkouts at the two locked commits. The output directories
+must be new so earlier evidence remains available.
+
+```sh
+python3 -B tools/bootstrap_hia.py \
+  --root /absolute/path/to/hepta-core-f33d8da \
+  --output /absolute/path/to/core-compiler
+python3 -B tools/bootstrap_hia_kernel.py \
+  --root /absolute/path/to/hepta-kernel-565ee9b \
+  --output /absolute/path/to/kernel-compiler
+make -j2 \
+  HEPTA_COMPILER=/absolute/path/to/core-compiler/native-compiler \
+  HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler \
+  test-guest-native-pic-eoi
+```
+
+`NATIVE_PIC_OUTPUT` selects a new evidence directory on a repeated run. The
+existing Core compiler cannot compile the new privileged source; the native
+guest test requires this refusal. Missing privilege effects and incorrect
+port/value types must also be refused by the kernel compiler.
+
+## Actual guest bridge replacement
+
+`src/x86_pic_irq0_eoi.hepta` sends the master PIC's specific IRQ0 EOI using
+typed `x86.io.out8(u16, u8)`. The target compiles it with the kernel compiler
+in an empty environment, requires byte-identical repeated compilation, and
+links those exact text bytes into the existing PIT, CPL3 A/B/A and private-CR3
+guests. `HEPTAKERNEL_NATIVE_PIC_EOI` selects this implementation explicitly.
+There is no assembly EOI fallback in these images.
+
+`arch/x86_64/native_pic_eoi.inc` only adapts the interrupt context to the SysV
+calling convention: it preserves the caller's registers and aligns the stack.
+PIC/PIT initialization, interrupt entry and return, serial diagnostics and the
+independent hardware ISR readback remain architecture bridge code. The
+ordinary guest targets continue to exercise the earlier profile independently.
+
+The native target retains the original missing-EOI, missing-wake, wrong-order,
+lost-register, restarted-task, invalid-return-frame and private-root controls.
+It additionally compiles two dishonest HIA subjects: one omits EOI and one
+acknowledges IRQ1. The existing hardware observers must reject both on PC and
+Q35. The private-root success case retains the independent CPL3 CR3 trace.
+Successful opcode inspection alone does not satisfy the target.
+
+The integration evidence is retained in
+`validation/privileged-integration-20261203/report.json`:
+
+| Local qualification on QEMU 10.0.13 | Result |
+| --- | --- |
+| Privileged primitive hardware and terminal-frame controls | 202/202 pass |
+| Native PIC EOI in existing PIT/CPL3/private-root guests and mutants | 32/32 pass |
+| Earlier Core-profile PIT/CPL3/private-root guests | 24/24 pass |
+| Cumulative two-CPU external IRQ fixture | RF-frame refusal retained; open |
+
+The reports include exact source, compiler, object, image and log hashes.
+The native PIC function source is
+`0e38e2156f312c74d39dd5ea506eaa8eff42c4141fdcf94916523b36c875c622`;
+its raw compiler object is
+`2c6a6983765daf0dae5bf0be48804fe94b1caad3e406d1e3783c18b64e88154a`.
+
+## Integrated privileged scheduler ancestry and remaining refusal
+
+The cumulative implementation at HeptaKernel
+`b59accdf5ce1c248c951a936a936cae358603f36` includes the prior xAPIC timer,
+terminal dispatch, native scheduler stack, per-CPU IRQ, slab, page ownership,
+audit CR3 and interrupt-flag admission work. Its 420 added paths are retained
+alongside the current guest, syscall, VFS and networking sources.
+
+The inherited QEMU harnesses supplied `-no-shutdown`, which causes QEMU
+10.0.13 to stop after `isa-debug-exit` instead of returning its status. The
+tracked invocation fix removes that option and keeps `-no-reboot`, timeouts,
+exact exit status and independent markers. The compiler checkout and native
+subject code are unchanged. Original timeout evidence and the successful
+primitive rerun are retained separately.
+
+The Hepta observer-only fix is recorded in
+`tools/patches/hepta-qemu10-debug-exit.patch` (local Hepta commit
+`c993ad9668c82015a1ac3628321453ecd98afe03`). The adoption workflow applies it
+to a separate observer worktree after the clean pinned bootstrap, then runs
+the original privileged, user IRETQ, integer-frame and raw-IRQ hardware
+controls. The pinned compiler checkout is never edited by that patch.
+
+The current two-CPU external IRQ fixture still exposes a distinct refusal on
+QEMU 10: its saved interrupt frame contains RFLAGS.RF, while the inherited
+native frame contract refuses RF. This is not counted as a passing scheduler
+test and is not hidden by accepting a different marker or modifying the
+compiler pin. Primitive and PIC EOI qualification do not close that blocker,
+general device authority, SMP reclamation or full Linux acceptance.

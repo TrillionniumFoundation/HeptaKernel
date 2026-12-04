@@ -8351,4 +8351,7 @@ emergency_stack_top:
 #ifdef HEPTAKERNEL_TEST_PIT_CPL3
 #include "guest_pit_cpl3.inc"
 #endif
+#ifdef HEPTAKERNEL_NATIVE_PIC_EOI
+#include "native_pic_eoi.inc"
+#endif
 .section .note.GNU-stack,"",@progbits

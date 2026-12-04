@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /* Bounded UP qualification bridge: native HIA selects the task and admits
- * return frames; assembly performs PIC/PIT I/O and saves/restores CPU state. */
+ * return frames; assembly saves/restores CPU state and provisions PIC/PIT.
+ * The explicit native kernel profile supplies IRQ0 EOI from typed HIA. */
 .set PC3_A_STACK, 0x602000
 .set PC3_B_STACK, 0x603000
 .set PC3_RESUMED, 0x600000
@@ -138,8 +139,12 @@ guest_pit_cpl3_irq64:
     inb $0x20, %al
     testb $1, %al                  /* actual IRQ0 was acknowledged by CPU */
     jz pit_cpl3_frame_bad64
+#ifdef HEPTAKERNEL_NATIVE_PIC_EOI
+    call guest_native_pic_eoi64
+#else
     movb $0x60, %al
     outb %al, $0x20
+#endif
     movb $0x0b, %al
     outb %al, $0x20
     inb $0x20, %al

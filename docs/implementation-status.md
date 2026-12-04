@@ -8,8 +8,8 @@ continues to report HOLD until their full requirements are met.
 ## Integration completed in this candidate
 
 The advanced guest line from #391, raw descriptor duplication from #432,
-descriptor flags from #430 and cumulative networking from #426 now share one
-tree. Their source histories are preserved. This resolves the integration gap
+descriptor flags from #430, cumulative networking from #426 and the
+privileged scheduler/kernel profile line from #303 now share one tree. Their source histories are preserved. This resolves the integration gap
 between the previously separate guest, FD and network implementation lines.
 
 | Area | Executed implementation | Current evidence |
@@ -21,6 +21,7 @@ between the previously separate guest, FD and network implementation lines.
 | Coordinated descriptor lifecycle | New native close, dup2 and dup3 publish descriptor and flag generations together; occupied replacement and same-fd semantics | 17,280 model calls, 6,144 persistent steps, 172 raw Linux comparisons, 18 protected calls and 10 compiled controls |
 | Native CLOEXEC sweep | Full-table preflight closes flagged rows and emits exact OFD release records; late refusals preserve all state | 1,179 model calls, 610 idempotence checks, 20 protected calls; 8 actual Linux exec images verify 64 closes and 64 survivors |
 | Guest fcntl composition | 34 actual CPL3 calls exercise native fcntl, shared-cursor reads and close/reuse; all preserved GPRs checked | PC/Q35 positive and six hostile images; complete text of 23 native objects bound to final images |
+| Privileged native adoption | Separate reproducible kernel compiler; actual HIA typed PIC EOI in PIT, CPL3 and private-CR3 paths; cumulative native scheduler sources integrated | 202 primitive hardware cases, 32 native EOI guests and 24 legacy guests; separate RF emulator blocker retained |
 | Network components | 39 native HIA checksum, IPv4/IPv6, ICMPv6 and bounded TCP components | 38 suites; all 39 sources independently verified and native objects reproduced; 274 mutation controls |
 
 The original foundation replay used the source tree
@@ -41,9 +42,9 @@ object/shared library remain unchanged. The native machine text is unchanged.
 
 ## Work still required for the full target
 
-1. Integrate and qualify the existing experimental HIA privileged backend and
-   kernel adoption lines against this candidate, then replace each remaining
-   non-HIA privileged/bootstrap function with tested native HIA code.
+1. Continue adopting the integrated privileged HIA backend. The locked second
+   profile and real PIC EOI path are qualified; resolve the recorded QEMU RF
+   frame discrepancy and replace the remaining privileged/bootstrap bridges.
 2. Extend the actual user-mode descriptor path from the completed fcntl fixture
    to coordinated close/dup2/dup3, process identity, descriptor/OFD lifetime and
    exec semantics, preserving the complete register/return contract.

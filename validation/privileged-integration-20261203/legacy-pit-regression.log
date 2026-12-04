@@ -1,0 +1,108 @@
+python3 tools/pack_boot_cases.py "tests/boot-cases.json" "build/boot-cases.bin"
+/workspace/scratch/3c1d07ca7f35/hia-compiler/native-compiler: OK
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1  -o "build/guest-pit-ok-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1 -DHEPTAKERNEL_TEST_PIT_DROP_EOI=1 -o "build/guest-pit-no-eoi-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_PIT_IRQ=1 -DHEPTAKERNEL_TEST_PIT_DROP_WAKE=1 -o "build/guest-pit-no-wake-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1  -o "build/guest-pit-cpl3-ok-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1  -o "build/guest-pit-cpl3-wrong-order-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PC3_LOST_GPR=1 -o "build/guest-pit-cpl3-lost-gpr-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PC3_RESTART_A=1 -o "build/guest-pit-cpl3-restart-a-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PC3_BAD_FRAME=1 -o "build/guest-pit-cpl3-bad-frame-boot.o" "arch/x86_64/boot.S"
+objcopy --redefine-sym cr3_admit=cr3_probe_f0 "build/x86-cr3-gate.o" "build/cr3-boot.o"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1  -o "build/guest-pit-cr3-ok-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PC3_SKIP_ROOT=1 -o "build/guest-pit-cr3-skip-root-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PC3_SHARED_LEAF=1 -o "build/guest-pit-cr3-shared-leaf-boot.o" "arch/x86_64/boot.S"
+cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PC3_BAD_ROOT=1 -o "build/guest-pit-cr3-bad-root-boot.o" "arch/x86_64/boot.S"
+objcopy --redefine-sym f0=e820_f0 "build/e820-region.o" "build/e820-boot.o"
+objcopy --redefine-sym f0=arena_f0 "build/arena-router.o" "build/arena-boot.o"
+objcopy --redefine-sym f0=owner_f0 "build/owner-binding.o" "build/owner-boot.o"
+objcopy --redefine-sym f0=reservation_f0 "build/reservation-gate.o" "build/reservation-boot.o"
+objcopy --redefine-sym f0=pte_f0 "build/x86-pte.o" "build/pte-boot.o"
+objcopy --redefine-sym f0=pt_commit_f0 "build/x86-pt-commit.o" "build/pt-commit-boot.o"
+objcopy --redefine-sym f0=pf_gate_f0 "build/x86-pf-gate.o" "build/pf-gate-boot.o"
+objcopy --redefine-sym f0=idt_gate_f0 "build/x86-idt.o" "build/idt-gate-boot.o"
+objcopy --redefine-sym f0=user_gdt_f0 "build/x86-user-gdt.o" "build/user-gdt-boot.o"
+objcopy --redefine-sym f0=tss_gdt_f0 "build/x86-tss-gdt.o" "build/tss-gdt-boot.o"
+objcopy --redefine-sym f0=tss_state_f0 "build/x86-tss-state.o" "build/tss-state-boot.o"
+objcopy --redefine-sym f0=pde_2m_f0 "build/x86-pde-2m.o" "build/pde-2m-boot.o"
+objcopy --redefine-sym f0=upper_user_f0 "build/x86-upper-user.o" "build/upper-user-boot.o"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-ok.elf" "build/guest-pit-ok-boot.o" build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-no-eoi.elf" "build/guest-pit-no-eoi-boot.o" build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o
+test -z "$(nm -u "build/guest-pit-ok.elf")"
+test -z "$(nm -u "build/guest-pit-no-eoi.elf")"
+objcopy -O elf32-i386 "build/guest-pit-ok.elf" "build/guest-pit-ok-multiboot.elf"
+objcopy -O elf32-i386 "build/guest-pit-no-eoi.elf" "build/guest-pit-no-eoi-multiboot.elf"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-no-wake.elf" "build/guest-pit-no-wake-boot.o" build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o
+test -z "$(nm -u "build/guest-pit-no-wake.elf")"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cpl3-ok.elf" build/guest-pit-cpl3-ok-boot.o build/guest-pit-dispatch-ok-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o
+objcopy -O elf32-i386 "build/guest-pit-no-wake.elf" "build/guest-pit-no-wake-multiboot.elf"
+test -z "$(nm -u "build/guest-pit-cpl3-ok.elf")"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cpl3-wrong-order.elf" build/guest-pit-cpl3-wrong-order-boot.o build/guest-pit-dispatch-wrong-order-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o
+objcopy -O elf32-i386 "build/guest-pit-cpl3-ok.elf" "build/guest-pit-cpl3-ok-multiboot.elf"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cpl3-lost-gpr.elf" build/guest-pit-cpl3-lost-gpr-boot.o build/guest-pit-dispatch-ok-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o
+test -z "$(nm -u "build/guest-pit-cpl3-wrong-order.elf")"
+test -z "$(nm -u "build/guest-pit-cpl3-lost-gpr.elf")"
+objcopy -O elf32-i386 "build/guest-pit-cpl3-wrong-order.elf" "build/guest-pit-cpl3-wrong-order-multiboot.elf"
+objcopy -O elf32-i386 "build/guest-pit-cpl3-lost-gpr.elf" "build/guest-pit-cpl3-lost-gpr-multiboot.elf"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cpl3-restart-a.elf" build/guest-pit-cpl3-restart-a-boot.o build/guest-pit-dispatch-ok-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o
+test -z "$(nm -u "build/guest-pit-cpl3-restart-a.elf")"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cpl3-bad-frame.elf" build/guest-pit-cpl3-bad-frame-boot.o build/guest-pit-dispatch-ok-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o
+objcopy -O elf32-i386 "build/guest-pit-cpl3-restart-a.elf" "build/guest-pit-cpl3-restart-a-multiboot.elf"
+test -z "$(nm -u "build/guest-pit-cpl3-bad-frame.elf")"
+objcopy -O elf32-i386 "build/guest-pit-cpl3-bad-frame.elf" "build/guest-pit-cpl3-bad-frame-multiboot.elf"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cr3-ok.elf" build/guest-pit-cr3-ok-boot.o build/guest-pit-dispatch-ok-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o build/cr3-boot.o
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cr3-skip-root.elf" build/guest-pit-cr3-skip-root-boot.o build/guest-pit-dispatch-ok-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o build/cr3-boot.o
+test -z "$(nm -u "build/guest-pit-cr3-ok.elf")"
+objcopy -O elf32-i386 "build/guest-pit-cr3-ok.elf" "build/guest-pit-cr3-ok-multiboot.elf"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cr3-shared-leaf.elf" build/guest-pit-cr3-shared-leaf-boot.o build/guest-pit-dispatch-ok-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o build/cr3-boot.o
+test -z "$(nm -u "build/guest-pit-cr3-skip-root.elf")"
+test -z "$(nm -u "build/guest-pit-cr3-shared-leaf.elf")"
+objcopy -O elf32-i386 "build/guest-pit-cr3-skip-root.elf" "build/guest-pit-cr3-skip-root-multiboot.elf"
+objcopy -O elf32-i386 "build/guest-pit-cr3-shared-leaf.elf" "build/guest-pit-cr3-shared-leaf-multiboot.elf"
+ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-cr3-bad-root.elf" build/guest-pit-cr3-bad-root-boot.o build/guest-pit-dispatch-ok-src.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o build/pde-2m-boot.o build/upper-user-boot.o build/x86-iret-user-admit.o build/cr3-boot.o
+sha256sum build/guest-pit-ok-multiboot.elf build/guest-pit-no-eoi-multiboot.elf build/guest-pit-no-wake-multiboot.elf > build/guest-pit-image-sha256.txt
+test -z "$(nm -u "build/guest-pit-cr3-bad-root.elf")"
+objcopy -O elf32-i386 "build/guest-pit-cr3-bad-root.elf" "build/guest-pit-cr3-bad-root-multiboot.elf"
+cat build/guest-pit-image-sha256.txt
+sha256sum build/guest-pit-cpl3-ok-multiboot.elf build/guest-pit-cpl3-wrong-order-multiboot.elf build/guest-pit-cpl3-lost-gpr-multiboot.elf build/guest-pit-cpl3-restart-a-multiboot.elf build/guest-pit-cpl3-bad-frame-multiboot.elf build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o build/x86-iret-user-admit.o > build/guest-pit-cpl3-image-sha256.txt
+4f163350eff4b89089c0c4cef59f9c8dbcd89901c2bc6168ffad26f287cdb8d2  build/guest-pit-ok-multiboot.elf
+491efe030ed0cbd6fc6f26c17c2d9fff5c2a85d676dbfad1aaf1deff8985d211  build/guest-pit-no-eoi-multiboot.elf
+ae842a5a99a035f29d6ed0e47fdb77268d1a3def96de46360e4bb36773aa7afa  build/guest-pit-no-wake-multiboot.elf
+python3 -I -S -B tests/test_guest_pit_irq.py "/workspace/scratch/3c1d07ca7f35/qemu-runtime/bin/qemu-system-x86_64"
+cat build/guest-pit-cpl3-image-sha256.txt
+f10ab309d7a23ebb96af0a6498ef37ad2cc83beb86d1843130d799c9cd24632c  build/guest-pit-cpl3-ok-multiboot.elf
+8ae04cf56a74999544c5e423ff6b7f247147076d0b23672b37c2c9be91ccd521  build/guest-pit-cpl3-wrong-order-multiboot.elf
+f7a1cb2b9fd1669f1ac5498d2aacac2d63e92b86d8daba3b2096173405b1372f  build/guest-pit-cpl3-lost-gpr-multiboot.elf
+0ed619347840bc1bcaa1b13461dd36f66e52b7d834a531802f9f77ce1de115d1  build/guest-pit-cpl3-restart-a-multiboot.elf
+036897bd57255fedaa4a5bc2762a3e7bc81ceeb1c7e8dd0eebffabfdde33c771  build/guest-pit-cpl3-bad-frame-multiboot.elf
+3cbce1428d27efb4f1e39d021794fc1d87b28efd1a536cb8c30012f81eb647b5  build/guest-pit-dispatch-ok-src.o
+88655f929213662bd03b2322b5054a30872368fcc5110bd48be99f540e86248e  build/guest-pit-dispatch-wrong-order-src.o
+6fbbec8471eb915db4ff13b427fc62753b9d71d3e424ffb69cbe9ece71a1b301  build/x86-iret-user-admit.o
+python3 -I -S -B tests/test_guest_pit_cpl3.py "/workspace/scratch/3c1d07ca7f35/qemu-runtime/bin/qemu-system-x86_64"
+pc/ok: exit 53; HIA IDT PIT IRQ0 TWO HLT WAKES PASS
+pc/no-eoi: exit 55; HIA IDT PIT IRQ0 MISSING EOI REFUSED
+pc/no-wake: exit 55; HIA IDT PIT IRQ0 MISSING WAKE REFUSED
+q35/ok: exit 53; HIA IDT PIT IRQ0 TWO HLT WAKES PASS
+q35/no-eoi: exit 55; HIA IDT PIT IRQ0 MISSING EOI REFUSED
+q35/no-wake: exit 55; HIA IDT PIT IRQ0 MISSING WAKE REFUSED
+sha256sum build/guest-pit-cr3-ok-multiboot.elf build/guest-pit-cr3-skip-root-multiboot.elf build/guest-pit-cr3-shared-leaf-multiboot.elf build/guest-pit-cr3-bad-root-multiboot.elf build/guest-pit-dispatch-ok-src.o build/cr3-boot.o build/pde-2m-boot.o > build/guest-pit-cr3-image-sha256.txt
+python3 -I -S -B tests/test_guest_pit_cr3.py "/workspace/scratch/3c1d07ca7f35/qemu-runtime/bin/qemu-system-x86_64"
+pc/ok: exit 53; HIA PIT CPL3 A B A RESUME PASS
+pc/wrong-order: exit 55; HIA PIT CPL3 WRONG ORDER REFUSED
+pc/lost-gpr: exit 55; HIA PIT CPL3 SAVED CONTEXT REFUSED
+pc/restart-a: exit 55; HIA PIT CPL3 FRESH START REFUSED
+pc/bad-frame: exit 55; HIA PIT CPL3 RETURN POLICY REFUSED
+q35/ok: exit 53; HIA PIT CPL3 A B A RESUME PASS
+q35/wrong-order: exit 55; HIA PIT CPL3 WRONG ORDER REFUSED
+q35/lost-gpr: exit 55; HIA PIT CPL3 SAVED CONTEXT REFUSED
+q35/restart-a: exit 55; HIA PIT CPL3 FRESH START REFUSED
+q35/bad-frame: exit 55; HIA PIT CPL3 RETURN POLICY REFUSED
+pc/ok: exit 53; HIA PIT CR3 A B A PRIVATE LEAF PASS; CR3 0x134000 -> 0x19b000 -> 0x134000
+pc/skip-root: exit 55; HIA PIT CR3 WRONG LIVE ROOT REFUSED
+pc/shared-leaf: exit 55; HIA PIT CR3 SHARED LEAF REFUSED
+pc/bad-root: exit 55; HIA PIT CR3 ROOT POLICY REFUSED
+q35/ok: exit 53; HIA PIT CR3 A B A PRIVATE LEAF PASS; CR3 0x134000 -> 0x19b000 -> 0x134000
+q35/skip-root: exit 55; HIA PIT CR3 WRONG LIVE ROOT REFUSED
+q35/shared-leaf: exit 55; HIA PIT CR3 SHARED LEAF REFUSED
+q35/bad-root: exit 55; HIA PIT CR3 ROOT POLICY REFUSED
+rm build/guest-pit-cpl3-restart-a-boot.o build/guest-pit-cpl3-lost-gpr-boot.o build/guest-pit-cr3-bad-root-boot.o build/guest-pit-cr3-skip-root-boot.o build/guest-pit-no-wake-boot.o build/guest-pit-cpl3-ok-boot.o build/guest-pit-cpl3-wrong-order-boot.o build/guest-pit-cpl3-bad-frame-boot.o build/guest-pit-no-eoi-boot.o build/guest-pit-cr3-ok-boot.o build/guest-pit-ok-boot.o build/guest-pit-cr3-shared-leaf-boot.o

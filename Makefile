@@ -3326,3 +3326,5 @@ build/guest-pit-fd-post-snapshot-copy-post-mutant-multiboot.elf: build/guest-pit
 	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf" $(filter %.o,$^)
 	test -z "$$(nm -u "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf")"
 	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf" "$@"
+
+include tools/privileged_io.mk
