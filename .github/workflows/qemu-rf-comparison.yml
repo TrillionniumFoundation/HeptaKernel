@@ -1,0 +1,62 @@
+name: Exact-source QEMU external interrupt RF comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - tools/build_qemu_rf_comparison.py
+      - tests/test_qemu_rf_comparison.py
+      - tests/fixtures/qemu_rf_events.S
+      - tests/fixtures/qemu_rf_events.ld
+      - .github/workflows/qemu-rf-comparison.yml
+  pull_request:
+    paths:
+      - tools/build_qemu_rf_comparison.py
+      - tests/test_qemu_rf_comparison.py
+      - tests/fixtures/qemu_rf_events.S
+      - tests/fixtures/qemu_rf_events.ld
+      - .github/workflows/qemu-rf-comparison.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install external build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libglib2.0-dev libpixman-1-dev zlib1g-dev python3-venv
+          python -m pip install meson==1.7.0 ninja==1.11.1.4 packaging==24.2
+      - name: Reproduce the unchanged native kernel compiler
+        run: python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
+      - name: Build original model, external-event correction and fault-RF mutant
+        run: python -B tools/build_qemu_rf_comparison.py --output "$RUNNER_TEMP/qemu-rf" --jobs 2
+      - name: Observe actual CPU frames and unchanged native two-CPU admission
+        run: |
+          python -B tests/test_qemu_rf_comparison.py --build "$RUNNER_TEMP/qemu-rf" --compiler-dir "$RUNNER_TEMP/kernel-compiler" --output build/qemu-rf-comparison
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qemu-rf-${{ github.sha }}
+          path: |
+            build/qemu-rf-comparison/
+            ${{ runner.temp }}/qemu-rf/build-report.json
+            ${{ runner.temp }}/qemu-rf/external-interrupt-rf.patch
+            ${{ runner.temp }}/qemu-rf/logs/
+            ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7
