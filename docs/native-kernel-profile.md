@@ -198,3 +198,60 @@ working-tree campaign. Complete native IDT, PIC, PIT and EOI text identities
 were checked in each final image, and every observer source was reread
 unchanged before PASS. Hosted CI separately executes the legacy, EOI,
 PIC/PIT and combined IDT targets on published `main`.
+
+## Native activation of the HIA-built task state segment
+
+`make test-guest-native-tss-idt-pic-pit` additionally selects
+`src/x86_tss_activate.hepta`. The existing native Core functions construct
+the TSS descriptor and initialize its state. The new kernel-profile function
+reads actual RFLAGS and STR, admits the initial BSP selector, and executes
+`x86.tr.load`. `HEPTAKERNEL_NATIVE_TSS_LOAD` selects this call at the existing
+activation point in `boot.S`; the selected image has no assembly LTR fallback.
+
+| Live condition | Native result | Hardware mutation |
+| --- | --- | --- |
+| IF=0, selector=0x20, STR=0 | 0 | LTR activates the caller-owned TSS |
+| IF=1 | 16 | None |
+| Selector differs from 0x20 | 6 | None |
+| The task register is already active | 9 | None |
+
+This is the fixed BSP startup contract. The caller must have installed the
+valid available TSS descriptor in its owned GDT; numeric selector admission
+does not establish descriptor ownership or validity. Arbitrary selectors,
+per-CPU descriptor allocation and replacing an active TSS require separate
+contracts. The compiler's privilege and trap effects remain required.
+
+The architecture observer snapshots the full 16-byte TSS descriptor and
+the actual task-register selector before the call. After successful native
+activation it independently requires STR=0x20, an access byte of 0x8b, and
+the descriptor to differ only by the hardware busy bit. Its upper eight
+bytes must remain identical. Actual IF=1, RPL3 selector 0x23, null selector
+and LDT selector 0x24 calls must preserve STR and every descriptor byte.
+A repeated call after successful activation must return 9 and preserve
+the already busy descriptor, avoiding a second LTR on a busy TSS.
+
+The runner also modifies the normal compiler object's unique three-byte
+LTR instruction (`0f 00 d8`) to three NOPs. This deliberately modified
+artifact is identified separately from compiler output, with original and
+mutated object/text hashes. Its final image must contain zero LTR
+instructions and fail the live STR observer. A separately compiled IF-check
+bypass must fail the IF-enabled fixture. Ordinary subjects retain exactly
+one LTR, inside the complete native HIA text whose bytes are checked in
+both final ELF64 and ELF32 images.
+
+The source-exact publication checkpoint passed **88/88** PC/Q35 scenarios
+and **19** compiler/profile refusals on QEMU 10.0.13. It used an isolated
+archive of `71d283fd84cd2ff571dad100f147070d3009a31a` with only this TSS
+implementation overlaid. All 74 preceding IDT/PIC/PIT/EOI cases remain in
+the combined campaign, including actual CPL3 A/B/A returns, saved-register
+checks, private CR3 traces and deliberate user faults. The full report and
+88 guest logs are retained in `validation/native-tss-idt-pic-pit-20261204/`.
+Observer sources, linked legacy prerequisite objects and the pinned
+compiler are reread unchanged before PASS. The original targets remain
+available alongside the new combined target in hosted CI.
+
+This closes native TSS activation for the selected BSP fixtures. The
+protected-mode entry, GDT activation, control-register transitions and
+remaining interrupt entry/return architecture code still have explicit
+assembly responsibilities. Physical-hardware qualification and full Linux
+acceptance remain open, and the strict RF frame contract is unchanged.

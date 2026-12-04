@@ -489,15 +489,20 @@ long_entry:
     leaq message_tss_gdt_pass(%rip), %rsi
     call puts64
 #endif
+#ifdef HEPTAKERNEL_NATIVE_TSS_LOAD
+    call guest_native_tss_load64
+#else
     movw $0x20, %ax
     ltr %ax
+#endif
     xorw %ax, %ax
     str %ax
     cmpw $0x20, %ax
     jne fail64
 
     /* HIA native Core builds all 256 IDT gates in the actual 4 KiB table.
-     * Single owner with interrupts disabled; LIDT remains the assembly bridge. */
+     * Single owner with interrupts disabled; the explicit kernel profile
+     * additionally executes native LIDT after construction. */
     xorq %r12, %r12
 hia_idt_next64:
     movq %r12, idt_gate_request(%rip)
@@ -8390,5 +8395,8 @@ emergency_stack_top:
 #endif
 #ifdef HEPTAKERNEL_NATIVE_IDT_LOAD
 #include "native_idt_load.inc"
+#endif
+#ifdef HEPTAKERNEL_NATIVE_TSS_LOAD
+#include "native_tss_load.inc"
 #endif
 .section .note.GNU-stack,"",@progbits

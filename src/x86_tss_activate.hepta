@@ -1,0 +1,33 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(selector:u16) -> (u64) effects(privilege,trap) entry(start)
+block start(selector:u16)
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  enabled:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiescent:bool = compare.eq(enabled,zero)
+  branch quiescent check_selector(selector) interrupts_enabled()
+block check_selector(value:u16)
+  expected:u16 = const() {"value":32}
+  valid:bool = compare.eq(value,expected)
+  branch valid check_current(value) invalid_selector()
+block check_current(chosen:u16)
+  current:u16 = x86.tr.read()
+  no_task:u16 = const() {"value":0}
+  inactive:bool = compare.eq(current,no_task)
+  branch inactive activate(chosen) already_active()
+block activate(accepted:u16)
+  _ = x86.tr.load(accepted)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid_selector()
+  invalid:u64 = const() {"value":6}
+  ret(invalid)
+block already_active()
+  active:u64 = const() {"value":9}
+  ret(active)
+block interrupts_enabled()
+  busy:u64 = const() {"value":16}
+  ret(busy)
+end

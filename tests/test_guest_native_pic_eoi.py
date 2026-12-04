@@ -29,6 +29,7 @@ SOURCE = ROOT / "src/x86_pic_irq0_eoi.hepta"
 PIC_SOURCE = ROOT / "src/x86_pic_init.hepta"
 PIT_SOURCE = ROOT / "src/x86_pit_channel0_arm.hepta"
 IDT_SOURCE = ROOT / "src/x86_idt_activate.hepta"
+TSS_SOURCE = ROOT / "src/x86_tss_activate.hepta"
 COMMON = ["kernel", "e820-boot", "arena-boot", "owner-boot", "reservation-boot",
           "pte-boot", "pt-commit-boot", "pf-gate-boot", "idt-gate-boot",
           "user-gdt-boot", "tss-gdt-boot", "tss-state-boot"]
@@ -84,6 +85,37 @@ def compile_subject(compiler, source, directory, exported="native_pic_irq0_eoi")
                              "text_sha256": sha(machine), "empty_PATH_reproducible": True}
 
 
+def nop_ltr_subject(original, directory):
+    """Controlled negative artifact: replace the compiled LTR with three NOPs."""
+    original_object, original_text, identity = original
+    raw = (original_object.parent / "subject.o").read_bytes()
+    instruction = bytes.fromhex("0f00d8")
+    assert original_text.count(instruction) == 1
+    assert raw.count(original_text) == 1
+    offset = original_text.index(instruction)
+    mutant_text = original_text[:offset] + b"\x90\x90\x90" + original_text[offset + 3:]
+    position = raw.index(original_text)
+    mutant = raw[:position] + mutant_text + raw[position + len(original_text):]
+    assert len(mutant) == len(raw) and mutant != raw
+    directory.mkdir()
+    raw_path, linked = directory / "subject.o", directory / "subject-link.o"
+    raw_path.write_bytes(mutant)
+    run(["objcopy", "--redefine-sym", "f0=native_tss_activate", raw_path, linked])
+    assert not run(["nm", "-u", linked]).strip()
+    assert text(raw_path, directory / "subject.text") == mutant_text
+    assert text(linked, directory / "subject-link.text") == mutant_text
+    assert raw_path.read_bytes() == mutant
+    assert (original_object.parent / "subject.o").read_bytes() == raw
+    return linked, mutant_text, {
+        "source_sha256": identity["source_sha256"],
+        "object_sha256": sha(mutant), "text_sha256": sha(mutant_text),
+        "artifact_producer": "controlled-machine-code-mutation",
+        "original_object_sha256": identity["object_sha256"],
+        "original_text_sha256": identity["text_sha256"],
+        "mutation": {"text_offset": offset, "before_hex": instruction.hex(),
+                     "after_hex": "909090"}}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--compiler-dir", type=Path, required=True)
@@ -94,9 +126,13 @@ def main():
                     help="also execute typed native HIA PIC and PIT initialization")
     ap.add_argument("--native-idt", action="store_true",
                     help="also activate the HIA-built IDT through native LIDT")
+    ap.add_argument("--native-tss", action="store_true",
+                    help="also activate the HIA-built TSS through native LTR")
     a = ap.parse_args()
     if a.native_idt and not a.native_init:
         ap.error("--native-idt requires --native-init")
+    if a.native_tss and not a.native_idt:
+        ap.error("--native-tss requires --native-idt")
     out = a.output.resolve()
     out.mkdir(parents=True)
     compiler_dir = a.compiler_dir.resolve()
@@ -109,10 +145,16 @@ def main():
               "observer_sources": {name: sha((ROOT / name).read_bytes()) for name in (
                   "arch/x86_64/boot.S", "arch/x86_64/guest_pit_irq.inc",
                   "arch/x86_64/guest_pit_cpl3.inc", "arch/x86_64/native_pic_eoi.inc",
-                  "arch/x86_64/linker.ld", "tests/test_guest_native_pic_eoi.py")},
+                  "arch/x86_64/linker.ld", "tests/test_guest_native_pic_eoi.py",
+                  "tests/test_guest_pit_irq.py", "tests/test_guest_pit_cpl3.py",
+                  "tests/test_guest_pit_cr3.py")},
+              "legacy_prerequisite_objects": {name: sha((ROOT / "build" / (name + ".o")).read_bytes())
+                  for name in COMMON + USER + ["guest-pit-dispatch-ok-src",
+                                               "guest-pit-dispatch-wrong-order-src", "cr3-boot"]},
               "full_linux_acceptance": "HOLD", "all_privileged_bridges_removed": False,
               "native_pic_pit_initialization": a.native_init,
-              "native_idt_activation": a.native_idt}
+              "native_idt_activation": a.native_idt,
+              "native_tss_activation": a.native_tss}
     try:
         core_lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_text())
         assert sha(legacy_compiler.read_bytes()) == core_lock["compiler_sha256"]
@@ -264,6 +306,52 @@ def main():
                                ("idt-high", "HEPTAKERNEL_TEST_NATIVE_IDT_HIGH")):
                 setup_flags[name] = flag
                 cases.append(("irq", name, 65, b"HIA NATIVE IDT INPUT REFUSAL PASS", "native"))
+        tss_objects = {}
+        if a.native_tss:
+            tss_source = TSS_SOURCE.read_bytes()
+            setup_sources[str(TSS_SOURCE.relative_to(ROOT))] = tss_source
+            report["observer_sources"]["arch/x86_64/native_tss_load.inc"] = sha(
+                (ROOT / "arch/x86_64/native_tss_load.inc").read_bytes())
+            report["tss_subjects"] = {}
+            for label, producer, subject in (
+                ("ordinary-compiler", legacy_compiler, tss_source),
+                ("missing-privilege", compiler, tss_source.replace(b"privilege,", b"")),
+                ("missing-trap", compiler, tss_source.replace(b",trap)", b")")),
+                ("wrong-selector-type", compiler, tss_source.replace(b"accepted:u16", b"accepted:u64")),
+            ):
+                r = subprocess.run([str(producer)], input=subject, capture_output=True,
+                                   timeout=10, env={"PATH": ""})
+                assert r.returncode == 2 and not r.stdout and not r.stderr, label
+            report["tss_profile_refusals"] = 4
+            tss_variants = {"native": tss_source,
+                            "tss-if-bypass": tss_source.replace(
+                                b"quiescent:bool = compare.eq(enabled,zero)",
+                                b"quiescent:bool = compare.eq(zero,zero)")}
+            normal_tss = None
+            for name, subject in tss_variants.items():
+                if name != "native":
+                    assert subject != tss_source
+                compiled_tss = compile_subject(compiler, subject,
+                    out / ("tss-" + name), "native_tss_activate")
+                obj, machine, identity = compiled_tss
+                tss_objects[name] = ("native_tss_activate", obj, machine)
+                report["tss_subjects"][name] = identity
+                if name == "native":
+                    normal_tss = compiled_tss
+            assert normal_tss is not None
+            obj, machine, identity = nop_ltr_subject(normal_tss, out / "tss-ltr-nops")
+            tss_objects["tss-ltr-nops"] = ("native_tss_activate", obj, machine)
+            report["tss_subjects"]["tss-ltr-nops"] = identity
+            for name in ("tss-ltr-nops", "tss-if-bypass"):
+                cases.append(("irq", name, 67, b"HIA NATIVE TSS ACTIVATION REFUSED", "native"))
+            setup_flags["tss-if-bypass"] = "HEPTAKERNEL_TEST_NATIVE_TSS_IF"
+            for name, flag in (("tss-if", "HEPTAKERNEL_TEST_NATIVE_TSS_IF"),
+                               ("tss-selector", "HEPTAKERNEL_TEST_NATIVE_TSS_SELECTOR"),
+                               ("tss-null", "HEPTAKERNEL_TEST_NATIVE_TSS_NULL"),
+                               ("tss-ldt", "HEPTAKERNEL_TEST_NATIVE_TSS_LDT"),
+                               ("tss-repeat", "HEPTAKERNEL_TEST_NATIVE_TSS_REPEAT")):
+                setup_flags[name] = flag
+                cases.append(("irq", name, 69, b"HIA NATIVE TSS INPUT REFUSAL PASS", "native"))
         for kind, case, expected, marker, subject_name in cases:
             directory = out / (kind + "-" + case)
             directory.mkdir()
@@ -272,6 +360,8 @@ def main():
                 flags.append("-DHEPTAKERNEL_NATIVE_PIC_PIT_INIT=1")
             if a.native_idt:
                 flags.append("-DHEPTAKERNEL_NATIVE_IDT_LOAD=1")
+            if a.native_tss:
+                flags.append("-DHEPTAKERNEL_NATIVE_TSS_LOAD=1")
             if case in setup_flags:
                 flags.append("-D" + setup_flags[case] + "=1")
             names = list(COMMON)
@@ -293,6 +383,8 @@ def main():
             setup_objects = list(setup.get(case, setup.get("native", [])))
             if a.native_idt:
                 setup_objects.append(idt_objects.get(case, idt_objects["native"]))
+            if a.native_tss:
+                setup_objects.append(tss_objects.get(case, tss_objects["native"]))
             run(["ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
                  "-T", ROOT / "arch/x86_64/linker.ld", "-o", guest, boot,
                  *(ROOT / "build" / (n + ".o") for n in names), obj,
@@ -318,6 +410,9 @@ def main():
             if a.native_idt:
                 assert re.search(r"\bcall\s+[^\n]*<native_idt_activate>", assembly)
                 assert len(re.findall(r"\blidt\s", assembly)) == (0 if case == "idt-no-load" else 1)
+            if a.native_tss:
+                assert re.search(r"\bcall\s+[^\n]*<native_tss_activate>", assembly)
+                assert len(re.findall(r"\bltr\s", assembly)) == (0 if case == "tss-ltr-nops" else 1)
             for board in ("pc", "q35"):
                 log, trace = directory / (board + ".log"), directory / (board + ".trace")
                 command = [a.qemu, "-accel", "tcg", "-machine", board, "-cpu", "max",
@@ -329,7 +424,8 @@ def main():
                     command += ["-d", "int", "-D", str(trace)]
                 result = subprocess.run(command, capture_output=True, timeout=20)
                 log.write_bytes(result.stdout + result.stderr)
-                prefix = (b"HIA NATIVE IDT" if marker.startswith(b"HIA NATIVE IDT") else
+                prefix = (b"HIA NATIVE TSS" if marker.startswith(b"HIA NATIVE TSS") else
+                          b"HIA NATIVE IDT" if marker.startswith(b"HIA NATIVE IDT") else
                           b"HIA NATIVE PIC/PIT" if marker.startswith(b"HIA NATIVE PIC/PIT") else
                           b"HIA IDT PIT IRQ0" if kind == "irq" else b"HIA PIT ")
                 markers = [x for x in result.stdout.splitlines() if x.startswith(prefix)]
@@ -351,6 +447,9 @@ def main():
             assert (ROOT / path).read_bytes() == subject
         for path, identity in report["observer_sources"].items():
             assert sha((ROOT / path).read_bytes()) == identity, ("observer changed during run", path)
+        for name, identity in report["legacy_prerequisite_objects"].items():
+            assert sha((ROOT / "build" / (name + ".o")).read_bytes()) == identity, (
+                "prerequisite object changed during run", name)
         assert validate_compiler(compiler_dir) == report["compiler"]
         report["status"] = "PASS"
     finally:

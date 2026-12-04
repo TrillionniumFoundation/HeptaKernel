@@ -4,6 +4,7 @@ HEPTA_KERNEL_COMPILER_DIR ?= .toolchain/kernel-compiler
 NATIVE_PIC_OUTPUT ?= build/guest-native-pic-eoi
 NATIVE_PIC_PIT_OUTPUT ?= build/guest-native-pic-pit
 NATIVE_IDT_PIC_PIT_OUTPUT ?= build/guest-native-idt-pic-pit
+NATIVE_TSS_IDT_PIC_PIT_OUTPUT ?= build/guest-native-tss-idt-pic-pit
 
 .PHONY: test-guest-native-pic-eoi
 test-guest-native-pic-eoi: $(PIT_CPL3_COMMON) build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o build/cr3-boot.o build/boot-cases.bin
@@ -16,3 +17,7 @@ test-guest-native-pic-pit: $(PIT_CPL3_COMMON) build/guest-pit-dispatch-ok-src.o 
 .PHONY: test-guest-native-idt-pic-pit
 test-guest-native-idt-pic-pit: $(PIT_CPL3_COMMON) build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o build/cr3-boot.o build/boot-cases.bin
 	$(PYTHON) -B tests/test_guest_native_pic_eoi.py --native-init --native-idt --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --legacy-compiler "$(HEPTA_COMPILER)" --qemu "$(QEMU)" --output "$(NATIVE_IDT_PIC_PIT_OUTPUT)"
+
+.PHONY: test-guest-native-tss-idt-pic-pit
+test-guest-native-tss-idt-pic-pit: $(PIT_CPL3_COMMON) build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o build/cr3-boot.o build/boot-cases.bin
+	$(PYTHON) -B tests/test_guest_native_pic_eoi.py --native-init --native-idt --native-tss --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --legacy-compiler "$(HEPTA_COMPILER)" --qemu "$(QEMU)" --output "$(NATIVE_TSS_IDT_PIC_PIT_OUTPUT)"
