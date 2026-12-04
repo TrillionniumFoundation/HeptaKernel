@@ -72,9 +72,34 @@ The dedicated workflow builds and compares all three models. A stock-only
 characterization is available with `--stock-qemu`; its report explicitly uses
 `STOCK_RF_DISCREPANCY_REPRODUCED` and `comparison_complete=false`.
 
-At this checkpoint the stock discrepancy has been reproduced locally; the
-corrected-model comparison is awaiting independent CI. The original stock
-failure remains open until that comparison finishes. Physical hardware,
-arbitrary interrupt timing, REP behavior and complete Linux acceptance remain
-unqualified. This experiment is not an upstream QEMU release or a replacement
-of the emulator used by unrelated project gates.
+Independent [CI run 47344353300](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/47344353300)
+passed on exact source commit `bde0428368dc4d814b2ed62112de5a2fc3698a6a`.
+The original release, external-interrupt correction and fault-RF negative
+control were built from the same pinned archive and build configuration.
+All six actual CPU-frame observations matched their expected distinct results:
+
+| Model | External IRQ | INT3 | UD2 | Page fault |
+| --- | --- | --- | --- | --- |
+| Original QEMU 10.0.13 | `0x10246` | `0x46` | `0x10046` | `0x10046` |
+| External-interrupt correction | `0x246` | `0x46` | `0x10046` | `0x10046` |
+| Suppress-all-fault-RF control | `0x246` | `0x46` | `0x46` | `0x46` |
+
+The corrected model passed all **22 unchanged native two-CPU admission cases**.
+The original model retained its exact admission refusal. Their positive native
+image is byte-identical, SHA-256
+`74554c8520f8ac0c04f3b0976bcd6553a7419346282e244d4fed7019bcf39d6d`.
+No HIA compiler pin, source rule or kernel RFLAGS contract was relaxed.
+
+`validation/qemu-rf-ci-20261204/` retains the downloaded complete artifact,
+compressed comparison report, build identities and a verified checkpoint. The
+artifact ZIP hash matches the CI upload digest; all 225 input hashes, downloaded
+guest images and build logs were independently checked, and both two-line
+source variants were rederived from the original release. The three emulator
+binary hashes were measured and rechecked inside CI; the emulator executables
+themselves are not included in that artifact.
+
+This qualifies the explicitly named corrected model for this long-mode
+experiment. Stock QEMU still exhibits the recorded discrepancy. Physical
+hardware, arbitrary interrupt timing, protected-mode delivery, REP behavior
+and complete Linux acceptance remain unqualified. This experiment is not an
+upstream QEMU release or a replacement of the emulator used by unrelated gates.
