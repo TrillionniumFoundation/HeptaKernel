@@ -1,5 +1,5 @@
 # Native descriptor/flag updates use the locked production HIA compiler.
-.PHONY: test-vfs-fd-fcntl test-vfs-fd-table-ops test-vfs-fd-exec-close test-guest-fcntl
+.PHONY: test-vfs-fd-fcntl test-vfs-fd-table-ops test-vfs-fd-exec-close test-guest-fcntl test-guest-fd-exec
 test-vfs-fd-fcntl: check-compiler | build
 	@set -eu; out=$$(mktemp -d build/fcntl.XXXXXX); \
 	$(PYTHON) -I -S -B tests/test_vfs_fd_fcntl.py "$(HEPTA_COMPILER)" "$$out/native"; \
@@ -22,3 +22,9 @@ test-guest-fcntl: check-compiler build/boot-cases.bin
 	$(PYTHON) -I -S -B tests/test_guest_fcntl.py "$(QEMU)"
 
 test: test-guest-fcntl
+
+test-guest-fd-exec: check-compiler build/boot-cases.bin
+	$(PYTHON) -I -S -B tests/build_guest_fd_exec.py "$(HEPTA_COMPILER)"
+	$(PYTHON) -I -S -B tests/test_guest_fd_exec.py "$(QEMU)"
+
+test: test-guest-fd-exec

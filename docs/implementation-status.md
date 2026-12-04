@@ -21,6 +21,7 @@ between the previously separate guest, FD and network implementation lines.
 | Coordinated descriptor lifecycle | New native close, dup2 and dup3 publish descriptor and flag generations together; occupied replacement and same-fd semantics | 17,280 model calls, 6,144 persistent steps, 172 raw Linux comparisons, 18 protected calls and 10 compiled controls |
 | Native CLOEXEC sweep | Full-table preflight closes flagged rows and emits exact OFD release records; late refusals preserve all state | 1,179 model calls, 610 idempotence checks, 20 protected calls; 8 actual Linux exec images verify 64 closes and 64 survivors |
 | Guest fcntl composition | 34 actual CPL3 calls exercise native fcntl, shared-cursor reads and close/reuse; all preserved GPRs checked | PC/Q35 positive and six hostile images; complete text of 23 native objects bound to final images |
+| Guest descriptor and ELF transition | Actual close/dup2/dup3, native user copy, CLOEXEC sweep and native ELF materialization lead from A into distinct ELF B | 36 CPL3 calls; 26 PC/Q35 runs including 12 controls; 35 Linux raw calls and a real exec; 29 native objects per image |
 | Privileged native adoption | Separate reproducible kernel compiler; actual HIA typed PIC EOI in PIT, CPL3 and private-CR3 paths; cumulative native scheduler sources integrated | 202 primitive hardware cases, 32 native EOI guests and 24 legacy guests; separate RF emulator blocker retained |
 | Network components | 39 native HIA checksum, IPv4/IPv6, ICMPv6 and bounded TCP components | 38 suites; all 39 sources independently verified and native objects reproduced; 274 mutation controls |
 
@@ -45,9 +46,10 @@ object/shared library remain unchanged. The native machine text is unchanged.
 1. Continue adopting the integrated privileged HIA backend. The locked second
    profile and real PIC EOI path are qualified; resolve the recorded QEMU RF
    frame discrepancy and replace the remaining privileged/bootstrap bridges.
-2. Extend the actual user-mode descriptor path from the completed fcntl fixture
-   to coordinated close/dup2/dup3, process identity, descriptor/OFD lifetime and
-   exec semantics, preserving the complete register/return contract.
+2. Extend the actual user-mode descriptor/ELF path to variable-length user
+   read/write, process-owned descriptor/OFD lifetime, general exec semantics,
+   old-image removal and fallible loader rollback. The current transition uses
+   an explicit private opcode and a pre-admitted second ELF.
 3. Advance from bounded supplied-buffer networking to real device queue,
    DMA/IRQ and guest socket data flow, with actual independent peers.
 4. Complete memory ownership/concurrency, scheduler/process lifecycle, signals,
