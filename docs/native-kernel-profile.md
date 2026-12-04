@@ -255,3 +255,66 @@ protected-mode entry, GDT activation, control-register transitions and
 remaining interrupt entry/return architecture code still have explicit
 assembly responsibilities. Physical-hardware qualification and full Linux
 acceptance remain open, and the strict RF frame contract is unchanged.
+
+## Native CR3 writes during actual private-address-space switches
+
+`make test-guest-native-cr3-switch` composes the preceding hardware paths
+with `src/x86_cr3_switch.hepta`. `HEPTAKERNEL_NATIVE_CR3_SWITCH` replaces
+the actual CR3 write in `pit_cpl3_switch_root64` with the native operation.
+The existing Core gate first checks the real control-register mode and
+physical-address width. The fixture continues to select from its two
+owned, initialized roots, whose kernel mappings cover the native function,
+the active supervisor stack and the return continuation.
+
+The new native function reads actual RFLAGS and CR3. It requires IF=0,
+a supplied CPUID width in [32, 52], and a nonzero, 4096-byte-aligned candidate
+below that width's limit. It compares the complete live CR3 against the
+expected old value, including low flags, before executing `x86.cr3.write`.
+It returns 16 for IF=1, 6 for malformed width/address inputs, 9 for a stale
+expected root, and 0 after the write. Refusal paths execute no CR3 write.
+An already-current candidate is allowed, as exercised by the initial
+transition into A.
+
+This operation assumes exclusive BSP ownership with maskable interrupts
+disabled. The caller supplies the actual previously sampled CPUID width
+and owns both valid page-table roots; range/alignment checks alone cannot
+prove that the candidate maps executable code or a usable stack. The
+existing mode gate excludes PCID and five-level paging. This helper's
+candidate contract additionally excludes low CR3 flags and no-flush
+requests. NMI ownership, SMP handoff and address-space lifetime require
+separate protocols.
+
+Independent assembly reads actual CR3 after the native call and retains
+the existing CPL3 A/B/A root, stack, private-leaf and fault observers. The
+final task-switch function must contain the native adapter call and no
+assembly CR3 write. The complete native text is checked in both linked
+ELF formats. A controlled machine-code mutation replaces the native
+`0f 22 d8` write with NOPs; it must fail live CR3 readback when switching
+from A to B. Separately compiled IF-check and expected-old-check bypasses
+must fail their real hardware admission fixtures.
+
+Refusal cases present IF=1, a different expected root, an expected value
+with the same root address but a changed cache flag, a null candidate,
+an unaligned candidate, an address at 2^52, and widths 31 and 53. Each
+must return the specified refusal and leave the entire actual CR3 value
+unchanged. The same-base flag test prevents an address-only comparison
+from satisfying the expected-old contract.
+
+The source-exact checkpoint passed **110/110** PC/Q35 cases and all **24**
+compiler rejection checks. The rejection count includes the ordinary-Core
+EOI refusal, which is separately reported from the five grouped counters
+in the hardware report. All prior 88 cases remain in the combined target;
+30 cases select the native CR3 path. Every legacy prerequisite object was
+rebuilt from an isolated archive of
+`ac6a869192122af886ec5f8e62ef50c0ea3b4790` with this implementation overlaid.
+The compiler, executable observer sources and linked prerequisite objects
+were reread unchanged before PASS.
+
+`validation/native-cr3-switch-20261204/` retains the full hardware report,
+all 110 guest logs in a lossless JSON container, the Make command log and
+the exact CPL3 trace excerpts. Both machines record roots
+`0x135000 -> 0x19c000 -> 0x135000`, bound to the final image's A/B root
+symbols. The protected-mode boot's initial CR3 installation and other
+unselected paging fixtures retain their explicit architecture code. The
+compiler pins, RF contract, hardware timeouts and full-Linux HOLD verdict
+are unchanged.

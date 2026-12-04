@@ -1,0 +1,129 @@
+make -j2 HEPTA_COMPILER=/tmp/heptakernel-079d750312f0/toolchain/compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=/tmp/heptakernel-079d750312f0/toolchain/kernel-compiler QEMU=/tmp/heptakernel-079d750312f0/bin/qemu-system-x86_64 NATIVE_CR3_SWITCH_OUTPUT=/tmp/heptakernel-079d750312f0/native-cr3-switch-checkpoint-v2 test-guest-native-cr3-switch
+mkdir -p build
+/tmp/heptakernel-079d750312f0/toolchain/compiler/native-compiler: OK
+python3 tools/pack_boot_cases.py "tests/boot-cases.json" "build/boot-cases.bin"
+objcopy --redefine-sym f0=e820_f0 "build/e820-region.o" "build/e820-boot.o"
+objcopy --redefine-sym f0=arena_f0 "build/arena-router.o" "build/arena-boot.o"
+objcopy --redefine-sym f0=owner_f0 "build/owner-binding.o" "build/owner-boot.o"
+objcopy --redefine-sym f0=reservation_f0 "build/reservation-gate.o" "build/reservation-boot.o"
+objcopy --redefine-sym f0=pte_f0 "build/x86-pte.o" "build/pte-boot.o"
+objcopy --redefine-sym f0=pt_commit_f0 "build/x86-pt-commit.o" "build/pt-commit-boot.o"
+objcopy --redefine-sym f0=pf_gate_f0 "build/x86-pf-gate.o" "build/pf-gate-boot.o"
+objcopy --redefine-sym f0=idt_gate_f0 "build/x86-idt.o" "build/idt-gate-boot.o"
+objcopy --redefine-sym f0=user_gdt_f0 "build/x86-user-gdt.o" "build/user-gdt-boot.o"
+objcopy --redefine-sym f0=tss_gdt_f0 "build/x86-tss-gdt.o" "build/tss-gdt-boot.o"
+objcopy --redefine-sym f0=tss_state_f0 "build/x86-tss-state.o" "build/tss-state-boot.o"
+objcopy --redefine-sym f0=pde_2m_f0 "build/x86-pde-2m.o" "build/pde-2m-boot.o"
+objcopy --redefine-sym f0=upper_user_f0 "build/x86-upper-user.o" "build/upper-user-boot.o"
+objcopy --redefine-sym cr3_admit=cr3_probe_f0 "build/x86-cr3-gate.o" "build/cr3-boot.o"
+python3 -B tests/test_guest_native_pic_eoi.py --native-init --native-idt --native-tss --native-cr3 --compiler-dir "/tmp/heptakernel-079d750312f0/toolchain/kernel-compiler" --legacy-compiler "/tmp/heptakernel-079d750312f0/toolchain/compiler/native-compiler" --qemu "/tmp/heptakernel-079d750312f0/bin/qemu-system-x86_64" --output "/tmp/heptakernel-079d750312f0/native-cr3-switch-checkpoint-v2"
+irq ok pc 53 HIA IDT PIT IRQ0 TWO HLT WAKES PASS
+irq ok q35 53 HIA IDT PIT IRQ0 TWO HLT WAKES PASS
+irq no-eoi pc 55 HIA IDT PIT IRQ0 MISSING EOI REFUSED
+irq no-eoi q35 55 HIA IDT PIT IRQ0 MISSING EOI REFUSED
+irq no-wake pc 55 HIA IDT PIT IRQ0 MISSING WAKE REFUSED
+irq no-wake q35 55 HIA IDT PIT IRQ0 MISSING WAKE REFUSED
+cpl3 ok pc 53 HIA PIT CPL3 A B A RESUME PASS
+cpl3 ok q35 53 HIA PIT CPL3 A B A RESUME PASS
+cpl3 wrong-order pc 55 HIA PIT CPL3 WRONG ORDER REFUSED
+cpl3 wrong-order q35 55 HIA PIT CPL3 WRONG ORDER REFUSED
+cpl3 lost-gpr pc 55 HIA PIT CPL3 SAVED CONTEXT REFUSED
+cpl3 lost-gpr q35 55 HIA PIT CPL3 SAVED CONTEXT REFUSED
+cpl3 restart-a pc 55 HIA PIT CPL3 FRESH START REFUSED
+cpl3 restart-a q35 55 HIA PIT CPL3 FRESH START REFUSED
+cpl3 bad-frame pc 55 HIA PIT CPL3 RETURN POLICY REFUSED
+cpl3 bad-frame q35 55 HIA PIT CPL3 RETURN POLICY REFUSED
+cr3 ok pc 53 HIA PIT CR3 A B A PRIVATE LEAF PASS
+cr3 ok q35 53 HIA PIT CR3 A B A PRIVATE LEAF PASS
+cr3 skip-root pc 55 HIA PIT CR3 WRONG LIVE ROOT REFUSED
+cr3 skip-root q35 55 HIA PIT CR3 WRONG LIVE ROOT REFUSED
+cr3 shared-leaf pc 55 HIA PIT CR3 SHARED LEAF REFUSED
+cr3 shared-leaf q35 55 HIA PIT CR3 SHARED LEAF REFUSED
+cr3 bad-root pc 55 HIA PIT CR3 ROOT POLICY REFUSED
+cr3 bad-root q35 55 HIA PIT CR3 ROOT POLICY REFUSED
+irq mutant-missing-eoi pc 55 HIA IDT PIT IRQ0 MISSING EOI REFUSED
+irq mutant-missing-eoi q35 55 HIA IDT PIT IRQ0 MISSING EOI REFUSED
+cpl3 mutant-missing-eoi pc 55 HIA PIT CPL3 HARDWARE FRAME REFUSED
+cpl3 mutant-missing-eoi q35 55 HIA PIT CPL3 HARDWARE FRAME REFUSED
+irq mutant-wrong-irq pc 55 HIA IDT PIT IRQ0 MISSING EOI REFUSED
+irq mutant-wrong-irq q35 55 HIA IDT PIT IRQ0 MISSING EOI REFUSED
+cpl3 mutant-wrong-irq pc 55 HIA PIT CPL3 HARDWARE FRAME REFUSED
+cpl3 mutant-wrong-irq q35 55 HIA PIT CPL3 HARDWARE FRAME REFUSED
+irq pic-no-writes pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pic-no-writes q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pic-wrong-master-mask pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pic-wrong-master-mask q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pic-wrong-slave-mask pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pic-wrong-slave-mask q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-no-writes pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-no-writes q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-wrong-mode pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-wrong-mode q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-missing-high pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-missing-high q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-reversed-bytes pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-reversed-bytes q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pic-if pc 61 HIA NATIVE PIC/PIT INPUT REFUSAL PASS
+irq pic-if q35 61 HIA NATIVE PIC/PIT INPUT REFUSAL PASS
+irq pic-if-bypass pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pic-if-bypass q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-if pc 61 HIA NATIVE PIC/PIT INPUT REFUSAL PASS
+irq pit-if q35 61 HIA NATIVE PIC/PIT INPUT REFUSAL PASS
+irq pit-if-bypass pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-if-bypass q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-zero pc 61 HIA NATIVE PIC/PIT INPUT REFUSAL PASS
+irq pit-zero q35 61 HIA NATIVE PIC/PIT INPUT REFUSAL PASS
+irq pit-zero-bypass pc 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq pit-zero-bypass q35 59 HIA NATIVE PIC/PIT SETUP REFUSED
+irq idt-no-load pc 63 HIA NATIVE IDT ACTIVATION REFUSED
+irq idt-no-load q35 63 HIA NATIVE IDT ACTIVATION REFUSED
+irq idt-wrong-base pc 63 HIA NATIVE IDT ACTIVATION REFUSED
+irq idt-wrong-base q35 63 HIA NATIVE IDT ACTIVATION REFUSED
+irq idt-wrong-limit pc 63 HIA NATIVE IDT ACTIVATION REFUSED
+irq idt-wrong-limit q35 63 HIA NATIVE IDT ACTIVATION REFUSED
+irq idt-if-bypass pc 63 HIA NATIVE IDT ACTIVATION REFUSED
+irq idt-if-bypass q35 63 HIA NATIVE IDT ACTIVATION REFUSED
+irq idt-if pc 65 HIA NATIVE IDT INPUT REFUSAL PASS
+irq idt-if q35 65 HIA NATIVE IDT INPUT REFUSAL PASS
+irq idt-unaligned pc 65 HIA NATIVE IDT INPUT REFUSAL PASS
+irq idt-unaligned q35 65 HIA NATIVE IDT INPUT REFUSAL PASS
+irq idt-null pc 65 HIA NATIVE IDT INPUT REFUSAL PASS
+irq idt-null q35 65 HIA NATIVE IDT INPUT REFUSAL PASS
+irq idt-high pc 65 HIA NATIVE IDT INPUT REFUSAL PASS
+irq idt-high q35 65 HIA NATIVE IDT INPUT REFUSAL PASS
+irq tss-ltr-nops pc 67 HIA NATIVE TSS ACTIVATION REFUSED
+irq tss-ltr-nops q35 67 HIA NATIVE TSS ACTIVATION REFUSED
+irq tss-if-bypass pc 67 HIA NATIVE TSS ACTIVATION REFUSED
+irq tss-if-bypass q35 67 HIA NATIVE TSS ACTIVATION REFUSED
+irq tss-if pc 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-if q35 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-selector pc 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-selector q35 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-null pc 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-null q35 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-ldt pc 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-ldt q35 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-repeat pc 69 HIA NATIVE TSS INPUT REFUSAL PASS
+irq tss-repeat q35 69 HIA NATIVE TSS INPUT REFUSAL PASS
+cr3 cr3-write-nops pc 71 HIA NATIVE CR3 SWITCH REFUSED
+cr3 cr3-write-nops q35 71 HIA NATIVE CR3 SWITCH REFUSED
+cr3 cr3-if-bypass pc 71 HIA NATIVE CR3 SWITCH REFUSED
+cr3 cr3-if-bypass q35 71 HIA NATIVE CR3 SWITCH REFUSED
+cr3 cr3-old-bypass pc 71 HIA NATIVE CR3 SWITCH REFUSED
+cr3 cr3-old-bypass q35 71 HIA NATIVE CR3 SWITCH REFUSED
+cr3 cr3-if pc 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-if q35 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-stale pc 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-stale q35 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-old-flags pc 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-old-flags q35 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-null pc 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-null q35 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-unaligned pc 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-unaligned q35 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-high pc 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-high q35 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-width-low pc 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-width-low q35 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-width-high pc 73 HIA NATIVE CR3 INPUT REFUSAL PASS
+cr3 cr3-width-high q35 73 HIA NATIVE CR3 INPUT REFUSAL PASS

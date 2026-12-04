@@ -1,0 +1,48 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(expected:u64,candidate:u64,phys_bits:u64) -> (u64) effects(privilege,trap) entry(start)
+block start(expected:u64,candidate:u64,phys_bits:u64)
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  enabled:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiescent:bool = compare.eq(enabled,zero)
+  branch quiescent check_width(expected,candidate,phys_bits) interrupts_enabled()
+block check_width(old:u64,next:u64,width:u64)
+  minimum:u64 = const() {"value":32}
+  maximum:u64 = const() {"value":52}
+  lower:bool = compare.ge(width,minimum)
+  upper:bool = compare.le(width,maximum)
+  supported:bool = bool.and(lower,upper)
+  branch supported check_root(old,next,width) invalid_argument()
+block check_root(before:u64,root:u64,bits:u64)
+  first:u64 = const() {"value":4096}
+  one:u64 = const() {"value":1}
+  limit:u64 = int.shl.checked(one,bits)
+  nonnull:bool = compare.ge(root,first)
+  in_width:bool = compare.lt(root,limit)
+  in_range:bool = bool.and(nonnull,in_width)
+  mask:u64 = const() {"value":4095}
+  low:u64 = bit.and(root,mask)
+  z:u64 = const() {"value":0}
+  aligned:bool = compare.eq(low,z)
+  valid:bool = bool.and(in_range,aligned)
+  branch valid check_current(before,root) invalid_argument()
+block check_current(prior:u64,chosen:u64)
+  current:u64 = x86.cr3.read()
+  matches:bool = compare.eq(current,prior)
+  branch matches activate(chosen) stale_root()
+block activate(accepted:u64)
+  _ = x86.cr3.write(accepted)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid_argument()
+  invalid:u64 = const() {"value":6}
+  ret(invalid)
+block stale_root()
+  stale:u64 = const() {"value":9}
+  ret(stale)
+block interrupts_enabled()
+  busy:u64 = const() {"value":16}
+  ret(busy)
+end

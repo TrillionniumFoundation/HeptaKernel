@@ -8399,4 +8399,7 @@ emergency_stack_top:
 #ifdef HEPTAKERNEL_NATIVE_TSS_LOAD
 #include "native_tss_load.inc"
 #endif
+#ifdef HEPTAKERNEL_NATIVE_CR3_SWITCH
+#include "native_cr3_switch.inc"
+#endif
 .section .note.GNU-stack,"",@progbits

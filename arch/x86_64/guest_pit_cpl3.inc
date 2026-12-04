@@ -604,7 +604,11 @@ pit_cpl3_switch_root64:
     cmpb $1, pit_cpl3_request(%rip)
     je 2f                          /* deliberate skipped switch into B */
 #endif
+#ifdef HEPTAKERNEL_NATIVE_CR3_SWITCH
+    call guest_native_cr3_switch64
+#else
     movq %r13, %cr3
+#endif
     movq %cr3, %rax
     cmpq %r13, %rax
     jne pit_cpl3_root_bad64

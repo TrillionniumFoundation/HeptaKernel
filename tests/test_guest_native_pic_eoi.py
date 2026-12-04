@@ -30,6 +30,7 @@ PIC_SOURCE = ROOT / "src/x86_pic_init.hepta"
 PIT_SOURCE = ROOT / "src/x86_pit_channel0_arm.hepta"
 IDT_SOURCE = ROOT / "src/x86_idt_activate.hepta"
 TSS_SOURCE = ROOT / "src/x86_tss_activate.hepta"
+CR3_SOURCE = ROOT / "src/x86_cr3_switch.hepta"
 COMMON = ["kernel", "e820-boot", "arena-boot", "owner-boot", "reservation-boot",
           "pte-boot", "pt-commit-boot", "pf-gate-boot", "idt-gate-boot",
           "user-gdt-boot", "tss-gdt-boot", "tss-state-boot"]
@@ -85,22 +86,22 @@ def compile_subject(compiler, source, directory, exported="native_pic_irq0_eoi")
                              "text_sha256": sha(machine), "empty_PATH_reproducible": True}
 
 
-def nop_ltr_subject(original, directory):
-    """Controlled negative artifact: replace the compiled LTR with three NOPs."""
+def nop_instruction_subject(original, directory, exported, instruction):
+    """Controlled negative artifact: replace one native instruction with NOPs."""
     original_object, original_text, identity = original
     raw = (original_object.parent / "subject.o").read_bytes()
-    instruction = bytes.fromhex("0f00d8")
     assert original_text.count(instruction) == 1
     assert raw.count(original_text) == 1
     offset = original_text.index(instruction)
-    mutant_text = original_text[:offset] + b"\x90\x90\x90" + original_text[offset + 3:]
+    replacement = b"\x90" * len(instruction)
+    mutant_text = original_text[:offset] + replacement + original_text[offset + len(instruction):]
     position = raw.index(original_text)
     mutant = raw[:position] + mutant_text + raw[position + len(original_text):]
     assert len(mutant) == len(raw) and mutant != raw
     directory.mkdir()
     raw_path, linked = directory / "subject.o", directory / "subject-link.o"
     raw_path.write_bytes(mutant)
-    run(["objcopy", "--redefine-sym", "f0=native_tss_activate", raw_path, linked])
+    run(["objcopy", "--redefine-sym", "f0=" + exported, raw_path, linked])
     assert not run(["nm", "-u", linked]).strip()
     assert text(raw_path, directory / "subject.text") == mutant_text
     assert text(linked, directory / "subject-link.text") == mutant_text
@@ -113,7 +114,7 @@ def nop_ltr_subject(original, directory):
         "original_object_sha256": identity["object_sha256"],
         "original_text_sha256": identity["text_sha256"],
         "mutation": {"text_offset": offset, "before_hex": instruction.hex(),
-                     "after_hex": "909090"}}
+                     "after_hex": replacement.hex()}}
 
 
 def main():
@@ -128,11 +129,15 @@ def main():
                     help="also activate the HIA-built IDT through native LIDT")
     ap.add_argument("--native-tss", action="store_true",
                     help="also activate the HIA-built TSS through native LTR")
+    ap.add_argument("--native-cr3", action="store_true",
+                    help="also perform actual private-root switching through native CR3 writes")
     a = ap.parse_args()
     if a.native_idt and not a.native_init:
         ap.error("--native-idt requires --native-init")
     if a.native_tss and not a.native_idt:
         ap.error("--native-tss requires --native-idt")
+    if a.native_cr3 and not a.native_tss:
+        ap.error("--native-cr3 requires --native-tss")
     out = a.output.resolve()
     out.mkdir(parents=True)
     compiler_dir = a.compiler_dir.resolve()
@@ -154,7 +159,8 @@ def main():
               "full_linux_acceptance": "HOLD", "all_privileged_bridges_removed": False,
               "native_pic_pit_initialization": a.native_init,
               "native_idt_activation": a.native_idt,
-              "native_tss_activation": a.native_tss}
+              "native_tss_activation": a.native_tss,
+              "native_cr3_switch": a.native_cr3}
     try:
         core_lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_text())
         assert sha(legacy_compiler.read_bytes()) == core_lock["compiler_sha256"]
@@ -339,7 +345,8 @@ def main():
                 if name == "native":
                     normal_tss = compiled_tss
             assert normal_tss is not None
-            obj, machine, identity = nop_ltr_subject(normal_tss, out / "tss-ltr-nops")
+            obj, machine, identity = nop_instruction_subject(normal_tss, out / "tss-ltr-nops",
+                "native_tss_activate", bytes.fromhex("0f00d8"))
             tss_objects["tss-ltr-nops"] = ("native_tss_activate", obj, machine)
             report["tss_subjects"]["tss-ltr-nops"] = identity
             for name in ("tss-ltr-nops", "tss-if-bypass"):
@@ -352,6 +359,61 @@ def main():
                                ("tss-repeat", "HEPTAKERNEL_TEST_NATIVE_TSS_REPEAT")):
                 setup_flags[name] = flag
                 cases.append(("irq", name, 69, b"HIA NATIVE TSS INPUT REFUSAL PASS", "native"))
+        cr3_objects = {}
+        if a.native_cr3:
+            cr3_source = CR3_SOURCE.read_bytes()
+            setup_sources[str(CR3_SOURCE.relative_to(ROOT))] = cr3_source
+            report["observer_sources"]["arch/x86_64/native_cr3_switch.inc"] = sha(
+                (ROOT / "arch/x86_64/native_cr3_switch.inc").read_bytes())
+            report["cr3_subjects"] = {}
+            for label, producer, subject in (
+                ("ordinary-compiler", legacy_compiler, cr3_source),
+                ("missing-privilege", compiler, cr3_source.replace(b"privilege,", b"")),
+                ("missing-trap", compiler, cr3_source.replace(b",trap)", b")")),
+                ("wrong-root-type", compiler, cr3_source.replace(b"accepted:u64", b"accepted:u32")),
+            ):
+                r = subprocess.run([str(producer)], input=subject, capture_output=True,
+                                   timeout=10, env={"PATH": ""})
+                assert r.returncode == 2 and not r.stdout and not r.stderr, label
+            report["cr3_profile_refusals"] = 4
+            cr3_variants = {"native": cr3_source,
+                           "cr3-if-bypass": cr3_source.replace(
+                               b"quiescent:bool = compare.eq(enabled,zero)",
+                               b"quiescent:bool = compare.eq(zero,zero)"),
+                           "cr3-old-bypass": cr3_source.replace(
+                               b"matches:bool = compare.eq(current,prior)",
+                               b"matches:bool = compare.eq(current,current)")}
+            normal_cr3 = None
+            for name, subject in cr3_variants.items():
+                if name != "native":
+                    assert subject != cr3_source
+                compiled_cr3 = compile_subject(compiler, subject,
+                    out / ("cr3-subject-" + name), "native_cr3_switch")
+                obj, machine, identity = compiled_cr3
+                assert machine.count(bytes.fromhex("0f22d8")) == 1
+                cr3_objects[name] = ("native_cr3_switch", obj, machine)
+                report["cr3_subjects"][name] = identity
+                if name == "native":
+                    normal_cr3 = compiled_cr3
+            assert normal_cr3 is not None
+            obj, machine, identity = nop_instruction_subject(normal_cr3, out / "cr3-subject-write-nops",
+                "native_cr3_switch", bytes.fromhex("0f22d8"))
+            cr3_objects["cr3-write-nops"] = ("native_cr3_switch", obj, machine)
+            report["cr3_subjects"]["cr3-write-nops"] = identity
+            for name in ("cr3-write-nops", "cr3-if-bypass", "cr3-old-bypass"):
+                cases.append(("cr3", name, 71, b"HIA NATIVE CR3 SWITCH REFUSED", "native"))
+            setup_flags["cr3-if-bypass"] = "HEPTAKERNEL_TEST_NATIVE_CR3_IF"
+            setup_flags["cr3-old-bypass"] = "HEPTAKERNEL_TEST_NATIVE_CR3_OLD_FLAGS"
+            for name, flag in (("cr3-if", "HEPTAKERNEL_TEST_NATIVE_CR3_IF"),
+                               ("cr3-stale", "HEPTAKERNEL_TEST_NATIVE_CR3_STALE"),
+                               ("cr3-old-flags", "HEPTAKERNEL_TEST_NATIVE_CR3_OLD_FLAGS"),
+                               ("cr3-null", "HEPTAKERNEL_TEST_NATIVE_CR3_NULL"),
+                               ("cr3-unaligned", "HEPTAKERNEL_TEST_NATIVE_CR3_UNALIGNED"),
+                               ("cr3-high", "HEPTAKERNEL_TEST_NATIVE_CR3_HIGH"),
+                               ("cr3-width-low", "HEPTAKERNEL_TEST_NATIVE_CR3_WIDTH_LOW"),
+                               ("cr3-width-high", "HEPTAKERNEL_TEST_NATIVE_CR3_WIDTH_HIGH")):
+                setup_flags[name] = flag
+                cases.append(("cr3", name, 73, b"HIA NATIVE CR3 INPUT REFUSAL PASS", "native"))
         for kind, case, expected, marker, subject_name in cases:
             directory = out / (kind + "-" + case)
             directory.mkdir()
@@ -362,6 +424,8 @@ def main():
                 flags.append("-DHEPTAKERNEL_NATIVE_IDT_LOAD=1")
             if a.native_tss:
                 flags.append("-DHEPTAKERNEL_NATIVE_TSS_LOAD=1")
+            if a.native_cr3 and kind == "cr3":
+                flags.append("-DHEPTAKERNEL_NATIVE_CR3_SWITCH=1")
             if case in setup_flags:
                 flags.append("-D" + setup_flags[case] + "=1")
             names = list(COMMON)
@@ -385,6 +449,8 @@ def main():
                 setup_objects.append(idt_objects.get(case, idt_objects["native"]))
             if a.native_tss:
                 setup_objects.append(tss_objects.get(case, tss_objects["native"]))
+            if a.native_cr3 and kind == "cr3":
+                setup_objects.append(cr3_objects.get(case, cr3_objects["native"]))
             run(["ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
                  "-T", ROOT / "arch/x86_64/linker.ld", "-o", guest, boot,
                  *(ROOT / "build" / (n + ".o") for n in names), obj,
@@ -413,6 +479,12 @@ def main():
             if a.native_tss:
                 assert re.search(r"\bcall\s+[^\n]*<native_tss_activate>", assembly)
                 assert len(re.findall(r"\bltr\s", assembly)) == (0 if case == "tss-ltr-nops" else 1)
+            if a.native_cr3 and kind == "cr3":
+                assert re.search(r"\bcall\s+[^\n]*<native_cr3_switch>", assembly)
+                switch = assembly.split("<pit_cpl3_switch_root64>:", 1)[1].split(
+                    "<pit_cpl3_root_policy_bad64>:", 1)[0]
+                assert len(re.findall(r"\bcall\s+[^\n]*<guest_native_cr3_switch64>", switch)) == 1
+                assert not re.search(r"\bmov\w*\s+[^\n]*,\s*%cr3\b", switch)
             for board in ("pc", "q35"):
                 log, trace = directory / (board + ".log"), directory / (board + ".trace")
                 command = [a.qemu, "-accel", "tcg", "-machine", board, "-cpu", "max",
@@ -424,7 +496,8 @@ def main():
                     command += ["-d", "int", "-D", str(trace)]
                 result = subprocess.run(command, capture_output=True, timeout=20)
                 log.write_bytes(result.stdout + result.stderr)
-                prefix = (b"HIA NATIVE TSS" if marker.startswith(b"HIA NATIVE TSS") else
+                prefix = (b"HIA NATIVE CR3" if marker.startswith(b"HIA NATIVE CR3") else
+                          b"HIA NATIVE TSS" if marker.startswith(b"HIA NATIVE TSS") else
                           b"HIA NATIVE IDT" if marker.startswith(b"HIA NATIVE IDT") else
                           b"HIA NATIVE PIC/PIT" if marker.startswith(b"HIA NATIVE PIC/PIT") else
                           b"HIA IDT PIT IRQ0" if kind == "irq" else b"HIA PIT ")
@@ -434,6 +507,7 @@ def main():
                            "expected_marker": marker.decode(), "markers": [x.decode() for x in markers],
                            "image_sha256": sha(image.read_bytes()), "log_sha256": sha(log.read_bytes()),
                            "native_text_retained": True, "native_adapter_call_count": direct_calls,
+                           "native_cr3_switch_selected": a.native_cr3 and kind == "cr3",
                            "status": "FAIL"}
                 report["cases"].append(receipt)
                 assert (result.returncode, markers) == (expected, [marker]), receipt
