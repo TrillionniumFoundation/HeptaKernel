@@ -259,7 +259,7 @@ def refusal_campaign(funcs):
         (0, 1, 3, 1, 0, -22), (0, 1, 3, 0, 2, -22), (1, 0, 1, 0, 0, -22), (2, 0, 1, 0, 0, -22),
         (1, 0, 0, 1, 0, -22), (2, 0, 0, 0, 1, -22), (3, 0, 4097, 0, 0, -22), (4, 0, U64, 0, 0, -22),
         (3, 0, 1, 1, 0, -22), (4, 0, 1, 0, 1, -22), (1, U64, 0, 0, 0, -9), (2, 8, 0, 0, 0, -9),
-        (5, 0, 0, 0, 0, -38), (U64, 0, 0, 0, 0, -38))
+        (7, 0, 0, 0, 0, -38), (U64, 0, 0, 0, 0, -38))
     for op, arg, extra, append, clo, expected in malformed_requests:
         _, rc, reply = prepare(funcs['owner'], before, op, arg, extra, append, clo)
         assert rc == 0 and signed(get(reply, 8)) == expected

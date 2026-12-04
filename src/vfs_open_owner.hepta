@@ -20,8 +20,17 @@ block io_shape(io_shape_q:readbuf,io_shape_r:mutbuf,io_shape_s:mutbuf,io_shape_n
   io_shape_okay:bool = bool.and(io_shape_a,io_shape_b)
   branch io_shape_okay io_run(io_shape_q,io_shape_r,io_shape_s) io_error()
 block io_run(io_run_q:readbuf,io_run_r:mutbuf,io_run_s:mutbuf)
-  io_run_result:u32 = call(io_run_q,io_run_r,io_run_s) {"function":"io_commit"}
-  ret(io_run_result)
+  io_run_o8:u64 = const() {"value":8}
+  io_run_four:u64 = const() {"value":4}
+  io_run_op:u64 = call(io_run_q,io_run_o8) {"function":"request_at"}
+  io_run_positional:bool = compare.gt(io_run_op,io_run_four)
+  branch io_run_positional positional(io_run_q,io_run_r,io_run_s) sequential(io_run_q,io_run_r,io_run_s)
+block positional(positional_q:readbuf,positional_r:mutbuf,positional_s:mutbuf)
+  positional_result:u32 = call(positional_q,positional_r,positional_s) {"function":"pio_commit"}
+  ret(positional_result)
+block sequential(sequential_q:readbuf,sequential_r:mutbuf,sequential_s:mutbuf)
+  sequential_result:u32 = call(sequential_q,sequential_r,sequential_s) {"function":"io_commit"}
+  ret(sequential_result)
 block io_error()
   io_error_err:u32 = const() {"value":4294967291}
   ret(io_error_err)
@@ -318,14 +327,14 @@ block open(open_r:mutbuf,open_s:mutbuf,open_arg:u64,open_extra:u64,open_flags:u6
   open_result:u32 = call(open_r,open_s,open_arg,open_extra,open_flags,open_clo) {"function":"plan_open"}
   ret(open_result)
 block existing(existing_r:mutbuf,existing_s:mutbuf,existing_op:u64,existing_arg:u64,existing_extra:u64,existing_flags:u64,existing_clo:u64)
-  existing_four:u64 = const() {"value":4}
+  existing_four:u64 = const() {"value":6}
   existing_supported:bool = compare.le(existing_op,existing_four)
   branch existing_supported reserved(existing_r,existing_s,existing_op,existing_arg,existing_extra,existing_flags,existing_clo) unknown(existing_r)
 block reserved(reserved_r:mutbuf,reserved_s:mutbuf,reserved_op:u64,reserved_arg:u64,reserved_extra:u64,reserved_flags:u64,reserved_clo:u64)
   reserved_zero:u64 = const() {"value":0}
   reserved_two:u64 = const() {"value":2}
   reserved_io:bool = compare.gt(reserved_op,reserved_two)
-  reserved_a:bool = compare.eq(reserved_flags,reserved_zero)
+  reserved_a:bool = call(reserved_op,reserved_flags,reserved_extra) {"function":"positional_request"}
   reserved_b:bool = compare.eq(reserved_clo,reserved_zero)
   reserved_c:bool = compare.eq(reserved_extra,reserved_zero)
   reserved_d:bool = bool.or(reserved_c,reserved_io)
@@ -333,10 +342,17 @@ block reserved(reserved_r:mutbuf,reserved_s:mutbuf,reserved_op:u64,reserved_arg:
   reserved_okay:bool = bool.and(reserved_ab,reserved_d)
   reserved_mask:u64 = const() {"value":4294967295}
   reserved_fd:u64 = bit.and(reserved_arg,reserved_mask)
-  branch reserved_okay run(reserved_r,reserved_s,reserved_op,reserved_fd,reserved_extra) invalid(reserved_r)
-block run(run_r:mutbuf,run_s:mutbuf,run_op:u64,run_fd:u64,run_n:u64)
+  branch reserved_okay run(reserved_r,reserved_s,reserved_op,reserved_fd,reserved_extra,reserved_flags) invalid(reserved_r)
+block run(run_r:mutbuf,run_s:mutbuf,run_op:u64,run_fd:u64,run_n:u64,run_offset:u64)
   run_result:u32 = call(run_r,run_s,run_op,run_fd,run_n) {"function":"plan_existing"}
-  ret(run_result)
+  run_zero:u32 = const() {"value":0}
+  run_good:bool = compare.eq(run_result,run_zero)
+  branch run_good position(run_r,run_s,run_op,run_offset) failed(run_result)
+block position(position_r:mutbuf,position_s:mutbuf,position_op:u64,position_offset:u64)
+  position_result:u32 = call(position_r,position_s,position_op,position_offset) {"function":"plan_position"}
+  ret(position_result)
+block failed(failed_result:u32)
+  ret(failed_result)
 block malformed(malformed_r:mutbuf)
   malformed_error:u64 = const() {"value":18446744073709551611}
   malformed_status:u32 = const() {"value":2}
@@ -499,8 +515,7 @@ block exhausted(exhausted_r:mutbuf)
 end
 fn plan_io(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_fd:u64,start_n:u64,start_fg:u64,start_obj:u64,start_og:u64,start_inode:u64,start_mode:u64,start_flags:u64) -> (u32) effects(read,write,trap) entry(start)
 block start(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_fd:u64,start_n:u64,start_fg:u64,start_obj:u64,start_og:u64,start_inode:u64,start_mode:u64,start_flags:u64)
-  start_two:u64 = const() {"value":2}
-  start_want:u64 = int.sub.wrap(start_op,start_two)
+  start_want:u64 = call(start_op) {"function":"io_permission"}
   start_access:u64 = bit.and(start_mode,start_want)
   start_zero:u64 = const() {"value":0}
   start_okay:bool = compare.ne(start_access,start_zero)
@@ -573,6 +588,7 @@ block start(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_obj:u64,start_inode
   start_o16:u64 = const() {"value":16}
   start_o32:u64 = const() {"value":32}
   start_gen:u64 = call(start_s,start_ob) {"function":"state_at"}
+  start_inodegen:u64 = call(start_s,start_ib) {"function":"state_at"}
   start_size:u64 = call(start_s,start_ib,start_o8) {"function":"field"}
   start_cursor:u64 = call(start_s,start_ob,start_o16) {"function":"field"}
   start_flags:u64 = call(start_s,start_ob,start_o32) {"function":"field"}
@@ -581,11 +597,13 @@ block start(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_obj:u64,start_inode
   start_write:bool = compare.eq(start_op,start_four)
   start_append:bool = compare.ne(start_flags,start_z)
   start_appending:bool = bool.and(start_write,start_append)
+  start_positional:bool = compare.gt(start_op,start_four)
+  start_workgen:u64 = select(start_positional,start_inodegen,start_gen)
   start_position:u64 = select(start_appending,start_size,start_cursor)
   start_a:u64 = const() {"value":96}
   start_b:u64 = const() {"value":104}
   start_c:u64 = const() {"value":112}
-  start_x:u32 = call(start_r,start_a,start_gen) {"function":"put"}
+  start_x:u32 = call(start_r,start_a,start_workgen) {"function":"put"}
   start_y:u32 = call(start_r,start_b,start_size) {"function":"put"}
   start_v:u32 = call(start_r,start_c,start_position) {"function":"put"}
   start_data:u64 = int.add.wrap(start_ib,start_o16)
@@ -920,7 +938,8 @@ block start(start_q:readbuf,start_u:mutbuf,start_s:mutbuf)
   start_okay:bool = bool.and(start_abcd,start_efg)
   branch start_okay identity(start_q,start_s,start_op,start_fd,start_count) bad()
 block identity(identity_q:readbuf,identity_s:mutbuf,identity_op:u64,identity_fd:u64,identity_n:u64)
-  identity_valid:bool = call(identity_q,identity_s,identity_fd) {"function":"io_identity"}
+  identity_zero:u64 = const() {"value":0}
+  identity_valid:bool = call(identity_q,identity_s,identity_fd,identity_zero) {"function":"io_identity"}
   branch identity_valid state(identity_q,identity_s,identity_op,identity_fd,identity_n) bad()
 block state(state_q:readbuf,state_s:mutbuf,state_op:u64,state_fd:u64,state_n:u64)
   state_w32:u64 = const() {"value":32}
@@ -1000,16 +1019,16 @@ block bad()
   bad_error:u64 = const() {"value":18446744073709551615}
   ret(bad_error)
 end
-fn io_identity(start_q:readbuf,start_s:mutbuf,start_fd:u64) -> (bool) effects(read,trap) entry(start)
-block start(start_q:readbuf,start_s:mutbuf,start_fd:u64)
+fn io_identity(start_q:readbuf,start_s:mutbuf,start_fd:u64,start_result:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_q:readbuf,start_s:mutbuf,start_fd:u64,start_result:u64)
   start_w32:u64 = const() {"value":32}
   start_o8:u64 = const() {"value":8}
   start_base:u64 = int.mul.wrap(start_fd,start_w32)
   start_obj:u64 = call(start_s,start_base,start_o8) {"function":"field"}
   start_zero:u64 = const() {"value":0}
   start_alive:bool = compare.ne(start_obj,start_zero)
-  branch start_alive compare(start_q,start_s,start_fd,start_base,start_obj) bad()
-block compare(compare_q:readbuf,compare_s:mutbuf,compare_fd:u64,compare_base:u64,compare_obj:u64)
+  branch start_alive compare(start_q,start_s,start_fd,start_base,start_obj,start_result) bad()
+block compare(compare_q:readbuf,compare_s:mutbuf,compare_fd:u64,compare_base:u64,compare_obj:u64,compare_expected:u64)
   compare_ob:u64 = call(compare_obj) {"function":"ofd_base"}
   compare_o8:u64 = const() {"value":8}
   compare_o16:u64 = const() {"value":16}
@@ -1033,7 +1052,7 @@ block compare(compare_q:readbuf,compare_s:mutbuf,compare_fd:u64,compare_base:u64
   compare_all1:bool = bool.and(compare_eq0,compare_eq1)
   compare_p64:u64 = const() {"value":64}
   compare_result:u64 = call(compare_q,compare_p64) {"function":"request_at"}
-  compare_eq2:bool = compare.eq(compare_result,compare_zero)
+  compare_eq2:bool = compare.eq(compare_result,compare_expected)
   compare_all2:bool = bool.and(compare_all1,compare_eq2)
   compare_p72:u64 = const() {"value":72}
   compare_pfd:u64 = call(compare_q,compare_p72) {"function":"request_at"}
@@ -1121,10 +1140,14 @@ block start(start_q:readbuf,start_u:mutbuf,start_s:mutbuf,start_n:u64)
   start_size:u64 = call(start_s,start_ib,start_o8) {"function":"field"}
   start_zero:u64 = const() {"value":0}
   start_four:u64 = const() {"value":4}
-  start_write:bool = compare.eq(start_op,start_four)
+  start_write:bool = call(start_op) {"function":"io_writing"}
   start_append:bool = compare.ne(start_flags,start_zero)
   start_appending:bool = bool.and(start_write,start_append)
-  start_start:u64 = select(start_appending,start_size,start_cursor)
+  start_sequential:u64 = select(start_appending,start_size,start_cursor)
+  start_positional:bool = compare.gt(start_op,start_four)
+  start_o64:u64 = const() {"value":64}
+  start_effective:u64 = call(start_q,start_o64) {"function":"request_at"}
+  start_start:u64 = select(start_positional,start_effective,start_sequential)
   start_finish:u64 = int.add.wrap(start_start,start_n)
   start_positive:bool = compare.ne(start_n,start_zero)
   start_written:bool = bool.and(start_write,start_positive)
@@ -1201,8 +1224,8 @@ fn io_publish(start_q:readbuf,start_u:mutbuf,start_s:mutbuf,start_n:u64) -> (u32
 block start(start_q:readbuf,start_u:mutbuf,start_s:mutbuf,start_n:u64)
   start_o8:u64 = const() {"value":8}
   start_op:u64 = call(start_q,start_o8) {"function":"request_at"}
-  start_three:u64 = const() {"value":3}
-  start_read:bool = compare.eq(start_op,start_three)
+  start_write:bool = call(start_op) {"function":"io_writing"}
+  start_read:bool = bool.not(start_write)
   start_zero:u64 = const() {"value":0}
   branch start_read user_loop(start_q,start_u,start_s,start_n,start_zero) inode_start(start_q,start_s,start_n)
 block user_loop(user_loop_q:readbuf,user_loop_u:mutbuf,user_loop_s:mutbuf,user_loop_n:u64,user_loop_i:u64)
@@ -1254,19 +1277,248 @@ block inode_header(inode_header_q:readbuf,inode_header_s:mutbuf,inode_header_n:u
   inode_header_b:u32 = call(inode_header_s,inode_header_at,inode_header_size) {"function":"put"}
   jump ofd(inode_header_q,inode_header_s,inode_header_n)
 block ofd(ofd_q:readbuf,ofd_s:mutbuf,ofd_n:u64)
-  ofd_o88:u64 = const() {"value":88}
-  ofd_o144:u64 = const() {"value":144}
-  ofd_o160:u64 = const() {"value":160}
-  ofd_obj:u64 = call(ofd_q,ofd_o88) {"function":"request_at"}
-  ofd_gen:u64 = call(ofd_q,ofd_o144) {"function":"request_at"}
-  ofd_cursor:u64 = call(ofd_q,ofd_o160) {"function":"request_at"}
-  ofd_base:u64 = call(ofd_obj) {"function":"ofd_base"}
-  ofd_o16:u64 = const() {"value":16}
-  ofd_at:u64 = int.add.wrap(ofd_base,ofd_o16)
-  ofd_a:u32 = call(ofd_s,ofd_base,ofd_gen) {"function":"put"}
-  ofd_b:u32 = call(ofd_s,ofd_at,ofd_cursor) {"function":"put"}
-  ofd_result:u32 = int.cast(ofd_n) {"mode":"wrap"}
-  ret(ofd_result)
+  ofd_o8:u64 = const() {"value":8}
+  ofd_four:u64 = const() {"value":4}
+  ofd_operation:u64 = call(ofd_q,ofd_o8) {"function":"request_at"}
+  ofd_positional:bool = compare.gt(ofd_operation,ofd_four)
+  branch ofd_positional done(ofd_n) cursor(ofd_q,ofd_s,ofd_n)
+block cursor(cursor_q:readbuf,cursor_s:mutbuf,cursor_n:u64)
+  cursor_o88:u64 = const() {"value":88}
+  cursor_o144:u64 = const() {"value":144}
+  cursor_o160:u64 = const() {"value":160}
+  cursor_obj:u64 = call(cursor_q,cursor_o88) {"function":"request_at"}
+  cursor_gen:u64 = call(cursor_q,cursor_o144) {"function":"request_at"}
+  cursor_position:u64 = call(cursor_q,cursor_o160) {"function":"request_at"}
+  cursor_base:u64 = call(cursor_obj) {"function":"ofd_base"}
+  cursor_o16:u64 = const() {"value":16}
+  cursor_at:u64 = int.add.wrap(cursor_base,cursor_o16)
+  cursor_a:u32 = call(cursor_s,cursor_base,cursor_gen) {"function":"put"}
+  cursor_b:u32 = call(cursor_s,cursor_at,cursor_position) {"function":"put"}
+  jump done(cursor_n)
+block done(done_n:u64)
+  done_result:u32 = int.cast(done_n) {"mode":"wrap"}
+  ret(done_result)
+end
+fn io_writing(start_op:u64) -> (bool) effects() entry(start)
+block start(start_op:u64)
+  start_four:u64 = const() {"value":4}
+  start_six:u64 = const() {"value":6}
+  start_sequential:bool = compare.eq(start_op,start_four)
+  start_positional:bool = compare.eq(start_op,start_six)
+  start_result:bool = bool.or(start_sequential,start_positional)
+  ret(start_result)
+end
+fn io_permission(start_op:u64) -> (u64) effects() entry(start)
+block start(start_op:u64)
+  start_write:bool = call(start_op) {"function":"io_writing"}
+  start_one:u64 = const() {"value":1}
+  start_two:u64 = const() {"value":2}
+  start_result:u64 = select(start_write,start_two,start_one)
+  ret(start_result)
+end
+fn positional_request(start_op:u64,start_offset:u64,start_count:u64) -> (bool) effects() entry(start)
+block start(start_op:u64,start_offset:u64,start_count:u64)
+  start_four:u64 = const() {"value":4}
+  start_positional:bool = compare.gt(start_op,start_four)
+  branch start_positional positional(start_offset,start_count) sequential(start_offset)
+block positional(positional_offset:u64,positional_count:u64)
+  positional_max:u64 = const() {"value":9223372036854775807}
+  positional_positive:bool = compare.le(positional_offset,positional_max)
+  positional_remaining:u64 = int.sub.wrap(positional_max,positional_offset)
+  positional_nowrap:bool = compare.le(positional_count,positional_remaining)
+  positional_result:bool = bool.and(positional_positive,positional_nowrap)
+  ret(positional_result)
+block sequential(sequential_offset:u64)
+  sequential_zero:u64 = const() {"value":0}
+  sequential_result:bool = compare.eq(sequential_offset,sequential_zero)
+  ret(sequential_result)
+end
+fn effective_position(start_op:u64,start_flags:u64,start_offset:u64,start_size:u64) -> (u64) effects() entry(start)
+block start(start_op:u64,start_flags:u64,start_offset:u64,start_size:u64)
+  start_six:u64 = const() {"value":6}
+  start_zero:u64 = const() {"value":0}
+  start_write:bool = compare.eq(start_op,start_six)
+  start_append:bool = compare.ne(start_flags,start_zero)
+  start_appending:bool = bool.and(start_write,start_append)
+  start_result:u64 = select(start_appending,start_size,start_offset)
+  ret(start_result)
+end
+fn plan_position(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_offset:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_offset:u64)
+  start_four:u64 = const() {"value":4}
+  start_o8:u64 = const() {"value":8}
+  start_zero:u64 = const() {"value":0}
+  start_error:u64 = call(start_r,start_o8) {"function":"state_at"}
+  start_okay:bool = compare.eq(start_error,start_zero)
+  start_positional:bool = compare.gt(start_op,start_four)
+  start_ready:bool = bool.and(start_okay,start_positional)
+  branch start_ready record(start_r,start_s,start_op,start_offset) done()
+block record(record_r:mutbuf,record_s:mutbuf,record_op:u64,record_offset:u64)
+  record_o56:u64 = const() {"value":56}
+  record_o72:u64 = const() {"value":72}
+  record_o8:u64 = const() {"value":8}
+  record_o16:u64 = const() {"value":16}
+  record_inode:u64 = call(record_r,record_o56) {"function":"state_at"}
+  record_flags:u64 = call(record_r,record_o72) {"function":"state_at"}
+  record_ib:u64 = call(record_inode) {"function":"inode_base"}
+  record_size:u64 = call(record_s,record_ib,record_o8) {"function":"field"}
+  record_effective:u64 = call(record_op,record_flags,record_offset,record_size) {"function":"effective_position"}
+  record_result:u32 = call(record_r,record_o16,record_effective) {"function":"put"}
+  ret(record_result)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end
+fn pio_commit(start_q:readbuf,start_u:mutbuf,start_s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_q:readbuf,start_u:mutbuf,start_s:mutbuf)
+  start_valid:bool = call(start_s) {"function":"state_valid"}
+  branch start_valid headers(start_q,start_u,start_s) bad()
+block headers(headers_q:readbuf,headers_u:mutbuf,headers_s:mutbuf)
+  headers_amount:u64 = call(headers_q,headers_u,headers_s) {"function":"pio_headers"}
+  headers_cap:u64 = const() {"value":4096}
+  headers_normal:bool = compare.le(headers_amount,headers_cap)
+  branch headers_normal payload(headers_q,headers_u,headers_s,headers_amount) exception(headers_q,headers_u,headers_s,headers_amount)
+block exception(exception_q:readbuf,exception_u:mutbuf,exception_s:mutbuf,exception_amount:u64)
+  exception_full:u64 = const() {"value":18446744073709551614}
+  exception_no_space:bool = compare.eq(exception_amount,exception_full)
+  exception_zero:u64 = const() {"value":0}
+  branch exception_no_space full_payload(exception_q,exception_u,exception_s,exception_zero) bad()
+block full_payload(full_payload_q:readbuf,full_payload_u:mutbuf,full_payload_s:mutbuf,full_payload_zero:u64)
+  full_payload_valid:bool = call(full_payload_q,full_payload_u,full_payload_s,full_payload_zero) {"function":"io_payload"}
+  branch full_payload_valid full() bad()
+block payload(payload_q:readbuf,payload_u:mutbuf,payload_s:mutbuf,payload_n:u64)
+  payload_valid:bool = call(payload_q,payload_u,payload_s,payload_n) {"function":"io_payload"}
+  branch payload_valid ready(payload_q,payload_u,payload_s,payload_n) bad()
+block ready(ready_q:readbuf,ready_u:mutbuf,ready_s:mutbuf,ready_n:u64)
+  ready_zero:u64 = const() {"value":0}
+  ready_empty:bool = compare.eq(ready_n,ready_zero)
+  branch ready_empty empty() publish(ready_q,ready_u,ready_s,ready_n)
+block publish(publish_q:readbuf,publish_u:mutbuf,publish_s:mutbuf,publish_n:u64)
+  publish_result:u32 = call(publish_q,publish_u,publish_s,publish_n) {"function":"io_publish"}
+  ret(publish_result)
+block empty()
+  empty_zero:u32 = const() {"value":0}
+  ret(empty_zero)
+block full()
+  full_error:u32 = const() {"value":4294967268}
+  ret(full_error)
+block bad()
+  bad_error:u32 = const() {"value":4294967291}
+  ret(bad_error)
+end
+fn pio_headers(start_q:readbuf,start_u:mutbuf,start_s:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(start_q:readbuf,start_u:mutbuf,start_s:mutbuf)
+  start_o8:u64 = const() {"value":8}
+  start_o16:u64 = const() {"value":16}
+  start_o24:u64 = const() {"value":24}
+  start_o32:u64 = const() {"value":32}
+  start_o40:u64 = const() {"value":40}
+  start_op:u64 = call(start_q,start_o8) {"function":"request_at"}
+  start_raw:u64 = call(start_q,start_o16) {"function":"request_at"}
+  start_count:u64 = call(start_q,start_o24) {"function":"request_at"}
+  start_offset:u64 = call(start_q,start_o32) {"function":"request_at"}
+  start_reserved:u64 = call(start_q,start_o40) {"function":"request_at"}
+  start_mask:u64 = const() {"value":4294967295}
+  start_fd:u64 = bit.and(start_raw,start_mask)
+  start_five:u64 = const() {"value":5}
+  start_six:u64 = const() {"value":6}
+  start_cap:u64 = const() {"value":4096}
+  start_zero:u64 = const() {"value":0}
+  start_length:usize = buffer.len(start_u)
+  start_n:u64 = int.cast(start_length) {"mode":"wrap"}
+  start_a:bool = compare.ge(start_op,start_five)
+  start_b:bool = compare.le(start_op,start_six)
+  start_c:bool = compare.lt(start_fd,start_o8)
+  start_d:bool = compare.le(start_count,start_cap)
+  start_e:bool = compare.eq(start_n,start_count)
+  start_f:bool = call(start_op,start_offset,start_count) {"function":"positional_request"}
+  start_g:bool = compare.eq(start_reserved,start_zero)
+  start_ab:bool = bool.and(start_a,start_b)
+  start_cd:bool = bool.and(start_c,start_d)
+  start_ef:bool = bool.and(start_e,start_f)
+  start_abcd:bool = bool.and(start_ab,start_cd)
+  start_efg:bool = bool.and(start_ef,start_g)
+  start_okay:bool = bool.and(start_abcd,start_efg)
+  branch start_okay descriptor(start_q,start_s,start_op,start_fd,start_count,start_offset) bad()
+block descriptor(descriptor_q:readbuf,descriptor_s:mutbuf,descriptor_op:u64,descriptor_fd:u64,descriptor_n:u64,descriptor_offset:u64)
+  descriptor_w32:u64 = const() {"value":32}
+  descriptor_o8:u64 = const() {"value":8}
+  descriptor_zero:u64 = const() {"value":0}
+  descriptor_base:u64 = int.mul.wrap(descriptor_fd,descriptor_w32)
+  descriptor_obj:u64 = call(descriptor_s,descriptor_base,descriptor_o8) {"function":"field"}
+  descriptor_alive:bool = compare.ne(descriptor_obj,descriptor_zero)
+  branch descriptor_alive state(descriptor_q,descriptor_s,descriptor_op,descriptor_fd,descriptor_n,descriptor_offset,descriptor_obj) bad()
+block state(state_q:readbuf,state_s:mutbuf,state_op:u64,state_fd:u64,state_n:u64,state_offset:u64,state_obj:u64)
+  state_ob:u64 = call(state_obj) {"function":"ofd_base"}
+  state_o8:u64 = const() {"value":8}
+  state_o16:u64 = const() {"value":16}
+  state_o24:u64 = const() {"value":24}
+  state_o32:u64 = const() {"value":32}
+  state_inode:u64 = call(state_s,state_ob,state_o8) {"function":"field"}
+  state_cursor:u64 = call(state_s,state_ob,state_o16) {"function":"field"}
+  state_mode:u64 = call(state_s,state_ob,state_o24) {"function":"field"}
+  state_flags:u64 = call(state_s,state_ob,state_o32) {"function":"field"}
+  state_ib:u64 = call(state_inode) {"function":"inode_base"}
+  state_ig:u64 = call(state_s,state_ib) {"function":"state_at"}
+  state_size:u64 = call(state_s,state_ib,state_o8) {"function":"field"}
+  state_want:u64 = call(state_op) {"function":"io_permission"}
+  state_access:u64 = bit.and(state_mode,state_want)
+  state_zero:u64 = const() {"value":0}
+  state_permitted:bool = compare.ne(state_access,state_zero)
+  state_effective:u64 = call(state_op,state_flags,state_offset,state_size) {"function":"effective_position"}
+  state_identity:bool = call(state_q,state_s,state_fd,state_effective) {"function":"io_identity"}
+  state_ready:bool = bool.and(state_permitted,state_identity)
+  branch state_ready result(state_q,state_op,state_n,state_ig,state_size,state_cursor,state_effective) bad()
+block result(result_q:readbuf,result_op:u64,result_n:u64,result_ig:u64,result_size:u64,result_cursor:u64,result_offset:u64)
+  result_write:bool = call(result_op) {"function":"io_writing"}
+  result_zero:u64 = const() {"value":0}
+  result_cap:u64 = const() {"value":4096}
+  result_read_below:bool = compare.lt(result_offset,result_size)
+  result_read_base:u64 = select(result_read_below,result_offset,result_size)
+  result_readable:u64 = int.sub.wrap(result_size,result_read_base)
+  result_write_below:bool = compare.lt(result_offset,result_cap)
+  result_write_base:u64 = select(result_write_below,result_offset,result_cap)
+  result_writable:u64 = int.sub.wrap(result_cap,result_write_base)
+  result_available:u64 = select(result_write,result_writable,result_readable)
+  result_fits:bool = compare.le(result_n,result_available)
+  result_amount:u64 = select(result_fits,result_n,result_available)
+  result_empty:bool = compare.eq(result_amount,result_zero)
+  result_requested:bool = compare.ne(result_n,result_zero)
+  result_emptywrite:bool = bool.and(result_write,result_empty)
+  result_full:bool = bool.and(result_emptywrite,result_requested)
+  branch result_full full_headers(result_q,result_ig,result_size,result_cursor) generation(result_q,result_write,result_amount,result_ig,result_size,result_cursor,result_offset,result_empty)
+block generation(generation_q:readbuf,generation_write:bool,generation_n:u64,generation_ig:u64,generation_size:u64,generation_cursor:u64,generation_offset:u64,generation_empty:bool)
+  generation_nonempty:bool = bool.not(generation_empty)
+  generation_written:bool = bool.and(generation_write,generation_nonempty)
+  generation_max:u64 = const() {"value":18446744073709551615}
+  generation_room:bool = compare.lt(generation_ig,generation_max)
+  generation_unchanged:bool = bool.not(generation_written)
+  generation_okay:bool = bool.or(generation_unchanged,generation_room)
+  generation_one:u64 = const() {"value":1}
+  generation_zero:u64 = const() {"value":0}
+  generation_step:u64 = select(generation_written,generation_one,generation_zero)
+  generation_ng:u64 = int.add.wrap(generation_ig,generation_step)
+  generation_end:u64 = int.add.wrap(generation_offset,generation_n)
+  generation_extends:bool = compare.gt(generation_end,generation_size)
+  generation_grown:u64 = select(generation_extends,generation_end,generation_size)
+  generation_size_after:u64 = select(generation_written,generation_grown,generation_size)
+  branch generation_okay normal_headers(generation_q,generation_n,generation_ng,generation_size_after,generation_cursor,generation_zero) bad()
+block normal_headers(normal_headers_q:readbuf,normal_headers_n:u64,normal_headers_gen:u64,normal_headers_size:u64,normal_headers_cursor:u64,normal_headers_zero:u64)
+  normal_headers_same:bool = call(normal_headers_q,normal_headers_zero,normal_headers_n,normal_headers_cursor,normal_headers_gen,normal_headers_gen,normal_headers_size,normal_headers_cursor) {"function":"io_matches"}
+  branch normal_headers_same done(normal_headers_n) bad()
+block full_headers(full_headers_q:readbuf,full_headers_gen:u64,full_headers_size:u64,full_headers_cursor:u64)
+  full_headers_status:u64 = const() {"value":7}
+  full_headers_zero:u64 = const() {"value":0}
+  full_headers_same:bool = call(full_headers_q,full_headers_status,full_headers_zero,full_headers_zero,full_headers_zero,full_headers_gen,full_headers_size,full_headers_cursor) {"function":"io_matches"}
+  branch full_headers_same full() bad()
+block full()
+  full_code:u64 = const() {"value":18446744073709551614}
+  ret(full_code)
+block done(done_n:u64)
+  ret(done_n)
+block bad()
+  bad_error:u64 = const() {"value":18446744073709551615}
+  ret(bad_error)
 end
 fn read_request_u64(start_bytes:readbuf,start_offset:usize) -> (u64) effects(read,trap) entry(start)
 block start(start_bytes:readbuf,start_offset:usize)

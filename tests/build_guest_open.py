@@ -71,8 +71,8 @@ def text_section(path):
     raise SystemExit(f"missing .text section: {path}")
 
 
-def compile_object(compiler, name, source, original, alias):
-    raw = Path("build", f"guest-open-{name}-raw.o")
+def compile_object(compiler, name, source, original, alias, prefix="guest-open"):
+    raw = Path("build", f"{prefix}-{name}-raw.o")
     first = subprocess.check_output([compiler], input=source, env={"PATH": ""}, timeout=10)
     second = subprocess.check_output([compiler], input=source, env={"PATH": ""}, timeout=10)
     if not first or first != second:
@@ -83,7 +83,7 @@ def compile_object(compiler, name, source, original, alias):
     entry = original or "f0"
     output = raw
     if alias:
-        output = Path("build", f"guest-open-{name}.o")
+        output = Path("build", f"{prefix}-{name}.o")
         run("objcopy", "--redefine-sym", f"{entry}={alias}", raw, output)
     text_vma, native = text_section(raw)
     if native != text_section(output)[1]:
@@ -97,7 +97,7 @@ def compile_object(compiler, name, source, original, alias):
     }
 
 
-def verify_linked(elf, image, objects):
+def verify_linked(elf, image, objects, scenario=SCENARIO):
     table = symbols(elf)
     elf_vma, elf_text = text_section(elf)
     image_vma, image_text = text_section(image)
@@ -109,7 +109,7 @@ def verify_linked(elf, image, objects):
         if start < 0 or elf_text[start:start + len(native)] != native:
             raise SystemExit(f"linked native bytes differ: {elf} {meta['symbol']}")
     sites = sorted(name for name in table if name.startswith("gopen_site_"))
-    if len(sites) != len(SCENARIO):
+    if len(sites) != len(scenario):
         raise SystemExit(f"wrong number of genuine syscall sites: {elf}")
     for name in sites:
         site = table[name]
