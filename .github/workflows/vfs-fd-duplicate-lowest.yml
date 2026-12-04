@@ -1,0 +1,58 @@
+name: Native lowest-free FD duplication with close headroom (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'src/vfs_fd_duplicate_lowest.hepta'
+      - 'src/vfs_fd_lifecycle.hepta'
+      - 'tests/test_vfs_fd_duplicate_lowest.py'
+      - 'tests/test_vfs_ram_file.py'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+      - '.github/workflows/vfs-fd-duplicate-lowest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and native lowest-free selection and Linux comparator
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/fd-duplicate-lowest-commit.txt
+          python3 -I -S -B tests/test_vfs_fd_duplicate_lowest.py .toolchain/compiler/native-compiler build/fd-duplicate-lowest-a
+          python3 -I -S -B tests/test_vfs_fd_duplicate_lowest.py .toolchain/compiler/native-compiler build/fd-duplicate-lowest-b
+          cmp build/fd-duplicate-lowest-a/report.json build/fd-duplicate-lowest-b/report.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vfs-fd-duplicate-lowest-${{ github.sha }}
+          path: |
+            build/fd-duplicate-lowest-a/report.json
+            build/fd-duplicate-lowest-b/report.json
+            build/fd-duplicate-lowest-a/duplicate.o
+            build/fd-duplicate-lowest-a/duplicate.object.text
+            build/fd-duplicate-lowest-b/duplicate.o
+            build/fd-duplicate-lowest-b/duplicate.object.text
+            build/fd-duplicate-lowest-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
