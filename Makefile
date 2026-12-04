@@ -3328,3 +3328,9 @@ build/guest-pit-fd-post-snapshot-copy-post-mutant-multiboot.elf: build/guest-pit
 	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf" "$@"
 
 include tools/privileged_io.mk
+
+# A failed external object inspection cannot publish a native build artifact.
+.PHONY: test-build-publication
+test-build-publication: check-compiler | build
+	$(PYTHON) -I -S -B tests/test_build_publication.py "$(HEPTA_COMPILER)"
+test: test-build-publication

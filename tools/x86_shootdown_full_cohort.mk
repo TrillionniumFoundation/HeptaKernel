@@ -3,7 +3,7 @@
 build/x86-shootdown-full-cohort.o: src/x86_shootdown_full_cohort.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.full-cohort.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
-	test -z "$$(nm -u "$$tmp")"; mv "$$tmp" "$@"
+	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 build/x86-shootdown-full-cohort.so: build/x86-shootdown-full-cohort.o
 	ld -shared -z noexecstack -o "$@" "$<"
 build/x86-shootdown-full-cohort-liar.o: tests/negative/x86_shootdown_full_cohort_allow_all.hepta | build check-compiler
