@@ -1,0 +1,121 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(gdt:u64,target:u64,old_star:u64,old_fmask:u64,old_lstar:u64,old_efer:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(gdt:u64,target:u64,old_star:u64,old_fmask:u64,old_lstar:u64,old_efer:u64)
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  enabled:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiescent:bool = compare.eq(enabled,zero)
+  branch quiescent check_range(gdt,target,old_star,old_fmask,old_lstar,old_efer) interrupts_enabled()
+block check_range(rg:u64,rt:u64,rs:u64,rf:u64,rl:u64,re:u64)
+  low:u64 = const() {"value":1048576}
+  last_gdt:u64 = const() {"value":4194232}
+  first_target:u64 = const() {"value":18446603336222244864}
+  last_target:u64 = const() {"value":18446603336225390592}
+  mask:u64 = const() {"value":7}
+  low_bits:u64 = bit.and(rg,mask)
+  rz:u64 = const() {"value":0}
+  aligned:bool = compare.eq(low_bits,rz)
+  g_min:bool = compare.ge(rg,low)
+  g_max:bool = compare.le(rg,last_gdt)
+  g_range:bool = bool.and(g_min,g_max)
+  g_valid:bool = bool.and(g_range,aligned)
+  t_min:bool = compare.ge(rt,first_target)
+  t_max:bool = compare.lt(rt,last_target)
+  t_valid:bool = bool.and(t_min,t_max)
+  ranges:bool = bool.and(g_valid,t_valid)
+  branch ranges check_descriptors(rg,rt,rs,rf,rl,re) invalid_argument()
+block check_descriptors(dg:u64,dt:u64,ds:u64,df:u64,dl:u64,de:u64)
+  descriptors_ok:bool = call(dg) {"function":"gdt_valid"}
+  branch descriptors_ok read_current(dt,ds,df,dl,de) invalid_argument()
+block read_current(ct:u64,cs:u64,cf:u64,cl:u64,ce:u64)
+  star_index:u32 = const() {"value":3221225601}
+  fmask_index:u32 = const() {"value":3221225604}
+  lstar_index:u32 = const() {"value":3221225602}
+  efer_index:u32 = const() {"value":3221225600}
+  star:u64 = x86.msr.read(star_index)
+  fmask:u64 = x86.msr.read(fmask_index)
+  lstar:u64 = x86.msr.read(lstar_index)
+  efer:u64 = x86.msr.read(efer_index)
+  star_match:bool = compare.eq(star,cs)
+  fmask_match:bool = compare.eq(fmask,cf)
+  lstar_match:bool = compare.eq(lstar,cl)
+  efer_match:bool = compare.eq(efer,ce)
+  pair_a:bool = bool.and(star_match,fmask_match)
+  pair_b:bool = bool.and(lstar_match,efer_match)
+  current:bool = bool.and(pair_a,pair_b)
+  branch current check_mode(ct,efer) stale_snapshot()
+block check_mode(mt:u64,me:u64)
+  required_mask:u64 = const() {"value":3329}
+  required_mode:u64 = const() {"value":3328}
+  actual_mode:u64 = bit.and(me,required_mask)
+  mode_ok:bool = compare.eq(actual_mode,required_mode)
+  branch mode_ok activate(mt,me) invalid_argument()
+block activate(accepted_target:u64,accepted_efer:u64)
+  write_star:u32 = const() {"value":3221225601}
+  write_fmask:u32 = const() {"value":3221225604}
+  write_lstar:u32 = const() {"value":3221225602}
+  write_efer:u32 = const() {"value":3221225600}
+  selectors:u64 = const() {"value":13510833241849856}
+  clear_flags:u64 = const() {"value":292608}
+  sce:u64 = const() {"value":1}
+  active_efer:u64 = bit.or(accepted_efer,sce)
+  _ = x86.msr.write(write_star,selectors)
+  _ = x86.msr.write(write_fmask,clear_flags)
+  _ = x86.msr.write(write_lstar,accepted_target)
+  _ = x86.msr.write(write_efer,active_efer)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid_argument()
+  invalid:u64 = const() {"value":6}
+  ret(invalid)
+block stale_snapshot()
+  stale:u64 = const() {"value":9}
+  ret(stale)
+block interrupts_enabled()
+  busy:u64 = const() {"value":16}
+  ret(busy)
+end
+fn gdt_valid(base:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(base:u64)
+  at_kernel_code:u64 = const() {"value":8}
+  at_kernel_data:u64 = const() {"value":16}
+  at_user_data:u64 = const() {"value":56}
+  at_user_code:u64 = const() {"value":64}
+  kernel_code_address:u64 = int.add.wrap(base,at_kernel_code)
+  kernel_data_address:u64 = int.add.wrap(base,at_kernel_data)
+  user_data_address:u64 = int.add.wrap(base,at_user_data)
+  user_code_address:u64 = int.add.wrap(base,at_user_code)
+  kernel_code:u64 = call(kernel_code_address) {"function":"descriptor"}
+  kernel_data:u64 = call(kernel_data_address) {"function":"descriptor"}
+  user_data:u64 = call(user_data_address) {"function":"descriptor"}
+  user_code:u64 = call(user_code_address) {"function":"descriptor"}
+  expected_kernel_code:u64 = const() {"value":49427445715107839}
+  expected_kernel_data:u64 = const() {"value":58425848876826623}
+  expected_user_data:u64 = const() {"value":58531401993093119}
+  expected_user_code:u64 = const() {"value":49532998831374335}
+  kernel_code_ok:bool = compare.eq(kernel_code,expected_kernel_code)
+  kernel_data_ok:bool = compare.eq(kernel_data,expected_kernel_data)
+  user_data_ok:bool = compare.eq(user_data,expected_user_data)
+  user_code_ok:bool = compare.eq(user_code,expected_user_code)
+  kernel_ok:bool = bool.and(kernel_code_ok,kernel_data_ok)
+  user_ok:bool = bool.and(user_data_ok,user_code_ok)
+  valid:bool = bool.and(kernel_ok,user_ok)
+  ret(valid)
+end
+fn descriptor(address:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(address:u64)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low64:u64 = int.cast(low32) {"mode":"wrap"}
+  high64:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high64,shift)
+  full:u64 = bit.or(low64,shifted)
+  without_accessed:u64 = const() {"value":18446742974197923839}
+  normalized:u64 = bit.and(full,without_accessed)
+  ret(normalized)
+end

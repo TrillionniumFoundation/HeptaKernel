@@ -2574,8 +2574,8 @@ rsp0_ring3_exercise64:
     movq %rax, tss64+4(%rip)
 #endif
 #if defined(HEPTAKERNEL_TEST_SYSRET_RING3) || defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
-    /* Real HIA native preflight, then NON-HIA MSR and ring-transition bridge.
-     * This is not a Linux syscall handler or an HIA privileged backend. */
+    /* Real HIA preflight; the explicit native setup profile also owns its
+     * four MSR writes. The actual ring-transition bridge remains NON-HIA. */
     movq $ARENA_MIN, %rdi
     movq $0x602000, %rsi
 #ifdef HEPTAKERNEL_TEST_SYSRET_RFLAGS_BIT3
@@ -2594,6 +2594,13 @@ rsp0_ring3_exercise64:
     testl %eax, %eax
     jne fail64
 #endif
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+    leaq syscall_kernel_entry64(%rip), %rdi
+    movabsq $0xffff800000000000, %r8
+    addq %r8, %rdi
+    movq %rdi, syscall_expected_lstar(%rip)
+    call guest_native_syscall_setup64
+#else
     movl $0xc0000081, %ecx       /* IA32_STAR */
     xorl %eax, %eax
     movl $0x00300008, %edx      /* upper32: user base 0x30, kernel CS 0x08 */
@@ -2610,9 +2617,11 @@ rsp0_ring3_exercise64:
 #endif
     xorl %edx, %edx
     wrmsr
+#endif
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
     /* Hardware RDMSR readback admitted by genuine pinned native HIA.
-     * LSTAR mapping and privilege operations are still NON-HIA. */
+     * The provisioned supervisor mapping is still a NON-HIA obligation. */
+#ifndef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
     leaq syscall_kernel_entry64(%rip), %rdi
     movabsq $0xffff800000000000, %r8
     addq %r8, %rdi
@@ -2622,6 +2631,7 @@ rsp0_ring3_exercise64:
     movq %rdi, %rdx
     shrq $32, %rdx
     wrmsr
+#endif
     movl $0xc0000082, %ecx
     rdmsr
     shlq $32, %rdx
@@ -8401,5 +8411,8 @@ emergency_stack_top:
 #endif
 #ifdef HEPTAKERNEL_NATIVE_CR3_SWITCH
 #include "native_cr3_switch.inc"
+#endif
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+#include "native_syscall_setup.inc"
 #endif
 .section .note.GNU-stack,"",@progbits

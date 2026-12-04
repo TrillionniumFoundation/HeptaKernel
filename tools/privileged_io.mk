@@ -26,3 +26,9 @@ test-guest-native-tss-idt-pic-pit: $(PIT_CPL3_COMMON) build/guest-pit-dispatch-o
 .PHONY: test-guest-native-cr3-switch
 test-guest-native-cr3-switch: $(PIT_CPL3_COMMON) build/guest-pit-dispatch-ok-src.o build/guest-pit-dispatch-wrong-order-src.o build/cr3-boot.o build/boot-cases.bin
 	$(PYTHON) -B tests/test_guest_native_pic_eoi.py --native-init --native-idt --native-tss --native-cr3 --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --legacy-compiler "$(HEPTA_COMPILER)" --qemu "$(QEMU)" --output "$(NATIVE_CR3_SWITCH_OUTPUT)"
+
+# A separate startup contract; the existing SYSRET/IRQ profiles retain their gates.
+NATIVE_SYSCALL_SETUP_OUTPUT ?= build/guest-native-syscall-setup
+.PHONY: test-guest-native-syscall-setup
+test-guest-native-syscall-setup: build/boot-cases.bin
+	$(PYTHON) -B tests/test_guest_native_syscall_setup.py --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --legacy-compiler "$(HEPTA_COMPILER)" --qemu "$(QEMU)" --output "$(NATIVE_SYSCALL_SETUP_OUTPUT)"
