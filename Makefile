@@ -3341,3 +3341,5 @@ include tools/pmm_multi_arena.mk
 include tools/pmm_multi_init.mk
 include tools/multiboot_mmap.mk
 include tools/vfs_guest_io.mk
+
+include tools/vfs_guest_open.mk
