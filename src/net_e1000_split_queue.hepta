@@ -592,7 +592,28 @@ block head(b5_base:u64,b5_dma:u64,b5_slot:u64,b5_next:u32)
   b5_head_at:u64 = const() {"value":14352}
   b5_observed:u32 = call(b5_base,b5_head_at) {"function":"read_reg"}
   b5_matches:bool = compare.eq(b5_observed,b5_next)
-  branch b5_matches completed() hardware_error()
+  branch b5_matches submitted(b5_dma,b5_slot) hardware_error()
+block submitted(c_dma:u64,c_slot:u64)
+  c_ring:u64 = const() {"value":4096}
+  c_stride:u64 = const() {"value":16}
+  c_item:u64 = int.mul.wrap(c_slot,c_stride)
+  c_ring_base:u64 = int.add.wrap(c_dma,c_ring)
+  c_descriptor:u64 = int.add.wrap(c_ring_base,c_item)
+  c_at:u64 = const() {"value":8}
+  c_word:u32 = call(c_descriptor,c_at) {"function":"read_reg"}
+  c_length_mask:u32 = const() {"value":65535}
+  c_command_mask:u32 = const() {"value":4294901760}
+  c_length:u32 = bit.and(c_word,c_length_mask)
+  c_command:u32 = bit.and(c_word,c_command_mask)
+  c_expected:u32 = const() {"value":184549376}
+  c_first:u32 = const() {"value":14}
+  c_last:u32 = const() {"value":1518}
+  c_lower:bool = compare.ge(c_length,c_first)
+  c_upper:bool = compare.le(c_length,c_last)
+  c_size:bool = bool.and(c_lower,c_upper)
+  c_flags:bool = compare.eq(c_command,c_expected)
+  c_valid:bool = bool.and(c_size,c_flags)
+  branch c_valid completed() hardware_error()
 block completed()
   _ = x86.fence.mfence()
   done:u64 = const() {"value":1}
