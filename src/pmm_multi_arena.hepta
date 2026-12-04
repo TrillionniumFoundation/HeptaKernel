@@ -1,0 +1,601 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn pmm_multi_arena(pmm_multi_arena__start__req:readbuf,pmm_multi_arena__start__reply:mutbuf,pmm_multi_arena__start__state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(pmm_multi_arena__start__req:readbuf,pmm_multi_arena__start__reply:mutbuf,pmm_multi_arena__start__state:mutbuf)
+  pmm_multi_arena__start__n:usize = buffer.len(pmm_multi_arena__start__reply)
+  pmm_multi_arena__start__x:usize = const() {"value":24}
+  pmm_multi_arena__start__ok:bool = compare.eq(pmm_multi_arena__start__n,pmm_multi_arena__start__x)
+  branch pmm_multi_arena__start__ok request_size(pmm_multi_arena__start__req,pmm_multi_arena__start__reply,pmm_multi_arena__start__state) short_reply()
+block short_reply()
+  pmm_multi_arena__short_reply__s:u32 = const() {"value":1}
+  ret(pmm_multi_arena__short_reply__s)
+block request_size(pmm_multi_arena__request_size__req:readbuf,pmm_multi_arena__request_size__reply:mutbuf,pmm_multi_arena__request_size__state:mutbuf)
+  pmm_multi_arena__request_size__n:usize = buffer.len(pmm_multi_arena__request_size__req)
+  pmm_multi_arena__request_size__x:usize = const() {"value":32}
+  pmm_multi_arena__request_size__ok:bool = compare.eq(pmm_multi_arena__request_size__n,pmm_multi_arena__request_size__x)
+  branch pmm_multi_arena__request_size__ok decode(pmm_multi_arena__request_size__req,pmm_multi_arena__request_size__reply,pmm_multi_arena__request_size__state) bad_request(pmm_multi_arena__request_size__reply)
+block decode(pmm_multi_arena__decode__req:readbuf,pmm_multi_arena__decode__reply:mutbuf,pmm_multi_arena__decode__state:mutbuf)
+  pmm_multi_arena__decode__p0:usize = const() {"value":0}
+  pmm_multi_arena__decode__p8:usize = const() {"value":8}
+  pmm_multi_arena__decode__p16:usize = const() {"value":16}
+  pmm_multi_arena__decode__p24:usize = const() {"value":24}
+  pmm_multi_arena__decode__op:u64 = call(pmm_multi_arena__decode__req,pmm_multi_arena__decode__p0) {"function":"read_req"}
+  pmm_multi_arena__decode__a:u64 = call(pmm_multi_arena__decode__req,pmm_multi_arena__decode__p8) {"function":"read_req"}
+  pmm_multi_arena__decode__b:u64 = call(pmm_multi_arena__decode__req,pmm_multi_arena__decode__p16) {"function":"read_req"}
+  pmm_multi_arena__decode__c:u64 = call(pmm_multi_arena__decode__req,pmm_multi_arena__decode__p24) {"function":"read_req"}
+  pmm_multi_arena__decode__max:u64 = const() {"value":2}
+  pmm_multi_arena__decode__known:bool = compare.le(pmm_multi_arena__decode__op,pmm_multi_arena__decode__max)
+  branch pmm_multi_arena__decode__known arguments(pmm_multi_arena__decode__reply,pmm_multi_arena__decode__state,pmm_multi_arena__decode__op,pmm_multi_arena__decode__a,pmm_multi_arena__decode__b,pmm_multi_arena__decode__c) unknown(pmm_multi_arena__decode__reply)
+block arguments(pmm_multi_arena__arguments__reply:mutbuf,pmm_multi_arena__arguments__state:mutbuf,pmm_multi_arena__arguments__op:u64,pmm_multi_arena__arguments__a:u64,pmm_multi_arena__arguments__b:u64,pmm_multi_arena__arguments__c:u64)
+  pmm_multi_arena__arguments__z:u64 = const() {"value":0}
+  pmm_multi_arena__arguments__unused:u64 = bit.or(pmm_multi_arena__arguments__b,pmm_multi_arena__arguments__c)
+  pmm_multi_arena__arguments__clean:bool = compare.eq(pmm_multi_arena__arguments__unused,pmm_multi_arena__arguments__z)
+  branch pmm_multi_arena__arguments__clean select_args(pmm_multi_arena__arguments__reply,pmm_multi_arena__arguments__state,pmm_multi_arena__arguments__op,pmm_multi_arena__arguments__a) bad_args(pmm_multi_arena__arguments__reply)
+block select_args(pmm_multi_arena__select_args__reply:mutbuf,pmm_multi_arena__select_args__state:mutbuf,pmm_multi_arena__select_args__op:u64,pmm_multi_arena__select_args__a:u64)
+  pmm_multi_arena__select_args__z:u64 = const() {"value":0}
+  pmm_multi_arena__select_args__alloc:bool = compare.eq(pmm_multi_arena__select_args__op,pmm_multi_arena__select_args__z)
+  branch pmm_multi_arena__select_args__alloc alloc_args(pmm_multi_arena__select_args__reply,pmm_multi_arena__select_args__state,pmm_multi_arena__select_args__op,pmm_multi_arena__select_args__a) other_args(pmm_multi_arena__select_args__reply,pmm_multi_arena__select_args__state,pmm_multi_arena__select_args__op,pmm_multi_arena__select_args__a)
+block alloc_args(pmm_multi_arena__alloc_args__reply:mutbuf,pmm_multi_arena__alloc_args__state:mutbuf,pmm_multi_arena__alloc_args__op:u64,pmm_multi_arena__alloc_args__a:u64)
+  pmm_multi_arena__alloc_args__z:u64 = const() {"value":0}
+  pmm_multi_arena__alloc_args__one:u64 = const() {"value":1}
+  pmm_multi_arena__alloc_args__max:u64 = const() {"value":1099511627776}
+  pmm_multi_arena__alloc_args__mask:u64 = int.sub.wrap(pmm_multi_arena__alloc_args__a,pmm_multi_arena__alloc_args__one)
+  pmm_multi_arena__alloc_args__bits:u64 = bit.and(pmm_multi_arena__alloc_args__a,pmm_multi_arena__alloc_args__mask)
+  pmm_multi_arena__alloc_args__power:bool = compare.eq(pmm_multi_arena__alloc_args__bits,pmm_multi_arena__alloc_args__z)
+  pmm_multi_arena__alloc_args__positive:bool = compare.gt(pmm_multi_arena__alloc_args__a,pmm_multi_arena__alloc_args__z)
+  pmm_multi_arena__alloc_args__bounded:bool = compare.le(pmm_multi_arena__alloc_args__a,pmm_multi_arena__alloc_args__max)
+  pmm_multi_arena__alloc_args__p:bool = bool.and(pmm_multi_arena__alloc_args__power,pmm_multi_arena__alloc_args__positive)
+  pmm_multi_arena__alloc_args__ok:bool = bool.and(pmm_multi_arena__alloc_args__p,pmm_multi_arena__alloc_args__bounded)
+  branch pmm_multi_arena__alloc_args__ok inspect(pmm_multi_arena__alloc_args__reply,pmm_multi_arena__alloc_args__state,pmm_multi_arena__alloc_args__op,pmm_multi_arena__alloc_args__a) bad_args(pmm_multi_arena__alloc_args__reply)
+block other_args(pmm_multi_arena__other_args__reply:mutbuf,pmm_multi_arena__other_args__state:mutbuf,pmm_multi_arena__other_args__op:u64,pmm_multi_arena__other_args__a:u64)
+  pmm_multi_arena__other_args__one:u64 = const() {"value":1}
+  pmm_multi_arena__other_args__release:bool = compare.eq(pmm_multi_arena__other_args__op,pmm_multi_arena__other_args__one)
+  branch pmm_multi_arena__other_args__release release_args(pmm_multi_arena__other_args__reply,pmm_multi_arena__other_args__state,pmm_multi_arena__other_args__op,pmm_multi_arena__other_args__a) count_args(pmm_multi_arena__other_args__reply,pmm_multi_arena__other_args__state,pmm_multi_arena__other_args__op,pmm_multi_arena__other_args__a)
+block release_args(pmm_multi_arena__release_args__reply:mutbuf,pmm_multi_arena__release_args__state:mutbuf,pmm_multi_arena__release_args__op:u64,pmm_multi_arena__release_args__a:u64)
+  pmm_multi_arena__release_args__mask:u64 = const() {"value":4095}
+  pmm_multi_arena__release_args__limit:u64 = const() {"value":4503599627370496}
+  pmm_multi_arena__release_args__z:u64 = const() {"value":0}
+  pmm_multi_arena__release_args__rem:u64 = bit.and(pmm_multi_arena__release_args__a,pmm_multi_arena__release_args__mask)
+  pmm_multi_arena__release_args__aligned:bool = compare.eq(pmm_multi_arena__release_args__rem,pmm_multi_arena__release_args__z)
+  pmm_multi_arena__release_args__bounded:bool = compare.lt(pmm_multi_arena__release_args__a,pmm_multi_arena__release_args__limit)
+  pmm_multi_arena__release_args__ok:bool = bool.and(pmm_multi_arena__release_args__aligned,pmm_multi_arena__release_args__bounded)
+  branch pmm_multi_arena__release_args__ok inspect(pmm_multi_arena__release_args__reply,pmm_multi_arena__release_args__state,pmm_multi_arena__release_args__op,pmm_multi_arena__release_args__a) bad_release(pmm_multi_arena__release_args__reply)
+block count_args(pmm_multi_arena__count_args__reply:mutbuf,pmm_multi_arena__count_args__state:mutbuf,pmm_multi_arena__count_args__op:u64,pmm_multi_arena__count_args__a:u64)
+  pmm_multi_arena__count_args__z:u64 = const() {"value":0}
+  pmm_multi_arena__count_args__ok:bool = compare.eq(pmm_multi_arena__count_args__a,pmm_multi_arena__count_args__z)
+  branch pmm_multi_arena__count_args__ok inspect(pmm_multi_arena__count_args__reply,pmm_multi_arena__count_args__state,pmm_multi_arena__count_args__op,pmm_multi_arena__count_args__a) bad_args(pmm_multi_arena__count_args__reply)
+block inspect(pmm_multi_arena__inspect__reply:mutbuf,pmm_multi_arena__inspect__state:mutbuf,pmm_multi_arena__inspect__op:u64,pmm_multi_arena__inspect__a:u64)
+  pmm_multi_arena__inspect__free:u64 = call(pmm_multi_arena__inspect__state) {"function":"validate_state"}
+  pmm_multi_arena__inspect__invalid:u64 = const() {"value":18446744073709551615}
+  pmm_multi_arena__inspect__ok:bool = compare.ne(pmm_multi_arena__inspect__free,pmm_multi_arena__inspect__invalid)
+  branch pmm_multi_arena__inspect__ok dispatch(pmm_multi_arena__inspect__reply,pmm_multi_arena__inspect__state,pmm_multi_arena__inspect__op,pmm_multi_arena__inspect__a,pmm_multi_arena__inspect__free) bad_state(pmm_multi_arena__inspect__reply)
+block dispatch(pmm_multi_arena__dispatch__reply:mutbuf,pmm_multi_arena__dispatch__state:mutbuf,pmm_multi_arena__dispatch__op:u64,pmm_multi_arena__dispatch__a:u64,pmm_multi_arena__dispatch__free:u64)
+  pmm_multi_arena__dispatch__two:u64 = const() {"value":2}
+  pmm_multi_arena__dispatch__count:bool = compare.eq(pmm_multi_arena__dispatch__op,pmm_multi_arena__dispatch__two)
+  branch pmm_multi_arena__dispatch__count count_reply(pmm_multi_arena__dispatch__reply,pmm_multi_arena__dispatch__free) begin(pmm_multi_arena__dispatch__reply,pmm_multi_arena__dispatch__state,pmm_multi_arena__dispatch__op,pmm_multi_arena__dispatch__a)
+block count_reply(pmm_multi_arena__count_reply__reply:mutbuf,pmm_multi_arena__count_reply__free:u64)
+  pmm_multi_arena__count_reply__ok:u32 = const() {"value":0}
+  pmm_multi_arena__count_reply__none:u64 = const() {"value":18446744073709551615}
+  pmm_multi_arena__count_reply__r:u32 = call(pmm_multi_arena__count_reply__reply,pmm_multi_arena__count_reply__ok,pmm_multi_arena__count_reply__free,pmm_multi_arena__count_reply__none) {"function":"write_reply"}
+  ret(pmm_multi_arena__count_reply__r)
+block begin(pmm_multi_arena__begin__reply:mutbuf,pmm_multi_arena__begin__state:mutbuf,pmm_multi_arena__begin__op:u64,pmm_multi_arena__begin__a:u64)
+  pmm_multi_arena__begin__p:usize = const() {"value":16}
+  pmm_multi_arena__begin__n:u64 = call(pmm_multi_arena__begin__state,pmm_multi_arena__begin__p) {"function":"read_state"}
+  pmm_multi_arena__begin__z:u64 = const() {"value":0}
+  jump scan(pmm_multi_arena__begin__reply,pmm_multi_arena__begin__state,pmm_multi_arena__begin__op,pmm_multi_arena__begin__a,pmm_multi_arena__begin__n,pmm_multi_arena__begin__z)
+block scan(pmm_multi_arena__scan__reply:mutbuf,pmm_multi_arena__scan__state:mutbuf,pmm_multi_arena__scan__op:u64,pmm_multi_arena__scan__a:u64,pmm_multi_arena__scan__n:u64,pmm_multi_arena__scan__i:u64)
+  pmm_multi_arena__scan__more:bool = compare.lt(pmm_multi_arena__scan__i,pmm_multi_arena__scan__n)
+  branch pmm_multi_arena__scan__more select_arena(pmm_multi_arena__scan__reply,pmm_multi_arena__scan__state,pmm_multi_arena__scan__op,pmm_multi_arena__scan__a,pmm_multi_arena__scan__n,pmm_multi_arena__scan__i) not_found(pmm_multi_arena__scan__reply,pmm_multi_arena__scan__op)
+block select_arena(pmm_multi_arena__select_arena__reply:mutbuf,pmm_multi_arena__select_arena__state:mutbuf,pmm_multi_arena__select_arena__op:u64,pmm_multi_arena__select_arena__a:u64,pmm_multi_arena__select_arena__n:u64,pmm_multi_arena__select_arena__i:u64)
+  pmm_multi_arena__select_arena__offset:u64 = call(pmm_multi_arena__select_arena__state,pmm_multi_arena__select_arena__i) {"function":"arena_offset"}
+  pmm_multi_arena__select_arena__z:u64 = const() {"value":0}
+  pmm_multi_arena__select_arena__alloc:bool = compare.eq(pmm_multi_arena__select_arena__op,pmm_multi_arena__select_arena__z)
+  branch pmm_multi_arena__select_arena__alloc find_free(pmm_multi_arena__select_arena__reply,pmm_multi_arena__select_arena__state,pmm_multi_arena__select_arena__a,pmm_multi_arena__select_arena__n,pmm_multi_arena__select_arena__i,pmm_multi_arena__select_arena__offset) find_address(pmm_multi_arena__select_arena__reply,pmm_multi_arena__select_arena__state,pmm_multi_arena__select_arena__a,pmm_multi_arena__select_arena__n,pmm_multi_arena__select_arena__i,pmm_multi_arena__select_arena__offset)
+block find_free(pmm_multi_arena__find_free__reply:mutbuf,pmm_multi_arena__find_free__state:mutbuf,pmm_multi_arena__find_free__a:u64,pmm_multi_arena__find_free__n:u64,pmm_multi_arena__find_free__i:u64,pmm_multi_arena__find_free__o:u64)
+  pmm_multi_arena__find_free__page:u64 = call(pmm_multi_arena__find_free__state,pmm_multi_arena__find_free__o,pmm_multi_arena__find_free__a) {"function":"aligned_free_page"}
+  pmm_multi_arena__find_free__none:u64 = const() {"value":18446744073709551615}
+  pmm_multi_arena__find_free__hit:bool = compare.ne(pmm_multi_arena__find_free__page,pmm_multi_arena__find_free__none)
+  pmm_multi_arena__find_free__z:u64 = const() {"value":0}
+  branch pmm_multi_arena__find_free__hit commit(pmm_multi_arena__find_free__reply,pmm_multi_arena__find_free__state,pmm_multi_arena__find_free__z,pmm_multi_arena__find_free__i,pmm_multi_arena__find_free__o,pmm_multi_arena__find_free__page) next_arena(pmm_multi_arena__find_free__reply,pmm_multi_arena__find_free__state,pmm_multi_arena__find_free__z,pmm_multi_arena__find_free__a,pmm_multi_arena__find_free__n,pmm_multi_arena__find_free__i)
+block find_address(pmm_multi_arena__find_address__reply:mutbuf,pmm_multi_arena__find_address__state:mutbuf,pmm_multi_arena__find_address__a:u64,pmm_multi_arena__find_address__n:u64,pmm_multi_arena__find_address__i:u64,pmm_multi_arena__find_address__o:u64)
+  pmm_multi_arena__find_address__p16:u64 = const() {"value":16}
+  pmm_multi_arena__find_address__p8:u64 = const() {"value":8}
+  pmm_multi_arena__find_address__pagebytes:u64 = const() {"value":4096}
+  pmm_multi_arena__find_address__br:u64 = int.add.wrap(pmm_multi_arena__find_address__o,pmm_multi_arena__find_address__p16)
+  pmm_multi_arena__find_address__pr:u64 = int.add.wrap(pmm_multi_arena__find_address__o,pmm_multi_arena__find_address__p8)
+  pmm_multi_arena__find_address__ba:usize = int.cast(pmm_multi_arena__find_address__br) {"mode":"wrap"}
+  pmm_multi_arena__find_address__pa:usize = int.cast(pmm_multi_arena__find_address__pr) {"mode":"wrap"}
+  pmm_multi_arena__find_address__base:u64 = call(pmm_multi_arena__find_address__state,pmm_multi_arena__find_address__ba) {"function":"read_state"}
+  pmm_multi_arena__find_address__pages:u64 = call(pmm_multi_arena__find_address__state,pmm_multi_arena__find_address__pa) {"function":"read_state"}
+  pmm_multi_arena__find_address__span:u64 = int.mul.wrap(pmm_multi_arena__find_address__pages,pmm_multi_arena__find_address__pagebytes)
+  pmm_multi_arena__find_address__end:u64 = int.add.wrap(pmm_multi_arena__find_address__base,pmm_multi_arena__find_address__span)
+  pmm_multi_arena__find_address__lo:bool = compare.ge(pmm_multi_arena__find_address__a,pmm_multi_arena__find_address__base)
+  pmm_multi_arena__find_address__hi:bool = compare.lt(pmm_multi_arena__find_address__a,pmm_multi_arena__find_address__end)
+  pmm_multi_arena__find_address__hit:bool = bool.and(pmm_multi_arena__find_address__lo,pmm_multi_arena__find_address__hi)
+  pmm_multi_arena__find_address__one:u64 = const() {"value":1}
+  branch pmm_multi_arena__find_address__hit release_page(pmm_multi_arena__find_address__reply,pmm_multi_arena__find_address__state,pmm_multi_arena__find_address__a,pmm_multi_arena__find_address__i,pmm_multi_arena__find_address__o,pmm_multi_arena__find_address__base) next_arena(pmm_multi_arena__find_address__reply,pmm_multi_arena__find_address__state,pmm_multi_arena__find_address__one,pmm_multi_arena__find_address__a,pmm_multi_arena__find_address__n,pmm_multi_arena__find_address__i)
+block release_page(pmm_multi_arena__release_page__reply:mutbuf,pmm_multi_arena__release_page__state:mutbuf,pmm_multi_arena__release_page__a:u64,pmm_multi_arena__release_page__i:u64,pmm_multi_arena__release_page__o:u64,pmm_multi_arena__release_page__base:u64)
+  pmm_multi_arena__release_page__shift:u64 = const() {"value":12}
+  pmm_multi_arena__release_page__delta:u64 = int.sub.wrap(pmm_multi_arena__release_page__a,pmm_multi_arena__release_page__base)
+  pmm_multi_arena__release_page__page:u64 = int.shr.checked(pmm_multi_arena__release_page__delta,pmm_multi_arena__release_page__shift)
+  pmm_multi_arena__release_page__p24:u64 = const() {"value":24}
+  pmm_multi_arena__release_page__raw:u64 = int.add.wrap(pmm_multi_arena__release_page__o,pmm_multi_arena__release_page__p24)
+  pmm_multi_arena__release_page__at:usize = int.cast(pmm_multi_arena__release_page__raw) {"mode":"wrap"}
+  pmm_multi_arena__release_page__reserved:u64 = call(pmm_multi_arena__release_page__state,pmm_multi_arena__release_page__at) {"function":"read_state"}
+  pmm_multi_arena__release_page__dynamic:bool = compare.ge(pmm_multi_arena__release_page__page,pmm_multi_arena__release_page__reserved)
+  pmm_multi_arena__release_page__used:bool = call(pmm_multi_arena__release_page__state,pmm_multi_arena__release_page__o,pmm_multi_arena__release_page__page) {"function":"bitmap_used"}
+  pmm_multi_arena__release_page__ok:bool = bool.and(pmm_multi_arena__release_page__dynamic,pmm_multi_arena__release_page__used)
+  pmm_multi_arena__release_page__one:u64 = const() {"value":1}
+  branch pmm_multi_arena__release_page__ok commit(pmm_multi_arena__release_page__reply,pmm_multi_arena__release_page__state,pmm_multi_arena__release_page__one,pmm_multi_arena__release_page__i,pmm_multi_arena__release_page__o,pmm_multi_arena__release_page__page) bad_release(pmm_multi_arena__release_page__reply)
+block next_arena(pmm_multi_arena__next_arena__reply:mutbuf,pmm_multi_arena__next_arena__state:mutbuf,pmm_multi_arena__next_arena__op:u64,pmm_multi_arena__next_arena__a:u64,pmm_multi_arena__next_arena__n:u64,pmm_multi_arena__next_arena__i:u64)
+  pmm_multi_arena__next_arena__one:u64 = const() {"value":1}
+  pmm_multi_arena__next_arena__next:u64 = int.add.wrap(pmm_multi_arena__next_arena__i,pmm_multi_arena__next_arena__one)
+  jump scan(pmm_multi_arena__next_arena__reply,pmm_multi_arena__next_arena__state,pmm_multi_arena__next_arena__op,pmm_multi_arena__next_arena__a,pmm_multi_arena__next_arena__n,pmm_multi_arena__next_arena__next)
+block not_found(pmm_multi_arena__not_found__reply:mutbuf,pmm_multi_arena__not_found__op:u64)
+  pmm_multi_arena__not_found__z:u64 = const() {"value":0}
+  pmm_multi_arena__not_found__alloc:bool = compare.eq(pmm_multi_arena__not_found__op,pmm_multi_arena__not_found__z)
+  branch pmm_multi_arena__not_found__alloc exhausted(pmm_multi_arena__not_found__reply) bad_release(pmm_multi_arena__not_found__reply)
+block commit(pmm_multi_arena__commit__reply:mutbuf,pmm_multi_arena__commit__state:mutbuf,pmm_multi_arena__commit__op:u64,pmm_multi_arena__commit__arena:u64,pmm_multi_arena__commit__o:u64,pmm_multi_arena__commit__page:u64)
+  pmm_multi_arena__commit__a:u64 = call(pmm_multi_arena__commit__state,pmm_multi_arena__commit__o,pmm_multi_arena__commit__page,pmm_multi_arena__commit__op) {"function":"toggle_page"}
+  pmm_multi_arena__commit__ok:u32 = const() {"value":0}
+  pmm_multi_arena__commit__r:u32 = call(pmm_multi_arena__commit__reply,pmm_multi_arena__commit__ok,pmm_multi_arena__commit__a,pmm_multi_arena__commit__arena) {"function":"write_reply"}
+  ret(pmm_multi_arena__commit__r)
+block bad_request(pmm_multi_arena__bad_request__reply:mutbuf)
+  pmm_multi_arena__bad_request__s:u32 = const() {"value":2}
+  pmm_multi_arena__bad_request__r:u32 = call(pmm_multi_arena__bad_request__reply,pmm_multi_arena__bad_request__s) {"function":"fail_reply"}
+  ret(pmm_multi_arena__bad_request__r)
+block unknown(pmm_multi_arena__unknown__reply:mutbuf)
+  pmm_multi_arena__unknown__s:u32 = const() {"value":3}
+  pmm_multi_arena__unknown__r:u32 = call(pmm_multi_arena__unknown__reply,pmm_multi_arena__unknown__s) {"function":"fail_reply"}
+  ret(pmm_multi_arena__unknown__r)
+block bad_state(pmm_multi_arena__bad_state__reply:mutbuf)
+  pmm_multi_arena__bad_state__s:u32 = const() {"value":4}
+  pmm_multi_arena__bad_state__r:u32 = call(pmm_multi_arena__bad_state__reply,pmm_multi_arena__bad_state__s) {"function":"fail_reply"}
+  ret(pmm_multi_arena__bad_state__r)
+block exhausted(pmm_multi_arena__exhausted__reply:mutbuf)
+  pmm_multi_arena__exhausted__s:u32 = const() {"value":5}
+  pmm_multi_arena__exhausted__r:u32 = call(pmm_multi_arena__exhausted__reply,pmm_multi_arena__exhausted__s) {"function":"fail_reply"}
+  ret(pmm_multi_arena__exhausted__r)
+block bad_args(pmm_multi_arena__bad_args__reply:mutbuf)
+  pmm_multi_arena__bad_args__s:u32 = const() {"value":6}
+  pmm_multi_arena__bad_args__r:u32 = call(pmm_multi_arena__bad_args__reply,pmm_multi_arena__bad_args__s) {"function":"fail_reply"}
+  ret(pmm_multi_arena__bad_args__r)
+block bad_release(pmm_multi_arena__bad_release__reply:mutbuf)
+  pmm_multi_arena__bad_release__s:u32 = const() {"value":7}
+  pmm_multi_arena__bad_release__r:u32 = call(pmm_multi_arena__bad_release__reply,pmm_multi_arena__bad_release__s) {"function":"fail_reply"}
+  ret(pmm_multi_arena__bad_release__r)
+end
+fn validate_state(validate_state__start__state:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(validate_state__start__state:mutbuf)
+  validate_state__start__n:usize = buffer.len(validate_state__start__state)
+  validate_state__start__min:usize = const() {"value":24}
+  validate_state__start__max:usize = const() {"value":264480}
+  validate_state__start__lo:bool = compare.ge(validate_state__start__n,validate_state__start__min)
+  validate_state__start__hi:bool = compare.le(validate_state__start__n,validate_state__start__max)
+  validate_state__start__ok:bool = bool.and(validate_state__start__lo,validate_state__start__hi)
+  branch validate_state__start__ok header(validate_state__start__state,validate_state__start__n) invalid()
+block header(validate_state__header__state:mutbuf,validate_state__header__n:usize)
+  validate_state__header__p0:usize = const() {"value":0}
+  validate_state__header__p8:usize = const() {"value":8}
+  validate_state__header__p16:usize = const() {"value":16}
+  validate_state__header__magic:u64 = call(validate_state__header__state,validate_state__header__p0) {"function":"read_state"}
+  validate_state__header__version:u64 = call(validate_state__header__state,validate_state__header__p8) {"function":"read_state"}
+  validate_state__header__count:u64 = call(validate_state__header__state,validate_state__header__p16) {"function":"read_state"}
+  validate_state__header__expect:u64 = const() {"value":3544385890552728392}
+  validate_state__header__one:u64 = const() {"value":1}
+  validate_state__header__max:u64 = const() {"value":32}
+  validate_state__header__m:bool = compare.eq(validate_state__header__magic,validate_state__header__expect)
+  validate_state__header__v:bool = compare.eq(validate_state__header__version,validate_state__header__one)
+  validate_state__header__c0:bool = compare.ge(validate_state__header__count,validate_state__header__one)
+  validate_state__header__c1:bool = compare.le(validate_state__header__count,validate_state__header__max)
+  validate_state__header__a:bool = bool.and(validate_state__header__m,validate_state__header__v)
+  validate_state__header__b:bool = bool.and(validate_state__header__c0,validate_state__header__c1)
+  validate_state__header__ok:bool = bool.and(validate_state__header__a,validate_state__header__b)
+  branch validate_state__header__ok table(validate_state__header__state,validate_state__header__n,validate_state__header__count) invalid()
+block table(validate_state__table__state:mutbuf,validate_state__table__size:usize,validate_state__table__n:u64)
+  validate_state__table__eight:u64 = const() {"value":8}
+  validate_state__table__prefix:u64 = const() {"value":32}
+  validate_state__table__bytes:u64 = int.mul.wrap(validate_state__table__n,validate_state__table__eight)
+  validate_state__table__need:u64 = int.add.wrap(validate_state__table__prefix,validate_state__table__bytes)
+  validate_state__table__full:u64 = int.cast(validate_state__table__size) {"mode":"wrap"}
+  validate_state__table__ok:bool = compare.ge(validate_state__table__full,validate_state__table__need)
+  branch validate_state__table__ok edges(validate_state__table__state,validate_state__table__n,validate_state__table__need,validate_state__table__full) invalid()
+block edges(validate_state__edges__state:mutbuf,validate_state__edges__n:u64,validate_state__edges__need:u64,validate_state__edges__full:u64)
+  validate_state__edges__z:u64 = const() {"value":0}
+  validate_state__edges__first:u64 = call(validate_state__edges__state,validate_state__edges__z) {"function":"arena_offset"}
+  validate_state__edges__last:u64 = call(validate_state__edges__state,validate_state__edges__n) {"function":"arena_offset"}
+  validate_state__edges__f:bool = compare.eq(validate_state__edges__first,validate_state__edges__need)
+  validate_state__edges__l:bool = compare.eq(validate_state__edges__last,validate_state__edges__full)
+  validate_state__edges__ok:bool = bool.and(validate_state__edges__f,validate_state__edges__l)
+  branch validate_state__edges__ok scan(validate_state__edges__state,validate_state__edges__n,validate_state__edges__z,validate_state__edges__z) invalid()
+block scan(validate_state__scan__state:mutbuf,validate_state__scan__n:u64,validate_state__scan__i:u64,validate_state__scan__total:u64)
+  validate_state__scan__more:bool = compare.lt(validate_state__scan__i,validate_state__scan__n)
+  branch validate_state__scan__more inspect(validate_state__scan__state,validate_state__scan__n,validate_state__scan__i,validate_state__scan__total) accepted(validate_state__scan__total)
+block inspect(validate_state__inspect__state:mutbuf,validate_state__inspect__n:u64,validate_state__inspect__i:u64,validate_state__inspect__total:u64)
+  validate_state__inspect__one:u64 = const() {"value":1}
+  validate_state__inspect__next:u64 = int.add.wrap(validate_state__inspect__i,validate_state__inspect__one)
+  validate_state__inspect__lo:u64 = call(validate_state__inspect__state,validate_state__inspect__i) {"function":"arena_offset"}
+  validate_state__inspect__hi:u64 = call(validate_state__inspect__state,validate_state__inspect__next) {"function":"arena_offset"}
+  validate_state__inspect__ok:bool = call(validate_state__inspect__state,validate_state__inspect__lo,validate_state__inspect__hi) {"function":"validate_zone"}
+  branch validate_state__inspect__ok overlaps(validate_state__inspect__state,validate_state__inspect__n,validate_state__inspect__i,validate_state__inspect__total,validate_state__inspect__lo,validate_state__inspect__next) invalid()
+block overlaps(validate_state__overlaps__state:mutbuf,validate_state__overlaps__n:u64,validate_state__overlaps__i:u64,validate_state__overlaps__total:u64,validate_state__overlaps__o:u64,validate_state__overlaps__next:u64)
+  validate_state__overlaps__ok:bool = call(validate_state__overlaps__state,validate_state__overlaps__o,validate_state__overlaps__i) {"function":"disjoint_prior"}
+  branch validate_state__overlaps__ok accumulate(validate_state__overlaps__state,validate_state__overlaps__n,validate_state__overlaps__total,validate_state__overlaps__o,validate_state__overlaps__next) invalid()
+block accumulate(validate_state__accumulate__state:mutbuf,validate_state__accumulate__n:u64,validate_state__accumulate__total:u64,validate_state__accumulate__o:u64,validate_state__accumulate__next:u64)
+  validate_state__accumulate__p32:u64 = const() {"value":32}
+  validate_state__accumulate__raw:u64 = int.add.wrap(validate_state__accumulate__o,validate_state__accumulate__p32)
+  validate_state__accumulate__at:usize = int.cast(validate_state__accumulate__raw) {"mode":"wrap"}
+  validate_state__accumulate__free:u64 = call(validate_state__accumulate__state,validate_state__accumulate__at) {"function":"read_state"}
+  validate_state__accumulate__sum:u64 = int.add.wrap(validate_state__accumulate__total,validate_state__accumulate__free)
+  jump scan(validate_state__accumulate__state,validate_state__accumulate__n,validate_state__accumulate__next,validate_state__accumulate__sum)
+block accepted(validate_state__accepted__total:u64)
+  ret(validate_state__accepted__total)
+block invalid()
+  validate_state__invalid__bad:u64 = const() {"value":18446744073709551615}
+  ret(validate_state__invalid__bad)
+end
+fn validate_zone(validate_zone__start__state:mutbuf,validate_zone__start__lo:u64,validate_zone__start__hi:u64) -> (bool) effects(read,trap) entry(start)
+block start(validate_zone__start__state:mutbuf,validate_zone__start__lo:u64,validate_zone__start__hi:u64)
+  validate_zone__start__len:usize = buffer.len(validate_zone__start__state)
+  validate_zone__start__full:u64 = int.cast(validate_zone__start__len) {"mode":"wrap"}
+  validate_zone__start__header:u64 = const() {"value":64}
+  validate_zone__start__ordered:bool = compare.le(validate_zone__start__lo,validate_zone__start__hi)
+  validate_zone__start__bounded:bool = compare.le(validate_zone__start__hi,validate_zone__start__full)
+  validate_zone__start__span:u64 = int.sub.wrap(validate_zone__start__hi,validate_zone__start__lo)
+  validate_zone__start__enough:bool = compare.ge(validate_zone__start__span,validate_zone__start__header)
+  validate_zone__start__p:bool = bool.and(validate_zone__start__ordered,validate_zone__start__bounded)
+  validate_zone__start__ok:bool = bool.and(validate_zone__start__p,validate_zone__start__enough)
+  branch validate_zone__start__ok decode(validate_zone__start__state,validate_zone__start__lo,validate_zone__start__span) invalid()
+block decode(validate_zone__decode__state:mutbuf,validate_zone__decode__o:u64,validate_zone__decode__bytes:u64)
+  validate_zone__decode__p8:u64 = const() {"value":8}
+  validate_zone__decode__p16:u64 = const() {"value":16}
+  validate_zone__decode__p24:u64 = const() {"value":24}
+  validate_zone__decode__p32:u64 = const() {"value":32}
+  validate_zone__decode__rp:u64 = int.add.wrap(validate_zone__decode__o,validate_zone__decode__p8)
+  validate_zone__decode__rb:u64 = int.add.wrap(validate_zone__decode__o,validate_zone__decode__p16)
+  validate_zone__decode__rr:u64 = int.add.wrap(validate_zone__decode__o,validate_zone__decode__p24)
+  validate_zone__decode__rf:u64 = int.add.wrap(validate_zone__decode__o,validate_zone__decode__p32)
+  validate_zone__decode__am:usize = int.cast(validate_zone__decode__o) {"mode":"wrap"}
+  validate_zone__decode__ap:usize = int.cast(validate_zone__decode__rp) {"mode":"wrap"}
+  validate_zone__decode__ab:usize = int.cast(validate_zone__decode__rb) {"mode":"wrap"}
+  validate_zone__decode__ar:usize = int.cast(validate_zone__decode__rr) {"mode":"wrap"}
+  validate_zone__decode__af:usize = int.cast(validate_zone__decode__rf) {"mode":"wrap"}
+  validate_zone__decode__magic:u64 = call(validate_zone__decode__state,validate_zone__decode__am) {"function":"read_state"}
+  validate_zone__decode__pages:u64 = call(validate_zone__decode__state,validate_zone__decode__ap) {"function":"read_state"}
+  validate_zone__decode__base:u64 = call(validate_zone__decode__state,validate_zone__decode__ab) {"function":"read_state"}
+  validate_zone__decode__reserved:u64 = call(validate_zone__decode__state,validate_zone__decode__ar) {"function":"read_state"}
+  validate_zone__decode__free:u64 = call(validate_zone__decode__state,validate_zone__decode__af) {"function":"read_state"}
+  validate_zone__decode__expect:u64 = const() {"value":3552580688320940353}
+  validate_zone__decode__ok:bool = compare.eq(validate_zone__decode__magic,validate_zone__decode__expect)
+  branch validate_zone__decode__ok geometry(validate_zone__decode__state,validate_zone__decode__o,validate_zone__decode__bytes,validate_zone__decode__pages,validate_zone__decode__base,validate_zone__decode__reserved,validate_zone__decode__free) invalid()
+block geometry(validate_zone__geometry__state:mutbuf,validate_zone__geometry__o:u64,validate_zone__geometry__bytes:u64,validate_zone__geometry__pages:u64,validate_zone__geometry__base:u64,validate_zone__geometry__reserved:u64,validate_zone__geometry__free:u64)
+  validate_zone__geometry__z:u64 = const() {"value":0}
+  validate_zone__geometry__pagecap:u64 = const() {"value":65536}
+  validate_zone__geometry__pagebytes:u64 = const() {"value":4096}
+  validate_zone__geometry__mask:u64 = const() {"value":4095}
+  validate_zone__geometry__limit:u64 = const() {"value":4503599627370496}
+  validate_zone__geometry__positive:bool = compare.gt(validate_zone__geometry__pages,validate_zone__geometry__z)
+  validate_zone__geometry__countfit:bool = compare.le(validate_zone__geometry__pages,validate_zone__geometry__pagecap)
+  validate_zone__geometry__prefixfit:bool = compare.le(validate_zone__geometry__reserved,validate_zone__geometry__pages)
+  validate_zone__geometry__maxfree:u64 = int.sub.wrap(validate_zone__geometry__pages,validate_zone__geometry__reserved)
+  validate_zone__geometry__freefit:bool = compare.le(validate_zone__geometry__free,validate_zone__geometry__maxfree)
+  validate_zone__geometry__low:u64 = bit.and(validate_zone__geometry__base,validate_zone__geometry__mask)
+  validate_zone__geometry__aligned:bool = compare.eq(validate_zone__geometry__low,validate_zone__geometry__z)
+  validate_zone__geometry__startfit:bool = compare.lt(validate_zone__geometry__base,validate_zone__geometry__limit)
+  validate_zone__geometry__span:u64 = int.mul.wrap(validate_zone__geometry__pages,validate_zone__geometry__pagebytes)
+  validate_zone__geometry__room:u64 = int.sub.wrap(validate_zone__geometry__limit,validate_zone__geometry__base)
+  validate_zone__geometry__endfit:bool = compare.le(validate_zone__geometry__span,validate_zone__geometry__room)
+  validate_zone__geometry__a:bool = bool.and(validate_zone__geometry__positive,validate_zone__geometry__countfit)
+  validate_zone__geometry__b:bool = bool.and(validate_zone__geometry__prefixfit,validate_zone__geometry__freefit)
+  validate_zone__geometry__c:bool = bool.and(validate_zone__geometry__aligned,validate_zone__geometry__startfit)
+  validate_zone__geometry__d:bool = bool.and(validate_zone__geometry__c,validate_zone__geometry__endfit)
+  validate_zone__geometry__e:bool = bool.and(validate_zone__geometry__a,validate_zone__geometry__b)
+  validate_zone__geometry__ok:bool = bool.and(validate_zone__geometry__e,validate_zone__geometry__d)
+  branch validate_zone__geometry__ok exact_size(validate_zone__geometry__state,validate_zone__geometry__o,validate_zone__geometry__bytes,validate_zone__geometry__pages,validate_zone__geometry__reserved,validate_zone__geometry__free) invalid()
+block exact_size(validate_zone__exact_size__state:mutbuf,validate_zone__exact_size__o:u64,validate_zone__exact_size__bytes:u64,validate_zone__exact_size__pages:u64,validate_zone__exact_size__reserved:u64,validate_zone__exact_size__free:u64)
+  validate_zone__exact_size__seven:u64 = const() {"value":7}
+  validate_zone__exact_size__three:u64 = const() {"value":3}
+  validate_zone__exact_size__head:u64 = const() {"value":64}
+  validate_zone__exact_size__round:u64 = int.add.wrap(validate_zone__exact_size__pages,validate_zone__exact_size__seven)
+  validate_zone__exact_size__bitmap:u64 = int.shr.checked(validate_zone__exact_size__round,validate_zone__exact_size__three)
+  validate_zone__exact_size__need:u64 = int.add.wrap(validate_zone__exact_size__head,validate_zone__exact_size__bitmap)
+  validate_zone__exact_size__exact:bool = compare.eq(validate_zone__exact_size__need,validate_zone__exact_size__bytes)
+  validate_zone__exact_size__first:u64 = const() {"value":40}
+  branch validate_zone__exact_size__exact padding(validate_zone__exact_size__state,validate_zone__exact_size__o,validate_zone__exact_size__pages,validate_zone__exact_size__reserved,validate_zone__exact_size__free,validate_zone__exact_size__first) invalid()
+block padding(validate_zone__padding__state:mutbuf,validate_zone__padding__o:u64,validate_zone__padding__pages:u64,validate_zone__padding__reserved:u64,validate_zone__padding__free:u64,validate_zone__padding__i:u64)
+  validate_zone__padding__end:u64 = const() {"value":64}
+  validate_zone__padding__more:bool = compare.lt(validate_zone__padding__i,validate_zone__padding__end)
+  branch validate_zone__padding__more pad_byte(validate_zone__padding__state,validate_zone__padding__o,validate_zone__padding__pages,validate_zone__padding__reserved,validate_zone__padding__free,validate_zone__padding__i) bitmap(validate_zone__padding__state,validate_zone__padding__o,validate_zone__padding__pages,validate_zone__padding__reserved,validate_zone__padding__free)
+block pad_byte(validate_zone__pad_byte__state:mutbuf,validate_zone__pad_byte__o:u64,validate_zone__pad_byte__pages:u64,validate_zone__pad_byte__reserved:u64,validate_zone__pad_byte__free:u64,validate_zone__pad_byte__i:u64)
+  validate_zone__pad_byte__raw:u64 = int.add.wrap(validate_zone__pad_byte__o,validate_zone__pad_byte__i)
+  validate_zone__pad_byte__at:usize = int.cast(validate_zone__pad_byte__raw) {"mode":"wrap"}
+  validate_zone__pad_byte__b:u8 = buffer.load(validate_zone__pad_byte__state,validate_zone__pad_byte__at)
+  validate_zone__pad_byte__z:u8 = const() {"value":0}
+  validate_zone__pad_byte__clean:bool = compare.eq(validate_zone__pad_byte__b,validate_zone__pad_byte__z)
+  validate_zone__pad_byte__one:u64 = const() {"value":1}
+  validate_zone__pad_byte__next:u64 = int.add.wrap(validate_zone__pad_byte__i,validate_zone__pad_byte__one)
+  branch validate_zone__pad_byte__clean padding(validate_zone__pad_byte__state,validate_zone__pad_byte__o,validate_zone__pad_byte__pages,validate_zone__pad_byte__reserved,validate_zone__pad_byte__free,validate_zone__pad_byte__next) invalid()
+block bitmap(validate_zone__bitmap__state:mutbuf,validate_zone__bitmap__o:u64,validate_zone__bitmap__pages:u64,validate_zone__bitmap__reserved:u64,validate_zone__bitmap__free:u64)
+  validate_zone__bitmap__ok:bool = call(validate_zone__bitmap__state,validate_zone__bitmap__o,validate_zone__bitmap__pages,validate_zone__bitmap__reserved,validate_zone__bitmap__free) {"function":"validate_bitmap"}
+  ret(validate_zone__bitmap__ok)
+block invalid()
+  validate_zone__invalid__no:bool = const() {"value":false}
+  ret(validate_zone__invalid__no)
+end
+fn validate_bitmap(validate_bitmap__start__state:mutbuf,validate_bitmap__start__o:u64,validate_bitmap__start__pages:u64,validate_bitmap__start__reserved:u64,validate_bitmap__start__expected:u64) -> (bool) effects(read,trap) entry(start)
+block start(validate_bitmap__start__state:mutbuf,validate_bitmap__start__o:u64,validate_bitmap__start__pages:u64,validate_bitmap__start__reserved:u64,validate_bitmap__start__expected:u64)
+  validate_bitmap__start__seven:u64 = const() {"value":7}
+  validate_bitmap__start__three:u64 = const() {"value":3}
+  validate_bitmap__start__round:u64 = int.add.wrap(validate_bitmap__start__pages,validate_bitmap__start__seven)
+  validate_bitmap__start__bytes:u64 = int.shr.checked(validate_bitmap__start__round,validate_bitmap__start__three)
+  validate_bitmap__start__bits:u64 = int.shl.checked(validate_bitmap__start__bytes,validate_bitmap__start__three)
+  validate_bitmap__start__z:u64 = const() {"value":0}
+  jump scan(validate_bitmap__start__state,validate_bitmap__start__o,validate_bitmap__start__pages,validate_bitmap__start__reserved,validate_bitmap__start__expected,validate_bitmap__start__bits,validate_bitmap__start__z,validate_bitmap__start__z)
+block scan(validate_bitmap__scan__state:mutbuf,validate_bitmap__scan__o:u64,validate_bitmap__scan__pages:u64,validate_bitmap__scan__reserved:u64,validate_bitmap__scan__expected:u64,validate_bitmap__scan__n:u64,validate_bitmap__scan__i:u64,validate_bitmap__scan__free:u64)
+  validate_bitmap__scan__more:bool = compare.lt(validate_bitmap__scan__i,validate_bitmap__scan__n)
+  branch validate_bitmap__scan__more inspect(validate_bitmap__scan__state,validate_bitmap__scan__o,validate_bitmap__scan__pages,validate_bitmap__scan__reserved,validate_bitmap__scan__expected,validate_bitmap__scan__n,validate_bitmap__scan__i,validate_bitmap__scan__free) done(validate_bitmap__scan__expected,validate_bitmap__scan__free)
+block inspect(validate_bitmap__inspect__state:mutbuf,validate_bitmap__inspect__o:u64,validate_bitmap__inspect__pages:u64,validate_bitmap__inspect__reserved:u64,validate_bitmap__inspect__expected:u64,validate_bitmap__inspect__n:u64,validate_bitmap__inspect__i:u64,validate_bitmap__inspect__free:u64)
+  validate_bitmap__inspect__used:bool = call(validate_bitmap__inspect__state,validate_bitmap__inspect__o,validate_bitmap__inspect__i) {"function":"bitmap_used"}
+  validate_bitmap__inspect__empty:bool = bool.not(validate_bitmap__inspect__used)
+  validate_bitmap__inspect__protected:bool = compare.lt(validate_bitmap__inspect__i,validate_bitmap__inspect__reserved)
+  validate_bitmap__inspect__active:bool = compare.lt(validate_bitmap__inspect__i,validate_bitmap__inspect__pages)
+  validate_bitmap__inspect__tail:bool = bool.not(validate_bitmap__inspect__active)
+  validate_bitmap__inspect__badprefix:bool = bool.and(validate_bitmap__inspect__protected,validate_bitmap__inspect__empty)
+  validate_bitmap__inspect__badtail:bool = bool.and(validate_bitmap__inspect__tail,validate_bitmap__inspect__used)
+  validate_bitmap__inspect__bad:bool = bool.or(validate_bitmap__inspect__badprefix,validate_bitmap__inspect__badtail)
+  branch validate_bitmap__inspect__bad invalid() count(validate_bitmap__inspect__state,validate_bitmap__inspect__o,validate_bitmap__inspect__pages,validate_bitmap__inspect__reserved,validate_bitmap__inspect__expected,validate_bitmap__inspect__n,validate_bitmap__inspect__i,validate_bitmap__inspect__free,validate_bitmap__inspect__empty,validate_bitmap__inspect__active)
+block count(validate_bitmap__count__state:mutbuf,validate_bitmap__count__o:u64,validate_bitmap__count__pages:u64,validate_bitmap__count__reserved:u64,validate_bitmap__count__expected:u64,validate_bitmap__count__n:u64,validate_bitmap__count__i:u64,validate_bitmap__count__free:u64,validate_bitmap__count__empty:bool,validate_bitmap__count__active:bool)
+  validate_bitmap__count__freebit:bool = bool.and(validate_bitmap__count__empty,validate_bitmap__count__active)
+  validate_bitmap__count__one:u64 = const() {"value":1}
+  validate_bitmap__count__z:u64 = const() {"value":0}
+  validate_bitmap__count__delta:u64 = select(validate_bitmap__count__freebit,validate_bitmap__count__one,validate_bitmap__count__z)
+  validate_bitmap__count__sum:u64 = int.add.wrap(validate_bitmap__count__free,validate_bitmap__count__delta)
+  validate_bitmap__count__next:u64 = int.add.wrap(validate_bitmap__count__i,validate_bitmap__count__one)
+  jump scan(validate_bitmap__count__state,validate_bitmap__count__o,validate_bitmap__count__pages,validate_bitmap__count__reserved,validate_bitmap__count__expected,validate_bitmap__count__n,validate_bitmap__count__next,validate_bitmap__count__sum)
+block done(validate_bitmap__done__expected:u64,validate_bitmap__done__free:u64)
+  validate_bitmap__done__ok:bool = compare.eq(validate_bitmap__done__expected,validate_bitmap__done__free)
+  ret(validate_bitmap__done__ok)
+block invalid()
+  validate_bitmap__invalid__no:bool = const() {"value":false}
+  ret(validate_bitmap__invalid__no)
+end
+fn disjoint_prior(disjoint_prior__start__state:mutbuf,disjoint_prior__start__o:u64,disjoint_prior__start__index:u64) -> (bool) effects(read,trap) entry(start)
+block start(disjoint_prior__start__state:mutbuf,disjoint_prior__start__o:u64,disjoint_prior__start__index:u64)
+  disjoint_prior__start__p16:u64 = const() {"value":16}
+  disjoint_prior__start__p8:u64 = const() {"value":8}
+  disjoint_prior__start__pagebytes:u64 = const() {"value":4096}
+  disjoint_prior__start__br:u64 = int.add.wrap(disjoint_prior__start__o,disjoint_prior__start__p16)
+  disjoint_prior__start__pr:u64 = int.add.wrap(disjoint_prior__start__o,disjoint_prior__start__p8)
+  disjoint_prior__start__ba:usize = int.cast(disjoint_prior__start__br) {"mode":"wrap"}
+  disjoint_prior__start__pa:usize = int.cast(disjoint_prior__start__pr) {"mode":"wrap"}
+  disjoint_prior__start__base:u64 = call(disjoint_prior__start__state,disjoint_prior__start__ba) {"function":"read_state"}
+  disjoint_prior__start__pages:u64 = call(disjoint_prior__start__state,disjoint_prior__start__pa) {"function":"read_state"}
+  disjoint_prior__start__span:u64 = int.mul.wrap(disjoint_prior__start__pages,disjoint_prior__start__pagebytes)
+  disjoint_prior__start__end:u64 = int.add.wrap(disjoint_prior__start__base,disjoint_prior__start__span)
+  disjoint_prior__start__z:u64 = const() {"value":0}
+  jump scan(disjoint_prior__start__state,disjoint_prior__start__index,disjoint_prior__start__base,disjoint_prior__start__end,disjoint_prior__start__z)
+block scan(disjoint_prior__scan__state:mutbuf,disjoint_prior__scan__index:u64,disjoint_prior__scan__base:u64,disjoint_prior__scan__end:u64,disjoint_prior__scan__i:u64)
+  disjoint_prior__scan__more:bool = compare.lt(disjoint_prior__scan__i,disjoint_prior__scan__index)
+  branch disjoint_prior__scan__more inspect(disjoint_prior__scan__state,disjoint_prior__scan__index,disjoint_prior__scan__base,disjoint_prior__scan__end,disjoint_prior__scan__i) accepted()
+block inspect(disjoint_prior__inspect__state:mutbuf,disjoint_prior__inspect__index:u64,disjoint_prior__inspect__base:u64,disjoint_prior__inspect__end:u64,disjoint_prior__inspect__i:u64)
+  disjoint_prior__inspect__o:u64 = call(disjoint_prior__inspect__state,disjoint_prior__inspect__i) {"function":"arena_offset"}
+  disjoint_prior__inspect__p16:u64 = const() {"value":16}
+  disjoint_prior__inspect__p8:u64 = const() {"value":8}
+  disjoint_prior__inspect__pagebytes:u64 = const() {"value":4096}
+  disjoint_prior__inspect__br:u64 = int.add.wrap(disjoint_prior__inspect__o,disjoint_prior__inspect__p16)
+  disjoint_prior__inspect__pr:u64 = int.add.wrap(disjoint_prior__inspect__o,disjoint_prior__inspect__p8)
+  disjoint_prior__inspect__ba:usize = int.cast(disjoint_prior__inspect__br) {"mode":"wrap"}
+  disjoint_prior__inspect__pa:usize = int.cast(disjoint_prior__inspect__pr) {"mode":"wrap"}
+  disjoint_prior__inspect__b:u64 = call(disjoint_prior__inspect__state,disjoint_prior__inspect__ba) {"function":"read_state"}
+  disjoint_prior__inspect__p:u64 = call(disjoint_prior__inspect__state,disjoint_prior__inspect__pa) {"function":"read_state"}
+  disjoint_prior__inspect__span:u64 = int.mul.wrap(disjoint_prior__inspect__p,disjoint_prior__inspect__pagebytes)
+  disjoint_prior__inspect__e:u64 = int.add.wrap(disjoint_prior__inspect__b,disjoint_prior__inspect__span)
+  disjoint_prior__inspect__left:bool = compare.lt(disjoint_prior__inspect__base,disjoint_prior__inspect__e)
+  disjoint_prior__inspect__right:bool = compare.lt(disjoint_prior__inspect__b,disjoint_prior__inspect__end)
+  disjoint_prior__inspect__overlap:bool = bool.and(disjoint_prior__inspect__left,disjoint_prior__inspect__right)
+  disjoint_prior__inspect__one:u64 = const() {"value":1}
+  disjoint_prior__inspect__next:u64 = int.add.wrap(disjoint_prior__inspect__i,disjoint_prior__inspect__one)
+  branch disjoint_prior__inspect__overlap invalid() scan(disjoint_prior__inspect__state,disjoint_prior__inspect__index,disjoint_prior__inspect__base,disjoint_prior__inspect__end,disjoint_prior__inspect__next)
+block accepted()
+  disjoint_prior__accepted__yes:bool = const() {"value":true}
+  ret(disjoint_prior__accepted__yes)
+block invalid()
+  disjoint_prior__invalid__no:bool = const() {"value":false}
+  ret(disjoint_prior__invalid__no)
+end
+fn aligned_free_page(aligned_free_page__start__state:mutbuf,aligned_free_page__start__o:u64,aligned_free_page__start__alignment:u64) -> (u64) effects(read,trap) entry(start)
+block start(aligned_free_page__start__state:mutbuf,aligned_free_page__start__o:u64,aligned_free_page__start__alignment:u64)
+  aligned_free_page__start__p32:u64 = const() {"value":32}
+  aligned_free_page__start__fr:u64 = int.add.wrap(aligned_free_page__start__o,aligned_free_page__start__p32)
+  aligned_free_page__start__fa:usize = int.cast(aligned_free_page__start__fr) {"mode":"wrap"}
+  aligned_free_page__start__free:u64 = call(aligned_free_page__start__state,aligned_free_page__start__fa) {"function":"read_state"}
+  aligned_free_page__start__z:u64 = const() {"value":0}
+  aligned_free_page__start__available:bool = compare.gt(aligned_free_page__start__free,aligned_free_page__start__z)
+  branch aligned_free_page__start__available geometry(aligned_free_page__start__state,aligned_free_page__start__o,aligned_free_page__start__alignment) absent()
+block geometry(aligned_free_page__geometry__state:mutbuf,aligned_free_page__geometry__o:u64,aligned_free_page__geometry__alignment:u64)
+  aligned_free_page__geometry__p8:u64 = const() {"value":8}
+  aligned_free_page__geometry__p16:u64 = const() {"value":16}
+  aligned_free_page__geometry__p24:u64 = const() {"value":24}
+  aligned_free_page__geometry__pr:u64 = int.add.wrap(aligned_free_page__geometry__o,aligned_free_page__geometry__p8)
+  aligned_free_page__geometry__br:u64 = int.add.wrap(aligned_free_page__geometry__o,aligned_free_page__geometry__p16)
+  aligned_free_page__geometry__rr:u64 = int.add.wrap(aligned_free_page__geometry__o,aligned_free_page__geometry__p24)
+  aligned_free_page__geometry__pa:usize = int.cast(aligned_free_page__geometry__pr) {"mode":"wrap"}
+  aligned_free_page__geometry__ba:usize = int.cast(aligned_free_page__geometry__br) {"mode":"wrap"}
+  aligned_free_page__geometry__ra:usize = int.cast(aligned_free_page__geometry__rr) {"mode":"wrap"}
+  aligned_free_page__geometry__pages:u64 = call(aligned_free_page__geometry__state,aligned_free_page__geometry__pa) {"function":"read_state"}
+  aligned_free_page__geometry__base:u64 = call(aligned_free_page__geometry__state,aligned_free_page__geometry__ba) {"function":"read_state"}
+  aligned_free_page__geometry__reserved:u64 = call(aligned_free_page__geometry__state,aligned_free_page__geometry__ra) {"function":"read_state"}
+  aligned_free_page__geometry__shift:u64 = const() {"value":12}
+  aligned_free_page__geometry__one:u64 = const() {"value":1}
+  aligned_free_page__geometry__all:u64 = const() {"value":18446744073709551615}
+  aligned_free_page__geometry__pfn:u64 = int.shr.checked(aligned_free_page__geometry__base,aligned_free_page__geometry__shift)
+  aligned_free_page__geometry__startpfn:u64 = int.add.wrap(aligned_free_page__geometry__pfn,aligned_free_page__geometry__reserved)
+  aligned_free_page__geometry__mask:u64 = int.sub.wrap(aligned_free_page__geometry__alignment,aligned_free_page__geometry__one)
+  aligned_free_page__geometry__clear:u64 = bit.xor(aligned_free_page__geometry__mask,aligned_free_page__geometry__all)
+  aligned_free_page__geometry__round:u64 = int.add.wrap(aligned_free_page__geometry__startpfn,aligned_free_page__geometry__mask)
+  aligned_free_page__geometry__aligned:u64 = bit.and(aligned_free_page__geometry__round,aligned_free_page__geometry__clear)
+  aligned_free_page__geometry__first:u64 = int.sub.wrap(aligned_free_page__geometry__aligned,aligned_free_page__geometry__pfn)
+  jump scan(aligned_free_page__geometry__state,aligned_free_page__geometry__o,aligned_free_page__geometry__alignment,aligned_free_page__geometry__pages,aligned_free_page__geometry__first)
+block scan(aligned_free_page__scan__state:mutbuf,aligned_free_page__scan__o:u64,aligned_free_page__scan__alignment:u64,aligned_free_page__scan__pages:u64,aligned_free_page__scan__i:u64)
+  aligned_free_page__scan__more:bool = compare.lt(aligned_free_page__scan__i,aligned_free_page__scan__pages)
+  branch aligned_free_page__scan__more inspect(aligned_free_page__scan__state,aligned_free_page__scan__o,aligned_free_page__scan__alignment,aligned_free_page__scan__pages,aligned_free_page__scan__i) absent()
+block inspect(aligned_free_page__inspect__state:mutbuf,aligned_free_page__inspect__o:u64,aligned_free_page__inspect__alignment:u64,aligned_free_page__inspect__pages:u64,aligned_free_page__inspect__i:u64)
+  aligned_free_page__inspect__used:bool = call(aligned_free_page__inspect__state,aligned_free_page__inspect__o,aligned_free_page__inspect__i) {"function":"bitmap_used"}
+  aligned_free_page__inspect__next:u64 = int.add.wrap(aligned_free_page__inspect__i,aligned_free_page__inspect__alignment)
+  branch aligned_free_page__inspect__used scan(aligned_free_page__inspect__state,aligned_free_page__inspect__o,aligned_free_page__inspect__alignment,aligned_free_page__inspect__pages,aligned_free_page__inspect__next) found(aligned_free_page__inspect__i)
+block found(aligned_free_page__found__i:u64)
+  ret(aligned_free_page__found__i)
+block absent()
+  aligned_free_page__absent__none:u64 = const() {"value":18446744073709551615}
+  ret(aligned_free_page__absent__none)
+end
+fn toggle_page(toggle_page__start__state:mutbuf,toggle_page__start__o:u64,toggle_page__start__i:u64,toggle_page__start__op:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(toggle_page__start__state:mutbuf,toggle_page__start__o:u64,toggle_page__start__i:u64,toggle_page__start__op:u64)
+  toggle_page__start__three:u64 = const() {"value":3}
+  toggle_page__start__seven:u64 = const() {"value":7}
+  toggle_page__start__header:u64 = const() {"value":64}
+  toggle_page__start__one:u64 = const() {"value":1}
+  toggle_page__start__z:u64 = const() {"value":0}
+  toggle_page__start__byte:u64 = int.shr.checked(toggle_page__start__i,toggle_page__start__three)
+  toggle_page__start__bit:u64 = bit.and(toggle_page__start__i,toggle_page__start__seven)
+  toggle_page__start__marker:u64 = int.shl.checked(toggle_page__start__one,toggle_page__start__bit)
+  toggle_page__start__bitmap:u64 = int.add.wrap(toggle_page__start__o,toggle_page__start__header)
+  toggle_page__start__raw:u64 = int.add.wrap(toggle_page__start__bitmap,toggle_page__start__byte)
+  toggle_page__start__at:usize = int.cast(toggle_page__start__raw) {"mode":"wrap"}
+  toggle_page__start__before:u8 = buffer.load(toggle_page__start__state,toggle_page__start__at)
+  toggle_page__start__mask:u8 = int.cast(toggle_page__start__marker) {"mode":"wrap"}
+  toggle_page__start__after:u8 = bit.xor(toggle_page__start__before,toggle_page__start__mask)
+  toggle_page__start__p32:u64 = const() {"value":32}
+  toggle_page__start__p16:u64 = const() {"value":16}
+  toggle_page__start__fr:u64 = int.add.wrap(toggle_page__start__o,toggle_page__start__p32)
+  toggle_page__start__br:u64 = int.add.wrap(toggle_page__start__o,toggle_page__start__p16)
+  toggle_page__start__fa:usize = int.cast(toggle_page__start__fr) {"mode":"wrap"}
+  toggle_page__start__ba:usize = int.cast(toggle_page__start__br) {"mode":"wrap"}
+  toggle_page__start__free:u64 = call(toggle_page__start__state,toggle_page__start__fa) {"function":"read_state"}
+  toggle_page__start__base:u64 = call(toggle_page__start__state,toggle_page__start__ba) {"function":"read_state"}
+  toggle_page__start__dec:u64 = int.sub.wrap(toggle_page__start__free,toggle_page__start__one)
+  toggle_page__start__inc:u64 = int.add.wrap(toggle_page__start__free,toggle_page__start__one)
+  toggle_page__start__alloc:bool = compare.eq(toggle_page__start__op,toggle_page__start__z)
+  toggle_page__start__nextfree:u64 = select(toggle_page__start__alloc,toggle_page__start__dec,toggle_page__start__inc)
+  toggle_page__start__bytes:u64 = const() {"value":4096}
+  toggle_page__start__delta:u64 = int.mul.wrap(toggle_page__start__i,toggle_page__start__bytes)
+  toggle_page__start__address:u64 = int.add.wrap(toggle_page__start__base,toggle_page__start__delta)
+  _ = buffer.store(toggle_page__start__state,toggle_page__start__at,toggle_page__start__after)
+  toggle_page__start__written:u32 = call(toggle_page__start__state,toggle_page__start__fa,toggle_page__start__nextfree) {"function":"write_word"}
+  ret(toggle_page__start__address)
+end
+fn bitmap_used(bitmap_used__start__state:mutbuf,bitmap_used__start__o:u64,bitmap_used__start__i:u64) -> (bool) effects(read,trap) entry(start)
+block start(bitmap_used__start__state:mutbuf,bitmap_used__start__o:u64,bitmap_used__start__i:u64)
+  bitmap_used__start__three:u64 = const() {"value":3}
+  bitmap_used__start__seven:u64 = const() {"value":7}
+  bitmap_used__start__header:u64 = const() {"value":64}
+  bitmap_used__start__one:u64 = const() {"value":1}
+  bitmap_used__start__z:u64 = const() {"value":0}
+  bitmap_used__start__byte:u64 = int.shr.checked(bitmap_used__start__i,bitmap_used__start__three)
+  bitmap_used__start__bit:u64 = bit.and(bitmap_used__start__i,bitmap_used__start__seven)
+  bitmap_used__start__mask:u64 = int.shl.checked(bitmap_used__start__one,bitmap_used__start__bit)
+  bitmap_used__start__bitmap:u64 = int.add.wrap(bitmap_used__start__o,bitmap_used__start__header)
+  bitmap_used__start__raw:u64 = int.add.wrap(bitmap_used__start__bitmap,bitmap_used__start__byte)
+  bitmap_used__start__at:usize = int.cast(bitmap_used__start__raw) {"mode":"wrap"}
+  bitmap_used__start__octet:u8 = buffer.load(bitmap_used__start__state,bitmap_used__start__at)
+  bitmap_used__start__wide:u64 = int.cast(bitmap_used__start__octet) {"mode":"wrap"}
+  bitmap_used__start__bits:u64 = bit.and(bitmap_used__start__wide,bitmap_used__start__mask)
+  bitmap_used__start__used:bool = compare.ne(bitmap_used__start__bits,bitmap_used__start__z)
+  ret(bitmap_used__start__used)
+end
+fn arena_offset(arena_offset__start__state:mutbuf,arena_offset__start__i:u64) -> (u64) effects(read,trap) entry(start)
+block start(arena_offset__start__state:mutbuf,arena_offset__start__i:u64)
+  arena_offset__start__eight:u64 = const() {"value":8}
+  arena_offset__start__header:u64 = const() {"value":24}
+  arena_offset__start__step:u64 = int.mul.wrap(arena_offset__start__i,arena_offset__start__eight)
+  arena_offset__start__raw:u64 = int.add.wrap(arena_offset__start__header,arena_offset__start__step)
+  arena_offset__start__at:usize = int.cast(arena_offset__start__raw) {"mode":"wrap"}
+  arena_offset__start__x:u64 = call(arena_offset__start__state,arena_offset__start__at) {"function":"read_state"}
+  ret(arena_offset__start__x)
+end
+fn read_req(read_req__start__bytes:readbuf,read_req__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_req__start__bytes:readbuf,read_req__start__base:usize)
+  read_req__start__z:u64 = const() {"value":0}
+  jump loop(read_req__start__bytes,read_req__start__base,read_req__start__z,read_req__start__z)
+block loop(read_req__loop__bytes:readbuf,read_req__loop__base:usize,read_req__loop__i:u64,read_req__loop__value:u64)
+  read_req__loop__eight:u64 = const() {"value":8}
+  read_req__loop__more:bool = compare.lt(read_req__loop__i,read_req__loop__eight)
+  branch read_req__loop__more byte(read_req__loop__bytes,read_req__loop__base,read_req__loop__i,read_req__loop__value) done(read_req__loop__value)
+block byte(read_req__byte__bytes:readbuf,read_req__byte__base:usize,read_req__byte__i:u64,read_req__byte__value:u64)
+  read_req__byte__ix:usize = int.cast(read_req__byte__i) {"mode":"wrap"}
+  read_req__byte__at:usize = int.add.wrap(read_req__byte__base,read_req__byte__ix)
+  read_req__byte__octet:u8 = buffer.load(read_req__byte__bytes,read_req__byte__at)
+  read_req__byte__wide:u64 = int.cast(read_req__byte__octet) {"mode":"wrap"}
+  read_req__byte__eight:u64 = const() {"value":8}
+  read_req__byte__shift:u64 = int.mul.wrap(read_req__byte__i,read_req__byte__eight)
+  read_req__byte__part:u64 = int.shl.checked(read_req__byte__wide,read_req__byte__shift)
+  read_req__byte__nextvalue:u64 = bit.or(read_req__byte__value,read_req__byte__part)
+  read_req__byte__one:u64 = const() {"value":1}
+  read_req__byte__next:u64 = int.add.wrap(read_req__byte__i,read_req__byte__one)
+  jump loop(read_req__byte__bytes,read_req__byte__base,read_req__byte__next,read_req__byte__nextvalue)
+block done(read_req__done__value:u64)
+  ret(read_req__done__value)
+end
+fn read_state(read_state__start__bytes:mutbuf,read_state__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_state__start__bytes:mutbuf,read_state__start__base:usize)
+  read_state__start__z:u64 = const() {"value":0}
+  jump loop(read_state__start__bytes,read_state__start__base,read_state__start__z,read_state__start__z)
+block loop(read_state__loop__bytes:mutbuf,read_state__loop__base:usize,read_state__loop__i:u64,read_state__loop__value:u64)
+  read_state__loop__eight:u64 = const() {"value":8}
+  read_state__loop__more:bool = compare.lt(read_state__loop__i,read_state__loop__eight)
+  branch read_state__loop__more byte(read_state__loop__bytes,read_state__loop__base,read_state__loop__i,read_state__loop__value) done(read_state__loop__value)
+block byte(read_state__byte__bytes:mutbuf,read_state__byte__base:usize,read_state__byte__i:u64,read_state__byte__value:u64)
+  read_state__byte__ix:usize = int.cast(read_state__byte__i) {"mode":"wrap"}
+  read_state__byte__at:usize = int.add.wrap(read_state__byte__base,read_state__byte__ix)
+  read_state__byte__octet:u8 = buffer.load(read_state__byte__bytes,read_state__byte__at)
+  read_state__byte__wide:u64 = int.cast(read_state__byte__octet) {"mode":"wrap"}
+  read_state__byte__eight:u64 = const() {"value":8}
+  read_state__byte__shift:u64 = int.mul.wrap(read_state__byte__i,read_state__byte__eight)
+  read_state__byte__part:u64 = int.shl.checked(read_state__byte__wide,read_state__byte__shift)
+  read_state__byte__nextvalue:u64 = bit.or(read_state__byte__value,read_state__byte__part)
+  read_state__byte__one:u64 = const() {"value":1}
+  read_state__byte__next:u64 = int.add.wrap(read_state__byte__i,read_state__byte__one)
+  jump loop(read_state__byte__bytes,read_state__byte__base,read_state__byte__next,read_state__byte__nextvalue)
+block done(read_state__done__value:u64)
+  ret(read_state__done__value)
+end
+fn write_word(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
+fn fail_reply(fail_reply__start__reply:mutbuf,fail_reply__start__status:u32) -> (u32) effects(write,trap) entry(start)
+block start(fail_reply__start__reply:mutbuf,fail_reply__start__status:u32)
+  fail_reply__start__z:u64 = const() {"value":0}
+  fail_reply__start__none:u64 = const() {"value":18446744073709551615}
+  fail_reply__start__result:u32 = call(fail_reply__start__reply,fail_reply__start__status,fail_reply__start__z,fail_reply__start__none) {"function":"write_reply"}
+  ret(fail_reply__start__result)
+end
+fn write_reply(write_reply__start__reply:mutbuf,write_reply__start__status:u32,write_reply__start__value:u64,write_reply__start__arena:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_reply__start__reply:mutbuf,write_reply__start__status:u32,write_reply__start__value:u64,write_reply__start__arena:u64)
+  write_reply__start__p0:usize = const() {"value":0}
+  write_reply__start__p8:usize = const() {"value":8}
+  write_reply__start__p16:usize = const() {"value":16}
+  write_reply__start__wide:u64 = int.cast(write_reply__start__status) {"mode":"wrap"}
+  write_reply__start__a:u32 = call(write_reply__start__reply,write_reply__start__p0,write_reply__start__wide) {"function":"write_word"}
+  write_reply__start__b:u32 = call(write_reply__start__reply,write_reply__start__p8,write_reply__start__value) {"function":"write_word"}
+  write_reply__start__c:u32 = call(write_reply__start__reply,write_reply__start__p16,write_reply__start__arena) {"function":"write_word"}
+  ret(write_reply__start__status)
+end

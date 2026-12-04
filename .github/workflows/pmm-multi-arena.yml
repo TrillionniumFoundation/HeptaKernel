@@ -1,0 +1,63 @@
+name: Native HIA multi-arena PMM
+
+on:
+  push:
+    paths:
+      - 'src/pmm_multi_arena.hepta'
+      - 'tests/test_pmm_multi_arena*.py'
+      - 'tests/fixtures/pmm_multi_arena*'
+      - 'tools/pmm_multi_arena.mk'
+      - '.github/workflows/pmm-multi-arena.yml'
+  pull_request:
+    paths:
+      - 'src/pmm_multi_arena.hepta'
+      - 'tests/test_pmm_multi_arena*.py'
+      - 'tests/fixtures/pmm_multi_arena*'
+      - 'tools/pmm_multi_arena.mk'
+      - '.github/workflows/pmm-multi-arena.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Reproduce the pinned native compiler
+        run: python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+      - name: Independently verify HIA source
+        run: |
+          PYTHONPATH=.toolchain/hepta python3 - <<'PY'
+          from pathlib import Path
+          from hepta.hia_agent_assembly import assemble_program
+          assemble_program(Path('src/pmm_multi_arena.hepta').read_bytes())
+          PY
+      - name: Native model, guards, interoperability and negative controls
+        run: make test-pmm-multi-arena HEPTA_COMPILER="$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler"
+      - name: Retain native execution evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-hia-multi-arena-pmm
+          path: |
+            build/pmm-multi-arena-report.json
+            build/pmm-multi-arena.o
+            build/pmm-multi-arena.so
+          if-no-files-found: error

@@ -3334,3 +3334,6 @@ include tools/privileged_io.mk
 test-build-publication: check-compiler | build
 	$(PYTHON) -I -S -B tests/test_build_publication.py "$(HEPTA_COMPILER)"
 test: test-build-publication
+
+# Variable-size physical arenas coordinated by one native HIA operation.
+include tools/pmm_multi_arena.mk
