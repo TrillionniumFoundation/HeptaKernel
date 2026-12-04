@@ -1,0 +1,831 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn f0(f0__start__q:readbuf,f0__start__r:mutbuf,f0__start__s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(f0__start__q:readbuf,f0__start__r:mutbuf,f0__start__s:mutbuf)
+  f0__start__rn:usize = buffer.len(f0__start__r)
+  f0__start__rsize:usize = const() {"value":32}
+  f0__start__r_ok:bool = compare.eq(f0__start__rn,f0__start__rsize)
+  branch f0__start__r_ok request(f0__start__q,f0__start__r,f0__start__s) short()
+block short()
+  f0__short__code:u32 = const() {"value":1}
+  ret(f0__short__code)
+block request(f0__request__q:readbuf,f0__request__r:mutbuf,f0__request__s:mutbuf)
+  f0__request__qn:usize = buffer.len(f0__request__q)
+  f0__request__minimum:usize = const() {"value":8}
+  f0__request__okay:bool = compare.ge(f0__request__qn,f0__request__minimum)
+  branch f0__request__okay extent(f0__request__q,f0__request__r,f0__request__s) bad_request(f0__request__r)
+block extent(f0__extent__q:readbuf,f0__extent__r:mutbuf,f0__extent__s:mutbuf)
+  f0__extent__sn:usize = buffer.len(f0__extent__s)
+  f0__extent__size:usize = const() {"value":1600}
+  f0__extent__okay:bool = compare.eq(f0__extent__sn,f0__extent__size)
+  branch f0__extent__okay phase(f0__extent__q,f0__extent__r,f0__extent__s) bad_owner(f0__extent__r)
+block phase(f0__phase__q:readbuf,f0__phase__r:mutbuf,f0__phase__s:mutbuf)
+  f0__phase__phase_offset:usize = const() {"value":0}
+  f0__phase__phase:u64 = call(f0__phase__q,f0__phase__phase_offset) {"function":"read_req"}
+  f0__phase__z:u64 = const() {"value":0}
+  f0__phase__admit:bool = compare.eq(f0__phase__phase,f0__phase__z)
+  branch f0__phase__admit admit(f0__phase__q,f0__phase__r,f0__phase__s) other(f0__phase__q,f0__phase__r,f0__phase__s,f0__phase__phase)
+block other(f0__other__q:readbuf,f0__other__r:mutbuf,f0__other__s:mutbuf,f0__other__phase:u64)
+  f0__other__one:u64 = const() {"value":1}
+  f0__other__two:u64 = const() {"value":2}
+  f0__other__sync:bool = compare.eq(f0__other__phase,f0__other__one)
+  f0__other__commit:bool = compare.eq(f0__other__phase,f0__other__two)
+  branch f0__other__sync sync(f0__other__q,f0__other__r,f0__other__s) last(f0__other__q,f0__other__r,f0__other__s,f0__other__commit)
+block last(f0__last__q:readbuf,f0__last__r:mutbuf,f0__last__s:mutbuf,f0__last__commit:bool)
+  branch f0__last__commit commit(f0__last__q,f0__last__r,f0__last__s) bad_phase(f0__last__r)
+block admit(f0__admit__q:readbuf,f0__admit__r:mutbuf,f0__admit__s:mutbuf)
+  f0__admit__result:u32 = call(f0__admit__q,f0__admit__r,f0__admit__s) {"function":"admit_protection"}
+  ret(f0__admit__result)
+block sync(f0__sync__q:readbuf,f0__sync__r:mutbuf,f0__sync__s:mutbuf)
+  f0__sync__result:u32 = call(f0__sync__q,f0__sync__r,f0__sync__s) {"function":"synchronize_permissions"}
+  ret(f0__sync__result)
+block commit(f0__commit__q:readbuf,f0__commit__r:mutbuf,f0__commit__s:mutbuf)
+  f0__commit__result:u32 = call(f0__commit__q,f0__commit__r,f0__commit__s) {"function":"commit_protection"}
+  ret(f0__commit__result)
+block bad_request(f0__bad_request__r:mutbuf)
+  f0__bad_request__z:u64 = const() {"value":0}
+  f0__bad_request__value:u64 = const() {"value":18446744073709551611}
+  f0__bad_request__status:u32 = const() {"value":2}
+  f0__bad_request__reply_result:u32 = call(f0__bad_request__r,f0__bad_request__status,f0__bad_request__value,f0__bad_request__z,f0__bad_request__z) {"function":"reply4"}
+  ret(f0__bad_request__reply_result)
+block bad_owner(f0__bad_owner__r:mutbuf)
+  f0__bad_owner__z:u64 = const() {"value":0}
+  f0__bad_owner__value:u64 = const() {"value":18446744073709551611}
+  f0__bad_owner__status:u32 = const() {"value":4}
+  f0__bad_owner__reply_result:u32 = call(f0__bad_owner__r,f0__bad_owner__status,f0__bad_owner__value,f0__bad_owner__z,f0__bad_owner__z) {"function":"reply4"}
+  ret(f0__bad_owner__reply_result)
+block bad_phase(f0__bad_phase__r:mutbuf)
+  f0__bad_phase__z:u64 = const() {"value":0}
+  f0__bad_phase__value:u64 = const() {"value":18446744073709551611}
+  f0__bad_phase__status:u32 = const() {"value":3}
+  f0__bad_phase__reply_result:u32 = call(f0__bad_phase__r,f0__bad_phase__status,f0__bad_phase__value,f0__bad_phase__z,f0__bad_phase__z) {"function":"reply4"}
+  ret(f0__bad_phase__reply_result)
+end
+fn bound_word(bound_word__start__q:readbuf,bound_word__start__s:mutbuf,bound_word__start__old:bool,bound_word__start__at:usize) -> (u64) effects(read,trap) entry(start)
+block start(bound_word__start__q:readbuf,bound_word__start__s:mutbuf,bound_word__start__old:bool,bound_word__start__at:usize)
+  branch bound_word__start__old before(bound_word__start__q,bound_word__start__at) current(bound_word__start__s,bound_word__start__at)
+block before(bound_word__before__q:readbuf,bound_word__before__at:usize)
+  bound_word__before__base:usize = const() {"value":32}
+  bound_word__before__offset:usize = int.add.wrap(bound_word__before__at,bound_word__before__base)
+  bound_word__before__value:u64 = call(bound_word__before__q,bound_word__before__offset) {"function":"read_req"}
+  ret(bound_word__before__value)
+block current(bound_word__current__s:mutbuf,bound_word__current__at:usize)
+  bound_word__current__value:u64 = call(bound_word__current__s,bound_word__current__at) {"function":"read_state"}
+  ret(bound_word__current__value)
+end
+fn protection_valid(protection_valid__start__p:u64) -> (bool) effects(read,trap) entry(start)
+block start(protection_valid__start__p:u64)
+  protection_valid__start__z:u64 = const() {"value":0}
+  protection_valid__start__one:u64 = const() {"value":1}
+  protection_valid__start__three:u64 = const() {"value":3}
+  protection_valid__start__a:bool = compare.eq(protection_valid__start__p,protection_valid__start__z)
+  protection_valid__start__b:bool = compare.eq(protection_valid__start__p,protection_valid__start__one)
+  protection_valid__start__c:bool = compare.eq(protection_valid__start__p,protection_valid__start__three)
+  protection_valid__start__ab:bool = bool.or(protection_valid__start__a,protection_valid__start__b)
+  protection_valid__start__ok:bool = bool.or(protection_valid__start__ab,protection_valid__start__c)
+  ret(protection_valid__start__ok)
+end
+fn bound_permissions(bound_permissions__start__q:readbuf,bound_permissions__start__s:mutbuf,bound_permissions__start__old:bool) -> (bool) effects(read,trap) entry(start)
+block start(bound_permissions__start__q:readbuf,bound_permissions__start__s:mutbuf,bound_permissions__start__old:bool)
+  bound_permissions__start__magic_offset:usize = const() {"value":544}
+  bound_permissions__start__magic:u64 = call(bound_permissions__start__s,bound_permissions__start__magic_offset) {"function":"read_state"}
+  bound_permissions__start__version_offset:usize = const() {"value":552}
+  bound_permissions__start__version:u64 = call(bound_permissions__start__s,bound_permissions__start__version_offset) {"function":"read_state"}
+  bound_permissions__start__epoch_offset:usize = const() {"value":560}
+  bound_permissions__start__epoch:u64 = call(bound_permissions__start__s,bound_permissions__start__epoch_offset) {"function":"read_state"}
+  bound_permissions__start__count_offset:usize = const() {"value":568}
+  bound_permissions__start__count:u64 = call(bound_permissions__start__s,bound_permissions__start__count_offset) {"function":"read_state"}
+  bound_permissions__start__magic_expected:u64 = const() {"value":3544385890804386632}
+  bound_permissions__start__one:u64 = const() {"value":1}
+  bound_permissions__start__slots:u64 = const() {"value":64}
+  bound_permissions__start__epoch_at:usize = const() {"value":16}
+  bound_permissions__start__book_epoch:u64 = call(bound_permissions__start__q,bound_permissions__start__s,bound_permissions__start__old,bound_permissions__start__epoch_at) {"function":"bound_word"}
+  bound_permissions__start__a:bool = compare.eq(bound_permissions__start__magic,bound_permissions__start__magic_expected)
+  bound_permissions__start__b:bool = compare.eq(bound_permissions__start__version,bound_permissions__start__one)
+  bound_permissions__start__c:bool = compare.eq(bound_permissions__start__epoch,bound_permissions__start__book_epoch)
+  bound_permissions__start__d:bool = compare.eq(bound_permissions__start__count,bound_permissions__start__slots)
+  bound_permissions__start__okay_0:bool = bool.and(bound_permissions__start__a,bound_permissions__start__b)
+  bound_permissions__start__okay_1:bool = bool.and(bound_permissions__start__okay_0,bound_permissions__start__c)
+  bound_permissions__start__okay:bool = bool.and(bound_permissions__start__okay_1,bound_permissions__start__d)
+  bound_permissions__start__z:u64 = const() {"value":0}
+  branch bound_permissions__start__okay loop(bound_permissions__start__q,bound_permissions__start__s,bound_permissions__start__old,bound_permissions__start__z) bad()
+block loop(bound_permissions__loop__q:readbuf,bound_permissions__loop__s:mutbuf,bound_permissions__loop__old:bool,bound_permissions__loop__i:u64)
+  bound_permissions__loop__cap:u64 = const() {"value":64}
+  bound_permissions__loop__more:bool = compare.lt(bound_permissions__loop__i,bound_permissions__loop__cap)
+  branch bound_permissions__loop__more row(bound_permissions__loop__q,bound_permissions__loop__s,bound_permissions__loop__old,bound_permissions__loop__i) good()
+block row(bound_permissions__row__q:readbuf,bound_permissions__row__s:mutbuf,bound_permissions__row__old:bool,bound_permissions__row__i:u64)
+  bound_permissions__row__eight:u64 = const() {"value":8}
+  bound_permissions__row__sixteen:u64 = const() {"value":16}
+  bound_permissions__row__book_base:u64 = const() {"value":32}
+  bound_permissions__row__side_base:u64 = const() {"value":576}
+  bound_permissions__row__book_delta:u64 = int.mul.wrap(bound_permissions__row__i,bound_permissions__row__eight)
+  bound_permissions__row__book_at:u64 = int.add.wrap(bound_permissions__row__book_delta,bound_permissions__row__book_base)
+  bound_permissions__row__book_ix:usize = int.cast(bound_permissions__row__book_at) {"mode":"wrap"}
+  bound_permissions__row__phys:u64 = call(bound_permissions__row__q,bound_permissions__row__s,bound_permissions__row__old,bound_permissions__row__book_ix) {"function":"bound_word"}
+  bound_permissions__row__side_delta:u64 = int.mul.wrap(bound_permissions__row__i,bound_permissions__row__sixteen)
+  bound_permissions__row__side_at:u64 = int.add.wrap(bound_permissions__row__side_delta,bound_permissions__row__side_base)
+  bound_permissions__row__side_ix:usize = int.cast(bound_permissions__row__side_at) {"mode":"wrap"}
+  bound_permissions__row__bound:u64 = call(bound_permissions__row__s,bound_permissions__row__side_ix) {"function":"read_state"}
+  bound_permissions__row__prot_at:u64 = int.add.wrap(bound_permissions__row__side_at,bound_permissions__row__eight)
+  bound_permissions__row__prot_ix:usize = int.cast(bound_permissions__row__prot_at) {"mode":"wrap"}
+  bound_permissions__row__prot:u64 = call(bound_permissions__row__s,bound_permissions__row__prot_ix) {"function":"read_state"}
+  bound_permissions__row__z:u64 = const() {"value":0}
+  bound_permissions__row__same:bool = compare.eq(bound_permissions__row__bound,bound_permissions__row__phys)
+  bound_permissions__row__hole:bool = compare.eq(bound_permissions__row__phys,bound_permissions__row__z)
+  bound_permissions__row__zero:bool = compare.eq(bound_permissions__row__prot,bound_permissions__row__z)
+  bound_permissions__row__supported:bool = call(bound_permissions__row__prot) {"function":"protection_valid"}
+  bound_permissions__row__valid:bool = select(bound_permissions__row__hole,bound_permissions__row__zero,bound_permissions__row__supported)
+  bound_permissions__row__okay:bool = bool.and(bound_permissions__row__same,bound_permissions__row__valid)
+  bound_permissions__row__one:u64 = const() {"value":1}
+  bound_permissions__row__next:u64 = int.add.wrap(bound_permissions__row__i,bound_permissions__row__one)
+  branch bound_permissions__row__okay loop(bound_permissions__row__q,bound_permissions__row__s,bound_permissions__row__old,bound_permissions__row__next) bad()
+block good()
+  bound_permissions__good__result:bool = const() {"value":true}
+  ret(bound_permissions__good__result)
+block bad()
+  bound_permissions__bad__result:bool = const() {"value":false}
+  ret(bound_permissions__bad__result)
+end
+fn protection_scan(protection_scan__start__s:mutbuf,protection_scan__start__first:u64,protection_scan__start__count:u64,protection_scan__start__prot:u64) -> (u64) effects(read,trap) entry(start)
+block start(protection_scan__start__s:mutbuf,protection_scan__start__first:u64,protection_scan__start__count:u64,protection_scan__start__prot:u64)
+  protection_scan__start__z:u64 = const() {"value":0}
+  protection_scan__start__end:u64 = int.add.wrap(protection_scan__start__first,protection_scan__start__count)
+  jump loop(protection_scan__start__s,protection_scan__start__first,protection_scan__start__end,protection_scan__start__prot,protection_scan__start__z)
+block loop(protection_scan__loop__s:mutbuf,protection_scan__loop__i:u64,protection_scan__loop__end:u64,protection_scan__loop__prot:u64,protection_scan__loop__changed:u64)
+  protection_scan__loop__more:bool = compare.lt(protection_scan__loop__i,protection_scan__loop__end)
+  branch protection_scan__loop__more row(protection_scan__loop__s,protection_scan__loop__i,protection_scan__loop__end,protection_scan__loop__prot,protection_scan__loop__changed) done(protection_scan__loop__changed)
+block row(protection_scan__row__s:mutbuf,protection_scan__row__i:u64,protection_scan__row__end:u64,protection_scan__row__prot:u64,protection_scan__row__changed:u64)
+  protection_scan__row__eight:u64 = const() {"value":8}
+  protection_scan__row__base:u64 = const() {"value":32}
+  protection_scan__row__delta:u64 = int.mul.wrap(protection_scan__row__i,protection_scan__row__eight)
+  protection_scan__row__at:u64 = int.add.wrap(protection_scan__row__delta,protection_scan__row__base)
+  protection_scan__row__ix:usize = int.cast(protection_scan__row__at) {"mode":"wrap"}
+  protection_scan__row__phys:u64 = call(protection_scan__row__s,protection_scan__row__ix) {"function":"read_state"}
+  protection_scan__row__z:u64 = const() {"value":0}
+  protection_scan__row__hole:bool = compare.eq(protection_scan__row__phys,protection_scan__row__z)
+  branch protection_scan__row__hole missing() permission(protection_scan__row__s,protection_scan__row__i,protection_scan__row__end,protection_scan__row__prot,protection_scan__row__changed)
+block permission(protection_scan__permission__s:mutbuf,protection_scan__permission__i:u64,protection_scan__permission__end:u64,protection_scan__permission__prot:u64,protection_scan__permission__changed:u64)
+  protection_scan__permission__width:u64 = const() {"value":16}
+  protection_scan__permission__base:u64 = const() {"value":584}
+  protection_scan__permission__delta:u64 = int.mul.wrap(protection_scan__permission__i,protection_scan__permission__width)
+  protection_scan__permission__at:u64 = int.add.wrap(protection_scan__permission__delta,protection_scan__permission__base)
+  protection_scan__permission__ix:usize = int.cast(protection_scan__permission__at) {"mode":"wrap"}
+  protection_scan__permission__old:u64 = call(protection_scan__permission__s,protection_scan__permission__ix) {"function":"read_state"}
+  protection_scan__permission__different:bool = compare.ne(protection_scan__permission__old,protection_scan__permission__prot)
+  protection_scan__permission__one:u64 = const() {"value":1}
+  protection_scan__permission__new_changed:u64 = select(protection_scan__permission__different,protection_scan__permission__one,protection_scan__permission__changed)
+  protection_scan__permission__next:u64 = int.add.wrap(protection_scan__permission__i,protection_scan__permission__one)
+  jump loop(protection_scan__permission__s,protection_scan__permission__next,protection_scan__permission__end,protection_scan__permission__prot,protection_scan__permission__new_changed)
+block done(protection_scan__done__changed:u64)
+  ret(protection_scan__done__changed)
+block missing()
+  protection_scan__missing__result:u64 = const() {"value":2}
+  ret(protection_scan__missing__result)
+end
+fn valid_owner(valid_owner__start__q:readbuf,valid_owner__start__s:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(valid_owner__start__q:readbuf,valid_owner__start__s:mutbuf)
+  valid_owner__start__z:usize = const() {"value":0}
+  valid_owner__start__book:bool = call(valid_owner__start__s,valid_owner__start__z) {"function":"valid_book"}
+  valid_owner__start__old:bool = const() {"value":false}
+  valid_owner__start__bound:bool = call(valid_owner__start__q,valid_owner__start__s,valid_owner__start__old) {"function":"bound_permissions"}
+  valid_owner__start__okay:bool = bool.and(valid_owner__start__book,valid_owner__start__bound)
+  ret(valid_owner__start__okay)
+end
+fn admit_protection(admit_protection__start__q:readbuf,admit_protection__start__r:mutbuf,admit_protection__start__s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(admit_protection__start__q:readbuf,admit_protection__start__r:mutbuf,admit_protection__start__s:mutbuf)
+  admit_protection__start__qn:usize = buffer.len(admit_protection__start__q)
+  admit_protection__start__size:usize = const() {"value":64}
+  admit_protection__start__okay:bool = compare.eq(admit_protection__start__qn,admit_protection__start__size)
+  branch admit_protection__start__okay owner(admit_protection__start__q,admit_protection__start__r,admit_protection__start__s) bad_request(admit_protection__start__r)
+block owner(admit_protection__owner__q:readbuf,admit_protection__owner__r:mutbuf,admit_protection__owner__s:mutbuf)
+  admit_protection__owner__okay:bool = call(admit_protection__owner__q,admit_protection__owner__s) {"function":"valid_owner"}
+  branch admit_protection__owner__okay number(admit_protection__owner__q,admit_protection__owner__r,admit_protection__owner__s) bad_owner(admit_protection__owner__r)
+block number(admit_protection__number__q:readbuf,admit_protection__number__r:mutbuf,admit_protection__number__s:mutbuf)
+  admit_protection__number__nr_offset:usize = const() {"value":8}
+  admit_protection__number__nr:u64 = call(admit_protection__number__q,admit_protection__number__nr_offset) {"function":"read_req"}
+  admit_protection__number__ten:u64 = const() {"value":10}
+  admit_protection__number__okay:bool = compare.eq(admit_protection__number__nr,admit_protection__number__ten)
+  branch admit_protection__number__okay arguments(admit_protection__number__q,admit_protection__number__r,admit_protection__number__s) enosys(admit_protection__number__r)
+block arguments(admit_protection__arguments__q:readbuf,admit_protection__arguments__r:mutbuf,admit_protection__arguments__s:mutbuf)
+  admit_protection__arguments__addr_offset:usize = const() {"value":16}
+  admit_protection__arguments__addr:u64 = call(admit_protection__arguments__q,admit_protection__arguments__addr_offset) {"function":"read_req"}
+  admit_protection__arguments__length_offset:usize = const() {"value":24}
+  admit_protection__arguments__length:u64 = call(admit_protection__arguments__q,admit_protection__arguments__length_offset) {"function":"read_req"}
+  admit_protection__arguments__prot_offset:usize = const() {"value":32}
+  admit_protection__arguments__prot:u64 = call(admit_protection__arguments__q,admit_protection__arguments__prot_offset) {"function":"read_req"}
+  admit_protection__arguments__mask:u64 = const() {"value":4095}
+  admit_protection__arguments__z:u64 = const() {"value":0}
+  admit_protection__arguments__offset:u64 = bit.and(admit_protection__arguments__addr,admit_protection__arguments__mask)
+  admit_protection__arguments__aligned:bool = compare.eq(admit_protection__arguments__offset,admit_protection__arguments__z)
+  branch admit_protection__arguments__aligned nonzero(admit_protection__arguments__r,admit_protection__arguments__s,admit_protection__arguments__addr,admit_protection__arguments__length,admit_protection__arguments__prot) einval(admit_protection__arguments__r)
+block nonzero(admit_protection__nonzero__r:mutbuf,admit_protection__nonzero__s:mutbuf,admit_protection__nonzero__addr:u64,admit_protection__nonzero__length:u64,admit_protection__nonzero__prot:u64)
+  admit_protection__nonzero__z:u64 = const() {"value":0}
+  admit_protection__nonzero__empty:bool = compare.eq(admit_protection__nonzero__length,admit_protection__nonzero__z)
+  branch admit_protection__nonzero__empty noop(admit_protection__nonzero__r) policy(admit_protection__nonzero__r,admit_protection__nonzero__s,admit_protection__nonzero__addr,admit_protection__nonzero__length,admit_protection__nonzero__prot)
+block policy(admit_protection__policy__r:mutbuf,admit_protection__policy__s:mutbuf,admit_protection__policy__addr:u64,admit_protection__policy__length:u64,admit_protection__policy__prot:u64)
+  admit_protection__policy__okay:bool = call(admit_protection__policy__prot) {"function":"protection_valid"}
+  branch admit_protection__policy__okay range(admit_protection__policy__r,admit_protection__policy__s,admit_protection__policy__addr,admit_protection__policy__length,admit_protection__policy__prot) unsupported(admit_protection__policy__r)
+block range(admit_protection__range__r:mutbuf,admit_protection__range__s:mutbuf,admit_protection__range__addr:u64,admit_protection__range__length:u64,admit_protection__range__prot:u64)
+  admit_protection__range__base:u64 = const() {"value":1073741824}
+  admit_protection__range__end:u64 = const() {"value":1074003968}
+  admit_protection__range__low:bool = compare.ge(admit_protection__range__addr,admit_protection__range__base)
+  admit_protection__range__high:bool = compare.lt(admit_protection__range__addr,admit_protection__range__end)
+  admit_protection__range__okay:bool = bool.and(admit_protection__range__low,admit_protection__range__high)
+  branch admit_protection__range__okay length(admit_protection__range__r,admit_protection__range__s,admit_protection__range__addr,admit_protection__range__length,admit_protection__range__prot) enomem(admit_protection__range__r)
+block length(admit_protection__length__r:mutbuf,admit_protection__length__s:mutbuf,admit_protection__length__addr:u64,admit_protection__length__length:u64,admit_protection__length__prot:u64)
+  admit_protection__length__end:u64 = const() {"value":1074003968}
+  admit_protection__length__available:u64 = int.sub.wrap(admit_protection__length__end,admit_protection__length__addr)
+  admit_protection__length__okay:bool = compare.le(admit_protection__length__length,admit_protection__length__available)
+  branch admit_protection__length__okay scan(admit_protection__length__r,admit_protection__length__s,admit_protection__length__addr,admit_protection__length__length,admit_protection__length__prot) enomem(admit_protection__length__r)
+block scan(admit_protection__scan__r:mutbuf,admit_protection__scan__s:mutbuf,admit_protection__scan__addr:u64,admit_protection__scan__length:u64,admit_protection__scan__prot:u64)
+  admit_protection__scan__base:u64 = const() {"value":1073741824}
+  admit_protection__scan__page:u64 = const() {"value":12}
+  admit_protection__scan__tail:u64 = const() {"value":4095}
+  admit_protection__scan__delta:u64 = int.sub.wrap(admit_protection__scan__addr,admit_protection__scan__base)
+  admit_protection__scan__first:u64 = int.shr.checked(admit_protection__scan__delta,admit_protection__scan__page)
+  admit_protection__scan__rounded:u64 = int.add.wrap(admit_protection__scan__length,admit_protection__scan__tail)
+  admit_protection__scan__count:u64 = int.shr.checked(admit_protection__scan__rounded,admit_protection__scan__page)
+  admit_protection__scan__scan:u64 = call(admit_protection__scan__s,admit_protection__scan__first,admit_protection__scan__count,admit_protection__scan__prot) {"function":"protection_scan"}
+  admit_protection__scan__two:u64 = const() {"value":2}
+  admit_protection__scan__hole:bool = compare.eq(admit_protection__scan__scan,admit_protection__scan__two)
+  branch admit_protection__scan__hole enomem(admit_protection__scan__r) change(admit_protection__scan__r,admit_protection__scan__first,admit_protection__scan__count,admit_protection__scan__scan)
+block change(admit_protection__change__r:mutbuf,admit_protection__change__first:u64,admit_protection__change__count:u64,admit_protection__change__scan:u64)
+  admit_protection__change__z:u64 = const() {"value":0}
+  admit_protection__change__same:bool = compare.eq(admit_protection__change__scan,admit_protection__change__z)
+  branch admit_protection__change__same noop(admit_protection__change__r) accepted(admit_protection__change__r,admit_protection__change__first,admit_protection__change__count)
+block accepted(admit_protection__accepted__r:mutbuf,admit_protection__accepted__first:u64,admit_protection__accepted__count:u64)
+  admit_protection__accepted__z:u64 = const() {"value":0}
+  admit_protection__accepted__status:u32 = const() {"value":0}
+  admit_protection__accepted__reply_result:u32 = call(admit_protection__accepted__r,admit_protection__accepted__status,admit_protection__accepted__z,admit_protection__accepted__first,admit_protection__accepted__count) {"function":"reply4"}
+  ret(admit_protection__accepted__reply_result)
+block noop(admit_protection__noop__r:mutbuf)
+  admit_protection__noop__z:u64 = const() {"value":0}
+  admit_protection__noop__none:u64 = const() {"value":18446744073709551615}
+  admit_protection__noop__status:u32 = const() {"value":0}
+  admit_protection__noop__reply_result:u32 = call(admit_protection__noop__r,admit_protection__noop__status,admit_protection__noop__z,admit_protection__noop__none,admit_protection__noop__z) {"function":"reply4"}
+  ret(admit_protection__noop__reply_result)
+block bad_request(admit_protection__bad_request__r:mutbuf)
+  admit_protection__bad_request__z:u64 = const() {"value":0}
+  admit_protection__bad_request__value:u64 = const() {"value":18446744073709551611}
+  admit_protection__bad_request__status:u32 = const() {"value":2}
+  admit_protection__bad_request__reply_result:u32 = call(admit_protection__bad_request__r,admit_protection__bad_request__status,admit_protection__bad_request__value,admit_protection__bad_request__z,admit_protection__bad_request__z) {"function":"reply4"}
+  ret(admit_protection__bad_request__reply_result)
+block bad_owner(admit_protection__bad_owner__r:mutbuf)
+  admit_protection__bad_owner__z:u64 = const() {"value":0}
+  admit_protection__bad_owner__value:u64 = const() {"value":18446744073709551611}
+  admit_protection__bad_owner__status:u32 = const() {"value":4}
+  admit_protection__bad_owner__reply_result:u32 = call(admit_protection__bad_owner__r,admit_protection__bad_owner__status,admit_protection__bad_owner__value,admit_protection__bad_owner__z,admit_protection__bad_owner__z) {"function":"reply4"}
+  ret(admit_protection__bad_owner__reply_result)
+block einval(admit_protection__einval__r:mutbuf)
+  admit_protection__einval__z:u64 = const() {"value":0}
+  admit_protection__einval__value:u64 = const() {"value":18446744073709551594}
+  admit_protection__einval__status:u32 = const() {"value":0}
+  admit_protection__einval__reply_result:u32 = call(admit_protection__einval__r,admit_protection__einval__status,admit_protection__einval__value,admit_protection__einval__z,admit_protection__einval__z) {"function":"reply4"}
+  ret(admit_protection__einval__reply_result)
+block unsupported(admit_protection__unsupported__r:mutbuf)
+  admit_protection__unsupported__z:u64 = const() {"value":0}
+  admit_protection__unsupported__value:u64 = const() {"value":18446744073709551521}
+  admit_protection__unsupported__status:u32 = const() {"value":0}
+  admit_protection__unsupported__reply_result:u32 = call(admit_protection__unsupported__r,admit_protection__unsupported__status,admit_protection__unsupported__value,admit_protection__unsupported__z,admit_protection__unsupported__z) {"function":"reply4"}
+  ret(admit_protection__unsupported__reply_result)
+block enomem(admit_protection__enomem__r:mutbuf)
+  admit_protection__enomem__z:u64 = const() {"value":0}
+  admit_protection__enomem__value:u64 = const() {"value":18446744073709551604}
+  admit_protection__enomem__status:u32 = const() {"value":0}
+  admit_protection__enomem__reply_result:u32 = call(admit_protection__enomem__r,admit_protection__enomem__status,admit_protection__enomem__value,admit_protection__enomem__z,admit_protection__enomem__z) {"function":"reply4"}
+  ret(admit_protection__enomem__reply_result)
+block enosys(admit_protection__enosys__r:mutbuf)
+  admit_protection__enosys__z:u64 = const() {"value":0}
+  admit_protection__enosys__value:u64 = const() {"value":18446744073709551578}
+  admit_protection__enosys__status:u32 = const() {"value":0}
+  admit_protection__enosys__reply_result:u32 = call(admit_protection__enosys__r,admit_protection__enosys__status,admit_protection__enosys__value,admit_protection__enosys__z,admit_protection__enosys__z) {"function":"reply4"}
+  ret(admit_protection__enosys__reply_result)
+end
+fn range_valid(range_valid__start__first:u64,range_valid__start__count:u64) -> (bool) effects(read,trap) entry(start)
+block start(range_valid__start__first:u64,range_valid__start__count:u64)
+  range_valid__start__cap:u64 = const() {"value":64}
+  range_valid__start__one:u64 = const() {"value":1}
+  range_valid__start__end:u64 = int.add.wrap(range_valid__start__first,range_valid__start__count)
+  range_valid__start__a:bool = compare.lt(range_valid__start__first,range_valid__start__cap)
+  range_valid__start__b:bool = compare.ge(range_valid__start__count,range_valid__start__one)
+  range_valid__start__c:bool = compare.le(range_valid__start__count,range_valid__start__cap)
+  range_valid__start__d:bool = compare.le(range_valid__start__end,range_valid__start__cap)
+  range_valid__start__okay_0:bool = bool.and(range_valid__start__a,range_valid__start__b)
+  range_valid__start__okay_1:bool = bool.and(range_valid__start__okay_0,range_valid__start__c)
+  range_valid__start__okay:bool = bool.and(range_valid__start__okay_1,range_valid__start__d)
+  ret(range_valid__start__okay)
+end
+fn commit_protection(commit_protection__start__q:readbuf,commit_protection__start__r:mutbuf,commit_protection__start__s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(commit_protection__start__q:readbuf,commit_protection__start__r:mutbuf,commit_protection__start__s:mutbuf)
+  commit_protection__start__qn:usize = buffer.len(commit_protection__start__q)
+  commit_protection__start__size:usize = const() {"value":40}
+  commit_protection__start__okay:bool = compare.eq(commit_protection__start__qn,commit_protection__start__size)
+  branch commit_protection__start__okay owner(commit_protection__start__q,commit_protection__start__r,commit_protection__start__s) bad_request(commit_protection__start__r)
+block owner(commit_protection__owner__q:readbuf,commit_protection__owner__r:mutbuf,commit_protection__owner__s:mutbuf)
+  commit_protection__owner__okay:bool = call(commit_protection__owner__q,commit_protection__owner__s) {"function":"valid_owner"}
+  branch commit_protection__owner__okay decode(commit_protection__owner__q,commit_protection__owner__r,commit_protection__owner__s) bad_owner(commit_protection__owner__r)
+block decode(commit_protection__decode__q:readbuf,commit_protection__decode__r:mutbuf,commit_protection__decode__s:mutbuf)
+  commit_protection__decode__first_offset:usize = const() {"value":8}
+  commit_protection__decode__first:u64 = call(commit_protection__decode__q,commit_protection__decode__first_offset) {"function":"read_req"}
+  commit_protection__decode__count_offset:usize = const() {"value":16}
+  commit_protection__decode__count:u64 = call(commit_protection__decode__q,commit_protection__decode__count_offset) {"function":"read_req"}
+  commit_protection__decode__expected_offset:usize = const() {"value":24}
+  commit_protection__decode__expected:u64 = call(commit_protection__decode__q,commit_protection__decode__expected_offset) {"function":"read_req"}
+  commit_protection__decode__prot_offset:usize = const() {"value":32}
+  commit_protection__decode__prot:u64 = call(commit_protection__decode__q,commit_protection__decode__prot_offset) {"function":"read_req"}
+  commit_protection__decode__range_ok:bool = call(commit_protection__decode__first,commit_protection__decode__count) {"function":"range_valid"}
+  commit_protection__decode__prot_ok:bool = call(commit_protection__decode__prot) {"function":"protection_valid"}
+  commit_protection__decode__okay:bool = bool.and(commit_protection__decode__range_ok,commit_protection__decode__prot_ok)
+  branch commit_protection__decode__okay epoch(commit_protection__decode__r,commit_protection__decode__s,commit_protection__decode__first,commit_protection__decode__count,commit_protection__decode__expected,commit_protection__decode__prot) bad_range(commit_protection__decode__r)
+block epoch(commit_protection__epoch__r:mutbuf,commit_protection__epoch__s:mutbuf,commit_protection__epoch__first:u64,commit_protection__epoch__count:u64,commit_protection__epoch__expected:u64,commit_protection__epoch__prot:u64)
+  commit_protection__epoch__generation_offset:usize = const() {"value":16}
+  commit_protection__epoch__generation:u64 = call(commit_protection__epoch__s,commit_protection__epoch__generation_offset) {"function":"read_state"}
+  commit_protection__epoch__same:bool = compare.eq(commit_protection__epoch__generation,commit_protection__epoch__expected)
+  branch commit_protection__epoch__same overflow(commit_protection__epoch__r,commit_protection__epoch__s,commit_protection__epoch__first,commit_protection__epoch__count,commit_protection__epoch__expected,commit_protection__epoch__prot) stale(commit_protection__epoch__r)
+block overflow(commit_protection__overflow__r:mutbuf,commit_protection__overflow__s:mutbuf,commit_protection__overflow__first:u64,commit_protection__overflow__count:u64,commit_protection__overflow__expected:u64,commit_protection__overflow__prot:u64)
+  commit_protection__overflow__max:u64 = const() {"value":18446744073709551615}
+  commit_protection__overflow__okay:bool = compare.lt(commit_protection__overflow__expected,commit_protection__overflow__max)
+  branch commit_protection__overflow__okay scan(commit_protection__overflow__r,commit_protection__overflow__s,commit_protection__overflow__first,commit_protection__overflow__count,commit_protection__overflow__expected,commit_protection__overflow__prot) overflowed(commit_protection__overflow__r)
+block scan(commit_protection__scan__r:mutbuf,commit_protection__scan__s:mutbuf,commit_protection__scan__first:u64,commit_protection__scan__count:u64,commit_protection__scan__expected:u64,commit_protection__scan__prot:u64)
+  commit_protection__scan__scan:u64 = call(commit_protection__scan__s,commit_protection__scan__first,commit_protection__scan__count,commit_protection__scan__prot) {"function":"protection_scan"}
+  commit_protection__scan__two:u64 = const() {"value":2}
+  commit_protection__scan__hole:bool = compare.eq(commit_protection__scan__scan,commit_protection__scan__two)
+  branch commit_protection__scan__hole hole(commit_protection__scan__r) change(commit_protection__scan__r,commit_protection__scan__s,commit_protection__scan__first,commit_protection__scan__count,commit_protection__scan__expected,commit_protection__scan__prot,commit_protection__scan__scan)
+block change(commit_protection__change__r:mutbuf,commit_protection__change__s:mutbuf,commit_protection__change__first:u64,commit_protection__change__count:u64,commit_protection__change__expected:u64,commit_protection__change__prot:u64,commit_protection__change__scan:u64)
+  commit_protection__change__one:u64 = const() {"value":1}
+  commit_protection__change__changed:bool = compare.eq(commit_protection__change__scan,commit_protection__change__one)
+  commit_protection__change__end:u64 = int.add.wrap(commit_protection__change__first,commit_protection__change__count)
+  branch commit_protection__change__changed loop(commit_protection__change__r,commit_protection__change__s,commit_protection__change__first,commit_protection__change__count,commit_protection__change__expected,commit_protection__change__prot,commit_protection__change__first,commit_protection__change__end) unchanged(commit_protection__change__r)
+block loop(commit_protection__loop__r:mutbuf,commit_protection__loop__s:mutbuf,commit_protection__loop__first:u64,commit_protection__loop__count:u64,commit_protection__loop__expected:u64,commit_protection__loop__prot:u64,commit_protection__loop__i:u64,commit_protection__loop__end:u64)
+  commit_protection__loop__more:bool = compare.lt(commit_protection__loop__i,commit_protection__loop__end)
+  branch commit_protection__loop__more row(commit_protection__loop__r,commit_protection__loop__s,commit_protection__loop__first,commit_protection__loop__count,commit_protection__loop__expected,commit_protection__loop__prot,commit_protection__loop__i,commit_protection__loop__end) publish_epoch(commit_protection__loop__r,commit_protection__loop__s,commit_protection__loop__first,commit_protection__loop__count,commit_protection__loop__expected)
+block row(commit_protection__row__r:mutbuf,commit_protection__row__s:mutbuf,commit_protection__row__first:u64,commit_protection__row__count:u64,commit_protection__row__expected:u64,commit_protection__row__prot:u64,commit_protection__row__i:u64,commit_protection__row__end:u64)
+  commit_protection__row__width:u64 = const() {"value":16}
+  commit_protection__row__base:u64 = const() {"value":584}
+  commit_protection__row__delta:u64 = int.mul.wrap(commit_protection__row__i,commit_protection__row__width)
+  commit_protection__row__at:u64 = int.add.wrap(commit_protection__row__delta,commit_protection__row__base)
+  commit_protection__row__ix:usize = int.cast(commit_protection__row__at) {"mode":"wrap"}
+  commit_protection__row__w:u32 = call(commit_protection__row__s,commit_protection__row__ix,commit_protection__row__prot) {"function":"write_word"}
+  commit_protection__row__one:u64 = const() {"value":1}
+  commit_protection__row__next:u64 = int.add.wrap(commit_protection__row__i,commit_protection__row__one)
+  jump loop(commit_protection__row__r,commit_protection__row__s,commit_protection__row__first,commit_protection__row__count,commit_protection__row__expected,commit_protection__row__prot,commit_protection__row__next,commit_protection__row__end)
+block publish_epoch(commit_protection__publish_epoch__r:mutbuf,commit_protection__publish_epoch__s:mutbuf,commit_protection__publish_epoch__first:u64,commit_protection__publish_epoch__count:u64,commit_protection__publish_epoch__expected:u64)
+  commit_protection__publish_epoch__one:u64 = const() {"value":1}
+  commit_protection__publish_epoch__generation:u64 = int.add.wrap(commit_protection__publish_epoch__expected,commit_protection__publish_epoch__one)
+  commit_protection__publish_epoch__book_epoch:usize = const() {"value":16}
+  commit_protection__publish_epoch__side_epoch:usize = const() {"value":560}
+  commit_protection__publish_epoch__w_book:u32 = call(commit_protection__publish_epoch__s,commit_protection__publish_epoch__book_epoch,commit_protection__publish_epoch__generation) {"function":"write_word"}
+  commit_protection__publish_epoch__w_side:u32 = call(commit_protection__publish_epoch__s,commit_protection__publish_epoch__side_epoch,commit_protection__publish_epoch__generation) {"function":"write_word"}
+  commit_protection__publish_epoch__status:u32 = const() {"value":0}
+  commit_protection__publish_epoch__reply_result:u32 = call(commit_protection__publish_epoch__r,commit_protection__publish_epoch__status,commit_protection__publish_epoch__generation,commit_protection__publish_epoch__first,commit_protection__publish_epoch__count) {"function":"reply4"}
+  ret(commit_protection__publish_epoch__reply_result)
+block bad_request(commit_protection__bad_request__r:mutbuf)
+  commit_protection__bad_request__z:u64 = const() {"value":0}
+  commit_protection__bad_request__value:u64 = const() {"value":18446744073709551611}
+  commit_protection__bad_request__status:u32 = const() {"value":2}
+  commit_protection__bad_request__reply_result:u32 = call(commit_protection__bad_request__r,commit_protection__bad_request__status,commit_protection__bad_request__value,commit_protection__bad_request__z,commit_protection__bad_request__z) {"function":"reply4"}
+  ret(commit_protection__bad_request__reply_result)
+block bad_owner(commit_protection__bad_owner__r:mutbuf)
+  commit_protection__bad_owner__z:u64 = const() {"value":0}
+  commit_protection__bad_owner__value:u64 = const() {"value":18446744073709551611}
+  commit_protection__bad_owner__status:u32 = const() {"value":4}
+  commit_protection__bad_owner__reply_result:u32 = call(commit_protection__bad_owner__r,commit_protection__bad_owner__status,commit_protection__bad_owner__value,commit_protection__bad_owner__z,commit_protection__bad_owner__z) {"function":"reply4"}
+  ret(commit_protection__bad_owner__reply_result)
+block bad_range(commit_protection__bad_range__r:mutbuf)
+  commit_protection__bad_range__z:u64 = const() {"value":0}
+  commit_protection__bad_range__value:u64 = const() {"value":18446744073709551611}
+  commit_protection__bad_range__status:u32 = const() {"value":6}
+  commit_protection__bad_range__reply_result:u32 = call(commit_protection__bad_range__r,commit_protection__bad_range__status,commit_protection__bad_range__value,commit_protection__bad_range__z,commit_protection__bad_range__z) {"function":"reply4"}
+  ret(commit_protection__bad_range__reply_result)
+block stale(commit_protection__stale__r:mutbuf)
+  commit_protection__stale__z:u64 = const() {"value":0}
+  commit_protection__stale__value:u64 = const() {"value":18446744073709551611}
+  commit_protection__stale__status:u32 = const() {"value":9}
+  commit_protection__stale__reply_result:u32 = call(commit_protection__stale__r,commit_protection__stale__status,commit_protection__stale__value,commit_protection__stale__z,commit_protection__stale__z) {"function":"reply4"}
+  ret(commit_protection__stale__reply_result)
+block overflowed(commit_protection__overflowed__r:mutbuf)
+  commit_protection__overflowed__z:u64 = const() {"value":0}
+  commit_protection__overflowed__value:u64 = const() {"value":18446744073709551541}
+  commit_protection__overflowed__status:u32 = const() {"value":10}
+  commit_protection__overflowed__reply_result:u32 = call(commit_protection__overflowed__r,commit_protection__overflowed__status,commit_protection__overflowed__value,commit_protection__overflowed__z,commit_protection__overflowed__z) {"function":"reply4"}
+  ret(commit_protection__overflowed__reply_result)
+block hole(commit_protection__hole__r:mutbuf)
+  commit_protection__hole__z:u64 = const() {"value":0}
+  commit_protection__hole__value:u64 = const() {"value":18446744073709551611}
+  commit_protection__hole__status:u32 = const() {"value":7}
+  commit_protection__hole__reply_result:u32 = call(commit_protection__hole__r,commit_protection__hole__status,commit_protection__hole__value,commit_protection__hole__z,commit_protection__hole__z) {"function":"reply4"}
+  ret(commit_protection__hole__reply_result)
+block unchanged(commit_protection__unchanged__r:mutbuf)
+  commit_protection__unchanged__z:u64 = const() {"value":0}
+  commit_protection__unchanged__value:u64 = const() {"value":18446744073709551611}
+  commit_protection__unchanged__status:u32 = const() {"value":5}
+  commit_protection__unchanged__reply_result:u32 = call(commit_protection__unchanged__r,commit_protection__unchanged__status,commit_protection__unchanged__value,commit_protection__unchanged__z,commit_protection__unchanged__z) {"function":"reply4"}
+  ret(commit_protection__unchanged__reply_result)
+end
+fn sync_shape(sync_shape__start__q:readbuf,sync_shape__start__s:mutbuf,sync_shape__start__kind:u64,sync_shape__start__first:u64,sync_shape__start__count:u64) -> (bool) effects(read,trap) entry(start)
+block start(sync_shape__start__q:readbuf,sync_shape__start__s:mutbuf,sync_shape__start__kind:u64,sync_shape__start__first:u64,sync_shape__start__count:u64)
+  sync_shape__start__z:u64 = const() {"value":0}
+  sync_shape__start__changed:bool = const() {"value":false}
+  sync_shape__start__end:u64 = int.add.wrap(sync_shape__start__first,sync_shape__start__count)
+  jump loop(sync_shape__start__q,sync_shape__start__s,sync_shape__start__kind,sync_shape__start__first,sync_shape__start__end,sync_shape__start__z,sync_shape__start__changed)
+block loop(sync_shape__loop__q:readbuf,sync_shape__loop__s:mutbuf,sync_shape__loop__kind:u64,sync_shape__loop__first:u64,sync_shape__loop__end:u64,sync_shape__loop__i:u64,sync_shape__loop__changed:bool)
+  sync_shape__loop__cap:u64 = const() {"value":64}
+  sync_shape__loop__more:bool = compare.lt(sync_shape__loop__i,sync_shape__loop__cap)
+  branch sync_shape__loop__more row(sync_shape__loop__q,sync_shape__loop__s,sync_shape__loop__kind,sync_shape__loop__first,sync_shape__loop__end,sync_shape__loop__i,sync_shape__loop__changed) done(sync_shape__loop__changed)
+block row(sync_shape__row__q:readbuf,sync_shape__row__s:mutbuf,sync_shape__row__kind:u64,sync_shape__row__first:u64,sync_shape__row__end:u64,sync_shape__row__i:u64,sync_shape__row__changed:bool)
+  sync_shape__row__eight:u64 = const() {"value":8}
+  sync_shape__row__base:u64 = const() {"value":32}
+  sync_shape__row__delta:u64 = int.mul.wrap(sync_shape__row__i,sync_shape__row__eight)
+  sync_shape__row__at:u64 = int.add.wrap(sync_shape__row__delta,sync_shape__row__base)
+  sync_shape__row__ix:usize = int.cast(sync_shape__row__at) {"mode":"wrap"}
+  sync_shape__row__new:u64 = call(sync_shape__row__s,sync_shape__row__ix) {"function":"read_state"}
+  sync_shape__row__old_flag:bool = const() {"value":true}
+  sync_shape__row__old:u64 = call(sync_shape__row__q,sync_shape__row__s,sync_shape__row__old_flag,sync_shape__row__ix) {"function":"bound_word"}
+  sync_shape__row__low:bool = compare.ge(sync_shape__row__i,sync_shape__row__first)
+  sync_shape__row__high:bool = compare.lt(sync_shape__row__i,sync_shape__row__end)
+  sync_shape__row__selected:bool = bool.and(sync_shape__row__low,sync_shape__row__high)
+  branch sync_shape__row__selected selected(sync_shape__row__q,sync_shape__row__s,sync_shape__row__kind,sync_shape__row__first,sync_shape__row__end,sync_shape__row__i,sync_shape__row__changed,sync_shape__row__old,sync_shape__row__new) outside(sync_shape__row__q,sync_shape__row__s,sync_shape__row__kind,sync_shape__row__first,sync_shape__row__end,sync_shape__row__i,sync_shape__row__changed,sync_shape__row__old,sync_shape__row__new)
+block outside(sync_shape__outside__q:readbuf,sync_shape__outside__s:mutbuf,sync_shape__outside__kind:u64,sync_shape__outside__first:u64,sync_shape__outside__end:u64,sync_shape__outside__i:u64,sync_shape__outside__changed:bool,sync_shape__outside__old:u64,sync_shape__outside__new:u64)
+  sync_shape__outside__same:bool = compare.eq(sync_shape__outside__old,sync_shape__outside__new)
+  sync_shape__outside__one:u64 = const() {"value":1}
+  sync_shape__outside__next:u64 = int.add.wrap(sync_shape__outside__i,sync_shape__outside__one)
+  branch sync_shape__outside__same loop(sync_shape__outside__q,sync_shape__outside__s,sync_shape__outside__kind,sync_shape__outside__first,sync_shape__outside__end,sync_shape__outside__next,sync_shape__outside__changed) bad()
+block selected(sync_shape__selected__q:readbuf,sync_shape__selected__s:mutbuf,sync_shape__selected__kind:u64,sync_shape__selected__first:u64,sync_shape__selected__end:u64,sync_shape__selected__i:u64,sync_shape__selected__changed:bool,sync_shape__selected__old:u64,sync_shape__selected__new:u64)
+  sync_shape__selected__z:u64 = const() {"value":0}
+  sync_shape__selected__one:u64 = const() {"value":1}
+  sync_shape__selected__mapping:bool = compare.eq(sync_shape__selected__kind,sync_shape__selected__one)
+  sync_shape__selected__old_zero:bool = compare.eq(sync_shape__selected__old,sync_shape__selected__z)
+  sync_shape__selected__new_live:bool = compare.ne(sync_shape__selected__new,sync_shape__selected__z)
+  sync_shape__selected__new_zero:bool = compare.eq(sync_shape__selected__new,sync_shape__selected__z)
+  sync_shape__selected__map_okay:bool = bool.and(sync_shape__selected__old_zero,sync_shape__selected__new_live)
+  sync_shape__selected__okay:bool = select(sync_shape__selected__mapping,sync_shape__selected__map_okay,sync_shape__selected__new_zero)
+  sync_shape__selected__different:bool = compare.ne(sync_shape__selected__old,sync_shape__selected__new)
+  sync_shape__selected__now_changed:bool = bool.or(sync_shape__selected__changed,sync_shape__selected__different)
+  sync_shape__selected__next:u64 = int.add.wrap(sync_shape__selected__i,sync_shape__selected__one)
+  branch sync_shape__selected__okay loop(sync_shape__selected__q,sync_shape__selected__s,sync_shape__selected__kind,sync_shape__selected__first,sync_shape__selected__end,sync_shape__selected__next,sync_shape__selected__now_changed) bad()
+block done(sync_shape__done__changed:bool)
+  ret(sync_shape__done__changed)
+block bad()
+  sync_shape__bad__no:bool = const() {"value":false}
+  ret(sync_shape__bad__no)
+end
+fn synchronize_permissions(synchronize_permissions__start__q:readbuf,synchronize_permissions__start__r:mutbuf,synchronize_permissions__start__s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(synchronize_permissions__start__q:readbuf,synchronize_permissions__start__r:mutbuf,synchronize_permissions__start__s:mutbuf)
+  synchronize_permissions__start__qn:usize = buffer.len(synchronize_permissions__start__q)
+  synchronize_permissions__start__size:usize = const() {"value":576}
+  synchronize_permissions__start__okay:bool = compare.eq(synchronize_permissions__start__qn,synchronize_permissions__start__size)
+  branch synchronize_permissions__start__okay owner(synchronize_permissions__start__q,synchronize_permissions__start__r,synchronize_permissions__start__s) bad_request(synchronize_permissions__start__r)
+block owner(synchronize_permissions__owner__q:readbuf,synchronize_permissions__owner__r:mutbuf,synchronize_permissions__owner__s:mutbuf)
+  synchronize_permissions__owner__z:usize = const() {"value":0}
+  synchronize_permissions__owner__before:usize = const() {"value":32}
+  synchronize_permissions__owner__after_okay:bool = call(synchronize_permissions__owner__s,synchronize_permissions__owner__z) {"function":"valid_book"}
+  synchronize_permissions__owner__before_okay:bool = call(synchronize_permissions__owner__q,synchronize_permissions__owner__before) {"function":"valid_request_book"}
+  synchronize_permissions__owner__old:bool = const() {"value":true}
+  synchronize_permissions__owner__side_okay:bool = call(synchronize_permissions__owner__q,synchronize_permissions__owner__s,synchronize_permissions__owner__old) {"function":"bound_permissions"}
+  synchronize_permissions__owner__okay_0:bool = bool.and(synchronize_permissions__owner__after_okay,synchronize_permissions__owner__before_okay)
+  synchronize_permissions__owner__okay:bool = bool.and(synchronize_permissions__owner__okay_0,synchronize_permissions__owner__side_okay)
+  branch synchronize_permissions__owner__okay decode(synchronize_permissions__owner__q,synchronize_permissions__owner__r,synchronize_permissions__owner__s) bad_owner(synchronize_permissions__owner__r)
+block decode(synchronize_permissions__decode__q:readbuf,synchronize_permissions__decode__r:mutbuf,synchronize_permissions__decode__s:mutbuf)
+  synchronize_permissions__decode__kind_offset:usize = const() {"value":8}
+  synchronize_permissions__decode__kind:u64 = call(synchronize_permissions__decode__q,synchronize_permissions__decode__kind_offset) {"function":"read_req"}
+  synchronize_permissions__decode__first_offset:usize = const() {"value":16}
+  synchronize_permissions__decode__first:u64 = call(synchronize_permissions__decode__q,synchronize_permissions__decode__first_offset) {"function":"read_req"}
+  synchronize_permissions__decode__count_offset:usize = const() {"value":24}
+  synchronize_permissions__decode__count:u64 = call(synchronize_permissions__decode__q,synchronize_permissions__decode__count_offset) {"function":"read_req"}
+  synchronize_permissions__decode__one:u64 = const() {"value":1}
+  synchronize_permissions__decode__two:u64 = const() {"value":2}
+  synchronize_permissions__decode__klo:bool = compare.ge(synchronize_permissions__decode__kind,synchronize_permissions__decode__one)
+  synchronize_permissions__decode__khi:bool = compare.le(synchronize_permissions__decode__kind,synchronize_permissions__decode__two)
+  synchronize_permissions__decode__range:bool = call(synchronize_permissions__decode__first,synchronize_permissions__decode__count) {"function":"range_valid"}
+  synchronize_permissions__decode__okay_0:bool = bool.and(synchronize_permissions__decode__klo,synchronize_permissions__decode__khi)
+  synchronize_permissions__decode__okay:bool = bool.and(synchronize_permissions__decode__okay_0,synchronize_permissions__decode__range)
+  branch synchronize_permissions__decode__okay epoch(synchronize_permissions__decode__q,synchronize_permissions__decode__r,synchronize_permissions__decode__s,synchronize_permissions__decode__kind,synchronize_permissions__decode__first,synchronize_permissions__decode__count) bad_range(synchronize_permissions__decode__r)
+block epoch(synchronize_permissions__epoch__q:readbuf,synchronize_permissions__epoch__r:mutbuf,synchronize_permissions__epoch__s:mutbuf,synchronize_permissions__epoch__kind:u64,synchronize_permissions__epoch__first:u64,synchronize_permissions__epoch__count:u64)
+  synchronize_permissions__epoch__old_offset:usize = const() {"value":48}
+  synchronize_permissions__epoch__old:u64 = call(synchronize_permissions__epoch__q,synchronize_permissions__epoch__old_offset) {"function":"read_req"}
+  synchronize_permissions__epoch__new_offset:usize = const() {"value":16}
+  synchronize_permissions__epoch__new:u64 = call(synchronize_permissions__epoch__s,synchronize_permissions__epoch__new_offset) {"function":"read_state"}
+  synchronize_permissions__epoch__max:u64 = const() {"value":18446744073709551615}
+  synchronize_permissions__epoch__room:bool = compare.lt(synchronize_permissions__epoch__old,synchronize_permissions__epoch__max)
+  synchronize_permissions__epoch__one:u64 = const() {"value":1}
+  synchronize_permissions__epoch__expected:u64 = int.add.wrap(synchronize_permissions__epoch__old,synchronize_permissions__epoch__one)
+  synchronize_permissions__epoch__same:bool = compare.eq(synchronize_permissions__epoch__new,synchronize_permissions__epoch__expected)
+  synchronize_permissions__epoch__okay:bool = bool.and(synchronize_permissions__epoch__room,synchronize_permissions__epoch__same)
+  branch synchronize_permissions__epoch__okay shape(synchronize_permissions__epoch__q,synchronize_permissions__epoch__r,synchronize_permissions__epoch__s,synchronize_permissions__epoch__kind,synchronize_permissions__epoch__first,synchronize_permissions__epoch__count) bad_transition(synchronize_permissions__epoch__r)
+block shape(synchronize_permissions__shape__q:readbuf,synchronize_permissions__shape__r:mutbuf,synchronize_permissions__shape__s:mutbuf,synchronize_permissions__shape__kind:u64,synchronize_permissions__shape__first:u64,synchronize_permissions__shape__count:u64)
+  synchronize_permissions__shape__okay:bool = call(synchronize_permissions__shape__q,synchronize_permissions__shape__s,synchronize_permissions__shape__kind,synchronize_permissions__shape__first,synchronize_permissions__shape__count) {"function":"sync_shape"}
+  synchronize_permissions__shape__one:u64 = const() {"value":1}
+  synchronize_permissions__shape__three:u64 = const() {"value":3}
+  synchronize_permissions__shape__z:u64 = const() {"value":0}
+  synchronize_permissions__shape__mapping:bool = compare.eq(synchronize_permissions__shape__kind,synchronize_permissions__shape__one)
+  synchronize_permissions__shape__prot:u64 = select(synchronize_permissions__shape__mapping,synchronize_permissions__shape__three,synchronize_permissions__shape__z)
+  synchronize_permissions__shape__end:u64 = int.add.wrap(synchronize_permissions__shape__first,synchronize_permissions__shape__count)
+  branch synchronize_permissions__shape__okay loop(synchronize_permissions__shape__r,synchronize_permissions__shape__s,synchronize_permissions__shape__first,synchronize_permissions__shape__count,synchronize_permissions__shape__prot,synchronize_permissions__shape__first,synchronize_permissions__shape__end) bad_transition(synchronize_permissions__shape__r)
+block loop(synchronize_permissions__loop__r:mutbuf,synchronize_permissions__loop__s:mutbuf,synchronize_permissions__loop__first:u64,synchronize_permissions__loop__count:u64,synchronize_permissions__loop__prot:u64,synchronize_permissions__loop__i:u64,synchronize_permissions__loop__end:u64)
+  synchronize_permissions__loop__more:bool = compare.lt(synchronize_permissions__loop__i,synchronize_permissions__loop__end)
+  branch synchronize_permissions__loop__more row(synchronize_permissions__loop__r,synchronize_permissions__loop__s,synchronize_permissions__loop__first,synchronize_permissions__loop__count,synchronize_permissions__loop__prot,synchronize_permissions__loop__i,synchronize_permissions__loop__end) publish_epoch(synchronize_permissions__loop__r,synchronize_permissions__loop__s,synchronize_permissions__loop__first,synchronize_permissions__loop__count)
+block row(synchronize_permissions__row__r:mutbuf,synchronize_permissions__row__s:mutbuf,synchronize_permissions__row__first:u64,synchronize_permissions__row__count:u64,synchronize_permissions__row__prot:u64,synchronize_permissions__row__i:u64,synchronize_permissions__row__end:u64)
+  synchronize_permissions__row__eight:u64 = const() {"value":8}
+  synchronize_permissions__row__width:u64 = const() {"value":16}
+  synchronize_permissions__row__book_base:u64 = const() {"value":32}
+  synchronize_permissions__row__side_base:u64 = const() {"value":576}
+  synchronize_permissions__row__book_delta:u64 = int.mul.wrap(synchronize_permissions__row__i,synchronize_permissions__row__eight)
+  synchronize_permissions__row__book_at:u64 = int.add.wrap(synchronize_permissions__row__book_delta,synchronize_permissions__row__book_base)
+  synchronize_permissions__row__book_ix:usize = int.cast(synchronize_permissions__row__book_at) {"mode":"wrap"}
+  synchronize_permissions__row__phys:u64 = call(synchronize_permissions__row__s,synchronize_permissions__row__book_ix) {"function":"read_state"}
+  synchronize_permissions__row__side_delta:u64 = int.mul.wrap(synchronize_permissions__row__i,synchronize_permissions__row__width)
+  synchronize_permissions__row__side_at:u64 = int.add.wrap(synchronize_permissions__row__side_delta,synchronize_permissions__row__side_base)
+  synchronize_permissions__row__side_ix:usize = int.cast(synchronize_permissions__row__side_at) {"mode":"wrap"}
+  synchronize_permissions__row__prot_at:u64 = int.add.wrap(synchronize_permissions__row__side_at,synchronize_permissions__row__eight)
+  synchronize_permissions__row__prot_ix:usize = int.cast(synchronize_permissions__row__prot_at) {"mode":"wrap"}
+  synchronize_permissions__row__w_phys:u32 = call(synchronize_permissions__row__s,synchronize_permissions__row__side_ix,synchronize_permissions__row__phys) {"function":"write_word"}
+  synchronize_permissions__row__w_prot:u32 = call(synchronize_permissions__row__s,synchronize_permissions__row__prot_ix,synchronize_permissions__row__prot) {"function":"write_word"}
+  synchronize_permissions__row__one:u64 = const() {"value":1}
+  synchronize_permissions__row__next:u64 = int.add.wrap(synchronize_permissions__row__i,synchronize_permissions__row__one)
+  jump loop(synchronize_permissions__row__r,synchronize_permissions__row__s,synchronize_permissions__row__first,synchronize_permissions__row__count,synchronize_permissions__row__prot,synchronize_permissions__row__next,synchronize_permissions__row__end)
+block publish_epoch(synchronize_permissions__publish_epoch__r:mutbuf,synchronize_permissions__publish_epoch__s:mutbuf,synchronize_permissions__publish_epoch__first:u64,synchronize_permissions__publish_epoch__count:u64)
+  synchronize_permissions__publish_epoch__generation_offset:usize = const() {"value":16}
+  synchronize_permissions__publish_epoch__generation:u64 = call(synchronize_permissions__publish_epoch__s,synchronize_permissions__publish_epoch__generation_offset) {"function":"read_state"}
+  synchronize_permissions__publish_epoch__side_epoch:usize = const() {"value":560}
+  synchronize_permissions__publish_epoch__w:u32 = call(synchronize_permissions__publish_epoch__s,synchronize_permissions__publish_epoch__side_epoch,synchronize_permissions__publish_epoch__generation) {"function":"write_word"}
+  synchronize_permissions__publish_epoch__status:u32 = const() {"value":0}
+  synchronize_permissions__publish_epoch__reply_result:u32 = call(synchronize_permissions__publish_epoch__r,synchronize_permissions__publish_epoch__status,synchronize_permissions__publish_epoch__generation,synchronize_permissions__publish_epoch__first,synchronize_permissions__publish_epoch__count) {"function":"reply4"}
+  ret(synchronize_permissions__publish_epoch__reply_result)
+block bad_request(synchronize_permissions__bad_request__r:mutbuf)
+  synchronize_permissions__bad_request__z:u64 = const() {"value":0}
+  synchronize_permissions__bad_request__value:u64 = const() {"value":18446744073709551611}
+  synchronize_permissions__bad_request__status:u32 = const() {"value":2}
+  synchronize_permissions__bad_request__reply_result:u32 = call(synchronize_permissions__bad_request__r,synchronize_permissions__bad_request__status,synchronize_permissions__bad_request__value,synchronize_permissions__bad_request__z,synchronize_permissions__bad_request__z) {"function":"reply4"}
+  ret(synchronize_permissions__bad_request__reply_result)
+block bad_owner(synchronize_permissions__bad_owner__r:mutbuf)
+  synchronize_permissions__bad_owner__z:u64 = const() {"value":0}
+  synchronize_permissions__bad_owner__value:u64 = const() {"value":18446744073709551611}
+  synchronize_permissions__bad_owner__status:u32 = const() {"value":4}
+  synchronize_permissions__bad_owner__reply_result:u32 = call(synchronize_permissions__bad_owner__r,synchronize_permissions__bad_owner__status,synchronize_permissions__bad_owner__value,synchronize_permissions__bad_owner__z,synchronize_permissions__bad_owner__z) {"function":"reply4"}
+  ret(synchronize_permissions__bad_owner__reply_result)
+block bad_range(synchronize_permissions__bad_range__r:mutbuf)
+  synchronize_permissions__bad_range__z:u64 = const() {"value":0}
+  synchronize_permissions__bad_range__value:u64 = const() {"value":18446744073709551611}
+  synchronize_permissions__bad_range__status:u32 = const() {"value":6}
+  synchronize_permissions__bad_range__reply_result:u32 = call(synchronize_permissions__bad_range__r,synchronize_permissions__bad_range__status,synchronize_permissions__bad_range__value,synchronize_permissions__bad_range__z,synchronize_permissions__bad_range__z) {"function":"reply4"}
+  ret(synchronize_permissions__bad_range__reply_result)
+block bad_transition(synchronize_permissions__bad_transition__r:mutbuf)
+  synchronize_permissions__bad_transition__z:u64 = const() {"value":0}
+  synchronize_permissions__bad_transition__value:u64 = const() {"value":18446744073709551611}
+  synchronize_permissions__bad_transition__status:u32 = const() {"value":5}
+  synchronize_permissions__bad_transition__reply_result:u32 = call(synchronize_permissions__bad_transition__r,synchronize_permissions__bad_transition__status,synchronize_permissions__bad_transition__value,synchronize_permissions__bad_transition__z,synchronize_permissions__bad_transition__z) {"function":"reply4"}
+  ret(synchronize_permissions__bad_transition__reply_result)
+end
+fn valid_book(valid_book__start__bytes:mutbuf,valid_book__start__offset:usize) -> (bool) effects(read,trap) entry(start)
+block start(valid_book__start__bytes:mutbuf,valid_book__start__offset:usize)
+  valid_book__start__n:usize = buffer.len(valid_book__start__bytes)
+  valid_book__start__within:bool = compare.le(valid_book__start__offset,valid_book__start__n)
+  branch valid_book__start__within extent(valid_book__start__bytes,valid_book__start__offset,valid_book__start__n) invalid()
+block extent(valid_book__extent__bytes:mutbuf,valid_book__extent__offset:usize,valid_book__extent__n:usize)
+  valid_book__extent__left:usize = int.sub.wrap(valid_book__extent__n,valid_book__extent__offset)
+  valid_book__extent__needed:usize = const() {"value":544}
+  valid_book__extent__fits:bool = compare.ge(valid_book__extent__left,valid_book__extent__needed)
+  branch valid_book__extent__fits header(valid_book__extent__bytes,valid_book__extent__offset) invalid()
+block header(valid_book__header__bytes:mutbuf,valid_book__header__offset:usize)
+  valid_book__header__p8:usize = const() {"value":8}
+  valid_book__header__p16:usize = const() {"value":16}
+  valid_book__header__p24:usize = const() {"value":24}
+  valid_book__header__a8:usize = int.add.wrap(valid_book__header__offset,valid_book__header__p8)
+  valid_book__header__a16:usize = int.add.wrap(valid_book__header__offset,valid_book__header__p16)
+  valid_book__header__a24:usize = int.add.wrap(valid_book__header__offset,valid_book__header__p24)
+  valid_book__header__magic:u64 = call(valid_book__header__bytes,valid_book__header__offset) {"function":"read_state"}
+  valid_book__header__version:u64 = call(valid_book__header__bytes,valid_book__header__a8) {"function":"read_state"}
+  valid_book__header__epoch:u64 = call(valid_book__header__bytes,valid_book__header__a16) {"function":"read_state"}
+  valid_book__header__slots:u64 = call(valid_book__header__bytes,valid_book__header__a24) {"function":"read_state"}
+  valid_book__header__m:u64 = const() {"value":3544385890754644808}
+  valid_book__header__one:u64 = const() {"value":1}
+  valid_book__header__max:u64 = const() {"value":64}
+  valid_book__header__zero:u64 = const() {"value":0}
+  valid_book__header__a:bool = compare.eq(valid_book__header__magic,valid_book__header__m)
+  valid_book__header__c:bool = compare.eq(valid_book__header__version,valid_book__header__one)
+  valid_book__header__d:bool = compare.eq(valid_book__header__slots,valid_book__header__max)
+  valid_book__header__e:bool = compare.ne(valid_book__header__epoch,valid_book__header__zero)
+  valid_book__header__x:bool = bool.and(valid_book__header__a,valid_book__header__c)
+  valid_book__header__y:bool = bool.and(valid_book__header__d,valid_book__header__e)
+  valid_book__header__okay:bool = bool.and(valid_book__header__x,valid_book__header__y)
+  branch valid_book__header__okay scan(valid_book__header__bytes,valid_book__header__offset,valid_book__header__zero) invalid()
+block scan(valid_book__scan__bytes:mutbuf,valid_book__scan__offset:usize,valid_book__scan__i:u64)
+  valid_book__scan__max:u64 = const() {"value":64}
+  valid_book__scan__more:bool = compare.lt(valid_book__scan__i,valid_book__scan__max)
+  branch valid_book__scan__more read(valid_book__scan__bytes,valid_book__scan__offset,valid_book__scan__i) valid()
+block read(valid_book__read__bytes:mutbuf,valid_book__read__offset:usize,valid_book__read__i:u64)
+  valid_book__read__width:u64 = const() {"value":8}
+  valid_book__read__header:u64 = const() {"value":32}
+  valid_book__read__delta:u64 = int.mul.wrap(valid_book__read__i,valid_book__read__width)
+  valid_book__read__add:u64 = int.add.wrap(valid_book__read__delta,valid_book__read__header)
+  valid_book__read__ix:usize = int.cast(valid_book__read__add) {"mode":"wrap"}
+  valid_book__read__at:usize = int.add.wrap(valid_book__read__offset,valid_book__read__ix)
+  valid_book__read__value:u64 = call(valid_book__read__bytes,valid_book__read__at) {"function":"read_state"}
+  valid_book__read__zero:u64 = const() {"value":0}
+  valid_book__read__empty:bool = compare.eq(valid_book__read__value,valid_book__read__zero)
+  branch valid_book__read__empty next(valid_book__read__bytes,valid_book__read__offset,valid_book__read__i) range(valid_book__read__bytes,valid_book__read__offset,valid_book__read__i,valid_book__read__value)
+block range(valid_book__range__bytes:mutbuf,valid_book__range__offset:usize,valid_book__range__i:u64,valid_book__range__value:u64)
+  valid_book__range__lo:u64 = const() {"value":4194304}
+  valid_book__range__hi:u64 = const() {"value":12582912}
+  valid_book__range__mask:u64 = const() {"value":4095}
+  valid_book__range__zero:u64 = const() {"value":0}
+  valid_book__range__bits:u64 = bit.and(valid_book__range__value,valid_book__range__mask)
+  valid_book__range__a:bool = compare.ge(valid_book__range__value,valid_book__range__lo)
+  valid_book__range__c:bool = compare.lt(valid_book__range__value,valid_book__range__hi)
+  valid_book__range__d:bool = compare.eq(valid_book__range__bits,valid_book__range__zero)
+  valid_book__range__x:bool = bool.and(valid_book__range__a,valid_book__range__c)
+  valid_book__range__okay:bool = bool.and(valid_book__range__x,valid_book__range__d)
+  branch valid_book__range__okay duplicates(valid_book__range__bytes,valid_book__range__offset,valid_book__range__i,valid_book__range__value,valid_book__range__zero) invalid()
+block duplicates(valid_book__duplicates__bytes:mutbuf,valid_book__duplicates__offset:usize,valid_book__duplicates__i:u64,valid_book__duplicates__value:u64,valid_book__duplicates__j:u64)
+  valid_book__duplicates__more:bool = compare.lt(valid_book__duplicates__j,valid_book__duplicates__i)
+  branch valid_book__duplicates__more previous(valid_book__duplicates__bytes,valid_book__duplicates__offset,valid_book__duplicates__i,valid_book__duplicates__value,valid_book__duplicates__j) next(valid_book__duplicates__bytes,valid_book__duplicates__offset,valid_book__duplicates__i)
+block previous(valid_book__previous__bytes:mutbuf,valid_book__previous__offset:usize,valid_book__previous__i:u64,valid_book__previous__value:u64,valid_book__previous__j:u64)
+  valid_book__previous__width:u64 = const() {"value":8}
+  valid_book__previous__header:u64 = const() {"value":32}
+  valid_book__previous__delta:u64 = int.mul.wrap(valid_book__previous__j,valid_book__previous__width)
+  valid_book__previous__add:u64 = int.add.wrap(valid_book__previous__delta,valid_book__previous__header)
+  valid_book__previous__ix:usize = int.cast(valid_book__previous__add) {"mode":"wrap"}
+  valid_book__previous__at:usize = int.add.wrap(valid_book__previous__offset,valid_book__previous__ix)
+  valid_book__previous__seen:u64 = call(valid_book__previous__bytes,valid_book__previous__at) {"function":"read_state"}
+  valid_book__previous__distinct:bool = compare.ne(valid_book__previous__value,valid_book__previous__seen)
+  valid_book__previous__one:u64 = const() {"value":1}
+  valid_book__previous__after:u64 = int.add.wrap(valid_book__previous__j,valid_book__previous__one)
+  branch valid_book__previous__distinct duplicates(valid_book__previous__bytes,valid_book__previous__offset,valid_book__previous__i,valid_book__previous__value,valid_book__previous__after) invalid()
+block next(valid_book__next__bytes:mutbuf,valid_book__next__offset:usize,valid_book__next__i:u64)
+  valid_book__next__one:u64 = const() {"value":1}
+  valid_book__next__after:u64 = int.add.wrap(valid_book__next__i,valid_book__next__one)
+  jump scan(valid_book__next__bytes,valid_book__next__offset,valid_book__next__after)
+block invalid()
+  valid_book__invalid__no:bool = const() {"value":false}
+  ret(valid_book__invalid__no)
+block valid()
+  valid_book__valid__yes:bool = const() {"value":true}
+  ret(valid_book__valid__yes)
+end
+fn read_req(read_req__start__bytes:readbuf,read_req__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_req__start__bytes:readbuf,read_req__start__base:usize)
+  read_req__start__z:u64 = const() {"value":0}
+  jump loop(read_req__start__bytes,read_req__start__base,read_req__start__z,read_req__start__z)
+block loop(read_req__loop__bytes:readbuf,read_req__loop__base:usize,read_req__loop__i:u64,read_req__loop__value:u64)
+  read_req__loop__eight:u64 = const() {"value":8}
+  read_req__loop__more:bool = compare.lt(read_req__loop__i,read_req__loop__eight)
+  branch read_req__loop__more byte(read_req__loop__bytes,read_req__loop__base,read_req__loop__i,read_req__loop__value) done(read_req__loop__value)
+block byte(read_req__byte__bytes:readbuf,read_req__byte__base:usize,read_req__byte__i:u64,read_req__byte__value:u64)
+  read_req__byte__ix:usize = int.cast(read_req__byte__i) {"mode":"wrap"}
+  read_req__byte__at:usize = int.add.wrap(read_req__byte__base,read_req__byte__ix)
+  read_req__byte__octet:u8 = buffer.load(read_req__byte__bytes,read_req__byte__at)
+  read_req__byte__wide:u64 = int.cast(read_req__byte__octet) {"mode":"wrap"}
+  read_req__byte__eight:u64 = const() {"value":8}
+  read_req__byte__shift:u64 = int.mul.wrap(read_req__byte__i,read_req__byte__eight)
+  read_req__byte__part:u64 = int.shl.checked(read_req__byte__wide,read_req__byte__shift)
+  read_req__byte__nextvalue:u64 = bit.or(read_req__byte__value,read_req__byte__part)
+  read_req__byte__one:u64 = const() {"value":1}
+  read_req__byte__next:u64 = int.add.wrap(read_req__byte__i,read_req__byte__one)
+  jump loop(read_req__byte__bytes,read_req__byte__base,read_req__byte__next,read_req__byte__nextvalue)
+block done(read_req__done__value:u64)
+  ret(read_req__done__value)
+end
+fn read_state(read_state__start__bytes:mutbuf,read_state__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_state__start__bytes:mutbuf,read_state__start__base:usize)
+  read_state__start__z:u64 = const() {"value":0}
+  jump loop(read_state__start__bytes,read_state__start__base,read_state__start__z,read_state__start__z)
+block loop(read_state__loop__bytes:mutbuf,read_state__loop__base:usize,read_state__loop__i:u64,read_state__loop__value:u64)
+  read_state__loop__eight:u64 = const() {"value":8}
+  read_state__loop__more:bool = compare.lt(read_state__loop__i,read_state__loop__eight)
+  branch read_state__loop__more byte(read_state__loop__bytes,read_state__loop__base,read_state__loop__i,read_state__loop__value) done(read_state__loop__value)
+block byte(read_state__byte__bytes:mutbuf,read_state__byte__base:usize,read_state__byte__i:u64,read_state__byte__value:u64)
+  read_state__byte__ix:usize = int.cast(read_state__byte__i) {"mode":"wrap"}
+  read_state__byte__at:usize = int.add.wrap(read_state__byte__base,read_state__byte__ix)
+  read_state__byte__octet:u8 = buffer.load(read_state__byte__bytes,read_state__byte__at)
+  read_state__byte__wide:u64 = int.cast(read_state__byte__octet) {"mode":"wrap"}
+  read_state__byte__eight:u64 = const() {"value":8}
+  read_state__byte__shift:u64 = int.mul.wrap(read_state__byte__i,read_state__byte__eight)
+  read_state__byte__part:u64 = int.shl.checked(read_state__byte__wide,read_state__byte__shift)
+  read_state__byte__nextvalue:u64 = bit.or(read_state__byte__value,read_state__byte__part)
+  read_state__byte__one:u64 = const() {"value":1}
+  read_state__byte__next:u64 = int.add.wrap(read_state__byte__i,read_state__byte__one)
+  jump loop(read_state__byte__bytes,read_state__byte__base,read_state__byte__next,read_state__byte__nextvalue)
+block done(read_state__done__value:u64)
+  ret(read_state__done__value)
+end
+fn write_word(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
+fn reply4(reply4__start__r:mutbuf,reply4__start__status:u32,reply4__start__value:u64,reply4__start__first:u64,reply4__start__pages:u64) -> (u32) effects(write,trap) entry(start)
+block start(reply4__start__r:mutbuf,reply4__start__status:u32,reply4__start__value:u64,reply4__start__first:u64,reply4__start__pages:u64)
+  reply4__start__p0:usize = const() {"value":0}
+  reply4__start__p8:usize = const() {"value":8}
+  reply4__start__p16:usize = const() {"value":16}
+  reply4__start__p24:usize = const() {"value":24}
+  reply4__start__code:u64 = int.cast(reply4__start__status) {"mode":"wrap"}
+  reply4__start__a:u32 = call(reply4__start__r,reply4__start__p0,reply4__start__code) {"function":"write_word"}
+  reply4__start__c:u32 = call(reply4__start__r,reply4__start__p8,reply4__start__value) {"function":"write_word"}
+  reply4__start__d:u32 = call(reply4__start__r,reply4__start__p16,reply4__start__first) {"function":"write_word"}
+  reply4__start__e:u32 = call(reply4__start__r,reply4__start__p24,reply4__start__pages) {"function":"write_word"}
+  ret(reply4__start__status)
+end
+fn valid_request_book(valid_request_book__start__bytes:readbuf,valid_request_book__start__offset:usize) -> (bool) effects(read,trap) entry(start)
+block start(valid_request_book__start__bytes:readbuf,valid_request_book__start__offset:usize)
+  valid_request_book__start__n:usize = buffer.len(valid_request_book__start__bytes)
+  valid_request_book__start__within:bool = compare.le(valid_request_book__start__offset,valid_request_book__start__n)
+  branch valid_request_book__start__within extent(valid_request_book__start__bytes,valid_request_book__start__offset,valid_request_book__start__n) invalid()
+block extent(valid_request_book__extent__bytes:readbuf,valid_request_book__extent__offset:usize,valid_request_book__extent__n:usize)
+  valid_request_book__extent__left:usize = int.sub.wrap(valid_request_book__extent__n,valid_request_book__extent__offset)
+  valid_request_book__extent__needed:usize = const() {"value":544}
+  valid_request_book__extent__fits:bool = compare.ge(valid_request_book__extent__left,valid_request_book__extent__needed)
+  branch valid_request_book__extent__fits header(valid_request_book__extent__bytes,valid_request_book__extent__offset) invalid()
+block header(valid_request_book__header__bytes:readbuf,valid_request_book__header__offset:usize)
+  valid_request_book__header__p8:usize = const() {"value":8}
+  valid_request_book__header__p16:usize = const() {"value":16}
+  valid_request_book__header__p24:usize = const() {"value":24}
+  valid_request_book__header__a8:usize = int.add.wrap(valid_request_book__header__offset,valid_request_book__header__p8)
+  valid_request_book__header__a16:usize = int.add.wrap(valid_request_book__header__offset,valid_request_book__header__p16)
+  valid_request_book__header__a24:usize = int.add.wrap(valid_request_book__header__offset,valid_request_book__header__p24)
+  valid_request_book__header__magic:u64 = call(valid_request_book__header__bytes,valid_request_book__header__offset) {"function":"read_req"}
+  valid_request_book__header__version:u64 = call(valid_request_book__header__bytes,valid_request_book__header__a8) {"function":"read_req"}
+  valid_request_book__header__epoch:u64 = call(valid_request_book__header__bytes,valid_request_book__header__a16) {"function":"read_req"}
+  valid_request_book__header__slots:u64 = call(valid_request_book__header__bytes,valid_request_book__header__a24) {"function":"read_req"}
+  valid_request_book__header__m:u64 = const() {"value":3544385890754644808}
+  valid_request_book__header__one:u64 = const() {"value":1}
+  valid_request_book__header__max:u64 = const() {"value":64}
+  valid_request_book__header__zero:u64 = const() {"value":0}
+  valid_request_book__header__a:bool = compare.eq(valid_request_book__header__magic,valid_request_book__header__m)
+  valid_request_book__header__c:bool = compare.eq(valid_request_book__header__version,valid_request_book__header__one)
+  valid_request_book__header__d:bool = compare.eq(valid_request_book__header__slots,valid_request_book__header__max)
+  valid_request_book__header__e:bool = compare.ne(valid_request_book__header__epoch,valid_request_book__header__zero)
+  valid_request_book__header__x:bool = bool.and(valid_request_book__header__a,valid_request_book__header__c)
+  valid_request_book__header__y:bool = bool.and(valid_request_book__header__d,valid_request_book__header__e)
+  valid_request_book__header__okay:bool = bool.and(valid_request_book__header__x,valid_request_book__header__y)
+  branch valid_request_book__header__okay scan(valid_request_book__header__bytes,valid_request_book__header__offset,valid_request_book__header__zero) invalid()
+block scan(valid_request_book__scan__bytes:readbuf,valid_request_book__scan__offset:usize,valid_request_book__scan__i:u64)
+  valid_request_book__scan__max:u64 = const() {"value":64}
+  valid_request_book__scan__more:bool = compare.lt(valid_request_book__scan__i,valid_request_book__scan__max)
+  branch valid_request_book__scan__more read(valid_request_book__scan__bytes,valid_request_book__scan__offset,valid_request_book__scan__i) valid()
+block read(valid_request_book__read__bytes:readbuf,valid_request_book__read__offset:usize,valid_request_book__read__i:u64)
+  valid_request_book__read__width:u64 = const() {"value":8}
+  valid_request_book__read__header:u64 = const() {"value":32}
+  valid_request_book__read__delta:u64 = int.mul.wrap(valid_request_book__read__i,valid_request_book__read__width)
+  valid_request_book__read__add:u64 = int.add.wrap(valid_request_book__read__delta,valid_request_book__read__header)
+  valid_request_book__read__ix:usize = int.cast(valid_request_book__read__add) {"mode":"wrap"}
+  valid_request_book__read__at:usize = int.add.wrap(valid_request_book__read__offset,valid_request_book__read__ix)
+  valid_request_book__read__value:u64 = call(valid_request_book__read__bytes,valid_request_book__read__at) {"function":"read_req"}
+  valid_request_book__read__zero:u64 = const() {"value":0}
+  valid_request_book__read__empty:bool = compare.eq(valid_request_book__read__value,valid_request_book__read__zero)
+  branch valid_request_book__read__empty next(valid_request_book__read__bytes,valid_request_book__read__offset,valid_request_book__read__i) range(valid_request_book__read__bytes,valid_request_book__read__offset,valid_request_book__read__i,valid_request_book__read__value)
+block range(valid_request_book__range__bytes:readbuf,valid_request_book__range__offset:usize,valid_request_book__range__i:u64,valid_request_book__range__value:u64)
+  valid_request_book__range__lo:u64 = const() {"value":4194304}
+  valid_request_book__range__hi:u64 = const() {"value":12582912}
+  valid_request_book__range__mask:u64 = const() {"value":4095}
+  valid_request_book__range__zero:u64 = const() {"value":0}
+  valid_request_book__range__bits:u64 = bit.and(valid_request_book__range__value,valid_request_book__range__mask)
+  valid_request_book__range__a:bool = compare.ge(valid_request_book__range__value,valid_request_book__range__lo)
+  valid_request_book__range__c:bool = compare.lt(valid_request_book__range__value,valid_request_book__range__hi)
+  valid_request_book__range__d:bool = compare.eq(valid_request_book__range__bits,valid_request_book__range__zero)
+  valid_request_book__range__x:bool = bool.and(valid_request_book__range__a,valid_request_book__range__c)
+  valid_request_book__range__okay:bool = bool.and(valid_request_book__range__x,valid_request_book__range__d)
+  branch valid_request_book__range__okay duplicates(valid_request_book__range__bytes,valid_request_book__range__offset,valid_request_book__range__i,valid_request_book__range__value,valid_request_book__range__zero) invalid()
+block duplicates(valid_request_book__duplicates__bytes:readbuf,valid_request_book__duplicates__offset:usize,valid_request_book__duplicates__i:u64,valid_request_book__duplicates__value:u64,valid_request_book__duplicates__j:u64)
+  valid_request_book__duplicates__more:bool = compare.lt(valid_request_book__duplicates__j,valid_request_book__duplicates__i)
+  branch valid_request_book__duplicates__more previous(valid_request_book__duplicates__bytes,valid_request_book__duplicates__offset,valid_request_book__duplicates__i,valid_request_book__duplicates__value,valid_request_book__duplicates__j) next(valid_request_book__duplicates__bytes,valid_request_book__duplicates__offset,valid_request_book__duplicates__i)
+block previous(valid_request_book__previous__bytes:readbuf,valid_request_book__previous__offset:usize,valid_request_book__previous__i:u64,valid_request_book__previous__value:u64,valid_request_book__previous__j:u64)
+  valid_request_book__previous__width:u64 = const() {"value":8}
+  valid_request_book__previous__header:u64 = const() {"value":32}
+  valid_request_book__previous__delta:u64 = int.mul.wrap(valid_request_book__previous__j,valid_request_book__previous__width)
+  valid_request_book__previous__add:u64 = int.add.wrap(valid_request_book__previous__delta,valid_request_book__previous__header)
+  valid_request_book__previous__ix:usize = int.cast(valid_request_book__previous__add) {"mode":"wrap"}
+  valid_request_book__previous__at:usize = int.add.wrap(valid_request_book__previous__offset,valid_request_book__previous__ix)
+  valid_request_book__previous__seen:u64 = call(valid_request_book__previous__bytes,valid_request_book__previous__at) {"function":"read_req"}
+  valid_request_book__previous__distinct:bool = compare.ne(valid_request_book__previous__value,valid_request_book__previous__seen)
+  valid_request_book__previous__one:u64 = const() {"value":1}
+  valid_request_book__previous__after:u64 = int.add.wrap(valid_request_book__previous__j,valid_request_book__previous__one)
+  branch valid_request_book__previous__distinct duplicates(valid_request_book__previous__bytes,valid_request_book__previous__offset,valid_request_book__previous__i,valid_request_book__previous__value,valid_request_book__previous__after) invalid()
+block next(valid_request_book__next__bytes:readbuf,valid_request_book__next__offset:usize,valid_request_book__next__i:u64)
+  valid_request_book__next__one:u64 = const() {"value":1}
+  valid_request_book__next__after:u64 = int.add.wrap(valid_request_book__next__i,valid_request_book__next__one)
+  jump scan(valid_request_book__next__bytes,valid_request_book__next__offset,valid_request_book__next__after)
+block invalid()
+  valid_request_book__invalid__no:bool = const() {"value":false}
+  ret(valid_request_book__invalid__no)
+block valid()
+  valid_request_book__valid__yes:bool = const() {"value":true}
+  ret(valid_request_book__valid__yes)
+end
