@@ -158,3 +158,43 @@ identical complete objects. The retained records are in
 (missing firmware and NIC ROM), the successful 58-case run and the
 original 32-case regression remain separate. No native frame flag mask,
 compiler pin, source/output capacity or test timeout was changed.
+
+## Native activation of the HIA-built interrupt table
+
+`make test-guest-native-idt-pic-pit` composes the PIC/PIT implementation with
+`src/x86_idt_activate.hepta`. After the existing HIA installer constructs the
+256 actual IDT entries, this native function executes `x86.idtr.load` on the
+guest's aligned ten-byte descriptor. It admits only IF=0 and a 16-byte-aligned
+address in [4096, 2^47), returning 16 for IF=1 or 6 for an invalid address
+before LIDT. The descriptor must be readable and describe the caller-owned
+table; address shape alone does not establish those ownership conditions.
+
+`HEPTAKERNEL_NATIVE_IDT_LOAD` replaces the architecture bridge's initial
+LIDT with the native call. The observer independently reads SIDT, requires
+the exact IDT base and 4095 limit, and checks the six-byte output canary.
+The final guest disassembly must contain exactly one LIDT, inside the
+original HIA text. A compiled subject that omits the operation must leave
+zero LIDT instructions in the complete image and fail live SIDT readback.
+Separate native subjects load the wrong base or the wrong limit and must
+fail that same hardware observer before interrupts are enabled.
+
+The combined gate retains every PIC/PIT and EOI control, actual IRQ0
+acknowledgements, CPL3 A/B/A transitions, private CR3 traces and deliberate
+user faults. Additional real calls present IF=1, an unaligned pointer, zero
+and an address outside the admitted low half; each must preserve the whole
+SIDT observation. A compiled IF-check bypass must be rejected independently.
+Both compiler profiles retain their locks and the original hardware timeouts.
+The ten-byte descriptor storage and independent SIDT observer remain in the
+architecture fixture. The operation now performed by HIA is the actual
+interrupt-table activation, alongside the existing native table construction.
+
+The publication checkpoint passed **74/74** PC/Q35 scenarios and all
+15 compiler/profile refusals on QEMU 10.0.13. It was built from an isolated
+Git archive of `807cabb40e26b54517a45d02b50d4b3e40ce8e3a` with only the IDT
+implementation overlaid; its boot source excludes the parallel guest-I/O
+hooks. The complete report and all 74 guest logs are retained in
+`validation/native-idt-pic-pit-20261204/`, alongside the earlier separate
+working-tree campaign. Complete native IDT, PIC, PIT and EOI text identities
+were checked in each final image, and every observer source was reread
+unchanged before PASS. Hosted CI separately executes the legacy, EOI,
+PIC/PIT and combined IDT targets on published `main`.

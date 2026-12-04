@@ -28,6 +28,7 @@ import test_guest_pit_cr3 as cr3
 SOURCE = ROOT / "src/x86_pic_irq0_eoi.hepta"
 PIC_SOURCE = ROOT / "src/x86_pic_init.hepta"
 PIT_SOURCE = ROOT / "src/x86_pit_channel0_arm.hepta"
+IDT_SOURCE = ROOT / "src/x86_idt_activate.hepta"
 COMMON = ["kernel", "e820-boot", "arena-boot", "owner-boot", "reservation-boot",
           "pte-boot", "pt-commit-boot", "pf-gate-boot", "idt-gate-boot",
           "user-gdt-boot", "tss-gdt-boot", "tss-state-boot"]
@@ -91,7 +92,11 @@ def main():
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--native-init", action="store_true",
                     help="also execute typed native HIA PIC and PIT initialization")
+    ap.add_argument("--native-idt", action="store_true",
+                    help="also activate the HIA-built IDT through native LIDT")
     a = ap.parse_args()
+    if a.native_idt and not a.native_init:
+        ap.error("--native-idt requires --native-init")
     out = a.output.resolve()
     out.mkdir(parents=True)
     compiler_dir = a.compiler_dir.resolve()
@@ -106,7 +111,8 @@ def main():
                   "arch/x86_64/guest_pit_cpl3.inc", "arch/x86_64/native_pic_eoi.inc",
                   "arch/x86_64/linker.ld", "tests/test_guest_native_pic_eoi.py")},
               "full_linux_acceptance": "HOLD", "all_privileged_bridges_removed": False,
-              "native_pic_pit_initialization": a.native_init}
+              "native_pic_pit_initialization": a.native_init,
+              "native_idt_activation": a.native_idt}
     try:
         core_lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_text())
         assert sha(legacy_compiler.read_bytes()) == core_lock["compiler_sha256"]
@@ -212,12 +218,60 @@ def main():
                     obj, machine, identity = cache[key]
                     setup[name].append((exported, obj, machine))
                     report["setup_subjects"][name][label] = identity
+        idt_objects = {}
+        if a.native_idt:
+            idt_source = IDT_SOURCE.read_bytes()
+            setup_sources[str(IDT_SOURCE.relative_to(ROOT))] = idt_source
+            report["observer_sources"]["arch/x86_64/native_idt_load.inc"] = sha(
+                (ROOT / "arch/x86_64/native_idt_load.inc").read_bytes())
+            report["idt_subjects"] = {}
+            for label, producer, subject in (
+                ("ordinary-compiler", legacy_compiler, idt_source),
+                ("missing-privilege", compiler, idt_source.replace(b"privilege,", b"")),
+                ("missing-read", compiler, idt_source.replace(b",read,", b",")),
+                ("missing-trap", compiler, idt_source.replace(b",trap)", b")")),
+                ("wrong-address-type", compiler, idt_source.replace(b"pointer:u64", b"pointer:u32")),
+            ):
+                r = subprocess.run([str(producer)], input=subject, capture_output=True,
+                                   timeout=10, env={"PATH": ""})
+                assert r.returncode == 2 and not r.stdout and not r.stderr, label
+            report["idt_profile_refusals"] = 5
+            load_line = b"  _ = x86.idtr.load(pointer)\n"
+            assert idt_source.count(load_line) == 1
+            idt_variants = {"native": idt_source,
+                            "idt-no-load": idt_source.replace(load_line, b""),
+                            "idt-if-bypass": idt_source.replace(
+                                b"quiescent:bool = compare.eq(enabled,zero)",
+                                b"quiescent:bool = compare.eq(zero,zero)")}
+            for name, offset in (("idt-wrong-base", 16), ("idt-wrong-limit", 32)):
+                replacement = (f'  offset:u64 = const() {{"value":{offset}}}\n'
+                               '  shifted:u64 = int.add.wrap(pointer,offset)\n'
+                               '  _ = x86.idtr.load(shifted)\n').encode()
+                idt_variants[name] = idt_source.replace(load_line, replacement)
+            for name, subject in idt_variants.items():
+                if name != "native":
+                    assert subject != idt_source
+                obj, machine, identity = compile_subject(compiler, subject,
+                    out / ("idt-" + name), "native_idt_activate")
+                idt_objects[name] = ("native_idt_activate", obj, machine)
+                report["idt_subjects"][name] = identity
+            for name in ("idt-no-load", "idt-wrong-base", "idt-wrong-limit", "idt-if-bypass"):
+                cases.append(("irq", name, 63, b"HIA NATIVE IDT ACTIVATION REFUSED", "native"))
+            setup_flags["idt-if-bypass"] = "HEPTAKERNEL_TEST_NATIVE_IDT_IF"
+            for name, flag in (("idt-if", "HEPTAKERNEL_TEST_NATIVE_IDT_IF"),
+                               ("idt-unaligned", "HEPTAKERNEL_TEST_NATIVE_IDT_UNALIGNED"),
+                               ("idt-null", "HEPTAKERNEL_TEST_NATIVE_IDT_NULL"),
+                               ("idt-high", "HEPTAKERNEL_TEST_NATIVE_IDT_HIGH")):
+                setup_flags[name] = flag
+                cases.append(("irq", name, 65, b"HIA NATIVE IDT INPUT REFUSAL PASS", "native"))
         for kind, case, expected, marker, subject_name in cases:
             directory = out / (kind + "-" + case)
             directory.mkdir()
             flags = ["-DHEPTAKERNEL_NATIVE_PIC_EOI=1"]
             if a.native_init:
                 flags.append("-DHEPTAKERNEL_NATIVE_PIC_PIT_INIT=1")
+            if a.native_idt:
+                flags.append("-DHEPTAKERNEL_NATIVE_IDT_LOAD=1")
             if case in setup_flags:
                 flags.append("-D" + setup_flags[case] + "=1")
             names = list(COMMON)
@@ -236,7 +290,9 @@ def main():
             run(["cc", "-c", "-m64", "-nostdlib", "-fno-pie", *flags,
                  "-o", boot, ROOT / "arch/x86_64/boot.S"], cwd=ROOT)
             obj, machine = compiled[subject_name]
-            setup_objects = setup.get(case, setup.get("native", []))
+            setup_objects = list(setup.get(case, setup.get("native", [])))
+            if a.native_idt:
+                setup_objects.append(idt_objects.get(case, idt_objects["native"]))
             run(["ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
                  "-T", ROOT / "arch/x86_64/linker.ld", "-o", guest, boot,
                  *(ROOT / "build" / (n + ".o") for n in names), obj,
@@ -259,6 +315,9 @@ def main():
                 assert re.search(r"\bcall\s+[^\n]*<native_pic_init>", assembly)
                 if setup_flags.get(case) != "HEPTAKERNEL_TEST_NATIVE_PIC_IF":
                     assert re.search(r"\bcall\s+[^\n]*<native_pit_channel0_arm>", assembly)
+            if a.native_idt:
+                assert re.search(r"\bcall\s+[^\n]*<native_idt_activate>", assembly)
+                assert len(re.findall(r"\blidt\s", assembly)) == (0 if case == "idt-no-load" else 1)
             for board in ("pc", "q35"):
                 log, trace = directory / (board + ".log"), directory / (board + ".trace")
                 command = [a.qemu, "-accel", "tcg", "-machine", board, "-cpu", "max",
@@ -270,7 +329,8 @@ def main():
                     command += ["-d", "int", "-D", str(trace)]
                 result = subprocess.run(command, capture_output=True, timeout=20)
                 log.write_bytes(result.stdout + result.stderr)
-                prefix = (b"HIA NATIVE PIC/PIT" if marker.startswith(b"HIA NATIVE PIC/PIT") else
+                prefix = (b"HIA NATIVE IDT" if marker.startswith(b"HIA NATIVE IDT") else
+                          b"HIA NATIVE PIC/PIT" if marker.startswith(b"HIA NATIVE PIC/PIT") else
                           b"HIA IDT PIT IRQ0" if kind == "irq" else b"HIA PIT ")
                 markers = [x for x in result.stdout.splitlines() if x.startswith(prefix)]
                 receipt = {"kind": kind, "case": case, "subject": subject_name, "machine": board,
@@ -289,6 +349,8 @@ def main():
         assert SOURCE.read_bytes() == source
         for path, subject in setup_sources.items():
             assert (ROOT / path).read_bytes() == subject
+        for path, identity in report["observer_sources"].items():
+            assert sha((ROOT / path).read_bytes()) == identity, ("observer changed during run", path)
         assert validate_compiler(compiler_dir) == report["compiler"]
         report["status"] = "PASS"
     finally:

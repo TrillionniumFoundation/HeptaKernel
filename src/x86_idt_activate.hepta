@@ -1,0 +1,33 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(descriptor:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(descriptor:u64)
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  enabled:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiescent:bool = compare.eq(enabled,zero)
+  branch quiescent check_address(descriptor) interrupts_enabled()
+block check_address(address:u64)
+  lower:u64 = const() {"value":4096}
+  upper:u64 = const() {"value":140737488355328}
+  low_ok:bool = compare.ge(address,lower)
+  high_ok:bool = compare.lt(address,upper)
+  in_range:bool = bool.and(low_ok,high_ok)
+  alignment:u64 = const() {"value":15}
+  residue:u64 = bit.and(address,alignment)
+  z:u64 = const() {"value":0}
+  aligned:bool = compare.eq(residue,z)
+  valid:bool = bool.and(in_range,aligned)
+  branch valid activate(address) invalid_address()
+block activate(pointer:u64)
+  _ = x86.idtr.load(pointer)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid_address()
+  invalid:u64 = const() {"value":6}
+  ret(invalid)
+block interrupts_enabled()
+  busy:u64 = const() {"value":16}
+  ret(busy)
+end

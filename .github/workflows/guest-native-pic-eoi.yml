@@ -1,17 +1,19 @@
-name: Native HIA PIC and PIT in actual IRQ and CPL3 guests
+name: Native HIA IDT, PIC and PIT in actual IRQ and CPL3 guests
 on:
   workflow_dispatch:
   push:
-    branches: ['work/hia-*']
+    branches: ['main', 'work/hia-*']
     paths:
       - 'src/x86_pic_irq0_eoi.hepta'
       - 'src/x86_pic_init.hepta'
       - 'src/x86_pit_channel0_arm.hepta'
+      - 'src/x86_idt_activate.hepta'
       - 'arch/x86_64/boot.S'
       - 'arch/x86_64/guest_pit_irq.inc'
       - 'arch/x86_64/guest_pit_cpl3.inc'
       - 'arch/x86_64/native_pic_eoi.inc'
       - 'arch/x86_64/native_pic_pit.inc'
+      - 'arch/x86_64/native_idt_load.inc'
       - 'tools/bootstrap_hia_kernel.py'
       - 'tools/patches/hepta-qemu10-debug-exit.patch'
       - 'tools/privileged_io.mk'
@@ -23,11 +25,13 @@ on:
       - 'src/x86_pic_irq0_eoi.hepta'
       - 'src/x86_pic_init.hepta'
       - 'src/x86_pit_channel0_arm.hepta'
+      - 'src/x86_idt_activate.hepta'
       - 'arch/x86_64/boot.S'
       - 'arch/x86_64/guest_pit_irq.inc'
       - 'arch/x86_64/guest_pit_cpl3.inc'
       - 'arch/x86_64/native_pic_eoi.inc'
       - 'arch/x86_64/native_pic_pit.inc'
+      - 'arch/x86_64/native_idt_load.inc'
       - 'tools/bootstrap_hia_kernel.py'
       - 'tools/patches/hepta-qemu10-debug-exit.patch'
       - 'tools/privileged_io.mk'
@@ -78,6 +82,9 @@ jobs:
       - name: Execute native PIC initialization and PIT programming with hardware refusals
         run: |
           make -j2 HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" test-guest-native-pic-pit
+      - name: Activate the native IDT and preserve actual IRQ and fault controls
+        run: |
+          make -j2 HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" test-guest-native-idt-pic-pit
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -85,6 +92,7 @@ jobs:
           path: |
             build/guest-native-pic-eoi/
             build/guest-native-pic-pit/
+            build/guest-native-idt-pic-pit/
             build/guest-pit-*.log
             build/guest-pit-*.trace
             ${{ runner.temp }}/core-compiler/bootstrap-report.json

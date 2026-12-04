@@ -650,8 +650,12 @@ hia_idt_next64:
     cmpb $0x8e, idt64+101(%rip)
     jne fail64
 #endif
-    /* Privileged LIDT is not yet expressible in the pinned HIA backend. */
+#ifdef HEPTAKERNEL_NATIVE_IDT_LOAD
+    call guest_native_idt_load64
+#else
+    /* The ordinary Core profile retains its explicit architecture bridge. */
     lidt idt64_descriptor(%rip)
+#endif
     leaq message_idt_pass(%rip), %rsi
     call puts64
 #ifdef HEPTAKERNEL_TEST_PIT_IRQ
@@ -8370,5 +8374,8 @@ emergency_stack_top:
 #endif
 #ifdef HEPTAKERNEL_NATIVE_PIC_PIT_INIT
 #include "native_pic_pit.inc"
+#endif
+#ifdef HEPTAKERNEL_NATIVE_IDT_LOAD
+#include "native_idt_load.inc"
 #endif
 .section .note.GNU-stack,"",@progbits
