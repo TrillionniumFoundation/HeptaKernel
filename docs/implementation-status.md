@@ -43,6 +43,7 @@ individual campaigns and should not be added as disjoint system coverage.
 | Sequential user I/O | Actual variable-length CPL3 read/write with staged user-copy and file-state publication | 43 calls, 25 native objects, 28 PC/Q35 cases, six compiled controls and 34 matching Linux calls; `validation/native-guest-io-20261204/` |
 | Positional user I/O | Actual pread64/pwrite64 use R10 offsets while preserving shared file cursors | 40 calls, 28 native objects, 30 PC/Q35 cases, six compiled controls and 36 matching Linux calls; `validation/native-guest-pio-20261204/` |
 | Device DMA and packet replies | Native e1000 MMIO/descriptor ownership plus native Ethernet echo; an external peer supplies packets after readiness | 4,559 byte-model calls and 24 device cases; both boards return 40 exact replies; `validation/net-e1000-native-20261204/` and `validation/net-e1000-dma-20261204/` |
+| Fixed owned Ethernet/ICMPv6 device path | Native Ethernet admission and encapsulation compose the unchanged IPv6 echo body; independent native RX recycle and TX completion handle drops with divergent indices | 4,840 host calls, ten protected-page calls and 50 device scenarios; PC/Q35 each consume 81 fresh frames, return 41 exact replies and prove 40 drops with subsequent valid reply fences; `docs/net-ipv6-native.md` |
 
 Task retirement now rejects duplicate TID ownership before publication. The
 build recipes also refuse unresolved native symbols before publishing output

@@ -1,0 +1,141 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn ethernet_ipv6_reply(frame:readbuf,output:mutbuf,unused:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(frame:readbuf,output:mutbuf,unused:mutbuf)
+  total:u32 = call(frame,output,unused) {"function":"ethernet_ipv6_admit"}
+  bad:u32 = const() {"value":4294967295}
+  valid:bool = compare.ne(total,bad)
+  zero:usize = const() {"value":0}
+  branch valid copy_loop(frame,output,total,zero) reject()
+block copy_loop(c_frame:readbuf,c_output:mutbuf,c_total:u32,c_index:usize)
+  c_six:usize = const() {"value":6}
+  c_more:bool = compare.lt(c_index,c_six)
+  branch c_more copy_byte(c_frame,c_output,c_total,c_index) type(c_output,c_total)
+block copy_byte(b_frame:readbuf,b_output:mutbuf,b_total:u32,b_index:usize)
+  b_six:usize = const() {"value":6}
+  b_at:usize = int.add.wrap(b_index,b_six)
+  b_source:u8 = buffer.load(b_frame,b_at)
+  b_destination:u8 = buffer.load(b_frame,b_index)
+  _ = buffer.store(b_output,b_index,b_source)
+  _ = buffer.store(b_output,b_at,b_destination)
+  b_one:usize = const() {"value":1}
+  b_next:usize = int.add.wrap(b_index,b_one)
+  jump copy_loop(b_frame,b_output,b_total,b_next)
+block type(t_output:mutbuf,t_total:u32)
+  t_hi_at:usize = const() {"value":12}
+  t_lo_at:usize = const() {"value":13}
+  t_hi:u8 = const() {"value":134}
+  t_lo:u8 = const() {"value":221}
+  _ = buffer.store(t_output,t_hi_at,t_hi)
+  _ = buffer.store(t_output,t_lo_at,t_lo)
+  ret(t_total)
+block reject()
+  failure:u32 = const() {"value":4294967295}
+  ret(failure)
+end
+fn ethernet_ipv6_admit(frame:readbuf,output:mutbuf,unused:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(frame:readbuf,output:mutbuf,unused:mutbuf)
+  size:usize = buffer.len(frame)
+  capacity:usize = buffer.len(output)
+  extra:usize = buffer.len(unused)
+  first:usize = const() {"value":62}
+  last:usize = const() {"value":1518}
+  zero:usize = const() {"value":0}
+  lower:bool = compare.ge(size,first)
+  upper:bool = compare.le(size,last)
+  space:bool = compare.ge(capacity,first)
+  empty:bool = compare.eq(extra,zero)
+  bounds:bool = bool.and(lower,upper)
+  arguments:bool = bool.and(space,empty)
+  valid:bool = bool.and(bounds,arguments)
+  branch valid ethernet(frame,size,capacity) reject()
+block ethernet(e_frame:readbuf,e_size:usize,e_capacity:usize)
+  e_hi_at:usize = const() {"value":12}
+  e_lo_at:usize = const() {"value":13}
+  e_hi:u8 = buffer.load(e_frame,e_hi_at)
+  e_lo:u8 = buffer.load(e_frame,e_lo_at)
+  e_want_hi:u8 = const() {"value":134}
+  e_want_lo:u8 = const() {"value":221}
+  e_h:bool = compare.eq(e_hi,e_want_hi)
+  e_l:bool = compare.eq(e_lo,e_want_lo)
+  e_valid:bool = bool.and(e_h,e_l)
+  e_zero:usize = const() {"value":0}
+  e_bits:u8 = const() {"value":0}
+  branch e_valid mac_loop(e_frame,e_size,e_capacity,e_zero,e_bits) reject()
+block mac_loop(m_frame:readbuf,m_size:usize,m_capacity:usize,m_index:usize,m_bits:u8)
+  m_six:usize = const() {"value":6}
+  m_more:bool = compare.lt(m_index,m_six)
+  branch m_more mac_byte(m_frame,m_size,m_capacity,m_index,m_bits) mac_source(m_frame,m_size,m_capacity,m_bits)
+block mac_byte(b_frame:readbuf,b_size:usize,b_capacity:usize,b_index:usize,b_bits:u8)
+  b_dst:u8 = buffer.load(b_frame,b_index)
+  b_fixed:u64 = const() {"value":94781640299602}
+  b_eight:u64 = const() {"value":8}
+  b_wide:u64 = int.cast(b_index) {"mode":"wrap"}
+  b_shift:u64 = int.mul.wrap(b_wide,b_eight)
+  b_shifted:u64 = int.shr.checked(b_fixed,b_shift)
+  b_want:u8 = int.cast(b_shifted) {"mode":"wrap"}
+  b_ok:bool = compare.eq(b_dst,b_want)
+  b_six:usize = const() {"value":6}
+  b_at:usize = int.add.wrap(b_index,b_six)
+  b_src:u8 = buffer.load(b_frame,b_at)
+  b_new:u8 = bit.or(b_bits,b_src)
+  b_one:usize = const() {"value":1}
+  b_next:usize = int.add.wrap(b_index,b_one)
+  branch b_ok mac_loop(b_frame,b_size,b_capacity,b_next,b_new) reject()
+block mac_source(s_frame:readbuf,s_size:usize,s_capacity:usize,s_bits:u8)
+  s_at:usize = const() {"value":6}
+  s_first:u8 = buffer.load(s_frame,s_at)
+  s_mask:u8 = const() {"value":1}
+  s_group:u8 = bit.and(s_first,s_mask)
+  s_zero:u8 = const() {"value":0}
+  s_nonzero:bool = compare.ne(s_bits,s_zero)
+  s_unicast:bool = compare.eq(s_group,s_zero)
+  s_ok:bool = bool.and(s_nonzero,s_unicast)
+  s_begin:usize = const() {"value":0}
+  branch s_ok address_loop(s_frame,s_size,s_capacity,s_begin) reject()
+block address_loop(a_frame:readbuf,a_size:usize,a_capacity:usize,a_index:usize)
+  a_end:usize = const() {"value":16}
+  a_more:bool = compare.lt(a_index,a_end)
+  branch a_more address_byte(a_frame,a_size,a_capacity,a_index) length(a_frame,a_size,a_capacity)
+block address_byte(d_frame:readbuf,d_size:usize,d_capacity:usize,d_index:usize)
+  d_base:usize = const() {"value":38}
+  d_at:usize = int.add.wrap(d_base,d_index)
+  d_byte:u8 = buffer.load(d_frame,d_at)
+  d_zero:usize = const() {"value":0}
+  d_last:usize = const() {"value":15}
+  d_first:bool = compare.eq(d_index,d_zero)
+  d_final:bool = compare.eq(d_index,d_last)
+  d_fd:u8 = const() {"value":253}
+  d_two:u8 = const() {"value":2}
+  d_nil:u8 = const() {"value":0}
+  d_tail:u8 = select(d_final,d_two,d_nil)
+  d_want:u8 = select(d_first,d_fd,d_tail)
+  d_matches:bool = compare.eq(d_byte,d_want)
+  d_one:usize = const() {"value":1}
+  d_next:usize = int.add.wrap(d_index,d_one)
+  branch d_matches address_loop(d_frame,d_size,d_capacity,d_next) reject()
+block length(l_frame:readbuf,l_size:usize,l_capacity:usize)
+  l_hi_at:usize = const() {"value":18}
+  l_lo_at:usize = const() {"value":19}
+  l_hi:u8 = buffer.load(l_frame,l_hi_at)
+  l_lo:u8 = buffer.load(l_frame,l_lo_at)
+  l_h:usize = int.cast(l_hi) {"mode":"wrap"}
+  l_l:usize = int.cast(l_lo) {"mode":"wrap"}
+  l_shift:usize = const() {"value":8}
+  l_high:usize = int.shl.checked(l_h,l_shift)
+  l_payload:usize = bit.or(l_high,l_l)
+  l_header:usize = const() {"value":54}
+  l_total:usize = int.add.wrap(l_header,l_payload)
+  l_min:usize = const() {"value":8}
+  l_enough:bool = compare.ge(l_payload,l_min)
+  l_captured:bool = compare.le(l_total,l_size)
+  l_space:bool = compare.le(l_total,l_capacity)
+  l_bounds:bool = bool.and(l_enough,l_captured)
+  l_valid:bool = bool.and(l_bounds,l_space)
+  branch l_valid accepted(l_total) reject()
+block accepted(g_total:usize)
+  g_result:u32 = int.cast(g_total) {"mode":"wrap"}
+  ret(g_result)
+block reject()
+  bad:u32 = const() {"value":4294967295}
+  ret(bad)
+end

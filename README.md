@@ -58,7 +58,11 @@ remain unfinished.
   independent suites cover supplied packet buffers and persistent bounded
   state. Native e1000 queues now drive actual emulated RX/TX DMA and a Core
   Ethernet echo helper; an external socket peer compares every reply byte.
-  General protocol-to-device composition and guest socket routing remain open.
+  A fixed owned-address ICMPv6 path composes native Ethernet admission,
+  the original IPv6 echo body and native Ethernet replies over independent
+  RX/TX indices. Malformed packets are dropped and subsequent exact replies
+  confirm recovery across ring wraps. General protocols and guest socket
+  routing remain open.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -77,6 +81,7 @@ make test-vfs-fd-fcntl HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test-multiboot-mmap test-multiboot-mmap-boot
 make test-guest-io test-guest-pio
 make test-net-e1000 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
+make test-net-ipv6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make full-acceptance
 ```
 
@@ -117,6 +122,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Guest variable-length I/O](docs/vfs-guest-io.md)
 - [Guest positional I/O](docs/vfs-guest-pio.md)
 - [Native e1000 DMA and external packet evidence](docs/net-e1000-native.md)
+- [Native owned Ethernet/ICMPv6 device composition](docs/net-ipv6-native.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).
