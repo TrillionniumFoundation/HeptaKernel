@@ -1,0 +1,264 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn multiboot_mmap(multiboot_mmap__start__req:readbuf,multiboot_mmap__start__reply:mutbuf,multiboot_mmap__start__output:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(multiboot_mmap__start__req:readbuf,multiboot_mmap__start__reply:mutbuf,multiboot_mmap__start__output:mutbuf)
+  multiboot_mmap__start__n:usize = buffer.len(multiboot_mmap__start__reply)
+  multiboot_mmap__start__size:usize = const() {"value":24}
+  multiboot_mmap__start__ok:bool = compare.eq(multiboot_mmap__start__n,multiboot_mmap__start__size)
+  branch multiboot_mmap__start__ok request_size(multiboot_mmap__start__req,multiboot_mmap__start__reply,multiboot_mmap__start__output) short_reply()
+block short_reply()
+  multiboot_mmap__short_reply__status:u32 = const() {"value":1}
+  ret(multiboot_mmap__short_reply__status)
+block request_size(multiboot_mmap__request_size__req:readbuf,multiboot_mmap__request_size__reply:mutbuf,multiboot_mmap__request_size__output:mutbuf)
+  multiboot_mmap__request_size__n:usize = buffer.len(multiboot_mmap__request_size__req)
+  multiboot_mmap__request_size__minimum:usize = const() {"value":32}
+  multiboot_mmap__request_size__ok:bool = compare.ge(multiboot_mmap__request_size__n,multiboot_mmap__request_size__minimum)
+  branch multiboot_mmap__request_size__ok header(multiboot_mmap__request_size__req,multiboot_mmap__request_size__reply,multiboot_mmap__request_size__output,multiboot_mmap__request_size__n) bad_request(multiboot_mmap__request_size__reply)
+block header(multiboot_mmap__header__req:readbuf,multiboot_mmap__header__reply:mutbuf,multiboot_mmap__header__output:mutbuf,multiboot_mmap__header__n:usize)
+  multiboot_mmap__header__p0:u64 = const() {"value":0}
+  multiboot_mmap__header__p8:u64 = const() {"value":8}
+  multiboot_mmap__header__p16:u64 = const() {"value":16}
+  multiboot_mmap__header__p24:u64 = const() {"value":24}
+  multiboot_mmap__header__version:u64 = call(multiboot_mmap__header__req,multiboot_mmap__header__p0) {"function":"read_word"}
+  multiboot_mmap__header__op:u64 = call(multiboot_mmap__header__req,multiboot_mmap__header__p8) {"function":"read_word"}
+  multiboot_mmap__header__bytes:u64 = call(multiboot_mmap__header__req,multiboot_mmap__header__p16) {"function":"read_word"}
+  multiboot_mmap__header__pad:u64 = call(multiboot_mmap__header__req,multiboot_mmap__header__p24) {"function":"read_word"}
+  multiboot_mmap__header__one:u64 = const() {"value":1}
+  multiboot_mmap__header__z:u64 = const() {"value":0}
+  multiboot_mmap__header__max:u64 = const() {"value":3584}
+  multiboot_mmap__header__v:bool = compare.eq(multiboot_mmap__header__version,multiboot_mmap__header__one)
+  multiboot_mmap__header__o:bool = compare.le(multiboot_mmap__header__op,multiboot_mmap__header__one)
+  multiboot_mmap__header__b:bool = compare.le(multiboot_mmap__header__bytes,multiboot_mmap__header__max)
+  multiboot_mmap__header__p:bool = compare.eq(multiboot_mmap__header__pad,multiboot_mmap__header__z)
+  multiboot_mmap__header__a:bool = bool.and(multiboot_mmap__header__v,multiboot_mmap__header__o)
+  multiboot_mmap__header__c:bool = bool.and(multiboot_mmap__header__b,multiboot_mmap__header__p)
+  multiboot_mmap__header__ok:bool = bool.and(multiboot_mmap__header__a,multiboot_mmap__header__c)
+  branch multiboot_mmap__header__ok extent(multiboot_mmap__header__req,multiboot_mmap__header__reply,multiboot_mmap__header__output,multiboot_mmap__header__n,multiboot_mmap__header__op,multiboot_mmap__header__bytes) bad_request(multiboot_mmap__header__reply)
+block extent(multiboot_mmap__extent__req:readbuf,multiboot_mmap__extent__reply:mutbuf,multiboot_mmap__extent__output:mutbuf,multiboot_mmap__extent__n:usize,multiboot_mmap__extent__op:u64,multiboot_mmap__extent__bytes:u64)
+  multiboot_mmap__extent__prefix:u64 = const() {"value":32}
+  multiboot_mmap__extent__end:u64 = int.add.wrap(multiboot_mmap__extent__prefix,multiboot_mmap__extent__bytes)
+  multiboot_mmap__extent__actual:u64 = int.cast(multiboot_mmap__extent__n) {"mode":"wrap"}
+  multiboot_mmap__extent__exact:bool = compare.eq(multiboot_mmap__extent__actual,multiboot_mmap__extent__end)
+  branch multiboot_mmap__extent__exact inspect(multiboot_mmap__extent__req,multiboot_mmap__extent__reply,multiboot_mmap__extent__output,multiboot_mmap__extent__op,multiboot_mmap__extent__end) bad_request(multiboot_mmap__extent__reply)
+block inspect(multiboot_mmap__inspect__req:readbuf,multiboot_mmap__inspect__reply:mutbuf,multiboot_mmap__inspect__output:mutbuf,multiboot_mmap__inspect__op:u64,multiboot_mmap__inspect__end:u64)
+  multiboot_mmap__inspect__rows:u64 = call(multiboot_mmap__inspect__req,multiboot_mmap__inspect__end) {"function":"scan_rows"}
+  multiboot_mmap__inspect__none:u64 = const() {"value":18446744073709551615}
+  multiboot_mmap__inspect__ok:bool = compare.ne(multiboot_mmap__inspect__rows,multiboot_mmap__inspect__none)
+  branch multiboot_mmap__inspect__ok select_op(multiboot_mmap__inspect__req,multiboot_mmap__inspect__reply,multiboot_mmap__inspect__output,multiboot_mmap__inspect__op,multiboot_mmap__inspect__rows) bad_rows(multiboot_mmap__inspect__reply)
+block select_op(multiboot_mmap__select_op__req:readbuf,multiboot_mmap__select_op__reply:mutbuf,multiboot_mmap__select_op__output:mutbuf,multiboot_mmap__select_op__op:u64,multiboot_mmap__select_op__rows:u64)
+  multiboot_mmap__select_op__z:u64 = const() {"value":0}
+  multiboot_mmap__select_op__measure:bool = compare.eq(multiboot_mmap__select_op__op,multiboot_mmap__select_op__z)
+  branch multiboot_mmap__select_op__measure success(multiboot_mmap__select_op__reply,multiboot_mmap__select_op__rows) capacity(multiboot_mmap__select_op__req,multiboot_mmap__select_op__reply,multiboot_mmap__select_op__output,multiboot_mmap__select_op__rows)
+block capacity(multiboot_mmap__capacity__req:readbuf,multiboot_mmap__capacity__reply:mutbuf,multiboot_mmap__capacity__output:mutbuf,multiboot_mmap__capacity__rows:u64)
+  multiboot_mmap__capacity__width:u64 = const() {"value":24}
+  multiboot_mmap__capacity__required:u64 = int.mul.wrap(multiboot_mmap__capacity__rows,multiboot_mmap__capacity__width)
+  multiboot_mmap__capacity__n:usize = buffer.len(multiboot_mmap__capacity__output)
+  multiboot_mmap__capacity__actual:u64 = int.cast(multiboot_mmap__capacity__n) {"mode":"wrap"}
+  multiboot_mmap__capacity__ok:bool = compare.eq(multiboot_mmap__capacity__actual,multiboot_mmap__capacity__required)
+  branch multiboot_mmap__capacity__ok emit(multiboot_mmap__capacity__req,multiboot_mmap__capacity__reply,multiboot_mmap__capacity__output,multiboot_mmap__capacity__rows) wrong_size(multiboot_mmap__capacity__reply,multiboot_mmap__capacity__rows)
+block emit(multiboot_mmap__emit__req:readbuf,multiboot_mmap__emit__reply:mutbuf,multiboot_mmap__emit__output:mutbuf,multiboot_mmap__emit__rows:u64)
+  multiboot_mmap__emit__done:u32 = call(multiboot_mmap__emit__req,multiboot_mmap__emit__output,multiboot_mmap__emit__rows) {"function":"emit_rows"}
+  jump success(multiboot_mmap__emit__reply,multiboot_mmap__emit__rows)
+block success(multiboot_mmap__success__reply:mutbuf,multiboot_mmap__success__rows:u64)
+  multiboot_mmap__success__status:u32 = const() {"value":0}
+  multiboot_mmap__success__r:u32 = call(multiboot_mmap__success__reply,multiboot_mmap__success__status,multiboot_mmap__success__rows) {"function":"write_reply"}
+  ret(multiboot_mmap__success__r)
+block wrong_size(multiboot_mmap__wrong_size__reply:mutbuf,multiboot_mmap__wrong_size__rows:u64)
+  multiboot_mmap__wrong_size__status:u32 = const() {"value":4}
+  multiboot_mmap__wrong_size__r:u32 = call(multiboot_mmap__wrong_size__reply,multiboot_mmap__wrong_size__status,multiboot_mmap__wrong_size__rows) {"function":"write_reply"}
+  ret(multiboot_mmap__wrong_size__r)
+block bad_request(multiboot_mmap__bad_request__reply:mutbuf)
+  multiboot_mmap__bad_request__status:u32 = const() {"value":2}
+  multiboot_mmap__bad_request__z:u64 = const() {"value":0}
+  multiboot_mmap__bad_request__r:u32 = call(multiboot_mmap__bad_request__reply,multiboot_mmap__bad_request__status,multiboot_mmap__bad_request__z) {"function":"write_reply"}
+  ret(multiboot_mmap__bad_request__r)
+block bad_rows(multiboot_mmap__bad_rows__reply:mutbuf)
+  multiboot_mmap__bad_rows__status:u32 = const() {"value":3}
+  multiboot_mmap__bad_rows__z:u64 = const() {"value":0}
+  multiboot_mmap__bad_rows__r:u32 = call(multiboot_mmap__bad_rows__reply,multiboot_mmap__bad_rows__status,multiboot_mmap__bad_rows__z) {"function":"write_reply"}
+  ret(multiboot_mmap__bad_rows__r)
+end
+fn scan_rows(scan_rows__start__req:readbuf,scan_rows__start__end:u64) -> (u64) effects(read,trap) entry(start)
+block start(scan_rows__start__req:readbuf,scan_rows__start__end:u64)
+  scan_rows__start__prefix:u64 = const() {"value":32}
+  scan_rows__start__z:u64 = const() {"value":0}
+  jump scan(scan_rows__start__req,scan_rows__start__end,scan_rows__start__prefix,scan_rows__start__z)
+block scan(scan_rows__scan__req:readbuf,scan_rows__scan__end:u64,scan_rows__scan__at:u64,scan_rows__scan__rows:u64)
+  scan_rows__scan__done:bool = compare.eq(scan_rows__scan__at,scan_rows__scan__end)
+  branch scan_rows__scan__done complete(scan_rows__scan__rows) prefix(scan_rows__scan__req,scan_rows__scan__end,scan_rows__scan__at,scan_rows__scan__rows)
+block prefix(scan_rows__prefix__req:readbuf,scan_rows__prefix__end:u64,scan_rows__prefix__at:u64,scan_rows__prefix__rows:u64)
+  scan_rows__prefix__four:u64 = const() {"value":4}
+  scan_rows__prefix__max:u64 = const() {"value":128}
+  scan_rows__prefix__remaining:u64 = int.sub.wrap(scan_rows__prefix__end,scan_rows__prefix__at)
+  scan_rows__prefix__enough:bool = compare.ge(scan_rows__prefix__remaining,scan_rows__prefix__four)
+  scan_rows__prefix__room:bool = compare.lt(scan_rows__prefix__rows,scan_rows__prefix__max)
+  scan_rows__prefix__ok:bool = bool.and(scan_rows__prefix__enough,scan_rows__prefix__room)
+  branch scan_rows__prefix__ok size(scan_rows__prefix__req,scan_rows__prefix__end,scan_rows__prefix__at,scan_rows__prefix__rows,scan_rows__prefix__remaining) invalid()
+block size(scan_rows__size__req:readbuf,scan_rows__size__end:u64,scan_rows__size__at:u64,scan_rows__size__rows:u64,scan_rows__size__remaining:u64)
+  scan_rows__size__size:u64 = call(scan_rows__size__req,scan_rows__size__at) {"function":"read_size"}
+  scan_rows__size__twenty:u64 = const() {"value":20}
+  scan_rows__size__extended:u64 = const() {"value":24}
+  scan_rows__size__legacy:bool = compare.eq(scan_rows__size__size,scan_rows__size__twenty)
+  scan_rows__size__modern:bool = compare.eq(scan_rows__size__size,scan_rows__size__extended)
+  scan_rows__size__supported:bool = bool.or(scan_rows__size__legacy,scan_rows__size__modern)
+  branch scan_rows__size__supported body(scan_rows__size__req,scan_rows__size__end,scan_rows__size__at,scan_rows__size__rows,scan_rows__size__remaining,scan_rows__size__size) invalid()
+block body(scan_rows__body__req:readbuf,scan_rows__body__end:u64,scan_rows__body__at:u64,scan_rows__body__rows:u64,scan_rows__body__remaining:u64,scan_rows__body__size:u64)
+  scan_rows__body__four:u64 = const() {"value":4}
+  scan_rows__body__one:u64 = const() {"value":1}
+  scan_rows__body__total:u64 = int.add.wrap(scan_rows__body__size,scan_rows__body__four)
+  scan_rows__body__fits:bool = compare.le(scan_rows__body__total,scan_rows__body__remaining)
+  scan_rows__body__next:u64 = int.add.wrap(scan_rows__body__at,scan_rows__body__total)
+  scan_rows__body__count:u64 = int.add.wrap(scan_rows__body__rows,scan_rows__body__one)
+  branch scan_rows__body__fits scan(scan_rows__body__req,scan_rows__body__end,scan_rows__body__next,scan_rows__body__count) invalid()
+block complete(scan_rows__complete__rows:u64)
+  ret(scan_rows__complete__rows)
+block invalid()
+  scan_rows__invalid__none:u64 = const() {"value":18446744073709551615}
+  ret(scan_rows__invalid__none)
+end
+fn emit_rows(emit_rows__start__req:readbuf,emit_rows__start__output:mutbuf,emit_rows__start__rows:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(emit_rows__start__req:readbuf,emit_rows__start__output:mutbuf,emit_rows__start__rows:u64)
+  emit_rows__start__prefix:u64 = const() {"value":32}
+  emit_rows__start__z:u64 = const() {"value":0}
+  jump scan(emit_rows__start__req,emit_rows__start__output,emit_rows__start__rows,emit_rows__start__z,emit_rows__start__prefix)
+block scan(emit_rows__scan__req:readbuf,emit_rows__scan__output:mutbuf,emit_rows__scan__rows:u64,emit_rows__scan__i:u64,emit_rows__scan__at:u64)
+  emit_rows__scan__more:bool = compare.lt(emit_rows__scan__i,emit_rows__scan__rows)
+  branch emit_rows__scan__more row(emit_rows__scan__req,emit_rows__scan__output,emit_rows__scan__rows,emit_rows__scan__i,emit_rows__scan__at) done()
+block row(emit_rows__row__req:readbuf,emit_rows__row__output:mutbuf,emit_rows__row__rows:u64,emit_rows__row__i:u64,emit_rows__row__at:u64)
+  emit_rows__row__size:u64 = call(emit_rows__row__req,emit_rows__row__at) {"function":"read_size"}
+  emit_rows__row__width:u64 = const() {"value":24}
+  emit_rows__row__four:u64 = const() {"value":4}
+  emit_rows__row__z:u64 = const() {"value":0}
+  emit_rows__row__src:u64 = int.add.wrap(emit_rows__row__at,emit_rows__row__four)
+  emit_rows__row__dst:u64 = int.mul.wrap(emit_rows__row__i,emit_rows__row__width)
+  jump copy(emit_rows__row__req,emit_rows__row__output,emit_rows__row__rows,emit_rows__row__i,emit_rows__row__src,emit_rows__row__dst,emit_rows__row__size,emit_rows__row__z)
+block copy(emit_rows__copy__req:readbuf,emit_rows__copy__output:mutbuf,emit_rows__copy__rows:u64,emit_rows__copy__i:u64,emit_rows__copy__src:u64,emit_rows__copy__dst:u64,emit_rows__copy__size:u64,emit_rows__copy__j:u64)
+  emit_rows__copy__more:bool = compare.lt(emit_rows__copy__j,emit_rows__copy__size)
+  branch emit_rows__copy__more byte(emit_rows__copy__req,emit_rows__copy__output,emit_rows__copy__rows,emit_rows__copy__i,emit_rows__copy__src,emit_rows__copy__dst,emit_rows__copy__size,emit_rows__copy__j) copied(emit_rows__copy__req,emit_rows__copy__output,emit_rows__copy__rows,emit_rows__copy__i,emit_rows__copy__src,emit_rows__copy__dst,emit_rows__copy__size)
+block byte(emit_rows__byte__req:readbuf,emit_rows__byte__output:mutbuf,emit_rows__byte__rows:u64,emit_rows__byte__i:u64,emit_rows__byte__src:u64,emit_rows__byte__dst:u64,emit_rows__byte__size:u64,emit_rows__byte__j:u64)
+  emit_rows__byte__sr:u64 = int.add.wrap(emit_rows__byte__src,emit_rows__byte__j)
+  emit_rows__byte__dr:u64 = int.add.wrap(emit_rows__byte__dst,emit_rows__byte__j)
+  emit_rows__byte__sa:usize = int.cast(emit_rows__byte__sr) {"mode":"wrap"}
+  emit_rows__byte__da:usize = int.cast(emit_rows__byte__dr) {"mode":"wrap"}
+  emit_rows__byte__octet:u8 = buffer.load(emit_rows__byte__req,emit_rows__byte__sa)
+  _ = buffer.store(emit_rows__byte__output,emit_rows__byte__da,emit_rows__byte__octet)
+  emit_rows__byte__one:u64 = const() {"value":1}
+  emit_rows__byte__next:u64 = int.add.wrap(emit_rows__byte__j,emit_rows__byte__one)
+  jump copy(emit_rows__byte__req,emit_rows__byte__output,emit_rows__byte__rows,emit_rows__byte__i,emit_rows__byte__src,emit_rows__byte__dst,emit_rows__byte__size,emit_rows__byte__next)
+block copied(emit_rows__copied__req:readbuf,emit_rows__copied__output:mutbuf,emit_rows__copied__rows:u64,emit_rows__copied__i:u64,emit_rows__copied__src:u64,emit_rows__copied__dst:u64,emit_rows__copied__size:u64)
+  emit_rows__copied__twenty:u64 = const() {"value":20}
+  emit_rows__copied__legacy:bool = compare.eq(emit_rows__copied__size,emit_rows__copied__twenty)
+  branch emit_rows__copied__legacy attributes(emit_rows__copied__req,emit_rows__copied__output,emit_rows__copied__rows,emit_rows__copied__i,emit_rows__copied__src,emit_rows__copied__dst,emit_rows__copied__size) advance(emit_rows__copied__req,emit_rows__copied__output,emit_rows__copied__rows,emit_rows__copied__i,emit_rows__copied__src,emit_rows__copied__size)
+block attributes(emit_rows__attributes__req:readbuf,emit_rows__attributes__output:mutbuf,emit_rows__attributes__rows:u64,emit_rows__attributes__i:u64,emit_rows__attributes__src:u64,emit_rows__attributes__dst:u64,emit_rows__attributes__size:u64)
+  emit_rows__attributes__one:u8 = const() {"value":1}
+  emit_rows__attributes__z:u8 = const() {"value":0}
+  emit_rows__attributes__p0:u64 = const() {"value":20}
+  emit_rows__attributes__r0:u64 = int.add.wrap(emit_rows__attributes__dst,emit_rows__attributes__p0)
+  emit_rows__attributes__a0:usize = int.cast(emit_rows__attributes__r0) {"mode":"wrap"}
+  _ = buffer.store(emit_rows__attributes__output,emit_rows__attributes__a0,emit_rows__attributes__one)
+  emit_rows__attributes__p1:u64 = const() {"value":21}
+  emit_rows__attributes__r1:u64 = int.add.wrap(emit_rows__attributes__dst,emit_rows__attributes__p1)
+  emit_rows__attributes__a1:usize = int.cast(emit_rows__attributes__r1) {"mode":"wrap"}
+  _ = buffer.store(emit_rows__attributes__output,emit_rows__attributes__a1,emit_rows__attributes__z)
+  emit_rows__attributes__p2:u64 = const() {"value":22}
+  emit_rows__attributes__r2:u64 = int.add.wrap(emit_rows__attributes__dst,emit_rows__attributes__p2)
+  emit_rows__attributes__a2:usize = int.cast(emit_rows__attributes__r2) {"mode":"wrap"}
+  _ = buffer.store(emit_rows__attributes__output,emit_rows__attributes__a2,emit_rows__attributes__z)
+  emit_rows__attributes__p3:u64 = const() {"value":23}
+  emit_rows__attributes__r3:u64 = int.add.wrap(emit_rows__attributes__dst,emit_rows__attributes__p3)
+  emit_rows__attributes__a3:usize = int.cast(emit_rows__attributes__r3) {"mode":"wrap"}
+  _ = buffer.store(emit_rows__attributes__output,emit_rows__attributes__a3,emit_rows__attributes__z)
+  jump advance(emit_rows__attributes__req,emit_rows__attributes__output,emit_rows__attributes__rows,emit_rows__attributes__i,emit_rows__attributes__src,emit_rows__attributes__size)
+block advance(emit_rows__advance__req:readbuf,emit_rows__advance__output:mutbuf,emit_rows__advance__rows:u64,emit_rows__advance__i:u64,emit_rows__advance__src:u64,emit_rows__advance__size:u64)
+  emit_rows__advance__one:u64 = const() {"value":1}
+  emit_rows__advance__next:u64 = int.add.wrap(emit_rows__advance__i,emit_rows__advance__one)
+  emit_rows__advance__at:u64 = int.add.wrap(emit_rows__advance__src,emit_rows__advance__size)
+  jump scan(emit_rows__advance__req,emit_rows__advance__output,emit_rows__advance__rows,emit_rows__advance__next,emit_rows__advance__at)
+block done()
+  emit_rows__done__z:u32 = const() {"value":0}
+  ret(emit_rows__done__z)
+end
+fn read_word(read_word__start__req:readbuf,read_word__start__offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(read_word__start__req:readbuf,read_word__start__offset:u64)
+  read_word__start__base:usize = int.cast(read_word__start__offset) {"mode":"wrap"}
+  read_word__start__z:u64 = const() {"value":0}
+  jump loop(read_word__start__req,read_word__start__base,read_word__start__z,read_word__start__z)
+block loop(read_word__loop__req:readbuf,read_word__loop__base:usize,read_word__loop__i:u64,read_word__loop__value:u64)
+  read_word__loop__width:u64 = const() {"value":8}
+  read_word__loop__more:bool = compare.lt(read_word__loop__i,read_word__loop__width)
+  branch read_word__loop__more byte(read_word__loop__req,read_word__loop__base,read_word__loop__i,read_word__loop__value) done(read_word__loop__value)
+block byte(read_word__byte__req:readbuf,read_word__byte__base:usize,read_word__byte__i:u64,read_word__byte__value:u64)
+  read_word__byte__ix:usize = int.cast(read_word__byte__i) {"mode":"wrap"}
+  read_word__byte__at:usize = int.add.wrap(read_word__byte__base,read_word__byte__ix)
+  read_word__byte__octet:u8 = buffer.load(read_word__byte__req,read_word__byte__at)
+  read_word__byte__wide:u64 = int.cast(read_word__byte__octet) {"mode":"wrap"}
+  read_word__byte__eight:u64 = const() {"value":8}
+  read_word__byte__shift:u64 = int.mul.wrap(read_word__byte__i,read_word__byte__eight)
+  read_word__byte__part:u64 = int.shl.checked(read_word__byte__wide,read_word__byte__shift)
+  read_word__byte__updated:u64 = bit.or(read_word__byte__value,read_word__byte__part)
+  read_word__byte__one:u64 = const() {"value":1}
+  read_word__byte__next:u64 = int.add.wrap(read_word__byte__i,read_word__byte__one)
+  jump loop(read_word__byte__req,read_word__byte__base,read_word__byte__next,read_word__byte__updated)
+block done(read_word__done__value:u64)
+  ret(read_word__done__value)
+end
+fn read_size(read_size__start__req:readbuf,read_size__start__offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(read_size__start__req:readbuf,read_size__start__offset:u64)
+  read_size__start__base:usize = int.cast(read_size__start__offset) {"mode":"wrap"}
+  read_size__start__z:u64 = const() {"value":0}
+  jump loop(read_size__start__req,read_size__start__base,read_size__start__z,read_size__start__z)
+block loop(read_size__loop__req:readbuf,read_size__loop__base:usize,read_size__loop__i:u64,read_size__loop__value:u64)
+  read_size__loop__width:u64 = const() {"value":4}
+  read_size__loop__more:bool = compare.lt(read_size__loop__i,read_size__loop__width)
+  branch read_size__loop__more byte(read_size__loop__req,read_size__loop__base,read_size__loop__i,read_size__loop__value) done(read_size__loop__value)
+block byte(read_size__byte__req:readbuf,read_size__byte__base:usize,read_size__byte__i:u64,read_size__byte__value:u64)
+  read_size__byte__ix:usize = int.cast(read_size__byte__i) {"mode":"wrap"}
+  read_size__byte__at:usize = int.add.wrap(read_size__byte__base,read_size__byte__ix)
+  read_size__byte__octet:u8 = buffer.load(read_size__byte__req,read_size__byte__at)
+  read_size__byte__wide:u64 = int.cast(read_size__byte__octet) {"mode":"wrap"}
+  read_size__byte__eight:u64 = const() {"value":8}
+  read_size__byte__shift:u64 = int.mul.wrap(read_size__byte__i,read_size__byte__eight)
+  read_size__byte__part:u64 = int.shl.checked(read_size__byte__wide,read_size__byte__shift)
+  read_size__byte__updated:u64 = bit.or(read_size__byte__value,read_size__byte__part)
+  read_size__byte__one:u64 = const() {"value":1}
+  read_size__byte__next:u64 = int.add.wrap(read_size__byte__i,read_size__byte__one)
+  jump loop(read_size__byte__req,read_size__byte__base,read_size__byte__next,read_size__byte__updated)
+block done(read_size__done__value:u64)
+  ret(read_size__done__value)
+end
+fn write_word(write_word__start__state:mutbuf,write_word__start__offset:u64,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__state:mutbuf,write_word__start__offset:u64,write_word__start__value:u64)
+  write_word__start__base:usize = int.cast(write_word__start__offset) {"mode":"wrap"}
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__state,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__state:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__state,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__state:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__state,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__state,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
+fn write_reply(write_reply__start__reply:mutbuf,write_reply__start__status:u32,write_reply__start__rows:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_reply__start__reply:mutbuf,write_reply__start__status:u32,write_reply__start__rows:u64)
+  write_reply__start__width:u64 = const() {"value":24}
+  write_reply__start__bytes:u64 = int.mul.wrap(write_reply__start__rows,write_reply__start__width)
+  write_reply__start__wide:u64 = int.cast(write_reply__start__status) {"mode":"wrap"}
+  write_reply__start__p0:u64 = const() {"value":0}
+  write_reply__start__p8:u64 = const() {"value":8}
+  write_reply__start__p16:u64 = const() {"value":16}
+  write_reply__start__a:u32 = call(write_reply__start__reply,write_reply__start__p0,write_reply__start__wide) {"function":"write_word"}
+  write_reply__start__b:u32 = call(write_reply__start__reply,write_reply__start__p8,write_reply__start__bytes) {"function":"write_word"}
+  write_reply__start__c:u32 = call(write_reply__start__reply,write_reply__start__p16,write_reply__start__rows) {"function":"write_word"}
+  ret(write_reply__start__status)
+end

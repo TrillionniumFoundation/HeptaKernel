@@ -1,0 +1,67 @@
+name: Native HIA Multiboot map canonicalization
+
+on:
+  push:
+    paths:
+      - 'src/multiboot_mmap.hepta'
+      - 'src/pmm_multi_init.hepta'
+      - 'tests/test_multiboot_mmap*.py'
+      - 'tests/test_pmm_multi_init.py'
+      - 'tests/test_pmm_multi_arena.py'
+      - 'tools/multiboot_mmap.mk'
+      - '.github/workflows/multiboot-mmap.yml'
+  pull_request:
+    paths:
+      - 'src/multiboot_mmap.hepta'
+      - 'src/pmm_multi_init.hepta'
+      - 'tests/test_multiboot_mmap*.py'
+      - 'tests/test_pmm_multi_init.py'
+      - 'tests/test_pmm_multi_arena.py'
+      - 'tools/multiboot_mmap.mk'
+      - '.github/workflows/multiboot-mmap.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Reproduce the pinned native compiler
+        run: python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+      - name: Independently verify HIA source
+        run: |
+          PYTHONPATH=.toolchain/hepta python3 - <<'PY'
+          from pathlib import Path
+          from hepta.hia_agent_assembly import assemble_program
+          assemble_program(Path('src/multiboot_mmap.hepta').read_bytes())
+          PY
+      - name: Native wire oracle, guards, initializer composition and negative controls
+        run: make test-multiboot-mmap HEPTA_COMPILER="$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler"
+      - name: Retain native execution evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-hia-multiboot-map
+          path: |
+            build/multiboot-mmap-report.json
+            build/multiboot-mmap.o
+            build/multiboot-mmap.so
+          if-no-files-found: error

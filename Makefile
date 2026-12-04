@@ -3338,4 +3338,5 @@ test: test-build-publication
 # Variable-size physical arenas coordinated by one native HIA operation.
 include tools/pmm_multi_arena.mk
 include tools/pmm_multi_init.mk
+include tools/multiboot_mmap.mk
 include tools/vfs_guest_io.mk
