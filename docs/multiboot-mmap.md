@@ -84,6 +84,38 @@ The suite checks byte-identical native object/shared-library text, absence of
 undefined symbols and two identical native compiler runs with an empty `PATH`.
 The report is `build/multiboot-mmap-report.json`.
 
+## Actual loader-to-physical-allocation composition
+
+```sh
+make test-multiboot-mmap-boot HEPTA_COMPILER=/absolute/path/to/native-compiler
+```
+
+This target executes the real discovery boot suite and retains its report as
+`build/multiboot-mmap-boot-report.json`. The observer copies the actual raw
+loader bytes into the documented request without interpreting record sizes,
+fields or attributes. It calls native HIA measurement and canonicalization,
+passes those output bytes to the original HIA E820 admission and initializer,
+then uses the original HIA multi-arena allocator on actual physical RAM.
+The assembly record-parser loop was removed from this fixture.
+
+The diagnostic stream includes the complete raw input and complete native
+canonical output. The host's streaming oracle must reproduce every canonical
+byte before its independent interval oracle checks the discovered arenas.
+The original machine-code bytes of all four HIA objects are bound through
+symbol renaming, final linking and the QEMU-loadable container conversion.
+
+The eighteen-run suite boots PC with 8 MiB RAM and Q35 with 12 MiB RAM. Their
+different actual maps yield different metadata and allocatable page counts.
+Every discovered page is allocated, physically filled, read back and released;
+byte-range reservations protect seven separately seeded physical pages. A
+malformed final raw record must be rejected by both parser operations while
+the full canonical-output capacity remains unchanged. Two actual native
+parser mutants are also exercised: skipping the malformed late record and
+disabling legacy rows. The disabled-row output must be refused by the actual
+native E820 gate. Existing initializer and physical corruption controls remain
+part of the same suite. Every expected failure requires its explicit diagnostic
+exit; timeouts do not count as success.
+
 This component owns variable-width record parsing and canonicalization. Loader
 header discovery, physical-pointer provenance, mode switching, initial page
 tables and the rest of the boot path remain separate obligations. The full

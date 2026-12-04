@@ -132,20 +132,23 @@ two byte-identical native compiler runs with an empty `PATH`. Its report is
 make test-pmm-multi-init-boot HEPTA_COMPILER=/absolute/path/to/native-compiler
 ```
 
-The separate Multiboot observer canonicalizes the actual loader-supplied
-20/24-byte records and calls native HIA measurement followed by initialization
-with the exact measured destination length. No packed allocator state or
+The separate Multiboot observer forwards the actual raw loader map to
+`src/multiboot_mmap.hepta`. That native HIA component validates and canonicalizes
+the 20/24-byte records. Native HIA discovery then measures and initializes
+the allocator state with the exact measured destination length. No packed allocator state or
 selected arena list is compiled into this fixture. The address window is
 4–12 MiB; the bootstrap image, stack, metadata and transport buffers are below
 4 MiB. Three explicit reservations include a one-byte exclusion and a two-byte
 exclusion crossing a page boundary.
 
-The observer emits the canonical runtime request, measurement and initialization
-replies, complete generated state, and every allocated physical address through
+The observer emits the raw loader stream, native canonicalization results,
+canonical discovery request, measurement and initialization replies, complete
+generated state, and every allocated physical address through
 a length-delimited diagnostic stream. The host's independent interval oracle
 must reproduce the exact measured size, every metadata byte and the complete
-address sequence from that actual input. The original initializer, allocator
-and E820 machine-code sections must be unchanged in both linked boot containers.
+address sequence from that actual input. The original canonicalizer,
+initializer, allocator and E820 machine-code sections must be unchanged in
+both linked boot containers.
 
 On PC with 8 MiB RAM and Q35 with 12 MiB RAM, the suite requires different
 firmware requests and resulting free-page counts. In the recorded local run,
@@ -165,15 +168,19 @@ native code writing a dirty bitmap, and an observer corrupting an allocated
 physical page. The reservation mutant must actually allocate protected physical
 sentinel pages and reach the explicit integrity-failure exit. The physical
 corruption control must first produce the correct state and address sequence,
-then fail physical readback. Timeouts and missing terminal diagnostics fail
-the test. The twelve-case report is `build/pmm-multi-init-boot-report.json`;
+then fail physical readback. Each platform additionally requires a malformed
+late raw map record to be rejected before canonicalization writes, plus two
+detected parser mutants: skipping that late record and disabling legacy rows.
+The latter must reach an actual native E820 admission refusal. Timeouts and
+missing terminal diagnostics fail the test. The eighteen-case report is
+`build/pmm-multi-init-boot-report.json`;
 the dedicated workflow retains the reports, boot images and binary diagnostic
 streams.
 
-The raw loader-record parsing, canonicalization, mode switch, identity page
-tables, physical readback and diagnostic transport in this observer remain GNU
-assembly. The native HIA part begins at the documented canonical request ABI;
-this test does not close the all-HIA transport or boot gates.
+The raw loader-record parsing and canonicalization now run in native HIA.
+The Multiboot header and pointer-range checks, bounded raw byte copy, mode
+switch, identity page tables, physical readback and diagnostic transport remain
+GNU assembly. This test does not close the all-HIA transport or boot gates.
 
 This component closes bounded firmware-to-allocator metadata construction. It
 does not claim unrestricted firmware support, unbounded memory or arena count,

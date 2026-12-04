@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * NON-HIA Multiboot transport and independent physical-memory observer.
- * Firmware discovery, initialization and allocation run in original HIA.
+ * Record parsing, canonicalization, discovery, initialization and allocation
+ * run in original HIA. Assembly only bounds/copies the raw transport buffer.
  */
 .set MB_MAGIC, 0x1badb002
 .set MB_FLAGS, 3
@@ -52,74 +53,21 @@ no_modules:
     jc fail32
     cmpl $0x400000,%eax
     ja fail32
-    movl %eax,map_end
-    movl $init_request+64,%edi
-    xorl %edx,%edx
-map_loop:
-    cmpl map_end,%esi
-    je map_done
+    cmpl $3584,%ecx
     ja fail32
-    movl map_end,%eax
-    subl %esi,%eax
-    cmpl $24,%eax
-    jb fail32
-    movl (%esi),%ecx
-    cmpl $20,%ecx
-    je map_size
-    cmpl $24,%ecx
-    jne fail32
-map_size:
-    subl $4,%eax
-    cmpl %ecx,%eax
-    jb fail32
-    cmpl $128,%edx
-    jae fail32
-    movl 4(%esi),%eax
-    movl %eax,0(%edi)
-    movl 8(%esi),%eax
-    movl %eax,4(%edi)
-    movl 12(%esi),%eax
-    movl %eax,8(%edi)
-    movl 16(%esi),%eax
-    movl %eax,12(%edi)
-    movl 20(%esi),%eax
-    movl %eax,16(%edi)
-    movl $1,%eax
-    cmpl $24,%ecx
-    jne map_attrs
-    movl 24(%esi),%eax
-map_attrs:
-    movl %eax,20(%edi)
-    leal 4(%esi,%ecx),%esi
-    addl $24,%edi
-    incl %edx
-    jmp map_loop
-map_done:
-    testl %edx,%edx
-    jz fail32
-    movl %edx,init_request+32
-    movl $1,init_request
-    movl $0x400000,init_request+16
-    movl $0xc00000,init_request+24
-    movl $3,init_request+40
-    movl $0x500001,0(%edi)
-    movl $1,8(%edi)
-    movl $0x600000,16(%edi)
-    movl $12289,24(%edi)
-    movl $0x6fffff,32(%edi)
-    movl $2,40(%edi)
-#ifdef LATE_INVALID
-    movl $4,init_request+40
-    movl $0x401000,48(%edi)
+    movl $1,mmap_request
+    movl %ecx,mmap_request+16
+    movl $mmap_request+32,%edi
+    rep movsb
+#ifdef MALFORMED_MMAP
+    cmpl $3559,mmap_request+16
+    ja fail32
+    movl $21,(%edi)
+    addl $25,mmap_request+16
 #endif
-    imull $24,%edx,%eax
-    addl $24,%eax
-    movl %eax,map_size_bytes
-    addl $88,%eax
-#ifdef LATE_INVALID
-    addl $16,%eax
-#endif
-    movl %eax,request_size
+    movl mmap_request+16,%eax
+    addl $32,%eax
+    movl %eax,mmap_request_size
     movl $pdpt,%eax
     orl $3,%eax
     movl %eax,pml4
@@ -176,6 +124,115 @@ long64:
     addq $16,%rdi
     loop 3b
     lidt idt_ptr(%rip)
+
+    /* Forward raw loader bytes; HIA owns all per-record interpretation. */
+    movb $'T',%al
+    outb %al,$0xe9
+    movabsq $0x9192939495969798,%rax
+    movq %rax,reply_guard_before(%rip)
+    movq %rax,reply_guard_after(%rip)
+    leaq init_request+64(%rip),%rdi
+    movl $3072,%ecx
+    movb $0xbd,%al
+    rep stosb
+    leaq mmap_request(%rip),%rdi
+    movl mmap_request_size(%rip),%esi
+    movb $'W',%al
+    call emit_frame
+    xorl %r9d,%r9d
+    call canonicalize
+    pushq %rax
+    leaq reply(%rip),%rdi
+    movl $24,%esi
+    movb $'V',%al
+    call emit_frame
+    popq %rax
+#ifdef MALFORMED_MMAP
+    cmpl $3,%eax
+    jne fail64
+    cmpq $3,reply(%rip)
+    jne fail64
+    call check_canonical_tail
+    movq $1,mmap_request+8(%rip)
+    movl $3072,%r9d
+    call canonicalize
+    pushq %rax
+    leaq reply(%rip),%rdi
+    movl $24,%esi
+    movb $'K',%al
+    call emit_frame
+    popq %rax
+    cmpl $3,%eax
+    jne fail64
+    cmpq $3,reply(%rip)
+    jne fail64
+    call check_canonical_tail
+    movb $'R',%al
+    jmp success
+#endif
+    testl %eax,%eax
+    jnz fail64
+    cmpq $0,reply(%rip)
+    jne fail64
+    movq reply+8(%rip),%r12
+    cmpq $24,%r12
+    jb fail64
+    cmpq $3072,%r12
+    ja fail64
+    movq reply+16(%rip),%r13
+    testq %r13,%r13
+    jz fail64
+    cmpq $128,%r13
+    ja fail64
+    imulq $24,%r13,%rax
+    cmpq %r12,%rax
+    jne fail64
+    call check_canonical_tail
+    movq %r12,canonical_size(%rip)
+    movq %r13,canonical_rows(%rip)
+    movq $1,mmap_request+8(%rip)
+    movq %r12,%r9
+    call canonicalize
+    testl %eax,%eax
+    jnz fail64
+    cmpq $0,reply(%rip)
+    jne fail64
+    cmpq %r12,reply+8(%rip)
+    jne fail64
+    cmpq %r13,reply+16(%rip)
+    jne fail64
+    call check_canonical_tail
+    leaq reply(%rip),%rdi
+    movl $24,%esi
+    movb $'K',%al
+    call emit_frame
+    leaq init_request+64(%rip),%rdi
+    movq %r12,%rsi
+    movb $'C',%al
+    call emit_frame
+    movq $1,init_request(%rip)
+    movq $0x400000,init_request+16(%rip)
+    movq $0xc00000,init_request+24(%rip)
+    movq %r13,init_request+32(%rip)
+    movq $3,init_request+40(%rip)
+    leaq init_request+64(%rip),%rdi
+    addq %r12,%rdi
+    movq $0x500001,0(%rdi)
+    movq $1,8(%rdi)
+    movq $0x600000,16(%rdi)
+    movq $12289,24(%rdi)
+    movq $0x6fffff,32(%rdi)
+    movq $2,40(%rdi)
+    leaq 24(%r12),%rax
+    movq %rax,map_size_bytes(%rip)
+    leaq 112(%r12),%rax
+#ifdef LATE_INVALID
+    movq $4,init_request+40(%rip)
+    movq $0x401000,48(%rdi)
+    movq $0,56(%rdi)
+    addq $16,%rax
+#endif
+    movq %rax,request_size(%rip)
 
     /* Admit the physical sentinel pages using the actual canonical firmware map. */
     leaq init_request+64(%rip),%rsi
@@ -452,6 +509,39 @@ initialize:
     call init_f0
     addq $8,%rsp
     ret
+canonicalize:
+    movabsq $0x8182838485868788,%r10
+    movq %r10,reply+24(%rip)
+    leaq mmap_request(%rip),%rdi
+    movl mmap_request_size(%rip),%esi
+    leaq reply(%rip),%rdx
+    movl $24,%ecx
+    leaq init_request+64(%rip),%r8
+    subq $8,%rsp
+    call mmap_f0
+    addq $8,%rsp
+    movabsq $0x8182838485868788,%r10
+    cmpq %r10,reply+24(%rip)
+    jne fail64
+    ret
+check_canonical_tail:
+    leaq init_request+64(%rip),%rdi
+    leaq 3072(%rdi),%rsi
+    addq canonical_size(%rip),%rdi
+canonical_tail_loop:
+    cmpq %rsi,%rdi
+    jae canonical_tail_done
+    cmpb $0xbd,(%rdi)
+    jne fail64
+    incq %rdi
+    jmp canonical_tail_loop
+canonical_tail_done:
+    movabsq $0x9192939495969798,%rax
+    cmpq %rax,reply_guard_before(%rip)
+    jne fail64
+    cmpq %rax,reply_guard_after(%rip)
+    jne fail64
+    ret
 allocate:
     movabsq $0x8182838485868788,%r10
     movq %r10,reply+24(%rip)
@@ -532,10 +622,13 @@ pdpt: .skip 4096
 pd: .skip 4096
 idt: .skip 4096
 .balign 16
-boot_info: .skip 4
-map_end: .skip 4
+boot_info: .skip 8
 map_size_bytes: .skip 8
 request_size: .skip 8
+mmap_request_size: .skip 8
+canonical_size: .skip 8
+canonical_rows: .skip 8
+mmap_request: .skip 32+3584
 init_request: .skip 64+128*24+128*16
 e820_request: .skip 24+128*24
 pmm_request: .skip 32

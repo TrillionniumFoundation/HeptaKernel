@@ -5,19 +5,31 @@ on:
     paths:
       - 'src/multiboot_mmap.hepta'
       - 'src/pmm_multi_init.hepta'
+      - 'src/pmm_multi_arena.hepta'
+      - 'src/e820_region.hepta'
       - 'tests/test_multiboot_mmap*.py'
       - 'tests/test_pmm_multi_init.py'
+      - 'tests/test_pmm_multi_init_qemu.py'
+      - 'tests/test_pmm_multi_arena_qemu.py'
+      - 'tests/fixtures/pmm_multi_init.S'
       - 'tests/test_pmm_multi_arena.py'
       - 'tools/multiboot_mmap.mk'
+      - 'tools/pmm_multi_init.mk'
       - '.github/workflows/multiboot-mmap.yml'
   pull_request:
     paths:
       - 'src/multiboot_mmap.hepta'
       - 'src/pmm_multi_init.hepta'
+      - 'src/pmm_multi_arena.hepta'
+      - 'src/e820_region.hepta'
       - 'tests/test_multiboot_mmap*.py'
       - 'tests/test_pmm_multi_init.py'
+      - 'tests/test_pmm_multi_init_qemu.py'
+      - 'tests/test_pmm_multi_arena_qemu.py'
+      - 'tests/fixtures/pmm_multi_init.S'
       - 'tests/test_pmm_multi_arena.py'
       - 'tools/multiboot_mmap.mk'
+      - 'tools/pmm_multi_init.mk'
       - '.github/workflows/multiboot-mmap.yml'
   workflow_dispatch:
 
@@ -32,6 +44,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Install QEMU and native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential binutils qemu-system-x86
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: TrillionniumFoundation/Hepta
@@ -55,6 +71,8 @@ jobs:
           PY
       - name: Native wire oracle, guards, initializer composition and negative controls
         run: make test-multiboot-mmap HEPTA_COMPILER="$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler"
+      - name: Raw loader records through native HIA to physical allocation
+        run: make test-multiboot-mmap-boot HEPTA_COMPILER="$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler"
       - name: Retain native execution evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -64,4 +82,8 @@ jobs:
             build/multiboot-mmap-report.json
             build/multiboot-mmap.o
             build/multiboot-mmap.so
+            build/multiboot-mmap-boot-report.json
+            build/pmm-multi-init-qemu.*/run/report.json
+            build/pmm-multi-init-qemu.*/run/*/guest32.elf
+            build/pmm-multi-init-qemu.*/run/*/*.stdout.bin
           if-no-files-found: error
