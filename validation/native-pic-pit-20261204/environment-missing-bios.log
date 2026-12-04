@@ -1,0 +1,26 @@
+/workspace/scratch/079d750312f0/HeptaKernel/.toolchain/compiler/native-compiler: OK
+python3 tools/pack_boot_cases.py "tests/boot-cases.json" "build/boot-cases.bin"
+objcopy --redefine-sym f0=e820_f0 "build/e820-region.o" "build/e820-boot.o"
+objcopy --redefine-sym f0=arena_f0 "build/arena-router.o" "build/arena-boot.o"
+objcopy --redefine-sym f0=owner_f0 "build/owner-binding.o" "build/owner-boot.o"
+objcopy --redefine-sym f0=reservation_f0 "build/reservation-gate.o" "build/reservation-boot.o"
+objcopy --redefine-sym f0=pte_f0 "build/x86-pte.o" "build/pte-boot.o"
+objcopy --redefine-sym f0=pt_commit_f0 "build/x86-pt-commit.o" "build/pt-commit-boot.o"
+HIA Core source preflight: PASS
+objcopy --redefine-sym f0=pf_gate_f0 "build/x86-pf-gate.o" "build/pf-gate-boot.o"
+objcopy --redefine-sym f0=idt_gate_f0 "build/x86-idt.o" "build/idt-gate-boot.o"
+objcopy --redefine-sym f0=user_gdt_f0 "build/x86-user-gdt.o" "build/user-gdt-boot.o"
+objcopy --redefine-sym f0=tss_gdt_f0 "build/x86-tss-gdt.o" "build/tss-gdt-boot.o"
+objcopy --redefine-sym f0=tss_state_f0 "build/x86-tss-state.o" "build/tss-state-boot.o"
+objcopy --redefine-sym f0=pde_2m_f0 "build/x86-pde-2m.o" "build/pde-2m-boot.o"
+objcopy --redefine-sym f0=upper_user_f0 "build/x86-upper-user.o" "build/upper-user-boot.o"
+objcopy --redefine-sym cr3_admit=cr3_probe_f0 "build/x86-cr3-gate.o" "build/cr3-boot.o"
+python3 -B tests/test_guest_native_pic_eoi.py --native-init --compiler-dir "/tmp/heptakernel-079d750312f0/toolchain/kernel-compiler" --legacy-compiler "/workspace/scratch/079d750312f0/HeptaKernel/.toolchain/compiler/native-compiler" --qemu "/tmp/heptakernel-079d750312f0/bin/qemu-system-x86_64" --output "/tmp/heptakernel-079d750312f0/native-pic-pit-v1"
+Traceback (most recent call last):
+  File "/workspace/scratch/079d750312f0/HeptaKernel/tests/test_guest_native_pic_eoi.py", line 299, in <module>
+    main()
+  File "/workspace/scratch/079d750312f0/HeptaKernel/tests/test_guest_native_pic_eoi.py", line 283, in main
+    assert (result.returncode, markers) == (expected, [marker]), receipt
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'kind': 'irq', 'case': 'ok', 'subject': 'native', 'machine': 'pc', 'expected_exit': 53, 'exit': 1, 'expected_marker': 'HIA IDT PIT IRQ0 TWO HLT WAKES PASS', 'markers': [], 'image_sha256': '97c07bd27f519ba52f8e337eb29e9ab77f265a7e54dc7eaaef29c67f1f4a2849', 'log_sha256': '135b91f0a1277aabf0a6a0786aa8aaf0dd260682ce716357367a27fc84aa621a', 'native_text_retained': True, 'native_adapter_call_count': 1, 'status': 'FAIL'}
+make: *** [tools/privileged_io.mk:13: test-guest-native-pic-pit] Error 1

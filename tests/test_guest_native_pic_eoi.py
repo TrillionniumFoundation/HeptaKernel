@@ -26,6 +26,8 @@ import test_guest_pit_cpl3 as cpl3
 import test_guest_pit_cr3 as cr3
 
 SOURCE = ROOT / "src/x86_pic_irq0_eoi.hepta"
+PIC_SOURCE = ROOT / "src/x86_pic_init.hepta"
+PIT_SOURCE = ROOT / "src/x86_pit_channel0_arm.hepta"
 COMMON = ["kernel", "e820-boot", "arena-boot", "owner-boot", "reservation-boot",
           "pte-boot", "pt-commit-boot", "pf-gate-boot", "idt-gate-boot",
           "user-gdt-boot", "tss-gdt-boot", "tss-state-boot"]
@@ -65,7 +67,7 @@ def symbol(path, name):
     return int(rows[0][0], 16)
 
 
-def compile_subject(compiler, source, directory):
+def compile_subject(compiler, source, directory, exported="native_pic_irq0_eoi"):
     directory.mkdir()
     (directory / "source.hepta").write_bytes(source)
     first = run([compiler], input=source, env={"PATH": ""})
@@ -74,7 +76,7 @@ def compile_subject(compiler, source, directory):
     raw.write_bytes(first)
     assert not run(["nm", "-u", raw]).strip()
     machine = text(raw, directory / "subject.text")
-    run(["objcopy", "--redefine-sym", "f0=native_pic_irq0_eoi", raw, linked])
+    run(["objcopy", "--redefine-sym", "f0=" + exported, raw, linked])
     assert text(linked, directory / "subject-link.text") == machine
     assert raw.read_bytes() == first
     return linked, machine, {"source_sha256": sha(source), "object_sha256": sha(first),
@@ -87,6 +89,8 @@ def main():
     ap.add_argument("--legacy-compiler", required=True)
     ap.add_argument("--qemu", required=True)
     ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument("--native-init", action="store_true",
+                    help="also execute typed native HIA PIC and PIT initialization")
     a = ap.parse_args()
     out = a.output.resolve()
     out.mkdir(parents=True)
@@ -101,7 +105,8 @@ def main():
                   "arch/x86_64/boot.S", "arch/x86_64/guest_pit_irq.inc",
                   "arch/x86_64/guest_pit_cpl3.inc", "arch/x86_64/native_pic_eoi.inc",
                   "arch/x86_64/linker.ld", "tests/test_guest_native_pic_eoi.py")},
-              "full_linux_acceptance": "HOLD", "all_privileged_bridges_removed": False}
+              "full_linux_acceptance": "HOLD", "all_privileged_bridges_removed": False,
+              "native_pic_pit_initialization": a.native_init}
     try:
         core_lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_text())
         assert sha(legacy_compiler.read_bytes()) == core_lock["compiler_sha256"]
@@ -138,10 +143,83 @@ def main():
                 ("irq", "mutant-" + mutant, 55, irq.CASES[1][2], mutant),
                 ("cpl3", "mutant-" + mutant, 55, b"HIA PIT CPL3 HARDWARE FRAME REFUSED", mutant),
             ])
+        setup = {}
+        setup_flags = {}
+        setup_sources = {}
+        if a.native_init:
+            pic_source, pit_source = PIC_SOURCE.read_bytes(), PIT_SOURCE.read_bytes()
+            setup_sources = {str(PIC_SOURCE.relative_to(ROOT)): pic_source,
+                             str(PIT_SOURCE.relative_to(ROOT)): pit_source}
+            report["setup_subjects"] = {}
+            report["observer_sources"]["arch/x86_64/native_pic_pit.inc"] = sha(
+                (ROOT / "arch/x86_64/native_pic_pit.inc").read_bytes())
+            for label, subject in (("pic", pic_source), ("pit", pit_source)):
+                refused = {
+                    "ordinary-compiler": (legacy_compiler, subject),
+                    "missing-privilege": (compiler, subject.replace(b"privilege,", b"").replace(
+                        b"effects(privilege)", b"effects()")),
+                    "wrong-port-width": (compiler, subject.replace(b":u16 = const()", b":u64 = const()")),
+                }
+                for reason, (producer, malformed) in refused.items():
+                    r = subprocess.run([str(producer)], input=malformed, capture_output=True,
+                                       timeout=10, env={"PATH": ""})
+                    assert r.returncode == 2 and not r.stdout and not r.stderr, (label, reason)
+            report["setup_profile_refusals"] = 6
+            variants = {"native": (pic_source, pit_source)}
+            variants["pic-no-writes"] = (re.sub(rb"^  _ = x86.io.out8[^\n]*\n", b"", pic_source,
+                                                flags=re.M), pit_source)
+            variants["pic-wrong-master-mask"] = (pic_source.replace(b'{"value":254}', b'{"value":252}'), pit_source)
+            variants["pic-wrong-slave-mask"] = (pic_source.replace(b'{"value":255}', b'{"value":254}'), pit_source)
+            variants["pit-no-writes"] = (pic_source, re.sub(rb"^  _ = x86.io.out8[^\n]*\n", b"", pit_source,
+                                                          flags=re.M))
+            variants["pit-wrong-mode"] = (pic_source, pit_source.replace(b'{"value":48}', b'{"value":54}'))
+            variants["pit-missing-high"] = (pic_source, pit_source.replace(b"  _ = x86.io.out8(data,high)\n", b""))
+            variants["pit-reversed-bytes"] = (pic_source, pit_source.replace(
+                b"  _ = x86.io.out8(data,low)\n  _ = x86.io.out8(data,high)\n",
+                b"  _ = x86.io.out8(data,high)\n  _ = x86.io.out8(data,low)\n"))
+            for label in list(variants)[1:]:
+                assert variants[label] != variants["native"], label
+                cases.append(("irq", label, 59, b"HIA NATIVE PIC/PIT SETUP REFUSED", "native"))
+            for name, flag in (("pic-if", "HEPTAKERNEL_TEST_NATIVE_PIC_IF"),
+                               ("pit-if", "HEPTAKERNEL_TEST_NATIVE_PIT_IF"),
+                               ("pit-zero", "HEPTAKERNEL_TEST_NATIVE_PIT_ZERO")):
+                setup_flags[name] = setup_flags[name + "-bypass"] = flag
+                variants[name] = variants["native"]
+                if name == "pic-if":
+                    variants[name + "-bypass"] = (pic_source.replace(
+                        b"quiescent:bool = compare.eq(enabled,zero)",
+                        b"quiescent:bool = compare.eq(zero,zero)"), pit_source)
+                elif name == "pit-if":
+                    variants[name + "-bypass"] = (pic_source, pit_source.replace(
+                        b"quiescent:bool = compare.eq(enabled,zero)",
+                        b"quiescent:bool = compare.eq(zero,zero)"))
+                else:
+                    variants[name + "-bypass"] = (pic_source, pit_source.replace(
+                        b"valid:bool = compare.ne(count,z)", b"valid:bool = compare.eq(count,count)"))
+                assert variants[name + "-bypass"] != variants["native"]
+                cases.append(("irq", name, 61, b"HIA NATIVE PIC/PIT INPUT REFUSAL PASS", "native"))
+                cases.append(("irq", name + "-bypass", 59, b"HIA NATIVE PIC/PIT SETUP REFUSED", "native"))
+            cache = {}
+            for name, (pic, pit) in variants.items():
+                setup[name] = []
+                report["setup_subjects"][name] = {}
+                for label, subject, exported in (("pic", pic, "native_pic_init"),
+                                                  ("pit", pit, "native_pit_channel0_arm")):
+                    key = (label, sha(subject))
+                    if key not in cache:
+                        cache[key] = compile_subject(compiler, subject,
+                                                     out / ("setup-" + name + "-" + label), exported)
+                    obj, machine, identity = cache[key]
+                    setup[name].append((exported, obj, machine))
+                    report["setup_subjects"][name][label] = identity
         for kind, case, expected, marker, subject_name in cases:
             directory = out / (kind + "-" + case)
             directory.mkdir()
             flags = ["-DHEPTAKERNEL_NATIVE_PIC_EOI=1"]
+            if a.native_init:
+                flags.append("-DHEPTAKERNEL_NATIVE_PIC_PIT_INIT=1")
+            if case in setup_flags:
+                flags.append("-D" + setup_flags[case] + "=1")
             names = list(COMMON)
             if kind == "irq":
                 flags.append("-DHEPTAKERNEL_TEST_PIT_IRQ=1")
@@ -158,9 +236,11 @@ def main():
             run(["cc", "-c", "-m64", "-nostdlib", "-fno-pie", *flags,
                  "-o", boot, ROOT / "arch/x86_64/boot.S"], cwd=ROOT)
             obj, machine = compiled[subject_name]
+            setup_objects = setup.get(case, setup.get("native", []))
             run(["ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
                  "-T", ROOT / "arch/x86_64/linker.ld", "-o", guest, boot,
-                 *(ROOT / "build" / (n + ".o") for n in names), obj])
+                 *(ROOT / "build" / (n + ".o") for n in names), obj,
+                 *(path for _, path, _ in setup_objects)])
             assert not run(["nm", "-u", guest]).strip()
             run(["objcopy", "-O", "elf32-i386", guest, image])
             raw_text = text(guest, directory / "guest.text")
@@ -169,9 +249,16 @@ def main():
                        if len(x.split()) >= 6 and x.split()[1] == ".text")
             offset = symbol(guest, "native_pic_irq0_eoi") - int(row[3], 16) - symbol(obj, "native_pic_irq0_eoi")
             assert raw_text[offset:offset + len(machine)] == machine
+            for exported, setup_obj, setup_text in setup_objects:
+                start = symbol(guest, exported) - int(row[3], 16) - symbol(setup_obj, exported)
+                assert raw_text[start:start + len(setup_text)] == setup_text
             assembly = run(["objdump", "-d", guest]).decode()
             direct_calls = len(re.findall(r"\bcall\s+[^\n]*<guest_native_pic_eoi64>", assembly))
             assert direct_calls == (0 if case == "no-eoi" else 1), (kind, case, direct_calls)
+            if a.native_init:
+                assert re.search(r"\bcall\s+[^\n]*<native_pic_init>", assembly)
+                if setup_flags.get(case) != "HEPTAKERNEL_TEST_NATIVE_PIC_IF":
+                    assert re.search(r"\bcall\s+[^\n]*<native_pit_channel0_arm>", assembly)
             for board in ("pc", "q35"):
                 log, trace = directory / (board + ".log"), directory / (board + ".trace")
                 command = [a.qemu, "-accel", "tcg", "-machine", board, "-cpu", "max",
@@ -183,7 +270,8 @@ def main():
                     command += ["-d", "int", "-D", str(trace)]
                 result = subprocess.run(command, capture_output=True, timeout=20)
                 log.write_bytes(result.stdout + result.stderr)
-                prefix = b"HIA IDT PIT IRQ0" if kind == "irq" else b"HIA PIT "
+                prefix = (b"HIA NATIVE PIC/PIT" if marker.startswith(b"HIA NATIVE PIC/PIT") else
+                          b"HIA IDT PIT IRQ0" if kind == "irq" else b"HIA PIT ")
                 markers = [x for x in result.stdout.splitlines() if x.startswith(prefix)]
                 receipt = {"kind": kind, "case": case, "subject": subject_name, "machine": board,
                            "expected_exit": expected, "exit": result.returncode,
@@ -199,6 +287,8 @@ def main():
                 receipt["status"] = "PASS"
                 print(kind, case, board, result.returncode, marker.decode(), flush=True)
         assert SOURCE.read_bytes() == source
+        for path, subject in setup_sources.items():
+            assert (ROOT / path).read_bytes() == subject
         assert validate_compiler(compiler_dir) == report["compiler"]
         report["status"] = "PASS"
     finally:

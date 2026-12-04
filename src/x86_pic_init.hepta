@@ -1,0 +1,39 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0() -> (u64) effects(privilege) entry(start)
+block start()
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  enabled:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiescent:bool = compare.eq(enabled,zero)
+  branch quiescent configure() interrupts_enabled()
+block configure()
+  master_command:u16 = const() {"value":32}
+  master_data:u16 = const() {"value":33}
+  slave_command:u16 = const() {"value":160}
+  slave_data:u16 = const() {"value":161}
+  initialize:u8 = const() {"value":17}
+  master_vector:u8 = const() {"value":32}
+  slave_vector:u8 = const() {"value":40}
+  master_cascade:u8 = const() {"value":4}
+  slave_identity:u8 = const() {"value":2}
+  mode_8086:u8 = const() {"value":1}
+  slave_mask:u8 = const() {"value":255}
+  master_mask:u8 = const() {"value":254}
+  _ = x86.io.out8(master_command,initialize)
+  _ = x86.io.out8(slave_command,initialize)
+  _ = x86.io.out8(master_data,master_vector)
+  _ = x86.io.out8(slave_data,slave_vector)
+  _ = x86.io.out8(master_data,master_cascade)
+  _ = x86.io.out8(slave_data,slave_identity)
+  _ = x86.io.out8(master_data,mode_8086)
+  _ = x86.io.out8(slave_data,mode_8086)
+  _ = x86.io.out8(slave_data,slave_mask)
+  _ = x86.io.out8(master_data,master_mask)
+  success:u64 = const() {"value":0}
+  ret(success)
+block interrupts_enabled()
+  busy:u64 = const() {"value":16}
+  ret(busy)
+end

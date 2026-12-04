@@ -102,3 +102,59 @@ native frame contract refuses RF. This is not counted as a passing scheduler
 test and is not hidden by accepting a different marker or modifying the
 compiler pin. Primitive and PIC EOI qualification do not close that blocker,
 general device authority, SMP reclamation or full Linux acceptance.
+
+## Native PIC initialization and PIT channel-0 programming
+
+`make test-guest-native-pic-pit` adds two real privileged HIA components to
+the same IRQ, CPL3 A/B/A and private-CR3 guests. The separate pinned kernel
+compiler emits both objects directly. `HEPTAKERNEL_NATIVE_PIC_PIT_INIT`
+selects their call paths explicitly; the earlier EOI-only target continues
+to qualify the previous implementation independently.
+
+`src/x86_pic_init.hepta` reads actual RFLAGS and requires IF=0 before its
+first device write. It emits the paired 8259 ICW sequence, maps the master
+and slave to vectors 0x20 and 0x28, programs cascade identities 4 and 2,
+selects 8086 mode, masks the slave completely and enables only master IRQ0.
+It returns 0 on completion or 16 when interrupts are enabled. The caller
+must own both controllers and keep other CPUs from programming them.
+
+`src/x86_pit_channel0_arm.hepta` similarly requires IF=0, accepts an explicit
+nonzero 16-bit count, and writes channel 0's low/high-byte, binary mode-0
+command followed by the actual low and high count bytes. Zero is refused
+with status 6 before any device write; IF=1 is refused with status 16.
+The guest uses the existing 32,768-tick one-shot contract and invokes the
+same HIA function on every rearm. Count zero is not an alias for 65,536 in
+this component's ABI.
+
+The architecture adapters preserve volatile registers and align the stack
+for SysV calls. Their independent observers read back both PIC masks and
+the PIT status and latched count before waiting for interrupts. The count
+range belongs to the fixed instruction-count-controlled guest; it is not
+a general timing guarantee. Actual IRQ0 ISR observations, two HLT wakes,
+CPL3 GPR preservation, A/B/A order and the private-CR3 trace retain the
+original hardware checks. Complete native text is compared with both the
+ELF64 guest and the final Multiboot image.
+
+Additional compiled HIA controls omit PIC programming, set either wrong PIC
+mask, omit PIT programming or its high byte, choose the wrong mode, and
+reverse divisor byte order. Separate actual IF=1 and zero-count calls must
+leave PIC masks and a previously programmed PIT mode unchanged; removing
+each admission predicate must be caught. Ordinary Core and incorrectly
+typed/effected privileged sources are refused independently. The test's
+negative controls require explicit guest refusal exits, not timeouts.
+
+The operational ICW, PIT programming and IRQ0 EOI now execute HIA in these
+selected images. Interrupt entry/return, the initial long-mode bootstrap,
+diagnostics, the independent observers and teardown masking remain the
+architecture bridge. The native frame contract and recorded external-IRQ
+RF discrepancy above are unchanged.
+
+The actual local QEMU 10.0.13 campaign passed **58/58** PC/Q35 cases with
+native PIC/PIT setup, followed by **32/32** cases under the original
+EOI-only target. Ten compiler/profile rejection checks passed. The new
+PIT and PIC sources each compiled twice in an empty environment with
+identical complete objects. The retained records are in
+`validation/native-pic-pit-20261204/`: both initial environment failures
+(missing firmware and NIC ROM), the successful 58-case run and the
+original 32-case regression remain separate. No native frame flag mask,
+compiler pin, source/output capacity or test timeout was changed.

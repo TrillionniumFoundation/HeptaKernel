@@ -8368,4 +8368,7 @@ emergency_stack_top:
 #ifdef HEPTAKERNEL_NATIVE_PIC_EOI
 #include "native_pic_eoi.inc"
 #endif
+#ifdef HEPTAKERNEL_NATIVE_PIC_PIT_INIT
+#include "native_pic_pit.inc"
+#endif
 .section .note.GNU-stack,"",@progbits

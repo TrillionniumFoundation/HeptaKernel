@@ -73,6 +73,9 @@ guest_pit_cpl3_start64:
 
     /* Reset channel 0 output before configuring the paired 8259 PICs. */
     call pit_cpl3_arm64
+#ifdef HEPTAKERNEL_NATIVE_PIC_PIT_INIT
+    call guest_native_pic_init64
+#else
     movb $0x11, %al
     outb %al, $0x20
     outb %al, $0xa0
@@ -91,11 +94,15 @@ guest_pit_cpl3_start64:
     outb %al, $0xa1
     movb $0xfe, %al
     outb %al, $0x21
+#endif
     call pit_cpl3_arm64
     leaq pit_cpl3_a(%rip), %rdi
     jmp pit_cpl3_restore64
 
 pit_cpl3_arm64:
+#ifdef HEPTAKERNEL_NATIVE_PIC_PIT_INIT
+    jmp guest_native_pit_arm64
+#else
     movb $0x30, %al                /* mode 0, binary count, low/high bytes */
     outb %al, $0x43
     movw $32768, %ax
@@ -103,6 +110,7 @@ pit_cpl3_arm64:
     movb %ah, %al
     outb %al, $0x40
     ret
+#endif
 
 guest_pit_cpl3_irq64:
     pushq %rax

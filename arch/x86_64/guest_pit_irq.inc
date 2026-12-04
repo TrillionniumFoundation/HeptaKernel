@@ -8,6 +8,9 @@ guest_pit_test64:
     call guest_pit_arm64
 
     /* ICW1-4 for paired 8259 PICs, IRQ0 -> native-HIA-built vector 0x20. */
+#ifdef HEPTAKERNEL_NATIVE_PIC_PIT_INIT
+    call guest_native_pic_init64
+#else
     movb $0x11, %al
     outb %al, $0x20
     outb %al, $0xa0
@@ -26,6 +29,7 @@ guest_pit_test64:
     outb %al, $0xa1
     movb $0xfe, %al
     outb %al, $0x21
+#endif
 
 #ifdef HEPTAKERNEL_TEST_PIT_DISPATCH
     movb $1, guest_sched_request+1(%rip)
@@ -75,6 +79,9 @@ guest_pit_test64:
     jmp debug_exit64
 
 guest_pit_arm64:
+#ifdef HEPTAKERNEL_NATIVE_PIC_PIT_INIT
+    jmp guest_native_pit_arm64
+#else
     /* Channel 0, low/high bytes, mode 0, binary countdown. */
     movb $0x30, %al
     outb %al, $0x43
@@ -83,6 +90,7 @@ guest_pit_arm64:
     movb %ah, %al
     outb %al, $0x40
     ret
+#endif
 
 guest_pit_wait64:
     call guest_pit_arm64
