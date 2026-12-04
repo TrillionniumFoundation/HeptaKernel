@@ -227,3 +227,18 @@ extension, or a successful boot marker. The current architecture bridge is
 still GNU assembly, and the pinned HIA language does not yet expose the
 privileged CPU, port-I/O, interrupt, MMIO, and atomic operations needed to
 replace it.
+
+## Main-branch integration coverage
+
+The December 4 integration audit found 108 component workflows whose explicit
+push branch lists excluded `main`. The native privileged-I/O workflow now
+includes `main` with its IDT adoption. A separate change updates the other
+107 workflows, retaining every existing branch pattern and applying the
+already-declared pull-request paths to pushes, including the workflow itself.
+Job commands, runners, permissions and time budgets remain unchanged.
+
+`validation/main-workflow-trigger-audit-20261204.json` records the 107
+before/after file hashes and parsed-YAML comparison. It proves trigger
+configuration and job preservation; it is not a receipt of remote CI success.
+Remote workflow outcomes must be checked against the exact published commit.
+Component PASS results do not alter the whole-Linux `full-acceptance` result.
