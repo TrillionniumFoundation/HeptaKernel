@@ -1,0 +1,27 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn guest_io_copy(start_source:readbuf,start_destination:mutbuf,start_scratch:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_source:readbuf,start_destination:mutbuf,start_scratch:mutbuf)
+  start_n:usize = buffer.len(start_source)
+  start_d:usize = buffer.len(start_destination)
+  start_limit:usize = const() {"value":4120}
+  start_same:bool = compare.eq(start_n,start_d)
+  start_bounded:bool = compare.le(start_n,start_limit)
+  start_admitted:bool = bool.and(start_same,start_bounded)
+  start_zero:usize = const() {"value":0}
+  branch start_admitted loop(start_source,start_destination,start_n,start_zero) reject()
+block loop(loop_s:readbuf,loop_d:mutbuf,loop_n:usize,loop_i:usize)
+  loop_more:bool = compare.lt(loop_i,loop_n)
+  branch loop_more copy(loop_s,loop_d,loop_n,loop_i) done()
+block copy(copy_cs:readbuf,copy_cd:mutbuf,copy_cn:usize,copy_ci:usize)
+  copy_byte:u8 = buffer.load(copy_cs,copy_ci)
+  _ = buffer.store(copy_cd,copy_ci,copy_byte)
+  copy_one:usize = const() {"value":1}
+  copy_next:usize = int.add.wrap(copy_ci,copy_one)
+  jump loop(copy_cs,copy_cd,copy_cn,copy_next)
+block reject()
+  reject_bad:u32 = const() {"value":1}
+  ret(reject_bad)
+block done()
+  done_good:u32 = const() {"value":0}
+  ret(done_good)
+end

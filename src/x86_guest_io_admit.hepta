@@ -1,0 +1,54 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(guest_io_admit)
+fn guest_io_admit(nr:u64,address:u64,count:u64,base:u64,span:u64) -> (u64) effects(trap) entry(start)
+block start(nr:u64,address:u64,count:u64,base:u64,span:u64)
+  one:u64 = const() {"value":1}
+  supported:bool = compare.le(nr,one)
+  branch supported shape(address,count,base,span) enosys()
+block shape(a:u64,n:u64,b:u64,s:u64)
+  page:u64 = const() {"value":4096}
+  ceiling:u64 = const() {"value":140737488355328}
+  low:bool = compare.ge(b,page)
+  high:bool = compare.lt(b,ceiling)
+  bounded:bool = compare.le(s,page)
+  fits:u64 = int.sub.wrap(ceiling,b)
+  nooverflow:bool = compare.le(s,fits)
+  p:bool = bool.and(low,high)
+  q:bool = bool.and(bounded,nooverflow)
+  valid:bool = bool.and(p,q)
+  branch valid length(a,n,b,s) efault()
+block length(la:u64,ln:u64,lb:u64,ls:u64)
+  max:u64 = const() {"value":4096}
+  bounded_n:bool = compare.le(ln,max)
+  branch bounded_n empty(la,ln,lb,ls) einval()
+block empty(ea:u64,en:u64,eb:u64,es:u64)
+  zero:u64 = const() {"value":0}
+  none:bool = compare.eq(en,zero)
+  branch none zero_address(ea,en) lower(ea,en,eb,es)
+block zero_address(za:u64,zn:u64)
+  zceiling:u64 = const() {"value":140737488355328}
+  zuser:bool = compare.lt(za,zceiling)
+  branch zuser success(zn) efault()
+block lower(aa:u64,an:u64,ab:u64,as:u64)
+  above:bool = compare.ge(aa,ab)
+  branch above offset(aa,an,ab,as) efault()
+block offset(oa:u64,on:u64,ob:u64,os:u64)
+  off:u64 = int.sub.wrap(oa,ob)
+  inside:bool = compare.le(off,os)
+  branch inside remaining(on,off,os) efault()
+block remaining(rn:u64,ro:u64,rs:u64)
+  room:u64 = int.sub.wrap(rs,ro)
+  complete:bool = compare.le(rn,room)
+  branch complete success(rn) efault()
+block success(result:u64)
+  ret(result)
+block enosys()
+  nosys:u64 = const() {"value":18446744073709551578}
+  ret(nosys)
+block einval()
+  invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid)
+block efault()
+  fault:u64 = const() {"value":18446744073709551602}
+  ret(fault)
+end
