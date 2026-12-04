@@ -59,7 +59,19 @@ Full Linux acceptance remains `HOLD`.
 
 ## External CI
 
-The dedicated source-head run is
-[47344970183](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/47344970183).
-Its result is recorded separately after completion; the local source-bound
-results above do not depend on claiming an unfinished external run passed.
+The dedicated source-head run
+[47344970183](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/47344970183)
+completed successfully. Job `145082147571` passed compiler reproduction,
+all four make targets, and artifact upload. The independently retrieved
+job log contains all 58 actual CPL3 execution observations and both native
+campaign summaries. Every one of its 15 positional and 14 original-open
+image SHA256 values equals the corresponding isolated local image hash.
+
+`ci-execution.json` records the job/step outcomes, all 29 image comparisons,
+all 58 observed boot lines, and the decoded log hash. `ci-job.log` retains
+that exact downloaded text. The uploaded artifact is
+[15847567267](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/47344970183/artifacts/15847567267),
+named `guest-open-pio-6ba8156b74b20c8b847893cb315109842c7c931a`, with digest
+`sha256:019db133b5ab98ecc451bb65931d41cac30f94208de2124f4a0d2d2121d6fc6f`.
+It contains the reports, native objects, guest images, serial logs and
+hardware traces from the external execution.
