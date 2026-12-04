@@ -19,6 +19,20 @@ HELPER_SHA = "592c2bacf24207bfbb5f27dc280b360514d41d323a32528d9cc28c20a81ea9d4"
 OLD = b"set_rf = exception_is_fault(intno);"
 FIXED = b"set_rf = !is_hw && exception_is_fault(intno);"
 MUTANT = b"set_rf = false && exception_is_fault(intno);"
+EDK2_X11_LINK = "qemu-10.0.13/roms/edk2/EmulatorPkg/Unix/Host/X11IncludeHack"
+EDK2_X11_TARGET = "/opt/X11/include"
+
+
+def release_member_filter(member, destination, omitted):
+    # This pinned release contains one host-specific link in unused EDK2 source.
+    # The experiment uses the supplied pc-bios images, never an EDK2 rebuild.
+    # Omit only that exact member; retain data_filter for every other entry.
+    if member.name == EDK2_X11_LINK:
+        assert member.issym() and member.linkname == EDK2_X11_TARGET
+        omitted.append({"name": member.name, "target": member.linkname,
+                        "reason": "unused EDK2 host X11 include symlink"})
+        return None
+    return tarfile.data_filter(member, destination)
 
 
 def sha(path):
@@ -44,7 +58,8 @@ def main():
     rec = {"schema": "heptakernel.qemu-rf-build.v1", "status": "FAIL",
            "release_url": URL, "release_sha256": ARCHIVE_SHA,
            "builder_sha256": sha(Path(__file__)), "commands": [],
-           "emulators": {}, "kernel_contract_changed": False}
+           "emulators": {}, "omitted_archive_members": [],
+           "kernel_contract_changed": False}
 
     def run(command, cwd, name):
         command = [str(x) for x in command]
@@ -56,7 +71,9 @@ def main():
                                stderr=subprocess.STDOUT, timeout=2400)
         row.update(exit=p.returncode, seconds=time.monotonic() - start,
                    log_sha256=sha(logs / name))
-        assert p.returncode == 0, row
+        if p.returncode:
+            print((logs / name).read_text(errors="replace")[-16000:], flush=True)
+            raise RuntimeError(row)
 
     try:
         archive = out / "qemu-10.0.13.tar.xz"
@@ -64,7 +81,10 @@ def main():
             shutil.copyfileobj(response, f)
         assert sha(archive) == ARCHIVE_SHA
         with tarfile.open(archive) as f:
-            f.extractall(out, filter="data")
+            f.extractall(out, filter=lambda member, destination:
+                         release_member_filter(member, destination,
+                                               rec["omitted_archive_members"]))
+        assert len(rec["omitted_archive_members"]) == 1
         source = out / "qemu-10.0.13"
         helper = source / "target/i386/tcg/seg_helper.c"
         assert sha(helper) == HELPER_SHA
@@ -97,6 +117,9 @@ def main():
         assert sha(archive) == ARCHIVE_SHA and sha(Path(__file__)) == rec["builder_sha256"]
         rec.update(status="PASS", firmware=str(source / "pc-bios"),
                    patch_sha256=sha(out / "external-interrupt-rf.patch"))
+    except Exception as error:
+        rec["error"] = {"type": type(error).__name__, "message": str(error)}
+        raise
     finally:
         (out / "build-report.json").write_text(json.dumps(rec, indent=2, sort_keys=True) + "\n")
     print(json.dumps({"status": rec["status"], "output": str(out)}))
