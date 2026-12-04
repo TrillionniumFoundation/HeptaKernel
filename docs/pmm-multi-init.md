@@ -126,6 +126,55 @@ checks object/shared-library machine-code identity, no unresolved symbols and
 two byte-identical native compiler runs with an empty `PATH`. Its report is
 `build/pmm-multi-init-report.json`.
 
+## Runtime firmware discovery and physical RAM execution
+
+```sh
+make test-pmm-multi-init-boot HEPTA_COMPILER=/absolute/path/to/native-compiler
+```
+
+The separate Multiboot observer canonicalizes the actual loader-supplied
+20/24-byte records and calls native HIA measurement followed by initialization
+with the exact measured destination length. No packed allocator state or
+selected arena list is compiled into this fixture. The address window is
+4–12 MiB; the bootstrap image, stack, metadata and transport buffers are below
+4 MiB. Three explicit reservations include a one-byte exclusion and a two-byte
+exclusion crossing a page boundary.
+
+The observer emits the canonical runtime request, measurement and initialization
+replies, complete generated state, and every allocated physical address through
+a length-delimited diagnostic stream. The host's independent interval oracle
+must reproduce the exact measured size, every metadata byte and the complete
+address sequence from that actual input. The original initializer, allocator
+and E820 machine-code sections must be unchanged in both linked boot containers.
+
+On PC with 8 MiB RAM and Q35 with 12 MiB RAM, the suite requires different
+firmware requests and resulting free-page counts. In the recorded local run,
+these were 985 and 2,008 pages, with 444-byte and 572-byte metadata respectively.
+These counts are observed evidence; the test computes expected counts from each
+new loader map. Both boots exhaust all discovered pages, fill every physical
+page, check all 512 words during release, and restore the exact original state.
+Seven physical pages touched by the byte reservations are independently seeded
+and must retain every word. Their complete physical extent is admitted first
+by the original native HIA E820 gate. The unused metadata capacity and buffer
+guards must remain unchanged.
+
+Each platform additionally runs a malformed final reservation that must be
+rejected in both measurement and initialization, plus four detected controls:
+native code skipping later-record validation, native code ignoring reservations,
+native code writing a dirty bitmap, and an observer corrupting an allocated
+physical page. The reservation mutant must actually allocate protected physical
+sentinel pages and reach the explicit integrity-failure exit. The physical
+corruption control must first produce the correct state and address sequence,
+then fail physical readback. Timeouts and missing terminal diagnostics fail
+the test. The twelve-case report is `build/pmm-multi-init-boot-report.json`;
+the dedicated workflow retains the reports, boot images and binary diagnostic
+streams.
+
+The raw loader-record parsing, canonicalization, mode switch, identity page
+tables, physical readback and diagnostic transport in this observer remain GNU
+assembly. The native HIA part begins at the documented canonical request ABI;
+this test does not close the all-HIA transport or boot gates.
+
 This component closes bounded firmware-to-allocator metadata construction. It
 does not claim unrestricted firmware support, unbounded memory or arena count,
 memory hotplug, NUMA placement, multi-owner locking, page-table integration, or
