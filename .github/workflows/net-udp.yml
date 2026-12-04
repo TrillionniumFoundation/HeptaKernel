@@ -1,0 +1,116 @@
+name: Native HIA UDP construction and original network regressions
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - src/ipv6_udp_build.hepta
+      - src/ipv6_udp_input.hepta
+      - tests/test_ipv6_udp_build.py
+      - tools/net_udp.mk
+      - src/net_e1000_split_queue.hepta
+      - src/net_ethernet_ipv6_admit.hepta
+      - src/net_ethernet_ipv6_reply.hepta
+      - src/ipv6_echo_reply.hepta
+      - src/ipv6_echo_input.hepta
+      - arch/x86_64/net_ipv6_views.S
+      - tests/net_ipv6_support.py
+      - tests/test_ipv6_echo_reply.py
+      - tests/test_net_ipv6_native.py
+      - tests/test_net_ipv6_qemu.py
+      - tests/fixtures/net_ipv6_e1000.S
+      - tools/net_ipv6.mk
+      - src/net_e1000_queue.hepta
+      - src/net_ethernet_echo.hepta
+      - tests/test_net_e1000_native.py
+      - tests/test_net_e1000_qemu.py
+      - tests/fixtures/net_e1000.S
+      - tests/fixtures/net_e1000.ld
+      - tools/net_e1000.mk
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - Makefile
+      - .github/workflows/net-udp.yml
+  pull_request:
+    paths:
+      - src/ipv6_udp_build.hepta
+      - src/ipv6_udp_input.hepta
+      - tests/test_ipv6_udp_build.py
+      - tools/net_udp.mk
+      - src/net_e1000_split_queue.hepta
+      - src/net_ethernet_ipv6_admit.hepta
+      - src/net_ethernet_ipv6_reply.hepta
+      - src/ipv6_echo_reply.hepta
+      - src/ipv6_echo_input.hepta
+      - arch/x86_64/net_ipv6_views.S
+      - tests/net_ipv6_support.py
+      - tests/test_ipv6_echo_reply.py
+      - tests/test_net_ipv6_native.py
+      - tests/test_net_ipv6_qemu.py
+      - tests/fixtures/net_ipv6_e1000.S
+      - tools/net_ipv6.mk
+      - src/net_e1000_queue.hepta
+      - src/net_ethernet_echo.hepta
+      - tests/test_net_e1000_native.py
+      - tests/test_net_e1000_qemu.py
+      - tests/fixtures/net_e1000.S
+      - tests/fixtures/net_e1000.ld
+      - tools/net_e1000.mk
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - Makefile
+      - .github/workflows/net-udp.yml
+permissions:
+  contents: read
+jobs:
+  native-udp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
+      - name: Reproduce both explicitly locked native compilers
+        run: |
+          python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
+          python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
+      - name: Validate protocol composition, independent queues and full Ethernet regression
+        run: |
+          make test-net-e1000 test-net-ipv6 test-ipv6-udp-build HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
+          python -I -S -B tests/test_ipv6_echo_reply.py --compiler "$RUNNER_TEMP/core-compiler/native-compiler" > build/net-ipv6-echo-reply-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-udp-${{ github.sha }}
+          path: |
+            build/ipv6-udp-build-*/
+            build/ipv6-udp-build-report.json
+            build/net-ipv6-*/
+            build/net-ipv6-*-report.json
+            build/net-e1000-*/
+            build/net-e1000-*-report.json
+            ${{ runner.temp }}/core-compiler/bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7
