@@ -38,3 +38,8 @@ NATIVE_IRET_USER_OUTPUT ?= build/guest-native-iret-user
 .PHONY: test-guest-native-iret-user
 test-guest-native-iret-user: build/boot-cases.bin
 	$(PYTHON) -B tests/test_guest_native_iret_user.py --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --legacy-compiler "$(HEPTA_COMPILER)" --qemu "$(QEMU)" --output "$(NATIVE_IRET_USER_OUTPUT)"
+
+NATIVE_VFS_ENTRY_OUTPUT ?= build/guest-native-vfs-entry
+.PHONY: test-guest-native-vfs-entry
+test-guest-native-vfs-entry: build/boot-cases.bin
+	$(PYTHON) -B tests/test_guest_native_vfs_entry.py --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --legacy-compiler "$(HEPTA_COMPILER)" --qemu "$(QEMU)" --output "$(NATIVE_VFS_ENTRY_OUTPUT)"

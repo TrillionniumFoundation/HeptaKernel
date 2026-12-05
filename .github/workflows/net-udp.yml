@@ -1,0 +1,83 @@
+name: Native HIA IPv4 UDP and external e1000 peer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - src/net_ethernet_udp.hepta
+      - src/net_e1000_split_queue.hepta
+      - tests/net_udp_support.py
+      - tests/test_net_udp.py
+      - tests/net_ipv6_support.py
+      - tests/test_net_ipv6_qemu.py
+      - tests/fixtures/net_ipv6_e1000.S
+      - tests/fixtures/net_e1000.ld
+      - tools/net_udp.mk
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - Makefile
+      - .github/workflows/net-udp.yml
+  pull_request:
+    paths:
+      - src/net_ethernet_udp.hepta
+      - src/net_e1000_split_queue.hepta
+      - tests/net_udp_support.py
+      - tests/test_net_udp.py
+      - tests/net_ipv6_support.py
+      - tests/test_net_ipv6_qemu.py
+      - tests/fixtures/net_ipv6_e1000.S
+      - tests/fixtures/net_e1000.ld
+      - tools/net_udp.mk
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - Makefile
+      - .github/workflows/net-udp.yml
+permissions:
+  contents: read
+jobs:
+  native-udp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
+      - name: Reproduce both explicitly locked native compilers
+        run: |
+          python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
+          python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
+      - name: Verify native IPv4 UDP and independently observed e1000 replies
+        run: |
+          make test-net-udp HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-udp-${{ github.sha }}
+          path: |
+            build/net-udp-*/
+            build/net-udp-report.json
+            ${{ runner.temp }}/core-compiler/bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

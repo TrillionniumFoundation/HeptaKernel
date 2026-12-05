@@ -2687,6 +2687,26 @@ rsp0_ring3_exercise64:
     movabsq $0x735441434b475541, %rax
     movq %rax, 0x601ff8
 #endif
+#ifdef HEPTAKERNEL_NATIVE_IRET_USER
+#if !defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN) && !defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_IO)
+#error "Native initial IRET requires a user program that supplies its syscall registers"
+#endif
+    /* Keep the supervisor stack until native HIA constructs the IRET frame.
+     * These user programs initialize their own syscall arguments; no kernel
+     * register preset is an implicit part of their initial-entry contract. */
+    leaq message_native_iret(%rip), %rsi
+    call puts64
+    movq $ARENA_MIN, %rdi
+    movl $0x43, %esi             /* same user code descriptor as SYSRET64 */
+    movl $0x202, %edx
+    movq $0x602000, %rcx
+    movl $0x3b, %r8d
+#ifdef HEPTAKERNEL_TEST_NATIVE_IRET_MISSING_BIT
+    movl $0x200, %edx
+#endif
+    call native_iret_user
+    jmp fail64                  /* native initial-user entry is terminal */
+#else
     movq $0x602000, %rsp        /* fixture user stack, never a kernel stack */
     movq $ARENA_MIN, %rcx       /* HIA-admitted RIP */
     movq $0x202, %r11           /* HIA-admitted RFLAGS */
@@ -2725,6 +2745,7 @@ rsp0_ring3_exercise64:
 #endif
     sysretq                     /* NON-HIA, actual hardware CPL0 -> CPL3 */
     jmp fail64
+#endif
 #else
 #ifdef HEPTAKERNEL_TEST_ELF_STACK_RING3
     /* Genuine HIA scalar policy, not an IRETQ instruction backend.

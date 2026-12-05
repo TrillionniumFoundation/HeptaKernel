@@ -42,7 +42,7 @@ def verify_linked(elf, image, objects):
     return verify_open_linked(elf, image, objects, SCENARIO)
 
 
-def main(compiler):
+def main(compiler, *, native_entry_compiler_dir=None):
     compiler = str(Path(compiler).resolve())
     os.chdir(Path(__file__).resolve().parents[1])
     assert sha(Path(compiler).read_bytes()) == LOCK, 'wrong pinned HIA compiler'
@@ -57,6 +57,11 @@ def main(compiler):
         obj, meta = compile_object(compiler, name, source, original, alias, PREFIX)
         meta['source'] = src
         objects[name], sources[name], metadata[name], entries[name] = obj, source, meta, original
+    native_entry = None
+    if native_entry_compiler_dir is not None:
+        from native_guest_entry import prepare
+        added, records, native_entry = prepare(native_entry_compiler_dir, compile_object, PREFIX)
+        objects.update(added); metadata.update(records)
     variants = {}
     for case, (name, old, new) in CONTROLS.items():
         source = sources[name]; assert source.count(old) == 1, (case, source.count(old))
@@ -68,6 +73,7 @@ def main(compiler):
         variants[case] = name, obj, meta
     report = {'compiler_sha256': LOCK, 'scope': 'dynamic-owner pread64/pwrite64 with actual CPL3 and unchanged shared cursors',
               'full_linux_acceptance': 'HOLD', 'cases': {}}
+    if native_entry is not None: report['native_entry'] = native_entry
     for case in CASES:
         linked, records = dict(objects), dict(metadata)
         if case in variants:
@@ -77,8 +83,12 @@ def main(compiler):
         image = Path('build', f'{PREFIX}-{case}-multiboot.elf')
         flags = ['-DHEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP=1', '-DHEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN=1',
                  '-DHEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO=1']
+        if native_entry is not None: flags.extend('-D' + flag + '=1' for flag in native_entry['flags'])
         if case in BRIDGE_CONTROLS: flags.append('-D' + BRIDGE_CONTROLS[case] + '=1')
         run('cc', *flags, '-c', '-m64', '-nostdlib', '-fno-pie', '-o', boot, 'arch/x86_64/boot.S')
+        if native_entry is not None:
+            from native_guest_entry import check_boot
+            check_boot(boot)
         run('ld', '-nostdlib', '-z', 'noexecstack', '-z', 'max-page-size=0x1000',
             '-T', 'arch/x86_64/linker.ld', '-o', elf, boot, *linked.values())
         assert not subprocess.check_output(['nm', '-u', elf]).strip()
@@ -95,10 +105,18 @@ def main(compiler):
         'tests/guest_open_scenario.py', 'tests/test_guest_open_pio_native.py', 'tests/test_guest_open_native.py',
         'tests/test_guest_pio_native.py', 'tests/test_guest_io_native.py', 'tests/build_guest_pwrite.py',
         'tests/test_guest_fcntl.py', 'tests/build_guest_fcntl.py', 'tests/boot-cases.json', 'tools/pack_boot_cases.py')
+    observer_paths += ('tests/native_guest_entry.py', 'tools/bootstrap_hia_kernel.py',
+                       'compatibility/hia-kernel-toolchain-lock.json')
     report['inputs'] = {name: sha(Path(name).read_bytes()) for name in observer_paths}
     report['fixture_state'] = {f'{PREFIX}-{name}-state.bin': sha(Path('build', f'{PREFIX}-{name}-state.bin').read_bytes())
                                for name in ('initial', 'expected')}
     Path(f'build/{PREFIX}-build-report.json').write_text(json.dumps(report, sort_keys=True, indent=2) + '\n')
 
 
-if __name__ == '__main__': main(sys.argv[1])
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('compiler')
+    parser.add_argument('--native-entry-compiler-dir', type=Path)
+    args = parser.parse_args()
+    main(args.compiler, native_entry_compiler_dir=args.native_entry_compiler_dir)
