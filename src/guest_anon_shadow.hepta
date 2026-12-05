@@ -35,7 +35,7 @@ block header(f0__header__q:readbuf,f0__header__r:mutbuf,f0__header__s:mutbuf)
   f0__header__pages:u64 = call(f0__header__q,f0__header__p16) {"function":"read_req"}
   f0__header__epoch:u64 = call(f0__header__q,f0__header__p24) {"function":"read_req"}
   f0__header__one:u64 = const() {"value":1}
-  f0__header__two:u64 = const() {"value":5}
+  f0__header__two:u64 = const() {"value":7}
   f0__header__limit:u64 = const() {"value":64}
   f0__header__a:bool = compare.ge(f0__header__op,f0__header__one)
   f0__header__c:bool = compare.le(f0__header__op,f0__header__two)
@@ -92,7 +92,10 @@ block unchanged(f0__unchanged__q:readbuf,f0__unchanged__r:mutbuf,f0__unchanged__
   branch f0__unchanged__same change_next(f0__unchanged__q,f0__unchanged__r,f0__unchanged__s,f0__unchanged__op,f0__unchanged__first,f0__unchanged__last,f0__unchanged__i,f0__unchanged__changed) bad_transition(f0__unchanged__r)
 block changed_inside(f0__changed_inside__q:readbuf,f0__changed_inside__r:mutbuf,f0__changed_inside__s:mutbuf,f0__changed_inside__op:u64,f0__changed_inside__first:u64,f0__changed_inside__last:u64,f0__changed_inside__i:u64,f0__changed_inside__changed:u64,f0__changed_inside__old:u64,f0__changed_inside__new:u64)
   f0__changed_inside__one:u64 = const() {"value":1}
-  f0__changed_inside__mapping:bool = compare.eq(f0__changed_inside__op,f0__changed_inside__one)
+  f0__changed_inside__single:bool = compare.eq(f0__changed_inside__op,f0__changed_inside__one)
+  f0__changed_inside__six:u64 = const() {"value":6}
+  f0__changed_inside__initial_protection:bool = compare.ge(f0__changed_inside__op,f0__changed_inside__six)
+  f0__changed_inside__mapping:bool = bool.or(f0__changed_inside__single,f0__changed_inside__initial_protection)
   branch f0__changed_inside__mapping mapping(f0__changed_inside__q,f0__changed_inside__r,f0__changed_inside__s,f0__changed_inside__op,f0__changed_inside__first,f0__changed_inside__last,f0__changed_inside__i,f0__changed_inside__changed,f0__changed_inside__old,f0__changed_inside__new) protection_kind(f0__changed_inside__q,f0__changed_inside__r,f0__changed_inside__s,f0__changed_inside__op,f0__changed_inside__first,f0__changed_inside__last,f0__changed_inside__i,f0__changed_inside__changed,f0__changed_inside__old,f0__changed_inside__new)
 block protection_kind(f0__protection_kind__q:readbuf,f0__protection_kind__r:mutbuf,f0__protection_kind__s:mutbuf,f0__protection_kind__op:u64,f0__protection_kind__first:u64,f0__protection_kind__last:u64,f0__protection_kind__i:u64,f0__protection_kind__changed:u64,f0__protection_kind__old:u64,f0__protection_kind__new:u64)
   f0__protection_kind__two:u64 = const() {"value":2}
@@ -245,7 +248,19 @@ block write_changed(f0__write_changed__q:readbuf,f0__write_changed__r:mutbuf,f0_
   f0__write_changed__z:u64 = const() {"value":0}
   f0__write_changed__empty:bool = compare.eq(f0__write_changed__physical,f0__write_changed__z)
   f0__write_changed__flags:u64 = const() {"value":9223372036854775815}
-  f0__write_changed__value:u64 = bit.or(f0__write_changed__physical,f0__write_changed__flags)
+  f0__write_changed__at:usize = const() {"value":0}
+  f0__write_changed__op:u64 = call(f0__write_changed__q,f0__write_changed__at) {"function":"read_req"}
+  f0__write_changed__six:u64 = const() {"value":6}
+  f0__write_changed__seven:u64 = const() {"value":7}
+  f0__write_changed__read_mask:u64 = const() {"value":18446744073709551613}
+  f0__write_changed__none_mask:u64 = const() {"value":18446744073709551612}
+  f0__write_changed__read_flags:u64 = bit.and(f0__write_changed__flags,f0__write_changed__read_mask)
+  f0__write_changed__none_flags:u64 = bit.and(f0__write_changed__flags,f0__write_changed__none_mask)
+  f0__write_changed__read_only:bool = compare.eq(f0__write_changed__op,f0__write_changed__six)
+  f0__write_changed__inaccessible:bool = compare.eq(f0__write_changed__op,f0__write_changed__seven)
+  f0__write_changed__accessible:u64 = select(f0__write_changed__read_only,f0__write_changed__read_flags,f0__write_changed__flags)
+  f0__write_changed__selected:u64 = select(f0__write_changed__inaccessible,f0__write_changed__none_flags,f0__write_changed__accessible)
+  f0__write_changed__value:u64 = bit.or(f0__write_changed__physical,f0__write_changed__selected)
   branch f0__write_changed__empty store(f0__write_changed__q,f0__write_changed__r,f0__write_changed__s,f0__write_changed__changed,f0__write_changed__i,f0__write_changed__z) store(f0__write_changed__q,f0__write_changed__r,f0__write_changed__s,f0__write_changed__changed,f0__write_changed__i,f0__write_changed__value)
 block store(f0__store__q:readbuf,f0__store__r:mutbuf,f0__store__s:mutbuf,f0__store__changed:u64,f0__store__i:u64,f0__store__value:u64)
   f0__store__width:u64 = const() {"value":8}

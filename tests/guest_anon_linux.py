@@ -98,9 +98,9 @@ linux_raw_syscall:
     try:
         record(0, "zero mmap length", 9, [0, 0, 3, 0x22, U64, 0], -22)
         record(1, "unaligned mmap offset", 9, [0, PAGE, 3, 0x22, U64, 1], -22)
-        allocate(1, 1)
-        differences.append(dict(guest_index=2, policy="only PROT_READ|PROT_WRITE is supported",
-                                guest_result=-95, linux_result="read-only mapping succeeds"))
+        allocate(1, 5)
+        differences.append(dict(guest_index=2, policy="anonymous user pages remain NX",
+                                guest_result=-95, linux_result="read-execute mapping succeeds"))
         base = allocate(3)
         assert ctypes.string_at(base, 3 * PAGE) == b"\0" * (3 * PAGE)
         mapped(3, "three anonymous zero pages")
@@ -234,6 +234,31 @@ linux_raw_syscall:
         assert ctypes.string_at(boundary + 63 * PAGE, PAGE) == boundary_pattern[:PAGE]
         ctypes.c_uint64.from_address(boundary + 63 * PAGE).value = PATTERN
         record(53, "release all boundary-test pages", 11, [boundary, 64 * PAGE], 0)
+        initial_read = allocate(2, 1)
+        mapped(54, "initial read-only anonymous pages expose zero")
+        assert ctypes.string_at(initial_read, 2 * PAGE) == b"\0" * (2 * PAGE)
+        initial_read_fault = fault(initial_read, write=True)
+        record(55, "restore initial read-only mapping to RW", 10, [initial_read, 2 * PAGE, 3], 0)
+        ctypes.memmove(initial_read, prefix_pattern, 2 * PAGE)
+        record(56, "release initially read-only pages", 11, [initial_read, 2 * PAGE], 0)
+        initial_none = allocate(2, 0)
+        mapped(57, "initial PROT_NONE anonymous pages retain ownership")
+        initial_none_read = fault(initial_none)
+        initial_none_write = fault(initial_none + PAGE, write=True)
+        adjacent = allocate(1)
+        mapped(58, "additional mapping cannot overwrite initial PROT_NONE")
+        assert not initial_none <= adjacent < initial_none + 2 * PAGE
+        record(59, "restore initial PROT_NONE to READ", 10, [initial_none, PAGE, 1], 0)
+        assert ctypes.string_at(initial_none, PAGE) == b"\0" * PAGE
+        record(60, "restore initially inaccessible page to RW", 10, [initial_none, PAGE, 3], 0)
+        ctypes.memmove(initial_none, prefix_pattern, PAGE)
+        record(61, "release a page while still initially inaccessible", 11, [initial_none + PAGE, PAGE], 0)
+        recycled_read = allocate(1, 1)
+        mapped(62, "read-only allocation after NONE release is zero")
+        assert ctypes.string_at(recycled_read, PAGE) == b"\0" * PAGE
+        # No placement equivalence: own a separate contiguous cleanup extent.
+        cleanup_initial = allocate(3)
+        record(63, "release a three-page initial-protection extent", 11, [cleanup_initial, 3 * PAGE], 0)
     finally:
         for address, end in list(owned):
             assert call(11, address, end - address) == 0
@@ -243,7 +268,11 @@ linux_raw_syscall:
                 comparisons=rows, comparison_count=len(rows),
                 hardware_faults=[first_fault, second_fault, third_fault, fourth_fault, prefix_failure,
                                  fifth_fault, sixth_fault, seventh_fault, prefix_none_read,
-                                 prefix_none_write, boundary_fault], explicit_policy_differences=differences,
+                                 prefix_none_write, boundary_fault, initial_read_fault, initial_none_read,
+                                 initial_none_write], explicit_policy_differences=differences,
+                initial_mapping_protections=dict(read_write_fault=initial_read_fault,
+                                                none_read_fault=initial_none_read, none_write_fault=initial_none_write,
+                                                zero_after_restore=True, zero_after_reallocation=True, ownership_preserved=True),
                 mprotect_hole_failure="Native HIA and Linux both publish the contiguous live prefix before ENOMEM; initial-hole and arithmetic refusals have no partial effect.",
                 prefix_side_effects_compared=True,
                 prefix_effects=dict(read_only=prefix_failure, none_read=prefix_none_read,

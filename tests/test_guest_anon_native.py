@@ -67,7 +67,7 @@ def map_model(req, rlen, before):
         return reply(4)
     generation, frames = decoded
     op = struct.unpack_from("<Q", req)[0]
-    if op not in (0, 1, 2, 3, 4, 5):
+    if op not in (0, 1, 2, 3, 4, 5, 6, 7):
         return reply(3)
     if op == 0:
         if len(req) != 64:
@@ -76,7 +76,7 @@ def map_model(req, rlen, before):
         if nr == 9:
             if length == 0 or offset % PAGE:
                 return reply(0, -22)
-            if address or offset or prot != 3 or flags != 0x22:
+            if address or offset or prot not in (0, 1, 3) or flags != 0x22:
                 return reply(0, -95)
             if length > WINDOW:
                 return reply(0, -12)
@@ -117,17 +117,17 @@ def map_model(req, rlen, before):
     _, first, count, expected = struct.unpack_from("<4Q", req)
     if not 0 <= first < 64 or not 1 <= count <= 64 or first + count > 64:
         return reply(6)
-    if len(req) != 32 + (8 * count if op == 1 else 0):
+    if len(req) != 32 + (8 * count if op in (1, 6, 7) else 0):
         return reply(2)
     if expected != generation:
         return reply(9)
     if generation == U64:
         return reply(10, -75)
-    chosen = (list(struct.unpack_from("<" + "Q" * count, req, 32)) if op == 1
+    chosen = (list(struct.unpack_from("<" + "Q" * count, req, 32)) if op in (1, 6, 7)
               else frames[first:first + count] if op in (3, 4, 5) else [0] * count)
     if op in (3, 4, 5) and not all(chosen):
         return reply(7)
-    if op == 1 and (any(frames[first:first + count])
+    if op in (1, 6, 7) and (any(frames[first:first + count])
                     or any(frame % PAGE or not 0x400000 <= frame < 0xc00000 for frame in chosen)
                     or len(set(chosen)) != len(chosen)
                     or set(chosen).intersection(frame for frame in frames if frame)):
@@ -162,14 +162,14 @@ def shadow_model(req, rlen, before):
     op, first, count, expected = struct.unpack_from("<4Q", req)
     old_generation, old = old_book
     new_generation, new = new_book
-    if (op not in (1, 2, 3, 4, 5) or not 0 <= first < 64 or not 1 <= count <= 64
+    if (op not in (1, 2, 3, 4, 5, 6, 7) or not 0 <= first < 64 or not 1 <= count <= 64
             or first + count > 64 or expected == U64 or old_generation != expected
             or new_generation != expected + 1):
         return fail(5)
     selected = set(range(first, first + count))
     if any(old[index] != new[index] for index in range(64) if index not in selected):
         return fail(5)
-    if op == 1 and any(old[index] or not new[index] for index in selected):
+    if op in (1, 6, 7) and any(old[index] or not new[index] for index in selected):
         return fail(5)
     if op == 2 and any(new[index] for index in selected):
         return fail(5)
@@ -188,7 +188,7 @@ def shadow_model(req, rlen, before):
         if op in (3, 4, 5):
             table[index] = (table[index] & ~3) | {3: 1, 4: 3, 5: 0}[op]
         else:
-            table[index] = (new[index] | PTE_FLAGS) if new[index] else 0
+            table[index] = (new[index] | (PTE_FLAGS & ~3) | {1: 3, 6: 1, 7: 0}.get(op, 0)) if new[index] else 0
     return 0, struct.pack("<2Q", 0, len(changed)), struct.pack("<512Q", *table)
 
 
@@ -233,7 +233,8 @@ def map_cases():
     fragmented = book([0x400000 + i * PAGE if i % 2 == 0 else 0 for i in range(64)])
     for state in (empty, partial, full, fragmented, book(generation=U64)):
         for length in (0, 1, PAGE - 1, PAGE, PAGE + 1, WINDOW - 1, WINDOW, WINDOW + 1, U64):
-            yield admit(length=length), 32, state
+            for prot in (0, 1, 3):
+                yield admit(length=length, prot=prot), 32, state
         for address in (0, VBASE - PAGE, VBASE, VBASE + PAGE, VBASE + 63 * PAGE, VBASE + WINDOW, VBASE + 1):
             for length in (0, 1, PAGE, PAGE + 1, WINDOW, U64 - PAGE + 1, U64):
                 yield admit(11, address, length), 32, state
@@ -260,8 +261,8 @@ def map_cases():
             yield admit(**{name: value}), 32, empty
     for first, count in ((0, 1), (63, 1), (0, 64), (1, 63), (64, 1), (63, 2), (0, 0), (0, 65), (U64, 1), (0, U64)):
         chosen = [0x500000 + i * PAGE for i in range(min(count, 64))]
-        for op in (1, 2, 3, 4, 5):
-            yield transition(op, first, count, 1, chosen if op == 1 else ()), 32, empty
+        for op in (1, 2, 3, 4, 5, 6, 7):
+            yield transition(op, first, count, 1, chosen if op in (1, 6, 7) else ()), 32, empty
     for req in (transition(1, 0, 1, 1), transition(1, 0, 1, 1, [0x400000, 0x401000]),
                 transition(2, 0, 1, 1, [0x400000]), transition(2, 0, 1, 1)[:-1]):
         yield req, 32, empty
@@ -343,6 +344,18 @@ def shadow_cases():
     yield shadow_request(2, 0, 3, old, book(generation=8), readonly), 16, initial
 
 
+    # Initial protection must bind a newly owned frame without transient RW
+    # publication. All unrelated entries retain their exact old access bits.
+    for op in (6, 7):
+        for first, count in ((0, 1), (63, 1), (0, 64), (1, 63)):
+            frames = [0] * 64
+            for index in range(first, first + count):
+                frames[index] = 0x400000 + index * PAGE
+            yield shadow_request(op, first, count, book(), book(frames, 2)), 16, initial
+        yield shadow_request(op, 1, 1, old, new, readonly), 16, initial
+        yield shadow_request(op, 0, 1, old, new, readonly), 16, initial
+
+
 def run_models(map_native, shadow_native):
     counts = {"map": 0, "shadow": 0}
     statuses = {"map": {}, "shadow": {}}
@@ -367,7 +380,7 @@ def run_models(map_native, shadow_native):
             generation, frames = decode_book(state)
             choice = rng.random()
             if choice < .5:
-                req = admit(length=rng.randrange(1, 8 * PAGE + 1))
+                req = admit(length=rng.randrange(1, 8 * PAGE + 1), prot=rng.choice((0, 1, 3)))
             else:
                 first = rng.randrange(64)
                 nr = 10 if choice < .8 else 11
@@ -379,9 +392,9 @@ def run_models(map_native, shadow_native):
             if count == 0:
                 continue
             nr, prot = struct.unpack_from("<Q", req, 8)[0], struct.unpack_from("<Q", req, 32)[0]
-            op = 1 if nr == 9 else {0: 5, 1: 3, 3: 4}[prot] if nr == 10 else 2
+            op = {0: 7, 1: 6, 3: 1}[prot] if nr == 9 else {0: 5, 1: 3, 3: 4}[prot] if nr == 10 else 2
             available = sorted(set(range(0x400000, 0xc00000, PAGE)) - set(frames))
-            chosen = rng.sample(available, count) if op == 1 else ()
+            chosen = rng.sample(available, count) if op in (1, 6, 7) else ()
             before = state
             _, _, state = check("map", transition(op, first, count, generation, chosen), 32, before)
             for index, physical in enumerate(frames):
@@ -499,7 +512,17 @@ def mutant_controls(compiler, directory):
     none_request = shadow_request(5, 0, 1, old_book, book([0x400000, 0x401000], 8))
     bad_none = word(none_request, 1120, 0x400000 | (PTE_FLAGS & ~3) | 2)
     prefix_book = book([0x400000, 0, 0x402000], 7)
+    initial_read = shadow_request(6, 0, 1, book(), book([0x400000], 2))
+    initial_none = shadow_request(7, 0, 1, book(), book([0x400000], 2))
     specs = (
+        ("initial-read-writable", SHADOW_SOURCE,
+         b"select(f0__write_changed__read_only,f0__write_changed__read_flags,f0__write_changed__flags)",
+         b"select(f0__write_changed__read_only,f0__write_changed__flags,f0__write_changed__flags)",
+         initial_read, 16, bytes(PAGE), shadow_model),
+        ("initial-none-accessible", SHADOW_SOURCE,
+         b"select(f0__write_changed__inaccessible,f0__write_changed__none_flags,f0__write_changed__accessible)",
+         b"select(f0__write_changed__inaccessible,f0__write_changed__accessible,f0__write_changed__accessible)",
+         initial_none, 16, bytes(PAGE), shadow_model),
         ("omitted-protection-prefix", MAP_SOURCE,
          b"compare.eq(f0__protect_hole__count,f0__protect_hole__z)",
          b"compare.eq(f0__protect_hole__count,f0__protect_hole__count)",

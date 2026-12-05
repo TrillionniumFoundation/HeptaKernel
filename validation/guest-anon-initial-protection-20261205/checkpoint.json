@@ -1,0 +1,422 @@
+{
+  "artifacts": {
+    "gate.log": "4757adc00c6814f92e8af9e11f57ce780a312670e05e9e54cd7ceff10a682d7a",
+    "legacy-entry-report.json.gz": "4928b41aed06128750dc0b63d08140f636ed02b6b9cf6bdf6818b3ae0a85c228",
+    "native-entry-report.json.gz": "266dac23cbd51fd22dfad332f24b072200075dee52e61480ba12f3b6be568d54",
+    "native-model-report.json": "43150636deb0d111a38fa9aa3fd2b2f5d67012f5037910ccc4e9b5dc424152ad",
+    "raw-guest-stdout.tar.gz": "acd84357d8c49cfa663b1430eb4dbfa94615d136441df67f2ab9b79f7702bc2c"
+  },
+  "base_commit": "30ddd4b08e87605cc6431575bda43ae11f963e30",
+  "campaigns": {
+    "legacy-entry": {
+      "cases": 38,
+      "fault_frames": 170,
+      "linux_comparisons": 60,
+      "linux_sigsegv_probes": 14,
+      "normal_guest_fault_codes": [
+        [
+          4,
+          4,
+          7,
+          7,
+          7,
+          4,
+          6,
+          7,
+          4,
+          6,
+          4,
+          7,
+          4,
+          6
+        ],
+        [
+          4,
+          4,
+          7,
+          7,
+          7,
+          4,
+          6,
+          7,
+          4,
+          6,
+          4,
+          7,
+          4,
+          6
+        ]
+      ],
+      "normal_guest_syscalls": [
+        64,
+        64
+      ],
+      "syscall_transitions": 1000
+    },
+    "native-entry": {
+      "cases": 54,
+      "fault_frames": 198,
+      "linux_comparisons": 60,
+      "linux_sigsegv_probes": 14,
+      "normal_guest_fault_codes": [
+        [
+          4,
+          4,
+          7,
+          7,
+          7,
+          4,
+          6,
+          7,
+          4,
+          6,
+          4,
+          7,
+          4,
+          6
+        ],
+        [
+          4,
+          4,
+          7,
+          7,
+          7,
+          4,
+          6,
+          7,
+          4,
+          6,
+          4,
+          7,
+          4,
+          6
+        ]
+      ],
+      "normal_guest_syscalls": [
+        64,
+        64
+      ],
+      "syscall_transitions": 1128
+    }
+  },
+  "commands": [
+    "make -f Makefile -f tools/guest_anon.mk test-guest-anon-native HEPTA_COMPILER=/workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler",
+    "python3 -B tests/test_guest_anon_qemu.py --native-entry --compiler /workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler --compiler-dir /tmp/heptakernel-20261205/kernel-compiler --qemu /tmp/heptakernel-20261205/qemu-system-x86_64 --output /tmp/heptakernel-20261205/anon-initial-native-entry-v1",
+    "python3 -B tests/test_guest_anon_qemu.py --compiler /workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler --compiler-dir /tmp/heptakernel-20261205/kernel-compiler --qemu /tmp/heptakernel-20261205/qemu-system-x86_64 --output /tmp/heptakernel-20261205/anon-initial-legacy-v1"
+  ],
+  "compiled_source_mutants": 12,
+  "full_linux_acceptance": "HOLD",
+  "guarded_calls": {
+    "map": 4228,
+    "shadow": 1008
+  },
+  "implemented": [
+    "Anonymous mmap accepts initial PROT_NONE, PROT_READ and PROT_READ|PROT_WRITE",
+    "Native phases 6/7 validate and commit read-only/inaccessible frame ownership using the same full allocation checks as phase 1",
+    "Native shadow construction publishes the requested initial permissions in the first and only live transition",
+    "Fresh read-only pages expose all zero bytes and fault on user writes; initial NONE pages fault on reads and writes",
+    "Initial NONE retains slot/frame ownership; READ/RW restoration exposes zeroed storage; unmap while inaccessible frees the original frame",
+    "A reused frame first published read-only is zero, and complete cleanup restores all initial allocator bytes",
+    "The entire campaign runs through typed native entry and legacy transport with independent raw Linux comparisons"
+  ],
+  "initial_permission_mutants": [
+    {
+      "case": "initial-read-writable",
+      "evidence": {
+        "canonical_sha256": "54744bbb70398d6e80e8639c0928edbcf3151622f5fb8a4cd07842c88cd94c92",
+        "discovered_arenas": [
+          [
+            4194304,
+            256
+          ],
+          [
+            5246976,
+            255
+          ],
+          [
+            6307840,
+            251
+          ],
+          [
+            7344128,
+            223
+          ]
+        ],
+        "discovered_physical_pages": 985,
+        "initial_entry_frame": [
+          1958272,
+          2147483648,
+          67,
+          514,
+          2147491840,
+          59
+        ],
+        "kernel_stack_retained_before_terminal": true,
+        "kernel_stage": 16,
+        "native_msr_snapshot": {
+          "after": [
+            13510833241849856,
+            292608,
+            18446603336222248296,
+            3329
+          ],
+          "before": [
+            0,
+            0,
+            0,
+            3328
+          ],
+          "flags": 2,
+          "status": 0
+        },
+        "negative_control": "DETECTED",
+        "observed_user_word": 324508639,
+        "pmm_bytes": 444,
+        "raw_firmware_sha256": "b1de8adc2c02dd779a61db8a0425c2f1bf68cc8c322ba878b377d70aabf99a63",
+        "remaining_words": 0,
+        "runtime_firmware_rows": 7,
+        "terminal": "F",
+        "user_address": 1073741824,
+        "user_stage": 21,
+        "witness": "A CPL3 store changed an initially read-only mapping after HIA published writable permissions."
+      },
+      "image_sha256": "45886cad9b9db58204cbbe9a88e30d4eeeaeb0c471181ee027bd6e1c6c2322e1",
+      "machine": "pc",
+      "output_sha256": "cb467433fafc0eb5f04a794c67e4c8c130c1c4bf76bd34c0713c47c93cad5086",
+      "status": "PASS"
+    },
+    {
+      "case": "initial-read-writable",
+      "evidence": {
+        "canonical_sha256": "7d7593ec4d57ba59202903eb254a889793dd596898097706bea9783d48844c4b",
+        "discovered_arenas": [
+          [
+            4194304,
+            256
+          ],
+          [
+            5246976,
+            255
+          ],
+          [
+            6307840,
+            251
+          ],
+          [
+            7344128,
+            1246
+          ]
+        ],
+        "discovered_physical_pages": 2008,
+        "initial_entry_frame": [
+          1958272,
+          2147483648,
+          67,
+          514,
+          2147491840,
+          59
+        ],
+        "kernel_stack_retained_before_terminal": true,
+        "kernel_stage": 16,
+        "native_msr_snapshot": {
+          "after": [
+            13510833241849856,
+            292608,
+            18446603336222248296,
+            3329
+          ],
+          "before": [
+            0,
+            0,
+            0,
+            3328
+          ],
+          "flags": 2,
+          "status": 0
+        },
+        "negative_control": "DETECTED",
+        "observed_user_word": 324508639,
+        "pmm_bytes": 572,
+        "raw_firmware_sha256": "27355ac7b7583133a6b3b7f34d2e7d7510f58c01d323e76f97c56aff39af9c51",
+        "remaining_words": 0,
+        "runtime_firmware_rows": 9,
+        "terminal": "F",
+        "user_address": 1073741824,
+        "user_stage": 21,
+        "witness": "A CPL3 store changed an initially read-only mapping after HIA published writable permissions."
+      },
+      "image_sha256": "45886cad9b9db58204cbbe9a88e30d4eeeaeb0c471181ee027bd6e1c6c2322e1",
+      "machine": "q35",
+      "output_sha256": "7b51a8b422604ab3c420be4e3586aa6639cf6019666fda0b9ce2021bc312c202",
+      "status": "PASS"
+    },
+    {
+      "case": "initial-none-accessible",
+      "evidence": {
+        "canonical_sha256": "54744bbb70398d6e80e8639c0928edbcf3151622f5fb8a4cd07842c88cd94c92",
+        "discovered_arenas": [
+          [
+            4194304,
+            256
+          ],
+          [
+            5246976,
+            255
+          ],
+          [
+            6307840,
+            251
+          ],
+          [
+            7344128,
+            223
+          ]
+        ],
+        "discovered_physical_pages": 985,
+        "initial_entry_frame": [
+          1958272,
+          2147483648,
+          67,
+          514,
+          2147491840,
+          59
+        ],
+        "kernel_stack_retained_before_terminal": true,
+        "kernel_stage": 16,
+        "native_msr_snapshot": {
+          "after": [
+            13510833241849856,
+            292608,
+            18446603336222248296,
+            3329
+          ],
+          "before": [
+            0,
+            0,
+            0,
+            3328
+          ],
+          "flags": 2,
+          "status": 0
+        },
+        "negative_control": "DETECTED",
+        "observed_user_word": 0,
+        "pmm_bytes": 444,
+        "raw_firmware_sha256": "b1de8adc2c02dd779a61db8a0425c2f1bf68cc8c322ba878b377d70aabf99a63",
+        "remaining_words": 2147487160,
+        "runtime_firmware_rows": 7,
+        "terminal": "F",
+        "user_address": 1073741824,
+        "user_stage": 22,
+        "witness": "A CPL3 load exposed a newly allocated frame after HIA published initial PROT_NONE as accessible."
+      },
+      "image_sha256": "96d0a8f89423c4d7c68069748765c2028e1620c4921c4add1805a1e979a03a3f",
+      "machine": "pc",
+      "output_sha256": "4beb1c55cca9e1665abc4240deeebc0588e1a2fab6019e0d9f93a569564c080b",
+      "status": "PASS"
+    },
+    {
+      "case": "initial-none-accessible",
+      "evidence": {
+        "canonical_sha256": "7d7593ec4d57ba59202903eb254a889793dd596898097706bea9783d48844c4b",
+        "discovered_arenas": [
+          [
+            4194304,
+            256
+          ],
+          [
+            5246976,
+            255
+          ],
+          [
+            6307840,
+            251
+          ],
+          [
+            7344128,
+            1246
+          ]
+        ],
+        "discovered_physical_pages": 2008,
+        "initial_entry_frame": [
+          1958272,
+          2147483648,
+          67,
+          514,
+          2147491840,
+          59
+        ],
+        "kernel_stack_retained_before_terminal": true,
+        "kernel_stage": 16,
+        "native_msr_snapshot": {
+          "after": [
+            13510833241849856,
+            292608,
+            18446603336222248296,
+            3329
+          ],
+          "before": [
+            0,
+            0,
+            0,
+            3328
+          ],
+          "flags": 2,
+          "status": 0
+        },
+        "negative_control": "DETECTED",
+        "observed_user_word": 0,
+        "pmm_bytes": 572,
+        "raw_firmware_sha256": "27355ac7b7583133a6b3b7f34d2e7d7510f58c01d323e76f97c56aff39af9c51",
+        "remaining_words": 2147487160,
+        "runtime_firmware_rows": 9,
+        "terminal": "F",
+        "user_address": 1073741824,
+        "user_stage": 22,
+        "witness": "A CPL3 load exposed a newly allocated frame after HIA published initial PROT_NONE as accessible."
+      },
+      "image_sha256": "96d0a8f89423c4d7c68069748765c2028e1620c4921c4add1805a1e979a03a3f",
+      "machine": "q35",
+      "output_sha256": "592a88a1fd35f5607948adc0a4a4a776577c0f35cb2bd851da5efaf2c1df7c95",
+      "status": "PASS"
+    }
+  ],
+  "linux_initial_protections": {
+    "none_read_fault": {
+      "access": "read",
+      "address": 139919725002752,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    "none_write_fault": {
+      "access": "write",
+      "address": 139919725006848,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    "ownership_preserved": true,
+    "read_write_fault": {
+      "access": "write",
+      "address": 139919725002752,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    "zero_after_reallocation": true,
+    "zero_after_restore": true
+  },
+  "native_model_calls": {
+    "map": 4830,
+    "shadow": 1478
+  },
+  "native_published_transitions": 718,
+  "readonly_state_calls": 4982,
+  "remaining_scope": [
+    "One process and CPU; exclusively owned 64-page window",
+    "NX policy still excludes executable mappings and protection",
+    "Additional mmap/mprotect flags, arbitrary hints and MAP_FIXED remain open",
+    "File/shared mapping ownership, general VMAs and SMP TLB shootdown remain open",
+    "Assembly syscall and exception return transport remains explicit"
+  ],
+  "schema": "heptakernel.guest-anon-initial-protection-checkpoint.v1",
+  "status": "PASS"
+}

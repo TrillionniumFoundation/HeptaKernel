@@ -29,7 +29,7 @@ block phase(f0__phase__q:readbuf,f0__phase__r:mutbuf,f0__phase__s:mutbuf)
   f0__phase__query:bool = compare.eq(f0__phase__op,f0__phase__z)
   branch f0__phase__query admit_size(f0__phase__q,f0__phase__r,f0__phase__s) transition_kind(f0__phase__q,f0__phase__r,f0__phase__s,f0__phase__op)
 block transition_kind(f0__transition_kind__q:readbuf,f0__transition_kind__r:mutbuf,f0__transition_kind__s:mutbuf,f0__transition_kind__op:u64)
-  f0__transition_kind__two:u64 = const() {"value":5}
+  f0__transition_kind__two:u64 = const() {"value":7}
   f0__transition_kind__okay:bool = compare.le(f0__transition_kind__op,f0__transition_kind__two)
   branch f0__transition_kind__okay transition_min(f0__transition_kind__q,f0__transition_kind__r,f0__transition_kind__s,f0__transition_kind__op) bad_phase(f0__transition_kind__r)
 block admit_size(f0__admit_size__q:readbuf,f0__admit_size__r:mutbuf,f0__admit_size__s:mutbuf)
@@ -67,7 +67,12 @@ block map_policy(f0__map_policy__r:mutbuf,f0__map_policy__s:mutbuf,f0__map_polic
   f0__map_policy__allowed:u64 = const() {"value":34}
   f0__map_policy__a:bool = compare.eq(f0__map_policy__addr,f0__map_policy__z)
   f0__map_policy__c:bool = compare.eq(f0__map_policy__offset,f0__map_policy__z)
-  f0__map_policy__d:bool = compare.eq(f0__map_policy__prot,f0__map_policy__three)
+  f0__map_policy__one:u64 = const() {"value":1}
+  f0__map_policy__rw:bool = compare.eq(f0__map_policy__prot,f0__map_policy__three)
+  f0__map_policy__ro:bool = compare.eq(f0__map_policy__prot,f0__map_policy__one)
+  f0__map_policy__none:bool = compare.eq(f0__map_policy__prot,f0__map_policy__z)
+  f0__map_policy__readable:bool = bool.or(f0__map_policy__rw,f0__map_policy__ro)
+  f0__map_policy__d:bool = bool.or(f0__map_policy__readable,f0__map_policy__none)
   f0__map_policy__e:bool = compare.eq(f0__map_policy__flags,f0__map_policy__allowed)
   f0__map_policy__x:bool = bool.and(f0__map_policy__a,f0__map_policy__c)
   f0__map_policy__y:bool = bool.and(f0__map_policy__d,f0__map_policy__e)
@@ -288,7 +293,10 @@ block transition_bound(f0__transition_bound__q:readbuf,f0__transition_bound__r:m
   branch f0__transition_bound__okay transition_size(f0__transition_bound__q,f0__transition_bound__r,f0__transition_bound__s,f0__transition_bound__op,f0__transition_bound__first,f0__transition_bound__pages,f0__transition_bound__expected) bad_range(f0__transition_bound__r)
 block transition_size(f0__transition_size__q:readbuf,f0__transition_size__r:mutbuf,f0__transition_size__s:mutbuf,f0__transition_size__op:u64,f0__transition_size__first:u64,f0__transition_size__pages:u64,f0__transition_size__expected:u64)
   f0__transition_size__one:u64 = const() {"value":1}
-  f0__transition_size__mapping:bool = compare.eq(f0__transition_size__op,f0__transition_size__one)
+  f0__transition_size__single:bool = compare.eq(f0__transition_size__op,f0__transition_size__one)
+  f0__transition_size__six:u64 = const() {"value":6}
+  f0__transition_size__initial_protection:bool = compare.ge(f0__transition_size__op,f0__transition_size__six)
+  f0__transition_size__mapping:bool = bool.or(f0__transition_size__single,f0__transition_size__initial_protection)
   f0__transition_size__base:usize = const() {"value":32}
   branch f0__transition_size__mapping transition_map_size(f0__transition_size__q,f0__transition_size__r,f0__transition_size__s,f0__transition_size__op,f0__transition_size__first,f0__transition_size__pages,f0__transition_size__expected) transition_exact(f0__transition_size__q,f0__transition_size__r,f0__transition_size__s,f0__transition_size__op,f0__transition_size__first,f0__transition_size__pages,f0__transition_size__expected,f0__transition_size__base)
 block transition_map_size(f0__transition_map_size__q:readbuf,f0__transition_map_size__r:mutbuf,f0__transition_map_size__s:mutbuf,f0__transition_map_size__op:u64,f0__transition_map_size__first:u64,f0__transition_map_size__pages:u64,f0__transition_map_size__expected:u64)
@@ -314,7 +322,10 @@ block epoch_bound(f0__epoch_bound__q:readbuf,f0__epoch_bound__r:mutbuf,f0__epoch
 block transition_begin(f0__transition_begin__q:readbuf,f0__transition_begin__r:mutbuf,f0__transition_begin__s:mutbuf,f0__transition_begin__op:u64,f0__transition_begin__first:u64,f0__transition_begin__pages:u64,f0__transition_begin__expected:u64)
   f0__transition_begin__one:u64 = const() {"value":1}
   f0__transition_begin__z:u64 = const() {"value":0}
-  f0__transition_begin__mapping:bool = compare.eq(f0__transition_begin__op,f0__transition_begin__one)
+  f0__transition_begin__single:bool = compare.eq(f0__transition_begin__op,f0__transition_begin__one)
+  f0__transition_begin__six:u64 = const() {"value":6}
+  f0__transition_begin__initial_protection:bool = compare.ge(f0__transition_begin__op,f0__transition_begin__six)
+  f0__transition_begin__mapping:bool = bool.or(f0__transition_begin__single,f0__transition_begin__initial_protection)
   branch f0__transition_begin__mapping proposal_scan(f0__transition_begin__q,f0__transition_begin__r,f0__transition_begin__s,f0__transition_begin__op,f0__transition_begin__first,f0__transition_begin__pages,f0__transition_begin__expected,f0__transition_begin__z) protect_transition_kind(f0__transition_begin__q,f0__transition_begin__r,f0__transition_begin__s,f0__transition_begin__op,f0__transition_begin__first,f0__transition_begin__pages,f0__transition_begin__expected,f0__transition_begin__z)
 block protect_transition_kind(f0__protect_transition_kind__q:readbuf,f0__protect_transition_kind__r:mutbuf,f0__protect_transition_kind__s:mutbuf,f0__protect_transition_kind__op:u64,f0__protect_transition_kind__first:u64,f0__protect_transition_kind__pages:u64,f0__protect_transition_kind__expected:u64,f0__protect_transition_kind__i:u64)
   f0__protect_transition_kind__two:u64 = const() {"value":2}
@@ -406,7 +417,10 @@ block commit_scan(f0__commit_scan__q:readbuf,f0__commit_scan__r:mutbuf,f0__commi
   branch f0__commit_scan__more commit_value(f0__commit_scan__q,f0__commit_scan__r,f0__commit_scan__s,f0__commit_scan__op,f0__commit_scan__first,f0__commit_scan__pages,f0__commit_scan__expected,f0__commit_scan__i) commit_epoch(f0__commit_scan__r,f0__commit_scan__s,f0__commit_scan__first,f0__commit_scan__pages,f0__commit_scan__expected)
 block commit_value(f0__commit_value__q:readbuf,f0__commit_value__r:mutbuf,f0__commit_value__s:mutbuf,f0__commit_value__op:u64,f0__commit_value__first:u64,f0__commit_value__pages:u64,f0__commit_value__expected:u64,f0__commit_value__i:u64)
   f0__commit_value__one:u64 = const() {"value":1}
-  f0__commit_value__mapping:bool = compare.eq(f0__commit_value__op,f0__commit_value__one)
+  f0__commit_value__single:bool = compare.eq(f0__commit_value__op,f0__commit_value__one)
+  f0__commit_value__six:u64 = const() {"value":6}
+  f0__commit_value__initial_protection:bool = compare.ge(f0__commit_value__op,f0__commit_value__six)
+  f0__commit_value__mapping:bool = bool.or(f0__commit_value__single,f0__commit_value__initial_protection)
   f0__commit_value__z:u64 = const() {"value":0}
   branch f0__commit_value__mapping commit_read(f0__commit_value__q,f0__commit_value__r,f0__commit_value__s,f0__commit_value__op,f0__commit_value__first,f0__commit_value__pages,f0__commit_value__expected,f0__commit_value__i) commit_word(f0__commit_value__q,f0__commit_value__r,f0__commit_value__s,f0__commit_value__op,f0__commit_value__first,f0__commit_value__pages,f0__commit_value__expected,f0__commit_value__i,f0__commit_value__z)
 block commit_read(f0__commit_read__q:readbuf,f0__commit_read__r:mutbuf,f0__commit_read__s:mutbuf,f0__commit_read__op:u64,f0__commit_read__first:u64,f0__commit_read__pages:u64,f0__commit_read__expected:u64,f0__commit_read__i:u64)

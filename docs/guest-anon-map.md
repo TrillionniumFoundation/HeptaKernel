@@ -14,7 +14,8 @@ the independently executed local binary. The frame assertion is unchanged;
 this does not qualify the separate external-interrupt RF discrepancy.
 
 The slice implements a single exclusively owned 64-page anonymous user window
-at `0x40000000`. Supported calls use address hint zero, `PROT_READ|PROT_WRITE`,
+at `0x40000000`. Supported mappings use address hint zero and `PROT_NONE`,
+`PROT_READ` or `PROT_READ|PROT_WRITE`,
 `MAP_PRIVATE|MAP_ANONYMOUS` and offset zero. User pages are NX. Unsupported policy
 is explicit `-EOPNOTSUPP`; the window limit is a bounded `-ENOMEM` resource limit.
 The physical frames come from the real loader map through native HIA parsing,
@@ -28,7 +29,9 @@ its expected generation and every proposed frame before writing any ledger byte.
 
 The shadow builder validates both complete ledgers, the exact transition and all
 512 old PTEs before writing the reserved inactive page. Existing A/D bits survive
-unchanged entries. New mappings carry present, user, writable and NX permissions.
+unchanged entries. New mappings carry user and NX permissions, with P/RW chosen
+from the requested initial NONE/READ/READ|WRITE policy. All allocated frames are
+zeroed before the first publication, including initially inaccessible mappings.
 `mprotect` changes only P/RW on selected existing pages, preserving physical
 frames, A/D, user and NX bits. Unrelated map/unmap operations preserve existing
 read-only and inaccessible permissions. Entries outside the 64-slot window must be exactly zero.
@@ -94,17 +97,19 @@ malformed argument or unsupported policy returns count zero. Internal transition
 or publication failure takes precedence over the planned Linux result and must
 leave live state unchanged.
 
-Phase one takes phase, first slot, page count and expected generation, followed
-by one physical address per page. Phase two takes just those four header words.
+Phases one, six and seven take phase, first slot, page count and expected
+generation, followed by one physical address per page. They create read/write,
+read-only and inaccessible mappings, respectively. Phase two takes just those
+four header words.
 Each validates the full ledger, complete request, range and expected generation
-before mutation. Phase one additionally checks empty target slots, valid new
+before mutation. All three creation phases additionally check empty target slots, valid new
 frames, new-frame uniqueness and disjointness from every existing live frame.
 Phases three, four and five use the same four-word header and require every
 selected slot to be occupied. They preserve all physical addresses and represent
 read-only, read/write and inaccessible protection, respectively. The ledger generation binds the
 permission operation to the corresponding shadow table; permissions themselves
 reside in the complete current PTE snapshot. Idempotent protection still publishes
-a generation-bound transition. All five transitions increment the generation
+a generation-bound transition. All seven transitions increment the generation
 without wrap; their reply is status,
 new generation, first slot and count. A phase-two internal transition may clear
 an empty range; ordinary admission avoids generating that no-op transition.
@@ -166,15 +171,17 @@ when the live PTE is nonpresent; reallocation must expose only zeroed bytes.
 
 ## Real execution and independent observations
 
-The native campaign compares 4,758 mapping-ledger calls and 1,485 shadow-builder
+The native campaign compares 4,830 mapping-ledger calls and 1,478 shadow-builder
 calls with independent Python set/state models. Sixteen deterministic histories
-publish 737 complete transitions. Another 4,992 calls place exact buffers against
-inaccessible start/end pages, including 4,774 calls with read-only state and six
-inaccessible-pointer preflights. Ten compiled source mutations are specifically
+publish 718 complete transitions with mixed initial and later permissions.
+Another 5,236 calls place exact buffers against
+inaccessible start/end pages, including 4,982 calls with read-only state and six
+inaccessible-pointer preflights. Twelve compiled source mutations are specifically
 detected: accepting unsupported map flags, wrapping the generation, accepting a
 stale live PTE, omitting NX, failing to clear RW, accepting a protection range
 containing a hole, omitting NONE revocation, failing to restore P, accepting
-a nonpresent writable PTE, and discarding a valid prefix before a hole. The
+a nonpresent writable PTE, discarding a valid prefix before a hole, making an
+initial READ mapping writable, and making an initial NONE mapping accessible. The
 campaign compiles both sources twice with an
 empty PATH, binds their complete native text to the invoked libraries, and
 revalidates source, compiler and library bytes at the end.
@@ -185,7 +192,7 @@ PC with 8 MiB yields 985 allocatable pages; Q35 with 12 MiB yields 2008. The
 independent host interval/set model reconstructs every initialized state byte
 from those actual loader bytes and the explicit reservation records.
 
-The normal user program executes 54 actual Linux-numbered syscalls. It maps
+The normal user program executes 64 actual Linux-numbered syscalls. It maps
 three pages, checks every byte is zero, fills them, rejects an unaligned unmap,
 unmaps one middle byte (rounded to one page), and attempts a real user read.
 The CPU must deliver a nonpresent user-read #PF with exact CR2, RIP, CS, RSP and
@@ -223,6 +230,16 @@ or overflowing the rounded length must not change any page. A final full-window
 mapping checks NONE and RW requests crossing the upper window boundary: both
 return `-ENOMEM` after changing the valid last page, with the expected hardware
 fault and subsequent byte-preserving restoration. Cleanup releases every frame.
+
+Initial protection is also exercised directly through mmap. Two initially
+read-only pages must expose all zero bytes and fault on a real user store before
+RW restoration. Two initially inaccessible pages must fault on both a user load
+and store; another mmap must use a distinct slot. Restoring the first hidden page
+to READ must expose zeros, and RW restoration must permit writing it. The second
+page is unmapped while still inaccessible, then its physical frame is reused by
+a fresh read-only mapping that must expose zeros. Final cleanup returns the
+complete allocator state to its initial bytes. These paths publish the requested
+initial permissions in one transition, without an intermediate writable mapping.
 The seven reserved physical pages retain every sentinel word.
 
 Six distinct original-native refusal images cover stale expected PT, an invalid
@@ -239,10 +256,10 @@ Three additional original-native images inject a stale expected parent, an
 invalid late candidate PTE or a stale ledger generation into the NONE-prefix
 transaction. Each must return `-EIO`, retain the original live permissions and
 all metadata, and permit a real user write to the unchanged prefix. The full
-54-call program then continues, including later valid partial operations. These
+64-call program then continues, including later valid partial operations. These
 cases distinguish a valid Linux partial effect from a failed internal transaction.
 
-Six real modified-HIA images establish that the hardware observations can
+Eight real modified-HIA images establish that the hardware observations can
 detect defects. Removing CR3 reload makes a warmed user translation return its
 old word after successful unmap. Removing physical zeroing exposes the old word
 on reuse. Removing NX in the shadow builder is refused by the original native
@@ -255,29 +272,33 @@ passing control: each requires its specific state, user stage and observed word.
 The prefix-omission mutation preserves the expected `-ENOMEM` result but discards
 the native prefix count; a real CPL3 write then succeeds and records the exact
 unexpected word. This control detects an implementation that compares only errno.
+Two initial-permission mutations make a new READ page writable or a new NONE
+page accessible. A real CPL3 store or load must expose the precise erroneous
+word at the expected user instruction, while all earlier memory checks still pass.
 
-The boot campaign checks 34 PC/Q35 executions. It reconstructs 694 recorded
-syscall transitions and 100 fault frames, including 108 normal-guest syscalls and
-22 normal-guest faults. Each normal guest reports exact error codes
-`[4, 4, 7, 7, 7, 4, 6, 7, 4, 6, 4]`. It binds the complete text
+The legacy-entry boot campaign checks 38 PC/Q35 executions. It reconstructs 1,000 recorded
+syscall transitions and 170 fault frames, including 128 normal-guest syscalls and
+28 normal-guest faults. Each normal guest reports exact error codes
+`[4, 4, 7, 7, 7, 4, 6, 7, 4, 6, 4, 7, 4, 6]`. It binds the complete text
 of all 15 original native objects through symbol renaming, final linking and
 ELF32 Multiboot container conversion. It checks all 512 PTEs, complete ledgers
 and PMM buffers, exact linked nonaliasing storage extents and the supervisor
 root/PDPT/512 huge-page identity mappings. It also verifies every source/model/
 transport input remains unchanged throughout the run.
 
-The Linux oracle executes the `SYSCALL` instruction directly. Fifty supported
-result/byte observations are compared to both normal guests, with eleven real
+The Linux oracle executes the `SYSCALL` instruction directly. Sixty supported
+result/byte observations are compared to both normal guests, with fourteen real
 SIGSEGV observations after unmap, read-only protection and PROT_NONE. These
 include read and write probes after `-ENOMEM` from interior-hole and end-of-window
 requests, plus successful post-error writes after restoring the prefix. Successful addresses are compared by result
 category and contents, since Linux chooses a different virtual placement. The
 64-page unmap oracle prepares its own independent 64-page extent. It explicitly
-records three policy differences: Linux accepts read-only anonymous mapping, while this
-profile returns `-EOPNOTSUPP`; Linux can allocate beyond 64 pages, while this
-window returns `-ENOMEM`; Linux accepts read-execute protection, while this NX
-profile returns `-EOPNOTSUPP`, including a mixed live/hole request for executable
-protection. For the supported NONE/RO/RW policies, both the Linux and HIA runs
+records the remaining bounded-capacity and NX-policy differences: Linux can
+allocate beyond 64 pages, while this window returns `-ENOMEM`; Linux accepts
+read-execute mappings and protection, while this NX profile returns
+`-EOPNOTSUPP`, including a mixed live/hole request for executable protection.
+Initial NONE/READ mappings, restoration, release and zeroed reallocation are
+compared through actual host memory accesses. For the supported NONE/RO/RW policies, both the Linux and HIA runs
 change the valid prefix before `-ENOMEM` and preserve pages beyond the hole.
 Both also leave permissions unchanged for an initial hole, malformed alignment
 or overflowing length. No first-fit-address equivalence is claimed.
@@ -313,12 +334,12 @@ there. The user initializes the register sentinels used by the existing syscall
 preservation checks; this initial-entry primitive does not restore a suspended
 general-register context.
 
-The native-entry campaign executes 50 PC/Q35 cases: the unchanged 34 memory
+The native-entry campaign executes 54 PC/Q35 cases: the complete 38 memory
 cases plus 16 entry/setup controls. An invalid mandatory RFLAGS bit must trap
 at the exact native CPL0 guard before any user call. Deleting the native IRET
 instruction must trap at the exact terminal UD2. Deleting the mandatory-bit
-guard instead lets the invalid frame enter all 54 user syscalls and take all
-11 expected page faults, establishing that the guard refusal depends on the
+guard instead lets the invalid frame enter all 64 user syscalls and take all
+14 expected page faults, establishing that the guard refusal depends on the
 original machine instruction. A stale MSR snapshot must return status 9 with
 all four MSRs unchanged. Four further controls each remove one actual native
 WRMSR and require the independent readback to detect precisely that missing
@@ -329,10 +350,10 @@ Native entry removes the assembly initial SYSRET and four 64-bit setup WRMSRs.
 Disassembly still contains one 32-bit bootstrap WRMSR, one syscall-return
 SYSRET and one page-fault-return IRET. These remaining transports stay explicit;
 the revision makes no claim of a native SYSRET or general exception return.
-The native-entry observations contain 802 syscall transitions and 122 page-fault
+The native-entry observations contain 1,128 syscall transitions and 198 page-fault
 frames, including the deliberately admitted invalid-frame control. Each ordinary
-memory program still has exactly 54 calls and 11 faults. Both campaigns compare
-the same 50 raw Linux observations and eleven actual SIGSEGV probes.
+memory program has exactly 64 calls and 14 faults. Both campaigns compare
+the same 60 raw Linux observations and fourteen actual SIGSEGV probes.
 
 ## Reproduction and scope
 
@@ -375,6 +396,8 @@ revision is retained in `validation/guest-mprotect-prefix-20261205/`, including
 the raw guest streams, source-bound reports and internal-failure controls.
 The subsequent typed-entry revision retains both native and legacy campaigns
 in `validation/guest-anon-native-entry-20261205/`.
+Initial mmap protection and its native-entry/legacy regressions are retained in
+`validation/guest-anon-initial-protection-20261205/`.
 The workflow runs these
 campaigns from source on each affected main-branch push. The complete Linux
 `mprotect` obligation remains open: executable policy, VMA splitting
