@@ -71,6 +71,9 @@ def build_objects(out, core, kernel):
                               compiler_sha256=sha(compiler.read_bytes()))
     controls = {}
     for label, name, old, new in (
+        ("missing-write-revoke", "guest_anon_shadow",
+         b"bit.and(f0__write_permission__seen,f0__write_permission__mask)",
+         b"bit.or(f0__write_permission__seen,f0__write_permission__write_bit)"),
         ("missing-flush", "x86_guest_anon_publish",
          b"  _ = x86.cr3.write(f0__published__root)\n", b""),
         ("missing-zero", "page_zero",
@@ -133,7 +136,7 @@ def link_case(out, name, objects, define=None):
              "anon_before_pt", "anon_shadow_request", "anon_transition", "anon_request",
              "anon_reply", "anon_trace", "anon_tss", "anon_ist", "anon_ist_top", "stack",
              "stack_top", "__kernel_start", "__kernel_end", "anon_fault_load1",
-             "anon_fault_load2", "anon_user_done"]
+             "anon_fault_load2", "anon_fault_store3", "anon_fault_store4", "anon_user_done"]
     symbols = {label: symbol(guest, label) for label in names}
     assert symbols["__kernel_start"] == 0x100000 and symbols["__kernel_end"] <= 0x400000
     assert symbols["anon_user_page"] % PAGE == 0
@@ -200,8 +203,8 @@ def validate_pt(raw, owner):
     parsed = decode_book(owner)
     assert parsed is not None and len(raw) == PAGE
     actual = struct.unpack("<512Q", raw)
-    expected = [p | PTE_FLAGS if p else 0 for p in parsed[1]] + [0] * 448
-    assert [p & ~0x60 for p in actual] == expected
+    expected = [p | (PTE_FLAGS & ~2) if p else 0 for p in parsed[1]] + [0] * 448
+    assert [p & ~0x62 for p in actual] == expected
 
 
 def check_output(name, raw, symbols):
@@ -240,17 +243,25 @@ def check_output(name, raw, symbols):
     roots_before = frames[cursor][1]
     cursor += 1
     calls, faults, history = [], [], []
+    live_table = bytes(PAGE)
     while cursor < len(frames) and frames[cursor][0] in ("q", "f"):
         kind, payload = frames[cursor]
         if kind == "f":
             address, index, error, rip, cs, flags, rsp, ss = struct.unpack("<8Q", payload)
-            assert index == len(faults) and index < 2 and error == 4
-            assert address == VBASE + (PAGE if index == 0 else 0)
-            expected_rip = USER_BASE + symbols["anon_fault_load" + str(index + 1)] - symbols["anon_user_page"]
+            assert index == len(faults) and index < 4 and error == (4 if index < 2 else 7)
+            assert address == VBASE + (PAGE if index % 2 == 0 else 0)
+            label = ("anon_fault_load" if index < 2 else "anon_fault_store") + str(index + 1)
+            expected_rip = USER_BASE + symbols[label] - symbols["anon_user_page"]
             assert rip == expected_rip and (cs, rsp, ss) == (0x43, USER_TOP, 0x3B)
             assert flags & 0x202 == 0x202 and flags & 0x74000 == 0x10000, (
                 "architectural page-fault RFLAGS", hex(flags), index)
-            assert decode_book(owner)[1][(address - VBASE) // PAGE] == 0
+            slot = (address - VBASE) // PAGE
+            if index < 2:
+                assert decode_book(owner)[1][slot] == 0
+            else:
+                assert decode_book(owner)[1][slot] != 0
+                entry = struct.unpack_from("<Q", live_table, slot * 8)[0]
+                assert entry & 7 == 5 and entry & (1 << 63)
             faults.append(dict(address=address, error_code=error, rip=rip, cs=cs, ss=ss,
                                user_rsp=rsp, flags=flags, resumed_by_iret=True))
             cursor += 1
@@ -263,6 +274,8 @@ def check_output(name, raw, symbols):
         assert seq == len(calls) and values["b"] == owner and values["s"] == pmm
         assert before_cr3 == after_cr3 == symbols["pml4"]
         validate_pt(values["u"], owner)
+        assert [entry & ~0x60 for entry in struct.unpack("<512Q", values["u"])] == [
+            entry & ~0x60 for entry in struct.unpack("<512Q", live_table)]
         admission = struct.pack("<8Q", 0, nr, address, length, prot, flags, fd, offset)
         accepted = map_model(admission, 32, owner)
         assert accepted[0] == 0 and accepted[2] == owner
@@ -280,7 +293,7 @@ def check_output(name, raw, symbols):
                         break
                     stage = next_stage
                     new_frames.append(struct.unpack_from("<Q", reply, 8)[0])
-            else:
+            elif nr == 11:
                 for physical in owned_frames[first:first + count]:
                     if physical:
                         code, _, stage = pmm_model(pmm_request(1, physical), 24, stage)
@@ -289,7 +302,7 @@ def check_output(name, raw, symbols):
                 assert name == "pmm-exhaustion" and len(new_frames) == 2 and publication == 5
                 expected = -12 & U64
             else:
-                op = 1 if nr == 9 else 2
+                op = 1 if nr == 9 else (3 if prot == 1 else 4) if nr == 10 else 2
                 transitioned = map_model(transition(op, first, count, generation, new_frames), 32, owner)
                 assert transitioned[0] == 0
                 shadow = shadow_model(shadow_request(op, first, count, owner, transitioned[2], values["u"]), 16, b"\xbd" * PAGE)
@@ -301,7 +314,12 @@ def check_output(name, raw, symbols):
                     assert publication == 10
                     expected = -5 & U64
                 else:
-                    assert publication == 0 and values["t"] == shadow[2]
+                    expected_table = shadow[2]
+                    if name == "missing-write-revoke" and seq == 17:
+                        # The single compiled defect leaves the selected PTE RW.
+                        entry = struct.unpack_from("<Q", expected_table, first * 8)[0]
+                        expected_table = setword(expected_table, first * 8, entry | 2)
+                    assert publication == 0 and values["t"] == expected_table
                     after_owner, after_pmm, published = transitioned[2], stage, True
         else:
             assert publication == U64
@@ -319,6 +337,7 @@ def check_output(name, raw, symbols):
         else:
             assert before_pde & 0xFFF in (7, 39)
         owner, pmm = after_owner, after_pmm
+        live_table = values["t"]
         history.append(owner)
         calls.append(dict(index=seq, number=nr, arguments=[address, length, prot, flags, fd, offset],
                           result=result if result < (1 << 63) else result - (1 << 64),
@@ -329,7 +348,7 @@ def check_output(name, raw, symbols):
                           parent_after=after_pde, cr3=before_cr3,
                           unchanged_on_refusal=not published))
         cursor += 7
-    if name in ("missing-flush", "missing-zero", "missing-nx"):
+    if name in ("missing-flush", "missing-zero", "missing-nx", "missing-write-revoke"):
         assert terminal == "F" and failure is not None
         assert frames[cursor][0] == "v" and cursor + 1 == len(frames)
         value, address, remaining, user_stage = struct.unpack("<4Q", frames[cursor][1])
@@ -341,6 +360,11 @@ def check_output(name, raw, symbols):
             assert len(calls) == 7 and len(faults) == 1 and user_stage == 5 and value == PATTERN
             assert failure == (16, 5)
             witness = "The reused physical frame exposed its previous nonzero word to CPL3."
+        elif name == "missing-write-revoke":
+            assert len(calls) == 18 and len(faults) == 2 and user_stage == 10
+            assert value == 0x13579BDF and address == VBASE + PAGE
+            assert failure == (16, 10)
+            witness = "A CPL3 store changed the supposedly read-only page after HIA omitted write revocation."
         else:
             assert len(calls) == 4 and not faults and user_stage == 2 and value == (-5 & U64)
             assert failure == (16, 2)
@@ -356,18 +380,24 @@ def check_output(name, raw, symbols):
             v & ~0x60 for v in struct.unpack("<1536Q", frames[cursor][1])]
         n_faults, n_calls, _ = struct.unpack("<3Q", frames[cursor + 1][1])
         assert (n_faults, n_calls) == (len(faults), len(calls))
-        expected_calls = 6 if name in REFUSALS else (1 if name == "pmm-exhaustion" else 16)
-        assert len(calls) == expected_calls and len(faults) == (2 if name == "native" else 0)
+        expected_calls = 6 if name in REFUSALS else (1 if name == "pmm-exhaustion" else 30)
+        assert len(calls) == expected_calls and len(faults) == (4 if name == "native" else 0)
         if name not in REFUSALS:
             assert pmm == baseline and not any(decode_book(owner)[1])
         if name == "native":
             assert decode_book(history[3])[1][1] == decode_book(history[6])[1][1] != 0
+            for index in (17, 18, 19, 22, 23):
+                assert decode_book(history[index])[1] == decode_book(history[index - 1])[1]
+                assert calls[index]["pmm_sha256"] == calls[index - 1]["pmm_sha256"]
+            assert [fault["error_code"] for fault in faults] == [4, 4, 7, 7]
         terminal_evidence = dict(reserved_physical_pages_preserved=7,
                                  supervisor_root_and_mapping_preserved=True,
                                  restored_initial_pmm=name not in REFUSALS,
                                  held_physical_pages_preserved=held,
                                  every_user_page_word_checked=True,
-                                 freed_middle_physical_frame_reused=name == "native")
+                                 freed_middle_physical_frame_reused=name == "native",
+                                 write_revocation_and_restoration=name == "native",
+                                 permissions_retained_across_unrelated_map_unmap=name == "native")
     return dict(runtime_firmware_rows=len(initial["C"]) // 24, discovered_arenas=arenas,
                 discovered_physical_pages=all_pages, pmm_bytes=len(pmm),
                 raw_firmware_sha256=sha(wire), canonical_sha256=sha(initial["C"]),
@@ -435,7 +465,7 @@ def main():
                 row["status"] = "PASS"
                 print(json.dumps(dict(case=name, machine=machine, status="PASS", seconds=row["seconds"])), flush=True)
         report["linux_oracle"] = linux_oracle(out)
-        assert report["linux_oracle"]["comparison_count"] == 14
+        assert report["linux_oracle"]["comparison_count"] == 27
         for guest in (row for row in report["cases"] if row["case"] == "native"):
             for observed in report["linux_oracle"]["comparisons"]:
                 call = guest["evidence"]["calls"][observed["guest_index"]]

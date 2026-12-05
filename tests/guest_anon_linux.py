@@ -76,16 +76,19 @@ linux_raw_syscall:
                          raw_linux_result="mapping succeeds",
                          expected_guest_result="mapping succeeds"))
 
-    def fault(address):
+    def fault(address, write=False):
         pid = os.fork()
         if pid == 0:
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
             os.close(2)
-            ctypes.c_uint64.from_address(address).value
+            if write:
+                ctypes.c_uint64.from_address(address).value = 0x13579BDF
+            else:
+                ctypes.c_uint64.from_address(address).value
             os._exit(19)
         _, status = os.waitpid(pid, 0)
         assert os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGSEGV
-        return dict(signal="SIGSEGV", address=address)
+        return dict(signal="SIGSEGV", address=address, access="write" if write else "read")
 
     try:
         record(0, "zero mmap length", 9, [0, 0, 3, 0x22, U64, 0], -22)
@@ -124,6 +127,41 @@ linux_raw_syscall:
         record(13, "zero munmap length", 11, [last, 0], -22)
         record(14, "munmap length overflow", 11, [last, U64], -22)
         record(15, "unknown syscall", 1024, [], -38)
+        # Reserve an adjacent fourth page before removing it, so later hole
+        # observations cannot inspect or change an unrelated host VMA.
+        protected = allocate(4)
+        assert call(11, protected + 3 * PAGE, PAGE) == 0
+        subtract(protected + 3 * PAGE, PAGE)
+        mapped(16, "three pages for protection transitions")
+        ctypes.memmove(protected, pattern, len(pattern))
+        record(17, "one-byte mprotect revokes one page", 10, [protected + PAGE, 1, 1], 0)
+        assert ctypes.string_at(protected, 3 * PAGE) == pattern
+        third_fault = fault(protected + PAGE, write=True)
+        assert ctypes.c_uint64.from_address(protected + PAGE).value == PATTERN
+        record(18, "restore write permission", 10, [protected + PAGE, PAGE, 3], 0)
+        ctypes.c_uint64.from_address(protected + PAGE).value = 0x13579BDF
+        assert ctypes.c_uint64.from_address(protected + PAGE).value == 0x13579BDF
+        record(19, "revoke a three-page range", 10, [protected, 3 * PAGE, 1], 0)
+        unrelated = allocate(1)
+        mapped(20, "unrelated map preserves permissions")
+        record(21, "unrelated unmap preserves permissions", 11, [unrelated, PAGE], 0)
+        fourth_fault = fault(protected, write=True)
+        record(22, "idempotent read-only protection", 10, [protected + PAGE, 1, 1], 0)
+        record(23, "restore three writable pages", 10, [protected, 3 * PAGE, 3], 0)
+        changed = struct.pack("<Q", 0x2468ACE0) * (3 * PAGE // 8)
+        ctypes.memmove(protected, changed, len(changed))
+        assert ctypes.string_at(protected, 3 * PAGE) == changed
+        record(24, "unaligned mprotect address", 10, [protected + 1, PAGE, 1], -22)
+        record(25, "mprotect on an owned hole", 10, [protected + 3 * PAGE, PAGE, 1], -12)
+        record(26, "mprotect range crosses a hole", 10, [protected + 2 * PAGE, 2 * PAGE, 1], -12)
+        # Linux may apply a live prefix before discovering a hole. The bounded
+        # HIA transaction instead validates all pages before any publication.
+        assert call(10, protected, 3 * PAGE, 3) == 0
+        record(27, "zero mprotect length", 10, [protected, 0, 1], 0)
+        assert call(10, protected, PAGE, 5) == 0
+        differences.append(dict(guest_index=28, policy="anonymous user pages remain NX",
+                                guest_result=-95, linux_result="read-execute protection succeeds"))
+        record(29, "unmap protected extent", 11, [protected, 3 * PAGE], 0)
     finally:
         for address, end in list(owned):
             assert call(11, address, end - address) == 0
@@ -131,6 +169,7 @@ linux_raw_syscall:
                 raw_syscall_source_sha256=sha(source.read_bytes()),
                 raw_syscall_library_sha256=sha(library.read_bytes()),
                 comparisons=rows, comparison_count=len(rows),
-                hardware_faults=[first_fault, second_fault], explicit_policy_differences=differences,
+                hardware_faults=[first_fault, second_fault, third_fault, fourth_fault], explicit_policy_differences=differences,
+                mprotect_hole_failure="Guest validates the complete range transactionally; Linux may change a live prefix before ENOMEM.",
                 placement="Positive mmap results are compared by success and bytes, not virtual placement.",
                 extent_setup="The 64-page unmap uses a separate owned host extent; this is an operation comparison, not identical VMA placement.")

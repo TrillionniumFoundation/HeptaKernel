@@ -29,7 +29,7 @@ block phase(f0__phase__q:readbuf,f0__phase__r:mutbuf,f0__phase__s:mutbuf)
   f0__phase__query:bool = compare.eq(f0__phase__op,f0__phase__z)
   branch f0__phase__query admit_size(f0__phase__q,f0__phase__r,f0__phase__s) transition_kind(f0__phase__q,f0__phase__r,f0__phase__s,f0__phase__op)
 block transition_kind(f0__transition_kind__q:readbuf,f0__transition_kind__r:mutbuf,f0__transition_kind__s:mutbuf,f0__transition_kind__op:u64)
-  f0__transition_kind__two:u64 = const() {"value":2}
+  f0__transition_kind__two:u64 = const() {"value":4}
   f0__transition_kind__okay:bool = compare.le(f0__transition_kind__op,f0__transition_kind__two)
   branch f0__transition_kind__okay transition_min(f0__transition_kind__q,f0__transition_kind__r,f0__transition_kind__s,f0__transition_kind__op) bad_phase(f0__transition_kind__r)
 block admit_size(f0__admit_size__q:readbuf,f0__admit_size__r:mutbuf,f0__admit_size__s:mutbuf)
@@ -52,7 +52,7 @@ block decode_admit(f0__decode_admit__q:readbuf,f0__decode_admit__r:mutbuf,f0__de
   f0__decode_admit__offset:u64 = call(f0__decode_admit__q,f0__decode_admit__p56) {"function":"read_req"}
   f0__decode_admit__nine:u64 = const() {"value":9}
   f0__decode_admit__mapping:bool = compare.eq(f0__decode_admit__nr,f0__decode_admit__nine)
-  branch f0__decode_admit__mapping map_args(f0__decode_admit__r,f0__decode_admit__s,f0__decode_admit__addr,f0__decode_admit__length,f0__decode_admit__prot,f0__decode_admit__flags,f0__decode_admit__offset) unmap_kind(f0__decode_admit__r,f0__decode_admit__s,f0__decode_admit__nr,f0__decode_admit__addr,f0__decode_admit__length)
+  branch f0__decode_admit__mapping map_args(f0__decode_admit__r,f0__decode_admit__s,f0__decode_admit__addr,f0__decode_admit__length,f0__decode_admit__prot,f0__decode_admit__flags,f0__decode_admit__offset) protect_kind(f0__decode_admit__r,f0__decode_admit__s,f0__decode_admit__nr,f0__decode_admit__addr,f0__decode_admit__length,f0__decode_admit__prot)
 block map_args(f0__map_args__r:mutbuf,f0__map_args__s:mutbuf,f0__map_args__addr:u64,f0__map_args__length:u64,f0__map_args__prot:u64,f0__map_args__flags:u64,f0__map_args__offset:u64)
   f0__map_args__z:u64 = const() {"value":0}
   f0__map_args__mask:u64 = const() {"value":4095}
@@ -114,6 +114,64 @@ block map_found(f0__map_found__r:mutbuf,f0__map_found__pages:u64,f0__map_found__
   f0__map_found__code:u32 = const() {"value":0}
   f0__map_found__result:u32 = call(f0__map_found__r,f0__map_found__code,f0__map_found__address,f0__map_found__first,f0__map_found__pages) {"function":"reply4"}
   ret(f0__map_found__result)
+block protect_kind(f0__protect_kind__r:mutbuf,f0__protect_kind__s:mutbuf,f0__protect_kind__nr:u64,f0__protect_kind__addr:u64,f0__protect_kind__length:u64,f0__protect_kind__prot:u64)
+  f0__protect_kind__ten:u64 = const() {"value":10}
+  f0__protect_kind__yes:bool = compare.eq(f0__protect_kind__nr,f0__protect_kind__ten)
+  branch f0__protect_kind__yes protect_align(f0__protect_kind__r,f0__protect_kind__s,f0__protect_kind__addr,f0__protect_kind__length,f0__protect_kind__prot) unmap_kind(f0__protect_kind__r,f0__protect_kind__s,f0__protect_kind__nr,f0__protect_kind__addr,f0__protect_kind__length)
+block protect_align(f0__protect_align__r:mutbuf,f0__protect_align__s:mutbuf,f0__protect_align__addr:u64,f0__protect_align__length:u64,f0__protect_align__prot:u64)
+  f0__protect_align__mask:u64 = const() {"value":4095}
+  f0__protect_align__z:u64 = const() {"value":0}
+  f0__protect_align__bits:u64 = bit.and(f0__protect_align__addr,f0__protect_align__mask)
+  f0__protect_align__okay:bool = compare.eq(f0__protect_align__bits,f0__protect_align__z)
+  branch f0__protect_align__okay protect_empty(f0__protect_align__r,f0__protect_align__s,f0__protect_align__addr,f0__protect_align__length,f0__protect_align__prot) einval(f0__protect_align__r)
+block protect_empty(f0__protect_empty__r:mutbuf,f0__protect_empty__s:mutbuf,f0__protect_empty__addr:u64,f0__protect_empty__length:u64,f0__protect_empty__prot:u64)
+  f0__protect_empty__z:u64 = const() {"value":0}
+  f0__protect_empty__empty:bool = compare.eq(f0__protect_empty__length,f0__protect_empty__z)
+  branch f0__protect_empty__empty unmap_hole(f0__protect_empty__r) protect_policy(f0__protect_empty__r,f0__protect_empty__s,f0__protect_empty__addr,f0__protect_empty__length,f0__protect_empty__prot)
+block protect_policy(f0__protect_policy__r:mutbuf,f0__protect_policy__s:mutbuf,f0__protect_policy__addr:u64,f0__protect_policy__length:u64,f0__protect_policy__prot:u64)
+  f0__protect_policy__one:u64 = const() {"value":1}
+  f0__protect_policy__three:u64 = const() {"value":3}
+  f0__protect_policy__read:bool = compare.eq(f0__protect_policy__prot,f0__protect_policy__one)
+  f0__protect_policy__write:bool = compare.eq(f0__protect_policy__prot,f0__protect_policy__three)
+  f0__protect_policy__okay:bool = bool.or(f0__protect_policy__read,f0__protect_policy__write)
+  branch f0__protect_policy__okay protect_address(f0__protect_policy__r,f0__protect_policy__s,f0__protect_policy__addr,f0__protect_policy__length) unsupported(f0__protect_policy__r)
+block protect_address(f0__protect_address__r:mutbuf,f0__protect_address__s:mutbuf,f0__protect_address__addr:u64,f0__protect_address__length:u64)
+  f0__protect_address__lo:u64 = const() {"value":1073741824}
+  f0__protect_address__hi:u64 = const() {"value":1074003968}
+  f0__protect_address__a:bool = compare.ge(f0__protect_address__addr,f0__protect_address__lo)
+  f0__protect_address__c:bool = compare.lt(f0__protect_address__addr,f0__protect_address__hi)
+  f0__protect_address__okay:bool = bool.and(f0__protect_address__a,f0__protect_address__c)
+  branch f0__protect_address__okay protect_length(f0__protect_address__r,f0__protect_address__s,f0__protect_address__addr,f0__protect_address__length,f0__protect_address__hi) unsupported(f0__protect_address__r)
+block protect_length(f0__protect_length__r:mutbuf,f0__protect_length__s:mutbuf,f0__protect_length__addr:u64,f0__protect_length__length:u64,f0__protect_length__hi:u64)
+  f0__protect_length__left:u64 = int.sub.wrap(f0__protect_length__hi,f0__protect_length__addr)
+  f0__protect_length__okay:bool = compare.le(f0__protect_length__length,f0__protect_length__left)
+  branch f0__protect_length__okay protect_begin(f0__protect_length__r,f0__protect_length__s,f0__protect_length__addr,f0__protect_length__length) enomem(f0__protect_length__r)
+block protect_begin(f0__protect_begin__r:mutbuf,f0__protect_begin__s:mutbuf,f0__protect_begin__addr:u64,f0__protect_begin__length:u64)
+  f0__protect_begin__base:u64 = const() {"value":1073741824}
+  f0__protect_begin__add:u64 = const() {"value":4095}
+  f0__protect_begin__shift:u64 = const() {"value":12}
+  f0__protect_begin__delta:u64 = int.sub.wrap(f0__protect_begin__addr,f0__protect_begin__base)
+  f0__protect_begin__first:u64 = int.shr.checked(f0__protect_begin__delta,f0__protect_begin__shift)
+  f0__protect_begin__rounded:u64 = int.add.wrap(f0__protect_begin__length,f0__protect_begin__add)
+  f0__protect_begin__pages:u64 = int.shr.checked(f0__protect_begin__rounded,f0__protect_begin__shift)
+  f0__protect_begin__z:u64 = const() {"value":0}
+  jump protect_scan(f0__protect_begin__r,f0__protect_begin__s,f0__protect_begin__first,f0__protect_begin__pages,f0__protect_begin__z)
+block protect_scan(f0__protect_scan__r:mutbuf,f0__protect_scan__s:mutbuf,f0__protect_scan__first:u64,f0__protect_scan__pages:u64,f0__protect_scan__i:u64)
+  f0__protect_scan__more:bool = compare.lt(f0__protect_scan__i,f0__protect_scan__pages)
+  branch f0__protect_scan__more protect_slot(f0__protect_scan__r,f0__protect_scan__s,f0__protect_scan__first,f0__protect_scan__pages,f0__protect_scan__i) unmap_found(f0__protect_scan__r,f0__protect_scan__first,f0__protect_scan__pages)
+block protect_slot(f0__protect_slot__r:mutbuf,f0__protect_slot__s:mutbuf,f0__protect_slot__first:u64,f0__protect_slot__pages:u64,f0__protect_slot__i:u64)
+  f0__protect_slot__eight:u64 = const() {"value":8}
+  f0__protect_slot__head:u64 = const() {"value":32}
+  f0__protect_slot__index:u64 = int.add.wrap(f0__protect_slot__first,f0__protect_slot__i)
+  f0__protect_slot__delta:u64 = int.mul.wrap(f0__protect_slot__index,f0__protect_slot__eight)
+  f0__protect_slot__at64:u64 = int.add.wrap(f0__protect_slot__delta,f0__protect_slot__head)
+  f0__protect_slot__at:usize = int.cast(f0__protect_slot__at64) {"mode":"wrap"}
+  f0__protect_slot__value:u64 = call(f0__protect_slot__s,f0__protect_slot__at) {"function":"read_state"}
+  f0__protect_slot__z:u64 = const() {"value":0}
+  f0__protect_slot__one:u64 = const() {"value":1}
+  f0__protect_slot__after:u64 = int.add.wrap(f0__protect_slot__i,f0__protect_slot__one)
+  f0__protect_slot__present:bool = compare.ne(f0__protect_slot__value,f0__protect_slot__z)
+  branch f0__protect_slot__present protect_scan(f0__protect_slot__r,f0__protect_slot__s,f0__protect_slot__first,f0__protect_slot__pages,f0__protect_slot__after) enomem(f0__protect_slot__r)
 block unmap_kind(f0__unmap_kind__r:mutbuf,f0__unmap_kind__s:mutbuf,f0__unmap_kind__nr:u64,f0__unmap_kind__addr:u64,f0__unmap_kind__length:u64)
   f0__unmap_kind__eleven:u64 = const() {"value":11}
   f0__unmap_kind__okay:bool = compare.eq(f0__unmap_kind__nr,f0__unmap_kind__eleven)
@@ -231,7 +289,27 @@ block transition_begin(f0__transition_begin__q:readbuf,f0__transition_begin__r:m
   f0__transition_begin__one:u64 = const() {"value":1}
   f0__transition_begin__z:u64 = const() {"value":0}
   f0__transition_begin__mapping:bool = compare.eq(f0__transition_begin__op,f0__transition_begin__one)
-  branch f0__transition_begin__mapping proposal_scan(f0__transition_begin__q,f0__transition_begin__r,f0__transition_begin__s,f0__transition_begin__op,f0__transition_begin__first,f0__transition_begin__pages,f0__transition_begin__expected,f0__transition_begin__z) commit_scan(f0__transition_begin__q,f0__transition_begin__r,f0__transition_begin__s,f0__transition_begin__op,f0__transition_begin__first,f0__transition_begin__pages,f0__transition_begin__expected,f0__transition_begin__z)
+  branch f0__transition_begin__mapping proposal_scan(f0__transition_begin__q,f0__transition_begin__r,f0__transition_begin__s,f0__transition_begin__op,f0__transition_begin__first,f0__transition_begin__pages,f0__transition_begin__expected,f0__transition_begin__z) protect_transition_kind(f0__transition_begin__q,f0__transition_begin__r,f0__transition_begin__s,f0__transition_begin__op,f0__transition_begin__first,f0__transition_begin__pages,f0__transition_begin__expected,f0__transition_begin__z)
+block protect_transition_kind(f0__protect_transition_kind__q:readbuf,f0__protect_transition_kind__r:mutbuf,f0__protect_transition_kind__s:mutbuf,f0__protect_transition_kind__op:u64,f0__protect_transition_kind__first:u64,f0__protect_transition_kind__pages:u64,f0__protect_transition_kind__expected:u64,f0__protect_transition_kind__i:u64)
+  f0__protect_transition_kind__two:u64 = const() {"value":2}
+  f0__protect_transition_kind__unmapping:bool = compare.eq(f0__protect_transition_kind__op,f0__protect_transition_kind__two)
+  branch f0__protect_transition_kind__unmapping commit_scan(f0__protect_transition_kind__q,f0__protect_transition_kind__r,f0__protect_transition_kind__s,f0__protect_transition_kind__op,f0__protect_transition_kind__first,f0__protect_transition_kind__pages,f0__protect_transition_kind__expected,f0__protect_transition_kind__i) protect_transition_scan(f0__protect_transition_kind__q,f0__protect_transition_kind__r,f0__protect_transition_kind__s,f0__protect_transition_kind__op,f0__protect_transition_kind__first,f0__protect_transition_kind__pages,f0__protect_transition_kind__expected,f0__protect_transition_kind__i)
+block protect_transition_scan(f0__protect_transition_scan__q:readbuf,f0__protect_transition_scan__r:mutbuf,f0__protect_transition_scan__s:mutbuf,f0__protect_transition_scan__op:u64,f0__protect_transition_scan__first:u64,f0__protect_transition_scan__pages:u64,f0__protect_transition_scan__expected:u64,f0__protect_transition_scan__i:u64)
+  f0__protect_transition_scan__more:bool = compare.lt(f0__protect_transition_scan__i,f0__protect_transition_scan__pages)
+  branch f0__protect_transition_scan__more protect_transition_slot(f0__protect_transition_scan__q,f0__protect_transition_scan__r,f0__protect_transition_scan__s,f0__protect_transition_scan__op,f0__protect_transition_scan__first,f0__protect_transition_scan__pages,f0__protect_transition_scan__expected,f0__protect_transition_scan__i) commit_epoch(f0__protect_transition_scan__r,f0__protect_transition_scan__s,f0__protect_transition_scan__first,f0__protect_transition_scan__pages,f0__protect_transition_scan__expected)
+block protect_transition_slot(f0__protect_transition_slot__q:readbuf,f0__protect_transition_slot__r:mutbuf,f0__protect_transition_slot__s:mutbuf,f0__protect_transition_slot__op:u64,f0__protect_transition_slot__first:u64,f0__protect_transition_slot__pages:u64,f0__protect_transition_slot__expected:u64,f0__protect_transition_slot__i:u64)
+  f0__protect_transition_slot__eight:u64 = const() {"value":8}
+  f0__protect_transition_slot__head:u64 = const() {"value":32}
+  f0__protect_transition_slot__index:u64 = int.add.wrap(f0__protect_transition_slot__first,f0__protect_transition_slot__i)
+  f0__protect_transition_slot__delta:u64 = int.mul.wrap(f0__protect_transition_slot__index,f0__protect_transition_slot__eight)
+  f0__protect_transition_slot__at64:u64 = int.add.wrap(f0__protect_transition_slot__delta,f0__protect_transition_slot__head)
+  f0__protect_transition_slot__at:usize = int.cast(f0__protect_transition_slot__at64) {"mode":"wrap"}
+  f0__protect_transition_slot__value:u64 = call(f0__protect_transition_slot__s,f0__protect_transition_slot__at) {"function":"read_state"}
+  f0__protect_transition_slot__z:u64 = const() {"value":0}
+  f0__protect_transition_slot__one:u64 = const() {"value":1}
+  f0__protect_transition_slot__after:u64 = int.add.wrap(f0__protect_transition_slot__i,f0__protect_transition_slot__one)
+  f0__protect_transition_slot__present:bool = compare.ne(f0__protect_transition_slot__value,f0__protect_transition_slot__z)
+  branch f0__protect_transition_slot__present protect_transition_scan(f0__protect_transition_slot__q,f0__protect_transition_slot__r,f0__protect_transition_slot__s,f0__protect_transition_slot__op,f0__protect_transition_slot__first,f0__protect_transition_slot__pages,f0__protect_transition_slot__expected,f0__protect_transition_slot__after) bad_frame(f0__protect_transition_slot__r)
 block proposal_scan(f0__proposal_scan__q:readbuf,f0__proposal_scan__r:mutbuf,f0__proposal_scan__s:mutbuf,f0__proposal_scan__op:u64,f0__proposal_scan__first:u64,f0__proposal_scan__pages:u64,f0__proposal_scan__expected:u64,f0__proposal_scan__i:u64)
   f0__proposal_scan__more:bool = compare.lt(f0__proposal_scan__i,f0__proposal_scan__pages)
   f0__proposal_scan__z:u64 = const() {"value":0}

@@ -1,0 +1,78 @@
+{
+  "artifacts": {
+    "environment-disk-failure.log": "56f0a91cb592e14af4ff18e080b5517c39d726248bd9ae12936ec4b028c4ef61",
+    "gate.log": "b8ed7fbb5cde59e9569262c8167530d2df22d3eb6c1ec3225ef8e58a393f7fc4",
+    "guest-report.json.gz": "cdbba349ba207f89619ef16aa947af7c22b3d3f0a29f9636620521020484de82",
+    "native-report.json": "99e77373b996696a7755df214c2c5f83d81b0c03c957665e5a3486785cecfc0d",
+    "raw-guest-stdout.tar.gz": "1fd8515b0b7353e5421d9a5f020d105d3d3aa8f010986498a17c154ea4a08eba"
+  },
+  "base_commit": "af38efa9105d4e2e9cd9a6fa56a7252b7c0d2507",
+  "commands": [
+    "make -f Makefile -f tools/guest_anon.mk test-guest-anon-native HEPTA_COMPILER=/workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler",
+    "python3 -B tests/test_guest_anon_qemu.py --compiler /workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler --compiler-dir /tmp/heptakernel-20261205/kernel-compiler --qemu /tmp/heptakernel-20261205/qemu-system-x86_64 --output /tmp/heptakernel-20261205/mprotect-qemu-v2"
+  ],
+  "compiled_source_mutants": 6,
+  "environment_retry": "First guest run stopped while writing evidence with Errno 28; full fresh run in task-local /tmp passed. Failed run is retained and not used as acceptance.",
+  "full_linux_acceptance": "HOLD",
+  "guarded_calls": {
+    "map": 3928,
+    "shadow": 468
+  },
+  "implemented": [
+    "Linux syscall 10 for anonymous PROT_READ and PROT_READ|PROT_WRITE within the owned 64-page window",
+    "Native generation-bound physical-ledger preservation and complete-table shadow permission updates",
+    "RW-only change retaining NX, A/D and physical frames; atomic PDE publication and local TLB flush",
+    "Actual CPL3 write faults and write restoration, with RO preservation across unrelated mmap/munmap"
+  ],
+  "linux_comparisons": 27,
+  "linux_faults": [
+    {
+      "access": "read",
+      "address": 139731354112000,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "read",
+      "address": 139731343122432,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 139731354091520,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 139731354087424,
+      "signal": "SIGSEGV"
+    }
+  ],
+  "native_model_calls": {
+    "map": 4636,
+    "shadow": 1186
+  },
+  "normal_guest_fault_codes": [
+    [
+      4,
+      4,
+      7,
+      7
+    ],
+    [
+      4,
+      4,
+      7,
+      7
+    ]
+  ],
+  "normal_guest_syscalls": [
+    30,
+    30
+  ],
+  "qemu_cases": 24,
+  "qemu_fault_frames": 14,
+  "qemu_syscall_transitions": 204,
+  "schema": "heptakernel.guest-mprotect-checkpoint.v1",
+  "scope": "One process, one CPU, exclusive ownership, fixed 64-page anonymous NX window. Complete Linux VM and mprotect remain open.",
+  "status": "PASS"
+}

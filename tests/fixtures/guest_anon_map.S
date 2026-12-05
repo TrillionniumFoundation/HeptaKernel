@@ -306,6 +306,8 @@ anon_owner_next:
     movq %rax,anon_transition+24(%rip)
     movq $32,anon_transition_size(%rip)
     xorl %r12d,%r12d
+    cmpq $10,anon_request+8(%rip)
+    je anon_protect_stage
     cmpq $9,anon_request+8(%rip)
     jne anon_unmap_stage
     movq $1,anon_transition(%rip)
@@ -333,6 +335,12 @@ anon_map_stage:
     jb anon_map_stage
     leaq 32(,%r12,8),%rax
     movq %rax,anon_transition_size(%rip)
+    jmp anon_transition_book
+anon_protect_stage:
+    movq $3,anon_transition(%rip)
+    cmpq $1,anon_request+32(%rip)
+    je anon_transition_book
+    movq $4,anon_transition(%rip)
     jmp anon_transition_book
 anon_unmap_stage:
     movq $2,anon_transition(%rip)
@@ -512,8 +520,6 @@ anon_fault:
     leaq stack_top-128(%rip),%rax
     cmpq %rax,%rsp
     jne anon_failure
-    cmpq $4,80(%rsp)
-    jne anon_failure
     cmpq $0x43,96(%rsp)
     jne anon_failure
     movabsq $USER_TOP,%rax
@@ -522,6 +528,10 @@ anon_fault:
     cmpq $0x3b,120(%rsp)
     jne anon_failure
     movq anon_faults(%rip),%rax
+    cmpq $2,%rax
+    jae anon_protection_fault
+    cmpq $4,80(%rsp)
+    jne anon_failure
     testq %rax,%rax
     jnz anon_second_fault
     movabsq $(USER_BASE+anon_fault_load1-anon_user_page),%rax
@@ -542,6 +552,30 @@ anon_second_fault:
     cmpq $ANON_BASE,%rax
     jne anon_failure
     movabsq $(USER_BASE+anon_after_fault2-anon_user_page),%rdx
+    jmp anon_fault_record
+anon_protection_fault:
+    cmpq $7,80(%rsp)
+    jne anon_failure
+    cmpq $2,%rax
+    jne anon_fourth_fault
+    movabsq $(USER_BASE+anon_fault_store3-anon_user_page),%rax
+    cmpq %rax,88(%rsp)
+    jne anon_failure
+    movq %cr2,%rax
+    cmpq $(ANON_BASE+4096),%rax
+    jne anon_failure
+    movabsq $(USER_BASE+anon_after_fault3-anon_user_page),%rdx
+    jmp anon_fault_record
+anon_fourth_fault:
+    cmpq $3,%rax
+    jne anon_failure
+    movabsq $(USER_BASE+anon_fault_store4-anon_user_page),%rax
+    cmpq %rax,88(%rsp)
+    jne anon_failure
+    movq %cr2,%rax
+    cmpq $ANON_BASE,%rax
+    jne anon_failure
+    movabsq $(USER_BASE+anon_after_fault4-anon_user_page),%rdx
 anon_fault_record:
     movq %rax,anon_fault_record_bytes(%rip)
     movq anon_faults(%rip),%rax
@@ -598,7 +632,7 @@ anon_ud:
 #if defined(ANON_REFUSAL) || defined(PMM_EXHAUST)
     cmpq $0,anon_faults(%rip)
 #else
-    cmpq $2,anon_faults(%rip)
+    cmpq $4,anon_faults(%rip)
 #endif
     jne anon_failure
 #ifndef ANON_REFUSAL
@@ -685,6 +719,12 @@ anon_user_page:
     movl $11,%eax
     movq $\address,%rdi
     movq $\length,%rsi
+.endm
+.macro MPROTECT address,length,protection
+    movl $10,%eax
+    movq $\address,%rdi
+    movq $\length,%rsi
+    movq $\protection,%rdx
 .endm
 .macro EXPECT value
     cmpq $\value,%rax
@@ -814,6 +854,109 @@ anon_ret14:
     syscall
 anon_ret15:
     EXPECT -38
+    movl $9,%r15d
+    MMAP 12288
+    syscall
+anon_ret16:
+    EXPECT ANON_BASE
+    movq $ANON_BASE,%rdi
+    movabsq $0x76543210aabbccdd,%rax
+    movl $1536,%ecx
+    rep stosq
+    /* Warm writable translations before asking HIA to revoke them. */
+    movq $(ANON_BASE+4096),%rdi
+    movq (%rdi),%rax
+    MPROTECT (ANON_BASE+4096),1,1
+    syscall
+anon_ret17:
+    EXPECT 0
+    movl $10,%r15d
+    movq $ANON_BASE,%rdi
+    movabsq $0x76543210aabbccdd,%rax
+    SCAN 1536
+    movq $(ANON_BASE+4096),%rdi
+anon_fault_store3:
+    movq $0x13579bdf,(%rdi)
+    movq (%rdi),%rax
+    jmp anon_user_bad
+anon_after_fault3:
+    movq (%rdi),%rax
+    movabsq $0x76543210aabbccdd,%rdx
+    cmpq %rdx,%rax
+    jne anon_user_bad
+    MPROTECT (ANON_BASE+4096),4096,3
+    syscall
+anon_ret18:
+    EXPECT 0
+    movq $(ANON_BASE+4096),%rdi
+    movq $0x13579bdf,(%rdi)
+    movq (%rdi),%rax
+    EXPECT 0x13579bdf
+    MPROTECT ANON_BASE,12288,1
+    syscall
+anon_ret19:
+    EXPECT 0
+    /* Unrelated map/unmap operations must retain the three RO pages. */
+    MMAP 4096
+    syscall
+anon_ret20:
+    EXPECT (ANON_BASE+12288)
+    MUNMAP (ANON_BASE+12288),4096
+    syscall
+anon_ret21:
+    EXPECT 0
+    movl $11,%r15d
+    movq $ANON_BASE,%rdi
+anon_fault_store4:
+    movq $0x2468ace0,(%rdi)
+    movq (%rdi),%rax
+    jmp anon_user_bad
+anon_after_fault4:
+    movq (%rdi),%rax
+    movabsq $0x76543210aabbccdd,%rdx
+    cmpq %rdx,%rax
+    jne anon_user_bad
+    MPROTECT (ANON_BASE+4096),1,1
+    syscall
+anon_ret22:
+    EXPECT 0
+    MPROTECT ANON_BASE,12288,3
+    syscall
+anon_ret23:
+    EXPECT 0
+    movq $ANON_BASE,%rdi
+    movq $0x2468ace0,%rax
+    movl $1536,%ecx
+    rep stosq
+    movq $ANON_BASE,%rdi
+    SCAN 1536
+    MPROTECT (ANON_BASE+1),4096,1
+    syscall
+anon_ret24:
+    EXPECT -22
+    MPROTECT (ANON_BASE+12288),4096,1
+    syscall
+anon_ret25:
+    EXPECT -12
+    MPROTECT (ANON_BASE+8192),8192,1
+    syscall
+anon_ret26:
+    EXPECT -12
+    /* A rejected mixed live/hole range must not partially revoke writes. */
+    movq $(ANON_BASE+8192),%rdi
+    movq $0x2468ace0,(%rdi)
+    MPROTECT ANON_BASE,0,1
+    syscall
+anon_ret27:
+    EXPECT 0
+    MPROTECT ANON_BASE,4096,5
+    syscall
+anon_ret28:
+    EXPECT -95
+    MUNMAP ANON_BASE,12288
+    syscall
+anon_ret29:
+    EXPECT 0
 #endif
 #endif
 anon_user_done:
@@ -829,6 +972,10 @@ anon_fault_load1:
 anon_after_fault1:
 anon_fault_load2:
 anon_after_fault2:
+anon_fault_store3:
+anon_after_fault3:
+anon_fault_store4:
+anon_after_fault4:
     ud2
 #endif
 anon_user_end:
@@ -848,6 +995,13 @@ anon_returns:
     .quad USER_BASE+anon_ret10-anon_user_page,USER_BASE+anon_ret11-anon_user_page
     .quad USER_BASE+anon_ret12-anon_user_page,USER_BASE+anon_ret13-anon_user_page
     .quad USER_BASE+anon_ret14-anon_user_page,USER_BASE+anon_ret15-anon_user_page
+    .quad USER_BASE+anon_ret16-anon_user_page,USER_BASE+anon_ret17-anon_user_page
+    .quad USER_BASE+anon_ret18-anon_user_page,USER_BASE+anon_ret19-anon_user_page
+    .quad USER_BASE+anon_ret20-anon_user_page,USER_BASE+anon_ret21-anon_user_page
+    .quad USER_BASE+anon_ret22-anon_user_page,USER_BASE+anon_ret23-anon_user_page
+    .quad USER_BASE+anon_ret24-anon_user_page,USER_BASE+anon_ret25-anon_user_page
+    .quad USER_BASE+anon_ret26-anon_user_page,USER_BASE+anon_ret27-anon_user_page
+    .quad USER_BASE+anon_ret28-anon_user_page,USER_BASE+anon_ret29-anon_user_page
 #endif
 #endif
 anon_returns_end:
