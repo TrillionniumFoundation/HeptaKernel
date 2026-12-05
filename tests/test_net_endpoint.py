@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""One native HIA Ethernet entry for mixed ARP, IPv4 UDP and ICMPv6 traffic."""
+"""One native HIA Ethernet entry for mixed ARP, UDP, ICMPv6 and Neighbor Discovery."""
 from __future__ import annotations
 
 import argparse
@@ -18,17 +18,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import net_arp_support as arp
 import net_udp_support as udp
 import net_ipv6_support as ipv6
+import net_ndp_support as ndp
 import test_net_arp as arp_tests
 import test_net_udp as udp_tests
 import test_net_ipv6_native as ipv6_tests
+import test_net_ndp as ndp_tests
 from test_net_icmp6 import readonly_pages
+from test_net_ndp_qemu import observe_mcast
 from test_net_ipv6_qemu import run_peer
 from net_ipv6_support import (ROOT, BAD, CORE_SHA, BOOT, LINKER, QUEUE, QUEUE_NAMES,
     sha, run, section, compile_subject, bind_text, validate_compiler)
 
 SOURCE = ROOT / "src/net_ethernet_endpoint.hepta"
-UNITS = [ROOT / ("src/net_ethernet_" + name + ".hepta") for name in ("arp", "udp", "icmp6")]
-PAIRS = 72
+UNITS = [ROOT / ("src/net_ethernet_" + name + ".hepta") for name in ("arp", "udp", "icmp6", "ndp")]
+PAIRS = 96
 FRAMES = 1 + 2 * PAIRS
 
 
@@ -40,6 +43,8 @@ def inherited_units():
 
 def oracle(frame, capacity, unused=b""):
     if len(frame) < 14: return BAD, None
+    if frame[12:14] == b"\x86\xdd" and len(frame) >= 55 and frame[54] == 135:
+        return ndp.oracle(frame, capacity, unused)
     check = {b"\x08\x06": arp.oracle, b"\x08\x00": udp.oracle, b"\x86\xdd": ipv6.oracle}.get(frame[12:14])
     return (BAD, None) if check is None else check(frame, capacity, unused)
 
@@ -48,7 +53,7 @@ def traffic(rng):
     plan = [("valid", arp.packet(rng, 0, broadcast=True))]
     lengths = (0, 1, 2, 3, 7, 15, 16, 17, 63, 127, 511, 1232, 1456)
     for i in range(PAIRS):
-        protocol, sequence = i % 3, i // 3
+        protocol, sequence = i % 4, i // 4
         n = lengths[sequence % len(lengths)]
         if protocol == 0:
             valid = arp.packet(rng, i + 1, broadcast=bool(sequence & 1), probe=sequence % 7 == 0)
@@ -59,13 +64,18 @@ def traffic(rng):
                      udp.packet(rng, i + 1, n, no_checksum=bool(sequence % 3)))
             kind = udp.BAD_KINDS[sequence % len(udp.BAD_KINDS)]
             bad = udp.corrupt(udp.packet(rng, i + 1, max(n, 17)), kind)
-        else:
+        elif protocol == 2:
             valid = ipv6.packet(rng, i + 1, n)
             kind = ipv6.BAD_KINDS[sequence % len(ipv6.BAD_KINDS)]
             bad = ipv6.corrupt(ipv6.packet(rng, i + 1, max(n, 17)), kind)
+        else:
+            valid = ndp.packet(rng, i + 1, dad=sequence % 3 == 0, slla=sequence % 3 != 0,
+                               unicast=sequence % 3 == 1)
+            kind = ndp.BAD_KINDS[sequence % len(ndp.BAD_KINDS)]
+            bad = ndp.corrupt(ndp.packet(rng, i + 1), kind)
         if i % 11 == 0:
             unknown = bytearray(valid)
-            unknown[12:14] = struct.pack("!H", (0x8100, 0x88A8, 0x88CC)[protocol])
+            unknown[12:14] = struct.pack("!H", (0x8100, 0x88A8, 0x88CC)[protocol % 3])
             bad, kind = bytes(unknown), "unsupported-ether-type"
         plan.extend(((kind, bad), ("valid", valid)))
     assert len(plan) == FRAMES
@@ -89,7 +99,8 @@ def check(fn, frame, capacity=2048, unused=b""):
 
 
 def campaign(fn):
-    result = {"arp": arp_tests.campaign(fn), "udp": udp_tests.campaign(fn), "icmp6": ipv6_tests.campaign(fn)}
+    result = {"arp": arp_tests.campaign(fn), "udp": udp_tests.campaign(fn),
+              "icmp6": ipv6_tests.campaign(fn), "ndp": ndp_tests.campaign(fn)}
     plan = traffic(random.Random(0xE20261205))
     for _, frame in plan: check(fn, frame)
     for n in range(14): check(fn, bytes(n))
@@ -121,6 +132,29 @@ def short_guard(fn):
     return 14
 
 
+def short_ipv6_guard(fn):
+    pid = os.fork()
+    if pid == 0:
+        try:
+            page = mmap.PAGESIZE
+            area = mmap.mmap(-1, 2 * page, prot=3)
+            address = C.addressof(C.c_char.from_buffer(area))
+            libc = C.CDLL(None, use_errno=True)
+            libc.mprotect.argtypes = (C.c_void_p, C.c_size_t, C.c_int)
+            assert libc.mprotect(address + page, page, 0) == 0
+            for n in range(14, 55):
+                frame = bytearray(n); frame[12:14] = b"\x86\xdd"
+                C.memmove(address + page - n, bytes(frame), n)
+                assert fn(address + page - n, n, address + page, 86, address + page, 0) == BAD
+            os._exit(0)
+        except BaseException:
+            import traceback
+            traceback.print_exc(); os._exit(1)
+    _, status = os.waitpid(pid, 0)
+    assert os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, status
+    return 41
+
+
 def load_subject(core, directory, source):
     subject = compile_subject(core, source, directory, {"f0": "net_endpoint"})
     shared = directory / "endpoint.so"
@@ -142,6 +176,8 @@ def mutations():
         "ignore-arp-owned-address": (b"compare.eq(b_ip_byte_actual,b_ip_byte_expected)", b"compare.eq(b_ip_byte_actual,b_ip_byte_actual)"),
         "udp-zero-checksum": (b"select(b_checksum_iszero,b_checksum_mask,b_checksum_ck)", b"select(b_checksum_iszero,b_checksum_ck,b_checksum_ck)"),
         "icmp6-wrong-origin": (b'value:u8 = buffer.load(frame,at)', b'value:u8 = buffer.load(frame,index)'),
+        "misroute-ndp": (b'call(ndp_frame,ndp_output,ndp_unused) {"function":"ethernet_ndp_reply"}', b'call(ndp_frame,ndp_output,ndp_unused) {"function":"ethernet_icmp6_reply"}'),
+        "ndp-dad-solicited": (b"select(b_write_header_dad,b_write_header_unsolicited,b_write_header_solicited)", b"select(b_write_header_dad,b_write_header_solicited,b_write_header_solicited)"),
     }
     changed = {}
     for name, (old, new) in replacements.items():
@@ -150,11 +186,18 @@ def mutations():
     return changed
 
 
-def build_image(directory, queue, protocol, pci=None):
+def build_image(directory, queue, protocol, pci=None, mcast=None):
     directory.mkdir(parents=True, exist_ok=False)
     obj, elf, image = (directory / name for name in ("observer.o", "guest.elf", "guest32.elf"))
     flags, observer = [], []
     subjects = [queue, protocol]
+    if mcast is not None:
+        flags.append("-DHEPTAKERNEL_NATIVE_NDP_MCAST")
+        observed = directory / "mcast-observer.o"
+        run(["cc", "-m64", "-c", "-nostdlib", "-fno-pie",
+             ROOT / "tests/fixtures/net_ndp_multicast_observer.S", "-o", observed])
+        observer.append(observed)
+        subjects.append(mcast)
     if pci is not None:
         flags.append("-DHEPTAKERNEL_NATIVE_E1000_PCI")
         observed = directory / "pci-observer.o"
@@ -192,7 +235,9 @@ def main():
     paths = [SOURCE, BOOT, LINKER, QUEUE, *UNITS, Path(__file__)]
     paths += [ROOT / ("tests/" + name + ".py") for name in (
         "net_arp_support", "net_udp_support", "net_ipv6_support", "test_net_arp", "test_net_udp",
-        "test_net_ipv6_native", "test_net_icmp6", "test_net_ipv6_qemu")]
+        "test_net_ipv6_native", "test_net_icmp6", "test_net_ipv6_qemu", "test_net_ndp",
+        "net_ndp_support", "test_net_ndp_qemu")]
+    paths += [ROOT / p for p in ("src/x86_e1000_ndp_multicast.hepta", "tests/fixtures/net_ndp_multicast_observer.S")]
     if args.native_pci:
         assert args.qemu and args.compiler_dir is not None
         paths += [ROOT / p for p in ("src/x86_e1000_pci.hepta", "tests/fixtures/net_native_pci_observer.S",
@@ -205,7 +250,8 @@ def main():
         fn, report["native"] = load_subject(core, out / "native", SOURCE.read_bytes())
         report["host_cases"] = campaign(fn)
         report["protected_page_calls"] = {"arp": arp_tests.protected_pages(fn), "udp": udp_tests.protected_pages(fn),
-                                          "icmp6": readonly_pages(fn), "short_dispatch": short_guard(fn)}
+                                          "icmp6": readonly_pages(fn), "ndp": ndp_tests.protected_pages(fn),
+                                          "short_dispatch": short_guard(fn), "short_ipv6_dispatch": short_ipv6_guard(fn)}
         report["mutants"] = {}
         sources = {"native": SOURCE.read_bytes(), **mutations()}
         for name, source in sources.items():
@@ -218,6 +264,9 @@ def main():
             assert args.compiler_dir is not None
             report["kernel_compiler"] = validate_compiler(args.compiler_dir)
             queue = compile_subject(args.compiler_dir / "compiler-rebuilt-2", QUEUE.read_bytes(), out / "queue", QUEUE_NAMES)
+            mcast = compile_subject(args.compiler_dir / "compiler-rebuilt-2",
+                                    (ROOT / "src/x86_e1000_ndp_multicast.hepta").read_bytes(),
+                                    out / "multicast", {"f0": "native_ndp_multicast"})
             report["qemu"] = run([args.qemu, "--version"]).decode().splitlines()[0]
             report["device_cases"] = []
             pci = None
@@ -227,16 +276,21 @@ def main():
                                       out / "pci", {"f0": "native_e1000_pci"})
             for name, source in sources.items():
                 protocol = compile_subject(core, source, out / (name + "-device"), {"f0": "net_endpoint"})
-                image, binding = build_image(out / (name + "-image"), queue, protocol, pci)
+                image, binding = build_image(out / (name + "-image"), queue, protocol, pci, mcast)
                 for machine in ("pc", "q35"):
                     row = {"case": name, **binding, "status": "FAIL"}
                     report["device_cases"].append(row)
-                    receipt, extra = image.parent / (machine + ".pci.bin"), ()
+                    receipt = image.parent / (machine + ".pci.bin")
+                    mta_receipt = image.parent / (machine + ".mta.bin")
+                    extra = ("-chardev", "file,id=mta-observer,path=" + str(mta_receipt),
+                             "-device", "isa-debugcon,iobase=0xeb,chardev=mta-observer")
                     if pci is not None:
-                        extra = ("-chardev", "file,id=pci-observer,path=" + str(receipt),
+                        extra += ("-chardev", "file,id=pci-observer,path=" + str(receipt),
                                  "-device", "isa-debugcon,iobase=0xea,chardev=pci-observer")
                     row.update(run_peer(args.qemu, image, machine, image.parent, traffic_factory=traffic,
                                         response_oracle=oracle, extra_args=extra))
+                    row["multicast"] = observe_mcast(mta_receipt)
+                    assert row["multicast"]["calls"] == 6 and row["multicast"]["all_match"]
                     if pci is not None:
                         row["pci"] = observe(receipt, 0)
                         assert row["pci"]["mismatches"] == 0 and len(row["pci"]["calls"]) == 10

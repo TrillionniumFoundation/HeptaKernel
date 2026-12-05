@@ -37,3 +37,11 @@ test-net-endpoint-native-pci: check-compiler | build
 	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" --native-pci \
 	  --output "$$out/campaign"; \
 	cp "$$out/campaign/report.json" build/net-endpoint-native-pci-report.json
+
+.PHONY: test-net-neighbor-learning
+test-net-neighbor-learning: check-compiler | build
+	@set -eu; out=$$(mktemp -d build/net-neighbor-learning.XXXXXX); \
+	$(PYTHON) -I -S -B tests/test_net_neighbor_learning.py --core-compiler "$(HEPTA_COMPILER)" \
+	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" \
+	  --output "$$out/campaign"; \
+	cp "$$out/campaign/report.json" build/net-neighbor-learning-report.json
