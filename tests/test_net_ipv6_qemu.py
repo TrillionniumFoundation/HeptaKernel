@@ -63,7 +63,7 @@ def traffic(rng):
 
 def run_peer(qemu, image, machine, directory, *, single=False,
              traffic_factory=traffic, response_oracle=oracle,
-             device_model="e1000", device_address=3, extra_args=()):
+             device_model="e1000", device_address=3, extra_args=(), before_device_args=()):
     peer, device = socket.socketpair()
     peer.setblocking(False)
     stdout, incoming, pending = bytearray(), bytearray(), bytearray()
@@ -72,13 +72,14 @@ def run_peer(qemu, image, machine, directory, *, single=False,
     ready = timed_out = False
     seed = None
     consumed_serial = 10
+    device_args = [] if device_model is None else ["-device", f"{device_model},netdev=n0,mac=52:54:00:12:34:56,addr={device_address},romfile="]
     command = [qemu, "-machine", machine, "-cpu", "qemu64", "-smp", "1",
                "-m", "64M", "-accel", "tcg", "-nodefaults", "-display", "none",
                "-serial", "none", "-monitor", "none", "-no-reboot",
                "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04",
                "-debugcon", "stdio", "-global", "isa-debugcon.iobase=0xe9",
-               "-netdev", f"socket,id=n0,fd={device.fileno()}",
-               "-device", f"{device_model},netdev=n0,mac=52:54:00:12:34:56,addr={device_address},romfile=",
+               "-netdev", f"socket,id=n0,fd={device.fileno()}", *before_device_args,
+               *device_args,
                "-kernel", str(image), *extra_args]
     err_path = directory / (machine + ".stderr.log")
     start = time.monotonic()

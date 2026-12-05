@@ -1,0 +1,146 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(b0_target:u64,b0_base:u64) -> (u64) effects(privilege,trap) entry(l_start)
+block l_start(b0_target:u64,b0_base:u64)
+  b0_flags:u64 = x86.rflags.read()
+  b0_interrupt:u64 = const() {"value":512}
+  b0_active:u64 = bit.and(b0_flags,b0_interrupt)
+  b0_zero:u64 = const() {"value":0}
+  b0_quiet:bool = compare.eq(b0_active,b0_zero)
+  branch b0_quiet l_arguments(b0_target,b0_base) l_busy()
+block l_arguments(b1_target:u64,b1_base:u64)
+  b1_allowed:u64 = const() {"value":2164260608}
+  b1_masked:u64 = bit.and(b1_target,b1_allowed)
+  b1_encoded:bool = compare.eq(b1_masked,b1_target)
+  b1_enable:u64 = const() {"value":2147483648}
+  b1_selected:u64 = bit.and(b1_target,b1_enable)
+  b1_enabled:bool = compare.eq(b1_selected,b1_enable)
+  b1_first:u64 = const() {"value":3221225472}
+  b1_last:u64 = const() {"value":4292870144}
+  b1_lower:bool = compare.ge(b1_base,b1_first)
+  b1_upper:bool = compare.le(b1_base,b1_last)
+  b1_align:u64 = const() {"value":131071}
+  b1_low:u64 = bit.and(b1_base,b1_align)
+  b1_zero:u64 = const() {"value":0}
+  b1_aligned:bool = compare.eq(b1_low,b1_zero)
+  b1_a:bool = bool.and(b1_encoded,b1_enabled)
+  b1_b:bool = bool.and(b1_lower,b1_upper)
+  b1_c:bool = bool.and(b1_b,b1_aligned)
+  b1_valid:bool = bool.and(b1_a,b1_c)
+  b1_target32:u32 = int.cast(b1_target) {"mode":"wrap"}
+  branch b1_valid l_identity(b1_target32,b1_base) l_invalid()
+block l_identity(b2_target:u32,b2_base:u64)
+  b2_selector:u16 = const() {"value":3320}
+  b2_saved:u64 = x86.io.in32(b2_selector)
+  b2_selection:u32 = int.cast(b2_saved) {"mode":"wrap"}
+  b2_identity:u64 = call(b2_target) {"function":"read32"}
+  b2_wanted:u64 = const() {"value":269385862}
+  b2_supported:bool = compare.eq(b2_identity,b2_wanted)
+  branch b2_supported l_layout(b2_target,b2_base,b2_selection) l_unsupported(b2_selection)
+block l_layout(b3_target:u32,b3_base:u64,b3_selection:u32)
+  b3_eight:u32 = const() {"value":8}
+  b3_twelve:u32 = const() {"value":12}
+  b3_class_at:u32 = bit.or(b3_target,b3_eight)
+  b3_header_at:u32 = bit.or(b3_target,b3_twelve)
+  b3_class_word:u64 = call(b3_class_at) {"function":"read32"}
+  b3_header_word:u64 = call(b3_header_at) {"function":"read32"}
+  b3_class_mask:u64 = const() {"value":4294967040}
+  b3_header_mask:u64 = const() {"value":8323072}
+  b3_class_code:u64 = bit.and(b3_class_word,b3_class_mask)
+  b3_kind:u64 = bit.and(b3_header_word,b3_header_mask)
+  b3_ethernet:u64 = const() {"value":33554432}
+  b3_zero:u64 = const() {"value":0}
+  b3_class_ok:bool = compare.eq(b3_class_code,b3_ethernet)
+  b3_type_ok:bool = compare.eq(b3_kind,b3_zero)
+  b3_supported:bool = bool.and(b3_class_ok,b3_type_ok)
+  branch b3_supported l_bar(b3_target,b3_base,b3_selection) l_unsupported(b3_selection)
+block l_bar(b4_target:u32,b4_base:u64,b4_selection:u32)
+  b4_sixteen:u32 = const() {"value":16}
+  b4_bar_at:u32 = bit.or(b4_target,b4_sixteen)
+  b4_current:u64 = call(b4_bar_at) {"function":"read32"}
+  b4_matches:bool = compare.eq(b4_current,b4_base)
+  branch b4_matches l_disable(b4_target,b4_base,b4_selection) l_stale(b4_selection)
+block l_disable(b5_target:u32,b5_base:u64,b5_selection:u32)
+  b5_four:u32 = const() {"value":4}
+  b5_command_at:u32 = bit.or(b5_target,b5_four)
+  b5_before:u64 = call(b5_command_at) {"function":"read16"}
+  b5_old:u16 = int.cast(b5_before) {"mode":"wrap"}
+  b5_zero:u16 = const() {"value":0}
+  b5_written:u64 = call(b5_command_at,b5_zero) {"function":"write16"}
+  b5_observed:u64 = call(b5_command_at) {"function":"read16"}
+  b5_expected:u64 = const() {"value":0}
+  b5_stopped:bool = compare.eq(b5_observed,b5_expected)
+  branch b5_stopped l_enable(b5_target,b5_base,b5_old,b5_selection) l_rollback(b5_target,b5_base,b5_old,b5_selection)
+block l_enable(b6_target:u32,b6_base:u64,b6_before:u16,b6_selection:u32)
+  b6_four:u32 = const() {"value":4}
+  b6_command_at:u32 = bit.or(b6_target,b6_four)
+  b6_memory_master:u16 = const() {"value":6}
+  b6_written:u64 = call(b6_command_at,b6_memory_master) {"function":"write16"}
+  b6_actual:u64 = call(b6_command_at) {"function":"read16"}
+  b6_expected:u64 = const() {"value":6}
+  b6_command_ok:bool = compare.eq(b6_actual,b6_expected)
+  b6_sixteen:u32 = const() {"value":16}
+  b6_bar_at:u32 = bit.or(b6_target,b6_sixteen)
+  b6_current:u64 = call(b6_bar_at) {"function":"read32"}
+  b6_bar_ok:bool = compare.eq(b6_current,b6_base)
+  b6_good:bool = bool.and(b6_command_ok,b6_bar_ok)
+  b6_zero:u64 = const() {"value":0}
+  branch b6_good l_complete(b6_selection,b6_zero) l_rollback(b6_target,b6_base,b6_before,b6_selection)
+block l_rollback(b7_target:u32,b7_base:u64,b7_before:u16,b7_selection:u32)
+  b7_four:u32 = const() {"value":4}
+  b7_sixteen:u32 = const() {"value":16}
+  b7_command_at:u32 = bit.or(b7_target,b7_four)
+  b7_bar_at:u32 = bit.or(b7_target,b7_sixteen)
+  b7_restored:u64 = call(b7_command_at,b7_before) {"function":"write16"}
+  b7_command_actual:u64 = call(b7_command_at) {"function":"read16"}
+  b7_bar_actual:u64 = call(b7_bar_at) {"function":"read32"}
+  b7_command_expected:u64 = int.cast(b7_before) {"mode":"wrap"}
+  b7_command_ok:bool = compare.eq(b7_command_actual,b7_command_expected)
+  b7_bar_ok:bool = compare.eq(b7_bar_actual,b7_base)
+  b7_restored_ok:bool = bool.and(b7_command_ok,b7_bar_ok)
+  b7_io_error:u64 = const() {"value":18446744073709551611}
+  b7_restore_error:u64 = const() {"value":18446744073709551495}
+  b7_result:u64 = select(b7_restored_ok,b7_io_error,b7_restore_error)
+  jump l_complete(b7_selection,b7_result)
+block l_unsupported(b8_selection:u32)
+  b8_error:u64 = const() {"value":18446744073709551597}
+  jump l_complete(b8_selection,b8_error)
+block l_stale(b9_selection:u32)
+  b9_error:u64 = const() {"value":18446744073709551500}
+  jump l_complete(b9_selection,b9_error)
+block l_complete(b10_selection:u32,b10_result:u64)
+  b10_selector:u16 = const() {"value":3320}
+  _ = x86.io.out32(b10_selector,b10_selection)
+  ret(b10_result)
+block l_busy()
+  b11_code:u64 = const() {"value":18446744073709551600}
+  ret(b11_code)
+block l_invalid()
+  b12_code:u64 = const() {"value":18446744073709551594}
+  ret(b12_code)
+end
+fn read32(b0_b0_at:u32) -> (u64) effects(privilege) entry(l_start)
+block l_start(b0_b0_at:u32)
+  b0_b0_selector:u16 = const() {"value":3320}
+  b0_b0_data:u16 = const() {"value":3324}
+  _ = x86.io.out32(b0_b0_selector,b0_b0_at)
+  b0_b0_value:u64 = x86.io.in32(b0_b0_data)
+  ret(b0_b0_value)
+end
+fn read16(b0_b0_at:u32) -> (u64) effects(privilege) entry(l_start)
+block l_start(b0_b0_at:u32)
+  b0_b0_selector:u16 = const() {"value":3320}
+  b0_b0_data:u16 = const() {"value":3324}
+  _ = x86.io.out32(b0_b0_selector,b0_b0_at)
+  b0_b0_value:u64 = x86.io.in16(b0_b0_data)
+  ret(b0_b0_value)
+end
+fn write16(b0_b0_at:u32,b0_b0_value:u16) -> (u64) effects(privilege) entry(l_start)
+block l_start(b0_b0_at:u32,b0_b0_value:u16)
+  b0_b0_selector:u16 = const() {"value":3320}
+  b0_b0_data:u16 = const() {"value":3324}
+  _ = x86.io.out32(b0_b0_selector,b0_b0_at)
+  _ = x86.io.out16(b0_b0_data,b0_b0_value)
+  b0_b0_zero:u64 = const() {"value":0}
+  ret(b0_b0_zero)
+end

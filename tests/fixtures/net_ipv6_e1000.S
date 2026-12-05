@@ -6,6 +6,30 @@
 .set MMIO, 0xf0000000
 .set DMA, 0x400000
 .set DMA_BYTES, 0x14000
+#ifdef HEPTAKERNEL_NATIVE_E1000_DISCOVERY
+#define HEPTAKERNEL_NATIVE_E1000_PCI
+#endif
+.macro NET_LOAD_MMIO destination
+#ifdef HEPTAKERNEL_NATIVE_E1000_DISCOVERY
+    movl discovered_context+4(%rip),\destination
+#else
+    movl $MMIO,\destination
+#endif
+.endm
+.macro NET_QUEUE_CALL operation
+#ifdef HEPTAKERNEL_NATIVE_E1000_DISCOVERY
+    .ifc \operation,net_init
+    movl $discovered_context,%edx
+    .else
+    .ifc \operation,net_submit
+    movl $discovered_context,%r8d
+    .else
+    movl $discovered_context,%ecx
+    .endif
+    .endif
+#endif
+    call \operation
+.endm
 #ifndef NET_FRAME_COUNT
 #define NET_FRAME_COUNT 81
 #endif
@@ -132,7 +156,7 @@ long_entry:
     movl $0x80001810,%eax
     outl %eax,%dx
     movw $0xcfc,%dx
-    movl $MMIO,%eax
+    NET_LOAD_MMIO %eax
     outl %eax,%dx
     movw $0xcf8,%dx
     movl $0x80001804,%eax
@@ -150,22 +174,22 @@ long_entry:
     movb $'A',stage(%rip)
     movl $0xe0000000,%edi
     movl $DMA,%esi
-    call net_init
+    NET_QUEUE_CALL net_init
     cmpq $-22,%rax
     jne fail64
     call unchanged_dma
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movb $'B',stage(%rip)
     movl $0x800000,%esi
-    call net_init
+    NET_QUEUE_CALL net_init
     cmpq $-22,%rax
     jne fail64
     call unchanged_dma
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movb $'S',stage(%rip)
     sti
-    call net_init
+    NET_QUEUE_CALL net_init
     pushfq
     popq %rdx
     cli
@@ -174,13 +198,13 @@ long_entry:
     testq $512,%rdx
     jz fail64
     call unchanged_dma
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movb $'N',stage(%rip)
-    call net_init
+    NET_QUEUE_CALL net_init
     testq %rax,%rax
     jne fail64
-    movl $MMIO,%ebx
+    NET_LOAD_MMIO %ebx
     movb $'V',stage(%rip)
     leaq initial_registers(%rip),%rsi
     movl $((initial_registers_end-initial_registers)/8),%ecx
@@ -195,31 +219,31 @@ long_entry:
     call initial_dma
     call snapshot_dma
     call snapshot_configuration
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
-    call net_init
+    NET_QUEUE_CALL net_init
     cmpq $-16,%rax
     jne fail64
     call unchanged_dma
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movl $16,%edx
-    call net_poll
+    NET_QUEUE_CALL net_poll
     cmpq $-22,%rax
     jne fail64
     call unchanged_dma
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     xorl %edx,%edx
     xorl %ecx,%ecx
-    call net_submit
+    NET_QUEUE_CALL net_submit
     cmpq $-22,%rax
     jne fail64
     call unchanged_dma
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movl $16,%edx
-    call net_rx_release
+    NET_QUEUE_CALL net_rx_release
     cmpq $-22,%rax
     jne fail64
     call unchanged_dma
@@ -249,10 +273,10 @@ frame_loop:
     movb $'R',stage(%rip)
 /* Host deadline is a failure boundary; no timeout can satisfy a test. */
 poll_rx:
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movq %r13,%rdx
-    call net_poll
+    NET_QUEUE_CALL net_poll
     testq %rax,%rax
     jnz received
     pause
@@ -304,10 +328,10 @@ received:
 #endif
     call snapshot_dma
     call snapshot_configuration
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movq %r13,%rdx
-    call net_rx_release
+    NET_QUEUE_CALL net_rx_release
     cmpq $-5,%rax
     jne fail64
     call unchanged_dma
@@ -344,11 +368,11 @@ received:
     movl %eax,%r14d
     movb $'.',result_marker(%rip)
     movb $'T',stage(%rip)
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movq %r15,%rdx
     movq %r14,%rcx
-    call net_submit
+    NET_QUEUE_CALL net_submit
     testq %rax,%rax
     jne fail64
     leal 1(%r15),%eax
@@ -356,10 +380,10 @@ received:
     cmpl %eax,0x3818(%rbx)
     jne fail64
 poll_tx:
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movq %r15,%rdx
-    call net_tx_done
+    NET_QUEUE_CALL net_tx_done
     testq %rax,%rax
     jnz completed
     pause
@@ -394,10 +418,10 @@ completed:
     /* Completion observation is idempotent and has no DMA/MMIO writes. */
     call snapshot_dma
     call snapshot_configuration
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movq %r15,%rdx
-    call net_tx_done
+    NET_QUEUE_CALL net_tx_done
     cmpq $1,%rax
     jne fail64
     call unchanged_dma
@@ -425,10 +449,10 @@ completed:
 #endif
     call snapshot_dma
     call snapshot_configuration
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movq %r15,%rdx
-    call net_tx_done
+    NET_QUEUE_CALL net_tx_done
     cmpq $-5,%rax
     jne fail64
     call unchanged_dma
@@ -447,10 +471,10 @@ release_rx:
     movb $'H',stage(%rip)
     call snapshot_dma
     call snapshot_configuration
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movq %r13,%rdx
-    call net_rx_release
+    NET_QUEUE_CALL net_rx_release
     cmpq $1,%rax
     jne fail64
     /* Exact independent release footprint: eight descriptor bytes + RDT. */
@@ -462,10 +486,10 @@ release_rx:
     call unchanged_dma
     call snapshot_dma
     call snapshot_configuration
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     movq %r13,%rdx
-    call net_rx_release
+    NET_QUEUE_CALL net_rx_release
     cmpq $-5,%rax
     jne fail64
     call unchanged_dma
@@ -486,10 +510,14 @@ pass_exit:
 
 /* Independent preflight calls: both operations must refuse before access. */
 .macro SPLIT_REFUSAL operation,base,dma,slot,errno
+    .ifc \base,MMIO
+    NET_LOAD_MMIO %edi
+    .else
     movl $\base,%edi
+    .endif
     movl $\dma,%esi
     movl $\slot,%edx
-    call \operation
+    NET_QUEUE_CALL \operation
     cmpq $\errno,%rax
     jne fail64
     call unchanged_dma
@@ -508,11 +536,11 @@ split_preflight:
     SPLIT_REFUSAL net_rx_release,MMIO,0x800000,0,-22
     SPLIT_REFUSAL net_rx_release,MMIO,DMA,16,-22
     SPLIT_REFUSAL net_rx_release,MMIO,DMA,0,-5
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     xorl %edx,%edx
     sti
-    call net_tx_done
+    NET_QUEUE_CALL net_tx_done
     pushfq
     popq %rdx
     cli
@@ -521,11 +549,11 @@ split_preflight:
     testq $512,%rdx
     jz fail64
     call unchanged_dma
-    movl $MMIO,%edi
+    NET_LOAD_MMIO %edi
     movl $DMA,%esi
     xorl %edx,%edx
     sti
-    call net_rx_release
+    NET_QUEUE_CALL net_rx_release
     pushfq
     popq %rdx
     cli
@@ -585,7 +613,7 @@ hex32:
     loop 1b
     ret
 snapshot_configuration:
-    movl $MMIO,%r8d
+    NET_LOAD_MMIO %r8d
     leaq initial_registers(%rip),%rsi
     leaq config_snapshot(%rip),%rdi
     movl $((initial_registers_end-initial_registers)/8),%ecx
@@ -599,7 +627,7 @@ snapshot_configuration:
     stosl
     ret
 unchanged_configuration:
-    movl $MMIO,%r8d
+    NET_LOAD_MMIO %r8d
     leaq initial_registers(%rip),%rsi
     leaq config_snapshot(%rip),%rdi
     movl $((initial_registers_end-initial_registers)/8),%ecx
@@ -667,6 +695,9 @@ initial_registers_end:
 pml4: .skip 4096
 pdpt: .skip 4096
 pd_low: .skip 4096
+#ifdef HEPTAKERNEL_NATIVE_E1000_DISCOVERY
+.global pd_mmio
+#endif
 pd_mmio: .skip 4096
 idt: .skip 4096
 .balign 16
