@@ -319,6 +319,11 @@ fault_return:
     leaq live_frame(%rip),%rdi
     movl $20,%ecx
     rep movsq
+#ifdef UF_DROP_PF_RF
+    /* Deliberately wrong test input: the unchanged native terminal must
+     * now hit the newly installed execution breakpoint on resumption. */
+    andq $~0x10000,live_frame+136(%rip)
+#endif
     call snapshot
     leaq fault_page(%rip),%rax
     orq $7,%rax

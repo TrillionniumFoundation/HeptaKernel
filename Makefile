@@ -3328,6 +3328,7 @@ build/guest-pit-fd-post-snapshot-copy-post-mutant-multiboot.elf: build/guest-pit
 	objcopy -O elf32-i386 "build/guest-pit-fd-post-snapshot-copy-post-mutant.elf" "$@"
 
 include tools/privileged_io.mk
+include tools/user_frame.mk
 include tools/net_e1000.mk
 include tools/net_native_pci.mk
 include tools/net_ipv6.mk

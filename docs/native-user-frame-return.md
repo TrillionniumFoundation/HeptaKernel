@@ -109,6 +109,66 @@ before compiling and bind the original object text into the final guest.
 The --qualification-only option retains a candidate receipt without
 asserting the release lock; it is not a release validator.
 
+## Actual hardware and independent controls
+
+The standalone original-source campaign executes 178 PC/Q35 runs. Twenty-two
+are positive runs covering every admitted flag family, both legitimate
+current code selectors, null supervisor SS, full-width distinct GPR canaries,
+unaligned user stacks and real page-fault recovery. The remaining 156 observe
+the exact native UD2 for pointer geometry, current context, full saved
+selectors, user addresses, each of the 51 excluded RFLAGS bits and the three
+missing-required-bit combinations.
+
+The observer contains no IRET or SYSRET instruction. It records the submitted
+frame, an immutable shadow, all fifteen captured GPRs and the actual processor
+return frame. The host independently compares each capture with QEMU's
+hardware exception trace, checks the exact faulting native instruction, and
+binds the unchanged compiled object text to the final ELF and Multiboot image.
+Every imported local Python helper is included in the input identity table.
+
+The RF case starts with a genuinely absent user page. Its hardware #PF frame
+contains RF. After publishing the missing mapping, the observer sets an
+execution breakpoint on the faulting store and invokes the original native
+terminal with that exact full frame. Correct RF restoration suppresses the
+breakpoint once, the real user store completes, and the user then executes
+UD2. An explicit control clears just RF in the prepared frame; it produces
+#DB at the still-faulting instruction and is rejected. A timeout or missing
+record is never accepted as detection.
+
+Eight additional controls change the authored compiler source, then compile
+that source twice with empty PATH using the original locked native compiler.
+Those independently produced, deliberately incorrect native compilers emit
+their own subject objects. No released compiler or subject binary is patched.
+
+| Compiler-source control | Required independent witness |
+| --- | --- |
+| Emit NOP in place of IRETQ | CPL0 sentinel after full GPR pops; no user entry |
+| Swap the final RAX/RBX pops | Actual CPL3 capture shows exactly the two swapped GPRs |
+| Omit mandatory user-IF guard | The forbidden IF-clear frame reaches CPL3 |
+| Admit IOPL bit 12 | The forbidden privileged flag reaches CPL3 |
+| Omit caller-IF guard | The forbidden interruptible caller reaches CPL3 |
+| Widen current-selector admission | Current CS 0x48 wrongly reaches CPL3 |
+| Refuse RF | The real #PF recovery frame faults at the native flag guard |
+| Require aligned user RSP | A valid unaligned user stack faults before entry |
+
+Together the eight compiler-source controls and the independent RF-input
+control contribute 18 detected PC/Q35 runs. The final Make target executes
+the complete 178 original runs and all 18 controls:
+
+~~~sh
+make test-x86-user-frame-return \
+  HEPTA_USER_FRAME_COMPILER_DIR=/path/to/user-frame-compiler \
+  HEPTA_USER_FRAME_UPSTREAM_ROOT=/path/to/pinned-hepta \
+  QEMU=/path/to/qemu-system-x86_64 \
+  NATIVE_USER_FRAME_OUTPUT=/path/to/new-result-directory
+~~~
+
+The dedicated native-user-frame-return workflow reproduces both compiler
+locks and runs this target. Published local observations use QEMU 10.0.13
+with TCG, PC and Q35; a workflow definition alone is not a claimed hosted-CI
+result. Compressed source, compiler and guest receipts are retained under
+validation/native-user-frame-return-20261205.
+
 ## Qualification boundary
 
 This is an experimental x86-64 integer-frame terminal with explicit selector,

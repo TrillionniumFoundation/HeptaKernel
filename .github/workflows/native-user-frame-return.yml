@@ -1,0 +1,81 @@
+name: Qualified native HIA full user-frame return
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'work/hia-*']
+    paths:
+      - 'tools/hia_user_frame_overlay.py'
+      - 'tools/bootstrap_hia_user_frame.py'
+      - 'tools/bootstrap_hia_kernel.py'
+      - 'tools/user_frame.mk'
+      - 'compatibility/hia-user-frame-toolchain-lock.json'
+      - 'compatibility/hia-kernel-toolchain-lock.json'
+      - 'tests/fixtures/x86_user_frame_return.*'
+      - 'tests/test_x86_user_frame_return.py'
+      - 'tests/build_user_frame_compiler_control.py'
+      - 'tests/test_guest_native_syscall_setup.py'
+      - 'tests/build_guest_*.py'
+      - 'tests/test_guest_io.py'
+      - 'tests/test_guest_pio.py'
+      - 'tests/test_guest_fcntl.py'
+      - 'tests/test_boot.py'
+      - 'Makefile'
+      - '.github/workflows/native-user-frame-return.yml'
+  pull_request:
+    paths:
+      - 'tools/hia_user_frame_overlay.py'
+      - 'tools/bootstrap_hia_user_frame.py'
+      - 'tools/bootstrap_hia_kernel.py'
+      - 'tools/user_frame.mk'
+      - 'compatibility/hia-user-frame-toolchain-lock.json'
+      - 'compatibility/hia-kernel-toolchain-lock.json'
+      - 'tests/fixtures/x86_user_frame_return.*'
+      - 'tests/test_x86_user_frame_return.py'
+      - 'tests/build_user_frame_compiler_control.py'
+      - 'tests/test_guest_native_syscall_setup.py'
+      - 'tests/build_guest_*.py'
+      - 'tests/test_guest_io.py'
+      - 'tests/test_guest_pio.py'
+      - 'tests/test_guest_fcntl.py'
+      - 'tests/test_boot.py'
+      - 'Makefile'
+      - '.github/workflows/native-user-frame-return.yml'
+permissions:
+  contents: read
+jobs:
+  native-user-frame-return:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
+      - name: Reproduce the separate base and user-frame compiler locks
+        run: |
+          python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/base-kernel-compiler
+          python -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/base-kernel-compiler --output build/user-frame-compiler
+      - name: Execute full-register return, exact guard and compiler-source controls
+        run: |
+          make test-x86-user-frame-return HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler HEPTA_USER_FRAME_UPSTREAM_ROOT=.upstream/hepta-kernel NATIVE_USER_FRAME_OUTPUT=build/user-frame-guest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-user-frame-return
+          path: |
+            build/user-frame-guest/
+            build/user-frame-compiler/
+            build/user-frame-compiler.bootstrap.log
+            build/base-kernel-compiler/kernel-bootstrap-report.json
+            build/base-kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 from test_guest_native_syscall_setup import ROOT, bind, compile_object, run, sha
+from build_user_frame_compiler_control import CONTROLS
 
 sys.path.insert(0, str(ROOT))
 from tools.bootstrap_hia_user_frame import load_overlay, validate_compiler
@@ -150,6 +151,10 @@ def observe(qemu, out, name, board, case, image, qualification):
     result = subprocess.run(command, capture_output=True, timeout=20)
     (directory / (board + ".stdout")).write_bytes(result.stdout)
     (directory / (board + ".stderr")).write_bytes(result.stderr)
+    (directory / (board + ".process.json")).write_text(json.dumps({
+        "command": command, "returncode": result.returncode,
+        "stdout_sha256": sha(result.stdout), "stderr_sha256": sha(result.stderr),
+    }, indent=2, sort_keys=True) + "\n")
     records, tail = decode(debug.read_bytes())
     events = hardware_events(trace.read_text(errors="strict"))
     if len(events) != len(records) or not records:
@@ -196,31 +201,133 @@ def observe(qemu, out, name, board, case, image, qualification):
             "precommit_guard": case.get("guard"), "actual_rf_breakpoint_recovery": bool(case.get("page_fault"))}
 
 
+def control_observation(qemu, out, label, board, case, image, qualification):
+    try:
+        observe(qemu, out, label, board, case, image, qualification)
+    except AssertionError as exc:
+        refusal = str(exc)[:500]
+    else:
+        raise AssertionError("Unchanged independent oracle accepted control: " + label)
+    directory = out / label
+    process = json.loads((directory / (board + ".process.json")).read_text())
+    data = (directory / (board + ".frames")).read_bytes()
+    records, tail = decode(data)
+    events = hardware_events((directory / (board + ".trace")).read_text())
+    # A crash, timeout, missing marker or emulator refusal is not a detected
+    # control. The unchanged guest observer must explicitly reject it.
+    assert process["returncode"] == 37 and tail == b"F", (label, process, tail)
+    assert len(records) == len(events) and records
+    for record, event in zip(records, events):
+        assert record["captured"][:15] == tuple(event["registers"][reg] for reg in REGISTERS)
+        assert record["captured"][15:17] == (event["rip"], event["cs"])
+    kind = label.removeprefix("control-")
+    if kind == "deleted-iret":
+        assert len(events) == 1 and events[0]["vector"] == 6 and events[0]["cpl"] == 0
+        assert records[0]["captured"][:15] == CANARIES
+        assert records[0]["captured"][18] == image["symbols"]["live_frame"] + 120
+        assert events[0]["rip"] == (image["symbols"]["native_restore_user_frame"] +
+                                   qualification["sentinel_offset"] - image["native_object"]["entry_offset"])
+    elif kind == "swapped-final-gprs":
+        assert len(events) == 1 and events[0]["cpl"] == 3
+        assert records[0]["captured"][:13] == CANARIES[:13]
+        assert records[0]["captured"][13:15] == (CANARIES[14], CANARIES[13])
+    elif kind in ("omitted-required-flags", "permitted-iopl-bit", "omitted-caller-if", "widened-caller-selector"):
+        assert len(events) == 1 and events[0]["cpl"] == 3 and records[0]["captured"][:15] == CANARIES
+    elif kind == "refused-real-rf":
+        assert [(e["vector"], e["cpl"]) for e in events] == [(14, 3), (6, 0)]
+        assert records[1]["frame"][17] & 0x10000
+        assert records[1]["frame"] == records[0]["captured"]
+        assert events[1]["rip"] == (image["symbols"]["native_restore_user_frame"] +
+                                   qualification["guard_offsets"]["flags-allowed"] - image["native_object"]["entry_offset"])
+    elif kind == "aligned-user-stack":
+        assert len(events) == 1 and events[0]["vector"] == 6 and events[0]["cpl"] == 0
+        assert records[0]["frame"][18] % 16 != 0
+    elif kind == "dropped-hardware-rf":
+        assert [(e["vector"], e["cpl"]) for e in events] == [(14, 3), (1, 3)]
+        assert events[0]["rip"] == events[1]["rip"] == 0x40000000
+        assert records[0]["captured"][17] & 0x10000 and not records[1]["frame"][17] & 0x10000
+        corrected = list(records[1]["frame"])
+        corrected[17] |= 0x10000
+        assert tuple(corrected) == records[0]["captured"]
+    else:
+        raise AssertionError("Missing explicit control witness: " + kind)
+    return {"name": label, "board": board, "status": "PASS", "exit_code": process["returncode"],
+            "command": process["command"], "independent_oracle_refused": True, "refusal": refusal,
+            "image_sha256": image["image_sha256"], "frames_sha256": sha(data),
+            "trace_sha256": sha((directory / (board + ".trace")).read_bytes()),
+            "records": records, "hardware_events": events}
+
+
+def controls(qemu, out, upstream_root, compiler_dir, subject, qualification, report):
+    original_cases = cases()
+    (out / "controlled-native").mkdir()
+    for name, control in CONTROLS.items():
+        directory = out / "compiler-controls" / name
+        output = run(sys.executable, "-B", ROOT / "tests/build_user_frame_compiler_control.py",
+                     "--root", upstream_root, "--compiler-dir", compiler_dir,
+                     "--output", directory, "--control", name)
+        metadata = json.loads(output)
+        assert metadata["status"] == "PASS" and not metadata["subject_or_compiler_binary_patched"]
+        changed = compile_object(Path(metadata["compiler"]), load_overlay().program(),
+                                 out / "controlled-native" / name, alias="native_restore_user_frame")
+        assert changed["native_text_sha256"] != subject["native_text_sha256"]
+        case = original_cases[control["case"]]
+        label = "control-" + name
+        image = build(out, label, case, changed, qualification)
+        report["images"][label] = image
+        report["compiler_controls"][name] = metadata
+        for board in ("pc", "q35"):
+            report["controls"].append(control_observation(qemu, out, label, board, case, image, qualification))
+            print(board + "/" + label + ": DETECTED", flush=True)
+    label = "control-dropped-hardware-rf"
+    case = dict(original_cases["page-fault-rf-breakpoint"])
+    case["defines"] = {**case["defines"], "UF_DROP_PF_RF": 1}
+    image = build(out, label, case, subject, qualification)
+    report["images"][label] = image
+    for board in ("pc", "q35"):
+        report["controls"].append(control_observation(qemu, out, label, board, case, image, qualification))
+        print(board + "/" + label + ": DETECTED", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler-dir", required=True, type=Path)
     parser.add_argument("--qemu", required=True)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--case", action="append", default=[])
+    parser.add_argument("--upstream-root", type=Path,
+                        help="also run eight natively compiled compiler-source controls and the RF input control")
+    parser.add_argument("--controls-only", action="store_true")
     args = parser.parse_args()
     os.chdir(ROOT)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     compiler_dir = args.compiler_dir.resolve()
     qualification = json.loads((compiler_dir / "report.json").read_text())["user_frame"]
-    inputs = {path: sha((ROOT / path).read_bytes()) for path in (
+    paths = {Path(path) for path in (
         FIXTURE, LINKER, "tests/test_x86_user_frame_return.py", "tools/hia_user_frame_overlay.py",
-        "tools/bootstrap_hia_user_frame.py", "compatibility/hia-user-frame-toolchain-lock.json")}
+        "tools/bootstrap_hia_user_frame.py", "compatibility/hia-user-frame-toolchain-lock.json",
+        "compatibility/hia-kernel-toolchain-lock.json", "compatibility/hia-toolchain-lock.json")}
+    # Bind the actual imported object compiler/linker/trace dependencies,
+    # including test_guest_native_syscall_setup and its transitive modules.
+    for module in tuple(sys.modules.values()):
+        filename = getattr(module, "__file__", None)
+        if filename and (path := Path(filename).resolve()).is_relative_to(ROOT):
+            paths.add(path.relative_to(ROOT))
+    inputs = {str(path): sha((ROOT / path).read_bytes()) for path in sorted(paths)}
     report = {"schema": "heptakernel.native-user-frame-return.v1", "status": "FAIL",
               "compiler": validate_compiler(compiler_dir), "inputs": inputs,
               "qemu": run(args.qemu, "--version").decode().splitlines()[0],
-              "cases": [], "images": {}, "full_linux_acceptance": "HOLD", "sysret_supported": False}
+              "cases": [], "images": {}, "controls": [], "compiler_controls": {},
+              "full_linux_acceptance": "HOLD", "sysret_supported": False}
     try:
         subject = compile_object(compiler_dir / "compiler-rebuilt-2", load_overlay().program(), out / "native",
                                  alias="native_restore_user_frame")
         assert subject["native_text_sha256"] == qualification["text_sha256"]
         report["subject"] = subject
         for name, case in cases().items():
+            if args.controls_only:
+                continue
             if args.case and name not in args.case:
                 continue
             image = build(out, name, case, subject, qualification)
@@ -228,14 +335,16 @@ def main():
             for board in ("pc", "q35"):
                 report["cases"].append(observe(args.qemu, out, name, board, case, image, qualification))
                 print(board + "/" + name + ": PASS", flush=True)
-        if not report["cases"]:
+        if args.upstream_root:
+            controls(args.qemu, out, args.upstream_root.resolve(), compiler_dir, subject, qualification, report)
+        if not report["cases"] and not report["controls"]:
             raise AssertionError("No requested hardware cases were executed")
         assert {path: sha((ROOT / path).read_bytes()) for path in inputs} == inputs
         assert validate_compiler(compiler_dir) == report["compiler"]
         report["status"] = "PASS"
     finally:
         (out / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    print(f"PASS: {len(report['cases'])} PC/Q35 full-frame return and refusal executions", flush=True)
+    print(f"PASS: {len(report['cases'])} PC/Q35 original executions and {len(report['controls'])} detected controls", flush=True)
 
 
 if __name__ == "__main__":
