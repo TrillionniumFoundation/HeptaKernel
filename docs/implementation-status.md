@@ -5,6 +5,55 @@ and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
 gates and 422 x86-64 syscall obligations remain in scope. The gate aggregator
 continues to report HOLD until their full requirements are met.
 
+## December 5 execution checkpoint
+
+The current integrated tree adds actual native CPL3 entry, canonical open-file
+objects and Linux-compatible bounded memory permissions, plus one native
+Ethernet endpoint. The corresponding commits and source-bound evidence are:
+
+| Area | Published change and actual scope | Evidence |
+| --- | --- | --- |
+| Initial user entry | Native MSR configuration and IRET enter real VFS and anonymous-memory user programs; preserved-register syscall/exception returns still use assembly | `validation/guest-anon-native-entry-20261205/` and `validation/native-vfs-entry-20261205/` |
+| Open-file lifetime | `8cd8b35` composes dup2/dup3 replacement, shared OFD reference accounting and final reclamation with real mixed I/O | `validation/native-guest-open-replace-20261205/` |
+| Memory protection | `665a1ed` supports initial/changed R, RW, NONE, RX and RWX protections in the bounded anonymous mapping profile; real execution succeeds only after execute permission is granted | `validation/guest-anon-execute-20261205/` |
+| Neighbor Discovery | `b0891cb` implements owned-address NS/NA in HIA and typed multicast filtering, including DAD flags and readback rollback | `validation/native-ndp-20261205/` |
+| Mixed packet path | `f5f8bcf` runs ARP, UDP, ICMPv6 and NDP through one native entry on one e1000; an adaptive peer learns the MAC from the actual NA before constructing Echo | `validation/native-ndp-endpoint-20261205/` |
+
+The executable-memory checkpoint has 56 native-entry and 40 legacy-entry
+PC/Q35 cases, 69 raw Linux syscall comparisons and 17 real host protection
+fault probes. Its normal CPL3 program executes 73 syscalls and 17 exact
+faults. The mixed network checkpoint has 7,542 accepted and 13,409 refused
+host cases, 81 guarded calls and 18 actual device runs; each normal device
+stream receives 193 frames and returns 97 byte-exact replies. Four adaptive
+peer runs additionally demonstrate address learning followed by Echo.
+
+These are bounded behavioral results. `compatibility/coverage.json` now
+links them to the relevant IN_PROGRESS gates, with no whole gate or complete
+syscall obligation marked verified. The mechanical closure check still exits
+2/HOLD with 17 pending gates, 422 pending syscall obligations, incomplete
+inventory and explicit non-HIA target sources. Its exact manifest and source
+identities are recorded in `validation/full-closure-native-progress-20261205.json`.
+
+Remote Actions for these newest commits were still queued at inspection;
+`validation/ci-queue-20261205.json` records the actual run IDs and status.
+Earlier successful CI below applies only to its stated historical candidate.
+
+### Next concrete integration blockers
+
+The pinned compiler exposes a five-scalar initial IRET terminal and a full
+kernel-frame restore, but does not expose full preserved-register CPL3 return.
+The initial IRET contract also excludes RF-bearing fault frames. Native
+syscall/exception return therefore requires a qualified compiler extension
+and real register/fault tests; replacing it with a hidden assembly trampoline
+would not close HIA purity.
+
+The current file path still needs general executable-file loading, complete
+old-image teardown and fallible exec rollback. Network integration still needs
+discovered device resources, asynchronous receive/IRQ handling, a neighbor
+cache, sockets and routing. Memory ownership, scheduler/process semantics,
+persistent storage, security, all baseline architectures/drivers and upstream
+workloads remain part of the original full target.
+
 ## Integrated implementation
 
 The advanced guest line from #391, raw descriptor duplication from #432,

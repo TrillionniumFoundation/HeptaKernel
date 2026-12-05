@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-coverage.v1",
-  "snapshot": "hia-pmm-foundation-20261115",
+  "snapshot": "hia-native-execution-vfs-network-20261205",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "full_rewrite_complete": false,
   "baseline": {
@@ -45,9 +45,24 @@
       "id": "hia-target-purity",
       "title": "All target kernel implementation in HIA",
       "acceptance": "Every executable target section has HIA provenance. No C/Rust/assembly implementation, generated raw-byte payload, hidden interpreter or foreign runtime in the kernel. Host tools are recorded separately.",
-      "status": "NOT_IMPLEMENTED",
-      "implementation_paths": [],
-      "evidence": []
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/x86_iret_user.hepta",
+        "src/x86_syscall_setup.hepta",
+        "src/x86_e1000_pci.hepta",
+        "src/net_ethernet_endpoint.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        },
+        {
+          "path": "validation/native-ndp-endpoint-20261205/checkpoint.json",
+          "sha256": "77607aae89e21da3dd73eb0092b5170c09de90f9fb76ab7345d73bc5cab3d5e6"
+        }
+      ],
+      "verified_subset": "Native HIA initial CPL3 entry, MSR setup, bounded page publication, PCI setup and protocol paths; boot, exception/syscall register transport and returns still contain assembly."
     },
     {
       "id": "hia-machine-semantics",
@@ -55,14 +70,23 @@
       "acceptance": "Verified privilege, exception entry/return, port I/O, MMIO, atomics, fences, SMP ordering, executable/data sections, static storage, address-space access, relocation and freestanding calling-convention support.",
       "status": "IN_PROGRESS",
       "implementation_paths": [
-        "src/kernel.hepta",
-        "arch/x86_64/boot.S"
+        "src/x86_iret_user.hepta",
+        "src/x86_syscall_setup.hepta",
+        "src/x86_guest_anon_publish.hepta",
+        "src/x86_e1000_pci.hepta",
+        "src/x86_e1000_ndp_multicast.hepta"
       ],
       "evidence": [
-        "validation/native-report.json",
-        "validation/boot-report.json"
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        },
+        {
+          "path": "validation/native-ndp-20261205/checkpoint.json",
+          "sha256": "d81d8806c7e94782d91d1cc135449f14afbbd3db859e11a974f0c210eab8460f"
+        }
       ],
-      "verified_subset": "single-owner frame allocation and x86-64 emulated boot only"
+      "verified_subset": "Pinned native kernel compiler exercises typed privilege, IRET initial entry, MMIO/port I/O and page publication. Full preserved-register CPL3 return and SMP semantics are not closed."
     },
     {
       "id": "reproducible-build",
@@ -70,14 +94,22 @@
       "acceptance": "Pin HIA/toolchain/linker inputs, source revision, config, architecture, host tools and artifact hashes. Independently rebuild the exact candidate without network/runtime downloads.",
       "status": "IN_PROGRESS",
       "implementation_paths": [
-        "src/kernel.hepta",
-        "arch/x86_64/boot.S"
+        "tools/bootstrap_hia.py",
+        "tools/bootstrap_hia_kernel.py",
+        "compatibility/hia-toolchain-lock.json",
+        "compatibility/hia-kernel-toolchain-lock.json"
       ],
       "evidence": [
-        "validation/native-report.json",
-        "validation/boot-report.json"
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        },
+        {
+          "path": "validation/native-ndp-endpoint-20261205/checkpoint.json",
+          "sha256": "77607aae89e21da3dd73eb0092b5170c09de90f9fb76ab7345d73bc5cab3d5e6"
+        }
       ],
-      "verified_subset": "single-owner frame allocation and x86-64 emulated boot only"
+      "verified_subset": "Locked Core and kernel compiler qualification, empty-PATH repeated object compilation and exact linked-text/image bindings for bounded fixtures; no whole-kernel all-architecture reproducible build claim."
     },
     {
       "id": "boot-platforms",
@@ -85,14 +117,17 @@
       "acceptance": "Firmware/boot protocol entry, mode transition, CPU setup, memory map, page tables, exception recovery and clock initialization verified on declared emulator and hardware matrices.",
       "status": "IN_PROGRESS",
       "implementation_paths": [
-        "src/kernel.hepta",
-        "arch/x86_64/boot.S"
+        "src/x86_iret_user.hepta",
+        "tests/native_guest_entry.py",
+        "tests/fixtures/guest_anon_map.S"
       ],
       "evidence": [
-        "validation/native-report.json",
-        "validation/boot-report.json"
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        }
       ],
-      "verified_subset": "single-owner frame allocation and x86-64 emulated boot only"
+      "verified_subset": "Actual anonymous-memory and VFS CPL3 programs use native MSR/IRET initial entry on PC and Q35; mode transition and preserved-register return transport remain assembly."
     },
     {
       "id": "memory-management",
@@ -100,14 +135,17 @@
       "acceptance": "Reserved memory, ownership, allocation/free, page faults, copy-on-write, page cache, reclaim, swap, NUMA, hotplug, OOM, DMA/IOMMU mappings and permissions verified under faults and concurrency.",
       "status": "IN_PROGRESS",
       "implementation_paths": [
-        "src/kernel.hepta",
-        "arch/x86_64/boot.S"
+        "src/guest_anon_map.hepta",
+        "src/guest_anon_shadow.hepta",
+        "src/x86_guest_anon_publish.hepta"
       ],
       "evidence": [
-        "validation/native-report.json",
-        "validation/boot-report.json"
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        }
       ],
-      "verified_subset": "single-owner frame allocation and x86-64 emulated boot only"
+      "verified_subset": "Exclusive-owner bounded anonymous mmap/munmap/mprotect with R/RW/NONE/RX/RWX permissions, Linux prefix-before-ENOMEM effects, frame retention and real CPL3 protection/fetch faults. General VMAs, COW, reclaim, swap, NUMA and SMP remain open."
     },
     {
       "id": "scheduler-processes",
@@ -121,17 +159,42 @@
       "id": "linux-user-abi",
       "title": "Linux user-facing ABI compatibility",
       "acceptance": "Every native and compat syscall entry, errno, structure layout, alignment, ioctl, netlink, procfs/sysfs interface and vDSO contract mapped to independent differential tests.",
-      "status": "NOT_IMPLEMENTED",
-      "implementation_paths": [],
-      "evidence": []
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/guest_anon_map.hepta",
+        "src/x86_syscall_setup.hepta",
+        "src/x86_iret_user.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-replace-20261205/checkpoint.json",
+          "sha256": "6eabff4c86beeec33f698ea0b3196a16586aab2b43e59030fbcfe44257176818"
+        },
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        }
+      ],
+      "verified_subset": "Bounded live CPL3 VFS and memory syscall programs compared against raw Linux operations; this does not complete any of the 422 full baseline syscall obligations."
     },
     {
       "id": "vfs-filesystems",
       "title": "VFS and all baseline filesystems",
       "acceptance": "Path resolution, permissions, symlinks, rename/unlink, mount namespaces, caches and all filesystem families mapped; persistent filesystems pass crash/durability and corruption checks.",
-      "status": "NOT_IMPLEMENTED",
-      "implementation_paths": [],
-      "evidence": []
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_table_ops.hepta",
+        "src/vfs_ram_file_truncate.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-replace-20261205/checkpoint.json",
+          "sha256": "6eabff4c86beeec33f698ea0b3196a16586aab2b43e59030fbcfe44257176818"
+        }
+      ],
+      "verified_subset": "Canonical bounded RAM-inode/OFD composition supports open, duplicate, close, read/write, positional I/O, seek, ftruncate and dup2/dup3 replacement/reclamation. General paths, mounts, persistent filesystems and full Linux VFS semantics remain open."
     },
     {
       "id": "block-storage",
@@ -145,25 +208,60 @@
       "id": "networking",
       "title": "All baseline networking families",
       "acceptance": "Sockets, protocol states, packet parsing, routing, netfilter, namespaces, congestion, checksums, timeouts and hostile-packet tests verified against an independent peer/oracle.",
-      "status": "NOT_IMPLEMENTED",
-      "implementation_paths": [],
-      "evidence": []
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/net_ethernet_endpoint.hepta",
+        "src/net_ethernet_arp.hepta",
+        "src/net_ethernet_udp.hepta",
+        "src/net_ethernet_icmp6.hepta",
+        "src/net_ethernet_ndp.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-ndp-endpoint-20261205/checkpoint.json",
+          "sha256": "77607aae89e21da3dd73eb0092b5170c09de90f9fb76ab7345d73bc5cab3d5e6"
+        },
+        {
+          "path": "validation/native-ndp-20261205/checkpoint.json",
+          "sha256": "d81d8806c7e94782d91d1cc135449f14afbbd3db859e11a974f0c210eab8460f"
+        }
+      ],
+      "verified_subset": "One actual e1000 path processes interleaved ARP, UDP echo, ICMPv6 echo and owned-address Neighbor Discovery; an adaptive peer learns the address before Echo. No sockets, routing, TCP, neighbor cache/NUD or asynchronous receive qualification."
     },
     {
       "id": "drivers-platforms",
       "title": "All baseline drivers and platform services",
       "acceptance": "Driver inventory includes driver/config IDs and hardware IDs, initialization, I/O, shutdown, suspend/resume, DMA, IRQ and failure-recovery acceptance.",
-      "status": "NOT_IMPLEMENTED",
-      "implementation_paths": [],
-      "evidence": []
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/x86_e1000_pci.hepta",
+        "src/net_e1000_split_queue.hepta",
+        "src/x86_e1000_ndp_multicast.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-ndp-20261205/checkpoint.json",
+          "sha256": "d81d8806c7e94782d91d1cc135449f14afbbd3db859e11a974f0c210eab8460f"
+        }
+      ],
+      "verified_subset": "Typed native e1000 PCI setup, independent RX/TX queue operations and selective multicast-table programming with actual DMA and independent snapshots. Fixed-device fixture and exclusive-owner scope do not cover general drivers."
     },
     {
       "id": "security-isolation",
       "title": "Security and isolation",
       "acceptance": "Credentials, capabilities, LSM, seccomp, namespaces, cgroups, key management and user/kernel separation tested with negative unauthorized-access cases and resource exhaustion.",
-      "status": "NOT_IMPLEMENTED",
-      "implementation_paths": [],
-      "evidence": []
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/guest_anon_shadow.hepta",
+        "src/x86_guest_anon_publish.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        }
+      ],
+      "verified_subset": "Real CPL3 P/RW/NX permission and exact page-fault checks under bounded memory ownership. No claim of complete Linux credentials, LSM, namespaces, mitigations or adversarial concurrent isolation."
     },
     {
       "id": "concurrency-ordering",
@@ -7306,5 +7404,39 @@
       "validation/boot-report.json"
     ],
     "completion_credit": "Only this component; none of the complete Linux subsystem gates is closed."
-  }
+  },
+  "progress_checkpoints": [
+    {
+      "commit": "8cd8b35e2f7476a413be85c041956bba1fc454d7",
+      "scope": "Canonical dup2/dup3 replacement and OFD lifetime",
+      "evidence": {
+        "path": "validation/native-guest-open-replace-20261205/checkpoint.json",
+        "sha256": "6eabff4c86beeec33f698ea0b3196a16586aab2b43e59030fbcfe44257176818"
+      }
+    },
+    {
+      "commit": "665a1ed785bb7832c5060e0927a967489ecfbd8e",
+      "scope": "Executable anonymous mappings and actual fetch permission faults",
+      "evidence": {
+        "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+        "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+      }
+    },
+    {
+      "commit": "b0891cb34b39f3ee2935416c6089c0499b03047c",
+      "scope": "Owned-address NDP and typed multicast filter setup",
+      "evidence": {
+        "path": "validation/native-ndp-20261205/checkpoint.json",
+        "sha256": "d81d8806c7e94782d91d1cc135449f14afbbd3db859e11a974f0c210eab8460f"
+      }
+    },
+    {
+      "commit": "f5f8bcf4966d25fbd5dff863318f0d6b73cb36eb",
+      "scope": "One mixed protocol path and adaptive neighbor learning",
+      "evidence": {
+        "path": "validation/native-ndp-endpoint-20261205/checkpoint.json",
+        "sha256": "77607aae89e21da3dd73eb0092b5170c09de90f9fb76ab7345d73bc5cab3d5e6"
+      }
+    }
+  ]
 }
