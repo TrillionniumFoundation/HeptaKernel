@@ -10,6 +10,7 @@ import mmap
 import os
 from pathlib import Path
 import random
+import re
 import struct
 import sys
 
@@ -149,19 +150,32 @@ def mutations():
     return changed
 
 
-def build_image(directory, queue, protocol):
+def build_image(directory, queue, protocol, pci=None):
     directory.mkdir(parents=True, exist_ok=False)
     obj, elf, image = (directory / name for name in ("observer.o", "guest.elf", "guest32.elf"))
-    run(["cc", "-m64", "-c", "-nostdlib", "-fno-pie", "-DNET_PROTOCOL_ENTRY=net_endpoint",
+    flags, observer = [], []
+    subjects = [queue, protocol]
+    if pci is not None:
+        flags.append("-DHEPTAKERNEL_NATIVE_E1000_PCI")
+        observed = directory / "pci-observer.o"
+        run(["cc", "-m64", "-c", "-nostdlib", "-fno-pie",
+             ROOT / "tests/fixtures/net_native_pci_observer.S", "-o", observed])
+        observer.append(observed)
+        subjects.append(pci)
+    run(["cc", "-m64", "-c", "-nostdlib", "-fno-pie", *flags, "-DNET_PROTOCOL_ENTRY=net_endpoint",
          "-DNET_MIN_REPLY=60", "-DNET_FRAME_COUNT=" + str(FRAMES), BOOT, "-o", obj])
+    if pci is not None:
+        assembly = run(["objdump", "-d", obj]).decode()
+        assert not re.search(r"\bout\s+%[a-z]+,\(?%dx\)?", assembly), "assembly PCI configuration remains"
     run(["ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000", "-T", LINKER,
-         "-o", elf, obj, queue["path"], protocol["path"]])
+         "-o", elf, obj, *observer, *(subject["path"] for subject in subjects)])
     assert not run(["nm", "-u", elf]).strip()
     run(["objcopy", "-O", "elf32-i386", elf, image])
     assert section(elf, directory / "elf.text") == section(image, directory / "image.text")
     return image, {"image_sha256": sha(image.read_bytes()), "elf_sha256": sha(elf.read_bytes()),
                    "observer_sha256": sha(obj.read_bytes()),
-                   "native_text": bind_text(elf, [queue, protocol], directory)}
+                   "native_pci": pci is not None,
+                   "native_text": bind_text(elf, subjects, directory)}
 
 
 def main():
@@ -169,6 +183,7 @@ def main():
     parser.add_argument("--core-compiler", required=True, type=Path)
     parser.add_argument("--compiler-dir", type=Path)
     parser.add_argument("--qemu")
+    parser.add_argument("--native-pci", action="store_true")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     core, out = args.core_compiler.resolve(), args.output.resolve()
@@ -178,10 +193,14 @@ def main():
     paths += [ROOT / ("tests/" + name + ".py") for name in (
         "net_arp_support", "net_udp_support", "net_ipv6_support", "test_net_arp", "test_net_udp",
         "test_net_ipv6_native", "test_net_icmp6", "test_net_ipv6_qemu")]
+    if args.native_pci:
+        assert args.qemu and args.compiler_dir is not None
+        paths += [ROOT / p for p in ("src/x86_e1000_pci.hepta", "tests/fixtures/net_native_pci_observer.S",
+            "tests/test_net_native_pci.py", "tests/test_net_e1000_qemu.py")]
     identities = {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in paths}
     report = {"schema": "heptakernel.net-endpoint.v1", "status": "FAIL", "source_sha256": identities,
               "compiler_sha256": CORE_SHA, "inherited_protocol_units": inherited_units(),
-              "full_linux_acceptance": "HOLD", "native_protocol_without_foreign_adapter": True}
+              "full_linux_acceptance": "HOLD", "native_protocol_without_foreign_adapter": True, "native_pci": args.native_pci}
     try:
         fn, report["native"] = load_subject(core, out / "native", SOURCE.read_bytes())
         report["host_cases"] = campaign(fn)
@@ -201,13 +220,26 @@ def main():
             queue = compile_subject(args.compiler_dir / "compiler-rebuilt-2", QUEUE.read_bytes(), out / "queue", QUEUE_NAMES)
             report["qemu"] = run([args.qemu, "--version"]).decode().splitlines()[0]
             report["device_cases"] = []
+            pci = None
+            if args.native_pci:
+                from test_net_native_pci import SOURCE as PCI_SOURCE, observe
+                pci = compile_subject(args.compiler_dir / "compiler-rebuilt-2", PCI_SOURCE.read_bytes(),
+                                      out / "pci", {"f0": "native_e1000_pci"})
             for name, source in sources.items():
                 protocol = compile_subject(core, source, out / (name + "-device"), {"f0": "net_endpoint"})
-                image, binding = build_image(out / (name + "-image"), queue, protocol)
+                image, binding = build_image(out / (name + "-image"), queue, protocol, pci)
                 for machine in ("pc", "q35"):
                     row = {"case": name, **binding, "status": "FAIL"}
                     report["device_cases"].append(row)
-                    row.update(run_peer(args.qemu, image, machine, image.parent, traffic_factory=traffic, response_oracle=oracle))
+                    receipt, extra = image.parent / (machine + ".pci.bin"), ()
+                    if pci is not None:
+                        extra = ("-chardev", "file,id=pci-observer,path=" + str(receipt),
+                                 "-device", "isa-debugcon,iobase=0xea,chardev=pci-observer")
+                    row.update(run_peer(args.qemu, image, machine, image.parent, traffic_factory=traffic,
+                                        response_oracle=oracle, extra_args=extra))
+                    if pci is not None:
+                        row["pci"] = observe(receipt, 0)
+                        assert row["pci"]["mismatches"] == 0 and len(row["pci"]["calls"]) == 10
                     assert not row["timed_out"] and row["exit"] == 33, (name, machine, row["serial"], row["stderr"])
                     assert row["fully_sent_frames"] == row["completed_RX_frames"] == FRAMES
                     assert row["truncated_wire_bytes"] == 0

@@ -62,7 +62,8 @@ def traffic(rng):
 
 
 def run_peer(qemu, image, machine, directory, *, single=False,
-             traffic_factory=traffic, response_oracle=oracle):
+             traffic_factory=traffic, response_oracle=oracle,
+             device_model="e1000", device_address=3, extra_args=()):
     peer, device = socket.socketpair()
     peer.setblocking(False)
     stdout, incoming, pending = bytearray(), bytearray(), bytearray()
@@ -77,8 +78,8 @@ def run_peer(qemu, image, machine, directory, *, single=False,
                "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04",
                "-debugcon", "stdio", "-global", "isa-debugcon.iobase=0xe9",
                "-netdev", f"socket,id=n0,fd={device.fileno()}",
-               "-device", "e1000,netdev=n0,mac=52:54:00:12:34:56,addr=3,romfile=",
-               "-kernel", str(image)]
+               "-device", f"{device_model},netdev=n0,mac=52:54:00:12:34:56,addr={device_address},romfile=",
+               "-kernel", str(image), *extra_args]
     err_path = directory / (machine + ".stderr.log")
     start = time.monotonic()
     with err_path.open("wb") as errors:

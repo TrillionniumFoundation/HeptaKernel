@@ -74,3 +74,20 @@ Timeouts and unrelated faults fail the campaign.
 Source-bound reports, compiler identities, per-frame observations and logs
 are retained in `validation/native-icmp6-20261205/` and
 `validation/native-endpoint-20261205/`.
+
+## Native PCI initialization in the composed endpoint
+
+`make test-net-endpoint-native-pci` selects `x86_e1000_pci.hepta` before the
+same composed protocol and independent queue objects execute. PCI configuration
+uses the pinned compiler's typed input/output operations, with exact BAR and
+command readback, rollback, CF8 preservation and IF admission. The selected
+boot transport has no assembly DX-port output sequence; the independent
+observer snapshots configuration but never writes PCI configuration data.
+
+All 14 mixed-protocol native/mutation runs also execute ten independently
+checked PCI calls each. Their 256-byte configuration snapshots, return codes,
+CF8 selector and IF observations are retained alongside every actual wire
+frame. See `docs/native-e1000-pci.md` for the separate device absence, wrong
+device, rollback and damaged-guard controls. This optional profile still
+assumes one cold e1000 at 00:03.0 and a fixed MMIO aperture; discovery and
+concurrent configuration remain separate work.

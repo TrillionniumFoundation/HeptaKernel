@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
- * NON-HIA Multiboot/mode/PCI transport and independent DMA observer.
+ * NON-HIA Multiboot/mode transport and independent DMA observer.
+ * PCI setup is native HIA with HEPTAKERNEL_NATIVE_E1000_PCI; otherwise legacy.
  * Native HIA owns independent queues and Ethernet/ICMPv6 policy; no packets here.
  */
 .set MMIO, 0xf0000000
@@ -105,6 +106,14 @@ long_entry:
     outb %al,$0x21
     outb %al,$0xa1
     movb $'I',stage(%rip)
+#ifdef HEPTAKERNEL_NATIVE_E1000_PCI
+    call native_pci_observe
+    testq %rax,%rax
+    jne fail64
+#ifdef HEPTAKERNEL_NATIVE_PCI_STOP
+    jmp pass_exit
+#endif
+#else
     /* Explicit transport provisions BAR0 and memory/bus-master decode. */
     movw $0xcf8,%dx
     movl $0x80001800,%eax
@@ -131,6 +140,7 @@ long_entry:
     movw $0xcfc,%dx
     movw $6,%ax
     outw %ax,%dx
+#endif
     movl $DMA,%edi
     movl $(DMA_BYTES/8),%ecx
     movabsq $0xa5a5a5a5a5a5a5a5,%rax
