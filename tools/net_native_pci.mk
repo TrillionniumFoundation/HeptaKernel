@@ -21,3 +21,11 @@ test-net-discovered-endpoint: check-compiler | build
 	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" \
 	  --output "$$out/campaign"; \
 	cp "$$out/campaign/report.json" build/net-discovered-endpoint-report.json
+
+.PHONY: test-net-burst-rx
+test-net-burst-rx: check-compiler | build
+	@set -eu; out=$$(mktemp -d build/net-burst-rx.XXXXXX); \
+	$(PYTHON) -I -S -B tests/test_net_burst_rx.py --core-compiler "$(HEPTA_COMPILER)" \
+	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" \
+	  --output "$$out/campaign"; \
+	cp "$$out/campaign/report.json" build/net-burst-rx-report.json

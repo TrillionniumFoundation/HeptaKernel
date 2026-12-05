@@ -19,15 +19,17 @@ from net_ipv6_support import (ROOT, CORE_SHA, QUEUE_NAMES, BOOT, LINKER,
     sha, run, section, compile_subject, bind_text, validate_compiler)
 
 
-def build(out, discovery, initializer, queue, protocol, mcast, frames):
+def build(out, discovery, initializer, queue, protocol, mcast, frames, *, burst=False):
     out.mkdir(parents=True, exist_ok=False)
     obj, elf, image = (out / n for n in ("transport.o", "guest.elf", "guest32.elf"))
     observers = []
-    for source in (pci.OBSERVER, MCAST_OBSERVER):
+    sources = [pci.OBSERVER, MCAST_OBSERVER]
+    if burst: sources.append(ROOT / "tests/fixtures/net_burst_observer.S")
+    for source in sources:
         observer = out / (source.stem + ".o")
         run(["cc", "-m64", "-c", "-nostdlib", "-fno-pie", source, "-o", observer])
         observers.append(observer)
-    run(["cc", "-m64", "-c", "-nostdlib", "-fno-pie", "-DHEPTAKERNEL_NATIVE_E1000_DISCOVERY",
+    run(["cc", "-m64", "-c", "-nostdlib", "-fno-pie", *(["-DNET_BURST_RX"] if burst else []), "-DHEPTAKERNEL_NATIVE_E1000_DISCOVERY",
          "-DHEPTAKERNEL_NATIVE_NDP_MCAST", "-DNET_PROTOCOL_ENTRY=net_endpoint",
          "-DNET_FRAME_COUNT=" + str(frames), "-DNET_MIN_REPLY=60", BOOT, "-o", obj])
     assembly = run(["objdump", "-d", obj]).decode()

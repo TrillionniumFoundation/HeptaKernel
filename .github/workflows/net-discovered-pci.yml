@@ -34,6 +34,8 @@ on:
       - tests/test_net_endpoint.py
       - tests/test_net_neighbor_learning.py
       - tests/test_net_discovered_endpoint.py
+      - tests/test_net_burst_rx.py
+      - tests/fixtures/net_burst_observer.S
       - tests/test_net_ndp_qemu.py
       - tests/net_ndp_support.py
       - tests/net_udp_support.py
@@ -76,6 +78,8 @@ on:
       - tests/test_net_endpoint.py
       - tests/test_net_neighbor_learning.py
       - tests/test_net_discovered_endpoint.py
+      - tests/test_net_burst_rx.py
+      - tests/fixtures/net_burst_observer.S
       - tests/test_net_ndp_qemu.py
       - tests/net_ndp_support.py
       - tests/net_udp_support.py
@@ -118,7 +122,7 @@ jobs:
           python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
       - name: Verify native PCI discovery and unchanged configuration across seven device placements
         run: |
-          make test-net-discovered-pci test-net-discovered-endpoint HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
+          make test-net-discovered-pci test-net-discovered-endpoint test-net-burst-rx HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -127,6 +131,8 @@ jobs:
             build/net-discovered-pci/
             build/net-discovered-endpoint.*/
             build/net-discovered-endpoint-report.json
+            build/net-burst-rx.*/
+            build/net-burst-rx-report.json
             ${{ runner.temp }}/core-compiler/bootstrap-report.json
             ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
             ${{ runner.temp }}/kernel-compiler/report.json

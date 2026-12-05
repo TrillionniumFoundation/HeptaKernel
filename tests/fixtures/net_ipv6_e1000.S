@@ -269,6 +269,9 @@ long_entry:
     xorl %r12d,%r12d
     xorl %r13d,%r13d
     xorl %r15d,%r15d
+#ifdef NET_BURST_RX
+    movl $1,burst_active(%rip)
+#endif
 frame_loop:
     movb $'R',stage(%rip)
 /* Host deadline is a failure boundary; no timeout can satisfy a test. */
@@ -306,6 +309,13 @@ received:
     jne fail64
     cmpl $0xa5a5a5a5,2044(%rdi)
     jne fail64
+#ifdef NET_BURST_RX
+    movq %rbx,%rdi
+    movl $DMA,%esi
+    movq %r13,%rdx
+    movq %r12,%rcx
+    call burst_observe_rx
+#endif
 #if defined(NET_SPLIT_BAD_RX_ADDRESS) || defined(NET_SPLIT_BAD_RX_LENGTH) || defined(NET_SPLIT_BAD_RX_EOP) || defined(NET_SPLIT_BAD_RX_ERROR) || defined(NET_SPLIT_BAD_RX_OWNER) || defined(NET_SPLIT_BAD_GEOMETRY)
     movb $'J',stage(%rip)
 #ifdef NET_SPLIT_BAD_RX_ADDRESS
@@ -359,6 +369,16 @@ received:
     xorl %r8d,%r8d
     xorl %r9d,%r9d
     call NET_PROTOCOL_ENTRY
+#ifdef NET_BURST_RX
+    movl %eax,burst_result(%rip)
+    movl $DMA,%edi
+    leaq dma_snapshot(%rip),%rsi
+    movq %r13,%rdx
+    call burst_check_rx
+    testl %eax,%eax
+    jne fail64
+    movl burst_result(%rip),%eax
+#endif
     cmpl $-1,%eax
     je protocol_drop
     cmpl $NET_MIN_REPLY,%eax
@@ -634,8 +654,18 @@ unchanged_configuration:
 1:
     movl (%rsi),%edx
     movl (%r8,%rdx),%eax
+#ifdef NET_BURST_RX
+    cmpl $0,burst_active(%rip)
+    je 2f
+    cmpl $0x2810,%edx /* RDH is owned by the concurrently receiving device. */
+    je 3f
+2:
+#endif
     cmpl (%rdi),%eax
     jne fail64
+#ifdef NET_BURST_RX
+3:
+#endif
     addq $4,%rdi
     addq $8,%rsi
     loop 1b
@@ -650,6 +680,18 @@ snapshot_dma:
     rep movsq
     ret
 unchanged_dma:
+#ifdef NET_BURST_RX
+    cmpl $0,burst_active(%rip)
+    je 1f
+    movl $DMA,%edi
+    leaq dma_snapshot(%rip),%rsi
+    movq %r13,%rdx
+    call burst_check_dma
+    testl %eax,%eax
+    jne fail64
+    jmp unchanged_configuration
+1:
+#endif
     movl $DMA,%esi
     leaq dma_snapshot(%rip),%rdi
     movl $(DMA_BYTES/8),%ecx
@@ -702,6 +744,10 @@ pd_mmio: .skip 4096
 idt: .skip 4096
 .balign 16
 stage: .skip 16
+#ifdef NET_BURST_RX
+burst_active: .skip 4
+burst_result: .skip 4
+#endif
 result_marker: .skip 16
 config_snapshot: .skip 128
 dma_snapshot: .skip DMA_BYTES

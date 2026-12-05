@@ -187,6 +187,8 @@ Source-bound reports and raw receipts are in
 also passes its four regression runs after the optional topology parameter
 was introduced.
 
-This closes dynamic resource binding for the bounded polling endpoint. It
-does not establish asynchronous receive, interrupts, resource allocation,
-SMP access, physical device behavior, or full Linux networking.
+This closes dynamic resource binding for the bounded polling endpoint. The
+separate [bounded burst qualification](net-burst-rx.md) then checks concurrent
+device receive while the CPU handles earlier packets. Interrupt-driven
+service, resource allocation, SMP access, physical device behavior and full
+Linux networking remain outside these results.
