@@ -24,6 +24,7 @@ from test_guest_anon_native import (
     shadow_request, shadow_model,
 )
 from guest_anon_linux import linux_oracle, PATTERN
+from test_x86_user_return_frame import model as user_frame_model
 from native_guest_entry import FLAGS as NATIVE_ENTRY_FLAGS, SUBJECTS as ENTRY_SUBJECTS
 
 sys.path.insert(0, str(ROOT))
@@ -58,21 +59,23 @@ COMPONENTS = [
     ("x86_syscall_return_frame", "return_admit_f0", "syscall_return_frame_admit"),
     ("x86_guest_anon_publish", "publish_f0", "f0"),
 ]
+RETURN_COMPONENTS = [("x86_user_return_frame", "return_frame_f0", "f0"),
+                     ("x86_user_iret_frame", "native_restore_user_frame", "f0")]
 ENTRY_COMPONENTS = [(Path(path).stem, alias, "f0") for _, path, alias in ENTRY_SUBJECTS]
 PRIVILEGED_COMPONENTS = {"x86_guest_anon_publish", "x86_iret_user", "x86_syscall_setup"}
 MSR_DELETIONS = {"native-msr-delete-" + name: index for index, name in enumerate(("star", "fmask", "lstar", "efer"))}
 ENTRY_TRAPS = {"native-iret-missing-bit", "native-iret-deleted-terminal"}
 
 
-def components(native_entry):
-    return COMPONENTS + (ENTRY_COMPONENTS if native_entry else [])
+def components(native_entry, native_return=False):
+    return COMPONENTS + (ENTRY_COMPONENTS if native_entry else []) + (RETURN_COMPONENTS if native_return else [])
 
 
-def build_objects(out, core, kernel, native_entry=False):
+def build_objects(out, core, kernel, native_entry=False, return_compiler=None):
     objects, evidence = {}, {}
-    for name, _, _ in components(native_entry):
+    for name, _, _ in components(native_entry, return_compiler is not None):
         source = (ROOT / "src" / (name + ".hepta")).read_bytes()
-        compiler = kernel if name in PRIVILEGED_COMPONENTS else core
+        compiler = return_compiler if name == "x86_user_iret_frame" else kernel if name in PRIVILEGED_COMPONENTS else core
         first, second = (compile_hia(compiler, source) for _ in range(2))
         assert first == second
         obj = out / (name + ".o")
@@ -82,6 +85,13 @@ def build_objects(out, core, kernel, native_entry=False):
         evidence[name] = dict(source_sha256=sha(source), object_sha256=sha(first),
                               text_sha256=sha(text_bytes(obj)), empty_path_rebuilds=2,
                               compiler_sha256=sha(compiler.read_bytes()))
+        if name == "x86_user_iret_frame":
+            refusals = []
+            for old in (core, kernel):
+                refused = subprocess.run([str(old)], input=source, capture_output=True, env={"PATH": ""}, timeout=30)
+                assert refused.returncode == 2 and not refused.stdout
+                refusals.append(dict(compiler_sha256=sha(old.read_bytes()), status=refused.returncode))
+            evidence[name]["unchanged_prior_compilers_refuse_exact_subject"] = refusals
     controls = {}
     for label, name, old, new in (
         ("missing-execute-revoke", "guest_anon_shadow",
@@ -162,11 +172,51 @@ def entry_controls(out, objects, compiler_dir, evidence):
     return controls, qualification
 
 
-def link_case(out, name, objects, define=None, native_entry=False):
+def return_controls(out, objects, core, evidence):
+    original = text_bytes(objects["x86_user_iret_frame"])
+    restore = bytes.fromhex("415f415e415d415c415b415a415941585d5f5e5a595b5848cf0f0b")
+    assert original.count(restore) == 1
+    at = original.index(restore)
+    terminal = at + len(restore) - 4
+    definitions = [
+        ("native-return-deleted-terminal", terminal, b"\x48\xcf", b"\x90\x90"),
+        ("native-return-missing-r12", at + 6, b"\x41\x5c", b"\x58\x90"),
+    ]
+    controls = {}
+    for name, offset, before, after in definitions:
+        assert original[offset:offset + len(before)] == before
+        changed = original[:offset] + after + original[offset + len(before):]
+        raw, obj = out / (name + ".text"), out / (name + ".o")
+        raw.write_bytes(changed)
+        run(["objcopy", "--update-section", ".text=" + str(raw), objects["x86_user_iret_frame"], obj])
+        assert text_bytes(obj) == changed and not run(["nm", "-u", obj]).strip()
+        controls[name] = ("x86_user_iret_frame", obj)
+        evidence[name] = dict(replaced_component="x86_user_iret_frame", object_sha256=sha(obj.read_bytes()),
+                              text_sha256=sha(changed), artifact_producer="controlled-machine-code-mutation",
+                              original_object_sha256=sha(objects["x86_user_iret_frame"].read_bytes()),
+                              mutation=dict(offset=offset, before=before.hex(), after=after.hex()))
+    source = (ROOT / "src/x86_user_return_frame.hepta").read_bytes()
+    old, new = b'source_3:usize = const() {"value":144}', b'source_3:usize = const() {"value":152}'
+    assert source.count(old) == 1
+    mutated = source.replace(old, new)
+    first, second = (compile_hia(core, mutated) for _ in range(2))
+    assert first == second
+    name = "native-return-wrong-r12"
+    obj = out / (name + ".o")
+    obj.write_bytes(first)
+    assert text_bytes(obj) != text_bytes(objects["x86_user_return_frame"])
+    controls[name] = ("x86_user_return_frame", obj)
+    evidence[name] = dict(source_sha256=sha(mutated), object_sha256=sha(first), text_sha256=sha(text_bytes(obj)),
+                          empty_path_rebuilds=2, compiler_sha256=sha(core.read_bytes()), replaced_component="x86_user_return_frame")
+    return controls, dict(deleted_terminal_offset=terminal + 2 - symbol(objects["x86_user_iret_frame"], "f0"),
+                          restore_bytes=restore.hex(), integration_source_sha256=sha((ROOT / "src/x86_user_iret_frame.hepta").read_bytes()))
+
+
+def link_case(out, name, objects, define=None, native_entry=False, native_return=False):
     directory = out / name
     directory.mkdir()
     renamed = []
-    for label, entry, original_entry in components(native_entry):
+    for label, entry, original_entry in components(native_entry, native_return):
         obj = directory / (label + ".o")
         run(["objcopy", "--redefine-sym", original_entry + "=" + entry, objects[label], obj])
         assert text_bytes(obj) == text_bytes(objects[label])
@@ -177,10 +227,13 @@ def link_case(out, name, objects, define=None, native_entry=False):
         command.append("-D" + define)
     if native_entry:
         command += ["-D" + flag for flag in NATIVE_ENTRY_FLAGS]
+    if native_return:
+        command.append("-DHEPTAKERNEL_NATIVE_USER_RETURN")
     run([*command, FIXTURE, "-o", observer])
     assembly = run(["objdump", "-d", observer]).decode()
     sites = {op: len(re.findall(r"\b" + op + r"\s*$", assembly, re.M)) for op in ("iretq", "sysretq", "wrmsr")}
-    assert sites == {"iretq": 1, "sysretq": 1 if native_entry else 2, "wrmsr": 1 if native_entry else 5}, sites
+    expected_sites = {"iretq": 0, "sysretq": 0, "wrmsr": 1} if native_return else {"iretq": 1, "sysretq": 1 if native_entry else 2, "wrmsr": 1 if native_entry else 5}
+    assert sites == expected_sites, sites
     if native_entry:
         initial_entry = assembly.split("<anon_start>:", 1)[1].split("<anon_syscall_gateway>:", 1)[0]
         assert not re.search(r"\b(?:iretq|sysretq|wrmsr)\s*$", initial_entry, re.M)
@@ -196,7 +249,7 @@ def link_case(out, name, objects, define=None, native_entry=False):
     assert len(header) == 1
     vma = int(header[0][3], 16)
     ranges, hashes = [], {}
-    for label, entry, original_entry in components(native_entry):
+    for label, entry, original_entry in components(native_entry, native_return):
         raw = text_bytes(objects[label])
         at = symbol(guest, entry) - symbol(objects[label], original_entry) - vma
         assert at >= 0 and text[at:at + len(raw)] == raw
@@ -222,6 +275,24 @@ def link_case(out, name, objects, define=None, native_entry=False):
                       "anon_native_gdtr", "anon_native_gdt_before", "anon_native_msrs",
                       "anon_native_lstar", "anon_entry_record"):
             symbols[label] = symbol(guest, label)
+    if native_return:
+        for label in ("anon_return_request", "anon_return_reply", "anon_return_frame", "anon_return_context", "native_restore_user_frame", "anon_returns", "anon_returns_end"):
+            symbols[label] = symbol(guest, label)
+        resumes = ["fault1", "fault2", "fault3", "fault4", "prefix_ro", "fault5", "fault6", "fault7",
+                   "prefix_none_read", "prefix_none_write", "window_boundary", "initial_ro", "initial_none_read", "initial_none_write",
+                   "nx_initial", "nx_revoke", "initial_rx_write"]
+        for label in resumes:
+            symbols["anon_after_" + label] = symbol(guest, "anon_after_" + label)
+        section = directory / "rodata.bin"
+        run(["objcopy", "--only-section=.rodata", "-O", "binary", guest, section])
+        data_header = [r.split() for r in run(["objdump", "-h", guest]).decode().splitlines()
+                       if len(r.split()) >= 6 and r.split()[1] == ".rodata"]
+        assert len(data_header) == 1
+        offset = symbols["anon_returns"] - int(data_header[0][3], 16)
+        size = symbols["anon_returns_end"] - symbols["anon_returns"]
+        assert offset >= 0 and size % 8 == 0
+        symbols["return_sites"] = list(struct.unpack("<" + "Q" * (size // 8), section.read_bytes()[offset:offset + size]))
+        assert symbols["anon_return_frame"] % 16 == 0
     assert symbols["__kernel_start"] == 0x100000 and symbols["__kernel_end"] <= 0x400000
     assert symbols["anon_user_page"] % PAGE == 0
     assert 0 < symbols["anon_user_end"] - symbols["anon_user_page"] <= 2 * PAGE
@@ -239,6 +310,9 @@ def link_case(out, name, objects, define=None, native_entry=False):
         extents += [(symbols[n], symbols[n] + size, n) for n, size in
                     (("anon_native_gdtr", 16), ("anon_native_gdt_before", 72),
                      ("anon_native_msrs", 80), ("anon_native_lstar", 8), ("anon_entry_record", 48))]
+    if native_return:
+        extents += [(symbols[n], symbols[n] + size, n) for n, size in
+                    (("anon_return_request", 176), ("anon_return_reply", 16), ("anon_return_frame", 160), ("anon_return_context", 32))]
     extents.sort()
     assert all(a[1] <= b[0] for a, b in zip(extents, extents[1:])), extents
     assert all(0x100000 <= a < b <= 0x400000 for a, b, _ in extents)
@@ -269,7 +343,7 @@ def parse(raw):
             assert at == len(raw)
             terminal = kind
             break
-        assert kind in "WVKCIMJSHGgqblsmutfzvned", (kind, at)
+        assert kind in "WVKCIMJSHGgqblsmutfzvnedcrh", (kind, at)
         assert at + 8 <= len(raw)
         size = struct.unpack_from("<Q", raw, at)[0]
         at += 8
@@ -301,7 +375,7 @@ def validate_pt(raw, owner):
     assert all(entry & 3 != 2 for entry in actual)
 
 
-def check_output(name, raw, symbols, native_entry=False, qualification=None):
+def check_output(name, raw, symbols, native_entry=False, qualification=None, native_return=False, return_qualification=None):
     frames, terminal, failure = parse(raw)
     assert [kind for kind, _ in frames[:9]] == list("WVKCEIMJS")
     initial = dict(frames[:9])
@@ -380,10 +454,48 @@ def check_output(name, raw, symbols, native_entry=False, qualification=None):
             entry_evidence.update(negative_control="DETECTED", invalid_entry_reached_full_program=True,
                                   witness="Deleting the mandatory-bit guard admits an invalid entry frame into all 73 user syscalls.")
             name = "native"
-    calls, faults, history = [], [], []
+    calls, faults, history, user_returns = [], [], [], []
+    pending_return = None
     live_table = bytes(PAGE)
-    while cursor < len(frames) and frames[cursor][0] in ("q", "f"):
+    while cursor < len(frames) and frames[cursor][0] in ("q", "f", "c"):
         kind, payload = frames[cursor]
+        if kind == "c":
+            assert native_return and pending_return is not None and len(payload) == 176
+            assert frames[cursor + 1][0] == "r" and frames[cursor + 2][0] == "h"
+            actual_frame = frames[cursor + 1][1]
+            kernel_cs, kernel_ss, kernel_flags, kernel_rsp = struct.unpack("<4Q", frames[cursor + 2][1])
+            code, receipt, expected_frame = user_frame_model(payload, 16, b"\xa9" * 160)
+            assert code == 0 and receipt == struct.pack("<2Q", 0, 20)
+            if name == "native-return-wrong-r12":
+                expected_frame = setword(expected_frame, 24, struct.unpack_from("<Q", expected_frame, 16)[0])
+            assert actual_frame == expected_frame
+            operation, result, target, cs, flags, rsp, ss, *captured = struct.unpack("<22Q", payload)
+            assert (operation, cs, rsp, ss) == (pending_return, 0x43, USER_TOP, 0x3B)
+            assert (kernel_cs, kernel_ss) == ((0x08, 0x10) if operation == 1 else (0x18, 0))
+            assert not kernel_flags & 0x200
+            assert kernel_rsp == symbols["stack_top"] - (144 if operation == 1 else 192)
+            if operation == 1:
+                assert result == calls[-1]["result"] & U64
+                assert target == symbols["return_sites"][len(calls) - 1]
+                assert captured[1] == target and captured[8] == flags
+            else:
+                resume_labels = ["fault1", "fault2", "fault3", "fault4", "prefix_ro", "fault5", "fault6", "fault7"]
+                if name not in PREFIX_REFUSALS:
+                    resume_labels += ["prefix_none_read", "prefix_none_write"]
+                resume_labels += ["window_boundary", "initial_ro", "initial_none_read", "initial_none_write", "nx_initial", "nx_revoke", "initial_rx_write"]
+                expected_target = USER_BASE + symbols["anon_after_" + resume_labels[len(faults) - 1]] - symbols["anon_user_page"]
+                assert target == expected_target and flags == faults[-1]["flags"] and result == 0
+                assert flags & 0x10000
+            user_returns.append(dict(kind="syscall" if operation == 1 else "page-fault", sequence=len(calls) - 1 if operation == 1 else len(faults) - 1,
+                                     rip=target, flags=flags, user_rsp=rsp, frame_sha256=sha(actual_frame), capture_sha256=sha(payload),
+                                     kernel_cs=kernel_cs, kernel_ss=kernel_ss, kernel_flags=kernel_flags, kernel_rsp=kernel_rsp))
+            pending_return = None
+            cursor += 3
+            continue
+        assert pending_return is None
+        pending_return = 2 if kind == "f" else 1 if native_return else None
+        if not native_return:
+            pending_return = None
         if kind == "f":
             address, index, error, rip, cs, flags, rsp, ss = struct.unpack("<8Q", payload)
             fault_specs = [
@@ -528,7 +640,29 @@ def check_output(name, raw, symbols, native_entry=False, qualification=None):
                           parent_after=after_pde, cr3=before_cr3,
                           unchanged_on_refusal=not published))
         cursor += 7
-    if name in ("missing-flush", "missing-zero", "missing-nx", "missing-write-revoke", "missing-none-revoke", "omitted-protection-prefix", "initial-read-writable", "initial-none-accessible", "missing-execute-revoke"):
+    assert pending_return is None
+    if native_return:
+        assert len(user_returns) == len(calls) + len(faults)
+    if name == "native-return-deleted-terminal":
+        assert native_return and terminal == "F" and failure == (16, 0)
+        assert len(calls) == len(user_returns) == 1 and not faults
+        assert frames[cursor][0] == "d" and cursor + 1 == len(frames)
+        rip, cs, flags, rsp, ss = struct.unpack("<5Q", frames[cursor][1])
+        assert rip == symbols["native_restore_user_frame"] + return_qualification["deleted_terminal_offset"]
+        assert cs == 0x08 and ss == 0x10 and not flags & 0x200
+        assert rsp == symbols["anon_return_frame"] + 120
+        terminal_evidence = dict(negative_control="DETECTED", witness="Deleting the actual full-frame IRET reaches its exact native CPL0 UD2 after all register pops.",
+                                 native_fault_rip=rip, native_fault_rsp=rsp)
+    elif name in ("native-return-missing-r12", "native-return-wrong-r12"):
+        assert native_return and terminal == "F" and failure == (16, 1)
+        assert len(calls) == len(user_returns) == 1 and not faults
+        assert frames[cursor][0] == "v" and cursor + 1 == len(frames)
+        value, index, _, stage = struct.unpack("<4Q", frames[cursor][1])
+        assert index == 8 and stage == 1
+        assert value == (0xDECAFBAD12345678 if name == "native-return-missing-r12" else 0x44556677)
+        terminal_evidence = dict(negative_control="DETECTED", witness="Actual CPL3 register comparison exposes the exact incorrect R12 after native full-frame return.",
+                                 observed_user_register="r12", observed_user_word=value, user_stage=stage)
+    elif name in ("missing-flush", "missing-zero", "missing-nx", "missing-write-revoke", "missing-none-revoke", "omitted-protection-prefix", "initial-read-writable", "initial-none-accessible", "missing-execute-revoke"):
         assert terminal == "F" and failure is not None
         assert frames[cursor][0] == "v" and cursor + 1 == len(frames)
         value, address, remaining, user_stage = struct.unpack("<4Q", frames[cursor][1])
@@ -640,7 +774,8 @@ def check_output(name, raw, symbols, native_entry=False, qualification=None):
     return dict(runtime_firmware_rows=len(initial["C"]) // 24, discovered_arenas=arenas,
                 discovered_physical_pages=all_pages, pmm_bytes=len(pmm),
                 raw_firmware_sha256=sha(wire), canonical_sha256=sha(initial["C"]),
-                calls=calls, faults=faults, terminal=terminal, **terminal_evidence, **entry_evidence)
+                calls=calls, faults=faults, terminal=terminal, native_full_user_return=native_return, user_return_frames=user_returns,
+                **terminal_evidence, **entry_evidence)
 
 
 def main():
@@ -650,7 +785,13 @@ def main():
     parser.add_argument("--qemu", default="qemu-system-x86_64")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--native-entry", action="store_true", help="Use pinned typed MSR setup and initial IRET; retain all memory cases.")
+    parser.add_argument("--native-return", action="store_true", help="Use separately qualified native full user IRET for syscall and page-fault return.")
+    parser.add_argument("--return-compiler-dir", type=Path)
     args = parser.parse_args()
+    if args.native_return:
+        args.native_entry = True
+        if args.return_compiler_dir is None:
+            parser.error("--native-return requires --return-compiler-dir")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     core = args.compiler.resolve()
@@ -658,20 +799,31 @@ def main():
     kernel = compiler_dir / "compiler-rebuilt-2"
     assert sha(core.read_bytes()) == COMPILER_SHA and sha(kernel.read_bytes()) == KERNEL_SHA
     qualification = validate_compiler(compiler_dir)
-    input_paths = [ROOT / "src" / (name + ".hepta") for name, _, _ in components(args.native_entry)]
+    return_compiler = return_identity = None
+    if args.native_return:
+        from tools.bootstrap_hia_user_frame import validate_compiler as validate_return_compiler
+        return_directory = args.return_compiler_dir.resolve()
+        return_identity = validate_return_compiler(return_directory)
+        return_compiler = return_directory / "compiler-rebuilt-2"
+    input_paths = [ROOT / "src" / (name + ".hepta") for name, _, _ in components(args.native_entry, args.native_return)]
     input_paths += [FIXTURE, ROOT / "tests/fixtures/pmm_multi_init.S",
                     ROOT / "arch/x86_64/linker.ld", Path(__file__),
                     ROOT / "tests/guest_anon_linux.py", ROOT / "tests/test_guest_anon_native.py",
                     ROOT / "tests/test_pmm_multi_arena.py", ROOT / "tests/test_pmm_multi_arena_qemu.py",
                     ROOT / "tests/test_pmm_multi_init.py", ROOT / "tests/test_multiboot_mmap.py",
                     ROOT / "tools/guest_anon.mk", ROOT / "tools/bootstrap_hia_kernel.py",
-                    ROOT / "compatibility/hia-kernel-toolchain-lock.json", ROOT / "tests/native_guest_entry.py"]
+                    ROOT / "compatibility/hia-kernel-toolchain-lock.json", ROOT / "tests/native_guest_entry.py",
+                    ROOT / "tests/test_x86_user_return_frame.py"]
+    if args.native_return:
+        input_paths += [ROOT / "tools/bootstrap_hia_user_frame.py", ROOT / "tools/hia_user_frame_overlay.py", ROOT / "compatibility/hia-user-frame-toolchain-lock.json"]
     frozen = {path: path.read_bytes() for path in input_paths}
     report = dict(schema="heptakernel.guest-anon-qemu.v1", status="FAIL", full_linux_acceptance="HOLD",
                   exclusive_owner_only=True, cpu_count=1, virtual_slots=64,
                   source_commit=run(["git", "-C", ROOT, "rev-parse", "HEAD"]).decode().strip(),
-                  native_initial_entry=args.native_entry,
-                  remaining_assembly=["32-bit mode/NX bootstrap", "syscall register transport and SYSRET return", "page-fault IRET return", "independent observer"],
+                  native_initial_entry=args.native_entry, native_full_user_return=args.native_return,
+                  user_return_compiler_identity=return_identity,
+                  remaining_assembly=(["32-bit mode/NX bootstrap", "syscall and exception capture/coordination", "independent observer"] if args.native_return else
+                                      ["32-bit mode/NX bootstrap", "syscall register transport and SYSRET return", "page-fault IRET return", "independent observer"]),
                   core_compiler_sha256=COMPILER_SHA, kernel_compiler_sha256=KERNEL_SHA,
                   qemu_version=run([args.qemu, "--version"]).decode().splitlines()[0],
                   kernel_qualification=qualification, fixture_sha256=sha(FIXTURE.read_bytes()),
@@ -679,7 +831,7 @@ def main():
                   frozen_inputs={str(path.relative_to(ROOT)): sha(data) for path, data in frozen.items()},
                   cases=[])
     try:
-        objects, controls, report["sources"] = build_objects(out, core, kernel, args.native_entry)
+        objects, controls, report["sources"] = build_objects(out, core, kernel, args.native_entry, return_compiler)
         cases = [("native", None, None, 33)]
         cases += [(name, define, None, 33) for name, (define, _) in REFUSALS.items()]
         cases += [(name, define, None, 33) for name, (define, _) in PREFIX_REFUSALS.items()]
@@ -700,11 +852,19 @@ def main():
                       ("native-iret-deleted-guard", "ANON_NATIVE_IRET_MISSING_BIT", controlled["native-iret-deleted-guard"], 33),
                       ("native-msr-stale", "ANON_NATIVE_MSR_STALE", None, 35)]
             cases += [(name, None, controlled[name], 35) for name in MSR_DELETIONS]
+        user_return_qualification = None
+        if args.native_return:
+            user_return_qualification = json.loads((return_directory / "report.json").read_text())["user_frame"]
+            assert sha(text_bytes(objects["x86_user_iret_frame"])) == user_return_qualification["text_sha256"]
+            controlled, controls_qualification = return_controls(out, objects, core, report["sources"])
+            user_return_qualification = {**user_return_qualification, **controls_qualification}
+            report["user_return_qualification"] = user_return_qualification
+            cases += [(name, None, controlled[name], 35) for name in controlled]
         for name, define, replacement, expected_exit in cases:
             selected = dict(objects)
             if replacement:
                 selected[replacement[0]] = replacement[1]
-            image, symbols, bindings = link_case(out, name, selected, define, args.native_entry)
+            image, symbols, bindings = link_case(out, name, selected, define, args.native_entry, args.native_return)
             for machine, memory in (("pc", "8M"), ("q35", "12M")):
                 command = [args.qemu, "-machine", machine, "-cpu", "qemu64", "-smp", "1",
                            "-m", memory, "-accel", "tcg", "-display", "none", "-serial", "none",
@@ -720,7 +880,7 @@ def main():
                            output_bytes=len(result.stdout), output_sha256=sha(result.stdout),
                            stderr=result.stderr.decode(errors="replace"))
                 assert result.returncode == expected_exit, (name, machine, result.returncode, result.stdout[-40:].hex())
-                row["evidence"] = check_output(name, result.stdout, symbols, args.native_entry, entry_qualification)
+                row["evidence"] = check_output(name, result.stdout, symbols, args.native_entry, entry_qualification, args.native_return, user_return_qualification)
                 row["status"] = "PASS"
                 print(json.dumps(dict(case=name, machine=machine, status="PASS", seconds=row["seconds"])), flush=True)
         report["linux_oracle"] = linux_oracle(out)
@@ -737,6 +897,8 @@ def main():
         assert all(path.read_bytes() == data for path, data in frozen.items())
         assert sha(core.read_bytes()) == COMPILER_SHA and sha(kernel.read_bytes()) == KERNEL_SHA
         assert validate_compiler(compiler_dir) == qualification
+        if args.native_return:
+            assert validate_return_compiler(return_directory) == return_identity
         for name, source in report["sources"].items():
             obj = out / (name + ".o")
             assert sha(obj.read_bytes()) == source["object_sha256"] and sha(text_bytes(obj)) == source["text_sha256"]

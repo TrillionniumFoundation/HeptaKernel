@@ -400,6 +400,30 @@ frames, including the deliberately admitted invalid-frame control. Each ordinary
 memory program has exactly 73 calls and 17 faults. Both campaigns compare
 the same 69 raw Linux observations and seventeen actual SIGSEGV probes.
 
+## Full native syscall and page-fault return
+
+`--native-return` adds a separately locked full integer-frame IRET compiler to
+the existing native-entry campaign. Native Core HIA constructs a 160-byte frame
+from the actual captured registers, and the new typed terminal restores all 15
+GPRs and the complete user IRET frame, including actual page-fault RF. The
+selected assembly observer contains no IRET or SYSRET. Syscalls return through
+native IRET; this is not a native SYSRET implementation.
+
+The user program checks all 12 syscall-preserved registers after each returning
+call and all 15 GPRs after every expected page fault. The independent observer
+records and reconstructs every capture, prepared frame, current CS/SS and live
+supervisor stack before the terminal. Existing mapping, protection, partial-effect,
+allocator, syscall-result and Linux-oracle checks remain in the same full program.
+Deleted-terminal, missing-register restoration and wrong native frame construction
+controls require their exact native trap or actual erroneous user-register value.
+
+The compiler profile, wire contract, refusal atomicity, register tests and
+remaining assembly boundary are described in
+[`native-user-return.md`](native-user-return.md). The two earlier compiler pins
+and both earlier return campaigns remain unchanged. This removes the actual
+privilege-return transport from this bounded integrated memory guest; general
+Linux exception recovery, signals, FPU/SIMD state and process ownership remain open.
+
 ## Reproduction and scope
 
 With both pinned compilers installed as described in `docs/build.md`:
@@ -408,9 +432,12 @@ With both pinned compilers installed as described in `docs/build.md`:
 make -f Makefile -f tools/guest_anon.mk test-guest-anon-native
 make -f Makefile -f tools/guest_anon.mk test-guest-anon-boot
 make -f Makefile -f tools/guest_anon.mk test-guest-anon-native-entry
+# Requires the separately qualified user-frame compiler in addition to both pins above.
+make -f Makefile -f tools/guest_anon.mk test-x86-user-return-frame
+make -f Makefile -f tools/guest_anon.mk test-guest-anon-native-return
 ```
 
-The dedicated push/PR workflow rebuilds both compiler pins, runs the native
+The dedicated push/PR workflow rebuilds all three explicit compiler pins, runs the native
 model/guard campaign and real guest campaign, and preserves their complete
 artifacts. The older discovery fixture is also rerun separately; its unchanged
 default path retains all 18 PC/Q35 cases.
@@ -445,6 +472,8 @@ Initial mmap protection and its native-entry/legacy regressions are retained in
 `validation/guest-anon-initial-protection-20261205/`.
 RX/RWX, instruction-fetch faults, execute revocation and the full native-entry
 and legacy regressions are retained in `validation/guest-anon-execute-20261205/`.
+Full native integer return and both previous-return regressions are retained in
+`validation/guest-anon-native-return-20261205/`.
 The workflow runs these
 campaigns from source on each affected main-branch push. The complete Linux
 `mprotect` obligation remains open: execute-only/protection-key semantics, VMA splitting

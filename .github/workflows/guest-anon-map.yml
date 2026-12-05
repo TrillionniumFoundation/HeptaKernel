@@ -19,6 +19,9 @@ on:
       - src/x86_tss_state.hepta
       - src/x86_syscall_stack_admit.hepta
       - src/x86_syscall_return_frame.hepta
+      - src/x86_user_return_frame.hepta
+      - src/x86_user_iret_frame.hepta
+      - tests/test_x86_user_return_frame.py
       - src/x86_iret_user.hepta
       - src/x86_syscall_setup.hepta
       - tests/native_guest_entry.py
@@ -34,6 +37,9 @@ on:
       - arch/x86_64/linker.ld
       - tools/bootstrap_hia.py
       - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_user_frame.py
+      - tools/hia_user_frame_overlay.py
+      - compatibility/hia-user-frame-toolchain-lock.json
       - compatibility/hia-toolchain-lock.json
       - compatibility/hia-kernel-toolchain-lock.json
       - tools/guest_anon.mk
@@ -55,6 +61,9 @@ on:
       - src/x86_tss_state.hepta
       - src/x86_syscall_stack_admit.hepta
       - src/x86_syscall_return_frame.hepta
+      - src/x86_user_return_frame.hepta
+      - src/x86_user_iret_frame.hepta
+      - tests/test_x86_user_return_frame.py
       - src/x86_iret_user.hepta
       - src/x86_syscall_setup.hepta
       - tests/native_guest_entry.py
@@ -70,6 +79,9 @@ on:
       - arch/x86_64/linker.ld
       - tools/bootstrap_hia.py
       - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_user_frame.py
+      - tools/hia_user_frame_overlay.py
+      - compatibility/hia-user-frame-toolchain-lock.json
       - compatibility/hia-toolchain-lock.json
       - compatibility/hia-kernel-toolchain-lock.json
       - tools/guest_anon.mk
@@ -80,7 +92,7 @@ jobs:
   native-and-cpl3:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Install the exact emulator with architectural fault RF behavior
         run: |
@@ -108,15 +120,21 @@ jobs:
         run: |
           python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ci-core-compiler
           python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ci-kernel-compiler
+      - name: Reproduce the separately locked full user-frame compiler
+        run: |
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ci-kernel-compiler --output build/ci-user-frame-compiler
       - name: Independent native model and guarded memory
         run: |
-          make -f Makefile -f tools/guest_anon.mk test-guest-anon-native HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler"
+          make -f Makefile -f tools/guest_anon.mk test-guest-anon-native test-x86-user-return-frame HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler"
       - name: Actual CPL3 mappings write protection faults reuse and raw Linux oracle
         run: |
           make -f Makefile -f tools/guest_anon.mk test-guest-anon-boot HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$PWD/build/ci-kernel-compiler"
       - name: Native initial IRET and MSR setup with complete memory regressions and dependency controls
         run: |
           make -f Makefile -f tools/guest_anon.mk test-guest-anon-native-entry HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$PWD/build/ci-kernel-compiler"
+      - name: Full native user-register return through all memory programs and terminal controls
+        run: |
+          make -f Makefile -f tools/guest_anon.mk test-guest-anon-native-return HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$PWD/build/ci-kernel-compiler" HEPTA_USER_FRAME_COMPILER_DIR="$PWD/build/ci-user-frame-compiler"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -124,6 +142,10 @@ jobs:
           path: |
             build/guest-anon-*/
             build/guest-anon-*-report.json
+            build/user-return-frame*/
+            build/user-return-frame-native-report.json
+            build/ci-user-frame-compiler/user-frame-bootstrap-report.json
+            build/ci-user-frame-compiler/report.json
             build/ci-core-compiler/bootstrap-report.json
             build/ci-kernel-compiler/kernel-bootstrap-report.json
             build/ci-kernel-compiler/report.json
