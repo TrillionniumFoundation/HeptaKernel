@@ -1,0 +1,76 @@
+# One native HIA Ethernet endpoint
+
+`src/net_ethernet_endpoint.hepta` dispatches Ethernet types 0x0806, 0x0800 and
+0x86dd to ARP, IPv4 UDP echo and ICMPv6 echo in one native function. The same
+linked object processes interleaved protocols on one e1000 device with the
+existing independent RX and TX queues. No protocol bridge or buffer-view
+adapter is linked into this path.
+
+The component function bodies are retained byte for byte from
+`net_ethernet_arp.hepta`, `net_ethernet_udp.hepta` and
+`net_ethernet_icmp6.hepta`. The campaign checks their identity before compiling
+and retains the complete composed HIA source digest. The Core compiler emits
+all protocol calls directly. The first 14 bytes are required before reading
+the Ethernet type; unknown types return refusal without any output write.
+Each selected protocol then enforces its existing address, length, checksum
+and output-capacity contract. No output or input buffer may alias another.
+
+The owned addresses remain MAC `52:54:00:12:34:56`, IPv4 `192.0.2.2`, and IPv6
+`fd00::2`; UDP echo listens on port 7. ARP replies accept both broadcast and
+owned unicast requests, including zero-source-address probes. IPv4 UDP
+preserves payloads through 1472 bytes and explicitly zeroes Ethernet padding.
+The IPv6 component retains its original fixed-header ICMPv6 echo behavior.
+This endpoint does not provide neighbor discovery, sockets, routing, TCP,
+fragment reassembly or dynamic interface configuration.
+
+## Removing the IPv6 view adapter
+
+`src/net_ethernet_icmp6.hepta` sequences Ethernet admission, ICMPv6 admission
+and reply, then Ethernet reply construction in HIA. Checked native HIA buffer
+operations add the Ethernet origin to each IPv6 load and store; native HIA
+length calculations subtract that origin from the available views. The
+existing payload, address and checksum rules remain unchanged. The selected
+image links only the native protocol object and the native queue object with
+the machine fixture. It does not link `arch/x86_64/net_ipv6_views.S`.
+
+The older standalone IPv6 test continues to preserve the earlier adapter
+profile for regression comparison. Its remaining assembly is not credited as
+HIA code. Boot, PCI setup and independent observation in the default fixture
+are also explicit transport work; whole Linux acceptance remains HOLD.
+
+## Reproducing the checks
+
+```sh
+make test-net-icmp6-native test-net-endpoint-native \
+  HEPTA_COMPILER=/absolute/path/to/native-compiler
+make test-net-icmp6 test-net-endpoint \
+  HEPTA_COMPILER=/absolute/path/to/native-compiler \
+  HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
+```
+
+The direct ICMPv6 campaign runs the original 2,947 accepted and 1,893 refused
+byte-oracle cases, the original ten protected-page calls, and six new
+read-only-input page-boundary calls. Eight compiled mutations test address,
+checksum, type, Ethernet and payload behavior plus incorrect read/write
+origins. PC and Q35 execute the original 81-frame stream for all nine native
+and mutated versions: 18 actual device runs.
+
+The composed endpoint reruns the complete ARP, UDP and IPv6 host campaigns:
+6,433 accepted and 10,495 refused component cases. It also checks 145 mixed
+frames, 23 dispatch refusals and 32 protected-page calls. Every native object
+is compiled twice with an empty PATH, and all exercised machine text is bound
+to the original object and the linked ELF/QEMU image without modification.
+
+On each board, the independent peer supplies 145 fresh frames after the ready
+marker: 73 valid requests and 72 malformed requests, including unsupported
+Ethernet types. All three protocols alternate on the same device and queues.
+Every rejected frame is followed by a valid recovery request. The peer checks
+every byte of all 73 replies while RX and TX wrap nine and four times. Six
+compiled mutations misroute each protocol, bypass ARP ownership, emit an
+invalid zero UDP checksum, or use the wrong IPv6 origin. All are detected by
+both host and actual-device observers, for 14 mixed-protocol device runs.
+Timeouts and unrelated faults fail the campaign.
+
+Source-bound reports, compiler identities, per-frame observations and logs
+are retained in `validation/native-icmp6-20261205/` and
+`validation/native-endpoint-20261205/`.
