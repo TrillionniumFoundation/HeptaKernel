@@ -1,4 +1,19 @@
 # Direct native HIA icmp6 replies through the existing independent e1000 queues.
+.PHONY: test-net-icmp4-native test-net-icmp4
+
+test-net-icmp4-native: check-compiler | build
+	@set -eu; out=$$(mktemp -d build/net-icmp4-native.XXXXXX); \
+	$(PYTHON) -I -S -B tests/test_net_icmp4.py --core-compiler "$(HEPTA_COMPILER)" \
+	  --output "$$out/campaign"; \
+	cp "$$out/campaign/report.json" build/net-icmp4-native-report.json
+
+test-net-icmp4: check-compiler | build
+	@set -eu; out=$$(mktemp -d build/net-icmp4-qemu.XXXXXX); \
+	$(PYTHON) -I -S -B tests/test_net_icmp4.py --core-compiler "$(HEPTA_COMPILER)" \
+	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" \
+	  --output "$$out/campaign"; \
+	cp "$$out/campaign/report.json" build/net-icmp4-report.json
+
 .PHONY: test-net-icmp6-native test-net-icmp6
 
 test-net-icmp6-native: check-compiler | build
