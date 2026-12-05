@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-coverage.v1",
-  "snapshot": "hia-native-execution-vfs-network-20261205",
+  "snapshot": "hia-five-protocol-native-return-vfs-20261205",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "full_rewrite_complete": false,
   "baseline": {
@@ -50,7 +50,10 @@
         "src/x86_iret_user.hepta",
         "src/x86_syscall_setup.hepta",
         "src/x86_e1000_pci.hepta",
-        "src/net_ethernet_endpoint.hepta"
+        "src/net_ethernet_endpoint.hepta",
+        "src/x86_user_return_frame.hepta",
+        "src/x86_user_iret_frame.hepta",
+        "src/x86_e1000_discover.hepta"
       ],
       "evidence": [
         {
@@ -60,9 +63,17 @@
         {
           "path": "validation/native-ndp-endpoint-20261205/checkpoint.json",
           "sha256": "77607aae89e21da3dd73eb0092b5170c09de90f9fb76ab7345d73bc5cab3d5e6"
+        },
+        {
+          "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+          "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+        },
+        {
+          "path": "validation/five-protocol-endpoint-20261205/checkpoint.json",
+          "sha256": "886fc81c7f36534e233aacee69f91a1e9657510058c9ccd3651ed99dcbedca94"
         }
       ],
-      "verified_subset": "Native HIA initial CPL3 entry, MSR setup, bounded page publication, PCI setup and protocol paths; boot, exception/syscall register transport and returns still contain assembly."
+      "verified_subset": "Native HIA full integer-register CPL3 return is adopted for actual anonymous-memory syscalls and page faults, including RF-bearing fault frames; native PCI discovery and five protocol bodies are composed. Bootstrap, entry/register capture, VFS return and independent observers still include assembly."
     },
     {
       "id": "hia-machine-semantics",
@@ -74,7 +85,9 @@
         "src/x86_syscall_setup.hepta",
         "src/x86_guest_anon_publish.hepta",
         "src/x86_e1000_pci.hepta",
-        "src/x86_e1000_ndp_multicast.hepta"
+        "src/x86_e1000_ndp_multicast.hepta",
+        "src/x86_user_return_frame.hepta",
+        "src/x86_user_iret_frame.hepta"
       ],
       "evidence": [
         {
@@ -84,9 +97,17 @@
         {
           "path": "validation/native-ndp-20261205/checkpoint.json",
           "sha256": "d81d8806c7e94782d91d1cc135449f14afbbd3db859e11a974f0c210eab8460f"
+        },
+        {
+          "path": "validation/user-frame-integration-20261205.json",
+          "sha256": "6d8d053475e3f500853149086246d308a5d0524aecfd4dbd3950c13ebd8a6f32"
+        },
+        {
+          "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+          "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
         }
       ],
-      "verified_subset": "Pinned native kernel compiler exercises typed privilege, IRET initial entry, MMIO/port I/O and page publication. Full preserved-register CPL3 return and SMP semantics are not closed."
+      "verified_subset": "Separately locked native user-frame compiler admits and restores all 15 integer registers plus RIP/CS/RFLAGS/RSP/SS, including actual RF-bearing page-fault returns. General exception entry, SIMD/FPU/FS/GS, ownership and SMP semantics remain open."
     },
     {
       "id": "reproducible-build",
@@ -97,7 +118,9 @@
         "tools/bootstrap_hia.py",
         "tools/bootstrap_hia_kernel.py",
         "compatibility/hia-toolchain-lock.json",
-        "compatibility/hia-kernel-toolchain-lock.json"
+        "compatibility/hia-kernel-toolchain-lock.json",
+        "tools/bootstrap_hia_user_frame.py",
+        "tools/hia_user_frame_overlay.py"
       ],
       "evidence": [
         {
@@ -107,9 +130,17 @@
         {
           "path": "validation/native-ndp-endpoint-20261205/checkpoint.json",
           "sha256": "77607aae89e21da3dd73eb0092b5170c09de90f9fb76ab7345d73bc5cab3d5e6"
+        },
+        {
+          "path": "validation/user-frame-integration-20261205.json",
+          "sha256": "6d8d053475e3f500853149086246d308a5d0524aecfd4dbd3950c13ebd8a6f32"
+        },
+        {
+          "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+          "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
         }
       ],
-      "verified_subset": "Locked Core and kernel compiler qualification, empty-PATH repeated object compilation and exact linked-text/image bindings for bounded fixtures; no whole-kernel all-architecture reproducible build claim."
+      "verified_subset": "Separate locked Core, kernel and user-frame compiler profiles have source/object identities and repeated empty-PATH rebuild/compilation checks. No whole-kernel all-architecture reproducibility claim."
     },
     {
       "id": "boot-platforms",
@@ -119,15 +150,20 @@
       "implementation_paths": [
         "src/x86_iret_user.hepta",
         "tests/native_guest_entry.py",
-        "tests/fixtures/guest_anon_map.S"
+        "tests/fixtures/guest_anon_map.S",
+        "src/x86_user_iret_frame.hepta"
       ],
       "evidence": [
         {
           "path": "validation/guest-anon-execute-20261205/checkpoint.json",
           "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        },
+        {
+          "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+          "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
         }
       ],
-      "verified_subset": "Actual anonymous-memory and VFS CPL3 programs use native MSR/IRET initial entry on PC and Q35; mode transition and preserved-register return transport remain assembly."
+      "verified_subset": "Actual PC/Q35 anonymous-memory guests use native initial entry and full integer-register syscall/page-fault return. Existing VFS guests have native initial entry. Mode transition, bootstrap and register capture remain assembly; VFS full-return adoption is not yet qualified."
     },
     {
       "id": "memory-management",
@@ -174,9 +210,17 @@
         {
           "path": "validation/guest-anon-execute-20261205/checkpoint.json",
           "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        },
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        },
+        {
+          "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+          "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
         }
       ],
-      "verified_subset": "Bounded live CPL3 VFS and memory syscall programs compared against raw Linux operations; this does not complete any of the 422 full baseline syscall obligations."
+      "verified_subset": "Bounded live CPL3 VFS and memory syscall programs are compared against raw Linux operations. Fifteen x86-64 rows record bounded IN_PROGRESS subsets; none of the 422 complete baseline obligations is verified, and no x32 ABI qualification is implied."
     },
     {
       "id": "vfs-filesystems",
@@ -186,15 +230,20 @@
       "implementation_paths": [
         "src/vfs_open_owner.hepta",
         "src/vfs_fd_table_ops.hepta",
-        "src/vfs_ram_file_truncate.hepta"
+        "src/vfs_ram_file_truncate.hepta",
+        "src/vfs_open_existing_path.hepta"
       ],
       "evidence": [
         {
           "path": "validation/native-guest-open-replace-20261205/checkpoint.json",
           "sha256": "6eabff4c86beeec33f698ea0b3196a16586aab2b43e59030fbcfe44257176818"
+        },
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
         }
       ],
-      "verified_subset": "Canonical bounded RAM-inode/OFD composition supports open, duplicate, close, read/write, positional I/O, seek, ftruncate and dup2/dup3 replacement/reclamation. General paths, mounts, persistent filesystems and full Linux VFS semantics remain open."
+      "verified_subset": "Canonical two-inode/eight-FD/eight-OFD RAM composition supports existing-path openat including O_TRUNC, duplicate, close, read/write, positional I/O, seek, ftruncate and dup2/dup3 reclamation. General namespace, mounts, persistent filesystems, file-backed execve and full Linux VFS semantics remain open."
     },
     {
       "id": "block-storage",
@@ -214,7 +263,8 @@
         "src/net_ethernet_arp.hepta",
         "src/net_ethernet_udp.hepta",
         "src/net_ethernet_icmp6.hepta",
-        "src/net_ethernet_ndp.hepta"
+        "src/net_ethernet_ndp.hepta",
+        "src/net_ethernet_icmp4.hepta"
       ],
       "evidence": [
         {
@@ -224,9 +274,13 @@
         {
           "path": "validation/native-ndp-20261205/checkpoint.json",
           "sha256": "d81d8806c7e94782d91d1cc135449f14afbbd3db859e11a974f0c210eab8460f"
+        },
+        {
+          "path": "validation/five-protocol-endpoint-20261205/checkpoint.json",
+          "sha256": "886fc81c7f36534e233aacee69f91a1e9657510058c9ccd3651ed99dcbedca94"
         }
       ],
-      "verified_subset": "One actual e1000 path processes interleaved ARP, UDP echo, ICMPv6 echo and owned-address Neighbor Discovery; an adaptive peer learns the address before Echo. No sockets, routing, TCP, neighbor cache/NUD or asynchronous receive qualification."
+      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP and ICMP Echo, IPv6 ICMP Echo and owned-address NDP. Discovered layouts, an eight-frame RX backlog and actual external-peer IPv4/IPv6 learning are qualified. Sockets, routing, TCP integration, kernel neighbor cache/NUD, IRQ-driven service and unbounded producer safety remain open."
     },
     {
       "id": "drivers-platforms",
@@ -236,15 +290,26 @@
       "implementation_paths": [
         "src/x86_e1000_pci.hepta",
         "src/net_e1000_split_queue.hepta",
-        "src/x86_e1000_ndp_multicast.hepta"
+        "src/x86_e1000_ndp_multicast.hepta",
+        "src/x86_e1000_discover.hepta",
+        "src/x86_e1000_pci_discovered.hepta",
+        "src/net_e1000_discovered_queue.hepta"
       ],
       "evidence": [
         {
           "path": "validation/native-ndp-20261205/checkpoint.json",
           "sha256": "d81d8806c7e94782d91d1cc135449f14afbbd3db859e11a974f0c210eab8460f"
+        },
+        {
+          "path": "validation/discovered-e1000-pci-20261205/checkpoint.json",
+          "sha256": "fb56950267390ea7648ceca3d607d30300d6657f0e7d57bb781286d2e33f3610"
+        },
+        {
+          "path": "validation/five-protocol-endpoint-20261205/checkpoint.json",
+          "sha256": "886fc81c7f36534e233aacee69f91a1e9657510058c9ccd3651ed99dcbedca94"
         }
       ],
-      "verified_subset": "Typed native e1000 PCI setup, independent RX/TX queue operations and selective multicast-table programming with actual DMA and independent snapshots. Fixed-device fixture and exclusive-owner scope do not cover general drivers."
+      "verified_subset": "Native read-only PCI discovery traverses bounded firmware-configured bridges and initializes a unique e1000 with BAR-bound queues. Seven QEMU layouts, independent RX/TX ownership and multicast programming are tested. Resource allocation, bridge reconfiguration, hotplug, IOMMU, SMP CF8 serialization and physical devices remain open."
     },
     {
       "id": "security-isolation",
@@ -2748,10 +2813,20 @@
       "name": "read",
       "entry": "sys_read",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_route.hepta",
+        "src/vfs_ram_file.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 read into bounded admitted user ranges with shared OFD cursors. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 1,
@@ -2759,10 +2834,20 @@
       "name": "write",
       "entry": "sys_write",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_route.hepta",
+        "src/vfs_ram_file.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 write from bounded admitted user ranges, including append and shared inode contents. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 2,
@@ -2781,10 +2866,19 @@
       "name": "close",
       "entry": "sys_close",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_final_close.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 close with final OFD reclamation and descriptor reuse. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 4,
@@ -2836,10 +2930,19 @@
       "name": "lseek",
       "entry": "sys_lseek",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_ram_file_seek.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 lseek over bounded existing RAM files with shared OFD cursor semantics. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 9,
@@ -2847,10 +2950,24 @@
       "name": "mmap",
       "entry": "sys_mmap",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/guest_anon_map.hepta",
+        "src/guest_anon_shadow.hepta",
+        "src/x86_guest_anon_publish.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        },
+        {
+          "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+          "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 anonymous mmap in the exclusive-owner bounded anonymous-page profile, with R/RW/NONE/RX/RWX permissions and real protection/fetch faults where applicable. General VMAs, file mappings, COW, reclaim, SMP and x32 ABI remain unqualified."
     },
     {
       "number": 10,
@@ -2858,10 +2975,24 @@
       "name": "mprotect",
       "entry": "sys_mprotect",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/guest_anon_map.hepta",
+        "src/guest_anon_shadow.hepta",
+        "src/x86_guest_anon_publish.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        },
+        {
+          "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+          "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 mprotect in the exclusive-owner bounded anonymous-page profile, with R/RW/NONE/RX/RWX permissions and real protection/fetch faults where applicable. General VMAs, file mappings, COW, reclaim, SMP and x32 ABI remain unqualified."
     },
     {
       "number": 11,
@@ -2869,10 +3000,24 @@
       "name": "munmap",
       "entry": "sys_munmap",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/guest_anon_map.hepta",
+        "src/guest_anon_shadow.hepta",
+        "src/x86_guest_anon_publish.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/guest-anon-execute-20261205/checkpoint.json",
+          "sha256": "cc4cd496aed606c2830a41202fb1134008f80fb0a6f79b4b3b3cd0f3871e6df4"
+        },
+        {
+          "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+          "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 munmap in the exclusive-owner bounded anonymous-page profile, with R/RW/NONE/RX/RWX permissions and real protection/fetch faults where applicable. General VMAs, file mappings, COW, reclaim, SMP and x32 ABI remain unqualified."
     },
     {
       "number": 12,
@@ -2935,10 +3080,20 @@
       "name": "pread64",
       "entry": "sys_pread64",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_route.hepta",
+        "src/vfs_ram_file_pread.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 pread64 using the actual R10 offset without changing the shared cursor. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 18,
@@ -2946,10 +3101,20 @@
       "name": "pwrite64",
       "entry": "sys_pwrite64",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_route.hepta",
+        "src/vfs_ram_file_pwrite.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 pwrite64 using the actual R10 offset without changing the shared cursor. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 19,
@@ -3100,10 +3265,19 @@
       "name": "dup",
       "entry": "sys_dup",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_duplicate_lowest.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 dup selecting the lowest free slot and sharing the OFD. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 33,
@@ -3111,10 +3285,19 @@
       "name": "dup2",
       "entry": "sys_dup2",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_table_ops.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 dup2 replacement, same-fd behavior and occupied-destination OFD reclamation. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 34,
@@ -3543,10 +3726,19 @@
       "name": "fcntl",
       "entry": "sys_fcntl",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_fcntl.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 bounded F_DUPFD, F_DUPFD_CLOEXEC, F_GETFD and F_SETFD operations. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 73,
@@ -3598,10 +3790,19 @@
       "name": "ftruncate",
       "entry": "sys_ftruncate",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_ram_file_truncate.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 ftruncate bounded shrink/grow, zero-fill and preserved OFD cursors. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 78,
@@ -5581,10 +5782,19 @@
       "name": "openat",
       "entry": "sys_openat",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_existing_path.hepta",
+        "src/vfs_open_owner.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 openat on admitted existing RAM paths, including O_TRUNC and real FD-exhaustion ordering. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 258,
@@ -5966,10 +6176,19 @@
       "name": "dup3",
       "entry": "sys_dup3",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_open_owner.hepta",
+        "src/vfs_fd_table_ops.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+          "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 dup3 replacement, O_CLOEXEC, same-fd refusal and occupied-destination OFD reclamation. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
     },
     {
       "number": 293,
@@ -7436,6 +7655,38 @@
       "evidence": {
         "path": "validation/native-ndp-endpoint-20261205/checkpoint.json",
         "sha256": "77607aae89e21da3dd73eb0092b5170c09de90f9fb76ab7345d73bc5cab3d5e6"
+      }
+    },
+    {
+      "commit": "25cda9115f74057b7f6fc9308a0a8083e0c7d318",
+      "scope": "Existing-path O_TRUNC and canonical FD/OFD regression",
+      "evidence": {
+        "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
+        "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+      }
+    },
+    {
+      "commit": "ec0457f2eca6ee87b94b43ecf1b2636bef9dca86",
+      "scope": "Separate full integer-register user-frame compiler",
+      "evidence": {
+        "path": "validation/user-frame-integration-20261205.json",
+        "sha256": "6d8d053475e3f500853149086246d308a5d0524aecfd4dbd3950c13ebd8a6f32"
+      }
+    },
+    {
+      "commit": "0672e0ebe1f98ec64db6b8d426433a127b3116dd",
+      "scope": "Actual syscall and RF-bearing page-fault native integer-register return",
+      "evidence": {
+        "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
+        "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+      }
+    },
+    {
+      "commit": "bf1646752fd6111e70d7dc4370fc4f69a6521882",
+      "scope": "Five native protocols, discovered PCI, bounded RX backlog and actual IPv4/IPv6 peer learning",
+      "evidence": {
+        "path": "validation/five-protocol-endpoint-20261205/checkpoint.json",
+        "sha256": "886fc81c7f36534e233aacee69f91a1e9657510058c9ccd3651ed99dcbedca94"
       }
     }
   ]

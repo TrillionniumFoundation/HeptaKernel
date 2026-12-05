@@ -2,57 +2,80 @@
 
 The target remains the complete Linux 7.3.4 source, behavior, ABI, architecture
 and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
-gates and 422 x86-64 syscall obligations remain in scope. The gate aggregator
-continues to report HOLD until their full requirements are met.
+gates and 422 x86-64 syscall obligations remain in scope. Full Linux acceptance
+is **HOLD**; no complete gate or syscall obligation has been marked verified.
 
 ## December 5 execution checkpoint
 
-The current integrated tree adds actual native CPL3 entry, canonical open-file
-objects and Linux-compatible bounded memory permissions, plus one native
-Ethernet endpoint. The corresponding commits and source-bound evidence are:
+The latest implementation checkpoint is `bf164675`, following the native full
+integer-register return in `0672e0e`. Published source and original test
+reports now establish these bounded paths:
 
 | Area | Published change and actual scope | Evidence |
 | --- | --- | --- |
-| Initial user entry | Native MSR configuration and IRET enter real VFS and anonymous-memory user programs; preserved-register syscall/exception returns still use assembly | `validation/guest-anon-native-entry-20261205/` and `validation/native-vfs-entry-20261205/` |
-| Open-file lifetime | `8cd8b35` composes dup2/dup3 replacement, shared OFD reference accounting and final reclamation with real mixed I/O | `validation/native-guest-open-replace-20261205/` |
-| Memory protection | `665a1ed` supports initial/changed R, RW, NONE, RX and RWX protections in the bounded anonymous mapping profile; real execution succeeds only after execute permission is granted | `validation/guest-anon-execute-20261205/` |
-| Neighbor Discovery | `b0891cb` implements owned-address NS/NA in HIA and typed multicast filtering, including DAD flags and readback rollback | `validation/native-ndp-20261205/` |
-| Mixed packet path | `f5f8bcf` runs ARP, UDP, ICMPv6 and NDP through one native entry on one e1000; an adaptive peer learns the MAC from the actual NA before constructing Echo | `validation/native-ndp-endpoint-20261205/` |
+| User return compiler | `ec0457f` adds a separate locked native profile for a 160-byte full integer-register user frame, including RF-bearing fault frames | `validation/user-frame-integration-20261205.json` |
+| Actual user return | `0672e0e` composes Core frame preparation and the native terminal for anonymous-memory SYSCALL and page-fault returns; selected observer code contains no IRET or SYSRET | `validation/guest-anon-native-return-20261205/` |
+| Canonical files | `25cda91` adds existing-path O_TRUNC with Linux allocation ordering, zeroing and retained OFD cursors, on top of seek/ftruncate and dup2/dup3 reclamation | `validation/native-guest-open-otrunc-20261205/` |
+| Memory protection | `665a1ed` covers initial/changed R, RW, NONE, RX and RWX permissions in the bounded anonymous mapping profile, with real execution and protection faults | `validation/guest-anon-execute-20261205/` |
+| PCI discovery | `72107d1` traverses bounded firmware-configured PCI bridges and binds the unique discovered e1000 BAR to native initialization and queues | `validation/discovered-e1000-pci-20261205/` |
+| Five-protocol endpoint | `bf164675` composes ARP, IPv4 UDP, IPv4 ICMP Echo, IPv6 ICMP Echo and NDP in one native endpoint with an eight-frame RX backlog and actual peer address learning | `validation/five-protocol-endpoint-20261205/` |
 
-The executable-memory checkpoint has 56 native-entry and 40 legacy-entry
-PC/Q35 cases, 69 raw Linux syscall comparisons and 17 real host protection
-fault probes. Its normal CPL3 program executes 73 syscalls and 17 exact
-faults. The mixed network checkpoint has 7,542 accepted and 13,409 refused
-host cases, 81 guarded calls and 18 actual device runs; each normal device
-stream receives 193 frames and returns 97 byte-exact replies. Four adaptive
-peer runs additionally demonstrate address learning followed by Echo.
+The full-return integration passed 62 native-return, 56 prior native-entry and
+40 legacy-entry PC/Q35 cases. The new path observed 1,480 syscall transitions,
+286 fault frames and 1,766 independently reconstructed prepared return frames.
+Those totals include negative controls; they are not a count of successful
+returns. The normal guest executes 73 syscalls and 17 exact faults. It is
+compared with 69 Linux operations and 17 real host protection-fault probes.
+The frame preparation unit additionally passed 1,368 model cases, 2,736 guarded
+calls, three inaccessible-input preflights and seven compiled controls.
 
-These are bounded behavioral results. `compatibility/coverage.json` now
-links them to the relevant IN_PROGRESS gates, with no whole gate or complete
-syscall obligation marked verified. The mechanical closure check still exits
-2/HOLD with 17 pending gates, 422 pending syscall obligations, incomplete
-inventory and explicit non-HIA target sources. Its exact manifest and source
-identities are recorded in `validation/full-closure-native-progress-20261205.json`.
+O_TRUNC qualification includes 4,962 native checks, 368 mixed Linux operations,
+six real FD-exhaustion ordering checks and a guest with 89 matching Linux calls,
+including 17 truncating opens. Both native-entry and legacy-entry campaigns
+have 22 PC/Q35 runs. The admitted profile remains two RAM inodes, eight FDs,
+eight OFDs and 4 KiB per file; it is not a general filesystem.
 
-Remote Actions for these newest commits were still queued at inspection;
-`validation/ci-queue-20261205.json` records the actual run IDs and status.
-Earlier successful CI below applies only to its stated historical candidate.
+The five-protocol checkpoint passed 88 device executions: 22 fixed-PCI runs,
+34 discovered mixed runs, eight IPv6 learning runs, 16 bounded-backlog runs
+and eight IPv4 learning runs. Host units recorded 9,559 accepted and 16,973
+refused cases, with 23 extra dispatch refusals and 103 guarded calls. A normal
+mixed stream consumes 241 frames, returns 121 byte-exact replies and drops
+120 invalid frames, wrapping RX 15 times and TX seven times. Every positive
+backlog run actually observed eight completed descriptors. The IPv4 peer
+constructs Echo from the actual ARP reply and sends immediately, without
+waiting for a per-frame completion marker. These remain external-peer learning
+and bounded polling results; no kernel neighbor-cache or IRQ claim is made.
+
+`compatibility/coverage.json` now records bounded IN_PROGRESS subsets for
+read, write, close, lseek, mmap, mprotect, munmap, pread64, pwrite64, dup, dup2,
+fcntl, ftruncate, openat and dup3. Their complete baseline semantics remain
+pending, and common-table entries do not imply x32 ABI qualification. The
+fresh isolated closure check and exact inspected tree are recorded in
+`validation/full-closure-five-protocol-return-20261205.json`; older closure
+reports remain snapshots of their own candidates.
+
+The three push workflows observed for `bf164675` were still queued, with no
+conclusion. Their exact IDs and URLs are in
+`validation/ci-five-protocol-20261205.json`. Earlier successful CI below
+applies only to its stated historical candidate.
 
 ### Next concrete integration blockers
 
-The pinned compiler exposes a five-scalar initial IRET terminal and a full
-kernel-frame restore, but does not expose full preserved-register CPL3 return.
-The initial IRET contract also excludes RF-bearing fault frames. Native
-syscall/exception return therefore requires a qualified compiler extension
-and real register/fault tests; replacing it with a hidden assembly trampoline
-would not close HIA purity.
+The compiler gap for full integer-register CPL3 return is closed for the
+separately qualified profile, and anonymous-memory callers have adopted it.
+Canonical VFS/exec callers still need that adoption. Native syscall/exception
+register capture, bootstrap, extended CPU state, general frame ownership and
+concurrent lifecycle semantics also remain open. The original five-scalar
+initial-entry profile retains its narrower contract.
 
-The current file path still needs general executable-file loading, complete
-old-image teardown and fallible exec rollback. Network integration still needs
-discovered device resources, asynchronous receive/IRQ handling, a neighbor
-cache, sockets and routing. Memory ownership, scheduler/process semantics,
-persistent storage, security, all baseline architectures/drivers and upstream
-workloads remain part of the original full target.
+The file path still needs qualified file-backed execve, old-image teardown and
+fallible rollback. The in-progress file-exec branch is not published or counted
+as passing: its initial QEMU attempt returned EIO at the first open. Network
+integration now has PCI discovery and five protocol bodies, but still needs
+IRQ-driven service, general resource allocation, kernel neighbor caching,
+sockets, routing and transport integration. Memory ownership,
+scheduler/process semantics, persistent storage, security, all baseline
+architectures/drivers and upstream workloads remain part of the full target.
 
 ## Integrated implementation
 
@@ -121,8 +144,9 @@ gates and 422 complete syscall obligations remain pending**. The command exits
 2/HOLD, recorded in `validation/full-closure-2e2ecf7-20261204.json`. Auxiliary
 assembly fixtures also remain explicit non-HIA execution/observation bridges.
 
-The original RF-frame emulator discrepancy remains recorded. e1000 TIPG
-readback and physical wire timing are also unqualified because the tested
+The original narrower-profile RF-frame discrepancy remains recorded as
+historical evidence; the separate full user-frame profile and actual anonymous
+page-fault caller above now qualify RF preservation. e1000 TIPG readback and physical wire timing are also unqualified because the tested
 QEMU model omits that register; the native programming write remains present.
 
 The original foundation replay used the source tree
@@ -144,15 +168,17 @@ object/shared library remain unchanged. The native machine text is unchanged.
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed
-   PIC/PIT, IDT, TSS and CR3 paths. Resolve the recorded QEMU RF frame discrepancy
-   and replace the remaining syscall-setup, entry and bootstrap bridges.
+   PIC/PIT, IDT, TSS, CR3, MSR setup and anonymous user-return paths. Adopt the
+   qualified full user-frame return in remaining callers and replace native
+   entry/register-capture and bootstrap bridges.
 2. Extend the executed sequential/positional I/O and descriptor/ELF paths to
-   dynamic opens, general process-owned FD/OFD lifetime, general exec semantics,
+   a general namespace, process-owned FD/OFD lifetime, general exec semantics,
    old-image removal and fallible loader rollback. The existing ELF transition
-   uses an explicit private opcode and a pre-admitted second image. Extend
+   uses an explicit private opcode and a pre-admitted second image; the new
+   file-backed execve work is not yet qualified. Extend
    native physical allocation into general user mmap/munmap ownership.
-3. Compose the executed device DMA queues with the native protocol components,
-   IRQ delivery and actual guest socket data flow. Qualify dynamic resource
+3. Extend the composed five-protocol device path with IRQ delivery and actual
+   guest socket data flow. Qualify dynamic resource
    allocation, IOMMU isolation and physical devices.
 4. Complete memory ownership/concurrency, scheduler/process lifecycle, signals,
    security isolation, persistent VFS/storage and all architecture/driver
