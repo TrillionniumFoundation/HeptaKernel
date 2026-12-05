@@ -1,6 +1,6 @@
 # Native e1000 receive with a bounded backlog
 
-`make test-net-burst-rx` validates the existing native HIA queue and four
+`make test-net-burst-rx` validates the existing native HIA queue and five
 protocol components while the device receives later packets and the CPU
 processes earlier ones. The host submits eight frames together, without
 waiting for each frame's guest completion marker. It waits for that batch
@@ -9,9 +9,9 @@ eight outstanding frames in the sixteen-slot RX ring.
 
 The same unchanged positive image runs on PC and Q35 at root slot 4,
 multifunction slot 4/function 7, behind one bridge, and behind two bridges.
-Each run handles 193 interleaved ARP, UDP, ICMPv6 and NDP frames, produces
-97 byte-exact replies, rejects 96 malformed requests, and crosses twelve
-RX and six TX ring wraps. Fresh random inputs are generated only after
+Each run handles 241 interleaved ARP, UDP, ICMPv4, ICMPv6 and NDP frames, produces
+121 byte-exact replies, rejects 120 malformed requests, and crosses fifteen
+RX and seven TX ring wraps. Fresh random inputs are generated only after
 guest readiness.
 
 ## Observing ownership while DMA continues
@@ -45,7 +45,7 @@ sixteen-bit descriptor-completion bitmap before every protocol invocation.
 Each positive run must show at least two simultaneously completed
 descriptors. All eight recorded positive runs actually show eight, so the
 campaign proves a real queue backlog rather than relying on host send
-timing alone. The stream contains 193 records per positive execution.
+timing alone. The stream contains 241 records per positive execution.
 
 ## Evidence and failure controls
 
@@ -68,7 +68,10 @@ just report a guest success marker.
 
 The report binds original and mutated sources to twice-compiled empty-PATH
 native objects, linked text and boot image hashes. The saved raw PCI, MTA,
-backlog and serial observations are in `validation/burst-rx-20261205/`.
+backlog and serial observations are in
+`validation/five-protocol-endpoint-20261205/`. The original four-protocol
+campaign and its default-fixture equivalence proof remain in
+`validation/burst-rx-20261205/`.
 Disabling the new fixture option produces byte-identical objects in four
 existing configurations and a byte-identical complete discovered endpoint
 image; that comparison is saved alongside the campaign.

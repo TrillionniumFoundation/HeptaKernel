@@ -165,11 +165,11 @@ complete target and retains its artifacts. The local campaign uses QEMU
 
 `make test-net-discovered-endpoint` links discovery, BAR-preserving PCI
 initialization, discovered-context queue guards, selective MTA programming
-and the complete ARP/UDP/ICMPv6/NDP endpoint. A single unmodified positive
-image runs on all seven topologies on both PC and Q35. Per run, 193 frames
-produce 97 exact replies and 96 refusal/recovery pairs. Eight compiled
+and the complete ARP/UDP/ICMPv4/ICMPv6/NDP endpoint. A single unmodified positive
+image runs on all seven topologies on both PC and Q35. Per run, 241 frames
+produce 121 exact replies and 120 refusal/recovery pairs. Ten compiled
 protocol mutations are detected on relocated, multifunction and bridged
-placements, making 30 mixed-protocol runs in total.
+placements, making 34 mixed-protocol runs in total.
 
 Eight additional adaptive peer runs use a second fixed image, across root
 slot 4, function 7, one bridge and two bridges on both machines. Each peer
@@ -183,9 +183,14 @@ and six complete MTA/RCTL observations. The actual discovered BAR is passed
 through the queue and multicast paths; no F0000000-only multicast guard is
 introduced. Protocol object text remains bound to the same composed source.
 Source-bound reports and raw receipts are in
-`validation/discovered-endpoint-20261205/`. The older fixed-BDF adaptive peer
+`validation/five-protocol-endpoint-20261205/`. The older fixed-BDF adaptive peer
 also passes its four regression runs after the optional topology parameter
 was introduced.
+
+The same checkpoint adds eight ARP-to-ICMPv4 learned-peer executions and
+sixteen bounded eight-frame burst executions with all five protocol bodies.
+The earlier four-protocol discovery evidence remains under
+`validation/discovered-endpoint-20261205/`.
 
 This closes dynamic resource binding for the bounded polling endpoint. The
 separate [bounded burst qualification](net-burst-rx.md) then checks concurrent

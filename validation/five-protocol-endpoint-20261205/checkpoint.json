@@ -1,0 +1,135 @@
+{
+  "base_commit": "0672e0ebe1f98ec64db6b8d426433a127b3116dd",
+  "core_compiler_sha256": "87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54",
+  "date": "2026-12-05",
+  "evidence": {
+    "arp-ping-report.json.gz": {
+      "bytes": 32987,
+      "original_report": "/workspace/scratch/ca56433a1591/net-arp-ping-v1/report.json",
+      "sha256": "e8f4d8627459a94bdd6ba33fcaa529d4ad1d9ba7f9fe01130d7626a6cb594a92",
+      "uncompressed_sha256": "bd8633084415645bb8bfb2378eff1107a9416ea56facd7e8e368563ced01efa1"
+    },
+    "burst-report.json.gz": {
+      "bytes": 539188,
+      "original_report": "/workspace/scratch/ca56433a1591/net-five-burst-v1/report.json",
+      "sha256": "d60da3cd281e980b5f3155b5c942bf0ae9a066cf2f7a91e197d474752fafc317",
+      "uncompressed_sha256": "00415d929c9e1ecabd8dfc4910b6a1d5b4f92481365a88f4f0115dcfe7155176"
+    },
+    "device-receipts.tar.gz": {
+      "bytes": 82064,
+      "members": 376,
+      "sha256": "6c75d35bfe434cc06daea88864a4069d90c9d9f48ec7a584ab9e0d1f0d194ad9"
+    },
+    "discovered-report.json.gz": {
+      "bytes": 2711390,
+      "original_report": "/workspace/scratch/ca56433a1591/net-five-discovered-v1/report.json",
+      "sha256": "58da602fecbc3fccd8fb80fe422d0b0ce2461d60e414a55fddfec8b5965f3959",
+      "uncompressed_sha256": "29fc6b3553fb12666d0da1e795ef692e4a0bbf6ff5f6f8775e8ebbf107372d99"
+    },
+    "fixed-report.json.gz": {
+      "bytes": 1681853,
+      "original_report": "/workspace/scratch/ca56433a1591/net-five-endpoint-v2/report.json",
+      "sha256": "ac2c0fa310afd861c330e6e54adcb7f3bed092350f40385315003ab4292dc51e",
+      "uncompressed_sha256": "f91ef2df654a824849d09a96247492294467b3796343e35e87546bc8d713eeb1"
+    }
+  },
+  "full_linux_acceptance": "HOLD",
+  "kernel_compiler": {
+    "artifacts": {
+      "B1.image.bin": "f680b3d9c23d9559f1a43d36d1674dab24a4f0ec410572a61530eca2627b664f",
+      "B2.image.bin": "f680b3d9c23d9559f1a43d36d1674dab24a4f0ec410572a61530eca2627b664f",
+      "B3.image.bin": "f680b3d9c23d9559f1a43d36d1674dab24a4f0ec410572a61530eca2627b664f",
+      "candidate.hepta": "9f4133795f113033bd5fd2ad7ed331989c2aafb7be7ff7fefb0ec53850e3baa6",
+      "compiler": "b19fe9a9388a8f1fee38dda4549a7728ec88265d6cc51a571737afeb7e190a78",
+      "compiler-rebuilt-1": "b19fe9a9388a8f1fee38dda4549a7728ec88265d6cc51a571737afeb7e190a78",
+      "compiler-rebuilt-2": "b19fe9a9388a8f1fee38dda4549a7728ec88265d6cc51a571737afeb7e190a78"
+    },
+    "commit": "565ee9bb13c06e6aaf748611747617379b76c4c2",
+    "lock_sha256": "a83d1048f5bbb374e7f8b4bcafee60af8b366dbda4a13df8e30150a5e259beba",
+    "profile": "hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf",
+    "qualification_report_sha256": "c257cc9513142562e321ea4c27943271357b0812d23df0ee586b408784dd452e"
+  },
+  "protocols": [
+    "ARP",
+    "IPv4 UDP",
+    "IPv4 ICMP Echo",
+    "IPv6 ICMP Echo",
+    "IPv6 Neighbor Discovery"
+  ],
+  "reproduction": [
+    "make test-net-endpoint-native-pci HEPTA_COMPILER=/path/to/core HEPTA_KERNEL_COMPILER_DIR=/path/to/kernel QEMU=/path/to/qemu",
+    "make test-net-discovered-endpoint HEPTA_COMPILER=/path/to/core HEPTA_KERNEL_COMPILER_DIR=/path/to/kernel QEMU=/path/to/qemu",
+    "make test-net-burst-rx HEPTA_COMPILER=/path/to/core HEPTA_KERNEL_COMPILER_DIR=/path/to/kernel QEMU=/path/to/qemu",
+    "make test-net-ipv4-neighbor-learning HEPTA_COMPILER=/path/to/core HEPTA_KERNEL_COMPILER_DIR=/path/to/kernel QEMU=/path/to/qemu"
+  ],
+  "schema": "heptakernel.five-protocol-endpoint-checkpoint.v1",
+  "scope": [
+    "Same linked five-protocol image reused across each suite topology set.",
+    "Host constructs the IPv4 echo only after parsing and validating actual ARP reply bytes, and sends immediately without waiting for an RX completion marker.",
+    "Maximum producer window is eight frames; this does not qualify IRQ-driven receive, unbounded flooding, ring exhaustion, concurrent producers, sockets, routing, kernel neighbor caching, or Linux equivalence.",
+    "Independent assembly bootstrap/transport/observer and Python oracles remain explicit scaffolding, not HIA implementation credit."
+  ],
+  "source_sha256": {
+    "src/net_e1000_discovered_queue.hepta": "5ee9aade2dff93b07ddb28af72105dd00b859d73c94aa5d34f4cf63920d5c7a3",
+    "src/net_e1000_split_queue.hepta": "f812f65e11837c17054465d139466b1e387e90dd11e237fae7ff95a4966b724f",
+    "src/net_ethernet_arp.hepta": "e1abdcbb391b96b236f038afb1b05fb8c3f69ad181a28b31dccab71068606a57",
+    "src/net_ethernet_endpoint.hepta": "2b478d9a6494eda77c7c40e24b26178c513baf019d54d5d21858a83d4b4a17d8",
+    "src/net_ethernet_icmp4.hepta": "6d4357e619147794787e978dc6ccb68e3f3b12f8228a3e58eb4b3498fe824a70",
+    "src/net_ethernet_icmp6.hepta": "7817eb0148ee1c100b6f2db6c4744a9fcbc5e0512760128802104c3b637f5de7",
+    "src/net_ethernet_ndp.hepta": "21c7f8cae39cc985b3961eaeb5f181c3d2fdf5036f8eca4a45cc0d11a618c234",
+    "src/net_ethernet_udp.hepta": "a9f072670f02db4c1c6d7cf0bbff6512e402caaed05fffbae4dd81cf23014f8e",
+    "src/x86_e1000_discover.hepta": "36b6e2e16d45cc2b1548e5a55f8a305c74a624ece7d7d76a1a141186de383224",
+    "src/x86_e1000_ndp_multicast.hepta": "408ce5086c311e5e11e204eaf28f79eca86f501499dd690a5acfba72fc01771a",
+    "src/x86_e1000_pci.hepta": "8596a91e4618f33db7f84c9e06541921027d27a95c911a1bcb248acd41ab2414",
+    "src/x86_e1000_pci_discovered.hepta": "49c9a6b097448bec3c6dcd1c1e5462a99d55dbcd568bfbbe5df9b10ae401aa0c",
+    "tests/fixtures/net_burst_observer.S": "1ea934fa30094bfabed4dbe385c0ace607901cc8e63fda7b458e242e56fc8111",
+    "tests/fixtures/net_discovered_pci_observer.S": "8ae9967b0431b1cf8872fa43987005c9622c8e1d30e4f1a21921dc7b2417f3b7",
+    "tests/fixtures/net_e1000.ld": "75bb7f87936b3a2f836d7c8620f402d3c944b0e056f04b0cc5527ccaf5b93f14",
+    "tests/fixtures/net_ipv6_e1000.S": "d1d3021087c7b286c73ef9cbd434b03d6e30b796d4c653a9761b587ba5b6c9ce",
+    "tests/fixtures/net_native_pci_observer.S": "2a9dc9b8691b1523f452eca8bba04eeb026c43641de7fc3aa0031b6d2b46428a",
+    "tests/fixtures/net_ndp_multicast_observer.S": "6202142687e216a3d16b89105a68bb70386d0acae65025c7f077279cda012cba",
+    "tests/net_arp_support.py": "a8d81f2ff9d9430e08504b248749c966a0ba7d03c7fcca8342f438dd815aa413",
+    "tests/net_icmp4_support.py": "895318343cda8a474bf053067f4e77585a263f1d7e7c10806c24117e4154b4bd",
+    "tests/net_ipv6_support.py": "7a2e49c29685b74ca499cc89662eaab6ad8b43fb59404ca78da9c6e4ea4997a1",
+    "tests/net_ndp_support.py": "3e4ada80aad706a844c60508b9125e8f90f4df0f2136155cbf7c68228a993736",
+    "tests/net_udp_support.py": "0b4a28c97f1fa3d816dfdd5c23975487ffafb68636c9ea1d6d4535f34c40b811",
+    "tests/test_net_arp.py": "86a647662bdad926d5e1684477ce88084563e32df766b05af8f8d55dc8d6a738",
+    "tests/test_net_burst_rx.py": "5c1f46a4aacc85edffc134dd279aff0ba3db93d3fd40c5bbb3d898bf18480ed1",
+    "tests/test_net_discovered_endpoint.py": "e8d39b760f4405f311600019349809b46665806abd3e8e5bec206629f9a9b0ed",
+    "tests/test_net_discovered_pci.py": "9eda6e3a580c0599aefe551f78faf4a14031f2757e9f4e0fed9665c513580373",
+    "tests/test_net_e1000_qemu.py": "cbb6a7e7e4fac9ebefba2fe27efbffbd6d2b66dc25c8c50028012e7131d0ba19",
+    "tests/test_net_endpoint.py": "6444977eadca1970a5eea3c25b6e84006758789ab70a1f805afe2ea88ba6953c",
+    "tests/test_net_icmp4.py": "89148ad97f5fe6109d58a6893d3835185dc543bff3f0dc1fefc9ebb930844fe4",
+    "tests/test_net_icmp6.py": "db89c0656d70c43152a004d4036606ad645e5ee488c6c727857203e3f667b9bf",
+    "tests/test_net_ipv4_neighbor_learning.py": "f72591da0d0cf4f33e9cff657064ea9ef95f3aec2b40b4892e5e6298ff7830cf",
+    "tests/test_net_ipv6_native.py": "bdbc61da4a08200c4c183708e5f104fc64ea5152916a71aefa1c9d3dd8f09182",
+    "tests/test_net_ipv6_qemu.py": "ef9de5a178b2a6deb7b3f6c11b19d38ad9837d78d8c7bea0e9a5f2b291448866",
+    "tests/test_net_native_pci.py": "6d62f755c71423c31e396f9d97793b9e34b907fedb4e53c181ed92c6f31052b0",
+    "tests/test_net_ndp.py": "10e8dda9580ff93086dac1bf5444837b6d1e17b1a32b2aa7a118cf7f376686cf",
+    "tests/test_net_ndp_qemu.py": "5cee38cf176bd9a66b5186b1fec7e95d6bc42e48a6612d8c3175eb6230211df3",
+    "tests/test_net_neighbor_learning.py": "2832f50af34824265850974a4f9c481059d87873048141a511469ca29ce334e0",
+    "tests/test_net_udp.py": "6a23039cd62ee9b396c12673625cb03e6ef9850e33bb831760c9a5262e0c405a"
+  },
+  "status": "PASS",
+  "summary": {
+    "bounded_backlog_executions": 16,
+    "compiled_protocol_controls": 10,
+    "device_executions": 88,
+    "discovered_mixed_executions": 34,
+    "dispatch_refusals": 23,
+    "fixed_executions": 22,
+    "host_accepted": 9559,
+    "host_refused": 16973,
+    "ipv4_learned_peer_executions": 8,
+    "ipv6_learned_peer_executions": 8,
+    "mixed_drops_per_normal_run": 120,
+    "mixed_exact_replies_per_normal_run": 121,
+    "mixed_inputs_per_normal_run": 241,
+    "mixed_rx_wraps": 15,
+    "mixed_tx_wraps": 7,
+    "multicast_native_calls": 528,
+    "observed_rx_backlog": 8,
+    "pci_native_calls": 1078,
+    "protected_page_calls": 103
+  }
+}

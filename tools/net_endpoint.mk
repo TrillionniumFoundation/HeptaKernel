@@ -60,3 +60,11 @@ test-net-neighbor-learning: check-compiler | build
 	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" \
 	  --output "$$out/campaign"; \
 	cp "$$out/campaign/report.json" build/net-neighbor-learning-report.json
+
+.PHONY: test-net-ipv4-neighbor-learning
+test-net-ipv4-neighbor-learning: check-compiler | build
+	@set -eu; out=$$(mktemp -d build/net-ipv4-neighbor-learning.XXXXXX); \
+	$(PYTHON) -I -S -B tests/test_net_ipv4_neighbor_learning.py --core-compiler "$(HEPTA_COMPILER)" \
+	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" \
+	  --output "$$out/campaign"; \
+	cp "$$out/campaign/report.json" build/net-ipv4-neighbor-learning-report.json

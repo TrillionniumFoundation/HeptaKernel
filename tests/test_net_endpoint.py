@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""One native HIA Ethernet entry for mixed ARP, UDP, ICMPv6 and Neighbor Discovery."""
+"""One native HIA Ethernet entry for ARP, UDP, ICMPv4, ICMPv6 and Neighbor Discovery."""
 from __future__ import annotations
 
 import argparse
@@ -19,6 +19,7 @@ import net_arp_support as arp
 import net_udp_support as udp
 import net_ipv6_support as ipv6
 import net_ndp_support as ndp
+import net_icmp4_support as icmp4
 import test_net_arp as arp_tests
 import test_net_udp as udp_tests
 import test_net_ipv6_native as ipv6_tests
@@ -30,8 +31,8 @@ from net_ipv6_support import (ROOT, BAD, CORE_SHA, BOOT, LINKER, QUEUE, QUEUE_NA
     sha, run, section, compile_subject, bind_text, validate_compiler)
 
 SOURCE = ROOT / "src/net_ethernet_endpoint.hepta"
-UNITS = [ROOT / ("src/net_ethernet_" + name + ".hepta") for name in ("arp", "udp", "icmp6", "ndp")]
-PAIRS = 96
+UNITS = [ROOT / ("src/net_ethernet_" + name + ".hepta") for name in ("arp", "udp", "icmp6", "ndp", "icmp4")]
+PAIRS = 120
 FRAMES = 1 + 2 * PAIRS
 
 
@@ -45,6 +46,8 @@ def oracle(frame, capacity, unused=b""):
     if len(frame) < 14: return BAD, None
     if frame[12:14] == b"\x86\xdd" and len(frame) >= 55 and frame[54] == 135:
         return ndp.oracle(frame, capacity, unused)
+    if frame[12:14] == b"\x08\x00" and len(frame) >= 24 and frame[23] == 1:
+        return icmp4.oracle(frame, capacity, unused)
     check = {b"\x08\x06": arp.oracle, b"\x08\x00": udp.oracle, b"\x86\xdd": ipv6.oracle}.get(frame[12:14])
     return (BAD, None) if check is None else check(frame, capacity, unused)
 
@@ -53,7 +56,7 @@ def traffic(rng):
     plan = [("valid", arp.packet(rng, 0, broadcast=True))]
     lengths = (0, 1, 2, 3, 7, 15, 16, 17, 63, 127, 511, 1232, 1456)
     for i in range(PAIRS):
-        protocol, sequence = i % 4, i // 4
+        protocol, sequence = i % 5, i // 5
         n = lengths[sequence % len(lengths)]
         if protocol == 0:
             valid = arp.packet(rng, i + 1, broadcast=bool(sequence & 1), probe=sequence % 7 == 0)
@@ -68,11 +71,19 @@ def traffic(rng):
             valid = ipv6.packet(rng, i + 1, n)
             kind = ipv6.BAD_KINDS[sequence % len(ipv6.BAD_KINDS)]
             bad = ipv6.corrupt(ipv6.packet(rng, i + 1, max(n, 17)), kind)
-        else:
+        elif protocol == 3:
             valid = ndp.packet(rng, i + 1, dad=sequence % 3 == 0, slla=sequence % 3 != 0,
                                unicast=sequence % 3 == 1)
             kind = ndp.BAD_KINDS[sequence % len(ndp.BAD_KINDS)]
             bad = ndp.corrupt(ndp.packet(rng, i + 1), kind)
+        else:
+            valid = (icmp4.zero_checksum_packet(rng, i + 1, reply=bool(sequence & 1)) if sequence % 5 == 0 else
+                     icmp4.packet(rng, i + 1, n))
+            delivered_kinds = tuple(k for k in icmp4.BAD_KINDS if k != "target-mac")
+            kind = delivered_kinds[sequence % len(delivered_kinds)]
+            bad = icmp4.corrupt(icmp4.packet(rng, i + 1, max(n, 17)), kind)
+            if kind == "protocol":
+                changed = bytearray(bad); changed[23] = 6; icmp4.recalc(changed); bad = bytes(changed)
         if i % 11 == 0:
             unknown = bytearray(valid)
             unknown[12:14] = struct.pack("!H", (0x8100, 0x88A8, 0x88CC)[protocol % 3])
@@ -99,8 +110,11 @@ def check(fn, frame, capacity=2048, unused=b""):
 
 
 def campaign(fn):
+    # Import the standalone device campaign only after this module is loaded;
+    # its build helper also consumes the endpoint module.
+    from test_net_icmp4 import campaign as icmp4_campaign
     result = {"arp": arp_tests.campaign(fn), "udp": udp_tests.campaign(fn),
-              "icmp6": ipv6_tests.campaign(fn), "ndp": ndp_tests.campaign(fn)}
+              "icmp6": ipv6_tests.campaign(fn), "ndp": ndp_tests.campaign(fn), "icmp4": icmp4_campaign(fn)}
     plan = traffic(random.Random(0xE20261205))
     for _, frame in plan: check(fn, frame)
     for n in range(14): check(fn, bytes(n))
@@ -167,6 +181,51 @@ def load_subject(core, directory, source):
     return fn, {"native_text": identity, "shared_sha256": sha(shared.read_bytes())}
 
 
+def icmp4_boundary_guard(fn):
+    pid = os.fork()
+    if pid == 0:
+        try:
+            page = mmap.PAGESIZE; mappings = []
+            libc = C.CDLL(None, use_errno=True)
+            libc.mprotect.argtypes = (C.c_void_p, C.c_size_t, C.c_int)
+            def region():
+                area = mmap.mmap(-1, 3 * page, prot=3)
+                address = C.addressof(C.c_char.from_buffer(area)); mappings.append(area)
+                assert libc.mprotect(address, page, 0) == 0
+                assert libc.mprotect(address + 2 * page, page, 0) == 0
+                return address + page, address + 2 * page
+            begin, end = region()
+            for n in range(14, 24):
+                frame = bytearray(n); frame[12:14] = b"\x08\x00"
+                C.memmove(end - n, bytes(frame), n)
+                assert fn(end - n, n, end, 2048, end, 0) == BAD
+            rng = random.Random(0xE4792)
+            for length in (0, 1, 1472):
+                for at_end in (False, True):
+                    frame = icmp4.packet(rng, length, length)
+                    size, reply = icmp4.oracle(frame, 2048)
+                    begin, end = region(); dest, dend = region()
+                    src = end - len(frame) if at_end else begin
+                    target = dend - size if at_end else dest
+                    C.memmove(src, frame, len(frame)); C.memset(dest, 0xA5, page)
+                    assert libc.mprotect(begin, page, 1) == 0
+                    assert fn(src, len(frame), target, size, end, 0) == size
+                    offset = target - dest
+                    assert C.string_at(dest, page) == b"\xa5" * offset + reply + b"\xa5" * (page - offset - size)
+                    assert C.string_at(src, len(frame)) == frame
+                    assert libc.mprotect(begin, page, 3) == 0
+                    invalid = icmp4.corrupt(frame, "icmp-checksum"); C.memmove(src, invalid, len(invalid))
+                    assert libc.mprotect(begin, page, 1) == 0
+                    assert fn(src, len(invalid), dend, size, end, 0) == BAD
+            os._exit(0)
+        except BaseException:
+            import traceback
+            traceback.print_exc(); os._exit(1)
+    _, status = os.waitpid(pid, 0)
+    assert os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, status
+    return 22
+
+
 def mutations():
     source = SOURCE.read_bytes()
     replacements = {
@@ -178,6 +237,8 @@ def mutations():
         "icmp6-wrong-origin": (b'value:u8 = buffer.load(frame,at)', b'value:u8 = buffer.load(frame,index)'),
         "misroute-ndp": (b'call(ndp_frame,ndp_output,ndp_unused) {"function":"ethernet_ndp_reply"}', b'call(ndp_frame,ndp_output,ndp_unused) {"function":"ethernet_icmp6_reply"}'),
         "ndp-dad-solicited": (b"select(b_write_header_dad,b_write_header_unsolicited,b_write_header_solicited)", b"select(b_write_header_dad,b_write_header_solicited,b_write_header_solicited)"),
+        "misroute-icmp4": (b'call(echo4_frame,echo4_output,echo4_unused) {"function":"ethernet_icmp4_reply"}', b'call(echo4_frame,echo4_output,echo4_unused) {"function":"ethernet_udp_reply"}'),
+        "icmp4-kept-request-type": (b'byte_clear:bool = bool.or(byte_checksums,byte_type)', b'byte_clear:bool = bool.or(byte_checksums,byte_checksums)'),
     }
     changed = {}
     for name, (old, new) in replacements.items():
@@ -236,7 +297,8 @@ def main():
     paths += [ROOT / ("tests/" + name + ".py") for name in (
         "net_arp_support", "net_udp_support", "net_ipv6_support", "test_net_arp", "test_net_udp",
         "test_net_ipv6_native", "test_net_icmp6", "test_net_ipv6_qemu", "test_net_ndp",
-        "net_ndp_support", "test_net_ndp_qemu")]
+        "net_ndp_support", "test_net_ndp_qemu", "net_icmp4_support", "test_net_icmp4",
+        "test_net_discovered_endpoint", "test_net_discovered_pci")]
     paths += [ROOT / p for p in ("src/x86_e1000_ndp_multicast.hepta", "tests/fixtures/net_ndp_multicast_observer.S")]
     if args.native_pci:
         assert args.qemu and args.compiler_dir is not None
@@ -251,6 +313,7 @@ def main():
         report["host_cases"] = campaign(fn)
         report["protected_page_calls"] = {"arp": arp_tests.protected_pages(fn), "udp": udp_tests.protected_pages(fn),
                                           "icmp6": readonly_pages(fn), "ndp": ndp_tests.protected_pages(fn),
+                                          "icmp4": icmp4_boundary_guard(fn),
                                           "short_dispatch": short_guard(fn), "short_ipv6_dispatch": short_ipv6_guard(fn)}
         report["mutants"] = {}
         sources = {"native": SOURCE.read_bytes(), **mutations()}

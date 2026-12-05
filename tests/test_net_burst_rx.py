@@ -163,7 +163,7 @@ def main():
              ROOT / "tests/fixtures/net_burst_observer.S", endpoint.SOURCE, *endpoint.UNITS, Path(__file__)]
     paths += [ROOT / ("tests/" + n + ".py") for n in ("test_net_discovered_endpoint", "test_net_discovered_pci",
         "test_net_endpoint", "test_net_ndp_qemu", "test_net_ipv6_qemu", "net_ipv6_support", "net_ndp_support",
-        "net_arp_support", "net_udp_support")]
+        "net_arp_support", "net_udp_support", "net_icmp4_support")]
     identities = {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in paths}
     report = {"schema": "heptakernel.e1000-burst-rx.v1", "status": "FAIL", "source_sha256": identities,
               "kernel_compiler": validate_compiler(args.compiler_dir), "core_compiler_sha256": CORE_SHA,

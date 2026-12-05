@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compose dynamic PCI discovery, native multicast/queues and all four protocols."""
+"""Compose dynamic PCI discovery, native multicast/queues and all five protocols."""
 from __future__ import annotations
 
 import argparse
@@ -60,7 +60,7 @@ def main():
     paths += [ROOT / ("tests/" + name + ".py") for name in ("net_ipv6_support", "net_ndp_support",
         "net_arp_support", "net_udp_support", "test_net_ipv6_qemu", "test_net_endpoint",
         "test_net_neighbor_learning", "test_net_discovered_pci", "test_net_ndp_qemu",
-        "test_net_native_pci", "test_net_e1000_qemu")]
+        "test_net_native_pci", "test_net_e1000_qemu", "net_icmp4_support", "test_net_icmp4")]
     identities = {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in paths}
     report = {"schema": "heptakernel.discovered-endpoint.v1", "status": "FAIL",
               "source_sha256": identities, "core_compiler_sha256": CORE_SHA,
