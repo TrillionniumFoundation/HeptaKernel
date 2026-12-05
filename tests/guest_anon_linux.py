@@ -76,7 +76,7 @@ linux_raw_syscall:
                          raw_linux_result="mapping succeeds",
                          expected_guest_result="mapping succeeds"))
 
-    def fault(address, write=False):
+    def fault(address, write=False, required=True):
         pid = os.fork()
         if pid == 0:
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
@@ -87,8 +87,13 @@ linux_raw_syscall:
                 ctypes.c_uint64.from_address(address).value
             os._exit(19)
         _, status = os.waitpid(pid, 0)
-        assert os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGSEGV
-        return dict(signal="SIGSEGV", address=address, access="write" if write else "read")
+        faulted = os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGSEGV
+        if required:
+            assert faulted
+        else:
+            assert faulted or (os.WIFEXITED(status) and os.WEXITSTATUS(status) == 19)
+        return dict(signal="SIGSEGV" if faulted else None, address=address,
+                    access="write" if write else "read", faulted=faulted)
 
     try:
         record(0, "zero mmap length", 9, [0, 0, 3, 0x22, U64, 0], -22)
@@ -154,14 +159,42 @@ linux_raw_syscall:
         record(24, "unaligned mprotect address", 10, [protected + 1, PAGE, 1], -22)
         record(25, "mprotect on an owned hole", 10, [protected + 3 * PAGE, PAGE, 1], -12)
         record(26, "mprotect range crosses a hole", 10, [protected + 2 * PAGE, 2 * PAGE, 1], -12)
-        # Linux may apply a live prefix before discovering a hole. The bounded
-        # HIA transaction instead validates all pages before any publication.
+        # Inspect actual Linux behavior after ENOMEM, rather than assuming
+        # that its complete-range transaction matches the guest's semantics.
+        prefix_failure = fault(protected + 2 * PAGE, write=True, required=False)
         assert call(10, protected, 3 * PAGE, 3) == 0
         record(27, "zero mprotect length", 10, [protected, 0, 1], 0)
         assert call(10, protected, PAGE, 5) == 0
         differences.append(dict(guest_index=28, policy="anonymous user pages remain NX",
                                 guest_result=-95, linux_result="read-execute protection succeeds"))
         record(29, "unmap protected extent", 11, [protected, 3 * PAGE], 0)
+        inaccessible = allocate(2)
+        mapped(30, "two pages for PROT_NONE lifecycle")
+        ctypes.memmove(inaccessible, pattern, 2 * PAGE)
+        record(31, "PROT_NONE retains mapping ownership", 10, [inaccessible + PAGE, PAGE, 0], 0)
+        fifth_fault = fault(inaccessible + PAGE)
+        sixth_fault = fault(inaccessible + PAGE, write=True)
+        none_unrelated = allocate(1)
+        assert ctypes.string_at(none_unrelated, PAGE) == b"\0" * PAGE
+        mapped(32, "another map cannot reuse the inaccessible owned extent")
+        record(33, "restore PROT_NONE to read-only", 10, [inaccessible + PAGE, PAGE, 1], 0)
+        assert ctypes.string_at(inaccessible, 2 * PAGE) == pattern[:2 * PAGE]
+        seventh_fault = fault(inaccessible + PAGE, write=True)
+        record(34, "revoke all access to both pages", 10, [inaccessible, 2 * PAGE, 0], 0)
+        record(35, "restore PROT_NONE to read-write", 10, [inaccessible, 2 * PAGE, 3], 0)
+        assert ctypes.string_at(inaccessible, 2 * PAGE) == pattern[:2 * PAGE]
+        ctypes.memmove(inaccessible, changed, 2 * PAGE)
+        assert ctypes.string_at(inaccessible, 2 * PAGE) == changed[:2 * PAGE]
+        record(36, "make owned pages inaccessible before release", 10, [inaccessible, 2 * PAGE, 0], 0)
+        record(37, "unmap inaccessible owned pages", 11, [inaccessible, 2 * PAGE], 0)
+        recycled = allocate(2)
+        assert ctypes.string_at(recycled, 2 * PAGE) == b"\0" * (2 * PAGE)
+        mapped(38, "fresh allocation after PROT_NONE release is zero")
+        # Independently owned contiguous extent gives the same unmap length
+        # without assuming the host allocator uses the guest's first-fit slot.
+        cleanup = allocate(3)
+        record(39, "release a complete three-page extent", 11, [cleanup, 3 * PAGE], 0)
+        record(40, "PROT_NONE on a released hole", 10, [cleanup + PAGE, PAGE, 0], -12)
     finally:
         for address, end in list(owned):
             assert call(11, address, end - address) == 0
@@ -169,7 +202,8 @@ linux_raw_syscall:
                 raw_syscall_source_sha256=sha(source.read_bytes()),
                 raw_syscall_library_sha256=sha(library.read_bytes()),
                 comparisons=rows, comparison_count=len(rows),
-                hardware_faults=[first_fault, second_fault, third_fault, fourth_fault], explicit_policy_differences=differences,
+                hardware_faults=[first_fault, second_fault, third_fault, fourth_fault, fifth_fault, sixth_fault, seventh_fault], explicit_policy_differences=differences,
                 mprotect_hole_failure="Guest validates the complete range transactionally; Linux may change a live prefix before ENOMEM.",
+                linux_live_prefix_after_hole_failure=prefix_failure,
                 placement="Positive mmap results are compared by success and bytes, not virtual placement.",
-                extent_setup="The 64-page unmap uses a separate owned host extent; this is an operation comparison, not identical VMA placement.")
+                extent_setup="The 64-page and final three-page unmaps use separately owned contiguous host extents; this is an operation comparison, not identical VMA placement.")

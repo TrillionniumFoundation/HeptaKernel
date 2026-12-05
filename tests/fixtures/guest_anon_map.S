@@ -337,6 +337,9 @@ anon_map_stage:
     movq %rax,anon_transition_size(%rip)
     jmp anon_transition_book
 anon_protect_stage:
+    movq $5,anon_transition(%rip)
+    cmpq $0,anon_request+32(%rip)
+    je anon_transition_book
     movq $3,anon_transition(%rip)
     cmpq $1,anon_request+32(%rip)
     je anon_transition_book
@@ -554,6 +557,8 @@ anon_second_fault:
     movabsq $(USER_BASE+anon_after_fault2-anon_user_page),%rdx
     jmp anon_fault_record
 anon_protection_fault:
+    cmpq $4,%rax
+    jae anon_noaccess_fault
     cmpq $7,80(%rsp)
     jne anon_failure
     cmpq $2,%rax
@@ -576,6 +581,40 @@ anon_fourth_fault:
     cmpq $ANON_BASE,%rax
     jne anon_failure
     movabsq $(USER_BASE+anon_after_fault4-anon_user_page),%rdx
+    jmp anon_fault_record
+anon_noaccess_fault:
+    cmpq $4,%rax
+    jne anon_none_write_fault
+    cmpq $4,80(%rsp)
+    jne anon_failure
+    movabsq $(USER_BASE+anon_fault_none_read5-anon_user_page),%rax
+    cmpq %rax,88(%rsp)
+    jne anon_failure
+    movabsq $(USER_BASE+anon_after_fault5-anon_user_page),%rdx
+    jmp anon_none_address
+anon_none_write_fault:
+    cmpq $5,%rax
+    jne anon_restored_readonly_fault
+    cmpq $6,80(%rsp)
+    jne anon_failure
+    movabsq $(USER_BASE+anon_fault_none_write6-anon_user_page),%rax
+    cmpq %rax,88(%rsp)
+    jne anon_failure
+    movabsq $(USER_BASE+anon_after_fault6-anon_user_page),%rdx
+    jmp anon_none_address
+anon_restored_readonly_fault:
+    cmpq $6,%rax
+    jne anon_failure
+    cmpq $7,80(%rsp)
+    jne anon_failure
+    movabsq $(USER_BASE+anon_fault_restored_ro7-anon_user_page),%rax
+    cmpq %rax,88(%rsp)
+    jne anon_failure
+    movabsq $(USER_BASE+anon_after_fault7-anon_user_page),%rdx
+anon_none_address:
+    movq %cr2,%rax
+    cmpq $(ANON_BASE+4096),%rax
+    jne anon_failure
 anon_fault_record:
     movq %rax,anon_fault_record_bytes(%rip)
     movq anon_faults(%rip),%rax
@@ -632,7 +671,7 @@ anon_ud:
 #if defined(ANON_REFUSAL) || defined(PMM_EXHAUST)
     cmpq $0,anon_faults(%rip)
 #else
-    cmpq $4,anon_faults(%rip)
+    cmpq $7,anon_faults(%rip)
 #endif
     jne anon_failure
 #ifndef ANON_REFUSAL
@@ -957,6 +996,93 @@ anon_ret28:
     syscall
 anon_ret29:
     EXPECT 0
+    movl $12,%r15d
+    MMAP 8192
+    syscall
+anon_ret30:
+    EXPECT ANON_BASE
+    movq $ANON_BASE,%rdi
+    movabsq $0x76543210aabbccdd,%rax
+    movl $1024,%ecx
+    rep stosq
+    MPROTECT (ANON_BASE+4096),4096,0
+    syscall
+anon_ret31:
+    EXPECT 0
+    movl $13,%r15d
+    movq $(ANON_BASE+4096),%rdi
+anon_fault_none_read5:
+    movq (%rdi),%rax
+    jmp anon_user_bad
+anon_after_fault5:
+    movl $14,%r15d
+anon_fault_none_write6:
+    movq $0x13579bdf,(%rdi)
+    movq (%rdi),%rax
+    jmp anon_user_bad
+anon_after_fault6:
+    /* A nonpresent PROT_NONE PTE still owns its physical frame and slot. */
+    MMAP 4096
+    syscall
+anon_ret32:
+    EXPECT (ANON_BASE+8192)
+    movq %rax,%rdi
+    xorl %eax,%eax
+    SCAN 512
+    MPROTECT (ANON_BASE+4096),4096,1
+    syscall
+anon_ret33:
+    EXPECT 0
+    movq $ANON_BASE,%rdi
+    movabsq $0x76543210aabbccdd,%rax
+    SCAN 1024
+    movl $15,%r15d
+    movq $(ANON_BASE+4096),%rdi
+anon_fault_restored_ro7:
+    movq $0x13579bdf,(%rdi)
+    movq (%rdi),%rax
+    jmp anon_user_bad
+anon_after_fault7:
+    MPROTECT ANON_BASE,8192,0
+    syscall
+anon_ret34:
+    EXPECT 0
+    MPROTECT ANON_BASE,8192,3
+    syscall
+anon_ret35:
+    EXPECT 0
+    movq $ANON_BASE,%rdi
+    movabsq $0x76543210aabbccdd,%rax
+    SCAN 1024
+    movq $ANON_BASE,%rdi
+    movq $0x2468ace0,%rax
+    movl $1024,%ecx
+    rep stosq
+    movq $ANON_BASE,%rdi
+    SCAN 1024
+    MPROTECT ANON_BASE,8192,0
+    syscall
+anon_ret36:
+    EXPECT 0
+    MUNMAP ANON_BASE,8192
+    syscall
+anon_ret37:
+    EXPECT 0
+    MMAP 8192
+    syscall
+anon_ret38:
+    EXPECT ANON_BASE
+    movq %rax,%rdi
+    xorl %eax,%eax
+    SCAN 1024
+    MUNMAP ANON_BASE,12288
+    syscall
+anon_ret39:
+    EXPECT 0
+    MPROTECT (ANON_BASE+4096),4096,0
+    syscall
+anon_ret40:
+    EXPECT -12
 #endif
 #endif
 anon_user_done:
@@ -976,6 +1102,12 @@ anon_fault_store3:
 anon_after_fault3:
 anon_fault_store4:
 anon_after_fault4:
+anon_fault_none_read5:
+anon_after_fault5:
+anon_fault_none_write6:
+anon_after_fault6:
+anon_fault_restored_ro7:
+anon_after_fault7:
     ud2
 #endif
 anon_user_end:
@@ -1002,6 +1134,12 @@ anon_returns:
     .quad USER_BASE+anon_ret24-anon_user_page,USER_BASE+anon_ret25-anon_user_page
     .quad USER_BASE+anon_ret26-anon_user_page,USER_BASE+anon_ret27-anon_user_page
     .quad USER_BASE+anon_ret28-anon_user_page,USER_BASE+anon_ret29-anon_user_page
+    .quad USER_BASE+anon_ret30-anon_user_page,USER_BASE+anon_ret31-anon_user_page
+    .quad USER_BASE+anon_ret32-anon_user_page,USER_BASE+anon_ret33-anon_user_page
+    .quad USER_BASE+anon_ret34-anon_user_page,USER_BASE+anon_ret35-anon_user_page
+    .quad USER_BASE+anon_ret36-anon_user_page,USER_BASE+anon_ret37-anon_user_page
+    .quad USER_BASE+anon_ret38-anon_user_page,USER_BASE+anon_ret39-anon_user_page
+    .quad USER_BASE+anon_ret40-anon_user_page
 #endif
 #endif
 anon_returns_end:

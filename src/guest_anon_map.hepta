@@ -29,7 +29,7 @@ block phase(f0__phase__q:readbuf,f0__phase__r:mutbuf,f0__phase__s:mutbuf)
   f0__phase__query:bool = compare.eq(f0__phase__op,f0__phase__z)
   branch f0__phase__query admit_size(f0__phase__q,f0__phase__r,f0__phase__s) transition_kind(f0__phase__q,f0__phase__r,f0__phase__s,f0__phase__op)
 block transition_kind(f0__transition_kind__q:readbuf,f0__transition_kind__r:mutbuf,f0__transition_kind__s:mutbuf,f0__transition_kind__op:u64)
-  f0__transition_kind__two:u64 = const() {"value":4}
+  f0__transition_kind__two:u64 = const() {"value":5}
   f0__transition_kind__okay:bool = compare.le(f0__transition_kind__op,f0__transition_kind__two)
   branch f0__transition_kind__okay transition_min(f0__transition_kind__q,f0__transition_kind__r,f0__transition_kind__s,f0__transition_kind__op) bad_phase(f0__transition_kind__r)
 block admit_size(f0__admit_size__q:readbuf,f0__admit_size__r:mutbuf,f0__admit_size__s:mutbuf)
@@ -133,7 +133,10 @@ block protect_policy(f0__protect_policy__r:mutbuf,f0__protect_policy__s:mutbuf,f
   f0__protect_policy__three:u64 = const() {"value":3}
   f0__protect_policy__read:bool = compare.eq(f0__protect_policy__prot,f0__protect_policy__one)
   f0__protect_policy__write:bool = compare.eq(f0__protect_policy__prot,f0__protect_policy__three)
-  f0__protect_policy__okay:bool = bool.or(f0__protect_policy__read,f0__protect_policy__write)
+  f0__protect_policy__zero:u64 = const() {"value":0}
+  f0__protect_policy__none:bool = compare.eq(f0__protect_policy__prot,f0__protect_policy__zero)
+  f0__protect_policy__access:bool = bool.or(f0__protect_policy__read,f0__protect_policy__write)
+  f0__protect_policy__okay:bool = bool.or(f0__protect_policy__access,f0__protect_policy__none)
   branch f0__protect_policy__okay protect_address(f0__protect_policy__r,f0__protect_policy__s,f0__protect_policy__addr,f0__protect_policy__length) unsupported(f0__protect_policy__r)
 block protect_address(f0__protect_address__r:mutbuf,f0__protect_address__s:mutbuf,f0__protect_address__addr:u64,f0__protect_address__length:u64)
   f0__protect_address__lo:u64 = const() {"value":1073741824}

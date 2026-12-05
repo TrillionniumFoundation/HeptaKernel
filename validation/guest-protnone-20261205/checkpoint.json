@@ -1,0 +1,112 @@
+{
+  "artifacts": {
+    "gate.log": "7b0c118e89e16817e967a0e3d296c168433cab028cfee08c5225bcd3f48abeff",
+    "guest-report.json.gz": "b606fe957a6b979fb07ad8dbb099ad91154090fa9c8046f20bc053b56d9c99df",
+    "native-report.json": "9273a2251a9cfef971052c0c381d720a083b6f7c8e473fc51ad07b43a9a49af5",
+    "raw-guest-stdout.tar.gz": "79eb18cc3c2e9a5730a462c1d43c36cbed14d69d136fb6535bed37ff65f48aa8"
+  },
+  "base_commit": "fde490ce14244806bd194b9f8f91da5481b8df8d",
+  "commands": [
+    "make -f Makefile -f tools/guest_anon.mk test-guest-anon-native HEPTA_COMPILER=/workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler",
+    "python3 -B tests/test_guest_anon_qemu.py --compiler /workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler --compiler-dir /tmp/heptakernel-20261205/kernel-compiler --qemu /tmp/heptakernel-20261205/qemu-system-x86_64 --output /tmp/heptakernel-20261205/protnone-qemu-v1"
+  ],
+  "compiled_source_mutants": 9,
+  "full_linux_acceptance": "HOLD",
+  "guarded_calls": {
+    "map": 4008,
+    "shadow": 984
+  },
+  "implemented": [
+    "PROT_NONE preserves physical ledger ownership while clearing P/RW on actual PTEs",
+    "Complete shadow and privileged table validation accepts NONE/RO/RW and rejects nonpresent writable entries",
+    "NONE-to-READ and NONE-to-RW restore original frame contents with correct protection",
+    "Unmap of inaccessible pages releases frames; subsequent mmap reuses and zeroes them",
+    "Actual user read/write faults distinguish inaccessible owned pages from released holes"
+  ],
+  "linux_comparisons": 38,
+  "linux_faults": [
+    {
+      "access": "read",
+      "address": 140466167582720,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "read",
+      "address": 140466156568576,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140466167562240,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140466167558144,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "read",
+      "address": 140466167570432,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140466167570432,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140466167570432,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    }
+  ],
+  "linux_live_prefix_after_hole_failure": {
+    "access": "write",
+    "address": 140466167566336,
+    "faulted": true,
+    "signal": "SIGSEGV"
+  },
+  "native_model_calls": {
+    "map": 4686,
+    "shadow": 1449
+  },
+  "normal_guest_fault_codes": [
+    [
+      4,
+      4,
+      7,
+      7,
+      4,
+      6,
+      7
+    ],
+    [
+      4,
+      4,
+      7,
+      7,
+      4,
+      6,
+      7
+    ]
+  ],
+  "normal_guest_syscalls": [
+    41,
+    41
+  ],
+  "qemu_cases": 26,
+  "qemu_fault_frames": 28,
+  "qemu_syscall_transitions": 290,
+  "remaining_failure_side_effect_obligation": "Observed Linux changes an accessible prefix before ENOMEM on a mixed live/hole range. HIA currently validates the complete range before publication and preserves all permissions on that refusal. General Linux compatibility is not closed.",
+  "schema": "heptakernel.guest-protnone-checkpoint.v1",
+  "scope": "Single process and CPU; exclusive ownership; fixed 64-page anonymous NX window; full Linux VM remains open.",
+  "status": "PASS"
+}
