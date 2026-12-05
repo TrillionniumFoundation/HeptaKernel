@@ -273,6 +273,11 @@ gexec_dispatch:
     movq gexec_physical(%rip), %rax
     movq %rax, gexec_tx+13440(%rip)
 #if defined(HEPTAKERNEL_EXEC_REFUSE_MATERIALIZATION) || defined(HEPTAKERNEL_EXEC_REFUSE_CAS) || defined(HEPTAKERNEL_EXEC_REFUSE_CLOEXEC)
+#ifdef HEPTAKERNEL_REEXEC_REFUSE_GENERATION
+    /* Exercise refusal while a prior native-published image is running. */
+    cmpq $HEPTAKERNEL_REEXEC_REFUSE_GENERATION, gopen_state+9000(%rip)
+    jne 3f
+#endif
     cmpq $0, gexec_injected(%rip)
     jne 3f
     incq gexec_injected(%rip)
@@ -297,6 +302,9 @@ gexec_dispatch:
     movq $0x202, gopen_saved+112(%rip)
     movq gexec_reply+56(%rip), %rax
     movq %rax, gopen_stack_exchange(%rip)
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_REEXEC
+    call gexec_reexec_observe_publication
+#endif
     leaq gexec_published(%rip), %rsi
     call puts64
     xorl %eax, %eax
@@ -394,6 +402,14 @@ gexec_page_fault64:
     call puts64
     jmp gexec_observe
 gexec_observe:
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_REEXEC
+    cmpq $3, gexec_reexec_count(%rip)
+    jne gopen_bad_state
+    cmpb $0x3f, gexec_pmm_state+64(%rip)
+    jne gopen_bad_state
+    cmpq $0, gexec_pmm_state+32(%rip)
+    jne gopen_bad_state
+#endif
     cmpq $GOPEN_CALLS, gopen_phase(%rip)
     jne gopen_bad_state
     leaq gopen_state(%rip), %rsi
@@ -463,3 +479,7 @@ gexec_unchanged: .asciz "HIA FILE EXEC OLD IMAGE MAP FD OFD UNCHANGED\n"
 gexec_removed: .asciz "HIA FILE EXEC OLD CODE HARDWARE FAULT PASS\n"
 gexec_pass: .asciz "HIA CPL3 CANONICAL FILE EXECVE PASS\n"
 .popsection
+
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_REEXEC
+#include "vfs_guest_file_reexec_observer.inc.S"
+#endif

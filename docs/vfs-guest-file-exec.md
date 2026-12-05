@@ -151,8 +151,11 @@ resume the old program, and the injected failures retry successfully.
 This is an exclusive-owner, admitted-memory publication contract. It is not
 an SMP transaction, arbitrary kernel-fault recovery or general process
 address-space replacement API. Both banks exist, but this campaign qualifies
-the first successful exec and failed-attempt retry, not an unbounded sequence
-of successful re-execs. It does not reclaim the original user-image frames.
+the first successful exec and failed-attempt retry. The subsequent
+[cross-inode re-exec campaign](vfs-guest-file-reexec.md) additionally qualifies
+three successful publications and reuse of the first bank, including failure
+and retry while a previously published image is running. Neither campaign
+claims an unbounded sequence or reclaims the original user-image frames.
 
 ## Executable write exclusion
 
