@@ -36,6 +36,9 @@ REFUSALS = {"stale-parent": ("REFUSE_PARENT", 9),
             "interrupts-enabled": ("REFUSE_IF", 16),
             "parent-flags": ("REFUSE_FLAGS", 9),
             "stale-cr3": ("REFUSE_CR3", 9)}
+PREFIX_REFUSALS = {"prefix-stale-parent": ("REFUSE_PREFIX_PARENT", 9),
+                   "prefix-late-shadow": ("REFUSE_PREFIX_SHADOW", 10),
+                   "prefix-stale-generation": ("REFUSE_PREFIX_EPOCH", 9)}
 COMPONENTS = [
     ("pmm_multi_init", "init_f0", "f0"),
     ("pmm_multi_arena", "pmm_f0", "f0"),
@@ -71,6 +74,9 @@ def build_objects(out, core, kernel):
                               compiler_sha256=sha(compiler.read_bytes()))
     controls = {}
     for label, name, old, new in (
+        ("omitted-protection-prefix", "guest_anon_map",
+         b"compare.eq(f0__protect_hole__count,f0__protect_hole__z)",
+         b"compare.eq(f0__protect_hole__count,f0__protect_hole__count)"),
         ("missing-none-revoke", "guest_anon_shadow",
          b"f0__write_permission__i,f0__write_permission__none) write_accessible",
          b"f0__write_permission__i,f0__write_permission__read_write) write_accessible"),
@@ -140,7 +146,8 @@ def link_case(out, name, objects, define=None):
              "anon_reply", "anon_trace", "anon_tss", "anon_ist", "anon_ist_top", "stack",
              "stack_top", "__kernel_start", "__kernel_end", "anon_fault_load1",
              "anon_fault_load2", "anon_fault_store3", "anon_fault_store4", "anon_fault_none_read5", "anon_fault_none_write6",
-             "anon_fault_restored_ro7", "anon_user_done"]
+             "anon_fault_restored_ro7", "anon_fault_prefix_ro", "anon_fault_prefix_none_read",
+             "anon_fault_prefix_none_write", "anon_fault_window_boundary", "anon_user_done"]
     symbols = {label: symbol(guest, label) for label in names}
     assert symbols["__kernel_start"] == 0x100000 and symbols["__kernel_end"] <= 0x400000
     assert symbols["anon_user_page"] % PAGE == 0
@@ -258,10 +265,15 @@ def check_output(name, raw, symbols):
                 (VBASE, "anon_fault_load2", 4, "hole"),
                 (VBASE + PAGE, "anon_fault_store3", 7, "read-only"),
                 (VBASE, "anon_fault_store4", 7, "read-only"),
+                (VBASE + 2 * PAGE, "anon_fault_prefix_ro", 7, "read-only"),
                 (VBASE + PAGE, "anon_fault_none_read5", 4, "none"),
                 (VBASE + PAGE, "anon_fault_none_write6", 6, "none"),
                 (VBASE + PAGE, "anon_fault_restored_ro7", 7, "read-only"),
             ]
+            if name not in PREFIX_REFUSALS:
+                fault_specs += [(VBASE, "anon_fault_prefix_none_read", 4, "none"),
+                                (VBASE, "anon_fault_prefix_none_write", 6, "none")]
+            fault_specs += [(VBASE + 63 * PAGE, "anon_fault_window_boundary", 4, "none")]
             assert index == len(faults) and index < len(fault_specs)
             expected_address, label, expected_error, protection = fault_specs[index]
             assert address == expected_address and error == expected_error
@@ -296,6 +308,9 @@ def check_output(name, raw, symbols):
         assert accepted[0] == 0 and accepted[2] == owner
         _, expected, first, count = struct.unpack("<4Q", accepted[1])
         after_owner, after_pmm, published = owner, pmm, False
+        if name == "omitted-protection-prefix" and seq == 26:
+            assert expected == (-12 & U64) and (first, count) == (2, 1)
+            count = 0  # The specifically compiled defect discards this prefix.
         if count:
             generation, owned_frames = decode_book(owner)
             stage, new_frames, exhausted = pmm, [], False
@@ -324,6 +339,9 @@ def check_output(name, raw, symbols):
                 assert shadow[0] == 0
                 if name in REFUSALS and seq == 5:
                     assert publication == REFUSALS[name][1]
+                    expected = -5 & U64
+                elif name in PREFIX_REFUSALS and seq == 43:
+                    assert publication == PREFIX_REFUSALS[name][1]
                     expected = -5 & U64
                 elif name == "missing-nx" and seq == 3:
                     assert publication == 10
@@ -360,13 +378,15 @@ def check_output(name, raw, symbols):
         calls.append(dict(index=seq, number=nr, arguments=[address, length, prot, flags, fd, offset],
                           result=result if result < (1 << 63) else result - (1 << 64),
                           native_publication=publication, changed_mapping=published,
+                          linux_partial_effect=nr == 10 and result == (-12 & U64) and published,
+                          internal_refusal=nr == 10 and result == (-5 & U64),
                           live_pages=sum(bool(p) for p in decode_book(owner)[1]),
                           generation=decode_book(owner)[0], pmm_sha256=sha(pmm),
                           ledger_sha256=sha(owner), parent_before=before_pde,
                           parent_after=after_pde, cr3=before_cr3,
                           unchanged_on_refusal=not published))
         cursor += 7
-    if name in ("missing-flush", "missing-zero", "missing-nx", "missing-write-revoke", "missing-none-revoke"):
+    if name in ("missing-flush", "missing-zero", "missing-nx", "missing-write-revoke", "missing-none-revoke", "omitted-protection-prefix"):
         assert terminal == "F" and failure is not None
         assert frames[cursor][0] == "v" and cursor + 1 == len(frames)
         value, address, remaining, user_stage = struct.unpack("<4Q", frames[cursor][1])
@@ -378,8 +398,13 @@ def check_output(name, raw, symbols):
             assert len(calls) == 7 and len(faults) == 1 and user_stage == 5 and value == PATTERN
             assert failure == (16, 5)
             witness = "The reused physical frame exposed its previous nonzero word to CPL3."
+        elif name == "omitted-protection-prefix":
+            assert len(calls) == 27 and len(faults) == 4 and user_stage == 16
+            assert value == 0x13579BDF and address == VBASE + 2 * PAGE
+            assert failure == (16, 16)
+            witness = "A CPL3 write succeeded because the native admission omitted the live prefix before ENOMEM."
         elif name == "missing-none-revoke":
-            assert len(calls) == 32 and len(faults) == 4 and user_stage == 13
+            assert len(calls) == 32 and len(faults) == 5 and user_stage == 13
             assert value == PATTERN and address == VBASE + PAGE
             assert failure == (16, 13)
             witness = "A CPL3 load exposed the retained frame after HIA omitted PROT_NONE revocation."
@@ -403,8 +428,9 @@ def check_output(name, raw, symbols):
             v & ~0x60 for v in struct.unpack("<1536Q", frames[cursor][1])]
         n_faults, n_calls, _ = struct.unpack("<3Q", frames[cursor + 1][1])
         assert (n_faults, n_calls) == (len(faults), len(calls))
-        expected_calls = 6 if name in REFUSALS else (1 if name == "pmm-exhaustion" else 41)
-        assert len(calls) == expected_calls and len(faults) == (7 if name == "native" else 0)
+        expected_calls = 6 if name in REFUSALS else (1 if name == "pmm-exhaustion" else 54)
+        expected_faults = 11 if name == "native" else 9 if name in PREFIX_REFUSALS else 0
+        assert len(calls) == expected_calls and len(faults) == expected_faults
         if name not in REFUSALS:
             assert pmm == baseline and not any(decode_book(owner)[1])
         if name == "native":
@@ -412,12 +438,21 @@ def check_output(name, raw, symbols):
             for index in (17, 18, 19, 22, 23, 31, 33, 34, 35, 36):
                 assert decode_book(history[index])[1] == decode_book(history[index - 1])[1]
                 assert calls[index]["pmm_sha256"] == calls[index - 1]["pmm_sha256"]
-            assert [fault["error_code"] for fault in faults] == [4, 4, 7, 7, 4, 6, 7]
+            assert [fault["error_code"] for fault in faults] == [4, 4, 7, 7, 7, 4, 6, 7, 4, 6, 4]
+            assert [c["index"] for c in calls if c["linux_partial_effect"]] == [26, 43, 44, 51, 52]
+            for index in (26, 43, 44, 51, 52):
+                assert decode_book(history[index])[1] == decode_book(history[index - 1])[1]
+                assert calls[index]["pmm_sha256"] == calls[index - 1]["pmm_sha256"]
+            assert all(not calls[index]["changed_mapping"] for index in (45, 46, 47, 48))
             assert decode_book(history[30])[1][:2] == decode_book(history[31])[1][:2]
             assert decode_book(history[32])[1][2] not in decode_book(history[31])[1][:2]
             assert calls[32]["result"] == VBASE + 2 * PAGE
             assert decode_book(history[37])[1][:2] == [0, 0]
             assert decode_book(history[38])[1][:2] == decode_book(history[30])[1][:2]
+        if name in PREFIX_REFUSALS:
+            assert calls[43]["result"] == -5 and calls[43]["internal_refusal"]
+            assert history[43] == history[42] and calls[43]["pmm_sha256"] == calls[42]["pmm_sha256"]
+            assert [c["index"] for c in calls if c["linux_partial_effect"]] == [26, 44, 51, 52]
         terminal_evidence = dict(reserved_physical_pages_preserved=7,
                                  supervisor_root_and_mapping_preserved=True,
                                  restored_initial_pmm=name not in REFUSALS,
@@ -428,7 +463,10 @@ def check_output(name, raw, symbols):
                                  permissions_retained_across_unrelated_map_unmap=name == "native",
                                  protnone_retains_ownership=name == "native",
                                  protnone_read_write_faults_and_restoration=name == "native",
-                                 protnone_release_reuse_and_zero=name == "native")
+                                 protnone_release_reuse_and_zero=name == "native",
+                                 linux_partial_prefix_effects=name == "native",
+                                 internal_refusal_preserves_state=name in PREFIX_REFUSALS,
+                                 refusal_stage="generation" if name == "prefix-stale-generation" else "publication" if name in PREFIX_REFUSALS else None)
     return dict(runtime_firmware_rows=len(initial["C"]) // 24, discovered_arenas=arenas,
                 discovered_physical_pages=all_pages, pmm_bytes=len(pmm),
                 raw_firmware_sha256=sha(wire), canonical_sha256=sha(initial["C"]),
@@ -470,6 +508,7 @@ def main():
         objects, controls, report["sources"] = build_objects(out, core, kernel)
         cases = [("native", None, None, 33)]
         cases += [(name, define, None, 33) for name, (define, _) in REFUSALS.items()]
+        cases += [(name, define, None, 33) for name, (define, _) in PREFIX_REFUSALS.items()]
         cases += [("pmm-exhaustion", "PMM_EXHAUST", None, 33)]
         cases += [(name, None, controls[name], 35) for name in controls]
         for name, define, replacement, expected_exit in cases:
@@ -496,7 +535,7 @@ def main():
                 row["status"] = "PASS"
                 print(json.dumps(dict(case=name, machine=machine, status="PASS", seconds=row["seconds"])), flush=True)
         report["linux_oracle"] = linux_oracle(out)
-        assert report["linux_oracle"]["comparison_count"] == 38
+        assert report["linux_oracle"]["comparison_count"] == 50
         for guest in (row for row in report["cases"] if row["case"] == "native"):
             for observed in report["linux_oracle"]["comparisons"]:
                 call = guest["evidence"]["calls"][observed["guest_index"]]

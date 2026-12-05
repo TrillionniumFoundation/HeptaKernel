@@ -94,12 +94,14 @@ def map_model(req, rlen, before):
                 return reply(0, -95)
             if not VBASE <= address < VBASE + WINDOW:
                 return reply(0, -95)
-            if length > VBASE + WINDOW - address:
+            rounded = (length + PAGE - 1) // PAGE * PAGE
+            if rounded > U64 or address + rounded > U64:
                 return reply(0, -12)
-            first, count = (address - VBASE) // PAGE, (length + PAGE - 1) // PAGE
-            if not all(frames[first:first + count]):
-                return reply(0, -12)
-            return reply(0, 0, first, count)
+            first, wanted = (address - VBASE) // PAGE, rounded // PAGE
+            available = min(wanted, 64 - first)
+            count = next((i for i in range(available) if not frames[first + i]), available)
+            result = 0 if count == wanted else -12
+            return reply(0, result, first if count else 0, count)
         if nr == 11:
             if address % PAGE or length == 0 or length > (1 << 64) - PAGE:
                 return reply(0, -22)
@@ -374,7 +376,7 @@ def run_models(map_native, shadow_native):
                             rng.choice((0, 1, 3)))
             _, reply, _ = check("map", req, 32, state)
             _, value, first, count = struct.unpack("<4Q", reply)
-            if value > U64 // 2 or count == 0:
+            if count == 0:
                 continue
             nr, prot = struct.unpack_from("<Q", req, 8)[0], struct.unpack_from("<Q", req, 32)[0]
             op = 1 if nr == 9 else {0: 5, 1: 3, 3: 4}[prot] if nr == 10 else 2
@@ -496,7 +498,12 @@ def mutant_controls(compiler, directory):
     restore = shadow_request(3, 0, 1, old_book, book([0x400000, 0x401000], 8), no_access_table)
     none_request = shadow_request(5, 0, 1, old_book, book([0x400000, 0x401000], 8))
     bad_none = word(none_request, 1120, 0x400000 | (PTE_FLAGS & ~3) | 2)
+    prefix_book = book([0x400000, 0, 0x402000], 7)
     specs = (
+        ("omitted-protection-prefix", MAP_SOURCE,
+         b"compare.eq(f0__protect_hole__count,f0__protect_hole__z)",
+         b"compare.eq(f0__protect_hole__count,f0__protect_hole__count)",
+         admit(10, VBASE, 3 * PAGE, 1), 32, prefix_book, map_model),
         ("missing-none-revoke", SHADOW_SOURCE,
          b"f0__write_permission__i,f0__write_permission__none) write_accessible",
          b"f0__write_permission__i,f0__write_permission__read_write) write_accessible",

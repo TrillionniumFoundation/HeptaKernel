@@ -159,10 +159,9 @@ linux_raw_syscall:
         record(24, "unaligned mprotect address", 10, [protected + 1, PAGE, 1], -22)
         record(25, "mprotect on an owned hole", 10, [protected + 3 * PAGE, PAGE, 1], -12)
         record(26, "mprotect range crosses a hole", 10, [protected + 2 * PAGE, 2 * PAGE, 1], -12)
-        # Inspect actual Linux behavior after ENOMEM, rather than assuming
-        # that its complete-range transaction matches the guest's semantics.
-        prefix_failure = fault(protected + 2 * PAGE, write=True, required=False)
-        assert call(10, protected, 3 * PAGE, 3) == 0
+        # Both native HIA and Linux must publish the live prefix before ENOMEM.
+        prefix_failure = fault(protected + 2 * PAGE, write=True)
+        assert ctypes.c_uint64.from_address(protected + 2 * PAGE).value == 0x2468ACE0
         record(27, "zero mprotect length", 10, [protected, 0, 1], 0)
         assert call(10, protected, PAGE, 5) == 0
         differences.append(dict(guest_index=28, policy="anonymous user pages remain NX",
@@ -195,6 +194,46 @@ linux_raw_syscall:
         cleanup = allocate(3)
         record(39, "release a complete three-page extent", 11, [cleanup, 3 * PAGE], 0)
         record(40, "PROT_NONE on a released hole", 10, [cleanup + PAGE, PAGE, 0], -12)
+        prefix = allocate(4)
+        mapped(41, "four pages for a live-hole-live range")
+        prefix_pattern = struct.pack("<Q", PATTERN) * (4 * PAGE // 8)
+        ctypes.memmove(prefix, prefix_pattern, len(prefix_pattern))
+        record(42, "create a middle hole", 11, [prefix + PAGE, PAGE], 0)
+        record(43, "PROT_NONE applies only the prefix before a hole", 10, [prefix, 3 * PAGE, 0], -12)
+        prefix_none_read = fault(prefix)
+        prefix_none_write = fault(prefix, write=True)
+        assert ctypes.string_at(prefix + 2 * PAGE, 2 * PAGE) == prefix_pattern[:2 * PAGE]
+        ctypes.c_uint64.from_address(prefix + 2 * PAGE).value = PATTERN
+        record(44, "restore only the prefix before a hole", 10, [prefix, 3 * PAGE, 3], -12)
+        assert ctypes.string_at(prefix, PAGE) == prefix_pattern[:PAGE]
+        ctypes.c_uint64.from_address(prefix).value = PATTERN
+        record(45, "initial hole leaves later mapped pages unchanged", 10, [prefix + PAGE, 2 * PAGE, 0], -12)
+        ctypes.c_uint64.from_address(prefix + 2 * PAGE).value = PATTERN
+        executable_prefix = call(10, prefix, 3 * PAGE, 5)
+        assert executable_prefix == -12
+        differences.append(dict(guest_index=46, policy="anonymous user pages remain NX",
+                                guest_result=-95, linux_result=-12,
+                                linux_side_effect="read-execute prefix applied before hole"))
+        assert call(10, prefix, PAGE, 3) == 0
+        record(47, "unaligned protection refuses before any prefix", 10, [prefix + 1, 3 * PAGE, 0], -22)
+        record(48, "overflow protection refuses before any prefix", 10, [prefix, U64, 0], -12)
+        ctypes.c_uint64.from_address(prefix).value = 0x2468ACE0
+        ctypes.c_uint64.from_address(prefix + 2 * PAGE).value = 0x2468ACE0
+        record(49, "release the live-hole-live extent", 11, [prefix, 4 * PAGE], 0)
+        # A reserved adjacent page creates a known boundary hole without
+        # permitting the comparison to touch unrelated host mappings.
+        boundary = allocate(65)
+        assert call(11, boundary + 64 * PAGE, PAGE) == 0
+        subtract(boundary + 64 * PAGE, PAGE)
+        mapped(50, "complete owned 64-page window with a following hole")
+        boundary_pattern = struct.pack("<Q", PATTERN) * (64 * PAGE // 8)
+        ctypes.memmove(boundary, boundary_pattern, len(boundary_pattern))
+        record(51, "PROT_NONE prefix at the window boundary", 10, [boundary + 63 * PAGE, 2 * PAGE, 0], -12)
+        boundary_fault = fault(boundary + 63 * PAGE)
+        record(52, "restore prefix at the window boundary", 10, [boundary + 63 * PAGE, 2 * PAGE, 3], -12)
+        assert ctypes.string_at(boundary + 63 * PAGE, PAGE) == boundary_pattern[:PAGE]
+        ctypes.c_uint64.from_address(boundary + 63 * PAGE).value = PATTERN
+        record(53, "release all boundary-test pages", 11, [boundary, 64 * PAGE], 0)
     finally:
         for address, end in list(owned):
             assert call(11, address, end - address) == 0
@@ -202,8 +241,15 @@ linux_raw_syscall:
                 raw_syscall_source_sha256=sha(source.read_bytes()),
                 raw_syscall_library_sha256=sha(library.read_bytes()),
                 comparisons=rows, comparison_count=len(rows),
-                hardware_faults=[first_fault, second_fault, third_fault, fourth_fault, fifth_fault, sixth_fault, seventh_fault], explicit_policy_differences=differences,
-                mprotect_hole_failure="Guest validates the complete range transactionally; Linux may change a live prefix before ENOMEM.",
+                hardware_faults=[first_fault, second_fault, third_fault, fourth_fault, prefix_failure,
+                                 fifth_fault, sixth_fault, seventh_fault, prefix_none_read,
+                                 prefix_none_write, boundary_fault], explicit_policy_differences=differences,
+                mprotect_hole_failure="Native HIA and Linux both publish the contiguous live prefix before ENOMEM; initial-hole and arithmetic refusals have no partial effect.",
+                prefix_side_effects_compared=True,
+                prefix_effects=dict(read_only=prefix_failure, none_read=prefix_none_read,
+                                    none_write=prefix_none_write, boundary_none=boundary_fault,
+                                    later_mappings_preserved=True, initial_hole_unchanged=True,
+                                    unaligned_and_overflow_unchanged=True),
                 linux_live_prefix_after_hole_failure=prefix_failure,
                 placement="Positive mmap results are compared by success and bytes, not virtual placement.",
                 extent_setup="The 64-page and final three-page unmaps use separately owned contiguous host extents; this is an operation comparison, not identical VMA placement.")

@@ -144,12 +144,26 @@ block protect_address(f0__protect_address__r:mutbuf,f0__protect_address__s:mutbu
   f0__protect_address__a:bool = compare.ge(f0__protect_address__addr,f0__protect_address__lo)
   f0__protect_address__c:bool = compare.lt(f0__protect_address__addr,f0__protect_address__hi)
   f0__protect_address__okay:bool = bool.and(f0__protect_address__a,f0__protect_address__c)
-  branch f0__protect_address__okay protect_length(f0__protect_address__r,f0__protect_address__s,f0__protect_address__addr,f0__protect_address__length,f0__protect_address__hi) unsupported(f0__protect_address__r)
+  branch f0__protect_address__okay protect_round_bound(f0__protect_address__r,f0__protect_address__s,f0__protect_address__addr,f0__protect_address__length,f0__protect_address__hi) unsupported(f0__protect_address__r)
+block protect_round_bound(f0__protect_round_bound__r:mutbuf,f0__protect_round_bound__s:mutbuf,f0__protect_round_bound__addr:u64,f0__protect_round_bound__length:u64,f0__protect_round_bound__hi:u64)
+  f0__protect_round_bound__max:u64 = const() {"value":18446744073709547520}
+  f0__protect_round_bound__okay:bool = compare.le(f0__protect_round_bound__length,f0__protect_round_bound__max)
+  branch f0__protect_round_bound__okay protect_end_bound(f0__protect_round_bound__r,f0__protect_round_bound__s,f0__protect_round_bound__addr,f0__protect_round_bound__length,f0__protect_round_bound__hi) enomem(f0__protect_round_bound__r)
+block protect_end_bound(f0__protect_end_bound__r:mutbuf,f0__protect_end_bound__s:mutbuf,f0__protect_end_bound__addr:u64,f0__protect_end_bound__length:u64,f0__protect_end_bound__hi:u64)
+  f0__protect_end_bound__round:u64 = const() {"value":4095}
+  f0__protect_end_bound__mask:u64 = const() {"value":18446744073709547520}
+  f0__protect_end_bound__plus:u64 = int.add.wrap(f0__protect_end_bound__length,f0__protect_end_bound__round)
+  f0__protect_end_bound__aligned:u64 = bit.and(f0__protect_end_bound__plus,f0__protect_end_bound__mask)
+  f0__protect_end_bound__end:u64 = int.add.wrap(f0__protect_end_bound__addr,f0__protect_end_bound__aligned)
+  f0__protect_end_bound__okay:bool = compare.gt(f0__protect_end_bound__end,f0__protect_end_bound__addr)
+  branch f0__protect_end_bound__okay protect_length(f0__protect_end_bound__r,f0__protect_end_bound__s,f0__protect_end_bound__addr,f0__protect_end_bound__length,f0__protect_end_bound__hi) enomem(f0__protect_end_bound__r)
 block protect_length(f0__protect_length__r:mutbuf,f0__protect_length__s:mutbuf,f0__protect_length__addr:u64,f0__protect_length__length:u64,f0__protect_length__hi:u64)
   f0__protect_length__left:u64 = int.sub.wrap(f0__protect_length__hi,f0__protect_length__addr)
   f0__protect_length__okay:bool = compare.le(f0__protect_length__length,f0__protect_length__left)
-  branch f0__protect_length__okay protect_begin(f0__protect_length__r,f0__protect_length__s,f0__protect_length__addr,f0__protect_length__length) enomem(f0__protect_length__r)
-block protect_begin(f0__protect_begin__r:mutbuf,f0__protect_begin__s:mutbuf,f0__protect_begin__addr:u64,f0__protect_begin__length:u64)
+  f0__protect_length__success:u64 = const() {"value":0}
+  f0__protect_length__exhausted:u64 = const() {"value":18446744073709551604}
+  branch f0__protect_length__okay protect_begin(f0__protect_length__r,f0__protect_length__s,f0__protect_length__addr,f0__protect_length__length,f0__protect_length__success) protect_begin(f0__protect_length__r,f0__protect_length__s,f0__protect_length__addr,f0__protect_length__left,f0__protect_length__exhausted)
+block protect_begin(f0__protect_begin__r:mutbuf,f0__protect_begin__s:mutbuf,f0__protect_begin__addr:u64,f0__protect_begin__length:u64,f0__protect_begin__result:u64)
   f0__protect_begin__base:u64 = const() {"value":1073741824}
   f0__protect_begin__add:u64 = const() {"value":4095}
   f0__protect_begin__shift:u64 = const() {"value":12}
@@ -158,11 +172,11 @@ block protect_begin(f0__protect_begin__r:mutbuf,f0__protect_begin__s:mutbuf,f0__
   f0__protect_begin__rounded:u64 = int.add.wrap(f0__protect_begin__length,f0__protect_begin__add)
   f0__protect_begin__pages:u64 = int.shr.checked(f0__protect_begin__rounded,f0__protect_begin__shift)
   f0__protect_begin__z:u64 = const() {"value":0}
-  jump protect_scan(f0__protect_begin__r,f0__protect_begin__s,f0__protect_begin__first,f0__protect_begin__pages,f0__protect_begin__z)
-block protect_scan(f0__protect_scan__r:mutbuf,f0__protect_scan__s:mutbuf,f0__protect_scan__first:u64,f0__protect_scan__pages:u64,f0__protect_scan__i:u64)
+  jump protect_scan(f0__protect_begin__r,f0__protect_begin__s,f0__protect_begin__first,f0__protect_begin__pages,f0__protect_begin__z,f0__protect_begin__result)
+block protect_scan(f0__protect_scan__r:mutbuf,f0__protect_scan__s:mutbuf,f0__protect_scan__first:u64,f0__protect_scan__pages:u64,f0__protect_scan__i:u64,f0__protect_scan__result:u64)
   f0__protect_scan__more:bool = compare.lt(f0__protect_scan__i,f0__protect_scan__pages)
-  branch f0__protect_scan__more protect_slot(f0__protect_scan__r,f0__protect_scan__s,f0__protect_scan__first,f0__protect_scan__pages,f0__protect_scan__i) unmap_found(f0__protect_scan__r,f0__protect_scan__first,f0__protect_scan__pages)
-block protect_slot(f0__protect_slot__r:mutbuf,f0__protect_slot__s:mutbuf,f0__protect_slot__first:u64,f0__protect_slot__pages:u64,f0__protect_slot__i:u64)
+  branch f0__protect_scan__more protect_slot(f0__protect_scan__r,f0__protect_scan__s,f0__protect_scan__first,f0__protect_scan__pages,f0__protect_scan__i,f0__protect_scan__result) protect_reply(f0__protect_scan__r,f0__protect_scan__first,f0__protect_scan__pages,f0__protect_scan__result)
+block protect_slot(f0__protect_slot__r:mutbuf,f0__protect_slot__s:mutbuf,f0__protect_slot__first:u64,f0__protect_slot__pages:u64,f0__protect_slot__i:u64,f0__protect_slot__result:u64)
   f0__protect_slot__eight:u64 = const() {"value":8}
   f0__protect_slot__head:u64 = const() {"value":32}
   f0__protect_slot__index:u64 = int.add.wrap(f0__protect_slot__first,f0__protect_slot__i)
@@ -174,7 +188,16 @@ block protect_slot(f0__protect_slot__r:mutbuf,f0__protect_slot__s:mutbuf,f0__pro
   f0__protect_slot__one:u64 = const() {"value":1}
   f0__protect_slot__after:u64 = int.add.wrap(f0__protect_slot__i,f0__protect_slot__one)
   f0__protect_slot__present:bool = compare.ne(f0__protect_slot__value,f0__protect_slot__z)
-  branch f0__protect_slot__present protect_scan(f0__protect_slot__r,f0__protect_slot__s,f0__protect_slot__first,f0__protect_slot__pages,f0__protect_slot__after) enomem(f0__protect_slot__r)
+  branch f0__protect_slot__present protect_scan(f0__protect_slot__r,f0__protect_slot__s,f0__protect_slot__first,f0__protect_slot__pages,f0__protect_slot__after,f0__protect_slot__result) protect_hole(f0__protect_slot__r,f0__protect_slot__first,f0__protect_slot__i)
+block protect_hole(f0__protect_hole__r:mutbuf,f0__protect_hole__first:u64,f0__protect_hole__count:u64)
+  f0__protect_hole__z:u64 = const() {"value":0}
+  f0__protect_hole__empty:bool = compare.eq(f0__protect_hole__count,f0__protect_hole__z)
+  f0__protect_hole__exhausted:u64 = const() {"value":18446744073709551604}
+  branch f0__protect_hole__empty enomem(f0__protect_hole__r) protect_reply(f0__protect_hole__r,f0__protect_hole__first,f0__protect_hole__count,f0__protect_hole__exhausted)
+block protect_reply(f0__protect_reply__r:mutbuf,f0__protect_reply__first:u64,f0__protect_reply__pages:u64,f0__protect_reply__value:u64)
+  f0__protect_reply__code:u32 = const() {"value":0}
+  f0__protect_reply__result:u32 = call(f0__protect_reply__r,f0__protect_reply__code,f0__protect_reply__value,f0__protect_reply__first,f0__protect_reply__pages) {"function":"reply4"}
+  ret(f0__protect_reply__result)
 block unmap_kind(f0__unmap_kind__r:mutbuf,f0__unmap_kind__s:mutbuf,f0__unmap_kind__nr:u64,f0__unmap_kind__addr:u64,f0__unmap_kind__length:u64)
   f0__unmap_kind__eleven:u64 = const() {"value":11}
   f0__unmap_kind__okay:bool = compare.eq(f0__unmap_kind__nr,f0__unmap_kind__eleven)

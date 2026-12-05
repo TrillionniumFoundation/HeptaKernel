@@ -1,0 +1,225 @@
+{
+  "artifacts": {
+    "gate.log": "08d9e36a211a1d97f553c0ac2a24f31ab68d526dad9b302b1b1ad28ea2abbce3",
+    "guest-report.json.gz": "edc363d4256c0ba80edadd20450c3e7c90e3b3895be689f60b2eadc5c454b6cf",
+    "initial-mutation-harness-failure.log": "03b43a0eebe81c384257c1484b7b53b4838be870a1eae901510cd590fa3214dd",
+    "native-report.json": "595486f7ff6735ef4871bbb7a09c1d53334c18814306e563886a762d6e23e246",
+    "raw-guest-stdout.tar.gz": "323e84850c090776df247dae4ce57e81f58a53051bd68b111901cfcb40af1014"
+  },
+  "base_commit": "f5fb366f5ffe5ba633ed162355dabcfef22f593d",
+  "commands": [
+    "make -f Makefile -f tools/guest_anon.mk test-guest-anon-native HEPTA_COMPILER=/workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler",
+    "python3 -B tests/test_guest_anon_qemu.py --compiler /workspace/scratch/e571bd7649e1/hia-bootstrap/native-compiler --compiler-dir /tmp/heptakernel-20261205/kernel-compiler --qemu /tmp/heptakernel-20261205/qemu-system-x86_64 --output /tmp/heptakernel-20261205/prefix-qemu-v1"
+  ],
+  "compiled_source_mutants": 10,
+  "full_linux_acceptance": "HOLD",
+  "guarded_calls": {
+    "map": 4008,
+    "shadow": 984
+  },
+  "implemented": [
+    "Native mprotect admission returns the contiguous owned prefix and ENOMEM at the first hole or upper window boundary",
+    "The prefix commits through generation validation, complete shadow construction and atomic live publication before returning ENOMEM",
+    "READ and NONE revoke real user access on a failed range; RW restores prefix contents despite the later hole",
+    "Pages beyond the first hole and all physical allocation ownership remain unchanged",
+    "Initial-hole, unsupported-policy, alignment and arithmetic-overflow refusals publish nothing",
+    "Stale generation, stale expected parent and invalid late shadow return EIO with unchanged live metadata and permissions",
+    "Independent raw Linux syscalls and post-error access probes match supported partial-effect semantics"
+  ],
+  "initial_attempt": "The first negative-control edit made a HIA block unreachable and was rejected by the compiler. The control was corrected to mutate a reachable branch predicate, then the complete native and guest campaigns passed. The original harness failure log is retained; it does not qualify production code.",
+  "internal_refusal_cases": [
+    {
+      "case": "prefix-stale-parent",
+      "machine": "pc",
+      "status": "PASS"
+    },
+    {
+      "case": "prefix-stale-parent",
+      "machine": "q35",
+      "status": "PASS"
+    },
+    {
+      "case": "prefix-late-shadow",
+      "machine": "pc",
+      "status": "PASS"
+    },
+    {
+      "case": "prefix-late-shadow",
+      "machine": "q35",
+      "status": "PASS"
+    },
+    {
+      "case": "prefix-stale-generation",
+      "machine": "pc",
+      "status": "PASS"
+    },
+    {
+      "case": "prefix-stale-generation",
+      "machine": "q35",
+      "status": "PASS"
+    }
+  ],
+  "linux_comparisons": 50,
+  "linux_faults": [
+    {
+      "access": "read",
+      "address": 140543850721280,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "read",
+      "address": 140543839707136,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140543850700800,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140543850696704,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140543850704896,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "read",
+      "address": 140543850708992,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140543850708992,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140543850708992,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "read",
+      "address": 140543850684416,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "write",
+      "address": 140543850684416,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    {
+      "access": "read",
+      "address": 140543839961088,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    }
+  ],
+  "linux_prefix_effects": {
+    "boundary_none": {
+      "access": "read",
+      "address": 140543839961088,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    "initial_hole_unchanged": true,
+    "later_mappings_preserved": true,
+    "none_read": {
+      "access": "read",
+      "address": 140543850684416,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    "none_write": {
+      "access": "write",
+      "address": 140543850684416,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    "read_only": {
+      "access": "write",
+      "address": 140543850704896,
+      "faulted": true,
+      "signal": "SIGSEGV"
+    },
+    "unaligned_and_overflow_unchanged": true
+  },
+  "native_model_calls": {
+    "map": 4758,
+    "shadow": 1485
+  },
+  "native_published_transitions": 737,
+  "normal_guest_fault_codes": [
+    [
+      4,
+      4,
+      7,
+      7,
+      7,
+      4,
+      6,
+      7,
+      4,
+      6,
+      4
+    ],
+    [
+      4,
+      4,
+      7,
+      7,
+      7,
+      4,
+      6,
+      7,
+      4,
+      6,
+      4
+    ]
+  ],
+  "normal_guest_partial_operation_indexes": [
+    [
+      26,
+      43,
+      44,
+      51,
+      52
+    ],
+    [
+      26,
+      43,
+      44,
+      51,
+      52
+    ]
+  ],
+  "normal_guest_syscalls": [
+    54,
+    54
+  ],
+  "qemu_cases": 34,
+  "qemu_fault_frames": 100,
+  "qemu_syscall_transitions": 694,
+  "remaining_obligations": [
+    "Executable protection and additional protection flags",
+    "General VMA splitting and arbitrary mappings",
+    "File/shared ownership and multi-process semantics",
+    "SMP TLB shootdown and complete Linux VM contract"
+  ],
+  "schema": "heptakernel.guest-mprotect-prefix-checkpoint.v1",
+  "scope": "Single process and CPU; exclusive ownership; fixed 64-page anonymous NX window; complete Linux VM remains open.",
+  "status": "PASS"
+}

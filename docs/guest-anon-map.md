@@ -34,14 +34,22 @@ frames, A/D, user and NX bits. Unrelated map/unmap operations preserve existing
 read-only and inaccessible permissions. Entries outside the 64-slot window must be exactly zero.
 
 The protection path implements `PROT_NONE`, `PROT_READ` and
-`PROT_READ|PROT_WRITE` on fully owned ranges inside the window. A nonzero byte length rounds up to whole pages;
+`PROT_READ|PROT_WRITE`. A nonzero byte length rounds up to whole pages;
 zero length succeeds without publishing a transition. Unaligned addresses return
-`-EINVAL`; an unmapped page or range extending beyond the window returns
-`-ENOMEM`. Other protection policies and addresses outside this owned window
-return `-EOPNOTSUPP`. Complete range validation precedes any mutation, so a hole
-refusal preserves every live permission and every PMM byte. Linux may apply a
-live prefix before discovering a hole; this stronger bounded transaction behavior
-is recorded separately from return-value comparisons.
+`-EINVAL`; overflow in the rounded length or end address returns `-ENOMEM` before
+any permission changes. Other protection policies and starting addresses outside
+this owned window return `-EOPNOTSUPP`.
+
+An unmapped page or a range extending beyond the window returns `-ENOMEM` after
+applying protection to the contiguous owned prefix before the first hole. This
+matches the independently observed Linux side effect, including a requested
+range extending past the final owned page. The prefix passes through the same
+generation check, complete shadow validation and atomic publication as a fully
+owned request. The generation advances exactly once; physical frame ownership
+and every PMM byte remain unchanged. Pages after the first hole retain all their
+permissions. A range beginning at a hole has an empty prefix and changes nothing.
+An internal generation or hardware-publication refusal instead returns `-EIO`
+without committing any staged permission or metadata change.
 
 The privileged publisher requires IF=0, EFER.LMA/NXE, the actual CR3 and six
 distinct aligned owned table pages below 4 MiB. It checks the complete parent
@@ -75,6 +83,14 @@ address, byte length, protection, flags, fd and offset. Reply words are internal
 status, Linux result, first virtual slot and rounded page count. A successful
 all-hole `munmap` returns first slot `UINT64_MAX` and count zero, and performs no
 transaction. The anonymous mapping profile ignores fd.
+
+For `mprotect`, the count denotes the contiguous owned prefix to publish. A
+nonzero count with Linux result `-ENOMEM` is a valid partial operation: the caller
+must complete the transition and live publication before returning that errno.
+The result alone is not an instruction to discard the prefix. An empty prefix,
+malformed argument or unsupported policy returns count zero. Internal transition
+or publication failure takes precedence over the planned Linux result and must
+leave live state unchanged.
 
 Phase one takes phase, first slot, page count and expected generation, followed
 by one physical address per page. Phase two takes just those four header words.
@@ -148,15 +164,16 @@ when the live PTE is nonpresent; reallocation must expose only zeroed bytes.
 
 ## Real execution and independent observations
 
-The native campaign compares 4,686 mapping-ledger calls and 1,449 shadow-builder
+The native campaign compares 4,758 mapping-ledger calls and 1,485 shadow-builder
 calls with independent Python set/state models. Sixteen deterministic histories
-publish 701 complete transitions. Another 4,992 calls place exact buffers against
+publish 737 complete transitions. Another 4,992 calls place exact buffers against
 inaccessible start/end pages, including 4,774 calls with read-only state and six
-inaccessible-pointer preflights. Nine compiled source mutations are specifically
+inaccessible-pointer preflights. Ten compiled source mutations are specifically
 detected: accepting unsupported map flags, wrapping the generation, accepting a
 stale live PTE, omitting NX, failing to clear RW, accepting a protection range
-containing a hole, omitting NONE revocation, failing to restore P, and accepting
-a nonpresent writable PTE. The campaign compiles both sources twice with an
+containing a hole, omitting NONE revocation, failing to restore P, accepting
+a nonpresent writable PTE, and discarding a valid prefix before a hole. The
+campaign compiles both sources twice with an
 empty PATH, binds their complete native text to the invoked libraries, and
 revalidates source, compiler and library bytes at the end.
 
@@ -166,7 +183,7 @@ PC with 8 MiB yields 985 allocatable pages; Q35 with 12 MiB yields 2008. The
 independent host interval/set model reconstructs every initialized state byte
 from those actual loader bytes and the explicit reservation records.
 
-The normal user program executes 41 actual Linux-numbered syscalls. It maps
+The normal user program executes 54 actual Linux-numbered syscalls. It maps
 three pages, checks every byte is zero, fills them, rejects an unaligned unmap,
 unmaps one middle byte (rounded to one page), and attempts a real user read.
 The CPU must deliver a nonpresent user-read #PF with exact CR2, RIP, CS, RSP and
@@ -182,16 +199,28 @@ the original contents. A real CPL3 store must deliver a present/user/write #PF
 the same page to be written. Protecting all three pages, then mapping and
 unmapping an unrelated page, must retain read-only permissions and produce a
 second exact write-protection fault. The guest also executes idempotent
-protection, full write restoration, unaligned/hole/mixed-range refusals,
+protection, full write restoration, unaligned and initial-hole refusals,
 zero-length success and executable-policy refusal before releasing all pages.
+An RO request spanning a live page followed by a hole must return `-ENOMEM` and
+still produce an exact write-protection fault on the changed prefix.
 Every protection transition retains the same physical ownership and PMM bytes.
-The final lifecycle sets one of two owned pages to PROT_NONE and requires exact
+The inaccessible-page lifecycle sets one of two owned pages to PROT_NONE and requires exact
 user read and write #PFs (errors 4 and 6). Another mmap must use the third slot,
 retaining the hidden page's ownership. NONE-to-READ restoration must expose the
 original bytes and still fault on a write (error 7); NONE-to-RW restoration must
 permit all words to be written. Unmapping the hidden pages, then remapping them,
 must recycle their physical frames, expose zeros and finally restore the entire
 initial allocator state.
+
+A further four-page mapping creates an interior hole. A NONE request across it
+returns `-ENOMEM`, produces exact prefix read/write faults, and leaves the later
+live pages readable and writable with their original contents. A RW request
+across the same hole returns the same errno after restoring the prefix. Requests
+starting at the hole, using an unaligned address or unsupported executable policy,
+or overflowing the rounded length must not change any page. A final full-window
+mapping checks NONE and RW requests crossing the upper window boundary: both
+return `-ENOMEM` after changing the valid last page, with the expected hardware
+fault and subsequent byte-preserving restoration. Cleanup releases every frame.
 The seven reserved physical pages retain every sentinel word.
 
 Six distinct original-native refusal images cover stale expected PT, an invalid
@@ -204,7 +233,14 @@ the third allocation fails, and no live metadata or mapping is published.
 Unpublished free-frame bytes may have been zeroed during staging; existing owned
 pages and live allocation state remain unchanged.
 
-Five real modified-HIA images establish that the hardware observations can
+Three additional original-native images inject a stale expected parent, an
+invalid late candidate PTE or a stale ledger generation into the NONE-prefix
+transaction. Each must return `-EIO`, retain the original live permissions and
+all metadata, and permit a real user write to the unchanged prefix. The full
+54-call program then continues, including later valid partial operations. These
+cases distinguish a valid Linux partial effect from a failed internal transaction.
+
+Six real modified-HIA images establish that the hardware observations can
 detect defects. Removing CR3 reload makes a warmed user translation return its
 old word after successful unmap. Removing physical zeroing exposes the old word
 on reuse. Removing NX in the shadow builder is refused by the original native
@@ -214,33 +250,35 @@ word rather than accepting a generic exception. Omitting NONE revocation
 similarly exposes the original physical word to a real user load after a claimed
 successful PROT_NONE call. A generic exception or timeout is never a
 passing control: each requires its specific state, user stage and observed word.
+The prefix-omission mutation preserves the expected `-ENOMEM` result but discards
+the native prefix count; a real CPL3 write then succeeds and records the exact
+unexpected word. This control detects an implementation that compares only errno.
 
-The boot campaign checks 26 PC/Q35 executions. It reconstructs 290 recorded
-syscall transitions and 28 fault frames, including 82 normal-guest syscalls and
-14 normal-guest faults. Each normal guest reports exact error codes
-`[4, 4, 7, 7, 4, 6, 7]`. It binds the complete text
+The boot campaign checks 34 PC/Q35 executions. It reconstructs 694 recorded
+syscall transitions and 100 fault frames, including 108 normal-guest syscalls and
+22 normal-guest faults. Each normal guest reports exact error codes
+`[4, 4, 7, 7, 7, 4, 6, 7, 4, 6, 4]`. It binds the complete text
 of all 15 original native objects through symbol renaming, final linking and
 ELF32 Multiboot container conversion. It checks all 512 PTEs, complete ledgers
 and PMM buffers, exact linked nonaliasing storage extents and the supervisor
 root/PDPT/512 huge-page identity mappings. It also verifies every source/model/
 transport input remains unchanged throughout the run.
 
-The Linux oracle executes the `SYSCALL` instruction directly. Thirty-eight supported
-result/byte observations are compared to both normal guests, including two real
-SIGSEGV observations after unmap, three after write revocation and two after
-PROT_NONE. A separate child access probe observes whether a failed live/hole
-mprotect changed the live prefix on the running host. Successful addresses are compared by result
+The Linux oracle executes the `SYSCALL` instruction directly. Fifty supported
+result/byte observations are compared to both normal guests, with eleven real
+SIGSEGV observations after unmap, read-only protection and PROT_NONE. These
+include read and write probes after `-ENOMEM` from interior-hole and end-of-window
+requests, plus successful post-error writes after restoring the prefix. Successful addresses are compared by result
 category and contents, since Linux chooses a different virtual placement. The
 64-page unmap oracle prepares its own independent 64-page extent. It explicitly
 records three policy differences: Linux accepts read-only anonymous mapping, while this
 profile returns `-EOPNOTSUPP`; Linux can allocate beyond 64 pages, while this
 window returns `-ENOMEM`; Linux accepts read-execute protection, while this NX
-profile returns `-EOPNOTSUPP`. The mixed live/hole failure compares the return
-value and records the observed Linux prefix update separately: the retained
-host run produced SIGSEGV on a write to that prefix after ENOMEM, while the
-bounded guest retained write access. Complete Linux failure-side-effect
-compatibility therefore remains an explicit obligation. No first-fit-address
-equivalence is claimed.
+profile returns `-EOPNOTSUPP`, including a mixed live/hole request for executable
+protection. For the supported NONE/RO/RW policies, both the Linux and HIA runs
+change the valid prefix before `-ENOMEM` and preserve pages beyond the hole.
+Both also leave permissions unchanged for an initial hole, malformed alignment
+or overflowing length. No first-fit-address equivalence is claimed.
 
 ## Reproduction and scope
 
@@ -277,9 +315,12 @@ The December 5 revision uses the unchanged compiler pins and executes both the
 existing mapping cases and the added protection cases. Retained native and guest
 reports for the initial RO/RW revision are in
 `validation/guest-mprotect-20261205/`; the complete NONE/RO/RW lifecycle receipts
-are in `validation/guest-protnone-20261205/`. The workflow runs these
+are in `validation/guest-protnone-20261205/`. The subsequent Linux prefix-effect
+revision is retained in `validation/guest-mprotect-prefix-20261205/`, including
+the raw guest streams, source-bound reports and internal-failure controls.
+The workflow runs these
 campaigns from source on each affected main-branch push. The complete Linux
-`mprotect` obligation remains open: executable policy, Linux hole-failure side effects, VMA splitting
+`mprotect` obligation remains open: executable policy, VMA splitting
 across arbitrary mappings, file/shared mapping ownership and SMP shootdown are
 not implemented by this bounded component.
 
