@@ -10,6 +10,7 @@ on:
       - 'tools/user_frame.mk'
       - 'compatibility/hia-user-frame-toolchain-lock.json'
       - 'compatibility/hia-kernel-toolchain-lock.json'
+      - 'compatibility/hia-toolchain-lock.json'
       - 'tests/fixtures/x86_user_frame_return.*'
       - 'tests/test_x86_user_frame_return.py'
       - 'tests/build_user_frame_compiler_control.py'
@@ -29,6 +30,7 @@ on:
       - 'tools/user_frame.mk'
       - 'compatibility/hia-user-frame-toolchain-lock.json'
       - 'compatibility/hia-kernel-toolchain-lock.json'
+      - 'compatibility/hia-toolchain-lock.json'
       - 'tests/fixtures/x86_user_frame_return.*'
       - 'tests/test_x86_user_frame_return.py'
       - 'tests/build_user_frame_compiler_control.py'
@@ -45,8 +47,20 @@ permissions:
 jobs:
   native-user-frame-return:
     runs-on: ubuntu-24.04
+    container: debian:trixie-slim
     timeout-minutes: 25
     steps:
+      - name: Install the qualified emulator and firmware packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -56,22 +70,25 @@ jobs:
           ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
           path: .upstream/hepta-kernel
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
+      - name: Record the executed emulator environment
+        run: |
+          mkdir -p build/native-user-frame-environment
+          qemu-system-x86_64 --version > build/native-user-frame-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/native-user-frame-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 > build/native-user-frame-environment/packages.txt
       - name: Reproduce the separate base and user-frame compiler locks
         run: |
-          python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/base-kernel-compiler
-          python -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/base-kernel-compiler --output build/user-frame-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/base-kernel-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/base-kernel-compiler --output build/user-frame-compiler
       - name: Execute full-register return, exact guard and compiler-source controls
         run: |
-          make test-x86-user-frame-return HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler HEPTA_USER_FRAME_UPSTREAM_ROOT=.upstream/hepta-kernel NATIVE_USER_FRAME_OUTPUT=build/user-frame-guest
+          make test-x86-user-frame-return PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler HEPTA_USER_FRAME_UPSTREAM_ROOT=.upstream/hepta-kernel NATIVE_USER_FRAME_OUTPUT=build/user-frame-guest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-user-frame-return
           path: |
+            build/native-user-frame-environment/
             build/user-frame-guest/
             build/user-frame-compiler/
             build/user-frame-compiler.bootstrap.log
