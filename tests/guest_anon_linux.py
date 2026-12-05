@@ -30,6 +30,13 @@ linux_raw_syscall:
     movq 8(%rsp),%r9
     syscall
     ret
+.global linux_exec_template
+.global linux_exec_template_end
+.type linux_exec_template,@function
+linux_exec_template:
+    movl $0x13579bdf,%eax
+    ret
+linux_exec_template_end:
 .section .note.GNU-stack,\"\",@progbits
 """)
     run(["cc", "-shared", "-nostdlib", "-fPIC", source, "-o", library])
@@ -37,6 +44,11 @@ linux_raw_syscall:
     native = lib.linux_raw_syscall
     native.argtypes, native.restype = [ctypes.c_uint64] * 7, ctypes.c_int64
     rows, differences, owned = [], [], []
+    begin = ctypes.cast(lib.linux_exec_template, ctypes.c_void_p).value
+    end = ctypes.cast(lib.linux_exec_template_end, ctypes.c_void_p).value
+    assert begin is not None and end is not None and 0 < end - begin <= 16
+    executable_bytes = ctypes.string_at(begin, end - begin)
+    execute = lambda address: ctypes.CFUNCTYPE(ctypes.c_uint32)(address)()
 
     def call(nr, *args):
         return native(nr, *(tuple(args) + (0,) * (6 - len(args))))
@@ -76,12 +88,14 @@ linux_raw_syscall:
                          raw_linux_result="mapping succeeds",
                          expected_guest_result="mapping succeeds"))
 
-    def fault(address, write=False, required=True):
+    def fault(address, write=False, required=True, fetch=False):
         pid = os.fork()
         if pid == 0:
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
             os.close(2)
-            if write:
+            if fetch:
+                execute(address)
+            elif write:
                 ctypes.c_uint64.from_address(address).value = 0x13579BDF
             else:
                 ctypes.c_uint64.from_address(address).value
@@ -93,14 +107,14 @@ linux_raw_syscall:
         else:
             assert faulted or (os.WIFEXITED(status) and os.WEXITSTATUS(status) == 19)
         return dict(signal="SIGSEGV" if faulted else None, address=address,
-                    access="write" if write else "read", faulted=faulted)
+                    access="execute" if fetch else "write" if write else "read", faulted=faulted)
 
     try:
         record(0, "zero mmap length", 9, [0, 0, 3, 0x22, U64, 0], -22)
         record(1, "unaligned mmap offset", 9, [0, PAGE, 3, 0x22, U64, 1], -22)
-        allocate(1, 5)
-        differences.append(dict(guest_index=2, policy="anonymous user pages remain NX",
-                                guest_result=-95, linux_result="read-execute mapping succeeds"))
+        allocate(1, 4)
+        differences.append(dict(guest_index=2, policy="execute-only and protection keys are outside this profile",
+                                guest_result=-95, linux_result="execute-only mapping succeeds"))
         base = allocate(3)
         assert ctypes.string_at(base, 3 * PAGE) == b"\0" * (3 * PAGE)
         mapped(3, "three anonymous zero pages")
@@ -163,9 +177,9 @@ linux_raw_syscall:
         prefix_failure = fault(protected + 2 * PAGE, write=True)
         assert ctypes.c_uint64.from_address(protected + 2 * PAGE).value == 0x2468ACE0
         record(27, "zero mprotect length", 10, [protected, 0, 1], 0)
-        assert call(10, protected, PAGE, 5) == 0
-        differences.append(dict(guest_index=28, policy="anonymous user pages remain NX",
-                                guest_result=-95, linux_result="read-execute protection succeeds"))
+        assert call(10, protected, PAGE, 4) == 0
+        differences.append(dict(guest_index=28, policy="execute-only and protection keys are outside this profile",
+                                guest_result=-95, linux_result="execute-only protection succeeds"))
         record(29, "unmap protected extent", 11, [protected, 3 * PAGE], 0)
         inaccessible = allocate(2)
         mapped(30, "two pages for PROT_NONE lifecycle")
@@ -209,11 +223,11 @@ linux_raw_syscall:
         ctypes.c_uint64.from_address(prefix).value = PATTERN
         record(45, "initial hole leaves later mapped pages unchanged", 10, [prefix + PAGE, 2 * PAGE, 0], -12)
         ctypes.c_uint64.from_address(prefix + 2 * PAGE).value = PATTERN
-        executable_prefix = call(10, prefix, 3 * PAGE, 5)
+        executable_prefix = call(10, prefix, 3 * PAGE, 4)
         assert executable_prefix == -12
-        differences.append(dict(guest_index=46, policy="anonymous user pages remain NX",
+        differences.append(dict(guest_index=46, policy="execute-only and protection keys are outside this profile",
                                 guest_result=-95, linux_result=-12,
-                                linux_side_effect="read-execute prefix applied before hole"))
+                                linux_side_effect="execute-only prefix applied before hole"))
         assert call(10, prefix, PAGE, 3) == 0
         record(47, "unaligned protection refuses before any prefix", 10, [prefix + 1, 3 * PAGE, 0], -22)
         record(48, "overflow protection refuses before any prefix", 10, [prefix, U64, 0], -12)
@@ -259,6 +273,29 @@ linux_raw_syscall:
         # No placement equivalence: own a separate contiguous cleanup extent.
         cleanup_initial = allocate(3)
         record(63, "release a three-page initial-protection extent", 11, [cleanup_initial, 3 * PAGE], 0)
+        executable_window = allocate(1, 2)
+        mapped(64, "x86 write-only request admits readable writable NX storage")
+        assert ctypes.string_at(executable_window, PAGE) == b"\0" * PAGE
+        ctypes.memmove(executable_window, executable_bytes, len(executable_bytes))
+        initial_nx_fault = fault(executable_window, fetch=True)
+        record(65, "enable read-execute on populated storage", 10, [executable_window, PAGE, 5], 0)
+        assert execute(executable_window) == 0x13579BDF
+        record(66, "read-only protection revokes execution", 10, [executable_window, PAGE, 1], 0)
+        revoked_nx_fault = fault(executable_window, fetch=True)
+        record(67, "release executable lifecycle page", 11, [executable_window, PAGE], 0)
+        initial_rwx = allocate(1, 7)
+        mapped(68, "initial RWX mapping is zero and executes written code")
+        assert ctypes.string_at(initial_rwx, PAGE) == b"\0" * PAGE
+        ctypes.memmove(initial_rwx, executable_bytes, len(executable_bytes))
+        assert execute(initial_rwx) == 0x13579BDF
+        record(69, "x86 write-execute protection retains readable code", 10, [initial_rwx, PAGE, 6], 0)
+        assert execute(initial_rwx) == 0x13579BDF
+        record(70, "release initial RWX mapping", 11, [initial_rwx, PAGE], 0)
+        initial_rx = allocate(1, 5)
+        mapped(71, "initial RX mapping exposes zeros but rejects writes")
+        assert ctypes.string_at(initial_rx, PAGE) == b"\0" * PAGE
+        initial_rx_write = fault(initial_rx, write=True)
+        record(72, "release initial RX mapping", 11, [initial_rx, PAGE], 0)
     finally:
         for address, end in list(owned):
             assert call(11, address, end - address) == 0
@@ -269,7 +306,11 @@ linux_raw_syscall:
                 hardware_faults=[first_fault, second_fault, third_fault, fourth_fault, prefix_failure,
                                  fifth_fault, sixth_fault, seventh_fault, prefix_none_read,
                                  prefix_none_write, boundary_fault, initial_read_fault, initial_none_read,
-                                 initial_none_write], explicit_policy_differences=differences,
+                                 initial_none_write, initial_nx_fault, revoked_nx_fault, initial_rx_write], explicit_policy_differences=differences,
+                executable_permissions=dict(initial_nx_fault=initial_nx_fault, revoked_nx_fault=revoked_nx_fault,
+                                            initial_rx_write_fault=initial_rx_write, rx_execution=True,
+                                            initial_rwx_execution=True, write_exec_execution=True,
+                                            compiled_template_sha256=sha(executable_bytes)),
                 initial_mapping_protections=dict(read_write_fault=initial_read_fault,
                                                 none_read_fault=initial_none_read, none_write_fault=initial_none_write,
                                                 zero_after_restore=True, zero_after_reallocation=True, ownership_preserved=True),

@@ -35,7 +35,7 @@ block header(f0__header__q:readbuf,f0__header__r:mutbuf,f0__header__s:mutbuf)
   f0__header__pages:u64 = call(f0__header__q,f0__header__p16) {"function":"read_req"}
   f0__header__epoch:u64 = call(f0__header__q,f0__header__p24) {"function":"read_req"}
   f0__header__one:u64 = const() {"value":1}
-  f0__header__two:u64 = const() {"value":7}
+  f0__header__two:u64 = const() {"value":11}
   f0__header__limit:u64 = const() {"value":64}
   f0__header__a:bool = compare.ge(f0__header__op,f0__header__one)
   f0__header__c:bool = compare.le(f0__header__op,f0__header__two)
@@ -94,7 +94,10 @@ block changed_inside(f0__changed_inside__q:readbuf,f0__changed_inside__r:mutbuf,
   f0__changed_inside__one:u64 = const() {"value":1}
   f0__changed_inside__single:bool = compare.eq(f0__changed_inside__op,f0__changed_inside__one)
   f0__changed_inside__six:u64 = const() {"value":6}
-  f0__changed_inside__initial_protection:bool = compare.ge(f0__changed_inside__op,f0__changed_inside__six)
+  f0__changed_inside__nine:u64 = const() {"value":9}
+  f0__changed_inside__minimum:bool = compare.ge(f0__changed_inside__op,f0__changed_inside__six)
+  f0__changed_inside__maximum:bool = compare.le(f0__changed_inside__op,f0__changed_inside__nine)
+  f0__changed_inside__initial_protection:bool = bool.and(f0__changed_inside__minimum,f0__changed_inside__maximum)
   f0__changed_inside__mapping:bool = bool.or(f0__changed_inside__single,f0__changed_inside__initial_protection)
   branch f0__changed_inside__mapping mapping(f0__changed_inside__q,f0__changed_inside__r,f0__changed_inside__s,f0__changed_inside__op,f0__changed_inside__first,f0__changed_inside__last,f0__changed_inside__i,f0__changed_inside__changed,f0__changed_inside__old,f0__changed_inside__new) protection_kind(f0__changed_inside__q,f0__changed_inside__r,f0__changed_inside__s,f0__changed_inside__op,f0__changed_inside__first,f0__changed_inside__last,f0__changed_inside__i,f0__changed_inside__changed,f0__changed_inside__old,f0__changed_inside__new)
 block protection_kind(f0__protection_kind__q:readbuf,f0__protection_kind__r:mutbuf,f0__protection_kind__s:mutbuf,f0__protection_kind__op:u64,f0__protection_kind__first:u64,f0__protection_kind__last:u64,f0__protection_kind__i:u64,f0__protection_kind__changed:u64,f0__protection_kind__old:u64,f0__protection_kind__new:u64)
@@ -153,7 +156,7 @@ block table_physical(f0__table_physical__q:readbuf,f0__table_physical__r:mutbuf,
 block table_expected(f0__table_expected__q:readbuf,f0__table_expected__r:mutbuf,f0__table_expected__s:mutbuf,f0__table_expected__changed:u64,f0__table_expected__i:u64,f0__table_expected__physical:u64)
   f0__table_expected__z:u64 = const() {"value":0}
   f0__table_expected__empty:bool = compare.eq(f0__table_expected__physical,f0__table_expected__z)
-  f0__table_expected__flags:u64 = const() {"value":9223372036854775812}
+  f0__table_expected__flags:u64 = const() {"value":4}
   f0__table_expected__value:u64 = bit.or(f0__table_expected__physical,f0__table_expected__flags)
   branch f0__table_expected__empty table_compare(f0__table_expected__q,f0__table_expected__r,f0__table_expected__s,f0__table_expected__changed,f0__table_expected__i,f0__table_expected__z) table_compare(f0__table_expected__q,f0__table_expected__r,f0__table_expected__s,f0__table_expected__changed,f0__table_expected__i,f0__table_expected__value)
 block table_compare(f0__table_compare__q:readbuf,f0__table_compare__r:mutbuf,f0__table_compare__s:mutbuf,f0__table_compare__changed:u64,f0__table_compare__i:u64,f0__table_compare__expected:u64)
@@ -171,7 +174,7 @@ block table_zero(f0__table_zero__q:readbuf,f0__table_zero__r:mutbuf,f0__table_ze
   f0__table_zero__okay:bool = compare.eq(f0__table_zero__seen,f0__table_zero__z)
   branch f0__table_zero__okay table_next(f0__table_zero__q,f0__table_zero__r,f0__table_zero__s,f0__table_zero__changed,f0__table_zero__i) stale_table(f0__table_zero__r)
 block table_live(f0__table_live__q:readbuf,f0__table_live__r:mutbuf,f0__table_live__s:mutbuf,f0__table_live__changed:u64,f0__table_live__i:u64,f0__table_live__seen:u64,f0__table_live__expected:u64)
-  f0__table_live__mask:u64 = const() {"value":18446744073709551516}
+  f0__table_live__mask:u64 = const() {"value":9223372036854775708}
   f0__table_live__cleared:u64 = bit.and(f0__table_live__seen,f0__table_live__mask)
   f0__table_live__identity:bool = compare.eq(f0__table_live__cleared,f0__table_live__expected)
   f0__table_live__access_mask:u64 = const() {"value":3}
@@ -230,20 +233,32 @@ block write_protection(f0__write_protection__q:readbuf,f0__write_protection__r:m
   f0__write_protection__protecting:bool = bool.and(f0__write_protection__a,f0__write_protection__inside)
   branch f0__write_protection__protecting write_permission(f0__write_protection__q,f0__write_protection__r,f0__write_protection__s,f0__write_protection__changed,f0__write_protection__i,f0__write_protection__seen,f0__write_protection__op) store(f0__write_protection__q,f0__write_protection__r,f0__write_protection__s,f0__write_protection__changed,f0__write_protection__i,f0__write_protection__seen)
 block write_permission(f0__write_permission__q:readbuf,f0__write_permission__r:mutbuf,f0__write_permission__s:mutbuf,f0__write_permission__changed:u64,f0__write_permission__i:u64,f0__write_permission__seen:u64,f0__write_permission__op:u64)
-  f0__write_permission__mask:u64 = const() {"value":18446744073709551612}
+  f0__write_permission__mask:u64 = const() {"value":9223372036854775804}
   f0__write_permission__write_bit:u64 = const() {"value":2}
   f0__write_permission__read:u64 = const() {"value":1}
   f0__write_permission__three:u64 = const() {"value":3}
   f0__write_permission__five:u64 = const() {"value":5}
-  f0__write_permission__none:u64 = bit.and(f0__write_permission__seen,f0__write_permission__mask)
+  f0__write_permission__base:u64 = bit.and(f0__write_permission__seen,f0__write_permission__mask)
+  f0__write_permission__nx:u64 = const() {"value":9223372036854775808}
+  f0__write_permission__none:u64 = bit.or(f0__write_permission__base,f0__write_permission__nx)
   f0__write_permission__read_only:u64 = bit.or(f0__write_permission__none,f0__write_permission__read)
   f0__write_permission__read_write:u64 = bit.or(f0__write_permission__none,f0__write_permission__three)
   f0__write_permission__inaccessible:bool = compare.eq(f0__write_permission__op,f0__write_permission__five)
   branch f0__write_permission__inaccessible store(f0__write_permission__q,f0__write_permission__r,f0__write_permission__s,f0__write_permission__changed,f0__write_permission__i,f0__write_permission__none) write_accessible(f0__write_permission__q,f0__write_permission__r,f0__write_permission__s,f0__write_permission__changed,f0__write_permission__i,f0__write_permission__op,f0__write_permission__read_only,f0__write_permission__read_write)
 block write_accessible(f0__write_accessible__q:readbuf,f0__write_accessible__r:mutbuf,f0__write_accessible__s:mutbuf,f0__write_accessible__changed:u64,f0__write_accessible__i:u64,f0__write_accessible__op:u64,f0__write_accessible__read_only:u64,f0__write_accessible__read_write:u64)
   f0__write_accessible__three:u64 = const() {"value":3}
-  f0__write_accessible__readonly:bool = compare.eq(f0__write_accessible__op,f0__write_accessible__three)
-  branch f0__write_accessible__readonly store(f0__write_accessible__q,f0__write_accessible__r,f0__write_accessible__s,f0__write_accessible__changed,f0__write_accessible__i,f0__write_accessible__read_only) store(f0__write_accessible__q,f0__write_accessible__r,f0__write_accessible__s,f0__write_accessible__changed,f0__write_accessible__i,f0__write_accessible__read_write)
+  f0__write_accessible__ten:u64 = const() {"value":10}
+  f0__write_accessible__eleven:u64 = const() {"value":11}
+  f0__write_accessible__no_nx:u64 = const() {"value":9223372036854775807}
+  f0__write_accessible__read_exec:u64 = bit.and(f0__write_accessible__read_only,f0__write_accessible__no_nx)
+  f0__write_accessible__write_exec:u64 = bit.and(f0__write_accessible__read_write,f0__write_accessible__no_nx)
+  f0__write_accessible__ro:bool = compare.eq(f0__write_accessible__op,f0__write_accessible__three)
+  f0__write_accessible__rx:bool = compare.eq(f0__write_accessible__op,f0__write_accessible__ten)
+  f0__write_accessible__rwx:bool = compare.eq(f0__write_accessible__op,f0__write_accessible__eleven)
+  f0__write_accessible__readonly:bool = bool.or(f0__write_accessible__ro,f0__write_accessible__rx)
+  f0__write_accessible__selected_read:u64 = select(f0__write_accessible__rx,f0__write_accessible__read_exec,f0__write_accessible__read_only)
+  f0__write_accessible__selected_write:u64 = select(f0__write_accessible__rwx,f0__write_accessible__write_exec,f0__write_accessible__read_write)
+  branch f0__write_accessible__readonly store(f0__write_accessible__q,f0__write_accessible__r,f0__write_accessible__s,f0__write_accessible__changed,f0__write_accessible__i,f0__write_accessible__selected_read) store(f0__write_accessible__q,f0__write_accessible__r,f0__write_accessible__s,f0__write_accessible__changed,f0__write_accessible__i,f0__write_accessible__selected_write)
 block write_changed(f0__write_changed__q:readbuf,f0__write_changed__r:mutbuf,f0__write_changed__s:mutbuf,f0__write_changed__changed:u64,f0__write_changed__i:u64,f0__write_changed__physical:u64)
   f0__write_changed__z:u64 = const() {"value":0}
   f0__write_changed__empty:bool = compare.eq(f0__write_changed__physical,f0__write_changed__z)
@@ -260,7 +275,16 @@ block write_changed(f0__write_changed__q:readbuf,f0__write_changed__r:mutbuf,f0_
   f0__write_changed__inaccessible:bool = compare.eq(f0__write_changed__op,f0__write_changed__seven)
   f0__write_changed__accessible:u64 = select(f0__write_changed__read_only,f0__write_changed__read_flags,f0__write_changed__flags)
   f0__write_changed__selected:u64 = select(f0__write_changed__inaccessible,f0__write_changed__none_flags,f0__write_changed__accessible)
-  f0__write_changed__value:u64 = bit.or(f0__write_changed__physical,f0__write_changed__selected)
+  f0__write_changed__eight:u64 = const() {"value":8}
+  f0__write_changed__nine:u64 = const() {"value":9}
+  f0__write_changed__no_nx:u64 = const() {"value":9223372036854775807}
+  f0__write_changed__read_exec:u64 = bit.and(f0__write_changed__read_flags,f0__write_changed__no_nx)
+  f0__write_changed__write_exec:u64 = bit.and(f0__write_changed__flags,f0__write_changed__no_nx)
+  f0__write_changed__rx:bool = compare.eq(f0__write_changed__op,f0__write_changed__eight)
+  f0__write_changed__rwx:bool = compare.eq(f0__write_changed__op,f0__write_changed__nine)
+  f0__write_changed__with_rx:u64 = select(f0__write_changed__rx,f0__write_changed__read_exec,f0__write_changed__selected)
+  f0__write_changed__with_rwx:u64 = select(f0__write_changed__rwx,f0__write_changed__write_exec,f0__write_changed__with_rx)
+  f0__write_changed__value:u64 = bit.or(f0__write_changed__physical,f0__write_changed__with_rwx)
   branch f0__write_changed__empty store(f0__write_changed__q,f0__write_changed__r,f0__write_changed__s,f0__write_changed__changed,f0__write_changed__i,f0__write_changed__z) store(f0__write_changed__q,f0__write_changed__r,f0__write_changed__s,f0__write_changed__changed,f0__write_changed__i,f0__write_changed__value)
 block store(f0__store__q:readbuf,f0__store__r:mutbuf,f0__store__s:mutbuf,f0__store__changed:u64,f0__store__i:u64,f0__store__value:u64)
   f0__store__width:u64 = const() {"value":8}

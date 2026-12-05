@@ -16,12 +16,13 @@
 #include "pmm_multi_init.S"
 .set ANON_BASE,0x40000000
 .set USER_BASE,0x80000000
-.set USER_TOP,0x80002000
+.set USER_TOP,0x80003000
 #ifdef PREFIX_REFUSAL
 .set ANON_INITIAL_FAULT,9
 #else
 .set ANON_INITIAL_FAULT,11
 #endif
+.set ANON_EXEC_FAULT,ANON_INITIAL_FAULT+3
 .section .text.boot,"ax",@progbits
 .code64
 .macro CHECK_ZERO
@@ -151,10 +152,13 @@ anon_hold:
     leaq anon_user_page(%rip),%rax
     orq $5,%rax
     movq %rax,anon_code_pt(%rip)
+    leaq anon_user_page+4096(%rip),%rax
+    orq $5,%rax
+    movq %rax,anon_code_pt+8(%rip)
     leaq anon_user_stack(%rip),%rax
     movabsq $0x8000000000000007,%rdx
     orq %rdx,%rax
-    movq %rax,anon_code_pt+8(%rip)
+    movq %rax,anon_code_pt+16(%rip)
     leaq anon_fault(%rip),%rax
     leaq idt+14*16(%rip),%rdi
     call anon_gate
@@ -448,6 +452,12 @@ anon_owner_next:
     movq $6,anon_transition(%rip)
     cmpq $1,anon_request+32(%rip)
     je anon_map_permission_ready
+    movq $8,anon_transition(%rip)
+    cmpq $5,anon_request+32(%rip)
+    je anon_map_permission_ready
+    movq $9,anon_transition(%rip)
+    cmpq $6,anon_request+32(%rip)
+    jae anon_map_permission_ready
     movq $1,anon_transition(%rip)
 anon_map_permission_ready:
     movq $0,pmm_request(%rip)
@@ -482,6 +492,12 @@ anon_protect_stage:
     movq $3,anon_transition(%rip)
     cmpq $1,anon_request+32(%rip)
     je anon_transition_book
+    movq $10,anon_transition(%rip)
+    cmpq $5,anon_request+32(%rip)
+    je anon_transition_book
+    movq $11,anon_transition(%rip)
+    cmpq $6,anon_request+32(%rip)
+    jae anon_transition_book
     movq $4,anon_transition(%rip)
     jmp anon_transition_book
 anon_unmap_stage:
@@ -859,7 +875,7 @@ anon_initial_first_page:
     jmp anon_fault_record
 anon_initial_none_write_fault:
     cmpq $(ANON_INITIAL_FAULT+2),%rax
-    jne anon_failure
+    jne anon_execute_fault
     cmpq $6,80(%rsp)
     jne anon_failure
     movabsq $(USER_BASE+anon_fault_initial_none_write-anon_user_page),%rax
@@ -869,6 +885,37 @@ anon_initial_none_write_fault:
     cmpq $(ANON_BASE+4096),%rax
     jne anon_failure
     movabsq $(USER_BASE+anon_after_initial_none_write-anon_user_page),%rdx
+    jmp anon_fault_record
+anon_execute_fault:
+    cmpq $ANON_EXEC_FAULT,%rax
+    jne anon_revoked_execute_fault
+    movabsq $(USER_BASE+anon_after_nx_initial-anon_user_page),%rdx
+    jmp anon_nx_fault
+anon_revoked_execute_fault:
+    cmpq $(ANON_EXEC_FAULT+1),%rax
+    jne anon_initial_rx_fault
+    movabsq $(USER_BASE+anon_after_nx_revoke-anon_user_page),%rdx
+anon_nx_fault:
+    cmpq $21,80(%rsp)
+    jne anon_failure
+    cmpq $ANON_BASE,88(%rsp)
+    jne anon_failure
+    movq %cr2,%rax
+    cmpq $ANON_BASE,%rax
+    jne anon_failure
+    jmp anon_fault_record
+anon_initial_rx_fault:
+    cmpq $(ANON_EXEC_FAULT+2),%rax
+    jne anon_failure
+    cmpq $7,80(%rsp)
+    jne anon_failure
+    movabsq $(USER_BASE+anon_fault_initial_rx_write-anon_user_page),%rax
+    cmpq %rax,88(%rsp)
+    jne anon_failure
+    movq %cr2,%rax
+    cmpq $ANON_BASE,%rax
+    jne anon_failure
+    movabsq $(USER_BASE+anon_after_initial_rx_write-anon_user_page),%rdx
 anon_fault_record:
     movq %rax,anon_fault_record_bytes(%rip)
     movq anon_faults(%rip),%rax
@@ -935,9 +982,9 @@ anon_ud_user:
 #if defined(ANON_REFUSAL) || defined(PMM_EXHAUST)
     cmpq $0,anon_faults(%rip)
 #elif defined(PREFIX_REFUSAL)
-    cmpq $12,anon_faults(%rip)
+    cmpq $15,anon_faults(%rip)
 #else
-    cmpq $14,anon_faults(%rip)
+    cmpq $17,anon_faults(%rip)
 #endif
     jne anon_failure
 #ifndef ANON_REFUSAL
@@ -1066,7 +1113,7 @@ anon_ret0:
     syscall
 anon_ret1:
     EXPECT -22
-    MMAP 4096,5
+    MMAP 4096,4
     syscall
 anon_ret2:
     EXPECT -95
@@ -1269,7 +1316,7 @@ anon_after_prefix_ro:
     syscall
 anon_ret27:
     EXPECT 0
-    MPROTECT ANON_BASE,4096,5
+    MPROTECT ANON_BASE,4096,4
     syscall
 anon_ret28:
     EXPECT -95
@@ -1419,7 +1466,7 @@ anon_ret44:
     syscall
 anon_ret45:
     EXPECT -12
-    MPROTECT ANON_BASE,12288,5
+    MPROTECT ANON_BASE,12288,4
     syscall
 anon_ret46:
     EXPECT -95
@@ -1549,6 +1596,96 @@ anon_ret62:
     syscall
 anon_ret63:
     EXPECT 0
+    movl $24,%r15d
+    MMAP 4096,2
+    syscall
+anon_ret64:
+    EXPECT ANON_BASE
+    movq %rax,%rdi
+    xorl %eax,%eax
+    SCAN 512
+    movq $ANON_BASE,%rdi
+    leaq anon_exec_template(%rip),%rsi
+    movl $(anon_exec_template_end-anon_exec_template),%ecx
+    rep movsb
+    movq $ANON_BASE,%rdi
+    movabsq $(USER_BASE+anon_unexpected_exec_initial-anon_user_page),%rsi
+    jmp *%rdi
+anon_unexpected_exec_initial:
+    jmp anon_user_bad
+anon_after_nx_initial:
+    MPROTECT ANON_BASE,4096,5
+    syscall
+anon_ret65:
+    EXPECT 0
+    movq $ANON_BASE,%rdi
+    movabsq $(USER_BASE+anon_after_rx-anon_user_page),%rsi
+    jmp *%rdi
+anon_after_rx:
+    EXPECT 0x13579bdf
+    movl $25,%r15d
+    MPROTECT ANON_BASE,4096,1
+    syscall
+anon_ret66:
+    EXPECT 0
+    movq $ANON_BASE,%rdi
+    movabsq $(USER_BASE+anon_unexpected_exec_revoke-anon_user_page),%rsi
+    jmp *%rdi
+anon_unexpected_exec_revoke:
+    jmp anon_user_bad
+anon_after_nx_revoke:
+    MUNMAP ANON_BASE,4096
+    syscall
+anon_ret67:
+    EXPECT 0
+    movl $26,%r15d
+    MMAP 4096,7
+    syscall
+anon_ret68:
+    EXPECT ANON_BASE
+    movq %rax,%rdi
+    xorl %eax,%eax
+    SCAN 512
+    movq $ANON_BASE,%rdi
+    leaq anon_exec_template(%rip),%rsi
+    movl $(anon_exec_template_end-anon_exec_template),%ecx
+    rep movsb
+    movq $ANON_BASE,%rdi
+    movabsq $(USER_BASE+anon_after_initial_rwx-anon_user_page),%rsi
+    jmp *%rdi
+anon_after_initial_rwx:
+    EXPECT 0x13579bdf
+    MPROTECT ANON_BASE,4096,6
+    syscall
+anon_ret69:
+    EXPECT 0
+    movq $ANON_BASE,%rdi
+    movabsq $(USER_BASE+anon_after_write_exec-anon_user_page),%rsi
+    jmp *%rdi
+anon_after_write_exec:
+    EXPECT 0x13579bdf
+    MUNMAP ANON_BASE,4096
+    syscall
+anon_ret70:
+    EXPECT 0
+    movl $27,%r15d
+    MMAP 4096,5
+    syscall
+anon_ret71:
+    EXPECT ANON_BASE
+    movq %rax,%rdi
+    xorl %eax,%eax
+    SCAN 512
+    movq $ANON_BASE,%rdi
+anon_fault_initial_rx_write:
+    movq $0x13579bdf,(%rdi)
+    movq (%rdi),%rax
+    jmp anon_user_bad
+anon_after_initial_rx_write:
+    MUNMAP ANON_BASE,4096
+    syscall
+anon_ret72:
+    EXPECT 0
 #endif
 #endif
 anon_user_done:
@@ -1588,10 +1725,18 @@ anon_fault_initial_none_read:
 anon_after_initial_none_read:
 anon_fault_initial_none_write:
 anon_after_initial_none_write:
+anon_after_nx_initial:
+anon_after_nx_revoke:
+anon_fault_initial_rx_write:
+anon_after_initial_rx_write:
     ud2
 #endif
+anon_exec_template:
+    movl $0x13579bdf,%eax
+    jmp *%rsi
+anon_exec_template_end:
 anon_user_end:
-.org anon_user_page+4096
+.org anon_user_page+8192
 .section .rodata,"a",@progbits
 .balign 8
 anon_returns:
@@ -1631,6 +1776,15 @@ anon_returns:
     .quad USER_BASE+anon_ret58-anon_user_page,USER_BASE+anon_ret59-anon_user_page
     .quad USER_BASE+anon_ret60-anon_user_page,USER_BASE+anon_ret61-anon_user_page
     .quad USER_BASE+anon_ret62-anon_user_page,USER_BASE+anon_ret63-anon_user_page
+    .quad USER_BASE+anon_ret64-anon_user_page
+    .quad USER_BASE+anon_ret65-anon_user_page
+    .quad USER_BASE+anon_ret66-anon_user_page
+    .quad USER_BASE+anon_ret67-anon_user_page
+    .quad USER_BASE+anon_ret68-anon_user_page
+    .quad USER_BASE+anon_ret69-anon_user_page
+    .quad USER_BASE+anon_ret70-anon_user_page
+    .quad USER_BASE+anon_ret71-anon_user_page
+    .quad USER_BASE+anon_ret72-anon_user_page
 #endif
 #endif
 anon_returns_end:

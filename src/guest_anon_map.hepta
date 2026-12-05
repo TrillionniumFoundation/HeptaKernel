@@ -29,7 +29,7 @@ block phase(f0__phase__q:readbuf,f0__phase__r:mutbuf,f0__phase__s:mutbuf)
   f0__phase__query:bool = compare.eq(f0__phase__op,f0__phase__z)
   branch f0__phase__query admit_size(f0__phase__q,f0__phase__r,f0__phase__s) transition_kind(f0__phase__q,f0__phase__r,f0__phase__s,f0__phase__op)
 block transition_kind(f0__transition_kind__q:readbuf,f0__transition_kind__r:mutbuf,f0__transition_kind__s:mutbuf,f0__transition_kind__op:u64)
-  f0__transition_kind__two:u64 = const() {"value":7}
+  f0__transition_kind__two:u64 = const() {"value":11}
   f0__transition_kind__okay:bool = compare.le(f0__transition_kind__op,f0__transition_kind__two)
   branch f0__transition_kind__okay transition_min(f0__transition_kind__q,f0__transition_kind__r,f0__transition_kind__s,f0__transition_kind__op) bad_phase(f0__transition_kind__r)
 block admit_size(f0__admit_size__q:readbuf,f0__admit_size__r:mutbuf,f0__admit_size__s:mutbuf)
@@ -67,12 +67,11 @@ block map_policy(f0__map_policy__r:mutbuf,f0__map_policy__s:mutbuf,f0__map_polic
   f0__map_policy__allowed:u64 = const() {"value":34}
   f0__map_policy__a:bool = compare.eq(f0__map_policy__addr,f0__map_policy__z)
   f0__map_policy__c:bool = compare.eq(f0__map_policy__offset,f0__map_policy__z)
-  f0__map_policy__one:u64 = const() {"value":1}
-  f0__map_policy__rw:bool = compare.eq(f0__map_policy__prot,f0__map_policy__three)
-  f0__map_policy__ro:bool = compare.eq(f0__map_policy__prot,f0__map_policy__one)
-  f0__map_policy__none:bool = compare.eq(f0__map_policy__prot,f0__map_policy__z)
-  f0__map_policy__readable:bool = bool.or(f0__map_policy__rw,f0__map_policy__ro)
-  f0__map_policy__d:bool = bool.or(f0__map_policy__readable,f0__map_policy__none)
+  f0__map_policy__limit:u64 = const() {"value":7}
+  f0__map_policy__execute_only:u64 = const() {"value":4}
+  f0__map_policy__known:bool = compare.le(f0__map_policy__prot,f0__map_policy__limit)
+  f0__map_policy__readable:bool = compare.ne(f0__map_policy__prot,f0__map_policy__execute_only)
+  f0__map_policy__d:bool = bool.and(f0__map_policy__known,f0__map_policy__readable)
   f0__map_policy__e:bool = compare.eq(f0__map_policy__flags,f0__map_policy__allowed)
   f0__map_policy__x:bool = bool.and(f0__map_policy__a,f0__map_policy__c)
   f0__map_policy__y:bool = bool.and(f0__map_policy__d,f0__map_policy__e)
@@ -134,14 +133,11 @@ block protect_empty(f0__protect_empty__r:mutbuf,f0__protect_empty__s:mutbuf,f0__
   f0__protect_empty__empty:bool = compare.eq(f0__protect_empty__length,f0__protect_empty__z)
   branch f0__protect_empty__empty unmap_hole(f0__protect_empty__r) protect_policy(f0__protect_empty__r,f0__protect_empty__s,f0__protect_empty__addr,f0__protect_empty__length,f0__protect_empty__prot)
 block protect_policy(f0__protect_policy__r:mutbuf,f0__protect_policy__s:mutbuf,f0__protect_policy__addr:u64,f0__protect_policy__length:u64,f0__protect_policy__prot:u64)
-  f0__protect_policy__one:u64 = const() {"value":1}
-  f0__protect_policy__three:u64 = const() {"value":3}
-  f0__protect_policy__read:bool = compare.eq(f0__protect_policy__prot,f0__protect_policy__one)
-  f0__protect_policy__write:bool = compare.eq(f0__protect_policy__prot,f0__protect_policy__three)
-  f0__protect_policy__zero:u64 = const() {"value":0}
-  f0__protect_policy__none:bool = compare.eq(f0__protect_policy__prot,f0__protect_policy__zero)
-  f0__protect_policy__access:bool = bool.or(f0__protect_policy__read,f0__protect_policy__write)
-  f0__protect_policy__okay:bool = bool.or(f0__protect_policy__access,f0__protect_policy__none)
+  f0__protect_policy__limit:u64 = const() {"value":7}
+  f0__protect_policy__execute_only:u64 = const() {"value":4}
+  f0__protect_policy__known:bool = compare.le(f0__protect_policy__prot,f0__protect_policy__limit)
+  f0__protect_policy__readable:bool = compare.ne(f0__protect_policy__prot,f0__protect_policy__execute_only)
+  f0__protect_policy__okay:bool = bool.and(f0__protect_policy__known,f0__protect_policy__readable)
   branch f0__protect_policy__okay protect_address(f0__protect_policy__r,f0__protect_policy__s,f0__protect_policy__addr,f0__protect_policy__length) unsupported(f0__protect_policy__r)
 block protect_address(f0__protect_address__r:mutbuf,f0__protect_address__s:mutbuf,f0__protect_address__addr:u64,f0__protect_address__length:u64)
   f0__protect_address__lo:u64 = const() {"value":1073741824}
@@ -295,7 +291,10 @@ block transition_size(f0__transition_size__q:readbuf,f0__transition_size__r:mutb
   f0__transition_size__one:u64 = const() {"value":1}
   f0__transition_size__single:bool = compare.eq(f0__transition_size__op,f0__transition_size__one)
   f0__transition_size__six:u64 = const() {"value":6}
-  f0__transition_size__initial_protection:bool = compare.ge(f0__transition_size__op,f0__transition_size__six)
+  f0__transition_size__nine:u64 = const() {"value":9}
+  f0__transition_size__minimum:bool = compare.ge(f0__transition_size__op,f0__transition_size__six)
+  f0__transition_size__maximum:bool = compare.le(f0__transition_size__op,f0__transition_size__nine)
+  f0__transition_size__initial_protection:bool = bool.and(f0__transition_size__minimum,f0__transition_size__maximum)
   f0__transition_size__mapping:bool = bool.or(f0__transition_size__single,f0__transition_size__initial_protection)
   f0__transition_size__base:usize = const() {"value":32}
   branch f0__transition_size__mapping transition_map_size(f0__transition_size__q,f0__transition_size__r,f0__transition_size__s,f0__transition_size__op,f0__transition_size__first,f0__transition_size__pages,f0__transition_size__expected) transition_exact(f0__transition_size__q,f0__transition_size__r,f0__transition_size__s,f0__transition_size__op,f0__transition_size__first,f0__transition_size__pages,f0__transition_size__expected,f0__transition_size__base)
@@ -324,7 +323,10 @@ block transition_begin(f0__transition_begin__q:readbuf,f0__transition_begin__r:m
   f0__transition_begin__z:u64 = const() {"value":0}
   f0__transition_begin__single:bool = compare.eq(f0__transition_begin__op,f0__transition_begin__one)
   f0__transition_begin__six:u64 = const() {"value":6}
-  f0__transition_begin__initial_protection:bool = compare.ge(f0__transition_begin__op,f0__transition_begin__six)
+  f0__transition_begin__nine:u64 = const() {"value":9}
+  f0__transition_begin__minimum:bool = compare.ge(f0__transition_begin__op,f0__transition_begin__six)
+  f0__transition_begin__maximum:bool = compare.le(f0__transition_begin__op,f0__transition_begin__nine)
+  f0__transition_begin__initial_protection:bool = bool.and(f0__transition_begin__minimum,f0__transition_begin__maximum)
   f0__transition_begin__mapping:bool = bool.or(f0__transition_begin__single,f0__transition_begin__initial_protection)
   branch f0__transition_begin__mapping proposal_scan(f0__transition_begin__q,f0__transition_begin__r,f0__transition_begin__s,f0__transition_begin__op,f0__transition_begin__first,f0__transition_begin__pages,f0__transition_begin__expected,f0__transition_begin__z) protect_transition_kind(f0__transition_begin__q,f0__transition_begin__r,f0__transition_begin__s,f0__transition_begin__op,f0__transition_begin__first,f0__transition_begin__pages,f0__transition_begin__expected,f0__transition_begin__z)
 block protect_transition_kind(f0__protect_transition_kind__q:readbuf,f0__protect_transition_kind__r:mutbuf,f0__protect_transition_kind__s:mutbuf,f0__protect_transition_kind__op:u64,f0__protect_transition_kind__first:u64,f0__protect_transition_kind__pages:u64,f0__protect_transition_kind__expected:u64,f0__protect_transition_kind__i:u64)
@@ -419,7 +421,10 @@ block commit_value(f0__commit_value__q:readbuf,f0__commit_value__r:mutbuf,f0__co
   f0__commit_value__one:u64 = const() {"value":1}
   f0__commit_value__single:bool = compare.eq(f0__commit_value__op,f0__commit_value__one)
   f0__commit_value__six:u64 = const() {"value":6}
-  f0__commit_value__initial_protection:bool = compare.ge(f0__commit_value__op,f0__commit_value__six)
+  f0__commit_value__nine:u64 = const() {"value":9}
+  f0__commit_value__minimum:bool = compare.ge(f0__commit_value__op,f0__commit_value__six)
+  f0__commit_value__maximum:bool = compare.le(f0__commit_value__op,f0__commit_value__nine)
+  f0__commit_value__initial_protection:bool = bool.and(f0__commit_value__minimum,f0__commit_value__maximum)
   f0__commit_value__mapping:bool = bool.or(f0__commit_value__single,f0__commit_value__initial_protection)
   f0__commit_value__z:u64 = const() {"value":0}
   branch f0__commit_value__mapping commit_read(f0__commit_value__q,f0__commit_value__r,f0__commit_value__s,f0__commit_value__op,f0__commit_value__first,f0__commit_value__pages,f0__commit_value__expected,f0__commit_value__i) commit_word(f0__commit_value__q,f0__commit_value__r,f0__commit_value__s,f0__commit_value__op,f0__commit_value__first,f0__commit_value__pages,f0__commit_value__expected,f0__commit_value__i,f0__commit_value__z)
