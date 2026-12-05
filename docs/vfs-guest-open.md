@@ -175,6 +175,7 @@ the lost temporary environment's earlier reports.
 
 Creation/truncation, mutable namespace and inode lifetime, unlink, arbitrary
 dirfds, general VFS/mount traversal, permissions, growth, SMP synchronization
-and scheduler-backed ownership remain open. Positional I/O already has its own
-actual-CPL3 fixture; combining it with this dynamic owner is a subsequent
-integration step. These boundaries remain blockers for full Linux closure.
+and scheduler-backed ownership remain open. The dynamic owner now integrates
+[positional I/O](vfs-guest-open-pio.md) and
+[shared-OFD lseek](vfs-guest-open-seek.md), each with native and actual-CPL3
+fixtures. The remaining boundaries still block full Linux closure.

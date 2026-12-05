@@ -93,7 +93,7 @@ class Model:
             if not desc[5]: self.ofds[obj] = [desc[0], None, 0, 0, 0, 0]
             return 0, user
         if not desc[3] & (op - 2): return -9, user
-        if extra > 4096: return -22, user
+        if extra > 4096 or extra > (1 << 63) - 1 - desc[2]: return -22, user
         inode = self.inodes[desc[1]]
         cursor = inode[1] if op == 4 and desc[4] else desc[2]
         amount = min(extra, max(0, (4096 if op == 4 else inode[1]) - cursor))
@@ -379,7 +379,7 @@ def main(compiler, output):
         'omit-inode-copy': ('owner', b'  _ = buffer.store(inode_byte_s,inode_byte_index,inode_byte_value)\n', b''),
         'omit-inode-epoch': ('owner', b'compare.eq(compare_version,compare_igen)', b'compare.eq(compare_version,compare_version)'),
         'ignore-refcounts': ('owner', b'compare.eq(start_refs,start_actual)', b'compare.eq(start_refs,start_refs)'),
-        'ignore-append': ('owner', b'select(start_appending,start_size,start_cursor)\n  start_a:u64', b'select(start_appending,start_cursor,start_cursor)\n  start_a:u64'),
+        'ignore-append': ('owner', b'start_unbounded_position:u64 = select(start_appending,start_size,start_cursor)', b'start_unbounded_position:u64 = select(start_appending,start_cursor,start_cursor)'),
         'reset-dup-cursor': ('owner', b'select(fields_zero_cursor,fields_zero,fields_cursor)', b'select(fields_zero_cursor,fields_zero,fields_zero)'),
         'ignore-name-byte': ('path', b'compare.eq(compare_byte_qb,compare_byte_db)', b'compare.eq(compare_byte_qb,compare_byte_qb)'),
         'ignore-cloexec': ('path', b'select(known_flags_isclo,known_flags_one,known_flags_zero)', b'select(known_flags_isclo,known_flags_zero,known_flags_zero)'),

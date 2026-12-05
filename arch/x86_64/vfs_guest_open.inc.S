@@ -3,7 +3,9 @@
  * namespace, dynamic OFD graph, shared inode bytes and transaction publication.
  * Single exclusive owner; complete canonical/user snapshots are observers only.
  */
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK
+.set GOPEN_CALLS, 53
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO)
 .set GOPEN_CALLS, 94
 #else
 .set GOPEN_CALLS, 77
@@ -122,6 +124,10 @@ gopen_dispatch:
     je gopen_pio
     cmpq $18, %rax
     je gopen_pio
+#endif
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK
+    cmpq $8, %rax
+    je gopen_seek
 #endif
     cmpq $72, %rax
     je gopen_fcntl
@@ -418,6 +424,36 @@ gopen_io:
 #include "vfs_guest_open_pio.inc.S"
 #endif
 
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK
+gopen_seek:
+    movq $3, gopen_q(%rip)
+    movq $7, gopen_q+8(%rip)
+    movq gopen_saved+24(%rip), %rax
+    movq %rax, gopen_q+16(%rip)
+    movq gopen_saved+32(%rip), %rax
+    movq %rax, gopen_q+24(%rip)
+    movq gopen_saved+40(%rip), %rax
+    movq %rax, gopen_q+32(%rip)
+    leaq gopen_q(%rip), %rdi
+    movl $48, %esi
+    leaq gopen_plan_reply(%rip), %rdx
+    movl $96, %ecx
+    leaq gopen_state(%rip), %r8
+    movl $8992, %r9d
+    call gopen_owner_f0
+    testl %eax, %eax
+    jne gopen_internal
+    movq gopen_plan_reply+8(%rip), %rax
+    testq %rax, %rax
+    jne gopen_dispatch_return
+#ifdef HEPTAKERNEL_TEST_GOPEN_SEEK_TRUNCATE_RESULT
+    movl gopen_plan_reply+16(%rip), %eax
+#else
+    movq gopen_plan_reply+16(%rip), %rax
+#endif
+    jmp gopen_dispatch_return
+#endif
+
 gopen_fcntl:
     cmpl $1, gopen_saved+32(%rip)
     jne 2f
@@ -523,7 +559,9 @@ gopen_bad_user:
     call puts64
     jmp fail64
 
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK
+#include "vfs_guest_open_seek_user.inc.S"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO)
 #include "vfs_guest_open_pio_user.inc.S"
 #else
 #include "vfs_guest_open_user.inc.S"
@@ -545,14 +583,18 @@ gopen_state_snapshot: .zero 8992
 gopen_user_snapshot: .zero 4096
 gopen_before: .quad 0x71b4938adc512ef0
 gopen_state:
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK
+    .incbin "build/guest-open-seek-initial-state.bin"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO)
     .incbin "build/guest-open-pio-initial-state.bin"
 #else
     .incbin "build/guest-open-initial-state.bin"
 #endif
 gopen_state_after: .quad 0x71b4938adc512ef0
 gopen_expected_state:
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK
+    .incbin "build/guest-open-seek-expected-state.bin"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO)
     .incbin "build/guest-open-pio-expected-state.bin"
 #else
     .incbin "build/guest-open-expected-state.bin"
@@ -583,7 +625,9 @@ gopen_path_q: .zero 4128
 gopen_path_q_after: .quad 0x71b4938adc512ef0
 gopen_frame_pass: .asciz "HIA GUEST OPEN FRAME ADMITTED\n"
 gopen_unchanged: .asciz "HIA GUEST OPEN REFUSED UNCHANGED\n"
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK
+gopen_pass: .asciz "HIA CPL3 OPEN LSEEK SHARED OFD CURSORS PASS\n"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO)
 gopen_pass: .asciz "HIA CPL3 OPEN POSITIONAL SHARED INODES PRESERVED CURSORS PASS\n"
 #else
 gopen_pass: .asciz "HIA CPL3 OPEN SHARED INODES INDEPENDENT OFDS PASS\n"

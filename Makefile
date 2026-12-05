@@ -3346,5 +3346,6 @@ include tools/vfs_guest_io.mk
 
 include tools/vfs_guest_open.mk
 include tools/vfs_guest_open_pio.mk
+include tools/vfs_guest_open_seek.mk
 
 include tools/guest_anon.mk

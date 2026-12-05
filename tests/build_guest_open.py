@@ -28,7 +28,7 @@ SUBJECTS = (
 CONTROLS = {
     "omit-read-copy": ("gopen_owner_f0", b"  _ = buffer.store(user_byte_u,user_byte_index,user_byte_value)\n", b""),
     "omit-inode-copy": ("gopen_owner_f0", b"  _ = buffer.store(inode_byte_s,inode_byte_index,inode_byte_value)\n", b""),
-    "ignore-append": ("gopen_owner_f0", b"select(start_appending,start_size,start_cursor)\n  start_a:u64", b"select(start_appending,start_cursor,start_cursor)\n  start_a:u64"),
+    "ignore-append": ("gopen_owner_f0", b"start_unbounded_position:u64 = select(start_appending,start_size,start_cursor)", b"start_unbounded_position:u64 = select(start_appending,start_cursor,start_cursor)"),
     "reset-dup-cursor": ("gopen_owner_f0", b"select(fields_zero_cursor,fields_zero,fields_cursor)", b"select(fields_zero_cursor,fields_zero,fields_zero)"),
     "ignore-name-byte": ("gopen_path_f0", b"compare.eq(compare_byte_qb,compare_byte_db)", b"compare.eq(compare_byte_qb,compare_byte_qb)"),
     "ignore-cloexec": ("gopen_path_f0", b"select(known_flags_isclo,known_flags_one,known_flags_zero)", b"select(known_flags_isclo,known_flags_zero,known_flags_zero)"),
