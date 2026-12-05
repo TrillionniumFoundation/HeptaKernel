@@ -1,0 +1,78 @@
+name: Native HIA canonical file execve and actual CPL3 image replacement
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'work/hia-*']
+    paths:
+      - 'src/**'
+      - 'arch/x86_64/**'
+      - 'tests/**'
+      - 'tools/bootstrap_hia*.py'
+      - 'tools/pack_boot_cases.py'
+      - 'tools/vfs_guest_file_exec.mk'
+      - 'compatibility/hia*-toolchain-lock.json'
+      - 'Makefile'
+      - '.github/workflows/vfs-guest-file-exec.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'arch/x86_64/**'
+      - 'tests/**'
+      - 'tools/bootstrap_hia*.py'
+      - 'tools/pack_boot_cases.py'
+      - 'tools/vfs_guest_file_exec.mk'
+      - 'compatibility/hia*-toolchain-lock.json'
+      - 'Makefile'
+      - '.github/workflows/vfs-guest-file-exec.yml'
+permissions:
+  contents: read
+jobs:
+  file-exec:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
+      - name: Reproduce both unchanged native compiler locks
+        run: |
+          python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
+          python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
+      - name: Execute native transaction checks and actual file-backed launch
+        run: |
+          make HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" test-vfs-exec-image-native test-guest-file-exec
+          make HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" test-guest-open-otrunc-native-entry
+          git rev-parse HEAD > build/guest-file-exec-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-file-exec-${{ github.sha }}
+          path: |
+            build/vfs-exec-image-native.json
+            build/guest-file-exec-*
+            build/exec-native/
+            build/exec-close-native/
+            build/guest-open-otrunc-*.json
+            build/guest-open-otrunc-*.log
+            build/guest-open-otrunc-*.trace
+            ${{ runner.temp }}/core-compiler/bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

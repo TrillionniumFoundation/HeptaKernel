@@ -573,10 +573,12 @@ hia_idt_next64:
     incq %r12
     cmpq $256, %r12
     jb hia_idt_next64
-#if defined(HEPTAKERNEL_TEST_NX_FETCH) || defined(HEPTAKERNEL_TEST_NX_BYPASS) || defined(HEPTAKERNEL_TEST_WP_STORE) || defined(HEPTAKERNEL_TEST_WP_BYPASS) || defined(HEPTAKERNEL_TEST_PT_REVOKE_FAULT) || defined(HEPTAKERNEL_TEST_PT_PROTECT_FAULT) || defined(HEPTAKERNEL_TEST_PT_NX_FAULT) || defined(HEPTAKERNEL_TEST_US_FAULT) || defined(HEPTAKERNEL_TEST_PDPT_1G_UNMAP_FAULT) || defined(HEPTAKERNEL_TEST_PDE_2M_UNMAP_FAULT) || defined(HEPTAKERNEL_TEST_COW_PTE_HW)
+#if defined(HEPTAKERNEL_TEST_NX_FETCH) || defined(HEPTAKERNEL_TEST_NX_BYPASS) || defined(HEPTAKERNEL_TEST_WP_STORE) || defined(HEPTAKERNEL_TEST_WP_BYPASS) || defined(HEPTAKERNEL_TEST_PT_REVOKE_FAULT) || defined(HEPTAKERNEL_TEST_PT_PROTECT_FAULT) || defined(HEPTAKERNEL_TEST_PT_NX_FAULT) || defined(HEPTAKERNEL_TEST_US_FAULT) || defined(HEPTAKERNEL_TEST_PDPT_1G_UNMAP_FAULT) || defined(HEPTAKERNEL_TEST_PDE_2M_UNMAP_FAULT) || defined(HEPTAKERNEL_TEST_COW_PTE_HW) || defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC)
     /* HIA also owns updating the #PF descriptor, conditional on old bytes. */
     movq $14, idt_gate_request(%rip)
-#ifdef HEPTAKERNEL_TEST_US_FAULT
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    leaq gexec_page_fault64(%rip), %rax
+#elif defined(HEPTAKERNEL_TEST_US_FAULT)
     leaq us_page_fault64(%rip), %rax
 #elif defined(HEPTAKERNEL_TEST_COW_PTE_HW)
     leaq cow_pte_page_fault64(%rip), %rax
@@ -2352,6 +2354,10 @@ rsp0_ring3_exercise64:
     movq $ARENA_MIN, %rax
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    call gexec_prepare_backing64
+    movq $ARENA_MIN, %rax
+#endif
     leaq gopen_user_start(%rip), %rsi
     movq %rax, %rdi
     movl $(gopen_user_end-gopen_user_start), %ecx

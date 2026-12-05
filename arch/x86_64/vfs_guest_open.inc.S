@@ -3,7 +3,9 @@
  * namespace, dynamic OFD graph, shared inode bytes and transaction publication.
  * Single exclusive owner; complete canonical/user snapshots are observers only.
  */
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+#include "../../build/guest-file-exec-constants.inc.S"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
 .set GOPEN_CALLS, 89
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
 .set GOPEN_CALLS, 85
@@ -106,7 +108,11 @@ gopen_dispatch:
     subq $8, %rsp
     leaq gopen_state(%rip), %rsi
     leaq gopen_state_snapshot(%rip), %rdi
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    movl $9024, %ecx
+#else
     movl $8992, %ecx
+#endif
     rep movsb
     movl $0x600000, %esi
     leaq gopen_user_snapshot(%rip), %rdi
@@ -117,6 +123,12 @@ gopen_dispatch:
     xorl %eax, %eax
     rep stosq
     movq gopen_saved(%rip), %rax
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    cmpq $59, %rax
+    je gexec_dispatch
+    cmpq $60, %rax
+    je gexec_exit
+#endif
     cmpq $257, %rax
     je gopen_open
     cmpq $32, %rax
@@ -154,7 +166,11 @@ gopen_dispatch_return:
     jns 1f
     leaq gopen_state(%rip), %rsi
     leaq gopen_state_snapshot(%rip), %rdi
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    movl $9024, %ecx
+#else
     movl $8992, %ecx
+#endif
     repe cmpsb
     jne gopen_bad_state
     movl $0x600000, %esi
@@ -162,6 +178,12 @@ gopen_dispatch_return:
     movl $4096, %ecx
     repe cmpsb
     jne gopen_bad_state
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    cmpq $59, gopen_saved(%rip)
+    jne 9f
+    call gexec_refused
+9:
+#endif
     leaq gopen_unchanged(%rip), %rsi
     call puts64
 1:
@@ -224,6 +246,11 @@ gopen_open:
     movq gopen_path_reply+8(%rip), %rax
     testq %rax, %rax
     jne gopen_dispatch_return
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    call gexec_open_gate
+    testq %rax, %rax
+    jne gopen_dispatch_return
+#endif
     leaq gopen_path_reply+16(%rip), %rsi
     leaq gopen_q+16(%rip), %rdi
     movl $4, %ecx
@@ -541,6 +568,10 @@ gopen_fcntl:
     jmp gopen_dispatch_return
 
 gopen_fault:
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    cmpq $0, gopen_state+9008(%rip)
+    jne gexec_fault
+#endif
     cmpq $(ARENA_MIN+gopen_user_bad-gopen_user_start), 0(%rsp)
     je gopen_bad_user
     cmpq $(ARENA_MIN+gopen_user_ok-gopen_user_start), 0(%rsp)
@@ -570,7 +601,11 @@ gopen_fault:
     jne gopen_bad_state
     leaq gopen_state(%rip), %rsi
     leaq gopen_expected_state(%rip), %rdi
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    movl $9024, %ecx
+#else
     movl $8992, %ecx
+#endif
     repe cmpsb
     jne gopen_bad_state
     leaq gopen_namespace(%rip), %rsi
@@ -611,7 +646,10 @@ gopen_bad_user:
     call puts64
     jmp fail64
 
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+#include "vfs_guest_file_exec.inc.S"
+#include "vfs_guest_file_exec_user.inc.S"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
 #include "vfs_guest_open_otrunc_user.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
 #include "vfs_guest_open_replace_user.inc.S"
@@ -637,11 +675,18 @@ gopen_backend_q: .zero 40
 gopen_route_q: .zero 24
 gopen_route_reply: .zero 40
 gopen_path_reply: .zero 48
-gopen_state_snapshot: .zero 8992
+gopen_state_snapshot:
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    .zero 9024
+#else
+    .zero 8992
+#endif
 gopen_user_snapshot: .zero 4096
 gopen_before: .quad 0x71b4938adc512ef0
 gopen_state:
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    .incbin "build/guest-file-exec-initial-state.bin"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
     .incbin "build/guest-open-otrunc-initial-state.bin"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
     .incbin "build/guest-open-replace-initial-state.bin"
@@ -656,7 +701,9 @@ gopen_state:
 #endif
 gopen_state_after: .quad 0x71b4938adc512ef0
 gopen_expected_state:
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    .incbin "build/guest-file-exec-expected-state.bin"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
     .incbin "build/guest-open-otrunc-expected-state.bin"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
     .incbin "build/guest-open-replace-expected-state.bin"
