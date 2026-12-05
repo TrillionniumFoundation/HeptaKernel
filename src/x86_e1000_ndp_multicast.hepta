@@ -1,0 +1,73 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(base:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(base:u64)
+  flags:u64 = x86.rflags.read()
+  interrupt:u64 = const() {"value":512}
+  active:u64 = bit.and(flags,interrupt)
+  zero:u64 = const() {"value":0}
+  quiet:bool = compare.eq(active,zero)
+  branch quiet address(base) busy()
+block address(a_base:u64)
+  a_lower:u64 = const() {"value":3221225472}
+  a_upper:u64 = const() {"value":4294836224}
+  a_mask:u64 = const() {"value":131071}
+  a_zero:u64 = const() {"value":0}
+  a_bits:u64 = bit.and(a_base,a_mask)
+  a_aligned:bool = compare.eq(a_bits,a_zero)
+  a_low:bool = compare.ge(a_base,a_lower)
+  a_high:bool = compare.le(a_base,a_upper)
+  a_range:bool = bool.and(a_low,a_high)
+  a_good:bool = bool.and(a_aligned,a_range)
+  branch a_good geometry(a_base) invalid()
+block geometry(g_base:u64)
+  g_rctl:u64 = const() {"value":256}
+  g_at:u64 = int.add.wrap(g_base,g_rctl)
+  g_observed:u32 = x86.mmio.read32(g_at)
+  g_expected:u32 = const() {"value":67141634}
+  g_good:bool = compare.eq(g_observed,g_expected)
+  branch g_good snapshot(g_base) hardware()
+block snapshot(s_base:u64)
+  s_mta0:u64 = const() {"value":20992}
+  s_mta1:u64 = const() {"value":20996}
+  s_at0:u64 = int.add.wrap(s_base,s_mta0)
+  s_at1:u64 = int.add.wrap(s_base,s_mta1)
+  s_old0:u32 = x86.mmio.read32(s_at0)
+  s_old1:u32 = x86.mmio.read32(s_at1)
+  s_allnodes:u32 = const() {"value":65536}
+  s_solicited:u32 = const() {"value":1}
+  s_want0:u32 = bit.or(s_old0,s_allnodes)
+  s_want1:u32 = bit.or(s_old1,s_solicited)
+  _ = x86.mmio.write32(s_at0,s_want0)
+  _ = x86.mmio.write32(s_at1,s_want1)
+  s_now0:u32 = x86.mmio.read32(s_at0)
+  s_now1:u32 = x86.mmio.read32(s_at1)
+  s_ok0:bool = compare.eq(s_now0,s_want0)
+  s_ok1:bool = compare.eq(s_now1,s_want1)
+  s_good:bool = bool.and(s_ok0,s_ok1)
+  branch s_good success() rollback(s_at0,s_at1,s_old0,s_old1)
+block rollback(r_at0:u64,r_at1:u64,r_old0:u32,r_old1:u32)
+  _ = x86.mmio.write32(r_at0,r_old0)
+  _ = x86.mmio.write32(r_at1,r_old1)
+  r_now0:u32 = x86.mmio.read32(r_at0)
+  r_now1:u32 = x86.mmio.read32(r_at1)
+  r_ok0:bool = compare.eq(r_now0,r_old0)
+  r_ok1:bool = compare.eq(r_now1,r_old1)
+  r_good:bool = bool.and(r_ok0,r_ok1)
+  branch r_good hardware() rollback_failed()
+block success()
+  done:u64 = const() {"value":0}
+  ret(done)
+block invalid()
+  bad:u64 = const() {"value":18446744073709551594}
+  ret(bad)
+block busy()
+  active_error:u64 = const() {"value":18446744073709551600}
+  ret(active_error)
+block hardware()
+  io_error:u64 = const() {"value":18446744073709551611}
+  ret(io_error)
+block rollback_failed()
+  failed:u64 = const() {"value":18446744073709551499}
+  ret(failed)
+end

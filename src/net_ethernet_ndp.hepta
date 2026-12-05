@@ -1,0 +1,465 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn ethernet_ndp_reply(b_start_frame:readbuf,b_start_output:mutbuf,b_start_unused:mutbuf) -> (u32) effects(read,write,trap) entry(b_start)
+block b_start(b_start_frame:readbuf,b_start_output:mutbuf,b_start_unused:mutbuf)
+  b_start_n:usize = buffer.len(b_start_frame)
+  b_start_cap:usize = buffer.len(b_start_output)
+  b_start_extra:usize = buffer.len(b_start_unused)
+  b_start_minimum:usize = const() {"value":78}
+  b_start_maximum:usize = const() {"value":1514}
+  b_start_reply:usize = const() {"value":86}
+  b_start_zero:usize = const() {"value":0}
+  b_start_a:bool = compare.ge(b_start_n,b_start_minimum)
+  b_start_b:bool = compare.le(b_start_n,b_start_maximum)
+  b_start_c:bool = compare.ge(b_start_cap,b_start_reply)
+  b_start_d:bool = compare.eq(b_start_extra,b_start_zero)
+  b_start_ab:bool = bool.and(b_start_a,b_start_b)
+  b_start_cd:bool = bool.and(b_start_c,b_start_d)
+  b_start_good:bool = bool.and(b_start_ab,b_start_cd)
+  branch b_start_good b_header(b_start_frame,b_start_output,b_start_n) b_reject()
+block b_header(b_header_f:readbuf,b_header_o:mutbuf,b_header_n:usize)
+  b_header_eth_at:usize = const() {"value":12}
+  b_header_version_at:usize = const() {"value":14}
+  b_header_next_at:usize = const() {"value":20}
+  b_header_hop_at:usize = const() {"value":21}
+  b_header_type_at:usize = const() {"value":54}
+  b_header_code_at:usize = const() {"value":55}
+  b_header_eth:u64 = call(b_header_f,b_header_eth_at) {"function":"ndp_u16"}
+  b_header_version:u8 = buffer.load(b_header_f,b_header_version_at)
+  b_header_next:u8 = buffer.load(b_header_f,b_header_next_at)
+  b_header_hop:u8 = buffer.load(b_header_f,b_header_hop_at)
+  b_header_type:u8 = buffer.load(b_header_f,b_header_type_at)
+  b_header_code:u8 = buffer.load(b_header_f,b_header_code_at)
+  b_header_etype:u64 = const() {"value":34525}
+  b_header_four:u8 = const() {"value":4}
+  b_header_six:u8 = const() {"value":6}
+  b_header_icmp:u8 = const() {"value":58}
+  b_header_maxhop:u8 = const() {"value":255}
+  b_header_solicit:u8 = const() {"value":135}
+  b_header_zero:u8 = const() {"value":0}
+  b_header_shifted:u8 = int.shr.checked(b_header_version,b_header_four)
+  b_header_a:bool = compare.eq(b_header_eth,b_header_etype)
+  b_header_b:bool = compare.eq(b_header_shifted,b_header_six)
+  b_header_c:bool = compare.eq(b_header_next,b_header_icmp)
+  b_header_d:bool = compare.eq(b_header_hop,b_header_maxhop)
+  b_header_e:bool = compare.eq(b_header_type,b_header_solicit)
+  b_header_g:bool = compare.eq(b_header_code,b_header_zero)
+  b_header_ab:bool = bool.and(b_header_a,b_header_b)
+  b_header_cd:bool = bool.and(b_header_c,b_header_d)
+  b_header_eg:bool = bool.and(b_header_e,b_header_g)
+  b_header_abcd:bool = bool.and(b_header_ab,b_header_cd)
+  b_header_good:bool = bool.and(b_header_abcd,b_header_eg)
+  branch b_header_good b_source_mac(b_header_f,b_header_o,b_header_n) b_reject()
+block b_source_mac(b_source_mac_f:readbuf,b_source_mac_o:mutbuf,b_source_mac_n:usize)
+  b_source_mac_at:usize = const() {"value":6}
+  b_source_mac_length:usize = const() {"value":6}
+  b_source_mac_bits:u8 = call(b_source_mac_f,b_source_mac_at,b_source_mac_length) {"function":"ndp_or_bytes"}
+  b_source_mac_first:u8 = buffer.load(b_source_mac_f,b_source_mac_at)
+  b_source_mac_one:u8 = const() {"value":1}
+  b_source_mac_zero:u8 = const() {"value":0}
+  b_source_mac_group:u8 = bit.and(b_source_mac_first,b_source_mac_one)
+  b_source_mac_unicast:bool = compare.eq(b_source_mac_group,b_source_mac_zero)
+  b_source_mac_nonzero:bool = compare.ne(b_source_mac_bits,b_source_mac_zero)
+  b_source_mac_good:bool = bool.and(b_source_mac_unicast,b_source_mac_nonzero)
+  branch b_source_mac_good b_length(b_source_mac_f,b_source_mac_o,b_source_mac_n) b_reject()
+block b_length(b_length_f:readbuf,b_length_o:mutbuf,b_length_n:usize)
+  b_length_at:usize = const() {"value":18}
+  b_length_payload:u64 = call(b_length_f,b_length_at) {"function":"ndp_u16"}
+  b_length_header:u64 = const() {"value":54}
+  b_length_minimum:u64 = const() {"value":24}
+  b_length_total:u64 = int.add.wrap(b_length_payload,b_length_header)
+  b_length_size:u64 = int.cast(b_length_n) {"mode":"wrap"}
+  b_length_a:bool = compare.ge(b_length_payload,b_length_minimum)
+  b_length_b:bool = compare.le(b_length_total,b_length_size)
+  b_length_good:bool = bool.and(b_length_a,b_length_b)
+  b_length_end:usize = int.cast(b_length_total) {"mode":"wrap"}
+  branch b_length_good b_target(b_length_f,b_length_o,b_length_payload,b_length_end) b_reject()
+block b_target(b_target_f:readbuf,b_target_o:mutbuf,b_target_payload:u64,b_target_end:usize)
+  b_target_target_at:usize = const() {"value":62}
+  b_target_owned:u8 = const() {"value":0}
+  b_target_valid:bool = call(b_target_f,b_target_target_at,b_target_owned) {"function":"ndp_address_equal"}
+  branch b_target_valid b_destination(b_target_f,b_target_o,b_target_payload,b_target_end) b_reject()
+block b_destination(b_destination_f:readbuf,b_destination_o:mutbuf,b_destination_payload:u64,b_destination_end:usize)
+  b_destination_at:usize = const() {"value":38}
+  b_destination_own:u8 = const() {"value":0}
+  b_destination_group:u8 = const() {"value":1}
+  b_destination_unicast:bool = call(b_destination_f,b_destination_at,b_destination_own) {"function":"ndp_address_equal"}
+  b_destination_multicast:bool = call(b_destination_f,b_destination_at,b_destination_group) {"function":"ndp_address_equal"}
+  b_destination_good:bool = bool.or(b_destination_unicast,b_destination_multicast)
+  b_destination_own_mac:u64 = const() {"value":94781640299602}
+  b_destination_group_mac:u64 = const() {"value":2199039980339}
+  b_destination_wanted:u64 = select(b_destination_multicast,b_destination_group_mac,b_destination_own_mac)
+  branch b_destination_good b_destination_mac(b_destination_f,b_destination_o,b_destination_payload,b_destination_end,b_destination_multicast,b_destination_wanted) b_reject()
+block b_destination_mac(b_destination_mac_f:readbuf,b_destination_mac_o:mutbuf,b_destination_mac_payload:u64,b_destination_mac_end:usize,b_destination_mac_multicast:bool,b_destination_mac_wanted:u64)
+  b_destination_mac_zero:usize = const() {"value":0}
+  b_destination_mac_good:bool = call(b_destination_mac_f,b_destination_mac_zero,b_destination_mac_wanted) {"function":"ndp_mac_equal"}
+  branch b_destination_mac_good b_source_ip(b_destination_mac_f,b_destination_mac_o,b_destination_mac_payload,b_destination_mac_end,b_destination_mac_multicast) b_reject()
+block b_source_ip(b_source_ip_f:readbuf,b_source_ip_o:mutbuf,b_source_ip_payload:u64,b_source_ip_end:usize,b_source_ip_multicast:bool)
+  b_source_ip_at:usize = const() {"value":22}
+  b_source_ip_count:usize = const() {"value":16}
+  b_source_ip_bits:u8 = call(b_source_ip_f,b_source_ip_at,b_source_ip_count) {"function":"ndp_or_bytes"}
+  b_source_ip_first:u8 = buffer.load(b_source_ip_f,b_source_ip_at)
+  b_source_ip_zero:u8 = const() {"value":0}
+  b_source_ip_group:u8 = const() {"value":255}
+  b_source_ip_dad:bool = compare.eq(b_source_ip_bits,b_source_ip_zero)
+  b_source_ip_unicast:bool = compare.ne(b_source_ip_first,b_source_ip_group)
+  b_source_ip_ordinary:bool = bool.not(b_source_ip_dad)
+  b_source_ip_route:bool = bool.or(b_source_ip_ordinary,b_source_ip_multicast)
+  b_source_ip_okay:bool = bool.and(b_source_ip_unicast,b_source_ip_route)
+  branch b_source_ip_okay b_checksum(b_source_ip_f,b_source_ip_o,b_source_ip_payload,b_source_ip_end,b_source_ip_dad) b_reject()
+block b_checksum(b_checksum_f:readbuf,b_checksum_o:mutbuf,b_checksum_payload:u64,b_checksum_end:usize,b_checksum_dad:bool)
+  b_checksum_addr:usize = const() {"value":22}
+  b_checksum_begin:usize = const() {"value":54}
+  b_checksum_proto:u64 = const() {"value":58}
+  b_checksum_seed:u64 = int.add.wrap(b_checksum_payload,b_checksum_proto)
+  b_checksum_pseudo:u64 = call(b_checksum_f,b_checksum_addr,b_checksum_begin,b_checksum_seed) {"function":"ndp_sum_wire"}
+  b_checksum_sum:u64 = call(b_checksum_f,b_checksum_begin,b_checksum_end,b_checksum_pseudo) {"function":"ndp_sum_wire"}
+  b_checksum_wanted:u64 = const() {"value":65535}
+  b_checksum_good:bool = compare.eq(b_checksum_sum,b_checksum_wanted)
+  b_checksum_options:usize = const() {"value":78}
+  branch b_checksum_good b_option_loop(b_checksum_f,b_checksum_o,b_checksum_end,b_checksum_dad,b_checksum_options) b_reject()
+block b_option_loop(b_option_loop_f:readbuf,b_option_loop_o:mutbuf,b_option_loop_end:usize,b_option_loop_dad:bool,b_option_loop_at:usize)
+  b_option_loop_done:bool = compare.eq(b_option_loop_at,b_option_loop_end)
+  branch b_option_loop_done b_write_start(b_option_loop_f,b_option_loop_o,b_option_loop_dad) b_option_size(b_option_loop_f,b_option_loop_o,b_option_loop_end,b_option_loop_dad,b_option_loop_at)
+block b_option_size(b_option_size_f:readbuf,b_option_size_o:mutbuf,b_option_size_end:usize,b_option_size_dad:bool,b_option_size_at:usize)
+  b_option_size_two:usize = const() {"value":2}
+  b_option_size_left:usize = int.sub.wrap(b_option_size_end,b_option_size_at)
+  b_option_size_enough:bool = compare.ge(b_option_size_left,b_option_size_two)
+  branch b_option_size_enough b_option_header(b_option_size_f,b_option_size_o,b_option_size_end,b_option_size_dad,b_option_size_at,b_option_size_left) b_reject()
+block b_option_header(b_option_header_f:readbuf,b_option_header_o:mutbuf,b_option_header_end:usize,b_option_header_dad:bool,b_option_header_at:usize,b_option_header_left:usize)
+  b_option_header_one:usize = const() {"value":1}
+  b_option_header_length_at:usize = int.add.wrap(b_option_header_at,b_option_header_one)
+  b_option_header_kind:u8 = buffer.load(b_option_header_f,b_option_header_at)
+  b_option_header_units:u8 = buffer.load(b_option_header_f,b_option_header_length_at)
+  b_option_header_wide:usize = int.cast(b_option_header_units) {"mode":"wrap"}
+  b_option_header_eight:usize = const() {"value":8}
+  b_option_header_amount:usize = int.mul.wrap(b_option_header_wide,b_option_header_eight)
+  b_option_header_zero:usize = const() {"value":0}
+  b_option_header_positive:bool = compare.gt(b_option_header_amount,b_option_header_zero)
+  b_option_header_captured:bool = compare.le(b_option_header_amount,b_option_header_left)
+  b_option_header_good:bool = bool.and(b_option_header_positive,b_option_header_captured)
+  b_option_header_next:usize = int.add.wrap(b_option_header_at,b_option_header_amount)
+  branch b_option_header_good b_option_kind(b_option_header_f,b_option_header_o,b_option_header_end,b_option_header_dad,b_option_header_at,b_option_header_next,b_option_header_kind,b_option_header_units) b_reject()
+block b_option_kind(b_option_kind_f:readbuf,b_option_kind_o:mutbuf,b_option_kind_end:usize,b_option_kind_dad:bool,b_option_kind_at:usize,b_option_kind_next:usize,b_option_kind_kind:u8,b_option_kind_units:u8)
+  b_option_kind_source:u8 = const() {"value":1}
+  b_option_kind_source_option:bool = compare.eq(b_option_kind_kind,b_option_kind_source)
+  branch b_option_kind_source_option b_source_option(b_option_kind_f,b_option_kind_o,b_option_kind_end,b_option_kind_dad,b_option_kind_at,b_option_kind_next,b_option_kind_units) b_option_loop(b_option_kind_f,b_option_kind_o,b_option_kind_end,b_option_kind_dad,b_option_kind_next)
+block b_source_option(b_source_option_f:readbuf,b_source_option_o:mutbuf,b_source_option_end:usize,b_source_option_dad:bool,b_source_option_at:usize,b_source_option_next:usize,b_source_option_units:u8)
+  b_source_option_one:u8 = const() {"value":1}
+  b_source_option_normal:bool = bool.not(b_source_option_dad)
+  b_source_option_size_ok:bool = compare.eq(b_source_option_units,b_source_option_one)
+  b_source_option_good:bool = bool.and(b_source_option_normal,b_source_option_size_ok)
+  b_source_option_zero:usize = const() {"value":0}
+  branch b_source_option_good b_source_option_byte(b_source_option_f,b_source_option_o,b_source_option_end,b_source_option_dad,b_source_option_at,b_source_option_next,b_source_option_zero) b_reject()
+block b_source_option_byte(b_source_option_byte_f:readbuf,b_source_option_byte_o:mutbuf,b_source_option_byte_end:usize,b_source_option_byte_dad:bool,b_source_option_byte_at:usize,b_source_option_byte_next:usize,b_source_option_byte_i:usize)
+  b_source_option_byte_six:usize = const() {"value":6}
+  b_source_option_byte_more:bool = compare.lt(b_source_option_byte_i,b_source_option_byte_six)
+  branch b_source_option_byte_more b_source_option_value(b_source_option_byte_f,b_source_option_byte_o,b_source_option_byte_end,b_source_option_byte_dad,b_source_option_byte_at,b_source_option_byte_next,b_source_option_byte_i) b_option_loop(b_source_option_byte_f,b_source_option_byte_o,b_source_option_byte_end,b_source_option_byte_dad,b_source_option_byte_next)
+block b_source_option_value(b_source_option_value_f:readbuf,b_source_option_value_o:mutbuf,b_source_option_value_end:usize,b_source_option_value_dad:bool,b_source_option_value_at:usize,b_source_option_value_next:usize,b_source_option_value_i:usize)
+  b_source_option_value_two:usize = const() {"value":2}
+  b_source_option_value_six:usize = const() {"value":6}
+  b_source_option_value_base:usize = int.add.wrap(b_source_option_value_at,b_source_option_value_two)
+  b_source_option_value_index:usize = int.add.wrap(b_source_option_value_base,b_source_option_value_i)
+  b_source_option_value_source:usize = int.add.wrap(b_source_option_value_six,b_source_option_value_i)
+  b_source_option_value_actual:u8 = buffer.load(b_source_option_value_f,b_source_option_value_index)
+  b_source_option_value_expected:u8 = buffer.load(b_source_option_value_f,b_source_option_value_source)
+  b_source_option_value_same:bool = compare.eq(b_source_option_value_actual,b_source_option_value_expected)
+  b_source_option_value_one:usize = const() {"value":1}
+  b_source_option_value_after:usize = int.add.wrap(b_source_option_value_i,b_source_option_value_one)
+  branch b_source_option_value_same b_source_option_byte(b_source_option_value_f,b_source_option_value_o,b_source_option_value_end,b_source_option_value_dad,b_source_option_value_at,b_source_option_value_next,b_source_option_value_after) b_reject()
+block b_write_start(b_write_start_f:readbuf,b_write_start_o:mutbuf,b_write_start_dad:bool)
+  b_write_start_zero:usize = const() {"value":0}
+  jump b_zero_loop(b_write_start_f,b_write_start_o,b_write_start_dad,b_write_start_zero)
+block b_zero_loop(b_zero_loop_f:readbuf,b_zero_loop_o:mutbuf,b_zero_loop_dad:bool,b_zero_loop_i:usize)
+  b_zero_loop_end:usize = const() {"value":86}
+  b_zero_loop_more:bool = compare.lt(b_zero_loop_i,b_zero_loop_end)
+  branch b_zero_loop_more b_zero_byte(b_zero_loop_f,b_zero_loop_o,b_zero_loop_dad,b_zero_loop_i) b_write_header(b_zero_loop_f,b_zero_loop_o,b_zero_loop_dad)
+block b_zero_byte(b_zero_byte_f:readbuf,b_zero_byte_o:mutbuf,b_zero_byte_dad:bool,b_zero_byte_i:usize)
+  b_zero_byte_zero:u8 = const() {"value":0}
+  _ = buffer.store(b_zero_byte_o,b_zero_byte_i,b_zero_byte_zero)
+  b_zero_byte_one:usize = const() {"value":1}
+  b_zero_byte_next:usize = int.add.wrap(b_zero_byte_i,b_zero_byte_one)
+  jump b_zero_loop(b_zero_byte_f,b_zero_byte_o,b_zero_byte_dad,b_zero_byte_next)
+block b_write_header(b_write_header_f:readbuf,b_write_header_o:mutbuf,b_write_header_dad:bool)
+  b_write_header_eth_at:usize = const() {"value":12}
+  b_write_header_version_at:usize = const() {"value":14}
+  b_write_header_length_at:usize = const() {"value":19}
+  b_write_header_next_at:usize = const() {"value":20}
+  b_write_header_hop_at:usize = const() {"value":21}
+  b_write_header_type_at:usize = const() {"value":54}
+  b_write_header_flag_at:usize = const() {"value":58}
+  b_write_header_option_at:usize = const() {"value":78}
+  b_write_header_option_size:usize = const() {"value":79}
+  b_write_header_eth:u64 = const() {"value":34525}
+  b_write_header_version:u8 = const() {"value":96}
+  b_write_header_length:u8 = const() {"value":32}
+  b_write_header_icmp:u8 = const() {"value":58}
+  b_write_header_hop:u8 = const() {"value":255}
+  b_write_header_advert:u8 = const() {"value":136}
+  b_write_header_solicited:u8 = const() {"value":96}
+  b_write_header_unsolicited:u8 = const() {"value":32}
+  b_write_header_flags:u8 = select(b_write_header_dad,b_write_header_unsolicited,b_write_header_solicited)
+  b_write_header_option:u8 = const() {"value":2}
+  b_write_header_one:u8 = const() {"value":1}
+  b_write_header_written:u32 = call(b_write_header_o,b_write_header_eth_at,b_write_header_eth) {"function":"ndp_put16"}
+  _ = buffer.store(b_write_header_o,b_write_header_version_at,b_write_header_version)
+  _ = buffer.store(b_write_header_o,b_write_header_length_at,b_write_header_length)
+  _ = buffer.store(b_write_header_o,b_write_header_next_at,b_write_header_icmp)
+  _ = buffer.store(b_write_header_o,b_write_header_hop_at,b_write_header_hop)
+  _ = buffer.store(b_write_header_o,b_write_header_type_at,b_write_header_advert)
+  _ = buffer.store(b_write_header_o,b_write_header_flag_at,b_write_header_flags)
+  _ = buffer.store(b_write_header_o,b_write_header_option_at,b_write_header_option)
+  _ = buffer.store(b_write_header_o,b_write_header_option_size,b_write_header_one)
+  b_write_header_zero:usize = const() {"value":0}
+  jump b_write_mac(b_write_header_f,b_write_header_o,b_write_header_dad,b_write_header_zero)
+block b_write_mac(b_write_mac_f:readbuf,b_write_mac_o:mutbuf,b_write_mac_dad:bool,b_write_mac_i:usize)
+  b_write_mac_six:usize = const() {"value":6}
+  b_write_mac_more:bool = compare.lt(b_write_mac_i,b_write_mac_six)
+  b_write_mac_zero:usize = const() {"value":0}
+  branch b_write_mac_more b_write_mac_byte(b_write_mac_f,b_write_mac_o,b_write_mac_dad,b_write_mac_i) b_write_address(b_write_mac_f,b_write_mac_o,b_write_mac_dad,b_write_mac_zero)
+block b_write_mac_byte(b_write_mac_byte_f:readbuf,b_write_mac_byte_o:mutbuf,b_write_mac_byte_dad:bool,b_write_mac_byte_i:usize)
+  b_write_mac_byte_six:usize = const() {"value":6}
+  b_write_mac_byte_opt:usize = const() {"value":80}
+  b_write_mac_byte_from:usize = int.add.wrap(b_write_mac_byte_i,b_write_mac_byte_six)
+  b_write_mac_byte_option_at:usize = int.add.wrap(b_write_mac_byte_i,b_write_mac_byte_opt)
+  b_write_mac_byte_peer:u8 = buffer.load(b_write_mac_byte_f,b_write_mac_byte_from)
+  b_write_mac_byte_own:u64 = const() {"value":94781640299602}
+  b_write_mac_byte_group:u64 = const() {"value":1099511640883}
+  b_write_mac_byte_owned:u8 = call(b_write_mac_byte_own,b_write_mac_byte_i) {"function":"ndp_scalar_byte"}
+  b_write_mac_byte_multicast:u8 = call(b_write_mac_byte_group,b_write_mac_byte_i) {"function":"ndp_scalar_byte"}
+  b_write_mac_byte_destination:u8 = select(b_write_mac_byte_dad,b_write_mac_byte_multicast,b_write_mac_byte_peer)
+  _ = buffer.store(b_write_mac_byte_o,b_write_mac_byte_i,b_write_mac_byte_destination)
+  _ = buffer.store(b_write_mac_byte_o,b_write_mac_byte_from,b_write_mac_byte_owned)
+  _ = buffer.store(b_write_mac_byte_o,b_write_mac_byte_option_at,b_write_mac_byte_owned)
+  b_write_mac_byte_one:usize = const() {"value":1}
+  b_write_mac_byte_next:usize = int.add.wrap(b_write_mac_byte_i,b_write_mac_byte_one)
+  jump b_write_mac(b_write_mac_byte_f,b_write_mac_byte_o,b_write_mac_byte_dad,b_write_mac_byte_next)
+block b_write_address(b_write_address_f:readbuf,b_write_address_o:mutbuf,b_write_address_dad:bool,b_write_address_i:usize)
+  b_write_address_count:usize = const() {"value":16}
+  b_write_address_more:bool = compare.lt(b_write_address_i,b_write_address_count)
+  branch b_write_address_more b_write_address_byte(b_write_address_f,b_write_address_o,b_write_address_dad,b_write_address_i) b_finish(b_write_address_o)
+block b_write_address_byte(b_write_address_byte_f:readbuf,b_write_address_byte_o:mutbuf,b_write_address_byte_dad:bool,b_write_address_byte_i:usize)
+  b_write_address_byte_source:usize = const() {"value":22}
+  b_write_address_byte_destination:usize = const() {"value":38}
+  b_write_address_byte_target:usize = const() {"value":62}
+  b_write_address_byte_s_at:usize = int.add.wrap(b_write_address_byte_source,b_write_address_byte_i)
+  b_write_address_byte_d_at:usize = int.add.wrap(b_write_address_byte_destination,b_write_address_byte_i)
+  b_write_address_byte_t_at:usize = int.add.wrap(b_write_address_byte_target,b_write_address_byte_i)
+  b_write_address_byte_own:u8 = const() {"value":0}
+  b_write_address_byte_nodes:u8 = const() {"value":2}
+  b_write_address_byte_owned:u8 = call(b_write_address_byte_own,b_write_address_byte_i) {"function":"ndp_address_byte"}
+  b_write_address_byte_allnodes:u8 = call(b_write_address_byte_nodes,b_write_address_byte_i) {"function":"ndp_address_byte"}
+  b_write_address_byte_peer:u8 = buffer.load(b_write_address_byte_f,b_write_address_byte_s_at)
+  b_write_address_byte_dest:u8 = select(b_write_address_byte_dad,b_write_address_byte_allnodes,b_write_address_byte_peer)
+  _ = buffer.store(b_write_address_byte_o,b_write_address_byte_s_at,b_write_address_byte_owned)
+  _ = buffer.store(b_write_address_byte_o,b_write_address_byte_d_at,b_write_address_byte_dest)
+  _ = buffer.store(b_write_address_byte_o,b_write_address_byte_t_at,b_write_address_byte_owned)
+  b_write_address_byte_one:usize = const() {"value":1}
+  b_write_address_byte_next:usize = int.add.wrap(b_write_address_byte_i,b_write_address_byte_one)
+  jump b_write_address(b_write_address_byte_f,b_write_address_byte_o,b_write_address_byte_dad,b_write_address_byte_next)
+block b_finish(b_finish_o:mutbuf)
+  b_finish_first:usize = const() {"value":22}
+  b_finish_begin:usize = const() {"value":54}
+  b_finish_end:usize = const() {"value":86}
+  b_finish_seed:u64 = const() {"value":90}
+  b_finish_pseudo:u64 = call(b_finish_o,b_finish_first,b_finish_begin,b_finish_seed) {"function":"ndp_sum_output"}
+  b_finish_sum:u64 = call(b_finish_o,b_finish_begin,b_finish_end,b_finish_pseudo) {"function":"ndp_sum_output"}
+  b_finish_mask:u64 = const() {"value":65535}
+  b_finish_checksum:u64 = bit.xor(b_finish_sum,b_finish_mask)
+  b_finish_at:usize = const() {"value":56}
+  b_finish_stored:u32 = call(b_finish_o,b_finish_at,b_finish_checksum) {"function":"ndp_put16"}
+  b_finish_result:u32 = const() {"value":86}
+  ret(b_finish_result)
+block b_reject()
+  b_reject_failure:u32 = const() {"value":4294967295}
+  ret(b_reject_failure)
+end
+fn ndp_u16(b_start_f:readbuf,b_start_at:usize) -> (u64) effects(read,trap) entry(b_start)
+block b_start(b_start_f:readbuf,b_start_at:usize)
+  b_start_one:usize = const() {"value":1}
+  b_start_next:usize = int.add.wrap(b_start_at,b_start_one)
+  b_start_hi:u8 = buffer.load(b_start_f,b_start_at)
+  b_start_lo:u8 = buffer.load(b_start_f,b_start_next)
+  b_start_high:u64 = int.cast(b_start_hi) {"mode":"wrap"}
+  b_start_low:u64 = int.cast(b_start_lo) {"mode":"wrap"}
+  b_start_shift:u64 = const() {"value":8}
+  b_start_upper:u64 = int.shl.checked(b_start_high,b_start_shift)
+  b_start_result:u64 = bit.or(b_start_upper,b_start_low)
+  ret(b_start_result)
+end
+fn ndp_scalar_byte(b_start_value:u64,b_start_index:usize) -> (u8) effects(trap) entry(b_start)
+block b_start(b_start_value:u64,b_start_index:usize)
+  b_start_wide:u64 = int.cast(b_start_index) {"mode":"wrap"}
+  b_start_eight:u64 = const() {"value":8}
+  b_start_shift:u64 = int.mul.wrap(b_start_wide,b_start_eight)
+  b_start_moved:u64 = int.shr.checked(b_start_value,b_start_shift)
+  b_start_result:u8 = int.cast(b_start_moved) {"mode":"wrap"}
+  ret(b_start_result)
+end
+fn ndp_address_byte(b_start_kind:u8,b_start_index:usize) -> (u8) effects(trap) entry(b_start)
+block b_start(b_start_kind:u8,b_start_index:usize)
+  b_start_one:u8 = const() {"value":1}
+  b_start_two:u8 = const() {"value":2}
+  b_start_zero:u8 = const() {"value":0}
+  b_start_own:bool = compare.eq(b_start_kind,b_start_zero)
+  b_start_group:bool = compare.eq(b_start_kind,b_start_one)
+  b_start_own_lo:u64 = const() {"value":253}
+  b_start_group_lo:u64 = const() {"value":767}
+  b_start_own_hi:u64 = const() {"value":144115188075855872}
+  b_start_solicited_hi:u64 = const() {"value":144116283309293568}
+  b_start_nodes_hi:u64 = const() {"value":72057594037927936}
+  b_start_low:u64 = select(b_start_own,b_start_own_lo,b_start_group_lo)
+  b_start_mcast_high:u64 = select(b_start_group,b_start_solicited_hi,b_start_nodes_hi)
+  b_start_high:u64 = select(b_start_own,b_start_own_hi,b_start_mcast_high)
+  b_start_eight:usize = const() {"value":8}
+  b_start_seven:usize = const() {"value":7}
+  b_start_lower:bool = compare.lt(b_start_index,b_start_eight)
+  b_start_word:u64 = select(b_start_lower,b_start_low,b_start_high)
+  b_start_at:usize = bit.and(b_start_index,b_start_seven)
+  b_start_value:u8 = call(b_start_word,b_start_at) {"function":"ndp_scalar_byte"}
+  ret(b_start_value)
+end
+fn ndp_or_bytes(b_start_f:readbuf,b_start_base:usize,b_start_length:usize) -> (u8) effects(read,trap) entry(b_start)
+block b_start(b_start_f:readbuf,b_start_base:usize,b_start_length:usize)
+  b_start_zero:usize = const() {"value":0}
+  b_start_bits:u8 = const() {"value":0}
+  jump b_loop(b_start_f,b_start_base,b_start_length,b_start_zero,b_start_bits)
+block b_loop(b_loop_f:readbuf,b_loop_base:usize,b_loop_length:usize,b_loop_i:usize,b_loop_bits:u8)
+  b_loop_more:bool = compare.lt(b_loop_i,b_loop_length)
+  branch b_loop_more b_byte(b_loop_f,b_loop_base,b_loop_length,b_loop_i,b_loop_bits) b_done(b_loop_bits)
+block b_byte(b_byte_f:readbuf,b_byte_base:usize,b_byte_length:usize,b_byte_i:usize,b_byte_bits:u8)
+  b_byte_at:usize = int.add.wrap(b_byte_base,b_byte_i)
+  b_byte_value:u8 = buffer.load(b_byte_f,b_byte_at)
+  b_byte_merged:u8 = bit.or(b_byte_bits,b_byte_value)
+  b_byte_one:usize = const() {"value":1}
+  b_byte_next:usize = int.add.wrap(b_byte_i,b_byte_one)
+  jump b_loop(b_byte_f,b_byte_base,b_byte_length,b_byte_next,b_byte_merged)
+block b_done(b_done_bits:u8)
+  ret(b_done_bits)
+end
+fn ndp_mac_equal(b_start_f:readbuf,b_start_base:usize,b_start_wanted:u64) -> (bool) effects(read,trap) entry(b_start)
+block b_start(b_start_f:readbuf,b_start_base:usize,b_start_wanted:u64)
+  b_start_zero:usize = const() {"value":0}
+  jump b_loop(b_start_f,b_start_base,b_start_wanted,b_start_zero)
+block b_loop(b_loop_f:readbuf,b_loop_base:usize,b_loop_wanted:u64,b_loop_i:usize)
+  b_loop_six:usize = const() {"value":6}
+  b_loop_more:bool = compare.lt(b_loop_i,b_loop_six)
+  branch b_loop_more b_byte(b_loop_f,b_loop_base,b_loop_wanted,b_loop_i) b_good()
+block b_byte(b_byte_f:readbuf,b_byte_base:usize,b_byte_wanted:u64,b_byte_i:usize)
+  b_byte_at:usize = int.add.wrap(b_byte_base,b_byte_i)
+  b_byte_actual:u8 = buffer.load(b_byte_f,b_byte_at)
+  b_byte_expected:u8 = call(b_byte_wanted,b_byte_i) {"function":"ndp_scalar_byte"}
+  b_byte_same:bool = compare.eq(b_byte_actual,b_byte_expected)
+  b_byte_one:usize = const() {"value":1}
+  b_byte_next:usize = int.add.wrap(b_byte_i,b_byte_one)
+  branch b_byte_same b_loop(b_byte_f,b_byte_base,b_byte_wanted,b_byte_next) b_bad()
+block b_good()
+  b_good_yes:bool = const() {"value":true}
+  ret(b_good_yes)
+block b_bad()
+  b_bad_no:bool = const() {"value":false}
+  ret(b_bad_no)
+end
+fn ndp_address_equal(b_start_f:readbuf,b_start_base:usize,b_start_kind:u8) -> (bool) effects(read,trap) entry(b_start)
+block b_start(b_start_f:readbuf,b_start_base:usize,b_start_kind:u8)
+  b_start_zero:usize = const() {"value":0}
+  jump b_loop(b_start_f,b_start_base,b_start_kind,b_start_zero)
+block b_loop(b_loop_f:readbuf,b_loop_base:usize,b_loop_kind:u8,b_loop_i:usize)
+  b_loop_count:usize = const() {"value":16}
+  b_loop_more:bool = compare.lt(b_loop_i,b_loop_count)
+  branch b_loop_more b_byte(b_loop_f,b_loop_base,b_loop_kind,b_loop_i) b_good()
+block b_byte(b_byte_f:readbuf,b_byte_base:usize,b_byte_kind:u8,b_byte_i:usize)
+  b_byte_at:usize = int.add.wrap(b_byte_base,b_byte_i)
+  b_byte_actual:u8 = buffer.load(b_byte_f,b_byte_at)
+  b_byte_expected:u8 = call(b_byte_kind,b_byte_i) {"function":"ndp_address_byte"}
+  b_byte_same:bool = compare.eq(b_byte_actual,b_byte_expected)
+  b_byte_one:usize = const() {"value":1}
+  b_byte_next:usize = int.add.wrap(b_byte_i,b_byte_one)
+  branch b_byte_same b_loop(b_byte_f,b_byte_base,b_byte_kind,b_byte_next) b_bad()
+block b_good()
+  b_good_yes:bool = const() {"value":true}
+  ret(b_good_yes)
+block b_bad()
+  b_bad_no:bool = const() {"value":false}
+  ret(b_bad_no)
+end
+fn ndp_sum_wire(start_frame:readbuf,start_start:usize,start_end:usize,start_seed:u64) -> (u64) effects(read,trap) entry(start_start)
+block start_start(start_frame:readbuf,start_start:usize,start_end:usize,start_seed:u64)
+  jump b_loop(start_frame,start_start,start_end,start_seed)
+block b_loop(b_loop_f:readbuf,b_loop_i:usize,b_loop_e:usize,b_loop_s:u64)
+  b_loop_more:bool = compare.lt(b_loop_i,b_loop_e)
+  branch b_loop_more b_high(b_loop_f,b_loop_i,b_loop_e,b_loop_s) b_done(b_loop_s)
+block b_high(b_high_f:readbuf,b_high_i:usize,b_high_e:usize,b_high_s:u64)
+  b_high_byte:u8 = buffer.load(b_high_f,b_high_i)
+  b_high_value:u64 = int.cast(b_high_byte) {"mode":"wrap"}
+  b_high_eight:u64 = const() {"value":8}
+  b_high_high:u64 = int.shl.checked(b_high_value,b_high_eight)
+  b_high_sum:u64 = int.add.wrap(b_high_s,b_high_high)
+  b_high_one:usize = const() {"value":1}
+  b_high_next:usize = int.add.wrap(b_high_i,b_high_one)
+  b_high_more:bool = compare.lt(b_high_next,b_high_e)
+  branch b_high_more b_low(b_high_f,b_high_next,b_high_e,b_high_sum) b_done(b_high_sum)
+block b_low(b_low_f:readbuf,b_low_i:usize,b_low_e:usize,b_low_s:u64)
+  b_low_byte:u8 = buffer.load(b_low_f,b_low_i)
+  b_low_value:u64 = int.cast(b_low_byte) {"mode":"wrap"}
+  b_low_sum:u64 = int.add.wrap(b_low_s,b_low_value)
+  b_low_one:usize = const() {"value":1}
+  b_low_next:usize = int.add.wrap(b_low_i,b_low_one)
+  jump b_loop(b_low_f,b_low_next,b_low_e,b_low_sum)
+block b_done(b_done_v:u64)
+  b_done_mask:u64 = const() {"value":65535}
+  b_done_shift:u64 = const() {"value":16}
+  b_done_low:u64 = bit.and(b_done_v,b_done_mask)
+  b_done_high:u64 = int.shr.checked(b_done_v,b_done_shift)
+  b_done_sum:u64 = int.add.wrap(b_done_low,b_done_high)
+  b_done_lo:u64 = bit.and(b_done_sum,b_done_mask)
+  b_done_hi:u64 = int.shr.checked(b_done_sum,b_done_shift)
+  b_done_result:u64 = int.add.wrap(b_done_lo,b_done_hi)
+  ret(b_done_result)
+end
+fn ndp_sum_output(start_frame:mutbuf,start_start:usize,start_end:usize,start_seed:u64) -> (u64) effects(read,trap) entry(start_start)
+block start_start(start_frame:mutbuf,start_start:usize,start_end:usize,start_seed:u64)
+  jump b_loop(start_frame,start_start,start_end,start_seed)
+block b_loop(b_loop_f:mutbuf,b_loop_i:usize,b_loop_e:usize,b_loop_s:u64)
+  b_loop_more:bool = compare.lt(b_loop_i,b_loop_e)
+  branch b_loop_more b_high(b_loop_f,b_loop_i,b_loop_e,b_loop_s) b_done(b_loop_s)
+block b_high(b_high_f:mutbuf,b_high_i:usize,b_high_e:usize,b_high_s:u64)
+  b_high_byte:u8 = buffer.load(b_high_f,b_high_i)
+  b_high_value:u64 = int.cast(b_high_byte) {"mode":"wrap"}
+  b_high_eight:u64 = const() {"value":8}
+  b_high_high:u64 = int.shl.checked(b_high_value,b_high_eight)
+  b_high_sum:u64 = int.add.wrap(b_high_s,b_high_high)
+  b_high_one:usize = const() {"value":1}
+  b_high_next:usize = int.add.wrap(b_high_i,b_high_one)
+  b_high_more:bool = compare.lt(b_high_next,b_high_e)
+  branch b_high_more b_low(b_high_f,b_high_next,b_high_e,b_high_sum) b_done(b_high_sum)
+block b_low(b_low_f:mutbuf,b_low_i:usize,b_low_e:usize,b_low_s:u64)
+  b_low_byte:u8 = buffer.load(b_low_f,b_low_i)
+  b_low_value:u64 = int.cast(b_low_byte) {"mode":"wrap"}
+  b_low_sum:u64 = int.add.wrap(b_low_s,b_low_value)
+  b_low_one:usize = const() {"value":1}
+  b_low_next:usize = int.add.wrap(b_low_i,b_low_one)
+  jump b_loop(b_low_f,b_low_next,b_low_e,b_low_sum)
+block b_done(b_done_v:u64)
+  b_done_mask:u64 = const() {"value":65535}
+  b_done_shift:u64 = const() {"value":16}
+  b_done_low:u64 = bit.and(b_done_v,b_done_mask)
+  b_done_high:u64 = int.shr.checked(b_done_v,b_done_shift)
+  b_done_sum:u64 = int.add.wrap(b_done_low,b_done_high)
+  b_done_lo:u64 = bit.and(b_done_sum,b_done_mask)
+  b_done_hi:u64 = int.shr.checked(b_done_sum,b_done_shift)
+  b_done_result:u64 = int.add.wrap(b_done_lo,b_done_hi)
+  ret(b_done_result)
+end
+fn ndp_put16(start_output:mutbuf,start_at:usize,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_output:mutbuf,start_at:usize,start_value:u64)
+  start_shift:u64 = const() {"value":8}
+  start_moved:u64 = int.shr.checked(start_value,start_shift)
+  start_high:u8 = int.cast(start_moved) {"mode":"wrap"}
+  start_low:u8 = int.cast(start_value) {"mode":"wrap"}
+  start_one:usize = const() {"value":1}
+  start_next:usize = int.add.wrap(start_at,start_one)
+  _ = buffer.store(start_output,start_at,start_high)
+  _ = buffer.store(start_output,start_next,start_low)
+  start_result:u32 = const() {"value":0}
+  ret(start_result)
+end

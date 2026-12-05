@@ -224,6 +224,18 @@ long_entry:
     jne fail64
     call unchanged_dma
     call split_preflight
+#ifdef HEPTAKERNEL_NATIVE_NDP_MCAST
+    movb $'M',stage(%rip)
+#ifdef HEPTAKERNEL_NATIVE_E1000_DISCOVERY
+    NET_LOAD_MMIO %edi
+#else
+    movl $MMIO,%edi
+#endif
+    call native_ndp_mcast_observe
+    testq %rax,%rax
+    jne fail64
+    call unchanged_dma
+#endif
     movb $'I',%al
     outb %al,$0xe9
     movl 0x410(%rbx),%eax
