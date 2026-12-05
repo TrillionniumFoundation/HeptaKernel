@@ -114,3 +114,15 @@ the expected Echo Reply. The report records the full input/output sequence
 and confirms that the second packet did not exist before the advertisement.
 This demonstrates usable address resolution for the owned endpoint; it does
 not claim a kernel neighbor-cache implementation.
+
+## Discovered PCI resources
+
+`make test-net-discovered-endpoint` runs the same four protocol bodies with
+native PCI discovery and discovered BAR/context queue checks. One identical
+image works at seven placements, including multifunction and two bridge
+levels, on PC and Q35. Thirty mixed native/control runs and eight adaptive
+neighbor-learning runs retain full configuration and MTA receipts. See
+`docs/discovered-e1000-pci.md` and
+`validation/discovered-endpoint-20261205/`. This profile supplements the
+fixed-BDF checks above without claiming general resource allocation or IRQ
+receive handling.

@@ -160,3 +160,33 @@ reproducible object, linked text, final boot image, hardware snapshots and
 external packet receipts. `.github/workflows/net-discovered-pci.yml` runs the
 complete target and retains its artifacts. The local campaign uses QEMU
 10.0.13; this is emulated PC/Q35 evidence, not physical-hardware qualification.
+
+## One discovered device with all native protocol components
+
+`make test-net-discovered-endpoint` links discovery, BAR-preserving PCI
+initialization, discovered-context queue guards, selective MTA programming
+and the complete ARP/UDP/ICMPv6/NDP endpoint. A single unmodified positive
+image runs on all seven topologies on both PC and Q35. Per run, 193 frames
+produce 97 exact replies and 96 refusal/recovery pairs. Eight compiled
+protocol mutations are detected on relocated, multifunction and bridged
+placements, making 30 mixed-protocol runs in total.
+
+Eight additional adaptive peer runs use a second fixed image, across root
+slot 4, function 7, one bridge and two bridges on both machines. Each peer
+waits for the actual Neighbor Advertisement, learns its Target Link-Layer
+Address and target IPv6, then constructs an Echo request and validates the
+reply. Inputs are not constructed from a host-provided device BDF or BAR.
+The discovered context is produced by native guest configuration reads.
+
+Every run includes all 13 independent discovery/initialization observations
+and six complete MTA/RCTL observations. The actual discovered BAR is passed
+through the queue and multicast paths; no F0000000-only multicast guard is
+introduced. Protocol object text remains bound to the same composed source.
+Source-bound reports and raw receipts are in
+`validation/discovered-endpoint-20261205/`. The older fixed-BDF adaptive peer
+also passes its four regression runs after the optional topology parameter
+was introduced.
+
+This closes dynamic resource binding for the bounded polling endpoint. It
+does not establish asynchronous receive, interrupts, resource allocation,
+SMP access, physical device behavior, or full Linux networking.

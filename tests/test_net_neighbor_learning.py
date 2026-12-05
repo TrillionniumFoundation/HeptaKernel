@@ -50,7 +50,7 @@ def build_image(out, subjects):
                    "transport_sha256": {p.name: sha(p.read_bytes()) for p in (obj, *observers)}}
 
 
-def learned_peer(qemu, image, machine, out, unicast):
+def learned_peer(qemu, image, machine, out, unicast, *, topology=None):
     peer, device = socket.socketpair()
     peer.setblocking(False)
     raw, wire, pending = bytearray(), bytearray(), bytearray()
@@ -59,11 +59,16 @@ def learned_peer(qemu, image, machine, out, unicast):
     stage = "ready"
     echo_waiting = False
     pci_receipt, mta_receipt = out / "pci.bin", out / "mta.bin"
+    before, device_address = (), 3
+    if topology is not None:
+        from test_net_discovered_pci import TOPOLOGIES
+        model, device_address, before, target = TOPOLOGIES[topology]
+        assert model == "e1000" and target is not None
     command = [qemu, "-machine", machine, "-cpu", "qemu64", "-smp", "1", "-m", "64M",
         "-accel", "tcg", "-nodefaults", "-display", "none", "-serial", "none", "-monitor", "none",
         "-no-reboot", "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-debugcon", "stdio",
         "-global", "isa-debugcon.iobase=0xe9", "-netdev", f"socket,id=n0,fd={device.fileno()}",
-        "-device", "e1000,netdev=n0,mac=52:54:00:12:34:56,addr=3,romfile=", "-kernel", str(image),
+        *before, "-device", f"e1000,netdev=n0,mac=52:54:00:12:34:56,addr={device_address},romfile=", "-kernel", str(image),
         "-chardev", "file,id=pci,path=" + str(pci_receipt), "-device", "isa-debugcon,iobase=0xea,chardev=pci",
         "-chardev", "file,id=mta,path=" + str(mta_receipt), "-device", "isa-debugcon,iobase=0xeb,chardev=mta"]
     start = time.monotonic()
@@ -145,10 +150,17 @@ def learned_peer(qemu, image, machine, out, unicast):
     assert not timed_out and code == 33 and stage == "complete", (code, stage, raw)
     assert sent == [0, 1] and len(outputs) == 2 and not wire
     assert raw[9:] == b"R..P"
-    pci, mcast = observe_pci(pci_receipt, 0), observe_mcast(mta_receipt)
-    assert len(pci["calls"]) == 10 and pci["mismatches"] == 0
+    if topology is None:
+        pci = observe_pci(pci_receipt, 0)
+        assert len(pci["calls"]) == 10
+    else:
+        from test_net_discovered_pci import observe
+        pci = observe(pci_receipt, 0, target)
+        assert len(pci["calls"]) == 13
+    mcast = observe_mcast(mta_receipt)
+    assert pci["mismatches"] == 0
     assert mcast["calls"] == 6 and mcast["all_match"]
-    return {"status": "PASS", "machine": machine, "unicast_solicitation": unicast,
+    return {"status": "PASS", "machine": machine, "unicast_solicitation": unicast, "topology": topology,
             "seed_after_guest_ready": seed.hex(), "command": command, "exit": code,
             "serial": raw.decode(), "seconds": time.monotonic() - start,
             "echo_constructed_after_actual_advertisement": True,
