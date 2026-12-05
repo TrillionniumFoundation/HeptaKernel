@@ -14,6 +14,7 @@ from tools.bootstrap_hia_user_frame import validate_compiler
 FLAGS = ["HEPTAKERNEL_NATIVE_USER_RETURN"]
 INPUTS = (
     "arch/x86_64/vfs_guest_native_return.inc.S", "tests/native_guest_return.py",
+    "arch/x86_64/vfs_guest_exec_return.inc.S",
     "src/x86_user_return_frame.hepta", "src/x86_user_iret_frame.hepta",
     "tools/bootstrap_hia_user_frame.py", "tools/hia_user_frame_overlay.py",
     "compatibility/hia-user-frame-toolchain-lock.json",

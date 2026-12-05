@@ -84,7 +84,9 @@ A second positive variant changes the first return RIP, RFLAGS to 0x246,
 and user RSP to 0x601f40. The new user entry checks the actual stack and
 flags before resuming the original program and both fault probes. This is
 a controlled context-handoff test. It does not claim to load or execute an
-ELF file; the separate VFS loader work owns that implementation.
+ELF file. The subsequent real-loader integration is documented in
+`docs/native-file-exec-user-return.md` and has its own Linux execution,
+publication-state, physical-page and return-control evidence.
 
 Four additional dependency controls require precise observed failures:
 
@@ -133,5 +135,6 @@ The raw syscall and exception capture, capture-layout adapter, bounded
 dispatch coordination and independent observations remain explicit
 assembly. The single-CPU fixture does not establish scheduler integration,
 concurrent address-space lifetime, nested exception/NMI safety or a complete
-Linux signal-return contract. File-backed ELF loading remains a separate
-integration. Full Linux acceptance stays HOLD.
+Linux signal-return contract. The real file-backed ELF integration uses the
+same return operation, with its own separate qualification. Full Linux
+acceptance stays HOLD.

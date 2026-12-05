@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """Bind real file-backed execve to original Core and kernel-profile objects."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -91,7 +92,7 @@ def verify_linked(elf,image,objects,program_image,sites,old_calls):
             'file_bytes':len(program_image),'file_sha256':sha(program_image)}
 
 
-def main(compiler,kernel_dir):
+def main(compiler,kernel_dir,*,native_return_compiler_dir=None):
     compiler=str(Path(compiler).resolve());kernel_dir=Path(kernel_dir).resolve()
     os.chdir(Path(__file__).resolve().parents[1]);assert sha(Path(compiler).read_bytes())==LOCK
     Path('build').mkdir(exist_ok=True)
@@ -102,6 +103,12 @@ def main(compiler,kernel_dir):
         obj,meta=compile_object(compiler,name,Path(src).read_bytes(),original,alias,PREFIX)
         meta['source']=src;objects[name]=obj;metadata[name]=meta
     native,records,entry=prepare(kernel_dir,compile_object,PREFIX);objects.update(native);metadata.update(records)
+    native_return=None
+    if native_return_compiler_dir is not None:
+        from native_guest_return import prepare as prepare_return
+        native,records,native_return=prepare_return(compiler,kernel_dir,
+            native_return_compiler_dir,compile_object,PREFIX)
+        objects.update(native);metadata.update(records)
     src='src/vfs_exec_image.hepta';source=Path(src).read_bytes();kernel=str(kernel_dir/'compiler-rebuilt-2')
     obj,meta=compile_object(kernel,'gexec_image_f0',source,'f0','gexec_image_f0',PREFIX)
     meta['source']=src;objects['gexec_image_f0']=obj;metadata['gexec_image_f0']=meta
@@ -113,6 +120,7 @@ def main(compiler,kernel_dir):
         assert meta['native_text_sha256']!=metadata['gexec_image_f0']['native_text_sha256']
         variants[case]=(obj,meta)
     report={'core_compiler_sha256':LOCK,'native_entry':entry,'full_linux_acceptance':'HOLD','cases':{}}
+    if native_return is not None:report['native_return']=native_return
     for case in CASES:
         old_fault=case=='old-code-fault';refusal=case in REFUSALS or case=='omit-page-validation'
         payload,table,sites=program(old_fault);rows,calls=make_calls(payload,table,sites,refusal)
@@ -122,8 +130,13 @@ def main(compiler,kernel_dir):
             'HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK','HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_TRUNCATE','HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC',*entry['flags']]
         if case in REFUSALS:flags.append(REFUSALS[case])
         if case=='omit-page-validation':flags.append(REFUSALS['materialization'])
+        if native_return is not None:flags.extend(native_return['flags'])
         boot=Path('build',f'{PREFIX}-{case}-boot.o');elf=Path('build',f'{PREFIX}-{case}.elf');image=Path('build',f'{PREFIX}-{case}-multiboot.elf')
-        run('cc',*['-D'+f+'=1' for f in flags],'-c','-m64','-nostdlib','-fno-pie','-o',boot,'arch/x86_64/boot.S');check_boot(boot)
+        run('cc',*['-D'+f+'=1' for f in flags],'-c','-m64','-nostdlib','-fno-pie','-o',boot,'arch/x86_64/boot.S')
+        if native_return is not None:
+            from native_guest_return import check_boot as check_return_boot
+            check_return_boot(boot)
+        else:check_boot(boot)
         linked=dict(objects);records=dict(metadata)
         if case in variants:linked['gexec_image_f0'],records['gexec_image_f0']=variants[case]
         run('ld','-nostdlib','-z','noexecstack','-z','max-page-size=0x1000','-T','arch/x86_64/linker.ld','-o',elf,boot,*linked.values())
@@ -146,7 +159,15 @@ def main(compiler,kernel_dir):
            'tests/test_guest_open_native.py','tests/test_guest_open_otrunc_native.py','tests/test_guest_open_replace_native.py',
            'tests/test_guest_open_truncate_native.py','tests/test_guest_open_seek_native.py','tests/test_guest_open_pio_native.py','tests/test_guest_pio_native.py',
            'tests/test_guest_io_native.py','tests/build_guest_pwrite.py','tests/build_guest_fcntl.py','tests/boot-cases.json','tools/pack_boot_cases.py']
+    if native_return is not None:
+        from native_guest_return import INPUTS
+        paths.extend(INPUTS)
     report['inputs']={path:sha(Path(path).read_bytes()) for path in paths}
     Path('build',PREFIX+'-build-report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
 
-if __name__=='__main__':main(*sys.argv[1:])
+if __name__=='__main__':
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('compiler');ap.add_argument('kernel_dir')
+    ap.add_argument('--native-return-compiler-dir',type=Path)
+    args=ap.parse_args()
+    main(args.compiler,args.kernel_dir,native_return_compiler_dir=args.native_return_compiler_dir)

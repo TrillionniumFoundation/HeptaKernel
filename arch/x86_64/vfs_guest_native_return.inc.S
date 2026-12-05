@@ -11,6 +11,9 @@ gopen_native_return:
     movabsq $stack_top, %rax
     cmpq %rax, %rsp
     jne gopen_bad_state
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    call gopen_native_exec_observe
+#endif
 #ifdef HEPTAKERNEL_TEST_GOPEN_NATIVE_HANDOFF
     /* Independent context-handoff probe, not an ELF/exec implementation. */
     cmpq $1, gopen_phase(%rip)
@@ -367,3 +370,7 @@ gopen_native_idt_reply: .zero 16
 gopen_native_idt_record: .zero 32
 #endif
 .popsection
+
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+#include "vfs_guest_exec_return.inc.S"
+#endif

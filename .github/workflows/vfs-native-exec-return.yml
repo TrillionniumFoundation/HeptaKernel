@@ -1,0 +1,112 @@
+name: Native HIA full user return after file-backed exec
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - 'src/*.hepta'
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/linker.ld'
+      - 'arch/x86_64/vfs_guest_*.inc.S'
+      - 'tests/*guest_file_exec*'
+      - 'tests/*guest_open*.py'
+      - 'tests/*guest_fcntl*.py'
+      - 'tests/*guest_pwrite*.py'
+      - 'tests/*guest_pio*.py'
+      - 'tests/*guest_io*.py'
+      - 'tests/test_vfs_exec_image_native.py'
+      - 'tests/test_guest_native_*.py'
+      - 'tests/native_guest_*.py'
+      - 'tests/qemu_native_return_capture.py'
+      - 'tests/test_x86_user_return_frame.py'
+      - 'tests/test_boot.py'
+      - 'tests/test_pmm_multi_arena.py'
+      - 'tests/boot-cases.json'
+      - 'tools/pack_boot_cases.py'
+      - 'tools/bootstrap_hia*.py'
+      - 'tools/hia_user_frame_overlay.py'
+      - 'tools/vfs_native_exec_return.mk'
+      - 'compatibility/hia*toolchain-lock.json'
+      - 'Makefile'
+      - '.github/workflows/vfs-native-exec-return.yml'
+  pull_request:
+    paths:
+      - 'src/*.hepta'
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/linker.ld'
+      - 'arch/x86_64/vfs_guest_*.inc.S'
+      - 'tests/*guest_file_exec*'
+      - 'tests/*guest_open*.py'
+      - 'tests/*guest_fcntl*.py'
+      - 'tests/*guest_pwrite*.py'
+      - 'tests/*guest_pio*.py'
+      - 'tests/*guest_io*.py'
+      - 'tests/test_vfs_exec_image_native.py'
+      - 'tests/test_guest_native_*.py'
+      - 'tests/native_guest_*.py'
+      - 'tests/qemu_native_return_capture.py'
+      - 'tests/test_x86_user_return_frame.py'
+      - 'tests/test_boot.py'
+      - 'tests/test_pmm_multi_arena.py'
+      - 'tests/boot-cases.json'
+      - 'tools/pack_boot_cases.py'
+      - 'tools/bootstrap_hia*.py'
+      - 'tools/hia_user_frame_overlay.py'
+      - 'tools/vfs_native_exec_return.mk'
+      - 'compatibility/hia*toolchain-lock.json'
+      - 'Makefile'
+      - '.github/workflows/vfs-native-exec-return.yml'
+permissions:
+  contents: read
+jobs:
+  native-exec-return:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install the exact validated emulator
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3 qemu-system-x86=1:10.0.13+ds-0+deb13u1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+          qemu-system-x86_64 --version
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - name: Reproduce all three separately locked compilers
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ci-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ci-kernel-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ci-kernel-compiler --output build/ci-user-frame-compiler
+      - name: Execute the identical Linux ELF, complete guest program and precise return controls
+        run: |
+          make test-guest-file-exec-native-return HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$PWD/build/ci-kernel-compiler" HEPTA_USER_FRAME_COMPILER_DIR="$PWD/build/ci-user-frame-compiler"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vfs-native-exec-return-${{ github.sha }}
+          path: |
+            build/guest-file-exec-native-return*/
+            build/guest-file-exec-native-return-report.json
+            build/guest-file-exec-*-report.json
+            build/guest-file-exec-validation.json
+            build/guest-file-exec-linux-oracle.json
+            build/ci-core-compiler/bootstrap-report.json
+            build/ci-kernel-compiler/kernel-bootstrap-report.json
+            build/ci-kernel-compiler/report.json
+            build/ci-user-frame-compiler/user-frame-bootstrap-report.json
+            build/ci-user-frame-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7
