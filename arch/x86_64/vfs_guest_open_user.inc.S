@@ -293,7 +293,7 @@ gopen_user_start:
     /* 32: open */
     gopen_call 32, 257, -100, 6291456, 66, -95
     /* 33: open */
-    gopen_call 33, 257, -100, 6291456, 514, -95
+    gopen_call 33, 257, -100, 6291456, 130, -95
     /* 34: open */
     gopen_call 34, 257, 7, 6291504, 0, 6
     movl $0x600100, %edi

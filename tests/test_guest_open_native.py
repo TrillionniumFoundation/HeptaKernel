@@ -159,17 +159,17 @@ def path_campaign(fn):
         assert signed(get(reply, 8)) == error, (name, flags, pointer, reply.hex(), error)
         assert rc == (2 if error == -5 else 0)
         if not error:
-            assert get(reply, 16, 4) == (inode, (flags & 3) + 1, flags & 1024, int(bool(flags & 524288)))
+            assert get(reply, 16, 4) == (inode, (flags & 3) + 1, flags & 1536, int(bool(flags & 524288)))
         else: assert reply[16:] == bytes(32)
         calls += 1
     for name, inode in ((b'alpha\0', 1), (b'beta\0', 2), (b'/alpha\0', 1), (b'/beta\0', 2)):
         for access in range(3):
-            for flags in (access, access | 1024, access | 524288, access | 1024 | 524288, access | 0xaabbccdd00000000):
+            for flags in (access, access | 1024, access | 524288, access | 1024 | 524288, access | 0xaabbccdd00000000, access | 512, access | 1536, access | 512 | 524288, access | 1536 | 524288):
                 check(name, flags=flags, inode=inode)
     for name in (b'nope\0', b'alphb\0', b'bet\0', b'\0'): check(name, error=-2)
     for name in (b'alpha/\0', b'//alpha\0', b'.\0', b'..\0', b'/./\0', b'alpha/beta\0'): check(name, error=-95)
     for flags in (3, 7, 3 | 1024, 3 | 524288): check(b'alpha\0', flags=flags, error=-22)
-    for flags in (64, 512, 128, 65536, 0xffffffff):
+    for flags in (64, 128, 65536, 0xffffffff):
         check(b'alpha\0', flags=flags, error=-22 if flags & 3 == 3 else -95)
     for pointer in (0, 0x5fffff, 0x601000, U64, 1 << 63): check(b'alpha\0', pointer=pointer, error=-14)
     check(b'alpha\0', directory=7, error=-95); check(b'/alpha\0', directory=7)

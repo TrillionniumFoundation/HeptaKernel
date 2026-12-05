@@ -185,7 +185,7 @@ missing sparse-gap zeroing over nonzero backing bytes. The existing
 also run in the dedicated workflow.
 
 This is bounded shared-inode positional I/O. Mutable namespace operations,
-`O_CREAT`, `O_TRUNC`, unlink/inode lifetime, arbitrary
+`O_CREAT`, unlink/inode lifetime, arbitrary
 directory traversal, permissions, blocking faults, process integration,
 and SMP ownership remain outside this slice. Full Linux acceptance stays
 `HOLD`.
@@ -193,3 +193,7 @@ and SMP ownership remain outside this slice. Full Linux acceptance stays
 Descriptor `lseek` SET/CUR/END now has a separate native and actual-CPL3
 integration in [vfs-guest-open-seek.md](vfs-guest-open-seek.md), including
 full signed 64-bit cursors and positional I/O after seeking beyond capacity.
+
+`O_TRUNC` now composes native descriptor allocation and canonical inode
+truncation through actual CPL3; [vfs-guest-open-otrunc.md](vfs-guest-open-otrunc.md)
+covers preserved old cursors, read-only opens and Linux allocation ordering.

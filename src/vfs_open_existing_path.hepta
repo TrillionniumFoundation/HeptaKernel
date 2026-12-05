@@ -13,10 +13,24 @@ block shape(shape_q:readbuf,shape_r:mutbuf,shape_d:mutbuf)
   shape_dn:usize = buffer.len(shape_d)
   shape_qw:usize = const() {"value":4128}
   shape_dw:usize = const() {"value":96}
-  shape_a:bool = compare.eq(shape_qn,shape_qw)
+  shape_admitlen:usize = const() {"value":4136}
+  shape_ordinary:bool = compare.eq(shape_qn,shape_qw)
+  shape_admission:bool = compare.eq(shape_qn,shape_admitlen)
+  shape_a:bool = bool.or(shape_ordinary,shape_admission)
   shape_b:bool = compare.eq(shape_dn,shape_dw)
   shape_good:bool = bool.and(shape_a,shape_b)
-  branch shape_good directory(shape_q,shape_r,shape_d) malformed(shape_r)
+  branch shape_good kind(shape_q,shape_r,shape_d,shape_admission) malformed(shape_r)
+block kind(kind_q:readbuf,kind_r:mutbuf,kind_d:mutbuf,kind_admission:bool)
+  branch kind_admission admission_mode(kind_q,kind_r) directory(kind_q,kind_r,kind_d)
+block admission_mode(admission_mode_q:readbuf,admission_mode_r:mutbuf)
+  admission_mode_at:usize = const() {"value":4128}
+  admission_mode_value:u64 = call(admission_mode_q,admission_mode_at) {"function":"read_request_u64"}
+  admission_mode_one:u64 = const() {"value":1}
+  admission_mode_known:bool = compare.eq(admission_mode_value,admission_mode_one)
+  branch admission_mode_known admission(admission_mode_q,admission_mode_r) malformed(admission_mode_r)
+block admission(admission_q:readbuf,admission_r:mutbuf)
+  admission_result:u32 = call(admission_q,admission_r) {"function":"path_name_admit"}
+  ret(admission_result)
 block directory(directory_q:readbuf,directory_r:mutbuf,directory_d:mutbuf)
   directory_good:bool = call(directory_d) {"function":"directory_valid"}
   branch directory_good flags(directory_q,directory_r,directory_d) malformed(directory_r)
@@ -25,7 +39,7 @@ block flags(flags_q:readbuf,flags_r:mutbuf,flags_d:mutbuf)
   flags_raw:u64 = call(flags_q,flags_eight) {"function":"read_request_u64"}
   flags_mask:u64 = const() {"value":4294967295}
   flags_word:u64 = bit.and(flags_raw,flags_mask)
-  flags_allowed:u64 = const() {"value":525315}
+  flags_allowed:u64 = const() {"value":525827}
   flags_supported:u64 = bit.and(flags_word,flags_allowed)
   flags_known:bool = compare.eq(flags_word,flags_supported)
   flags_accessmask:u64 = const() {"value":3}
@@ -35,7 +49,7 @@ block flags(flags_q:readbuf,flags_r:mutbuf,flags_d:mutbuf)
 block known_flags(known_flags_q:readbuf,known_flags_r:mutbuf,known_flags_d:mutbuf,known_flags_word:u64,known_flags_access:u64,known_flags_known:bool)
   known_flags_one:u64 = const() {"value":1}
   known_flags_mode:u64 = int.add.wrap(known_flags_access,known_flags_one)
-  known_flags_appendbit:u64 = const() {"value":1024}
+  known_flags_appendbit:u64 = const() {"value":1536}
   known_flags_append:u64 = bit.and(known_flags_word,known_flags_appendbit)
   known_flags_closebit:u64 = const() {"value":524288}
   known_flags_closed:u64 = bit.and(known_flags_word,known_flags_closebit)
@@ -397,4 +411,63 @@ block write_byte(write_byte_byte_output:mutbuf,write_byte_word_offset:usize,writ
 block done()
   done_success:u32 = const() {"value":0}
   ret(done_success)
+end
+fn path_name_admit(start_q:readbuf,start_r:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_q:readbuf,start_r:mutbuf)
+  start_o16:usize = const() {"value":16}
+  start_o24:usize = const() {"value":24}
+  start_pointer:u64 = call(start_q,start_o16) {"function":"read_request_u64"}
+  start_base:u64 = call(start_q,start_o24) {"function":"read_request_u64"}
+  start_page:u64 = const() {"value":4096}
+  start_maxbase:u64 = const() {"value":140737488351232}
+  start_a:bool = compare.ge(start_base,start_page)
+  start_b:bool = compare.le(start_base,start_maxbase)
+  start_c:bool = compare.ge(start_pointer,start_base)
+  start_offset:u64 = int.sub.wrap(start_pointer,start_base)
+  start_d:bool = compare.lt(start_offset,start_page)
+  start_ab:bool = bool.and(start_a,start_b)
+  start_cd:bool = bool.and(start_c,start_d)
+  start_good:bool = bool.and(start_ab,start_cd)
+  start_zero:u64 = const() {"value":0}
+  branch start_good scan(start_q,start_r,start_offset,start_zero) fault(start_r)
+block scan(scan_q:readbuf,scan_r:mutbuf,scan_offset:u64,scan_i:u64)
+  scan_limit:u64 = const() {"value":64}
+  scan_within:bool = compare.lt(scan_i,scan_limit)
+  branch scan_within range(scan_q,scan_r,scan_offset,scan_i) long_name(scan_r)
+block range(range_q:readbuf,range_r:mutbuf,range_offset:u64,range_i:u64)
+  range_at:u64 = int.add.wrap(range_offset,range_i)
+  range_page:u64 = const() {"value":4096}
+  range_inside:bool = compare.lt(range_at,range_page)
+  branch range_inside byte(range_q,range_r,range_offset,range_i,range_at) fault(range_r)
+block byte(byte_q:readbuf,byte_r:mutbuf,byte_offset:u64,byte_i:u64,byte_at:u64)
+  byte_header:u64 = const() {"value":32}
+  byte_source:u64 = int.add.wrap(byte_header,byte_at)
+  byte_index:usize = int.cast(byte_source) {"mode":"wrap"}
+  byte_value:u8 = buffer.load(byte_q,byte_index)
+  byte_zero:u8 = const() {"value":0}
+  byte_end:bool = compare.eq(byte_value,byte_zero)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  branch byte_end terminated(byte_r,byte_i) scan(byte_q,byte_r,byte_offset,byte_next)
+block terminated(terminated_r:mutbuf,terminated_length:u64)
+  terminated_zero:u64 = const() {"value":0}
+  terminated_empty:bool = compare.eq(terminated_length,terminated_zero)
+  branch terminated_empty missing(terminated_r) good(terminated_r)
+block good(good_r:mutbuf)
+  good_status:u32 = const() {"value":0}
+  good_zero:u64 = const() {"value":0}
+  good_result:u32 = call(good_r,good_status,good_zero,good_zero,good_zero,good_zero,good_zero) {"function":"response"}
+  ret(good_result)
+block fault(fault_r:mutbuf)
+  fault_error:u64 = const() {"value":18446744073709551602}
+  fault_result:u32 = call(fault_r,fault_error) {"function":"refuse"}
+  ret(fault_result)
+block missing(missing_r:mutbuf)
+  missing_error:u64 = const() {"value":18446744073709551614}
+  missing_result:u32 = call(missing_r,missing_error) {"function":"refuse"}
+  ret(missing_result)
+block long_name(long_name_r:mutbuf)
+  long_name_error:u64 = const() {"value":18446744073709551580}
+  long_name_result:u32 = call(long_name_r,long_name_error) {"function":"refuse"}
+  ret(long_name_result)
 end

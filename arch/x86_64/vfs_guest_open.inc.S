@@ -3,7 +3,9 @@
  * namespace, dynamic OFD graph, shared inode bytes and transaction publication.
  * Single exclusive owner; complete canonical/user snapshots are observers only.
  */
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+.set GOPEN_CALLS, 89
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
 .set GOPEN_CALLS, 85
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_TRUNCATE)
 .set GOPEN_CALLS, 61
@@ -187,6 +189,29 @@ gopen_open:
     movq gopen_saved+32(%rip), %rax
     movq %rax, gopen_path_q+16(%rip)
     movq $0x600000, gopen_path_q+24(%rip)
+    /* Linux copies the name before reserving an FD, then resolves it. */
+#ifndef HEPTAKERNEL_TEST_GOPEN_OTRUNC_SKIP_NAME_ADMISSION
+    movq $1, gopen_path_q+4128(%rip)
+    leaq gopen_path_q(%rip), %rdi
+    movl $4136, %esi
+    leaq gopen_path_reply(%rip), %rdx
+    movl $48, %ecx
+    leaq gopen_namespace(%rip), %r8
+    movl $96, %r9d
+    call gopen_path_f0
+    testl %eax, %eax
+    jne gopen_internal
+    movq gopen_path_reply+8(%rip), %rax
+    testq %rax, %rax
+    jne gopen_dispatch_return
+#endif
+#ifndef HEPTAKERNEL_TEST_GOPEN_OTRUNC_SKIP_CAPACITY
+    movq $12, gopen_q+8(%rip)
+    call gopen_plan
+    testq %rax, %rax
+    jne gopen_dispatch_return
+#endif
+    movq $0, gopen_q+8(%rip)
     leaq gopen_path_q(%rip), %rdi
     movl $4128, %esi
     leaq gopen_path_reply(%rip), %rdx
@@ -203,7 +228,10 @@ gopen_open:
     leaq gopen_q+16(%rip), %rdi
     movl $4, %ecx
     rep movsq
-    jmp gopen_metadata
+    testq $512, gopen_q+32(%rip)
+    jz gopen_metadata
+    movq $11, gopen_q+8(%rip)
+    jmp gopen_open_truncate
 gopen_dup:
     movq $1, gopen_q+8(%rip)
     jmp gopen_existing
@@ -434,6 +462,8 @@ gopen_io:
     movslq %eax, %rax
     jmp gopen_dispatch_return
 
+#include "vfs_guest_open_otrunc.inc.S"
+
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
 #include "vfs_guest_open_pio.inc.S"
 #endif
@@ -581,7 +611,9 @@ gopen_bad_user:
     call puts64
     jmp fail64
 
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+#include "vfs_guest_open_otrunc_user.inc.S"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
 #include "vfs_guest_open_replace_user.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_TRUNCATE)
 #include "vfs_guest_open_truncate_user.inc.S"
@@ -609,7 +641,9 @@ gopen_state_snapshot: .zero 8992
 gopen_user_snapshot: .zero 4096
 gopen_before: .quad 0x71b4938adc512ef0
 gopen_state:
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+    .incbin "build/guest-open-otrunc-initial-state.bin"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
     .incbin "build/guest-open-replace-initial-state.bin"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_TRUNCATE)
     .incbin "build/guest-open-truncate-initial-state.bin"
@@ -622,7 +656,9 @@ gopen_state:
 #endif
 gopen_state_after: .quad 0x71b4938adc512ef0
 gopen_expected_state:
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+    .incbin "build/guest-open-otrunc-expected-state.bin"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
     .incbin "build/guest-open-replace-expected-state.bin"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_TRUNCATE)
     .incbin "build/guest-open-truncate-expected-state.bin"
@@ -655,11 +691,13 @@ gopen_io_tx: .zero 8392
 gopen_io_after: .quad 0x71b4938adc512ef0
 gopen_io_q: .zero 4120
 gopen_io_q_after: .quad 0x71b4938adc512ef0
-gopen_path_q: .zero 4128
+gopen_path_q: .zero 4136
 gopen_path_q_after: .quad 0x71b4938adc512ef0
 gopen_frame_pass: .asciz "HIA GUEST OPEN FRAME ADMITTED\n"
 gopen_unchanged: .asciz "HIA GUEST OPEN REFUSED UNCHANGED\n"
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+gopen_pass: .asciz "HIA CPL3 OPEN O_TRUNC INODE ALLOCATION ORDER PASS\n"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
 gopen_pass: .asciz "HIA CPL3 OPEN DUP2 DUP3 OFD LIFETIME PASS\n"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_TRUNCATE)
 gopen_pass: .asciz "HIA CPL3 OPEN FTRUNCATE SHARED INODE CURSORS PASS\n"

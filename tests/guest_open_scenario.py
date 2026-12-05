@@ -18,7 +18,7 @@ SCENARIO = (
     ('open', -100, 'beta', 1, 5), ('badread', 5, 0x600100, 1, -9),
     ('write', 5, b'xy', 2), ('read', 0, 4, b'WXYZ'), ('open', -100, 'alphb', 2, -2),
     ('open', -100, 'alpha', 3, -22), ('open', -100, 'alpha', 2 | 64, -95),
-    ('open', -100, 'alpha', 2 | 512, -95), ('open', 7, '/alpha', 0, 6),
+    ('open', -100, 'alpha', 2 | 128, -95), ('open', 7, '/alpha', 0, 6),
     ('read', 6, 1, b'a'), ('open', 7, 'alpha', 0, -95), ('badpath', -100, -1, 2, -14),
     ('badread', 0, 0x600fff, 2, -14), ('badwrite', 1, 0x600fff, 2, -14),
     ('badread', 1, 0, 0, 0), ('badwrite', 2, 0, 0, 0), ('badread', 7, 0x600100, 1, -9),
@@ -36,7 +36,7 @@ SCENARIO = (
 )
 POLICY_EXCLUDED = {31: 'access mode 3 is outside supported O_RDONLY/O_WRONLY/O_RDWR',
                    32: 'O_CREAT is explicitly unsupported in this slice',
-                   33: 'O_TRUNC is explicitly unsupported in this slice',
+                   33: 'O_EXCL is explicitly unsupported in this slice',
                    36: 'relative path supports AT_FDCWD only',
                    38: 'entire span must lie in the admitted user page',
                    39: 'entire span must lie in the admitted user page',

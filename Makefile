@@ -3355,3 +3355,5 @@ include tools/vfs_guest_open_truncate.mk
 include tools/vfs_guest_open_replace.mk
 
 include tools/guest_anon.mk
+
+include tools/vfs_guest_open_otrunc.mk

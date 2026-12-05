@@ -30,13 +30,16 @@ checks those registers, supplied arguments, R10, stack pointer and stack canary
 after every syscall. Native stack and return-frame admission remain on the real
 privilege path.
 
-Unsupported flags, including `O_CREAT` and `O_TRUNC`, return `EOPNOTSUPP`.
+Unsupported flags, including `O_CREAT` and `O_EXCL`, return `EOPNOTSUPP`.
+`O_TRUNC` now has compound inode and descriptor publication, including Linux
+read-only truncation and name/allocation error ordering; see
+[vfs-guest-open-otrunc.md](vfs-guest-open-otrunc.md).
 Access mode 3 returns `EINVAL`. Relative paths with another dirfd, root-only
 `/`, embedded/repeated slashes and `.` / `..` components return `EOPNOTSUPP`.
 Empty and missing flat names return `ENOENT`. The terminating NUL must be in the
 admitted user page; the scan is capped at 64 bytes. This slice has no general
 path traversal, directories, permissions, symlinks, mountpoints, creation,
-truncation, unlink or persistence.
+unlink or persistence.
 
 The full requested data span must lie in the admitted user page, including for
 EOF/partial results. Full RAM capacity returns `ENOSPC`. These are explicit

@@ -17,7 +17,6 @@ PREFIX = 'guest-open-replace'
 SUBJECTS = (*OPEN_SUBJECTS,
     ('src/vfs_ram_file_pwrite.hepta', 'f0', 'gopen_pram_f0'),
     ('src/x86_guest_pio_admit.hepta', 'guest_pio_admit', 'gopen_pio_admit_f0'),
-    ('src/vfs_ram_file_truncate.hepta', 'f0', 'gopen_trunc_f0'),
     ('src/vfs_fd_table_ops.hepta', 'f0', 'gopen_replace_f0'))
 CONTROLS = {
     'omit-source-reference': ('gopen_owner_f0', b'  reference_a:u32 = call(reference_s,reference_obj,reference_add) {"function":"replace_reference"}\n', b''),
@@ -107,6 +106,7 @@ def main(compiler, *, native_entry_compiler_dir=None):
         'tests/test_guest_fcntl.py', 'tests/build_guest_fcntl.py', 'tests/boot-cases.json', 'tools/pack_boot_cases.py')
     observer_paths += ('tests/native_guest_entry.py', 'tools/bootstrap_hia_kernel.py',
                        'compatibility/hia-kernel-toolchain-lock.json')
+    observer_paths += ('arch/x86_64/vfs_guest_open_otrunc.inc.S',)
     report['inputs'] = {name: sha(Path(name).read_bytes()) for name in observer_paths}
     report['fixture_state'] = {f'{PREFIX}-{name}-state.bin': sha(Path('build', f'{PREFIX}-{name}-state.bin').read_bytes())
                                for name in ('initial', 'expected')}

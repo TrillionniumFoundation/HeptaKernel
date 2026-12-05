@@ -98,6 +98,7 @@ def main(compiler, *, native_entry_compiler_dir=None):
         'tests/test_guest_fcntl.py', 'tests/build_guest_fcntl.py', 'tests/boot-cases.json', 'tools/pack_boot_cases.py')
     observer_paths += ('tests/native_guest_entry.py', 'tools/bootstrap_hia_kernel.py',
                        'compatibility/hia-kernel-toolchain-lock.json')
+    observer_paths += ('arch/x86_64/vfs_guest_open_otrunc.inc.S',)
     report['inputs'] = {name: sha(Path(name).read_bytes()) for name in observer_paths}
     report['fixture_state'] = {f'{PREFIX}-{name}-state.bin': sha(Path('build', f'{PREFIX}-{name}-state.bin').read_bytes())
                                for name in ('initial', 'expected')}

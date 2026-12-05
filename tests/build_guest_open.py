@@ -22,6 +22,7 @@ SUBJECTS = (
     ("src/vfs_fd_flags_sidecar.hepta", "f0", "gopen_flags_f0"),
     ("src/vfs_fd_route.hepta", "f0", "gopen_route_f0"),
     ("src/vfs_ram_file.hepta", "f0", "gopen_ram_f0"),
+    ("src/vfs_ram_file_truncate.hepta", "f0", "gopen_trunc_f0"),
     ("src/x86_guest_io_admit.hepta", "guest_io_admit", "gopen_admit_f0"),
     ("src/x86_guest_io_copy.hepta", "f0", "gopen_copy_f0"),
 )
@@ -203,6 +204,7 @@ def main(compiler, *, native_entry_compiler_dir=None):
         "tests/native_guest_entry.py", "tools/bootstrap_hia_kernel.py",
         "compatibility/hia-kernel-toolchain-lock.json",
     )
+    observer_paths += ("arch/x86_64/vfs_guest_open_otrunc.inc.S",)
     report["inputs"] = {name: sha((root / name).read_bytes()) for name in observer_paths}
     report["fixture_state"] = {name: sha(Path("build", name).read_bytes()) for name in (
         "guest-open-initial-state.bin", "guest-open-expected-state.bin")}
