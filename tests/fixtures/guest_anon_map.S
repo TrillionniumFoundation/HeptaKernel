@@ -4,6 +4,9 @@
  * transition, zeroing, shadow construction and live atomic publication.
  */
 #define GUEST_ANON_MAP 1
+#if defined(HEPTAKERNEL_NATIVE_SYSCALL_SETUP) != defined(HEPTAKERNEL_NATIVE_IRET_USER)
+#error "Anonymous native entry requires both pinned typed components"
+#endif
 #if defined(REFUSE_PARENT) || defined(REFUSE_SHADOW) || defined(REFUSE_ALIAS) || defined(REFUSE_IF) || defined(REFUSE_FLAGS) || defined(REFUSE_CR3)
 #define ANON_REFUSAL 1
 #endif
@@ -41,6 +44,13 @@
     movq $\state_size,%r9
     call \entry
     CHECK_ZERO
+.endm
+.macro ANON_MSR_READ index,destination
+    movl $\index,%ecx
+    rdmsr
+    shlq $32,%rdx
+    orq %rdx,%rax
+    movq %rax,\destination(%rip)
 .endm
 
 anon_start:
@@ -113,6 +123,14 @@ anon_hold:
     /* Kernel identity PD stays supervisor. Anonymous/code/stack aliases
      * have separate user parent chains; all table pages are reserved. */
     orq $4,pml4(%rip)
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+    /* The locked setup primitive admits a supervisor high-half target.
+     * Its gateway jumps to the original low transport without clobbering
+     * any user register or changing the native memory pointer contracts. */
+    leaq pdpt(%rip),%rax
+    orq $3,%rax
+    movq %rax,pml4+2048(%rip)
+#endif
     leaq anon_pd(%rip),%rax
     orq $7,%rax
     movq %rax,pdpt+8(%rip)
@@ -138,15 +156,20 @@ anon_hold:
     leaq anon_ud(%rip),%rax
     leaq idt+6*16(%rip),%rdi
     call anon_gate
+#ifndef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
     movl $0xc0000080,%ecx
     rdmsr
     orl $0x801,%eax
     wrmsr
+#endif
     leaq pml4(%rip),%rax
     movq %rax,%cr3
     movb $0xff,%al
     outb %al,$0x21
     outb %al,$0xa1
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+    call anon_native_setup
+#else
     movl $0xc0000081,%ecx
     xorl %eax,%eax
     movl $0x00300008,%edx
@@ -160,6 +183,7 @@ anon_hold:
     movl $0x40700,%eax
     xorl %edx,%edx
     wrmsr
+#endif
     FRAME 71,pml4,12288
     movq $3,anon_stage(%rip)
     movq $0x11223344,%rbx
@@ -168,10 +192,104 @@ anon_hold:
     movq $0x44556677,%r13
     movq $0x55667788,%r14
     xorl %r15d,%r15d
+#ifdef HEPTAKERNEL_NATIVE_IRET_USER
+    movq $207,anon_stage(%rip)
+    movq %rsp,anon_entry_record(%rip)
+    leaq stack_top(%rip),%rax
+    cmpq %rax,%rsp
+    jne anon_failure
+    movabsq $(USER_BASE+anon_user_start-anon_user_page),%rax
+    movq %rax,anon_entry_record+8(%rip)
+    movq $0x43,anon_entry_record+16(%rip)
+#ifdef ANON_NATIVE_IRET_MISSING_BIT
+    movq $0x200,anon_entry_record+24(%rip)
+#else
+    movq $0x202,anon_entry_record+24(%rip)
+#endif
+    movl $USER_TOP,%eax
+    movq %rax,anon_entry_record+32(%rip)
+    movq $0x3b,anon_entry_record+40(%rip)
+    movabsq $0x735441434b475541,%rax
+    movq %rax,anon_user_stack+4088(%rip)
+    FRAME 101,anon_entry_record,48
+    movq anon_entry_record+8(%rip),%rdi
+    movq anon_entry_record+16(%rip),%rsi
+    movq anon_entry_record+24(%rip),%rdx
+    movq anon_entry_record+32(%rip),%rcx
+    movq anon_entry_record+40(%rip),%r8
+    call native_iret_user
+    jmp anon_failure
+#else
     movq $USER_TOP,%rsp
     movq $0x202,%r11
     movabsq $(USER_BASE+anon_user_start-anon_user_page),%rcx
     sysretq
+#endif
+
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+anon_syscall_gateway:
+    jmp *anon_syscall_low(%rip)
+
+anon_native_setup:
+    subq $8,%rsp
+    movq $205,anon_stage(%rip)
+    sgdt anon_native_gdtr(%rip)
+    cmpw $71,anon_native_gdtr(%rip)
+    jne anon_failure
+    leaq anon_gdt(%rip),%rax
+    cmpq %rax,anon_native_gdtr+2(%rip)
+    jne anon_failure
+    COPY anon_gdt,anon_native_gdt_before,72
+    ANON_MSR_READ 0xc0000081,anon_native_msrs
+    ANON_MSR_READ 0xc0000084,anon_native_msrs+8
+    ANON_MSR_READ 0xc0000082,anon_native_msrs+16
+    ANON_MSR_READ 0xc0000080,anon_native_msrs+24
+    leaq anon_gdt(%rip),%rdi
+    leaq anon_syscall_gateway(%rip),%rsi
+    movabsq $0xffff800000000000,%rax
+    addq %rax,%rsi
+    movq %rsi,anon_native_lstar(%rip)
+    movq anon_native_msrs(%rip),%rdx
+    movq anon_native_msrs+8(%rip),%rcx
+    movq anon_native_msrs+16(%rip),%r8
+    movq anon_native_msrs+24(%rip),%r9
+#ifdef ANON_NATIVE_MSR_STALE
+    xorq $1,%r8
+#endif
+    call native_syscall_setup
+    movq %rax,anon_native_msrs+64(%rip)
+    ANON_MSR_READ 0xc0000081,anon_native_msrs+32
+    ANON_MSR_READ 0xc0000084,anon_native_msrs+40
+    ANON_MSR_READ 0xc0000082,anon_native_msrs+48
+    ANON_MSR_READ 0xc0000080,anon_native_msrs+56
+    pushfq
+    popq %rax
+    movq %rax,anon_native_msrs+72(%rip)
+    FRAME 110,anon_native_msrs,80
+    leaq anon_gdt(%rip),%rsi
+    leaq anon_native_gdt_before(%rip),%rdi
+    movl $9,%ecx
+    repe cmpsq
+    jne anon_failure
+    cmpq $0,anon_native_msrs+64(%rip)
+    jne anon_failure
+    testq $0x200,anon_native_msrs+72(%rip)
+    jnz anon_failure
+    movabsq $0x0030000800000000,%rax
+    cmpq %rax,anon_native_msrs+32(%rip)
+    jne anon_failure
+    cmpq $0x47700,anon_native_msrs+40(%rip)
+    jne anon_failure
+    movq anon_native_lstar(%rip),%rax
+    cmpq %rax,anon_native_msrs+48(%rip)
+    jne anon_failure
+    movq anon_native_msrs+24(%rip),%rax
+    orq $1,%rax
+    cmpq %rax,anon_native_msrs+56(%rip)
+    jne anon_failure
+    addq $8,%rsp
+    ret
+#endif
 
 anon_gate:
     movw %ax,(%rdi)
@@ -217,6 +335,12 @@ anon_syscall:
     pushq %rax
     subq $8,%rsp
     cld
+#ifdef HEPTAKERNEL_NATIVE_IRET_USER
+    /* Native initial IRET must never use the user page as its CPL0 stack. */
+    movabsq $0x735441434b475541,%rax
+    cmpq %rax,anon_user_stack+4088(%rip)
+    jne anon_failure
+#endif
     movq $10,anon_stage(%rip)
     movq %rsp,anon_saved_stack(%rip)
     movq anon_exchange(%rip),%rdi
@@ -722,6 +846,16 @@ anon_fault_record:
 anon_ud:
     cli
     cld
+#ifdef HEPTAKERNEL_NATIVE_IRET_USER
+    cmpq $0x18,8(%rsp)
+    jne anon_ud_user
+    movq %rsp,%rdi
+    movl $40,%esi
+    movb $100,%al
+    call emit_frame
+    jmp anon_failure
+anon_ud_user:
+#endif
     movq %rax,anon_bad_registers(%rip)
     movq %rdi,anon_bad_registers+8(%rip)
     movq %rcx,anon_bad_registers+16(%rip)
@@ -858,6 +992,14 @@ anon_user_page:
     jne anon_user_scan_bad
 .endm
 anon_user_start:
+#ifdef HEPTAKERNEL_NATIVE_IRET_USER
+    /* Initial-user IRET is terminal, not a general register restoration. */
+    movq $0x11223344,%rbx
+    movq $0x22334455,%rbp
+    movq $0x33445566,%r12
+    movq $0x44556677,%r13
+    movq $0x55667788,%r14
+#endif
 #ifdef PMM_EXHAUST
     movl $101,%r15d
     MMAP 12288
@@ -1356,6 +1498,9 @@ anon_returns_end:
 anon_gdt_ptr:
     .word 71
     .quad anon_gdt
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+anon_syscall_low: .quad anon_syscall
+#endif
 .section .data,"aw",@progbits
 .balign 16
 anon_gdt:
@@ -1403,6 +1548,13 @@ anon_fault_record_bytes: .skip 64
 anon_faults: .skip 8
 anon_sequence: .skip 8
 anon_user_stage: .skip 8
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+anon_native_gdtr: .skip 16
+anon_native_gdt_before: .skip 72
+anon_native_msrs: .skip 80
+anon_native_lstar: .skip 8
+anon_entry_record: .skip 48
+#endif
 .balign 16
 anon_ist: .skip 16384
 anon_ist_top:

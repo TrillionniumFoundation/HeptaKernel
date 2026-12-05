@@ -19,6 +19,9 @@ on:
       - src/x86_tss_state.hepta
       - src/x86_syscall_stack_admit.hepta
       - src/x86_syscall_return_frame.hepta
+      - src/x86_iret_user.hepta
+      - src/x86_syscall_setup.hepta
+      - tests/native_guest_entry.py
       - tests/test_guest_anon_native.py
       - tests/test_guest_anon_qemu.py
       - tests/guest_anon_linux.py
@@ -52,6 +55,9 @@ on:
       - src/x86_tss_state.hepta
       - src/x86_syscall_stack_admit.hepta
       - src/x86_syscall_return_frame.hepta
+      - src/x86_iret_user.hepta
+      - src/x86_syscall_setup.hepta
+      - tests/native_guest_entry.py
       - tests/test_guest_anon_native.py
       - tests/test_guest_anon_qemu.py
       - tests/guest_anon_linux.py
@@ -108,6 +114,9 @@ jobs:
       - name: Actual CPL3 mappings write protection faults reuse and raw Linux oracle
         run: |
           make -f Makefile -f tools/guest_anon.mk test-guest-anon-boot HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$PWD/build/ci-kernel-compiler"
+      - name: Native initial IRET and MSR setup with complete memory regressions and dependency controls
+        run: |
+          make -f Makefile -f tools/guest_anon.mk test-guest-anon-native-entry HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$PWD/build/ci-kernel-compiler"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -68,7 +68,9 @@ Two dedicated PT pages, the image, all ledgers, PMM/staging/transport buffers an
 stacks are reserved below the physical allocator lower bound. The guest observer
 binds their exact linked extents and retains supervisor kernel mappings.
 Bootstrap, syscall register transport, composition and hardware observation
-remain explicit assembly work; this bounded slice is not the complete Linux VM.
+remain explicit assembly work. The optional native-entry campaign additionally
+uses the locked typed HIA MSR setup and initial-user IRET components described
+below; this bounded slice is not the complete Linux VM.
 
 ## Wire contracts
 
@@ -280,6 +282,58 @@ change the valid prefix before `-ENOMEM` and preserve pages beyond the hole.
 Both also leave permissions unchanged for an initial hole, malformed alignment
 or overflowing length. No first-fit-address equivalence is claimed.
 
+## Typed native setup and initial user entry
+
+`--native-entry` runs the complete mapping, protection, partial-effect, internal
+refusal and memory-mutation programs through `src/x86_syscall_setup.hepta` and
+`src/x86_iret_user.hepta`. Both use the unchanged privileged compiler pin. The
+campaign compiles all 17 original native components twice with an empty PATH,
+records the IRET source identity, checks its native text against the compiler qualification, and
+binds every component's complete text to the final ELF and Multiboot image.
+Source files, compiler qualification, objects, linked images and raw observations
+are revalidated at the end. The legacy entry campaign remains a separate
+regression using the same memory checker and Linux oracle.
+
+The early 32-bit mode transition enables LME and NXE. Native HIA then owns all
+four SYSCALL setup writes: STAR, FMASK, LSTAR and EFER.SCE. The observer checks the
+actual GDTR and unchanged complete GDT, supplies the actual four-MSR snapshot,
+and independently reads every result. Expected readbacks are STAR
+`0x0030000800000000`, FMASK `0x47700`, the linked supervisor gateway in LSTAR,
+and EFER `0xd01` from the initial `0xd00`. The gateway uses the supervisor-only
+high-half alias required by the locked setup contract, then jumps to the existing
+low-address syscall transport without changing a user register. Complete root
+validation includes this extra supervisor alias.
+
+Initial user entry keeps the kernel stack until the typed terminal constructs
+and executes IRET. The supplied frame uses CS `0x43`, SS `0x3b`, RFLAGS `0x202`,
+the exact linked user entry and RSP `0x80002000`. An emitted receipt binds that
+frame and the live kernel stack. Every subsequent syscall verifies a sentinel
+at the top of the user stack, detecting a CPL0 frame incorrectly constructed
+there. The user initializes the register sentinels used by the existing syscall
+preservation checks; this initial-entry primitive does not restore a suspended
+general-register context.
+
+The native-entry campaign executes 50 PC/Q35 cases: the unchanged 34 memory
+cases plus 16 entry/setup controls. An invalid mandatory RFLAGS bit must trap
+at the exact native CPL0 guard before any user call. Deleting the native IRET
+instruction must trap at the exact terminal UD2. Deleting the mandatory-bit
+guard instead lets the invalid frame enter all 54 user syscalls and take all
+11 expected page faults, establishing that the guard refusal depends on the
+original machine instruction. A stale MSR snapshot must return status 9 with
+all four MSRs unchanged. Four further controls each remove one actual native
+WRMSR and require the independent readback to detect precisely that missing
+effect before user entry. Generic exceptions and timeouts are not accepted as
+control successes.
+
+Native entry removes the assembly initial SYSRET and four 64-bit setup WRMSRs.
+Disassembly still contains one 32-bit bootstrap WRMSR, one syscall-return
+SYSRET and one page-fault-return IRET. These remaining transports stay explicit;
+the revision makes no claim of a native SYSRET or general exception return.
+The native-entry observations contain 802 syscall transitions and 122 page-fault
+frames, including the deliberately admitted invalid-frame control. Each ordinary
+memory program still has exactly 54 calls and 11 faults. Both campaigns compare
+the same 50 raw Linux observations and eleven actual SIGSEGV probes.
+
 ## Reproduction and scope
 
 With both pinned compilers installed as described in `docs/build.md`:
@@ -287,6 +341,7 @@ With both pinned compilers installed as described in `docs/build.md`:
 ```sh
 make -f Makefile -f tools/guest_anon.mk test-guest-anon-native
 make -f Makefile -f tools/guest_anon.mk test-guest-anon-boot
+make -f Makefile -f tools/guest_anon.mk test-guest-anon-native-entry
 ```
 
 The dedicated push/PR workflow rebuilds both compiler pins, runs the native
@@ -318,6 +373,8 @@ reports for the initial RO/RW revision are in
 are in `validation/guest-protnone-20261205/`. The subsequent Linux prefix-effect
 revision is retained in `validation/guest-mprotect-prefix-20261205/`, including
 the raw guest streams, source-bound reports and internal-failure controls.
+The subsequent typed-entry revision retains both native and legacy campaigns
+in `validation/guest-anon-native-entry-20261205/`.
 The workflow runs these
 campaigns from source on each affected main-branch push. The complete Linux
 `mprotect` obligation remains open: executable policy, VMA splitting

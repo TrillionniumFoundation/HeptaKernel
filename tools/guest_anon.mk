@@ -2,7 +2,7 @@
 ifndef HEPTA_GUEST_ANON_MK
 HEPTA_GUEST_ANON_MK := 1
 
-.PHONY: test-guest-anon-native test-guest-anon-boot test-guest-anon
+.PHONY: test-guest-anon-native test-guest-anon-boot test-guest-anon-native-entry test-guest-anon
 
 build/guest-anon-map.o: src/guest_anon_map.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.anon-map.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
@@ -30,7 +30,13 @@ test-guest-anon-boot: | build
 	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" --output "$$out/run"; \
 	cp "$$out/run/report.json" build/guest-anon-boot-report.json
 
-test-guest-anon: test-guest-anon-native test-guest-anon-boot
+test-guest-anon-native-entry: | build
+	@set -eu; out=$$(mktemp -d build/guest-anon-native-entry.XXXXXX); \
+	$(PYTHON) -B tests/test_guest_anon_qemu.py --native-entry --compiler "$(HEPTA_COMPILER)" \
+	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --qemu "$(QEMU)" --output "$$out/run"; \
+	cp "$$out/run/report.json" build/guest-anon-native-entry-report.json
+
+test-guest-anon: test-guest-anon-native test-guest-anon-boot test-guest-anon-native-entry
 test: test-guest-anon-native
 
 endif

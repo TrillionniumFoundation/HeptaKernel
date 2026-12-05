@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
@@ -23,6 +24,7 @@ from test_guest_anon_native import (
     shadow_request, shadow_model,
 )
 from guest_anon_linux import linux_oracle, PATTERN
+from native_guest_entry import FLAGS as NATIVE_ENTRY_FLAGS, SUBJECTS as ENTRY_SUBJECTS
 
 sys.path.insert(0, str(ROOT))
 from tools.bootstrap_hia_kernel import validate_compiler
@@ -56,13 +58,21 @@ COMPONENTS = [
     ("x86_syscall_return_frame", "return_admit_f0", "syscall_return_frame_admit"),
     ("x86_guest_anon_publish", "publish_f0", "f0"),
 ]
+ENTRY_COMPONENTS = [(Path(path).stem, alias, "f0") for _, path, alias in ENTRY_SUBJECTS]
+PRIVILEGED_COMPONENTS = {"x86_guest_anon_publish", "x86_iret_user", "x86_syscall_setup"}
+MSR_DELETIONS = {"native-msr-delete-" + name: index for index, name in enumerate(("star", "fmask", "lstar", "efer"))}
+ENTRY_TRAPS = {"native-iret-missing-bit", "native-iret-deleted-terminal"}
 
 
-def build_objects(out, core, kernel):
+def components(native_entry):
+    return COMPONENTS + (ENTRY_COMPONENTS if native_entry else [])
+
+
+def build_objects(out, core, kernel, native_entry=False):
     objects, evidence = {}, {}
-    for name, _, _ in COMPONENTS:
+    for name, _, _ in components(native_entry):
         source = (ROOT / "src" / (name + ".hepta")).read_bytes()
-        compiler = kernel if name == "x86_guest_anon_publish" else core
+        compiler = kernel if name in PRIVILEGED_COMPONENTS else core
         first, second = (compile_hia(compiler, source) for _ in range(2))
         assert first == second
         obj = out / (name + ".o")
@@ -104,11 +114,50 @@ def build_objects(out, core, kernel):
     return objects, controls, evidence
 
 
-def link_case(out, name, objects, define=None):
+def entry_controls(out, objects, compiler_dir, evidence):
+    """Corrupt copies of genuine native objects; never replace their producer."""
+    qualification = json.loads((compiler_dir / "report.json").read_text())["iretq"]
+    # The qualification fixture uses v0..v4/b0 names; this repository uses
+    # rip/cs/flags/rsp/ss/start. Bind both source identities independently and
+    # require exactly identical compiled text, not identical local names.
+    qualification["repository_source_sha256"] = evidence["x86_iret_user"]["source_sha256"]
+    original = text_bytes(objects["x86_iret_user"])
+    assert sha(original) == qualification["text_sha256"]
+    terminal = bytes.fromhex(qualification["return_hex"])
+    guard = bytes.fromhex(qualification["flags_guard_hex"])
+    assert original.count(terminal) == original.count(guard) == 1
+    definitions = [
+        ("native-iret-deleted-terminal", "x86_iret_user", original.index(terminal), terminal, b"\x90\x90\x0f\x0b"),
+        ("native-iret-deleted-guard", "x86_iret_user", original.index(guard) + len(guard) - 6, guard[-6:], b"\x90" * 6),
+    ]
+    setup = text_bytes(objects["x86_syscall_setup"])
+    asm = run(["objdump", "-d", objects["x86_syscall_setup"]]).decode()
+    sites = [int(match[1], 16) for match in re.finditer(r"^\s*([0-9a-f]+):\s+0f 30\s+wrmsr\s*$", asm, re.M)]
+    assert sites == [m.start() for m in re.finditer(b"\x0f\x30", setup)] and len(sites) == 4
+    definitions += [(name, "x86_syscall_setup", sites[index], b"\x0f\x30", b"\x90\x90")
+                    for name, index in MSR_DELETIONS.items()]
+    controls = {}
+    for name, label, at, before, after in definitions:
+        machine = text_bytes(objects[label])
+        assert len(before) == len(after) and machine[at:at + len(before)] == before
+        changed = machine[:at] + after + machine[at + len(before):]
+        text, obj = out / (name + ".text"), out / (name + ".o")
+        text.write_bytes(changed)
+        run(["objcopy", "--update-section", ".text=" + str(text), objects[label], obj])
+        assert text_bytes(obj) == changed and not run(["nm", "-u", obj]).strip()
+        controls[name] = (label, obj)
+        evidence[name] = dict(replaced_component=label, object_sha256=sha(obj.read_bytes()),
+                              text_sha256=sha(changed), artifact_producer="controlled-machine-code-mutation",
+                              original_object_sha256=sha(objects[label].read_bytes()),
+                              mutation=dict(offset=at, before=before.hex(), after=after.hex()))
+    return controls, qualification
+
+
+def link_case(out, name, objects, define=None, native_entry=False):
     directory = out / name
     directory.mkdir()
     renamed = []
-    for label, entry, original_entry in COMPONENTS:
+    for label, entry, original_entry in components(native_entry):
         obj = directory / (label + ".o")
         run(["objcopy", "--redefine-sym", original_entry + "=" + entry, objects[label], obj])
         assert text_bytes(obj) == text_bytes(objects[label])
@@ -117,7 +166,15 @@ def link_case(out, name, objects, define=None):
     command = ["cc", "-m64", "-c", "-nostdlib", "-fno-pie"]
     if define:
         command.append("-D" + define)
+    if native_entry:
+        command += ["-D" + flag for flag in NATIVE_ENTRY_FLAGS]
     run([*command, FIXTURE, "-o", observer])
+    assembly = run(["objdump", "-d", observer]).decode()
+    sites = {op: len(re.findall(r"\b" + op + r"\s*$", assembly, re.M)) for op in ("iretq", "sysretq", "wrmsr")}
+    assert sites == {"iretq": 1, "sysretq": 1 if native_entry else 2, "wrmsr": 1 if native_entry else 5}, sites
+    if native_entry:
+        initial_entry = assembly.split("<anon_start>:", 1)[1].split("<anon_syscall_gateway>:", 1)[0]
+        assert not re.search(r"\b(?:iretq|sysretq|wrmsr)\s*$", initial_entry, re.M)
     guest, image = directory / "guest.elf", directory / "guest32.elf"
     run(["ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
          "-T", ROOT / "arch/x86_64/linker.ld", "-o", guest, observer, *renamed])
@@ -130,7 +187,7 @@ def link_case(out, name, objects, define=None):
     assert len(header) == 1
     vma = int(header[0][3], 16)
     ranges, hashes = [], {}
-    for label, entry, original_entry in COMPONENTS:
+    for label, entry, original_entry in components(native_entry):
         raw = text_bytes(objects[label])
         at = symbol(guest, entry) - symbol(objects[label], original_entry) - vma
         assert at >= 0 and text[at:at + len(raw)] == raw
@@ -149,6 +206,11 @@ def link_case(out, name, objects, define=None):
              "anon_fault_restored_ro7", "anon_fault_prefix_ro", "anon_fault_prefix_none_read",
              "anon_fault_prefix_none_write", "anon_fault_window_boundary", "anon_user_done"]
     symbols = {label: symbol(guest, label) for label in names}
+    if native_entry:
+        for label in ("anon_syscall_gateway", "anon_user_start", "native_iret_user",
+                      "anon_native_gdtr", "anon_native_gdt_before", "anon_native_msrs",
+                      "anon_native_lstar", "anon_entry_record"):
+            symbols[label] = symbol(guest, label)
     assert symbols["__kernel_start"] == 0x100000 and symbols["__kernel_end"] <= 0x400000
     assert symbols["anon_user_page"] % PAGE == 0
     assert 0 < symbols["anon_user_end"] - symbols["anon_user_page"] <= PAGE
@@ -161,6 +223,10 @@ def link_case(out, name, objects, define=None):
                  ("anon_transition", 544), ("anon_request", 64), ("anon_reply", 32),
                  ("anon_trace", 112), ("anon_tss", 104), ("anon_ist", 16384),
                  ("stack", 131072))]
+    if native_entry:
+        extents += [(symbols[n], symbols[n] + size, n) for n, size in
+                    (("anon_native_gdtr", 16), ("anon_native_gdt_before", 72),
+                     ("anon_native_msrs", 80), ("anon_native_lstar", 8), ("anon_entry_record", 48))]
     extents.sort()
     assert all(a[1] <= b[0] for a, b in zip(extents, extents[1:])), extents
     assert all(0x100000 <= a < b <= 0x400000 for a, b, _ in extents)
@@ -169,7 +235,8 @@ def link_case(out, name, objects, define=None):
     assert symbols["pd"] == symbols["pdpt"] + PAGE
     return image, symbols, dict(guest_sha256=sha(guest.read_bytes()),
                                 image_sha256=sha(image.read_bytes()),
-                                exact_native_text=hashes, owned_disjoint_extents=extents)
+                                exact_native_text=hashes, owned_disjoint_extents=extents,
+                                assembly_sites=sites, observer_sha256=sha(observer.read_bytes()))
 
 
 def parse(raw):
@@ -190,7 +257,7 @@ def parse(raw):
             assert at == len(raw)
             terminal = kind
             break
-        assert kind in "WVKCIMJSHGgqblsmutfzv", (kind, at)
+        assert kind in "WVKCIMJSHGgqblsmutfzvned", (kind, at)
         assert at + 8 <= len(raw)
         size = struct.unpack_from("<Q", raw, at)[0]
         at += 8
@@ -201,10 +268,13 @@ def parse(raw):
     return frames, terminal, failure
 
 
-def validate_roots(raw, symbols):
+def validate_roots(raw, symbols, native_entry=False):
     assert len(raw) == 3 * PAGE
     root, pdpt, pd = (list(struct.unpack_from("<512Q", raw, i * PAGE)) for i in range(3))
-    assert [v & ~0x20 for v in root] == [symbols["pdpt"] | 7] + [0] * 511
+    expected_root = [symbols["pdpt"] | 7] + [0] * 511
+    if native_entry:
+        expected_root[256] = symbols["pdpt"] | 3
+    assert [v & ~0x20 for v in root] == expected_root
     assert [v & ~0x20 for v in pdpt] == [symbols["pd"] | 3, symbols["anon_pd"] | 7,
                                         symbols["anon_code_pd"] | 7] + [0] * 509
     assert [v & ~0x60 for v in pd] == [(i * 0x200000) | 0x83 for i in range(512)]
@@ -219,7 +289,7 @@ def validate_pt(raw, owner):
     assert all(entry & 3 != 2 for entry in actual)
 
 
-def check_output(name, raw, symbols):
+def check_output(name, raw, symbols, native_entry=False, qualification=None):
     frames, terminal, failure = parse(raw)
     assert [kind for kind, _ in frames[:9]] == list("WVKCEIMJS")
     initial = dict(frames[:9])
@@ -250,10 +320,54 @@ def check_output(name, raw, symbols):
             held += 1
         cursor += 1
     baseline = pmm
+    entry_evidence = {}
+    if native_entry:
+        assert frames[cursor][0] == "n"
+        msrs = struct.unpack("<10Q", frames[cursor][1])
+        old, new, status, flags = msrs[:4], msrs[4:8], msrs[8], msrs[9]
+        assert old == (0, 0, 0, 0xD00) and not flags & 0x200
+        expected_new = [0x0030000800000000, 0x47700,
+                        0xFFFF800000000000 + symbols["anon_syscall_gateway"], old[3] | 1]
+        if name in MSR_DELETIONS:
+            expected_new[MSR_DELETIONS[name]] = old[MSR_DELETIONS[name]]
+        if name == "native-msr-stale":
+            assert status == 9 and new == old
+        else:
+            assert status == 0 and new == tuple(expected_new)
+        cursor += 1
+        entry_evidence = dict(native_msr_snapshot=dict(before=old, after=new, status=status, flags=flags))
+        if name == "native-msr-stale" or name in MSR_DELETIONS:
+            assert cursor == len(frames) and terminal == "F" and failure == (205, 0)
+            return dict(calls=[], faults=[], terminal=terminal, negative_control="DETECTED",
+                        no_user_entry=True, witness="Original refusal or exact missing MSR write observed before user entry.",
+                        **entry_evidence)
     assert frames[cursor][0] == "G"
-    validate_roots(frames[cursor][1], symbols)
+    validate_roots(frames[cursor][1], symbols, native_entry)
     roots_before = frames[cursor][1]
     cursor += 1
+    if native_entry:
+        assert frames[cursor][0] == "e"
+        entry = struct.unpack("<6Q", frames[cursor][1])
+        desired_flags = 0x200 if name in ("native-iret-missing-bit", "native-iret-deleted-guard") else 0x202
+        assert entry == (symbols["stack_top"], USER_BASE + symbols["anon_user_start"] - symbols["anon_user_page"],
+                         0x43, desired_flags, USER_TOP, 0x3B)
+        entry_evidence["initial_entry_frame"] = entry
+        entry_evidence["kernel_stack_retained_before_terminal"] = True
+        cursor += 1
+        if name in ENTRY_TRAPS:
+            assert qualification is not None and frames[cursor][0] == "d" and cursor + 1 == len(frames)
+            rip, cs, rflags, rsp, ss = struct.unpack("<5Q", frames[cursor][1])
+            expected_rip = symbols["native_iret_user"] + qualification[name + "_offset"]
+            assert rip == expected_rip and cs == 0x18 and ss == 0x10
+            assert symbols["stack"] <= rsp < symbols["stack_top"] and not rflags & 0x200
+            assert terminal == "F" and failure == (207, 0)
+            return dict(calls=[], faults=[], terminal=terminal, negative_control="DETECTED", no_user_entry=True,
+                        native_trap=dict(rip=rip, cs=cs, flags=rflags, rsp=rsp, ss=ss),
+                        witness="Exact CPL0 native guard or deleted-terminal UD2 before any user syscall.", **entry_evidence)
+        if name == "native-iret-deleted-guard":
+            entry_evidence.update(negative_control="DETECTED", invalid_entry_reached_full_program=True,
+                                  witness="Deleting the mandatory-bit guard admits an invalid entry frame into all 54 user syscalls.")
+            name = "native"
     calls, faults, history = [], [], []
     live_table = bytes(PAGE)
     while cursor < len(frames) and frames[cursor][0] in ("q", "f"):
@@ -423,7 +537,7 @@ def check_output(name, raw, symbols):
     else:
         assert terminal == "P" and failure is None
         assert [k for k, _ in frames[cursor:]] == ["g", "z"]
-        validate_roots(frames[cursor][1], symbols)
+        validate_roots(frames[cursor][1], symbols, native_entry)
         assert [v & ~0x60 for v in struct.unpack("<1536Q", roots_before)] == [
             v & ~0x60 for v in struct.unpack("<1536Q", frames[cursor][1])]
         n_faults, n_calls, _ = struct.unpack("<3Q", frames[cursor + 1][1])
@@ -470,7 +584,7 @@ def check_output(name, raw, symbols):
     return dict(runtime_firmware_rows=len(initial["C"]) // 24, discovered_arenas=arenas,
                 discovered_physical_pages=all_pages, pmm_bytes=len(pmm),
                 raw_firmware_sha256=sha(wire), canonical_sha256=sha(initial["C"]),
-                calls=calls, faults=faults, terminal=terminal, **terminal_evidence)
+                calls=calls, faults=faults, terminal=terminal, **terminal_evidence, **entry_evidence)
 
 
 def main():
@@ -479,6 +593,7 @@ def main():
     parser.add_argument("--compiler-dir", type=Path, required=True)
     parser.add_argument("--qemu", default="qemu-system-x86_64")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--native-entry", action="store_true", help="Use pinned typed MSR setup and initial IRET; retain all memory cases.")
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -487,17 +602,20 @@ def main():
     kernel = compiler_dir / "compiler-rebuilt-2"
     assert sha(core.read_bytes()) == COMPILER_SHA and sha(kernel.read_bytes()) == KERNEL_SHA
     qualification = validate_compiler(compiler_dir)
-    input_paths = [ROOT / "src" / (name + ".hepta") for name, _, _ in COMPONENTS]
+    input_paths = [ROOT / "src" / (name + ".hepta") for name, _, _ in components(args.native_entry)]
     input_paths += [FIXTURE, ROOT / "tests/fixtures/pmm_multi_init.S",
                     ROOT / "arch/x86_64/linker.ld", Path(__file__),
                     ROOT / "tests/guest_anon_linux.py", ROOT / "tests/test_guest_anon_native.py",
                     ROOT / "tests/test_pmm_multi_arena.py", ROOT / "tests/test_pmm_multi_arena_qemu.py",
                     ROOT / "tests/test_pmm_multi_init.py", ROOT / "tests/test_multiboot_mmap.py",
                     ROOT / "tools/guest_anon.mk", ROOT / "tools/bootstrap_hia_kernel.py",
-                    ROOT / "compatibility/hia-kernel-toolchain-lock.json"]
+                    ROOT / "compatibility/hia-kernel-toolchain-lock.json", ROOT / "tests/native_guest_entry.py"]
     frozen = {path: path.read_bytes() for path in input_paths}
     report = dict(schema="heptakernel.guest-anon-qemu.v1", status="FAIL", full_linux_acceptance="HOLD",
                   exclusive_owner_only=True, cpu_count=1, virtual_slots=64,
+                  source_commit=run(["git", "-C", ROOT, "rev-parse", "HEAD"]).decode().strip(),
+                  native_initial_entry=args.native_entry,
+                  remaining_assembly=["32-bit mode/NX bootstrap", "syscall register transport and SYSRET return", "page-fault IRET return", "independent observer"],
                   core_compiler_sha256=COMPILER_SHA, kernel_compiler_sha256=KERNEL_SHA,
                   qemu_version=run([args.qemu, "--version"]).decode().splitlines()[0],
                   kernel_qualification=qualification, fixture_sha256=sha(FIXTURE.read_bytes()),
@@ -505,17 +623,32 @@ def main():
                   frozen_inputs={str(path.relative_to(ROOT)): sha(data) for path, data in frozen.items()},
                   cases=[])
     try:
-        objects, controls, report["sources"] = build_objects(out, core, kernel)
+        objects, controls, report["sources"] = build_objects(out, core, kernel, args.native_entry)
         cases = [("native", None, None, 33)]
         cases += [(name, define, None, 33) for name, (define, _) in REFUSALS.items()]
         cases += [(name, define, None, 33) for name, (define, _) in PREFIX_REFUSALS.items()]
         cases += [("pmm-exhaustion", "PMM_EXHAUST", None, 33)]
         cases += [(name, None, controls[name], 35) for name in controls]
+        entry_qualification = None
+        if args.native_entry:
+            controlled, entry_qualification = entry_controls(out, objects, compiler_dir, report["sources"])
+            machine = text_bytes(objects["x86_iret_user"])
+            guard = bytes.fromhex(entry_qualification["flags_guard_hex"])
+            terminal = bytes.fromhex(entry_qualification["return_hex"])
+            entry_offset = symbol(objects["x86_iret_user"], "f0")
+            entry_qualification["native-iret-missing-bit_offset"] = machine.index(guard) + len(guard) - 2 - entry_offset
+            entry_qualification["native-iret-deleted-terminal_offset"] = machine.index(terminal) + 2 - entry_offset
+            report["entry_qualification"] = entry_qualification
+            cases += [("native-iret-missing-bit", "ANON_NATIVE_IRET_MISSING_BIT", None, 35),
+                      ("native-iret-deleted-terminal", None, controlled["native-iret-deleted-terminal"], 35),
+                      ("native-iret-deleted-guard", "ANON_NATIVE_IRET_MISSING_BIT", controlled["native-iret-deleted-guard"], 33),
+                      ("native-msr-stale", "ANON_NATIVE_MSR_STALE", None, 35)]
+            cases += [(name, None, controlled[name], 35) for name in MSR_DELETIONS]
         for name, define, replacement, expected_exit in cases:
             selected = dict(objects)
             if replacement:
                 selected[replacement[0]] = replacement[1]
-            image, symbols, bindings = link_case(out, name, selected, define)
+            image, symbols, bindings = link_case(out, name, selected, define, args.native_entry)
             for machine, memory in (("pc", "8M"), ("q35", "12M")):
                 command = [args.qemu, "-machine", machine, "-cpu", "qemu64", "-smp", "1",
                            "-m", memory, "-accel", "tcg", "-display", "none", "-serial", "none",
@@ -531,7 +664,7 @@ def main():
                            output_bytes=len(result.stdout), output_sha256=sha(result.stdout),
                            stderr=result.stderr.decode(errors="replace"))
                 assert result.returncode == expected_exit, (name, machine, result.returncode, result.stdout[-40:].hex())
-                row["evidence"] = check_output(name, result.stdout, symbols)
+                row["evidence"] = check_output(name, result.stdout, symbols, args.native_entry, entry_qualification)
                 row["status"] = "PASS"
                 print(json.dumps(dict(case=name, machine=machine, status="PASS", seconds=row["seconds"])), flush=True)
         report["linux_oracle"] = linux_oracle(out)
@@ -547,7 +680,17 @@ def main():
                     assert call["result"] == expected
         assert all(path.read_bytes() == data for path, data in frozen.items())
         assert sha(core.read_bytes()) == COMPILER_SHA and sha(kernel.read_bytes()) == KERNEL_SHA
+        assert validate_compiler(compiler_dir) == qualification
+        for name, source in report["sources"].items():
+            obj = out / (name + ".o")
+            assert sha(obj.read_bytes()) == source["object_sha256"] and sha(text_bytes(obj)) == source["text_sha256"]
+        for row in report["cases"]:
+            directory = out / row["case"]
+            for filename, key in (("guest.elf", "guest_sha256"), ("guest32.elf", "image_sha256"), ("observer.o", "observer_sha256")):
+                assert sha((directory / filename).read_bytes()) == row[key]
+            assert sha((directory / (row["machine"] + ".stdout.bin")).read_bytes()) == row["output_sha256"]
         report["frozen_inputs_unchanged"] = True
+        report["source_compiler_object_image_and_output_revalidated"] = True
         report["linux_results_compared_to_both_native_guests"] = True
         report["status"] = "PASS"
     finally:

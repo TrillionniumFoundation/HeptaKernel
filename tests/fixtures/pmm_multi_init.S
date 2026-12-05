@@ -88,7 +88,12 @@ no_modules:
     movl %eax,%cr3
     movl $0xc0000080,%ecx
     rdmsr
+#if defined(GUEST_ANON_MAP) && defined(HEPTAKERNEL_NATIVE_SYSCALL_SETUP)
+    /* Long-mode/NX bootstrap only; native HIA enables SYSCALL later. */
+    orl $0x900,%eax
+#else
     orl $0x100,%eax
+#endif
     wrmsr
     movl %cr0,%eax
     orl $0x80010001,%eax
