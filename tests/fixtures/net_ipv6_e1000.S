@@ -8,6 +8,12 @@
 #ifndef NET_FRAME_COUNT
 #define NET_FRAME_COUNT 81
 #endif
+#ifndef NET_PROTOCOL_ENTRY
+#define NET_PROTOCOL_ENTRY net_ipv6_echo
+#endif
+#ifndef NET_MIN_REPLY
+#define NET_MIN_REPLY 62
+#endif
 .section .multiboot,"a",@progbits
 .balign 4
 .long 0x1badb002,3,-(0x1badb002+3)
@@ -306,10 +312,10 @@ received:
     movl $2048,%ecx
     xorl %r8d,%r8d
     xorl %r9d,%r9d
-    call net_ipv6_echo
+    call NET_PROTOCOL_ENTRY
     cmpl $-1,%eax
     je protocol_drop
-    cmpl $62,%eax
+    cmpl $NET_MIN_REPLY,%eax
     jb fail64
     cmpl $1518,%eax
     ja fail64

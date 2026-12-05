@@ -61,7 +61,8 @@ def traffic(rng):
     return result
 
 
-def run_peer(qemu, image, machine, directory, *, single=False):
+def run_peer(qemu, image, machine, directory, *, single=False,
+             traffic_factory=traffic, response_oracle=oracle):
     peer, device = socket.socketpair()
     peer.setblocking(False)
     stdout, incoming, pending = bytearray(), bytearray(), bytearray()
@@ -112,7 +113,7 @@ def run_peer(qemu, image, machine, directory, *, single=False):
                         if not ready and len(stdout) >= 10 and stdout[:1] == b"I" and stdout[9:10] == b"R":
                             ready = True
                             seed = secrets.token_bytes(32)
-                            plan = traffic(random.Random(int.from_bytes(seed, "big")))
+                            plan = traffic_factory(random.Random(int.from_bytes(seed, "big")))
                             if single:
                                 plan = plan[:1]
                             enqueue()
@@ -162,7 +163,7 @@ def run_peer(qemu, image, machine, directory, *, single=False):
             peer.close()
             proc.stdout.close()
     (directory / (machine + ".stdout.log")).write_bytes(stdout)
-    expected = [(index, oracle(frame, 2048)[1]) for index, (kind, frame) in enumerate(plan)
+    expected = [(index, response_oracle(frame, 2048)[1]) for index, (kind, frame) in enumerate(plan)
                 if kind == "valid" and index < sent]
     records = []
     for index, frame in enumerate(wire):
@@ -171,7 +172,7 @@ def run_peer(qemu, image, machine, directory, *, single=False):
                         "output_hex": frame.hex(), "matches": frame == wanted,
                         "observed_sha256": sha(frame), "expected_sha256": sha(wanted)})
     inputs = [{"index": i, "kind": kind, "input_hex": frame.hex(), "input_sha256": sha(frame),
-               "expected_output_hex": (reply.hex() if (reply := oracle(frame, 2048)[1]) is not None else None)}
+               "expected_output_hex": (reply.hex() if (reply := response_oracle(frame, 2048)[1]) is not None else None)}
               for i, (kind, frame) in enumerate(plan[:sent])]
     return {"machine": machine, "command": command, "exit": code,
             "seconds": time.monotonic() - start, "timed_out": timed_out,

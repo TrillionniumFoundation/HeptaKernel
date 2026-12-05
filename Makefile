@@ -3330,6 +3330,7 @@ build/guest-pit-fd-post-snapshot-copy-post-mutant-multiboot.elf: build/guest-pit
 include tools/privileged_io.mk
 include tools/net_e1000.mk
 include tools/net_ipv6.mk
+include tools/net_arp.mk
 
 # A failed external object inspection cannot publish a native build artifact.
 .PHONY: test-build-publication
