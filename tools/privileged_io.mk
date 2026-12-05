@@ -32,3 +32,9 @@ NATIVE_SYSCALL_SETUP_OUTPUT ?= build/guest-native-syscall-setup
 .PHONY: test-guest-native-syscall-setup
 test-guest-native-syscall-setup: build/boot-cases.bin
 	$(PYTHON) -B tests/test_guest_native_syscall_setup.py --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --legacy-compiler "$(HEPTA_COMPILER)" --qemu "$(QEMU)" --output "$(NATIVE_SYSCALL_SETUP_OUTPUT)"
+
+# Terminal initial-user entry; interrupted register restoration is a separate ABI.
+NATIVE_IRET_USER_OUTPUT ?= build/guest-native-iret-user
+.PHONY: test-guest-native-iret-user
+test-guest-native-iret-user: build/boot-cases.bin
+	$(PYTHON) -B tests/test_guest_native_iret_user.py --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --legacy-compiler "$(HEPTA_COMPILER)" --qemu "$(QEMU)" --output "$(NATIVE_IRET_USER_OUTPUT)"

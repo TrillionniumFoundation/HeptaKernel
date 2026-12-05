@@ -2759,22 +2759,62 @@ rsp0_ring3_exercise64:
     testl %eax, %eax
     jne fail64
 #endif
+#ifndef HEPTAKERNEL_NATIVE_IRET_USER
     pushq $0x3b
     pushq $0x601f80                 /* native HIA stack receipt -> user RSP */
     pushq $0x2
     pushq $0x33
     pushq $0x401000                 /* equals actual HIA AT_ENTRY */
+#endif
 #elif defined(HEPTAKERNEL_TEST_PIT_CPL3)
+#ifdef HEPTAKERNEL_NATIVE_IRET_USER
+#error "Initial-user IRET does not restore preempted general registers"
+#endif
     jmp guest_pit_cpl3_start64
 #else
+#ifndef HEPTAKERNEL_NATIVE_IRET_USER
     pushq $0x3b                     /* CPL3 SS */
     pushq $0x602000                 /* CPL3 NX stack */
     pushq $0x2                      /* IF masked */
     pushq $0x33                     /* CPL3 64-bit CS */
     pushq $ARENA_MIN                /* user-mode #UD */
 #endif
+#endif
+#ifdef HEPTAKERNEL_NATIVE_IRET_USER
+    /* The typed native HIA terminal constructs and executes the IRET frame.
+     * This observer supplies the same mapped code/stack and live GDT as the
+     * legacy fixture. It does not restore a preempted register context. */
+    leaq message_native_iret(%rip), %rsi
+    call puts64
+#ifdef HEPTAKERNEL_TEST_ELF_STACK_RING3
+    movq $0x401000, %rdi
+    movq $0x601f80, %rcx
+#else
+    movq $ARENA_MIN, %rdi
+    movq $0x602000, %rcx
+#endif
+    movl $0x33, %esi
+    movl $2, %edx
+    movl $0x3b, %r8d
+#if defined(HEPTAKERNEL_TEST_NATIVE_IRET_BAD_RIP)
+    movabsq $0x0000800000000000, %rdi
+#elif defined(HEPTAKERNEL_TEST_NATIVE_IRET_BAD_RSP)
+    xorl %ecx, %ecx
+#elif defined(HEPTAKERNEL_TEST_NATIVE_IRET_BAD_CS)
+    movl $8, %esi
+#elif defined(HEPTAKERNEL_TEST_NATIVE_IRET_BAD_SS)
+    movl $3, %r8d                 /* null descriptor index with user RPL */
+#elif defined(HEPTAKERNEL_TEST_NATIVE_IRET_BAD_FLAGS)
+    movl $0xa, %edx
+#elif defined(HEPTAKERNEL_TEST_NATIVE_IRET_MISSING_BIT)
+    xorl %edx, %edx
+#endif
+    call native_iret_user
+    jmp fail64                     /* terminal HIA function cannot return */
+#else
     iretq                           /* test-only NON-HIA transition */
     jmp fail64
+#endif
 #endif
 #endif /* not the deliberately stale HIA huge PDE refusal */
 
@@ -7704,6 +7744,8 @@ message_elf_stack_ring3:
     .asciz "HEPTAKERNEL HIA ELF64 STACK CPL3 AUXV READ VERIFIED\r\n"
 message_elf_stack_ring3_decoy:
     .asciz "HEPTAKERNEL HIA ELF64 STACK CPL3 POSTWRITE DECOY OBSERVED\r\n"
+message_native_iret:
+    .asciz "HEPTAKERNEL NATIVE HIA INITIAL USER IRET ENTRY\r\n"
 message_elf_stack_iret_stale:
     .asciz "HEPTAKERNEL HIA IRET USER STACK RIP REFUSED BEFORE IRETQ\r\n"
 message_elf_stack_iret_reserved_bit3:
