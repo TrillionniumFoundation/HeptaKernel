@@ -3586,6 +3586,11 @@ pread_done:
     jne fail64
     movl $0x601000, %esi
 #endif
+#if defined(HEPTAKERNEL_NATIVE_USER_RETURN) && defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN)
+    /* This generic path is unreachable in canonical VFS. Do not retain an
+     * assembly privilege-return fallback in its native-return configuration. */
+    jmp fail64
+#else
     movq syscall_saved_rcx(%rip), %rcx
     movq syscall_saved_r11(%rip), %r11
     movq syscall_user_rsp(%rip), %rsp
@@ -3593,6 +3598,7 @@ pread_done:
     movq syscall_result(%rip), %rax  /* returned by real SYSRETQ to CPL3 */
 #endif
     sysretq                  /* actual NON-HIA privileged return */
+#endif
 #endif
     jmp fail64
 #endif

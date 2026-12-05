@@ -48,6 +48,21 @@
 gopen_site_\phase:
     syscall
 gopen_return_\phase:
+#ifdef HEPTAKERNEL_TEST_GOPEN_NATIVE_HANDOFF
+    .if \phase == 0
+        jmp .Lgopen_native_original_return
+gopen_native_handoff_user:
+        pushfq
+        popq %r11
+        cmpq $0x246, %r11
+        jne gopen_user_bad
+        cmpq $0x601f40, %rsp
+        jne gopen_user_bad
+        leaq 0xc0(%rsp), %rsp
+        jmp gopen_return_0
+.Lgopen_native_original_return:
+    .endif
+#endif
     movabsq $\expected, %rcx
     cmpq %rcx, %rax
     jne gopen_user_bad
@@ -92,6 +107,11 @@ gopen_return_\phase:
     movabsq $0x735441434b475541, %rax
     cmpq %rax, -8(%rsp)
     jne gopen_user_bad
+#ifdef HEPTAKERNEL_TEST_GOPEN_NATIVE_PF
+    .if \phase == 0
+        gopen_native_probe
+    .endif
+#endif
 .pushsection .data.boot,"aw",@progbits
     .quad ARENA_MIN + gopen_return_\phase - gopen_user_start
 .popsection

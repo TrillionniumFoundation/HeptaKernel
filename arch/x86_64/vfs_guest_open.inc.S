@@ -83,6 +83,9 @@ gopen_entry:
     call gopen_dispatch
     movq %rax, gopen_result(%rip)
     incq gopen_phase(%rip)
+#ifdef HEPTAKERNEL_NATIVE_USER_RETURN
+    jmp gopen_native_return
+#else
     movq gopen_saved+8(%rip), %rbx
     movq gopen_saved+16(%rip), %rbp
     movq gopen_saved+24(%rip), %rdi
@@ -103,6 +106,7 @@ gopen_entry:
     movq gopen_result(%rip), %rax
     xchgq %rsp, gopen_stack_exchange(%rip)
     sysretq
+#endif
 
 gopen_dispatch:
     subq $8, %rsp
@@ -568,6 +572,10 @@ gopen_fcntl:
     jmp gopen_dispatch_return
 
 gopen_fault:
+#ifdef HEPTAKERNEL_NATIVE_USER_RETURN
+    testb $3, 8(%rsp)
+    jz gopen_native_ud
+#endif
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
     cmpq $0, gopen_state+9008(%rip)
     jne gexec_fault
@@ -645,6 +653,10 @@ gopen_bad_user:
     leaq gopen_user_fail(%rip), %rsi
     call puts64
     jmp fail64
+
+#ifdef HEPTAKERNEL_NATIVE_USER_RETURN
+#include "vfs_guest_native_return.inc.S"
+#endif
 
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
 #include "vfs_guest_file_exec.inc.S"

@@ -42,7 +42,7 @@ def verify_linked(elf, image, objects):
     return verify_open_linked(elf, image, objects, SCENARIO)
 
 
-def main(compiler, *, native_entry_compiler_dir=None):
+def main(compiler, *, native_entry_compiler_dir=None, native_return_compiler_dir=None):
     compiler = str(Path(compiler).resolve())
     os.chdir(Path(__file__).resolve().parents[1])
     assert sha(Path(compiler).read_bytes()) == LOCK, 'wrong pinned HIA compiler'
@@ -62,6 +62,13 @@ def main(compiler, *, native_entry_compiler_dir=None):
         from native_guest_entry import prepare
         added, records, native_entry = prepare(native_entry_compiler_dir, compile_object, PREFIX)
         objects.update(added); metadata.update(records)
+    native_return = None
+    if native_return_compiler_dir is not None:
+        assert native_entry_compiler_dir is not None, 'native return requires native initial entry'
+        from native_guest_return import prepare as prepare_return
+        added, records, native_return = prepare_return(compiler, native_entry_compiler_dir,
+            native_return_compiler_dir, compile_object, PREFIX)
+        objects.update(added); metadata.update(records)
     variants = {}
     for case, (name, old, new) in CONTROLS.items():
         source = sources[name]; assert source.count(old) == 1, (case, source.count(old))
@@ -74,6 +81,7 @@ def main(compiler, *, native_entry_compiler_dir=None):
     report = {'compiler_sha256': LOCK, 'scope': 'dynamic-owner pread64/pwrite64 with actual CPL3 and unchanged shared cursors',
               'full_linux_acceptance': 'HOLD', 'cases': {}}
     if native_entry is not None: report['native_entry'] = native_entry
+    if native_return is not None: report["native_return"] = native_return
     for case in CASES:
         linked, records = dict(objects), dict(metadata)
         if case in variants:
@@ -84,9 +92,13 @@ def main(compiler, *, native_entry_compiler_dir=None):
         flags = ['-DHEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP=1', '-DHEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN=1',
                  '-DHEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO=1']
         if native_entry is not None: flags.extend('-D' + flag + '=1' for flag in native_entry['flags'])
+        if native_return is not None: flags.extend("-D" + flag + "=1" for flag in native_return["flags"])
         if case in BRIDGE_CONTROLS: flags.append('-D' + BRIDGE_CONTROLS[case] + '=1')
         run('cc', *flags, '-c', '-m64', '-nostdlib', '-fno-pie', '-o', boot, 'arch/x86_64/boot.S')
-        if native_entry is not None:
+        if native_return is not None:
+            from native_guest_return import check_boot
+            check_boot(boot)
+        elif native_entry is not None:
             from native_guest_entry import check_boot
             check_boot(boot)
         run('ld', '-nostdlib', '-z', 'noexecstack', '-z', 'max-page-size=0x1000',
@@ -108,6 +120,9 @@ def main(compiler, *, native_entry_compiler_dir=None):
     observer_paths += ('tests/native_guest_entry.py', 'tools/bootstrap_hia_kernel.py',
                        'compatibility/hia-kernel-toolchain-lock.json')
     observer_paths += ('arch/x86_64/vfs_guest_open_otrunc.inc.S',)
+    if native_return is not None:
+        from native_guest_return import INPUTS as RETURN_INPUTS
+        observer_paths += RETURN_INPUTS
     report['inputs'] = {name: sha(Path(name).read_bytes()) for name in observer_paths}
     report['fixture_state'] = {f'{PREFIX}-{name}-state.bin': sha(Path('build', f'{PREFIX}-{name}-state.bin').read_bytes())
                                for name in ('initial', 'expected')}
@@ -119,5 +134,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('compiler')
     parser.add_argument('--native-entry-compiler-dir', type=Path)
+    parser.add_argument("--native-return-compiler-dir", type=Path)
     args = parser.parse_args()
-    main(args.compiler, native_entry_compiler_dir=args.native_entry_compiler_dir)
+    main(args.compiler, native_entry_compiler_dir=args.native_entry_compiler_dir,
+         native_return_compiler_dir=args.native_return_compiler_dir)
