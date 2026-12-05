@@ -113,3 +113,7 @@ duplicate headroom and the dup2 no-op. Native object text is bound to the
 loaded library, and an empty-PATH compilation must reproduce the same object.
 The full Linux acceptance ledger and remaining syscall obligations are
 unchanged.
+
+The [canonical inode/OFD integration](vfs-guest-open-replace.md) now composes
+this unchanged primitive with reference accounting and final OFD reclamation.
+Its real CPL3 profile also mixes replacement with shared file I/O and truncate.

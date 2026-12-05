@@ -1,0 +1,135 @@
+name: Native HIA dup2 dup3 OFD lifetime with real CPL3
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'work/hia-*']
+    paths:
+      - 'src/x86_iret_user.hepta'
+      - 'src/x86_syscall_setup.hepta'
+      - 'src/vfs*.hepta'
+      - 'tests/native_guest_entry.py'
+      - 'tests/test_guest_native_vfs_entry.py'
+      - 'tests/build_guest_open*.py'
+      - 'tests/test_guest_open*.py'
+      - 'tests/guest_open*_scenario.py'
+      - 'arch/x86_64/vfs_guest_open*.S'
+      - 'arch/x86_64/native_syscall_setup.inc'
+      - 'src/elf64_start_stack.hepta'
+      - 'src/x86_iret_user_admit.hepta'
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/vfs_guest_io*.S'
+      - 'arch/x86_64/vfs_guest_pio*.S'
+      - 'tests/test_guest_native_iret_user.py'
+      - 'tests/test_guest_native_syscall_setup.py'
+      - 'tests/test_boot.py'
+      - 'tests/build_guest_io.py'
+      - 'tests/build_guest_pio.py'
+      - 'tests/build_guest_pwrite.py'
+      - 'tests/test_guest_io.py'
+      - 'tests/test_guest_pio.py'
+      - 'tests/test_guest_fcntl.py'
+      - 'tools/bootstrap_hia_kernel.py'
+      - 'tools/pack_boot_cases.py'
+      - 'tests/boot-cases.json'
+      - 'arch/x86_64/linker.ld'
+      - 'tools/privileged_io.mk'
+      - 'compatibility/hia-kernel-toolchain-lock.json'
+      - 'tools/vfs_guest_open_replace.mk'
+      - 'Makefile'
+      - 'compatibility/hia-toolchain-lock.json'
+      - 'tools/bootstrap_hia.py'
+      - '.github/workflows/vfs-guest-open-replace.yml'
+  pull_request:
+    paths:
+      - 'src/x86_iret_user.hepta'
+      - 'src/x86_syscall_setup.hepta'
+      - 'src/vfs*.hepta'
+      - 'tests/native_guest_entry.py'
+      - 'tests/test_guest_native_vfs_entry.py'
+      - 'tests/build_guest_open*.py'
+      - 'tests/test_guest_open*.py'
+      - 'tests/guest_open*_scenario.py'
+      - 'arch/x86_64/vfs_guest_open*.S'
+      - 'arch/x86_64/native_syscall_setup.inc'
+      - 'src/elf64_start_stack.hepta'
+      - 'src/x86_iret_user_admit.hepta'
+      - 'arch/x86_64/boot.S'
+      - 'arch/x86_64/vfs_guest_io*.S'
+      - 'arch/x86_64/vfs_guest_pio*.S'
+      - 'tests/test_guest_native_iret_user.py'
+      - 'tests/test_guest_native_syscall_setup.py'
+      - 'tests/test_boot.py'
+      - 'tests/build_guest_io.py'
+      - 'tests/build_guest_pio.py'
+      - 'tests/build_guest_pwrite.py'
+      - 'tests/test_guest_io.py'
+      - 'tests/test_guest_pio.py'
+      - 'tests/test_guest_fcntl.py'
+      - 'tools/bootstrap_hia_kernel.py'
+      - 'tools/pack_boot_cases.py'
+      - 'tests/boot-cases.json'
+      - 'arch/x86_64/linker.ld'
+      - 'tools/privileged_io.mk'
+      - 'compatibility/hia-kernel-toolchain-lock.json'
+      - 'tools/vfs_guest_open_replace.mk'
+      - 'Makefile'
+      - 'compatibility/hia-toolchain-lock.json'
+      - 'tools/bootstrap_hia.py'
+      - '.github/workflows/vfs-guest-open-replace.yml'
+permissions:
+  contents: read
+jobs:
+  native-open-replace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
+      - name: Reproduce both unchanged native compiler locks
+        run: |
+          python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
+          python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
+      - name: Execute canonical OFD replacement and native initial entry
+        run: |
+          make HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" test-guest-open-replace-native test-guest-open-replace-native-entry
+          make HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" test-guest-open-native test-guest-open-pio-native test-guest-open-seek-native test-guest-open-truncate-native test-guest-open test-guest-open-pio test-guest-open-seek test-guest-open-truncate
+          git rev-parse HEAD > build/guest-open-replace-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-open-replace-${{ github.sha }}
+          path: |
+            build/guest-open-*.json
+            build/guest-open-*.txt
+            build/guest-open-*.log
+            build/guest-open-*.trace
+            build/guest-open-*.elf
+            build/guest-open-*.o
+            build/guest-open-*.hepta
+            build/guest-open-native.*/native/
+            build/guest-open-pio-native.*/native/
+            build/guest-open-seek-native.*/native/
+            build/guest-open-truncate-native.*/native/
+            build/guest-open-replace-native.*/native/
+            ${{ runner.temp }}/core-compiler/bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7
