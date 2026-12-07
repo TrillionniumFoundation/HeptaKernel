@@ -59,7 +59,11 @@ guest_native_syscall_setup64:
     orq $3, %rax
     cmpq %rax, pml4+2048(%rip)
     jne guest_native_msr_bad64
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    leaq native_syscall_capture(%rip), %rax
+#else
     leaq syscall_kernel_entry64(%rip), %rax
+#endif
     movabsq $0xffff800000000000, %rdx
     addq %rdx, %rax
     cmpq %rax, syscall_expected_lstar(%rip)
@@ -100,7 +104,11 @@ guest_native_syscall_setup64:
 #elif defined(HEPTAKERNEL_TEST_NATIVE_MSR_TARGET_NULL)
     xorl %esi, %esi
 #elif defined(HEPTAKERNEL_TEST_NATIVE_MSR_TARGET_LOW)
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    leaq native_syscall_capture(%rip), %rsi
+#else
     leaq syscall_kernel_entry64(%rip), %rsi
+#endif
 #elif defined(HEPTAKERNEL_TEST_NATIVE_MSR_TARGET_NONCANONICAL)
     movabsq $0x0000800000100000, %rsi
 #elif defined(HEPTAKERNEL_TEST_NATIVE_MSR_TARGET_END)
