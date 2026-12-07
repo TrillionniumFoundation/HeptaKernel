@@ -1,35 +1,55 @@
 {
-  "schema": "heptakernel.syscall-capture-qemu-df-observation.v1",
-  "status": "OBSERVED_CONTROL_NON_DETECTION",
-  "qemu_version": "10.0.13",
-  "qemu_elf_sha256": "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067",
-  "observed": {
-    "fmask": 512,
-    "saved_r11": 1538,
-    "saved_frame_flags": 1538,
-    "callback_flags": 2,
-    "returned_user_flags": 1538,
-    "deleted_cld_subject_disassembly_contained_cld": false,
-    "callback_disassembly_contained_cld": false
-  },
   "interpretation": "The direct deleted-CLD control is not discriminating on this locked QEMU TCG implementation. This does not prove that CLD is unnecessary on physical hardware.",
-  "source_analysis": "CPUArchState.eflags excludes DF during emulation. helper_syscall saves compute_eflags in R11, but loads flags from env->eflags. cpu_load_eflags unconditionally derives env->df from that value. This explains the observed cleared live DF despite FMASK=0x200.",
+  "observed": {
+    "callback_disassembly_contained_cld": false,
+    "callback_flags": 2,
+    "deleted_cld_subject_disassembly_contained_cld": false,
+    "fmask": 512,
+    "returned_user_flags": 1538,
+    "saved_frame_flags": 1538,
+    "saved_r11": 1538
+  },
+  "original_guest_artifact_scope": "The earlier development stage04 before executor reclamation only.",
+  "original_guest_artifacts_remote_checkpointed": false,
+  "paired_df_probe_description": "Compile explicit STD;CLD and STD-without-CLD source probes after complete register capture; report separately from uninstrumented production mutants.",
+  "paired_df_probe_qualification": {
+    "direct_deleted_cld_blind_spot_resolved": false,
+    "negative_runs": 2,
+    "physical_hardware_proof": false,
+    "positive_runs": 2,
+    "report_sha256": "930d2c3477d11f2228e3e33d4447d3653fc6dbb2c6f959bf36c7404bf20d2926",
+    "status": "PASS_FOR_INSERTED_LIVE_DF_CONDITION"
+  },
   "primary_sources": [
     {
-      "url": "https://github.com/qemu/qemu/blob/v10.0.13/target/i386/cpu.h",
-      "git_blob": "d5484f04d047bda6c7e35d7dace9cbcd2c0a89f3"
+      "git_blob": "d5484f04d047bda6c7e35d7dace9cbcd2c0a89f3",
+      "url": "https://github.com/qemu/qemu/blob/v10.0.13/target/i386/cpu.h"
     },
     {
-      "url": "https://github.com/qemu/qemu/blob/v10.0.13/target/i386/tcg/system/seg_helper.c",
-      "git_blob": "ea7e42d06888174fe7aa2628e39ff4a460a72575"
+      "git_blob": "ea7e42d06888174fe7aa2628e39ff4a460a72575",
+      "url": "https://github.com/qemu/qemu/blob/v10.0.13/target/i386/tcg/system/seg_helper.c"
     },
     {
-      "url": "https://github.com/qemu/qemu/blob/v10.0.13/target/i386/tcg/misc_helper.c",
-      "git_blob": "2b5f092a23f01f3d1edcdfff322146b237cbfb12"
+      "git_blob": "2b5f092a23f01f3d1edcdfff322146b237cbfb12",
+      "url": "https://github.com/qemu/qemu/blob/v10.0.13/target/i386/tcg/misc_helper.c"
     }
   ],
   "qemu_binary_patched": false,
-  "subject_binary_patched": false,
-  "planned_paired_df_probe": "Compile explicit STD;CLD and STD-without-CLD source probes after complete register capture; report separately from uninstrumented production mutants.",
-  "original_guest_artifacts_remote_checkpointed": false
+  "qemu_elf_sha256": "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067",
+  "qemu_version": "10.0.13",
+  "retained_reproduction": {
+    "archive": "guest-stage08-df-exploration-originals.tar.xz",
+    "archive_sha256": "09e3928411cbc633f861aa0f038c99358c46afc569d3c944ea31f3bb3c66c7ad",
+    "boards": [
+      "pc",
+      "q35"
+    ],
+    "original_file_count_excluding_manifest": 129,
+    "source_commit": "9d209f389d6dd17cf2b0975f8f5cb7816bb7b51e",
+    "status": "FAIL_NON_DETECTION_RETAINED"
+  },
+  "schema": "heptakernel.syscall-capture-qemu-df-observation.v1",
+  "source_analysis": "CPUArchState.eflags excludes DF during emulation. helper_syscall saves compute_eflags in R11, but loads flags from env->eflags. cpu_load_eflags unconditionally derives env->df from that value. This explains the observed cleared live DF despite FMASK=0x200.",
+  "status": "OBSERVED_CONTROL_NON_DETECTION",
+  "subject_binary_patched": false
 }
