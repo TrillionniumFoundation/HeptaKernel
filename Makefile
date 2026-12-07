@@ -3364,3 +3364,4 @@ include tools/vfs_native_return.mk
 include tools/vfs_guest_file_reexec.mk
 include tools/vfs_native_exec_return.mk
 include tools/kernel_rf.mk
+include tools/kernel_rf_pit.mk
