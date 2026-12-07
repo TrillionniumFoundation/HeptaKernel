@@ -3382,3 +3382,5 @@ include tools/vfs_iovec.mk
 include tools/net_pit_clock.mk
 
 include tools/net_tcp6_linux_peer.mk
+
+include tools/vfs_native_syscall_capture.mk

@@ -59,7 +59,11 @@ guest_native_syscall_setup64:
     orq $3, %rax
     cmpq %rax, pml4+2048(%rip)
     jne guest_native_msr_bad64
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    leaq native_vfs_syscall_dispatch(%rip), %rax
+#else
     leaq syscall_kernel_entry64(%rip), %rax
+#endif
     movabsq $0xffff800000000000, %rdx
     addq %rdx, %rax
     cmpq %rax, syscall_expected_lstar(%rip)

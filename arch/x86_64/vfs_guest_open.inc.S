@@ -22,6 +22,9 @@
 #endif
 .set GOPEN_HIGH, 0xa5c31f4800000000
 
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+#include "vfs_guest_native_capture.inc.S"
+#else
 gopen_entry:
     /* First memory operation exchanges only supervisor storage: no push or
      * read/write through the user RSP precedes the kernel-stack switch.
@@ -109,6 +112,7 @@ gopen_entry:
     xchgq %rsp, gopen_stack_exchange(%rip)
     sysretq
 #endif
+#endif /* legacy raw entry */
 
 gopen_dispatch:
     subq $8, %rsp
@@ -592,6 +596,10 @@ gopen_fcntl:
     jmp gopen_dispatch_return
 
 gopen_fault:
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    testb $3, 8(%rsp)
+    jz gopen_capture_ud
+#endif
 #ifdef HEPTAKERNEL_NATIVE_USER_RETURN
     testb $3, 8(%rsp)
     jz gopen_native_ud
@@ -712,6 +720,9 @@ gopen_result: .quad 0
 gopen_answer: .quad 0
 gopen_request_length: .quad 0
 gopen_saved: .zero 120
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    .zero 8                  /* native adapter's captured user RSP */
+#endif
 gopen_q: .zero 48
 gopen_backend_q: .zero 40
 gopen_route_q: .zero 24

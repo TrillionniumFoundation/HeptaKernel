@@ -479,6 +479,35 @@ inspection could rewrite its input before its hash was reported. The checksum
 test now uses a separate inspection output and verifies the original native
 object/shared library remain unchanged. The native machine text is unchanged.
 
+## Native raw SYSCALL in the canonical VFS path
+
+The qualified raw SYSCALL profile now serves the six canonical open, positional
+I/O, seek, truncate, descriptor-replacement and truncating-open configurations.
+The actual LSTAR target is the native HIA export. New native HIA modules install
+the bounded GS descriptor, adapt the complete captured integer frame and publish
+the result before the original native SWAPGS/IRET return. The boot object has
+no SWAPGS, IRETQ or SYSRETQ and excludes the legacy `gopen_entry` in this profile.
+An explicitly non-HIA callback still coordinates the existing VFS owners and
+independent observations; this is not general syscall dispatch or SMP closure.
+
+The final Make campaign passes 130 actual PC/Q35 executions: 124 existing
+profile/control runs and six new composition-control runs. The existing cases
+produce 2,582 captured frames and 2,580 returns; the two expected overflow
+controls stop before return. The new composition controls add four captures
+and four returns. The separate native frame oracle passes 759 cases, 1,518
+guard-page calls and five compiled controls. Six legacy configurations retain
+identical preprocessed sources with the new macro disabled. The original
+older-host O_TRUNC ordering differences remain recorded, not credited as
+matches. All 128 executed inputs are reread unchanged.
+
+Complete source/object/image identities, every original guest record and trace,
+the initial failed development campaign, and the final evidence manifest are
+in `validation/native-vfs-syscall-capture-20261207/`. The Makefile and workflow
+are separately bound after execution; a submitted remote workflow is not a
+local execution receipt. Mixed IRQ/NMI composition, TLS/process replacement,
+exec-context integration and physical hardware remain open. All 17 full gates
+and 422 complete syscall obligations remain pending.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

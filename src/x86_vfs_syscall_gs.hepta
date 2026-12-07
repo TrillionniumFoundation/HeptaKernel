@@ -1,0 +1,91 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(descriptor:u64,callback:u64,stack:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(descriptor:u64,callback:u64,stack:u64)
+  live_flags:u64 = x86.rflags.read()
+  blocked:u64 = const() {"value":512}
+  enabled:u64 = bit.and(live_flags,blocked)
+  zero:u64 = const() {"value":0}
+  quiet:bool = compare.eq(enabled,zero)
+  branch quiet geometry(descriptor,callback,stack) bad_interrupts()
+block geometry(gd:u64,gc:u64,gs:u64)
+  lo:u64 = const() {"value":1048576}
+  end:u64 = const() {"value":4194304}
+  last:u64 = const() {"value":4194288}
+  low_stack:u64 = const() {"value":1310720}
+  mask:u64 = const() {"value":15}
+  dz:u64 = bit.and(gd,mask)
+  sz:u64 = bit.and(gs,mask)
+  z:u64 = const() {"value":0}
+  da:bool = compare.eq(dz,z)
+  sa:bool = compare.eq(sz,z)
+  dl:bool = compare.ge(gd,lo)
+  dh:bool = compare.le(gd,last)
+  cl:bool = compare.ge(gc,lo)
+  ch:bool = compare.lt(gc,end)
+  sl:bool = compare.ge(gs,low_stack)
+  sh:bool = compare.le(gs,end)
+  dr:bool = bool.and(dl,dh)
+  cr:bool = bool.and(cl,ch)
+  sr:bool = bool.and(sl,sh)
+  dok:bool = bool.and(dr,da)
+  sok:bool = bool.and(sr,sa)
+  pair:bool = bool.and(dok,sok)
+  valid:bool = bool.and(pair,cr)
+  branch valid separate(gd,gc,gs) bad_argument()
+block separate(sd:u64,sc:u64,ss:u64)
+  stack_bytes:u64 = const() {"value":262144}
+  stack_low:u64 = int.sub.wrap(ss,stack_bytes)
+  extent:u64 = const() {"value":16}
+  descriptor_end:u64 = int.add.wrap(sd,extent)
+  below:bool = compare.le(descriptor_end,stack_low)
+  above:bool = compare.ge(sd,ss)
+  outside:bool = bool.or(below,above)
+  branch outside descriptor_words(sd,sc,ss) bad_argument()
+block descriptor_words(wd:u64,wc:u64,ws:u64)
+  offset:u64 = const() {"value":8}
+  top_address:u64 = int.add.wrap(wd,offset)
+  target:u64 = call(wd) {"function":"word"}
+  top:u64 = call(top_address) {"function":"word"}
+  callback_equal:bool = compare.eq(target,wc)
+  stack_equal:bool = compare.eq(top,ws)
+  valid_words:bool = bool.and(callback_equal,stack_equal)
+  branch valid_words current(wd) bad_argument()
+block current(cd:u64)
+  user_index:u32 = const() {"value":3221225729}
+  kernel_index:u32 = const() {"value":3221225730}
+  user:u64 = x86.msr.read(user_index)
+  kernel:u64 = x86.msr.read(kernel_index)
+  nothing:u64 = const() {"value":0}
+  user_empty:bool = compare.eq(user,nothing)
+  kernel_empty:bool = compare.eq(kernel,nothing)
+  initial:bool = bool.and(user_empty,kernel_empty)
+  branch initial install(cd) stale_snapshot()
+block install(accepted:u64)
+  index:u32 = const() {"value":3221225730}
+  _ = x86.msr.write(index,accepted)
+  success:u64 = const() {"value":0}
+  ret(success)
+block bad_interrupts()
+  busy:u64 = const() {"value":16}
+  ret(busy)
+block bad_argument()
+  invalid:u64 = const() {"value":6}
+  ret(invalid)
+block stale_snapshot()
+  stale:u64 = const() {"value":9}
+  ret(stale)
+end
+fn word(address:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(address:u64)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end

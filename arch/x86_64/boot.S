@@ -2606,11 +2606,18 @@ rsp0_ring3_exercise64:
     jne fail64
 #endif
 #ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    leaq native_vfs_syscall_dispatch(%rip), %rdi
+#else
     leaq syscall_kernel_entry64(%rip), %rdi
+#endif
     movabsq $0xffff800000000000, %r8
     addq %r8, %rdi
     movq %rdi, syscall_expected_lstar(%rip)
     call guest_native_syscall_setup64
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    call gopen_capture_setup
+#endif
 #else
     movl $0xc0000081, %ecx       /* IA32_STAR */
     xorl %eax, %eax
@@ -3113,7 +3120,12 @@ rsp0_ring3_fault64:
  * switch to a supervisor stack before any push, call or memory-return. */
 syscall_kernel_entry64:
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    /* The raw native HIA export is the actual LSTAR target. */
+    jmp fail64
+#else
     jmp gopen_entry
+#endif
 #endif
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_IO
     jmp gio_entry
@@ -3586,7 +3598,7 @@ pread_done:
     jne fail64
     movl $0x601000, %esi
 #endif
-#if defined(HEPTAKERNEL_NATIVE_USER_RETURN) && defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN)
+#if (defined(HEPTAKERNEL_NATIVE_USER_RETURN) || defined(HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE)) && defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN)
     /* This generic path is unreachable in canonical VFS. Do not retain an
      * assembly privilege-return fallback in its native-return configuration. */
     jmp fail64

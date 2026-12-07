@@ -99,9 +99,13 @@ remain unfinished.
 - A separate native HIA SYSCALL profile now captures raw CPL3 entry directly
   through LSTAR, switches from user GS to its dedicated kernel descriptor,
   preserves the full integer frame and returns through native IRET. Original
-  and integration campaigns each retain 210 actual guest runs. Existing VFS
-  callers, mixed IRQ/NMI handling and general context ownership remain separate
-  integration work; the documented direct-CLD emulator limitation is preserved.
+  and integration campaigns each retain 210 actual guest runs. A subsequent
+  canonical VFS composition now points LSTAR directly at that native export:
+  six existing guest profiles and their controls pass 130 PC/Q35 executions.
+  HIA installs the GS descriptor, adapts the complete integer frame and
+  publishes the syscall result before native return. VFS coordination remains
+  assembly; mixed IRQ/NMI handling and general context ownership remain open.
+  The documented direct-CLD emulator limitation is preserved.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -150,8 +154,9 @@ Most user/file/device fixtures use one CPU and exclusive ownership; the
 separate two-CPU campaigns cover only their declared ownership protocols.
 General process lifecycle, Linux ABI coverage, SMP integration, persistent
 filesystems, socket networking and the driver/platform matrix remain open.
-The integrated closure check after native e1000 INTx counts 262 HIA sources and
-37 non-HIA target source files under `src`/`arch`. All 17 whole-system gates
+The source ledger records both native HIA and remaining non-HIA target files
+under `src`/`arch`; exact checkpoint counts are retained with each campaign.
+All 17 whole-system gates
 and 422 complete syscall-table obligations remain pending. Component success does not close those
 broader obligations. The exact source and CI receipts are linked from
 [docs/implementation-status.md](docs/implementation-status.md).
@@ -174,6 +179,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Actual native PIC/PIT IRQ capture and return](docs/native-kernel-rf-pit.md)
 - [Actual native e1000 INTx completion](docs/native-e1000-irq.md)
 - [Repeated file exec with full native return](docs/native-file-reexec-user-return.md)
+- [Native raw SYSCALL entry in canonical VFS guests](docs/native-vfs-syscall-capture.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).
