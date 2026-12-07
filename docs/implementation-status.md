@@ -738,6 +738,16 @@ no VM or conformance credit. Native raw capture combined with actual exec,
 general fcntl commands, process-owned tables, SMP and persistent filesystems
 remain separate work. Full Linux acceptance remains HOLD.
 
+The subsequent exact-tree progress checkpoint at
+`86f252db44295ee4a8ebad3aee87e0f89fafed3b` contains 277 HIA sources and 40
+non-HIA target source files. Its isolated Git-object materialization excludes
+all parallel unpublished work. The updated ledger records the five scalar,
+device, lifecycle, Linux-recovery and flags increments without promoting any
+gate or syscall status. All 17 full gates, 422 complete syscall rows and full
+source-family obligations remain pending. The unchanged closure regression
+rejects twelve malformed manifests and holds a false completion declaration.
+See `validation/native-integration-checkpoint-20261207-v2/`.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed
