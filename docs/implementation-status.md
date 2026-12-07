@@ -1039,6 +1039,39 @@ execution credit. Scalar linking does not yet admit the default three-view
 entry to this profile, cross-object borrowed views, or a combined VFS owner.
 Full Linux acceptance remains HOLD.
 
+## Execution-pin I/O: completed host evidence
+
+`src/x86_vfs_exec_io_syscalls.hepta` adds a separate 9024-byte state profile to
+native read/write. Its 41 functions retain the complete prior 38-function I/O
+closure byte for byte, with a new public entry and two explicit typed pin
+adapters. The additional checks reject malformed pins and active writable OFDs
+as inconsistent internal state with EIO; the latter is an explicit strengthening
+of this bounded profile, not a Linux write/ETXTBSY claim. Every pin byte remains
+read only, and ordinary earlier FD and user-window errors keep their precedence.
+
+The retained completed host campaign has 3195 full-state/full-window differential
+cases, 30 protected-memory calls, 11 normally returned compiled controls and
+432 actual Linux I/O comparisons with an inactive pin. The one attempted PC
+guest failed the existing capture fixture's stack-canary check on the first
+syscall of its new program, before entering the new I/O implementation. The raw
+stream has 39 captures, 38 admitted/returned frames and one exec publication;
+the new I/O observation file is empty. Q35 and guest controls did not run.
+This increment therefore has zero qualified guest runs and no main Make or CI
+integration. The five unfinished guest files are archived development inputs,
+not published runtime sources.
+
+An automatic safety review interrupted further work on that guest branch.
+Subsequent collection and root review only read/hash existing bytes, inspect
+ELF sections and compress evidence. No further compilation, target calls or
+VM execution occurred. Independent root readback verifies all 505 payloads,
+17 object/shared-text pairs, all 38 original function bodies, the three new
+function adaptations, 29 recorded live host inputs and four tool identities.
+It also independently parses the failed raw stream and confirms exit 35 and
+zero new I/O bytes. These checks add no native/VM execution credit.
+
+See [the exact scope](native-vfs-exec-io-host.md) and
+`validation/native-vfs-exec-io-host-20261207/`. Full Linux acceptance remains HOLD.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

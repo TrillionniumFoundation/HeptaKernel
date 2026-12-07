@@ -176,6 +176,8 @@ remain unfinished.
 - A fixed upstream source/ABI ledger and a full-acceptance command that continues
   to report `HOLD` while any required implementation or evidence is missing.
 
+A separate 9024-byte execution-pin I/O profile has completed host evidence: 3195 full-state cases, 30 protected-memory calls, 11 compiled controls and 432 actual Linux I/O comparisons with an inactive pin. Its one attempted guest run failed before reaching the new entry, so this increment has zero qualified guest runs and no main Make/CI integration. The retained failure and the completed host artifacts are documented in [native execution-pin I/O host evidence](docs/native-vfs-exec-io-host.md).
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
@@ -271,6 +273,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native canonical read/write coordination and byte publication](docs/native-vfs-io-syscalls.md)
 - [Native openat allocation, truncation and executable-pin coordination](docs/native-vfs-open-syscalls.md)
 - [Native HIA typed scalar object linking and prelink admission](docs/native-hia-scalar-link.md)
+- [Execution-pin I/O: completed host evidence and unfinished guest boundary](docs/native-vfs-exec-io-host.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).
