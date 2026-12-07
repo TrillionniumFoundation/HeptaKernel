@@ -75,7 +75,7 @@ EXPLORATORY_CONTROLS = {
     "deleted-cld": {
         "old": "    emit(o, w, 0xfc)\n",
         "new": "",
-        "case": "direction-flag", "meaning": "Live DF reaches the native callback, which refuses the actual state.",
+        "case": "direction-flag", "meaning": "The locked QEMU TCG oracle currently does not distinguish deletion of production CLD; an explicit exploratory run must remain FAIL.",
     },
 }
 

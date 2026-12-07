@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 from test_guest_native_syscall_setup import ROOT, bind, compile_object, run, sha
-from build_syscall_capture_compiler_control import CONTROLS, PROBES
+from build_syscall_capture_compiler_control import CONTROLS, PROBES, EXPLORATORY_CONTROLS
 
 sys.path.insert(0, str(ROOT))
 from tools import bootstrap_hia_syscall_capture as capture_bootstrap
@@ -337,7 +337,11 @@ def check_control(receipt, kind, case, image, shape):
     descriptor, top = meta[13:15]
     if kind in ("deleted-entry-swapgs", "premature-user-stack-push"):
         address = USER_GS + 8 if kind == "deleted-entry-swapgs" else expected[18] - 8
-        assert (event["vector"], event["error"], event["cpl"], event["rip"]) == (14, 2, 0, meta[15])
+        # Locked QEMU TCG faults during the initial read of the memory XCHG;
+        # its observed PF error is 0. The premature PUSH is a write fault (2).
+        # Both must fault at the exact raw entry, with their distinct CR2.
+        error = 0 if kind == "deleted-entry-swapgs" else 2
+        assert (event["vector"], event["error"], event["cpl"], event["rip"]) == (14, error, 0, meta[15])
         assert meta[2] == address and event["registers"]["rsp"] == expected[18]
         assert meta[5:7] == (USER_GS, descriptor) and state[1] == top and state[2] == 0
         assert record["raw_frame"] == (0,) * 20 and user[0] == 0
@@ -392,7 +396,8 @@ def main():
     control_source = parser.add_mutually_exclusive_group()
     control_source.add_argument("--controls-dir", type=Path)
     control_source.add_argument("--upstream-root", type=Path)
-    parser.add_argument("--control", action="append", choices=sorted({**CONTROLS, **PROBES}))
+    parser.add_argument("--control", action="append",
+                        choices=sorted({**CONTROLS, **PROBES, **EXPLORATORY_CONTROLS}))
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -458,7 +463,7 @@ def main():
                 changed = compile_object(executable, (ROOT / TERMINAL).read_bytes(),
                                          out / ("control-object-" + name), alias="native_syscall_capture")
                 control_modules = {**modules, "capture": changed}
-                case = cases()[{**CONTROLS, **PROBES}[name]["case"]]
+                case = cases()[{**CONTROLS, **PROBES, **EXPLORATORY_CONTROLS}[name]["case"]]
                 label = "control-" + name
                 image = build(out, label, case, control_modules)
                 report["images"][label] = image
