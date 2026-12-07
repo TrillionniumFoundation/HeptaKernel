@@ -1,7 +1,8 @@
 # Bounded vectored RAM I/O: fixed-source contract
 
-Implementation work is in progress. This document records the audited contract;
-it is not an execution result or a claim of full Linux acceptance.
+This document records the audited source contract. The executed native and guest
+results, exact interface, and limits are in [the vectored I/O qualification](vfs-guest-iovec.md).
+Neither document claims full Linux acceptance.
 
 The source target is the repository lock's Linux 7.3.4 commit
 `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`. The host oracle records its actual
@@ -44,6 +45,7 @@ Primary sources:
 - [include/linux/fs.h](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/fs.h): `MAX_RW_COUNT`.
 - [arch/x86/include/asm/uaccess_64.h](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/uaccess_64.h): `valid_user_address`, `__access_ok`.
 - [arch/x86/kernel/cpu/common.c](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/kernel/cpu/common.c): `USER_PTR_MAX` initialization.
+- [arch/x86/include/asm/page_64.h](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/page_64.h): `task_size_max`, including the four-level `(1 << 47) - PAGE_SIZE` limit used by this profile.
 - [mm/filemap.c](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/mm/filemap.c): `generic_perform_write` short-copy retry and positive `written` precedence.
 - [mm/shmem.c](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/mm/shmem.c): tmpfs write iteration.
 
