@@ -97,7 +97,7 @@ def traffic(rng):
             request = (udp6.zero_checksum_packet(rng, i + 100) if kind == "zero-checksum" else
                        udp6.packet(rng, i + 100, max(length, 17)))
             bad = udp6.corrupt(request, kind)
-        if i % 11 == 0:
+        if i % 11 == 0 and protocol != 5:
             unknown = bytearray(valid)
             unknown[12:14] = struct.pack("!H", (0x8100, 0x88A8, 0x88CC)[protocol % 3])
             bad, kind = bytes(unknown), "unsupported-ether-type"

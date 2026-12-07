@@ -120,6 +120,7 @@ def main():
         MCAST, MCAST_OBSERVER, BOOT, LINKER, ROOT / "tests/fixtures/net_burst_observer.S", Path(__file__)]
     paths += [ROOT / ("tests/" + n + ".py") for n in ("net_ipv6_support", "net_arp_support", "net_icmp4_support",
         "test_net_discovered_endpoint", "test_net_discovered_pci", "test_net_ndp_qemu")]
+    paths += [ROOT / "tests/net_udp6_support.py", ROOT / "tests/test_net_udp6.py"]
     hashes = {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in paths}
     report = {"schema": "heptakernel.ipv4-neighbor-learning.v1", "status": "FAIL", "cases": [],
               "source_sha256": hashes, "core_compiler_sha256": CORE_SHA,
