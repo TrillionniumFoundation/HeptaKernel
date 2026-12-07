@@ -534,6 +534,39 @@ estimation, congestion control, multiple-flight operation or socket syscalls.
 Actual device integration is still separate. All 17 full gates and 422 complete
 syscall obligations remain pending.
 
+## Phase-masked native INTx with actual bursts and Linux TCP
+
+A separate HIA owner closes the original e1000 INTx failure observed when a
+new RX cause arrived around TX acknowledgement. It enables only the current
+phase's cause, disables both causes before reading ICR, accepts a combined cause
+only with the required descriptor completion, and verifies controller deassert
+before EOI. Worker entries require IMS0 before mutation. After releasing the
+current RX, one next-descriptor observation restores any cleared notification
+through native ICS; subsequent IRQ admission still independently verifies DD.
+
+Both PC and Q35 pass an unpaced actual Linux 7.3.4 socket counterpart: four
+successful VM exits, 15 RX/13 TX and 28 exact native IRQ records per board,
+five binary echo lengths totaling 1,095 bytes, and a positive-length EOF read.
+The existing pinned Linux image/configuration are reused and identified; the
+HIA objects are freshly rebuilt twice and bound to the executed image. Host
+relay code forwards original bytes without synthesized packets or pacing.
+
+A separate sixteen-run directed burst/control campaign observes 262 actual
+hardware IRQs. Both reply-burst runs consume 35 frames across the ring and
+capture a real TX `ICR=0x81`; both drop-burst runs independently exercise
+continuation. Quiet-gap runs prove empty descriptors and HLT before recovery.
+Skipped ICR clear, missing ICS, wrong phase mask, a false RX cause without DD,
+and worker admission with IMS enabled are each detected through exact native
+guards or explicit live stalled-state evidence, never through a timeout.
+
+The original failure, later observer-only development failures and all final
+raw evidence remain retained. Final Linux and burst source/tool inputs are
+reread unchanged. See `validation/native-coalesced-intx-20261207/` and
+`docs/native-e1000-coalesced-irq.md`. This closes the demonstrated combined-cause
+and bounded burst defect for the fixed exclusive BSP profile. Shared IRQ,
+MSI/MSI-X, SMP, arbitrary ring pressure, physical hardware and Hepta socket
+syscalls remain open. All full Linux gates remain HOLD.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed
@@ -547,10 +580,10 @@ syscall obligations remain pending.
    file-backed execve path is qualified only for its bounded single-owner
    profile. Extend
    native physical allocation into general user mmap/munmap ownership.
-3. Extend the composed six-protocol device path and bounded INTx completion
-   with integrated TCP and actual guest socket data flow. Qualify shared IRQ/
-   burst ownership, dynamic resource allocation, IOMMU isolation and physical
-   devices.
+3. Extend the composed seven-protocol device path, bounded native burst service
+   and actual Linux TCP counterpart into general Hepta socket data flow.
+   Qualify shared IRQs, arbitrary queue pressure, dynamic resource allocation,
+   IOMMU isolation and physical devices.
 4. Complete memory ownership/concurrency, scheduler/process lifecycle, signals,
    security isolation, persistent VFS/storage and all architecture/driver
    requirements in the original ledger.

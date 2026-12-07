@@ -3386,3 +3386,6 @@ include tools/net_tcp6_linux_peer.mk
 include tools/vfs_native_syscall_capture.mk
 
 include tools/net_tcp6_retransmit.mk
+
+include tools/net_irq_coalesced.mk
+include tools/net_irq_coalesced_burst.mk

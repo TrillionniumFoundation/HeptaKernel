@@ -90,8 +90,10 @@ remain unfinished.
 - Actual e1000 legacy INTx enters the native RF-preserving handler and HIA
   completion/EOI state machine. A sleeping worker submits and releases native
   descriptors with one external frame in flight; malformed traffic and ring
-  wraps retain exact recovery evidence. General shared IRQ and burst service
-  remain open.
+  wraps retain exact recovery evidence. A new phase-masked HIA path handles
+  combined RX/TX causes and bounded real-DMA bursts across the ring. PC/Q35
+  tests pass both unpaced Linux socket counterparts and sixteen directed
+  burst/control runs. Shared IRQs and arbitrary queue pressure remain open.
 - The seven-protocol TCP6 endpoint now also runs through the real legacy-INTx
   worker. Native queue publication, hardware RX/TX completion and EOI are
   checked against complete TCP state and external replies. The qualified
@@ -137,6 +139,7 @@ make test-x86-kernel-rf-pit HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kerne
 make test-net-e1000-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-tcp6-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-tcp6-retransmit-native HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
+make test-net-irq-coalesced HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler LINUX_REFERENCE_NET_BUILD=/absolute/path/to/network-build
 make test-x86-syscall-capture HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler HEPTA_SYSCALL_CAPTURE_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
@@ -184,6 +187,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native IPv6 UDP device composition](docs/net-udp6-native.md)
 - [Actual native PIC/PIT IRQ capture and return](docs/native-kernel-rf-pit.md)
 - [Actual native e1000 INTx completion](docs/native-e1000-irq.md)
+- [Native phase-masked INTx, real bursts and Linux TCP counterpart](docs/native-e1000-coalesced-irq.md)
 - [Native TCP6 deadline and retransmission ownership](docs/net-tcp6-retransmit-native.md)
 - [Repeated file exec with full native return](docs/native-file-reexec-user-return.md)
 - [Native raw SYSCALL entry in canonical VFS guests](docs/native-vfs-syscall-capture.md)
