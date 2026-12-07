@@ -158,6 +158,8 @@ clock_wait_check:
     cmpq $22,%rax
     jae clock_wait_done
 clock_wait_sleep:
+    incq clock_wait_attempts(%rip)
+    movq clock_wait_attempts(%rip),%r10
     SAVE_GPRS
 clock_wait_halt:
     sti
@@ -171,6 +173,10 @@ clock_wait_done:
     popq %rbp
     ret
 clock_dump:
+    movq clock_wait_attempts(%rip),%rax
+    movq %rax,clock_probe_data+48(%rip)
+    movq wakeups(%rip),%rax
+    movq %rax,clock_probe_data+56(%rip)
     leaq clock_dump_magic(%rip),%rsi
     movl $5,%ecx
     call clock_dump_bytes
@@ -193,4 +199,5 @@ clock_dump_magic: .ascii "PCLK1"
 .balign 16
 clock_sample_buffer: .skip 320
 clock_probe_data: .skip 64
+clock_wait_attempts: .skip 8
 .section .note.GNU-stack,"",@progbits

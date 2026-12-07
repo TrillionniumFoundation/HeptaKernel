@@ -112,7 +112,7 @@ def clock_records(directory, board, binding, events, kind):
     assert count <= 512 and header[6] <= count
     assert 58976 <= header[7] <= 60000 and header[13:] == (0, 0, 0)
     assert probe[2:4] == (0xB0, 0xB0) and probe[4:6] == (0, 0)
-    assert probe[6:] == (0, 0) and all(value <= 0xFFFF for value in probe[:2])
+    assert all(value <= 0xFFFF for value in probe[:2])
     timer_events = [event for event in events[:-1] if event["vector"] == 32]
     unreturned = 1 if kind == "wrong-clock-eoi" else 0
     assert len(timer_events) == count + unreturned
@@ -184,6 +184,42 @@ def clock_records(directory, board, binding, events, kind):
         raw_sha256=sha(raw), samples_sha256=sha(sample_raw))
 
 
+def wait_records(events, clock, extra, binding, kind):
+    """Bind each STI/HLT attempt, including back-to-back IRQs, to full CPU state.
+
+    IRQ0 and INTx can both return to the same CLI instruction before the worker
+    executes it once. A test-only r10 generation identifies that one wait; all
+    events in its group must retain the exact GPR image and return frame. The
+    subsequent CHECK_GPRS covers one complete wait, not one interrupt source.
+    """
+    attempts, observed_wakeups = clock["probe"][6:]
+    completed = kind in ("positive", "read-control")
+    waiting_events = events[:-1] + (events[-1:] if kind == "masked-ims" else [])
+    assert waiting_events and 1 <= attempts < 1048576
+    groups = []
+    for event in waiting_events:
+        number = event["registers"]["r10"]
+        if not groups or number != groups[-1][0]:
+            assert number == len(groups) + 1, "missing or repeated wait generation"
+            groups.append((number, []))
+        group = groups[-1][1]
+        if group:
+            first = group[0]
+            assert event["registers"] == first["registers"]
+            assert (event["rip"], event["cs"], event["cpl"]) == (first["rip"], first["cs"], first["cpl"])
+            assert (event["rflags"] ^ first["rflags"]) & ~0x10000 == 0
+        group.append(event)
+    assert len(groups) == attempts
+    expected_wakeups = attempts if completed else attempts - 1
+    assert extra[:2] == (expected_wakeups,) * 2
+    assert observed_wakeups == expected_wakeups
+    return dict(attempts=attempts, completed=expected_wakeups,
+        groups=[dict(generation=number, vectors=[event["vector"] for event in group],
+                     rip=group[0]["rip"], full_gprs=group[0]["registers"])
+                for number, group in groups],
+        grouped_interrupts=sum(len(group) - 1 for number, group in groups))
+
+
 def inspect(directory, board, kind, binding, peer, expected, qualification, raw_subject, host_observer):
     trace = (directory / (board + ".trace.log")).read_text()
     events = irq.hardware_events(trace)
@@ -197,6 +233,7 @@ def inspect(directory, board, kind, binding, peer, expected, qualification, raw_
     assert trace.count("Servicing hardware INT=0x20") == sum(event["vector"] == 32 for event in events[:-1])
     clock = clock_records(directory, board, binding, events, kind)
     published_clock = clock["published_epochs"]
+    waits = wait_records(events, clock, extra, binding, kind)
     if kind == "wrong-clock-eoi":
         assert peer["exit"] == 35 and peer["serial"][9:] == "RFR"
         assert len(events) == 2 and events[0]["vector"] == 32 and events[-1]["vector"] == 6
@@ -210,15 +247,18 @@ def inspect(directory, board, kind, binding, peer, expected, qualification, raw_
         assert clock["header"][1:3] == (2, 0) and clock["header"][8:11] == (1, 1, 0xB0)
         assert (directory / (board + ".owner.bin")).read_bytes() == b""
         return dict(status="PASS", kind=kind, board=board, clock=clock, full_hardware_events=events,
-            raw_diagnostic=diagnostic, raw_extra=extra, native_exact_refusal=True)
+            raw_diagnostic=diagnostic, raw_extra=extra, waits=waits, native_exact_refusal=True)
 
     # Reuse the existing complete network oracle through an explicit derived
     # view. No raw file or event is changed. Full timer frames are checked above;
-    # total native returns must equal network publications plus timer epochs.
+    # each wait has already been checked against its complete hardware-event
+    # group above. The old single-source oracle's "extra" counters express one
+    # interrupt per wait; its derived view receives network publication counts,
+    # while the actual complete wait counts remain in raw_extra and waits.
     network_events = [event for event in events[:-1] if event["vector"] != 32] + events[-1:]
-    assert extra[:2] == (state[8] + published_clock,) * 2
+    assert len(events) - 1 == state[8] + published_clock + (0 if kind in ("positive", "read-control", "masked-ims") else 1)
     assert diagnostic[23] == (0xFB if kind in ("positive", "read-control") else 0xFA)
-    projected_extra = (extra[0] - published_clock, extra[1] - published_clock, *extra[2:])
+    projected_extra = (state[8], state[8], *extra[2:])
     projected_diagnostic = tuple(diagnostic[:23]) + (diagnostic[23] | 1,) + tuple(diagnostic[24:])
     original_events, original_parse = irq.hardware_events, irq.parse_diagnostic
     def network_trace(value):
@@ -237,8 +277,8 @@ def inspect(directory, board, kind, binding, peer, expected, qualification, raw_
             assert (directory / (board + ".owner.bin")).read_bytes() == b""
     finally:
         irq.hardware_events, irq.parse_diagnostic = original_events, original_parse
-    result.update(clock=clock, full_hardware_events=events, raw_diagnostic=diagnostic, raw_extra=extra,
-        projection="network events and native-return counts excluding separately checked timer epochs; PIC mask viewed with IRQ0 excluded")
+    result.update(clock=clock, waits=waits, full_hardware_events=events, raw_diagnostic=diagnostic, raw_extra=extra,
+        projection="network events and publication counts after independent full wait-group validation; PIC mask viewed with IRQ0 excluded")
     return result
 
 

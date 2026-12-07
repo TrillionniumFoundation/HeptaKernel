@@ -417,6 +417,8 @@ long_entry:
     je \label\()_ready
     cmpq $\pending,IRQ_STATE+48
     jne fail64
+    incq clock_wait_attempts(%rip)
+    movq clock_wait_attempts(%rip),%r10
     SAVE_GPRS
 \label\()_halt:
     sti
