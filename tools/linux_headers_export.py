@@ -16,6 +16,7 @@ import importlib.util
 import json
 import lzma
 import os
+import posixpath
 from pathlib import Path, PurePosixPath
 import platform
 import re
@@ -75,11 +76,25 @@ def source_selected(path: str, arches: set[str]) -> bool:
         return False
     if (name.startswith("Makefile") or name == "Kbuild" or name.startswith("Kbuild.")
             or "/include/uapi/" in path or "/kernel/syscalls/" in path
-            or "/entry/syscalls/" in path):
+            or "/entry/syscalls/" in path
+            or (len(parts) == 4 and parts[2] == "tools" and name.startswith("syscall")
+                and name.endswith(".tbl"))):
         return True
     # arm's archheaders target uses tools/uapi; UML delegates an asm-generic
     # pass to x86, whose existing non-UAPI headers affect fallback selection.
     return path.startswith(("arch/arm/tools/", "arch/x86/include/asm/"))
+
+
+def source_link_destination(path: str, data: bytes, inputs: dict[str, dict]) -> str:
+    """Allow only a pinned relative link directly to a selected regular file."""
+    target = data.decode("utf-8")
+    if (not target or target.startswith("/") or "\\" in target
+            or any(c in target for c in "\0\n\r\t")):
+        raise ValueError("unsafe source symlink target: " + path)
+    destination = relative_path(posixpath.normpath(posixpath.join(posixpath.dirname(path), target)))
+    if destination not in inputs or inputs[destination]["mode"] not in SOURCE.REGULAR:
+        raise ValueError("source symlink must target a selected regular input: " + path)
+    return destination
 
 
 def read_blobs(repo: Path, selected: list[dict], evidence: Path) -> dict[str, bytes]:
@@ -144,7 +159,7 @@ def prepare(repo: Path, lock: Path, inventory: Path, source: Path,
         path = raw_path.decode("utf-8")
         if source_selected(path, dependencies):
             relative_path(path)
-            if record["mode"] not in SOURCE.REGULAR:
+            if record["mode"] not in SOURCE.REGULAR | {"120000"}:
                 raise ValueError("nonregular selected source input: " + path)
             selected.append(record)
     evidence.mkdir(parents=True, exist_ok=True)
@@ -152,14 +167,23 @@ def prepare(repo: Path, lock: Path, inventory: Path, source: Path,
     if source.exists() and any(source.iterdir()):
         raise ValueError("source slice destination must be empty")
     source.mkdir(parents=True, exist_ok=True)
-    inputs = []
+    inputs = [{**record, "bytes": len(blobs[record["oid"]]),
+               "sha256": sha(blobs[record["oid"]])} for record in selected]
+    by_path = {record["path"]: record for record in inputs}
+    for record in inputs:
+        if record["mode"] == "120000":
+            data = blobs[record["oid"]]
+            record["symlink_target"] = data.decode("utf-8")
+            record["symlink_destination"] = source_link_destination(record["path"], data, by_path)
     for record in selected:
         data = blobs[record["oid"]]
         path = source / record["path"]
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-        path.chmod(int(record["mode"], 8) & 0o777)
-        inputs.append({**record, "bytes": len(data), "sha256": sha(data)})
+        if record["mode"] == "120000":
+            path.symlink_to(data.decode("utf-8"))
+        else:
+            path.write_bytes(data)
+            path.chmod(int(record["mode"], 8) & 0o777)
     artifact = write_rows(evidence / "source-inputs.jsonl.xz", inputs)
     result = {
         "schema": "heptakernel.headers-install-source-slice.v1",
@@ -169,6 +193,7 @@ def prepare(repo: Path, lock: Path, inventory: Path, source: Path,
         "selected_arch_labels": selected_arches,
         "source_dependency_arch_labels": sorted(dependencies),
         "source_input_count": len(inputs),
+        "source_symlink_count": sum(row["mode"] == "120000" for row in inputs),
         "source_input_bytes": sum(r["bytes"] for r in inputs),
         "source_inputs": artifact,
         "source_slice": str(source),
@@ -193,17 +218,34 @@ def load_source(source: Path, evidence: Path) -> tuple[dict, dict[str, dict]]:
         path = relative_path(row["path"])
         if path in inputs:
             raise ValueError("duplicate materialized source path")
+        inputs[path] = row
+    for path, row in inputs.items():
         actual = source / path
-        if not actual.is_file() or actual.is_symlink():
-            raise ValueError("materialized source is missing or nonregular: " + path)
-        data = actual.read_bytes()
+        if row["mode"] == "120000":
+            if not actual.is_symlink():
+                raise ValueError("materialized source symlink is missing: " + path)
+            data = os.fsencode(os.readlink(actual))
+            destination = source_link_destination(path, data, inputs)
+            if (row.get("symlink_target") != data.decode("utf-8")
+                    or row.get("symlink_destination") != destination
+                    or actual.resolve(strict=True) != (source / destination).resolve(strict=True)):
+                raise ValueError("materialized source symlink identity mismatch: " + path)
+        else:
+            if row["mode"] not in SOURCE.REGULAR or not actual.is_file() or actual.is_symlink():
+                raise ValueError("materialized source is missing or nonregular: " + path)
+            data = actual.read_bytes()
+            if stat.S_IMODE(actual.stat().st_mode) != (int(row["mode"], 8) & 0o777):
+                raise ValueError("materialized source identity mismatch: " + path)
         if (len(data) != row["bytes"] or sha(data) != row["sha256"]
                 or SOURCE.TREE.git_object_oid(b"blob", data) != row["oid"]
-                or stat.S_IMODE(actual.stat().st_mode) != (int(row["mode"], 8) & 0o777)):
+                or not actual.resolve(strict=True).is_relative_to(source.resolve())):
             raise ValueError("materialized source identity mismatch: " + path)
-        inputs[path] = row
-    actual_files = {p.relative_to(source).as_posix() for p in source.rglob("*")
-                    if p.is_file() or p.is_symlink()}
+    actual_files = set()
+    for path in source.rglob("*"):
+        if path.is_symlink() or path.is_file():
+            actual_files.add(path.relative_to(source).as_posix())
+        elif not path.is_dir():
+            raise ValueError("unmanifested special source path")
     if set(inputs) != actual_files or len(inputs) != report["source_input_count"]:
         raise ValueError("source slice path set/count mismatch")
     return report, inputs
@@ -247,6 +289,9 @@ def generated_provenance(name: str, file: Path, source: Path,
         kind = "TOPLEVEL_VERSION_HEADER"
         dependencies = {"Makefile"}
     else:
+        arch = name.split("/")[1]
+        dependencies.update({f"arch/{arch}/kernel/Makefile.syscalls",
+                             f"arch/{arch}/include/uapi/asm/Kbuild"})
         wrapper = re.fullmatch(rb"#include <asm-generic/([^>\n]+)>\n", data)
         if wrapper:
             kind = "ASM_GENERIC_WRAPPER"
@@ -264,8 +309,15 @@ def generated_provenance(name: str, file: Path, source: Path,
                         continue
                     if relative in inputs:
                         dependencies.add(relative)
+                elif token in inputs:
+                    dependencies.add(token)
             if any(p.endswith(".tbl") for p in dependencies):
                 kind = "SYSCALL_HEADER_FROM_TRACKED_TABLE"
+    # A symlink's blob identifies its literal target text. Bind the resolved
+    # selected file as well, so table contents are never confused with link text.
+    for path in list(dependencies):
+        if path in inputs and inputs[path]["mode"] == "120000":
+            dependencies.add(inputs[path]["symlink_destination"])
     witnesses = [i for i, line in enumerate(log.splitlines(), 1) if name in line]
     if not witnesses:
         raise ValueError("generated input has no original make-log witness: " + name)
@@ -273,8 +325,9 @@ def generated_provenance(name: str, file: Path, source: Path,
             "saved_generator_command": command,
             "saved_generator_command_sha256": sha(cmdfile.read_bytes()) if cmdfile.exists() else None,
             "make_log_line_witnesses": witnesses,
-            "rule_and_input_identities": [{"path": p, "oid": inputs[p]["oid"],
-                                            "sha256": inputs[p]["sha256"]}
+            "rule_and_input_identities": [{k: inputs[p][k] for k in
+                                            ("path", "mode", "oid", "sha256",
+                                             "symlink_target", "symlink_destination") if k in inputs[p]}
                                            for p in sorted(dependencies) if p in inputs],
             "meaning": "Executed upstream generation provenance; no ABI semantic/layout qualification"}
 
@@ -447,7 +500,9 @@ def campaign(source: Path, source_evidence: Path, arch: str, work: Path,
         # failed command output, generated files, prepared headers and installs.
         if shutil.disk_usage(checkpoint.parent).free < 10 * 1024 * 1024:
             raise RuntimeError("insufficient checkpoint space for complete originals")
-        with tarfile.open(checkpoint, "w:xz", preset=6) as archive:
+        # A 64 MiB dictionary retains repeated prepared/installed header trees
+        # together; no raw originals are omitted to reduce checkpoint size.
+        with tarfile.open(checkpoint, "w:xz", preset=9) as archive:
             archive.add(work, arcname="campaign-work")
             archive.add(evidence, arcname="campaign-evidence")
             archive.add(source_evidence, arcname="source-evidence")

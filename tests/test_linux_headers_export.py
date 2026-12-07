@@ -83,6 +83,69 @@ class HeadersExportTests(unittest.TestCase):
         for path in ["kernel/fork.c", "drivers/net/ethernet/e1000/e1000_main.c",
                      "arch/arm64/include/uapi/asm/a.h", "arch/x86/kernel/entry.c"]:
             self.assertFalse(EXP.source_selected(path, {"x86"}), path)
+        self.assertTrue(EXP.source_selected("arch/arm64/tools/syscall_64.tbl", {"arm64"}))
+        self.assertFalse(EXP.source_selected("arch/arm64/tools/sysreg", {"arm64"}))
+
+    def add_table_symlink(self):
+        target = "scripts/syscall.tbl"
+        data = b"0 common read sys_read\n"
+        put(self.source, target, data).chmod(0o644)
+        self.inputs[target] = {"path": target, "mode": "100644", "bytes": len(data),
+                               "sha256": EXP.sha(data), "oid": EXP.SOURCE.TREE.git_object_oid(b"blob", data)}
+        link = "arch/arm64/tools/syscall_64.tbl"
+        text = "../../../scripts/syscall.tbl"
+        path = self.source / link
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.symlink_to(text)
+        self.inputs[link] = {"path": link, "mode": "120000", "bytes": len(text),
+                            "sha256": EXP.sha(text.encode()),
+                            "oid": EXP.SOURCE.TREE.git_object_oid(b"blob", text.encode()),
+                            "symlink_target": text, "symlink_destination": target}
+        artifact = EXP.write_rows(self.evidence / "source-inputs.jsonl.xz", list(self.inputs.values()))
+        EXP.write_json(self.evidence / "source-preparation.json",
+                       {"source_inputs": artifact, "source_input_count": len(self.inputs)})
+        return link, target
+
+    def test_pinned_table_symlink_preserves_link_and_target_identities(self):
+        link, target = self.add_table_symlink()
+        _, actual = EXP.load_source(self.source, self.evidence)
+        self.assertEqual(actual[link]["symlink_destination"], target)
+        self.assertNotEqual(actual[link]["oid"], actual[target]["oid"])
+        (self.source / link).unlink()
+        (self.source / link).write_bytes((self.source / target).read_bytes())
+        with self.assertRaisesRegex(ValueError, "source symlink is missing"):
+            EXP.load_source(self.source, self.evidence)
+
+    def test_source_symlinks_cannot_escape_chain_or_target_unselected_paths(self):
+        link, target = self.add_table_symlink()
+        for value in [b"/etc/passwd", b"../../../../outside", b"missing.tbl",
+                      b"syscall_64.tbl", b"../../../scripts/syscall.tbl\n"]:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    EXP.source_link_destination(link, value, self.inputs)
+        (self.source / target).write_bytes(b"changed actual table")
+        with self.assertRaisesRegex(ValueError, "source identity mismatch"):
+            EXP.load_source(self.source, self.evidence)
+
+    def test_generated_table_provenance_binds_symlink_and_table(self):
+        link, target = self.add_table_symlink()
+        relative = "arch/arm64/include/generated/uapi/asm/unistd_64.h"
+        generated = put(self.build, relative, b"#define __NR_read 0\n")
+        generated.with_name("." + generated.name + ".cmd").write_text(
+            "savedcmd_" + relative + " := sh " + str(self.source / "scripts/syscallhdr.sh") +
+            " --abis common,64 " + str(self.source / link) + " " + relative + "\n")
+        provenance = EXP.generated_provenance(relative, generated, self.source, self.build,
+                                              self.inputs, "SYSHDR " + relative + "\n")
+        self.assertEqual(provenance["kind"], "SYSCALL_HEADER_FROM_TRACKED_TABLE")
+        dependencies = {row["path"]: row for row in provenance["rule_and_input_identities"]}
+        self.assertEqual(dependencies[link]["mode"], "120000")
+        self.assertEqual(dependencies[target]["oid"], self.inputs[target]["oid"])
+
+    def test_unmanifested_special_source_path_rejected(self):
+        import os
+        os.mkfifo(self.source / "unmanifested-fifo")
+        with self.assertRaisesRegex(ValueError, "unmanifested special source"):
+            EXP.load_source(self.source, self.evidence)
 
     def test_tracked_generated_and_excluded_export_records(self):
         headers, generated, excluded = self.collect()
