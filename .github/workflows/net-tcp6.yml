@@ -1,0 +1,146 @@
+name: Native HIA passive TCP6 connection owner
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/net-tcp6.yml
+      - Makefile
+      - arch/x86_64/net_tcp6_views.S
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-toolchain-lock.json
+      - src/net_e1000_split_queue.hepta
+      - src/net_ethernet_arp.hepta
+      - src/net_ethernet_endpoint.hepta
+      - src/net_ethernet_icmp4.hepta
+      - src/net_ethernet_icmp6.hepta
+      - src/net_ethernet_ndp.hepta
+      - src/net_ethernet_tcp6.hepta
+      - src/net_ethernet_udp.hepta
+      - src/net_ethernet_udp6.hepta
+      - src/x86_e1000_pci.hepta
+      - tests/fixtures/net_e1000.ld
+      - tests/fixtures/net_ipv6_e1000.S
+      - tests/fixtures/net_native_pci_observer.S
+      - tests/net_arp_support.py
+      - tests/net_icmp4_support.py
+      - tests/net_ipv6_support.py
+      - tests/net_ndp_support.py
+      - tests/net_tcp6_support.py
+      - tests/net_udp6_support.py
+      - tests/net_udp_support.py
+      - tests/test_net_arp.py
+      - tests/test_net_discovered_endpoint.py
+      - tests/test_net_discovered_pci.py
+      - tests/test_net_e1000_qemu.py
+      - tests/test_net_endpoint.py
+      - tests/test_net_icmp4.py
+      - tests/test_net_icmp6.py
+      - tests/test_net_ipv6_native.py
+      - tests/test_net_ipv6_qemu.py
+      - tests/test_net_native_pci.py
+      - tests/test_net_ndp.py
+      - tests/test_net_ndp_qemu.py
+      - tests/test_net_neighbor_learning.py
+      - tests/test_net_tcp6.py
+      - tests/test_net_tcp6_qemu.py
+      - tests/test_net_udp.py
+      - tests/test_net_udp6.py
+      - tests/test_net_udp6_atomic.py
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/net_tcp6.mk
+  pull_request:
+    paths:
+      - .github/workflows/net-tcp6.yml
+      - Makefile
+      - arch/x86_64/net_tcp6_views.S
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-toolchain-lock.json
+      - src/net_e1000_split_queue.hepta
+      - src/net_ethernet_arp.hepta
+      - src/net_ethernet_endpoint.hepta
+      - src/net_ethernet_icmp4.hepta
+      - src/net_ethernet_icmp6.hepta
+      - src/net_ethernet_ndp.hepta
+      - src/net_ethernet_tcp6.hepta
+      - src/net_ethernet_udp.hepta
+      - src/net_ethernet_udp6.hepta
+      - src/x86_e1000_pci.hepta
+      - tests/fixtures/net_e1000.ld
+      - tests/fixtures/net_ipv6_e1000.S
+      - tests/fixtures/net_native_pci_observer.S
+      - tests/net_arp_support.py
+      - tests/net_icmp4_support.py
+      - tests/net_ipv6_support.py
+      - tests/net_ndp_support.py
+      - tests/net_tcp6_support.py
+      - tests/net_udp6_support.py
+      - tests/net_udp_support.py
+      - tests/test_net_arp.py
+      - tests/test_net_discovered_endpoint.py
+      - tests/test_net_discovered_pci.py
+      - tests/test_net_e1000_qemu.py
+      - tests/test_net_endpoint.py
+      - tests/test_net_icmp4.py
+      - tests/test_net_icmp6.py
+      - tests/test_net_ipv6_native.py
+      - tests/test_net_ipv6_qemu.py
+      - tests/test_net_native_pci.py
+      - tests/test_net_ndp.py
+      - tests/test_net_ndp_qemu.py
+      - tests/test_net_neighbor_learning.py
+      - tests/test_net_tcp6.py
+      - tests/test_net_tcp6_qemu.py
+      - tests/test_net_udp.py
+      - tests/test_net_udp6.py
+      - tests/test_net_udp6_atomic.py
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/net_tcp6.mk
+permissions:
+  contents: read
+jobs:
+  native-tcp6:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
+      - name: Reproduce both explicitly locked native compilers
+        run: |
+          python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
+          python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
+      - name: Verify TCP6 owner, unchanged stateless entry and actual e1000 wire/state
+        run: |
+          make test-net-tcp6-native test-net-tcp6 HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-tcp6-${{ github.sha }}
+          path: |
+            build/net-tcp6-*/
+            build/net-tcp6-native-report.json
+            build/net-tcp6-report.json
+            ${{ runner.temp }}/core-compiler/bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
+            ${{ runner.temp }}/kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

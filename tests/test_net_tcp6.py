@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import ctypes as C
 import json
+import mmap
 import os
 from pathlib import Path
 import random
@@ -14,9 +15,26 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import net_tcp6_support as tcp
+import test_net_endpoint as endpoint
+import test_net_udp6_atomic as atomic
+import test_net_icmp4  # Load the legacy campaign's deferred local dependency before freezing inputs.
 from net_ipv6_support import ROOT, CORE_SHA, BAD, sha, run, compile_subject, bind_text
 
 SOURCE = ROOT / "src/net_ethernet_tcp6.hepta"
+
+
+def frozen_inputs(extra=()):
+    paths = {SOURCE, ROOT / "tools/net_tcp6.mk", ROOT / ".github/workflows/net-tcp6.yml",
+             ROOT / "compatibility/hia-toolchain-lock.json",
+             ROOT / "compatibility/hia-kernel-toolchain-lock.json",
+             endpoint.SOURCE, *endpoint.UNITS, *extra}
+    for module in tuple(sys.modules.values()):
+        filename = getattr(module, "__file__", None)
+        if filename:
+            path = Path(filename).resolve()
+            if path.suffix == ".py" and path.is_relative_to(ROOT) and not path.is_relative_to(ROOT / "build"):
+                paths.add(path)
+    return {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in sorted(paths)}
 
 
 def load(compiler, source, output):
@@ -201,7 +219,7 @@ def campaign(fn):
     for at, value in ((30, 0), (30, 513), (64, 513), (66, 1), (68, 1), (70, 1)):
         changed = bytearray(state); tcp.put(changed, at, value, 2)
         assert check.call(valid, bytes(changed))[0] == BAD
-    # Same socket tuple with a different authenticated Ethernet/IP peer cannot
+    # Same socket tuple with a different bound Ethernet/IP peer cannot
     # take ownership; valid source forms ensure this exercises the owner gate.
     for changed in (dict(peer_mac=bytes.fromhex("020304050608")),
                     dict(peer_ip=bytes.fromhex("fd000000000000000000000000000003")), dict(port=45679)):
@@ -216,6 +234,119 @@ def campaign(fn):
     return check.counts
 
 
+def mutations(source):
+    def edit(function, block, transform):
+        text = source.decode()
+        start = text.index("fn " + function + "(")
+        end = text.find("\nfn ", start + 1)
+        if end < 0:
+            end = len(text)
+        at = text.index("block " + block + "(", start, end)
+        stop = text.find("\nblock ", at + 1, end)
+        if stop < 0:
+            stop = text.index("\nend", at, end)
+        original = text[at:stop]
+        changed = transform(original)
+        assert changed != original
+        return (text[:at] + changed + text[stop:]).encode()
+    def once(pattern, replacement, text):
+        changed, count = re.subn(pattern, replacement, text, count=1)
+        assert count == 1
+        return changed
+    always = lambda text: once(r"compare\.eq\((\w+),\w+\)", r"compare.eq(\1,\1)", text)
+    result = {
+        "accept-invalid-checksum": edit("tc_packet", "checksum", always),
+        "ignore-peer-address": edit("tc_flow", "byte", always),
+        "redeliver-duplicate-data": edit("tc_flow", "sequence", always),
+        "accept-ack-beyond-nxt": edit("tc_flow", "ack", lambda text:
+            once(r"compare\.le\((\w+),\w+\)", r"compare.eq(\1,\1)", text)),
+        "ignore-peer-mss": edit("tc_schedule", "idle", lambda text:
+            once(r'const\(\) \{"value":30\}', 'const() {"value":28}', text)),
+        "ignore-zero-small-window": edit("tc_schedule", "idle", lambda text:
+            once(r"select\((\w+),(\w+),(\w+)\)", r"select(\1,\2,\2)", text)),
+        "omit-fin-sequence-unit": edit("tc_schedule", "send", lambda text:
+            once(r"select\((\w+),(\w+),(\w+)\)", r"select(\1,\3,\3)", text)),
+    }
+    def retain(text):
+        lines = text.splitlines()
+        targets = [i for i, line in enumerate(lines) if '"function":"tc_zero"' in line]
+        assert len(targets) == 2
+        at = targets[1]
+        lines[at] = lines[at].split(" = ", 1)[0] + ' = const() {"value":0}'
+        return "\n".join(lines)
+    result["retain-retired-queue-bytes"] = edit("tc_clear", "start", retain)
+    return result
+
+
+def protected_pages(fn):
+    read_fd, write_fd = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        os.close(read_fd)
+        try:
+            page = mmap.PAGESIZE
+            libc = C.CDLL(None, use_errno=True)
+            libc.mprotect.argtypes = (C.c_void_p, C.c_size_t, C.c_int)
+            maps = []
+            def region():
+                area = mmap.mmap(-1, 3 * page, prot=3)
+                base = C.addressof(C.c_char.from_buffer(area))
+                maps.append(area)
+                assert libc.mprotect(base, page, 0) == 0
+                assert libc.mprotect(base + 2 * page, page, 0) == 0
+                return base + page, base + 2 * page
+            src, src_end = region()
+            dst, dst_end = region()
+            ctx, ctx_end = region()
+            sp, op = ctx_end - tcp.STATE_BYTES, dst_end - tcp.OUTPUT_BYTES
+            state = tcp.fresh(0xffffffff)
+            calls = 0
+            def trial(frame, no_output=False):
+                nonlocal state, calls
+                wanted, wire, after = tcp.model(frame, tcp.OUTPUT_BYTES, state)
+                C.memmove(sp, state, len(state))
+                assert libc.mprotect(src, page, 3) == 0
+                fp = src_end - len(frame)
+                C.memmove(fp, frame, len(frame))
+                assert libc.mprotect(src, page, 1) == 0
+                C.memset(dst, 0xa5, page)
+                target = dst_end if no_output else op
+                result = fn(fp, len(frame), target, tcp.OUTPUT_BYTES, sp, len(state))
+                assert result == wanted and C.string_at(sp, len(state)) == after
+                if no_output:
+                    assert not wire and C.string_at(dst, page) == b"\xa5" * page
+                else:
+                    assert C.string_at(dst, page) == b"\xa5" * (page - tcp.OUTPUT_BYTES) + wire + b"\xa5" * (tcp.OUTPUT_BYTES - len(wire))
+                assert C.string_at(fp, len(frame)) == frame
+                state = after
+                calls += 1
+            trial(b"", True)
+            syn = tcp.packet(seq=0xfffffffe, flags=2)
+            for size in range(74):
+                trial(syn[:size], True)
+            for frame in (syn, tcp.packet(seq=0xffffffff, ack=0),
+                    tcp.packet(seq=0xffffffff, ack=0, flags=24, data=bytes(range(256)) * 2),
+                    tcp.packet(seq=511, ack=256), tcp.packet(seq=511, ack=512),
+                    tcp.packet(seq=511, ack=512, flags=17), tcp.packet(seq=512, ack=513)):
+                trial(frame)
+            assert state[4] == tcp.CLOSED
+            assert fn(src_end, 0, dst_end, 586, ctx_end, 639) == BAD
+            assert fn(src_end, 0, dst_end, 585, ctx_end, 640) == BAD
+            calls += 2
+            os.write(write_fd, struct.pack("<I", calls))
+            os._exit(0)
+        except BaseException:
+            import traceback
+            traceback.print_exc()
+            os._exit(1)
+    os.close(write_fd)
+    _, status = os.waitpid(pid, 0)
+    observed = os.read(read_fd, 4)
+    os.close(read_fd)
+    assert os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0 and len(observed) == 4, ("guard pages", status)
+    return struct.unpack("<I", observed)[0]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--compiler", type=Path, required=True)
@@ -225,11 +356,29 @@ def main():
     assert sha(core.read_bytes()) == CORE_SHA
     output.mkdir(parents=True, exist_ok=False)
     source = SOURCE.read_bytes()
+    inputs = frozen_inputs()
     fn, identity = load(core, source, output)
     counts = campaign(fn)
     report = dict(schema="heptakernel.native-tcp6-owner-host.v1", status="PASS",
         full_linux_acceptance="HOLD", compiler_sha256=CORE_SHA, source_sha256=sha(source),
-        identity=identity, counts=counts, timer_or_socket_abi_claimed=False)
+        identity=identity, counts=counts, protected_page_calls=protected_pages(fn),
+        timer_or_socket_abi_claimed=False, inputs=inputs, mutants={})
+    for name, altered in mutations(source).items():
+        subject, bound = load(core, altered, output / name)
+        assert bound["native_text"][0]["text_sha256"] != identity["native_text"][0]["text_sha256"]
+        try:
+            campaign(subject)
+        except AssertionError as error:
+            report["mutants"][name] = dict(identity=bound, detected=str(error)[:300])
+        else:
+            raise AssertionError("undetected native control: " + name)
+    legacy, legacy_identity = load(core, endpoint.SOURCE.read_bytes(), output / "unchanged-stateless")
+    report["unchanged_stateless_regression"] = dict(identity=legacy_identity,
+        source_sha256=sha(endpoint.SOURCE.read_bytes()), units=endpoint.inherited_units(),
+        six_protocol_campaign=endpoint.campaign(legacy), udp6_atomic_campaign=atomic.campaign(legacy))
+    assert frozen_inputs() == inputs
+    assert sha(core.read_bytes()) == CORE_SHA
+    report["source_and_compiler_hashes_unchanged"] = True
     (output / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
     print(json.dumps(counts, sort_keys=True))
 
