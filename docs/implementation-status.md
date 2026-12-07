@@ -220,6 +220,32 @@ completion flag changes. This host source audit adds zero kernel executions;
 266 HIA/39 non-HIA target files and all 17/422 full obligations are unchanged.
 Evidence is in `validation/linux-source-inventory-20261207/main-*`.
 
+## Native PIT0 epochs beside e1000 INTx
+
+A separate 26-function HIA module adds ten clock/source-routing functions while
+preserving all sixteen original NIC bodies. Its original qualification and
+fresh main Make campaign each pass fourteen actual PC/Q35 runs: two positives,
+eight exact hardware controls and four normally completed reader controls.
+Both fresh positives consume 249 RX frames, emit 187 exact replies, publish
+436 NIC interrupts and compare 250 complete TCP owner records and 627 clock
+samples without mismatch. PC observes 24 PIT interrupts and 454 completed
+waits; Q35 observes 26 PIT interrupts and 455 waits. Every IRQ's complete
+GPR/RSP/RFLAGS image matches the independent pre-STI observation; additional
+interrupts returning to an existing wait are counted separately.
+
+All 82 original inputs and all 83 executed inputs are unchanged. The original
+and fresh full raw archives, exact controls and independent source review are
+in `validation/native-net-pit-clock-20261207/`. The new receipt rehashes all
+395 manifested files plus the manifest itself. Review adds zero executions.
+The source compiles twice with empty PATH to the same 43,944-byte native ELF.
+
+The clock supplies completed one-shot windows, with a conservative elapsed
+lower bound of `max(0, delta-1)*58976` cycles. Expired OUT or pending IRR0
+returns busy and cannot arm a timer. Automatic retransmission, an upper bound
+on service delay, natural Linux RX/TX coalescing, sockets and physical devices
+remain open. There are now 267 HIA and 39 non-HIA target source files; all
+17 whole-system gates and 422 complete syscall obligations remain pending.
+
 ## Actual fixed-Linux open-order reference
 
 A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned

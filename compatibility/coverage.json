@@ -149,7 +149,8 @@
         "src/x86_pic_irq0_dispatch.hepta",
         "src/net_e1000_irq_queue.hepta",
         "src/net_e1000_irq_worker.hepta",
-        "src/x86_native_syscall_dispatch.hepta"
+        "src/x86_native_syscall_dispatch.hepta",
+        "src/net_e1000_pit_clock.hepta"
       ],
       "evidence": [
         {
@@ -187,9 +188,13 @@
         {
           "path": "validation/native-syscall-capture-20261207/main-integration.json",
           "sha256": "4661553cd33713b67784122e731cb94c342a7d92b38c52f3851ad55c35367079"
+        },
+        {
+          "path": "validation/native-net-pit-clock-20261207/main-integration.json",
+          "sha256": "cfe88c9fe00cfb91b3c7eb68338410556ab99daf7273acc209f011d95c0f3d98"
         }
       ],
-      "verified_subset": "Separately locked native user-frame and RF-aware kernel profiles preserve full integer frames in their qualified CPL3-return and actual single-BSP CPL0 PIC/PIT paths. General exception entry, SIMD/FPU/FS/GS state, initial capture-stack ownership, nested faults, NMI and SMP remain open. Actual e1000 INTx also uses the RF-aware CPL0 capture/return profile with exact EOI/ICR controls. The seven-protocol TCP6 owner now uses actual RF-preserving legacy INTx and native queue completion: original and main campaigns each pass 12 runs, with 249 RX inputs, 187 exact replies, 436 real IRQs and 250 complete owner records per positive. Exact IRQ controls and normally completed protocol controls are retained. Exclusive single-frame-in-flight ownership remains required; arbitrary coalescing, bursts, timers and sockets stay open. A separately locked raw SYSCALL profile now performs SWAPGS-first capture and full integer return. Original and integrated campaigns each pass 210 device runs; the existing VFS entry is not replaced by this checkpoint. Descriptor/stack mapping and nonalias remain caller preconditions, and the direct deleted-CLD emulator non-detection stays recorded separately from paired instrumented probes. No mixed IRQ/NMI or physical-hardware qualification is implied."
+      "verified_subset": "Separately locked native user-frame and RF-aware kernel profiles preserve full integer frames in their qualified CPL3-return and actual single-BSP CPL0 PIC/PIT paths. General exception entry, SIMD/FPU/FS/GS state, initial capture-stack ownership, nested faults, NMI and SMP remain open. Actual e1000 INTx also uses the RF-aware CPL0 capture/return profile with exact EOI/ICR controls. The seven-protocol TCP6 owner now uses actual RF-preserving legacy INTx and native queue completion: original and main campaigns each pass 12 runs, with 249 RX inputs, 187 exact replies, 436 real IRQs and 250 complete owner records per positive. Exact IRQ controls and normally completed protocol controls are retained. Exclusive single-frame-in-flight ownership remains required; arbitrary coalescing, bursts, timers and sockets stay open. A separately locked raw SYSCALL profile now performs SWAPGS-first capture and full integer return. Original and integrated campaigns each pass 210 device runs; the existing VFS entry is not replaced by this checkpoint. Descriptor/stack mapping and nonalias remain caller preconditions, and the direct deleted-CLD emulator non-detection stays recorded separately from paired instrumented probes. No mixed IRQ/NMI or physical-hardware qualification is implied. A separate 26-function HIA profile now routes real PIC IRQ0 and unchanged e1000 dispatch, publishes bounded mode-zero epochs, and refuses pending OUT/IRR reads. Original and main campaigns each pass 14 PC/Q35 runs with full pre-STI/IRQ GPR/RSP/RFLAGS checks. max(0, delta-1)*58976 is only a conservative elapsed-cycle lower bound; automatic retransmission, natural concurrent Linux peer arrival, arbitrary scheduling and physical devices remain open."
     },
     {
       "id": "reproducible-build",
@@ -264,7 +269,8 @@
         "src/x86_native_kernel_rf_irq.hepta",
         "src/x86_pic_irq0_dispatch.hepta",
         "src/net_e1000_irq_queue.hepta",
-        "src/net_e1000_irq_worker.hepta"
+        "src/net_e1000_irq_worker.hepta",
+        "src/net_e1000_pit_clock.hepta"
       ],
       "evidence": [
         {
@@ -290,9 +296,13 @@
         {
           "path": "validation/native-e1000-irq-20261206/main-integration.json",
           "sha256": "d70d13a1bf5b6322a5af3414a1c3e146c2505a7a4fa7e2d0758d831ee35c1f61"
+        },
+        {
+          "path": "validation/native-net-pit-clock-20261207/main-integration.json",
+          "sha256": "cfe88c9fe00cfb91b3c7eb68338410556ab99daf7273acc209f011d95c0f3d98"
         }
       ],
-      "verified_subset": "Actual PC/Q35 bounded anonymous-memory, canonical VFS and file-exec guests use qualified native integer-register return. Actual PIC/PIT IRQ0 points directly to native RF-preserving capture and return. Mode transition, bootstrap, syscall/page-fault capture and observers remain assembly."
+      "verified_subset": "Actual PC/Q35 bounded anonymous-memory, canonical VFS and file-exec guests use qualified native integer-register return. Actual PIC/PIT IRQ0 points directly to native RF-preserving capture and return. Mode transition, bootstrap, syscall/page-fault capture and observers remain assembly. A separate 26-function HIA profile now routes real PIC IRQ0 and unchanged e1000 dispatch, publishes bounded mode-zero epochs, and refuses pending OUT/IRR reads. Original and main campaigns each pass 14 PC/Q35 runs with full pre-STI/IRQ GPR/RSP/RFLAGS checks. max(0, delta-1)*58976 is only a conservative elapsed-cycle lower bound; automatic retransmission, natural concurrent Linux peer arrival, arbitrary scheduling and physical devices remain open."
     },
     {
       "id": "memory-management",
@@ -464,7 +474,8 @@
         "src/net_e1000_irq_queue.hepta",
         "src/net_e1000_irq_worker.hepta",
         "src/net_ethernet_tcp6.hepta",
-        "src/net_ethernet_tcp6_endpoint.hepta"
+        "src/net_ethernet_tcp6_endpoint.hepta",
+        "src/net_e1000_pit_clock.hepta"
       ],
       "evidence": [
         {
@@ -502,9 +513,13 @@
         {
           "path": "validation/native-tcp6-intx-20261207/main-integration.json",
           "sha256": "a9b66e5062118da819a7260f2e6b58cb202f026cbf6001f30c8d2524b67066d7"
+        },
+        {
+          "path": "validation/native-net-pit-clock-20261207/main-integration.json",
+          "sha256": "cfe88c9fe00cfb91b3c7eb68338410556ab99daf7273acc209f011d95c0f3d98"
         }
       ],
-      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP/ICMP Echo, IPv6 UDP/ICMP Echo and owned-address NDP. UDP6 and the six-protocol endpoint retain 92 PC/Q35 device executions including discovered layouts and learning regressions. Non-atomic fragment reassembly, general extension chains, sockets, routing, integrated TCP, kernel neighbor cache/NUD, shared-IRQ, burst, MSI/SMP integration and unbounded producer safety remain open. An immediate IPv6 atomic Fragment header (offset=0, M=0) is processed independently with a normal UDP6 reply; 24 source-bound PC/Q35 executions and ten compiled mutants qualify that bounded path. The unavailable Linux raw-socket probe remains BLOCKED. Actual e1000 legacy INTx now drives RX/TX completions through the native RF entry, HIA cause/EOI dispatch and HIA submission/release under a single-frame-in-flight contract. Original and main-integration campaigns each pass ten PC/Q35 runs with 912 real interrupts, 304 exact replies and precise EOI/ICR/masked-IMS controls. A native passive TCP6 connection owner now has complete-record and wire-byte host/device evidence: 4722 host calls, 84 guard calls and 18 PC/Q35 runs, repeated in main. The one-connection polling profile excludes automatic timers/retransmission and sockets; its non-HIA ABI/observer adapter remains explicit. The combined seven-protocol entry preserves the complete TCP body and stateless public contracts; original and fresh main campaigns each pass 24 device runs with 319 inputs, 222 replies and 320 complete state/status records per positive. All five TCP phases and 70 stateless calls with retained queue are checked. This remains one-connection polling behavior, not timers, sockets or full transport qualification. The seven-protocol TCP6 owner now uses actual RF-preserving legacy INTx and native queue completion: original and main campaigns each pass 12 runs, with 249 RX inputs, 187 exact replies, 436 real IRQs and 250 complete owner records per positive. Exact IRQ controls and normally completed protocol controls are retained. Exclusive single-frame-in-flight ownership remains required; arbitrary coalescing, bursts, timers and sockets stay open."
+      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP/ICMP Echo, IPv6 UDP/ICMP Echo and owned-address NDP. UDP6 and the six-protocol endpoint retain 92 PC/Q35 device executions including discovered layouts and learning regressions. Non-atomic fragment reassembly, general extension chains, sockets, routing, integrated TCP, kernel neighbor cache/NUD, shared-IRQ, burst, MSI/SMP integration and unbounded producer safety remain open. An immediate IPv6 atomic Fragment header (offset=0, M=0) is processed independently with a normal UDP6 reply; 24 source-bound PC/Q35 executions and ten compiled mutants qualify that bounded path. The unavailable Linux raw-socket probe remains BLOCKED. Actual e1000 legacy INTx now drives RX/TX completions through the native RF entry, HIA cause/EOI dispatch and HIA submission/release under a single-frame-in-flight contract. Original and main-integration campaigns each pass ten PC/Q35 runs with 912 real interrupts, 304 exact replies and precise EOI/ICR/masked-IMS controls. A native passive TCP6 connection owner now has complete-record and wire-byte host/device evidence: 4722 host calls, 84 guard calls and 18 PC/Q35 runs, repeated in main. The one-connection polling profile excludes automatic timers/retransmission and sockets; its non-HIA ABI/observer adapter remains explicit. The combined seven-protocol entry preserves the complete TCP body and stateless public contracts; original and fresh main campaigns each pass 24 device runs with 319 inputs, 222 replies and 320 complete state/status records per positive. All five TCP phases and 70 stateless calls with retained queue are checked. This remains one-connection polling behavior, not timers, sockets or full transport qualification. The seven-protocol TCP6 owner now uses actual RF-preserving legacy INTx and native queue completion: original and main campaigns each pass 12 runs, with 249 RX inputs, 187 exact replies, 436 real IRQs and 250 complete owner records per positive. Exact IRQ controls and normally completed protocol controls are retained. Exclusive single-frame-in-flight ownership remains required; arbitrary coalescing, bursts, timers and sockets stay open. A separate 26-function HIA profile now routes real PIC IRQ0 and unchanged e1000 dispatch, publishes bounded mode-zero epochs, and refuses pending OUT/IRR reads. Original and main campaigns each pass 14 PC/Q35 runs with full pre-STI/IRQ GPR/RSP/RFLAGS checks. max(0, delta-1)*58976 is only a conservative elapsed-cycle lower bound; automatic retransmission, natural concurrent Linux peer arrival, arbitrary scheduling and physical devices remain open."
     },
     {
       "id": "drivers-platforms",
@@ -8048,6 +8063,15 @@
       "evidence": {
         "path": "validation/linux-source-inventory-20261207/main-integration.json",
         "sha256": "aa0e8a23350dc5d3089b8711bb0e4fbab9e353620632c5ede65fe645e1b532d0"
+      }
+    },
+    {
+      "source_local_candidate": "3d3e6cf7229a1b3500e22055419e48a192b88c13",
+      "source_candidate_tree": "34907cc8d19efa3e136af55221e2def2c63436b5",
+      "scope": "Bounded actual dual-source PIT0/e1000 native IRQ and conservative clock reads; 14 original and 14 fresh runs repeat one scope; full Linux gates remain open",
+      "evidence": {
+        "path": "validation/native-net-pit-clock-20261207/main-integration.json",
+        "sha256": "cfe88c9fe00cfb91b3c7eb68338410556ab99daf7273acc209f011d95c0f3d98"
       }
     }
   ]

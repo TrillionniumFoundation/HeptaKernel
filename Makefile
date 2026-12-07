@@ -3378,3 +3378,5 @@ include tools/linux_reference.mk
 include tools/native_syscall_capture.mk
 
 include tools/vfs_iovec.mk
+
+include tools/net_pit_clock.mk

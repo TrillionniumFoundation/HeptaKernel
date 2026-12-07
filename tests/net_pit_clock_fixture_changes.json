@@ -1,0 +1,46 @@
+[
+  [
+    "    leaq idt+40*16(%rip),%rdi\n    movl $8,%ecx",
+    "    leaq idt+32*16(%rip),%rdi\n    movl $16,%ecx"
+  ],
+  [
+    "    movb $'Q',stage(%rip)\n",
+    "    movb $'K',stage(%rip)\n    movl $(CLOCK_STATE-16),%edi\n    movl $((CLOCK_BYTES+32)/8),%ecx\n    movabsq $0xa5a5a5a5a5a5a5a5,%rax\n    rep stosq\n    movl $CLOCK_STATE,%edi\n    movl $16,%ecx\n    xorl %eax,%eax\n    rep stosq\n    movl $CLOCK_STATE,%edi\n    movl $512,%esi\n    call native_pit_prepare\n    cmpq $1,%rax\n    jne fail64\n    movb $'Q',stage(%rip)\n"
+  ],
+  [
+    "    wrmsr\n    /* A selector canary",
+    "    wrmsr\n    movb $'J',stage(%rip)\n    movl $CLOCK_STATE,%edi\n    call native_pit_enable\n    cmpq $1,%rax\n    jne fail64\n    /* A selector canary"
+  ],
+  [
+    "    cmpb $0xfb,%al\n    jne fail64\n    NET_LOAD_MMIO %ebx",
+    "    cmpb $0xfa,%al\n    jne fail64\n    NET_LOAD_MMIO %ebx"
+  ],
+  [
+    "    movb $'I',%al\n    outb %al,$0xe9\n    movl 0x410(%rbx),%eax",
+    "    call clock_pending_probe\n    movb $'I',%al\n    outb %al,$0xe9\n    movl 0x410(%rbx),%eax"
+  ],
+  [
+    "received:\n    cmpq %r12,IRQ_STATE+88",
+    "received:\n    movl $1,%edi\n    call clock_sample\n    cmpq %r12,IRQ_STATE+88"
+  ],
+  [
+    "    cmpq $1,%rax\n    jne fail64\n    leal 1(%r15),%eax\n    andl $15,%eax\n    cmpl %eax,0x3818(%rbx)",
+    "    cmpq $1,%rax\n    jne fail64\n    movl $3,%edi\n    call clock_sample\n    leal 1(%r15),%eax\n    andl $15,%eax\n    cmpl %eax,0x3818(%rbx)"
+  ],
+  [
+    "completed:\n    movb $'C',stage(%rip)",
+    "completed:\n    movl $2,%edi\n    call clock_sample\n    movb $'C',stage(%rip)"
+  ],
+  [
+    "pass_exit:\n    movb $'P',stage(%rip)",
+    "pass_exit:\n    call clock_wait\n    movl $CLOCK_STATE,%edi\n    call native_pit_stop\n    cmpq $1,%rax\n    jne fail64\n    movl $5,%edi\n    call clock_sample\n    movb $'P',stage(%rip)"
+  ],
+  [
+    "    cmpb $'P',stage(%rip)\n    jne diagnostic_failure",
+    "    call clock_dump\n    cmpb $'P',stage(%rip)\n    jne diagnostic_failure"
+  ],
+  [
+    "    jne fail64\n    SAVE_GPRS\n\\label\\()_halt:",
+    "    jne fail64\n    incq clock_wait_attempts(%rip)\n    movq clock_wait_attempts(%rip),%r10\n    SAVE_GPRS\n    call clock_emit_wait\n\\label\\()_halt:"
+  ]
+]
