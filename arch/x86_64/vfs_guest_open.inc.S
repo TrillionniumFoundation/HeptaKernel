@@ -3,6 +3,9 @@
  * namespace, dynamic OFD graph, shared inode bytes and transaction publication.
  * Single exclusive owner; complete canonical/user snapshots are observers only.
  */
+#if defined(HEPTAKERNEL_NATIVE_VFS_SCALAR_SYSCALLS) && !defined(HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE)
+#error "native scalar VFS calls require the qualified native raw capture"
+#endif
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
 #include "../../build/guest-file-exec-constants.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV)
@@ -525,6 +528,9 @@ gopen_io:
 
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_SEEK
 gopen_seek:
+#ifdef HEPTAKERNEL_NATIVE_VFS_SCALAR_SYSCALLS
+    jmp gopen_scalar
+#else
     movq $3, gopen_q(%rip)
     movq $7, gopen_q+8(%rip)
     movq gopen_saved+24(%rip), %rax
@@ -552,6 +558,7 @@ gopen_seek:
 #endif
     jmp gopen_dispatch_return
 #endif
+#endif
 
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_TRUNCATE
 #include "vfs_guest_open_truncate.inc.S"
@@ -562,6 +569,31 @@ gopen_seek:
 #endif
 
 gopen_fcntl:
+#ifdef HEPTAKERNEL_NATIVE_VFS_SCALAR_SYSCALLS
+gopen_scalar:
+    /* ABI transport and a raw result observer. HIA owns register decoding,
+     * the actual owner call, errno selection and the complete 64-bit result. */
+    leaq gopen_saved(%rip), %rdi
+    movl $128, %esi
+    leaq gopen_scalar_record+16(%rip), %rdx
+    movl $96, %ecx
+    leaq gopen_state(%rip), %r8
+    movl $8992, %r9d
+    call native_vfs_scalar_syscalls
+    movl %eax, %eax
+    movq %rax, gopen_scalar_record+8(%rip)
+    movq gopen_phase(%rip), %rax
+    incq %rax
+    movq %rax, gopen_scalar_record(%rip)
+    movb $'S', %al
+    leaq gopen_scalar_record(%rip), %rdi
+    movl $112, %esi
+    call gopen_capture_emit
+    cmpq $0, gopen_scalar_record+8(%rip)
+    jne gopen_internal
+    movq gopen_scalar_record+16(%rip), %rax
+    jmp gopen_dispatch_return
+#else
     cmpl $1, gopen_saved+32(%rip)
     jne 2f
     movq $0, gopen_backend_q(%rip)
@@ -594,6 +626,7 @@ gopen_fcntl:
 2:
     movq $-95, %rax
     jmp gopen_dispatch_return
+#endif
 
 gopen_fault:
 #ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
@@ -722,6 +755,10 @@ gopen_request_length: .quad 0
 gopen_saved: .zero 120
 #ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
     .zero 8                  /* native adapter's captured user RSP */
+#endif
+#ifdef HEPTAKERNEL_NATIVE_VFS_SCALAR_SYSCALLS
+.balign 16
+gopen_scalar_record: .zero 112
 #endif
 gopen_q: .zero 48
 gopen_backend_q: .zero 40

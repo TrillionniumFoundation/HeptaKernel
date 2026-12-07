@@ -575,6 +575,37 @@ the native VFS, timer and coalesced-INTx receipts without changing any gate or
 syscall status. Its report is in
 `validation/native-integration-checkpoint-20261207/`.
 
+## Native scalar VFS syscall coordination
+
+The new `x86_vfs_scalar_syscalls.hepta` moves lseek/F_GETFD argument decoding,
+the closed owner invocation and complete signed/64-bit result selection into
+HIA. The active assembly paths share one ABI transport call, omit their old
+request construction and FD-generation lookup, and no longer link the standalone
+flags export. Other syscall dispatch, memory copying and lifecycle coordination
+remain explicitly non-HIA.
+
+The entry accepts the captured 128-byte named-register view, a 96-byte reply
+and the existing 8992-byte state. Exact source bindings retain the original
+seek descriptor-to-publication code and flag validation helpers. The complete
+module fits the existing compiler's limits without extending the compiler.
+F_GETFD succeeds with all 8608 bytes after its descriptor prefix inaccessible;
+no-op and refused state updates retain read-only-memory evidence.
+
+The final main Make campaign passes 856 native cases, 29 protected-memory
+calls, nine compiled host controls and 26 actual PC/Q35 guests. The twelve
+positive guests contain 918 native raw captures/returns and 188 calls through
+the new entry: 150 lseek and 38 F_GETFD. Fourteen guest controls detect argument,
+generation, errno, result-width, setter and state-tail defects at precise
+independent observations. The six original Linux host comparisons preserve
+their recorded exclusions and O_TRUNC ordering differences.
+
+Complete original native objects, images, traces and receipts are retained in
+`validation/native-vfs-scalar-syscalls-20261207/`. Twelve macro-disabled
+preprocessing comparisons against the recorded earlier source preserve both
+traditional and native capture configurations. Open, dup/close, other fcntl
+commands, data copying, exec coordination and general VFS semantics remain
+separate work. All full gates and complete syscall obligations remain pending.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

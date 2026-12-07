@@ -110,7 +110,9 @@ remain unfinished.
   canonical VFS composition now points LSTAR directly at that native export:
   six existing guest profiles and their controls pass 130 PC/Q35 executions.
   HIA installs the GS descriptor, adapts the complete integer frame and
-  publishes the syscall result before native return. VFS coordination remains
+  publishes the syscall result before native return. A subsequent HIA entry
+  also decodes and coordinates lseek/F_GETFD, including full-width result
+  selection, in six canonical guest profiles. Other VFS coordination remains
   assembly; mixed IRQ/NMI handling and general context ownership remain open.
   The documented direct-CLD emulator limitation is preserved.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
@@ -141,6 +143,7 @@ make test-net-tcp6-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-
 make test-net-tcp6-retransmit-native HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test-net-irq-coalesced HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler LINUX_REFERENCE_NET_BUILD=/absolute/path/to/network-build
 make test-x86-syscall-capture HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler HEPTA_SYSCALL_CAPTURE_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta
+make test-vfs-scalar-syscalls test-guest-native-vfs-scalar-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
 ```
@@ -191,6 +194,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native TCP6 deadline and retransmission ownership](docs/net-tcp6-retransmit-native.md)
 - [Repeated file exec with full native return](docs/native-file-reexec-user-return.md)
 - [Native raw SYSCALL entry in canonical VFS guests](docs/native-vfs-syscall-capture.md)
+- [Native lseek and F_GETFD coordination from captured registers](docs/native-vfs-scalar-syscalls.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

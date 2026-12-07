@@ -3389,3 +3389,5 @@ include tools/net_tcp6_retransmit.mk
 
 include tools/net_irq_coalesced.mk
 include tools/net_irq_coalesced_burst.mk
+
+include tools/vfs_native_scalar_syscalls.mk
