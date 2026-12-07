@@ -1,0 +1,15 @@
+compiler=$(command -v "/workspace/scratch/b311cb19d327/toolchains/core-compiler/native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+python3 -I -S -B tests/test_x86_vfs_fcntl_syscalls.py \
+  --compiler "/workspace/scratch/b311cb19d327/toolchains/core-compiler/native-compiler" --output "build/native-vfs-fcntl-host"
+python3 -I -S -B tests/test_guest_native_vfs_fcntl_syscalls.py \
+  --compiler "/workspace/scratch/b311cb19d327/toolchains/core-compiler/native-compiler" \
+  --kernel-compiler-dir "/workspace/scratch/b311cb19d327/toolchains/kernel-compiler" \
+  --capture-compiler-dir "/workspace/scratch/b311cb19d327/toolchains/syscall-compiler" \
+  --qemu "/workspace/scratch/b311cb19d327/deps/qemu-launcher" --qemu-binary "/workspace/scratch/b311cb19d327/deps/qemu/usr/bin/qemu-system-x86_64" \
+  --output "build/native-vfs-fcntl-guest"
+python3 -I -S -B tests/test_guest_native_vfs_fcntl_exec.py \
+  --compiler "/workspace/scratch/b311cb19d327/toolchains/core-compiler/native-compiler" \
+  --kernel-compiler-dir "/workspace/scratch/b311cb19d327/toolchains/kernel-compiler" \
+  --qemu "/workspace/scratch/b311cb19d327/deps/qemu-launcher" --qemu-binary "/workspace/scratch/b311cb19d327/deps/qemu/usr/bin/qemu-system-x86_64" \
+  --output "build/native-vfs-fcntl-exec"

@@ -127,6 +127,12 @@ remain unfinished.
   remains assembly; mixed IRQ/NMI handling and general context ownership remain
   open.
   The documented direct-CLD emulator limitation is preserved.
+- Native F_SETFD now decodes captured registers and updates the addressed
+  descriptor flag while preserving the complete inherited scalar owner.
+  Real PC/Q35 raw-SYSCALL workloads and file-backed exec verify set/clear,
+  alias independence, failed-exec preservation and successful CLOEXEC effects.
+  The exec campaign retains its existing capture profile; combining native
+  raw capture with exec remains separate work.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -158,6 +164,7 @@ make test-net-irq-coalesced HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test-x86-syscall-capture HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler HEPTA_SYSCALL_CAPTURE_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta
 make test-vfs-scalar-syscalls test-guest-native-vfs-scalar-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-lifecycle-syscalls test-guest-native-vfs-lifecycle-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
+make test-vfs-fcntl-syscalls test-guest-native-vfs-fcntl-syscalls test-guest-native-vfs-fcntl-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
 ```
@@ -212,6 +219,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native raw SYSCALL entry in canonical VFS guests](docs/native-vfs-syscall-capture.md)
 - [Native lseek and F_GETFD coordination from captured registers](docs/native-vfs-scalar-syscalls.md)
 - [Native dup and close planning and publication](docs/native-vfs-lifecycle-syscalls.md)
+- [Native F_SETFD and actual CLOEXEC effects](docs/native-vfs-fcntl-syscalls.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

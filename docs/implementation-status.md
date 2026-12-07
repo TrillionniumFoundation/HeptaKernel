@@ -702,6 +702,42 @@ ACK races, timer-plus-NIC-INTx scheduling, congestion control, Hepta socket
 syscalls and physical hardware remain open. All full Linux gates and complete
 syscall obligations remain pending.
 
+## Native F_SETFD with actual exec effects
+
+The new closed F_SETFD entry selects syscall 72 and low-32-bit command 2,
+decodes the low-32-bit descriptor and saved RDX argument, and invokes the
+original descriptor-flags primitive with its original generation/sidecar
+admission. Every other request delegates to the complete frozen scalar owner.
+Only the addressed eight-byte flag word may change; inherited lseek/F_GETFD
+behavior and unrelated state remain unchanged. The original 25 functions are
+retained byte for byte and the setter has only the declared entry/op/argument
+adaptations.
+
+The final three-target Make execution passes 3940 full-state native calls,
+24 native lifecycle steps, 28 protected-memory calls and nine normally returning
+compiled host controls. A separate review executes 272 total calls, including
+eight successful setters with the full 8608-byte unrelated tail inaccessible.
+Raw Linux comparisons retain 64 setters, 128 getter observations, descriptor
+reuse, failed exec and successful child exec.
+
+Twelve actual PC/Q35 guests comprise four positive runs and eight compiled
+controls. Positive runs contain 270 CPL3 calls, 146 native fcntl calls and
+60 setters. The basic pair uses native raw capture for all 154 calls; the
+file-exec pair retains its existing capture/return profile for 116 calls.
+The identical Linux/Hepta ELF verifies descriptors closed by newly set CLOEXEC,
+descriptors preserved by clearing it, independent duplicate flags and shared
+cursors. Ten failed exec requests preserve all 9024 canonical/exec-pin bytes
+and old mappings. An exec-publication mutant preserves the correct pre-exec
+setter snapshots but fails at the new ELF's first descriptor observation.
+
+`validation/native-vfs-fcntl-syscalls-20261207/` retains 846 payload files plus
+their manifest, complete host/basic/exec reports, independent-review code and
+the earlier pointer-inspector failure. The original live inputs were reread
+for all 23 host, 119 basic and 134 exec entries. Main Make/CI integration adds
+no VM or conformance credit. Native raw capture combined with actual exec,
+general fcntl commands, process-owned tables, SMP and persistent filesystems
+remain separate work. Full Linux acceptance remains HOLD.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

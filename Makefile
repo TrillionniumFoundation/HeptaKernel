@@ -3396,3 +3396,4 @@ include tools/net_tcp6_retransmit_device.mk
 
 include tools/net_tcp6_retransmit_linux.mk
 include tools/vfs_native_lifecycle_syscalls.mk
+include tools/vfs_native_fcntl_syscalls.mk
