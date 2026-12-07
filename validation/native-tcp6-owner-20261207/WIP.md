@@ -1,9 +1,10 @@
 # TCP6 connection owner work in progress
 
-Status: UNVALIDATED. The executor became offline before this new model could be
-executed or the HIA owner implemented. This checkpoint preserves a reviewable
-specification and an independent Python wire/state model; it closes no blocker
-and adds no successful test counts.
+Status: UNVALIDATED. This checkpoint adds a complete first HIA owner draft and
+its independent Python wire/state model, written while the executor was offline.
+The 20-function source has not yet been compiled or executed. It closes no blocker
+and adds no successful test counts. The executor has just become reachable; native
+host and device validation are the next gate.
 
 Planned first boundary: one passive fd00::2:7 TCP connection, LISTEN/SYN_RCVD/
 ESTABLISHED/LAST_ACK/CLOSED; exactly one output segment in flight; 512-byte echo

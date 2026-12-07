@@ -56,7 +56,7 @@ def valid_state(state):
             return False
         if not amount:
             return not offset and not flight and origin == nxt
-        return (offset + amount == sent and ((origin + amount) & MASK) == nxt
+        return (flight > 0 and offset + amount == sent and ((origin + amount) & MASK) == nxt
                 and ((una - origin) & MASK) <= amount)
     return (received_fin == sent_fin == 1 and sent == qlen and offset + amount == sent
             and 1 <= flight <= amount + 1 and ((origin + amount + 1) & MASK) == nxt
