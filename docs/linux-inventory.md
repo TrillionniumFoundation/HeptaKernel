@@ -459,3 +459,22 @@ The existing **422** original x86-64 table rows, their **386** native and
 **375** x32 projections, and all **17** full Linux acceptance gates remain
 unchanged. Every new i386 row is **NOT_IMPLEMENTED**. The artifact is an
 auditable obligation list, not a HIA syscall dispatcher or Linux ABI pass.
+
+## Complete tree identities from a filtered sparse checkout
+
+`tools/linux_sparse_inventory.py` provides a separate bounded campaign for a
+filtered checkout. It omits `ls-tree -l` so enumeration does not request every
+blob's size, preserves the entire size-free NUL-delimited Git tree listing in
+one compressed manifest, and reuses the independent tree reconstruction
+verifier. Its only blob-content reads are the explicitly selected regular
+`Kconfig`/`Kconfig.*` files, with lazy fetching disabled. Syscall-table and UAPI
+header outputs are path candidates only. This command does not run the broader
+UAPI and driver scans described above.
+
+The [2026-12-07 checkpoint](../validation/linux-source-inventory-20261207/README.md)
+contains the full tracked tree, bounded candidate manifests, exact commands,
+14 adversarial host test results, independent readback and leaf re-enumeration,
+byte-identical reproduction, and the complete original evidence archive. It
+qualifies 96,081 tracked leaves and 6,285 tree positions including the pinned
+root. Kconfig, ABI, exported/generated UAPI and driver-ID semantic completeness
+remain open; neither completion flag nor any full-acceptance gate is promoted.
