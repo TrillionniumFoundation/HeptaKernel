@@ -167,6 +167,12 @@ remain unfinished.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
+- A separate ordinary-user-space HIA compiler profile now supports typed scalar
+  imports, compiler-emitted ELF relocations and a native HIA prelink gate.
+  Actual compiled HIA callers invoke functions in other objects. Four identical
+  native compiler generations, precise interface/ELF refusals, complete linked
+  code checks and unchanged recorded Core outputs are retained. Borrowed views
+  across objects and combined VFS owners remain separate requirements.
 - A fixed upstream source/ABI ledger and a full-acceptance command that continues
   to report `HOLD` while any required implementation or evidence is missing.
 
@@ -202,6 +208,8 @@ make test-vfs-open-syscalls test-guest-native-vfs-open-syscalls test-guest-nativ
 make test-vfs-exec-return-frame test-guest-native-raw-file-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make bootstrap-hia-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler
 make test-native-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
+make bootstrap-hia-link-scalar HEPTA_LINK_SCALAR_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta-core HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_LINK_SCALAR_COMPILER_DIR=build/new-link-scalar-compiler
+make test-native-hia-scalar-link HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_LINK_SCALAR_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta-core HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_LINK_SCALAR_COMPILER_DIR=build/new-link-scalar-compiler
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
 ```
@@ -262,6 +270,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native CPL3 page-fault capture and bounded demand-zero recovery](docs/native-pf-user.md)
 - [Native canonical read/write coordination and byte publication](docs/native-vfs-io-syscalls.md)
 - [Native openat allocation, truncation and executable-pin coordination](docs/native-vfs-open-syscalls.md)
+- [Native HIA typed scalar object linking and prelink admission](docs/native-hia-scalar-link.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

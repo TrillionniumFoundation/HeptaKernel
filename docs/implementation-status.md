@@ -991,6 +991,54 @@ The unchanged closure checker and its malformed/false-completion controls
 retain HOLD for all 17 full gates, 422 complete syscall rows and 347 source-family
 obligations. No full status or target scope is relaxed.
 
+## Native HIA scalar object linking
+
+The separate `hepta.hia.program.link-scalar.v1` compiler profile admits explicit
+typed scalar imports and exports, with at most six non-unit scalar arguments
+and zero or one scalar result. Native HIA emits actual undefined function
+symbols, E8 calls and R_X86_64_PLT32 relocations with addend -4. The independently
+compiled `src/hia_scalar_prelink.hepta` reads complete real ELF objects and
+checks canonical section layout, metadata-to-symbol binding, exact signatures
+and effects, relocation operands/counts, unique providers and an acyclic object
+dependency graph. It is an ordinary user-space host tool, not a kernel runtime.
+
+The profile forbids alloc, owned values and borrowed views across objects, and
+provides no C runtime exception. GNU ld performs the admitted relocations; the
+qualification compares every source object text to linked and loaded bytes,
+allowing only declared rel32 operands to change. The gate's structural/type
+claims still trust the controlled compiler's source/object identity. Formal
+compiler correctness, hostile jointly forged code/metadata and general object
+provenance are not proved.
+
+Both main Make targets complete successfully. The locked native producer and
+three successors emit four identical 762,835-byte compiler executables. Seed
+and successor HIA differ only in their explicit first-line header. Only the
+independent compiler-source profile uses 192/2048/10000 function/block/instruction
+capacity; ordinary Core and link payloads retain 128/1536/8192. The original
+Core lock is unchanged, and 18 recorded inputs compare complete outputs and
+refusals, including each exact capacity and first refused size.
+
+Final qualification performs four actual cross-object call profiles and seven
+vectors, fourteen compiler refusals, and sixteen native prelink observations.
+Four separately compiled HIA emitter defects produce wrong addend, metadata
+symbol index, name or call count while keeping the subject text identical;
+the native gate rejects each precisely. All complete ELF bundles are mapped
+read only. No guest or privileged subject runs are involved.
+
+An additional independent review compiles three new objects with multiple
+exports, repeated imports, a two-level/shared dependency and a u8 return. All
+six object-order permutations produce the correct native topological result;
+five real high-bit/wraparound scalar vectors match. Only the five declared
+external call operands change at link, and all loaded text matches the ELF.
+
+`validation/native-hia-scalar-link-20261207/` retains 1078 original final and
+development payloads plus 35 separate independent-review payloads. Root readback
+verifies every original, compiler generations, native gate records, original
+Core outputs, all 22 live inputs and both complete CI trigger lists. It adds no
+execution credit. Scalar linking does not yet admit the default three-view
+entry to this profile, cross-object borrowed views, or a combined VFS owner.
+Full Linux acceptance remains HOLD.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

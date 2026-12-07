@@ -3402,3 +3402,4 @@ include tools/native_raw_file_exec.mk
 include tools/pf_user.mk
 include tools/vfs_native_io_syscalls.mk
 include tools/vfs_native_open_syscalls.mk
+include tools/hia_link_scalar.mk
