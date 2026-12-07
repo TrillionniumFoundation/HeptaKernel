@@ -3338,6 +3338,7 @@ include tools/net_udp.mk
 include tools/net_udp6.mk
 include tools/net_udp6_atomic.mk
 include tools/net_tcp6.mk
+include tools/net_tcp6_endpoint.mk
 include tools/net_endpoint.mk
 include tools/net_ndp.mk
 

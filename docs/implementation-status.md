@@ -109,6 +109,26 @@ not provide socket-ABI evidence. The fresh closure receipt records 263 HIA
 source files and 38 non-HIA target source files, with all 17 full gates and
 422 complete syscall obligations still pending.
 
+## Seven-protocol native endpoint
+
+The qualified combined entry from `aa02de5` and a fresh main Make campaign
+each execute 24 actual PC/Q35 device cases and the complete native host
+oracles. Each positive consumes 319 mixed inputs, emits 222 exact wire replies
+and exposes 320 complete guarded owner/status records. All 50 project inputs
+are frozen and reread. Eleven compiled controls include TCP misrouting,
+stateless owner corruption and an incorrectly retained internal auxiliary
+gate; every device control still consumes all inputs and exits normally.
+
+The original TCP body is inherited verbatim. The six stateless bodies retain
+their complete implementations with exactly six private empty-aux gates
+adapted; public wrappers remain unchanged. Seventy stateless calls occur while
+TCP has queued data, and all five connection phases preserve the complete
+owner. Fresh originals, source review and binding are in
+`validation/native-tcp6-endpoint-20261207/`. The source inventory now has 264
+HIA and 38 non-HIA target source files. All 17 full gates and 422 complete
+syscall obligations remain pending. This campaign uses polling; actual IRQ
+composition, timers/retransmission and sockets are separately qualified work.
+
 ## Actual fixed-Linux open-order reference
 
 A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned
