@@ -891,6 +891,48 @@ source-version selection. This does not provide a general allocator/pager,
 faultable user copy, Linux signal delivery, SMP, physical-hardware qualification
 or full Linux acceptance.
 
+## Native canonical read/write coordination
+
+`src/x86_vfs_io_syscalls.hepta` performs descriptor routing, permission and
+fixed-window admission, full canonical validation, transfer-size/epoch checks,
+byte copying and state publication in one ordinary Core native call. Its
+38-function closure retains the complete 27-function lifecycle implementation
+and original user-admission function byte for byte. Two explicit scalar adapters
+retain the original route and amount arithmetic. No new compiler primitive is
+introduced. The ABI is saved128/user4096/state8992 with bounded count or signed
+errno encoded in u32; the remaining bridge sign-extends the result.
+
+The final main Make host campaign has 3514 full-state/user comparisons, including
+14 shape/unknown-number cases before the reference pipeline. It records actual
+native oracle invocations separately: route 3500, admission 2376, canonical
+owner 3531 and RAM backend 1644. An independent model checks 2448 overlapping
+cases; those are not additional differential calls. Further evidence includes
+25 real native lifecycle operations, 27 protected-memory calls, 15 compiled
+semantic controls and 432 actual raw Linux read/write comparisons. A separate
+manual-byte review makes 30 native calls, with 23 ordinary and seven protected
+checks; its initial two mistaken expected bytes and correction are retained.
+
+The actual PC/Q35 qualification has two positive and eight controlled VM runs.
+The positives perform 154 native raw captures/returns and 60 new I/O calls
+(44 reads and 16 writes). Every I/O observation contains immutable saved128,
+complete user4096 and complete state8992 before/after. Errors, zero count and
+EOF preserve both mutable views; positive transfers have a bounded write set.
+The linked fixture omits the old standalone route/admission/RAM exports.
+
+`validation/native-vfs-io-syscalls-20261207/` retains all original executions,
+inputs, emitted objects, linked images and development runs: 787 payloads plus
+their manifest. Independent root readback checks every payload, 165 complete
+native-object bindings across five ELF64/Multiboot images, ten raw streams and
+all 176 positive/control I/O records. It rereads the 28 host and 121 guest
+inputs and verifies both CI trigger lists cover all 121 unique repository
+inputs. The final main Make and CI bytes are retained separately from later
+work. These readbacks add no VM or host-subject execution credit.
+
+The user window must already be mapped and disjoint from the exclusively owned
+state. This increment does not qualify executable-pin integration, arbitrary
+faultable copying, concurrent unmap, SMP, general ssize_t, or the separate
+native openat/exec composition. Full Linux acceptance remains HOLD.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

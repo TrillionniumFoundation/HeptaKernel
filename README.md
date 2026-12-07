@@ -150,6 +150,13 @@ remain unfinished.
   detected compiler controls. Two reserved-PTE error-code experiments remain
   explicit architectural failures. General paging, signals and nested entry
   remain open.
+- Canonical read/write now also route descriptors, admit the fixed user window,
+  validate the graph, copy bytes and publish inode/shared-cursor changes in one
+  native HIA call. Two positive raw-SYSCALL guests observe 60 complete I/O calls;
+  eight compiled guest controls detect specific result/state failures. Host
+  qualification includes 3514 full-state comparisons and 432 actual Linux I/O
+  comparisons. Executable-pin composition and arbitrary faultable user copying
+  remain separate requirements.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -183,6 +190,7 @@ make test-vfs-scalar-syscalls test-guest-native-vfs-scalar-syscalls HEPTA_COMPIL
 make test-vfs-lifecycle-syscalls test-guest-native-vfs-lifecycle-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-fcntl-syscalls test-guest-native-vfs-fcntl-syscalls test-guest-native-vfs-fcntl-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
+make test-vfs-io-syscalls test-guest-native-vfs-io-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-exec-return-frame test-guest-native-raw-file-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make bootstrap-hia-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler
 make test-native-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
@@ -244,6 +252,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Canonical native F_DUPFD and minimum-descriptor publication](docs/native-vfs-dupfd-syscalls.md)
 - [Native raw capture through file exec and repeated exec](docs/native-raw-file-exec.md)
 - [Native CPL3 page-fault capture and bounded demand-zero recovery](docs/native-pf-user.md)
+- [Native canonical read/write coordination and byte publication](docs/native-vfs-io-syscalls.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).
