@@ -38,6 +38,18 @@ paths. `native-artifacts.tar.xz` retains the actual compiled host subjects,
 parent subject and negative controls. `qualification.json` records artifact
 hashes; `checkpoint.json` remains the earlier native-only checkpoint.
 
+## Additional original-caller qualification
+
+The unchanged single-argument workload was also executed through the default
+native-return campaign, without `--vectors`. Its separate completed run passes
+22 native-return observations with 726 complete prepared frames and another
+40 actual legacy/non-exec regressions. All 125 frozen inputs again match
+`a1eca2f8a4cace04f769d7badabc852151f7b87c`. The exact report and original
+artifacts are retained in `legacy-native-return-report.json.gz` and
+`legacy-native-return-artifacts.tar.xz`, with hashes in
+`legacy-native-return-qualification.json`. These 62 additional executions
+qualify the original caller mode after the shared reporter change.
+
 ## Preserved incomplete run
 
 The preceding run stopped with a reporter `KeyError` after 40 guest
