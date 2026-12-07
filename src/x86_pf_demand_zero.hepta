@@ -1,0 +1,1021 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(raw:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(raw:u64)
+  f0__v1:u32 = const() {"value":3221225729}
+  f0__v2:u64 = x86.msr.read(f0__v1)
+  f0__v3:u64 = const() {"value":4096}
+  f0__v4:u64 = const() {"value":4095}
+  f0__v5:bool = call(f0__v2,f0__v3,f0__v4) {"function":"pf_extent"}
+  branch f0__v5 configuration(f0__v2,raw) unowned()
+block configuration(s:u64,r:u64)
+  f0__v6:u64 = x86.rflags.read()
+  f0__v7:bool = call(s,r) {"function":"pf_resources"}
+  f0__v8:u64 = const() {"value":1536}
+  f0__v9:u64 = bit.and(f0__v6,f0__v8)
+  f0__v10:u64 = const() {"value":0}
+  f0__v11:bool = compare.eq(f0__v9,f0__v10)
+  f0__v12:u64 = x86.cr4.read()
+  f0__v13:u64 = const() {"value":65536}
+  f0__v14:u64 = bit.and(f0__v12,f0__v13)
+  f0__v15:u64 = const() {"value":0}
+  f0__v16:bool = compare.eq(f0__v14,f0__v15)
+  f0__v17:bool = bool.and(f0__v7,f0__v11)
+  f0__v18:bool = bool.and(f0__v17,f0__v16)
+  branch f0__v18 admit_record(s,r,f0__v6) unowned()
+block admit_record(s1:u64,r1:u64,fl1:u64)
+  f0__v19:u64 = const() {"value":16}
+  f0__v20:u64 = call(s1,f0__v19) {"function":"pf_read"}
+  f0__v21:u64 = const() {"value":24}
+  f0__v22:u64 = call(s1,f0__v21) {"function":"pf_read"}
+  f0__v23:u64 = const() {"value":3}
+  f0__v24:bool = compare.lt(f0__v20,f0__v23)
+  f0__v25:u64 = const() {"value":2}
+  f0__v26:bool = compare.le(f0__v22,f0__v25)
+  f0__v27:bool = bool.and(f0__v24,f0__v26)
+  branch f0__v27 record(s1,r1,fl1,f0__v20,f0__v22) unowned()
+block record(s2:u64,r2:u64,fl2:u64,calls2:u64,count2:u64)
+  f0__v28:u64 = const() {"value":240}
+  f0__v29:u64 = call(s2,f0__v28) {"function":"pf_read"}
+  f0__v30:u64 = const() {"value":12928}
+  f0__v31:u64 = int.mul.wrap(calls2,f0__v30)
+  f0__v32:u64 = int.add.wrap(f0__v29,f0__v31)
+  f0__v33:u64 = const() {"value":88}
+  f0__v34:u64 = call(s2,f0__v33) {"function":"pf_read"}
+  f0__v35:u64 = const() {"value":96}
+  f0__v36:u64 = call(s2,f0__v35) {"function":"pf_read"}
+  f0__v37:u64 = const() {"value":32}
+  f0__v38:u64 = call(s2,f0__v37) {"function":"pf_read"}
+  f0__v39:u32 = const() {"value":3221225730}
+  f0__v40:u64 = x86.msr.read(f0__v39)
+  f0__v41:u64 = x86.cr3.read()
+  f0__v42:u64 = const() {"value":80}
+  f0__v43:u64 = call(s2,f0__v42) {"function":"pf_read"}
+  f0__v44:u64 = const() {"value":0}
+  f0__v45:u64 = call(f0__v43,f0__v44) {"function":"pf_read"}
+  f0__v46:u64 = const() {"value":18446744073709551615}
+  f0__v47:u64 = const() {"value":0}
+  _ = call(f0__v32,f0__v47,r2) {"function":"pf_write"}
+  f0__v48:u64 = const() {"value":8}
+  _ = call(f0__v32,f0__v48,fl2) {"function":"pf_write"}
+  f0__v49:u64 = const() {"value":16}
+  _ = call(f0__v32,f0__v49,s2) {"function":"pf_write"}
+  f0__v50:u64 = const() {"value":24}
+  _ = call(f0__v32,f0__v50,f0__v40) {"function":"pf_write"}
+  f0__v51:u64 = const() {"value":32}
+  _ = call(f0__v32,f0__v51,count2) {"function":"pf_write"}
+  f0__v52:u64 = const() {"value":48}
+  _ = call(f0__v32,f0__v52,f0__v38) {"function":"pf_write"}
+  f0__v53:u64 = const() {"value":56}
+  _ = call(f0__v32,f0__v53,f0__v41) {"function":"pf_write"}
+  f0__v54:u64 = const() {"value":64}
+  _ = call(f0__v32,f0__v54,f0__v45) {"function":"pf_write"}
+  f0__v55:u64 = const() {"value":72}
+  _ = call(f0__v32,f0__v55,f0__v45) {"function":"pf_write"}
+  f0__v56:u64 = const() {"value":80}
+  _ = call(f0__v32,f0__v56,f0__v34) {"function":"pf_write"}
+  f0__v57:u64 = const() {"value":88}
+  _ = call(f0__v32,f0__v57,f0__v36) {"function":"pf_write"}
+  f0__v58:u64 = const() {"value":104}
+  _ = call(f0__v32,f0__v58,f0__v46) {"function":"pf_write"}
+  f0__v59:u64 = const() {"value":112}
+  _ = call(f0__v32,f0__v59,f0__v34) {"function":"pf_write"}
+  f0__v60:u64 = const() {"value":120}
+  _ = call(f0__v32,f0__v60,count2) {"function":"pf_write"}
+  f0__v61:u64 = const() {"value":128}
+  f0__v62:u64 = int.add.wrap(f0__v32,f0__v61)
+  f0__v63:u64 = const() {"value":176}
+  _ = call(r2,f0__v62,f0__v63) {"function":"pf_copy"}
+  f0__v64:u64 = const() {"value":640}
+  f0__v65:u64 = int.add.wrap(f0__v32,f0__v64)
+  f0__v66:u64 = const() {"value":4096}
+  _ = call(f0__v34,f0__v65,f0__v66) {"function":"pf_copy"}
+  f0__v67:u64 = const() {"value":1}
+  f0__v68:u64 = int.add.wrap(calls2,f0__v67)
+  f0__v69:u64 = const() {"value":16}
+  _ = call(s2,f0__v69,f0__v68) {"function":"pf_write"}
+  f0__v70:u64 = const() {"value":40}
+  _ = call(s2,f0__v70,r2) {"function":"pf_write"}
+  f0__v71:u64 = const() {"value":48}
+  _ = call(s2,f0__v71,fl2) {"function":"pf_write"}
+  f0__v72:u64 = const() {"value":160}
+  _ = call(s2,f0__v72,s2) {"function":"pf_write"}
+  f0__v73:u64 = const() {"value":168}
+  _ = call(s2,f0__v73,f0__v40) {"function":"pf_write"}
+  f0__v74:u64 = const() {"value":176}
+  _ = call(s2,f0__v74,f0__v41) {"function":"pf_write"}
+  f0__v75:u64 = const() {"value":192}
+  _ = call(s2,f0__v75,f0__v45) {"function":"pf_write"}
+  f0__v76:u64 = const() {"value":200}
+  _ = call(s2,f0__v76,f0__v45) {"function":"pf_write"}
+  f0__v77:u64 = const() {"value":2}
+  f0__v78:bool = compare.lt(count2,f0__v77)
+  f0__v79:u64 = const() {"value":2}
+  branch f0__v78 fault(s2,r2,f0__v32,count2,f0__v34,f0__v36,f0__v38) refuse(s2,r2,f0__v32,f0__v79)
+block fault(s3:u64,r3:u64,rec3:u64,count3:u64,a3:u64,p3:u64,ret3:u64)
+  f0__v80:u64 = const() {"value":1073741952}
+  f0__v81:u64 = const() {"value":4096}
+  f0__v82:u64 = int.mul.wrap(count3,f0__v81)
+  f0__v83:u64 = int.add.wrap(f0__v80,f0__v82)
+  f0__v84:u64 = const() {"value":0}
+  f0__v85:bool = compare.eq(count3,f0__v84)
+  f0__v86:u64 = const() {"value":4}
+  f0__v87:u64 = const() {"value":6}
+  f0__v88:u64 = select(f0__v85,f0__v86,f0__v87)
+  f0__v89:u64 = const() {"value":112}
+  f0__v90:u64 = const() {"value":120}
+  f0__v91:u64 = select(f0__v85,f0__v89,f0__v90)
+  f0__v92:u64 = call(s3,f0__v91) {"function":"pf_read"}
+  f0__v93:u64 = const() {"value":0}
+  f0__v94:u64 = call(r3,f0__v93) {"function":"pf_read"}
+  f0__v95:bool = compare.eq(f0__v94,f0__v83)
+  f0__v96:u64 = const() {"value":128}
+  f0__v97:u64 = call(r3,f0__v96) {"function":"pf_read"}
+  f0__v98:bool = compare.eq(f0__v97,f0__v88)
+  f0__v99:u64 = const() {"value":136}
+  f0__v100:u64 = call(r3,f0__v99) {"function":"pf_read"}
+  f0__v101:bool = compare.eq(f0__v100,f0__v92)
+  f0__v102:u64 = const() {"value":160}
+  f0__v103:u64 = call(r3,f0__v102) {"function":"pf_read"}
+  f0__v104:u64 = const() {"value":208}
+  f0__v105:u64 = call(s3,f0__v104) {"function":"pf_read"}
+  f0__v106:bool = compare.eq(f0__v103,f0__v105)
+  f0__v107:bool = bool.and(f0__v95,f0__v98)
+  f0__v108:bool = bool.and(f0__v107,f0__v101)
+  f0__v109:bool = bool.and(f0__v108,f0__v106)
+  f0__v110:u64 = const() {"value":3}
+  branch f0__v109 ownership(s3,r3,rec3,count3,a3,p3,ret3) refuse(s3,r3,rec3,f0__v110)
+block ownership(s4:u64,r4:u64,rec4:u64,count4:u64,a4:u64,p4:u64,ret4:u64)
+  f0__v111:bool = call(a4,count4) {"function":"pf_table_owned"}
+  f0__v112:u64 = const() {"value":4}
+  branch f0__v111 prepare(s4,r4,rec4,count4,a4,p4,ret4) refuse(s4,r4,rec4,f0__v112)
+block prepare(s5:u64,r5:u64,rec5:u64,count5:u64,a5:u64,p5:u64,ret5:u64)
+  f0__v113:u64 = const() {"value":4194304}
+  f0__v114:u64 = const() {"value":4096}
+  f0__v115:u64 = int.mul.wrap(count5,f0__v114)
+  f0__v116:u64 = int.add.wrap(f0__v113,f0__v115)
+  f0__v117:u64 = const() {"value":96}
+  _ = call(rec5,f0__v117,f0__v116) {"function":"pf_write"}
+  _ = call(f0__v116) {"function":"pf_zero"}
+  f0__v118:u64 = const() {"value":8832}
+  f0__v119:u64 = int.add.wrap(rec5,f0__v118)
+  f0__v120:u64 = const() {"value":4096}
+  _ = call(f0__v116,f0__v119,f0__v120) {"function":"pf_copy"}
+  f0__v121:u64 = const() {"value":4096}
+  _ = call(a5,p5,f0__v121) {"function":"pf_copy"}
+  f0__v122:u64 = const() {"value":8}
+  f0__v123:u64 = int.mul.wrap(count5,f0__v122)
+  f0__v124:u64 = const() {"value":9223372036854775815}
+  f0__v125:u64 = bit.or(f0__v116,f0__v124)
+  _ = call(p5,f0__v123,f0__v125) {"function":"pf_write"}
+  f0__v126:u64 = const() {"value":4736}
+  f0__v127:u64 = int.add.wrap(rec5,f0__v126)
+  f0__v128:u64 = const() {"value":4096}
+  _ = call(p5,f0__v127,f0__v128) {"function":"pf_copy"}
+  f0__v129:u64 = const() {"value":8}
+  f0__v130:u64 = int.add.wrap(r5,f0__v129)
+  f0__v131:u64 = const() {"value":120}
+  _ = call(f0__v130,ret5,f0__v131) {"function":"pf_copy"}
+  f0__v132:u64 = const() {"value":136}
+  f0__v133:u64 = int.add.wrap(r5,f0__v132)
+  f0__v134:u64 = const() {"value":120}
+  f0__v135:u64 = int.add.wrap(ret5,f0__v134)
+  f0__v136:u64 = const() {"value":40}
+  _ = call(f0__v133,f0__v135,f0__v136) {"function":"pf_copy"}
+  f0__v137:u64 = const() {"value":480}
+  f0__v138:u64 = int.add.wrap(rec5,f0__v137)
+  f0__v139:u64 = const() {"value":160}
+  _ = call(ret5,f0__v138,f0__v139) {"function":"pf_copy"}
+  f0__v140:u64 = const() {"value":56}
+  f0__v141:u64 = call(s5,f0__v140) {"function":"pf_read"}
+  f0__v142:u64 = const() {"value":64}
+  f0__v143:u64 = call(s5,f0__v142) {"function":"pf_read"}
+  f0__v144:u64 = const() {"value":72}
+  f0__v145:u64 = call(s5,f0__v144) {"function":"pf_read"}
+  f0__v146:u64 = const() {"value":80}
+  f0__v147:u64 = call(s5,f0__v146) {"function":"pf_read"}
+  f0__v148:u64 = call(f0__v141,f0__v143,f0__v145,f0__v147,a5,p5) {"function":"vm_publish"}
+  f0__v149:u64 = const() {"value":104}
+  _ = call(rec5,f0__v149,f0__v148) {"function":"pf_write"}
+  f0__v150:u64 = const() {"value":184}
+  _ = call(s5,f0__v150,f0__v148) {"function":"pf_write"}
+  f0__v151:u64 = const() {"value":0}
+  f0__v152:bool = compare.eq(f0__v148,f0__v151)
+  branch f0__v152 committed(s5,r5,rec5,count5,a5,p5,ret5) refuse(s5,r5,rec5,f0__v148)
+block committed(s6:u64,r6:u64,rec6:u64,count6:u64,a6:u64,p6:u64,ret6:u64)
+  f0__v153:u64 = const() {"value":1}
+  f0__v154:u64 = int.add.wrap(count6,f0__v153)
+  f0__v155:u64 = const() {"value":80}
+  f0__v156:u64 = call(s6,f0__v155) {"function":"pf_read"}
+  f0__v157:u64 = const() {"value":0}
+  f0__v158:u64 = call(f0__v156,f0__v157) {"function":"pf_read"}
+  f0__v159:u64 = const() {"value":0}
+  f0__v160:u64 = const() {"value":24}
+  _ = call(s6,f0__v160,f0__v154) {"function":"pf_write"}
+  f0__v161:u64 = const() {"value":88}
+  _ = call(s6,f0__v161,p6) {"function":"pf_write"}
+  f0__v162:u64 = const() {"value":96}
+  _ = call(s6,f0__v162,a6) {"function":"pf_write"}
+  f0__v163:u64 = const() {"value":144}
+  _ = call(s6,f0__v163,f0__v159) {"function":"pf_write"}
+  f0__v164:u64 = const() {"value":152}
+  _ = call(s6,f0__v164,ret6) {"function":"pf_write"}
+  f0__v165:u64 = const() {"value":200}
+  _ = call(s6,f0__v165,f0__v158) {"function":"pf_write"}
+  f0__v166:u64 = const() {"value":0}
+  f0__v167:u64 = const() {"value":40}
+  _ = call(rec6,f0__v167,f0__v166) {"function":"pf_write"}
+  f0__v168:u64 = const() {"value":72}
+  _ = call(rec6,f0__v168,f0__v158) {"function":"pf_write"}
+  f0__v169:u64 = const() {"value":112}
+  _ = call(rec6,f0__v169,p6) {"function":"pf_write"}
+  f0__v170:u64 = const() {"value":120}
+  _ = call(rec6,f0__v170,f0__v154) {"function":"pf_write"}
+  f0__v171:u64 = const() {"value":304}
+  f0__v172:u64 = int.add.wrap(rec6,f0__v171)
+  f0__v173:u64 = const() {"value":176}
+  _ = call(r6,f0__v172,f0__v173) {"function":"pf_copy"}
+  ret(ret6)
+block refuse(rs:u64,rr:u64,rc:u64,code:u64)
+  f0__v174:u64 = const() {"value":144}
+  _ = call(rs,f0__v174,code) {"function":"pf_write"}
+  f0__v175:u64 = const() {"value":40}
+  _ = call(rc,f0__v175,code) {"function":"pf_write"}
+  f0__v176:u64 = const() {"value":304}
+  f0__v177:u64 = int.add.wrap(rc,f0__v176)
+  f0__v178:u64 = const() {"value":176}
+  _ = call(rr,f0__v177,f0__v178) {"function":"pf_copy"}
+  f0__v179:u64 = const() {"value":0}
+  ret(f0__v179)
+block unowned()
+  f0__v180:u64 = const() {"value":0}
+  ret(f0__v180)
+end
+fn pf_resources(s:u64,raw:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(s:u64,raw:u64)
+  pf_resources__v1:u64 = const() {"value":32}
+  pf_resources__v2:u64 = call(s,pf_resources__v1) {"function":"pf_read"}
+  pf_resources__v3:u64 = const() {"value":240}
+  pf_resources__v4:u64 = call(s,pf_resources__v3) {"function":"pf_read"}
+  pf_resources__v5:u64 = const() {"value":8}
+  pf_resources__v6:u64 = call(s,pf_resources__v5) {"function":"pf_read"}
+  pf_resources__v7:u64 = const() {"value":232}
+  pf_resources__v8:u64 = call(s,pf_resources__v7) {"function":"pf_read"}
+  pf_resources__v9:u64 = const() {"value":56}
+  pf_resources__v10:u64 = call(s,pf_resources__v9) {"function":"pf_read"}
+  pf_resources__v11:u64 = const() {"value":64}
+  pf_resources__v12:u64 = call(s,pf_resources__v11) {"function":"pf_read"}
+  pf_resources__v13:u64 = const() {"value":72}
+  pf_resources__v14:u64 = call(s,pf_resources__v13) {"function":"pf_read"}
+  pf_resources__v15:u64 = const() {"value":80}
+  pf_resources__v16:u64 = call(s,pf_resources__v15) {"function":"pf_read"}
+  pf_resources__v17:u64 = const() {"value":88}
+  pf_resources__v18:u64 = call(s,pf_resources__v17) {"function":"pf_read"}
+  pf_resources__v19:u64 = const() {"value":96}
+  pf_resources__v20:u64 = call(s,pf_resources__v19) {"function":"pf_read"}
+  pf_resources__v21:u64 = const() {"value":160}
+  pf_resources__v22:u64 = const() {"value":15}
+  pf_resources__v23:bool = call(pf_resources__v2,pf_resources__v21,pf_resources__v22) {"function":"pf_extent"}
+  pf_resources__v24:u64 = const() {"value":40960}
+  pf_resources__v25:u64 = const() {"value":4095}
+  pf_resources__v26:bool = call(pf_resources__v4,pf_resources__v24,pf_resources__v25) {"function":"pf_extent"}
+  pf_resources__v27:u64 = const() {"value":16384}
+  pf_resources__v28:u64 = const() {"value":15}
+  pf_resources__v29:bool = call(pf_resources__v8,pf_resources__v27,pf_resources__v28) {"function":"pf_extent"}
+  pf_resources__v30:u64 = const() {"value":4096}
+  pf_resources__v31:u64 = const() {"value":4095}
+  pf_resources__v32:bool = call(pf_resources__v10,pf_resources__v30,pf_resources__v31) {"function":"pf_extent"}
+  pf_resources__v33:u64 = const() {"value":4096}
+  pf_resources__v34:u64 = const() {"value":4095}
+  pf_resources__v35:bool = call(pf_resources__v12,pf_resources__v33,pf_resources__v34) {"function":"pf_extent"}
+  pf_resources__v36:u64 = const() {"value":4096}
+  pf_resources__v37:u64 = const() {"value":4095}
+  pf_resources__v38:bool = call(pf_resources__v14,pf_resources__v36,pf_resources__v37) {"function":"pf_extent"}
+  pf_resources__v39:u64 = const() {"value":4096}
+  pf_resources__v40:u64 = const() {"value":4095}
+  pf_resources__v41:bool = call(pf_resources__v16,pf_resources__v39,pf_resources__v40) {"function":"pf_extent"}
+  pf_resources__v42:u64 = const() {"value":4096}
+  pf_resources__v43:u64 = const() {"value":4095}
+  pf_resources__v44:bool = call(pf_resources__v18,pf_resources__v42,pf_resources__v43) {"function":"pf_extent"}
+  pf_resources__v45:u64 = const() {"value":4096}
+  pf_resources__v46:u64 = const() {"value":4095}
+  pf_resources__v47:bool = call(pf_resources__v20,pf_resources__v45,pf_resources__v46) {"function":"pf_extent"}
+  pf_resources__v48:u64 = const() {"value":16384}
+  pf_resources__v49:u64 = int.add.wrap(pf_resources__v8,pf_resources__v48)
+  pf_resources__v50:bool = compare.eq(pf_resources__v6,pf_resources__v49)
+  pf_resources__v51:u64 = const() {"value":176}
+  pf_resources__v52:u64 = int.add.wrap(raw,pf_resources__v51)
+  pf_resources__v53:bool = compare.eq(pf_resources__v6,pf_resources__v52)
+  pf_resources__v54:u64 = const() {"value":104}
+  pf_resources__v55:u64 = call(s,pf_resources__v54) {"function":"pf_read"}
+  pf_resources__v56:u64 = const() {"value":4194304}
+  pf_resources__v57:bool = compare.eq(pf_resources__v55,pf_resources__v56)
+  pf_resources__v58:u64 = const() {"value":224}
+  pf_resources__v59:u64 = call(s,pf_resources__v58) {"function":"pf_read"}
+  pf_resources__v60:u64 = const() {"value":2}
+  pf_resources__v61:bool = compare.eq(pf_resources__v59,pf_resources__v60)
+  pf_resources__v62:u64 = const() {"value":4096}
+  pf_resources__v63:u64 = int.add.wrap(s,pf_resources__v62)
+  pf_resources__v64:bool = compare.le(pf_resources__v63,pf_resources__v2)
+  pf_resources__v65:u64 = const() {"value":160}
+  pf_resources__v66:u64 = int.add.wrap(pf_resources__v2,pf_resources__v65)
+  pf_resources__v67:bool = compare.le(pf_resources__v66,s)
+  pf_resources__v68:bool = bool.or(pf_resources__v64,pf_resources__v67)
+  pf_resources__v69:u64 = const() {"value":4096}
+  pf_resources__v70:u64 = int.add.wrap(s,pf_resources__v69)
+  pf_resources__v71:bool = compare.le(pf_resources__v70,pf_resources__v4)
+  pf_resources__v72:u64 = const() {"value":40960}
+  pf_resources__v73:u64 = int.add.wrap(pf_resources__v4,pf_resources__v72)
+  pf_resources__v74:bool = compare.le(pf_resources__v73,s)
+  pf_resources__v75:bool = bool.or(pf_resources__v71,pf_resources__v74)
+  pf_resources__v76:u64 = const() {"value":4096}
+  pf_resources__v77:u64 = int.add.wrap(s,pf_resources__v76)
+  pf_resources__v78:bool = compare.le(pf_resources__v77,pf_resources__v8)
+  pf_resources__v79:u64 = const() {"value":16384}
+  pf_resources__v80:u64 = int.add.wrap(pf_resources__v8,pf_resources__v79)
+  pf_resources__v81:bool = compare.le(pf_resources__v80,s)
+  pf_resources__v82:bool = bool.or(pf_resources__v78,pf_resources__v81)
+  pf_resources__v83:u64 = const() {"value":4096}
+  pf_resources__v84:u64 = int.add.wrap(s,pf_resources__v83)
+  pf_resources__v85:bool = compare.le(pf_resources__v84,pf_resources__v10)
+  pf_resources__v86:u64 = const() {"value":4096}
+  pf_resources__v87:u64 = int.add.wrap(pf_resources__v10,pf_resources__v86)
+  pf_resources__v88:bool = compare.le(pf_resources__v87,s)
+  pf_resources__v89:bool = bool.or(pf_resources__v85,pf_resources__v88)
+  pf_resources__v90:u64 = const() {"value":4096}
+  pf_resources__v91:u64 = int.add.wrap(s,pf_resources__v90)
+  pf_resources__v92:bool = compare.le(pf_resources__v91,pf_resources__v12)
+  pf_resources__v93:u64 = const() {"value":4096}
+  pf_resources__v94:u64 = int.add.wrap(pf_resources__v12,pf_resources__v93)
+  pf_resources__v95:bool = compare.le(pf_resources__v94,s)
+  pf_resources__v96:bool = bool.or(pf_resources__v92,pf_resources__v95)
+  pf_resources__v97:u64 = const() {"value":4096}
+  pf_resources__v98:u64 = int.add.wrap(s,pf_resources__v97)
+  pf_resources__v99:bool = compare.le(pf_resources__v98,pf_resources__v14)
+  pf_resources__v100:u64 = const() {"value":4096}
+  pf_resources__v101:u64 = int.add.wrap(pf_resources__v14,pf_resources__v100)
+  pf_resources__v102:bool = compare.le(pf_resources__v101,s)
+  pf_resources__v103:bool = bool.or(pf_resources__v99,pf_resources__v102)
+  pf_resources__v104:u64 = const() {"value":4096}
+  pf_resources__v105:u64 = int.add.wrap(s,pf_resources__v104)
+  pf_resources__v106:bool = compare.le(pf_resources__v105,pf_resources__v16)
+  pf_resources__v107:u64 = const() {"value":4096}
+  pf_resources__v108:u64 = int.add.wrap(pf_resources__v16,pf_resources__v107)
+  pf_resources__v109:bool = compare.le(pf_resources__v108,s)
+  pf_resources__v110:bool = bool.or(pf_resources__v106,pf_resources__v109)
+  pf_resources__v111:u64 = const() {"value":4096}
+  pf_resources__v112:u64 = int.add.wrap(s,pf_resources__v111)
+  pf_resources__v113:bool = compare.le(pf_resources__v112,pf_resources__v18)
+  pf_resources__v114:u64 = const() {"value":4096}
+  pf_resources__v115:u64 = int.add.wrap(pf_resources__v18,pf_resources__v114)
+  pf_resources__v116:bool = compare.le(pf_resources__v115,s)
+  pf_resources__v117:bool = bool.or(pf_resources__v113,pf_resources__v116)
+  pf_resources__v118:u64 = const() {"value":4096}
+  pf_resources__v119:u64 = int.add.wrap(s,pf_resources__v118)
+  pf_resources__v120:bool = compare.le(pf_resources__v119,pf_resources__v20)
+  pf_resources__v121:u64 = const() {"value":4096}
+  pf_resources__v122:u64 = int.add.wrap(pf_resources__v20,pf_resources__v121)
+  pf_resources__v123:bool = compare.le(pf_resources__v122,s)
+  pf_resources__v124:bool = bool.or(pf_resources__v120,pf_resources__v123)
+  pf_resources__v125:u64 = const() {"value":160}
+  pf_resources__v126:u64 = int.add.wrap(pf_resources__v2,pf_resources__v125)
+  pf_resources__v127:bool = compare.le(pf_resources__v126,pf_resources__v4)
+  pf_resources__v128:u64 = const() {"value":40960}
+  pf_resources__v129:u64 = int.add.wrap(pf_resources__v4,pf_resources__v128)
+  pf_resources__v130:bool = compare.le(pf_resources__v129,pf_resources__v2)
+  pf_resources__v131:bool = bool.or(pf_resources__v127,pf_resources__v130)
+  pf_resources__v132:u64 = const() {"value":160}
+  pf_resources__v133:u64 = int.add.wrap(pf_resources__v2,pf_resources__v132)
+  pf_resources__v134:bool = compare.le(pf_resources__v133,pf_resources__v8)
+  pf_resources__v135:u64 = const() {"value":16384}
+  pf_resources__v136:u64 = int.add.wrap(pf_resources__v8,pf_resources__v135)
+  pf_resources__v137:bool = compare.le(pf_resources__v136,pf_resources__v2)
+  pf_resources__v138:bool = bool.or(pf_resources__v134,pf_resources__v137)
+  pf_resources__v139:u64 = const() {"value":160}
+  pf_resources__v140:u64 = int.add.wrap(pf_resources__v2,pf_resources__v139)
+  pf_resources__v141:bool = compare.le(pf_resources__v140,pf_resources__v10)
+  pf_resources__v142:u64 = const() {"value":4096}
+  pf_resources__v143:u64 = int.add.wrap(pf_resources__v10,pf_resources__v142)
+  pf_resources__v144:bool = compare.le(pf_resources__v143,pf_resources__v2)
+  pf_resources__v145:bool = bool.or(pf_resources__v141,pf_resources__v144)
+  pf_resources__v146:u64 = const() {"value":160}
+  pf_resources__v147:u64 = int.add.wrap(pf_resources__v2,pf_resources__v146)
+  pf_resources__v148:bool = compare.le(pf_resources__v147,pf_resources__v12)
+  pf_resources__v149:u64 = const() {"value":4096}
+  pf_resources__v150:u64 = int.add.wrap(pf_resources__v12,pf_resources__v149)
+  pf_resources__v151:bool = compare.le(pf_resources__v150,pf_resources__v2)
+  pf_resources__v152:bool = bool.or(pf_resources__v148,pf_resources__v151)
+  pf_resources__v153:u64 = const() {"value":160}
+  pf_resources__v154:u64 = int.add.wrap(pf_resources__v2,pf_resources__v153)
+  pf_resources__v155:bool = compare.le(pf_resources__v154,pf_resources__v14)
+  pf_resources__v156:u64 = const() {"value":4096}
+  pf_resources__v157:u64 = int.add.wrap(pf_resources__v14,pf_resources__v156)
+  pf_resources__v158:bool = compare.le(pf_resources__v157,pf_resources__v2)
+  pf_resources__v159:bool = bool.or(pf_resources__v155,pf_resources__v158)
+  pf_resources__v160:u64 = const() {"value":160}
+  pf_resources__v161:u64 = int.add.wrap(pf_resources__v2,pf_resources__v160)
+  pf_resources__v162:bool = compare.le(pf_resources__v161,pf_resources__v16)
+  pf_resources__v163:u64 = const() {"value":4096}
+  pf_resources__v164:u64 = int.add.wrap(pf_resources__v16,pf_resources__v163)
+  pf_resources__v165:bool = compare.le(pf_resources__v164,pf_resources__v2)
+  pf_resources__v166:bool = bool.or(pf_resources__v162,pf_resources__v165)
+  pf_resources__v167:u64 = const() {"value":160}
+  pf_resources__v168:u64 = int.add.wrap(pf_resources__v2,pf_resources__v167)
+  pf_resources__v169:bool = compare.le(pf_resources__v168,pf_resources__v18)
+  pf_resources__v170:u64 = const() {"value":4096}
+  pf_resources__v171:u64 = int.add.wrap(pf_resources__v18,pf_resources__v170)
+  pf_resources__v172:bool = compare.le(pf_resources__v171,pf_resources__v2)
+  pf_resources__v173:bool = bool.or(pf_resources__v169,pf_resources__v172)
+  pf_resources__v174:u64 = const() {"value":160}
+  pf_resources__v175:u64 = int.add.wrap(pf_resources__v2,pf_resources__v174)
+  pf_resources__v176:bool = compare.le(pf_resources__v175,pf_resources__v20)
+  pf_resources__v177:u64 = const() {"value":4096}
+  pf_resources__v178:u64 = int.add.wrap(pf_resources__v20,pf_resources__v177)
+  pf_resources__v179:bool = compare.le(pf_resources__v178,pf_resources__v2)
+  pf_resources__v180:bool = bool.or(pf_resources__v176,pf_resources__v179)
+  pf_resources__v181:u64 = const() {"value":40960}
+  pf_resources__v182:u64 = int.add.wrap(pf_resources__v4,pf_resources__v181)
+  pf_resources__v183:bool = compare.le(pf_resources__v182,pf_resources__v8)
+  pf_resources__v184:u64 = const() {"value":16384}
+  pf_resources__v185:u64 = int.add.wrap(pf_resources__v8,pf_resources__v184)
+  pf_resources__v186:bool = compare.le(pf_resources__v185,pf_resources__v4)
+  pf_resources__v187:bool = bool.or(pf_resources__v183,pf_resources__v186)
+  pf_resources__v188:u64 = const() {"value":40960}
+  pf_resources__v189:u64 = int.add.wrap(pf_resources__v4,pf_resources__v188)
+  pf_resources__v190:bool = compare.le(pf_resources__v189,pf_resources__v10)
+  pf_resources__v191:u64 = const() {"value":4096}
+  pf_resources__v192:u64 = int.add.wrap(pf_resources__v10,pf_resources__v191)
+  pf_resources__v193:bool = compare.le(pf_resources__v192,pf_resources__v4)
+  pf_resources__v194:bool = bool.or(pf_resources__v190,pf_resources__v193)
+  pf_resources__v195:u64 = const() {"value":40960}
+  pf_resources__v196:u64 = int.add.wrap(pf_resources__v4,pf_resources__v195)
+  pf_resources__v197:bool = compare.le(pf_resources__v196,pf_resources__v12)
+  pf_resources__v198:u64 = const() {"value":4096}
+  pf_resources__v199:u64 = int.add.wrap(pf_resources__v12,pf_resources__v198)
+  pf_resources__v200:bool = compare.le(pf_resources__v199,pf_resources__v4)
+  pf_resources__v201:bool = bool.or(pf_resources__v197,pf_resources__v200)
+  pf_resources__v202:u64 = const() {"value":40960}
+  pf_resources__v203:u64 = int.add.wrap(pf_resources__v4,pf_resources__v202)
+  pf_resources__v204:bool = compare.le(pf_resources__v203,pf_resources__v14)
+  pf_resources__v205:u64 = const() {"value":4096}
+  pf_resources__v206:u64 = int.add.wrap(pf_resources__v14,pf_resources__v205)
+  pf_resources__v207:bool = compare.le(pf_resources__v206,pf_resources__v4)
+  pf_resources__v208:bool = bool.or(pf_resources__v204,pf_resources__v207)
+  pf_resources__v209:u64 = const() {"value":40960}
+  pf_resources__v210:u64 = int.add.wrap(pf_resources__v4,pf_resources__v209)
+  pf_resources__v211:bool = compare.le(pf_resources__v210,pf_resources__v16)
+  pf_resources__v212:u64 = const() {"value":4096}
+  pf_resources__v213:u64 = int.add.wrap(pf_resources__v16,pf_resources__v212)
+  pf_resources__v214:bool = compare.le(pf_resources__v213,pf_resources__v4)
+  pf_resources__v215:bool = bool.or(pf_resources__v211,pf_resources__v214)
+  pf_resources__v216:u64 = const() {"value":40960}
+  pf_resources__v217:u64 = int.add.wrap(pf_resources__v4,pf_resources__v216)
+  pf_resources__v218:bool = compare.le(pf_resources__v217,pf_resources__v18)
+  pf_resources__v219:u64 = const() {"value":4096}
+  pf_resources__v220:u64 = int.add.wrap(pf_resources__v18,pf_resources__v219)
+  pf_resources__v221:bool = compare.le(pf_resources__v220,pf_resources__v4)
+  pf_resources__v222:bool = bool.or(pf_resources__v218,pf_resources__v221)
+  pf_resources__v223:u64 = const() {"value":40960}
+  pf_resources__v224:u64 = int.add.wrap(pf_resources__v4,pf_resources__v223)
+  pf_resources__v225:bool = compare.le(pf_resources__v224,pf_resources__v20)
+  pf_resources__v226:u64 = const() {"value":4096}
+  pf_resources__v227:u64 = int.add.wrap(pf_resources__v20,pf_resources__v226)
+  pf_resources__v228:bool = compare.le(pf_resources__v227,pf_resources__v4)
+  pf_resources__v229:bool = bool.or(pf_resources__v225,pf_resources__v228)
+  pf_resources__v230:u64 = const() {"value":16384}
+  pf_resources__v231:u64 = int.add.wrap(pf_resources__v8,pf_resources__v230)
+  pf_resources__v232:bool = compare.le(pf_resources__v231,pf_resources__v10)
+  pf_resources__v233:u64 = const() {"value":4096}
+  pf_resources__v234:u64 = int.add.wrap(pf_resources__v10,pf_resources__v233)
+  pf_resources__v235:bool = compare.le(pf_resources__v234,pf_resources__v8)
+  pf_resources__v236:bool = bool.or(pf_resources__v232,pf_resources__v235)
+  pf_resources__v237:u64 = const() {"value":16384}
+  pf_resources__v238:u64 = int.add.wrap(pf_resources__v8,pf_resources__v237)
+  pf_resources__v239:bool = compare.le(pf_resources__v238,pf_resources__v12)
+  pf_resources__v240:u64 = const() {"value":4096}
+  pf_resources__v241:u64 = int.add.wrap(pf_resources__v12,pf_resources__v240)
+  pf_resources__v242:bool = compare.le(pf_resources__v241,pf_resources__v8)
+  pf_resources__v243:bool = bool.or(pf_resources__v239,pf_resources__v242)
+  pf_resources__v244:u64 = const() {"value":16384}
+  pf_resources__v245:u64 = int.add.wrap(pf_resources__v8,pf_resources__v244)
+  pf_resources__v246:bool = compare.le(pf_resources__v245,pf_resources__v14)
+  pf_resources__v247:u64 = const() {"value":4096}
+  pf_resources__v248:u64 = int.add.wrap(pf_resources__v14,pf_resources__v247)
+  pf_resources__v249:bool = compare.le(pf_resources__v248,pf_resources__v8)
+  pf_resources__v250:bool = bool.or(pf_resources__v246,pf_resources__v249)
+  pf_resources__v251:u64 = const() {"value":16384}
+  pf_resources__v252:u64 = int.add.wrap(pf_resources__v8,pf_resources__v251)
+  pf_resources__v253:bool = compare.le(pf_resources__v252,pf_resources__v16)
+  pf_resources__v254:u64 = const() {"value":4096}
+  pf_resources__v255:u64 = int.add.wrap(pf_resources__v16,pf_resources__v254)
+  pf_resources__v256:bool = compare.le(pf_resources__v255,pf_resources__v8)
+  pf_resources__v257:bool = bool.or(pf_resources__v253,pf_resources__v256)
+  pf_resources__v258:u64 = const() {"value":16384}
+  pf_resources__v259:u64 = int.add.wrap(pf_resources__v8,pf_resources__v258)
+  pf_resources__v260:bool = compare.le(pf_resources__v259,pf_resources__v18)
+  pf_resources__v261:u64 = const() {"value":4096}
+  pf_resources__v262:u64 = int.add.wrap(pf_resources__v18,pf_resources__v261)
+  pf_resources__v263:bool = compare.le(pf_resources__v262,pf_resources__v8)
+  pf_resources__v264:bool = bool.or(pf_resources__v260,pf_resources__v263)
+  pf_resources__v265:u64 = const() {"value":16384}
+  pf_resources__v266:u64 = int.add.wrap(pf_resources__v8,pf_resources__v265)
+  pf_resources__v267:bool = compare.le(pf_resources__v266,pf_resources__v20)
+  pf_resources__v268:u64 = const() {"value":4096}
+  pf_resources__v269:u64 = int.add.wrap(pf_resources__v20,pf_resources__v268)
+  pf_resources__v270:bool = compare.le(pf_resources__v269,pf_resources__v8)
+  pf_resources__v271:bool = bool.or(pf_resources__v267,pf_resources__v270)
+  pf_resources__v272:u64 = const() {"value":4096}
+  pf_resources__v273:u64 = int.add.wrap(pf_resources__v10,pf_resources__v272)
+  pf_resources__v274:bool = compare.le(pf_resources__v273,pf_resources__v12)
+  pf_resources__v275:u64 = const() {"value":4096}
+  pf_resources__v276:u64 = int.add.wrap(pf_resources__v12,pf_resources__v275)
+  pf_resources__v277:bool = compare.le(pf_resources__v276,pf_resources__v10)
+  pf_resources__v278:bool = bool.or(pf_resources__v274,pf_resources__v277)
+  pf_resources__v279:u64 = const() {"value":4096}
+  pf_resources__v280:u64 = int.add.wrap(pf_resources__v10,pf_resources__v279)
+  pf_resources__v281:bool = compare.le(pf_resources__v280,pf_resources__v14)
+  pf_resources__v282:u64 = const() {"value":4096}
+  pf_resources__v283:u64 = int.add.wrap(pf_resources__v14,pf_resources__v282)
+  pf_resources__v284:bool = compare.le(pf_resources__v283,pf_resources__v10)
+  pf_resources__v285:bool = bool.or(pf_resources__v281,pf_resources__v284)
+  pf_resources__v286:u64 = const() {"value":4096}
+  pf_resources__v287:u64 = int.add.wrap(pf_resources__v10,pf_resources__v286)
+  pf_resources__v288:bool = compare.le(pf_resources__v287,pf_resources__v16)
+  pf_resources__v289:u64 = const() {"value":4096}
+  pf_resources__v290:u64 = int.add.wrap(pf_resources__v16,pf_resources__v289)
+  pf_resources__v291:bool = compare.le(pf_resources__v290,pf_resources__v10)
+  pf_resources__v292:bool = bool.or(pf_resources__v288,pf_resources__v291)
+  pf_resources__v293:u64 = const() {"value":4096}
+  pf_resources__v294:u64 = int.add.wrap(pf_resources__v10,pf_resources__v293)
+  pf_resources__v295:bool = compare.le(pf_resources__v294,pf_resources__v18)
+  pf_resources__v296:u64 = const() {"value":4096}
+  pf_resources__v297:u64 = int.add.wrap(pf_resources__v18,pf_resources__v296)
+  pf_resources__v298:bool = compare.le(pf_resources__v297,pf_resources__v10)
+  pf_resources__v299:bool = bool.or(pf_resources__v295,pf_resources__v298)
+  pf_resources__v300:u64 = const() {"value":4096}
+  pf_resources__v301:u64 = int.add.wrap(pf_resources__v10,pf_resources__v300)
+  pf_resources__v302:bool = compare.le(pf_resources__v301,pf_resources__v20)
+  pf_resources__v303:u64 = const() {"value":4096}
+  pf_resources__v304:u64 = int.add.wrap(pf_resources__v20,pf_resources__v303)
+  pf_resources__v305:bool = compare.le(pf_resources__v304,pf_resources__v10)
+  pf_resources__v306:bool = bool.or(pf_resources__v302,pf_resources__v305)
+  pf_resources__v307:u64 = const() {"value":4096}
+  pf_resources__v308:u64 = int.add.wrap(pf_resources__v12,pf_resources__v307)
+  pf_resources__v309:bool = compare.le(pf_resources__v308,pf_resources__v14)
+  pf_resources__v310:u64 = const() {"value":4096}
+  pf_resources__v311:u64 = int.add.wrap(pf_resources__v14,pf_resources__v310)
+  pf_resources__v312:bool = compare.le(pf_resources__v311,pf_resources__v12)
+  pf_resources__v313:bool = bool.or(pf_resources__v309,pf_resources__v312)
+  pf_resources__v314:u64 = const() {"value":4096}
+  pf_resources__v315:u64 = int.add.wrap(pf_resources__v12,pf_resources__v314)
+  pf_resources__v316:bool = compare.le(pf_resources__v315,pf_resources__v16)
+  pf_resources__v317:u64 = const() {"value":4096}
+  pf_resources__v318:u64 = int.add.wrap(pf_resources__v16,pf_resources__v317)
+  pf_resources__v319:bool = compare.le(pf_resources__v318,pf_resources__v12)
+  pf_resources__v320:bool = bool.or(pf_resources__v316,pf_resources__v319)
+  pf_resources__v321:u64 = const() {"value":4096}
+  pf_resources__v322:u64 = int.add.wrap(pf_resources__v12,pf_resources__v321)
+  pf_resources__v323:bool = compare.le(pf_resources__v322,pf_resources__v18)
+  pf_resources__v324:u64 = const() {"value":4096}
+  pf_resources__v325:u64 = int.add.wrap(pf_resources__v18,pf_resources__v324)
+  pf_resources__v326:bool = compare.le(pf_resources__v325,pf_resources__v12)
+  pf_resources__v327:bool = bool.or(pf_resources__v323,pf_resources__v326)
+  pf_resources__v328:u64 = const() {"value":4096}
+  pf_resources__v329:u64 = int.add.wrap(pf_resources__v12,pf_resources__v328)
+  pf_resources__v330:bool = compare.le(pf_resources__v329,pf_resources__v20)
+  pf_resources__v331:u64 = const() {"value":4096}
+  pf_resources__v332:u64 = int.add.wrap(pf_resources__v20,pf_resources__v331)
+  pf_resources__v333:bool = compare.le(pf_resources__v332,pf_resources__v12)
+  pf_resources__v334:bool = bool.or(pf_resources__v330,pf_resources__v333)
+  pf_resources__v335:u64 = const() {"value":4096}
+  pf_resources__v336:u64 = int.add.wrap(pf_resources__v14,pf_resources__v335)
+  pf_resources__v337:bool = compare.le(pf_resources__v336,pf_resources__v16)
+  pf_resources__v338:u64 = const() {"value":4096}
+  pf_resources__v339:u64 = int.add.wrap(pf_resources__v16,pf_resources__v338)
+  pf_resources__v340:bool = compare.le(pf_resources__v339,pf_resources__v14)
+  pf_resources__v341:bool = bool.or(pf_resources__v337,pf_resources__v340)
+  pf_resources__v342:u64 = const() {"value":4096}
+  pf_resources__v343:u64 = int.add.wrap(pf_resources__v14,pf_resources__v342)
+  pf_resources__v344:bool = compare.le(pf_resources__v343,pf_resources__v18)
+  pf_resources__v345:u64 = const() {"value":4096}
+  pf_resources__v346:u64 = int.add.wrap(pf_resources__v18,pf_resources__v345)
+  pf_resources__v347:bool = compare.le(pf_resources__v346,pf_resources__v14)
+  pf_resources__v348:bool = bool.or(pf_resources__v344,pf_resources__v347)
+  pf_resources__v349:u64 = const() {"value":4096}
+  pf_resources__v350:u64 = int.add.wrap(pf_resources__v14,pf_resources__v349)
+  pf_resources__v351:bool = compare.le(pf_resources__v350,pf_resources__v20)
+  pf_resources__v352:u64 = const() {"value":4096}
+  pf_resources__v353:u64 = int.add.wrap(pf_resources__v20,pf_resources__v352)
+  pf_resources__v354:bool = compare.le(pf_resources__v353,pf_resources__v14)
+  pf_resources__v355:bool = bool.or(pf_resources__v351,pf_resources__v354)
+  pf_resources__v356:u64 = const() {"value":4096}
+  pf_resources__v357:u64 = int.add.wrap(pf_resources__v16,pf_resources__v356)
+  pf_resources__v358:bool = compare.le(pf_resources__v357,pf_resources__v18)
+  pf_resources__v359:u64 = const() {"value":4096}
+  pf_resources__v360:u64 = int.add.wrap(pf_resources__v18,pf_resources__v359)
+  pf_resources__v361:bool = compare.le(pf_resources__v360,pf_resources__v16)
+  pf_resources__v362:bool = bool.or(pf_resources__v358,pf_resources__v361)
+  pf_resources__v363:u64 = const() {"value":4096}
+  pf_resources__v364:u64 = int.add.wrap(pf_resources__v16,pf_resources__v363)
+  pf_resources__v365:bool = compare.le(pf_resources__v364,pf_resources__v20)
+  pf_resources__v366:u64 = const() {"value":4096}
+  pf_resources__v367:u64 = int.add.wrap(pf_resources__v20,pf_resources__v366)
+  pf_resources__v368:bool = compare.le(pf_resources__v367,pf_resources__v16)
+  pf_resources__v369:bool = bool.or(pf_resources__v365,pf_resources__v368)
+  pf_resources__v370:u64 = const() {"value":4096}
+  pf_resources__v371:u64 = int.add.wrap(pf_resources__v18,pf_resources__v370)
+  pf_resources__v372:bool = compare.le(pf_resources__v371,pf_resources__v20)
+  pf_resources__v373:u64 = const() {"value":4096}
+  pf_resources__v374:u64 = int.add.wrap(pf_resources__v20,pf_resources__v373)
+  pf_resources__v375:bool = compare.le(pf_resources__v374,pf_resources__v18)
+  pf_resources__v376:bool = bool.or(pf_resources__v372,pf_resources__v375)
+  pf_resources__v377:bool = bool.and(pf_resources__v23,pf_resources__v26)
+  pf_resources__v378:bool = bool.and(pf_resources__v377,pf_resources__v29)
+  pf_resources__v379:bool = bool.and(pf_resources__v378,pf_resources__v32)
+  pf_resources__v380:bool = bool.and(pf_resources__v379,pf_resources__v35)
+  pf_resources__v381:bool = bool.and(pf_resources__v380,pf_resources__v38)
+  pf_resources__v382:bool = bool.and(pf_resources__v381,pf_resources__v41)
+  pf_resources__v383:bool = bool.and(pf_resources__v382,pf_resources__v44)
+  pf_resources__v384:bool = bool.and(pf_resources__v383,pf_resources__v47)
+  pf_resources__v385:bool = bool.and(pf_resources__v384,pf_resources__v50)
+  pf_resources__v386:bool = bool.and(pf_resources__v385,pf_resources__v53)
+  pf_resources__v387:bool = bool.and(pf_resources__v386,pf_resources__v57)
+  pf_resources__v388:bool = bool.and(pf_resources__v387,pf_resources__v61)
+  pf_resources__v389:bool = bool.and(pf_resources__v388,pf_resources__v68)
+  pf_resources__v390:bool = bool.and(pf_resources__v389,pf_resources__v75)
+  pf_resources__v391:bool = bool.and(pf_resources__v390,pf_resources__v82)
+  pf_resources__v392:bool = bool.and(pf_resources__v391,pf_resources__v89)
+  pf_resources__v393:bool = bool.and(pf_resources__v392,pf_resources__v96)
+  pf_resources__v394:bool = bool.and(pf_resources__v393,pf_resources__v103)
+  pf_resources__v395:bool = bool.and(pf_resources__v394,pf_resources__v110)
+  pf_resources__v396:bool = bool.and(pf_resources__v395,pf_resources__v117)
+  pf_resources__v397:bool = bool.and(pf_resources__v396,pf_resources__v124)
+  pf_resources__v398:bool = bool.and(pf_resources__v397,pf_resources__v131)
+  pf_resources__v399:bool = bool.and(pf_resources__v398,pf_resources__v138)
+  pf_resources__v400:bool = bool.and(pf_resources__v399,pf_resources__v145)
+  pf_resources__v401:bool = bool.and(pf_resources__v400,pf_resources__v152)
+  pf_resources__v402:bool = bool.and(pf_resources__v401,pf_resources__v159)
+  pf_resources__v403:bool = bool.and(pf_resources__v402,pf_resources__v166)
+  pf_resources__v404:bool = bool.and(pf_resources__v403,pf_resources__v173)
+  pf_resources__v405:bool = bool.and(pf_resources__v404,pf_resources__v180)
+  pf_resources__v406:bool = bool.and(pf_resources__v405,pf_resources__v187)
+  pf_resources__v407:bool = bool.and(pf_resources__v406,pf_resources__v194)
+  pf_resources__v408:bool = bool.and(pf_resources__v407,pf_resources__v201)
+  pf_resources__v409:bool = bool.and(pf_resources__v408,pf_resources__v208)
+  pf_resources__v410:bool = bool.and(pf_resources__v409,pf_resources__v215)
+  pf_resources__v411:bool = bool.and(pf_resources__v410,pf_resources__v222)
+  pf_resources__v412:bool = bool.and(pf_resources__v411,pf_resources__v229)
+  pf_resources__v413:bool = bool.and(pf_resources__v412,pf_resources__v236)
+  pf_resources__v414:bool = bool.and(pf_resources__v413,pf_resources__v243)
+  pf_resources__v415:bool = bool.and(pf_resources__v414,pf_resources__v250)
+  pf_resources__v416:bool = bool.and(pf_resources__v415,pf_resources__v257)
+  pf_resources__v417:bool = bool.and(pf_resources__v416,pf_resources__v264)
+  pf_resources__v418:bool = bool.and(pf_resources__v417,pf_resources__v271)
+  pf_resources__v419:bool = bool.and(pf_resources__v418,pf_resources__v278)
+  pf_resources__v420:bool = bool.and(pf_resources__v419,pf_resources__v285)
+  pf_resources__v421:bool = bool.and(pf_resources__v420,pf_resources__v292)
+  pf_resources__v422:bool = bool.and(pf_resources__v421,pf_resources__v299)
+  pf_resources__v423:bool = bool.and(pf_resources__v422,pf_resources__v306)
+  pf_resources__v424:bool = bool.and(pf_resources__v423,pf_resources__v313)
+  pf_resources__v425:bool = bool.and(pf_resources__v424,pf_resources__v320)
+  pf_resources__v426:bool = bool.and(pf_resources__v425,pf_resources__v327)
+  pf_resources__v427:bool = bool.and(pf_resources__v426,pf_resources__v334)
+  pf_resources__v428:bool = bool.and(pf_resources__v427,pf_resources__v341)
+  pf_resources__v429:bool = bool.and(pf_resources__v428,pf_resources__v348)
+  pf_resources__v430:bool = bool.and(pf_resources__v429,pf_resources__v355)
+  pf_resources__v431:bool = bool.and(pf_resources__v430,pf_resources__v362)
+  pf_resources__v432:bool = bool.and(pf_resources__v431,pf_resources__v369)
+  pf_resources__v433:bool = bool.and(pf_resources__v432,pf_resources__v376)
+  ret(pf_resources__v433)
+end
+fn pf_extent(base:u64,extent:u64,mask:u64) -> (bool) effects() entry(start)
+block start(base:u64,extent:u64,mask:u64)
+  pf_extent__v1:u64 = const() {"value":4194304}
+  pf_extent__v2:u64 = int.sub.wrap(pf_extent__v1,extent)
+  pf_extent__v3:u64 = const() {"value":4096}
+  pf_extent__v4:bool = compare.ge(base,pf_extent__v3)
+  pf_extent__v5:bool = compare.le(base,pf_extent__v2)
+  pf_extent__v6:u64 = bit.and(base,mask)
+  pf_extent__v7:u64 = const() {"value":0}
+  pf_extent__v8:bool = compare.eq(pf_extent__v6,pf_extent__v7)
+  pf_extent__v9:bool = bool.and(pf_extent__v4,pf_extent__v5)
+  pf_extent__v10:bool = bool.and(pf_extent__v9,pf_extent__v8)
+  ret(pf_extent__v10)
+end
+fn pf_read(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  pf_read__v1:u64 = int.add.wrap(base,offset)
+  pf_read__v2:u32 = x86.mmio.read32(pf_read__v1)
+  pf_read__v3:u64 = const() {"value":4}
+  pf_read__v4:u64 = int.add.wrap(pf_read__v1,pf_read__v3)
+  pf_read__v5:u32 = x86.mmio.read32(pf_read__v4)
+  pf_read__v6:u64 = int.cast(pf_read__v2) {"mode":"wrap"}
+  pf_read__v7:u64 = int.cast(pf_read__v5) {"mode":"wrap"}
+  pf_read__v8:u64 = const() {"value":32}
+  pf_read__v9:u64 = int.shl.checked(pf_read__v7,pf_read__v8)
+  pf_read__v10:u64 = bit.or(pf_read__v6,pf_read__v9)
+  ret(pf_read__v10)
+end
+fn pf_write(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  pf_write__v1:u64 = int.add.wrap(base,offset)
+  pf_write__v2:u32 = int.cast(value) {"mode":"wrap"}
+  pf_write__v3:u64 = const() {"value":32}
+  pf_write__v4:u64 = int.shr.checked(value,pf_write__v3)
+  pf_write__v5:u32 = int.cast(pf_write__v4) {"mode":"wrap"}
+  _ = x86.mmio.write32(pf_write__v1,pf_write__v2)
+  pf_write__v6:u64 = const() {"value":4}
+  pf_write__v7:u64 = int.add.wrap(pf_write__v1,pf_write__v6)
+  _ = x86.mmio.write32(pf_write__v7,pf_write__v5)
+  ret()
+end
+fn pf_copy(source:u64,target:u64,bytes:u64) -> () effects(privilege,read,write,trap) entry(start)
+block start(source:u64,target:u64,bytes:u64)
+  pf_copy__v1:u64 = const() {"value":0}
+  jump loop(source,target,bytes,pf_copy__v1)
+block loop(s:u64,t:u64,n:u64,i:u64)
+  pf_copy__v2:bool = compare.lt(i,n)
+  branch pf_copy__v2 copy(s,t,n,i) done()
+block copy(cs:u64,ct:u64,cn:u64,ci:u64)
+  pf_copy__v3:u64 = call(cs,ci) {"function":"pf_read"}
+  _ = call(ct,ci,pf_copy__v3) {"function":"pf_write"}
+  pf_copy__v4:u64 = const() {"value":8}
+  pf_copy__v5:u64 = int.add.wrap(ci,pf_copy__v4)
+  jump loop(cs,ct,cn,pf_copy__v5)
+block done()
+  ret()
+end
+fn pf_zero(target:u64) -> () effects(privilege,write,trap) entry(start)
+block start(target:u64)
+  pf_zero__v1:u64 = const() {"value":0}
+  jump loop(target,pf_zero__v1)
+block loop(t:u64,i:u64)
+  pf_zero__v2:u64 = const() {"value":4096}
+  pf_zero__v3:bool = compare.lt(i,pf_zero__v2)
+  branch pf_zero__v3 write(t,i) done()
+block write(t1:u64,i1:u64)
+  pf_zero__v4:u64 = const() {"value":0}
+  _ = call(t1,i1,pf_zero__v4) {"function":"pf_write"}
+  pf_zero__v5:u64 = const() {"value":8}
+  pf_zero__v6:u64 = int.add.wrap(i1,pf_zero__v5)
+  jump loop(t1,pf_zero__v6)
+block done()
+  ret()
+end
+fn pf_table_owned(table:u64,count:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(table:u64,count:u64)
+  pf_table_owned__v1:u64 = const() {"value":0}
+  jump loop(table,count,pf_table_owned__v1)
+block loop(t:u64,n:u64,i:u64)
+  pf_table_owned__v2:u64 = const() {"value":512}
+  pf_table_owned__v3:bool = compare.lt(i,pf_table_owned__v2)
+  branch pf_table_owned__v3 read(t,n,i) yes()
+block read(t1:u64,n1:u64,i1:u64)
+  pf_table_owned__v4:u64 = const() {"value":8}
+  pf_table_owned__v5:u64 = int.mul.wrap(i1,pf_table_owned__v4)
+  pf_table_owned__v6:u64 = call(t1,pf_table_owned__v5) {"function":"pf_read"}
+  pf_table_owned__v7:bool = compare.lt(i1,n1)
+  branch pf_table_owned__v7 owned(t1,n1,i1,pf_table_owned__v6) hole(t1,n1,i1,pf_table_owned__v6)
+block owned(t2:u64,n2:u64,i2:u64,a2:u64)
+  pf_table_owned__v8:u64 = const() {"value":4194304}
+  pf_table_owned__v9:u64 = const() {"value":4096}
+  pf_table_owned__v10:u64 = int.mul.wrap(i2,pf_table_owned__v9)
+  pf_table_owned__v11:u64 = int.add.wrap(pf_table_owned__v8,pf_table_owned__v10)
+  pf_table_owned__v12:u64 = const() {"value":9223372036854775815}
+  pf_table_owned__v13:u64 = bit.or(pf_table_owned__v11,pf_table_owned__v12)
+  pf_table_owned__v14:u64 = const() {"value":18446744073709551519}
+  pf_table_owned__v15:u64 = bit.and(a2,pf_table_owned__v14)
+  pf_table_owned__v16:bool = compare.eq(pf_table_owned__v15,pf_table_owned__v13)
+  branch pf_table_owned__v16 next(t2,n2,i2) no()
+block hole(t3:u64,n3:u64,i3:u64,a3:u64)
+  pf_table_owned__v17:u64 = const() {"value":0}
+  pf_table_owned__v18:bool = compare.eq(a3,pf_table_owned__v17)
+  branch pf_table_owned__v18 next(t3,n3,i3) no()
+block next(t4:u64,n4:u64,i4:u64)
+  pf_table_owned__v19:u64 = const() {"value":1}
+  pf_table_owned__v20:u64 = int.add.wrap(i4,pf_table_owned__v19)
+  jump loop(t4,n4,pf_table_owned__v20)
+block yes()
+  pf_table_owned__v21:bool = const() {"value":true}
+  ret(pf_table_owned__v21)
+block no()
+  pf_table_owned__v22:bool = const() {"value":false}
+  ret(pf_table_owned__v22)
+end
+fn vm_publish(f0__start__root:u64,f0__start__pdpt:u64,f0__start__kernel_pd:u64,f0__start__user_pd:u64,f0__start__current:u64,f0__start__candidate:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(f0__start__root:u64,f0__start__pdpt:u64,f0__start__kernel_pd:u64,f0__start__user_pd:u64,f0__start__current:u64,f0__start__candidate:u64)
+  f0__start__flags:u64 = x86.rflags.read()
+  f0__start__mask:u64 = const() {"value":512}
+  f0__start__z:u64 = const() {"value":0}
+  f0__start__bits:u64 = bit.and(f0__start__flags,f0__start__mask)
+  f0__start__quiet:bool = compare.eq(f0__start__bits,f0__start__z)
+  branch f0__start__quiet geometry(f0__start__root,f0__start__pdpt,f0__start__kernel_pd,f0__start__user_pd,f0__start__current,f0__start__candidate) busy()
+block geometry(f0__geometry__root:u64,f0__geometry__pdpt:u64,f0__geometry__kernel_pd:u64,f0__geometry__user_pd:u64,f0__geometry__current:u64,f0__geometry__candidate:u64)
+  f0__geometry__p0:bool = call(f0__geometry__root) {"function":"vm_ptr_valid"}
+  f0__geometry__p1:bool = call(f0__geometry__pdpt) {"function":"vm_ptr_valid"}
+  f0__geometry__p2:bool = call(f0__geometry__kernel_pd) {"function":"vm_ptr_valid"}
+  f0__geometry__p3:bool = call(f0__geometry__user_pd) {"function":"vm_ptr_valid"}
+  f0__geometry__p4:bool = call(f0__geometry__current) {"function":"vm_ptr_valid"}
+  f0__geometry__p5:bool = call(f0__geometry__candidate) {"function":"vm_ptr_valid"}
+  f0__geometry__a:bool = bool.and(f0__geometry__p0,f0__geometry__p1)
+  f0__geometry__c:bool = bool.and(f0__geometry__p2,f0__geometry__p3)
+  f0__geometry__d:bool = bool.and(f0__geometry__p4,f0__geometry__p5)
+  f0__geometry__e:bool = bool.and(f0__geometry__a,f0__geometry__c)
+  f0__geometry__okay:bool = bool.and(f0__geometry__e,f0__geometry__d)
+  branch f0__geometry__okay disjoint(f0__geometry__root,f0__geometry__pdpt,f0__geometry__kernel_pd,f0__geometry__user_pd,f0__geometry__current,f0__geometry__candidate) invalid()
+block disjoint(f0__disjoint__root:u64,f0__disjoint__pdpt:u64,f0__disjoint__kernel_pd:u64,f0__disjoint__user_pd:u64,f0__disjoint__current:u64,f0__disjoint__candidate:u64)
+  f0__disjoint__q0_1:bool = compare.ne(f0__disjoint__root,f0__disjoint__pdpt)
+  f0__disjoint__q0_2:bool = compare.ne(f0__disjoint__root,f0__disjoint__kernel_pd)
+  f0__disjoint__q0_3:bool = compare.ne(f0__disjoint__root,f0__disjoint__user_pd)
+  f0__disjoint__q0_4:bool = compare.ne(f0__disjoint__root,f0__disjoint__current)
+  f0__disjoint__q0_5:bool = compare.ne(f0__disjoint__root,f0__disjoint__candidate)
+  f0__disjoint__q1_2:bool = compare.ne(f0__disjoint__pdpt,f0__disjoint__kernel_pd)
+  f0__disjoint__q1_3:bool = compare.ne(f0__disjoint__pdpt,f0__disjoint__user_pd)
+  f0__disjoint__q1_4:bool = compare.ne(f0__disjoint__pdpt,f0__disjoint__current)
+  f0__disjoint__q1_5:bool = compare.ne(f0__disjoint__pdpt,f0__disjoint__candidate)
+  f0__disjoint__q2_3:bool = compare.ne(f0__disjoint__kernel_pd,f0__disjoint__user_pd)
+  f0__disjoint__q2_4:bool = compare.ne(f0__disjoint__kernel_pd,f0__disjoint__current)
+  f0__disjoint__q2_5:bool = compare.ne(f0__disjoint__kernel_pd,f0__disjoint__candidate)
+  f0__disjoint__q3_4:bool = compare.ne(f0__disjoint__user_pd,f0__disjoint__current)
+  f0__disjoint__q3_5:bool = compare.ne(f0__disjoint__user_pd,f0__disjoint__candidate)
+  f0__disjoint__q4_5:bool = compare.ne(f0__disjoint__current,f0__disjoint__candidate)
+  f0__disjoint__a1:bool = bool.and(f0__disjoint__q0_1,f0__disjoint__q0_2)
+  f0__disjoint__a2:bool = bool.and(f0__disjoint__a1,f0__disjoint__q0_3)
+  f0__disjoint__a3:bool = bool.and(f0__disjoint__a2,f0__disjoint__q0_4)
+  f0__disjoint__a4:bool = bool.and(f0__disjoint__a3,f0__disjoint__q0_5)
+  f0__disjoint__a5:bool = bool.and(f0__disjoint__a4,f0__disjoint__q1_2)
+  f0__disjoint__a6:bool = bool.and(f0__disjoint__a5,f0__disjoint__q1_3)
+  f0__disjoint__a7:bool = bool.and(f0__disjoint__a6,f0__disjoint__q1_4)
+  f0__disjoint__a8:bool = bool.and(f0__disjoint__a7,f0__disjoint__q1_5)
+  f0__disjoint__a9:bool = bool.and(f0__disjoint__a8,f0__disjoint__q2_3)
+  f0__disjoint__a10:bool = bool.and(f0__disjoint__a9,f0__disjoint__q2_4)
+  f0__disjoint__a11:bool = bool.and(f0__disjoint__a10,f0__disjoint__q2_5)
+  f0__disjoint__a12:bool = bool.and(f0__disjoint__a11,f0__disjoint__q3_4)
+  f0__disjoint__a13:bool = bool.and(f0__disjoint__a12,f0__disjoint__q3_5)
+  f0__disjoint__a14:bool = bool.and(f0__disjoint__a13,f0__disjoint__q4_5)
+  branch f0__disjoint__a14 hardware(f0__disjoint__root,f0__disjoint__pdpt,f0__disjoint__kernel_pd,f0__disjoint__user_pd,f0__disjoint__current,f0__disjoint__candidate) invalid()
+block hardware(f0__hardware__root:u64,f0__hardware__pdpt:u64,f0__hardware__kernel_pd:u64,f0__hardware__user_pd:u64,f0__hardware__current:u64,f0__hardware__candidate:u64)
+  f0__hardware__active:u64 = x86.cr3.read()
+  f0__hardware__same:bool = compare.eq(f0__hardware__active,f0__hardware__root)
+  branch f0__hardware__same features(f0__hardware__root,f0__hardware__pdpt,f0__hardware__kernel_pd,f0__hardware__user_pd,f0__hardware__current,f0__hardware__candidate) stale()
+block features(f0__features__root:u64,f0__features__pdpt:u64,f0__features__kernel_pd:u64,f0__features__user_pd:u64,f0__features__current:u64,f0__features__candidate:u64)
+  f0__features__index:u32 = const() {"value":3221225600}
+  f0__features__efer:u64 = x86.msr.read(f0__features__index)
+  f0__features__required:u64 = const() {"value":3072}
+  f0__features__bits:u64 = bit.and(f0__features__efer,f0__features__required)
+  f0__features__okay:bool = compare.eq(f0__features__bits,f0__features__required)
+  branch f0__features__okay root_link(f0__features__root,f0__features__pdpt,f0__features__kernel_pd,f0__features__user_pd,f0__features__current,f0__features__candidate) invalid()
+block root_link(f0__root_link__root:u64,f0__root_link__pdpt:u64,f0__root_link__kernel_pd:u64,f0__root_link__user_pd:u64,f0__root_link__current:u64,f0__root_link__candidate:u64)
+  f0__root_link__delta:u64 = const() {"value":0}
+  f0__root_link__at:u64 = int.add.wrap(f0__root_link__root,f0__root_link__delta)
+  f0__root_link__flags:u64 = const() {"value":7}
+  f0__root_link__expected:u64 = bit.or(f0__root_link__pdpt,f0__root_link__flags)
+  f0__root_link__okay:bool = call(f0__root_link__at,f0__root_link__expected) {"function":"vm_parent_matches"}
+  branch f0__root_link__okay kernel_link(f0__root_link__root,f0__root_link__pdpt,f0__root_link__kernel_pd,f0__root_link__user_pd,f0__root_link__current,f0__root_link__candidate) stale()
+block kernel_link(f0__kernel_link__root:u64,f0__kernel_link__pdpt:u64,f0__kernel_link__kernel_pd:u64,f0__kernel_link__user_pd:u64,f0__kernel_link__current:u64,f0__kernel_link__candidate:u64)
+  f0__kernel_link__delta:u64 = const() {"value":0}
+  f0__kernel_link__at:u64 = int.add.wrap(f0__kernel_link__pdpt,f0__kernel_link__delta)
+  f0__kernel_link__flags:u64 = const() {"value":3}
+  f0__kernel_link__expected:u64 = bit.or(f0__kernel_link__kernel_pd,f0__kernel_link__flags)
+  f0__kernel_link__okay:bool = call(f0__kernel_link__at,f0__kernel_link__expected) {"function":"vm_parent_matches"}
+  branch f0__kernel_link__okay user_link(f0__kernel_link__root,f0__kernel_link__pdpt,f0__kernel_link__kernel_pd,f0__kernel_link__user_pd,f0__kernel_link__current,f0__kernel_link__candidate) stale()
+block user_link(f0__user_link__root:u64,f0__user_link__pdpt:u64,f0__user_link__kernel_pd:u64,f0__user_link__user_pd:u64,f0__user_link__current:u64,f0__user_link__candidate:u64)
+  f0__user_link__delta:u64 = const() {"value":8}
+  f0__user_link__at:u64 = int.add.wrap(f0__user_link__pdpt,f0__user_link__delta)
+  f0__user_link__flags:u64 = const() {"value":7}
+  f0__user_link__expected:u64 = bit.or(f0__user_link__user_pd,f0__user_link__flags)
+  f0__user_link__okay:bool = call(f0__user_link__at,f0__user_link__expected) {"function":"vm_parent_matches"}
+  branch f0__user_link__okay leaf_link(f0__user_link__root,f0__user_link__pdpt,f0__user_link__kernel_pd,f0__user_link__user_pd,f0__user_link__current,f0__user_link__candidate) stale()
+block leaf_link(f0__leaf_link__root:u64,f0__leaf_link__pdpt:u64,f0__leaf_link__kernel_pd:u64,f0__leaf_link__user_pd:u64,f0__leaf_link__current:u64,f0__leaf_link__candidate:u64)
+  f0__leaf_link__delta:u64 = const() {"value":0}
+  f0__leaf_link__at:u64 = int.add.wrap(f0__leaf_link__user_pd,f0__leaf_link__delta)
+  f0__leaf_link__flags:u64 = const() {"value":7}
+  f0__leaf_link__expected:u64 = bit.or(f0__leaf_link__current,f0__leaf_link__flags)
+  f0__leaf_link__okay:bool = call(f0__leaf_link__at,f0__leaf_link__expected) {"function":"vm_parent_matches"}
+  branch f0__leaf_link__okay tables(f0__leaf_link__root,f0__leaf_link__pdpt,f0__leaf_link__kernel_pd,f0__leaf_link__user_pd,f0__leaf_link__current,f0__leaf_link__candidate) stale()
+block tables(f0__tables__root:u64,f0__tables__pdpt:u64,f0__tables__kernel_pd:u64,f0__tables__user_pd:u64,f0__tables__current:u64,f0__tables__candidate:u64)
+  f0__tables__a:bool = call(f0__tables__current) {"function":"vm_valid_table"}
+  f0__tables__c:bool = call(f0__tables__candidate) {"function":"vm_valid_table"}
+  f0__tables__okay:bool = bool.and(f0__tables__a,f0__tables__c)
+  branch f0__tables__okay prepare(f0__tables__root,f0__tables__user_pd,f0__tables__current,f0__tables__candidate) bad_table()
+block prepare(f0__prepare__root:u64,f0__prepare__user_pd:u64,f0__prepare__current:u64,f0__prepare__candidate:u64)
+  f0__prepare__z:u64 = const() {"value":0}
+  f0__prepare__seen:u64 = x86.atomic.cmpxchg64(f0__prepare__user_pd,f0__prepare__z,f0__prepare__z)
+  f0__prepare__mask:u64 = const() {"value":18446744073709551583}
+  f0__prepare__flags:u64 = const() {"value":7}
+  f0__prepare__cleared:u64 = bit.and(f0__prepare__seen,f0__prepare__mask)
+  f0__prepare__expected:u64 = bit.or(f0__prepare__current,f0__prepare__flags)
+  f0__prepare__same:bool = compare.eq(f0__prepare__cleared,f0__prepare__expected)
+  f0__prepare__next:u64 = bit.or(f0__prepare__candidate,f0__prepare__flags)
+  branch f0__prepare__same exchange(f0__prepare__root,f0__prepare__user_pd,f0__prepare__seen,f0__prepare__next) stale()
+block exchange(f0__exchange__root:u64,f0__exchange__user_pd:u64,f0__exchange__expected:u64,f0__exchange__candidate:u64)
+  f0__exchange__old:u64 = x86.atomic.cmpxchg64(f0__exchange__user_pd,f0__exchange__expected,f0__exchange__candidate)
+  f0__exchange__same:bool = compare.eq(f0__exchange__old,f0__exchange__expected)
+  branch f0__exchange__same published(f0__exchange__root) stale()
+block published(f0__published__root:u64)
+  _ = x86.cr3.write(f0__published__root)
+  f0__published__code:u64 = const() {"value":0}
+  ret(f0__published__code)
+block invalid()
+  f0__invalid__code:u64 = const() {"value":6}
+  ret(f0__invalid__code)
+block stale()
+  f0__stale__code:u64 = const() {"value":9}
+  ret(f0__stale__code)
+block bad_table()
+  f0__bad_table__code:u64 = const() {"value":10}
+  ret(f0__bad_table__code)
+block busy()
+  f0__busy__code:u64 = const() {"value":16}
+  ret(f0__busy__code)
+end
+fn vm_ptr_valid(ptr_valid__start__address:u64) -> (bool) effects() entry(start)
+block start(ptr_valid__start__address:u64)
+  ptr_valid__start__lo:u64 = const() {"value":4096}
+  ptr_valid__start__hi:u64 = const() {"value":4194304}
+  ptr_valid__start__mask:u64 = const() {"value":4095}
+  ptr_valid__start__z:u64 = const() {"value":0}
+  ptr_valid__start__a:bool = compare.ge(ptr_valid__start__address,ptr_valid__start__lo)
+  ptr_valid__start__c:bool = compare.lt(ptr_valid__start__address,ptr_valid__start__hi)
+  ptr_valid__start__bits:u64 = bit.and(ptr_valid__start__address,ptr_valid__start__mask)
+  ptr_valid__start__d:bool = compare.eq(ptr_valid__start__bits,ptr_valid__start__z)
+  ptr_valid__start__x:bool = bool.and(ptr_valid__start__a,ptr_valid__start__c)
+  ptr_valid__start__okay:bool = bool.and(ptr_valid__start__x,ptr_valid__start__d)
+  ret(ptr_valid__start__okay)
+end
+fn vm_parent_matches(parent_matches__start__address:u64,parent_matches__start__expected:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(parent_matches__start__address:u64,parent_matches__start__expected:u64)
+  parent_matches__start__z:u64 = const() {"value":0}
+  parent_matches__start__seen:u64 = x86.atomic.cmpxchg64(parent_matches__start__address,parent_matches__start__z,parent_matches__start__z)
+  parent_matches__start__mask:u64 = const() {"value":18446744073709551583}
+  parent_matches__start__cleared:u64 = bit.and(parent_matches__start__seen,parent_matches__start__mask)
+  parent_matches__start__same:bool = compare.eq(parent_matches__start__cleared,parent_matches__start__expected)
+  ret(parent_matches__start__same)
+end
+fn vm_valid_table(valid_table__start__table:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(valid_table__start__table:u64)
+  valid_table__start__z:u64 = const() {"value":0}
+  jump scan(valid_table__start__table,valid_table__start__z)
+block scan(valid_table__scan__table:u64,valid_table__scan__i:u64)
+  valid_table__scan__limit:u64 = const() {"value":512}
+  valid_table__scan__more:bool = compare.lt(valid_table__scan__i,valid_table__scan__limit)
+  branch valid_table__scan__more read(valid_table__scan__table,valid_table__scan__i) good()
+block read(valid_table__read__table:u64,valid_table__read__i:u64)
+  valid_table__read__eight:u64 = const() {"value":8}
+  valid_table__read__z:u64 = const() {"value":0}
+  valid_table__read__delta:u64 = int.mul.wrap(valid_table__read__i,valid_table__read__eight)
+  valid_table__read__at:u64 = int.add.wrap(valid_table__read__table,valid_table__read__delta)
+  valid_table__read__value:u64 = x86.atomic.cmpxchg64(valid_table__read__at,valid_table__read__z,valid_table__read__z)
+  valid_table__read__empty:bool = compare.eq(valid_table__read__value,valid_table__read__z)
+  branch valid_table__read__empty next(valid_table__read__table,valid_table__read__i) active(valid_table__read__table,valid_table__read__i,valid_table__read__value)
+block active(valid_table__active__table:u64,valid_table__active__i:u64,valid_table__active__value:u64)
+  valid_table__active__limit:u64 = const() {"value":64}
+  valid_table__active__inside:bool = compare.lt(valid_table__active__i,valid_table__active__limit)
+  branch valid_table__active__inside physical(valid_table__active__table,valid_table__active__i,valid_table__active__value) bad()
+block physical(valid_table__physical__table:u64,valid_table__physical__i:u64,valid_table__physical__value:u64)
+  valid_table__physical__physical_mask:u64 = const() {"value":4503599627366400}
+  valid_table__physical__address:u64 = bit.and(valid_table__physical__value,valid_table__physical__physical_mask)
+  valid_table__physical__lo:u64 = const() {"value":4194304}
+  valid_table__physical__hi:u64 = const() {"value":12582912}
+  valid_table__physical__clear_ad:u64 = const() {"value":9223372036854775708}
+  valid_table__physical__flags:u64 = const() {"value":4}
+  valid_table__physical__expected:u64 = bit.or(valid_table__physical__address,valid_table__physical__flags)
+  valid_table__physical__cleared:u64 = bit.and(valid_table__physical__value,valid_table__physical__clear_ad)
+  valid_table__physical__a:bool = compare.ge(valid_table__physical__address,valid_table__physical__lo)
+  valid_table__physical__c:bool = compare.lt(valid_table__physical__address,valid_table__physical__hi)
+  valid_table__physical__identity:bool = compare.eq(valid_table__physical__cleared,valid_table__physical__expected)
+  valid_table__physical__access_mask:u64 = const() {"value":3}
+  valid_table__physical__write_only:u64 = const() {"value":2}
+  valid_table__physical__access:u64 = bit.and(valid_table__physical__value,valid_table__physical__access_mask)
+  valid_table__physical__policy:bool = compare.ne(valid_table__physical__access,valid_table__physical__write_only)
+  valid_table__physical__d:bool = bool.and(valid_table__physical__identity,valid_table__physical__policy)
+  valid_table__physical__x:bool = bool.and(valid_table__physical__a,valid_table__physical__c)
+  valid_table__physical__okay:bool = bool.and(valid_table__physical__x,valid_table__physical__d)
+  valid_table__physical__z:u64 = const() {"value":0}
+  branch valid_table__physical__okay duplicates(valid_table__physical__table,valid_table__physical__i,valid_table__physical__address,valid_table__physical__z) bad()
+block duplicates(valid_table__duplicates__table:u64,valid_table__duplicates__i:u64,valid_table__duplicates__address:u64,valid_table__duplicates__j:u64)
+  valid_table__duplicates__more:bool = compare.lt(valid_table__duplicates__j,valid_table__duplicates__i)
+  branch valid_table__duplicates__more previous(valid_table__duplicates__table,valid_table__duplicates__i,valid_table__duplicates__address,valid_table__duplicates__j) next(valid_table__duplicates__table,valid_table__duplicates__i)
+block previous(valid_table__previous__table:u64,valid_table__previous__i:u64,valid_table__previous__address:u64,valid_table__previous__j:u64)
+  valid_table__previous__eight:u64 = const() {"value":8}
+  valid_table__previous__z:u64 = const() {"value":0}
+  valid_table__previous__delta:u64 = int.mul.wrap(valid_table__previous__j,valid_table__previous__eight)
+  valid_table__previous__at:u64 = int.add.wrap(valid_table__previous__table,valid_table__previous__delta)
+  valid_table__previous__seen:u64 = x86.atomic.cmpxchg64(valid_table__previous__at,valid_table__previous__z,valid_table__previous__z)
+  valid_table__previous__mask:u64 = const() {"value":4503599627366400}
+  valid_table__previous__physical:u64 = bit.and(valid_table__previous__seen,valid_table__previous__mask)
+  valid_table__previous__distinct:bool = compare.ne(valid_table__previous__physical,valid_table__previous__address)
+  valid_table__previous__one:u64 = const() {"value":1}
+  valid_table__previous__after:u64 = int.add.wrap(valid_table__previous__j,valid_table__previous__one)
+  branch valid_table__previous__distinct duplicates(valid_table__previous__table,valid_table__previous__i,valid_table__previous__address,valid_table__previous__after) bad()
+block next(valid_table__next__table:u64,valid_table__next__i:u64)
+  valid_table__next__one:u64 = const() {"value":1}
+  valid_table__next__after:u64 = int.add.wrap(valid_table__next__i,valid_table__next__one)
+  jump scan(valid_table__next__table,valid_table__next__after)
+block bad()
+  valid_table__bad__no:bool = const() {"value":false}
+  ret(valid_table__bad__no)
+block good()
+  valid_table__good__yes:bool = const() {"value":true}
+  ret(valid_table__good__yes)
+end

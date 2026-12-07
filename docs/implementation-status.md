@@ -842,6 +842,55 @@ owners. The new canonical F_DUPFD exec composition above uses its own profile;
 publishing both under one main Make does not claim they ran as one kernel.
 All complete Linux gates and syscall obligations remain pending.
 
+## Native page-fault entry and bounded demand-zero recovery
+
+The separately locked `pf-user` compiler profile emits a direct CPL3 page-fault
+entry. The fixture's IDT vector 14 points at the native HIA export. It preserves
+all fifteen GPRs and the hardware error/frame, captures CR2, validates the
+incoming context, exchanges GS ownership and invokes a HIA callback. The callback
+returns a distinct complete frame to the native guards and IRET path. Existing
+Core, kernel, RF, user-frame and syscall locks are unchanged.
+
+The callback owns two reserved physical pages and distinct current/inactive
+page tables. It validates the fixed resource extents and pairwise separation,
+retains the complete original VM publisher body under a private name mapping,
+zeros a reserved page, prepares the new leaf table, performs the original
+atomic parent publication and CR3 reload, and resumes the same user instruction.
+Actual nonpresent read/write errors 4/6 exercise this path; resource exhaustion,
+present write protection, wrong ownership and selected-frame refusals retain
+exact stopping evidence. The mapped exclusive capture stack, one BSP and
+absence of nested/NMI entry remain explicit preconditions.
+
+The complete published PFE01 campaign has 30 normal/refusal checks and 16
+detected compiler-source controls on PC/Q35. Its 48 actual processes also include
+two architectural failures with zero qualification credit: a reserved-PTE
+experiment produces error 12 while the documented expectation is 13. The
+original expectation and production guard are unchanged, and no emulator or
+physical-hardware root cause is asserted. A later PFE02 diagnostic extension
+executed only one PC read/write case; its full original code and evidence are
+retained as development material. The release selects the exact PFE01 fixture
+and checker bytes that completed the full campaign.
+
+The release compiler reproduces three equal native generations, two empty-PATH
+rebuilds, 48 malformed-profile refusals and eight byte-identical original-profile
+objects. It is byte-identical to the compiler that executed PFE01. The independent
+root readback verifies all 6388 archive payloads, 24 linked ELF64/Multiboot images
+and all 48 raw streams. Every observed callback preserves its complete raw176
+input; admitted records bind the separate selected160, full old/candidate PTs
+and zeroed physical pages. Fault-saved RF, selected-frame RF and the native IRET
+binding are separate evidence from user PUSHFQ, which cannot directly observe
+return-instant RF.
+
+The main Make/CI integration was added after the original CLI campaign. Its
+dry-run receipt adds no compiler or guest executions. All 29 campaign inputs
+and nine frozen bootstrap inputs were reread against the published versions;
+the workflow also covers all eight original-profile source comparisons.
+`validation/native-pf-user-20261207/` retains the original failure, full PFE01
+campaign, partial PFE02 diagnostic, complete compiler generations and explicit
+source-version selection. This does not provide a general allocator/pager,
+faultable user copy, Linux signal delivery, SMP, physical-hardware qualification
+or full Linux acceptance.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

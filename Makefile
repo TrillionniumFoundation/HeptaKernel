@@ -3399,3 +3399,4 @@ include tools/vfs_native_lifecycle_syscalls.mk
 include tools/vfs_native_fcntl_syscalls.mk
 include tools/vfs_native_dupfd_syscalls.mk
 include tools/native_raw_file_exec.mk
+include tools/pf_user.mk

@@ -143,6 +143,13 @@ remain unfinished.
   The original unsupported-combination guard remains intact. This composition
   uses the published F_SETFD/lifecycle entries; the new F_DUPFD owner retains
   its separate execution profile.
+- A separate native HIA page-fault entry now captures actual CPL3 faults and
+  resumes the original load/store after bounded two-page demand-zero mapping.
+  Its independent compiler lock, full raw frames, original VM publisher and
+  selected-frame return are retained with 30 normal/refusal checks and 16
+  detected compiler controls. Two reserved-PTE error-code experiments remain
+  explicit architectural failures. General paging, signals and nested entry
+  remain open.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -177,6 +184,8 @@ make test-vfs-lifecycle-syscalls test-guest-native-vfs-lifecycle-syscalls HEPTA_
 make test-vfs-fcntl-syscalls test-guest-native-vfs-fcntl-syscalls test-guest-native-vfs-fcntl-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-exec-return-frame test-guest-native-raw-file-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
+make bootstrap-hia-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler
+make test-native-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
 ```
@@ -234,6 +243,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native F_SETFD and actual CLOEXEC effects](docs/native-vfs-fcntl-syscalls.md)
 - [Canonical native F_DUPFD and minimum-descriptor publication](docs/native-vfs-dupfd-syscalls.md)
 - [Native raw capture through file exec and repeated exec](docs/native-raw-file-exec.md)
+- [Native CPL3 page-fault capture and bounded demand-zero recovery](docs/native-pf-user.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

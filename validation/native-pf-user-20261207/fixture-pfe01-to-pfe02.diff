@@ -1,0 +1,73 @@
+--- pfe01-dev2/tests/fixtures/x86_pf_user.S
++++ pfe02-single-pc/tests/fixtures/x86_pf_user.S
+@@ -333,6 +333,46 @@
+     movq %rax,metadata+88(%rip)
+     movq %cr4,%rax
+     movq %rax,metadata+96(%rip)
++    /* Independent actual four-level walk for the observed fault address.
++     * Stop at the PTE; never dereference a reserved physical-address value. */
++    movq %cr2,%r8
++    movq %r8,page_walk(%rip)
++    movq %cr3,%rbx
++    movq %rbx,page_walk+8(%rip)
++    movabsq $0x000ffffffffff000,%r10
++    andq %r10,%rbx
++    movq %r8,%rax
++    shrq $39,%rax
++    andq $511,%rax
++    movq (%rbx,%rax,8),%rbx
++    movq %rbx,page_walk+16(%rip)
++    andq %r10,%rbx
++    movq %r8,%rax
++    shrq $30,%rax
++    andq $511,%rax
++    movq (%rbx,%rax,8),%rbx
++    movq %rbx,page_walk+24(%rip)
++    andq %r10,%rbx
++    movq %r8,%rax
++    shrq $21,%rax
++    andq $511,%rax
++    movq (%rbx,%rax,8),%rbx
++    movq %rbx,page_walk+32(%rip)
++    andq %r10,%rbx
++    movq %r8,%rax
++    shrq $12,%rax
++    andq $511,%rax
++    leaq (%rbx,%rax,8),%rbx
++    movq %rbx,page_walk+48(%rip)
++    movq (%rbx),%rax
++    movq %rax,page_walk+40(%rip)
++    movq capture_top-40(%rip),%rax
++    movq (%rax),%rax
++    movq %rax,page_walk+56(%rip)
++    movl $0x80000008,%eax
++    cpuid
++    andl $255,%eax
++    movq %rax,page_walk+64(%rip)
+     leaq record_magic(%rip),%rsi
+     movl $5,%ecx
+     call emit_bytes
+@@ -377,6 +417,9 @@
+     call emit_bytes
+     leaq stack_guard_after(%rip),%rsi
+     movl $16,%ecx
++    call emit_bytes
++    leaq page_walk(%rip),%rsi
++    movl $72,%ecx
+     call emit_bytes
+     movl $0x10,%eax
+     outl %eax,$0xf4
+@@ -397,7 +440,7 @@
+     jmp halt
+ 
+ .section .rodata,"a",@progbits
+-record_magic: .ascii "PFE01"
++record_magic: .ascii "PFE02"
+ .balign 8
+ gdt_ptr: .word 87
+     .quad gdt
+@@ -535,3 +578,4 @@
+ initial_frame: .skip 160
+ observed_frame: .skip 160
+ metadata: .skip 160
++page_walk: .skip 72
