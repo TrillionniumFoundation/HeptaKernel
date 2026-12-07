@@ -1,19 +1,17 @@
 # Actual pinned Linux headers_install export inventory
 
-WIP: this checkpoint does not claim an export qualification yet.
+The first qualified member is [x86](x86/README.md): two actual upstream
+headers_install executions have identical sets and bytes for all 1,025
+installed headers, with immutable-source and generated-input provenance.
+The complete original evidence is preserved. The machine-readable matrix
+retains every one of the 21 labels derived from the pinned arch tree; other
+labels are explicitly NOT_RUN_YET at this checkpoint and will be expanded.
 
-The planned host-only campaign executes upstream make headers_install at the
-fixed Linux 7.3.4 commit, starting with x86 and then every architecture label
-derived from the pinned arch tree. Each architecture uses isolated build and
-installation directories. Complete original commands, output bytes, digests,
-source identity and generated-header provenance will be retained. A separate
-clean replay will compare actual installed header sets and bytes.
+The source input slice is materialized from exact immutable Git objects,
+without relying on sparse working-tree file counts or expanding the full
+checkout. Each member uses separate primary/replay build and install roots.
+The qualified 2026-12-07 tracked-tree/path-candidate inventory is unchanged.
 
-The source input slice will be materialized from exact immutable Git objects,
-without expanding the entire checkout or relying on current sparse-worktree
-file counts. Upstream failures or unsupported targets will remain explicit.
-
-The qualified 2026-12-07 tracked-tree/path-candidate inventory remains unchanged.
-Installed headers are source exports, not resolved structure layouts, ioctl or
-compat ABI semantics, driver coverage, or complete Linux implementation.
-Both global completion flags remain false and all full-acceptance gates open.
+Installed headers are source exports, not resolved structure layouts, ioctl
+or compat ABI semantics, driver coverage, or complete Linux implementation.
+Both global completion flags remain false and no full-acceptance gate closes.
