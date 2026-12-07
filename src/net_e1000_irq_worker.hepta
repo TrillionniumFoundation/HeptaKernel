@@ -1,0 +1,603 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f8,f9)
+fn f2(base:u64,dma:u64,slot:u64,length:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,dma:u64,slot:u64,length:u64)
+  status:u64 = call(base,dma,slot) {"function":"admit"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.eq(status,zero)
+  branch valid size(base,dma,slot,length) failure(status)
+block size(b1_base:u64,b1_dma:u64,b1_slot:u64,b1_length:u64)
+  b1_first:u64 = const() {"value":14}
+  b1_last:u64 = const() {"value":1518}
+  b1_lower:bool = compare.ge(b1_length,b1_first)
+  b1_upper:bool = compare.le(b1_length,b1_last)
+  b1_valid:bool = bool.and(b1_lower,b1_upper)
+  branch b1_valid geometry(b1_base,b1_dma,b1_slot,b1_length) invalid()
+block geometry(b2_base:u64,b2_dma:u64,b2_slot:u64,b2_length:u64)
+  b2_status:u64 = call(b2_base,b2_dma) {"function":"check_geometry"}
+  b2_zero:u64 = const() {"value":0}
+  b2_valid:bool = compare.eq(b2_status,b2_zero)
+  branch b2_valid idle(b2_base,b2_dma,b2_slot,b2_length) failure(b2_status)
+block idle(b3_base:u64,b3_dma:u64,b3_slot:u64,b3_length:u64)
+  b3_head_at:u64 = const() {"value":14352}
+  b3_tail_at:u64 = const() {"value":14360}
+  b3_head:u32 = call(b3_base,b3_head_at) {"function":"read_reg"}
+  b3_tail:u32 = call(b3_base,b3_tail_at) {"function":"read_reg"}
+  b3_expected:u32 = int.cast(b3_slot) {"mode":"wrap"}
+  b3_head_ok:bool = compare.eq(b3_head,b3_expected)
+  b3_tail_ok:bool = compare.eq(b3_tail,b3_expected)
+  b3_idle_ok:bool = bool.and(b3_head_ok,b3_tail_ok)
+  branch b3_idle_ok descriptor(b3_base,b3_dma,b3_slot,b3_length) busy()
+block descriptor(b4_base:u64,b4_dma:u64,b4_slot:u64,b4_length:u64)
+  b4_status:u64 = call(b4_dma,b4_slot) {"function":"tx_ready"}
+  b4_one:u64 = const() {"value":1}
+  b4_ready:bool = compare.eq(b4_status,b4_one)
+  branch b4_ready publish(b4_base,b4_dma,b4_slot,b4_length) not_ready(b4_status)
+block not_ready(b5_status:u64)
+  b5_zero:u64 = const() {"value":0}
+  b5_pending:bool = compare.eq(b5_status,b5_zero)
+  branch b5_pending busy() failure(b5_status)
+block publish(b6_base:u64,b6_dma:u64,b6_slot:u64,b6_length:u64)
+  b6_ring:u64 = const() {"value":4096}
+  b6_stride:u64 = const() {"value":16}
+  b6_item:u64 = int.mul.wrap(b6_slot,b6_stride)
+  b6_ring_base:u64 = int.add.wrap(b6_dma,b6_ring)
+  b6_descriptor:u64 = int.add.wrap(b6_ring_base,b6_item)
+  b6_length_at:u64 = const() {"value":8}
+  b6_status_at:u64 = const() {"value":12}
+  b6_small:u32 = int.cast(b6_length) {"mode":"wrap"}
+  b6_command:u32 = const() {"value":184549376}
+  b6_lower:u32 = bit.or(b6_small,b6_command)
+  b6_clear:u32 = const() {"value":0}
+  b6_w0:u64 = call(b6_descriptor,b6_length_at,b6_lower) {"function":"write_reg"}
+  b6_w1:u64 = call(b6_descriptor,b6_status_at,b6_clear) {"function":"write_reg"}
+  _ = x86.fence.mfence()
+  b6_one:u64 = const() {"value":1}
+  b6_mask:u64 = const() {"value":15}
+  b6_advanced:u64 = int.add.wrap(b6_slot,b6_one)
+  b6_next:u64 = bit.and(b6_advanced,b6_mask)
+  b6_next32:u32 = int.cast(b6_next) {"mode":"wrap"}
+  b6_tail_at:u64 = const() {"value":14360}
+  b6_w2:u64 = call(b6_base,b6_tail_at,b6_next32) {"function":"write_reg"}
+  b6_success:u64 = const() {"value":0}
+  ret(b6_success)
+block failure(b7_status:u64)
+  ret(b7_status)
+block invalid()
+  b8_code:u64 = const() {"value":18446744073709551594}
+  ret(b8_code)
+block busy()
+  b9_code:u64 = const() {"value":18446744073709551600}
+  ret(b9_code)
+end
+fn f5(base:u64,dma:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,dma:u64,slot:u64)
+  status:u64 = call(base,dma,slot) {"function":"admit"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.eq(status,zero)
+  branch valid geometry(base,dma,slot) failure(status)
+block geometry(b1_base:u64,b1_dma:u64,b1_slot:u64)
+  b1_status:u64 = call(b1_base,b1_dma) {"function":"check_geometry"}
+  b1_zero:u64 = const() {"value":0}
+  b1_valid:bool = compare.eq(b1_status,b1_zero)
+  branch b1_valid receive(b1_base,b1_dma,b1_slot) failure(b1_status)
+block receive(b6_base:u64,b6_dma:u64,b6_slot:u64)
+  b6_length:u64 = call(b6_dma,b6_slot) {"function":"rx_ready"}
+  b6_first:u64 = const() {"value":14}
+  b6_last:u64 = const() {"value":1518}
+  b6_lower:bool = compare.ge(b6_length,b6_first)
+  b6_upper:bool = compare.le(b6_length,b6_last)
+  b6_valid:bool = bool.and(b6_lower,b6_upper)
+  branch b6_valid owner(b6_base,b6_dma,b6_slot) hardware_error()
+block owner(b7_base:u64,b7_dma:u64,b7_slot:u64)
+  b7_mask:u64 = const() {"value":15}
+  b7_previous:u64 = int.add.wrap(b7_slot,b7_mask)
+  b7_prior:u64 = bit.and(b7_previous,b7_mask)
+  b7_prior32:u32 = int.cast(b7_prior) {"mode":"wrap"}
+  b7_tail_at:u64 = const() {"value":10264}
+  b7_observed:u32 = call(b7_base,b7_tail_at) {"function":"read_reg"}
+  b7_matches:bool = compare.eq(b7_observed,b7_prior32)
+  branch b7_matches recycle(b7_base,b7_dma,b7_slot) hardware_error()
+block recycle(b8_base:u64,b8_dma:u64,b8_slot:u64)
+  b8_stride:u64 = const() {"value":16}
+  b8_item:u64 = int.mul.wrap(b8_slot,b8_stride)
+  b8_descriptor:u64 = int.add.wrap(b8_dma,b8_item)
+  b8_length_at:u64 = const() {"value":8}
+  b8_status_at:u64 = const() {"value":12}
+  b8_zero:u32 = const() {"value":0}
+  b8_w0:u64 = call(b8_descriptor,b8_length_at,b8_zero) {"function":"write_reg"}
+  b8_w1:u64 = call(b8_descriptor,b8_status_at,b8_zero) {"function":"write_reg"}
+  _ = x86.fence.mfence()
+  b8_next:u32 = int.cast(b8_slot) {"mode":"wrap"}
+  b8_tail_at:u64 = const() {"value":10264}
+  b8_w2:u64 = call(b8_base,b8_tail_at,b8_next) {"function":"write_reg"}
+  b8_done:u64 = const() {"value":1}
+  ret(b8_done)
+block failure(b9_status:u64)
+  ret(b9_status)
+block hardware_error()
+  b11_code:u64 = const() {"value":18446744073709551611}
+  ret(b11_code)
+end
+fn admit(base:u64,dma:u64,slot:u64) -> (u64) effects(privilege) entry(start)
+block start(base:u64,dma:u64,slot:u64)
+  flags:u64 = x86.rflags.read()
+  mask:u64 = const() {"value":512}
+  active:u64 = bit.and(flags,mask)
+  zero:u64 = const() {"value":0}
+  quiet:bool = compare.eq(active,zero)
+  branch quiet addresses(base,dma,slot) busy()
+block addresses(b1_base:u64,b1_dma:u64,b1_slot:u64)
+  b1_expected_base:u64 = const() {"value":4026531840}
+  b1_expected_dma:u64 = const() {"value":4194304}
+  b1_slots:u64 = const() {"value":16}
+  b1_base_ok:bool = compare.eq(b1_base,b1_expected_base)
+  b1_dma_ok:bool = compare.eq(b1_dma,b1_expected_dma)
+  b1_slot_ok:bool = compare.lt(b1_slot,b1_slots)
+  b1_pair:bool = bool.and(b1_base_ok,b1_dma_ok)
+  b1_valid:bool = bool.and(b1_pair,b1_slot_ok)
+  branch b1_valid success() invalid()
+block success()
+  b2_code:u64 = const() {"value":0}
+  ret(b2_code)
+block invalid()
+  b3_code:u64 = const() {"value":18446744073709551594}
+  ret(b3_code)
+block busy()
+  b4_code:u64 = const() {"value":18446744073709551600}
+  ret(b4_code)
+end
+fn read_reg(base:u64,offset:u64) -> (u32) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  value:u32 = x86.mmio.read32(address)
+  ret(value)
+end
+fn write_reg(base:u64,offset:u64,value:u32) -> (u64) effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u32)
+  address:u64 = int.add.wrap(base,offset)
+  _ = x86.mmio.write32(address,value)
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn check_geometry(base:u64,dma:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,dma:u64)
+  tx_delta:u64 = const() {"value":4096}
+  tx_base:u64 = int.add.wrap(dma,tx_delta)
+  rx_low:u32 = int.cast(dma) {"mode":"wrap"}
+  tx_low:u32 = int.cast(tx_base) {"mode":"wrap"}
+  o0:u64 = const() {"value":10240}
+  r0:u32 = call(base,o0) {"function":"read_reg"}
+  v0:bool = compare.eq(r0,rx_low)
+  o1:u64 = const() {"value":10244}
+  r1:u32 = call(base,o1) {"function":"read_reg"}
+  e1:u32 = const() {"value":0}
+  v1:bool = compare.eq(r1,e1)
+  o2:u64 = const() {"value":10248}
+  r2:u32 = call(base,o2) {"function":"read_reg"}
+  e2:u32 = const() {"value":256}
+  v2:bool = compare.eq(r2,e2)
+  o3:u64 = const() {"value":14336}
+  r3:u32 = call(base,o3) {"function":"read_reg"}
+  v3:bool = compare.eq(r3,tx_low)
+  o4:u64 = const() {"value":14340}
+  r4:u32 = call(base,o4) {"function":"read_reg"}
+  e4:u32 = const() {"value":0}
+  v4:bool = compare.eq(r4,e4)
+  o5:u64 = const() {"value":14344}
+  r5:u32 = call(base,o5) {"function":"read_reg"}
+  e5:u32 = const() {"value":256}
+  v5:bool = compare.eq(r5,e5)
+  o6:u64 = const() {"value":256}
+  r6:u32 = call(base,o6) {"function":"read_reg"}
+  e6:u32 = const() {"value":67141634}
+  v6:bool = compare.eq(r6,e6)
+  o7:u64 = const() {"value":1024}
+  r7:u32 = call(base,o7) {"function":"read_reg"}
+  e7:u32 = const() {"value":262410}
+  v7:bool = compare.eq(r7,e7)
+  o8:u64 = const() {"value":21504}
+  r8:u32 = call(base,o8) {"function":"read_reg"}
+  e8:u32 = const() {"value":302011474}
+  v8:bool = compare.eq(r8,e8)
+  o9:u64 = const() {"value":21508}
+  r9:u32 = call(base,o9) {"function":"read_reg"}
+  e9:u32 = const() {"value":2147505716}
+  v9:bool = compare.eq(r9,e9)
+  o10:u64 = const() {"value":10256}
+  r10:u32 = call(base,o10) {"function":"read_reg"}
+  e10:u32 = const() {"value":16}
+  v10:bool = compare.lt(r10,e10)
+  o11:u64 = const() {"value":10264}
+  r11:u32 = call(base,o11) {"function":"read_reg"}
+  e11:u32 = const() {"value":16}
+  v11:bool = compare.lt(r11,e11)
+  o12:u64 = const() {"value":14352}
+  r12:u32 = call(base,o12) {"function":"read_reg"}
+  e12:u32 = const() {"value":16}
+  v12:bool = compare.lt(r12,e12)
+  o13:u64 = const() {"value":14360}
+  r13:u32 = call(base,o13) {"function":"read_reg"}
+  e13:u32 = const() {"value":16}
+  v13:bool = compare.lt(r13,e13)
+  all1:bool = bool.and(v0,v1)
+  all2:bool = bool.and(all1,v2)
+  all3:bool = bool.and(all2,v3)
+  all4:bool = bool.and(all3,v4)
+  all5:bool = bool.and(all4,v5)
+  all6:bool = bool.and(all5,v6)
+  all7:bool = bool.and(all6,v7)
+  all8:bool = bool.and(all7,v8)
+  all9:bool = bool.and(all8,v9)
+  all10:bool = bool.and(all9,v10)
+  all11:bool = bool.and(all10,v11)
+  all12:bool = bool.and(all11,v12)
+  all13:bool = bool.and(all12,v13)
+  branch all13 success() hardware_error()
+block success()
+  b1_code:u64 = const() {"value":0}
+  ret(b1_code)
+block hardware_error()
+  b2_code:u64 = const() {"value":18446744073709551611}
+  ret(b2_code)
+end
+fn descriptor_address(descriptor:u64,expected:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(descriptor:u64,expected:u64)
+  a0:u64 = const() {"value":0}
+  a4:u64 = const() {"value":4}
+  low:u32 = call(descriptor,a0) {"function":"read_reg"}
+  high:u32 = call(descriptor,a4) {"function":"read_reg"}
+  wanted:u32 = int.cast(expected) {"mode":"wrap"}
+  zero:u32 = const() {"value":0}
+  low_ok:bool = compare.eq(low,wanted)
+  high_ok:bool = compare.eq(high,zero)
+  matches:bool = bool.and(low_ok,high_ok)
+  ret(matches)
+end
+fn rx_ready(dma:u64,slot:u64) -> (u64) effects(privilege,atomic,read,trap) entry(start)
+block start(dma:u64,slot:u64)
+  stride:u64 = const() {"value":16}
+  span:u64 = const() {"value":2048}
+  buffers:u64 = const() {"value":8192}
+  item:u64 = int.mul.wrap(slot,stride)
+  data_offset:u64 = int.mul.wrap(slot,span)
+  descriptor:u64 = int.add.wrap(dma,item)
+  data_base:u64 = int.add.wrap(dma,buffers)
+  buffer:u64 = int.add.wrap(data_base,data_offset)
+  matches:bool = call(descriptor,buffer) {"function":"descriptor_address"}
+  branch matches status(descriptor) hardware_error()
+block status(b1_descriptor:u64)
+  b1_at:u64 = const() {"value":12}
+  b1_state:u32 = call(b1_descriptor,b1_at) {"function":"read_reg"}
+  b1_mask:u32 = const() {"value":1}
+  b1_dd:u32 = bit.and(b1_state,b1_mask)
+  b1_done:bool = compare.eq(b1_dd,b1_mask)
+  branch b1_done flags(b1_descriptor,b1_state) pending()
+block flags(b2_descriptor:u64,b2_state:u32)
+  b2_complete_mask:u32 = const() {"value":3}
+  b2_error_mask:u32 = const() {"value":65280}
+  b2_complete:u32 = bit.and(b2_state,b2_complete_mask)
+  b2_errors:u32 = bit.and(b2_state,b2_error_mask)
+  b2_zero:u32 = const() {"value":0}
+  b2_eop:bool = compare.eq(b2_complete,b2_complete_mask)
+  b2_clean:bool = compare.eq(b2_errors,b2_zero)
+  b2_valid:bool = bool.and(b2_eop,b2_clean)
+  branch b2_valid length(b2_descriptor) hardware_error()
+block length(b3_descriptor:u64)
+  _ = x86.fence.mfence()
+  b3_at:u64 = const() {"value":8}
+  b3_lower:u32 = call(b3_descriptor,b3_at) {"function":"read_reg"}
+  b3_mask:u32 = const() {"value":65535}
+  b3_small:u32 = bit.and(b3_lower,b3_mask)
+  b3_count:u64 = int.cast(b3_small) {"mode":"wrap"}
+  b3_first:u64 = const() {"value":14}
+  b3_last:u64 = const() {"value":1518}
+  b3_low_ok:bool = compare.ge(b3_count,b3_first)
+  b3_high_ok:bool = compare.le(b3_count,b3_last)
+  b3_valid:bool = bool.and(b3_low_ok,b3_high_ok)
+  branch b3_valid received(b3_count) hardware_error()
+block received(b4_count:u64)
+  ret(b4_count)
+block pending()
+  b5_code:u64 = const() {"value":0}
+  ret(b5_code)
+block hardware_error()
+  b6_code:u64 = const() {"value":18446744073709551611}
+  ret(b6_code)
+end
+fn tx_ready(dma:u64,slot:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(dma:u64,slot:u64)
+  stride:u64 = const() {"value":16}
+  span:u64 = const() {"value":2048}
+  ring:u64 = const() {"value":4096}
+  buffers:u64 = const() {"value":40960}
+  item:u64 = int.mul.wrap(slot,stride)
+  data_offset:u64 = int.mul.wrap(slot,span)
+  ring_base:u64 = int.add.wrap(dma,ring)
+  descriptor:u64 = int.add.wrap(ring_base,item)
+  data_base:u64 = int.add.wrap(dma,buffers)
+  buffer:u64 = int.add.wrap(data_base,data_offset)
+  matches:bool = call(descriptor,buffer) {"function":"descriptor_address"}
+  branch matches status(descriptor) hardware_error()
+block status(b1_descriptor:u64)
+  b1_at:u64 = const() {"value":12}
+  b1_state:u32 = call(b1_descriptor,b1_at) {"function":"read_reg"}
+  b1_one:u32 = const() {"value":1}
+  b1_completed:bool = compare.eq(b1_state,b1_one)
+  branch b1_completed done() unfinished(b1_state)
+block unfinished(b2_state:u32)
+  b2_zero:u32 = const() {"value":0}
+  b2_pending:bool = compare.eq(b2_state,b2_zero)
+  branch b2_pending pending_result() hardware_error()
+block done()
+  b3_code:u64 = const() {"value":1}
+  ret(b3_code)
+block pending_result()
+  b4_code:u64 = const() {"value":0}
+  ret(b4_code)
+block hardware_error()
+  b5_code:u64 = const() {"value":18446744073709551611}
+  ret(b5_code)
+end
+fn irq_load(state:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(state:u64,offset:u64)
+  address:u64 = int.add.wrap(state,offset)
+  four:u64 = const() {"value":4}
+  upper_address:u64 = int.add.wrap(address,four)
+  low:u32 = x86.mmio.read32(address)
+  high:u32 = x86.mmio.read32(upper_address)
+  low64:u64 = int.cast(low) {"mode":"wrap"}
+  high64:u64 = int.cast(high) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  upper:u64 = int.shl.checked(high64,shift)
+  full:u64 = bit.or(low64,upper)
+  ret(full)
+end
+fn irq_store(state:u64,offset:u64,value:u64) -> (u64) effects(privilege,write,trap) entry(start)
+block start(state:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(state,offset)
+  four:u64 = const() {"value":4}
+  upper_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  upper:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(upper) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(upper_address,high)
+  done:u64 = const() {"value":1}
+  ret(done)
+end
+fn irq_admit(state:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(state:u64)
+  fixed:u64 = const() {"value":5242880}
+  exact:bool = compare.eq(state,fixed)
+  flags:u64 = x86.rflags.read()
+  mask:u64 = const() {"value":512}
+  active:u64 = bit.and(flags,mask)
+  zero:u64 = const() {"value":0}
+  quiet:bool = compare.eq(active,zero)
+  admitted:bool = bool.and(exact,quiet)
+  branch admitted fields(state) refused()
+block fields(s:u64)
+  line_at:u64 = const() {"value":8}
+  base_at:u64 = const() {"value":16}
+  dma_at:u64 = const() {"value":24}
+  rx_at:u64 = const() {"value":32}
+  tx_at:u64 = const() {"value":40}
+  phase_at:u64 = const() {"value":48}
+  count_at:u64 = const() {"value":64}
+  completed_at:u64 = const() {"value":88}
+  target_at:u64 = const() {"value":128}
+  line:u64 = call(s,line_at) {"function":"irq_load"}
+  base:u64 = call(s,base_at) {"function":"irq_load"}
+  dma:u64 = call(s,dma_at) {"function":"irq_load"}
+  rx:u64 = call(s,rx_at) {"function":"irq_load"}
+  tx:u64 = call(s,tx_at) {"function":"irq_load"}
+  phase:u64 = call(s,phase_at) {"function":"irq_load"}
+  count:u64 = call(s,count_at) {"function":"irq_load"}
+  completed:u64 = call(s,completed_at) {"function":"irq_load"}
+  target:u64 = call(s,target_at) {"function":"irq_load"}
+  low:u64 = const() {"value":8}
+  high:u64 = const() {"value":15}
+  expected_base:u64 = const() {"value":4026531840}
+  expected_dma:u64 = const() {"value":4194304}
+  slots:u64 = const() {"value":16}
+  last_phase:u64 = const() {"value":3}
+  log_capacity:u64 = const() {"value":512}
+  no_frames:u64 = const() {"value":0}
+  max_frames:u64 = const() {"value":255}
+  line_low:bool = compare.ge(line,low)
+  line_high:bool = compare.le(line,high)
+  base_ok:bool = compare.eq(base,expected_base)
+  dma_ok:bool = compare.eq(dma,expected_dma)
+  rx_ok:bool = compare.lt(rx,slots)
+  tx_ok:bool = compare.lt(tx,slots)
+  phase_ok:bool = compare.le(phase,last_phase)
+  count_ok:bool = compare.lt(count,log_capacity)
+  target_low:bool = compare.gt(target,no_frames)
+  target_high:bool = compare.le(target,max_frames)
+  completion_ok:bool = compare.le(completed,target)
+  a:bool = bool.and(line_low,line_high)
+  b:bool = bool.and(base_ok,dma_ok)
+  c:bool = bool.and(rx_ok,tx_ok)
+  d:bool = bool.and(phase_ok,count_ok)
+  e:bool = bool.and(target_low,target_high)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,completion_ok)
+  abcd:bool = bool.and(ab,cd)
+  valid:bool = bool.and(abcd,ef)
+  branch valid counters(s,rx,tx,count,completed) refused()
+block counters(cs:u64,crx:u64,ctx:u64,ccount:u64,ccompleted:u64)
+  rx_count_at:u64 = const() {"value":72}
+  tx_count_at:u64 = const() {"value":80}
+  replies_at:u64 = const() {"value":136}
+  drops_at:u64 = const() {"value":144}
+  rx_count:u64 = call(cs,rx_count_at) {"function":"irq_load"}
+  tx_count:u64 = call(cs,tx_count_at) {"function":"irq_load"}
+  replies:u64 = call(cs,replies_at) {"function":"irq_load"}
+  drops:u64 = call(cs,drops_at) {"function":"irq_load"}
+  one:u64 = const() {"value":1}
+  slot_mask:u64 = const() {"value":15}
+  rx_max:u64 = int.add.wrap(ccompleted,one)
+  tx_max:u64 = int.add.wrap(replies,one)
+  sum_count:u64 = int.add.wrap(rx_count,tx_count)
+  sum_completed:u64 = int.add.wrap(replies,drops)
+  expected_rx:u64 = bit.and(ccompleted,slot_mask)
+  expected_tx:u64 = bit.and(replies,slot_mask)
+  rx_min_ok:bool = compare.ge(rx_count,ccompleted)
+  rx_max_ok:bool = compare.le(rx_count,rx_max)
+  tx_min_ok:bool = compare.ge(tx_count,replies)
+  tx_max_ok:bool = compare.le(tx_count,tx_max)
+  replies_ok:bool = compare.le(replies,ccompleted)
+  drops_ok:bool = compare.le(drops,ccompleted)
+  sum_ok:bool = compare.eq(sum_count,ccount)
+  total_ok:bool = compare.eq(sum_completed,ccompleted)
+  rx_slot_ok:bool = compare.eq(crx,expected_rx)
+  tx_slot_ok:bool = compare.eq(ctx,expected_tx)
+  p:bool = bool.and(rx_min_ok,rx_max_ok)
+  q:bool = bool.and(tx_min_ok,tx_max_ok)
+  r:bool = bool.and(replies_ok,drops_ok)
+  t:bool = bool.and(sum_ok,total_ok)
+  u:bool = bool.and(rx_slot_ok,tx_slot_ok)
+  pq:bool = bool.and(p,q)
+  rt:bool = bool.and(r,t)
+  pqrt:bool = bool.and(pq,rt)
+  all_valid:bool = bool.and(pqrt,u)
+  branch all_valid accepted() refused()
+block accepted()
+  success:u64 = const() {"value":1}
+  ret(success)
+block refused()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn f8(state:u64,length:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(state:u64,length:u64)
+  status:u64 = call(state) {"function":"irq_admit"}
+  one:u64 = const() {"value":1}
+  admitted:bool = compare.eq(status,one)
+  branch admitted owned(state,length) refused()
+block owned(s:u64,n:u64)
+  phase_at:u64 = const() {"value":48}
+  current:u64 = call(s,phase_at) {"function":"irq_load"}
+  receive_ready:u64 = const() {"value":1}
+  ready:bool = compare.eq(current,receive_ready)
+  branch ready receive_count(s,n) refused()
+block receive_count(cs:u64,cn:u64)
+  rx_at:u64 = const() {"value":72}
+  complete_at:u64 = const() {"value":88}
+  rx_count:u64 = call(cs,rx_at) {"function":"irq_load"}
+  complete:u64 = call(cs,complete_at) {"function":"irq_load"}
+  increment:u64 = const() {"value":1}
+  expected:u64 = int.add.wrap(complete,increment)
+  count_ok:bool = compare.eq(rx_count,expected)
+  branch count_ok classify(cs,cn) refused()
+block classify(ds:u64,dn:u64)
+  zero:u64 = const() {"value":0}
+  dropped:bool = compare.eq(dn,zero)
+  branch dropped drop(ds) size(ds,dn)
+block drop(rs:u64)
+  no_reply:u64 = const() {"value":0}
+  released:u64 = call(rs,no_reply) {"function":"irq_complete"}
+  ret(released)
+block size(ss:u64,sn:u64)
+  minimum:u64 = const() {"value":14}
+  maximum:u64 = const() {"value":1518}
+  lower:bool = compare.ge(sn,minimum)
+  upper:bool = compare.le(sn,maximum)
+  valid:bool = bool.and(lower,upper)
+  branch valid submit(ss,sn) refused()
+block submit(ts:u64,tn:u64)
+  base:u64 = const() {"value":4026531840}
+  dma:u64 = const() {"value":4194304}
+  slot_at:u64 = const() {"value":40}
+  slot:u64 = call(ts,slot_at) {"function":"irq_load"}
+  submitted:u64 = call(base,dma,slot,tn) {"function":"f2"}
+  success:u64 = const() {"value":0}
+  accepted:bool = compare.eq(submitted,success)
+  branch accepted pending(ts) refused()
+block pending(ps:u64)
+  phase_offset:u64 = const() {"value":48}
+  tx_pending:u64 = const() {"value":2}
+  written:u64 = call(ps,phase_offset,tx_pending) {"function":"irq_store"}
+  done:u64 = const() {"value":1}
+  ret(done)
+block refused()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
+fn f9(state:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(state:u64)
+  status:u64 = call(state) {"function":"irq_admit"}
+  one:u64 = const() {"value":1}
+  admitted:bool = compare.eq(status,one)
+  branch admitted owned(state) refused()
+block owned(s:u64)
+  phase_at:u64 = const() {"value":48}
+  phase:u64 = call(s,phase_at) {"function":"irq_load"}
+  tx_done:u64 = const() {"value":3}
+  complete:bool = compare.eq(phase,tx_done)
+  branch complete count(s) refused()
+block count(cs:u64)
+  tx_at:u64 = const() {"value":80}
+  replies_at:u64 = const() {"value":136}
+  tx_count:u64 = call(cs,tx_at) {"function":"irq_load"}
+  replies:u64 = call(cs,replies_at) {"function":"irq_load"}
+  increment:u64 = const() {"value":1}
+  expected:u64 = int.add.wrap(replies,increment)
+  count_ok:bool = compare.eq(tx_count,expected)
+  branch count_ok release(cs) refused()
+block release(rs:u64)
+  replied:u64 = const() {"value":1}
+  released:u64 = call(rs,replied) {"function":"irq_complete"}
+  ret(released)
+block refused()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn irq_complete(state:u64,replied:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(state:u64,replied:u64)
+  base:u64 = const() {"value":4026531840}
+  dma:u64 = const() {"value":4194304}
+  rx_slot_at:u64 = const() {"value":32}
+  rx_slot:u64 = call(state,rx_slot_at) {"function":"irq_load"}
+  released:u64 = call(base,dma,rx_slot) {"function":"f5"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.eq(released,one)
+  branch valid publish(state,replied,rx_slot) refused()
+block publish(ps:u64,pr:u64,old_rx:u64)
+  rx_offset:u64 = const() {"value":32}
+  tx_offset:u64 = const() {"value":40}
+  phase_offset:u64 = const() {"value":48}
+  completed_offset:u64 = const() {"value":88}
+  replies_offset:u64 = const() {"value":136}
+  drops_offset:u64 = const() {"value":144}
+  old_tx:u64 = call(ps,tx_offset) {"function":"irq_load"}
+  old_count:u64 = call(ps,completed_offset) {"function":"irq_load"}
+  old_replies:u64 = call(ps,replies_offset) {"function":"irq_load"}
+  old_drops:u64 = call(ps,drops_offset) {"function":"irq_load"}
+  increment:u64 = const() {"value":1}
+  slot_mask:u64 = const() {"value":15}
+  advanced_rx:u64 = int.add.wrap(old_rx,increment)
+  next_rx:u64 = bit.and(advanced_rx,slot_mask)
+  advanced_tx:u64 = int.add.wrap(old_tx,pr)
+  next_tx:u64 = bit.and(advanced_tx,slot_mask)
+  next_count:u64 = int.add.wrap(old_count,increment)
+  next_replies:u64 = int.add.wrap(old_replies,pr)
+  drop:u64 = int.sub.wrap(increment,pr)
+  next_drops:u64 = int.add.wrap(old_drops,drop)
+  w0:u64 = call(ps,rx_offset,next_rx) {"function":"irq_store"}
+  w1:u64 = call(ps,tx_offset,next_tx) {"function":"irq_store"}
+  w2:u64 = call(ps,completed_offset,next_count) {"function":"irq_store"}
+  w3:u64 = call(ps,replies_offset,next_replies) {"function":"irq_store"}
+  w4:u64 = call(ps,drops_offset,next_drops) {"function":"irq_store"}
+  idle:u64 = const() {"value":0}
+  _ = x86.fence.mfence()
+  w5:u64 = call(ps,phase_offset,idle) {"function":"irq_store"}
+  done:u64 = const() {"value":1}
+  ret(done)
+block refused()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
