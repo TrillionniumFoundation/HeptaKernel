@@ -46,7 +46,7 @@ def inherited_units():
 
 def oracle(frame, capacity, unused=b""):
     if len(frame) < 14: return BAD, None
-    if frame[12:14] == b"\x86\xdd" and len(frame) >= 55 and frame[20] == 17:
+    if frame[12:14] == b"\x86\xdd" and len(frame) >= 55 and frame[20] in (17, 44):
         return udp6.oracle(frame, capacity, unused)
     if frame[12:14] == b"\x86\xdd" and len(frame) >= 55 and frame[54] == 135:
         return ndp.oracle(frame, capacity, unused)
