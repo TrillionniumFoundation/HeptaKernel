@@ -55,9 +55,18 @@ gopen_iov:
     rep movsq
     movq $2, gopen_io_tx(%rip)
     leaq gopen_plan_reply(%rip), %rdi
-    movl $4216, %esi
+    movl $96, %esi
     leaq gopen_io_tx+48(%rip), %rdx
-    movl $4216, %ecx
+    movl $96, %ecx
+    xorl %r8d, %r8d
+    xorl %r9d, %r9d
+    call gopen_copy_f0
+    testl %eax, %eax
+    jne gopen_internal
+    leaq gopen_plan_reply+96(%rip), %rdi
+    movl $4120, %esi
+    leaq gopen_io_tx+144(%rip), %rdx
+    movl $4120, %ecx
     xorl %r8d, %r8d
     xorl %r9d, %r9d
     call gopen_copy_f0
@@ -105,9 +114,18 @@ gopen_iov:
     xorb $1, gopen_io_tx+4263(%rip)
 #endif
     leaq gopen_io_tx+4264(%rip), %rdi
-    movl $4128, %esi
+    movl $32, %esi
     leaq gopen_iov_q+80(%rip), %rdx
-    movl $4128, %ecx
+    movl $32, %ecx
+    xorl %r8d, %r8d
+    xorl %r9d, %r9d
+    call gopen_copy_f0
+    testl %eax, %eax
+    jne gopen_internal
+    leaq gopen_io_tx+4296(%rip), %rdi
+    movl $4096, %esi
+    leaq gopen_iov_q+112(%rip), %rdx
+    movl $4096, %ecx
     xorl %r8d, %r8d
     xorl %r9d, %r9d
     call gopen_copy_f0
