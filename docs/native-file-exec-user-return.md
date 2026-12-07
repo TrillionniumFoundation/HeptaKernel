@@ -5,6 +5,11 @@ workload to this same publisher and native return path. The original evidence
 described below retains its single-argument bytes; current source changes
 require fresh functional executions and record historical image differences.
 
+The [three-exec native return campaign](native-file-reexec-user-return.md)
+extends this path through alpha, beta and alpha again, including the first
+complete backing-bank reuse cycle. Its evidence is retained separately from
+the historical single-exec checkpoint below.
+
 The file-backed exec fixture now supports the same qualified HIA full-user-frame
 return as the canonical VFS and anonymous-memory paths. Its existing native
 loader publishes new code, data and stack mappings, CLOEXEC changes and the

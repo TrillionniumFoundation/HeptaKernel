@@ -235,6 +235,238 @@ def original_runs(raw_directory):
                 linux_oracle=json.loads(Path('build/' + PREFIX + '-linux-oracle.json').read_text()))
 
 
+def control_specs(record, payloads):
+    _, rows = scenario.expected_state(payloads['parent'], payloads['child'])
+    successful = [i for i, row in enumerate(rows) if row[0] == 'exec' and row[6] == 0]
+    assert successful == [23, 36, 52]
+    sites = continuation_sites(record)
+    specs = []
+    for launch in (2, 3):
+        call = successful[launch - 1]
+        incoming = sites[call - record['old_program_syscalls']][1]
+        for name, word, replacement in (('old-stack', 18, 0x602000), ('unmapped-rip', 15, 0x500000)):
+            specs.append(dict(name=name + '-' + str(launch), call_sequence=call,
+                frame_word=word, replacement=replacement, incoming_continuation=incoming,
+                syscall=59, result=0, publications=launch, vector=14,
+                fault_error=4 if name == 'old-stack' else 20,
+                fault_rip=0x4000b0 if name == 'old-stack' else replacement,
+                fault_rsp=replacement if name == 'old-stack' else 0x601f40,
+                fault_address=0x602008 if name == 'old-stack' else replacement))
+        stage, continuation, _ = sites[call + 1 - record['old_program_syscalls']]
+        assert rows[call + 1][0] == 'fcntl' and rows[call + 1][6] == -9
+        specs.append(dict(name='lost-r12-' + str(launch), call_sequence=call + 1,
+            frame_word=3, replacement=0xdecafbad12345678, incoming_continuation=continuation,
+            syscall=72, result=(-9 & U64), publications=launch, vector=6,
+            fault_error=0, fault_rip=record['tables'][stage]['rex_bad'],
+            fault_rsp=0x602000, fault_address=None))
+    return specs
+
+
+def control_source(source, spec):
+    index = spec['frame_word']
+    anchor = ('  value_' + str(index) + ':u64 = call(q12,source_' + str(index) +
+              ') {"function":"read_req"}').encode()
+    assert source.count(anchor) == 1
+    replacement = f'''  original_control:u64 = call(q12,source_{index}) {{"function":"read_req"}}
+  control_kind_at:usize = const() {{"value":0}}
+  control_result_at:usize = const() {{"value":8}}
+  control_syscall_at:usize = const() {{"value":56}}
+  control_continuation_at:usize = const() {{"value":168}}
+  control_kind:u64 = call(q12,control_kind_at) {{"function":"read_req"}}
+  control_result:u64 = call(q12,control_result_at) {{"function":"read_req"}}
+  control_syscall:u64 = call(q12,control_syscall_at) {{"function":"read_req"}}
+  control_continuation:u64 = call(q12,control_continuation_at) {{"function":"read_req"}}
+  control_want_kind:u64 = const() {{"value":1}}
+  control_want_result:u64 = const() {{"value":{spec['result']}}}
+  control_want_syscall:u64 = const() {{"value":{spec['syscall']}}}
+  control_want_continuation:u64 = const() {{"value":{spec['incoming_continuation']}}}
+  control_a:bool = compare.eq(control_kind,control_want_kind)
+  control_b:bool = compare.eq(control_result,control_want_result)
+  control_c:bool = compare.eq(control_syscall,control_want_syscall)
+  control_d:bool = compare.eq(control_continuation,control_want_continuation)
+  control_ab:bool = bool.and(control_a,control_b)
+  control_cd:bool = bool.and(control_c,control_d)
+  control_hit:bool = bool.and(control_ab,control_cd)
+  control_value:u64 = const() {{"value":{spec['replacement']}}}
+  value_{index}:u64 = select(control_hit,control_value,original_control)'''.encode()
+    return source.replace(anchor, replacement)
+
+
+def controls(core, qemu, out, manifest):
+    out.mkdir()
+    baseline = manifest['cases']['ok']
+    payloads = {stage: Path('build', PREFIX + '-ok-' + stage + '.bin').read_bytes()
+                for stage in ('parent', 'child')}
+    source = (ROOT / 'src/x86_user_return_frame.hepta').read_bytes()
+    images, observations = {}, []
+    for spec in control_specs(baseline, payloads):
+        name = spec['name']
+        edited = control_source(source, spec)
+        source_path = out / (name + '.hepta')
+        source_path.write_bytes(edited)
+        obj, metadata = compile_object(str(core), name, edited, 'f0', 'native_user_return_frame',
+                                       PREFIX + '-native-return')
+        metadata.update(source=str(source_path), compiler_sha256=sha(core.read_bytes()),
+                        artifact_producer='independently-compiled-HIA-source-control')
+        assert metadata['native_text_sha256'] != baseline['objects']['native_user_return_frame']['native_text_sha256']
+        objects = dict(baseline['objects'])
+        objects['native_user_return_frame'] = metadata
+        elf, image = out / (name + '.elf'), out / (name + '-multiboot.elf')
+        run('ld', '-nostdlib', '-z', 'noexecstack', '-z', 'max-page-size=0x1000',
+            '-T', ROOT / 'arch/x86_64/linker.ld', '-o', elf,
+            'build/' + PREFIX + '-ok-boot.o', *(value['object'] for value in objects.values()))
+        assert not run('nm', '-u', elf).strip()
+        run('objcopy', '-O', 'elf32-i386', elf, image)
+        record = {**baseline, 'elf':str(elf), 'image':str(image), 'objects':objects,
+                  'elf_sha256':sha(elf.read_bytes()), 'image_sha256':sha(image.read_bytes())}
+        table, binding = bound(record, payloads)
+        images[name] = record | {'binding':binding, 'control':spec}
+        for machine in ('pc', 'q35'):
+            base = out / (name + '-' + machine)
+            raw_path, trace = base.with_suffix('.frames'), base.with_suffix('.trace')
+            command = [qemu, '-accel', 'tcg', '-machine', machine, '-cpu', 'max', '-m', '128M',
+                       '-display', 'none', '-monitor', 'none', '-serial', 'stdio', '-no-reboot',
+                       '-device', 'isa-debug-exit,iobase=0xf4,iosize=0x04', '-kernel', str(image),
+                       '-d', 'int', '-D', str(trace), '-debugcon', 'file:' + str(raw_path)]
+            result = subprocess.run(command, capture_output=True, timeout=25)
+            base.with_suffix('.stdout').write_bytes(result.stdout)
+            base.with_suffix('.stderr').write_bytes(result.stderr)
+            lines = result.stdout.splitlines()
+            assert result.returncode == 35 and SUCCESS not in lines, (name, machine, result.returncode, result.stdout)
+            assert lines.count(ADMITTED) == spec['call_sequence'] + 1
+            assert lines.count(PUBLISH) == spec['publications']
+            assert lines.count(b'HEPTAKERNEL NATIVE HIA INITIAL USER IRET ENTRY') == 1
+            evidence = check_records(raw_path.read_bytes(), record, table, payloads, 'ok', spec)
+            events = trace_events(trace)
+            assert len(events) == 1, (name, machine, events)
+            event = events[0]
+            assert (event['vector'], event['error'], event['cpl'], event['cs'], event['rip'],
+                    event['ss'], event['rsp']) == (spec['vector'], spec['fault_error'], 3, 0x43,
+                        spec['fault_rip'], 0x3b, spec['fault_rsp']), (name, event, spec)
+            if spec['fault_address'] is not None:
+                assert 'CR2=' + format(spec['fault_address'], '016x') in trace.read_text()
+            last = [data for kind, data in parse(raw_path.read_bytes()) if kind == 'R'][-1]
+            frame = struct.unpack('<20Q', last)
+            assert [event['registers'][name] for name in RESTORED] == list(frame[:15])
+            files = {str(path):sha(path.read_bytes()) for path in
+                     (raw_path, trace, base.with_suffix('.stdout'), base.with_suffix('.stderr'))}
+            observations.append(dict(case=name, machine=machine, status='PASS', command=command,
+                exit_code=result.returncode, control=spec, event=event, evidence=evidence,
+                all_15_fault_gprs_match_native_frame=True, retained_files=files,
+                msr_snapshot=msr_snapshot({'expected_lstar':table['syscall_kernel_entry64'] + HIGH}, result.stdout.decode())))
+            print(name, machine, 'exact repeated-return fault and all 15 GPRs PASS', flush=True)
+    return dict(images=images, observations=observations)
+
+
+def legacy_regression(core, kernel, qemu, out):
+    command = retained([sys.executable, '-I', '-S', '-B', 'tests/build_guest_file_reexec.py',
+                        core, kernel], out, 'legacy-build')
+    manifest = json.loads(Path('build/' + PREFIX + '-build-report.json').read_text())
+    assert 'native_return' not in manifest
+    historical_path = ROOT / 'validation/native-guest-file-reexec-20261205/guest-build-report.json.gz'
+    previous = json.loads(gzip.decompress(historical_path.read_bytes()))
+    assert manifest['cases'].keys() == previous['cases'].keys()
+    changes = source_changes(previous)
+    matches = {case: all(record[field] == previous['cases'][case][field]
+                        for field in ('elf_sha256', 'image_sha256'))
+               for case, record in manifest['cases'].items()}
+    if not changes:
+        assert all(matches.values())
+    # Labels and the disabled native GPR checks must retain the original user ELF bytes.
+    for case, record in manifest['cases'].items():
+        for stage in ('parent', 'child'):
+            assert record[stage + '_file_sha256'] == previous['cases'][case][stage + '_file_sha256']
+    execution = retained([sys.executable, '-I', '-S', '-B', 'tests/test_guest_file_reexec.py', qemu],
+                          out, 'legacy-test')
+    observed = json.loads(Path('build/' + PREFIX + '-validation.json').read_text())
+    assert observed['status'] == 'PASS' and observed['runs'] == 16
+    artifact = preserve_component(PREFIX, manifest, out)
+    return dict(command=command, execution=execution, manifest=manifest,
+                current_guest_observations=observed, retained_current_artifacts=artifact,
+                historical_elf_and_image_comparison=matches,
+                changed_historical_source_inputs=changes, original_user_elf_bytes_preserved=True,
+                baseline=str(historical_path.relative_to(ROOT)), baseline_sha256=sha(historical_path.read_bytes()))
+
+
+def frozen_inputs():
+    from test_guest_file_exec_native_return import frozen_inputs as initial_inputs
+    result = initial_inputs()
+    paths = ('tests/build_guest_file_reexec.py', 'tests/test_guest_file_reexec.py',
+             'tests/test_guest_file_reexec_native_return.py', 'tests/guest_file_reexec_scenario.py',
+             'tests/guest_file_reexec_parent.S', 'tests/guest_file_reexec_child.S',
+             'tests/guest_file_reexec_common.inc.S', 'arch/x86_64/vfs_guest_file_reexec_observer.inc.S',
+             'validation/native-guest-file-reexec-20261205/guest-build-report.json.gz')
+    result.update({path:sha((ROOT / path).read_bytes()) for path in paths})
+    return dict(sorted(result.items()))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--compiler', type=Path, required=True)
+    ap.add_argument('--kernel-compiler-dir', type=Path, required=True)
+    ap.add_argument('--return-compiler-dir', type=Path, required=True)
+    ap.add_argument('--qemu', required=True)
+    ap.add_argument('--output', type=Path, required=True)
+    args = ap.parse_args()
+    os.chdir(ROOT)
+    core, kernel, terminal = args.compiler.resolve(), args.kernel_compiler_dir.resolve(), args.return_compiler_dir.resolve()
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    raw = output / 'raw'
+    raw.mkdir()
+    expected_core = json.loads((ROOT / 'compatibility/hia-toolchain-lock.json').read_text())['compiler_sha256']
+    assert sha(core.read_bytes()) == expected_core
+    inputs = frozen_inputs()
+    report = dict(schema=SCHEMA, status='FAIL', full_linux_acceptance='HOLD', inputs=inputs,
+        source_parent_during_validation=run('git', 'rev-parse', 'HEAD').decode().strip(),
+        core_compiler_sha256=expected_core, kernel_compiler=validate_kernel(kernel),
+        return_compiler=validate_return(terminal), qemu=run(args.qemu, '--version').decode().splitlines()[0],
+        commands=[], native_sysret_claimed=False, repeated_successful_exec_claimed=False,
+        remaining_assembly='bootstrap, capture/layout adapter, bounded loader coordination and independent observations')
+    env = dict(os.environ, HEPTAKERNEL_RETURN_QEMU=str(Path(args.qemu).resolve()),
+               HEPTAKERNEL_RETURN_RECORDS=str(raw))
+    try:
+        report['legacy_regression'] = legacy_regression(core, kernel, args.qemu, output)
+        write_report(output, report)
+        report['commands'].append(retained([sys.executable, '-I', '-S', '-B', 'tests/build_guest_file_reexec.py',
+            core, kernel, '--native-return-compiler-dir', terminal], output, 'native-build'))
+        report['commands'].append(retained([sys.executable, '-I', '-S', '-B', 'tests/test_guest_file_reexec.py',
+            ROOT / 'tests/qemu_native_return_capture.py'], output, 'native-test', env))
+        report['original'] = original_runs(raw)
+        write_report(output, report)
+        report['controls'] = controls(core, args.qemu, output / 'controls', report['original']['manifest'])
+        write_report(output, report)
+        assert frozen_inputs() == inputs
+        assert sha(core.read_bytes()) == expected_core
+        assert validate_kernel(kernel) == report['kernel_compiler']
+        assert validate_return(terminal) == report['return_compiler']
+        for record in (*report['original']['manifest']['cases'].values(), *report['controls']['images'].values()):
+            for field, digest in (('elf', 'elf_sha256'), ('image', 'image_sha256')):
+                assert sha(Path(record[field]).read_bytes()) == record[digest]
+            for metadata in record['objects'].values():
+                assert sha(Path(metadata['object']).read_bytes()) == metadata['object_sha256']
+                assert sha(Path(metadata['source']).read_bytes()) == metadata['source_sha256']
+        for observation in (*report['original']['observations'], *report['controls']['observations']):
+            for path, digest in observation['retained_files'].items():
+                assert sha(Path(path).read_bytes()) == digest
+        artifact = report['legacy_regression']['retained_current_artifacts']
+        assert sha(Path(artifact['path']).read_bytes()) == artifact['sha256']
+        oracle = report['original']['linux_oracle']
+        assert oracle['status'] == 'PASS' and oracle['actual_identical_elf_sequence'] == ['alpha', 'beta', 'alpha']
+        for stage in ('parent', 'child'):
+            assert sha(Path('build', PREFIX + '-ok-' + stage + '.bin').read_bytes()) == oracle['payloads'][stage]['sha256']
+        report.update(status='PASS', frozen_inputs_unchanged=True, compilers_objects_images_revalidated=True,
+            raw_observations_revalidated=True, guest_runs=28, regression_guest_runs=16,
+            current_linux_and_guest_oracles_executed=True, actual_linux_exec_of_identical_guest_files=True,
+            repeated_successful_exec_claimed=True, successful_execs_per_positive_process=3,
+            prepared_return_frames=sum(o['evidence']['prepared_return_frames']
+                for section in ('original', 'controls') for o in report[section]['observations']))
+    finally:
+        write_report(output, report)
+    print(json.dumps({key:report[key] for key in ('status', 'guest_runs', 'regression_guest_runs',
+        'prepared_return_frames', 'successful_execs_per_positive_process')}))
+
+
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--inspect-records':
         os.chdir(ROOT)
@@ -242,4 +474,4 @@ if __name__ == '__main__':
         print(json.dumps(dict(status='PASS', observations=len(report['observations']),
             prepared_return_frames=sum(o['evidence']['prepared_return_frames'] for o in report['observations']))))
     else:
-        raise SystemExit('qualification driver under construction; use --inspect-records DIR')
+        main()
