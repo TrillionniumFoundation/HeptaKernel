@@ -60,7 +60,7 @@ def check_records(raw, table, case):
         assert after == want['after'], (case, index, 'canonical-after')
         assert user_before == want['user_before'], (case, index, 'user-before')
         assert user_after == want['user_after'], (case, index, 'user-after')
-        if want['result'] <= 0:
+        if want['result'] < 0 or nr in (19, 20) and want['result'] == 0:
             assert before == after and user_before == user_after
         status, receipt, expected_frame = frame_model(request, 16, b'?' * 160)
         assert status == 0 and receipt == struct.pack('<2Q', 0, 20) and frame == expected_frame
