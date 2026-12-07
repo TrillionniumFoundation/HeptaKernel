@@ -25,9 +25,12 @@ It captures all 15 GPRs and the five hardware frame words, calls the HIA
 callback selected by GS_BASE, validates the returned frame and performs native
 IRETQ. There is no assembly device IRQ wrapper or assembly IRET path.
 
-The locked compiler accepts at most 16 functions per module. The first
-uncompiled monolithic development source exceeded that bound and was
-rejected. The implementation uses independently compiled, closed HIA modules:
+The initial combined development source and a queue-plus-helper variant were
+rejected. That observation did not establish a function-count limit: the same
+locked compiler accepts independent 17- and 32-function controls, and its
+existing capacity qualification covers 192 functions. The exact original
+source-shape refusal remains unexplained. The implemented decomposition uses
+independently compiled, closed HIA modules:
 
 | Module | Exports | Responsibility |
 | --- | --- | --- |
@@ -36,7 +39,10 @@ rejected. The implementation uses independently compiled, closed HIA modules:
 | `net_e1000_irq_worker.hepta` | f8, f9 | Submit a reply or release a drop; release RX after IRQ-observed TX completion |
 | Existing Ethernet endpoint | f0 | ARP, UDP, ICMPv4, ICMPv6, Neighbor Discovery and UDP6 |
 
-The IRQ module has 16 functions and the worker module 15. Required original
+The IRQ module has 16 functions and the worker module 15. The harness's
+16-function check is a conservative budget for these chosen modules, not the
+compiler's general capacity; its legacy failure-message wording is not a
+capacity claim. Required original
 queue function bodies are retained unchanged. The harness compares those
 bodies byte for byte, checks the three shared state helpers for identity,
 compiles every module twice with an empty PATH, and binds every entire native

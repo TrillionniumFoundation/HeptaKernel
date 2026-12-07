@@ -78,8 +78,18 @@ the entire generated text was matched in the linked images.
 
 ## Development failures remain visible
 
-The first monolithic source exceeded the compiler's 16-function bound.
-The two native modules retain required queue functions byte for byte.
+The first monolithic source and a queue-plus-helper variant were rejected.
+The initial explanation as a general 16-function compiler bound was wrong:
+the same locked compiler accepts independent 17- and 32-function controls,
+and its existing capacity qualification covers 192 functions. The original
+source-shape refusal is not fully diagnosed. The chosen 16-/15-function
+modules retain required queue functions byte for byte; the harness's local
+16-function check is their conservative shape budget, not a compiler limit.
+The observed admission counterexamples are described in
+compiler-capacity-correction.json. Their object lengths were observed, but
+raw object bytes were not retained before the executor disconnected. This
+correction changes no frozen runtime source, harness, object, image or
+final-campaign original.
 An early observer incorrectly compared RDT before and after native release;
 the failed report is preserved. A later named AF_UNIX QMP connection was
 rejected by the executor; its failed case and original stderr remain visible.
