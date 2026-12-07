@@ -75,6 +75,11 @@ remain unfinished.
   directly. Its HIA dispatcher checks controller ownership, copies the full
   frame, acknowledges IRQ0 and rearms the timer under a bounded single-BSP
   contract. Bootstrap and syscall/page-fault capture still contain assembly.
+- Actual e1000 legacy INTx enters the native RF-preserving handler and HIA
+  completion/EOI state machine. A sleeping worker submits and releases native
+  descriptors with one external frame in flight; malformed traffic and ring
+  wraps retain exact recovery evidence. General shared IRQ and burst service
+  remain open.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -96,6 +101,7 @@ make test-net-e1000 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-net-ipv6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-net-udp6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-x86-kernel-rf-pit HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
+make test-net-e1000-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make full-acceptance
 ```
 
@@ -117,7 +123,7 @@ Most user/file/device fixtures use one CPU and exclusive ownership; the
 separate two-CPU campaigns cover only their declared ownership protocols.
 General process lifecycle, Linux ABI coverage, SMP integration, persistent
 filesystems, socket networking and the driver/platform matrix remain open.
-The December 6 integrated closure check counts 260 HIA sources and
+The integrated closure check after native e1000 INTx counts 262 HIA sources and
 37 non-HIA target source files under `src`/`arch`. All 17 whole-system gates
 and 422 complete syscall-table obligations remain pending. Component success does not close those
 broader obligations. The exact source and CI receipts are linked from
@@ -139,6 +145,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native owned Ethernet/ICMPv6 device composition](docs/net-ipv6-native.md)
 - [Native IPv6 UDP device composition](docs/net-udp6-native.md)
 - [Actual native PIC/PIT IRQ capture and return](docs/native-kernel-rf-pit.md)
+- [Actual native e1000 INTx completion](docs/native-e1000-irq.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

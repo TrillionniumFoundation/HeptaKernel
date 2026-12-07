@@ -53,8 +53,21 @@ runs and detects ten compiled mutants. Each positive device run consumes
 Linux raw-socket probe remains BLOCKED by EPERM and receives no credit.
 Non-atomic reassembly and general extension chains remain open.
 
-Real e1000 INTx service continues in its checkpoint branch. Unfinished or
-interrupted runs are not counted as qualified main behavior here.
+Actual fixed-topology e1000 INTx is integrated from checkpoint `cf53cb1`.
+Its original ten-run PC/Q35 campaign and a fresh main-integration Make campaign
+each observe 912 real IRQs, 908 published returns, 604 positive RX frames and
+304 exact replies, including 38 UDP6 atomic replies and 38 fragment refusal/
+recovery pairs. Wrong-EOI and skipped-ICR controls reach exact native guards;
+masked-IMS controls prove completed DMA, HLT and zero IRQ/publication before
+an explicit diagnostic NMI. The complete raw files are retained separately in
+`validation/native-e1000-irq-20261206/`. All 56 frozen inputs match the final
+qualified checkpoint. The prior interrupted main attempt has no retained final
+receipt and receives no passing credit. Shared IRQ, bursts, MSI/MSI-X, SMP,
+guest sockets and physical devices remain open.
+
+The post-INTx closure receipt records 262 HIA sources and 37 non-HIA target
+source files, with all 17 full gates and 422 complete syscall obligations
+still pending. The earlier 260-source receipt above remains historical.
 
 ## Historical December 5 execution checkpoint
 
@@ -232,9 +245,10 @@ object/shared library remain unchanged. The native machine text is unchanged.
    file-backed execve path is qualified only for its bounded single-owner
    profile. Extend
    native physical allocation into general user mmap/munmap ownership.
-3. Extend the composed six-protocol device path with IRQ delivery and actual
-   guest socket data flow. Qualify dynamic resource
-   allocation, IOMMU isolation and physical devices.
+3. Extend the composed six-protocol device path and bounded INTx completion
+   with integrated TCP and actual guest socket data flow. Qualify shared IRQ/
+   burst ownership, dynamic resource allocation, IOMMU isolation and physical
+   devices.
 4. Complete memory ownership/concurrency, scheduler/process lifecycle, signals,
    security isolation, persistent VFS/storage and all architecture/driver
    requirements in the original ledger.

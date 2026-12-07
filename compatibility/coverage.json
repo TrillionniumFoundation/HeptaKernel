@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-coverage.v1",
-  "snapshot": "hia-native-rf-pit-udp6-open-order-20261206",
+  "snapshot": "hia-native-e1000-intx-20261206",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "full_rewrite_complete": false,
   "baseline": {
@@ -56,7 +56,9 @@
         "src/x86_e1000_discover.hepta",
         "src/x86_native_kernel_rf_irq.hepta",
         "src/x86_pic_irq0_dispatch.hepta",
-        "src/net_ethernet_udp6.hepta"
+        "src/net_ethernet_udp6.hepta",
+        "src/net_e1000_irq_queue.hepta",
+        "src/net_e1000_irq_worker.hepta"
       ],
       "evidence": [
         {
@@ -90,9 +92,13 @@
         {
           "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
           "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
+        },
+        {
+          "path": "validation/native-e1000-irq-20261206/main-integration.json",
+          "sha256": "d70d13a1bf5b6322a5af3414a1c3e146c2505a7a4fa7e2d0758d831ee35c1f61"
         }
       ],
-      "verified_subset": "Native HIA full integer-register return is adopted by bounded anonymous-memory and canonical VFS/file-exec callers. Actual PIC/PIT IRQ0 uses the separate RF-preserving native capture and return profile. Six protocol bodies are composed with native PCI/queue operations. Bootstrap, syscall/page-fault capture, coordination and independent observers still contain assembly."
+      "verified_subset": "Native HIA full integer-register return is adopted by bounded anonymous-memory and canonical VFS/file-exec callers. Actual PIC/PIT IRQ0 uses the separate RF-preserving native capture and return profile. Six protocol bodies are composed with native PCI/queue operations. Bootstrap, syscall/page-fault capture, coordination and independent observers still contain assembly. The fixed e1000 IRQ handler and completion worker are native HIA; sleeping coordination and independent device observers still include assembly."
     },
     {
       "id": "hia-machine-semantics",
@@ -108,7 +114,9 @@
         "src/x86_user_return_frame.hepta",
         "src/x86_user_iret_frame.hepta",
         "src/x86_native_kernel_rf_irq.hepta",
-        "src/x86_pic_irq0_dispatch.hepta"
+        "src/x86_pic_irq0_dispatch.hepta",
+        "src/net_e1000_irq_queue.hepta",
+        "src/net_e1000_irq_worker.hepta"
       ],
       "evidence": [
         {
@@ -134,9 +142,13 @@
         {
           "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
           "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
+        },
+        {
+          "path": "validation/native-e1000-irq-20261206/main-integration.json",
+          "sha256": "d70d13a1bf5b6322a5af3414a1c3e146c2505a7a4fa7e2d0758d831ee35c1f61"
         }
       ],
-      "verified_subset": "Separately locked native user-frame and RF-aware kernel profiles preserve full integer frames in their qualified CPL3-return and actual single-BSP CPL0 PIC/PIT paths. General exception entry, SIMD/FPU/FS/GS state, initial capture-stack ownership, nested faults, NMI and SMP remain open."
+      "verified_subset": "Separately locked native user-frame and RF-aware kernel profiles preserve full integer frames in their qualified CPL3-return and actual single-BSP CPL0 PIC/PIT paths. General exception entry, SIMD/FPU/FS/GS state, initial capture-stack ownership, nested faults, NMI and SMP remain open. Actual e1000 INTx also uses the RF-aware CPL0 capture/return profile with exact EOI/ICR controls."
     },
     {
       "id": "reproducible-build",
@@ -190,7 +202,9 @@
         "tests/fixtures/guest_anon_map.S",
         "src/x86_user_iret_frame.hepta",
         "src/x86_native_kernel_rf_irq.hepta",
-        "src/x86_pic_irq0_dispatch.hepta"
+        "src/x86_pic_irq0_dispatch.hepta",
+        "src/net_e1000_irq_queue.hepta",
+        "src/net_e1000_irq_worker.hepta"
       ],
       "evidence": [
         {
@@ -212,6 +226,10 @@
         {
           "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
           "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
+        },
+        {
+          "path": "validation/native-e1000-irq-20261206/main-integration.json",
+          "sha256": "d70d13a1bf5b6322a5af3414a1c3e146c2505a7a4fa7e2d0758d831ee35c1f61"
         }
       ],
       "verified_subset": "Actual PC/Q35 bounded anonymous-memory, canonical VFS and file-exec guests use qualified native integer-register return. Actual PIC/PIT IRQ0 points directly to native RF-preserving capture and return. Mode transition, bootstrap, syscall/page-fault capture and observers remain assembly."
@@ -354,7 +372,9 @@
         "src/net_ethernet_icmp6.hepta",
         "src/net_ethernet_ndp.hepta",
         "src/net_ethernet_icmp4.hepta",
-        "src/net_ethernet_udp6.hepta"
+        "src/net_ethernet_udp6.hepta",
+        "src/net_e1000_irq_queue.hepta",
+        "src/net_e1000_irq_worker.hepta"
       ],
       "evidence": [
         {
@@ -376,9 +396,13 @@
         {
           "path": "validation/native-udp6-atomic-20261207/summary.json",
           "sha256": "012d76826a50554555e9c77d887f2208c0e4b72d17f3f93949eefd282f285e26"
+        },
+        {
+          "path": "validation/native-e1000-irq-20261206/main-integration.json",
+          "sha256": "d70d13a1bf5b6322a5af3414a1c3e146c2505a7a4fa7e2d0758d831ee35c1f61"
         }
       ],
-      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP/ICMP Echo, IPv6 UDP/ICMP Echo and owned-address NDP. UDP6 and the six-protocol endpoint retain 92 PC/Q35 device executions including discovered layouts and learning regressions. Non-atomic fragment reassembly, general extension chains, sockets, routing, integrated TCP, kernel neighbor cache/NUD, IRQ-driven service and unbounded producer safety remain open. An immediate IPv6 atomic Fragment header (offset=0, M=0) is processed independently with a normal UDP6 reply; 24 source-bound PC/Q35 executions and ten compiled mutants qualify that bounded path. The unavailable Linux raw-socket probe remains BLOCKED."
+      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP/ICMP Echo, IPv6 UDP/ICMP Echo and owned-address NDP. UDP6 and the six-protocol endpoint retain 92 PC/Q35 device executions including discovered layouts and learning regressions. Non-atomic fragment reassembly, general extension chains, sockets, routing, integrated TCP, kernel neighbor cache/NUD, shared-IRQ, burst, MSI/SMP integration and unbounded producer safety remain open. An immediate IPv6 atomic Fragment header (offset=0, M=0) is processed independently with a normal UDP6 reply; 24 source-bound PC/Q35 executions and ten compiled mutants qualify that bounded path. The unavailable Linux raw-socket probe remains BLOCKED. Actual e1000 legacy INTx now drives RX/TX completions through the native RF entry, HIA cause/EOI dispatch and HIA submission/release under a single-frame-in-flight contract. Original and main-integration campaigns each pass ten PC/Q35 runs with 912 real interrupts, 304 exact replies and precise EOI/ICR/masked-IMS controls."
     },
     {
       "id": "drivers-platforms",
@@ -392,7 +416,9 @@
         "src/x86_e1000_discover.hepta",
         "src/x86_e1000_pci_discovered.hepta",
         "src/net_e1000_discovered_queue.hepta",
-        "src/x86_pic_irq0_dispatch.hepta"
+        "src/x86_pic_irq0_dispatch.hepta",
+        "src/net_e1000_irq_queue.hepta",
+        "src/net_e1000_irq_worker.hepta"
       ],
       "evidence": [
         {
@@ -414,9 +440,13 @@
         {
           "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
           "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
+        },
+        {
+          "path": "validation/native-e1000-irq-20261206/main-integration.json",
+          "sha256": "d70d13a1bf5b6322a5af3414a1c3e146c2505a7a4fa7e2d0758d831ee35c1f61"
         }
       ],
-      "verified_subset": "Native PCI discovery traverses bounded firmware-configured bridges and initializes a unique e1000 with BAR-bound queues; seven QEMU layouts and independent RX/TX ownership are exercised. Actual PIC/PIT IRQ0 uses the native RF entry and dispatcher under single-BSP exclusive ownership. e1000 IRQ service, resource allocation, hotplug, IOMMU, SMP CF8 serialization and physical devices remain open."
+      "verified_subset": "Native PCI discovery traverses bounded firmware-configured bridges and initializes a unique e1000 with BAR-bound queues; seven QEMU layouts and independent RX/TX ownership are exercised. Actual PIC/PIT IRQ0 uses the native RF entry and dispatcher under single-BSP exclusive ownership. General e1000 IRQ ownership, resource allocation, hotplug, IOMMU, SMP CF8 serialization and physical devices remain open. Exclusive fixed-topology e1000 INTx with native capture, cause/EOI handling and sleeping worker completion is qualified separately; shared interrupts and bursts remain open."
     },
     {
       "id": "security-isolation",
