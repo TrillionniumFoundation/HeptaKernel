@@ -19,10 +19,10 @@ MASK = (1 << 64) - 1
 FRAMES = {'ok': 89, 'omit-inode-publication': 10, 'omit-fd-publication': 9,
           'omit-zero-publication': 89, 'omit-open-identity': 10, 'omit-native-zero': 8,
           'old-size': 8, 'descriptor-stage': 8, 'ram-stage-tail': 8,
-          'lookup-before-capacity': 32, 'capacity-before-name': 33}
+          'lookup-before-capacity': 32, 'name-error-before-capacity': 33}
 LATE_REFUSALS = {'omit-fd-publication', 'omit-open-identity', 'omit-native-zero',
                  'old-size', 'descriptor-stage', 'ram-stage-tail',
-                 'lookup-before-capacity', 'capacity-before-name'}
+                 'lookup-before-capacity', 'name-error-before-capacity'}
 KERNEL_REFUSALS = {'omit-zero-publication'}
 
 
@@ -43,7 +43,7 @@ def linux_child():
             assert raw(292,masters['alpha'],fd,524288) == fd; holders.append(fd)
     resource.setrlimit(resource.RLIMIT_NOFILE,(limit,original[1]))
     buffer = C.create_string_buffer(b'Z' * 4096,4096); address = C.addressof(buffer)
-    model = Model(); history = []
+    model = Model(); history = []; name_order = []
     def mapped(fd):
         low = fd & 0xffffffff
         translated = base + low if low < 0x80000000 - base else low
@@ -78,7 +78,18 @@ def linux_child():
             wanted = bytearray(before)
             if kind in ('read','pread'):
                 payload = case[3] if kind == 'read' else case[4]; wanted[:len(payload)] = payload
-            assert result == expected and buffer.raw == bytes(wanted),(phase,kind,result,expected)
+            if kind == 'badpath' and all(row[1] is not None for row in model.fds):
+                # Older hosts consume getname errors before FD allocation.
+                # The kernel candidate always follows the pinned 7.3.4 source;
+                # retain the exact host difference instead of calling it a match.
+                assert expected == -24
+                legacy = -2 if arg == 0x600005 else -14
+                assert result in (expected, legacy),(phase,kind,result,expected)
+                name_order.append({'phase':phase,'host_result':result,
+                                   'pinned_result':expected,'legacy_result':legacy})
+            else:
+                assert result == expected,(phase,kind,result,expected)
+            assert buffer.raw == bytes(wanted),(phase,kind,'buffer changed')
             advance(model,phase,case); cursors = {}
             for i, (_,obj,clo) in enumerate(model.fds):
                 flags = raw(72,base+i,1,0)
@@ -90,14 +101,22 @@ def linux_child():
                 cursors[str(i)] = {'cursor':cursor,'cloexec':flags}
             for name,inode in zip(('alpha','beta'),model.inodes):
                 assert os.pread(masters[name],4097,0) == bytes(inode[2][:inode[1]])
-            history.append({'phase':phase,'syscall':nr,'result':result,'live_slots':cursors,
+            history.append({'phase':phase,'syscall':nr,'result':result,'pinned_result':expected,
+                            'matches_pinned_result':result==expected,'live_slots':cursors,
                             'user_buffer_sha256':hashlib.sha256(buffer.raw).hexdigest()})
     finally:
         for fd in range(base,limit): raw(3,fd)
         for fd in holders: os.close(fd)
         resource.setrlimit(resource.RLIMIT_NOFILE,original)
         for fd in masters.values(): os.close(fd)
-    print(json.dumps({'status':'PASS','matching_raw_syscall_calls':len(history),'history':history,
+    assert [r['host_result'] for r in name_order] in (
+        [r['pinned_result'] for r in name_order], [r['legacy_result'] for r in name_order])
+    matched = sum(row['matches_pinned_result'] for row in history)
+    print(json.dumps({'status':'PASS','raw_syscall_calls':len(history),
+        'matching_raw_syscall_calls':matched,'history':history,
+        'host_name_error_order':'fd-first' if matched==len(history) else 'legacy-name-first',
+        'pinned_name_error_order':'fd-first','host_order_differences':[
+            row for row in name_order if row['host_result']!=row['pinned_result']],
         'truncating_open_calls':sum(abi(case)[0]==257 and bool(abi(case)[3]&512) for case in SCENARIO),
         'all_cursors_cloexec_and_canonical_bytes_checked_after_every_call':True,
         'private_fd_window':[base,limit-1],'rlimit_nofile_soft':limit,'lower_unused_descriptors_held':len(holders),
@@ -110,7 +129,8 @@ def linux_reference(path):
                             capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout)
-    assert report['matching_raw_syscall_calls'] == len(SCENARIO)
+    assert report['raw_syscall_calls'] == len(SCENARIO)
+    assert report['matching_raw_syscall_calls'] + len(report['host_order_differences']) == len(SCENARIO)
     path.write_text(json.dumps(report, sort_keys=True, indent=2) + '\n')
     return report
 

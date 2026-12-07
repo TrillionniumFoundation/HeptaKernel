@@ -29,19 +29,31 @@ FD/OFD records remain byte-identical. Append writes through the new description
 start at the subsequently current EOF; positional writes retain the existing
 Linux append behavior without changing the OFD cursor.
 
-The syscall transport now follows three native checks in order:
+The syscall transport follows three native checks in order:
 
-1. Admit the copied pathname's pointer, terminating NUL and nonempty name.
-2. Preflight descriptor and OFD capacity without allocating or changing state.
+1. Capture the copied pathname's pointer, terminating NUL and nonempty-name result.
+2. Pass that result to native owner operation 13, which checks FD/OFD capacity
+   before consuming a captured pathname error, without changing canonical state.
 3. Resolve the admitted pathname and flags, then prepare and commit the open.
 
 The independent raw Linux oracle uses a genuine eight-slot FD window with
-`RLIMIT_NOFILE`, holding unused lower descriptors. It verifies that full
-capacity returns `EMFILE` for both existing and missing nonempty names. Invalid
-and null pointers return `EFAULT`, and an empty pathname returns `ENOENT`,
-before the FD-capacity error. Failed opens leave the canonical files and all
-existing cursors unchanged. These are observed Linux effects, not assumptions
-about transactional POSIX behavior.
+`RLIMIT_NOFILE`, holding unused lower descriptors, and records the actual host
+result for each call. The pinned target requires full capacity to return
+`EMFILE` for existing and missing names, invalid/null pointers and an empty
+pathname. With capacity available, invalid pointers return `EFAULT` and an
+empty pathname returns `ENOENT`. This is the fixed Linux 7.3.4 ordering:
+`fs/open.c` captures a `filename_flags` result, then `FD_ADD` in
+`include/linux/file.h` obtains a descriptor before evaluating `do_file_open`.
+Both files are read at commit `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`.
+
+The December 5 implementation consumed pathname errors too early. Its local
+Linux comparison passed on a name-first host, while main CI exposed the
+difference. The corrected target always uses the pinned FD-first ordering.
+The oracle retains both the actual host result and the pinned result; on the
+observed Linux 6.18.64 host, three pathname errors differ and are explicitly
+recorded, never counted as matches. The complete six-error vector must match
+one of the two source-defined orderings; arbitrary per-call mismatches still
+fail. Failed opens preserve both files and all existing cursors.
 
 The profile retains its explicit policy limits: a copied 4 KiB admitted user
 page, a 64-byte pathname scan, two flat names, access modes 0..2, eight
@@ -57,8 +69,11 @@ The canonical state remains 8992 bytes: 256 descriptor-table bytes, 128 flag
 sidecar bytes, eight 48-byte OFDs and two 4112-byte inode records. Internal
 prepare operation 11 captures the lowest free descriptor, its generation,
 new OFD identity, inode epoch, access/append mode and CLOEXEC state. Operation
-12 is the capacity-only preflight, with all unused arguments required to be
-zero. Neither operation publishes canonical state.
+12 is the unchanged capacity-only preflight, with all unused arguments zero.
+Operation 13 accepts only a captured name result of 0, `ENOENT`, `EFAULT` or
+`ENAMETOOLONG`, plus three zero reserved fields. It checks canonical FD/OFD
+capacity and allocation generations before returning that name result. Invalid
+operation-13 requests fail with `EIO`; no operation publishes canonical state.
 
 The compound commit is phase 6 with an exact 4600-byte request and at least
 4216 reply bytes:
@@ -92,24 +107,29 @@ valid. Epoch and allocation-generation exhaustion refuse before publication.
 
 ## Verification
 
-The independent native object graph covers **4962 checks**: 531 mixed
-operations, 187 boundary/epoch checks, 20 pathname/allocation-order checks,
+The corrected independent native object graph covers **5088 checks**: 531 mixed
+operations, 187 boundary/epoch checks, 146 pathname/allocation-order checks,
 20 stale-work checks, 4201 corrupt-stage/shape checks and three protected-memory
 cases. Protected requests are read-only; failed commits have read-only
 canonical state; opening an already empty inode has read-only inode pages.
-Six separately compiled mutation controls must fail, including omitted inode
+Eight separately compiled mutation controls must fail, including omitted inode
 publication, omitted FD publication, omitted zero stores, wrong fresh-open
-reference identity, ignored captured plan, and refused `O_TRUNC` flags.
+reference identity, ignored captured plan, refused `O_TRUNC` flags, dropped
+deferred pathname errors and pathname errors returned before capacity checks.
 
 A separate Linux experiment performs **368 mixed raw-syscall operations**,
 including 66 truncating opens, plus six explicit full-FD-window ordering
 checks. Every step compares all live cursors, descriptor flags, persistent
-access/append flags and both files' logical bytes. No results in this campaign
-are synthesized or policy-excluded.
+access/append flags and both files' logical bytes. All six full-window results
+are retained, including the three version-dependent differences on the local
+host; native target expectations remain pinned to Linux 7.3.4.
 
 The real CPL3 client executes **89 genuine syscalls**, including 17 `openat`
-requests with `O_TRUNC`. All 89 calls match an independent Linux process using
-the same eight-slot descriptor window. The client mixes read-only truncation,
+requests with `O_TRUNC`. The independent Linux process executes all 89 calls
+using the same eight-slot descriptor window. On the observed Linux 6.18.64
+host, 86 results match and three full-table pathname errors are recorded as
+host-version differences. A host using the pinned ordering must match all 89.
+The client mixes read-only truncation,
 append, full-width cursors, dup aliases, independent opens, `ftruncate`,
 `dup2`/`dup3`, close/reuse and both positional I/O forms. It checks the preserved
 registers, stack and returned payloads on every syscall. Every negative return
@@ -125,14 +145,19 @@ Corrupted old size, FD stage and RAM tail fail before publication. Reordered
 name/capacity checks fail at their precise Linux-order observations. A crash
 or timeout is a test failure.
 
-The primary profile uses native HIA syscall MSR setup and initial-user IRET,
+The original December 5 profile used native HIA syscall MSR setup and initial-user IRET,
 and binds **35 complete native objects** after two reproducible empty-PATH
 compilations, symbol renaming, linking and Multiboot wrapping. The older
 initial-entry profile repeats the same 22 executions with 33 native objects.
-The five preceding VFS campaigns are also rerun: **7070 native checks** and
-**102 original PC/Q35 executions**. Reports, Linux histories, source/byte
+The original five preceding VFS campaigns recorded **7070 native checks** and
+**102 PC/Q35 executions**. Historical reports, Linux histories, source/byte
 identities, serial logs and CPU traces are retained under
 `validation/native-guest-open-otrunc-20261205/`.
+
+The corrected operation-13 native and full-user-return guest observations,
+including both error-order mutation controls, are retained separately under
+`validation/open-name-order-20261206/`. Historical image identities remain
+bound to their original source and are not reused as evidence for this change.
 
 ```sh
 make test-guest-open-otrunc-native test-guest-open-otrunc-native-entry \

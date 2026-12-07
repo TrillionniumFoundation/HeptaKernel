@@ -69,11 +69,9 @@ def check(funcs, model, *args, **kwargs):
 def path_open(funcs, before, name=b'alpha\0', flags=2|TRUNC, pointer=0x600020, directory=-100):
     page = bytearray(4096); page[32:32+len(name)] = name
     q = words(directory, flags, pointer, 0x600000) + page
-    for request in (q + words(1),):
-        rc, reply, catalog = invoke(funcs['path'], request, b'?' * 48, namespace())
-        assert rc == 0 and catalog == namespace()
-        if get(reply, 8): return signed(get(reply, 8)), before
-    _, rc, plan = prepare(funcs['owner'], before, 12, 0)
+    rc, reply, catalog = invoke(funcs['path'], q + words(1), b'?' * 48, namespace())
+    assert rc == 0 and catalog == namespace()
+    _, rc, plan = prepare(funcs['owner'], before, 13, get(reply, 8))
     assert rc == 0
     if get(plan, 8): return signed(get(plan, 8)), before
     rc, reply, catalog = invoke(funcs['path'], q, b'?' * 48, namespace())
@@ -144,8 +142,9 @@ def ordering_campaign(funcs):
             (b'alpha\0',0x600020,TRUNC,-24 if full else 0),
             (b'alpha\0',0x600020,2|TRUNC|APPEND|CLO,-24 if full else 0),
             (b'alphb\0',0x600020,2|TRUNC,-24 if full else -2),
-            (b'\0',0x600020,2|TRUNC,-2),(b'alpha\0',0,2|TRUNC,-14),
-            (b'alpha\0',U64,2|TRUNC,-14),
+            (b'\0',0x600020,2|TRUNC,-24 if full else -2),
+            (b'alpha\0',0,2|TRUNC,-24 if full else -14),
+            (b'alpha\0',U64,2|TRUNC,-24 if full else -14),
             (b'alpha\0',0x600020,3|TRUNC,-24 if full else -22),
             (b'alpha\0',0x600020,64|TRUNC,-24 if full else -95),
         ):
@@ -161,6 +160,24 @@ def ordering_campaign(funcs):
         if length==4136:put(damaged,4128,mode)
         rc,reply,after=invoke(funcs['path'],damaged,b'?'*48,namespace())
         assert rc==2 and signed(get(reply,8))==-5 and after==namespace();calls+=1
+    # The native owner, rather than this caller, resolves the two error stages.
+    for live in range(9):
+        model=Model()
+        for _ in range(live):model.operate(0,1,3)
+        before=model.encode()
+        for error in (0,-2,-14,-36):
+            _,rc,reply=prepare(funcs['owner'],before,13,error)
+            assert rc==0 and signed(get(reply,8))==(-24 if live==8 else error)
+            assert reply[16:96]==bytes(80)
+            calls+=1
+        for error in (1,-1,-5,-24,-75,-95,1<<63):
+            _,rc,reply=prepare(funcs['owner'],before,13,error)
+            assert rc==2 and signed(get(reply,8))==-5
+            calls+=1
+        for extra,flags,clo in ((1,0,0),(0,1,0),(0,0,1)):
+            _,rc,reply=prepare(funcs['owner'],before,13,-14,extra,flags,clo)
+            assert rc==2 and signed(get(reply,8))==-5
+            calls+=1
     return calls
 
 
@@ -293,7 +310,7 @@ def linux_campaign(funcs):
                 name=C.create_string_buffer(os.fsencode('/proc/self/fd/'+str(masters[0])))
                 assert raw(257,-100,C.addressof(name),2,0)==base+i;assert check(funcs,m,0,1,3)==i
         order=[]
-        for name,pointer,flags,wanted in ((b'alpha\0',0x600020,TRUNC,-24),(b'alphb\0',0x600020,TRUNC,-24),
+        for name,pointer,flags,legacy in ((b'alpha\0',0x600020,TRUNC,-24),(b'alphb\0',0x600020,TRUNC,-24),
                 (b'alpha\0',0x600020,3|TRUNC,-24),(b'\0',0x600020,TRUNC,-2),
                 (b'alpha\0',0,TRUNC,-14),(b'alpha\0',U64,TRUNC,-14)):
             before=m.encode();expected,after=path_open(funcs,before,name,flags,pointer)
@@ -301,9 +318,13 @@ def linux_campaign(funcs):
                          b'/proc/self/fd/2147483647' if name.startswith(b'alphb') else b'')
             pathname=C.create_string_buffer(actual_name);address=C.addressof(pathname) if pointer==0x600020 else pointer
             result=raw(257,-100,address,flags,0)
-            assert result==expected==wanted and after==before,(name,pointer,flags,result,expected)
+            assert expected==-24 and after==before,(name,pointer,flags,result,expected)
+            assert result in (expected,legacy),(name,pointer,flags,result,expected,legacy)
             for master,inode in zip(masters,m.inodes):assert os.pread(master,4097,0)==bytes(inode[2][:inode[1]])
-            order.append({'name':name.rstrip(b'\0').decode(),'pointer':pointer,'flags':flags,'result':result})
+            order.append({'name':name.rstrip(b'\0').decode(),'pointer':pointer,'flags':flags,
+                          'result':result,'pinned_result':expected,'legacy_result':legacy})
+        assert [row['result'] for row in order] in (
+            [row['pinned_result'] for row in order], [row['legacy_result'] for row in order])
     finally:
         for i in range(8):raw(3,base+i)
         for fd in holders:os.close(fd)
@@ -311,6 +332,8 @@ def linux_campaign(funcs):
         for fd in masters:os.close(fd)
     return {'status':'PASS','operations':len(history),'truncating_open_calls':sum(r['operation']==0 and bool(r['flags']&TRUNC) for r in history),
             'history':history,'exhaustion_order':order,'linux_release':os.uname().release,'private_fd_window':[base,limit-1],
+            'pinned_name_error_order':'fd-first','host_order_differences':[
+                row for row in order if row['result']!=row['pinned_result']],
             'rlimit_nofile_soft':limit,'lower_unused_descriptors_held':len(holders),'excluded_operations':0}
 
 
@@ -332,6 +355,11 @@ def main(compiler,output):
         'omit-open-identity':('owner',b'fields_opening:bool = bool.or(fields_plainopening,fields_truncopening)',b'fields_opening:bool = bool.or(fields_plainopening,fields_plainopening)'),
         'ignore-captured-plan':('owner',b'identity_good:bool = call(identity_q,identity_r) {"function":"open_trunc_plan_same"}',b'identity_good:bool = const() {"value":true}'),
         'reject-otrunc-flag':('path',b'flags_allowed:u64 = const() {"value":525827}',b'flags_allowed:u64 = const() {"value":525315}'),
+        'drop-deferred-name-error':('owner',b'good_result:u32 = call(good_r,good_error,good_status) {"function":"reply_error"}',
+            b'good_result:u32 = call(good_r) {"function":"clear_reply"}'),
+        'name-error-before-capacity':('owner',
+            b'  branch allocate_ready versions(allocate_r,allocate_s,allocate_fd,allocate_obj,allocate_error) full(allocate_r)',
+            b'  allocate_named:bool = compare.ne(allocate_error,allocate_zero)\n  branch allocate_named good(allocate_r,allocate_error) allocate_if(allocate_r,allocate_s,allocate_fd,allocate_obj,allocate_error,allocate_ready)\nblock allocate_if(allocate_if_r:mutbuf,allocate_if_s:mutbuf,allocate_if_fd:u64,allocate_if_obj:u64,allocate_if_error:u64,allocate_if_ready:bool)\n  branch allocate_if_ready versions(allocate_if_r,allocate_if_s,allocate_if_fd,allocate_if_obj,allocate_if_error) full(allocate_if_r)'),
     }
     rejected=[];mutants={}
     for label,(key,old,new) in mutations.items():

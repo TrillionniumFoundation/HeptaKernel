@@ -16,8 +16,8 @@ SCENARIO = (
     ('seek',5,0,1,MAX_OFFSET),('pread',4,4,0,b'XYZ'),('open',-100,'alpha',2|TRUNC,6),
     ('seek',5,0,1,MAX_OFFSET),('seek',0,0,1,5),('seek',4,0,1,0),('read',4,1,b''),
     ('open',-100,'beta',0,7),('open',-100,'alpha',TRUNC,-24),('open',-100,'alphb',TRUNC,-24),
-    ('badpath',-100,0,TRUNC,-14),('badpath',-100,0x600005,TRUNC,-2),
-    ('badpath',-100,-1,TRUNC,-14),('open',-100,'alpha',2|TRUNC|CLO,-24),
+    ('badpath',-100,0,TRUNC,-24),('badpath',-100,0x600005,TRUNC,-24),
+    ('badpath',-100,-1,TRUNC,-24),('open',-100,'alpha',2|TRUNC|CLO,-24),
     ('seek',0,0,1,5),('seek',3,0,1,2),('pread',3,6,0,b'UVWXYZ'),('close',4,0),
     ('open',-100,'alphb',TRUNC,-2),('open',-100,'beta',TRUNC|CLO,4),
     ('seek',3,0,1,2),('seek',7,0,1,0),('read',7,1,b''),('truncate',3,6,0),
@@ -42,7 +42,8 @@ def abi(case):
 
 def advance(model,phase,case):
     if case[0]=='badpath':
-        assert case[4]==(-2 if case[2]==0x600005 else -14)
+        assert case[4]==(-24 if all(row[1] is not None for row in model.fds)
+                         else -2 if case[2]==0x600005 else -14)
     elif case[0]=='open':
         _,_,name,flags,wanted=case
         if name=='alphb':

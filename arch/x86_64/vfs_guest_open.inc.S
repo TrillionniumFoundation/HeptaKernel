@@ -215,8 +215,9 @@ gopen_open:
     movq gopen_saved+32(%rip), %rax
     movq %rax, gopen_path_q+16(%rip)
     movq $0x600000, gopen_path_q+24(%rip)
-    /* Linux copies the name before reserving an FD, then resolves it. */
-#ifndef HEPTAKERNEL_TEST_GOPEN_OTRUNC_SKIP_NAME_ADMISSION
+    /* Linux 7.3.4 captures the name first but FD_ADD reserves the FD before
+     * do_file_open consumes a captured name error. Native HIA operation 13
+     * applies that precedence to the checked name result and owned FD table. */
     movq $1, gopen_path_q+4128(%rip)
     leaq gopen_path_q(%rip), %rdi
     movl $4136, %esi
@@ -228,16 +229,19 @@ gopen_open:
     testl %eax, %eax
     jne gopen_internal
     movq gopen_path_reply+8(%rip), %rax
+#ifdef HEPTAKERNEL_TEST_GOPEN_OTRUNC_EARLY_NAME_ERROR
     testq %rax, %rax
     jne gopen_dispatch_return
 #endif
+    movq %rax, gopen_q+16(%rip)
 #ifndef HEPTAKERNEL_TEST_GOPEN_OTRUNC_SKIP_CAPACITY
-    movq $12, gopen_q+8(%rip)
+    movq $13, gopen_q+8(%rip)
     call gopen_plan
     testq %rax, %rax
     jne gopen_dispatch_return
 #endif
     movq $0, gopen_q+8(%rip)
+    movq $0, gopen_q+16(%rip)
     leaq gopen_path_q(%rip), %rdi
     movl $4128, %esi
     leaq gopen_path_reply(%rip), %rdx
