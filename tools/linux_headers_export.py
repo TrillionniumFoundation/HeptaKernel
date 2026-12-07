@@ -453,6 +453,8 @@ def campaign(source: Path, source_evidence: Path, arch: str, work: Path,
             archive.add(source_evidence, arcname="source-evidence")
             for name in ("linux_headers_export.py", "linux_sparse_inventory.py", "linux_inventory.py"):
                 archive.add(HERE / name, arcname="tools/" + name)
+            archive.add(HERE.parent / "tests/test_linux_headers_export.py",
+                        arcname="tests/test_linux_headers_export.py")
         print(json.dumps({"arch": arch, "status": report["status"],
                           "checkpoint": str(checkpoint), "checkpoint_bytes": checkpoint.stat().st_size,
                           "checkpoint_sha256": sha(checkpoint.read_bytes()),
