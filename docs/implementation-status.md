@@ -82,6 +82,33 @@ frozen and reread. Complete original and repeated artifacts are retained in
 uses one argument and empty env; repeated multi-vector execution, general
 process ownership and Linux exec completeness remain open.
 
+## December 7 native TCP6 owner
+
+The independent TCP6 owner from checkpoint `e288745` is now integrated. Both
+the original campaign and the fresh main Make campaign pass 4,722 native
+calls, 84 protected-page calls, eight compiled host controls and 18 PC/Q35
+actual-device runs. Each positive device run consumes 179 inputs, returns 152
+exact frames and exposes 180 complete status/owner records. RX/TX indices
+wrap 11/9 times. Every device run, including controls, ends normally with
+exit 33; timeouts do not establish mutation detection. The unchanged public
+six-protocol and atomic-UDP6 native campaigns also pass.
+
+All 44 frozen inputs were reread. Only the workflow differs from the original
+checkpoint, by adding exact workspace trust for its three checkouts. The top
+level Make include was executed. Complete fresh originals and the independent
+read-only contract review are in `validation/native-tcp6-owner-20261207/`.
+The review credits zero extra executions and records nonoverlapping input,
+output and owner views as a caller precondition, not a runtime alias check.
+
+This is one passive connection and one outstanding segment with a bounded
+512-byte queue. Automatic timers/retransmission, congestion control, active
+open, concurrent connections, general receive reordering, guest sockets and
+composition with the IRQ service remain open. The actual Linux socket route
+remains BLOCKED by the recorded netlink EPERM; raw-frame peer validation does
+not provide socket-ABI evidence. The fresh closure receipt records 263 HIA
+source files and 38 non-HIA target source files, with all 17 full gates and
+422 complete syscall obligations still pending.
+
 ## Historical December 5 execution checkpoint
 
 At that earlier snapshot the implementation checkpoint was `bf164675`, following the native full
@@ -151,9 +178,10 @@ file-exec, rollback-before-publication and old-code-removal evidence must not
 be described as unpublished. The repeated-exec and full native-return
 campaigns retain their stated, distinct boundaries.
 
-The six-protocol network path still needs real device IRQ service, general
-resource allocation, fragmentation/reassembly, kernel neighbor caching,
-sockets, routing and transport integration. General memory ownership, process
+The bounded six-protocol network path has actual legacy INTx service. The
+new passive TCP6 owner has independent polling-device evidence. Their general
+IRQ/TCP composition, resource allocation, fragmentation/reassembly, kernel
+neighbor caching, sockets, routing and complete transport semantics remain open. General memory ownership, process
 and scheduler semantics, persistent storage, security, all baseline
 architectures/drivers and upstream workloads remain in the full target.
 

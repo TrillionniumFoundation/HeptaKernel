@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-coverage.v1",
-  "snapshot": "hia-native-intx-and-reexec-return-20261206",
+  "snapshot": "hia-native-passive-tcp6-owner-20261207",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "full_rewrite_complete": false,
   "baseline": {
@@ -58,7 +58,8 @@
         "src/x86_pic_irq0_dispatch.hepta",
         "src/net_ethernet_udp6.hepta",
         "src/net_e1000_irq_queue.hepta",
-        "src/net_e1000_irq_worker.hepta"
+        "src/net_e1000_irq_worker.hepta",
+        "src/net_ethernet_tcp6.hepta"
       ],
       "evidence": [
         {
@@ -100,9 +101,13 @@
         {
           "path": "validation/native-file-reexec-user-return-20261206/main-integration.json",
           "sha256": "8e43ff7f8904cb72279aa20b6eba10a37811c2747df49e96acab0b2f3692145a"
+        },
+        {
+          "path": "validation/native-tcp6-owner-20261207/main-integration.json",
+          "sha256": "18d04cf8d80a89c7650a7272577b3c2292384b98f6bb938fda3354a52f47d07a"
         }
       ],
-      "verified_subset": "Native HIA full integer-register return is adopted by bounded anonymous-memory and canonical VFS/file-exec callers. Actual PIC/PIT IRQ0 uses the separate RF-preserving native capture and return profile. Six protocol bodies are composed with native PCI/queue operations. Bootstrap, syscall/page-fault capture, coordination and independent observers still contain assembly. The fixed e1000 IRQ handler and completion worker are native HIA; sleeping coordination and independent device observers still include assembly. Bounded repeated A/B/A file exec now also adopts full native integer-register return across three publications; original and integrated campaigns each execute 28 native and 16 legacy guest runs, with 1510 full prepared frames and exact second/third-return controls."
+      "verified_subset": "Native HIA full integer-register return is adopted by bounded anonymous-memory and canonical VFS/file-exec callers. Actual PIC/PIT IRQ0 uses the separate RF-preserving native capture and return profile. Six protocol bodies are composed with native PCI/queue operations. Bootstrap, syscall/page-fault capture, coordination and independent observers still contain assembly. The fixed e1000 IRQ handler and completion worker are native HIA; sleeping coordination and independent device observers still include assembly. Bounded repeated A/B/A file exec now also adopts full native integer-register return across three publications; original and integrated campaigns each execute 28 native and 16 legacy guest runs, with 1510 full prepared frames and exact second/third-return controls. A native passive TCP6 connection owner now has complete-record and wire-byte host/device evidence: 4722 host calls, 84 guard calls and 18 PC/Q35 runs, repeated in main. The one-connection polling profile excludes automatic timers/retransmission and sockets; its non-HIA ABI/observer adapter remains explicit."
     },
     {
       "id": "hia-machine-semantics",
@@ -165,7 +170,8 @@
         "compatibility/hia-toolchain-lock.json",
         "compatibility/hia-kernel-toolchain-lock.json",
         "tools/bootstrap_hia_user_frame.py",
-        "tools/hia_user_frame_overlay.py"
+        "tools/hia_user_frame_overlay.py",
+        "src/net_ethernet_tcp6.hepta"
       ],
       "evidence": [
         {
@@ -191,9 +197,13 @@
         {
           "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
           "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
+        },
+        {
+          "path": "validation/native-tcp6-owner-20261207/main-integration.json",
+          "sha256": "18d04cf8d80a89c7650a7272577b3c2292384b98f6bb938fda3354a52f47d07a"
         }
       ],
-      "verified_subset": "Separate Core, kernel, user-frame and RF-aware compiler profiles retain exact locks, native successor identities and empty-PATH reproduction checks. The ordinary kernel compiler was rebuilt again from clean fixed Hepta source and all originals retained. No whole-kernel or all-architecture reproducibility claim."
+      "verified_subset": "Separate Core, kernel, user-frame and RF-aware compiler profiles retain exact locks, native successor identities and empty-PATH reproduction checks. The ordinary kernel compiler was rebuilt again from clean fixed Hepta source and all originals retained. No whole-kernel or all-architecture reproducibility claim. A native passive TCP6 connection owner now has complete-record and wire-byte host/device evidence: 4722 host calls, 84 guard calls and 18 PC/Q35 runs, repeated in main. The one-connection polling profile excludes automatic timers/retransmission and sockets; its non-HIA ABI/observer adapter remains explicit."
     },
     {
       "id": "boot-platforms",
@@ -386,7 +396,8 @@
         "src/net_ethernet_icmp4.hepta",
         "src/net_ethernet_udp6.hepta",
         "src/net_e1000_irq_queue.hepta",
-        "src/net_e1000_irq_worker.hepta"
+        "src/net_e1000_irq_worker.hepta",
+        "src/net_ethernet_tcp6.hepta"
       ],
       "evidence": [
         {
@@ -412,9 +423,13 @@
         {
           "path": "validation/native-e1000-irq-20261206/main-integration.json",
           "sha256": "d70d13a1bf5b6322a5af3414a1c3e146c2505a7a4fa7e2d0758d831ee35c1f61"
+        },
+        {
+          "path": "validation/native-tcp6-owner-20261207/main-integration.json",
+          "sha256": "18d04cf8d80a89c7650a7272577b3c2292384b98f6bb938fda3354a52f47d07a"
         }
       ],
-      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP/ICMP Echo, IPv6 UDP/ICMP Echo and owned-address NDP. UDP6 and the six-protocol endpoint retain 92 PC/Q35 device executions including discovered layouts and learning regressions. Non-atomic fragment reassembly, general extension chains, sockets, routing, integrated TCP, kernel neighbor cache/NUD, shared-IRQ, burst, MSI/SMP integration and unbounded producer safety remain open. An immediate IPv6 atomic Fragment header (offset=0, M=0) is processed independently with a normal UDP6 reply; 24 source-bound PC/Q35 executions and ten compiled mutants qualify that bounded path. The unavailable Linux raw-socket probe remains BLOCKED. Actual e1000 legacy INTx now drives RX/TX completions through the native RF entry, HIA cause/EOI dispatch and HIA submission/release under a single-frame-in-flight contract. Original and main-integration campaigns each pass ten PC/Q35 runs with 912 real interrupts, 304 exact replies and precise EOI/ICR/masked-IMS controls."
+      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP/ICMP Echo, IPv6 UDP/ICMP Echo and owned-address NDP. UDP6 and the six-protocol endpoint retain 92 PC/Q35 device executions including discovered layouts and learning regressions. Non-atomic fragment reassembly, general extension chains, sockets, routing, integrated TCP, kernel neighbor cache/NUD, shared-IRQ, burst, MSI/SMP integration and unbounded producer safety remain open. An immediate IPv6 atomic Fragment header (offset=0, M=0) is processed independently with a normal UDP6 reply; 24 source-bound PC/Q35 executions and ten compiled mutants qualify that bounded path. The unavailable Linux raw-socket probe remains BLOCKED. Actual e1000 legacy INTx now drives RX/TX completions through the native RF entry, HIA cause/EOI dispatch and HIA submission/release under a single-frame-in-flight contract. Original and main-integration campaigns each pass ten PC/Q35 runs with 912 real interrupts, 304 exact replies and precise EOI/ICR/masked-IMS controls. A native passive TCP6 connection owner now has complete-record and wire-byte host/device evidence: 4722 host calls, 84 guard calls and 18 PC/Q35 runs, repeated in main. The one-connection polling profile excludes automatic timers/retransmission and sockets; its non-HIA ABI/observer adapter remains explicit."
     },
     {
       "id": "drivers-platforms",

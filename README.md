@@ -71,6 +71,11 @@ remain unfinished.
 - Native IPv6 UDP joins ARP, IPv4 UDP/ICMP Echo, IPv6 ICMP Echo and NDP in one
   six-protocol e1000 endpoint. Packet bytes, checksums, refusals, independent
   queue wraps and discovered PCI layouts have retained device evidence.
+- A bounded native TCP6 owner now performs passive handshake, ACK-driven echo
+  and close over actual e1000 DMA. One 640-byte record retains the connection
+  tuple, sequence state and a 512-byte queue. The host and PC/Q35 campaigns
+  compare complete state and exact wire bytes, including eight compiled
+  controls. Timers, retransmission and the guest socket ABI remain open.
 - Real PIC/PIT IRQ0 enters the RF-preserving native HIA capture/return path
   directly. Its HIA dispatcher checks controller ownership, copies the full
   frame, acknowledges IRQ0 and rearms the timer under a bounded single-BSP
@@ -100,6 +105,7 @@ make test-guest-io test-guest-pio
 make test-net-e1000 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-net-ipv6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-net-udp6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
+make test-net-tcp6-native test-net-tcp6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-x86-kernel-rf-pit HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-e1000-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
