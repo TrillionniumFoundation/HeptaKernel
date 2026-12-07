@@ -246,7 +246,7 @@ block plan(plan_q:u64,plan_r:u64,plan_s:u64,plan_inode:u64,plan_argument:u64,pla
   plan_next:u64 = int.add.wrap(plan_before,plan_one)
   plan_entry_at:u64 = int.add.wrap(plan_ib,plan_o40)
   plan_entry:u64 = call(plan_s,plan_entry_at) {"function":"state_at"}
-  plan_sp:u64 = const() {"value":6299456}
+  plan_sp:u64 = call(plan_argument) {"function":"exec_stack_pointer"}
   plan_a:u32 = call(plan_r,plan_o16,plan_inode) {"function":"put"}
   plan_b:u32 = call(plan_r,plan_o24,plan_epoch) {"function":"put"}
   plan_c:u32 = call(plan_r,plan_o32,plan_size) {"function":"put"}
@@ -805,7 +805,7 @@ block start(start_pointer:u64,start_size:u64)
   start_good:bool = bool.and(start_bounds,start_fits)
   ret(start_good)
 end
-fn exec_arguments(start_q:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+fn exec_arguments_legacy(start_q:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
 block start(start_q:u64)
   start_o16:u64 = const() {"value":16}
   start_vector:u64 = call(start_q,start_o16) {"function":"request_at"}
@@ -875,7 +875,7 @@ block large()
   large_error:u64 = const() {"value":18446744073709551609}
   ret(large_error)
 end
-fn exec_stack(start_q:u64,start_r:u64,start_arg:u64,start_entry:u64) -> (u32) effects(privilege,atomic,read,write,trap) entry(start)
+fn exec_stack_legacy(start_q:u64,start_r:u64,start_arg:u64,start_entry:u64) -> (u32) effects(privilege,atomic,read,write,trap) entry(start)
 block start(start_q:u64,start_r:u64,start_arg:u64,start_entry:u64)
   start_zero:u64 = const() {"value":0}
   jump words(start_q,start_r,start_arg,start_entry,start_zero)
@@ -1652,4 +1652,303 @@ block good()
 block bad()
   bad_no:bool = const() {"value":false}
   ret(bad_no)
+end
+fn exec_arguments(start_q:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64)
+  start_legacy:u64 = call(start_q) {"function":"exec_arguments_legacy"}
+  start_large:u64 = const() {"value":18446744073709551609}
+  start_extended:bool = compare.eq(start_legacy,start_large)
+  branch start_extended vectors(start_q) done(start_legacy)
+block vectors(vectors_q:u64)
+  vectors_result:u64 = call(vectors_q) {"function":"exec_vector_arguments"}
+  ret(vectors_result)
+block done(done_result:u64)
+  ret(done_result)
+end
+fn exec_vector_arguments(start_q:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64)
+  start_o16:u64 = const() {"value":16}
+  start_argv:u64 = call(start_q,start_o16) {"function":"request_at"}
+  start_result:u64 = call(start_q,start_argv) {"function":"exec_vector_scan"}
+  start_error:u64 = const() {"value":9223372036854775808}
+  start_bad:bool = compare.ge(start_result,start_error)
+  branch start_bad done(start_result) environment(start_q,start_result)
+block environment(environment_q:u64,environment_argv:u64)
+  environment_o24:u64 = const() {"value":24}
+  environment_envp:u64 = call(environment_q,environment_o24) {"function":"request_at"}
+  environment_result:u64 = call(environment_q,environment_envp) {"function":"exec_vector_scan"}
+  environment_error:u64 = const() {"value":9223372036854775808}
+  environment_bad:bool = compare.ge(environment_result,environment_error)
+  branch environment_bad done(environment_result) layout(environment_argv,environment_result)
+block layout(layout_argv:u64,layout_envp:u64)
+  layout_shift:u64 = const() {"value":32}
+  layout_mask:u64 = const() {"value":4294967295}
+  layout_rawargc:u64 = int.shr.checked(layout_argv,layout_shift)
+  layout_envc:u64 = int.shr.checked(layout_envp,layout_shift)
+  layout_argbytes:u64 = bit.and(layout_argv,layout_mask)
+  layout_envbytes:u64 = bit.and(layout_envp,layout_mask)
+  layout_zero:u64 = const() {"value":0}
+  layout_one:u64 = const() {"value":1}
+  layout_empty:bool = compare.eq(layout_rawargc,layout_zero)
+  layout_argc:u64 = select(layout_empty,layout_one,layout_rawargc)
+  layout_extra:u64 = select(layout_empty,layout_one,layout_zero)
+  layout_bytes:u64 = int.add.wrap(layout_argbytes,layout_envbytes)
+  layout_strings:u64 = int.add.wrap(layout_bytes,layout_extra)
+  layout_count:u64 = int.add.wrap(layout_argc,layout_envc)
+  layout_fixed:u64 = const() {"value":15}
+  layout_eight:u64 = const() {"value":8}
+  layout_words:u64 = int.add.wrap(layout_count,layout_fixed)
+  layout_wordbytes:u64 = int.mul.wrap(layout_words,layout_eight)
+  layout_used:u64 = int.add.wrap(layout_wordbytes,layout_strings)
+  layout_page:u64 = const() {"value":4096}
+  layout_good:bool = compare.le(layout_used,layout_page)
+  branch layout_good encode(layout_argc,layout_envc,layout_strings) large()
+block encode(encode_argc:u64,encode_envc:u64,encode_strings:u64)
+  encode_shift32:u64 = const() {"value":32}
+  encode_shift16:u64 = const() {"value":16}
+  encode_marker:u64 = const() {"value":4611686018427387904}
+  encode_args:u64 = int.shl.checked(encode_argc,encode_shift32)
+  encode_env:u64 = int.shl.checked(encode_envc,encode_shift16)
+  encode_counts:u64 = bit.or(encode_args,encode_env)
+  encode_fields:u64 = bit.or(encode_counts,encode_strings)
+  encode_result:u64 = bit.or(encode_fields,encode_marker)
+  ret(encode_result)
+block done(done_result:u64)
+  ret(done_result)
+block large()
+  large_error:u64 = const() {"value":18446744073709551609}
+  ret(large_error)
+end
+fn exec_vector_scan(start_q:u64,start_vector:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64,start_vector:u64)
+  start_zero:u64 = const() {"value":0}
+  start_empty:bool = compare.eq(start_vector,start_zero)
+  branch start_empty done(start_zero,start_zero) loop(start_q,start_vector,start_zero,start_zero)
+block loop(loop_q:u64,loop_pointer:u64,loop_count:u64,loop_bytes:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_good:bool = call(loop_pointer,loop_eight) {"function":"exec_user_span"}
+  branch loop_good read(loop_q,loop_pointer,loop_count,loop_bytes) fault()
+block read(read_q:u64,read_pointer:u64,read_count:u64,read_bytes:u64)
+  read_value:u64 = call(read_q,read_pointer) {"function":"exec_user_word"}
+  read_zero:u64 = const() {"value":0}
+  read_last:bool = compare.eq(read_value,read_zero)
+  branch read_last done(read_count,read_bytes) string(read_q,read_pointer,read_count,read_bytes,read_value)
+block string(string_q:u64,string_pointer:u64,string_count:u64,string_bytes:u64,string_value:u64)
+  string_size:u64 = call(string_q,string_value) {"function":"exec_string_size"}
+  string_high:u64 = const() {"value":9223372036854775808}
+  string_bad:bool = compare.ge(string_size,string_high)
+  branch string_bad error(string_size) capacity(string_q,string_pointer,string_count,string_bytes,string_size)
+block capacity(capacity_q:u64,capacity_pointer:u64,capacity_count:u64,capacity_bytes:u64,capacity_size:u64)
+  capacity_total:u64 = int.add.wrap(capacity_bytes,capacity_size)
+  capacity_limit:u64 = const() {"value":4096}
+  capacity_good:bool = compare.le(capacity_total,capacity_limit)
+  capacity_one:u64 = const() {"value":1}
+  capacity_eight:u64 = const() {"value":8}
+  capacity_nextcount:u64 = int.add.wrap(capacity_count,capacity_one)
+  capacity_nextpointer:u64 = int.add.wrap(capacity_pointer,capacity_eight)
+  branch capacity_good loop(capacity_q,capacity_nextpointer,capacity_nextcount,capacity_total) large()
+block done(done_count:u64,done_bytes:u64)
+  done_shift:u64 = const() {"value":32}
+  done_countbits:u64 = int.shl.checked(done_count,done_shift)
+  done_result:u64 = bit.or(done_countbits,done_bytes)
+  ret(done_result)
+block error(error_result:u64)
+  ret(error_result)
+block fault()
+  fault_error:u64 = const() {"value":18446744073709551602}
+  ret(fault_error)
+block large()
+  large_error:u64 = const() {"value":18446744073709551609}
+  ret(large_error)
+end
+fn exec_string_size(start_q:u64,start_pointer:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64,start_pointer:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_q,start_pointer,start_zero)
+block loop(loop_q:u64,loop_pointer:u64,loop_count:u64)
+  loop_one:u64 = const() {"value":1}
+  loop_good:bool = call(loop_pointer,loop_one) {"function":"exec_user_span"}
+  branch loop_good read(loop_q,loop_pointer,loop_count) fault()
+block read(read_q:u64,read_pointer:u64,read_count:u64)
+  read_base:u64 = const() {"value":6291400}
+  read_index:u64 = int.sub.wrap(read_pointer,read_base)
+  read_value:u8 = call(read_q,read_index) {"function":"exec_byte"}
+  read_zero:u8 = const() {"value":0}
+  read_last:bool = compare.eq(read_value,read_zero)
+  read_one:u64 = const() {"value":1}
+  read_next:u64 = int.add.wrap(read_pointer,read_one)
+  read_size:u64 = int.add.wrap(read_count,read_one)
+  branch read_last done(read_size) loop(read_q,read_next,read_size)
+block done(done_size:u64)
+  ret(done_size)
+block fault()
+  fault_error:u64 = const() {"value":18446744073709551602}
+  ret(fault_error)
+end
+fn exec_stack_pointer(start_plan:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_plan:u64)
+  start_marker:u64 = const() {"value":4611686018427387904}
+  start_vectors:bool = compare.ge(start_plan,start_marker)
+  branch start_vectors layout(start_plan) legacy()
+block layout(layout_plan:u64)
+  layout_shift32:u64 = const() {"value":32}
+  layout_shift16:u64 = const() {"value":16}
+  layout_mask:u64 = const() {"value":65535}
+  layout_argbits:u64 = int.shr.checked(layout_plan,layout_shift32)
+  layout_envbits:u64 = int.shr.checked(layout_plan,layout_shift16)
+  layout_argc:u64 = bit.and(layout_argbits,layout_mask)
+  layout_envc:u64 = bit.and(layout_envbits,layout_mask)
+  layout_bytes:u64 = bit.and(layout_plan,layout_mask)
+  layout_count:u64 = int.add.wrap(layout_argc,layout_envc)
+  layout_fixed:u64 = const() {"value":15}
+  layout_eight:u64 = const() {"value":8}
+  layout_words:u64 = int.add.wrap(layout_count,layout_fixed)
+  layout_wordbytes:u64 = int.mul.wrap(layout_words,layout_eight)
+  layout_used:u64 = int.add.wrap(layout_wordbytes,layout_bytes)
+  layout_page:u64 = const() {"value":4096}
+  layout_room:u64 = int.sub.wrap(layout_page,layout_used)
+  layout_align:u64 = const() {"value":18446744073709551600}
+  layout_offset:u64 = bit.and(layout_room,layout_align)
+  layout_base:u64 = const() {"value":6295552}
+  layout_result:u64 = int.add.wrap(layout_base,layout_offset)
+  ret(layout_result)
+block legacy()
+  legacy_result:u64 = const() {"value":6299456}
+  ret(legacy_result)
+end
+fn exec_stack(start_q:u64,start_r:u64,start_plan:u64,start_entry:u64) -> (u32) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64,start_r:u64,start_plan:u64,start_entry:u64)
+  start_marker:u64 = const() {"value":4611686018427387904}
+  start_extended:bool = compare.ge(start_plan,start_marker)
+  branch start_extended vectors(start_q,start_r,start_plan,start_entry) legacy(start_q,start_r,start_plan,start_entry)
+block vectors(vectors_q:u64,vectors_r:u64,vectors_plan:u64,vectors_entry:u64)
+  vectors_result:u32 = call(vectors_q,vectors_r,vectors_plan,vectors_entry) {"function":"exec_stack_vectors"}
+  ret(vectors_result)
+block legacy(legacy_q:u64,legacy_r:u64,legacy_arg:u64,legacy_entry:u64)
+  legacy_result:u32 = call(legacy_q,legacy_r,legacy_arg,legacy_entry) {"function":"exec_stack_legacy"}
+  ret(legacy_result)
+end
+fn exec_stack_vectors(start_q:u64,start_r:u64,start_plan:u64,start_entry:u64) -> (u32) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64,start_r:u64,start_plan:u64,start_entry:u64)
+  start_mask:u64 = const() {"value":65535}
+  start_shift32:u64 = const() {"value":32}
+  start_shift16:u64 = const() {"value":16}
+  start_argbits:u64 = int.shr.checked(start_plan,start_shift32)
+  start_envbits:u64 = int.shr.checked(start_plan,start_shift16)
+  start_argc:u64 = bit.and(start_argbits,start_mask)
+  start_envc:u64 = bit.and(start_envbits,start_mask)
+  start_strings:u64 = bit.and(start_plan,start_mask)
+  start_userbase:u64 = const() {"value":6295552}
+  start_replybase:u64 = const() {"value":4928}
+  start_replyend:u64 = const() {"value":9024}
+  start_sp:u64 = call(start_plan) {"function":"exec_stack_pointer"}
+  start_offset:u64 = int.sub.wrap(start_sp,start_userbase)
+  start_words:u64 = int.add.wrap(start_offset,start_replybase)
+  start_data:u64 = int.sub.wrap(start_replyend,start_strings)
+  start_count:u32 = call(start_r,start_words,start_argc) {"function":"put"}
+  start_o16:u64 = const() {"value":16}
+  start_o24:u64 = const() {"value":24}
+  start_eight:u64 = const() {"value":8}
+  start_argv:u64 = call(start_q,start_o16) {"function":"request_at"}
+  start_envp:u64 = call(start_q,start_o24) {"function":"request_at"}
+  start_argslot:u64 = int.add.wrap(start_words,start_eight)
+  start_afterargv:u64 = call(start_q,start_r,start_argv,start_argslot,start_data) {"function":"exec_stack_argv"}
+  start_two:u64 = const() {"value":2}
+  start_envword:u64 = int.add.wrap(start_argc,start_two)
+  start_envoffset:u64 = int.mul.wrap(start_envword,start_eight)
+  start_envslot:u64 = int.add.wrap(start_words,start_envoffset)
+  start_afterenv:u64 = call(start_q,start_r,start_envp,start_envslot,start_afterargv) {"function":"exec_stack_vector_copy"}
+  start_three:u64 = const() {"value":3}
+  start_all:u64 = int.add.wrap(start_argc,start_envc)
+  start_auxword:u64 = int.add.wrap(start_all,start_three)
+  start_auxoffset:u64 = int.mul.wrap(start_auxword,start_eight)
+  start_auxslot:u64 = int.add.wrap(start_words,start_auxoffset)
+  start_zero:u64 = const() {"value":0}
+  jump auxiliary(start_r,start_auxslot,start_entry,start_zero)
+block auxiliary(auxiliary_r:u64,auxiliary_slot:u64,auxiliary_entry:u64,auxiliary_i:u64)
+  auxiliary_limit:u64 = const() {"value":12}
+  auxiliary_more:bool = compare.lt(auxiliary_i,auxiliary_limit)
+  branch auxiliary_more word(auxiliary_r,auxiliary_slot,auxiliary_entry,auxiliary_i) done()
+block word(word_r:u64,word_slot:u64,word_entry:u64,word_i:u64)
+  word_four:u64 = const() {"value":4}
+  word_legacy:u64 = int.add.wrap(word_i,word_four)
+  word_value:u64 = call(word_legacy,word_entry) {"function":"exec_stack_word"}
+  word_eight:u64 = const() {"value":8}
+  word_offset:u64 = int.mul.wrap(word_i,word_eight)
+  word_at:u64 = int.add.wrap(word_slot,word_offset)
+  word_stored:u32 = call(word_r,word_at,word_value) {"function":"put"}
+  word_one:u64 = const() {"value":1}
+  word_next:u64 = int.add.wrap(word_i,word_one)
+  jump auxiliary(word_r,word_slot,word_entry,word_next)
+block done()
+  done_code:u32 = const() {"value":0}
+  ret(done_code)
+end
+fn exec_stack_argv(start_q:u64,start_r:u64,start_vector:u64,start_slot:u64,start_data:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64,start_r:u64,start_vector:u64,start_slot:u64,start_data:u64)
+  start_zero:u64 = const() {"value":0}
+  start_null:bool = compare.eq(start_vector,start_zero)
+  branch start_null empty(start_r,start_slot,start_data) first(start_q,start_r,start_vector,start_slot,start_data)
+block first(first_q:u64,first_r:u64,first_vector:u64,first_slot:u64,first_data:u64)
+  first_value:u64 = call(first_q,first_vector) {"function":"exec_user_word"}
+  first_zero:u64 = const() {"value":0}
+  first_empty:bool = compare.eq(first_value,first_zero)
+  branch first_empty empty(first_r,first_slot,first_data) vector(first_q,first_r,first_vector,first_slot,first_data)
+block vector(vector_q:u64,vector_r:u64,vector_vector:u64,vector_slot:u64,vector_data:u64)
+  vector_end:u64 = call(vector_q,vector_r,vector_vector,vector_slot,vector_data) {"function":"exec_stack_vector_copy"}
+  ret(vector_end)
+block empty(empty_r:u64,empty_slot:u64,empty_data:u64)
+  empty_address:u64 = call(empty_data) {"function":"exec_stack_address"}
+  empty_pointer:u32 = call(empty_r,empty_slot,empty_address) {"function":"put"}
+  empty_zero:u8 = const() {"value":0}
+  empty_string:u32 = call(empty_r,empty_data,empty_zero) {"function":"exec_store_byte"}
+  empty_one:u64 = const() {"value":1}
+  empty_end:u64 = int.add.wrap(empty_data,empty_one)
+  ret(empty_end)
+end
+fn exec_stack_address(start_data:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_data:u64)
+  start_reply:u64 = const() {"value":4928}
+  start_user:u64 = const() {"value":6295552}
+  start_offset:u64 = int.sub.wrap(start_data,start_reply)
+  start_address:u64 = int.add.wrap(start_user,start_offset)
+  ret(start_address)
+end
+fn exec_stack_vector_copy(start_q:u64,start_r:u64,start_vector:u64,start_slot:u64,start_data:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64,start_r:u64,start_vector:u64,start_slot:u64,start_data:u64)
+  start_zero:u64 = const() {"value":0}
+  start_null:bool = compare.eq(start_vector,start_zero)
+  branch start_null done(start_data) loop(start_q,start_r,start_vector,start_slot,start_data)
+block loop(loop_q:u64,loop_r:u64,loop_vector:u64,loop_slot:u64,loop_data:u64)
+  loop_pointer:u64 = call(loop_q,loop_vector) {"function":"exec_user_word"}
+  loop_zero:u64 = const() {"value":0}
+  loop_last:bool = compare.eq(loop_pointer,loop_zero)
+  branch loop_last done(loop_data) copy(loop_q,loop_r,loop_vector,loop_slot,loop_data,loop_pointer)
+block copy(copy_q:u64,copy_r:u64,copy_vector:u64,copy_slot:u64,copy_data:u64,copy_pointer:u64)
+  copy_address:u64 = call(copy_data) {"function":"exec_stack_address"}
+  copy_stored:u32 = call(copy_r,copy_slot,copy_address) {"function":"put"}
+  copy_end:u64 = call(copy_q,copy_r,copy_pointer,copy_data) {"function":"exec_stack_string_copy"}
+  copy_eight:u64 = const() {"value":8}
+  copy_nextvector:u64 = int.add.wrap(copy_vector,copy_eight)
+  copy_nextslot:u64 = int.add.wrap(copy_slot,copy_eight)
+  jump loop(copy_q,copy_r,copy_nextvector,copy_nextslot,copy_end)
+block done(done_data:u64)
+  ret(done_data)
+end
+fn exec_stack_string_copy(start_q:u64,start_r:u64,start_pointer:u64,start_data:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(start_q:u64,start_r:u64,start_pointer:u64,start_data:u64)
+  jump loop(start_q,start_r,start_pointer,start_data)
+block loop(loop_q:u64,loop_r:u64,loop_pointer:u64,loop_data:u64)
+  loop_base:u64 = const() {"value":6291400}
+  loop_index:u64 = int.sub.wrap(loop_pointer,loop_base)
+  loop_value:u8 = call(loop_q,loop_index) {"function":"exec_byte"}
+  loop_stored:u32 = call(loop_r,loop_data,loop_value) {"function":"exec_store_byte"}
+  loop_zero:u8 = const() {"value":0}
+  loop_last:bool = compare.eq(loop_value,loop_zero)
+  loop_one:u64 = const() {"value":1}
+  loop_nextpointer:u64 = int.add.wrap(loop_pointer,loop_one)
+  loop_nextdata:u64 = int.add.wrap(loop_data,loop_one)
+  branch loop_last done(loop_nextdata) loop(loop_q,loop_r,loop_nextpointer,loop_nextdata)
+block done(done_data:u64)
+  ret(done_data)
 end

@@ -17,7 +17,7 @@ from build_guest_file_exec import PREFIX,CASES,REFUSALS,CONTROLS,verify_linked,p
 def sha(data):return hashlib.sha256(data).hexdigest()
 
 
-def linux_reference(image,output):
+def linux_reference(image,output,*,vectors=False):
     assert sys.platform=='linux' and os.uname().machine=='x86_64'
     syscall=C.CDLL(None,use_errno=True).syscall;syscall.restype=C.c_long
     def raw(nr,*args):
@@ -28,6 +28,14 @@ def linux_reference(image,output):
         read,write=os.pipe();report_fd=raw(72,write,1030,64);assert report_fd>=64;os.close(write)
         names={PATH:C.create_string_buffer(b'alpha'),BETA:C.create_string_buffer(b'beta'),MISSING:C.create_string_buffer(b'alphb')}
         argument=C.create_string_buffer(b'alpha');argv=(C.c_void_p*2)(C.addressof(argument),0)
+        exec_argv,exec_envp=C.addressof(argv),0
+        if vectors:
+            from guest_file_exec_vectors_scenario import ARGS,ENV
+            arguments=[C.create_string_buffer(value) for value in ARGS]
+            environment=[C.create_string_buffer(value) for value in ENV]
+            vector_argv=(C.c_void_p*(len(arguments)+1))(*(C.addressof(value) for value in arguments),0)
+            vector_envp=(C.c_void_p*(len(environment)+1))(*(C.addressof(value) for value in environment),0)
+            exec_argv,exec_envp=C.addressof(vector_argv),C.addressof(vector_envp)
         pid=os.fork()
         if pid==0:
             try:
@@ -57,7 +65,7 @@ def linux_reference(image,output):
                     history.append({'phase':phase,'syscall':nr,'result':value,'descriptors':descriptors})
                 assert os.pread(6,4096,0)==image and os.pread(2,4096,0)==b'UVWXYZ'
                 os.write(report_fd,json.dumps({'prefix':history,'status':'READY_FOR_EXEC'}).encode())
-                result=raw(59,C.addressof(names[PATH]),C.addressof(argv),0)
+                result=raw(59,C.addressof(names[PATH]),exec_argv,exec_envp)
                 raise AssertionError(('successful execve unexpectedly returned',result))
             except BaseException as error:
                 os.write(report_fd,('\nERROR '+repr(error)).encode());os._exit(111)
@@ -75,6 +83,9 @@ def linux_reference(image,output):
             'actual_execve_entered_identical_elf':True,'program_exit_status':0,
             'new_program_observations':'argc/argv/auxv, BSS zeroes, CLOEXEC EBADF, preserved independent/shared cursors, file reads and textbusy opens, writes, freed FD/OFD reuse',
             'final_beta_hex':b'UVGOEXEC'.hex(),'full_linux_acceptance':'HOLD'}
+        if vectors:
+            from guest_file_exec_vectors_scenario import metadata
+            report['vector_workload']=metadata()
         Path(output).write_text(json.dumps(report,sort_keys=True,indent=2)+'\n');return report
 
 
@@ -83,7 +94,7 @@ def main(qemu):
     manifest=json.loads((build/(PREFIX+'-build-report.json')).read_text())
     for path,digest in manifest['inputs'].items():assert sha(Path(path).read_bytes())==digest,path
     normal=Path('build',PREFIX+'-ok-program.bin').read_bytes()
-    linux=linux_reference(normal,build/(PREFIX+'-linux-oracle.json'));observations=[]
+    linux=linux_reference(normal,build/(PREFIX+'-linux-oracle.json'),vectors='vector_workload' in manifest);observations=[]
     for case in CASES:
         record=manifest['cases'][case];elf=Path(record['elf']);image=Path(record['image'])
         assert sha(elf.read_bytes())==record['elf_sha256'] and sha(image.read_bytes())==record['image_sha256']

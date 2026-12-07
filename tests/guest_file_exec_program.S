@@ -36,19 +36,61 @@ exec_return_\number:
     leaq 16(%rsp), %rsp
 .endm
 _start:
+#ifdef HEPTAKERNEL_EXEC_VECTOR_ARGS
+    cmpq $4, (%rsp)
+#else
     cmpq $1, (%rsp)
+#endif
     jne exec_bad
     movq 8(%rsp), %rax
     cmpl $0x68706c61, (%rax)
     jne exec_bad
     cmpw $0x0061, 4(%rax)
     jne exec_bad
+#ifdef HEPTAKERNEL_EXEC_VECTOR_ARGS
+    testq $15, %rsp
+    jne exec_bad
+    movq 16(%rsp), %rdi
+    movl $80, %ecx
+    movb $0x4c, %al
+    repe scasb
+    jne exec_bad
+    cmpb $0, (%rdi)
+    jne exec_bad
+    movq 24(%rsp), %rax
+    cmpb $0, (%rax)
+    jne exec_bad
+    movq 32(%rsp), %rax
+    cmpl $0x68706c61, (%rax)
+    jne exec_bad
+    cmpw $0x0061, 4(%rax)
+    jne exec_bad
+    cmpq $0, 40(%rsp)
+    jne exec_bad
+    movq 48(%rsp), %rax
+    cmpl $0x474e414c, (%rax)
+    jne exec_bad
+    cmpw $0x433d, 4(%rax)
+    jne exec_bad
+    cmpb $0, 6(%rax)
+    jne exec_bad
+    movq 56(%rsp), %rax
+    movabsq $0x69683d4154504548, %rdx
+    cmpq %rdx, (%rax)
+    jne exec_bad
+    cmpw $0x0061, 8(%rax)
+    jne exec_bad
+    cmpq $0, 64(%rsp)
+    jne exec_bad
+    leaq 72(%rsp), %rsi
+#else
     cmpq $0, 16(%rsp)
     jne exec_bad
     cmpq $0, 24(%rsp)
     jne exec_bad
     /* Linux supplies a larger auxv; scan it by type, not its order. */
     leaq 32(%rsp), %rsi
+#endif
     xorl %r8d, %r8d
     movl $64, %ecx
 1:

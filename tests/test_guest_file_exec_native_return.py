@@ -12,6 +12,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests'))
@@ -31,11 +32,19 @@ PUBLISH = b'HIA FILE EXEC NATIVE PDPT CLOEXEC PUBLISHED'
 ADMITTED = b'HIA GUEST OPEN FRAME ADMITTED'
 SUCCESS = b'HIA CPL3 CANONICAL FILE EXECVE PASS'
 STATE_FAIL = b'HIA GUEST OPEN STATE MISMATCH'
-SCHEMA = 'heptakernel.native-file-exec-user-return.v1'
+SCHEMA = 'heptakernel.native-file-exec-user-return.v2'
 
 
 def run(*command):
     return subprocess.check_output([str(value) for value in command], timeout=120)
+
+
+def write_report(output, report):
+    """Retain completed stages before a later stage or executor failure."""
+    target = output / 'report.json'
+    temporary = output / 'report.json.tmp'
+    temporary.write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+    temporary.replace(target)
 
 
 def parse(raw):
@@ -59,16 +68,24 @@ def initial_stack():
     return bytes(data)
 
 
-def publication(records, at, model, payload, table, case):
+def startup(vectors=False, case='ok'):
+    if vectors and case != 'omit-writer-textbusy':
+        from guest_file_exec_vectors_scenario import ARGS, ENV
+        from test_vfs_exec_vectors_native import stack_model
+        return stack_model(ARGS, ENV)
+    return 0x601f40, initial_stack()
+
+
+def publication(records, at, model, payload, table, case, vectors=False):
     assert [kind for kind, _ in records[at:at + 4]] == ['X', 'P', 'M', 'T']
     canonical, receipt, physical, context = [data for _, data in records[at:at + 4]]
     expected_model = copy.deepcopy(model); scenario.close_exec(expected_model)
     epoch = model.inodes[0][0]
-    header = (0, 0, 1, epoch, len(payload), 2, 0x4000b0, 0x601f40)
+    stack_pointer, stack = startup(vectors, case)
+    header = (0, 0, 1, epoch, len(payload), 2, 0x4000b0, stack_pointer)
     assert struct.unpack_from('<8Q', receipt) == header
     assert receipt[64:832] == expected_model.encode()[:768]
     assert receipt[832:4928] == bytes(model.inodes[0][2])
-    stack = initial_stack()
     assert receipt[4928:] == stack
     published_model = model if case == 'omit-cloexec-publication' else expected_model
     expected_state = published_model.encode() + struct.pack('<4Q', scenario.PIN_MAGIC, 2, 1, epoch)
@@ -88,15 +105,19 @@ def publication(records, at, model, payload, table, case):
                                actual_canonical_pin=list(struct.unpack_from('<4Q', canonical, 8992)),
                                original_file_bytes_sha256=sha(payload),
                                deliberate_cloexec_omission=case == 'omit-cloexec-publication',
-                               deliberate_stack_argc_corruption=case == 'omit-page-validation')
+                               deliberate_stack_byte_corruption=case == 'omit-page-validation')
 
 
-def check_records(raw, record, table, payload, case, control=None):
+def check_records(raw, record, table, payload, case, control=None, *, vectors=False):
     records = parse(raw)
     old_rows = list(scenario.prefix(payload))
+    argv, envp = scenario.ARGV, 0
+    if vectors:
+        from guest_file_exec_vectors_scenario import ARGV, ENVP
+        argv, envp = ARGV, ENVP
     if case in builder.REFUSALS or case == 'omit-page-validation':
-        old_rows.append(('exec', 59, scenario.PATH, scenario.ARGV, 0, 0, -5, b''))
-    old_rows.append(('exec', 59, scenario.PATH, scenario.ARGV, 0, 0, 0, b''))
+        old_rows.append(('exec', 59, scenario.PATH, argv, envp, 0, -5, b''))
+    old_rows.append(('exec', 59, scenario.PATH, argv, envp, 0, 0, b''))
     assert len(old_rows) == record['old_program_syscalls']
     new_rows = scenario.suffix()
     new_sites = dict(record['program_sites'])
@@ -108,7 +129,7 @@ def check_records(raw, record, table, payload, case, control=None):
         kind, request = records[at]
         if kind == 'X':
             assert not launched and pending is None
-            updated, pending = publication(records, at, model, payload, table, case)
+            updated, pending = publication(records, at, model, payload, table, case, vectors)
             model = updated; at += 4; continue
         assert kind == 'C' and [key for key, _ in records[at:at + 3]] == ['C', 'R', 'H']
         actual = records[at + 1][1]
@@ -124,7 +145,7 @@ def check_records(raw, record, table, payload, case, control=None):
         assert not current_flags & 0x200 and current_rsp == table['stack_top'] - 16
         if successful_exec:
             assert pending is not None and not launched
-            assert (rip, rsp) == (0x4000b0, 0x601f40)
+            assert (rip, rsp) == (0x4000b0, startup(vectors, case)[0])
             assert (rip, rsp) == tuple(pending['receipt_header'][6:8])
             pending['call_sequence'] = len(calls); publications.append(pending); pending = None
             if control is not None:
@@ -204,7 +225,8 @@ def original_runs(out, raw_directory):
         table, binding = bound(record, payload)
         counts = check_boot(Path('build/guest-file-exec-' + case + '-boot.o'))
         raw_path = raw_directory / (Path(record['image']).stem + '-' + machine + '.frames')
-        evidence = check_records(raw_path.read_bytes(), record, table, payload, case)
+        evidence = check_records(raw_path.read_bytes(), record, table, payload, case,
+                                 vectors='vector_workload' in manifest)
         terminal_exit = case in ('ok', *builder.REFUSALS)
         assert len(evidence['calls']) == row['frames'] - int(terminal_exit)
         base = Path('build/guest-file-exec-' + machine + '-' + case)
@@ -216,7 +238,8 @@ def original_runs(out, raw_directory):
         if case == 'old-code-fault':
             assert identities == [(14, 4, 3, 0x43, record['old_code_probe_rip'])]
             assert 'CR2=0000000000500000' in trace.read_text()
-        elif case in ('omit-cloexec-publication','omit-page-validation','omit-open-textbusy'):
+        elif (case in ('omit-cloexec-publication','omit-page-validation','omit-open-textbusy') or
+              ('vector_workload' in manifest and case == 'omit-writer-textbusy')):
             assert identities == [(6, 0, 3, 0x43, record['new_user_bad_rip'])]
         else: assert not events
         files = {str(path):sha(path.read_bytes()) for path in (raw_path, log, trace)}
@@ -284,12 +307,13 @@ def controls(core, qemu, out, manifest):
             assert result.returncode == 35 and lines.count(STATE_FAIL) == 1 and SUCCESS not in lines
             assert lines.count(ADMITTED) == 24 and lines.count(PUBLISH) == 1
             assert lines.count(b'HEPTAKERNEL NATIVE HIA INITIAL USER IRET ENTRY') == 1
-            evidence = check_records(raw_path.read_bytes(), record, table, payload, 'ok', name)
+            vectors = 'vector_workload' in manifest
+            evidence = check_records(raw_path.read_bytes(), record, table, payload, 'ok', name, vectors=vectors)
             events = trace_events(trace)
             assert len(events) == 1
             event = events[0]
             rip, rsp, address, error = ((0x4000b0, 0x602000, 0x602000, 4) if name == 'old-stack'
-                                        else (stale, 0x601f40, stale, 20))
+                                        else (stale, startup(vectors)[0], stale, 20))
             assert (event['vector'], event['error'], event['cpl'], event['cs'], event['rip'],
                     event['ss'], event['rsp']) == (14, error, 3, 0x43, rip, 0x3b, rsp)
             assert 'CR2=' + format(address, '016x') in trace.read_text()
@@ -316,6 +340,8 @@ def frozen_inputs():
         'tests/test_vfs_exec_image_native.py', 'tests/test_guest_file_exec_native_return.py',
         'arch/x86_64/vfs_guest_file_exec.inc.S', 'arch/x86_64/vfs_guest_file_exec_user.inc.S',
         'src/vfs_exec_image.hepta', 'tools/vfs_native_exec_return.mk',
+        'tests/test_vfs_exec_vectors_native.py', 'tests/guest_file_exec_vectors_scenario.py',
+        'tests/fixtures/vfs_exec_image_f847f43.hepta.gz',
         '.github/workflows/vfs-native-exec-return.yml',
         'validation/native-guest-file-exec-20261205/guest-build-report.json.gz',
         'validation/native-vfs-user-return-20261205/component-reports.json.gz',
@@ -325,7 +351,35 @@ def frozen_inputs():
     return dict(sorted(result.items()))
 
 
-def old_exec_images(core, kernel, out):
+def source_changes(old):
+    """Historical machine bytes are only required for identical source inputs."""
+    inputs = dict(old['inputs'])
+    for record in old['cases'].values():
+        for metadata in record['objects'].values():
+            path = metadata['source']
+            if not path.startswith('build/'):
+                inputs[path] = metadata['source_sha256']
+    return {path: {'historical_sha256': digest, 'current_sha256': sha((ROOT / path).read_bytes())}
+            for path, digest in inputs.items() if sha((ROOT / path).read_bytes()) != digest}
+
+
+def preserve_component(prefix, manifest, out):
+    """Keep actual objects/images/logs before a later configuration overwrites build/."""
+    paths = set(manifest['inputs'])
+    for record in manifest['cases'].values():
+        paths.update(record[field] for field in ('elf', 'image'))
+        paths.update(record.get('fixtures', {}))
+        for metadata in record['objects'].values():
+            paths.update((metadata['object'], metadata['source']))
+    paths.update(str(path.relative_to(ROOT)) for path in (ROOT / 'build').glob(prefix + '-*') if path.is_file())
+    archive = out / (prefix + '-current-artifacts.tar.xz')
+    with tarfile.open(archive, 'w:xz', preset=6) as retained_archive:
+        for path in sorted(paths):
+            retained_archive.add(ROOT / path, arcname=path, recursive=False)
+    return dict(path=str(archive), sha256=sha(archive.read_bytes()), files=len(paths))
+
+
+def old_exec_images(core, kernel, qemu, out):
     command = retained([sys.executable, '-I', '-S', '-B', 'tests/build_guest_file_exec.py', core, kernel],
                        out, 'legacy-build')
     old = json.loads(gzip.decompress((ROOT / 'validation/native-guest-file-exec-20261205/guest-build-report.json.gz').read_bytes()))
@@ -335,13 +389,23 @@ def old_exec_images(core, kernel, out):
     for case, record in current['cases'].items():
         matches[case] = all(record[field] == old['cases'][case][field]
                             for field in ('elf_sha256','image_sha256'))
-    assert all(matches.values()) and len(matches) == 9
-    return dict(command=command, all_nine_legacy_elf_and_images_equal_published_baseline=matches,
+    changes = source_changes(old)
+    assert len(matches) == 9
+    if not changes:
+        assert all(matches.values())
+    execution = retained([sys.executable, '-I', '-S', '-B', 'tests/test_guest_file_exec.py', qemu],
+                         out, 'legacy-test')
+    observed = json.loads(Path('build/guest-file-exec-validation.json').read_text())
+    assert observed['status'] == 'PASS' and observed['runs'] == 18
+    artifact = preserve_component('guest-file-exec', current, out)
+    return dict(command=command, execution=execution, historical_elf_and_image_comparison=matches,
+                changed_historical_source_inputs=changes, current_guest_observations=observed,
+                retained_current_artifacts=artifact,
                 manifest=current, baseline='validation/native-guest-file-exec-20261205/guest-build-report.json.gz',
                 baseline_sha256=sha((ROOT / 'validation/native-guest-file-exec-20261205/guest-build-report.json.gz').read_bytes()))
 
 
-def old_nonexec_images(core, kernel, terminal, out):
+def old_nonexec_images(core, kernel, terminal, qemu, out):
     command = retained([sys.executable, '-I', '-S', '-B', 'tests/build_guest_open_otrunc.py', core,
                         '--native-entry-compiler-dir', kernel, '--native-return-compiler-dir', terminal],
                        out, 'nonexec-build')
@@ -350,8 +414,18 @@ def old_nonexec_images(core, kernel, terminal, out):
     current = json.loads(Path('build/guest-open-otrunc-build-report.json').read_text())
     matches = {case:all(record[field] == old['cases'][case][field] for field in ('elf_sha256','image_sha256'))
                for case, record in current['cases'].items()}
-    assert all(matches.values()) and len(matches) == 11
-    return dict(command=command, all_eleven_nonexec_elf_and_images_equal_published_baseline=matches,
+    changes = source_changes(old)
+    assert len(matches) == 11
+    if not changes:
+        assert all(matches.values())
+    execution = retained([sys.executable, '-I', '-S', '-B', 'tests/test_guest_open_otrunc.py', qemu],
+                         out, 'nonexec-test')
+    observed = json.loads(Path('build/guest-open-otrunc-report.json').read_text())
+    assert observed['status'] == 'PASS' and len(observed['qemu_runs']) == 22
+    artifact = preserve_component('guest-open-otrunc', current, out)
+    return dict(command=command, execution=execution, historical_elf_and_image_comparison=matches,
+                changed_historical_source_inputs=changes, current_guest_observations=observed,
+                retained_current_artifacts=artifact,
                 manifest=current, baseline='validation/native-vfs-user-return-20261205/component-reports.json.gz',
                 baseline_sha256=sha((ROOT / 'validation/native-vfs-user-return-20261205/component-reports.json.gz').read_bytes()))
 
@@ -363,6 +437,7 @@ def main():
     ap.add_argument('--return-compiler-dir', type=Path, required=True)
     ap.add_argument('--qemu', required=True)
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--vectors', action='store_true')
     args = ap.parse_args(); os.chdir(ROOT)
     core, kernel, terminal = args.compiler.resolve(), args.kernel_compiler_dir.resolve(), args.return_compiler_dir.resolve()
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=False)
@@ -379,20 +454,24 @@ def main():
     env = dict(os.environ, HEPTAKERNEL_RETURN_QEMU=str(Path(args.qemu).resolve()),
                HEPTAKERNEL_RETURN_RECORDS=str(raw))
     try:
-        report['legacy_exec_byte_regression'] = old_exec_images(core, kernel, output)
+        report['legacy_exec_regression'] = old_exec_images(core, kernel, args.qemu, output)
+        write_report(output, report)
         report['commands'].append(retained([sys.executable, '-I', '-S', '-B', 'tests/build_guest_file_exec.py',
-            core, kernel, '--native-return-compiler-dir', terminal], output, 'native-build'))
+            core, kernel, '--native-return-compiler-dir', terminal] + (['--vectors'] if args.vectors else []), output, 'native-build'))
         report['commands'].append(retained([sys.executable, '-I', '-S', '-B', 'tests/test_guest_file_exec.py',
             ROOT / 'tests/qemu_native_return_capture.py'], output, 'native-test', env))
         report['original'] = original_runs(output, raw)
+        write_report(output, report)
         report['controls'] = controls(core, args.qemu, output / 'controls', report['original']['manifest'])
-        report['nonexec_byte_regression'] = old_nonexec_images(core, kernel, terminal, output)
+        write_report(output, report)
+        report['nonexec_regression'] = old_nonexec_images(core, kernel, terminal, args.qemu, output)
+        write_report(output, report)
         assert frozen_inputs() == inputs
         assert sha(core.read_bytes()) == expected_core
         assert validate_kernel(kernel) == report['kernel_compiler']
         assert validate_return(terminal) == report['return_compiler']
         for record in (*report['original']['manifest']['cases'].values(), *report['controls']['images'].values(),
-                       *report['nonexec_byte_regression']['manifest']['cases'].values()):
+                       *report['nonexec_regression']['manifest']['cases'].values()):
             for field, digest in (('elf','elf_sha256'),('image','image_sha256')):
                 assert sha(Path(record[field]).read_bytes()) == record[digest]
             for metadata in record['objects'].values():
@@ -401,14 +480,18 @@ def main():
         for observation in (*report['original']['observations'], *report['controls']['observations']):
             for path, digest in observation['retained_files'].items():
                 assert sha(Path(path).read_bytes()) == digest
+        for section in ('legacy_exec_regression', 'nonexec_regression'):
+            artifact = report[section]['retained_current_artifacts']
+            assert sha(Path(artifact['path']).read_bytes()) == artifact['sha256']
         normal = Path('build/guest-file-exec-ok-program.bin').read_bytes()
         assert sha(normal) == report['original']['linux_oracle']['file_sha256']
         assert report['original']['linux_oracle']['actual_execve_entered_identical_elf'] is True
         report.update(status='PASS', frozen_inputs_unchanged=True, compilers_objects_images_revalidated=True,
-                      raw_observations_revalidated=True, original_linux_and_guest_oracles_unchanged=True,
-                      guest_runs=22, actual_linux_exec_of_identical_guest_file=True)
+                      raw_observations_revalidated=True, current_linux_and_guest_oracles_executed=True,
+                      guest_runs=22, regression_guest_runs=40, vectors=args.vectors,
+                      actual_linux_exec_of_identical_guest_file=True)
     finally:
-        (output / 'report.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+        write_report(output, report)
     print(json.dumps(dict(status=report['status'], guest_runs=report['guest_runs'],
                           original_cases=len(report['original']['observations']),
                           return_controls=len(report['controls']['observations']), report=str(output / 'report.json'))))
