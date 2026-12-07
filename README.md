@@ -92,6 +92,10 @@ remain unfinished.
   descriptors with one external frame in flight; malformed traffic and ring
   wraps retain exact recovery evidence. General shared IRQ and burst service
   remain open.
+- The seven-protocol TCP6 endpoint now also runs through the real legacy-INTx
+  worker. Native queue publication, hardware RX/TX completion and EOI are
+  checked against complete TCP state and external replies. The qualified
+  one-frame-at-a-time path distinguishes consumed-without-output from refusal.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -116,6 +120,7 @@ make test-net-tcp6-native test-net-tcp6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path
 make test-net-tcp6-endpoint HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-x86-kernel-rf-pit HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-e1000-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
+make test-net-tcp6-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
 ```

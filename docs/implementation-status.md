@@ -129,6 +129,26 @@ HIA and 38 non-HIA target source files. All 17 full gates and 422 complete
 syscall obligations remain pending. This campaign uses polling; actual IRQ
 composition, timers/retransmission and sockets are separately qualified work.
 
+## Seven protocols and TCP through actual INTx
+
+Checkpoint `1f69562` and a fresh main Make run each pass 12 PC/Q35 cases. Each
+positive completes 249 RX inputs, returns 187 exact frames, records 436 actual
+hardware IRQs/native publications and exposes 250 complete guarded owner
+records. The observer separately records 16 consumed-zero and 46 refused
+inputs, including stateless traffic across all five TCP phases and 28 calls
+with queued TCP data. Native transport ownership must remain correct even
+when controls intentionally corrupt TCP routing or owner state.
+
+Six causal IRQ controls retain exact EOI/ICR refusal or independently observed
+DMA/HLT/zero-IRQ/NMI behavior. Four protocol controls still consume all inputs
+and exit normally. All 74 project inputs exactly match the checkpoint and
+are reread with execution-tool identities. Complete original and repeated
+artifacts are in `validation/native-tcp6-intx-20261207/`. This closes the
+bounded IRQ/TCP composition gap while preserving exclusive, single-frame-in-
+flight ownership. Concurrent RX/TX coalescing, bursts, shared IRQs, timers,
+sockets and physical hardware remain open. Counts remain 264 HIA and 38
+non-HIA target sources; all 17 full gates and 422 full syscall rows are pending.
+
 ## Actual fixed-Linux open-order reference
 
 A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned
@@ -218,10 +238,10 @@ file-exec, rollback-before-publication and old-code-removal evidence must not
 be described as unpublished. The repeated-exec and full native-return
 campaigns retain their stated, distinct boundaries.
 
-The bounded six-protocol network path has actual legacy INTx service. The
-new passive TCP6 owner has independent polling-device evidence. Their general
-IRQ/TCP composition, resource allocation, fragmentation/reassembly, kernel
-neighbor caching, sockets, routing and complete transport semantics remain open. General memory ownership, process
+The seven-protocol network path now has actual bounded legacy INTx service
+with the persistent TCP6 owner. General concurrent RX/TX coalescing, bursts,
+resource allocation, fragmentation/reassembly, kernel neighbor caching,
+sockets, routing and complete transport semantics remain open. General memory ownership, process
 and scheduler semantics, persistent storage, security, all baseline
 architectures/drivers and upstream workloads remain in the full target.
 
