@@ -146,6 +146,37 @@ clock_pending_probe:
     popq %rbx
     popq %rbp
     ret
+/* Emit an independent complete pre-STI wait snapshot. All scratch GPRs,
+ * RSP and flags are restored before STI; each native IRQ is compared with this
+ * observation, including IRQs delivered consecutively at one return RIP. */
+clock_emit_wait:
+    pushfq
+    pushq %rax
+    pushq %rcx
+    pushq %rdx
+    pushq %rsi
+    pushq %rdi
+    movq clock_wait_attempts(%rip),%rax
+    movq %rax,clock_wait_observation(%rip)
+    movq 40(%rsp),%rax
+    movq %rax,clock_wait_observation+8(%rip)
+    leaq gpr_snapshot(%rip),%rsi
+    leaq clock_wait_observation+16(%rip),%rdi
+    movl $16,%ecx
+    rep movsq
+    leaq clock_wait_observation(%rip),%rsi
+    movl $144,%ecx
+    movw $0xee,%dx
+1:  lodsb
+    outb %al,%dx
+    loop 1b
+    popq %rdi
+    popq %rsi
+    popq %rdx
+    popq %rcx
+    popq %rax
+    popfq
+    ret
 clock_wait:
     pushq %rbp
 clock_wait_check:
@@ -161,6 +192,7 @@ clock_wait_sleep:
     incq clock_wait_attempts(%rip)
     movq clock_wait_attempts(%rip),%r10
     SAVE_GPRS
+    call clock_emit_wait
 clock_wait_halt:
     sti
     hlt
@@ -200,4 +232,5 @@ clock_dump_magic: .ascii "PCLK1"
 clock_sample_buffer: .skip 320
 clock_probe_data: .skip 64
 clock_wait_attempts: .skip 8
+clock_wait_observation: .skip 144
 .section .note.GNU-stack,"",@progbits

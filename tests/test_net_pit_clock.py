@@ -190,7 +190,7 @@ def clock_records(directory, board, binding, events, kind):
         raw_sha256=sha(raw), samples_sha256=sha(sample_raw))
 
 
-def wait_records(events, clock, extra, binding, kind):
+def wait_records(directory, board, events, clock, extra, binding, kind):
     """Bind each STI/HLT attempt, including back-to-back IRQs, to full CPU state.
 
     IRQ0 and INTx can both return to the same CLI instruction before the worker
@@ -202,9 +202,24 @@ def wait_records(events, clock, extra, binding, kind):
     completed = kind in ("positive", "read-control")
     waiting_events = events[:-1] + (events[-1:] if kind == "masked-ims" else [])
     assert waiting_events and 1 <= attempts < 1048576
+    wait_raw = (directory / (board + ".waits.bin")).read_bytes()
+    assert len(wait_raw) == attempts * 144
+    observations = [struct.unpack_from("<18Q", wait_raw, index * 144) for index in range(attempts)]
+    for index, observation in enumerate(observations):
+        assert observation[0] == index + 1 and observation[1] & 0x200 == 0
+        assert observation[2 + irq.REGISTERS.index("r10")] == index + 1
     groups = []
     for event in waiting_events:
         number = event["registers"]["r10"]
+        assert 1 <= number <= attempts
+        observation = observations[number - 1]
+        # The independent pre-STI observer captures all 15 GPRs, RSP and
+        # RFLAGS. The RIP must also be one of the linked sleep continuations.
+        assert event["rip"] in tuple(binding["symbols"][name] for name in
+            ("rx_wait_resume", "tx_wait_resume", "clock_wait_resume"))
+        frame = (*observation[2:17], event["rip"], 0x18,
+                 observation[1] | 0x200, observation[17], 0x10)
+        irq.compare_frame(frame, event, "independent-wait/every-IRQ")
         if not groups or number != groups[-1][0]:
             assert number == len(groups) + 1, "missing or repeated wait generation"
             groups.append((number, []))
@@ -223,6 +238,8 @@ def wait_records(events, clock, extra, binding, kind):
         groups=[dict(generation=number, vectors=[event["vector"] for event in group],
                      rip=group[0]["rip"], full_gprs=group[0]["registers"])
                 for number, group in groups],
+        observations=observations, raw_sha256=sha(wait_raw),
+        fully_compared_interrupts=len(waiting_events),
         grouped_interrupts=sum(len(group) - 1 for number, group in groups))
 
 
@@ -239,7 +256,7 @@ def inspect(directory, board, kind, binding, peer, expected, qualification, raw_
     assert trace.count("Servicing hardware INT=0x20") == sum(event["vector"] == 32 for event in events[:-1])
     clock = clock_records(directory, board, binding, events, kind)
     published_clock = clock["published_epochs"]
-    waits = wait_records(events, clock, extra, binding, kind)
+    waits = wait_records(directory, board, events, clock, extra, binding, kind)
     if kind == "wrong-clock-eoi":
         assert peer["exit"] == 35 and peer["serial"][9:] == "RFR"
         assert len(events) == 2 and events[0]["vector"] == 32 and events[-1]["vector"] == 6
@@ -364,7 +381,9 @@ def main():
     assert sha(core.read_bytes()) == CORE_SHA
     qualification = json.loads((compiler_dir / "report.json").read_text())["kernel_rf"]
     paths = {name: Path(shutil.which(name)).resolve() for name in ("cc", "as", "ld", "objcopy", "objdump", "nm")}
-    paths.update(python=Path(sys.executable).resolve(), qemu_launcher=Path(args.qemu).resolve(), qemu_binary=args.qemu_binary.resolve())
+    paths.update(python=Path(sys.executable).resolve(),
+        qemu_launcher=Path(shutil.which(args.qemu) or args.qemu).resolve(),
+        qemu_binary=Path(shutil.which(str(args.qemu_binary)) or args.qemu_binary).resolve())
     identities = {name: dict(path=str(path), sha256=sha(path.read_bytes()), bytes=path.stat().st_size) for name, path in paths.items()}
     frozen = net.tcp_host.frozen_inputs(dependencies())
     for relative, digest in frozen.items():
@@ -403,7 +422,7 @@ def main():
                 row = dict(case=name, kind=kind, board=board, status="FAIL", **binding)
                 report["cases"].append(row); save()
                 directory = image.parent
-                extra = tuple(argument for tag, port in (("diag", "ec"), ("owner", "e8"), ("pci", "ea"), ("mcast", "eb"), ("clock", "ed"), ("samples", "e7"))
+                extra = tuple(argument for tag, port in (("diag", "ec"), ("owner", "e8"), ("pci", "ea"), ("mcast", "eb"), ("clock", "ed"), ("samples", "e7"), ("waits", "ee"))
                     for argument in ("-chardev", "file,id=" + tag + ",path=" + str(directory / (board + "." + tag + ".bin")),
                                      "-device", "isa-debugcon,iobase=0x" + port + ",chardev=" + tag))
                 extra += ("-d", "int", "-D", str(directory / (board + ".trace.log")))

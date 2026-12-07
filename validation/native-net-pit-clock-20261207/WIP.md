@@ -1,7 +1,7 @@
-# PIT0 and e1000 shared native IRQ checkpoint
+# Preserved checkpoint history
 
-The 26-function native HIA module compiles twice reproducibly with the locked RF-aware compiler. The prior failure and minimal call-effect repair are preserved, with all original compilation outputs.
+This directory retains the original WIP failure and progress archives. See `summary.json` and `docs/net-pit-clock-native.md` for the final 14-run qualification and its exact scope. The historical FAIL statuses remain unchanged.
 
-The independent observer, full-state oracle, six compiled controls and CI entry are source WIP. No clock device execution has been credited at this checkpoint. Planned qualification is two real machine profiles for the positive case and each of six controls; all timer and network IRQ events, frames, owner state and raw observations must bind to frozen sources.
+The native HIA source is unchanged since checkpoint 51dd35e. Initial full compilation failed because clock_arm omitted the call trap effect; there is no demonstrated general 16-function compiler limit. The full 26-function module is reproducible.
 
-This is a conservative completed-epoch source, not exact elapsed time, a general timer service, TCP retransmission, or a guest socket ABI.
+Full Linux acceptance remains HOLD. This clock does not repair the separate natural Linux TCP coalescing failure or implement TCP retransmission.

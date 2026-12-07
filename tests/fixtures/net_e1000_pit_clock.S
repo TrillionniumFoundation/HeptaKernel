@@ -420,6 +420,7 @@ long_entry:
     incq clock_wait_attempts(%rip)
     movq clock_wait_attempts(%rip),%r10
     SAVE_GPRS
+    call clock_emit_wait
 \label\()_halt:
     sti
     hlt
