@@ -6,6 +6,9 @@
 #if defined(HEPTAKERNEL_NATIVE_VFS_SCALAR_SYSCALLS) && !defined(HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE)
 #error "native scalar VFS calls require the qualified native raw capture"
 #endif
+#if defined(HEPTAKERNEL_NATIVE_VFS_LIFECYCLE_SYSCALLS) && !defined(HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE)
+#error "native VFS lifecycle calls require the qualified native raw capture"
+#endif
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
 #include "../../build/guest-file-exec-constants.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV)
@@ -287,13 +290,43 @@ gopen_open:
     movq $11, gopen_q+8(%rip)
     jmp gopen_open_truncate
 gopen_dup:
+#ifdef HEPTAKERNEL_NATIVE_VFS_LIFECYCLE_SYSCALLS
+    jmp gopen_lifecycle
+#else
     movq $1, gopen_q+8(%rip)
     jmp gopen_existing
+#endif
 gopen_close:
+#ifdef HEPTAKERNEL_NATIVE_VFS_LIFECYCLE_SYSCALLS
+gopen_lifecycle:
+    /* HIA owns FD decoding, the complete preflight/plan/publication sequence
+     * and result selection. This block transports views and records bytes. */
+    leaq gopen_saved(%rip), %rdi
+    movl $128, %esi
+    leaq gopen_lifecycle_record+16(%rip), %rdx
+    movl $96, %ecx
+    leaq gopen_state(%rip), %r8
+    movl $8992, %r9d
+    call native_vfs_lifecycle_syscalls
+    movl %eax, %eax
+    movq %rax, gopen_lifecycle_record+8(%rip)
+    movq gopen_phase(%rip), %rax
+    incq %rax
+    movq %rax, gopen_lifecycle_record(%rip)
+    movb $'L', %al
+    leaq gopen_lifecycle_record(%rip), %rdi
+    movl $112, %esi
+    call gopen_capture_emit
+    cmpq $0, gopen_lifecycle_record+8(%rip)
+    jne gopen_internal
+    movq gopen_lifecycle_record+16(%rip), %rax
+    jmp gopen_dispatch_return
+#else
     movq $2, gopen_q+8(%rip)
 gopen_existing:
     movq gopen_saved+24(%rip), %rax
     movq %rax, gopen_q+16(%rip)
+#endif
 gopen_metadata:
     call gopen_plan
     testq %rax, %rax
@@ -317,14 +350,19 @@ gopen_metadata:
     movq gopen_plan_reply+32(%rip), %rax
     movq %rax, gopen_backend_q+8(%rip)
     movq $0, gopen_backend_q+16(%rip)
+#ifndef HEPTAKERNEL_NATIVE_VFS_LIFECYCLE_SYSCALLS
     cmpq $0, gopen_q+8(%rip)
     jne 1f
+#endif
     movq gopen_plan_reply+40(%rip), %rax
     movq %rax, gopen_backend_q+24(%rip)
     movq gopen_plan_reply+64(%rip), %rax
     movq %rax, gopen_backend_q+32(%rip)
+#ifndef HEPTAKERNEL_NATIVE_VFS_LIFECYCLE_SYSCALLS
     leaq gopen_install_f0(%rip), %r11
+#endif
     movl $40, %esi
+#ifndef HEPTAKERNEL_NATIVE_VFS_LIFECYCLE_SYSCALLS
     jmp 3f
 1:
     cmpq $1, gopen_q+8(%rip)
@@ -342,12 +380,17 @@ gopen_metadata:
     leaq gopen_close_f0(%rip), %r11
     movl $16, %esi
 3:
+#endif
     leaq gopen_backend_q(%rip), %rdi
     leaq gopen_meta_tx+48(%rip), %rdx
     movl $40, %ecx
     leaq gopen_meta_tx+88(%rip), %r8
     movl $256, %r9d
+#ifdef HEPTAKERNEL_NATIVE_VFS_LIFECYCLE_SYSCALLS
+    call gopen_install_f0
+#else
     call *%r11
+#endif
 #ifdef HEPTAKERNEL_TEST_GOPEN_BAD_META_TAIL
     cmpq $0, gopen_phase(%rip)
     jne 4f
@@ -759,6 +802,10 @@ gopen_saved: .zero 120
 #ifdef HEPTAKERNEL_NATIVE_VFS_SCALAR_SYSCALLS
 .balign 16
 gopen_scalar_record: .zero 112
+#endif
+#ifdef HEPTAKERNEL_NATIVE_VFS_LIFECYCLE_SYSCALLS
+.balign 16
+gopen_lifecycle_record: .zero 112
 #endif
 gopen_q: .zero 48
 gopen_backend_q: .zero 40

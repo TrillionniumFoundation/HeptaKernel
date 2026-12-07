@@ -1,0 +1,304 @@
+name: Native TCP6 recovery against actual Linux sockets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/net-tcp6-linux-retransmit.yml
+      - .github/workflows/net-tcp6.yml
+      - Makefile
+      - src/net_tcp6_retransmit_tx_select.hepta
+      - tests/test_net_tcp6_retransmit_tx_select.py
+      - tests/test_net_tcp6_retransmit_linux_peer.py
+      - tests/net_tcp6_retransmit_linux_support.py
+      - tests/net_tcp6_retransmit_linux_fixture_changes.json
+      - tests/fixtures/net_tcp6_retransmit_linux_peer.S
+      - tests/fixtures/tcp6_retransmit_linux_observer.inc.S
+      - tests/linux_reference/tcp_peer_init.c
+      - tests/test_net_tcp6_linux_peer.py
+      - tools/net_tcp6_retransmit_linux.mk
+      - docs/native-tcp6-linux-retransmit.md
+      - src/x86_pit_channel2.hepta
+      - tests/build_syscall_capture_compiler_control.py
+      - tests/net_irq_coalesced_support.py
+      - tests/test_net_irq_coalesced_linux.py
+      - tests/test_net_tcp6_linux_irq.py
+      - tests/test_pinned_linux_open_order.py
+      - tests/test_x86_syscall_capture.py
+      - tools/bootstrap_hia_syscall_capture.py
+      - validation/linux-tcp-peer-20261207/network-build.tar.xz
+      - src/net_tcp6_retransmit.hepta
+      - src/net_tcp6_retransmit_clock.hepta
+      - src/net_e1000_pit_clock.hepta
+      - tests/net_tcp6_retransmit_support.py
+      - tests/test_net_tcp6_retransmit.py
+      - tests/test_net_tcp6_retransmit_qemu.py
+      - tests/test_net_tcp6_retransmit_clock_retry.py
+      - tests/net_tcp6_retransmit_fixture_changes.json
+      - tests/test_net_pit_clock.py
+      - tests/fixtures/net_e1000_pit_clock.S
+      - tests/fixtures/net_tcp6_retransmit.S
+      - tests/fixtures/tcp6_retransmit_observer.inc.S
+      - tools/net_pit_clock.mk
+      - tools/net_tcp6_retransmit_device.mk
+      - arch/x86_64/net_tcp6_views.S
+      - compatibility/hia-kernel-rf-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-toolchain-lock.json
+      - src/net_e1000_irq_queue.hepta
+      - src/net_e1000_irq_worker.hepta
+      - src/net_e1000_split_queue.hepta
+      - src/net_ethernet_arp.hepta
+      - src/net_ethernet_endpoint.hepta
+      - src/net_ethernet_icmp4.hepta
+      - src/net_ethernet_icmp6.hepta
+      - src/net_ethernet_ndp.hepta
+      - src/net_ethernet_tcp6.hepta
+      - src/net_ethernet_tcp6_endpoint.hepta
+      - src/net_ethernet_udp.hepta
+      - src/net_ethernet_udp6.hepta
+      - src/x86_e1000_ndp_multicast.hepta
+      - src/x86_e1000_pci.hepta
+      - src/x86_idt_activate.hepta
+      - src/x86_native_kernel_rf_irq.hepta
+      - tests/build_guest_fcntl.py
+      - tests/build_guest_io.py
+      - tests/build_guest_pio.py
+      - tests/build_guest_pwrite.py
+      - tests/build_user_frame_compiler_control.py
+      - tests/fixtures/net_e1000.ld
+      - tests/fixtures/net_e1000_irq.S
+      - tests/fixtures/net_native_pci_observer.S
+      - tests/fixtures/net_ndp_multicast_observer.S
+      - tests/net_arp_support.py
+      - tests/net_icmp4_support.py
+      - tests/net_ipv6_support.py
+      - tests/net_irq_peer.py
+      - tests/net_ndp_support.py
+      - tests/net_tcp6_support.py
+      - tests/net_udp6_support.py
+      - tests/net_udp_support.py
+      - tests/test_boot.py
+      - tests/test_guest_fcntl.py
+      - tests/test_guest_io.py
+      - tests/test_guest_native_syscall_setup.py
+      - tests/test_guest_pio.py
+      - tests/test_net_arp.py
+      - tests/test_net_discovered_endpoint.py
+      - tests/test_net_discovered_pci.py
+      - tests/test_net_e1000_irq.py
+      - tests/test_net_e1000_qemu.py
+      - tests/test_net_endpoint.py
+      - tests/test_net_icmp4.py
+      - tests/test_net_icmp6.py
+      - tests/test_net_ipv6_native.py
+      - tests/test_net_ipv6_qemu.py
+      - tests/test_net_native_pci.py
+      - tests/test_net_ndp.py
+      - tests/test_net_ndp_qemu.py
+      - tests/test_net_neighbor_learning.py
+      - tests/test_net_tcp6.py
+      - tests/test_net_tcp6_endpoint.py
+      - tests/test_net_tcp6_irq.py
+      - tests/test_net_tcp6_qemu.py
+      - tests/test_net_udp.py
+      - tests/test_net_udp6.py
+      - tests/test_net_udp6_atomic.py
+      - tests/test_x86_kernel_rf_pit.py
+      - tests/test_x86_user_frame_return.py
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_kernel_rf.py
+      - tools/bootstrap_hia_user_frame.py
+      - tools/hia_kernel_rf_overlay.py
+      - tools/kernel_rf.mk
+      - tools/net_e1000_irq.mk
+      - tools/net_tcp6.mk
+      - tools/net_tcp6_endpoint.mk
+      - tools/net_tcp6_irq.mk
+  pull_request:
+    paths:
+      - .github/workflows/net-tcp6-linux-retransmit.yml
+      - .github/workflows/net-tcp6.yml
+      - Makefile
+      - src/net_tcp6_retransmit_tx_select.hepta
+      - tests/test_net_tcp6_retransmit_tx_select.py
+      - tests/test_net_tcp6_retransmit_linux_peer.py
+      - tests/net_tcp6_retransmit_linux_support.py
+      - tests/net_tcp6_retransmit_linux_fixture_changes.json
+      - tests/fixtures/net_tcp6_retransmit_linux_peer.S
+      - tests/fixtures/tcp6_retransmit_linux_observer.inc.S
+      - tests/linux_reference/tcp_peer_init.c
+      - tests/test_net_tcp6_linux_peer.py
+      - tools/net_tcp6_retransmit_linux.mk
+      - docs/native-tcp6-linux-retransmit.md
+      - src/x86_pit_channel2.hepta
+      - tests/build_syscall_capture_compiler_control.py
+      - tests/net_irq_coalesced_support.py
+      - tests/test_net_irq_coalesced_linux.py
+      - tests/test_net_tcp6_linux_irq.py
+      - tests/test_pinned_linux_open_order.py
+      - tests/test_x86_syscall_capture.py
+      - tools/bootstrap_hia_syscall_capture.py
+      - validation/linux-tcp-peer-20261207/network-build.tar.xz
+      - src/net_tcp6_retransmit.hepta
+      - src/net_tcp6_retransmit_clock.hepta
+      - src/net_e1000_pit_clock.hepta
+      - tests/net_tcp6_retransmit_support.py
+      - tests/test_net_tcp6_retransmit.py
+      - tests/test_net_tcp6_retransmit_qemu.py
+      - tests/test_net_tcp6_retransmit_clock_retry.py
+      - tests/net_tcp6_retransmit_fixture_changes.json
+      - tests/test_net_pit_clock.py
+      - tests/fixtures/net_e1000_pit_clock.S
+      - tests/fixtures/net_tcp6_retransmit.S
+      - tests/fixtures/tcp6_retransmit_observer.inc.S
+      - tools/net_pit_clock.mk
+      - tools/net_tcp6_retransmit_device.mk
+      - arch/x86_64/net_tcp6_views.S
+      - compatibility/hia-kernel-rf-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-toolchain-lock.json
+      - src/net_e1000_irq_queue.hepta
+      - src/net_e1000_irq_worker.hepta
+      - src/net_e1000_split_queue.hepta
+      - src/net_ethernet_arp.hepta
+      - src/net_ethernet_endpoint.hepta
+      - src/net_ethernet_icmp4.hepta
+      - src/net_ethernet_icmp6.hepta
+      - src/net_ethernet_ndp.hepta
+      - src/net_ethernet_tcp6.hepta
+      - src/net_ethernet_tcp6_endpoint.hepta
+      - src/net_ethernet_udp.hepta
+      - src/net_ethernet_udp6.hepta
+      - src/x86_e1000_ndp_multicast.hepta
+      - src/x86_e1000_pci.hepta
+      - src/x86_idt_activate.hepta
+      - src/x86_native_kernel_rf_irq.hepta
+      - tests/build_guest_fcntl.py
+      - tests/build_guest_io.py
+      - tests/build_guest_pio.py
+      - tests/build_guest_pwrite.py
+      - tests/build_user_frame_compiler_control.py
+      - tests/fixtures/net_e1000.ld
+      - tests/fixtures/net_e1000_irq.S
+      - tests/fixtures/net_native_pci_observer.S
+      - tests/fixtures/net_ndp_multicast_observer.S
+      - tests/net_arp_support.py
+      - tests/net_icmp4_support.py
+      - tests/net_ipv6_support.py
+      - tests/net_irq_peer.py
+      - tests/net_ndp_support.py
+      - tests/net_tcp6_support.py
+      - tests/net_udp6_support.py
+      - tests/net_udp_support.py
+      - tests/test_boot.py
+      - tests/test_guest_fcntl.py
+      - tests/test_guest_io.py
+      - tests/test_guest_native_syscall_setup.py
+      - tests/test_guest_pio.py
+      - tests/test_net_arp.py
+      - tests/test_net_discovered_endpoint.py
+      - tests/test_net_discovered_pci.py
+      - tests/test_net_e1000_irq.py
+      - tests/test_net_e1000_qemu.py
+      - tests/test_net_endpoint.py
+      - tests/test_net_icmp4.py
+      - tests/test_net_icmp6.py
+      - tests/test_net_ipv6_native.py
+      - tests/test_net_ipv6_qemu.py
+      - tests/test_net_native_pci.py
+      - tests/test_net_ndp.py
+      - tests/test_net_ndp_qemu.py
+      - tests/test_net_neighbor_learning.py
+      - tests/test_net_tcp6.py
+      - tests/test_net_tcp6_endpoint.py
+      - tests/test_net_tcp6_irq.py
+      - tests/test_net_tcp6_qemu.py
+      - tests/test_net_udp.py
+      - tests/test_net_udp6.py
+      - tests/test_net_udp6_atomic.py
+      - tests/test_x86_kernel_rf_pit.py
+      - tests/test_x86_user_frame_return.py
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_kernel_rf.py
+      - tools/bootstrap_hia_user_frame.py
+      - tools/hia_kernel_rf_overlay.py
+      - tools/kernel_rf.mk
+      - tools/net_e1000_irq.mk
+      - tools/net_tcp6.mk
+      - tools/net_tcp6_endpoint.mk
+      - tools/net_tcp6_irq.mk
+permissions:
+  contents: read
+jobs:
+  native-tcp6-linux-recovery:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 25
+    steps:
+      - name: Install the qualified emulator and firmware packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Trust the checked out repositories for source receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Record the executed emulator environment
+        run: |
+          mkdir -p build/net-tcp6-linux-retransmit-environment
+          qemu-system-x86_64 --version > build/net-tcp6-linux-retransmit-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/net-tcp6-linux-retransmit-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 > build/net-tcp6-linux-retransmit-environment/packages.txt
+      - name: Reproduce the separate Core, base and RF-aware compiler locks
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/base-kernel-compiler
+          python3 -B tools/bootstrap_hia_kernel_rf.py --root .upstream/hepta-kernel --base-compiler-dir build/base-kernel-compiler --output build/kernel-rf-compiler
+      - name: Restore the identified upstream Linux counterpart image
+        run: |
+          mkdir -p build/reference
+          tar -xJf validation/linux-tcp-peer-20261207/network-build.tar.xz -C build/reference
+      - name: Execute native TX classification and automatic recovery after real relay drops
+        run: |
+          make test-net-tcp6-tx-select test-net-tcp6-linux-retransmit PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 LINUX_REFERENCE_QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_RF_COMPILER_DIR=build/kernel-rf-compiler LINUX_REFERENCE_NET_BUILD=build/reference/network-build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-tcp6-linux-retransmit-${{ github.sha }}
+          path: |
+            build/net-tcp6-linux-retransmit-environment/
+            build/net-tcp6-tx-select/
+            build/net-tcp6-linux-retransmit/
+            build/core-compiler/
+            build/kernel-rf-compiler/
+            build/kernel-rf-compiler.bootstrap.log
+            build/base-kernel-compiler/kernel-bootstrap-report.json
+            build/base-kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

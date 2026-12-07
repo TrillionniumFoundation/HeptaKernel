@@ -77,7 +77,8 @@ remain unfinished.
   and close over actual e1000 DMA. One 640-byte record retains the connection
   tuple, sequence state and a 512-byte queue. The host and PC/Q35 campaigns
   compare complete state and exact wire bytes, including eight compiled
-  controls. Timers, retransmission and the guest socket ABI remain open.
+  controls. This original profile is ACK driven; automatic recovery is
+  qualified separately below. The guest socket ABI remains open.
 - One native HIA entry now combines that TCP6 owner with all six stateless
   Ethernet protocols. Stateless replies preserve queued TCP bytes across all
   five connection states; complete mixed-traffic state and wire observations
@@ -86,7 +87,8 @@ remain unfinished.
 - Real PIC/PIT IRQ0 enters the RF-preserving native HIA capture/return path
   directly. Its HIA dispatcher checks controller ownership, copies the full
   frame, acknowledges IRQ0 and rearms the timer under a bounded single-BSP
-  contract. Bootstrap and syscall/page-fault capture still contain assembly.
+  contract. Bootstrap, page-fault capture and unadopted syscall configurations
+  still contain assembly.
 - Actual e1000 legacy INTx enters the native RF-preserving handler and HIA
   completion/EOI state machine. A sleeping worker submits and releases native
   descriptors with one external frame in flight; malformed traffic and ring
@@ -103,8 +105,12 @@ remain unfinished.
   original submission generation and sequence interval. Its 15,114-call native
   campaign and independent stale-completion review pass. A separate real-PIT
   and polling-e1000 composition also passes automatic retransmission and
-  partial-ACK recovery on PC/Q35, with bounded clock-rearm controls. General
-  transport, timer-plus-NIC-INTx service and Hepta socket syscalls remain open.
+  partial-ACK recovery on PC/Q35, with bounded clock-rearm controls. Four actual
+  Linux socket pairs now recover controlled SYN, data and FIN losses with six
+  attributable native timeouts, original submission tickets and real DMA DD.
+  A native read-only selector separates tracked TCP output from NDP and pure
+  ACK completion. General transport, timer-plus-NIC-INTx service and Hepta
+  socket syscalls remain open.
 - A separate native HIA SYSCALL profile now captures raw CPL3 entry directly
   through LSTAR, switches from user GS to its dedicated kernel descriptor,
   preserves the full integer frame and returns through native IRET. Original
@@ -114,8 +120,12 @@ remain unfinished.
   HIA installs the GS descriptor, adapts the complete integer frame and
   publishes the syscall result before native return. A subsequent HIA entry
   also decodes and coordinates lseek/F_GETFD, including full-width result
-  selection, in six canonical guest profiles. Other VFS coordination remains
-  assembly; mixed IRQ/NMI handling and general context ownership remain open.
+  selection, in six canonical guest profiles. Dup/close now also use one closed
+  HIA call for graph admission, planning, descriptor/OFD publication and result
+  selection. Thirty real guest runs qualify that composition, and its active
+  link omits the old standalone dup/close backends. Other VFS coordination
+  remains assembly; mixed IRQ/NMI handling and general context ownership remain
+  open.
   The documented direct-CLD emulator limitation is preserved.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
@@ -147,6 +157,7 @@ make test-net-tcp6-retransmit-device HEPTA_COMPILER=/absolute/path/to/hia-native
 make test-net-irq-coalesced HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler LINUX_REFERENCE_NET_BUILD=/absolute/path/to/network-build
 make test-x86-syscall-capture HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler HEPTA_SYSCALL_CAPTURE_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta
 make test-vfs-scalar-syscalls test-guest-native-vfs-scalar-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
+make test-vfs-lifecycle-syscalls test-guest-native-vfs-lifecycle-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
 ```
@@ -196,9 +207,11 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native phase-masked INTx, real bursts and Linux TCP counterpart](docs/native-e1000-coalesced-irq.md)
 - [Native TCP6 deadline and retransmission ownership](docs/net-tcp6-retransmit-native.md)
 - [Automatic TCP6 retransmission through actual PIT time and DMA](docs/net-tcp6-retransmit-device.md)
+- [Actual Linux sockets recovering through native HIA retransmission](docs/native-tcp6-linux-retransmit.md)
 - [Repeated file exec with full native return](docs/native-file-reexec-user-return.md)
 - [Native raw SYSCALL entry in canonical VFS guests](docs/native-vfs-syscall-capture.md)
 - [Native lseek and F_GETFD coordination from captured registers](docs/native-vfs-scalar-syscalls.md)
+- [Native dup and close planning and publication](docs/native-vfs-lifecycle-syscalls.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

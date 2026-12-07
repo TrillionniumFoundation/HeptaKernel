@@ -639,6 +639,69 @@ completion remains polling, RX is serialized while waiting for TX DD, and
 timer-plus-NIC-INTx service, concurrent delayed-DD/ACK hardware schedules and
 Hepta socket syscalls remain open. Full Linux acceptance stays HOLD.
 
+## Native dup and close in one owner call
+
+The canonical raw-SYSCALL profile now decodes dup/close registers, admits the
+complete graph, prepares a plan, publishes FD/OFD state and selects the result
+inside one closed HIA call. The source retains 23 original owner functions and
+the original sidecar/OFD publication block. Direct publication of three planned
+FD fields replaces the externally staged descriptor transaction under the
+explicit exclusive-owner, disjoint-view contract. Open still uses its original
+transaction; no concurrent FD-table publication is claimed.
+
+The active link omits the standalone dup, close and flags exports. One assembly
+site transports the saved 128-byte frame, private 96-byte plan/result and
+8992-byte canonical owner; it does not construct a normalized dup/close request
+or select a backend. Eighteen macro-disabled preprocessing checks against the
+recorded earlier tree preserve the existing configurations.
+
+The final main Make campaign passes 11,640 full-state native differential calls,
+29 protected-memory calls, eleven normally returning compiled host controls and
+thirty actual PC/Q35 guests. Twelve positive guests execute 918 native raw
+captures/returns and 158 lifecycle calls: 26 dup and 132 close. They also retain
+188 calls through the unchanged scalar owner. Eighteen control guests detect
+nine semantic defects, including a final inode-tail write after an otherwise
+completed workload. Development checker mistakes remain retained without extra
+qualification credit. The archive in
+`validation/native-vfs-lifecycle-syscalls-20261207/` contains 1405 payloads and
+its manifest; the host's 19 and guest's 118 inputs were reread unchanged.
+
+## Linux socket recovery through native PIT-driven retransmission
+
+Four actual Linux/HeptaKernel pairs now qualify controlled SYN and data/FIN
+loss on both PC and Q35. The new native read-only TX selector classifies already
+qualified endpoint/timer outputs, while the original TCP owner, retransmitter,
+clock and split-DMA queue remain unchanged. NDP and pure ACK outputs complete
+real DMA without falsely completing a TCP timer transaction. Every tracked
+submission retains its original generation and UNA/NXT ticket before DMA.
+
+All eight VMs exit successfully. Each Linux socket echoes 1095 binary bytes,
+requests a positive-length EOF read and closes. The four pairs retain 624 actual
+PIT IRQs, 60 real TX completions, six attributable automatic retransmissions and
+eight explicitly discarded original frames. Each claimed recovery joins a
+native POLL, a new generation, its retained ticket, real DD, the first forwarded
+retry for that interval, and a Linux ACK that actually advances the native
+owner. The selector separately passes 79 native cases, five compiled controls
+and six calls using real memory protection.
+
+The original first-final PC handshake completed but failed the causal gate:
+an RX-driven SYN-ACK could explain its ACK before the timeout retry. That
+entire failed attempt is retained. The final handshake loss rule instead drops
+the fixed connection's nonzero-flow-label SYN-ACKs, bounded at eight; zero-label
+Linux SYNs, identity changes and a ninth drop fail qualification. Forwarding
+depends only on observed packet fields and counters, never on native timer
+state or host-calculated deadlines. The final 351 original files and separate
+development archive are retained in
+`validation/native-tcp6-linux-retransmit-20261207/`.
+
+This remains a controlled single-connection endpoint experiment. Linux starts
+after the native ready observation; NIC completion is polled and RX remains
+serialized during TX DD. The selector classifies trusted native output rather
+than admitting arbitrary packet contents. General boot traffic, live delayed-DD
+ACK races, timer-plus-NIC-INTx scheduling, congestion control, Hepta socket
+syscalls and physical hardware remain open. All full Linux gates and complete
+syscall obligations remain pending.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

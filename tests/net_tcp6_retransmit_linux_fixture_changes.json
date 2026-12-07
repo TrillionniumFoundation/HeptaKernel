@@ -1,0 +1,18 @@
+[
+  [
+    "    cmpl $74,%r14d\n    jb fail64\n    cmpl $586,%r14d\n",
+    "    cmpl $14,%r14d\n    jb fail64\n    cmpl $1518,%r14d\n"
+  ],
+  [
+    "    /* The ticket is saved before this actual descriptor publication. */\n    movq rt_timer+112(%rip),%rax\n    movq %rax,rt_submission(%rip)\n    movq rt_timer+64(%rip),%rax\n    movq %rax,rt_submission+8(%rip)\n",
+    "    /* Native HIA classifies ownership; ABI transport saves its opaque ticket. */\n    call linux_tx_prepare\n"
+  ],
+  [
+    "rt_tx_done:\n    incq rt_completed_tx(%rip)\n    movl $1,%edi\n    call rt_call\n    testl %eax,%eax\n    jnz fail64\n",
+    "rt_tx_done:\n    incq rt_completed_tx(%rip)\n    cmpq $0,linux_tx_tracked(%rip)\n    je linux_tx_untracked_done\n    movl $1,%edi\n    call rt_call\n    testl %eax,%eax\n    jnz fail64\nlinux_tx_untracked_done:\n    call linux_tx_complete\n"
+  ],
+  [
+    "    cmpl $NET_FRAME_COUNT,%r12d\n    jne frame_loop\n",
+    "    cmpb $4,tcp_state+4(%rip)\n    jne frame_loop\n"
+  ]
+]

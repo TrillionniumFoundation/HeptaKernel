@@ -1,0 +1,948 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn tcp6_tx_select_entry(owner:readbuf,frame:mutbuf,timer:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(owner:readbuf,frame:mutbuf,timer:mutbuf)
+  packet_view:readbuf = borrow.read(frame)
+  timer_view:readbuf = borrow.read(timer)
+  result:u32 = call(owner,packet_view,timer_view) {"function":"tcp6_tx_select"}
+  _ = loan.end(timer_view)
+  _ = loan.end(packet_view)
+  ret(result)
+end
+fn tcp6_tx_select(start_s:readbuf,start_f:readbuf,start_t:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(start_s:readbuf,start_f:readbuf,start_t:readbuf)
+  owner_len:usize = buffer.len(start_s)
+  owner_size:usize = const() {"value":640}
+  owner_fit:bool = compare.eq(owner_len,owner_size)
+  timer_len:usize = buffer.len(start_t)
+  timer_size:usize = const() {"value":160}
+  timer_fit:bool = compare.eq(timer_len,timer_size)
+  frame_len:usize = buffer.len(start_f)
+  frame_min:usize = const() {"value":14}
+  frame_max:usize = const() {"value":1518}
+  frame_low:bool = compare.ge(frame_len,frame_min)
+  frame_high:bool = compare.le(frame_len,frame_max)
+  pair:bool = bool.and(owner_fit,timer_fit)
+  range:bool = bool.and(frame_low,frame_high)
+  all:bool = bool.and(pair,range)
+  branch all owner(start_s,start_f,start_t) bad()
+block owner(owner_s:readbuf,owner_f:readbuf,owner_t:readbuf)
+  owner_valid:bool = call(owner_s) {"function":"rt_owner_state"}
+  branch owner_valid phase(owner_s,owner_f,owner_t) bad()
+block phase(phase_s:readbuf,phase_f:readbuf,phase_t:readbuf)
+  phase_at:usize = const() {"value":4}
+  phase_byte:u8 = buffer.load(phase_s,phase_at)
+  phase_zero:u8 = const() {"value":0}
+  listening:bool = compare.eq(phase_byte,phase_zero)
+  branch listening virgin(phase_s,phase_f,phase_t) bound(phase_s,phase_f,phase_t)
+block virgin(virgin_s:readbuf,virgin_f:readbuf,virgin_t:readbuf)
+  suffix:usize = const() {"value":32}
+  end:usize = const() {"value":160}
+  untouched:bool = call(virgin_t,suffix,end) {"function":"rt_owner_zero_check"}
+  idle:u64 = const() {"value":0}
+  branch untouched ethernet(virgin_s,virgin_f,virgin_t,idle) bad()
+block bound(bound_s:readbuf,bound_f:readbuf,bound_t:readbuf)
+  peer_valid:bool = call(bound_s) {"function":"rt_bound_peer"}
+  timer_valid:bool = call(bound_t) {"function":"sel_timer_valid"}
+  identity:bool = call(bound_s,bound_t) {"function":"sel_identity"}
+  bound_pair:bool = bool.and(peer_valid,timer_valid)
+  bound_all:bool = bool.and(bound_pair,identity)
+  branch bound_all interval(bound_s,bound_f,bound_t) bad()
+block interval(interval_s:readbuf,interval_f:readbuf,interval_t:readbuf)
+  width:usize = const() {"value":4}
+  una_at:usize = const() {"value":12}
+  nxt_at:usize = const() {"value":16}
+  timer_una_at:usize = const() {"value":64}
+  timer_nxt_at:usize = const() {"value":68}
+  una:u64 = call(interval_s,una_at,width) {"function":"rt_owner_get"}
+  nxt:u64 = call(interval_s,nxt_at,width) {"function":"rt_owner_get"}
+  timer_una:u64 = call(interval_t,timer_una_at,width) {"function":"rt_owner_get"}
+  timer_nxt:u64 = call(interval_t,timer_nxt_at,width) {"function":"rt_owner_get"}
+  una_same:bool = compare.eq(una,timer_una)
+  nxt_same:bool = compare.eq(nxt,timer_nxt)
+  interval_same:bool = bool.and(una_same,nxt_same)
+  mode_at:usize = const() {"value":36}
+  mode_byte:u8 = buffer.load(interval_t,mode_at)
+  mode:u64 = int.cast(mode_byte) {"mode":"wrap"}
+  branch interval_same ethernet(interval_s,interval_f,interval_t,mode) bad()
+block ethernet(ethernet_s:readbuf,ethernet_f:readbuf,ethernet_t:readbuf,ethernet_mode:u64)
+  ether_at:usize = const() {"value":12}
+  ether_width:usize = const() {"value":2}
+  ether_type:u64 = call(ethernet_f,ether_at,ether_width) {"function":"sel_netget"}
+  ipv6:u64 = const() {"value":34525}
+  is_ipv6:bool = compare.eq(ether_type,ipv6)
+  branch is_ipv6 ipv6_header(ethernet_s,ethernet_f,ethernet_t,ethernet_mode) untracked(ethernet_mode)
+block ipv6_header(ipv6_s:readbuf,ipv6_f:readbuf,ipv6_t:readbuf,ipv6_mode:u64)
+  ipv6_size:usize = buffer.len(ipv6_f)
+  ipv6_min:usize = const() {"value":54}
+  ipv6_fits:bool = compare.ge(ipv6_size,ipv6_min)
+  branch ipv6_fits protocol(ipv6_s,ipv6_f,ipv6_t,ipv6_mode) bad()
+block protocol(protocol_s:readbuf,protocol_f:readbuf,protocol_t:readbuf,protocol_mode:u64)
+  next_at:usize = const() {"value":20}
+  next:u8 = buffer.load(protocol_f,next_at)
+  tcp:u8 = const() {"value":6}
+  is_tcp:bool = compare.eq(next,tcp)
+  branch is_tcp tcp_size(protocol_s,protocol_f,protocol_t,protocol_mode) untracked(protocol_mode)
+block tcp_size(size_s:readbuf,size_f:readbuf,size_t:readbuf,size_mode:u64)
+  size:usize = buffer.len(size_f)
+  minimum:usize = const() {"value":74}
+  maximum:usize = const() {"value":586}
+  enough:bool = compare.ge(size,minimum)
+  bounded:bool = compare.le(size,maximum)
+  fits:bool = bool.and(enough,bounded)
+  branch fits header(size_s,size_f,size_t,size_mode) bad()
+block header(header_s:readbuf,header_f:readbuf,header_t:readbuf,header_mode:u64)
+  version_at:usize = const() {"value":14}
+  version_byte:u8 = buffer.load(header_f,version_at)
+  version:u64 = int.cast(version_byte) {"mode":"wrap"}
+  high:u64 = const() {"value":240}
+  version_high:u64 = bit.and(version,high)
+  six:u64 = const() {"value":96}
+  version_ok:bool = compare.eq(version_high,six)
+  length_at:usize = const() {"value":18}
+  two:usize = const() {"value":2}
+  length:u64 = call(header_f,length_at,two) {"function":"sel_netget"}
+  total_usize:usize = buffer.len(header_f)
+  total:u64 = int.cast(total_usize) {"mode":"wrap"}
+  l2ip:u64 = const() {"value":54}
+  actual:u64 = int.sub.wrap(total,l2ip)
+  length_ok:bool = compare.eq(length,actual)
+  offset_at:usize = const() {"value":66}
+  offset_byte:u8 = buffer.load(header_f,offset_at)
+  offset:u64 = int.cast(offset_byte) {"mode":"wrap"}
+  shift:u64 = const() {"value":2}
+  offset_high:u64 = bit.and(offset,high)
+  header_bytes:u64 = int.shr.checked(offset_high,shift)
+  twenty:u64 = const() {"value":20}
+  twenty_four:u64 = const() {"value":24}
+  short_header:bool = compare.eq(header_bytes,twenty)
+  syn_header:bool = compare.eq(header_bytes,twenty_four)
+  header_ok:bool = bool.or(short_header,syn_header)
+  header_fits:bool = compare.le(header_bytes,length)
+  pair1:bool = bool.and(version_ok,length_ok)
+  pair2:bool = bool.and(header_ok,header_fits)
+  header_all:bool = bool.and(pair1,pair2)
+  payload:u64 = int.sub.wrap(length,header_bytes)
+  branch header_all address(header_s,header_f,header_t,header_mode,payload) bad()
+block address(address_s:readbuf,address_f:readbuf,address_t:readbuf,address_mode:u64,address_payload:u64)
+  first:usize = const() {"value":0}
+  jump mac(address_s,address_f,address_t,address_mode,address_payload,first)
+block mac(mac_s:readbuf,mac_f:readbuf,mac_t:readbuf,mac_mode:u64,mac_payload:u64,mac_index:usize)
+  mac_end:usize = const() {"value":6}
+  mac_more:bool = compare.lt(mac_index,mac_end)
+  branch mac_more mac_byte(mac_s,mac_f,mac_t,mac_mode,mac_payload,mac_index) ip_start(mac_s,mac_f,mac_t,mac_mode,mac_payload)
+block mac_byte(mac_byte_s:readbuf,mac_byte_f:readbuf,mac_byte_t:readbuf,mac_byte_mode:u64,mac_byte_payload:u64,mac_byte_index:usize)
+  mac_owner:usize = const() {"value":34}
+  mac_at:usize = int.add.wrap(mac_owner,mac_byte_index)
+  mac_wanted:u8 = buffer.load(mac_byte_s,mac_at)
+  mac_observed:u8 = buffer.load(mac_byte_f,mac_byte_index)
+  mac_equal:bool = compare.eq(mac_wanted,mac_observed)
+  mac_step:usize = const() {"value":1}
+  mac_next:usize = int.add.wrap(mac_byte_index,mac_step)
+  branch mac_equal mac(mac_byte_s,mac_byte_f,mac_byte_t,mac_byte_mode,mac_byte_payload,mac_next) bad()
+block ip_start(ip_start_s:readbuf,ip_start_f:readbuf,ip_start_t:readbuf,ip_start_mode:u64,ip_start_payload:u64)
+  ip_first:usize = const() {"value":0}
+  jump ip(ip_start_s,ip_start_f,ip_start_t,ip_start_mode,ip_start_payload,ip_first)
+block ip(ip_s:readbuf,ip_f:readbuf,ip_t:readbuf,ip_mode:u64,ip_payload:u64,ip_index:usize)
+  ip_end:usize = const() {"value":16}
+  ip_more:bool = compare.lt(ip_index,ip_end)
+  branch ip_more ip_byte(ip_s,ip_f,ip_t,ip_mode,ip_payload,ip_index) ports(ip_s,ip_f,ip_t,ip_mode,ip_payload)
+block ip_byte(ip_byte_s:readbuf,ip_byte_f:readbuf,ip_byte_t:readbuf,ip_byte_mode:u64,ip_byte_payload:u64,ip_byte_index:usize)
+  ip_owner:usize = const() {"value":40}
+  ip_packet:usize = const() {"value":38}
+  ip_wanted_at:usize = int.add.wrap(ip_owner,ip_byte_index)
+  ip_observed_at:usize = int.add.wrap(ip_packet,ip_byte_index)
+  ip_wanted:u8 = buffer.load(ip_byte_s,ip_wanted_at)
+  ip_observed:u8 = buffer.load(ip_byte_f,ip_observed_at)
+  ip_equal:bool = compare.eq(ip_wanted,ip_observed)
+  ip_step:usize = const() {"value":1}
+  ip_next:usize = int.add.wrap(ip_byte_index,ip_step)
+  branch ip_equal ip(ip_byte_s,ip_byte_f,ip_byte_t,ip_byte_mode,ip_byte_payload,ip_next) bad()
+block ports(ports_s:readbuf,ports_f:readbuf,ports_t:readbuf,ports_mode:u64,ports_payload:u64)
+  source_at:usize = const() {"value":54}
+  dest_at:usize = const() {"value":56}
+  peer_at:usize = const() {"value":32}
+  port_width:usize = const() {"value":2}
+  source_port:u64 = call(ports_f,source_at,port_width) {"function":"sel_netget"}
+  dest_port:u64 = call(ports_f,dest_at,port_width) {"function":"sel_netget"}
+  peer_port:u64 = call(ports_s,peer_at,port_width) {"function":"rt_owner_get"}
+  local_port:u64 = const() {"value":7}
+  source_ok:bool = compare.eq(source_port,local_port)
+  dest_ok:bool = compare.eq(dest_port,peer_port)
+  ports_ok:bool = bool.and(source_ok,dest_ok)
+  branch ports_ok local(ports_s,ports_f,ports_t,ports_mode,ports_payload) bad()
+block local(local_s:readbuf,local_f:readbuf,local_t:readbuf,local_mode:u64,local_payload:u64)
+  local_mac_at:usize = const() {"value":6}
+  local_mac_width:usize = const() {"value":6}
+  local_mac:u64 = call(local_f,local_mac_at,local_mac_width) {"function":"sel_netget"}
+  local_expected_mac:u64 = const() {"value":90520731923542}
+  local_mac_ok:bool = compare.eq(local_mac,local_expected_mac)
+  local_high_at:usize = const() {"value":22}
+  local_low_at:usize = const() {"value":30}
+  local_ip_width:usize = const() {"value":8}
+  local_high:u64 = call(local_f,local_high_at,local_ip_width) {"function":"sel_netget"}
+  local_low:u64 = call(local_f,local_low_at,local_ip_width) {"function":"sel_netget"}
+  local_expected_high:u64 = const() {"value":18230571291595767808}
+  local_expected_low:u64 = const() {"value":2}
+  local_high_ok:bool = compare.eq(local_high,local_expected_high)
+  local_low_ok:bool = compare.eq(local_low,local_expected_low)
+  local_ack_at:usize = const() {"value":62}
+  local_rcv_at:usize = const() {"value":20}
+  local_word:usize = const() {"value":4}
+  local_ack:u64 = call(local_f,local_ack_at,local_word) {"function":"sel_netget"}
+  local_rcv:u64 = call(local_s,local_rcv_at,local_word) {"function":"rt_owner_get"}
+  local_ack_ok:bool = compare.eq(local_ack,local_rcv)
+  local_pair1:bool = bool.and(local_mac_ok,local_high_ok)
+  local_pair2:bool = bool.and(local_low_ok,local_ack_ok)
+  local_all:bool = bool.and(local_pair1,local_pair2)
+  branch local_all checksum(local_s,local_f,local_t,local_mode,local_payload) bad()
+block checksum(check_s:readbuf,check_f:readbuf,check_t:readbuf,check_mode:u64,check_payload:u64)
+  check_end:usize = buffer.len(check_f)
+  check_total:u64 = int.cast(check_end) {"mode":"wrap"}
+  check_headers:u64 = const() {"value":54}
+  check_length:u64 = int.sub.wrap(check_total,check_headers)
+  check_tcp:u64 = const() {"value":6}
+  check_seed:u64 = int.add.wrap(check_length,check_tcp)
+  check_first:usize = const() {"value":22}
+  check_header:usize = const() {"value":54}
+  check_pseudo:u64 = call(check_f,check_first,check_header,check_seed) {"function":"sel_sum"}
+  check_sum:u64 = call(check_f,check_header,check_end,check_pseudo) {"function":"sel_sum"}
+  check_good:u64 = const() {"value":65535}
+  check_ok:bool = compare.eq(check_sum,check_good)
+  branch check_ok flags(check_s,check_f,check_t,check_mode,check_payload) bad()
+block flags(flags_s:readbuf,flags_f:readbuf,flags_t:readbuf,flags_mode:u64,flags_payload:u64)
+  flags_at:usize = const() {"value":67}
+  flags_byte:u8 = buffer.load(flags_f,flags_at)
+  flags_value:u64 = int.cast(flags_byte) {"mode":"wrap"}
+  ack_only:u64 = const() {"value":16}
+  flags_ack:bool = compare.eq(flags_value,ack_only)
+  flags_zero:u64 = const() {"value":0}
+  flags_empty:bool = compare.eq(flags_payload,flags_zero)
+  pure_ack:bool = bool.and(flags_ack,flags_empty)
+  branch pure_ack ack(flags_s,flags_f,flags_mode) flight(flags_s,flags_f,flags_t,flags_mode,flags_payload,flags_value)
+block ack(ack_s:readbuf,ack_f:readbuf,ack_mode:u64)
+  ack_nxt:usize = const() {"value":16}
+  ack_seq:usize = const() {"value":58}
+  ack_width:usize = const() {"value":4}
+  ack_expected:u64 = call(ack_s,ack_nxt,ack_width) {"function":"rt_owner_get"}
+  ack_actual:u64 = call(ack_f,ack_seq,ack_width) {"function":"sel_netget"}
+  ack_same:bool = compare.eq(ack_expected,ack_actual)
+  branch ack_same untracked(ack_mode) bad()
+block flight(flight_s:readbuf,flight_f:readbuf,flight_t:readbuf,flight_mode:u64,flight_payload:u64,flight_flags:u64)
+  synack:u64 = const() {"value":18}
+  pshack:u64 = const() {"value":24}
+  finack:u64 = const() {"value":17}
+  pshfinack:u64 = const() {"value":25}
+  is_syn:bool = compare.eq(flight_flags,synack)
+  is_data:bool = compare.eq(flight_flags,pshack)
+  is_fin:bool = compare.eq(flight_flags,finack)
+  is_both:bool = compare.eq(flight_flags,pshfinack)
+  has_fin:bool = bool.or(is_fin,is_both)
+  ordinary:bool = bool.or(is_data,has_fin)
+  known_flags:bool = bool.or(is_syn,ordinary)
+  flight_phase_at:usize = const() {"value":4}
+  flight_phase:u8 = buffer.load(flight_s,flight_phase_at)
+  syn_phase:u8 = const() {"value":1}
+  established_phase:u8 = const() {"value":2}
+  fin_phase:u8 = const() {"value":3}
+  syn_expected:bool = compare.eq(flight_phase,syn_phase)
+  fin_expected:bool = compare.eq(flight_phase,fin_phase)
+  data_expected:bool = compare.eq(flight_phase,established_phase)
+  syn_consistent:bool = compare.eq(is_syn,syn_expected)
+  fin_consistent:bool = compare.eq(has_fin,fin_expected)
+  possible_phase:bool = bool.or(syn_expected,fin_expected)
+  all_phase:bool = bool.or(possible_phase,data_expected)
+  flags_pair:bool = bool.and(known_flags,syn_consistent)
+  flags_phase:bool = bool.and(flags_pair,fin_consistent)
+  flight_ok:bool = bool.and(flags_phase,all_phase)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  syn_span:u64 = select(is_syn,one,zero)
+  fin_span:u64 = select(has_fin,one,zero)
+  first_span:u64 = int.add.wrap(flight_payload,syn_span)
+  span:u64 = int.add.wrap(first_span,fin_span)
+  branch flight_ok sequence(flight_s,flight_f,flight_t,flight_mode,span) bad()
+block sequence(seq_s:readbuf,seq_f:readbuf,seq_t:readbuf,seq_mode:u64,seq_span:u64)
+  seq_width:usize = const() {"value":4}
+  seq_at:usize = const() {"value":58}
+  seq_una_at:usize = const() {"value":12}
+  seq_nxt_at:usize = const() {"value":16}
+  seq:u64 = call(seq_f,seq_at,seq_width) {"function":"sel_netget"}
+  seq_una:u64 = call(seq_s,seq_una_at,seq_width) {"function":"rt_owner_get"}
+  seq_nxt:u64 = call(seq_s,seq_nxt_at,seq_width) {"function":"rt_owner_get"}
+  seq_end64:u64 = int.add.wrap(seq,seq_span)
+  seq_mask:u64 = const() {"value":4294967295}
+  seq_end:u64 = bit.and(seq_end64,seq_mask)
+  seq_first:bool = compare.eq(seq,seq_una)
+  seq_last:bool = compare.eq(seq_end,seq_nxt)
+  seq_min:u64 = const() {"value":1}
+  seq_max:u64 = const() {"value":513}
+  seq_low:bool = compare.ge(seq_span,seq_min)
+  seq_high:bool = compare.le(seq_span,seq_max)
+  seq_armed:u64 = const() {"value":1}
+  seq_awaiting:u64 = const() {"value":2}
+  seq_active:bool = compare.ge(seq_mode,seq_armed)
+  seq_bounded:bool = compare.le(seq_mode,seq_awaiting)
+  seq_pair1:bool = bool.and(seq_first,seq_last)
+  seq_pair2:bool = bool.and(seq_low,seq_high)
+  seq_pair3:bool = bool.and(seq_active,seq_bounded)
+  seq_pair4:bool = bool.and(seq_pair1,seq_pair2)
+  seq_all:bool = bool.and(seq_pair4,seq_pair3)
+  branch seq_all tracked() bad()
+block untracked(untracked_mode:u64)
+  awaiting:u64 = const() {"value":2}
+  ready:bool = compare.ne(untracked_mode,awaiting)
+  branch ready none() bad()
+block tracked()
+  tracked_result:u32 = const() {"value":1}
+  ret(tracked_result)
+block none()
+  none_result:u32 = const() {"value":0}
+  ret(none_result)
+block bad()
+  bad_result:u32 = const() {"value":4294967295}
+  ret(bad_result)
+end
+fn sel_netget(start_f:readbuf,start_at:usize,start_width:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_f:readbuf,start_at:usize,start_width:usize)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(start_f,start_at,start_width,first,zero)
+block loop(loop_f:readbuf,loop_at:usize,loop_width:usize,loop_index:usize,loop_value:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more byte(loop_f,loop_at,loop_width,loop_index,loop_value) done(loop_value)
+block byte(byte_f:readbuf,byte_at:usize,byte_width:usize,byte_index:usize,byte_value:u64)
+  at:usize = int.add.wrap(byte_at,byte_index)
+  octet:u8 = buffer.load(byte_f,at)
+  value:u64 = int.cast(octet) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shifted:u64 = int.shl.checked(byte_value,eight)
+  combined:u64 = bit.or(shifted,value)
+  step:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,step)
+  jump loop(byte_f,byte_at,byte_width,next,combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn sel_timer_valid(start_t:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_t:readbuf)
+  v0:usize = const() {"value":36}
+  v1:usize = const() {"value":1}
+  v2:u64 = call(start_t,v0,v1) {"function":"rt_owner_get"}
+  v3:usize = const() {"value":56}
+  v4:usize = const() {"value":8}
+  v5:u64 = call(start_t,v3,v4) {"function":"rt_owner_get"}
+  v6:usize = const() {"value":64}
+  v7:usize = const() {"value":4}
+  v8:u64 = call(start_t,v6,v7) {"function":"rt_owner_get"}
+  v9:usize = const() {"value":68}
+  v10:usize = const() {"value":4}
+  v11:u64 = call(start_t,v9,v10) {"function":"rt_owner_get"}
+  v12:u64 = int.sub.wrap(v11,v8)
+  v13:u64 = const() {"value":4294967295}
+  v14:u64 = bit.and(v12,v13)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(v2,v15)
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.eq(v14,v17)
+  v19:u64 = const() {"value":1}
+  v20:bool = compare.ge(v14,v19)
+  v21:u64 = const() {"value":513}
+  v22:bool = compare.le(v14,v21)
+  v23:bool = bool.and(v20,v22)
+  v24:bool = select(v16,v18,v23)
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.eq(v5,v25)
+  v27:u64 = const() {"value":2}
+  v28:bool = compare.eq(v5,v27)
+  v29:u64 = const() {"value":4}
+  v30:bool = compare.eq(v5,v29)
+  v31:u64 = const() {"value":8}
+  v32:bool = compare.eq(v5,v31)
+  v33:u64 = const() {"value":16}
+  v34:bool = compare.eq(v5,v33)
+  v35:u64 = const() {"value":32}
+  v36:bool = compare.eq(v5,v35)
+  v37:u64 = const() {"value":60}
+  v38:bool = compare.eq(v5,v37)
+  v39:bool = bool.or(v26,v28)
+  v40:bool = bool.or(v39,v30)
+  v41:bool = bool.or(v40,v32)
+  v42:bool = bool.or(v41,v34)
+  v43:bool = bool.or(v42,v36)
+  v44:bool = bool.or(v43,v38)
+  v45:usize = const() {"value":32}
+  v46:usize = const() {"value":4}
+  v47:u64 = call(start_t,v45,v46) {"function":"rt_owner_get"}
+  v48:u64 = const() {"value":911365192}
+  v49:bool = compare.eq(v47,v48)
+  v50:u64 = const() {"value":2}
+  v51:bool = compare.le(v2,v50)
+  v52:usize = const() {"value":37}
+  v53:usize = const() {"value":1}
+  v54:u64 = call(start_t,v52,v53) {"function":"rt_owner_get"}
+  v55:u64 = const() {"value":1}
+  v56:bool = compare.le(v54,v55)
+  v57:usize = const() {"value":38}
+  v58:usize = const() {"value":2}
+  v59:u64 = call(start_t,v57,v58) {"function":"rt_owner_get"}
+  v60:u64 = const() {"value":0}
+  v61:bool = compare.eq(v59,v60)
+  v62:usize = const() {"value":40}
+  v63:usize = const() {"value":8}
+  v64:u64 = call(start_t,v62,v63) {"function":"rt_owner_get"}
+  v65:usize = const() {"value":48}
+  v66:usize = const() {"value":8}
+  v67:u64 = call(start_t,v65,v66) {"function":"rt_owner_get"}
+  v68:bool = compare.le(v64,v67)
+  v69:usize = const() {"value":48}
+  v70:usize = const() {"value":8}
+  v71:u64 = call(start_t,v69,v70) {"function":"rt_owner_get"}
+  v72:u64 = const() {"value":18446744073709551600}
+  v73:bool = compare.lt(v71,v72)
+  v74:usize = const() {"value":112}
+  v75:usize = const() {"value":8}
+  v76:u64 = call(start_t,v74,v75) {"function":"rt_owner_get"}
+  v77:u64 = const() {"value":1}
+  v78:bool = compare.ge(v76,v77)
+  v79:usize = const() {"value":120}
+  v80:usize = const() {"value":160}
+  v81:bool = call(start_t,v79,v80) {"function":"rt_owner_zero_check"}
+  v82:bool = bool.and(v49,v51)
+  v83:bool = bool.and(v82,v56)
+  v84:bool = bool.and(v83,v61)
+  v85:bool = bool.and(v84,v68)
+  v86:bool = bool.and(v85,v73)
+  v87:bool = bool.and(v86,v44)
+  v88:bool = bool.and(v87,v24)
+  v89:bool = bool.and(v88,v78)
+  v90:bool = bool.and(v89,v81)
+  ret(v90)
+end
+fn sel_identity(start_s:readbuf,start_t:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_s:readbuf,start_t:readbuf)
+  v0:usize = const() {"value":8}
+  v1:usize = const() {"value":4}
+  v2:u64 = call(start_s,v0,v1) {"function":"rt_owner_get"}
+  v3:usize = const() {"value":72}
+  v4:usize = const() {"value":4}
+  v5:u64 = call(start_t,v3,v4) {"function":"rt_owner_get"}
+  v6:bool = compare.eq(v2,v5)
+  v7:usize = const() {"value":24}
+  v8:usize = const() {"value":4}
+  v9:u64 = call(start_s,v7,v8) {"function":"rt_owner_get"}
+  v10:usize = const() {"value":76}
+  v11:usize = const() {"value":4}
+  v12:u64 = call(start_t,v10,v11) {"function":"rt_owner_get"}
+  v13:bool = compare.eq(v9,v12)
+  v14:usize = const() {"value":32}
+  v15:usize = const() {"value":2}
+  v16:u64 = call(start_s,v14,v15) {"function":"rt_owner_get"}
+  v17:usize = const() {"value":80}
+  v18:usize = const() {"value":2}
+  v19:u64 = call(start_t,v17,v18) {"function":"rt_owner_get"}
+  v20:bool = compare.eq(v16,v19)
+  v21:bool = bool.and(v6,v13)
+  v22:bool = bool.and(v21,v20)
+  v23:usize = const() {"value":0}
+  branch v22 copy(start_s,start_t,v23) bad()
+block copy(copy_s:readbuf,copy_t:readbuf,copy_i:usize)
+  v24:usize = const() {"value":22}
+  v25:bool = compare.lt(copy_i,v24)
+  branch v25 byte(copy_s,copy_t,copy_i) done()
+block byte(byte_s:readbuf,byte_t:readbuf,byte_i:usize)
+  v26:usize = const() {"value":34}
+  v27:usize = int.add.wrap(byte_i,v26)
+  v28:u8 = buffer.load(byte_s,v27)
+  v29:usize = const() {"value":82}
+  v30:usize = int.add.wrap(byte_i,v29)
+  v31:u8 = buffer.load(byte_t,v30)
+  v32:bool = compare.eq(v28,v31)
+  v33:usize = const() {"value":1}
+  v34:usize = int.add.wrap(byte_i,v33)
+  branch v32 copy(byte_s,byte_t,v34) bad()
+block done()
+  v35:bool = const() {"value":true}
+  ret(v35)
+block bad()
+  v36:bool = const() {"value":false}
+  ret(v36)
+end
+fn rt_owner_state(b0_s:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(b0_s:readbuf)
+  v0:usize = const() {"value":4}
+  v1:usize = const() {"value":1}
+  v2:u64 = call(b0_s,v0,v1) {"function":"rt_owner_get"}
+  v3:usize = const() {"value":5}
+  v4:usize = const() {"value":1}
+  v5:u64 = call(b0_s,v3,v4) {"function":"rt_owner_get"}
+  v6:usize = const() {"value":6}
+  v7:usize = const() {"value":1}
+  v8:u64 = call(b0_s,v6,v7) {"function":"rt_owner_get"}
+  v9:usize = const() {"value":0}
+  v10:usize = const() {"value":4}
+  v11:u64 = call(b0_s,v9,v10) {"function":"rt_owner_get"}
+  v12:u64 = const() {"value":910382152}
+  v13:bool = compare.eq(v11,v12)
+  v14:u64 = const() {"value":4}
+  v15:bool = compare.le(v2,v14)
+  v16:u64 = const() {"value":1}
+  v17:bool = compare.le(v5,v16)
+  v18:bool = compare.le(v8,v5)
+  v19:usize = const() {"value":7}
+  v20:usize = const() {"value":1}
+  v21:u64 = call(b0_s,v19,v20) {"function":"rt_owner_get"}
+  v22:u64 = const() {"value":0}
+  v23:bool = compare.eq(v21,v22)
+  v24:usize = const() {"value":76}
+  v25:usize = const() {"value":128}
+  v26:bool = call(b0_s,v24,v25) {"function":"rt_owner_zero_check"}
+  v27:bool = bool.and(v13,v15)
+  v28:bool = bool.and(v27,v17)
+  v29:bool = bool.and(v28,v18)
+  v30:bool = bool.and(v29,v23)
+  v31:bool = bool.and(v30,v26)
+  branch v31 phase(b0_s,v2) no()
+block phase(b1_s:readbuf,b1_phase:u64)
+  v32:u64 = const() {"value":0}
+  v33:bool = compare.eq(b1_phase,v32)
+  branch v33 listen(b1_s) queue(b1_s,b1_phase)
+block listen(b2_s:readbuf)
+  v34:usize = const() {"value":4}
+  v35:usize = const() {"value":8}
+  v36:bool = call(b2_s,v34,v35) {"function":"rt_owner_zero_check"}
+  v37:usize = const() {"value":12}
+  v38:usize = const() {"value":640}
+  v39:bool = call(b2_s,v37,v38) {"function":"rt_owner_zero_check"}
+  v40:bool = bool.and(v36,v39)
+  ret(v40)
+block queue(b3_s:readbuf,b3_phase:u64)
+  v41:usize = const() {"value":64}
+  v42:usize = const() {"value":2}
+  v43:u64 = call(b3_s,v41,v42) {"function":"rt_owner_get"}
+  v44:usize = const() {"value":66}
+  v45:usize = const() {"value":2}
+  v46:u64 = call(b3_s,v44,v45) {"function":"rt_owner_get"}
+  v47:usize = const() {"value":68}
+  v48:usize = const() {"value":2}
+  v49:u64 = call(b3_s,v47,v48) {"function":"rt_owner_get"}
+  v50:usize = const() {"value":70}
+  v51:usize = const() {"value":2}
+  v52:u64 = call(b3_s,v50,v51) {"function":"rt_owner_get"}
+  v53:usize = const() {"value":30}
+  v54:usize = const() {"value":2}
+  v55:u64 = call(b3_s,v53,v54) {"function":"rt_owner_get"}
+  v56:bool = compare.le(v49,v46)
+  v57:bool = compare.le(v46,v43)
+  v58:u64 = const() {"value":512}
+  v59:bool = compare.le(v43,v58)
+  v60:u64 = int.add.wrap(v49,v52)
+  v61:bool = compare.le(v60,v46)
+  v62:u64 = const() {"value":1}
+  v63:bool = compare.ge(v55,v62)
+  v64:u64 = const() {"value":512}
+  v65:bool = compare.le(v55,v64)
+  v66:usize = const() {"value":32}
+  v67:usize = const() {"value":2}
+  v68:u64 = call(b3_s,v66,v67) {"function":"rt_owner_get"}
+  v69:u64 = const() {"value":0}
+  v70:bool = compare.ne(v68,v69)
+  v71:bool = bool.and(v56,v57)
+  v72:bool = bool.and(v71,v59)
+  v73:bool = bool.and(v72,v61)
+  v74:bool = bool.and(v73,v63)
+  v75:bool = bool.and(v74,v65)
+  v76:bool = bool.and(v75,v70)
+  branch v76 tail(b3_s,b3_phase,v43) no()
+block tail(b4_s:readbuf,b4_phase:u64,b4_q:u64)
+  v77:u64 = const() {"value":128}
+  v78:u64 = int.add.wrap(v77,b4_q)
+  v79:usize = int.cast(v78) {"mode":"wrap"}
+  v80:usize = const() {"value":640}
+  v81:bool = call(b4_s,v79,v80) {"function":"rt_owner_zero_check"}
+  branch v81 states(b4_s,b4_phase) no()
+block states(b5_s:readbuf,b5_phase:u64)
+  v82:u64 = const() {"value":1}
+  v83:bool = compare.eq(b5_phase,v82)
+  branch v83 syn(b5_s) not_syn(b5_s,b5_phase)
+block syn(b6_s:readbuf)
+  v84:usize = const() {"value":8}
+  v85:usize = const() {"value":4}
+  v86:u64 = call(b6_s,v84,v85) {"function":"rt_owner_get"}
+  v87:usize = const() {"value":24}
+  v88:usize = const() {"value":4}
+  v89:u64 = call(b6_s,v87,v88) {"function":"rt_owner_get"}
+  v90:usize = const() {"value":12}
+  v91:usize = const() {"value":4}
+  v92:u64 = call(b6_s,v90,v91) {"function":"rt_owner_get"}
+  v93:bool = compare.eq(v92,v86)
+  v94:usize = const() {"value":16}
+  v95:usize = const() {"value":4}
+  v96:u64 = call(b6_s,v94,v95) {"function":"rt_owner_get"}
+  v97:u64 = const() {"value":1}
+  v98:u64 = int.add.wrap(v86,v97)
+  v99:u64 = const() {"value":4294967295}
+  v100:u64 = bit.and(v98,v99)
+  v101:bool = compare.eq(v96,v100)
+  v102:usize = const() {"value":20}
+  v103:usize = const() {"value":4}
+  v104:u64 = call(b6_s,v102,v103) {"function":"rt_owner_get"}
+  v105:u64 = const() {"value":1}
+  v106:u64 = int.add.wrap(v89,v105)
+  v107:u64 = const() {"value":4294967295}
+  v108:u64 = bit.and(v106,v107)
+  v109:bool = compare.eq(v104,v108)
+  v110:usize = const() {"value":64}
+  v111:usize = const() {"value":4}
+  v112:u64 = call(b6_s,v110,v111) {"function":"rt_owner_get"}
+  v113:u64 = const() {"value":0}
+  v114:bool = compare.eq(v112,v113)
+  v115:usize = const() {"value":68}
+  v116:usize = const() {"value":4}
+  v117:u64 = call(b6_s,v115,v116) {"function":"rt_owner_get"}
+  v118:u64 = const() {"value":0}
+  v119:bool = compare.eq(v117,v118)
+  v120:usize = const() {"value":5}
+  v121:usize = const() {"value":2}
+  v122:u64 = call(b6_s,v120,v121) {"function":"rt_owner_get"}
+  v123:u64 = const() {"value":0}
+  v124:bool = compare.eq(v122,v123)
+  v125:usize = const() {"value":72}
+  v126:usize = const() {"value":4}
+  v127:u64 = call(b6_s,v125,v126) {"function":"rt_owner_get"}
+  v128:bool = compare.eq(v127,v86)
+  v129:bool = bool.and(v93,v101)
+  v130:bool = bool.and(v129,v109)
+  v131:bool = bool.and(v130,v114)
+  v132:bool = bool.and(v131,v119)
+  v133:bool = bool.and(v132,v124)
+  v134:bool = bool.and(v133,v128)
+  ret(v134)
+block not_syn(b7_s:readbuf,b7_phase:u64)
+  v135:u64 = const() {"value":4}
+  v136:bool = compare.eq(b7_phase,v135)
+  branch v136 closed(b7_s) live(b7_s,b7_phase)
+block closed(b8_s:readbuf)
+  v137:usize = const() {"value":16}
+  v138:usize = const() {"value":4}
+  v139:u64 = call(b8_s,v137,v138) {"function":"rt_owner_get"}
+  v140:usize = const() {"value":64}
+  v141:usize = const() {"value":4}
+  v142:u64 = call(b8_s,v140,v141) {"function":"rt_owner_get"}
+  v143:u64 = const() {"value":0}
+  v144:bool = compare.eq(v142,v143)
+  v145:usize = const() {"value":68}
+  v146:usize = const() {"value":4}
+  v147:u64 = call(b8_s,v145,v146) {"function":"rt_owner_get"}
+  v148:u64 = const() {"value":0}
+  v149:bool = compare.eq(v147,v148)
+  v150:usize = const() {"value":12}
+  v151:usize = const() {"value":4}
+  v152:u64 = call(b8_s,v150,v151) {"function":"rt_owner_get"}
+  v153:bool = compare.eq(v152,v139)
+  v154:usize = const() {"value":72}
+  v155:usize = const() {"value":4}
+  v156:u64 = call(b8_s,v154,v155) {"function":"rt_owner_get"}
+  v157:bool = compare.eq(v156,v139)
+  v158:bool = bool.and(v144,v149)
+  v159:bool = bool.and(v158,v153)
+  v160:bool = bool.and(v159,v157)
+  ret(v160)
+block live(b9_s:readbuf,b9_phase:u64)
+  v161:u64 = const() {"value":2}
+  v162:bool = compare.eq(b9_phase,v161)
+  branch v162 est(b9_s) last(b9_s)
+block est(b10_s:readbuf)
+  v163:usize = const() {"value":70}
+  v164:usize = const() {"value":2}
+  v165:u64 = call(b10_s,v163,v164) {"function":"rt_owner_get"}
+  v166:usize = const() {"value":16}
+  v167:usize = const() {"value":4}
+  v168:u64 = call(b10_s,v166,v167) {"function":"rt_owner_get"}
+  v169:usize = const() {"value":12}
+  v170:usize = const() {"value":4}
+  v171:u64 = call(b10_s,v169,v170) {"function":"rt_owner_get"}
+  v172:u64 = int.sub.wrap(v168,v171)
+  v173:u64 = const() {"value":4294967295}
+  v174:u64 = bit.and(v172,v173)
+  v175:usize = const() {"value":6}
+  v176:usize = const() {"value":1}
+  v177:u64 = call(b10_s,v175,v176) {"function":"rt_owner_get"}
+  v178:u64 = const() {"value":0}
+  v179:bool = compare.eq(v177,v178)
+  v180:bool = compare.le(v174,v165)
+  v181:bool = bool.and(v179,v180)
+  branch v181 est_amount(b10_s,v165,v174) no()
+block est_amount(b11_s:readbuf,b11_amount:u64,b11_flight:u64)
+  v182:u64 = const() {"value":0}
+  v183:bool = compare.eq(b11_amount,v182)
+  branch v183 idle(b11_s,b11_flight) pending(b11_s,b11_amount,b11_flight)
+block idle(b12_s:readbuf,b12_flight:u64)
+  v184:u64 = const() {"value":0}
+  v185:bool = compare.eq(b12_flight,v184)
+  v186:usize = const() {"value":68}
+  v187:usize = const() {"value":2}
+  v188:u64 = call(b12_s,v186,v187) {"function":"rt_owner_get"}
+  v189:u64 = const() {"value":0}
+  v190:bool = compare.eq(v188,v189)
+  v191:usize = const() {"value":72}
+  v192:usize = const() {"value":4}
+  v193:u64 = call(b12_s,v191,v192) {"function":"rt_owner_get"}
+  v194:usize = const() {"value":16}
+  v195:usize = const() {"value":4}
+  v196:u64 = call(b12_s,v194,v195) {"function":"rt_owner_get"}
+  v197:bool = compare.eq(v193,v196)
+  v198:bool = bool.and(v185,v190)
+  v199:bool = bool.and(v198,v197)
+  ret(v199)
+block pending(b13_s:readbuf,b13_amount:u64,b13_flight:u64)
+  v200:usize = const() {"value":72}
+  v201:usize = const() {"value":4}
+  v202:u64 = call(b13_s,v200,v201) {"function":"rt_owner_get"}
+  v203:u64 = const() {"value":1}
+  v204:bool = compare.ge(b13_flight,v203)
+  v205:usize = const() {"value":68}
+  v206:usize = const() {"value":2}
+  v207:u64 = call(b13_s,v205,v206) {"function":"rt_owner_get"}
+  v208:u64 = int.add.wrap(v207,b13_amount)
+  v209:usize = const() {"value":66}
+  v210:usize = const() {"value":2}
+  v211:u64 = call(b13_s,v209,v210) {"function":"rt_owner_get"}
+  v212:bool = compare.eq(v208,v211)
+  v213:u64 = int.add.wrap(v202,b13_amount)
+  v214:u64 = const() {"value":4294967295}
+  v215:u64 = bit.and(v213,v214)
+  v216:usize = const() {"value":16}
+  v217:usize = const() {"value":4}
+  v218:u64 = call(b13_s,v216,v217) {"function":"rt_owner_get"}
+  v219:bool = compare.eq(v215,v218)
+  v220:usize = const() {"value":12}
+  v221:usize = const() {"value":4}
+  v222:u64 = call(b13_s,v220,v221) {"function":"rt_owner_get"}
+  v223:u64 = int.sub.wrap(v222,v202)
+  v224:u64 = const() {"value":4294967295}
+  v225:u64 = bit.and(v223,v224)
+  v226:bool = compare.le(v225,b13_amount)
+  v227:bool = bool.and(v204,v212)
+  v228:bool = bool.and(v227,v219)
+  v229:bool = bool.and(v228,v226)
+  ret(v229)
+block last(b14_s:readbuf)
+  v230:usize = const() {"value":70}
+  v231:usize = const() {"value":2}
+  v232:u64 = call(b14_s,v230,v231) {"function":"rt_owner_get"}
+  v233:usize = const() {"value":72}
+  v234:usize = const() {"value":4}
+  v235:u64 = call(b14_s,v233,v234) {"function":"rt_owner_get"}
+  v236:u64 = const() {"value":1}
+  v237:u64 = int.add.wrap(v232,v236)
+  v238:usize = const() {"value":16}
+  v239:usize = const() {"value":4}
+  v240:u64 = call(b14_s,v238,v239) {"function":"rt_owner_get"}
+  v241:usize = const() {"value":12}
+  v242:usize = const() {"value":4}
+  v243:u64 = call(b14_s,v241,v242) {"function":"rt_owner_get"}
+  v244:u64 = int.sub.wrap(v240,v243)
+  v245:u64 = const() {"value":4294967295}
+  v246:u64 = bit.and(v244,v245)
+  v247:usize = const() {"value":5}
+  v248:usize = const() {"value":2}
+  v249:u64 = call(b14_s,v247,v248) {"function":"rt_owner_get"}
+  v250:u64 = const() {"value":257}
+  v251:bool = compare.eq(v249,v250)
+  v252:usize = const() {"value":66}
+  v253:usize = const() {"value":2}
+  v254:u64 = call(b14_s,v252,v253) {"function":"rt_owner_get"}
+  v255:usize = const() {"value":64}
+  v256:usize = const() {"value":2}
+  v257:u64 = call(b14_s,v255,v256) {"function":"rt_owner_get"}
+  v258:bool = compare.eq(v254,v257)
+  v259:usize = const() {"value":68}
+  v260:usize = const() {"value":2}
+  v261:u64 = call(b14_s,v259,v260) {"function":"rt_owner_get"}
+  v262:u64 = int.add.wrap(v261,v232)
+  v263:usize = const() {"value":66}
+  v264:usize = const() {"value":2}
+  v265:u64 = call(b14_s,v263,v264) {"function":"rt_owner_get"}
+  v266:bool = compare.eq(v262,v265)
+  v267:u64 = const() {"value":1}
+  v268:bool = compare.ge(v246,v267)
+  v269:bool = compare.le(v246,v237)
+  v270:u64 = int.add.wrap(v235,v237)
+  v271:u64 = const() {"value":4294967295}
+  v272:u64 = bit.and(v270,v271)
+  v273:bool = compare.eq(v272,v240)
+  v274:u64 = int.sub.wrap(v243,v235)
+  v275:u64 = const() {"value":4294967295}
+  v276:u64 = bit.and(v274,v275)
+  v277:bool = compare.le(v276,v232)
+  v278:bool = bool.and(v251,v258)
+  v279:bool = bool.and(v278,v266)
+  v280:bool = bool.and(v279,v268)
+  v281:bool = bool.and(v280,v269)
+  v282:bool = bool.and(v281,v273)
+  v283:bool = bool.and(v282,v277)
+  ret(v283)
+block no()
+  v284:bool = const() {"value":false}
+  ret(v284)
+end
+fn rt_bound_peer(b0_s:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(b0_s:readbuf)
+  v0:usize = const() {"value":34}
+  v1:u8 = buffer.load(b0_s,v0)
+  v2:u64 = int.cast(v1) {"mode":"wrap"}
+  v3:u64 = const() {"value":1}
+  v4:u64 = bit.and(v2,v3)
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  v7:u64 = const() {"value":34}
+  v8:u64 = const() {"value":0}
+  branch v6 mac(b0_s,v7,v8) no()
+block mac(b1_s:readbuf,b1_i:u64,b1_bits:u64)
+  v9:u64 = const() {"value":40}
+  v10:bool = compare.lt(b1_i,v9)
+  branch v10 mac_byte(b1_s,b1_i,b1_bits) mac_done(b1_s,b1_bits)
+block mac_byte(b2_s:readbuf,b2_i:u64,b2_bits:u64)
+  v11:u64 = const() {"value":1}
+  v12:u64 = int.add.wrap(b2_i,v11)
+  v13:usize = int.cast(b2_i) {"mode":"wrap"}
+  v14:u8 = buffer.load(b2_s,v13)
+  v15:u64 = int.cast(v14) {"mode":"wrap"}
+  v16:u64 = bit.or(b2_bits,v15)
+  jump mac(b2_s,v12,v16)
+block mac_done(b3_s:readbuf,b3_bits:u64)
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.ne(b3_bits,v17)
+  v19:usize = const() {"value":40}
+  v20:u8 = buffer.load(b3_s,v19)
+  v21:u64 = int.cast(v20) {"mode":"wrap"}
+  v22:u64 = const() {"value":255}
+  v23:bool = compare.ne(v21,v22)
+  v24:bool = bool.and(v18,v23)
+  v25:u64 = const() {"value":0}
+  v26:u64 = const() {"value":0}
+  v27:u64 = const() {"value":0}
+  v28:u64 = const() {"value":0}
+  branch v24 ip(b3_s,v25,v26,v27,v28) no()
+block ip(b4_s:readbuf,b4_i:u64,b4_bits:u64,b4_diff:u64,b4_loopdiff:u64)
+  v29:u64 = const() {"value":16}
+  v30:bool = compare.lt(b4_i,v29)
+  branch v30 ip_byte(b4_s,b4_i,b4_bits,b4_diff,b4_loopdiff) done(b4_bits,b4_diff,b4_loopdiff)
+block ip_byte(b5_s:readbuf,b5_i:u64,b5_bits:u64,b5_diff:u64,b5_loopdiff:u64)
+  v31:u64 = const() {"value":0}
+  v32:bool = compare.eq(b5_i,v31)
+  v33:u64 = const() {"value":15}
+  v34:bool = compare.eq(b5_i,v33)
+  v35:u64 = const() {"value":253}
+  v36:u64 = const() {"value":2}
+  v37:u64 = const() {"value":0}
+  v38:u64 = select(v34,v36,v37)
+  v39:u64 = select(v32,v35,v38)
+  v40:u64 = const() {"value":1}
+  v41:u64 = const() {"value":0}
+  v42:u64 = select(v34,v40,v41)
+  v43:u64 = const() {"value":40}
+  v44:u64 = int.add.wrap(v43,b5_i)
+  v45:usize = int.cast(v44) {"mode":"wrap"}
+  v46:u8 = buffer.load(b5_s,v45)
+  v47:u64 = int.cast(v46) {"mode":"wrap"}
+  v48:u64 = const() {"value":1}
+  v49:u64 = int.add.wrap(b5_i,v48)
+  v50:u64 = bit.or(b5_bits,v47)
+  v51:u64 = bit.xor(v47,v39)
+  v52:u64 = bit.or(b5_diff,v51)
+  v53:u64 = bit.xor(v47,v42)
+  v54:u64 = bit.or(b5_loopdiff,v53)
+  jump ip(b5_s,v49,v50,v52,v54)
+block done(b6_bits:u64,b6_diff:u64,b6_loopdiff:u64)
+  v55:u64 = const() {"value":0}
+  v56:bool = compare.ne(b6_bits,v55)
+  v57:u64 = const() {"value":0}
+  v58:bool = compare.ne(b6_diff,v57)
+  v59:u64 = const() {"value":0}
+  v60:bool = compare.ne(b6_loopdiff,v59)
+  v61:bool = bool.and(v56,v58)
+  v62:bool = bool.and(v61,v60)
+  ret(v62)
+block no()
+  v63:bool = const() {"value":false}
+  ret(v63)
+end
+fn rt_owner_get(b0_s:readbuf,b0_at:usize,b0_width:usize) -> (u64) effects(read,trap) entry(start)
+block start(b0_s:readbuf,b0_at:usize,b0_width:usize)
+  v0:usize = const() {"value":0}
+  v1:u64 = const() {"value":0}
+  jump loop(b0_s,b0_at,b0_width,v0,v1)
+block loop(b1_p:readbuf,b1_base:usize,b1_count:usize,b1_i:usize,b1_acc:u64)
+  v2:bool = compare.lt(b1_i,b1_count)
+  branch v2 byte(b1_p,b1_base,b1_count,b1_i,b1_acc) done(b1_acc)
+block byte(b2_p:readbuf,b2_base:usize,b2_count:usize,b2_i:usize,b2_acc:u64)
+  v3:usize = int.add.wrap(b2_base,b2_i)
+  v4:u8 = buffer.load(b2_p,v3)
+  v5:u64 = int.cast(v4) {"mode":"wrap"}
+  v6:u64 = const() {"value":8}
+  v7:u64 = int.cast(b2_i) {"mode":"wrap"}
+  v8:u64 = int.mul.wrap(v7,v6)
+  v9:u64 = int.shl.checked(v5,v8)
+  v10:u64 = bit.or(b2_acc,v9)
+  v11:usize = const() {"value":1}
+  v12:usize = int.add.wrap(b2_i,v11)
+  jump loop(b2_p,b2_base,b2_count,v12,v10)
+block done(b3_value:u64)
+  ret(b3_value)
+end
+fn rt_owner_zero_check(b0_s:readbuf,b0_at:usize,b0_end:usize) -> (bool) effects(read,trap) entry(start)
+block start(b0_s:readbuf,b0_at:usize,b0_end:usize)
+  jump loop(b0_s,b0_at,b0_end)
+block loop(b1_p:readbuf,b1_i:usize,b1_e:usize)
+  v0:bool = compare.lt(b1_i,b1_e)
+  branch v0 byte(b1_p,b1_i,b1_e) done()
+block byte(b2_p:readbuf,b2_i:usize,b2_e:usize)
+  v1:usize = const() {"value":1}
+  v2:usize = int.add.wrap(b2_i,v1)
+  v3:u8 = buffer.load(b2_p,b2_i)
+  v4:u64 = int.cast(v3) {"mode":"wrap"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  branch v6 loop(b2_p,v2,b2_e) bad()
+block done()
+  v7:bool = const() {"value":true}
+  ret(v7)
+block bad()
+  v8:bool = const() {"value":false}
+  ret(v8)
+end
+fn sel_sum(b0_buf:readbuf,b0_first:usize,b0_end:usize,b0_seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(b0_buf:readbuf,b0_first:usize,b0_end:usize,b0_seed:u64)
+  jump loop(b0_buf,b0_first,b0_end,b0_seed)
+block loop(b1_l_b:readbuf,b1_l_i:usize,b1_l_e:usize,b1_l_s:u64)
+  l_more:bool = compare.lt(b1_l_i,b1_l_e)
+  branch l_more high(b1_l_b,b1_l_i,b1_l_e,b1_l_s) fold(b1_l_s)
+block high(b2_h_b:readbuf,b2_h_i:usize,b2_h_e:usize,b2_h_s:u64)
+  h_byte:u8 = buffer.load(b2_h_b,b2_h_i)
+  h_value:u64 = int.cast(h_byte) {"mode":"wrap"}
+  h_eight:u64 = const() {"value":8}
+  h_high:u64 = int.shl.checked(h_value,h_eight)
+  h_sum:u64 = int.add.wrap(b2_h_s,h_high)
+  h_one:usize = const() {"value":1}
+  h_next:usize = int.add.wrap(b2_h_i,h_one)
+  h_more:bool = compare.lt(h_next,b2_h_e)
+  branch h_more low(b2_h_b,h_next,b2_h_e,h_sum) fold(h_sum)
+block low(b3_o_b:readbuf,b3_o_i:usize,b3_o_e:usize,b3_o_s:u64)
+  o_byte:u8 = buffer.load(b3_o_b,b3_o_i)
+  o_value:u64 = int.cast(o_byte) {"mode":"wrap"}
+  o_sum:u64 = int.add.wrap(b3_o_s,o_value)
+  o_one:usize = const() {"value":1}
+  o_next:usize = int.add.wrap(b3_o_i,o_one)
+  jump loop(b3_o_b,o_next,b3_o_e,o_sum)
+block fold(b4_f_s:u64)
+  f_mask:u64 = const() {"value":65535}
+  f_sixteen:u64 = const() {"value":16}
+  f_lo:u64 = bit.and(b4_f_s,f_mask)
+  f_hi:u64 = int.shr.checked(b4_f_s,f_sixteen)
+  f_sum:u64 = int.add.wrap(f_lo,f_hi)
+  f_low:u64 = bit.and(f_sum,f_mask)
+  f_high:u64 = int.shr.checked(f_sum,f_sixteen)
+  f_value:u64 = int.add.wrap(f_low,f_high)
+  ret(f_value)
+end
