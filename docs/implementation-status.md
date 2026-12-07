@@ -933,6 +933,55 @@ state. This increment does not qualify executable-pin integration, arbitrary
 faultable copying, concurrent unmap, SMP, general ssize_t, or the separate
 native openat/exec composition. Full Linux acceptance remains HOLD.
 
+## Native openat through actual file exec/reexec
+
+`src/x86_vfs_open_syscalls.hepta` replaces the bounded staged openat coordinator
+with one native Core call. Its immutable q224 contains the actual saved128 and
+original dynamic namespace96; it reads the fixed user4096 and publishes into
+exclusive state8992 or state9024. HIA captures the pathname, validates the full
+canonical graph and namespace, selects the lowest FD/OFD, checks generations,
+preserves error order, validates the optional executable pin, enforces ETXTBSY,
+and performs O_TRUNC/allocation. All admission completes before publication.
+The 9024 pin remains read only; the 8992 shape never reads beyond its end.
+
+The closure has 26 functions and 124 blocks, with 35,050 native text bytes.
+Fifteen canonical helpers retain their original bodies with private names;
+namespace, component and pin helpers have explicit view/offset adapters. The
+remaining assembly copies the explicit 224-byte packet, passes the three views,
+sign-extends the bounded result and enters the outer dispatcher. Shared arch
+sources and the original unsupported raw-capture/file-exec guard are unchanged.
+
+All three final main Make targets pass. Host evidence has 6045 complete-state
+differential cases, 64 protected-memory calls and 16 compiled semantic controls.
+The Linux worker makes 138 openat comparisons within 384 actual raw operations;
+three host-kernel pathname/full-capacity ordering differences remain explicit.
+A real process executes a private writable ELF for the executable-pin probes.
+The initial EACCES probe failure and its exact observer source are retained;
+the corrected fixture does not change production HIA bytes.
+
+Six basic workloads on PC/Q35 produce 12 positive runs, 918 raw captures/returns
+and 150 openat calls with complete 8992-byte state comparisons. Six compiled
+controls on both machines add 12 detected runs, 398 captures and 112 openat
+observations. The separate actual raw exec/reexec composition performs 20
+positive runs, 1292 captures, 1272 selected returns, 20 terminal exits and 44
+real exec publications. Its 300 openat calls compare full state9024, including
+76 ETXTBSY results and unchanged pin bytes. There are 44 distinct new-ELF entry
+snapshots and 694 subsequent snapshot reads; these are separate measurements.
+
+`validation/native-vfs-open-syscalls-20261207/` retains 2630 original payloads
+plus their manifest, including all four development campaigns. Independent root
+readback verifies every original, 852 complete native-object bindings across
+22 ELF64/Multiboot images, all 44 raw streams and 562 openat observations. It
+rereads the 25 host, 139 basic and 160 exec inputs and verifies that CI covers
+all 176 unique repository inputs. A separate review makes 44 direct native
+calls using manually constructed bytes: 33 ordinary and eleven protected.
+
+This qualification composes the new openat entry with the original raw terminal,
+selected exec frame, scalar/F_SETFD and dup/close entries. The canonical F_DUPFD
+and separate single-call read/write owner retain their own profiles. General
+namespace, faultable user pointers, concurrent mutation, process-owned lifetime,
+fallible exec rollback and full Linux acceptance remain open.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed
