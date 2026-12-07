@@ -1,0 +1,120 @@
+name: Native HIA raw SYSCALL capture and full integer return
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-syscall-capture.yml
+      - Makefile
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-syscall-capture-toolchain-lock.json
+      - compatibility/hia-user-frame-toolchain-lock.json
+      - src/x86_native_syscall_dispatch.hepta
+      - src/x86_syscall_setup.hepta
+      - tests/build_guest_fcntl.py
+      - tests/build_guest_io.py
+      - tests/build_guest_pio.py
+      - tests/build_guest_pwrite.py
+      - tests/build_syscall_capture_compiler_control.py
+      - tests/fixtures/x86_syscall_capture.S
+      - tests/fixtures/x86_syscall_capture_callback.hepta
+      - tests/fixtures/x86_user_frame_return.ld
+      - tests/test_boot.py
+      - tests/test_guest_fcntl.py
+      - tests/test_guest_io.py
+      - tests/test_guest_native_syscall_setup.py
+      - tests/test_guest_pio.py
+      - tests/test_x86_syscall_capture.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_syscall_capture.py
+      - tools/bootstrap_hia_user_frame.py
+      - tools/hia_syscall_capture_overlay.py
+      - tools/hia_user_frame_overlay.py
+      - tools/native_syscall_capture.mk
+  pull_request:
+    paths:
+      - .github/workflows/native-syscall-capture.yml
+      - Makefile
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-syscall-capture-toolchain-lock.json
+      - compatibility/hia-user-frame-toolchain-lock.json
+      - src/x86_native_syscall_dispatch.hepta
+      - src/x86_syscall_setup.hepta
+      - tests/build_guest_fcntl.py
+      - tests/build_guest_io.py
+      - tests/build_guest_pio.py
+      - tests/build_guest_pwrite.py
+      - tests/build_syscall_capture_compiler_control.py
+      - tests/fixtures/x86_syscall_capture.S
+      - tests/fixtures/x86_syscall_capture_callback.hepta
+      - tests/fixtures/x86_user_frame_return.ld
+      - tests/test_boot.py
+      - tests/test_guest_fcntl.py
+      - tests/test_guest_io.py
+      - tests/test_guest_native_syscall_setup.py
+      - tests/test_guest_pio.py
+      - tests/test_x86_syscall_capture.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_syscall_capture.py
+      - tools/bootstrap_hia_user_frame.py
+      - tools/hia_syscall_capture_overlay.py
+      - tools/hia_user_frame_overlay.py
+      - tools/native_syscall_capture.mk
+permissions:
+  contents: read
+jobs:
+  native-syscall-capture:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install the recorded emulator and build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - name: Trust only the two checked-out repositories
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Reproduce independent base, user-frame and SYSCALL profiles
+        run: |
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/kernel-compiler --output build/user-frame-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/kernel-compiler --output build/syscall-capture-compiler
+      - name: Execute all source-bound inputs, compiler controls and paired DF probes
+        run: |
+          make test-x86-syscall-capture PYTHON=python3 \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler \
+            HEPTA_SYSCALL_CAPTURE_UPSTREAM_ROOT=.upstream/hepta-kernel \
+            HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_SYSCALL_CAPTURE_OUTPUT=build/native-syscall-capture
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-syscall-capture-${{ github.sha }}
+          path: |
+            build/native-syscall-capture/
+            build/syscall-capture-compiler/
+            build/user-frame-compiler/
+            build/kernel-compiler/kernel-bootstrap-report.json
+            build/kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

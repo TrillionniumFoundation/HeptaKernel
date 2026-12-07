@@ -1,0 +1,54 @@
+{
+  "additional_native_executions": 0,
+  "additional_qemu_executions": 0,
+  "candidate": "0d5d64752471cded6fb54247c74c89634c7ef465",
+  "checks": {
+    "frozen_before_after_equal": true,
+    "frozen_project_inputs": 25,
+    "guest_report_uncompressed_sha256": "930d2c3477d11f2228e3e33d4447d3653fc6dbb2c6f959bf36c7404bf20d2926",
+    "record_frames_and_traces_rebound": 420,
+    "retained_original_files_rehashed": 1505
+  },
+  "findings": [
+    "Export begins SWAPGS. First memory operation exchanges RSP with trusted active GS+8; no scratch GPR or user-stack memory access precedes capture.",
+    "Five synthetic user-return words plus fifteen GPR pushes yield the declared r15..rax/RIP/CS/RFLAGS/RSP/SS 160-byte frame. RCX and R11 are architectural SYSCALL clobbers.",
+    "Capture precedes CLD. Both frame guards validate whole lower-half frame extent, current CS/SS/IF, full saved selectors, RIP/RSP and allowed/required flags. Selected-frame checks occur before assigning RSP and restoring GPRs.",
+    "GS descriptor checks follow the unavoidable first exchange. The declared mapped, exclusive descriptor and owned stack are preconditions, not capabilities proved by pointer geometry.",
+    "Descriptor stack slot is restored to raw-frame+160 before callback. Callback result is revalidated; SWAPGS immediately precedes IRETQ. Pre-callback failures do not invoke VFS or publish its canonical state.",
+    "Existing observer binds precise raw/selected frame contents, hardware exception vector/error/RIP/RSP/GPRs, actual user GS behavior, and distinct mutant causes. Non-detecting direct deleted-CLD experiment is retained FAIL and excluded from 210 accepted runs."
+  ],
+  "full_linux_acceptance": "HOLD",
+  "limitations": [
+    "Read-only source and retained evidence review; no new compiler or guest executions.",
+    "No physical hardware, complete compiler correctness, general ownership proof, mixed IRQ/NMI or full Linux acceptance is claimed."
+  ],
+  "observed_existing_report_counts": {
+    "cases": 192,
+    "controls": 14,
+    "paired_df_controls": 2,
+    "paired_df_probes": 2,
+    "total": 210
+  },
+  "reviewed_sources": [
+    "tools/hia_syscall_capture_overlay.py",
+    "tools/bootstrap_hia_syscall_capture.py",
+    "src/x86_native_syscall_dispatch.hepta",
+    "tests/fixtures/x86_syscall_capture_callback.hepta",
+    "tests/fixtures/x86_syscall_capture.S",
+    "tests/test_x86_syscall_capture.py",
+    "compatibility/hia-syscall-capture-toolchain-lock.json",
+    "docs/native-syscall-capture.md"
+  ],
+  "reviewer": "vfs_exec independent of native_irq implementation",
+  "schema": "heptakernel.native-syscall-capture-vfs-independent-review.v1",
+  "status": "NO_BLOCKING_FINDINGS_WITHIN_DECLARED_CONTRACT",
+  "vfs_integration_requirements": [
+    "Use a dedicated descriptor {callback, kernelTop}; install its lower-half supervisor-owned address in IA32_KERNEL_GS_BASE before user entry. Do not share RF/PIT/e1000 GS layouts.",
+    "KernelTop must be lower-half, 16-byte aligned, mapped and have enough owned writable space for the 160-byte frame, callback return address and downstream calls. Keep initial user GS context and both GS bases stable through callback.",
+    "LSTAR points directly to native capture export. The old assembly gopen_entry capture and old standalone return terminal must not participate in the new path.",
+    "A separate HIA adapter maps the raw frame into canonical VFS syscall arguments; enforce VFS-specific RSP/RFLAGS/return-site and RCX/R11 duplication constraints before dispatch or canonical publication.",
+    "Only callback-owned lower-half, 16-byte aligned, fully mapped selected frame may be returned. No task/TLS context switch, IRQ/NMI nesting, preemption or descriptor reuse is implied.",
+    "A fatal guard failure may leave GS swapped and the first exchange slot unrestored; do not resume or reuse that failed entry as an ordinary errno return.",
+    "Any deliberate post-dispatch return corruption occurs after an otherwise completed syscall; tests must distinguish it from pre-dispatch refusal and may not claim canonical rollback."
+  ]
+}

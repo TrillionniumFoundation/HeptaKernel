@@ -149,6 +149,34 @@ flight ownership. Concurrent RX/TX coalescing, bursts, shared IRQs, timers,
 sockets and physical hardware remain open. Counts remain 264 HIA and 38
 non-HIA target sources; all 17 full gates and 422 full syscall rows are pending.
 
+## Native raw SYSCALL capture profile
+
+The independent profile from `0d5d647` and a fresh integration Make campaign
+each pass 210 PC/Q35 runs: 18 valid inputs with 78 completed user syscalls,
+174 exact refusals, 14 direct compiler-source controls and two positive plus
+two negative instrumented DF probes. All 25 source/build inputs match and are
+reread; every executing native text section is bound to its final image.
+The final main Make recipe remains identical after the independent INTx include.
+
+The raw export starts with SWAPGS and its first memory operation exchanges
+RSP with the dedicated GS descriptor. It captures a complete 160-byte integer
+frame before changing DF, validates the callback-selected frame, restores GPRs
+and returns through SWAPGS/IRET. Actual user MOV GS, an unmapped unaligned
+incoming stack, repeated calls and selected-frame returns are observed.
+The native compiler was separately bootstrapped and qualified; main reuses
+that exact retained compiler and freshly rebuilds all control/probe compilers.
+The 36-guard lowering inventory is distinct from 22 dynamically observed guards.
+
+`validation/native-syscall-capture-20261207/` preserves complete original and
+fresh artifacts plus the independent VFS-agent source/evidence review, which
+adds zero runs. The direct deleted-CLD control remains a retained failed
+detection on QEMU; instrumented STD probes do not erase that limitation.
+Descriptor/stack mappings, nonalias and selected-frame lifetime remain caller
+preconditions. The existing VFS assembly entry is not replaced here; general
+IRQ/NMI composition, page-fault capture, SMP and physical hardware remain open.
+There are now 265 HIA and 38 non-HIA target source files; all 17 full gates
+and 422 complete syscall obligations remain pending.
+
 ## Actual fixed-Linux open-order reference
 
 A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned
@@ -227,7 +255,7 @@ applies only to its stated historical candidate.
 
 Qualified native integer-register return is adopted by anonymous-memory,
 canonical VFS and actual file-exec paths. The separate RF-aware profile now
-captures and returns from actual PIC/PIT IRQ0 at CPL0. Raw syscall/page-fault
+captures and returns from actual PIC/PIT IRQ0 at CPL0. General adoption of the qualified native syscall entry, raw page-fault
 capture, bootstrap, extended CPU state, general capture-stack ownership,
 nested interrupts and concurrent lifecycle semantics remain open.
 
