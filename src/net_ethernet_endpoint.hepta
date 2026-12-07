@@ -41,7 +41,16 @@ block ipv6_message(msg_frame:readbuf,msg_output:mutbuf,msg_unused:mutbuf)
   msg_size:usize = buffer.len(msg_frame)
   msg_need:usize = const() {"value":55}
   msg_enough:bool = compare.ge(msg_size,msg_need)
-  branch msg_enough ipv6_kind(msg_frame,msg_output,msg_unused) reject()
+  branch msg_enough ipv6_protocol(msg_frame,msg_output,msg_unused) reject()
+block ipv6_protocol(p6_frame:readbuf,p6_output:mutbuf,p6_unused:mutbuf)
+  p6_at:usize = const() {"value":20}
+  p6_next:u8 = buffer.load(p6_frame,p6_at)
+  p6_udp:u8 = const() {"value":17}
+  p6_match:bool = compare.eq(p6_next,p6_udp)
+  branch p6_match udp6(p6_frame,p6_output,p6_unused) ipv6_kind(p6_frame,p6_output,p6_unused)
+block udp6(udp6_frame:readbuf,udp6_output:mutbuf,udp6_unused:mutbuf)
+  udp6_result:u32 = call(udp6_frame,udp6_output,udp6_unused) {"function":"ethernet_udp6_reply"}
+  ret(udp6_result)
 block ipv6_kind(kind_frame:readbuf,kind_output:mutbuf,kind_unused:mutbuf)
   kind_at:usize = const() {"value":54}
   kind_type:u8 = buffer.load(kind_frame,kind_at)
@@ -1904,4 +1913,328 @@ block low_byte(low_byte_f:mutbuf,low_byte_i:usize,low_byte_e:usize,low_byte_sum:
 block done(done_sum:u64)
   done_result:u64 = call(done_sum) {"function":"e4_fold"}
   ret(done_result)
+end
+fn ethernet_udp6_reply(frame:readbuf,output:mutbuf,unused:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(frame:readbuf,output:mutbuf,unused:mutbuf)
+  size:usize = buffer.len(frame)
+  capacity:usize = buffer.len(output)
+  extra:usize = buffer.len(unused)
+  minimum:usize = const() {"value":62}
+  maximum:usize = const() {"value":1514}
+  zero:usize = const() {"value":0}
+  lower:bool = compare.ge(size,minimum)
+  upper:bool = compare.le(size,maximum)
+  space:bool = compare.ge(capacity,minimum)
+  empty:bool = compare.eq(extra,zero)
+  bounds:bool = bool.and(lower,upper)
+  args:bool = bool.and(space,empty)
+  valid:bool = bool.and(bounds,args)
+  bits:u8 = const() {"value":0}
+  branch valid mac(frame,output,size,capacity,zero,bits) reject()
+block mac(m_f:readbuf,m_o:mutbuf,m_n:usize,m_c:usize,m_i:usize,m_bits:u8)
+  m_six:usize = const() {"value":6}
+  m_more:bool = compare.lt(m_i,m_six)
+  branch m_more mac_byte(m_f,m_o,m_n,m_c,m_i,m_bits) header(m_f,m_o,m_n,m_c,m_bits)
+block mac_byte(b_f:readbuf,b_o:mutbuf,b_n:usize,b_c:usize,b_i:usize,b_bits:u8)
+  b_own:u64 = const() {"value":94781640299602}
+  b_eight:u64 = const() {"value":8}
+  b_index:u64 = int.cast(b_i) {"mode":"wrap"}
+  b_shift:u64 = int.mul.wrap(b_index,b_eight)
+  b_moved:u64 = int.shr.checked(b_own,b_shift)
+  b_want:u8 = int.cast(b_moved) {"mode":"wrap"}
+  b_actual:u8 = buffer.load(b_f,b_i)
+  b_same:bool = compare.eq(b_actual,b_want)
+  b_six:usize = const() {"value":6}
+  b_at:usize = int.add.wrap(b_i,b_six)
+  b_source:u8 = buffer.load(b_f,b_at)
+  b_combined:u8 = bit.or(b_bits,b_source)
+  b_one:usize = const() {"value":1}
+  b_next:usize = int.add.wrap(b_i,b_one)
+  branch b_same mac(b_f,b_o,b_n,b_c,b_next,b_combined) reject()
+block header(h_f:readbuf,h_o:mutbuf,h_n:usize,h_c:usize,h_bits:u8)
+  h_six:usize = const() {"value":6}
+  h_twelve:usize = const() {"value":12}
+  h_thirteen:usize = const() {"value":13}
+  h_fourteen:usize = const() {"value":14}
+  h_twenty:usize = const() {"value":20}
+  h_twentyone:usize = const() {"value":21}
+  h_mac:u8 = buffer.load(h_f,h_six)
+  h_eth_hi:u8 = buffer.load(h_f,h_twelve)
+  h_eth_lo:u8 = buffer.load(h_f,h_thirteen)
+  h_version:u8 = buffer.load(h_f,h_fourteen)
+  h_next:u8 = buffer.load(h_f,h_twenty)
+  h_hop:u8 = buffer.load(h_f,h_twentyone)
+  h_zero:u8 = const() {"value":0}
+  h_one:u8 = const() {"value":1}
+  h_86:u8 = const() {"value":134}
+  h_dd:u8 = const() {"value":221}
+  h_mask:u8 = const() {"value":240}
+  h_60:u8 = const() {"value":96}
+  h_udp:u8 = const() {"value":17}
+  h_group:u8 = bit.and(h_mac,h_one)
+  h_v:u8 = bit.and(h_version,h_mask)
+  h_a:bool = compare.eq(h_group,h_zero)
+  h_b:bool = compare.ne(h_bits,h_zero)
+  h_c1:bool = compare.eq(h_eth_hi,h_86)
+  h_d:bool = compare.eq(h_eth_lo,h_dd)
+  h_e:bool = compare.eq(h_v,h_60)
+  h_g:bool = compare.eq(h_next,h_udp)
+  h_j:bool = compare.ne(h_hop,h_zero)
+  h_ab:bool = bool.and(h_a,h_b)
+  h_cd:bool = bool.and(h_c1,h_d)
+  h_eg:bool = bool.and(h_e,h_g)
+  h_abcd:bool = bool.and(h_ab,h_cd)
+  h_egj:bool = bool.and(h_eg,h_j)
+  h_valid:bool = bool.and(h_abcd,h_egj)
+  h_z:usize = const() {"value":0}
+  h_true:bool = const() {"value":true}
+  branch h_valid addresses(h_f,h_o,h_n,h_c,h_z,h_zero,h_zero,h_true) reject()
+block addresses(a_f:readbuf,a_o:mutbuf,a_n:usize,a_c:usize,a_i:usize,a_bits:u8,a_diff:u8,a_loop:bool)
+  a_sixteen:usize = const() {"value":16}
+  a_more:bool = compare.lt(a_i,a_sixteen)
+  branch a_more address_byte(a_f,a_o,a_n,a_c,a_i,a_bits,a_diff,a_loop) source(a_f,a_o,a_n,a_c,a_bits,a_diff,a_loop)
+block address_byte(d_f:readbuf,d_o:mutbuf,d_n:usize,d_c:usize,d_i:usize,d_bits:u8,d_diff:u8,d_loop:bool)
+  d_src:usize = const() {"value":22}
+  d_dst:usize = const() {"value":38}
+  d_sa:usize = int.add.wrap(d_src,d_i)
+  d_da:usize = int.add.wrap(d_dst,d_i)
+  d_s:u8 = buffer.load(d_f,d_sa)
+  d_d:u8 = buffer.load(d_f,d_da)
+  d_zero:usize = const() {"value":0}
+  d_last:usize = const() {"value":15}
+  d_first:bool = compare.eq(d_i,d_zero)
+  d_final:bool = compare.eq(d_i,d_last)
+  d_fd:u8 = const() {"value":253}
+  d_two:u8 = const() {"value":2}
+  d_nil:u8 = const() {"value":0}
+  d_one:u8 = const() {"value":1}
+  d_tail:u8 = select(d_final,d_two,d_nil)
+  d_want:u8 = select(d_first,d_fd,d_tail)
+  d_match:bool = compare.eq(d_d,d_want)
+  d_lwant:u8 = select(d_final,d_one,d_nil)
+  d_lsame:bool = compare.eq(d_s,d_lwant)
+  d_lnext:bool = bool.and(d_loop,d_lsame)
+  d_bnext:u8 = bit.or(d_bits,d_s)
+  d_delta:u8 = bit.xor(d_s,d_want)
+  d_dnext:u8 = bit.or(d_diff,d_delta)
+  d_step:usize = const() {"value":1}
+  d_next:usize = int.add.wrap(d_i,d_step)
+  branch d_match addresses(d_f,d_o,d_n,d_c,d_next,d_bnext,d_dnext,d_lnext) reject()
+block source(s_f:readbuf,s_o:mutbuf,s_n:usize,s_c:usize,s_bits:u8,s_diff:u8,s_loop:bool)
+  s_at:usize = const() {"value":22}
+  s_byte:u8 = buffer.load(s_f,s_at)
+  s_multicast:u8 = const() {"value":255}
+  s_zero:u8 = const() {"value":0}
+  s_not_group:bool = compare.ne(s_byte,s_multicast)
+  s_nonzero:bool = compare.ne(s_bits,s_zero)
+  s_not_self:bool = compare.ne(s_diff,s_zero)
+  s_false:bool = const() {"value":false}
+  s_not_loop:bool = compare.eq(s_loop,s_false)
+  s_a:bool = bool.and(s_not_group,s_nonzero)
+  s_b:bool = bool.and(s_not_self,s_not_loop)
+  s_ok:bool = bool.and(s_a,s_b)
+  branch s_ok length(s_f,s_o,s_n,s_c) reject()
+block length(l_f:readbuf,l_o:mutbuf,l_n:usize,l_c:usize)
+  l_ip_at:usize = const() {"value":18}
+  l_udp_at:usize = const() {"value":58}
+  l_src_at:usize = const() {"value":54}
+  l_dst_at:usize = const() {"value":56}
+  l_ck_at:usize = const() {"value":60}
+  l_size:u64 = call(l_f,l_ip_at) {"function":"udp6_u16"}
+  l_ulen:u64 = call(l_f,l_udp_at) {"function":"udp6_u16"}
+  l_sport:u64 = call(l_f,l_src_at) {"function":"udp6_u16"}
+  l_dport:u64 = call(l_f,l_dst_at) {"function":"udp6_u16"}
+  l_ck:u64 = call(l_f,l_ck_at) {"function":"udp6_u16"}
+  l_header:u64 = const() {"value":54}
+  l_min:u64 = const() {"value":8}
+  l_echo:u64 = const() {"value":7}
+  l_zero:u64 = const() {"value":0}
+  l_total:u64 = int.add.wrap(l_header,l_size)
+  l_n64:u64 = int.cast(l_n) {"mode":"wrap"}
+  l_c64:u64 = int.cast(l_c) {"mode":"wrap"}
+  l_a:bool = compare.ge(l_size,l_min)
+  l_b:bool = compare.eq(l_size,l_ulen)
+  l_d:bool = compare.le(l_total,l_n64)
+  l_e:bool = compare.le(l_total,l_c64)
+  l_g:bool = compare.ne(l_sport,l_zero)
+  l_h:bool = compare.eq(l_dport,l_echo)
+  l_j:bool = compare.ne(l_ck,l_zero)
+  l_ab:bool = bool.and(l_a,l_b)
+  l_de:bool = bool.and(l_d,l_e)
+  l_gh:bool = bool.and(l_g,l_h)
+  l_abde:bool = bool.and(l_ab,l_de)
+  l_ghj:bool = bool.and(l_gh,l_j)
+  l_ok:bool = bool.and(l_abde,l_ghj)
+  l_end:usize = int.cast(l_total) {"mode":"wrap"}
+  branch l_ok checksum(l_f,l_o,l_end,l_size) reject()
+block checksum(k_f:readbuf,k_o:mutbuf,k_end:usize,k_size:u64)
+  k_first:usize = const() {"value":22}
+  k_proto:u64 = const() {"value":17}
+  k_seed:u64 = int.add.wrap(k_size,k_proto)
+  k_sum:u64 = call(k_f,k_first,k_end,k_seed) {"function":"udp6_sum_input"}
+  k_mask:u64 = const() {"value":65535}
+  k_ok:bool = compare.eq(k_sum,k_mask)
+  k_zero:usize = const() {"value":0}
+  branch k_ok copy(k_f,k_o,k_end,k_size,k_zero) reject()
+block copy(c_f:readbuf,c_o:mutbuf,c_end:usize,c_size:u64,c_i:usize)
+  c_more:bool = compare.lt(c_i,c_end)
+  branch c_more byte(c_f,c_o,c_end,c_size,c_i) finish(c_o,c_end,c_size)
+block byte(v_f:readbuf,v_o:mutbuf,v_end:usize,v_size:u64,v_i:usize)
+  v_six:usize = const() {"value":6}
+  v_twelve:usize = const() {"value":12}
+  v_sixteen:usize = const() {"value":16}
+  v_twentyone:usize = const() {"value":21}
+  v_twentytwo:usize = const() {"value":22}
+  v_thirtyeight:usize = const() {"value":38}
+  v_fiftyfour:usize = const() {"value":54}
+  v_fiftysix:usize = const() {"value":56}
+  v_fiftyeight:usize = const() {"value":58}
+  v_sixty:usize = const() {"value":60}
+  v_sixtyone:usize = const() {"value":61}
+  v_two:usize = const() {"value":2}
+  v_mac1:bool = compare.lt(v_i,v_six)
+  v_mac2a:bool = compare.ge(v_i,v_six)
+  v_mac2b:bool = compare.lt(v_i,v_twelve)
+  v_mac2:bool = bool.and(v_mac2a,v_mac2b)
+  v_ip1a:bool = compare.ge(v_i,v_twentytwo)
+  v_ip1b:bool = compare.lt(v_i,v_thirtyeight)
+  v_ip1:bool = bool.and(v_ip1a,v_ip1b)
+  v_ip2a:bool = compare.ge(v_i,v_thirtyeight)
+  v_ip2b:bool = compare.lt(v_i,v_fiftyfour)
+  v_ip2:bool = bool.and(v_ip2a,v_ip2b)
+  v_port1a:bool = compare.ge(v_i,v_fiftyfour)
+  v_port1b:bool = compare.lt(v_i,v_fiftysix)
+  v_port1:bool = bool.and(v_port1a,v_port1b)
+  v_port2a:bool = compare.ge(v_i,v_fiftysix)
+  v_port2b:bool = compare.lt(v_i,v_fiftyeight)
+  v_port2:bool = bool.and(v_port2a,v_port2b)
+  v_plus6:usize = int.add.wrap(v_i,v_six)
+  v_minus6:usize = int.sub.wrap(v_i,v_six)
+  v_plus16:usize = int.add.wrap(v_i,v_sixteen)
+  v_minus16:usize = int.sub.wrap(v_i,v_sixteen)
+  v_plus2:usize = int.add.wrap(v_i,v_two)
+  v_minus2:usize = int.sub.wrap(v_i,v_two)
+  v_a:usize = select(v_mac1,v_plus6,v_i)
+  v_b:usize = select(v_mac2,v_minus6,v_a)
+  v_c:usize = select(v_ip1,v_plus16,v_b)
+  v_d:usize = select(v_ip2,v_minus16,v_c)
+  v_e:usize = select(v_port1,v_plus2,v_d)
+  v_from:usize = select(v_port2,v_minus2,v_e)
+  v_value:u8 = buffer.load(v_f,v_from)
+  v_is_hop:bool = compare.eq(v_i,v_twentyone)
+  v_hop:u8 = const() {"value":64}
+  v_header:u8 = select(v_is_hop,v_hop,v_value)
+  v_hi:bool = compare.eq(v_i,v_sixty)
+  v_lo:bool = compare.eq(v_i,v_sixtyone)
+  v_check:bool = bool.or(v_hi,v_lo)
+  v_zero:u8 = const() {"value":0}
+  v_byte:u8 = select(v_check,v_zero,v_header)
+  _ = buffer.store(v_o,v_i,v_byte)
+  v_one:usize = const() {"value":1}
+  v_next:usize = int.add.wrap(v_i,v_one)
+  jump copy(v_f,v_o,v_end,v_size,v_next)
+block finish(f_o:mutbuf,f_end:usize,f_size:u64)
+  f_start:usize = const() {"value":22}
+  f_proto:u64 = const() {"value":17}
+  f_seed:u64 = int.add.wrap(f_size,f_proto)
+  f_sum:u64 = call(f_o,f_start,f_end,f_seed) {"function":"udp6_sum_output"}
+  f_mask:u64 = const() {"value":65535}
+  f_zero:u64 = const() {"value":0}
+  f_ck:u64 = bit.xor(f_sum,f_mask)
+  f_iszero:bool = compare.eq(f_ck,f_zero)
+  f_checksum:u64 = select(f_iszero,f_mask,f_ck)
+  f_eight:u64 = const() {"value":8}
+  f_shifted:u64 = int.shr.checked(f_checksum,f_eight)
+  f_high:u8 = int.cast(f_shifted) {"mode":"wrap"}
+  f_low:u8 = int.cast(f_checksum) {"mode":"wrap"}
+  f_hi:usize = const() {"value":60}
+  f_lo:usize = const() {"value":61}
+  _ = buffer.store(f_o,f_hi,f_high)
+  _ = buffer.store(f_o,f_lo,f_low)
+  f_result:u32 = int.cast(f_end) {"mode":"wrap"}
+  ret(f_result)
+block reject()
+  failure:u32 = const() {"value":4294967295}
+  ret(failure)
+end
+fn udp6_u16(buf:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buf:readbuf,at:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(at,one)
+  hi:u8 = buffer.load(buf,at)
+  lo:u8 = buffer.load(buf,next)
+  high:u64 = int.cast(hi) {"mode":"wrap"}
+  low:u64 = int.cast(lo) {"mode":"wrap"}
+  shift:u64 = const() {"value":8}
+  upper:u64 = int.shl.checked(high,shift)
+  value:u64 = bit.or(upper,low)
+  ret(value)
+end
+fn udp6_sum_input(buf:readbuf,first:usize,end:usize,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(buf:readbuf,first:usize,end:usize,seed:u64)
+  jump loop(buf,first,end,seed)
+block loop(l_b:readbuf,l_i:usize,l_e:usize,l_s:u64)
+  l_more:bool = compare.lt(l_i,l_e)
+  branch l_more high(l_b,l_i,l_e,l_s) fold(l_s)
+block high(h_b:readbuf,h_i:usize,h_e:usize,h_s:u64)
+  h_byte:u8 = buffer.load(h_b,h_i)
+  h_value:u64 = int.cast(h_byte) {"mode":"wrap"}
+  h_eight:u64 = const() {"value":8}
+  h_high:u64 = int.shl.checked(h_value,h_eight)
+  h_sum:u64 = int.add.wrap(h_s,h_high)
+  h_one:usize = const() {"value":1}
+  h_next:usize = int.add.wrap(h_i,h_one)
+  h_more:bool = compare.lt(h_next,h_e)
+  branch h_more low(h_b,h_next,h_e,h_sum) fold(h_sum)
+block low(o_b:readbuf,o_i:usize,o_e:usize,o_s:u64)
+  o_byte:u8 = buffer.load(o_b,o_i)
+  o_value:u64 = int.cast(o_byte) {"mode":"wrap"}
+  o_sum:u64 = int.add.wrap(o_s,o_value)
+  o_one:usize = const() {"value":1}
+  o_next:usize = int.add.wrap(o_i,o_one)
+  jump loop(o_b,o_next,o_e,o_sum)
+block fold(f_s:u64)
+  f_mask:u64 = const() {"value":65535}
+  f_sixteen:u64 = const() {"value":16}
+  f_lo:u64 = bit.and(f_s,f_mask)
+  f_hi:u64 = int.shr.checked(f_s,f_sixteen)
+  f_sum:u64 = int.add.wrap(f_lo,f_hi)
+  f_low:u64 = bit.and(f_sum,f_mask)
+  f_high:u64 = int.shr.checked(f_sum,f_sixteen)
+  f_value:u64 = int.add.wrap(f_low,f_high)
+  ret(f_value)
+end
+fn udp6_sum_output(buf:mutbuf,first:usize,end:usize,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(buf:mutbuf,first:usize,end:usize,seed:u64)
+  jump loop(buf,first,end,seed)
+block loop(l_b:mutbuf,l_i:usize,l_e:usize,l_s:u64)
+  l_more:bool = compare.lt(l_i,l_e)
+  branch l_more high(l_b,l_i,l_e,l_s) fold(l_s)
+block high(h_b:mutbuf,h_i:usize,h_e:usize,h_s:u64)
+  h_byte:u8 = buffer.load(h_b,h_i)
+  h_value:u64 = int.cast(h_byte) {"mode":"wrap"}
+  h_eight:u64 = const() {"value":8}
+  h_high:u64 = int.shl.checked(h_value,h_eight)
+  h_sum:u64 = int.add.wrap(h_s,h_high)
+  h_one:usize = const() {"value":1}
+  h_next:usize = int.add.wrap(h_i,h_one)
+  h_more:bool = compare.lt(h_next,h_e)
+  branch h_more low(h_b,h_next,h_e,h_sum) fold(h_sum)
+block low(o_b:mutbuf,o_i:usize,o_e:usize,o_s:u64)
+  o_byte:u8 = buffer.load(o_b,o_i)
+  o_value:u64 = int.cast(o_byte) {"mode":"wrap"}
+  o_sum:u64 = int.add.wrap(o_s,o_value)
+  o_one:usize = const() {"value":1}
+  o_next:usize = int.add.wrap(o_i,o_one)
+  jump loop(o_b,o_next,o_e,o_sum)
+block fold(f_s:u64)
+  f_mask:u64 = const() {"value":65535}
+  f_sixteen:u64 = const() {"value":16}
+  f_lo:u64 = bit.and(f_s,f_mask)
+  f_hi:u64 = int.shr.checked(f_s,f_sixteen)
+  f_sum:u64 = int.add.wrap(f_lo,f_hi)
+  f_low:u64 = bit.and(f_sum,f_mask)
+  f_high:u64 = int.shr.checked(f_sum,f_sixteen)
+  f_value:u64 = int.add.wrap(f_low,f_high)
+  ret(f_value)
 end

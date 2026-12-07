@@ -61,6 +61,7 @@ def main():
         "net_arp_support", "net_udp_support", "test_net_ipv6_qemu", "test_net_endpoint",
         "test_net_neighbor_learning", "test_net_discovered_pci", "test_net_ndp_qemu",
         "test_net_native_pci", "test_net_e1000_qemu", "net_icmp4_support", "test_net_icmp4")]
+    paths += [ROOT / "tests/net_udp6_support.py", ROOT / "tests/test_net_udp6.py"]
     identities = {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in paths}
     report = {"schema": "heptakernel.discovered-endpoint.v1", "status": "FAIL",
               "source_sha256": identities, "core_compiler_sha256": CORE_SHA,

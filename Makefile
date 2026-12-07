@@ -3334,6 +3334,7 @@ include tools/net_native_pci.mk
 include tools/net_ipv6.mk
 include tools/net_arp.mk
 include tools/net_udp.mk
+include tools/net_udp6.mk
 include tools/net_endpoint.mk
 include tools/net_ndp.mk
 

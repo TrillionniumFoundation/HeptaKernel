@@ -1,20 +1,22 @@
 # One native HIA Ethernet endpoint
 
 `src/net_ethernet_endpoint.hepta` dispatches Ethernet types 0x0806, 0x0800 and
-0x86dd to ARP, IPv4 UDP echo, ICMPv4 echo, ICMPv6 echo and Neighbor Discovery in one native function. The same
+0x86dd to ARP, IPv4 UDP echo, IPv6 UDP echo, ICMPv4 echo, ICMPv6 echo and Neighbor Discovery in one native function. The same
 linked object processes interleaved protocols on one e1000 device with the
 existing independent RX and TX queues. No protocol bridge or buffer-view
 adapter is linked into this path.
 
 The component function bodies are retained byte for byte from
 `net_ethernet_arp.hepta`, `net_ethernet_udp.hepta`,
-`net_ethernet_icmp6.hepta`, `net_ethernet_ndp.hepta` and `net_ethernet_icmp4.hepta`. The campaign checks their identity before compiling
+`net_ethernet_icmp6.hepta`, `net_ethernet_ndp.hepta`, `net_ethernet_icmp4.hepta` and
+`net_ethernet_udp6.hepta`. The campaign checks their identity before compiling
 and retains the complete composed HIA source digest. The Core compiler emits
 all protocol calls directly. The first 14 bytes are required before reading
 the Ethernet type; unknown types return refusal without any output write.
 An additional 24-byte guard precedes the IPv4 protocol lookup that selects
-ICMPv4 or UDP. A 55-byte guard precedes the ICMPv6 type lookup that selects
-Neighbor Solicitation or the echo parser. Each selected protocol then enforces its existing address, length, checksum
+ICMPv4 or UDP. A 55-byte guard precedes IPv6 protocol dispatch: Next Header 17 selects UDP6,
+then other headers pass to the ICMPv6 type lookup for Neighbor Solicitation or
+the echo parser. Each selected protocol then enforces its existing address, length, checksum
 and output-capacity contract. No output or input buffer may alias another.
 
 The owned addresses remain MAC `52:54:00:12:34:56`, IPv4 `192.0.2.2`, and IPv6
@@ -24,7 +26,10 @@ preserves payloads through 1472 bytes and explicitly zeroes Ethernet padding.
 ICMPv4 returns the identifier, sequence and payload with recomputed IP and
 ICMP checksums, including valid numerical checksum zero; see
 `docs/net-icmp4-native.md`.
-The IPv6 component retains its original fixed-header ICMPv6 echo behavior.
+The IPv6 echo component retains its original fixed-header ICMPv6 behavior.
+IPv6 UDP echo admits payloads through 1452 bytes, validates the mandatory
+nonzero checksum, exchanges addresses and ports, and recomputes the reply
+checksum. See [native IPv6 UDP](net-udp6-native.md).
 The Neighbor Discovery component responds for the owned address, including
 ordinary unicast/multicast solicitations and unspecified-source DAD requests.
 It does not maintain a neighbor cache or reachability state. This endpoint
@@ -143,3 +148,15 @@ The bounded concurrent-DMA observer lets this peer send as soon as the ARP
 reply arrives, without waiting for a guest RX-completion marker. The report
 preserves both wire exchanges and the two actual descriptor observations.
 This is an externally learned peer, not a kernel neighbor-cache claim.
+
+## IPv6 UDP integration (2026-12-06)
+
+The current composed endpoint contains six protocols. The five-protocol counts
+and evidence above describe their retained historical campaigns. The new
+campaign repeats every original host suite and adds 2,907 accepted and 1,768
+refused UDP6 cases, 74 UDP6 protected-page calls, and the six-protocol mixed
+stream. The native PCI image processes 289 inputs per positive PC/Q35 run and
+returns 145 exact replies, with 144 malformed-input/recovery pairs. Thirteen
+compiled controls exercise dispatch and protocol failures. Full commands,
+reports and guest observations are in `validation/native-udp6-20261206/`; see
+[the UDP6 contract](net-udp6-native.md) for its fixed address and header profile.
