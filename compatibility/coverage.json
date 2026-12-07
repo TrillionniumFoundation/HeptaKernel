@@ -321,7 +321,9 @@
         "src/guest_anon_map.hepta",
         "src/x86_syscall_setup.hepta",
         "src/x86_iret_user.hepta",
-        "src/vfs_exec_image.hepta"
+        "src/vfs_exec_image.hepta",
+        "src/vfs_iovec.hepta",
+        "src/vfs_ram_file.hepta"
       ],
       "evidence": [
         {
@@ -363,6 +365,10 @@
         {
           "path": "validation/pinned-linux-open-order-20261207/summary.json",
           "sha256": "965ec3b371b2b17b8d5f1f34e60c75ffa3141263bc88b68f05629de577725803"
+        },
+        {
+          "path": "validation/vfs-iovec-20261207/main-integration.json",
+          "sha256": "0aa7d58685ca7d12fa0808d64f0cc34169af182e94fdec5475d2285ab720d63c"
         }
       ],
       "verified_subset": "Sixteen x86-64 rows record bounded IN_PROGRESS subsets, including actual file-backed execve. O_TRUNC keeps all 89 raw host calls and explicitly records three Linux 6.18 versus pinned Linux 7.3.4 pathname-order differences. None of the 422 full syscall-table obligations is verified; x32 qualification is not implied. Bounded multi-vector argv/envp and actual native-return exec are qualified with preserved legacy-plan compatibility; general argument limits and cross-page walks remain open. Bounded repeated A/B/A file exec now also adopts full native integer-register return across three publications; original and integrated campaigns each execute 28 native and 16 legacy guest runs, with 1510 full prepared frames and exact second/third-return controls. The exact pinned Linux 7.3.4 kernel now executes the capacity-before-pathname-error cases on PC/Q35 with normal exit 33: seven full-table errors, four free-slot pathname errors, and one successful O_TRUNC per guest. Original and main Make runs repeat the same 12-observation scope; full source/config/kernel/probe records are retained. The earlier Linux 6.18 host differences remain explicit."
@@ -377,7 +383,9 @@
         "src/vfs_fd_table_ops.hepta",
         "src/vfs_ram_file_truncate.hepta",
         "src/vfs_open_existing_path.hepta",
-        "src/vfs_exec_image.hepta"
+        "src/vfs_exec_image.hepta",
+        "src/vfs_iovec.hepta",
+        "src/vfs_ram_file.hepta"
       ],
       "evidence": [
         {
@@ -415,6 +423,10 @@
         {
           "path": "validation/pinned-linux-open-order-20261207/summary.json",
           "sha256": "965ec3b371b2b17b8d5f1f34e60c75ffa3141263bc88b68f05629de577725803"
+        },
+        {
+          "path": "validation/vfs-iovec-20261207/main-integration.json",
+          "sha256": "0aa7d58685ca7d12fa0808d64f0cc34169af182e94fdec5475d2285ab720d63c"
         }
       ],
       "verified_subset": "Canonical two-inode/eight-FD/eight-OFD RAM composition supports bounded existing-path openat, O_TRUNC with pinned capacity-before-name-error ordering, duplicate/close, read/write, positional I/O, seek, ftruncate and dup2/dup3 reclamation. Actual file-backed execve, pre-publication refusal preservation, old-code removal and a bounded repeated-exec fixture are published. General namespace, mounts, persistent filesystems, process concurrency and full exec/VFS semantics remain open. Bounded multi-vector argv/envp and actual native-return exec are qualified with preserved legacy-plan compatibility; general argument limits and cross-page walks remain open. Bounded repeated A/B/A file exec now also adopts full native integer-register return across three publications; original and integrated campaigns each execute 28 native and 16 legacy guest runs, with 1510 full prepared frames and exact second/third-return controls. The exact pinned Linux 7.3.4 kernel now executes the capacity-before-pathname-error cases on PC/Q35 with normal exit 33: seven full-table errors, four free-slot pathname errors, and one successful O_TRUNC per guest. Original and main Make runs repeat the same 12-observation scope; full source/config/kernel/probe records are retained. The earlier Linux 6.18 host differences remain explicit."
@@ -3344,10 +3356,20 @@
       "name": "readv",
       "entry": "sys_readv",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_iovec.hepta",
+        "src/vfs_open_owner.hepta",
+        "src/vfs_ram_file.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/vfs-iovec-20261207/main-integration.json",
+          "sha256": "0aa7d58685ca7d12fa0808d64f0cc34169af182e94fdec5475d2285ab720d63c"
+        }
+      ],
+      "verified_subset": "Actual native x86-64 CPL3 readv with ordered import, positive-prefix publication, complete canonical/user-page observations and full integer return. One stable 4KiB user window, two RAM inodes, eight descriptors/OFDs, 4KiB file capacity, exclusive ownership. Actual host oracle Linux 6.18.64; source-order target pinned Linux 7.3.4. General mappings, allocation failures, concurrency, other file types and complete Linux semantics remain open."
     },
     {
       "number": 20,
@@ -3355,10 +3377,20 @@
       "name": "writev",
       "entry": "sys_writev",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_iovec.hepta",
+        "src/vfs_open_owner.hepta",
+        "src/vfs_ram_file.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/vfs-iovec-20261207/main-integration.json",
+          "sha256": "0aa7d58685ca7d12fa0808d64f0cc34169af182e94fdec5475d2285ab720d63c"
+        }
+      ],
+      "verified_subset": "Actual native x86-64 CPL3 writev with ordered import, positive-prefix publication, complete canonical/user-page observations and full integer return. One stable 4KiB user window, two RAM inodes, eight descriptors/OFDs, 4KiB file capacity, exclusive ownership. Actual host oracle Linux 6.18.64; source-order target pinned Linux 7.3.4. General mappings, allocation failures, concurrency, other file types and complete Linux semantics remain open."
     },
     {
       "number": 21,
@@ -7991,6 +8023,14 @@
       "evidence": {
         "path": "validation/native-udp6-atomic-20261207/summary.json",
         "sha256": "012d76826a50554555e9c77d887f2208c0e4b72d17f3f93949eefd282f285e26"
+      }
+    },
+    {
+      "commit": "6cae234277f3614f6ffb2d42eeffaf5c824d9734",
+      "scope": "Bounded native x86-64 readv/writev and fresh main Make execution; full Linux gates unchanged",
+      "evidence": {
+        "path": "validation/vfs-iovec-20261207/main-integration.json",
+        "sha256": "0aa7d58685ca7d12fa0808d64f0cc34169af182e94fdec5475d2285ab720d63c"
       }
     }
   ]

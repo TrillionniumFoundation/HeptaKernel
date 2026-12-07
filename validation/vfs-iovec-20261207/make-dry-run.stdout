@@ -1,0 +1,11 @@
+compiler=$(command -v "/workspace/scratch/0be118179d4d/compiler-fresh-r3/hepta-compiler/native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+set -eu; out=$(mktemp -d build/vfs-iovec-native.XXXXXX); \
+python3 -I -S -B tests/test_vfs_iovec_native.py "/workspace/scratch/0be118179d4d/compiler-fresh-r3/hepta-compiler/native-compiler" "$out"; \
+cp "$out/report.json" build/vfs-iovec-native-report.json
+python3 -I -S -B tests/build_guest_open_iov.py "/workspace/scratch/0be118179d4d/compiler-fresh-r3/hepta-compiler/native-compiler" \
+  --kernel-compiler-dir "/home/agent/heptakernel-260829ff6d7c/toolchains/kernel" \
+  --return-compiler-dir "/home/agent/heptakernel-260829ff6d7c/toolchains/user-frame-compiler-v4"
+set -eu; out=$(mktemp -d build/guest-open-iov-native-return.XXXXXX); \
+python3 -I -S -B tests/test_guest_open_iov.py "/home/agent/heptakernel-260829ff6d7c/deps/qemu-system-x86_64" "$out"; \
+cp "$out/report.json" build/guest-open-iov-native-return-report.json

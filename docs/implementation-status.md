@@ -177,6 +177,31 @@ IRQ/NMI composition, page-fault capture, SMP and physical hardware remain open.
 There are now 265 HIA and 38 non-HIA target source files; all 17 full gates
 and 422 complete syscall obligations remain pending.
 
+## Bounded native readv/writev
+
+The `6cae234` checkpoint and a fresh main Make repeat each qualify native
+syscalls 19/20 over the existing canonical RAM graph: 95 directed and 350
+randomized cases, 82 actual Linux readv/writev comparisons, 16,555 plan/shape
+checks, six protected processes and six compiled controls. PC/Q35 each execute
+99 actual syscalls in their positive mixed sequence. Sixteen compiled/transport
+control runs reach their exact CPL3 endpoints. Each 18-run campaign compares
+320 full integer frames, complete 8992-byte canonical before/after pairs and
+4096-byte user-page pairs. The 87-call host sequence also checks every live
+cursor, mode, CLOEXEC bit and both complete inode contents after every call.
+
+Both Make targets pass from an initially absent build directory after adding
+the missing build prerequisite. All 105 original frozen inputs match and all
+108 executed inputs are reread. Twelve recorded preprocessing comparisons
+preserve the six old profiles against the actual main parent. Complete
+original and repeated evidence is in `validation/vfs-iovec-20261207/`.
+
+This remains one stable user window, two RAM inodes, eight descriptor/OFD slots
+and 4096-byte file capacity. The existing assembly entry remains. General VFS,
+mappings, allocator failures, concurrency and compat ABIs are open. The source
+audit targets Linux 7.3.4; the executed host oracle is 6.18.64. There are 266 HIA
+and 39 non-HIA target files, with 18 syscall rows recording partial progress.
+All 17 full gates and all 422 complete syscall obligations remain pending.
+
 ## Actual fixed-Linux open-order reference
 
 A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned
