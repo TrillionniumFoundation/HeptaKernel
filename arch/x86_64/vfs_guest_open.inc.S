@@ -5,6 +5,8 @@
  */
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
 #include "../../build/guest-file-exec-constants.inc.S"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV)
+#include "../../build/guest-open-iov-constants.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
 .set GOPEN_CALLS, 89
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
@@ -141,6 +143,12 @@ gopen_dispatch:
     je gopen_close
     cmpq $1, %rax
     jbe gopen_io
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV
+    cmpq $19, %rax
+    je gopen_iov
+    cmpq $20, %rax
+    je gopen_iov
+#endif
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
     cmpq $17, %rax
     je gopen_pio
@@ -166,6 +174,10 @@ gopen_dispatch:
     movq $-38, %rax
 gopen_dispatch_return:
     movq %rax, gopen_answer(%rip)
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV
+    call gopen_iov_observe
+    movq gopen_answer(%rip), %rax
+#endif
     testq %rax, %rax
     jns 1f
     leaq gopen_state(%rip), %rsi
@@ -499,6 +511,10 @@ gopen_io:
 
 #include "vfs_guest_open_otrunc.inc.S"
 
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV
+#include "vfs_guest_open_iov.inc.S"
+#endif
+
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
 #include "vfs_guest_open_pio.inc.S"
 #endif
@@ -640,6 +656,14 @@ gopen_fault:
     jne gopen_bad_state
     cmpq %rax, gopen_path_q_after(%rip)
     jne gopen_bad_state
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV
+    cmpq %rax, gopen_iov_q_after(%rip)
+    jne gopen_bad_state
+    cmpq %rax, gopen_iov_plan_after(%rip)
+    jne gopen_bad_state
+    cmpq %rax, gopen_iov_preview_after(%rip)
+    jne gopen_bad_state
+#endif
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO
     cmpq %rax, gopen_pio_q_after(%rip)
     jne gopen_bad_state
@@ -665,6 +689,8 @@ gopen_bad_user:
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
 #include "vfs_guest_file_exec.inc.S"
 #include "vfs_guest_file_exec_user.inc.S"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV)
+#include "../../build/guest-open-iov-user.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
 #include "vfs_guest_open_otrunc_user.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
@@ -702,6 +728,8 @@ gopen_before: .quad 0x71b4938adc512ef0
 gopen_state:
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
     .incbin "build/guest-file-exec-initial-state.bin"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV)
+    .incbin "build/guest-open-iov-initial-state.bin"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
     .incbin "build/guest-open-otrunc-initial-state.bin"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
@@ -719,6 +747,8 @@ gopen_state_after: .quad 0x71b4938adc512ef0
 gopen_expected_state:
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
     .incbin "build/guest-file-exec-expected-state.bin"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV)
+    .incbin "build/guest-open-iov-expected-state.bin"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
     .incbin "build/guest-open-otrunc-expected-state.bin"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
@@ -758,7 +788,9 @@ gopen_path_q: .zero 4136
 gopen_path_q_after: .quad 0x71b4938adc512ef0
 gopen_frame_pass: .asciz "HIA GUEST OPEN FRAME ADMITTED\n"
 gopen_unchanged: .asciz "HIA GUEST OPEN REFUSED UNCHANGED\n"
-#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_IOV
+gopen_pass: .asciz "HIA CPL3 OPEN READV WRITEV PREFIX SHARED OFD PASS\n"
+#elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_OTRUNC)
 gopen_pass: .asciz "HIA CPL3 OPEN O_TRUNC INODE ALLOCATION ORDER PASS\n"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_REPLACE)
 gopen_pass: .asciz "HIA CPL3 OPEN DUP2 DUP3 OFD LIFETIME PASS\n"
