@@ -567,6 +567,14 @@ and bounded burst defect for the fixed exclusive BSP profile. Shared IRQ,
 MSI/MSI-X, SMP, arbitrary ring pressure, physical hardware and Hepta socket
 syscalls remain open. All full Linux gates remain HOLD.
 
+The source tree at `8fa487d98af046108f1df56164eadfa3d9821f72` contains 272
+HIA sources and 40 non-HIA target source files. A separate exact-tree closure
+run excludes concurrent uncommitted work and retains all 17 full gates and
+422 complete syscall rows as pending. The progress-only ledger refresh adds
+the native VFS, timer and coalesced-INTx receipts without changing any gate or
+syscall status. Its report is in
+`validation/native-integration-checkpoint-20261207/`.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed
