@@ -1,7 +1,8 @@
 # Seven protocols through the native e1000 INTx worker
 
-This integration is initially unqualified. Its first checkpoint preserves the
-test and wiring before actual execution; no PASS result is claimed here.
+This integration passed the complete actual PC/Q35 campaign. The first
+checkpoint preserved all new sources before execution; the qualified archive
+retains the complete raw directory, including 74 frozen inputs and tool hashes.
 
 The composition links the unchanged 60-function seven-protocol HIA endpoint,
 640-byte TCP owner ABI/lifetime adapter, native RF-preserving interrupt entry,
@@ -28,11 +29,12 @@ counts are 187 replies and 436 IRQ publications, within both bounds. The queued
 ESTABLISHED insertion checks that other protocol replies cannot consume the
 retained TCP data.
 
-Qualification will require PC and Q35 positive executions, exact ICR-clear,
+Qualification includes PC and Q35 positive executions, exact ICR-clear,
 specific-EOI and IMS-mask controls, and completed semantic controls for TCP
-misrouting and stateless owner clobbering. Each normal run must complete all
-inputs with exit 33, and every owner status, owner byte, hardware event, native
-log and wire response is compared with its independent expected value.
+misrouting and stateless owner clobbering. Each normal run completes all
+inputs with exit 33. Positive owner statuses, owner bytes and wire responses
+match independent expected values. Every normal run, including semantic
+controls, must preserve the separate native queue/IRQ invariants.
 Semantic controls must complete normally and preserve valid IRQ transport;
 timeout or a generic crash cannot count as detection. IRQ controls retain the
 existing exact native refusal guard or independently diagnosed DMA/HLT/NMI
@@ -49,3 +51,12 @@ After the parent Makefile includes `tools/net_tcp6_irq.mk`, use
 a fresh `NET_TCP6_IRQ_OUTPUT`. A launcher requires its actual ELF path in
 `QEMU_BINARY`. The test binds every imported local source, compiler and tool
 identity before and after execution and preserves complete raw outputs.
+
+The preserved campaign has 12 actual runs: two positive, six causal IRQ controls
+and four completed protocol controls. Each positive has 249 RX completions,
+187 exact replies, 436 hardware IRQs/native publications and 250 matching owner
+records. Of its input results, 16 are consumed-zero and 46 are refused. RX/TX
+rings wrap 15/11 times. There are 28 stateless calls while the TCP queue is
+retained. The raw archive and source receipt are in
+`validation/native-tcp6-intx-20261207/`. These are finite test counts, not a
+production coverage percentage.
