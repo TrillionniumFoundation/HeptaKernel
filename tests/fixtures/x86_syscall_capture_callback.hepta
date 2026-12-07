@@ -1,0 +1,184 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(frame:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(frame:u64)
+  live_flags:u64 = x86.rflags.read()
+  gs_index:u32 = const() {"value":3221225729}
+  state:u64 = x86.msr.read(gs_index)
+  minimum:u64 = const() {"value":4096}
+  maximum:u64 = const() {"value":140737488347136}
+  mask:u64 = const() {"value":15}
+  zero:u64 = const() {"value":0}
+  residue:u64 = bit.and(state,mask)
+  aligned:bool = compare.eq(residue,zero)
+  low:bool = compare.ge(state,minimum)
+  high:bool = compare.le(state,maximum)
+  range:bool = bool.and(low,high)
+  accepted:bool = bool.and(range,aligned)
+  branch accepted observe(state,frame,live_flags) refused()
+block observe(base:u64,input:u64,flags:u64)
+  offset_frame:u64 = const() {"value":64}
+  offset_flags:u64 = const() {"value":80}
+  offset_gs:u64 = const() {"value":88}
+  offset_kgs:u64 = const() {"value":96}
+  offset_cr4:u64 = const() {"value":104}
+  offset_stack:u64 = const() {"value":120}
+  stack_offset:u64 = const() {"value":8}
+  kgs_index:u32 = const() {"value":3221225730}
+  other_gs:u64 = x86.msr.read(kgs_index)
+  cr4:u64 = x86.cr4.read()
+  stack:u64 = call(base,stack_offset) {"function":"f1"}
+  _ = call(base,offset_frame,input) {"function":"f2"}
+  _ = call(base,offset_flags,flags) {"function":"f2"}
+  _ = call(base,offset_gs,base) {"function":"f2"}
+  _ = call(base,offset_kgs,other_gs) {"function":"f2"}
+  _ = call(base,offset_cr4,cr4) {"function":"f2"}
+  _ = call(base,offset_stack,stack) {"function":"f2"}
+  blocked_flags:u64 = const() {"value":1536}
+  bad_flags:u64 = bit.and(flags,blocked_flags)
+  fsgsbase:u64 = const() {"value":65536}
+  enabled:u64 = bit.and(cr4,fsgsbase)
+  z:u64 = const() {"value":0}
+  flags_clear:bool = compare.eq(bad_flags,z)
+  fsgsbase_clear:bool = compare.eq(enabled,z)
+  valid:bool = bool.and(flags_clear,fsgsbase_clear)
+  branch valid configuration(base,input,stack) refused()
+block configuration(owner:u64,original:u64,stack_top:u64)
+  count_offset:u64 = const() {"value":16}
+  mode_offset:u64 = const() {"value":24}
+  expected_offset:u64 = const() {"value":56}
+  count:u64 = call(owner,count_offset) {"function":"f1"}
+  mode:u64 = call(owner,mode_offset) {"function":"f1"}
+  expected_top:u64 = call(owner,expected_offset) {"function":"f1"}
+  extent:u64 = const() {"value":160}
+  expected_frame:u64 = int.sub.wrap(expected_top,extent)
+  quota:u64 = const() {"value":16}
+  last_mode:u64 = const() {"value":4}
+  stack_equal:bool = compare.eq(stack_top,expected_top)
+  frame_equal:bool = compare.eq(original,expected_frame)
+  stack_ok:bool = bool.and(stack_equal,frame_equal)
+  count_ok:bool = compare.lt(count,quota)
+  mode_ok:bool = compare.le(mode,last_mode)
+  inputs_ok:bool = bool.and(count_ok,mode_ok)
+  config_valid:bool = bool.and(stack_ok,inputs_ok)
+  branch config_valid record(owner,original,count,mode) refused()
+block record(header:u64,captured:u64,previous:u64,selection:u64)
+  log_offset:u64 = const() {"value":256}
+  size:u64 = const() {"value":160}
+  index:u64 = int.mul.wrap(previous,size)
+  start:u64 = int.add.wrap(header,log_offset)
+  destination:u64 = int.add.wrap(start,index)
+  _ = call(captured,destination,size) {"function":"f3"}
+  one:u64 = const() {"value":1}
+  new_count:u64 = int.add.wrap(previous,one)
+  updated_count_offset:u64 = const() {"value":16}
+  _ = call(header,updated_count_offset,new_count) {"function":"f2"}
+  raw_pointer_mode:u64 = const() {"value":3}
+  raw:bool = compare.eq(selection,raw_pointer_mode)
+  branch raw raw_pointer(header,selection) choose(header,captured,selection)
+block raw_pointer(raw_header:u64,raw_mode:u64)
+  value_offset:u64 = const() {"value":48}
+  pointer:u64 = call(raw_header,value_offset) {"function":"f1"}
+  jump publish(raw_header,pointer,raw_mode)
+block choose(choice_header:u64,live:u64,choice:u64)
+  zero_mode:u64 = const() {"value":0}
+  interrupt_mode:u64 = const() {"value":4}
+  unchanged:bool = compare.eq(choice,zero_mode)
+  enable:bool = compare.eq(choice,interrupt_mode)
+  use_original:bool = bool.or(unchanged,enable)
+  branch use_original publish(choice_header,live,choice) copy_selected(choice_header,live,choice)
+block copy_selected(copy_header:u64,source:u64,copy_mode:u64)
+  alternate_offset:u64 = const() {"value":4096}
+  alternate:u64 = int.add.wrap(copy_header,alternate_offset)
+  bytes:u64 = const() {"value":160}
+  _ = call(source,alternate,bytes) {"function":"f3"}
+  transform_mode:u64 = const() {"value":1}
+  transform:bool = compare.eq(copy_mode,transform_mode)
+  branch transform transform(copy_header,alternate,copy_mode) patch(copy_header,alternate,copy_mode)
+block transform(transform_header:u64,return_frame:u64,transform_kind:u64)
+  key_offset:u64 = const() {"value":40}
+  rax_offset:u64 = const() {"value":112}
+  key:u64 = call(transform_header,key_offset) {"function":"f1"}
+  incoming_rax:u64 = call(return_frame,rax_offset) {"function":"f1"}
+  outgoing_rax:u64 = bit.xor(incoming_rax,key)
+  _ = call(return_frame,rax_offset,outgoing_rax) {"function":"f2"}
+  jump publish(transform_header,return_frame,transform_kind)
+block patch(patch_header:u64,selected:u64,patch_kind:u64)
+  offset_field:u64 = const() {"value":32}
+  offset_value:u64 = const() {"value":40}
+  field:u64 = call(patch_header,offset_field) {"function":"f1"}
+  value:u64 = call(patch_header,offset_value) {"function":"f1"}
+  last:u64 = const() {"value":152}
+  field_mask:u64 = const() {"value":7}
+  field_zero:u64 = const() {"value":0}
+  field_residue:u64 = bit.and(field,field_mask)
+  field_aligned:bool = compare.eq(field_residue,field_zero)
+  bounded:bool = compare.le(field,last)
+  field_valid:bool = bool.and(field_aligned,bounded)
+  branch field_valid patch_word(patch_header,selected,patch_kind,field,value) refused()
+block patch_word(p:u64,f:u64,m:u64,offset:u64,data:u64)
+  _ = call(f,offset,data) {"function":"f2"}
+  jump publish(p,f,m)
+block publish(publish_header:u64,result:u64,kind:u64)
+  selected_offset:u64 = const() {"value":72}
+  status_offset:u64 = const() {"value":112}
+  committed:u64 = const() {"value":1}
+  _ = call(publish_header,selected_offset,result) {"function":"f2"}
+  _ = call(publish_header,status_offset,committed) {"function":"f2"}
+  enable_mode:u64 = const() {"value":4}
+  should_enable:bool = compare.eq(kind,enable_mode)
+  branch should_enable enable_interrupts(result) done(result)
+block enable_interrupts(enabled_return:u64)
+  _ = x86.irq.enable()
+  ret(enabled_return)
+block done(ready:u64)
+  ret(ready)
+block refused()
+  no_frame:u64 = const() {"value":0}
+  ret(no_frame)
+end
+fn f1(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end
+fn f2(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end
+fn f3(source:u64,target:u64,bytes:u64) -> () effects(privilege,read,write,trap) entry(start)
+block start(source:u64,target:u64,bytes:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(source,target,bytes,zero)
+block loop(from:u64,to:u64,limit:u64,at:u64)
+  more:bool = compare.lt(at,limit)
+  branch more word(from,to,limit,at) done()
+block word(src:u64,dst:u64,size:u64,index:u64)
+  read:u64 = int.add.wrap(src,index)
+  write:u64 = int.add.wrap(dst,index)
+  data:u32 = x86.mmio.read32(read)
+  _ = x86.mmio.write32(write,data)
+  step:u64 = const() {"value":4}
+  next:u64 = int.add.wrap(index,step)
+  jump loop(src,dst,size,next)
+block done()
+  ret()
+end
