@@ -19,6 +19,7 @@ Additional immutable bases and capsules in this directory are:
 | source-symlink-update.tar.xz | 234,712 | ebd88217771979b85b5900813c81a27ab12cf1256ad01550b18058f1485dd98b |
 | arm64-capsule.tar.xz | 11,660 | 0271bcc6d0c9ff700b316bd58531b7b5195f703014faa2c76cbfe461bf4a9e26 |
 | arm64-symlink-inputs-capsule.tar.xz | 827,864 | bed15f7bd2e24f9f322fb3aa3f2709eb7c0b4470b2266821f33d13cf7e817421 |
+| riscv-capsule.tar.xz | 800,836 | 31eab982893cc2881bc528a77ca63a6365c99431d7b355daae750236b229b88b |
 
 From the repository root, reconstruct the exact successful arm64 original:
 
@@ -56,3 +57,5 @@ blocked the first durable copy; the already verified capsule was copied and
 reconstructed again immediately after space was released. No qualification
 was rerun. The retained receipt describes this storage recovery explicitly.
 Publishing these originals adds no claim about ABI layouts or kernel behavior.
+
+The riscv member has its own [restoration command and qualification bounds](../riscv/README.md). Later runs reserve real filesystem blocks for both capsule and receipt before qualification starts, then write into those blocks without first truncating the reservation.

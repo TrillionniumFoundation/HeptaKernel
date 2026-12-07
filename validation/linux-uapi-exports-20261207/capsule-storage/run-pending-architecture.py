@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Record one authorized host header campaign and preserve all original bytes.
 
-This is the exact quota-blocked checkpoint driver used for the three additional
+This is the exact checkpoint driver used for the three additional
 architectures. The qualification itself stays in linux_headers_export.py.
 """
 import argparse
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -37,21 +38,25 @@ def main():
     durable = args.durable.resolve()
     maximum = 6_000_000
     current = sum(p.stat().st_size for p in durable.iterdir() if p.is_file())
-    if current + 750_000 > maximum or shutil.disk_usage(durable).free < 1_000_000:
+    reserve_bytes, receipt_reserve_bytes = 2_000_000, 16_000
+    if (current + reserve_bytes + receipt_reserve_bytes > maximum
+            or shutil.disk_usage(durable).free < reserve_bytes + receipt_reserve_bytes + 64_000):
         raise RuntimeError("stop before a new qualification: pending storage headroom is insufficient")
     spec = importlib.util.spec_from_file_location("capsule", root / "tools/linux_headers_capsule.py")
     capsule = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(capsule)
     bases = {"x86": validation / "x86/original-evidence.tar.xz",
-             "inputs": durable / "input-and-host-tests.tar.xz",
-             "source_update": durable / "source-symlink-update.tar.xz"}
+             "inputs": validation / "capsule-storage/input-and-host-tests.tar.xz",
+             "source_update": validation / "capsule-storage/source-symlink-update.tar.xz"}
     fixed = {"x86": "006c919adf714e007917f52d252909f75ea06302746acc0043671c15c5263eac",
              "inputs": "e5f40b1b04f017d21b4c4892bfd06cc2dbec5e647fdaf9a251a585084de86d74",
              "source_update": "ebd88217771979b85b5900813c81a27ab12cf1256ad01550b18058f1485dd98b"}
     for name, expected in fixed.items():
         if sha(bases[name].read_bytes()) != expected:
             raise ValueError("immutable initial archive changed: " + name)
-    for previous in sorted(durable.glob("*-capsule.tar.xz")):
+    previous_archives = (list((validation / "capsule-storage").glob("*-capsule.tar.xz"))
+                         + list(durable.glob("*-capsule.tar.xz")))
+    for previous in sorted(previous_archives):
         bases[previous.name.removesuffix("-capsule.tar.xz")] = previous
     evidence = validation / attempt
     if evidence.exists() and any(evidence.iterdir()):
@@ -61,8 +66,16 @@ def main():
     raw = task / "uapi-raw-archives" / (attempt + ".tar.xz")
     temporary = task / "uapi-raw-archives" / (attempt + "-capsule.tar.xz")
     destination = durable / temporary.name
+    reservation = durable / (attempt + ".capsule.reserve")
+    receipt_reservation = durable / (attempt + ".receipt.reserve")
     if raw.exists() or temporary.exists() or destination.exists():
         raise RuntimeError("refuse to overwrite an original or pending checkpoint")
+    # Reserve real filesystem blocks before any new qualification, including
+    # room for its receipt. Reuse these blocks without truncating them first so
+    # concurrent task writes cannot consume the promised checkpoint capacity.
+    for path, size in [(reservation, reserve_bytes), (receipt_reservation, receipt_reserve_bytes)]:
+        with path.open("xb+") as stream:
+            os.posix_fallocate(stream.fileno(), 0, size)
     environment = json.loads((validation / "capsule-storage/host-tools.json").read_text())["environment"]
     shutil.copy2(validation / "capsule-storage/host-tools.json", evidence / "host-tools.json")
     shutil.copy2(validation / "host-dependencies.json", evidence / "host-dependencies.json")
@@ -77,7 +90,8 @@ def main():
                   "storage_tool_sha256": sha((root / "tools/linux_headers_capsule.py").read_bytes()),
                   "storage_baselines": {k: {"path": str(p), "sha256": sha(p.read_bytes())}
                                         for k, p in bases.items()},
-                  "pending_budget_bytes": maximum}
+                  "pending_budget_bytes": maximum,
+                  "durable_bytes_reserved_before_qualification": reserve_bytes + receipt_reserve_bytes}
     write(evidence / "checkpoint-invocation.json", invocation)
     with (evidence / "invocation-output.log").open("wb") as log:
         result = subprocess.run(command, cwd=root, env=environment, stdout=log,
@@ -88,10 +102,14 @@ def main():
                           evidence / "invocation-output.log", evidence / "checkpoint-invocation.json",
                           root / "tools/linux_headers_capsule.py",
                           root / "tests/test_linux_headers_capsule.py"])
-    projected = current + temporary.stat().st_size + 20_000
-    if projected > maximum or shutil.disk_usage(durable).free < temporary.stat().st_size + 256_000:
-        raise RuntimeError("complete original exists locally but capsule exceeds pending durable budget")
-    shutil.copy2(temporary, destination)
+    if temporary.stat().st_size > reserve_bytes:
+        raise RuntimeError("complete original exists locally but capsule exceeds its reserved durable capacity")
+    with reservation.open("r+b") as stream, temporary.open("rb") as source_stream:
+        shutil.copyfileobj(source_stream, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+        stream.truncate(temporary.stat().st_size)
+    reservation.rename(destination)
     if destination.read_bytes() != temporary.read_bytes():
         raise ValueError("persistent checkpoint readback differs")
     report = json.loads((evidence / "report.json").read_text())
@@ -102,10 +120,19 @@ def main():
                "report_sha256": sha((evidence / "report.json").read_bytes()),
                "pending_budget_bytes": maximum,
                "total_pending_bytes_before_this_receipt": sum(p.stat().st_size for p in durable.iterdir() if p.is_file()),
-               "publication": "PENDING_GITHUB_API_RATE_LIMIT_RECOVERY",
+               "publication": "PENDING_CHECKPOINT_PUBLICATION",
+               "durable_bytes_reserved_before_qualification": reserve_bytes + receipt_reserve_bytes,
                "same_execution_qualification_archive_pack_and_readback": True}
     write(evidence / "original-evidence.json", receipt)
-    write(durable / (attempt + "-capsule.json"), receipt)
+    receipt_bytes = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode()
+    if len(receipt_bytes) > receipt_reserve_bytes:
+        raise RuntimeError("receipt exceeds reserved capacity")
+    with receipt_reservation.open("r+b") as stream:
+        stream.write(receipt_bytes)
+        stream.flush()
+        os.fsync(stream.fileno())
+        stream.truncate(len(receipt_bytes))
+    receipt_reservation.rename(durable / (attempt + "-capsule.json"))
     print(json.dumps(receipt, sort_keys=True, indent=2), flush=True)
     return 0 if result.returncode == 0 else 1
 

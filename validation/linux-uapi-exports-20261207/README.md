@@ -1,6 +1,6 @@
 # Actual pinned Linux headers_install export inventory
 
-Two of the 21 architecture labels derived from the pinned tree have qualified
+Three of the 21 architecture labels derived from the pinned tree have qualified
 actual host exports and separate clean replays. Every remaining label stays
 explicitly `NOT_RUN_YET` in [matrix.json](matrix.json).
 
@@ -8,6 +8,7 @@ explicitly `NOT_RUN_YET` in [matrix.json](matrix.json).
 | --- | ---: | ---: | ---: | --- |
 | x86 | 1,025 | 7,411,119 | 18 | [Original checkpoint](x86/README.md) |
 | arm64 | 996 | 7,281,984 | 20 | [Corrected-slice run](arm64-symlink-inputs/report.json) |
+| riscv | 999 | 7,266,655 | 26 | [Actual export and replay](riscv/README.md) |
 
 Linux commit `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d` and tree
 `d07c331ebf5acbde9ebf9caea9eac6e33b07ad77` remain fixed. Each member uses
