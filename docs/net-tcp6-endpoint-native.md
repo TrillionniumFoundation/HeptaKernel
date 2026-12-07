@@ -36,11 +36,14 @@ Each positive PC/Q35 run expects 222 exact replies and 320 exact status/guarded
 owner records. Native PCI and multicast observers check 10 and 6 calls. RX/TX
 rings wrap 19/13 times. A complete campaign has 24 device runs.
 
-An initial actual full campaign printed PASS for all 24 runs and exited zero,
-but the executor was reclaimed before the original directory could be archived.
-Only the console results were recovered. This snapshot reconstructs the testing
-and workflow sources and requires a new full execution with preserved raw data
-before it can be described as qualified. No old raw evidence is fabricated.
+After executor recovery the current sources were rerun completely. The campaign
+bound 50 local inputs before and after execution and passed all 24 actual device
+runs, all host checks and all 11 compiled controls. The complete original raw
+directory was compressed and persisted by the same process before it returned.
+The archive and summary are in validation/native-tcp6-endpoint-20261207/.
+An earlier console-only campaign lost its raw directory during reclamation and
+is not included in the qualified counts. See the validation README for the
+archive identity and precise scope.
 
 The standalone qualified owner remains e288745. The same bounded omissions
 apply: no timers, automatic retransmission, congestion controller, guest socket
