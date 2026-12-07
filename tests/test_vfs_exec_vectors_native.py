@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import random
 import struct
-import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -166,12 +165,51 @@ def main(core, kernel_directory):
         check(fn, q, state, error=error)
         cases.append({'kind': 'refused_pointer_or_string', 'errno': error,
                       'input_sha256': sha(q)})
-    # Successful finalization replays every input byte; a changed captured stack
-    # or dynamic stack pointer cannot reach phase 2 with a stale plan.
+    # Additional cases found during independent review: vectors can alias each
+    # other and a string can be made out of the pointer-vector bytes themselves.
+    overlap = bytearray(packet([b'one', b'two'], [b'K=V']))
+    put(overlap, 24, get(overlap, 16))
+    check(fn, overlap, state, [b'one', b'two'], [b'one', b'two'])
+    cases.append({'kind': 'same_argv_envp_vector', 'input_sha256': sha(overlap)})
+    edge = bytearray(packet([b'one', b'two'], [b'K=V']))
+    put(edge, 56 + get(edge, 24) - BASE, BASE + 4095)
+    edge[-1] = 0
+    check(fn, edge, state, [b'one', b'two'], [b''])
+    cases.append({'kind': 'environment_last_byte_nul', 'input_sha256': sha(edge)})
+    edge[-1] = 88
+    check(fn, edge, state, error=-14)
+    cases.append({'kind': 'environment_missing_last_nul', 'input_sha256': sha(edge)})
+    overlap = bytearray(packet([b'one', b'two'], [b'K=V']))
+    put(overlap, 56 + get(overlap, 16) - BASE + 8, get(overlap, 16))
+    at = 56 + get(overlap, 16) - BASE
+    check(fn, overlap, state, [b'one', bytes(overlap[at:overlap.index(0, at)])], [b'K=V'])
+    cases.append({'kind': 'string_aliases_pointer_vector', 'input_sha256': sha(overlap)})
+    # Finalization recomputes and binds every output-plan byte. A changed
+    # captured stack or RSP cannot reach phase 2 with a stale plan; unused input
+    # bytes and different pointers to the same strings need not be identical.
     code, final, tx = compose(fn, close, valid, state)
     assert code == 0 and get(final, 8) == 0
     wanted, expected = stack_model(*selected[0])
     assert get(final, 56) == wanted and final[4928:] == expected
+    stale_inputs = 0
+    for vector in (get(valid, 16), get(valid, 24)):
+        candidate = bytearray(tx)
+        pointer = get(valid, 56 + vector - BASE)
+        candidate[56 + pointer - BASE] ^= 1
+        code, result, after = invoke(fn, candidate, bytes(9024), state)
+        assert code == 2 and signed(get(result, 8)) == -5 and after == state
+        stale_inputs += 1
+    equivalent_inputs = []
+    unused = bytearray(tx)
+    unused[56 + 1] ^= 1
+    equivalent_inputs.append(unused)
+    alias = bytearray(tx)
+    first = get(valid, 56 + get(valid, 16) - BASE)
+    put(alias, 56 + get(valid, 16) - BASE + 3 * 8, first)
+    equivalent_inputs.append(alias)
+    for candidate in equivalent_inputs:
+        code, result, after = invoke(fn, candidate, bytes(9024), state)
+        assert code == 0 and result == final and after == state
     changed_words = 0
     for at in (4152 + 56, *range(4152 + 4928, 13176, 8)):
         candidate = bytearray(tx)
@@ -179,11 +217,11 @@ def main(core, kernel_directory):
         code, result, after = invoke(fn, candidate, bytes(9024), state)
         assert code == 2 and signed(get(result, 8)) == -5 and after == state
         changed_words += 1
-    for q in (valid, tx, malformed[-1][0]):
+    for q, error in ((valid, 0), (tx, 0), (malformed[-1][0], -14)):
         code, result = protected(fn, q, state)
-        assert code == 0 and signed(get(result, 8)) == (0 if q is not malformed[-1][0] else -14)
-    # Compile the actual parent source and compare full plans for every formerly
-    # accepted single-argument input, including null argv and read-only empty envp.
+        assert code == 0 and signed(get(result, 8)) == error
+    # Compile the actual parent source and compare representative legacy plans,
+    # including null argv and read-only empty envp.
     parent = gzip.decompress((ROOT / PARENT_SOURCE).read_bytes())
     assert sha(parent) == PARENT_SHA256
     original_source = out / 'parent-owner.hepta'
@@ -229,6 +267,8 @@ def main(core, kernel_directory):
               'parent_source_fixture': PARENT_SOURCE, 'parent_source_sha256': PARENT_SHA256,
               'source_sha256': sha(source.read_bytes()), 'cases': cases,
               'admission_checks': len(cases) + 1, 'captured_stack_mutations_rejected': changed_words,
+              'stale_input_strings_rejected': stale_inputs,
+              'equivalent_input_plans_accepted': len(equivalent_inputs),
               'readonly_request_and_state_checks': 3, 'legacy_complete_plan_matches': legacy_matches,
               'controls': controls, 'full_linux_acceptance': 'HOLD'}
     (out / 'report.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
