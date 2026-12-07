@@ -101,8 +101,10 @@ remain unfinished.
 - A native TCP6 retransmission owner now maintains conservative deadlines,
   rebuilds exact SYN/data/FIN frames and binds transmit completion to the
   original submission generation and sequence interval. Its 15,114-call native
-  campaign and independent stale-completion review pass. Automatic device
-  retransmission remains a separate integration requirement.
+  campaign and independent stale-completion review pass. A separate real-PIT
+  and polling-e1000 composition also passes automatic retransmission and
+  partial-ACK recovery on PC/Q35, with bounded clock-rearm controls. General
+  transport, timer-plus-NIC-INTx service and Hepta socket syscalls remain open.
 - A separate native HIA SYSCALL profile now captures raw CPL3 entry directly
   through LSTAR, switches from user GS to its dedicated kernel descriptor,
   preserves the full integer frame and returns through native IRET. Original
@@ -141,6 +143,7 @@ make test-x86-kernel-rf-pit HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kerne
 make test-net-e1000-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-tcp6-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-tcp6-retransmit-native HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
+make test-net-tcp6-retransmit-device HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-irq-coalesced HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler LINUX_REFERENCE_NET_BUILD=/absolute/path/to/network-build
 make test-x86-syscall-capture HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler HEPTA_SYSCALL_CAPTURE_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta
 make test-vfs-scalar-syscalls test-guest-native-vfs-scalar-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
@@ -192,6 +195,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Actual native e1000 INTx completion](docs/native-e1000-irq.md)
 - [Native phase-masked INTx, real bursts and Linux TCP counterpart](docs/native-e1000-coalesced-irq.md)
 - [Native TCP6 deadline and retransmission ownership](docs/net-tcp6-retransmit-native.md)
+- [Automatic TCP6 retransmission through actual PIT time and DMA](docs/net-tcp6-retransmit-device.md)
 - [Repeated file exec with full native return](docs/native-file-reexec-user-return.md)
 - [Native raw SYSCALL entry in canonical VFS guests](docs/native-vfs-syscall-capture.md)
 - [Native lseek and F_GETFD coordination from captured registers](docs/native-vfs-scalar-syscalls.md)

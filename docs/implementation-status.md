@@ -606,6 +606,39 @@ traditional and native capture configurations. Open, dup/close, other fcntl
 commands, data copying, exec coordination and general VFS semantics remain
 separate work. All full gates and complete syscall obligations remain pending.
 
+## Automatic TCP6 retransmission through real PIT time and DMA
+
+The native timer now has a separately qualified actual-device composition.
+Real PIT IRQ service supplies admitted epochs; HIA POLL alone decides expiry
+and constructs the retransmission. The native split queue submits those bytes
+and observes actual TX DD. The caller saves the HIA-issued generation and
+original UNA/NXT before submission and presents that retained ticket to
+TX_DONE. The assembly fixture transports this ABI and records observations;
+it does not publish timer state or implement retransmission policy.
+
+The complete Make campaign passes sixteen PC/Q35 cases. Four positive transport
+runs recover a withheld SYN acknowledgment or a discarded 61-byte data/FIN
+echo followed by a partial ACK and retransmission of the remaining 31 bytes
+plus FIN. Six compiled-defect runs complete normally and expose premature
+timing, an acknowledged prefix or a missing FIN. These ten runs retain 764
+actual PIT IRQs, 38 real TX descriptor completions and 679 native timer calls.
+
+Six separate actual-clock controls prove one late active window can rearm,
+eight late active windows exhaust the finite attempt budget, and an expired
+window with IRQ0 pending refuses immediately. The original minimum admitted
+count is unchanged; retry never increments an epoch. A previous strict-arm
+failure at the 85th IRQ is retained with only 84 published epochs and the
+exact native guard. Its unobserved rejected count is not invented.
+
+The archive under `validation/native-tcp6-retransmit-device-20261207/` retains
+712 original files plus a manifest, both 93-input campaigns and an independent
+raw-wire/clock/descriptor/ticket review that does not use the timer model.
+The external raw peer actually receives originals and suppresses ACKs; this
+does not claim a physical-link fault or a Linux socket loss experiment. NIC
+completion remains polling, RX is serialized while waiting for TX DD, and
+timer-plus-NIC-INTx service, concurrent delayed-DD/ACK hardware schedules and
+Hepta socket syscalls remain open. Full Linux acceptance stays HOLD.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

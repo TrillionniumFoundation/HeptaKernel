@@ -1,0 +1,13 @@
+compiler=$(command -v "/workspace/scratch/b311cb19d327/toolchains/core-compiler/native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+set -eu; out=$(mktemp -d build/net-tcp6-retransmit-device.XXXXXX); \
+python3 -I -S -B tests/test_net_tcp6_retransmit_qemu.py \
+  --compiler "/workspace/scratch/b311cb19d327/toolchains/core-compiler/native-compiler" --compiler-dir "/workspace/scratch/b311cb19d327/toolchains/kernel-rf-compiler" \
+  --qemu "/workspace/scratch/b311cb19d327/deps/qemu-launcher" --qemu-binary "/workspace/scratch/b311cb19d327/deps/qemu/usr/bin/qemu-system-x86_64" \
+  --output "$out/transport"; \
+python3 -I -S -B tests/test_net_tcp6_retransmit_clock_retry.py \
+  --compiler "/workspace/scratch/b311cb19d327/toolchains/core-compiler/native-compiler" --compiler-dir "/workspace/scratch/b311cb19d327/toolchains/kernel-rf-compiler" \
+  --qemu "/workspace/scratch/b311cb19d327/deps/qemu-launcher" --qemu-binary "/workspace/scratch/b311cb19d327/deps/qemu/usr/bin/qemu-system-x86_64" \
+  --output "$out/clock-retry"; \
+cp "$out/transport/report.json" build/net-tcp6-retransmit-device-report.json; \
+cp "$out/clock-retry/report.json" build/net-tcp6-retransmit-clock-retry-report.json
