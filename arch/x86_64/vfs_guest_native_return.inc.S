@@ -7,6 +7,7 @@
 #error "Full native VFS return requires both typed initial-entry components"
 #endif
 
+#ifndef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
 gopen_native_return:
     movabsq $stack_top, %rax
     cmpq %rax, %rsp
@@ -81,6 +82,7 @@ gopen_native_return:
     movabsq $gopen_native_frame, %rdi
     call native_restore_user_frame
     jmp gopen_bad_state
+#endif /* capture terminal owns this configuration's privilege return */
 
 gopen_native_prepare:
     subq $8, %rsp

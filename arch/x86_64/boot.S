@@ -2606,11 +2606,18 @@ rsp0_ring3_exercise64:
     jne fail64
 #endif
 #ifdef HEPTAKERNEL_NATIVE_SYSCALL_SETUP
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    leaq native_syscall_capture(%rip), %rdi
+#else
     leaq syscall_kernel_entry64(%rip), %rdi
+#endif
     movabsq $0xffff800000000000, %r8
     addq %r8, %rdi
     movq %rdi, syscall_expected_lstar(%rip)
     call guest_native_syscall_setup64
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    call gopen_sce_setup
+#endif
 #else
     movl $0xc0000081, %ecx       /* IA32_STAR */
     xorl %eax, %eax
@@ -3111,6 +3118,7 @@ rsp0_ring3_fault64:
 #if defined(HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP) || defined(HEPTAKERNEL_TEST_SYSCALL_MSR_STALE)
 /* NON-HIA isolated CPL0 entry: capture user RSP without touching it, then
  * switch to a supervisor stack before any push, call or memory-return. */
+#ifndef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
 syscall_kernel_entry64:
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN
     jmp gopen_entry
@@ -3602,6 +3610,7 @@ pread_done:
 #endif
     jmp fail64
 #endif
+#endif /* !HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE: no assembly raw entry */
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_CLOSE
 #include "vfs_guest_close.inc.S"
 #elif defined(HEPTAKERNEL_TEST_SYSCALL_GUEST_ALIAS)
@@ -7704,6 +7713,9 @@ gdt:
     .quad 0                        /* 0x33: HIA installs CPL3 code */
     .quad 0                        /* 0x3b: HIA installs CPL3 data */
     .quad 0                        /* 0x43: HIA installs SYSRETQ CPL3 code at 0x40 */
+#ifdef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+    .quad 0x00cff2601ff8ffff       /* 0x4b: actual CPL3 MOV GS, base 0x601ff8 */
+#endif
 gdt_end:
 gdt_descriptor:
     .word gdt_end - gdt - 1

@@ -15,7 +15,7 @@ only after checking the bounded owned-storage geometry, live IF/DF and FSGSBASE,
 MSR configuration, initial GS bases and empty descriptor. In callback mode it is
 read-only and verifies the live GS pair, raw frame address and restored stack
 slot before the adapter or VFS dispatch can run. The boot fixture owns mappings
-and a 16 KiB kernel stack; numeric range checks do not prove memory ownership.
+and a 256 KiB kernel stack; numeric range checks do not prove memory ownership.
 
 `src/vfs_syscall_capture.hepta` consumes exactly 168 bytes: one expected return
 RIP followed by the native 160-byte frame. It accepts the existing VFS profile's
@@ -39,3 +39,10 @@ finite RAM files, existing iovec and FD/OFD limits, no task/TLS switch, no neste
 IRQ/NMI entry, and no physical-hardware claim. Full Linux acceptance remains
 HOLD. Fixed boot, callback coordination and independent observation remain
 assembly and are not counted as HIA.
+
+The descriptor and selected frame must not overlap the active callback/capture
+stack or each other. The selected frame remains stable during native guards and
+restore; it must not alias scratch space written by PUSHFQ or CALL. Returning
+the original capture frame is permitted by SCE, but this VFS adapter instead
+uses a distinct static frame. Linker span checks bind these ownership
+preconditions; geometry admission alone is not an alias or mapping proof.
