@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-coverage.v1",
-  "snapshot": "hia-five-protocol-native-return-vfs-20261205",
+  "snapshot": "hia-native-rf-pit-udp6-open-order-20261206",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "full_rewrite_complete": false,
   "baseline": {
@@ -53,7 +53,10 @@
         "src/net_ethernet_endpoint.hepta",
         "src/x86_user_return_frame.hepta",
         "src/x86_user_iret_frame.hepta",
-        "src/x86_e1000_discover.hepta"
+        "src/x86_e1000_discover.hepta",
+        "src/x86_native_kernel_rf_irq.hepta",
+        "src/x86_pic_irq0_dispatch.hepta",
+        "src/net_ethernet_udp6.hepta"
       ],
       "evidence": [
         {
@@ -71,9 +74,25 @@
         {
           "path": "validation/five-protocol-endpoint-20261205/checkpoint.json",
           "sha256": "886fc81c7f36534e233aacee69f91a1e9657510058c9ccd3651ed99dcbedca94"
+        },
+        {
+          "path": "validation/open-name-order-20261206/checkpoint.json",
+          "sha256": "260b098df3fb04aeffe027a8391ea9de5f20292f851661d6a0aa1b44bf7ad189"
+        },
+        {
+          "path": "validation/native-file-exec-user-return-20261205/checkpoint.json",
+          "sha256": "9982375d8252cd5f2aeb606630e64d1b3c54e1adc6472a964c6b31211ab42b62"
+        },
+        {
+          "path": "validation/native-udp6-20261206/main-integration.json",
+          "sha256": "fbc2f12e46194984241977a046559bbf88db5878eb3bf12cf408a76724e8ed04"
+        },
+        {
+          "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
+          "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
         }
       ],
-      "verified_subset": "Native HIA full integer-register CPL3 return is adopted for actual anonymous-memory syscalls and page faults, including RF-bearing fault frames; native PCI discovery and five protocol bodies are composed. Bootstrap, entry/register capture, VFS return and independent observers still include assembly."
+      "verified_subset": "Native HIA full integer-register return is adopted by bounded anonymous-memory and canonical VFS/file-exec callers. Actual PIC/PIT IRQ0 uses the separate RF-preserving native capture and return profile. Six protocol bodies are composed with native PCI/queue operations. Bootstrap, syscall/page-fault capture, coordination and independent observers still contain assembly."
     },
     {
       "id": "hia-machine-semantics",
@@ -87,7 +106,9 @@
         "src/x86_e1000_pci.hepta",
         "src/x86_e1000_ndp_multicast.hepta",
         "src/x86_user_return_frame.hepta",
-        "src/x86_user_iret_frame.hepta"
+        "src/x86_user_iret_frame.hepta",
+        "src/x86_native_kernel_rf_irq.hepta",
+        "src/x86_pic_irq0_dispatch.hepta"
       ],
       "evidence": [
         {
@@ -105,9 +126,17 @@
         {
           "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
           "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+        },
+        {
+          "path": "validation/native-file-exec-user-return-20261205/checkpoint.json",
+          "sha256": "9982375d8252cd5f2aeb606630e64d1b3c54e1adc6472a964c6b31211ab42b62"
+        },
+        {
+          "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
+          "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
         }
       ],
-      "verified_subset": "Separately locked native user-frame compiler admits and restores all 15 integer registers plus RIP/CS/RFLAGS/RSP/SS, including actual RF-bearing page-fault returns. General exception entry, SIMD/FPU/FS/GS, ownership and SMP semantics remain open."
+      "verified_subset": "Separately locked native user-frame and RF-aware kernel profiles preserve full integer frames in their qualified CPL3-return and actual single-BSP CPL0 PIC/PIT paths. General exception entry, SIMD/FPU/FS/GS state, initial capture-stack ownership, nested faults, NMI and SMP remain open."
     },
     {
       "id": "reproducible-build",
@@ -138,9 +167,17 @@
         {
           "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
           "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+        },
+        {
+          "path": "validation/kernel-toolchain-rebuild-20261206/identity.json",
+          "sha256": "6fe0bd787e8f12a408d0bdfd23f5747b4d0a717c67dffd2029f7d6128c3083c7"
+        },
+        {
+          "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
+          "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
         }
       ],
-      "verified_subset": "Separate locked Core, kernel and user-frame compiler profiles have source/object identities and repeated empty-PATH rebuild/compilation checks. No whole-kernel all-architecture reproducibility claim."
+      "verified_subset": "Separate Core, kernel, user-frame and RF-aware compiler profiles retain exact locks, native successor identities and empty-PATH reproduction checks. The ordinary kernel compiler was rebuilt again from clean fixed Hepta source and all originals retained. No whole-kernel or all-architecture reproducibility claim."
     },
     {
       "id": "boot-platforms",
@@ -151,7 +188,9 @@
         "src/x86_iret_user.hepta",
         "tests/native_guest_entry.py",
         "tests/fixtures/guest_anon_map.S",
-        "src/x86_user_iret_frame.hepta"
+        "src/x86_user_iret_frame.hepta",
+        "src/x86_native_kernel_rf_irq.hepta",
+        "src/x86_pic_irq0_dispatch.hepta"
       ],
       "evidence": [
         {
@@ -161,9 +200,21 @@
         {
           "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
           "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+        },
+        {
+          "path": "validation/open-name-order-20261206/checkpoint.json",
+          "sha256": "260b098df3fb04aeffe027a8391ea9de5f20292f851661d6a0aa1b44bf7ad189"
+        },
+        {
+          "path": "validation/native-file-exec-user-return-20261205/checkpoint.json",
+          "sha256": "9982375d8252cd5f2aeb606630e64d1b3c54e1adc6472a964c6b31211ab42b62"
+        },
+        {
+          "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
+          "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
         }
       ],
-      "verified_subset": "Actual PC/Q35 anonymous-memory guests use native initial entry and full integer-register syscall/page-fault return. Existing VFS guests have native initial entry. Mode transition, bootstrap and register capture remain assembly; VFS full-return adoption is not yet qualified."
+      "verified_subset": "Actual PC/Q35 bounded anonymous-memory, canonical VFS and file-exec guests use qualified native integer-register return. Actual PIC/PIT IRQ0 points directly to native RF-preserving capture and return. Mode transition, bootstrap, syscall/page-fault capture and observers remain assembly."
     },
     {
       "id": "memory-management",
@@ -200,7 +251,8 @@
         "src/vfs_open_owner.hepta",
         "src/guest_anon_map.hepta",
         "src/x86_syscall_setup.hepta",
-        "src/x86_iret_user.hepta"
+        "src/x86_iret_user.hepta",
+        "src/vfs_exec_image.hepta"
       ],
       "evidence": [
         {
@@ -218,9 +270,21 @@
         {
           "path": "validation/guest-anon-native-return-20261205/checkpoint.json",
           "sha256": "dfe97d4993f9c5909725013941565a154540725a314fb0873b36ebf24a66b9c1"
+        },
+        {
+          "path": "validation/open-name-order-20261206/checkpoint.json",
+          "sha256": "260b098df3fb04aeffe027a8391ea9de5f20292f851661d6a0aa1b44bf7ad189"
+        },
+        {
+          "path": "validation/native-file-exec-user-return-20261205/checkpoint.json",
+          "sha256": "9982375d8252cd5f2aeb606630e64d1b3c54e1adc6472a964c6b31211ab42b62"
+        },
+        {
+          "path": "validation/native-guest-file-reexec-20261205/checkpoint.json",
+          "sha256": "86b3b1b32a8ff48cf65f3ff2dc15fec1f59289075f10411775265101b872c6c5"
         }
       ],
-      "verified_subset": "Bounded live CPL3 VFS and memory syscall programs are compared against raw Linux operations. Fifteen x86-64 rows record bounded IN_PROGRESS subsets; none of the 422 complete baseline obligations is verified, and no x32 ABI qualification is implied."
+      "verified_subset": "Sixteen x86-64 rows record bounded IN_PROGRESS subsets, including actual file-backed execve. O_TRUNC keeps all 89 raw host calls and explicitly records three Linux 6.18 versus pinned Linux 7.3.4 pathname-order differences. None of the 422 full syscall-table obligations is verified; x32 qualification is not implied."
     },
     {
       "id": "vfs-filesystems",
@@ -231,7 +295,8 @@
         "src/vfs_open_owner.hepta",
         "src/vfs_fd_table_ops.hepta",
         "src/vfs_ram_file_truncate.hepta",
-        "src/vfs_open_existing_path.hepta"
+        "src/vfs_open_existing_path.hepta",
+        "src/vfs_exec_image.hepta"
       ],
       "evidence": [
         {
@@ -241,9 +306,25 @@
         {
           "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
           "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        },
+        {
+          "path": "validation/open-name-order-20261206/checkpoint.json",
+          "sha256": "260b098df3fb04aeffe027a8391ea9de5f20292f851661d6a0aa1b44bf7ad189"
+        },
+        {
+          "path": "validation/native-guest-file-exec-20261205/checkpoint.json",
+          "sha256": "1ab030f27d1fa0b3d96f4f002f7ace53ac1b6c19c9a3bccf95f42089d7efa03f"
+        },
+        {
+          "path": "validation/native-file-exec-user-return-20261205/checkpoint.json",
+          "sha256": "9982375d8252cd5f2aeb606630e64d1b3c54e1adc6472a964c6b31211ab42b62"
+        },
+        {
+          "path": "validation/native-guest-file-reexec-20261205/checkpoint.json",
+          "sha256": "86b3b1b32a8ff48cf65f3ff2dc15fec1f59289075f10411775265101b872c6c5"
         }
       ],
-      "verified_subset": "Canonical two-inode/eight-FD/eight-OFD RAM composition supports existing-path openat including O_TRUNC, duplicate, close, read/write, positional I/O, seek, ftruncate and dup2/dup3 reclamation. General namespace, mounts, persistent filesystems, file-backed execve and full Linux VFS semantics remain open."
+      "verified_subset": "Canonical two-inode/eight-FD/eight-OFD RAM composition supports bounded existing-path openat, O_TRUNC with pinned capacity-before-name-error ordering, duplicate/close, read/write, positional I/O, seek, ftruncate and dup2/dup3 reclamation. Actual file-backed execve, pre-publication refusal preservation, old-code removal and a bounded repeated-exec fixture are published. General namespace, mounts, persistent filesystems, process concurrency and full exec/VFS semantics remain open."
     },
     {
       "id": "block-storage",
@@ -264,7 +345,8 @@
         "src/net_ethernet_udp.hepta",
         "src/net_ethernet_icmp6.hepta",
         "src/net_ethernet_ndp.hepta",
-        "src/net_ethernet_icmp4.hepta"
+        "src/net_ethernet_icmp4.hepta",
+        "src/net_ethernet_udp6.hepta"
       ],
       "evidence": [
         {
@@ -278,9 +360,13 @@
         {
           "path": "validation/five-protocol-endpoint-20261205/checkpoint.json",
           "sha256": "886fc81c7f36534e233aacee69f91a1e9657510058c9ccd3651ed99dcbedca94"
+        },
+        {
+          "path": "validation/native-udp6-20261206/main-integration.json",
+          "sha256": "fbc2f12e46194984241977a046559bbf88db5878eb3bf12cf408a76724e8ed04"
         }
       ],
-      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP and ICMP Echo, IPv6 ICMP Echo and owned-address NDP. Discovered layouts, an eight-frame RX backlog and actual external-peer IPv4/IPv6 learning are qualified. Sockets, routing, TCP integration, kernel neighbor cache/NUD, IRQ-driven service and unbounded producer safety remain open."
+      "verified_subset": "One actual e1000 path interleaves ARP, IPv4 UDP/ICMP Echo, IPv6 UDP/ICMP Echo and owned-address NDP. UDP6 and the six-protocol endpoint retain 92 PC/Q35 device executions including discovered layouts and learning regressions. General fragments, sockets, routing, integrated TCP, kernel neighbor cache/NUD, IRQ-driven service and unbounded producer safety remain open."
     },
     {
       "id": "drivers-platforms",
@@ -293,7 +379,8 @@
         "src/x86_e1000_ndp_multicast.hepta",
         "src/x86_e1000_discover.hepta",
         "src/x86_e1000_pci_discovered.hepta",
-        "src/net_e1000_discovered_queue.hepta"
+        "src/net_e1000_discovered_queue.hepta",
+        "src/x86_pic_irq0_dispatch.hepta"
       ],
       "evidence": [
         {
@@ -307,9 +394,17 @@
         {
           "path": "validation/five-protocol-endpoint-20261205/checkpoint.json",
           "sha256": "886fc81c7f36534e233aacee69f91a1e9657510058c9ccd3651ed99dcbedca94"
+        },
+        {
+          "path": "validation/native-udp6-20261206/main-integration.json",
+          "sha256": "fbc2f12e46194984241977a046559bbf88db5878eb3bf12cf408a76724e8ed04"
+        },
+        {
+          "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
+          "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
         }
       ],
-      "verified_subset": "Native read-only PCI discovery traverses bounded firmware-configured bridges and initializes a unique e1000 with BAR-bound queues. Seven QEMU layouts, independent RX/TX ownership and multicast programming are tested. Resource allocation, bridge reconfiguration, hotplug, IOMMU, SMP CF8 serialization and physical devices remain open."
+      "verified_subset": "Native PCI discovery traverses bounded firmware-configured bridges and initializes a unique e1000 with BAR-bound queues; seven QEMU layouts and independent RX/TX ownership are exercised. Actual PIC/PIT IRQ0 uses the native RF entry and dispatcher under single-BSP exclusive ownership. e1000 IRQ service, resource allocation, hotplug, IOMMU, SMP CF8 serialization and physical devices remain open."
     },
     {
       "id": "security-isolation",
@@ -3580,10 +3675,28 @@
       "name": "execve",
       "entry": "sys_execve",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/vfs_exec_image.hepta",
+        "src/x86_user_return_frame.hepta",
+        "src/x86_user_iret_frame.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-guest-file-exec-20261205/checkpoint.json",
+          "sha256": "1ab030f27d1fa0b3d96f4f002f7ace53ac1b6c19c9a3bccf95f42089d7efa03f"
+        },
+        {
+          "path": "validation/native-file-exec-user-return-20261205/checkpoint.json",
+          "sha256": "9982375d8252cd5f2aeb606630e64d1b3c54e1adc6472a964c6b31211ab42b62"
+        },
+        {
+          "path": "validation/native-guest-file-reexec-20261205/checkpoint.json",
+          "sha256": "86b3b1b32a8ff48cf65f3ff2dc15fec1f59289075f10411775265101b872c6c5"
+        }
+      ],
+      "verified_subset": "Actual x86-64 CPL3 file-backed execve in a two-inode/eight-FD bounded single-owner profile, native image validation/CLOEXEC publication, pre-publication refusal preservation, old-code removal, and separately qualified native full-register return. Repeated exec is qualified in its stated legacy-return fixture. General argv/envp, dynamic linking, process/thread semantics, credentials and complete Linux exec remain unqualified."
     },
     {
       "number": 60,
@@ -5792,9 +5905,13 @@
         {
           "path": "validation/native-guest-open-otrunc-20261205/checkpoint.json",
           "sha256": "f74ab25a6ae1f1179e48a9b6bdd915aea3f4132b1aabea7bd78796e6368a7bba"
+        },
+        {
+          "path": "validation/open-name-order-20261206/checkpoint.json",
+          "sha256": "260b098df3fb04aeffe027a8391ea9de5f20292f851661d6a0aa1b44bf7ad189"
         }
       ],
-      "verified_subset": "Actual x86-64 CPL3 openat on admitted existing RAM paths, including O_TRUNC and real FD-exhaustion ordering. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux semantics and shared x32 ABI remain unqualified."
+      "verified_subset": "Actual x86-64 CPL3 openat on admitted existing RAM paths, including O_TRUNC and pinned Linux 7.3.4 FD-capacity-before-captured-name-error ordering. All 89 host calls are retained; three older-host pathname-order differences are explicitly not counted as matches. Fixed two-inode/eight-FD/eight-OFD/4KiB-file profile; general Linux and shared x32 semantics remain unqualified."
     },
     {
       "number": 258,
@@ -7687,6 +7804,38 @@
       "evidence": {
         "path": "validation/five-protocol-endpoint-20261205/checkpoint.json",
         "sha256": "886fc81c7f36534e233aacee69f91a1e9657510058c9ccd3651ed99dcbedca94"
+      }
+    },
+    {
+      "commit": "e63a9fd7b4996ca5406f0ac7cff6aab1a36984a1",
+      "scope": "Actual file-backed exec through qualified native full-register user return",
+      "evidence": {
+        "path": "validation/native-file-exec-user-return-20261205/checkpoint.json",
+        "sha256": "9982375d8252cd5f2aeb606630e64d1b3c54e1adc6472a964c6b31211ab42b62"
+      }
+    },
+    {
+      "commit": "03fc82ef79c158c3a17f47bc4c74e70ed3950ed4",
+      "scope": "Pinned open-name error ordering and 136-run native VFS return regression",
+      "evidence": {
+        "path": "validation/open-name-order-20261206/checkpoint.json",
+        "sha256": "260b098df3fb04aeffe027a8391ea9de5f20292f851661d6a0aa1b44bf7ad189"
+      }
+    },
+    {
+      "commit": "3e20720d33e2052f148b964918454758a37a2ced",
+      "scope": "IPv6 UDP and six-protocol native e1000 endpoint",
+      "evidence": {
+        "path": "validation/native-udp6-20261206/main-integration.json",
+        "sha256": "fbc2f12e46194984241977a046559bbf88db5878eb3bf12cf408a76724e8ed04"
+      }
+    },
+    {
+      "commit": "deaab22ba7ff0010cac559ce89bafe401ecae563",
+      "scope": "Actual PIC/PIT IRQ0 through RF-preserving native capture and return",
+      "evidence": {
+        "path": "validation/native-kernel-rf-pit-20261206/main-integration.json",
+        "sha256": "0cd12ee3e732fb64c415d7defea0236760b934fd97435e8db3fe84702e4036fe"
       }
     }
   ]

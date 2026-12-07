@@ -63,6 +63,17 @@ remain unfinished.
   RX/TX indices. Malformed packets are dropped and subsequent exact replies
   confirm recovery across ring wraps. General protocols and guest socket
   routing remain open.
+- Canonical file operations now include bounded existing-path `openat` with
+  `O_TRUNC`, actual file-backed `execve`, old-code removal and qualified native
+  full integer-register user return. The open path preserves the pinned Linux
+  7.3.4 capacity-before-name-error order and records older-host differences.
+- Native IPv6 UDP joins ARP, IPv4 UDP/ICMP Echo, IPv6 ICMP Echo and NDP in one
+  six-protocol e1000 endpoint. Packet bytes, checksums, refusals, independent
+  queue wraps and discovered PCI layouts have retained device evidence.
+- Real PIC/PIT IRQ0 enters the RF-preserving native HIA capture/return path
+  directly. Its HIA dispatcher checks controller ownership, copies the full
+  frame, acknowledges IRQ0 and rearms the timer under a bounded single-BSP
+  contract. Bootstrap and syscall/page-fault capture still contain assembly.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -82,6 +93,8 @@ make test-multiboot-mmap test-multiboot-mmap-boot
 make test-guest-io test-guest-pio
 make test-net-e1000 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-net-ipv6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
+make test-net-udp6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
+make test-x86-kernel-rf-pit HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make full-acceptance
 ```
 
@@ -103,9 +116,9 @@ Most user/file/device fixtures use one CPU and exclusive ownership; the
 separate two-CPU campaigns cover only their declared ownership protocols.
 General process lifecycle, Linux ABI coverage, SMP integration, persistent
 filesystems, socket networking and the driver/platform matrix remain open.
-An immutable check of the e1000 integration tree counted 233 HIA sources,
-19 non-HIA files under `src`/`arch`, 17 pending whole-system gates and 422
-pending complete syscall obligations. Component success does not close those
+The December 6 integrated closure check counts 260 HIA sources and
+37 non-HIA target source files under `src`/`arch`. All 17 whole-system gates
+and 422 complete syscall-table obligations remain pending. Component success does not close those
 broader obligations. The exact source and CI receipts are linked from
 [docs/implementation-status.md](docs/implementation-status.md).
 
@@ -123,6 +136,8 @@ broader obligations. The exact source and CI receipts are linked from
 - [Guest positional I/O](docs/vfs-guest-pio.md)
 - [Native e1000 DMA and external packet evidence](docs/net-e1000-native.md)
 - [Native owned Ethernet/ICMPv6 device composition](docs/net-ipv6-native.md)
+- [Native IPv6 UDP device composition](docs/net-udp6-native.md)
+- [Actual native PIC/PIT IRQ capture and return](docs/native-kernel-rf-pit.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

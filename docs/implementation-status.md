@@ -2,12 +2,46 @@
 
 The target remains the complete Linux 7.3.4 source, behavior, ABI, architecture
 and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
-gates and 422 x86-64 syscall obligations remain in scope. Full Linux acceptance
+gates and 422 x86 syscall-table obligations remain in scope. Full Linux acceptance
 is **HOLD**; no complete gate or syscall obligation has been marked verified.
 
-## December 5 execution checkpoint
+## December 6 integrated checkpoint
 
-The latest implementation checkpoint is `bf164675`, following the native full
+The current published implementation through `deaab22` includes the following
+qualified changes. Counts belong to their individual campaigns and must not be
+added as disjoint whole-system coverage.
+
+| Area | Actual implementation and validation | Retained evidence |
+| --- | --- | --- |
+| Open error ordering | `03fc82e`: native owner operation 13 defers captured pathname errors until FD/OFD capacity admission, matching pinned Linux 7.3.4. 5,088 native checks, eight compiled controls, 360 byte-identical operation-12 comparisons and 136 PC/Q35 native VFS-return runs passed. | `validation/open-name-order-20261206/` |
+| IPv6 UDP | `3e20720`: native UDP6 and the composed six-protocol endpoint passed 92 PC/Q35 device runs. The main integration rechecked 73 source records (39 distinct paths) and reran the native UDP6 oracle and seven compiled controls. | `validation/native-udp6-20261206/` |
+| Actual external IRQ0 | `deaab22`: real PIC/PIT delivery enters native RF-preserving capture, invokes the native IRQ0 dispatcher, acknowledges the controller and returns natively. Both the original and main-integration campaigns passed 36 PC/Q35 runs and seven compiler refusals; each campaign observed 74 real IRQs. These are repeated validations of the same scope. | `validation/native-kernel-rf-pit-20261206/` |
+| File-backed exec and return | Already published before this checkpoint: actual file-backed exec, bounded repeated exec, old-image removal and qualified native full-register return have original evidence. Their different return profiles remain explicitly scoped. | `validation/native-guest-file-exec-20261205/`, `validation/native-guest-file-reexec-20261205/`, `validation/native-file-exec-user-return-20261205/` |
+| Compiler recovery | The unchanged ordinary kernel-tlb compiler was reproduced from clean fixed Hepta source. All 2,491 original qualification files are retained for exact recovery. | `validation/kernel-toolchain-rebuild-20261206/` |
+
+The open-order campaign issued all 89 raw Linux calls. On the actual Linux
+6.18.64 host, 86 matched the pinned target and three full-table pathname errors
+followed the older name-first order. The report stores those differences; they
+are not matches. Native HIA always implements the pinned FD-first target.
+
+The container source-receipt failure was corrected in `2a00a19` by trusting
+only the exact checked-out workspace. The PIT workflow also includes that
+necessary trust step. A queued GitHub workflow has no passing conclusion;
+local execution evidence and remote CI status are reported separately.
+
+The fresh closure report in `validation/main-status-20261206/` records **260
+HIA sources and 37 non-HIA target source files under src/arch**. All **17
+whole-system gates and all 422 complete syscall-table obligations remain
+pending**. Sixteen x86-64 rows carry bounded IN_PROGRESS subsets; neither
+those subsets nor a component PASS closes a full Linux gate.
+
+Multi-vector argv/envp, IPv6 atomic fragments and real e1000 INTx service are
+being implemented in separate checkpoint branches. Their unfinished or
+interrupted runs are not counted as qualified main behavior here.
+
+## Historical December 5 execution checkpoint
+
+At that earlier snapshot the implementation checkpoint was `bf164675`, following the native full
 integer-register return in `0672e0e`. Published source and original test
 reports now establish these bounded paths:
 
@@ -59,23 +93,26 @@ conclusion. Their exact IDs and URLs are in
 `validation/ci-five-protocol-20261205.json`. Earlier successful CI below
 applies only to its stated historical candidate.
 
-### Next concrete integration blockers
+### Remaining integration blockers after December 6
 
-The compiler gap for full integer-register CPL3 return is closed for the
-separately qualified profile, and anonymous-memory callers have adopted it.
-Canonical VFS/exec callers still need that adoption. Native syscall/exception
-register capture, bootstrap, extended CPU state, general frame ownership and
-concurrent lifecycle semantics also remain open. The original five-scalar
-initial-entry profile retains its narrower contract.
+Qualified native integer-register return is adopted by anonymous-memory,
+canonical VFS and actual file-exec paths. The separate RF-aware profile now
+captures and returns from actual PIC/PIT IRQ0 at CPL0. Raw syscall/page-fault
+capture, bootstrap, extended CPU state, general capture-stack ownership,
+nested interrupts and concurrent lifecycle semantics remain open.
 
-The file path still needs qualified file-backed execve, old-image teardown and
-fallible rollback. The in-progress file-exec branch is not published or counted
-as passing: its initial QEMU attempt returned EIO at the first open. Network
-integration now has PCI discovery and five protocol bodies, but still needs
-IRQ-driven service, general resource allocation, kernel neighbor caching,
-sockets, routing and transport integration. Memory ownership,
-scheduler/process semantics, persistent storage, security, all baseline
-architectures/drivers and upstream workloads remain part of the full target.
+The file path still needs general pathname/credential handling, unbounded
+process-owned state, dynamic linking, complete argument/environment semantics
+and fallible loading across general address spaces. Its published bounded
+file-exec, rollback-before-publication and old-code-removal evidence must not
+be described as unpublished. The repeated-exec and full native-return
+campaigns retain their stated, distinct boundaries.
+
+The six-protocol network path still needs real device IRQ service, general
+resource allocation, fragmentation/reassembly, kernel neighbor caching,
+sockets, routing and transport integration. General memory ownership, process
+and scheduler semantics, persistent storage, security, all baseline
+architectures/drivers and upstream workloads remain in the full target.
 
 ## Integrated implementation
 
@@ -174,10 +211,11 @@ object/shared library remain unchanged. The native machine text is unchanged.
 2. Extend the executed sequential/positional I/O and descriptor/ELF paths to
    a general namespace, process-owned FD/OFD lifetime, general exec semantics,
    old-image removal and fallible loader rollback. The existing ELF transition
-   uses an explicit private opcode and a pre-admitted second image; the new
-   file-backed execve work is not yet qualified. Extend
+   uses an explicit private opcode and a pre-admitted second image; the published
+   file-backed execve path is qualified only for its bounded single-owner
+   profile. Extend
    native physical allocation into general user mmap/munmap ownership.
-3. Extend the composed five-protocol device path with IRQ delivery and actual
+3. Extend the composed six-protocol device path with IRQ delivery and actual
    guest socket data flow. Qualify dynamic resource
    allocation, IOMMU isolation and physical devices.
 4. Complete memory ownership/concurrency, scheduler/process lifecycle, signals,
