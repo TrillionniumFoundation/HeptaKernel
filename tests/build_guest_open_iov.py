@@ -44,7 +44,8 @@ def fixtures():
     header = Path('arch/x86_64/vfs_guest_open_pio_user.inc.S').read_text().split('gopen_user_start:', 1)[0]
     check = '    cmpq $\\expected, %rax\n    jne gopen_user_bad\n'
     assert header.count(check) == 1
-    header = header.replace(check, check +
+    header = header.replace(check,
+        '    cmpq gopen_iov_expected_\\phase(%rip), %rax\n    jne gopen_user_bad\n' +
         '    leaq gopen_return_\\phase(%rip), %rax\n'
         '    cmpq %rax, %rcx\n    jne gopen_user_bad\n'
         '    cmpq $0x202, %r11\n    jne gopen_user_bad\n')
@@ -62,7 +63,8 @@ def fixtures():
             '    movl $0x600000, %edi', '    movl $4096, %ecx', '    rep movsb',
             f'    gopen_call {index}, {nr}, {a1}, {a2}, {a3}, {record["expected"]}',
             f'    gopen_bytes 0x600000, gopen_iov_after_{index}, 4096']
-        data += [f'gopen_iov_before_{index}:',
+        data += [f'gopen_iov_expected_{index}: .quad {record["expected"]}',
+                 f'gopen_iov_before_{index}:',
                  f'    .incbin "build/{PREFIX}-pages.bin", {offset}, 4096',
                  f'gopen_iov_after_{index}:',
                  f'    .incbin "build/{PREFIX}-pages.bin", {offset + 4096}, 4096']
