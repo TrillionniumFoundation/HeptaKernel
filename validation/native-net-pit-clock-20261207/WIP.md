@@ -1,13 +1,7 @@
-# Unqualified PIT0/network clock checkpoint
+# PIT0 and e1000 shared native IRQ checkpoint
 
-This checkpoint preserves the new native HIA clock/multiplexer and its explicit
-coarse lower-bound contract before compilation or device execution. No timer,
-retransmission, elapsed-time accuracy or successful IRQ execution is credited.
-The original e1000 function bodies are retained; the preceding TCP6/INTx
-qualification remains separate and unchanged.
+The 26-function native HIA module compiles twice reproducibly with the locked RF-aware compiler. The prior failure and minimal call-effect repair are preserved, with all original compilation outputs.
 
-The first module compilation returned exit 2 with zero bytes. Dependency
-isolation reduced this to clock_arm alone; adding the missing trap effect
-to its HIA call compiled that minimal source. All original failed/diagnostic
-artifacts are preserved, with no function-count limit inferred. Full updated
-module and device qualification are still pending.
+The independent observer, full-state oracle, six compiled controls and CI entry are source WIP. No clock device execution has been credited at this checkpoint. Planned qualification is two real machine profiles for the positive case and each of six controls; all timer and network IRQ events, frames, owner state and raw observations must bind to frozen sources.
+
+This is a conservative completed-epoch source, not exact elapsed time, a general timer service, TCP retransmission, or a guest socket ABI.

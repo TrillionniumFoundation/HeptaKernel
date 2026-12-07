@@ -1,7 +1,9 @@
 # Conservative PIT0 epochs beside the e1000 interrupt
 
-This source checkpoint is not yet compiled or device-qualified. It introduces a
-closed HIA IRQ multiplexer and coarse hardware-window counter as the next
+The 26-function HIA module now compiles reproducibly with the locked RF-aware
+compiler: two empty-PATH builds produce the same 43,944-byte ELF with no
+unresolved symbols. Device qualification is still pending. The module introduces
+a closed IRQ multiplexer and coarse hardware-window counter as the next
 dependency for TCP timeout recovery. It does not implement retransmission.
 
 The unchanged e1000 callback and setup bodies remain in the new module. A new
