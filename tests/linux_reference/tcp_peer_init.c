@@ -121,7 +121,9 @@ __attribute__((noreturn)) void probe_main(void)
         text(",\"bytes\":");number(n);text(",\"all_bytes_match\":true}\n");
     }
     checked("shutdown-write",call(48,fd,1,0,0,0,0),0);
-    checked("recvfrom-eof",call(45,fd,(long)received,sizeof(received),0,0,0),0);
+    r=call(45,fd,(long)received,sizeof(received),0,0,0);
+    observation("recvfrom-eof",r,sizeof(received),-1);
+    if(r!=0)fatal("recvfrom-eof",r);
     checked("close-tcp6",call(3,fd,0,0,0,0,0),0);
     text("HEPTAKERNEL_TCP_PEER {\"kind\":\"summary\",\"status\":\"PASS\",\"rounds\":5,\"echoed_bytes\":");
     number(total);text(",\"eof\":true,\"close\":0,\"socket_implementation\":\"upstream-linux\"}\n");

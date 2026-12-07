@@ -99,14 +99,14 @@ def build_init(output):
         host_guard_exit=guard.returncode,cc_sha256=sha(cc.read_bytes()),compile_command=command)
 
 
-def capture_pair(qemu, image, kernel, initrd, board, directory, timeout):
+def capture_pair(qemu, image, kernel, initrd, board, directory, timeout, *, irq_trace=False):
     directory.mkdir()
     ends={};commands={};processes={};errors={};streams={};pending={};raw={};sent={};forward_errors=[]
     for name in ('hepta','linux'):
         host,guest=socket.socketpair();host.setblocking(False);ends[name]=(host,guest)
         pending[name]=bytearray();raw[name]=bytearray();sent[name]=0;streams[name]=bytearray()
     ports=[]
-    for name,port in (('owner','e8'),('pci','ea'),('mcast','eb'),('burst','ec'),('completion','ed')):
+    for name,port in (('owner','e8'),('pci','ea'),('mcast','eb'),('diag' if irq_trace else 'burst','ec'),('completion','ed')):
         ports += ['-chardev','file,id='+name+',path='+str(directory/(name+'.bin')),
                   '-device','isa-debugcon,iobase=0x'+port+',chardev='+name]
     common=[str(qemu),'-machine',board,'-cpu','qemu64','-smp','1','-accel','tcg','-nodefaults',
@@ -114,6 +114,7 @@ def capture_pair(qemu, image, kernel, initrd, board, directory, timeout):
     commands['hepta']=common+['-m','64M','-serial','none','-debugcon','stdio','-global','isa-debugcon.iobase=0xe9',
         '-netdev',f'socket,id=n0,fd={ends["hepta"][1].fileno()}',
         '-device','e1000,netdev=n0,mac=52:54:00:12:34:56,addr=3,romfile=', '-kernel',str(image),*ports]
+    if irq_trace: commands['hepta'] += ['-d','int','-D',str(directory/'hepta.trace.log')]
     commands['linux']=common+['-m','128M','-serial','stdio',
         '-netdev',f'socket,id=n0,fd={ends["linux"][1].fileno()}',
         '-device','e1000,netdev=n0,mac=52:54:00:12:34:57,addr=3,romfile=',
@@ -231,6 +232,19 @@ def assess(directory,row):
     assert summaries==[dict(kind='summary',status='PASS',rounds=5,echoed_bytes=sum(SIZES),eof=True,close=0,socket_implementation='upstream-linux')]
     echoes=[v for v in observations if v.get('kind')=='echo']
     assert echoes==[dict(kind='echo',round=i,bytes=n,all_bytes_match=True) for i,n in enumerate(SIZES)]
+    syscalls=[v for v in observations if v.get('kind')=='syscall']
+    for name in ('connect','shutdown-write','recvfrom-eof','close-tcp6'):
+        calls=[v for v in syscalls if v['name']==name]
+        assert len(calls)==1 and calls[0]['result']==0, (name,calls)
+    assert next(v for v in syscalls if v['name']=='recvfrom-eof')['requested']==512
+    for round,n in enumerate(SIZES):
+        for name in ('sendto','recvfrom'):
+            calls=[v for v in syscalls if v['name']==name and v['round']==round]
+            done=0
+            for call in calls:
+                assert call['requested']==n-done and 0<call['result']<=n-done
+                done+=call['result']
+            assert done==n,(name,round,done)
     identities=[v for v in observations if v.get('kind')=='identity']
     assert len(identities)==1 and identities[0]['pid']==1 and identities[0]['kernel'].startswith('7.3.4')
     assert len(owner_raw)==676*len(wanted) and all(r['matches'] and r['guards_intact'] for r in row['owner_records'])
