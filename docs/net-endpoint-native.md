@@ -14,7 +14,7 @@ and retains the complete composed HIA source digest. The Core compiler emits
 all protocol calls directly. The first 14 bytes are required before reading
 the Ethernet type; unknown types return refusal without any output write.
 An additional 24-byte guard precedes the IPv4 protocol lookup that selects
-ICMPv4 or UDP. A 55-byte guard precedes IPv6 protocol dispatch: Next Header 17 selects UDP6,
+ICMPv4 or UDP. A 55-byte guard precedes IPv6 protocol dispatch: Next Header 17 or 44 selects UDP6,
 then other headers pass to the ICMPv6 type lookup for Neighbor Solicitation or
 the echo parser. Each selected protocol then enforces its existing address, length, checksum
 and output-capacity contract. No output or input buffer may alias another.
@@ -29,7 +29,10 @@ ICMP checksums, including valid numerical checksum zero; see
 The IPv6 echo component retains its original fixed-header ICMPv6 behavior.
 IPv6 UDP echo admits payloads through 1452 bytes, validates the mandatory
 nonzero checksum, exchanges addresses and ports, and recomputes the reply
-checksum. See [native IPv6 UDP](net-udp6-native.md).
+checksum. A single immediate Fragment header is also accepted when its offset
+and M flag are zero, with UDP payloads through 1444 bytes. It is processed
+independently, and the reply omits the Fragment header. See
+[native IPv6 UDP](net-udp6-native.md) and [atomic fragment handling](net-udp6-atomic-native.md).
 The Neighbor Discovery component responds for the owned address, including
 ordinary unicast/multicast solicitations and unspecified-source DAD requests.
 It does not maintain a neighbor cache or reachability state. This endpoint

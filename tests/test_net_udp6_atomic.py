@@ -318,10 +318,23 @@ def main():
     core, out = args.core_compiler.resolve(), args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     assert sha(core.read_bytes()) == CORE_SHA
+    # The inherited endpoint campaign imports this module lazily. Load it before
+    # freezing source identities so every local oracle dependency is covered.
+    import test_net_icmp4
     paths = (udp6.SOURCE, endpoint.SOURCE, BOOT, LINKER, QUEUE, Path(__file__).resolve(),
              ROOT / "tests/net_udp6_support.py", ROOT / "tests/test_net_udp6.py",
              ROOT / "tests/test_net_endpoint.py", ROOT / "tests/net_ipv6_support.py",
-             ROOT / "tests/test_net_ipv6_qemu.py", ROOT / "tools/net_udp6_atomic.mk")
+             ROOT / "tests/test_net_ipv6_qemu.py", ROOT / "tools/net_udp6_atomic.mk",
+             ROOT / "compatibility/hia-toolchain-lock.json",
+             ROOT / "compatibility/hia-kernel-toolchain-lock.json")
+    loaded = set(paths)
+    for module in tuple(sys.modules.values()):
+        filename = getattr(module, "__file__", None)
+        if filename is not None:
+            path = Path(filename).resolve()
+            if path.suffix == ".py" and path.is_relative_to(ROOT):
+                loaded.add(path)
+    paths = sorted(loaded)
     identities = {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in paths}
     identities.update(endpoint.inherited_units())
     report = {"schema": "heptakernel.net-udp6-atomic.v1", "status": "FAIL",
