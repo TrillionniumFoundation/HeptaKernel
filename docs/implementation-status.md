@@ -246,6 +246,34 @@ on service delay, natural Linux RX/TX coalescing, sockets and physical devices
 remain open. There are now 267 HIA and 39 non-HIA target source files; all
 17 whole-system gates and 422 complete syscall obligations remain pending.
 
+## Actual Linux TCP socket peer
+
+The existing native polling owner now completes real Linux 7.3.4 socket traffic
+on PC and Q35. The final original and fresh main Make campaigns each run two
+independent VM pairs: Linux calls socket/connect/sendto/recvfrom/shutdown/close,
+and HeptaKernel executes its unchanged native queue and TCP owner. Each pair
+echoes 1,095 bytes in five rounds of 1, 7, 64, 511 and 512 bytes. The final EOF
+probe requests 512 bytes and receives zero. Both VMs exit normally with 33.
+
+Each fresh pair retains 19 original Linux Ethernet frames, 15 selected native
+RX completions and 13 exact HIA replies. Every complete TCP owner record and
+native descriptor completion/release is compared, including CLOSED after
+release. The host forwards original bytes without injection or pacing. All
+13 original source inputs and 44 main inputs, including 28 transitively imported
+local Python modules, are frozen and reread. The original bzImage/config are
+reused byte-for-byte from their published build archive; this is not a new
+kernel build. The sparse present-source audit is explicitly three files,
+separate from the original build's 23,766-file audit.
+
+The separate original INTx PC failure remains: a new RX cause arrives after
+the TX ICR read, leaving PCI asserted at the native deassert guard. Independent
+raw-trace replay adds no execution and keeps aggregate FAIL. The old Q35 trace
+matches wire/state but used a zero-length EOF request; that old probe receives
+no real EOF credit. Natural coalescing, transport timers, HIA socket syscalls
+and general concurrent networking remain open. Full gates stay HOLD with
+267 HIA/39 non-HIA target files and all 17/422 complete obligations pending.
+Evidence is in `validation/linux-tcp-peer-20261207/main-*`.
+
 ## Actual fixed-Linux open-order reference
 
 A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned
