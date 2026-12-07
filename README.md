@@ -68,6 +68,8 @@ remain unfinished.
   old-code removal, three-publication A/B/A repeated exec and qualified native
   full integer-register user return. The open path preserves the pinned Linux
   7.3.4 capacity-before-name-error order and records older-host differences.
+  Fresh builds of that exact Linux baseline now confirm the ordering in PC
+  and Q35 reference guests; the older-host differences remain recorded.
 - Native IPv6 UDP joins ARP, IPv4 UDP/ICMP Echo, IPv6 ICMP Echo and NDP in one
   six-protocol e1000 endpoint. Packet bytes, checksums, refusals, independent
   queue wraps and discovered PCI layouts have retained device evidence.

@@ -109,6 +109,26 @@ not provide socket-ABI evidence. The fresh closure receipt records 263 HIA
 source files and 38 non-HIA target source files, with all 17 full gates and
 422 complete syscall obligations still pending.
 
+## Actual fixed-Linux open-order reference
+
+A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned
+capacity-before-name-error policy at runtime. Both PC and Q35 observe EMFILE
+for seven full-table openat cases; after freeing descriptor 71 they observe
+ENOENT/EFAULT/ENAMETOOLONG for the four pathname-error cases. Every failed
+open preserves the original data and cursor. A final successful O_TRUNC
+clears the file while preserving the old OFD cursor and creating a zero cursor.
+The original and fresh main Make campaigns each run two guests with 12 open
+observations apiece and require normal exit 33. They repeat the same scope.
+
+`validation/pinned-linux-open-order-20261207/` retains the actual bzImage,
+configuration, complete build/probe commands and raw guest evidence. The
+source audit enumerates all 96,081 tree blobs and verifies all 22,010 present
+files, then rereads that map and execution-input hashes after the run. This
+upstream reference closes the prior missing actual-baseline comparison; the
+three differences on host 6.18.64 remain correctly recorded as differences.
+The reference C init and Linux kernel are not HeptaKernel target components,
+and no full syscall or whole-system gate changes status.
+
 ## Historical December 5 execution checkpoint
 
 At that earlier snapshot the implementation checkpoint was `bf164675`, following the native full
