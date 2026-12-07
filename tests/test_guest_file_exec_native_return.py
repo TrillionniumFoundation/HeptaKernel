@@ -413,17 +413,20 @@ def old_nonexec_images(core, kernel, terminal, qemu, out):
     old = previous['guest-open-otrunc']['build-report.json']
     current = json.loads(Path('build/guest-open-otrunc-build-report.json').read_text())
     matches = {case:all(record[field] == old['cases'][case][field] for field in ('elf_sha256','image_sha256'))
-               for case, record in current['cases'].items()}
+               for case, record in current['cases'].items() if case in old['cases']}
+    added = sorted(current['cases'].keys() - old['cases'].keys())
+    removed = sorted(old['cases'].keys() - current['cases'].keys())
     changes = source_changes(old)
-    assert len(matches) == 11
+    assert len(current['cases']) == 11
     if not changes:
-        assert all(matches.values())
+        assert not added and not removed and all(matches.values())
     execution = retained([sys.executable, '-I', '-S', '-B', 'tests/test_guest_open_otrunc.py', qemu],
                          out, 'nonexec-test')
     observed = json.loads(Path('build/guest-open-otrunc-report.json').read_text())
     assert observed['status'] == 'PASS' and len(observed['qemu_runs']) == 22
     artifact = preserve_component('guest-open-otrunc', current, out)
     return dict(command=command, execution=execution, historical_elf_and_image_comparison=matches,
+                added_historical_cases=added, removed_historical_cases=removed,
                 changed_historical_source_inputs=changes, current_guest_observations=observed,
                 retained_current_artifacts=artifact,
                 manifest=current, baseline='validation/native-vfs-user-return-20261205/component-reports.json.gz',
