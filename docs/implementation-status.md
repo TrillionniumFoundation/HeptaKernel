@@ -734,9 +734,10 @@ setter snapshots but fails at the new ELF's first descriptor observation.
 their manifest, complete host/basic/exec reports, independent-review code and
 the earlier pointer-inspector failure. The original live inputs were reread
 for all 23 host, 119 basic and 134 exec entries. Main Make/CI integration adds
-no VM or conformance credit. Native raw capture combined with actual exec,
-general fcntl commands, process-owned tables, SMP and persistent filesystems
-remain separate work. Full Linux acceptance remains HOLD.
+no VM or conformance credit. At that checkpoint native raw capture combined
+with actual exec remained separate work; the subsequent bounded composition
+is recorded below. General fcntl commands, process-owned tables, SMP and
+persistent filesystems remain open. Full Linux acceptance remains HOLD.
 
 The subsequent exact-tree progress checkpoint at
 `86f252db44295ee4a8ebad3aee87e0f89fafed3b` contains 277 HIA sources and 40
@@ -747,6 +748,99 @@ gate or syscall status. All 17 full gates, 422 complete syscall rows and full
 source-family obligations remain pending. The unchanged closure regression
 rejects twelve malformed manifests and holds a false completion declaration.
 See `validation/native-integration-checkpoint-20261207-v2/`.
+
+## Canonical native F_DUPFD and F_DUPFD_CLOEXEC
+
+The new closed HIA owner admits full-width syscall 72, truncates the command,
+descriptor and minimum argument to the existing Linux integer widths, and
+implements commands 0 and 1030 against the complete canonical 8992-byte graph.
+It retains the complete frozen scalar/flags and lifecycle helper bodies.
+Other requests delegate to the flags/scalar owner; retaining lifecycle helpers
+does not make this entry a new dup/close dispatcher.
+
+After full graph validation, the owner selects the first free descriptor at
+or above the requested minimum. One call publishes the destination descriptor
+and independent flags together with the shared OFD generation/reference count.
+Source flags, cursor, access mode, append mode and both complete inode extents
+remain unchanged. Error precedence and the bounded generation-exhaustion
+policy are explicit; an exhausted first free slot is not skipped in favor of
+a later slot. No recoverable admission remains after the first state store.
+
+The final three-target main Make execution passes 103590 native differential
+cases, 24 native lifecycle steps, 30 protected calls and 16 independently
+compiled semantic controls. Of those differential cases, 102400 also execute
+the original native descriptor-prefix owner and 10240 minimum-zero cases also
+execute the original full canonical owner plus flags primitive. These are
+overlapping comparisons, not extra independent case counts. Sixty canonical
+field perturbations include both valid and invalid graphs. A separate review
+uses hand-built graphs and no campaign oracle imports for 48 total native
+calls, including six protected-memory calls. Real Linux performs 1600 raw
+allocation comparisons and observes flags and shared file cursors.
+
+Fourteen actual PC/Q35 guests comprise four positive runs and ten compiled
+controls. The positive basic pair uses native raw capture for 154 calls; the
+separate file-exec pair retains its existing capture profile for 106 calls.
+Together they execute 138 native fcntl calls, including 56 duplications and
+28 F_DUPFD_CLOEXEC operations. The identical Linux/Hepta exec payload checks
+that descriptor 7 closes, plain duplicates 2 and 6 survive with shared cursors,
+and the final beta bytes are `UVGOEXEC`. Five failed exec requests per board
+preserve all 9024 canonical/pin bytes and mappings. A control that omits the
+real CLOEXEC publication fails at the new image's first descriptor check.
+
+`validation/native-vfs-dupfd-syscalls-20261207/` retains the three original
+reports, original artifacts, independent review and the earlier invalid
+`/dev/null` cursor expectation. The fixture correction uses an actual regular
+temporary file; the HIA source was unchanged. A later documentation correction
+renames the field-perturbation group without adding execution credit.
+
+## Native raw capture through file exec and reexec
+
+A separate integration connects the unchanged native raw SYSCALL terminal
+to actual file-backed exec and alpha/beta/alpha reexec. The original shared
+raw-capture/file-exec refusal remains unchanged and is independently checked.
+Only an isolated fixture selects the new callback. Its existing bounded
+loader coordination remains explicit assembly.
+
+The new HIA constructor accepts the actual 64-bit result, selected user stack
+and saved registers, and builds a distinct 160-byte return frame. It takes
+RIP/RFLAGS from the fields updated by the actual publisher. All geometry and
+flag checks precede output writes. The original raw capture remains unchanged
+through every call, including terminal exit. The selected BSS frame is live
+and disjoint from the capture stack, descriptor, state and loader resources
+until the unchanged terminal completes its guards, restores registers and
+returns through native SWAPGS/IRET.
+
+The host executes 616 constructor cases, including 601 comparisons with the
+original native full-frame constructor, 1232 exact-boundary protected calls,
+three all-inaccessible shape checks and seven compiled semantic controls.
+Fourteen linked images independently bind 42 native objects each from source
+through ELF64 and the actual ELF32 Multiboot image.
+
+Twenty positive PC/Q35 executions produce 1292 raw captures, 1272 selected
+returns and 20 terminal exits. They contain 44 real native publications and
+44 distinct first-entry user snapshots, with 456 scalar-owner and 148
+lifecycle-owner calls. Repeated snapshot reads are not additional entries.
+The complete canonical/pin state, publisher receipt, 12288 materialized bytes
+and actual parent/leaf mappings are checked at every successful publication;
+failed exec preserves the complete old state and mapping. Real Linux executes
+the identical ordinary single-exec and repeated-exec ELF bytes.
+
+Eight controls change one actual selected return word after the first, second
+or third real publication. They first prove that publication occurred, then
+bind the resulting CPL3 page fault, error, CR2, RIP/RSP, flags, GS and all fifteen
+GPRs to an independent hardware trace. Their 332 additional captures/returns
+and 14 publications remain separate from the positive totals. User GS selector
+snapshots are distinct from the actual GS-base MSR observations; the qualified
+user base is fixed at zero and does not establish arbitrary TLS handling.
+
+`validation/native-raw-file-exec-20261207/` retains the full run and the earlier
+4000-byte parent payload capacity failure. Equivalent isolated stimulus
+compaction brought the payload below the unchanged 3840-byte admission bound;
+the failed attempt never ran a VM and contributes no execution credit.
+This raw-exec composition executes the published F_SETFD/scalar and lifecycle
+owners. The new canonical F_DUPFD exec composition above uses its own profile;
+publishing both under one main Make does not claim they ran as one kernel.
+All complete Linux gates and syscall obligations remain pending.
 
 ## Work still required for the full target
 

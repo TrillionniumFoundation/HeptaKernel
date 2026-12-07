@@ -1,0 +1,358 @@
+name: Native canonical fcntl duplication and exec effects
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-vfs-dupfd-syscalls.yml
+      - Makefile
+      - arch/x86_64/boot.S
+      - arch/x86_64/guest_pit_cpl3.inc
+      - arch/x86_64/guest_pit_dispatch.inc
+      - arch/x86_64/guest_pit_fd.inc
+      - arch/x86_64/guest_pit_irq.inc
+      - arch/x86_64/linker.ld
+      - arch/x86_64/native_cr3_switch.inc
+      - arch/x86_64/native_idt_load.inc
+      - arch/x86_64/native_pic_eoi.inc
+      - arch/x86_64/native_pic_pit.inc
+      - arch/x86_64/native_syscall_setup.inc
+      - arch/x86_64/native_tss_load.inc
+      - arch/x86_64/net_ipv6_views.S
+      - arch/x86_64/net_tcp6_views.S
+      - arch/x86_64/vfs_guest_alias.inc.S
+      - arch/x86_64/vfs_guest_close.inc.S
+      - arch/x86_64/vfs_guest_exec_return.inc.S
+      - arch/x86_64/vfs_guest_fcntl.inc.S
+      - arch/x86_64/vfs_guest_fd_exec.inc.S
+      - arch/x86_64/vfs_guest_fd_exec_user.inc.S
+      - arch/x86_64/vfs_guest_file_exec.inc.S
+      - arch/x86_64/vfs_guest_file_exec_user.inc.S
+      - arch/x86_64/vfs_guest_file_reexec_observer.inc.S
+      - arch/x86_64/vfs_guest_io.inc.S
+      - arch/x86_64/vfs_guest_io_user.inc.S
+      - arch/x86_64/vfs_guest_native_capture.inc.S
+      - arch/x86_64/vfs_guest_native_return.inc.S
+      - arch/x86_64/vfs_guest_open.inc.S
+      - arch/x86_64/vfs_guest_open_iov.inc.S
+      - arch/x86_64/vfs_guest_open_otrunc.inc.S
+      - arch/x86_64/vfs_guest_open_otrunc_user.inc.S
+      - arch/x86_64/vfs_guest_open_pio.inc.S
+      - arch/x86_64/vfs_guest_open_pio_user.inc.S
+      - arch/x86_64/vfs_guest_open_replace.inc.S
+      - arch/x86_64/vfs_guest_open_replace_user.inc.S
+      - arch/x86_64/vfs_guest_open_seek_user.inc.S
+      - arch/x86_64/vfs_guest_open_truncate.inc.S
+      - arch/x86_64/vfs_guest_open_truncate_user.inc.S
+      - arch/x86_64/vfs_guest_open_user.inc.S
+      - arch/x86_64/vfs_guest_pio.inc.S
+      - arch/x86_64/vfs_guest_pio_user.inc.S
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-syscall-capture-toolchain-lock.json
+      - compatibility/hia-toolchain-lock.json
+      - docs/native-vfs-dupfd-syscalls.md
+      - src/arena_router.hepta
+      - src/e820_region.hepta
+      - src/elf64_load_segments.hepta
+      - src/elf64_page_fill.hepta
+      - src/elf64_page_plan.hepta
+      - src/kernel.hepta
+      - src/owner_binding.hepta
+      - src/reservation_gate.hepta
+      - src/vfs_exec_image.hepta
+      - src/vfs_fd_duplicate_lowest.hepta
+      - src/vfs_fd_exec_close.hepta
+      - src/vfs_fd_fcntl.hepta
+      - src/vfs_fd_final_close.hepta
+      - src/vfs_fd_flags_sidecar.hepta
+      - src/vfs_fd_lifecycle.hepta
+      - src/vfs_fd_route.hepta
+      - src/vfs_open_existing_path.hepta
+      - src/vfs_open_owner.hepta
+      - src/vfs_ram_file.hepta
+      - src/vfs_ram_file_pwrite.hepta
+      - src/vfs_ram_file_truncate.hepta
+      - src/x86_guest_io_admit.hepta
+      - src/x86_guest_io_copy.hepta
+      - src/x86_guest_pio_admit.hepta
+      - src/x86_idt_gate.hepta
+      - src/x86_iret_user.hepta
+      - src/x86_native_syscall_dispatch.hepta
+      - src/x86_pde_2m.hepta
+      - src/x86_pf_gate.hepta
+      - src/x86_pt_commit.hepta
+      - src/x86_pte_leaf.hepta
+      - src/x86_syscall_msr_admit.hepta
+      - src/x86_syscall_return_frame.hepta
+      - src/x86_syscall_setup.hepta
+      - src/x86_syscall_stack_admit.hepta
+      - src/x86_sysret_admit.hepta
+      - src/x86_sysret_gdt.hepta
+      - src/x86_tss_gdt.hepta
+      - src/x86_tss_state.hepta
+      - src/x86_upper_user_gate.hepta
+      - src/x86_user_gdt.hepta
+      - src/x86_vfs_dupfd_syscalls.hepta
+      - src/x86_vfs_fcntl_syscalls.hepta
+      - src/x86_vfs_lifecycle_syscalls.hepta
+      - src/x86_vfs_scalar_syscalls.hepta
+      - src/x86_vfs_syscall_frame.hepta
+      - src/x86_vfs_syscall_gs.hepta
+      - tests/boot-cases.json
+      - tests/build_guest_fcntl.py
+      - tests/build_guest_file_exec.py
+      - tests/build_guest_io.py
+      - tests/build_guest_open.py
+      - tests/build_guest_pio.py
+      - tests/build_guest_pwrite.py
+      - tests/build_syscall_capture_compiler_control.py
+      - tests/fixtures/vfs_fcntl_syscall_observer.S
+      - tests/guest_file_exec_program.S
+      - tests/guest_file_exec_scenario.py
+      - tests/guest_open_scenario.py
+      - tests/native_guest_entry.py
+      - tests/test_boot.py
+      - tests/test_guest_fcntl.py
+      - tests/test_guest_io.py
+      - tests/test_guest_io_native.py
+      - tests/test_guest_native_syscall_capture.py
+      - tests/test_guest_native_syscall_setup.py
+      - tests/test_guest_native_vfs_dupfd_exec.py
+      - tests/test_guest_native_vfs_dupfd_syscalls.py
+      - tests/test_guest_native_vfs_scalar_syscalls.py
+      - tests/test_guest_open_native.py
+      - tests/test_guest_open_otrunc_native.py
+      - tests/test_guest_open_pio_native.py
+      - tests/test_guest_open_replace_native.py
+      - tests/test_guest_open_seek_native.py
+      - tests/test_guest_open_truncate_native.py
+      - tests/test_guest_pio.py
+      - tests/test_guest_pio_native.py
+      - tests/test_pmm_multi_arena.py
+      - tests/test_x86_syscall_capture.py
+      - tests/test_x86_vfs_dupfd_syscalls.py
+      - tests/test_x86_vfs_fcntl_syscalls.py
+      - tests/test_x86_vfs_scalar_syscalls.py
+      - tests/test_x86_vfs_syscall_frame.py
+      - tests/vfs_dupfd_exec_scenario.py
+      - tests/vfs_dupfd_model.py
+      - tests/vfs_dupfd_syscall_scenario.py
+      - tests/vfs_dupfd_syscall_support.py
+      - tests/vfs_fcntl_syscall_support.py
+      - tests/vfs_lifecycle_syscall_support.py
+      - tests/vfs_scalar_syscall_support.py
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_syscall_capture.py
+      - tools/bootstrap_hia_user_frame.py
+      - tools/hia_syscall_capture_overlay.py
+      - tools/pack_boot_cases.py
+      - tools/vfs_native_dupfd_syscalls.mk
+      - tools/vfs_native_syscall_capture.mk
+  pull_request:
+    paths:
+      - .github/workflows/native-vfs-dupfd-syscalls.yml
+      - Makefile
+      - arch/x86_64/boot.S
+      - arch/x86_64/guest_pit_cpl3.inc
+      - arch/x86_64/guest_pit_dispatch.inc
+      - arch/x86_64/guest_pit_fd.inc
+      - arch/x86_64/guest_pit_irq.inc
+      - arch/x86_64/linker.ld
+      - arch/x86_64/native_cr3_switch.inc
+      - arch/x86_64/native_idt_load.inc
+      - arch/x86_64/native_pic_eoi.inc
+      - arch/x86_64/native_pic_pit.inc
+      - arch/x86_64/native_syscall_setup.inc
+      - arch/x86_64/native_tss_load.inc
+      - arch/x86_64/net_ipv6_views.S
+      - arch/x86_64/net_tcp6_views.S
+      - arch/x86_64/vfs_guest_alias.inc.S
+      - arch/x86_64/vfs_guest_close.inc.S
+      - arch/x86_64/vfs_guest_exec_return.inc.S
+      - arch/x86_64/vfs_guest_fcntl.inc.S
+      - arch/x86_64/vfs_guest_fd_exec.inc.S
+      - arch/x86_64/vfs_guest_fd_exec_user.inc.S
+      - arch/x86_64/vfs_guest_file_exec.inc.S
+      - arch/x86_64/vfs_guest_file_exec_user.inc.S
+      - arch/x86_64/vfs_guest_file_reexec_observer.inc.S
+      - arch/x86_64/vfs_guest_io.inc.S
+      - arch/x86_64/vfs_guest_io_user.inc.S
+      - arch/x86_64/vfs_guest_native_capture.inc.S
+      - arch/x86_64/vfs_guest_native_return.inc.S
+      - arch/x86_64/vfs_guest_open.inc.S
+      - arch/x86_64/vfs_guest_open_iov.inc.S
+      - arch/x86_64/vfs_guest_open_otrunc.inc.S
+      - arch/x86_64/vfs_guest_open_otrunc_user.inc.S
+      - arch/x86_64/vfs_guest_open_pio.inc.S
+      - arch/x86_64/vfs_guest_open_pio_user.inc.S
+      - arch/x86_64/vfs_guest_open_replace.inc.S
+      - arch/x86_64/vfs_guest_open_replace_user.inc.S
+      - arch/x86_64/vfs_guest_open_seek_user.inc.S
+      - arch/x86_64/vfs_guest_open_truncate.inc.S
+      - arch/x86_64/vfs_guest_open_truncate_user.inc.S
+      - arch/x86_64/vfs_guest_open_user.inc.S
+      - arch/x86_64/vfs_guest_pio.inc.S
+      - arch/x86_64/vfs_guest_pio_user.inc.S
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-syscall-capture-toolchain-lock.json
+      - compatibility/hia-toolchain-lock.json
+      - docs/native-vfs-dupfd-syscalls.md
+      - src/arena_router.hepta
+      - src/e820_region.hepta
+      - src/elf64_load_segments.hepta
+      - src/elf64_page_fill.hepta
+      - src/elf64_page_plan.hepta
+      - src/kernel.hepta
+      - src/owner_binding.hepta
+      - src/reservation_gate.hepta
+      - src/vfs_exec_image.hepta
+      - src/vfs_fd_duplicate_lowest.hepta
+      - src/vfs_fd_exec_close.hepta
+      - src/vfs_fd_fcntl.hepta
+      - src/vfs_fd_final_close.hepta
+      - src/vfs_fd_flags_sidecar.hepta
+      - src/vfs_fd_lifecycle.hepta
+      - src/vfs_fd_route.hepta
+      - src/vfs_open_existing_path.hepta
+      - src/vfs_open_owner.hepta
+      - src/vfs_ram_file.hepta
+      - src/vfs_ram_file_pwrite.hepta
+      - src/vfs_ram_file_truncate.hepta
+      - src/x86_guest_io_admit.hepta
+      - src/x86_guest_io_copy.hepta
+      - src/x86_guest_pio_admit.hepta
+      - src/x86_idt_gate.hepta
+      - src/x86_iret_user.hepta
+      - src/x86_native_syscall_dispatch.hepta
+      - src/x86_pde_2m.hepta
+      - src/x86_pf_gate.hepta
+      - src/x86_pt_commit.hepta
+      - src/x86_pte_leaf.hepta
+      - src/x86_syscall_msr_admit.hepta
+      - src/x86_syscall_return_frame.hepta
+      - src/x86_syscall_setup.hepta
+      - src/x86_syscall_stack_admit.hepta
+      - src/x86_sysret_admit.hepta
+      - src/x86_sysret_gdt.hepta
+      - src/x86_tss_gdt.hepta
+      - src/x86_tss_state.hepta
+      - src/x86_upper_user_gate.hepta
+      - src/x86_user_gdt.hepta
+      - src/x86_vfs_dupfd_syscalls.hepta
+      - src/x86_vfs_fcntl_syscalls.hepta
+      - src/x86_vfs_lifecycle_syscalls.hepta
+      - src/x86_vfs_scalar_syscalls.hepta
+      - src/x86_vfs_syscall_frame.hepta
+      - src/x86_vfs_syscall_gs.hepta
+      - tests/boot-cases.json
+      - tests/build_guest_fcntl.py
+      - tests/build_guest_file_exec.py
+      - tests/build_guest_io.py
+      - tests/build_guest_open.py
+      - tests/build_guest_pio.py
+      - tests/build_guest_pwrite.py
+      - tests/build_syscall_capture_compiler_control.py
+      - tests/fixtures/vfs_fcntl_syscall_observer.S
+      - tests/guest_file_exec_program.S
+      - tests/guest_file_exec_scenario.py
+      - tests/guest_open_scenario.py
+      - tests/native_guest_entry.py
+      - tests/test_boot.py
+      - tests/test_guest_fcntl.py
+      - tests/test_guest_io.py
+      - tests/test_guest_io_native.py
+      - tests/test_guest_native_syscall_capture.py
+      - tests/test_guest_native_syscall_setup.py
+      - tests/test_guest_native_vfs_dupfd_exec.py
+      - tests/test_guest_native_vfs_dupfd_syscalls.py
+      - tests/test_guest_native_vfs_scalar_syscalls.py
+      - tests/test_guest_open_native.py
+      - tests/test_guest_open_otrunc_native.py
+      - tests/test_guest_open_pio_native.py
+      - tests/test_guest_open_replace_native.py
+      - tests/test_guest_open_seek_native.py
+      - tests/test_guest_open_truncate_native.py
+      - tests/test_guest_pio.py
+      - tests/test_guest_pio_native.py
+      - tests/test_pmm_multi_arena.py
+      - tests/test_x86_syscall_capture.py
+      - tests/test_x86_vfs_dupfd_syscalls.py
+      - tests/test_x86_vfs_fcntl_syscalls.py
+      - tests/test_x86_vfs_scalar_syscalls.py
+      - tests/test_x86_vfs_syscall_frame.py
+      - tests/vfs_dupfd_exec_scenario.py
+      - tests/vfs_dupfd_model.py
+      - tests/vfs_dupfd_syscall_scenario.py
+      - tests/vfs_dupfd_syscall_support.py
+      - tests/vfs_fcntl_syscall_support.py
+      - tests/vfs_lifecycle_syscall_support.py
+      - tests/vfs_scalar_syscall_support.py
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_syscall_capture.py
+      - tools/bootstrap_hia_user_frame.py
+      - tools/hia_syscall_capture_overlay.py
+      - tools/pack_boot_cases.py
+      - tools/vfs_native_dupfd_syscalls.mk
+      - tools/vfs_native_syscall_capture.mk
+permissions:
+  contents: read
+jobs:
+  native-vfs-dupfd:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install the qualified emulator and firmware packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Trust the checked out repositories for source receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Reproduce the Core, kernel and raw SYSCALL compiler locks
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/kernel-compiler --output build/syscall-compiler
+      - name: Native canonical fcntl duplication and exec effects
+        run: |
+          make -j3 test-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-exec PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-vfs-dupfd-syscalls-${{ github.sha }}
+          path: |
+            build/native-vfs-dupfd-host/
+            build/native-vfs-dupfd-guest/
+            build/native-vfs-dupfd-exec/
+            build/core-compiler/bootstrap-report.json
+            build/kernel-compiler/kernel-bootstrap-report.json
+            build/syscall-compiler/
+          if-no-files-found: error
+          retention-days: 7
