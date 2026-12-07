@@ -116,3 +116,24 @@ compiler-source mutants deleting entry/return SWAPGS.
 - [Intel SWAPGS speculation guidance](https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/technical-documentation/speculative-behavior-swapgs-and-segment-registers.html):
   architectural correctness alone does not establish speculative safety.
 
+## Guest development and executor interruption
+
+A real PC round trip passed, followed by 192 completed input runs across PC
+and Q35 in development. The campaign then correctly failed because a compiler
+with its CLD removed was still accepted. The current QEMU TCG SYSCALL helper
+clears live DF from its internal flags representation even when FMASK is only
+0x200, while R11 retains the saved user DF. This is an emulator observation,
+not evidence that a production CLD is unnecessary on physical hardware.
+The exact QEMU source identities and observations are recorded separately.
+
+The executor became unavailable before those guest originals were pushed.
+The tool-returned observations are preserved in
+`validation/native-syscall-capture-20261207/guest-development-observations.json`;
+they do not substitute for the missing original reports, objects and traces.
+The guest campaign must be executed again before qualification.
+
+The planned paired DF probes deliberately emit STD after capture and then
+either execute or omit CLD. They will be reported separately from the direct,
+uninstrumented SWAPGS and register-order compiler mutants. The latest host
+driver reconstruction, Make target and paired guest execution remain
+unvalidated at this work-in-progress checkpoint.
