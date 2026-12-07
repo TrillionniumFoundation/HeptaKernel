@@ -64,7 +64,8 @@ remain unfinished.
   confirm recovery across ring wraps. General protocols and guest socket
   routing remain open.
 - Canonical file operations now include bounded existing-path `openat` with
-  `O_TRUNC`, actual file-backed `execve`, old-code removal and qualified native
+  `O_TRUNC`, bounded multi-vector `argv`/`envp` in actual file-backed `execve`,
+  old-code removal and qualified native
   full integer-register user return. The open path preserves the pinned Linux
   7.3.4 capacity-before-name-error order and records older-host differences.
 - Native IPv6 UDP joins ARP, IPv4 UDP/ICMP Echo, IPv6 ICMP Echo and NDP in one

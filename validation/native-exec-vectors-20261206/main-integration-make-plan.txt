@@ -1,0 +1,10 @@
+compiler=$(command -v "/workspace/scratch/0be118179d4d/compiler-fresh-r3/hepta-compiler/native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+mkdir -p build
+python3 -I -S -B tests/test_vfs_exec_vectors_native.py "/workspace/scratch/0be118179d4d/compiler-fresh-r3/hepta-compiler/native-compiler" "/home/agent/heptakernel-260829ff6d7c/toolchains/kernel"
+python3 tools/pack_boot_cases.py "tests/boot-cases.json" "build/boot-cases.bin"
+set -eu; out=$(mktemp -d build/guest-file-exec-vectors.XXXXXX); \
+python3 -I -S -B tests/test_guest_file_exec_native_return.py \
+  --compiler "/workspace/scratch/0be118179d4d/compiler-fresh-r3/hepta-compiler/native-compiler" --kernel-compiler-dir "/home/agent/heptakernel-260829ff6d7c/toolchains/kernel" \
+  --return-compiler-dir "/home/agent/heptakernel-260829ff6d7c/toolchains/user-frame-compiler-v4" --qemu "/home/agent/heptakernel-260829ff6d7c/deps/qemu-system-x86_64" --output "$out/run" --vectors; \
+cp "$out/run/report.json" build/guest-file-exec-vectors-report.json

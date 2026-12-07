@@ -91,14 +91,14 @@ def main(core,kernel_directory):
         assert before[768:]==encode(model)[768:];checks+=1
     for length in (0,1,2,62,63,64):
         code,result,_=compose(fn,close,request(b'A'*length),state)
-        assert code==0 and signed(get(result,8))==(-7 if length>=64 else 0);checks+=1
+        assert code==0 and signed(get(result,8))==0;checks+=1
     for argv,arg in ((0,b'ignored'),(0x600f40,None)):
         code,result,_=compose(fn,close,request(arg,argv),state)
         assert code==0 and get(result,8)==0 and result[4928+4032]==0;checks+=1
     for offset,value,wanted in ((16,0,0),(16,-1,-14),(24,-1,-14),(32,0,-5),(40,0,-5),(48,1,-5)):
         damaged=bytearray(q);put(damaged,offset,value);rc,result,after=invoke(fn,damaged,bytes(9024),state)
         assert signed(get(result,8))==wanted and after==state;checks+=1
-    for offset,value,wanted in ((56+0xf48,0x600f80,-7),(56+0xf40,-1,-14),(56+0xf40,0x600fff,-14)):
+    for offset,value,wanted in ((56+0xf48,0x600f80,0),(56+0xf40,-1,-14),(56+0xf40,0x600fff,-14)):
         damaged=bytearray(q);put(damaged,offset,value)
         if value==0x600fff:damaged[-1]=65
         rc,result,after=invoke(fn,damaged,bytes(9024),state);assert signed(get(result,8))==wanted and after==state;checks+=1

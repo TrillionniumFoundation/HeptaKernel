@@ -15,6 +15,8 @@ on:
       - 'tests/*guest_pio*.py'
       - 'tests/*guest_io*.py'
       - 'tests/test_vfs_exec_image_native.py'
+      - 'tests/test_vfs_exec_vectors_native.py'
+      - 'tests/fixtures/vfs_exec_image_f847f43.hepta.gz'
       - 'tests/test_guest_native_*.py'
       - 'tests/native_guest_*.py'
       - 'tests/qemu_native_return_capture.py'
@@ -26,6 +28,7 @@ on:
       - 'tools/bootstrap_hia*.py'
       - 'tools/hia_user_frame_overlay.py'
       - 'tools/vfs_native_exec_return.mk'
+      - 'tools/vfs_exec_vectors.mk'
       - 'compatibility/hia*toolchain-lock.json'
       - 'Makefile'
       - '.github/workflows/vfs-native-exec-return.yml'
@@ -42,6 +45,8 @@ on:
       - 'tests/*guest_pio*.py'
       - 'tests/*guest_io*.py'
       - 'tests/test_vfs_exec_image_native.py'
+      - 'tests/test_vfs_exec_vectors_native.py'
+      - 'tests/fixtures/vfs_exec_image_f847f43.hepta.gz'
       - 'tests/test_guest_native_*.py'
       - 'tests/native_guest_*.py'
       - 'tests/qemu_native_return_capture.py'
@@ -53,6 +58,7 @@ on:
       - 'tools/bootstrap_hia*.py'
       - 'tools/hia_user_frame_overlay.py'
       - 'tools/vfs_native_exec_return.mk'
+      - 'tools/vfs_exec_vectors.mk'
       - 'compatibility/hia*toolchain-lock.json'
       - 'Makefile'
       - '.github/workflows/vfs-native-exec-return.yml'
@@ -94,13 +100,15 @@ jobs:
           python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ci-kernel-compiler --output build/ci-user-frame-compiler
       - name: Execute the identical Linux ELF, complete guest program and precise return controls
         run: |
-          make test-guest-file-exec-native-return HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$PWD/build/ci-kernel-compiler" HEPTA_USER_FRAME_COMPILER_DIR="$PWD/build/ci-user-frame-compiler"
+          make test-vfs-exec-vectors-native test-guest-file-exec-native-return test-guest-file-exec-vectors HEPTA_COMPILER="$PWD/build/ci-core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$PWD/build/ci-kernel-compiler" HEPTA_USER_FRAME_COMPILER_DIR="$PWD/build/ci-user-frame-compiler"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: vfs-native-exec-return-${{ github.sha }}
           path: |
             build/guest-file-exec-native-return*/
+            build/guest-file-exec-vectors*/
+            build/exec-vectors-native/
             build/guest-file-exec-native-return-report.json
             build/guest-file-exec-*-report.json
             build/guest-file-exec-validation.json

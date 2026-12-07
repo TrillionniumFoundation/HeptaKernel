@@ -35,9 +35,18 @@ whole-system gates and all 422 complete syscall-table obligations remain
 pending**. Sixteen x86-64 rows carry bounded IN_PROGRESS subsets; neither
 those subsets nor a component PASS closes a full Linux gate.
 
-Multi-vector argv/envp, IPv6 atomic fragments and real e1000 INTx service are
-being implemented in separate checkpoint branches. Their unfinished or
-interrupted runs are not counted as qualified main behavior here.
+The subsequent bounded argv/envp qualification is retained in
+`validation/native-exec-vectors-20261206/`: 148 admission/layout cases, 513
+captured-plan corruptions, stale/equivalent input controls, 26 byte-identical
+legacy plans and the original 1,685-check exec suite passed. A complete
+62-run PC/Q35 campaign covers the vector native-return path and current
+legacy/non-exec regressions, with 726 prepared frames and successful Linux
+execution of the identical ELF. A separate default-argument campaign is
+retained as an additional regression, not a larger semantic scope.
+
+IPv6 atomic fragments and real e1000 INTx service continue in checkpoint
+branches. Unfinished or interrupted runs are not counted as qualified main
+behavior here.
 
 ## Historical December 5 execution checkpoint
 
