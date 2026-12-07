@@ -2,9 +2,13 @@
 
 Status: UNVALIDATED. This checkpoint adds a complete first HIA owner draft and
 its independent Python wire/state model, written while the executor was offline.
-The 20-function source has not yet been compiled or executed. It closes no blocker
-and adds no successful test counts. The executor has just become reachable; native
-host and device validation are the next gate.
+After recovery, the actual locked Core compiler emitted a 71,408-byte ELF.
+The initial host campaign executed 4,722 native calls: 2,373 responses, 1,601
+accepted without output, 748 nonmutating refusals; all complete frames/state
+records matched the independent model. This is preliminary host evidence, not
+full qualification. Protected pages, compiled negative controls, actual e1000
+wire/state observations, old-wrapper regressions and final input binding remain.
+No device/socket/retransmission completion is claimed.
 
 Planned first boundary: one passive fd00::2:7 TCP connection, LISTEN/SYN_RCVD/
 ESTABLISHED/LAST_ACK/CLOSED; exactly one output segment in flight; 512-byte echo
