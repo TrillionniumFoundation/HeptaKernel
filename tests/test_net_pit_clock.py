@@ -71,8 +71,14 @@ def variants():
     assert arm.count(old) == 1
     result["wrong-clock-eoi"] = source.replace(arm, arm.replace(old, b'v19:u8 = const() {"value":97}'))
     reader = bodies["f13"]
-    changed, count = re.subn(rb'branch (\w+) busy\((\w+)\) publish\(\2\)', rb'branch \1 publish(\2) publish(\2)', reader)
-    assert count == 1
+    # Keep both CFG successors reachable in the IR. The locked compiler rejects
+    # the previous control with an orphaned busy block before emitting an ELF.
+    # Masking both real pending bits out is a compiled semantic defect instead.
+    changed = reader
+    for old, new in ((b'v36:u64 = const() {"value":128}', b'v36:u64 = const() {"value":0}'),
+                     (b'v40:u64 = const() {"value":1}', b'v40:u64 = const() {"value":0}')):
+        assert changed.count(old) == 1
+        changed = changed.replace(old, new)
     result["pending-read-admitted"] = source.replace(reader, changed)
     publish, tail = reader.split(b"block publish(", 1)
     match = re.search(rb'  ret\((\w+)\)\nblock bad', tail)
