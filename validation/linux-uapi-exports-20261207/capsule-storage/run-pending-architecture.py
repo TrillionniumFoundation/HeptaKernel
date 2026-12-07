@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Record one authorized host header campaign and preserve all original bytes.
 
-This is the exact checkpoint driver used for the three additional
-architectures. The qualification itself stays in linux_headers_export.py.
+This is the checkpoint driver used for architecture labels derived from the
+fixed source tree. Qualification itself stays in linux_headers_export.py.
 """
 import argparse
 import hashlib
@@ -25,7 +25,8 @@ def write(path, value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("arch", choices=["arm64", "riscv", "arm"])
+    parser.add_argument("arch")
+    parser.add_argument("--source-label", default="source-all-v2")
     parser.add_argument("--attempt", help="Unique retained attempt label, for an explained source-slice correction")
     parser.add_argument("--durable", type=Path, required=True)
     args = parser.parse_args()
@@ -35,6 +36,11 @@ def main():
     root = Path(__file__).resolve().parents[3]
     task = root.parent
     validation = root / "validation/linux-uapi-exports-20261207"
+    if any(c not in "abcdefghijklmnopqrstuvwxyz0123456789_-" for c in args.source_label):
+        raise ValueError("unsafe source evidence label")
+    preparation = json.loads((validation / args.source_label / "source-preparation.json").read_text())
+    if args.arch not in preparation["arch_labels_from_pinned_tree"]:
+        raise ValueError("architecture label is absent from the fixed source tree")
     durable = args.durable.resolve()
     maximum = 6_000_000
     current = sum(p.stat().st_size for p in durable.iterdir() if p.is_file())
@@ -54,8 +60,10 @@ def main():
     for name, expected in fixed.items():
         if sha(bases[name].read_bytes()) != expected:
             raise ValueError("immutable initial archive changed: " + name)
-    previous_archives = (list((validation / "capsule-storage").glob("*-capsule.tar.xz"))
-                         + list(durable.glob("*-capsule.tar.xz")))
+    # Use a fixed small set of published bases; later architectures need not
+    # form an ever-growing chain of unrelated architecture dependencies.
+    previous_archives = [validation / "capsule-storage" / name for name in
+                         ("arm64-capsule.tar.xz", "arm64-symlink-inputs-capsule.tar.xz")]
     for previous in sorted(previous_archives):
         bases[previous.name.removesuffix("-capsule.tar.xz")] = previous
     evidence = validation / attempt
@@ -80,8 +88,8 @@ def main():
     shutil.copy2(validation / "capsule-storage/host-tools.json", evidence / "host-tools.json")
     shutil.copy2(validation / "host-dependencies.json", evidence / "host-dependencies.json")
     command = [sys.executable, "-I", "-B", str(root / "tools/linux_headers_export.py"), "run",
-               "--source", str(task / "uapi-export-source-all-v2"),
-               "--source-evidence", str(validation / "source-all-v2"),
+               "--source", str(task / ("uapi-export-" + args.source_label)),
+               "--source-evidence", str(validation / args.source_label),
                "--arch", args.arch, "--work", str(work), "--evidence", str(evidence),
                "--checkpoint", str(raw), "--path", environment["PATH"],
                "--ld-library-path", environment["LD_LIBRARY_PATH"], "--jobs", "4"]
