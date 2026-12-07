@@ -34,9 +34,10 @@ CONTROLS={
 CASES=('ok',*REFUSALS,'old-code-fault',*CONTROLS)
 
 
-def program(old_fault=False):
+def program(old_fault=False, vectors=False):
     out=Path('build',PREFIX+'-program')
     flags=['-DHEPTAKERNEL_EXEC_OLD_CODE_FAULT=1'] if old_fault else []
+    if vectors:flags.append('-DHEPTAKERNEL_EXEC_VECTOR_ARGS=1')
     run('cc',*flags,'-c','-m64','-nostdlib','-fno-pie','tests/guest_file_exec_program.S','-o',out.with_suffix('.o'))
     linker=Path('build',PREFIX+'-program.ld')
     linker.write_text('SECTIONS { . = 0x4000b0; .text : { *(.text) } /DISCARD/ : { *(.note*) *(.eh_frame*) } }\n')
@@ -49,16 +50,22 @@ def program(old_fault=False):
     return image,table,sites
 
 
-def make_calls(image,table,sites,refusal=False):
+def make_calls(image,table,sites,refusal=False,vectors=False):
     rows=prefix(image)
-    if refusal:rows.append(('exec',59,PATH,ARGV,0,0,-5,b''))
-    rows.append(('exec',59,PATH,ARGV,0,0,0,b''))
+    argv,envp=ARGV,0
+    if vectors:
+        from guest_file_exec_vectors_scenario import ARGV as vector_argv,ENVP as vector_envp,input_assembly
+        assert len(image)<=vector_argv-0x600000
+        argv,envp=vector_argv,vector_envp
+    if refusal:rows.append(('exec',59,PATH,argv,envp,0,-5,b''))
+    rows.append(('exec',59,PATH,argv,envp,0,0,b''))
     lines=['    gopen_fill 0','    leaq gexec_payload(%rip), %rsi','    movl $0x600000, %edi',f'    movl ${len(image)}, %ecx','    rep movsb',
         f'    movl $0x68706c61, {PATH}',f'    movw $0x61, {PATH+4}',
         f'    movl $0x61746562, {BETA}',f'    movb $0, {BETA+4}',
         f'    movl $0x68706c61, {MISSING}',f'    movw $0x62, {MISSING+4}',
         f'    movl $0x68706c61, {ARG}',f'    movw $0x61, {ARG+4}',
         f'    movq ${ARG}, {ARGV}',f'    movq $0, {ARGV+8}']
+    if vectors:lines.extend(input_assembly())
     for i,(kind,nr,a,b,c,d,wanted,payload) in enumerate(rows):
         if kind=='pwrite' and c==1:lines.append(f'    movb ${payload[0]}, 0x600000')
         lines.append(f'    gopen_call {i}, {nr}, {a}, {b}, {c}, {wanted}, {d}')
@@ -92,7 +99,7 @@ def verify_linked(elf,image,objects,program_image,sites,old_calls):
             'file_bytes':len(program_image),'file_sha256':sha(program_image)}
 
 
-def main(compiler,kernel_dir,*,native_return_compiler_dir=None):
+def main(compiler,kernel_dir,*,native_return_compiler_dir=None,vectors=False):
     compiler=str(Path(compiler).resolve());kernel_dir=Path(kernel_dir).resolve()
     os.chdir(Path(__file__).resolve().parents[1]);assert sha(Path(compiler).read_bytes())==LOCK
     Path('build').mkdir(exist_ok=True)
@@ -120,10 +127,13 @@ def main(compiler,kernel_dir,*,native_return_compiler_dir=None):
         assert meta['native_text_sha256']!=metadata['gexec_image_f0']['native_text_sha256']
         variants[case]=(obj,meta)
     report={'core_compiler_sha256':LOCK,'native_entry':entry,'full_linux_acceptance':'HOLD','cases':{}}
+    if vectors:
+        from guest_file_exec_vectors_scenario import metadata as vector_metadata
+        report['vector_workload']=vector_metadata()
     if native_return is not None:report['native_return']=native_return
     for case in CASES:
         old_fault=case=='old-code-fault';refusal=case in REFUSALS or case=='omit-page-validation'
-        payload,table,sites=program(old_fault);rows,calls=make_calls(payload,table,sites,refusal)
+        payload,table,sites=program(old_fault,vectors);rows,calls=make_calls(payload,table,sites,refusal,vectors)
         Path('build',PREFIX+'-initial-state.bin').write_bytes(encode(Model()))
         Path('build',PREFIX+'-expected-state.bin').write_bytes(expected_state(payload))
         flags=['HEPTAKERNEL_TEST_SYSCALL_ROUNDTRIP','HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN','HEPTAKERNEL_TEST_SYSCALL_GUEST_OPEN_PIO',
@@ -162,6 +172,7 @@ def main(compiler,kernel_dir,*,native_return_compiler_dir=None):
     if native_return is not None:
         from native_guest_return import INPUTS
         paths.extend(INPUTS)
+    if vectors:paths.append('tests/guest_file_exec_vectors_scenario.py')
     report['inputs']={path:sha(Path(path).read_bytes()) for path in paths}
     Path('build',PREFIX+'-build-report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
 
@@ -169,5 +180,6 @@ if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('compiler');ap.add_argument('kernel_dir')
     ap.add_argument('--native-return-compiler-dir',type=Path)
+    ap.add_argument('--vectors',action='store_true')
     args=ap.parse_args()
-    main(args.compiler,args.kernel_dir,native_return_compiler_dir=args.native_return_compiler_dir)
+    main(args.compiler,args.kernel_dir,native_return_compiler_dir=args.native_return_compiler_dir,vectors=args.vectors)

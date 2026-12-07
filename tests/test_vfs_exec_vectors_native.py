@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Independent argv/envp stack model against the real native exec owner."""
 import hashlib
+import gzip
 import json
 import os
 from pathlib import Path
@@ -24,7 +25,8 @@ STACK = 0x601000
 ENTRY = 0x4000b0
 U64 = (1 << 64) - 1
 AUX = (3, 0x400040, 4, 56, 5, 2, 6, 4096, 9, ENTRY, 0, 0)
-ORIGINAL = 'f847f431e560c7847b4a8f89e0b68dacb955f7e0'
+PARENT_SOURCE = 'tests/fixtures/vfs_exec_image_f847f43.hepta.gz'
+PARENT_SHA256 = '17d168477ec935c52c1994d5a69165f3b39fd4abec9223e301f7565aadc9b58a'
 
 
 def sha(value):
@@ -182,7 +184,8 @@ def main(core, kernel_directory):
         assert code == 0 and signed(get(result, 8)) == (0 if q is not malformed[-1][0] else -14)
     # Compile the actual parent source and compare full plans for every formerly
     # accepted single-argument input, including null argv and read-only empty envp.
-    parent = subprocess.check_output(['git', 'show', ORIGINAL + ':src/vfs_exec_image.hepta'])
+    parent = gzip.decompress((ROOT / PARENT_SOURCE).read_bytes())
+    assert sha(parent) == PARENT_SHA256
     original_source = out / 'parent-owner.hepta'
     original_source.write_bytes(parent)
     old, old_meta = compile_subject(kernel, original_source, out / 'parent-owner')
@@ -223,6 +226,7 @@ def main(core, kernel_directory):
         assert (get(result, 56), result[4928:]) != (wanted, expected)
         controls.append({'control': name, 'rejected_by_independent_stack_model': True, **mutation})
     report = {'status': 'PASS', 'compiler': identity, 'objects': [meta, close_meta, old_meta],
+              'parent_source_fixture': PARENT_SOURCE, 'parent_source_sha256': PARENT_SHA256,
               'source_sha256': sha(source.read_bytes()), 'cases': cases,
               'admission_checks': len(cases) + 1, 'captured_stack_mutations_rejected': changed_words,
               'readonly_request_and_state_checks': 3, 'legacy_complete_plan_matches': legacy_matches,

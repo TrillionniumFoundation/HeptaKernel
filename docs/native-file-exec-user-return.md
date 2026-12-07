@@ -1,5 +1,10 @@
 # Full native user return after real file-backed exec
 
+The [argv/envp extension](vfs-exec-vectors.md) adds a dynamic startup-stack
+workload to this same publisher and native return path. The original evidence
+described below retains its single-argument bytes; current source changes
+require fresh functional executions and record historical image differences.
+
 The file-backed exec fixture now supports the same qualified HIA full-user-frame
 return as the canonical VFS and anonymous-memory paths. Its existing native
 loader publishes new code, data and stack mappings, CLOEXEC changes and the

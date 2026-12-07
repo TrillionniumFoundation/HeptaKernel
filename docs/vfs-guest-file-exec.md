@@ -42,14 +42,19 @@ profile may contain arbitrary user code. Other valid Linux ELF layouts,
 ET_DYN, PT_INTERP, dynamic linking, scripts and shared-library loading remain
 outside this admitted interface.
 
-One argument of at most 63 non-NUL bytes is copied from the admitted 4 KiB
-user page. Null argv or an initial null argv entry produces an empty first
-argument. More arguments or a nonempty environment return the bounded
-profile's `E2BIG`; invalid pointers or unterminated strings outside the
-admitted page return `EFAULT`. These limits are not Linux-wide limits.
+Arguments and environment strings are copied from the admitted 4 KiB user
+page. Null argv or an initial null argv entry produces an empty first
+argument. Multiple arguments, nonempty environments and strings longer than
+63 bytes use the native [vector-stack extension](vfs-exec-vectors.md), which
+accounts for every pointer and string byte within the 4 KiB output stack.
+An oversized complete layout returns `E2BIG`; invalid pointers or unterminated
+strings outside the admitted page return `EFAULT`. These limits are not
+Linux-wide limits.
 
-The initial stack is 16-byte aligned at 0x601f40. It contains argc 1, argv,
-an empty environment and the auxiliary-vector entries AT_PHDR, AT_PHENT,
+The initial stack is 16-byte aligned. The original single-argument/empty-env
+layout remains at 0x601f40; extended layouts select their stack pointer from
+the complete vector/string size. It contains argc, argv, the environment
+and the auxiliary-vector entries AT_PHDR, AT_PHENT,
 AT_PHNUM, AT_PAGESZ, AT_ENTRY and AT_NULL. AT_RANDOM, AT_EXECFN, credentials,
 platform entries and the full Linux startup contract remain open. The test
 program scans auxv by type so identical ELF bytes also accept Linux's larger
