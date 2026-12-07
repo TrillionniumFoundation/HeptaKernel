@@ -274,6 +274,27 @@ and general concurrent networking remain open. Full gates stay HOLD with
 267 HIA/39 non-HIA target files and all 17/422 complete obligations pending.
 Evidence is in `validation/linux-tcp-peer-20261207/main-*`.
 
+## Actual fixed-Linux readv/writev reference
+
+The same fixed Linux 7.3.4 image now executes 82 original interoperable directed
+cases and the 87-call mixed prefix on each of PC and Q35. Both final original
+and independent main campaigns pass 169 complete records per board with normal
+exit 33. Each record preserves the raw result, complete 4096-byte user page,
+both full file slots and all eight descriptor cursor/mode/CLOEXEC observations.
+Only raw inputs enter the guest; model expectations remain on the host.
+
+The executed backend is explicitly initramfs/ramfs. memfd_create returns ENOSYS
+and statfs identifies RAMFS, so no memfd/tmpfs equivalence is claimed. The
+original thirteen directed finite-capacity exclusions and twelve mixed suffix
+exclusions remain explicit. Six mutations of retained observation copies per
+board detect checker corruption; they are not kernel mutation executions.
+All fifteen original source inputs and the input/expectation artifacts remain
+byte-identical. Six pinned Linux source objects and all twenty-one raw syscall
+number bindings are checked. Full original/repeated artifacts are retained in
+`validation/pinned-linux-iovec-20261207/`. No target source or whole-system
+acceptance count changes: 267 HIA/39 non-HIA, with all 17/422 full obligations
+still pending.
+
 ## Actual fixed-Linux open-order reference
 
 A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned
