@@ -1,5 +1,12 @@
 # Cross-inode exec, old executable-pin release and backing reuse
 
+The [qualified native full-register return extension](native-file-reexec-user-return.md)
+now executes this three-image sequence through native HIA return construction
+and IRET, with complete publication/return records and targeted controls at the
+second and third handoff. The evidence below describes the original caller
+mode, whose actual user ELF bytes are retained and separately re-executed by
+the new campaign.
+
 The real file-backed caller now has a retained `alpha -> beta -> alpha`
 campaign with three successful native image publications in one process.
 The first loaded program writes the second ELF through a surviving writable

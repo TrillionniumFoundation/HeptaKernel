@@ -65,7 +65,7 @@ remain unfinished.
   routing remain open.
 - Canonical file operations now include bounded existing-path `openat` with
   `O_TRUNC`, bounded multi-vector `argv`/`envp` in actual file-backed `execve`,
-  old-code removal and qualified native
+  old-code removal, three-publication A/B/A repeated exec and qualified native
   full integer-register user return. The open path preserves the pinned Linux
   7.3.4 capacity-before-name-error order and records older-host differences.
 - Native IPv6 UDP joins ARP, IPv4 UDP/ICMP Echo, IPv6 ICMP Echo and NDP in one
@@ -102,6 +102,7 @@ make test-net-ipv6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-net-udp6 HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler
 make test-x86-kernel-rf-pit HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-e1000-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
+make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
 ```
 
@@ -146,6 +147,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native IPv6 UDP device composition](docs/net-udp6-native.md)
 - [Actual native PIC/PIT IRQ capture and return](docs/native-kernel-rf-pit.md)
 - [Actual native e1000 INTx completion](docs/native-e1000-irq.md)
+- [Repeated file exec with full native return](docs/native-file-reexec-user-return.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

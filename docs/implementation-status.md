@@ -69,6 +69,19 @@ The post-INTx closure receipt records 262 HIA sources and 37 non-HIA target
 source files, with all 17 full gates and 422 complete syscall obligations
 still pending. The earlier 260-source receipt above remains historical.
 
+The repeated-exec integration from checkpoint `0a9774f` adopts full native
+integer-register return through the actual A/B/A sequence. Its original and
+fresh main Make campaigns each pass 28 native PC/Q35 runs, 16 legacy runs and
+1,510 independently reconstructed prepared frames. The same two ELFs execute
+on actual Linux in the A/B/A sequence. The second/third return controls prove
+exact stale-stack, unmapped-RIP and lost-R12 failures, including all 15 fault
+GPRs. All 133 non-Makefile frozen inputs match the qualified source; the later
+Makefile includes are separately exercised and all 134 fresh inputs are
+frozen and reread. Complete original and repeated artifacts are retained in
+`validation/native-file-reexec-user-return-20261206/`. This repeated fixture
+uses one argument and empty env; repeated multi-vector execution, general
+process ownership and Linux exec completeness remain open.
+
 ## Historical December 5 execution checkpoint
 
 At that earlier snapshot the implementation checkpoint was `bf164675`, following the native full
