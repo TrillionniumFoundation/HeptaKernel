@@ -982,6 +982,15 @@ and separate single-call read/write owner retain their own profiles. General
 namespace, faultable user pointers, concurrent mutation, process-owned lifetime,
 fallible exec rollback and full Linux acceptance remain open.
 
+The exact published-tree checkpoint after these increments is
+`3cb9859b9a576dd2a44244b4ce8167988db90453`: 283 HIA sources and 40 non-HIA
+target sources. `validation/native-integration-checkpoint-20261207-v3/`
+materializes 389 exact published Git files and one explicit progress-ledger
+override. Parallel exec-IO, positional-IO and scalar-linker work is excluded.
+The unchanged closure checker and its malformed/false-completion controls
+retain HOLD for all 17 full gates, 422 complete syscall rows and 347 source-family
+obligations. No full status or target scope is relaxed.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed
