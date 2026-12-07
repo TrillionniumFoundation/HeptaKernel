@@ -202,6 +202,24 @@ audit targets Linux 7.3.4; the executed host oracle is 6.18.64. There are 266 HI
 and 39 non-HIA target files, with 18 syscall rows recording partial progress.
 All 17 full gates and all 422 complete syscall obligations remain pending.
 
+## Complete tracked Linux source identities
+
+The fixed upstream tree now has an executed, complete size-free path/mode/OID
+manifest: 96,081 leaves and 6,285 tree positions including the pinned root.
+Every directory object is reconstructed and the leaf set independently
+re-enumerated. All 1,938 distinct selected Kconfig blobs are rehashed, producing
+22,673 physical declaration candidates, including six explicit unparsed rows;
+these are lexical candidates, not an evaluated Kconfig graph. Fourteen
+adversarial host tests and the fresh main build/readback pass. All seven output
+artifacts and the full report are byte-identical to the retained originals.
+
+The scope inventory gate records partial progress. Source symlinks remain
+opaque, syscall/UAPI lists are path candidates, and generated exports, ABI
+layouts, evaluated configuration and resolved driver IDs remain open. Neither
+completion flag changes. This host source audit adds zero kernel executions;
+266 HIA/39 non-HIA target files and all 17/422 full obligations are unchanged.
+Evidence is in `validation/linux-source-inventory-20261207/main-*`.
+
 ## Actual fixed-Linux open-order reference
 
 A fresh unchanged Linux 7.3.4 build now confirms the native owner's pinned
