@@ -69,7 +69,8 @@ def source_selected(path: str, arches: set[str]) -> bool:
                         "scripts/include/")):
         return True
     if len(parts) == 2 and parts[0] == "scripts":
-        return True
+        return (name.startswith("Makefile") or name.endswith(".sh") or name in
+                {"Kbuild.include", "subarch.include", "unifdef.c", "syscall.tbl"})
     if len(parts) < 3 or parts[0] != "arch" or parts[1] not in arches:
         return False
     if (name.startswith("Makefile") or name == "Kbuild" or name.startswith("Kbuild.")
