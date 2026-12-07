@@ -110,7 +110,16 @@ def corrupt(frame, kind):
     elif kind == "extension": frame[20] = 0
     elif kind == "ether-type": frame[12:14] = b"\x08\x06"
     else: raise AssertionError(kind)
-    if rebuild: recalc(frame)
+    if rebuild:
+        recalc(frame)
+        if kind in ("udp-short", "udp-long", "udp-mismatch"):
+            # Keep the IPv6-carried checksum valid while corrupting only the
+            # UDP length relation, so the length guard is tested independently.
+            frame[60:62] = bytes(2)
+            carried = struct.unpack_from("!H", frame, 18)[0]
+            pseudo = bytes(frame[22:54]) + struct.pack("!I3xB", carried, 17)
+            struct.pack_into("!H", frame, 60,
+                             checksum(pseudo + bytes(frame[54:54 + carried])) or 65535)
     return bytes(frame)
 
 

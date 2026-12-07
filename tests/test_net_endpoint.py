@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""One native HIA Ethernet entry for ARP, UDP, ICMPv4, ICMPv6 and Neighbor Discovery."""
+"""One native HIA Ethernet entry for ARP, IPv4/IPv6 UDP, ICMPv4, ICMPv6 and Neighbor Discovery."""
 from __future__ import annotations
 
 import argparse
@@ -17,11 +17,13 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import net_arp_support as arp
 import net_udp_support as udp
+import net_udp6_support as udp6
 import net_ipv6_support as ipv6
 import net_ndp_support as ndp
 import net_icmp4_support as icmp4
 import test_net_arp as arp_tests
 import test_net_udp as udp_tests
+import test_net_udp6 as udp6_tests
 import test_net_ipv6_native as ipv6_tests
 import test_net_ndp as ndp_tests
 from test_net_icmp6 import readonly_pages
@@ -31,8 +33,8 @@ from net_ipv6_support import (ROOT, BAD, CORE_SHA, BOOT, LINKER, QUEUE, QUEUE_NA
     sha, run, section, compile_subject, bind_text, validate_compiler)
 
 SOURCE = ROOT / "src/net_ethernet_endpoint.hepta"
-UNITS = [ROOT / ("src/net_ethernet_" + name + ".hepta") for name in ("arp", "udp", "icmp6", "ndp", "icmp4")]
-PAIRS = 120
+UNITS = [ROOT / ("src/net_ethernet_" + name + ".hepta") for name in ("arp", "udp", "icmp6", "ndp", "icmp4", "udp6")]
+PAIRS = 144
 FRAMES = 1 + 2 * PAIRS
 
 
@@ -44,6 +46,8 @@ def inherited_units():
 
 def oracle(frame, capacity, unused=b""):
     if len(frame) < 14: return BAD, None
+    if frame[12:14] == b"\x86\xdd" and len(frame) >= 55 and frame[20] == 17:
+        return udp6.oracle(frame, capacity, unused)
     if frame[12:14] == b"\x86\xdd" and len(frame) >= 55 and frame[54] == 135:
         return ndp.oracle(frame, capacity, unused)
     if frame[12:14] == b"\x08\x00" and len(frame) >= 24 and frame[23] == 1:
@@ -56,7 +60,7 @@ def traffic(rng):
     plan = [("valid", arp.packet(rng, 0, broadcast=True))]
     lengths = (0, 1, 2, 3, 7, 15, 16, 17, 63, 127, 511, 1232, 1456)
     for i in range(PAIRS):
-        protocol, sequence = i % 5, i // 5
+        protocol, sequence = i % 6, i // 6
         n = lengths[sequence % len(lengths)]
         if protocol == 0:
             valid = arp.packet(rng, i + 1, broadcast=bool(sequence & 1), probe=sequence % 7 == 0)
@@ -76,7 +80,7 @@ def traffic(rng):
                                unicast=sequence % 3 == 1)
             kind = ndp.BAD_KINDS[sequence % len(ndp.BAD_KINDS)]
             bad = ndp.corrupt(ndp.packet(rng, i + 1), kind)
-        else:
+        elif protocol == 4:
             valid = (icmp4.zero_checksum_packet(rng, i + 1, reply=bool(sequence & 1)) if sequence % 5 == 0 else
                      icmp4.packet(rng, i + 1, n))
             delivered_kinds = tuple(k for k in icmp4.BAD_KINDS if k != "target-mac")
@@ -84,6 +88,15 @@ def traffic(rng):
             bad = icmp4.corrupt(icmp4.packet(rng, i + 1, max(n, 17)), kind)
             if kind == "protocol":
                 changed = bytearray(bad); changed[23] = 6; icmp4.recalc(changed); bad = bytes(changed)
+        else:
+            length = min(n, udp6.MAX_PAYLOAD)
+            valid = (udp6.zero_checksum_packet(rng, i + 1) if sequence % 5 == 0 else
+                     udp6.packet(rng, i + 1, length))
+            delivered = tuple(k for k in udp6.BAD_KINDS if k != "target-mac")
+            kind = delivered[sequence % len(delivered)]
+            request = (udp6.zero_checksum_packet(rng, i + 100) if kind == "zero-checksum" else
+                       udp6.packet(rng, i + 100, max(length, 17)))
+            bad = udp6.corrupt(request, kind)
         if i % 11 == 0:
             unknown = bytearray(valid)
             unknown[12:14] = struct.pack("!H", (0x8100, 0x88A8, 0x88CC)[protocol % 3])
@@ -114,7 +127,7 @@ def campaign(fn):
     # its build helper also consumes the endpoint module.
     from test_net_icmp4 import campaign as icmp4_campaign
     result = {"arp": arp_tests.campaign(fn), "udp": udp_tests.campaign(fn),
-              "icmp6": ipv6_tests.campaign(fn), "ndp": ndp_tests.campaign(fn), "icmp4": icmp4_campaign(fn)}
+              "icmp6": ipv6_tests.campaign(fn), "ndp": ndp_tests.campaign(fn), "icmp4": icmp4_campaign(fn), "udp6": udp6_tests.campaign(fn)}
     plan = traffic(random.Random(0xE20261205))
     for _, frame in plan: check(fn, frame)
     for n in range(14): check(fn, bytes(n))
@@ -229,6 +242,9 @@ def icmp4_boundary_guard(fn):
 def mutations():
     source = SOURCE.read_bytes()
     replacements = {
+        "misroute-udp6": (b'call(udp6_frame,udp6_output,udp6_unused) {"function":"ethernet_udp6_reply"}', b'call(udp6_frame,udp6_output,udp6_unused) {"function":"ethernet_icmp6_reply"}'),
+        "udp6-zero-checksum": (b"select(f_iszero,f_mask,f_ck)", b"select(f_iszero,f_ck,f_ck)"),
+        "udp6-accept-zero-checksum": (b"compare.ne(l_ck,l_zero)", b"compare.eq(l_ck,l_ck)"),
         "misroute-arp": (b'call(arp_frame,arp_output,arp_unused) {"function":"ethernet_arp_reply"}', b'call(arp_frame,arp_output,arp_unused) {"function":"ethernet_udp_reply"}'),
         "misroute-udp": (b'call(udp_frame,udp_output,udp_unused) {"function":"ethernet_udp_reply"}', b'call(udp_frame,udp_output,udp_unused) {"function":"ethernet_arp_reply"}'),
         "misroute-icmp6": (b'call(icmp_frame,icmp_output,icmp_unused) {"function":"ethernet_icmp6_reply"}', b'call(icmp_frame,icmp_output,icmp_unused) {"function":"ethernet_udp_reply"}'),
@@ -298,6 +314,7 @@ def main():
         "net_arp_support", "net_udp_support", "net_ipv6_support", "test_net_arp", "test_net_udp",
         "test_net_ipv6_native", "test_net_icmp6", "test_net_ipv6_qemu", "test_net_ndp",
         "net_ndp_support", "test_net_ndp_qemu", "net_icmp4_support", "test_net_icmp4",
+        "net_udp6_support", "test_net_udp6",
         "test_net_discovered_endpoint", "test_net_discovered_pci")]
     paths += [ROOT / p for p in ("src/x86_e1000_ndp_multicast.hepta", "tests/fixtures/net_ndp_multicast_observer.S")]
     if args.native_pci:
@@ -313,7 +330,7 @@ def main():
         report["host_cases"] = campaign(fn)
         report["protected_page_calls"] = {"arp": arp_tests.protected_pages(fn), "udp": udp_tests.protected_pages(fn),
                                           "icmp6": readonly_pages(fn), "ndp": ndp_tests.protected_pages(fn),
-                                          "icmp4": icmp4_boundary_guard(fn),
+                                          "icmp4": icmp4_boundary_guard(fn), "udp6": udp6_tests.protected_pages(fn),
                                           "short_dispatch": short_guard(fn), "short_ipv6_dispatch": short_ipv6_guard(fn)}
         report["mutants"] = {}
         sources = {"native": SOURCE.read_bytes(), **mutations()}
