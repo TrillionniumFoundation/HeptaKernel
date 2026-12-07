@@ -20,11 +20,12 @@ from test_guest_native_syscall_setup import ROOT, bind, compile_object, run, sha
 from test_x86_user_frame_return import CANARIES, REGISTERS
 
 sys.path.insert(0, str(ROOT))
-from tools.bootstrap_hia_kernel_rf import validate_compiler
+from tools.bootstrap_hia_kernel_rf import disassemble, validate_compiler
 
 FIXTURE = "tests/fixtures/x86_kernel_rf_pit.S"
 LINKER = "tests/fixtures/x86_user_frame_return.ld"
 SOURCE = "src/x86_pic_irq0_dispatch.hepta"
+OLD_ENTRY = "src/x86_native_irq_entry.hepta"
 SUBJECTS = {
     "native_kernel_rf_irq": "src/x86_native_kernel_rf_irq.hepta",
     "native_pic_irq0_dispatch": SOURCE,
@@ -46,6 +47,7 @@ def cases():
         "wrong-eoi-control": {"defines": {"PIT_EXPECT_REFUSAL": 1}, "kind": "wrong-eoi", "mutant": "wrong-eoi"},
         "missing-rearm-control": {"defines": {}, "kind": "missing-rearm", "mutant": "missing-rearm"},
         "wrong-copy-control": {"defines": {}, "kind": "wrong-copy", "mutant": "wrong-copy"},
+        "old-profile-rf-refusal": {"defines": {"PIT_EXPECT_REFUSAL": 1}, "kind": "old-profile"},
     }
     for name, key, value in (
         ("zero-quota", "PIT_STATE_QUOTA", 0),
@@ -185,8 +187,10 @@ def observe(qemu, out, name, board, case, image, qualification):
         assert progress[0] > 0 and (progress[1] == 0 if stalled else progress[1] > 0)
     else:
         entry = image["native_objects"]["native_kernel_rf_irq"]
+        guard_offset = (entry["pre_flags_guard_offset"] if case["kind"] == "old-profile"
+                        else qualification["guard_offsets"]["post-frame-null"])
         expected_ip = (image["symbols"]["native_kernel_rf_irq"] +
-                       qualification["guard_offsets"]["post-frame-null"] - entry["entry_offset"])
+                       guard_offset - entry["entry_offset"])
         assert events[-1]["rip"] == expected_ip, (name, "callback refusal did not reach exact raw-entry guard", events[-1], expected_ip)
         if case["kind"] == "wrong-eoi":
             assert header[5:7] == (1, 1) and metadata[3] & 1
@@ -198,6 +202,8 @@ def observe(qemu, out, name, board, case, image, qualification):
         compare_frame(raw, irq_events[0], name + "/raw-capture",
                       software_return_rip=image["symbols"]["software_returned"]
                       if case["kind"] == "software" else None)
+        if case["kind"] == "old-profile":
+            assert raw[17] & ~0xAD7 == 0x10000, (name, "the old profile refused something besides saved RF")
     return {"case": name, "board": board, "kind": case["kind"], "status": "PASS",
             "command": command, "returncode": result.returncode,
             "hardware_irq_count": 0 if case["kind"] == "software" else delivered,
@@ -239,7 +245,7 @@ def main():
     suite = cases()
     if args.case:
         suite = {name: suite[name] for name in args.case}
-    inputs = {Path(path) for path in (*SUBJECTS.values(), FIXTURE, LINKER,
+    inputs = {Path(path) for path in (*SUBJECTS.values(), OLD_ENTRY, FIXTURE, LINKER,
                                      "compatibility/hia-kernel-rf-toolchain-lock.json",
                                      "compatibility/hia-kernel-toolchain-lock.json",
                                      "tools/hia_kernel_rf_overlay.py")}
@@ -249,6 +255,11 @@ def main():
             inputs.add(path.relative_to(ROOT))
     inputs.add(Path(__file__).resolve().relative_to(ROOT))
     identities = {str(path): sha((ROOT / path).read_bytes()) for path in sorted(inputs)}
+    for path in sorted(inputs):
+        target = out / "input-source" / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((ROOT / path).read_bytes())
+        assert sha(target.read_bytes()) == identities[str(path)]
     report = {"schema": "heptakernel.native-kernel-rf-pit.v1", "status": "FAIL",
               "source_commit": run("git", "-C", ROOT, "rev-parse", "HEAD").decode().strip(),
               "compiler": validate_compiler(compiler_dir), "inputs": identities,
@@ -288,10 +299,31 @@ def main():
             controls[name] = record
             all_objects.append(record)
         report["objects"]["controls"] = controls
+        old_entry = None
+        if any(case["kind"] == "old-profile" for case in suite.values()):
+            old_entry = compile_object(compiler, (ROOT / OLD_ENTRY).read_bytes(),
+                                       out / "object-old-profile", alias="native_kernel_rf_irq")
+            preserved = qualification["old_profile_byte_identical_objects"]["x86_native_irq_entry"]
+            assert old_entry["source_sha256"] == preserved["source_sha256"]
+            assert old_entry["raw_object_sha256"] == preserved["elf_sha256"]
+            _, rows = disassemble(Path(old_entry["object"]))
+            sites = []
+            for index, row in enumerate(rows):
+                if row["mnemonic"] == "test" and row["operand"] == "$0xfffffffffffff528,%rdx":
+                    assert rows[index + 1]["mnemonic"] == "je" and rows[index + 2]["mnemonic"] == "ud2"
+                    assert int(rows[index + 1]["operand"].split()[0], 16) == rows[index + 3]["address"]
+                    sites.append(rows[index + 2]["address"])
+            assert len(sites) == 2
+            old_entry["pre_flags_guard_offset"] = sites[0]
+            old_entry["source"] = OLD_ENTRY
+            report["objects"]["old_profile_entry"] = old_entry
+            all_objects.append(old_entry)
         for name, case in suite.items():
             selected = dict(objects)
             if case.get("mutant"):
                 selected["native_pic_irq0_dispatch"] = controls[case["mutant"]]
+            if case["kind"] == "old-profile":
+                selected["native_kernel_rf_irq"] = old_entry
             image = build(out, name, case, selected)
             report["images"][name] = image
             for board in ("pc", "q35"):
