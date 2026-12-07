@@ -1,0 +1,171 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(mode:u64,descriptor:u64,top:u64,callback:u64,frame:u64,target:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(mode:u64,descriptor:u64,top:u64,callback:u64,frame:u64,target:u64)
+  last_mode:u64 = const() {"value":1}
+  mode_ok:bool = compare.le(mode,last_mode)
+  branch mode_ok geometry(mode,descriptor,top,callback,frame,target) invalid()
+block geometry(gm:u64,gd:u64,gt:u64,gc:u64,gf:u64,gl:u64)
+  first:u64 = const() {"value":1048576}
+  last_descriptor:u64 = const() {"value":4194288}
+  last_top:u64 = const() {"value":4194304}
+  first_top:u64 = const() {"value":1064960}
+  first_target:u64 = const() {"value":18446603336222244864}
+  last_target:u64 = const() {"value":18446603336225390592}
+  alignment:u64 = const() {"value":15}
+  zero:u64 = const() {"value":0}
+  gd_bits:u64 = bit.and(gd,alignment)
+  gt_bits:u64 = bit.and(gt,alignment)
+  gd_aligned:bool = compare.eq(gd_bits,zero)
+  gt_aligned:bool = compare.eq(gt_bits,zero)
+  gd_lo:bool = compare.ge(gd,first)
+  gd_hi:bool = compare.le(gd,last_descriptor)
+  gd_range:bool = bool.and(gd_lo,gd_hi)
+  gd_ok:bool = bool.and(gd_range,gd_aligned)
+  gt_lo:bool = compare.ge(gt,first_top)
+  gt_hi:bool = compare.le(gt,last_top)
+  gt_range:bool = bool.and(gt_lo,gt_hi)
+  gt_ok:bool = bool.and(gt_range,gt_aligned)
+  gc_lo:bool = compare.ge(gc,first)
+  gc_hi:bool = compare.lt(gc,last_top)
+  gc_ok:bool = bool.and(gc_lo,gc_hi)
+  gl_lo:bool = compare.ge(gl,first_target)
+  gl_hi:bool = compare.lt(gl,last_target)
+  gl_ok:bool = bool.and(gl_lo,gl_hi)
+  storage_ok:bool = bool.and(gd_ok,gt_ok)
+  code_ok:bool = bool.and(gc_ok,gl_ok)
+  all_ranges:bool = bool.and(storage_ok,code_ok)
+  branch all_ranges separation(gm,gd,gt,gc,gf,gl) invalid()
+block separation(sm:u64,sd:u64,st:u64,sc:u64,sf:u64,sl:u64)
+  stack_bytes:u64 = const() {"value":16384}
+  descriptor_bytes:u64 = const() {"value":16}
+  stack_start:u64 = int.sub.wrap(st,stack_bytes)
+  descriptor_end:u64 = int.add.wrap(sd,descriptor_bytes)
+  before:bool = compare.le(descriptor_end,stack_start)
+  after:bool = compare.ge(sd,st)
+  separated:bool = bool.or(before,after)
+  branch separated live_mode(sm,sd,st,sc,sf,sl) invalid()
+block live_mode(lm:u64,ld:u64,lt:u64,lc:u64,lf:u64,ll:u64)
+  flags:u64 = x86.rflags.read()
+  cr4:u64 = x86.cr4.read()
+  blocked_flags:u64 = const() {"value":1536}
+  fsgsbase:u64 = const() {"value":65536}
+  flags_bad:u64 = bit.and(flags,blocked_flags)
+  cr4_bad:u64 = bit.and(cr4,fsgsbase)
+  none:u64 = const() {"value":0}
+  flags_ok:bool = compare.eq(flags_bad,none)
+  cr4_ok:bool = compare.eq(cr4_bad,none)
+  live_ok:bool = bool.and(flags_ok,cr4_ok)
+  branch live_ok msrs(lm,ld,lt,lc,lf,ll) live_refused()
+block msrs(mm:u64,md:u64,mt:u64,mc:u64,mf:u64,ml:u64)
+  gs_index:u32 = const() {"value":3221225729}
+  kgs_index:u32 = const() {"value":3221225730}
+  lstar_index:u32 = const() {"value":3221225602}
+  fmask_index:u32 = const() {"value":3221225604}
+  star_index:u32 = const() {"value":3221225601}
+  gs:u64 = x86.msr.read(gs_index)
+  kgs:u64 = x86.msr.read(kgs_index)
+  lstar:u64 = x86.msr.read(lstar_index)
+  fmask:u64 = x86.msr.read(fmask_index)
+  star:u64 = x86.msr.read(star_index)
+  wanted_fmask:u64 = const() {"value":292608}
+  wanted_star:u64 = const() {"value":13510833241849856}
+  lstar_ok:bool = compare.eq(lstar,ml)
+  fmask_ok:bool = compare.eq(fmask,wanted_fmask)
+  star_ok:bool = compare.eq(star,wanted_star)
+  pair_ok:bool = bool.and(lstar_ok,fmask_ok)
+  msrs_ok:bool = bool.and(pair_ok,star_ok)
+  branch msrs_ok choose(mm,md,mt,mc,mf,gs,kgs) configuration_refused()
+block choose(cm:u64,cd:u64,ct:u64,cc:u64,cf:u64,cg:u64,ck:u64)
+  initialize:u64 = const() {"value":0}
+  first_call:bool = compare.eq(cm,initialize)
+  branch first_call fresh(cd,ct,cc,cf,cg,ck) captured(cd,ct,cc,cf,cg,ck)
+block fresh(fd:u64,ft:u64,fc:u64,ff:u64,fg:u64,fk:u64)
+  no_base:u64 = const() {"value":0}
+  frame_empty:bool = compare.eq(ff,no_base)
+  gs_empty:bool = compare.eq(fg,no_base)
+  kgs_empty:bool = compare.eq(fk,no_base)
+  bases_empty:bool = bool.and(gs_empty,kgs_empty)
+  initial_context:bool = bool.and(frame_empty,bases_empty)
+  branch initial_context fresh_descriptor(fd,ft,fc) configuration_refused()
+block fresh_descriptor(dd:u64,dt:u64,dc:u64)
+  at_callback:u64 = const() {"value":0}
+  at_top:u64 = const() {"value":8}
+  callback_before:u64 = call(dd,at_callback) {"function":"read_word"}
+  top_before:u64 = call(dd,at_top) {"function":"read_word"}
+  empty:u64 = const() {"value":0}
+  callback_empty:bool = compare.eq(callback_before,empty)
+  top_empty:bool = compare.eq(top_before,empty)
+  descriptor_empty:bool = bool.and(callback_empty,top_empty)
+  branch descriptor_empty publish(dd,dt,dc) descriptor_refused()
+block publish(pd:u64,pt:u64,pc:u64)
+  callback_offset:u64 = const() {"value":0}
+  top_offset:u64 = const() {"value":8}
+  _ = call(pd,callback_offset,pc) {"function":"write_word"}
+  _ = call(pd,top_offset,pt) {"function":"write_word"}
+  kernel_gs_index:u32 = const() {"value":3221225730}
+  _ = x86.msr.write(kernel_gs_index,pd)
+  published:u64 = const() {"value":0}
+  ret(published)
+block captured(ad:u64,at:u64,ac:u64,af:u64,ag:u64,ak:u64)
+  raw_extent:u64 = const() {"value":160}
+  expected_frame:u64 = int.sub.wrap(at,raw_extent)
+  expected_user_gs:u64 = const() {"value":6299640}
+  frame_ok:bool = compare.eq(af,expected_frame)
+  gs_ok:bool = compare.eq(ag,ad)
+  kgs_ok:bool = compare.eq(ak,expected_user_gs)
+  gs_pair_ok:bool = bool.and(gs_ok,kgs_ok)
+  captured_ok:bool = bool.and(frame_ok,gs_pair_ok)
+  branch captured_ok active_descriptor(ad,at,ac) configuration_refused()
+block active_descriptor(vd:u64,vt:u64,vc:u64)
+  v_callback_offset:u64 = const() {"value":0}
+  v_top_offset:u64 = const() {"value":8}
+  v_callback:u64 = call(vd,v_callback_offset) {"function":"read_word"}
+  v_top:u64 = call(vd,v_top_offset) {"function":"read_word"}
+  v_callback_ok:bool = compare.eq(v_callback,vc)
+  v_top_ok:bool = compare.eq(v_top,vt)
+  v_all_ok:bool = bool.and(v_callback_ok,v_top_ok)
+  branch v_all_ok accepted() descriptor_refused()
+block accepted()
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_status:u64 = const() {"value":1}
+  ret(invalid_status)
+block live_refused()
+  live_status:u64 = const() {"value":2}
+  ret(live_status)
+block configuration_refused()
+  config_status:u64 = const() {"value":3}
+  ret(config_status)
+block descriptor_refused()
+  descriptor_status:u64 = const() {"value":4}
+  ret(descriptor_status)
+end
+fn read_word(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low64:u64 = int.cast(low32) {"mode":"wrap"}
+  high64:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  upper:u64 = int.shl.checked(high64,shift)
+  combined:u64 = bit.or(low64,upper)
+  ret(combined)
+end
+fn write_word(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  upper:u64 = int.shr.checked(value,shift)
+  low32:u32 = int.cast(value) {"mode":"wrap"}
+  high32:u32 = int.cast(upper) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low32)
+  _ = x86.mmio.write32(high_address,high32)
+  ret()
+end
