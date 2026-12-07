@@ -44,9 +44,17 @@ legacy/non-exec regressions, with 726 prepared frames and successful Linux
 execution of the identical ELF. A separate default-argument campaign is
 retained as an additional regression, not a larger semantic scope.
 
-IPv6 atomic fragments and real e1000 INTx service continue in checkpoint
-branches. Unfinished or interrupted runs are not counted as qualified main
-behavior here.
+The subsequent atomic-fragment qualification in
+`validation/native-udp6-atomic-20261207/` handles one immediate IPv6 Fragment
+header with zero offset and M=0, verifies the complete UDP request and emits
+a normal UDP6 reply. It freezes 36 source/lock files, passes 24 final PC/Q35
+runs and detects ten compiled mutants. Each positive device run consumes
+129 inputs, returns 65 exact replies and proves 64 drop/recovery cases. The
+Linux raw-socket probe remains BLOCKED by EPERM and receives no credit.
+Non-atomic reassembly and general extension chains remain open.
+
+Real e1000 INTx service continues in its checkpoint branch. Unfinished or
+interrupted runs are not counted as qualified main behavior here.
 
 ## Historical December 5 execution checkpoint
 

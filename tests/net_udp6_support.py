@@ -45,24 +45,34 @@ def oracle(frame, capacity, unused=b""):
     version_flow, payload_length, next_header, hops = struct.unpack_from("!IHBB", frame, 14)
     src, dst = frame[22:38], frame[38:54]
     peer = ipaddress.IPv6Address(src)
-    if version_flow >> 28 != 6 or next_header != 17 or not hops or dst != IP:
+    if version_flow >> 28 != 6 or next_header not in (17, 44) or not hops or dst != IP:
         return BAD, None
     if peer.is_multicast or peer.is_unspecified or peer.is_loopback or src == IP:
         return BAD, None
-    sport, dport, length, check = struct.unpack_from("!HHHH", frame, 54)
+    transport = 54
+    if next_header == 44:
+        if len(frame) < 70 or payload_length < 16:
+            return BAD, None
+        following, _, fragment, _ = struct.unpack_from("!BBHI", frame, 54)
+        if following != 17 or fragment & 0xfff9:
+            return BAD, None
+        transport = 62
+    carried = payload_length - (transport - 54)
+    sport, dport, length, check = struct.unpack_from("!HHHH", frame, transport)
     end = 54 + payload_length
-    if payload_length < 8 or length != payload_length or end > len(frame) or end > capacity:
+    reply_end = 54 + carried
+    if carried < 8 or length != carried or end > len(frame) or reply_end > capacity:
         return BAD, None
     if not sport or dport != 7 or check == 0:
         return BAD, None
     pseudo = src + dst + struct.pack("!I3xB", length, 17)
-    if checksum(pseudo + frame[54:end]):
+    if checksum(pseudo + frame[transport:end]):
         return BAD, None
     header = struct.pack("!IHBB", version_flow, length, 17, 64) + IP + src
-    udp = bytearray(struct.pack("!HHHH", 7, sport, length, 0) + frame[62:end])
+    udp = bytearray(struct.pack("!HHHH", 7, sport, length, 0) + frame[transport + 8:end])
     value = checksum(IP + src + struct.pack("!I3xB", length, 17) + bytes(udp)) or 65535
     struct.pack_into("!H", udp, 6, value)
-    return end, src_mac + MAC + b"\x86\xdd" + header + bytes(udp)
+    return reply_end, src_mac + MAC + b"\x86\xdd" + header + bytes(udp)
 
 
 def zero_checksum_packet(rng, index):

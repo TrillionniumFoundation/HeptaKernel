@@ -23,6 +23,7 @@ on:
       - tests/net_udp_support.py
       - tests/net_udp6_support.py
       - tests/test_net_udp6.py
+      - tests/test_net_udp6_atomic.py
       - tests/test_net_arp.py
       - tests/test_net_endpoint.py
       - tests/test_net_neighbor_learning.py
@@ -42,6 +43,7 @@ on:
       - tools/net_ndp.mk
       - tools/net_endpoint.mk
       - tools/net_udp6.mk
+      - tools/net_udp6_atomic.mk
       - tools/bootstrap_hia.py
       - tools/bootstrap_hia_kernel.py
       - compatibility/hia-toolchain-lock.json
@@ -69,6 +71,7 @@ on:
       - tests/net_udp_support.py
       - tests/net_udp6_support.py
       - tests/test_net_udp6.py
+      - tests/test_net_udp6_atomic.py
       - tests/test_net_arp.py
       - tests/test_net_endpoint.py
       - tests/test_net_neighbor_learning.py
@@ -88,6 +91,7 @@ on:
       - tools/net_ndp.mk
       - tools/net_endpoint.mk
       - tools/net_udp6.mk
+      - tools/net_udp6_atomic.mk
       - tools/bootstrap_hia.py
       - tools/bootstrap_hia_kernel.py
       - compatibility/hia-toolchain-lock.json
@@ -126,7 +130,7 @@ jobs:
           python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
       - name: Verify direct native ICMPv6 and one mixed protocol entry
         run: |
-          make test-net-udp6 test-net-icmp6 test-net-endpoint test-net-endpoint-native-pci test-net-ndp test-net-neighbor-learning HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
+          make test-net-udp6 test-net-udp6-atomic test-net-icmp6 test-net-endpoint test-net-endpoint-native-pci test-net-ndp test-net-neighbor-learning HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -136,6 +140,7 @@ jobs:
             build/net-icmp6-*/
             build/net-udp6-*/
             build/net-udp6-report.json
+            build/net-udp6-atomic-report.json
             build/net-ndp-*/
             build/net-neighbor-learning.*/
             build/net-neighbor-learning-report.json
