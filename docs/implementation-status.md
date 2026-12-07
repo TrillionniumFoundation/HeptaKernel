@@ -508,6 +508,32 @@ local execution receipt. Mixed IRQ/NMI composition, TLS/process replacement,
 exec-context integration and physical hardware remain open. All 17 full gates
 and 422 complete syscall obligations remain pending.
 
+## Native TCP6 deadline and retransmission ownership
+
+The separate read-only TCP6 owner composition now maintains a native HIA timer,
+rebuilds exact SYN-ACK, remaining data/FIN and FIN-only frames, applies bounded
+exponential backoff and restarts only after an admitted completion or ACK.
+Completion carries the original submission generation and UNA/NXT interval.
+HIA owns the nonwrapping generation; it advances on interval changes and each
+prepared retransmission, including attempts for the same sequence interval.
+
+The original candidate had a real stale-completion error: an old transmit
+receipt could arm a new interval after ACK_SYNC. Independent native execution
+found it, and the corrected interface refuses that exact interleaving. The
+superseded source, binary and counterexample remain retained without passing
+credit. The final native host campaign passes 15,114 calls, 1,081 complete
+retransmission frames, 2,736 atomic refusals, six protected-page calls and eleven
+compiled semantic controls. A separate review executes 41 timer and 13 original
+TCP-owner calls, including nine atomic refusals, without the timer model.
+
+The complete originals and source/object/text identities are in
+`validation/native-tcp6-retransmit-20261207/`. This result qualifies preparation
+and ownership of a retransmission under the stated clock and caller contracts.
+It does not establish device submission, real lost-packet recovery, RTT
+estimation, congestion control, multiple-flight operation or socket syscalls.
+Actual device integration is still separate. All 17 full gates and 422 complete
+syscall obligations remain pending.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed

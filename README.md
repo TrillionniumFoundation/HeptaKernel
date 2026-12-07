@@ -96,6 +96,11 @@ remain unfinished.
   worker. Native queue publication, hardware RX/TX completion and EOI are
   checked against complete TCP state and external replies. The qualified
   one-frame-at-a-time path distinguishes consumed-without-output from refusal.
+- A native TCP6 retransmission owner now maintains conservative deadlines,
+  rebuilds exact SYN/data/FIN frames and binds transmit completion to the
+  original submission generation and sequence interval. Its 15,114-call native
+  campaign and independent stale-completion review pass. Automatic device
+  retransmission remains a separate integration requirement.
 - A separate native HIA SYSCALL profile now captures raw CPL3 entry directly
   through LSTAR, switches from user GS to its dedicated kernel descriptor,
   preserves the full integer frame and returns through native IRET. Original
@@ -131,6 +136,7 @@ make test-net-tcp6-endpoint HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-c
 make test-x86-kernel-rf-pit HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-e1000-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
 make test-net-tcp6-irq HEPTA_KERNEL_RF_COMPILER_DIR=/absolute/path/to/kernel-rf-compiler
+make test-net-tcp6-retransmit-native HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test-x86-syscall-capture HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler HEPTA_SYSCALL_CAPTURE_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
@@ -178,6 +184,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native IPv6 UDP device composition](docs/net-udp6-native.md)
 - [Actual native PIC/PIT IRQ capture and return](docs/native-kernel-rf-pit.md)
 - [Actual native e1000 INTx completion](docs/native-e1000-irq.md)
+- [Native TCP6 deadline and retransmission ownership](docs/net-tcp6-retransmit-native.md)
 - [Repeated file exec with full native return](docs/native-file-reexec-user-return.md)
 - [Native raw SYSCALL entry in canonical VFS guests](docs/native-vfs-syscall-capture.md)
 

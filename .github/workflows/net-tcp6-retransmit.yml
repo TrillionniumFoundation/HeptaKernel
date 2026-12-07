@@ -1,0 +1,65 @@
+name: Native TCP6 deadline and retransmission ownership
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/net-tcp6-retransmit.yml
+      - Makefile
+      - compatibility/hia-toolchain-lock.json
+      - src/net_ethernet_tcp6.hepta
+      - src/net_tcp6_retransmit.hepta
+      - tests/net_*.py
+      - tests/test_net_*.py
+      - tools/bootstrap_hia*.py
+      - tools/net_tcp6_retransmit.mk
+  pull_request:
+    paths:
+      - .github/workflows/net-tcp6-retransmit.yml
+      - Makefile
+      - compatibility/hia-toolchain-lock.json
+      - src/net_ethernet_tcp6.hepta
+      - src/net_tcp6_retransmit.hepta
+      - tests/net_*.py
+      - tests/test_net_*.py
+      - tools/bootstrap_hia*.py
+      - tools/net_tcp6_retransmit.mk
+permissions:
+  contents: read
+jobs:
+  native-tcp6-retransmit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install native link and inspection tools
+        run: sudo apt-get update && sudo apt-get install -y gcc binutils
+      - name: Trust the two checked-out source workspaces
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+      - name: Reproduce the locked native Core compiler
+        run: python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
+      - name: Execute native timer, original owner and compiled semantic controls
+        run: make test-net-tcp6-retransmit-native HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-tcp6-retransmit-${{ github.sha }}
+          path: |
+            build/net-tcp6-retransmit-native.*/
+            build/net-tcp6-retransmit-native-report.json
+            ${{ runner.temp }}/core-compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 7
