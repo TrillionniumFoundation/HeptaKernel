@@ -3,6 +3,33 @@
  * inode resolution, zeroing, stale identity checks and canonical publication.
  */
 gopen_truncate:
+#ifdef HEPTAKERNEL_NATIVE_VFS_TRUNCATE_SYSCALLS
+#ifndef HEPTAKERNEL_NATIVE_SYSCALL_CAPTURE
+#error Native ftruncate requires the qualified raw SYSCALL capture profile
+#endif
+    /* One native call owns decoding, graph/pin admission and publication.
+     * This block transports three bounded views and selects the recorded
+     * full-width result. No staged truncate transaction runs on this path. */
+    leaq gopen_saved(%rip), %rdi
+    movl $128, %esi
+    leaq gopen_truncate_reply(%rip), %rdx
+    movl $96, %ecx
+    leaq gopen_state(%rip), %r8
+#ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_EXEC
+    movl $9024, %r9d
+#else
+    movl $8992, %r9d
+#endif
+    call native_vfs_truncate_syscalls
+    testl %eax, %eax
+    jne gopen_internal
+    movq gopen_truncate_reply(%rip), %rax
+    jmp gopen_dispatch_return
+.pushsection .bss,"aw",@nobits
+.balign 16
+gopen_truncate_reply: .zero 96
+.popsection
+#else
     movq $8, gopen_q+8(%rip)
     movq gopen_saved+24(%rip), %rax
     movq %rax, gopen_q+16(%rip)
@@ -67,3 +94,4 @@ gopen_truncate:
     jne gopen_internal
     movq gopen_plan_reply+8(%rip), %rax
     jmp gopen_dispatch_return
+#endif

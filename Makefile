@@ -3404,5 +3404,7 @@ include tools/pf_rsvd_runtime.mk
 include tools/vfs_native_io_syscalls.mk
 include tools/vfs_native_open_syscalls.mk
 include tools/hia_link_scalar.mk
+include tools/hia_link_views.mk
 include tools/vfs_native_exec_io_syscalls.mk
 include tools/vfs_native_exec_pio_syscalls.mk
+include tools/vfs_native_truncate_syscalls.mk

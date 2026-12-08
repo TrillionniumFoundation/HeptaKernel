@@ -176,8 +176,11 @@ remain unfinished.
   imports, compiler-emitted ELF relocations and a native HIA prelink gate.
   Actual compiled HIA callers invoke functions in other objects. Four identical
   native compiler generations, precise interface/ELF refusals, complete linked
-  code checks and unchanged recorded Core outputs are retained. Borrowed views
-  across objects and combined VFS owners remain separate requirements.
+  code checks and unchanged recorded Core outputs are retained. A separate
+  [borrowed-view profile](docs/native-hia-borrowed-link.md) now admits synchronous
+  read-only and mutable views across objects, with exact signature/effect and
+  ELF admission. Its transport requires valid, disjoint external buffers;
+  general ownership and composed VFS adoption remain separate requirements.
 - A fixed upstream source/ABI ledger and a full-acceptance command that continues
   to report `HOLD` while any required implementation or evidence is missing.
 
@@ -213,6 +216,15 @@ Make target also runs in the positional-I/O workflow.
 Its six-case joint campaign was rerun after the v2 sequential closure was
 embedded in the positional owner; all normal and controlled outcomes passed.
 
+The [native ftruncate owner](docs/native-vfs-truncate-syscalls.md) now coordinates
+the saved request, complete canonical graph, optional executable pin and direct
+resize in one native call. Host qualification passes 2326 complete-state calls,
+648 original-owner comparisons, 546 real Linux calls, 35 protected-memory calls
+and 16 compiled controls. Twenty-two PC/Q35 processes enter the actual file
+executable; the positive pair observes 28 native truncations, 26 after exec.
+The same static ELF executes on Linux. This closes the bounded truncate bridge;
+general filesystem, process ownership and full Linux obligations remain open.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
@@ -243,11 +255,14 @@ make test-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-syscalls test-guest-nat
 make test-vfs-io-syscalls test-guest-native-vfs-io-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-open-syscalls test-guest-native-vfs-open-syscalls test-guest-native-vfs-open-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-exec-io-syscalls test-guest-native-vfs-exec-io-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
+make test-vfs-truncate-syscalls test-guest-native-vfs-truncate-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-exec-return-frame test-guest-native-raw-file-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make bootstrap-hia-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler
 make test-native-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make bootstrap-hia-link-scalar HEPTA_LINK_SCALAR_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta-core HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_LINK_SCALAR_COMPILER_DIR=build/new-link-scalar-compiler
 make test-native-hia-scalar-link HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_LINK_SCALAR_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta-core HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_LINK_SCALAR_COMPILER_DIR=build/new-link-scalar-compiler
+make bootstrap-hia-link-views HEPTA_LINK_VIEWS_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta-core HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/new-link-views-compiler
+make test-native-hia-link-views HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_LINK_VIEWS_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta-core HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_LINK_SCALAR_COMPILER_DIR=build/new-link-scalar-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/new-link-views-compiler
 make test-guest-file-reexec-native-return HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
 make full-acceptance
 ```
@@ -309,8 +324,10 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native canonical read/write coordination and byte publication](docs/native-vfs-io-syscalls.md)
 - [Native openat allocation, truncation and executable-pin coordination](docs/native-vfs-open-syscalls.md)
 - [Native HIA typed scalar object linking and prelink admission](docs/native-hia-scalar-link.md)
+- [Native HIA borrowed-view object linking and guarded prelink admission](docs/native-hia-borrowed-link.md)
 - [Execution-pin I/O: completed host evidence and unfinished guest boundary](docs/native-vfs-exec-io-host.md)
 - [Execution-pin I/O after actual file exec and strict canary qualification](docs/native-vfs-exec-io-syscalls.md)
+- [Native ftruncate with complete canonical graph and executable-pin admission](docs/native-vfs-truncate-syscalls.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

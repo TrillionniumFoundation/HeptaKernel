@@ -1090,8 +1090,10 @@ development payloads plus 35 separate independent-review payloads. Root readback
 verifies every original, compiler generations, native gate records, original
 Core outputs, all 22 live inputs and both complete CI trigger lists. It adds no
 execution credit. Scalar linking does not yet admit the default three-view
-entry to this profile, cross-object borrowed views, or a combined VFS owner.
-Full Linux acceptance remains HOLD.
+entry to this scalar profile or a combined VFS owner. The subsequent separate
+[borrowed-view profile](native-hia-borrowed-link.md) qualifies synchronous view
+arguments without changing this retained scalar contract. Full Linux acceptance
+remains HOLD.
 
 ## Execution-pin I/O: completed host evidence
 
@@ -1181,6 +1183,61 @@ readback add no target execution. See
 [the positional contract and evidence](native-vfs-exec-pio-syscalls.md).
 General faultable copying, concurrent ownership, combined native openat and
 whole Linux remain unqualified.
+
+## Canonical ftruncate: one native owner after actual exec
+
+`src/x86_vfs_truncate_syscalls.hepta` admits a complete saved request, reply and
+8992/9024-byte canonical state, preserves Linux negative-length/FD/write-mode
+ordering on valid states, validates the complete graph and optional executable
+pin, and publishes a bounded resize. All FD/OFD bytes, offsets and pin bytes
+remain unchanged. Malformed state and impossible executable writers have an
+explicit internal `EIO` contract; they are not ordinary Linux `ETXTBSY` cases.
+
+The final host campaign passes 2326 complete-state comparisons, 648 original
+native owner comparisons, 546 Linux raw syscalls, 35 protected-memory calls and
+16 normally returning compiled defect controls. The final guest campaign runs
+22 PC/Q35 processes, all entering the actual file-backed ELF before their
+declared positive, state-refusal, canary-refusal or compiled-control outcome.
+The normal pair observes 128 raw captures and 28 native ftruncate calls,
+including 26 after exec. The identical static ELF also executes on host Linux.
+
+The qualified truncate transport calls one native owner, without the previous
+plan/copy/RAM-truncate/commit bridge. Assembly still transports views and owns
+outer dispatch; other operations retain their own paths. The first guest
+campaign's independent defect-predictor failure is retained with all raw
+artifacts; the predictor repair did not change production HIA. The second and
+final campaigns pass without adding repeated coverage credit. See
+[the exact ftruncate contract](native-vfs-truncate-syscalls.md) and
+`validation/native-vfs-truncate-20261208/`. Syscall 77 remains `IN_PROGRESS`;
+general storage, resource limits, metadata side effects, shared ownership,
+x32 and full Linux remain unqualified.
+
+## Native HIA borrowed views across separately compiled objects
+
+The separate `hepta.hia.program.link-views.v1` profile emits named exports,
+typed synchronous imports and real ELF call relocations for scalar arguments
+and read-only/mutable borrowed views. Each view carries its pointer and length;
+the admitted calling convention uses at most six SysV register words. The
+native HIA prelink gate checks complete signatures/effects, canonical object
+structure, exact symbol and relocation contracts, unique providers and an
+acyclic import graph before the external linker is invoked.
+
+Four native compiler generations are byte-identical. The final campaign
+records 23 compiler refusals, 38 native gate observations, 29 malformed-input
+checks at inaccessible memory boundaries, 22 call profiles with 86 actual
+cross-object invocations, eight distinct compiled compiler defects, and 27
+exact legacy Core/scalar output and refusal comparisons. Original development
+failures and every final input remain in
+`validation/native-hia-borrowed-link-20261208/`. An independent review added
+the malformed parser boundary matrix before final qualification.
+
+This profile preserves the scalar profile's original contract and does not
+add a general runtime alias detector: externally supplied views must already
+be valid, disjoint where mutable, and stable for the synchronous call. Owned
+values, allocation, returned borrows, arbitrary external code provenance and
+general process/SMP ownership remain outside this qualification. The compiler
+campaign itself contains no guest execution. See
+[the borrowed-view contract and exact evidence](native-hia-borrowed-link.md).
 
 ## Work still required for the full target
 
