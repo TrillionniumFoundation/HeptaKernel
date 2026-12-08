@@ -72,10 +72,28 @@ def directed():
         wanted = model_result(copy.deepcopy(model), q, original_arena, state)
         yield "linux-low32-route-matrix", q, original_arena, state, wanted
     for nr, fd, value, origin in itertools.product((8,), (0, 1, HIGH, HIGH | 1, 8, U64),
-            (0, 1, -1, -(1 << 63), (1 << 32) + 13, (1 << 63) - 1), (0, 1, 2, 3, HIGH | 1)):
+            (0, 1, -1, -(1 << 63), (1 << 32) + 13, (1 << 63) - 1), (0, 1, 2, 3, 4, 5, HIGH | 1, HIGH | 4)):
         model = opened(6)
         q, state = request(HIGH | nr, fd, value, origin), state_of(model)
         yield "full-u64-seek-boundaries", q, arena, state, model_result(model, q, arena, state)
+    for size, fd, offset, origin in itertools.product((0, 1, 6, 4096),
+            (0, HIGH | 1, 8), (-1, 0, 1, 5, 6, 4095, 4096), (3, 4, HIGH | 3, HIGH | 4)):
+        model = opened(2)
+        model.inodes[0][1] = size
+        q, state = request(HIGH | 8, fd, offset, origin), state_of(model)
+        yield "dense-data-hole-and-empty-files", q, arena, state, model_result(model, q, arena, state)
+    for access, append, fd, command, argument in itertools.product((1, 2, 3), (0, 1024),
+            (0, 1, 7, 8, HIGH | 1), (3, 4, HIGH | 3, HIGH | 4),
+            (0, 1024, 1027, 2048, 16384, 262144, 8192, HIGH | 1024, U64)):
+        model = opened(access=access, append=append, clo=1)
+        q, state = request(HIGH | 72, fd, command, argument), state_of(model)
+        yield "shared-status-flags-and-explicit-subset", q, arena, state, model_result(model, q, arena, state)
+    for generation, append, command, argument in itertools.product((U64 - 1, U64),
+            (0, 1024), (3, 4), (0, 1024, 2048)):
+        model = opened(2, append=append)
+        model.ofds[0][0] = generation
+        q, state = request(HIGH | 72, HIGH | 1, HIGH | command, argument), state_of(model)
+        yield "status-flags-generation-headroom", q, arena, state, model_result(model, q, arena, state)
     for fd, command, argument in itertools.product((0, 1, 7, 8, U64, HIGH | 1),
             (1, 2, HIGH | 1, HIGH | 2, 0, U64), (0, 1, HIGH | 1, U64)):
         model = opened(clo=1)
@@ -206,6 +224,9 @@ def operations():
     # Each tuple is nr, fd/inode, second, third, fourth. Open's second is flags;
     # I/O second is count; lseek/fcntl retain the actual register meanings.
     rows = [(257, 1, 524290, 0, 0), (72, 0, 1, 0, 0), (32, 0, 0, 0, 0),
+            (72, 0, 3, 0, 0), (72, 1, 4, 1024, 0), (72, 0, 3, 0, 0),
+            (1, 0, 2, 0, 0), (72, 0, 4, 0, 0), (72, 1, 3, 0, 0),
+            (8, 0, 0, 0, 0),
             (292, 0, 6, 524288, 0), (72, 6, 1, 0, 0), (33, 0, 6, U64, 0),
             (72, 6, 1, 0, 0), (33, 0, 0, U64, 0), (292, 0, 0, 524288, 0), (3, 6, 0, 0, 0),
             (72, 0, 1030, 7, 0), (72, 7, 1, 0, 0), (77, 7, 2, 0, 0),
@@ -302,6 +323,10 @@ def probes():
         "open": request(HIGH | 257, -100, BASE + 32, 2),
         "getfd": request(HIGH | 72, 0, 1, 0),
         "setfd": request(HIGH | 72, 0, 2, 0),
+        "getfl": request(HIGH | 72, HIGH | 1, HIGH | 3, 0),
+        "setfl": request(HIGH | 72, HIGH | 1, HIGH | 4, 1024),
+        "seek-data": request(HIGH | 8, HIGH | 1, 2, HIGH | 3),
+        "seek-hole": request(HIGH | 8, HIGH | 1, 0, HIGH | 4),
         "dupfd": request(HIGH | 72, 0, 1030, 7),
         "truncate": request(HIGH | 77, 0, 2),
         "truncate-bad-fd": request(HIGH | 77, 7, 2),
@@ -458,10 +483,11 @@ def linux_campaign(function, output):
         raw = raw_syscall()
         paths = {inode: C.create_string_buffer(os.fsencode(directory / name))
                  for inode, name in ((1, "alpha"), (2, "beta"))}
-        # The retained owner implements SEEK_SET/CUR/END only. Linux assigns
-        # whence=3 to SEEK_DATA, so use truly invalid whence=5 for this Linux
-        # comparison. The separate host matrix retains whence=3 and verifies
-        # the original owner's bounded-profile EINVAL without relabeling it.
+        # This mixed history can create sparse host-file extents through
+        # truncate. The RAM inode has a dense all-data extent contract.
+        # Exercise genuinely invalid whence=5 here; the new DATA/HOLE provider
+        # has its own fully materialized real-Linux differential campaign.
+        # The directed unified matrix above exercises DATA/HOLE unchanged.
         rows_to_run = [(nr, fd, second, 5 if nr == 8 and third == 3 else third, fourth)
                        for nr, fd, second, third, fourth in operations()]
         pid = os.fork()
@@ -525,7 +551,7 @@ def linux_campaign(function, output):
                               raw_high_rax_syscalls=True, final_state_sha256=sha(state),
                               lseek_whence_profile=[0, 1, 2, 5],
                               ftruncate_nonnegative_lengths_at_most=4096,
-                              SEEK_DATA_and_SEEK_HOLE_outside_retained_owner_subset=True,
+                              sparse_host_extent_equivalence_not_claimed=True,
                               final_files_sha256=[sha(os.pread(fd, 8193, 0)) for fd in witness])
             except BaseException as error:
                 result["error"] = repr(error)
@@ -552,8 +578,8 @@ def control_sources():
         "truncate-full64-reply": (replace("  ret(result_value)",
             '  truncated:u32 = int.cast(result_value) {"mode":"wrap"}\n'
             '  wrong:u64 = int.cast(truncated) {"mode":"wrap"}\n  ret(wrong)'), "seek-large"),
-        "transport-status-as-result": (replace("  branch scalar_okay result(route_a) malformed()",
-            '  status_value:u64 = int.cast(scalar_code) {"mode":"wrap"}\n  ret(status_value)'), "seek-42"),
+        "transport-status-as-result": (replace("  branch seeking_okay result(seek_route_a) malformed()",
+            '  status_value:u64 = int.cast(seeking_code) {"mode":"wrap"}\n  ret(status_value)'), "seek-42"),
         "zero-extended-errno": (replace('high_ones:u64 = const() {"value":18446744069414584320}',
             'high_ones:u64 = const() {"value":0}'), "bad-fd"),
         "skip-low32-normalization": (replace('first_high:usize = const() {"value":4}',
@@ -564,6 +590,16 @@ def control_sources():
             'scalar_reply_at:usize = const() {"value":4095}'), "setfd"),
         "pass-pin-to-scalar": (replace('scalar_state_size:usize = const() {"value":8992}',
             'scalar_state_size:usize = const() {"value":9024}'), "getfd"),
+        "omit-dense-seek": (replace('lseek:u64 = const() {"value":8}',
+            'lseek:u64 = const() {"value":9}'), "seek-data"),
+        "getfl-to-legacy-fcntl": (replace('command_get:u64 = const() {"value":3}',
+            'command_get:u64 = const() {"value":1}'), "getfl"),
+        "setfl-to-legacy-fcntl": (replace('command_set:u64 = const() {"value":4}',
+            'command_set:u64 = const() {"value":5}'), "setfl"),
+        "pass-pin-to-status-flags": (replace('status_state_size:usize = const() {"value":8992}',
+            'status_state_size:usize = const() {"value":9024}'), "getfl"),
+        "pass-pin-to-dense-seek": (replace('seeking_state_size:usize = const() {"value":8992}',
+            'seeking_state_size:usize = const() {"value":9024}'), "seek-hole"),
         "clobber-pin-tail": (replace('  io_result:u64 = call(io_code) {"function":"unified_signed_u32"}',
             '  pin_at:usize = const() {"value":8992}\n  pin_zero:u8 = const() {"value":0}\n'
             '  _ = buffer.store(io_s,pin_at,pin_zero)\n'
@@ -634,8 +670,8 @@ def controls(args, native, function, functions, output):
     expected_objects = [native["io_provider_build"]["objects"][name]["object_sha256"]
                         for name in ("router", "sequential", "positional")]
     expected_objects += [native["objects"][name]["object_sha256"]
-                         for name in ("opening", "scalar", "lifecycle", "truncation", "replacement")]
-    assert len(objects) == 8 and [sha(path.read_bytes()) for path in objects] == expected_objects
+                         for name in build.PROVIDERS]
+    assert len(objects) == 10 and [sha(path.read_bytes()) for path in objects] == expected_objects
     compiler = args.compiler_dir.resolve() / "compiler-rebuilt-2"
     rows, libraries = [], []
     for name, (source, probe) in control_sources().items():

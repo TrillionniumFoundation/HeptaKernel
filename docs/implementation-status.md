@@ -40,15 +40,25 @@ the loans before reading the complete u64 reply and preserves the state pin32.
 | Initial unified router | 7 / 13 / 6 | 772 / 242 / 242 | [First receipt](../validation/native-linux-vfs-dispatch-20261208/receipt.json) |
 | Ftruncate and duplicate-from-minimum extension | 8 / 15 / 7 | 1380 / 248 / 248 | [Second receipt](../validation/native-linux-vfs-fd-extensions-20261208/receipt.json) |
 | Dup2/dup3 replacement extension | 9 / 17 / 8 | 2138 / 261 / 261 | [Third receipt](../validation/native-linux-vfs-replacement-20261208/receipt.json) |
+| Dense seek and shared status flags | 11 / 21 / 10 | 3686 / 268 / 268 | [Fourth receipt](../validation/native-linux-vfs-dense-flags-20261208/receipt.json) |
 
 These are successive versions of shared coverage, not disjoint totals. The
-latest [host router](native-linux-vfs-replacement.md) also checks 1917 directed
+third [host router](native-linux-vfs-replacement.md) also checks 1917 directed
 cases with independent Python oracles, all eight live/closed Linux descriptors
 with 4176 cursor/flag probes, 59 protected-memory cases, 20 normally returning
 incorrect routers and five compile refusals. Every host receipt reports zero
 guest executions. The [native replacement adapter](native-vfs-replace-syscalls.md)
 has separate 7427-call directed and 399-call persistent/Linux qualification;
 the router imports its unchanged saved128/reply96/state8992 body.
+
+The current [eleven-object host](native-linux-vfs-dense-flags.md) routes dense
+SEEK_DATA/SEEK_HOLE and shared-OFD F_GETFL/F_SETFL. It additionally models
+3465 of its 3686 directed cases independently, preserves all three root
+buffers and the executable pin, and detects 25 returning wrong routers.
+Its mixed Linux trace has 4288 extra cursor/flag probes; 67 protected or
+inaccessible-memory calls and five compile refusals remain distinct. The
+standalone [dense provider](native-vfs-dense-seek-syscalls.md) and
+[status provider](native-vfs-status-flags-syscalls.md) have their own evidence.
 
 | Actual PC/Q35 guest profile | Frozen composition and observations |
 | --- | --- |
@@ -66,10 +76,13 @@ diagnostic establishes fixed mapping isolation, not faultable-copy recovery.
 
 The current router admits numbers `0,1,3,8,17,18,32,33,72,77,257,292` within
 the retained eight-descriptor, two-inode, fixed 4096-byte user-window profile.
-Fcntl commands remain 0/1/2/1030. All twelve corresponding syscall rows remain
+Fcntl commands are 0/1/2/3/4/1030, with SETFL limited to represented O_APPEND;
+dense-file seek origins are 0/1/2/3/4. All twelve corresponding syscall rows remain
 `IN_PROGRESS`; no complete Linux obligation is closed by routing a number.
 The host Linux comparator retains the explicit seek-origin and inode-capacity
-limits, including the preserved original SEEK_DATA discrepancy. The guests
+limits: its mixed trace can create sparse files and uses 0/1/2 plus invalid 5.
+The standalone dense provider supplies actual Linux DATA/HOLE comparisons on
+materialized files; historical sparse-file discrepancies stay retained. The guests
 use private kernel staging and already mapped user storage. General faultable
 user copying, process/concurrent ownership, exec/exit integration beyond the
 qualified paths, remaining assembly transport and broader syscall behavior

@@ -6,6 +6,8 @@ import vfs_dupfd_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,tra
 import vfs_lifecycle_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_truncate_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_replace_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_dense_seek_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_status_flags_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(request:mutbuf,arena:mutbuf,state:mutbuf)
   request_length:usize = buffer.len(request)
@@ -58,11 +60,23 @@ block open_number(open_q:mutbuf,open_a:mutbuf,open_s:mutbuf,open_nr:u64)
   branch is_open opening(open_q,open_a,open_s) scalar_number(open_q,open_a,open_s,open_nr)
 block scalar_number(scalar_q:mutbuf,scalar_a:mutbuf,scalar_s:mutbuf,scalar_nr:u64)
   lseek:u64 = const() {"value":8}
-  fcntl:u64 = const() {"value":72}
   is_seek:bool = compare.eq(scalar_nr,lseek)
-  is_fcntl:bool = compare.eq(scalar_nr,fcntl)
-  is_scalar:bool = bool.or(is_seek,is_fcntl)
-  branch is_scalar scalar(scalar_q,scalar_a,scalar_s) lifecycle_number(scalar_q,scalar_a,scalar_s,scalar_nr)
+  branch is_seek seeking(scalar_q,scalar_a,scalar_s) fcntl_number(scalar_q,scalar_a,scalar_s,scalar_nr)
+block fcntl_number(fcntl_q:mutbuf,fcntl_a:mutbuf,fcntl_s:mutbuf,fcntl_nr:u64)
+  fcntl:u64 = const() {"value":72}
+  is_fcntl:bool = compare.eq(fcntl_nr,fcntl)
+  branch is_fcntl fcntl_command(fcntl_q,fcntl_a,fcntl_s) lifecycle_number(fcntl_q,fcntl_a,fcntl_s,fcntl_nr)
+block fcntl_command(command_q:mutbuf,command_a:mutbuf,command_s:mutbuf)
+  command_at:usize = const() {"value":32}
+  command_raw:u64 = call(command_q,command_at) {"function":"unified_read_u64"}
+  command_mask:u64 = const() {"value":4294967295}
+  command_low:u64 = bit.and(command_raw,command_mask)
+  command_get:u64 = const() {"value":3}
+  command_set:u64 = const() {"value":4}
+  command_is_get:bool = compare.eq(command_low,command_get)
+  command_is_set:bool = compare.eq(command_low,command_set)
+  command_is_status:bool = bool.or(command_is_get,command_is_set)
+  branch command_is_status status_flags(command_q,command_a,command_s) scalar(command_q,command_a,command_s)
 block lifecycle_number(lifecycle_q:mutbuf,lifecycle_a:mutbuf,lifecycle_s:mutbuf,lifecycle_nr:u64)
   close:u64 = const() {"value":3}
   dup:u64 = const() {"value":32}
@@ -119,6 +133,38 @@ block scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)
   scalar_success:u32 = const() {"value":0}
   scalar_okay:bool = compare.eq(scalar_code,scalar_success)
   branch scalar_okay result(route_a) malformed()
+block seeking(seek_route_q:mutbuf,seek_route_a:mutbuf,seek_route_s:mutbuf)
+  seeking_zero:usize = const() {"value":0}
+  seeking_request_size:usize = const() {"value":128}
+  seeking_reply_at:usize = const() {"value":4096}
+  seeking_reply_size:usize = const() {"value":96}
+  seeking_state_size:usize = const() {"value":8992}
+  seeking_request:readbuf = borrow.read_range(seek_route_q,seeking_zero,seeking_request_size)
+  seeking_reply:mutbuf = borrow.mut_range(seek_route_a,seeking_reply_at,seeking_reply_size)
+  seeking_state:mutbuf = borrow.mut_range(seek_route_s,seeking_zero,seeking_state_size)
+  seeking_code:u32 = call(seeking_request,seeking_reply,seeking_state) {"function":"vfs_dense_seek_syscalls"}
+  _ = loan.end(seeking_state)
+  _ = loan.end(seeking_reply)
+  _ = loan.end(seeking_request)
+  seeking_success:u32 = const() {"value":0}
+  seeking_okay:bool = compare.eq(seeking_code,seeking_success)
+  branch seeking_okay result(seek_route_a) malformed()
+block status_flags(status_route_q:mutbuf,status_route_a:mutbuf,status_route_s:mutbuf)
+  status_zero:usize = const() {"value":0}
+  status_request_size:usize = const() {"value":128}
+  status_reply_at:usize = const() {"value":4096}
+  status_reply_size:usize = const() {"value":96}
+  status_state_size:usize = const() {"value":8992}
+  status_request:readbuf = borrow.read_range(status_route_q,status_zero,status_request_size)
+  status_reply:mutbuf = borrow.mut_range(status_route_a,status_reply_at,status_reply_size)
+  status_state:mutbuf = borrow.mut_range(status_route_s,status_zero,status_state_size)
+  status_code:u32 = call(status_request,status_reply,status_state) {"function":"vfs_status_flags_syscalls"}
+  _ = loan.end(status_state)
+  _ = loan.end(status_reply)
+  _ = loan.end(status_request)
+  status_success:u32 = const() {"value":0}
+  status_okay:bool = compare.eq(status_code,status_success)
+  branch status_okay result(status_route_a) malformed()
 block lifecycle(life_q:mutbuf,life_a:mutbuf,life_s:mutbuf)
   lifecycle_zero:usize = const() {"value":0}
   lifecycle_request_size:usize = const() {"value":128}

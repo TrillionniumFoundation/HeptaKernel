@@ -247,6 +247,7 @@ their contracts.
 
 | Qualified composition | Scope and evidence |
 | --- | --- |
+| [Dense seek and shared status flags](docs/native-linux-vfs-dense-flags.md) | 11 objects, 21 ABI records, 10 relocations; 3686 directed comparisons, 268 persistent calls, 268 actual Linux calls and 25 normally returning compiled controls |
 | [Nine-object unified host](docs/native-linux-vfs-replacement.md) | 9 objects, 17 ABI records, 8 relocations; 2138 directed comparisons, 261 persistent calls, 261 actual Linux calls and 20 normally returning compiled controls |
 | [Native dup2/dup3 adapter](docs/native-vfs-replace-syscalls.md) | Saved128/reply96/state8992; original graph validation, generation checks, shared references and final-reference release |
 | [Historical unified guest r6](docs/native-vfs-unified-router.md) | Eight-object router plus packet/staging: 10 objects, 18 ABI records, 7 relocations; 8 PC/Q35 runs; each normal guest has 73 captures and 66 unified routes |
@@ -255,7 +256,9 @@ their contracts.
 The router admits the bounded paths for numbers `0,1,3,8,17,18,32,33,72,77,257,292`.
 These are twelve routed numbers; their complete Linux syscall obligations
 remain `IN_PROGRESS`. The profile retains eight descriptors, two inodes,
-fcntl commands 0/1/2/1030, and one already mapped 4096-byte user window.
+fcntl commands 0/1/2/3/4/1030, dense-file seek origins 0/1/2/3/4, and one
+already mapped 4096-byte user window. F_SETFL changes represented O_APPEND;
+sparse extent maps and other mutable status flags remain outside this profile.
 The private 96-byte reply tail stays in kernel storage. Actual user access
 to that tail is refused in a separate guest diagnostic. General faultable
 user copying, process ownership, remaining syscall semantics and whole-kernel

@@ -29,9 +29,46 @@ REPLY = bytes((i * 43 + 113) % 256 for i in range(96))
 
 
 class Model(OriginalModel):
-    """Retain both independent model bodies; only combine their interfaces."""
+    """Object graph model with a dense, fully materialized RAM-file extent."""
 
     dupfd = DuplicateModel.dupfd
+
+    def operate(self, op, arg, extra=0, append=0, clo=0, user=b""):
+        origin = append & 0xffffffff
+        if op != 7 or origin not in (3, 4):
+            return super().operate(op, arg, extra, append, clo, user)
+        descriptor = arg & 0xffffffff
+        if descriptor >= 8 or self.fds[descriptor][1] is None:
+            return -9, user
+        description = self.ofds[self.fds[descriptor][1]]
+        size = self.inodes[description[1]][1]
+        offset = extra & U64
+        if offset >= size:
+            return -6, user
+        position = offset if origin == 3 else size
+        if position != description[2]:
+            if description[0] == U64:
+                return -75, user
+            description[0] += 1
+            description[2] = position
+        return position, user
+
+    def status_flags(self, descriptor, command, argument):
+        descriptor &= 0xffffffff
+        if descriptor >= 8 or self.fds[descriptor][1] is None:
+            return -9
+        description = self.ofds[self.fds[descriptor][1]]
+        if command == 3:
+            return 32768 | (description[3] - 1) | description[4]
+        if argument & (2048 | 16384 | 262144):
+            return -95
+        new_flags = argument & 1024
+        if new_flags != description[4]:
+            if description[0] == U64:
+                return -75
+            description[0] += 1
+            description[4] = new_flags
+        return 0
 
 
 def get(raw, at=0):
@@ -133,7 +170,9 @@ def baseline(functions, request_bytes, arena, state):
         value = int.from_bytes(value.to_bytes(4, "little"), "little", signed=True) & U64
     else:
         name = ("truncation" if nr == 77 else "replacement" if nr in (33, 292)
-                else "scalar" if nr in (8, 72) else "lifecycle")
+                else "seeking" if nr == 8
+                else "status_flags" if nr == 72 and get(normalized, 32) & 0xffffffff in (3, 4)
+                else "scalar" if nr == 72 else "lifecycle")
         status = int(functions[name](q.pointer, 128, a.pointer + 4096, 96, s.pointer, 9024 if nr == 77 else 8992))
         value = get(a.read(), 4096) if status == 0 else (-5) & U64
     assert q.read() == normalized, "original provider changed the immutable request"
@@ -190,6 +229,8 @@ def model_result(model, request_bytes, arena, state):
         command, lowfd = second & 0xffffffff, fd & 0xffffffff
         if command in (0, 1030):
             value = model.dupfd(fd, third, command == 1030)
+        elif command in (3, 4):
+            value = Model.status_flags(model, fd, command, third)
         elif command not in (1, 2):
             value = -95
         elif lowfd >= 8 or model.fds[lowfd][1] is None:

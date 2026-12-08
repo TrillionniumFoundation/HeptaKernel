@@ -7,6 +7,9 @@ checkpoint is [8bb3cb0](https://github.com/TrillionniumFoundation/HeptaKernel/co
 Use that public checkpoint to reproduce the seven-object version.
 The later [descriptor and truncate extension](native-linux-vfs-fd-extensions.md)
 adds existing providers while retaining the same three-root ABI and u64 result.
+The current [dense-seek and status-flags composition](native-linux-vfs-dense-flags.md)
+has eleven native objects and its own complete qualification; the seven-object
+counts and historical limitations below describe this page's original version.
 
 `src/x86_linux_vfs_dispatch.hepta` exports a native HIA function,
 `native_linux_vfs_dispatch`, that selects the retained VFS providers through
