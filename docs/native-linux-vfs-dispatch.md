@@ -1,5 +1,10 @@
 # Unified native Linux VFS dispatcher
 
+This page records the first seven-object version, commit
+`d68fe2df124a2492212e0862efa40d16dc1e3609`, and its preserved evidence.
+The later [descriptor and truncate extension](native-linux-vfs-fd-extensions.md)
+adds existing providers while retaining the same three-root ABI and u64 result.
+
 `src/x86_linux_vfs_dispatch.hepta` exports a native HIA function,
 `native_linux_vfs_dispatch`, that selects the retained VFS providers through
 checked subviews. It takes three mutable roots and returns the **full 64-bit

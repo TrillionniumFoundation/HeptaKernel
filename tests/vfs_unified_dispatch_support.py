@@ -14,7 +14,8 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import build_hia_linux_vfs_dispatch as build
 from hia_link_scalar_support import elf
 from test_guest_open_native import namespace
-from test_guest_open_otrunc_native import Model
+from test_guest_open_otrunc_native import Model as OriginalModel
+from vfs_dupfd_model import Model as DuplicateModel
 from test_x86_vfs_open_syscalls import expected_open
 from test_x86_vfs_exec_io_syscalls import state_of
 from vfs_linked_io_support import core_provider
@@ -25,6 +26,12 @@ HIGH = 0x13579bdf00000000
 ROOT_SIZES = (224, 4192, 9024)
 PAGE = bytes((i * 29 + 17) % 256 for i in range(4096))
 REPLY = bytes((i * 43 + 113) % 256 for i in range(96))
+
+
+class Model(OriginalModel):
+    """Retain both independent model bodies; only combine their interfaces."""
+
+    dupfd = DuplicateModel.dupfd
 
 
 def get(raw, at=0):
@@ -117,7 +124,7 @@ def baseline(functions, request_bytes, arena, state):
         return (-5) & U64, request_bytes, arena, state
     normalized = canonical(request_bytes)
     nr = signed(get(normalized))
-    if nr not in (0, 1, 17, 18, 257, 8, 72, 3, 32):
+    if nr not in (0, 1, 17, 18, 257, 8, 72, 3, 32, 77):
         return (-38) & U64, normalized, arena, state
     q, a, s = [Root(raw, 47 + i * 67) for i, raw in enumerate((normalized, arena, state))]
     if nr in (0, 1, 17, 18, 257):
@@ -125,8 +132,8 @@ def baseline(functions, request_bytes, arena, state):
         value = int(functions[name](q.pointer, 224 if nr == 257 else 128, a.pointer, 4096, s.pointer, 9024))
         value = int.from_bytes(value.to_bytes(4, "little"), "little", signed=True) & U64
     else:
-        name = "scalar" if nr in (8, 72) else "lifecycle"
-        status = int(functions[name](q.pointer, 128, a.pointer + 4096, 96, s.pointer, 8992))
+        name = "truncation" if nr == 77 else "scalar" if nr in (8, 72) else "lifecycle"
+        status = int(functions[name](q.pointer, 128, a.pointer + 4096, 96, s.pointer, 9024 if nr == 77 else 8992))
         value = get(a.read(), 4096) if status == 0 else (-5) & U64
     assert q.read() == normalized, "original provider changed the immutable request"
     assert s.read()[8992:] == state[8992:], "original provider changed the executable pin"
@@ -174,9 +181,13 @@ def model_result(model, request_bytes, arena, state):
         value, _ = model.operate(7, fd, second, third)
     elif nr in (3, 32):
         value, _ = model.operate(2 if nr == 3 else 1, fd)
+    elif nr == 77:
+        value, _ = model.operate(8, fd, second)
     elif nr == 72:
         command, lowfd = second & 0xffffffff, fd & 0xffffffff
-        if command not in (1, 2):
+        if command in (0, 1030):
+            value = model.dupfd(fd, third, command == 1030)
+        elif command not in (1, 2):
             value = -95
         elif lowfd >= 8 or model.fds[lowfd][1] is None:
             value = -9
@@ -188,5 +199,5 @@ def model_result(model, request_bytes, arena, state):
     else:
         value = -38
     reply = ((value & U64).to_bytes(8, "little") + bytes(88)
-             if nr in (8, 72, 3, 32) else arena[4096:])
+             if nr in (8, 72, 3, 32, 77) else arena[4096:])
     return value & U64, normalized, user + reply, model.encode() + state[8992:]

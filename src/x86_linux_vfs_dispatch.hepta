@@ -2,8 +2,9 @@ hia-asm.v1 hepta.hia.program.subviews.v1 selfhost_elf
 exports(native_linux_vfs_dispatch)
 import native_vfs_linked_io_dispatch(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_open_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
-import vfs_fcntl_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_dupfd_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_lifecycle_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_truncate_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(request:mutbuf,arena:mutbuf,state:mutbuf)
   request_length:usize = buffer.len(request)
@@ -67,7 +68,11 @@ block lifecycle_number(lifecycle_q:mutbuf,lifecycle_a:mutbuf,lifecycle_s:mutbuf,
   is_close:bool = compare.eq(lifecycle_nr,close)
   is_dup:bool = compare.eq(lifecycle_nr,dup)
   is_lifecycle:bool = bool.or(is_close,is_dup)
-  branch is_lifecycle lifecycle(lifecycle_q,lifecycle_a,lifecycle_s) unsupported()
+  branch is_lifecycle lifecycle(lifecycle_q,lifecycle_a,lifecycle_s) truncate_number(lifecycle_q,lifecycle_a,lifecycle_s,lifecycle_nr)
+block truncate_number(truncate_q:mutbuf,truncate_a:mutbuf,truncate_s:mutbuf,truncate_nr:u64)
+  ftruncate:u64 = const() {"value":77}
+  is_truncate:bool = compare.eq(truncate_nr,ftruncate)
+  branch is_truncate truncating(truncate_q,truncate_a,truncate_s) unsupported()
 block io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)
   io_zero:usize = const() {"value":0}
   io_request_size:usize = const() {"value":128}
@@ -99,7 +104,7 @@ block scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)
   scalar_request:readbuf = borrow.read_range(route_q,scalar_zero,scalar_request_size)
   scalar_reply:mutbuf = borrow.mut_range(route_a,scalar_reply_at,scalar_reply_size)
   scalar_state:mutbuf = borrow.mut_range(route_s,scalar_zero,scalar_state_size)
-  scalar_code:u32 = call(scalar_request,scalar_reply,scalar_state) {"function":"vfs_fcntl_syscalls"}
+  scalar_code:u32 = call(scalar_request,scalar_reply,scalar_state) {"function":"vfs_dupfd_syscalls"}
   _ = loan.end(scalar_state)
   _ = loan.end(scalar_reply)
   _ = loan.end(scalar_request)
@@ -122,6 +127,19 @@ block lifecycle(life_q:mutbuf,life_a:mutbuf,life_s:mutbuf)
   lifecycle_success:u32 = const() {"value":0}
   lifecycle_okay:bool = compare.eq(lifecycle_code,lifecycle_success)
   branch lifecycle_okay result(life_a) malformed()
+block truncating(truncating_q:mutbuf,truncating_a:mutbuf,truncating_s:mutbuf)
+  truncating_zero:usize = const() {"value":0}
+  truncating_request_size:usize = const() {"value":128}
+  truncating_reply_at:usize = const() {"value":4096}
+  truncating_reply_size:usize = const() {"value":96}
+  truncating_request:readbuf = borrow.read_range(truncating_q,truncating_zero,truncating_request_size)
+  truncating_reply:mutbuf = borrow.mut_range(truncating_a,truncating_reply_at,truncating_reply_size)
+  truncating_code:u32 = call(truncating_request,truncating_reply,truncating_s) {"function":"vfs_truncate_syscalls"}
+  _ = loan.end(truncating_reply)
+  _ = loan.end(truncating_request)
+  truncating_success:u32 = const() {"value":0}
+  truncating_okay:bool = compare.eq(truncating_code,truncating_success)
+  branch truncating_okay result(truncating_a) malformed()
 block result(result_arena:mutbuf)
   result_at:usize = const() {"value":4096}
   result_value:u64 = call(result_arena,result_at) {"function":"unified_read_u64"}

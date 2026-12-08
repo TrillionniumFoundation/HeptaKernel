@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
 import build_hia_linux_vfs_dispatch as build
 import vfs_unified_dispatch_support as support
+import test_x86_vfs_truncate_syscalls as truncate_reference
+from vfs_dupfd_model import layout as dupfd_layout
 from vfs_unified_dispatch_support import (BASE, HIGH, PAGE, REPLY, ROOT_SIZES, U64,
     Model, Persistent, Root, baseline, canonical, get, invoke, load_checked,
     model_result, request, signed, state_of)
@@ -49,13 +51,13 @@ def observations(result):
 def directed():
     arena = PAGE + REPLY
     highs = (0, HIGH, 0x8000000000000000, 0xffffffff00000000)
-    numbers = (0, 1, 17, 18, 3, 8, 32, 72, 257, 2, 59, 60, 0x40000000, 0x80000000, 0xffffffff)
+    numbers = (0, 1, 17, 18, 3, 8, 32, 72, 77, 257, 2, 59, 60, 0x40000000, 0x80000000, 0xffffffff)
     for high, nr in itertools.product(highs, numbers):
         model = opened()
         user = bytearray(PAGE)
         user[32:38] = b"alpha\0"
         q = request(high | nr, -100 if nr == 257 else HIGH,
-                    BASE + 32 if nr == 257 else 1 if nr == 72 else (1 << 32) + 13 if nr == 8 else BASE + 512,
+                    BASE + 32 if nr == 257 else 1 if nr == 72 else 9 if nr == 77 else (1 << 32) + 13 if nr == 8 else BASE + 512,
                     2 if nr == 257 else 0 if nr == 8 else 3, 1, seed=nr)
         state = state_of(model)
         original_arena = bytes(user) + REPLY
@@ -71,6 +73,25 @@ def directed():
         model = opened(clo=1)
         q, state = request(HIGH | 72, fd, command, argument), state_of(model)
         yield "fcntl-low-register-subset", q, arena, state, model_result(model, q, arena, state)
+    for fd, command, minimum in itertools.product((0, 1, 7, 8, U64, HIGH | 1),
+            (0, 1030, HIGH, HIGH | 1030), (0, 1, 2, 7, 8, U64, HIGH | 2, HIGH | 7)):
+        model = opened(clo=1)
+        q, state = request(HIGH | 72, fd, command, minimum), state_of(model)
+        yield "dupfd-minimum-and-cloexec", q, arena, state, model_result(model, q, arena, state)
+    for mask, shared, command, minimum in itertools.product((0, 1, 3, 9, 0x55, 0xaa, 0xfe, 0xff, 0x80),
+            (False, True), (0, 1030), (0, 3, 7)):
+        model = dupfd_layout(mask, shared)
+        fd = next((i for i in range(8) if mask & (1 << i)), 0)
+        q, state = request(HIGH | 72, HIGH | fd, HIGH | command, HIGH | minimum), state_of(model)
+        yield "dupfd-shared-and-independent-graphs", q, arena, state, model_result(model, q, arena, state)
+    for mode, length, active, fd in itertools.product((1, 2, 3),
+            (0, 1, 6, 9, 4095, 4096, 4097, U64, 1 << 63, 1 << 32), (0, 1, 2), (0, HIGH | 1, 8)):
+        model = opened(access=mode)
+        q, state = request(HIGH | 77, fd, length), state_of(model, active)
+        code, reply, after = truncate_reference.expected(canonical(q)[:128], REPLY, state)
+        assert code == 0
+        wanted = get(reply), canonical(q), PAGE + reply, after
+        yield "truncate-size-pin-and-fd", q, arena, state, wanted
     for nr, fd in itertools.product((3, 32), (0, 1, 2, 7, 8, HIGH, HIGH | 1, U64)):
         model = opened()
         q, state = request(HIGH | nr, fd), state_of(model)
@@ -96,7 +117,7 @@ def directed():
                 values[which] = (values[which] + b"\xd7" * length)[:length]
                 yield "exact-root-shapes", *values, ((-5) & U64, *values)
     good = state_of(opened(access=1), 1)
-    for nr, at in itertools.product((0, 1, 17, 18, 8, 72, 3, 32, 257),
+    for nr, at in itertools.product((0, 1, 17, 18, 8, 72, 77, 3, 32, 257),
             (0, 8, 24, 256, 264, 384, 392, 400, 416, 424, 440, 768, 776, 8992, 9000, 9008, 9016)):
         bad = bytearray(good)
         bad[at] ^= 0x80
@@ -106,6 +127,10 @@ def directed():
                     BASE + 32 if nr == 257 else 1 if nr == 72 else 0 if nr == 8 else BASE + 512,
                     2 if nr == 257 else 0 if nr == 8 else 1)
         yield "owner-and-pin-corruptions", q, bytes(user) + REPLY, bytes(bad), None
+    for at in (0, 8, 24, 256, 264, 384, 392, 400, 416, 424, 440, 768, 776, 8992, 9000, 9008, 9016):
+        bad = bytearray(state_of(opened()))
+        bad[at] ^= 0x80
+        yield "dupfd-graph-and-unread-pin", request(HIGH | 72, 0, 1030, 2), arena, bytes(bad), None
     for high in highs:
         q = request(high | 999)
         state = bytes((i * 37) % 256 for i in range(9024))
@@ -147,6 +172,8 @@ def operations():
     # Each tuple is nr, fd/inode, second, third, fourth. Open's second is flags;
     # I/O second is count; lseek/fcntl retain the actual register meanings.
     rows = [(257, 1, 524290, 0, 0), (72, 0, 1, 0, 0), (32, 0, 0, 0, 0),
+            (72, 0, 1030, 7, 0), (72, 7, 1, 0, 0), (77, 7, 2, 0, 0),
+            (17, 0, 6, 0, 0), (77, 0, 9, 0, 0), (3, 7, 0, 0, 0),
             (72, 1, 1, 0, 0), (1, 1, 3, 0, 0), (8, 0, 0, 0, 0),
             (0, 1, 6, 0, 0), (18, 1, 3, 0, 2), (17, 0, 9, 0, 0),
             (72, 1, 2, 1, 0), (72, 1, 1, 0, 0),
@@ -156,14 +183,16 @@ def operations():
             (32, 0, 0, 0, 0), (257, 1, 2 | 512, 0, 0), (72, 2, 1, 0, 0)]
     rng = random.Random(202612084192)
     for _ in range(220):
-        nr = rng.choice((257, 3, 32, 8, 72, 0, 1, 17, 18))
+        nr = rng.choice((257, 3, 32, 8, 72, 77, 0, 1, 17, 18))
         fd = rng.randrange(10)
         if nr == 257:
             row = (nr, rng.choice((1, 2)), rng.choice((0, 1, 2, 2 | 1024, 2 | 512, 2 | 524288)), 0, 0)
         elif nr == 8:
             row = (nr, fd, rng.choice((0, 1, -1, 6, 32)), rng.choice((0, 1, 2, 3)), 0)
         elif nr == 72:
-            row = (nr, fd, rng.choice((1, 2)), rng.choice((0, 1, 2, U64)), 0)
+            row = (nr, fd, rng.choice((0, 1, 2, 1030)), rng.choice((0, 1, 2, 7, 8, U64, HIGH | 3)), 0)
+        elif nr == 77:
+            row = (nr, fd, rng.choice((0, 1, 6, 32, 128, -1)), 0, 0)
         elif nr in (0, 1, 17, 18):
             row = (nr, fd, rng.choice((0, 1, 3, 8, 24)), 0, rng.choice((0, 2, 32, 63)))
         else:
@@ -233,12 +262,17 @@ def probes():
         "open": request(HIGH | 257, -100, BASE + 32, 2),
         "getfd": request(HIGH | 72, 0, 1, 0),
         "setfd": request(HIGH | 72, 0, 2, 0),
+        "dupfd": request(HIGH | 72, 0, 1030, 7),
+        "truncate": request(HIGH | 77, 0, 2),
+        "truncate-bad-fd": request(HIGH | 77, 7, 2),
         "close": request(HIGH | 3, 0),
         "dup": request(HIGH | 32, 0),
         "unsupported": request(HIGH | 999),
         "shape": request(HIGH | 8, 0, 42, 0) + b"!",
     }
-    return {name: (q, arena, state) for name, q in rows.items()}
+    result = {name: (q, arena, state) for name, q in rows.items()}
+    result["truncate-active-writer"] = request(HIGH | 77, 0, 2), arena, state_of(opened(), 1)
+    return result
 
 
 class ExactRoot:
@@ -358,7 +392,7 @@ def linux_campaign(function, output):
     """A real FD limit makes Linux's lowest free descriptors exactly 0..7.
 
     Read-only inode witnesses and the report descriptor are opened beforehand
-    above the limit. Native subject and Linux execute the same 242-call history;
+    above the limit. Native subject and Linux execute the same mixed history;
     every observed inode, user-page byte, cursor, flag and result is compared.
     """
     import fcntl
@@ -418,6 +452,8 @@ def linux_campaign(function, output):
                         real = raw(high_nr, get(q, 24), linux_user.pointer + 512, get(q, 40), get(q, 64))
                     elif nr in (8, 72):
                         real = raw(high_nr, get(q, 24), get(q, 32), get(q, 40))
+                    elif nr == 77:
+                        real = raw(high_nr, get(q, 24), get(q, 32))
                     else:
                         real = raw(high_nr, get(q, 24))
                     assert real == signed(actual[0]), ("Linux full64 result", index, operation, real, signed(actual[0]))
@@ -441,6 +477,7 @@ def linux_campaign(function, output):
                               entire_user_pages_both_inodes_all_live_cursors_and_flags=True,
                               raw_high_rax_syscalls=True, final_state_sha256=sha(state),
                               lseek_whence_profile=[0, 1, 2, 5],
+                              ftruncate_nonnegative_lengths_at_most=4096,
                               SEEK_DATA_and_SEEK_HOLE_outside_retained_owner_subset=True,
                               final_files_sha256=[sha(os.pread(fd, 8193, 0)) for fd in witness])
             except BaseException as error:
@@ -489,6 +526,28 @@ def control_sources():
         "omit-dup": (replace('dup:u64 = const() {"value":32}', 'dup:u64 = const() {"value":33}'), "dup"),
         "skip-request-shape": (replace('request_exact:bool = compare.eq(request_length,request_size)',
             'request_exact:bool = const() {"value":true}'), "shape"),
+        "omit-ftruncate": (replace('ftruncate:u64 = const() {"value":77}',
+            'ftruncate:u64 = const() {"value":78}'), "truncate"),
+        "truncate-status-as-result": (replace('  branch truncating_okay result(truncating_a) malformed()',
+            '  status_result:u64 = int.cast(truncating_code) {"mode":"wrap"}\n  ret(status_result)'), "truncate-bad-fd"),
+        "truncate-drop-pin-check": (replace('  truncating_code:u32 = call(truncating_request,truncating_reply,truncating_s) {"function":"vfs_truncate_syscalls"}',
+            '  truncating_state_size:usize = const() {"value":8992}\n'
+            '  truncating_state:mutbuf = borrow.mut_range(truncating_s,truncating_zero,truncating_state_size)\n'
+            '  truncating_code:u32 = call(truncating_request,truncating_reply,truncating_state) {"function":"vfs_truncate_syscalls"}\n'
+            '  _ = loan.end(truncating_state)'), "truncate-active-writer"),
+        "dupfd-to-lifecycle": (replace('block scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)',
+            'block scalar(misroute_q:mutbuf,misroute_a:mutbuf,misroute_s:mutbuf)\n'
+            '  misroute_at:usize = const() {"value":32}\n'
+            '  misroute_raw:u64 = call(misroute_q,misroute_at) {"function":"unified_read_u64"}\n'
+            '  misroute_mask:u64 = const() {"value":4294967295}\n'
+            '  misroute_command:u64 = bit.and(misroute_raw,misroute_mask)\n'
+            '  misroute_zero:u64 = const() {"value":0}\n'
+            '  misroute_clo:u64 = const() {"value":1030}\n'
+            '  misroute_plain:bool = compare.eq(misroute_command,misroute_zero)\n'
+            '  misroute_tagged:bool = compare.eq(misroute_command,misroute_clo)\n'
+            '  misroute_wrong:bool = bool.or(misroute_plain,misroute_tagged)\n'
+            '  branch misroute_wrong lifecycle(misroute_q,misroute_a,misroute_s) original_scalar(misroute_q,misroute_a,misroute_s)\n'
+            'block original_scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)'), "dupfd"),
     }
 
 
@@ -520,8 +579,8 @@ def controls(args, native, function, functions, output):
     expected_objects = [native["io_provider_build"]["objects"][name]["object_sha256"]
                         for name in ("router", "sequential", "positional")]
     expected_objects += [native["objects"][name]["object_sha256"]
-                         for name in ("opening", "scalar", "lifecycle")]
-    assert len(objects) == 6 and [sha(path.read_bytes()) for path in objects] == expected_objects
+                         for name in ("opening", "scalar", "lifecycle", "truncation")]
+    assert len(objects) == 7 and [sha(path.read_bytes()) for path in objects] == expected_objects
     compiler = args.compiler_dir.resolve() / "compiler-rebuilt-2"
     rows, libraries = [], []
     for name, (source, probe) in control_sources().items():
