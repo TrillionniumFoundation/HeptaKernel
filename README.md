@@ -187,6 +187,15 @@ preserving every pin byte. Its host campaign was also rerun successfully:
 Linux I/O comparisons. The earlier failed fixture remains retained separately.
 See [native execution-pin I/O after actual exec](docs/native-vfs-exec-io-syscalls.md).
 
+The positional owner now also runs after actual exec: 18 PC/Q35 runs qualify
+native `pread64`/`pwrite64`, R10 offsets, preserved shared cursors, append and
+sparse writes. Its host campaign passes 6447 full-state cases, 3752 additional
+model comparisons, 18 protected-memory checks, 13 distinct compiled controls
+and 2160 actual Linux comparisons. Numerical user-range checks preserve Linux's
+descriptor/address/offset error precedence. See
+[native positional I/O with an executable pin](docs/native-vfs-exec-pio-syscalls.md)
+for the fixed-window contract and preserved development failures.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,

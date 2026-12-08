@@ -1101,6 +1101,33 @@ occurred on December 7 in America/New_York. Positional I/O, combined native
 openat, faultable copying and general ownership remain outside this increment.
 All whole-Linux gates remain HOLD.
 
+## Execution-pin positional I/O: native owner and actual exec
+
+The new 9024-byte positional owner reads the original R10 argument and performs
+descriptor, numerical-user, positive-offset, mapped-window, graph and pin checks
+before direct transfer/publication. All FD/OFD and pin bytes remain unchanged;
+reads preserve the complete state, while writes publish only the selected
+inode. The fixed four-level numerical boundary and Linux error ordering are
+separate from the stricter complete-window admission policy.
+
+Host qualification passes 6447 complete-state calls, 3752 additional independent
+object-model calls, 18 protected-memory checks, 13 distinct compiled controls
+and 2160 actual Linux raw-syscall comparisons. The PC/Q35 campaign passes 18
+processes: two normal executions, four state refusals, and six distinct compiled
+defects on each board. The normal runs observe 142 raw captures and 36 native
+positional calls, including 30 after exec. Every campaign process reaches an
+actual executable publication; the same 3734-byte ELF also executes on Linux.
+
+The wrong numerical-address/positive-overflow ordering was reproduced on real
+Linux and in a pre-fix guest before publication. All original failures remain
+retained. The final guest and host snapshots have identical production source
+and native text; a separately recorded host-only checker refinement regenerates
+the six guest control sources byte-for-byte. Make/CI integration and artifact
+readback add no target execution. See
+[the positional contract and evidence](native-vfs-exec-pio-syscalls.md).
+General faultable copying, concurrent ownership, combined native openat and
+whole Linux remain unqualified.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed
