@@ -39,6 +39,16 @@ on:
       - tests/test_hia_link_subviews.py
       - compatibility/hia-link-subviews-toolchain-lock.json
       - docs/native-hia-checked-subviews.md
+      - src/x86_linux_vfs_dispatch.hepta
+      - src/x86_vfs_*.hepta
+      - tests/test_hia_linux_vfs_dispatch.py
+      - tests/vfs*.py
+      - tests/test_x86_vfs*.py
+      - tools/build_hia_linux_vfs_dispatch.py
+      - tools/build_hia_vfs_linked_io.py
+      - tools/hia_object_snapshot.py
+      - tools/linux_vfs_dispatch.mk
+      - docs/native-linux-vfs-dispatch.md
       - tools/hia_link_views_overlay.py
   pull_request:
     paths:
@@ -77,6 +87,16 @@ on:
       - tests/test_hia_link_subviews.py
       - compatibility/hia-link-subviews-toolchain-lock.json
       - docs/native-hia-checked-subviews.md
+      - src/x86_linux_vfs_dispatch.hepta
+      - src/x86_vfs_*.hepta
+      - tests/test_hia_linux_vfs_dispatch.py
+      - tests/vfs*.py
+      - tests/test_x86_vfs*.py
+      - tools/build_hia_linux_vfs_dispatch.py
+      - tools/build_hia_vfs_linked_io.py
+      - tools/hia_object_snapshot.py
+      - tools/linux_vfs_dispatch.mk
+      - docs/native-linux-vfs-dispatch.md
       - tools/hia_link_views_overlay.py
 permissions:
   contents: read
@@ -152,6 +172,9 @@ jobs:
       - name: Execute subviews, guards, loan refusals and unchanged owners
         run: |
           make test-native-hia-link-subviews PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler NATIVE_HIA_LINK_SUBVIEWS_OUTPUT=build/native-hia-link-subviews
+      - name: Execute unified full-width VFS dispatch and Linux comparisons
+        run: |
+          make test-linux-vfs-dispatch PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler NATIVE_LINUX_VFS_DISPATCH_HOST_OUTPUT=build/native-linux-vfs-dispatch-host
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -159,6 +182,7 @@ jobs:
           path: |
             build/link-subviews-compiler/
             build/native-hia-link-subviews/
+            build/native-linux-vfs-dispatch-host/
             build/link-views-compiler/report.json
             build/link-scalar-compiler/report.json
             build/core-compiler/bootstrap-report.json

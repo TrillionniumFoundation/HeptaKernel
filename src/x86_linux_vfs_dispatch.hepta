@@ -1,0 +1,171 @@
+hia-asm.v1 hepta.hia.program.subviews.v1 selfhost_elf
+exports(native_linux_vfs_dispatch)
+import native_vfs_linked_io_dispatch(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_open_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_fcntl_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_lifecycle_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:mutbuf,arena:mutbuf,state:mutbuf)
+  request_length:usize = buffer.len(request)
+  arena_length:usize = buffer.len(arena)
+  state_length:usize = buffer.len(state)
+  request_size:usize = const() {"value":224}
+  arena_size:usize = const() {"value":4192}
+  state_size:usize = const() {"value":9024}
+  request_exact:bool = compare.eq(request_length,request_size)
+  arena_exact:bool = compare.eq(arena_length,arena_size)
+  state_exact:bool = compare.eq(state_length,state_size)
+  request_arena_exact:bool = bool.and(request_exact,arena_exact)
+  all_exact:bool = bool.and(request_arena_exact,state_exact)
+  branch all_exact normalize(request,arena,state) malformed()
+block normalize(normalize_q:mutbuf,normalize_a:mutbuf,normalize_s:mutbuf)
+  sign_at:usize = const() {"value":3}
+  sign_byte:u8 = buffer.load(normalize_q,sign_at)
+  sign_mask:u8 = const() {"value":128}
+  sign_bits:u8 = bit.and(sign_byte,sign_mask)
+  zero_byte:u8 = const() {"value":0}
+  ones_byte:u8 = const() {"value":255}
+  negative:bool = compare.ne(sign_bits,zero_byte)
+  extension:u8 = select(negative,ones_byte,zero_byte)
+  first_high:usize = const() {"value":4}
+  jump normalize_loop(normalize_q,normalize_a,normalize_s,first_high,extension)
+block normalize_loop(loop_q:mutbuf,loop_a:mutbuf,loop_s:mutbuf,loop_i:usize,loop_byte:u8)
+  number_width:usize = const() {"value":8}
+  more_high:bool = compare.lt(loop_i,number_width)
+  branch more_high normalize_byte(loop_q,loop_a,loop_s,loop_i,loop_byte) number(loop_q,loop_a,loop_s)
+block normalize_byte(byte_q:mutbuf,byte_a:mutbuf,byte_s:mutbuf,byte_i:usize,byte_value:u8)
+  _ = buffer.store(byte_q,byte_i,byte_value)
+  increment:usize = const() {"value":1}
+  next_high:usize = int.add.wrap(byte_i,increment)
+  jump normalize_loop(byte_q,byte_a,byte_s,next_high,byte_value)
+block number(number_q:mutbuf,number_a:mutbuf,number_s:mutbuf)
+  number_at:usize = const() {"value":0}
+  nr:u64 = call(number_q,number_at) {"function":"unified_read_u64"}
+  one:u64 = const() {"value":1}
+  pread:u64 = const() {"value":17}
+  pwrite:u64 = const() {"value":18}
+  sequential:bool = compare.le(nr,one)
+  positional_read:bool = compare.eq(nr,pread)
+  positional_write:bool = compare.eq(nr,pwrite)
+  positional:bool = bool.or(positional_read,positional_write)
+  io_allowed:bool = bool.or(sequential,positional)
+  branch io_allowed io(number_q,number_a,number_s) open_number(number_q,number_a,number_s,nr)
+block open_number(open_q:mutbuf,open_a:mutbuf,open_s:mutbuf,open_nr:u64)
+  openat:u64 = const() {"value":257}
+  is_open:bool = compare.eq(open_nr,openat)
+  branch is_open opening(open_q,open_a,open_s) scalar_number(open_q,open_a,open_s,open_nr)
+block scalar_number(scalar_q:mutbuf,scalar_a:mutbuf,scalar_s:mutbuf,scalar_nr:u64)
+  lseek:u64 = const() {"value":8}
+  fcntl:u64 = const() {"value":72}
+  is_seek:bool = compare.eq(scalar_nr,lseek)
+  is_fcntl:bool = compare.eq(scalar_nr,fcntl)
+  is_scalar:bool = bool.or(is_seek,is_fcntl)
+  branch is_scalar scalar(scalar_q,scalar_a,scalar_s) lifecycle_number(scalar_q,scalar_a,scalar_s,scalar_nr)
+block lifecycle_number(lifecycle_q:mutbuf,lifecycle_a:mutbuf,lifecycle_s:mutbuf,lifecycle_nr:u64)
+  close:u64 = const() {"value":3}
+  dup:u64 = const() {"value":32}
+  is_close:bool = compare.eq(lifecycle_nr,close)
+  is_dup:bool = compare.eq(lifecycle_nr,dup)
+  is_lifecycle:bool = bool.or(is_close,is_dup)
+  branch is_lifecycle lifecycle(lifecycle_q,lifecycle_a,lifecycle_s) unsupported()
+block io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)
+  io_zero:usize = const() {"value":0}
+  io_request_size:usize = const() {"value":128}
+  io_user_size:usize = const() {"value":4096}
+  io_request:readbuf = borrow.read_range(io_q,io_zero,io_request_size)
+  io_user:mutbuf = borrow.mut_range(io_a,io_zero,io_user_size)
+  io_code:u32 = call(io_request,io_user,io_s) {"function":"native_vfs_linked_io_dispatch"}
+  _ = loan.end(io_user)
+  _ = loan.end(io_request)
+  io_result:u64 = call(io_code) {"function":"unified_signed_u32"}
+  ret(io_result)
+block opening(opening_q:mutbuf,opening_a:mutbuf,opening_s:mutbuf)
+  opening_zero:usize = const() {"value":0}
+  opening_request_size:usize = const() {"value":224}
+  opening_user_size:usize = const() {"value":4096}
+  opening_request:readbuf = borrow.read_range(opening_q,opening_zero,opening_request_size)
+  opening_user:mutbuf = borrow.mut_range(opening_a,opening_zero,opening_user_size)
+  opening_code:u32 = call(opening_request,opening_user,opening_s) {"function":"vfs_open_syscalls"}
+  _ = loan.end(opening_user)
+  _ = loan.end(opening_request)
+  opening_result:u64 = call(opening_code) {"function":"unified_signed_u32"}
+  ret(opening_result)
+block scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)
+  scalar_zero:usize = const() {"value":0}
+  scalar_request_size:usize = const() {"value":128}
+  scalar_reply_at:usize = const() {"value":4096}
+  scalar_reply_size:usize = const() {"value":96}
+  scalar_state_size:usize = const() {"value":8992}
+  scalar_request:readbuf = borrow.read_range(route_q,scalar_zero,scalar_request_size)
+  scalar_reply:mutbuf = borrow.mut_range(route_a,scalar_reply_at,scalar_reply_size)
+  scalar_state:mutbuf = borrow.mut_range(route_s,scalar_zero,scalar_state_size)
+  scalar_code:u32 = call(scalar_request,scalar_reply,scalar_state) {"function":"vfs_fcntl_syscalls"}
+  _ = loan.end(scalar_state)
+  _ = loan.end(scalar_reply)
+  _ = loan.end(scalar_request)
+  scalar_success:u32 = const() {"value":0}
+  scalar_okay:bool = compare.eq(scalar_code,scalar_success)
+  branch scalar_okay result(route_a) malformed()
+block lifecycle(life_q:mutbuf,life_a:mutbuf,life_s:mutbuf)
+  lifecycle_zero:usize = const() {"value":0}
+  lifecycle_request_size:usize = const() {"value":128}
+  lifecycle_reply_at:usize = const() {"value":4096}
+  lifecycle_reply_size:usize = const() {"value":96}
+  lifecycle_state_size:usize = const() {"value":8992}
+  lifecycle_request:readbuf = borrow.read_range(life_q,lifecycle_zero,lifecycle_request_size)
+  lifecycle_reply:mutbuf = borrow.mut_range(life_a,lifecycle_reply_at,lifecycle_reply_size)
+  lifecycle_state:mutbuf = borrow.mut_range(life_s,lifecycle_zero,lifecycle_state_size)
+  lifecycle_code:u32 = call(lifecycle_request,lifecycle_reply,lifecycle_state) {"function":"vfs_lifecycle_syscalls"}
+  _ = loan.end(lifecycle_state)
+  _ = loan.end(lifecycle_reply)
+  _ = loan.end(lifecycle_request)
+  lifecycle_success:u32 = const() {"value":0}
+  lifecycle_okay:bool = compare.eq(lifecycle_code,lifecycle_success)
+  branch lifecycle_okay result(life_a) malformed()
+block result(result_arena:mutbuf)
+  result_at:usize = const() {"value":4096}
+  result_value:u64 = call(result_arena,result_at) {"function":"unified_read_u64"}
+  ret(result_value)
+block malformed()
+  malformed_result:u64 = const() {"value":18446744073709551611}
+  ret(malformed_result)
+block unsupported()
+  unsupported_result:u64 = const() {"value":18446744073709551578}
+  ret(unsupported_result)
+end
+fn unified_signed_u32(value:u32) -> (u64) effects() entry(start)
+block start(value:u32)
+  wide:u64 = int.cast(value) {"mode":"wrap"}
+  sign_mask:u64 = const() {"value":2147483648}
+  sign:u64 = bit.and(wide,sign_mask)
+  zero:u64 = const() {"value":0}
+  high_ones:u64 = const() {"value":18446744069414584320}
+  negative:bool = compare.ne(sign,zero)
+  extension:u64 = select(negative,high_ones,zero)
+  result:u64 = bit.or(wide,extension)
+  ret(result)
+end
+fn unified_read_u64(bytes:mutbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,offset:usize)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,offset,first,zero)
+block loop(loop_bytes:mutbuf,loop_offset:usize,loop_i:usize,loop_value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(loop_i,width)
+  branch more byte(loop_bytes,loop_offset,loop_i,loop_value) done(loop_value)
+block byte(byte_bytes:mutbuf,byte_offset:usize,byte_i:usize,byte_value:u64)
+  byte_at:usize = int.add.wrap(byte_offset,byte_i)
+  octet:u8 = buffer.load(byte_bytes,byte_at)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  index:u64 = int.cast(byte_i) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_value,shifted)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_i,one)
+  jump loop(byte_bytes,byte_offset,next,combined)
+block done(value:u64)
+  ret(value)
+end

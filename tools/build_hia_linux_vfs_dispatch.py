@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Build a full-u64 VFS router over sealed, unchanged native providers."""
+from __future__ import annotations
+
+import argparse
+import ctypes as C
+import json
+from pathlib import Path
+import re
+import shutil
+import struct
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+import bootstrap_hia_link_subviews as subviews
+import build_hia_vfs_linked_io as strict
+from hia_object_snapshot import sealed_objects, verify_originals
+from hia_link_scalar_support import elf, gate_call, load_gate
+from hia_link_views_support import abi_records, bundle
+from test_hia_link_scalar import observe_generic
+import vfs_open_syscall_support as opening
+import vfs_fcntl_syscall_support as scalar
+import vfs_lifecycle_syscall_support as lifecycle
+
+SOURCE = ROOT / "src/x86_linux_vfs_dispatch.hepta"
+EXPORT = "native_linux_vfs_dispatch"
+PROVIDERS = {"opening": (opening, "vfs_open_syscalls"),
+             "scalar": (scalar, "vfs_fcntl_syscalls"),
+             "lifecycle": (lifecycle, "vfs_lifecycle_syscalls")}
+sha = strict.sha
+
+
+def admit_and_link(core_compiler, output, objects, exported=EXPORT, *, expected_object_sha256):
+    """Same native prelink contract; the public syscall result is a real u64.
+
+    The prelink gate, ABI inspector and linker consume the same sealed bytes.
+    No path is reopened by ld, and every relocated .text byte is bound by the
+    existing observer before its CDLL function is exposed to the host harness.
+    """
+    with sealed_objects(objects, expected_object_sha256) as snapshot:
+        gate_source = ROOT / "src/hia_view_prelink.hepta"
+        assert sha(gate_source.read_bytes()) == strict.bootstrap.load_lock()["prelink_source_sha256"]
+        library, gate, receipt = load_gate(output, gate_source, core_compiler)
+        payload = bundle(snapshot["payloads"])
+        (output / "bundle.bin").write_bytes(payload)
+        code, answer, workspace = gate_call(gate, payload)
+        (output / "gate-output.bin").write_bytes(answer)
+        (output / "gate-workspace.bin").write_bytes(workspace)
+        assert code == 0 and answer[:8] == b"HIALVO01", (code, answer.hex())
+        records = [row for path in snapshot["paths"] for row in abi_records(path)]
+        relocations = sum(elf(raw)["sections"][".rela.text"]["size"] // 24 for raw in snapshot["payloads"])
+        assert struct.unpack_from("<3Q", answer, 8) == (len(objects), len(records), relocations)
+        order = list(struct.unpack_from("<" + "Q" * len(objects), answer, 32))
+        assert sorted(order) == list(range(len(objects)))
+        assert answer[32 + 8 * len(objects):] == bytes(224 - 8 * len(objects))
+        assert all(row["contract"] == 1 and row["register_words"] <= 6 for row in records)
+        verify_originals(objects, snapshot["payloads"])
+        linked_dir = output / "linked"
+        linked_dir.mkdir()
+        linked = observe_generic(linked_dir, snapshot["paths"], exported,
+                                 [C.c_void_p, C.c_size_t] * 3, C.c_uint64, [],
+                                 pass_fds=snapshot["descriptors"])
+        assert [row["object_sha256"] for row in linked["bindings"]] == snapshot["sha256"]
+        verify_originals(objects, snapshot["payloads"])
+        linked.update(path=str(linked_dir / (exported + ".so")), ctypes_result_bits=64,
+                      admitted_objects_match_linked_objects=True)
+        return dict(prelink=dict(code=code, objects=len(objects), records=len(records),
+                    relocations=relocations, order=order, native_gate=receipt,
+                    input_sha256=sha(payload), output_sha256=sha(answer), workspace_sha256=sha(workspace),
+                    complete_readonly_input_unchanged=True, immutable_link_inputs=True,
+                    admitted_object_sha256=snapshot["sha256"], linux_memfd_seals=snapshot["seals"]),
+                    linked=linked)
+
+
+def build_bundle(compiler, views_compiler, core_compiler, output, *,
+                 router_source=None, symbol_suffix=""):
+    compiler, views_compiler, core_compiler = (Path(p).resolve() for p in
+                                             (compiler, views_compiler, core_compiler))
+    output = Path(output).resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    assert not symbol_suffix or re.fullmatch(r"_[A-Za-z0-9_]+", symbol_suffix)
+    exported = EXPORT + symbol_suffix
+    report = dict(schema="heptakernel.native-linux-vfs-dispatch-build.v1", status="FAIL",
+                  exported=exported, production=router_source is None and not symbol_suffix,
+                  router_control=router_source is not None, symbol_suffix=symbol_suffix,
+                  external_buffers_must_be_disjoint=True, root_sizes=[224, 4192, 9024],
+                  result_bits=64, full_linux_acceptance="HOLD", native_guest_executions=0,
+                  objects={}, object_paths=[])
+
+    def save():
+        (output / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+
+    try:
+        qualification = subviews.validate_compiler(compiler.parent)
+        assert sha(compiler.read_bytes()) == subviews.load_lock()["compiler_sha256"]
+        core_lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_bytes())
+        assert sha(core_compiler.read_bytes()) == core_lock["compiler_sha256"]
+        paths = {SOURCE, Path(__file__).resolve(), ROOT / "src/hia_view_prelink.hepta",
+                 *ROOT.glob("compatibility/*toolchain-lock.json")}
+        bindings = {name: module.binding() for name, (module, _) in PROVIDERS.items()}
+        for module, _ in PROVIDERS.values():
+            paths.add(module.SOURCE)
+        for module in tuple(sys.modules.values()):
+            filename = getattr(module, "__file__", None)
+            if filename:
+                path = Path(filename).resolve()
+                if path.is_relative_to(ROOT) and path.is_file():
+                    paths.add(path)
+        frozen = {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
+        tools = dict(core=core_compiler, views=views_compiler, subviews=compiler,
+                     python=Path(sys.executable).resolve())
+        for name in ("ld", "nm"):
+            found = shutil.which(name)
+            assert found, name
+            tools[name] = Path(found).resolve()
+        tool_ids = {name: dict(path=str(path), sha256=sha(path.read_bytes())) for name, path in tools.items()}
+        report.update(source_inputs=frozen, tools=tool_ids, bootstrap_qualification=qualification,
+                      provider_bindings=bindings)
+        for path in paths:
+            target = output / "inputs" / path.relative_to(ROOT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(path.read_bytes())
+        save()
+        original_io = strict.build_bundle(views_compiler, core_compiler, output / "io-providers")
+        assert original_io["production"] and original_io["production_provider_bodies_unchanged"]
+        report["io_provider_build"] = original_io
+        report["object_paths"] = list(original_io["object_paths"])
+        expected = [original_io["objects"][name]["object_sha256"]
+                    for name in ("router", "sequential", "positional")]
+        for name, (module, symbol) in PROVIDERS.items():
+            original = module.SOURCE.read_bytes()
+            transformed = strict.provider_source(original, symbol)
+            row = strict.compile_twice(views_compiler, output, name, transformed)
+            row.update(original_source=str(module.SOURCE.relative_to(ROOT)),
+                       original_source_sha256=sha(original), original_body_unchanged=True,
+                       body_sha256=sha(original.split(b"\n", 1)[1]), exported=symbol)
+            assert transformed.split(b"\n", 2)[2] == original.split(b"\n", 1)[1]
+            report["objects"][name] = row
+            report["object_paths"].append(row["path"])
+            expected.append(row["object_sha256"])
+            save()
+        source = SOURCE.read_bytes() if router_source is None else bytes(router_source)
+        if symbol_suffix:
+            source = re.sub(rb"\b" + EXPORT.encode() + rb"\b", exported.encode(), source)
+        row = strict.compile_twice(compiler, output, "unified-router", source)
+        row["exported"] = exported
+        report["objects"]["router"] = row
+        report["object_paths"].append(row["path"])
+        expected.append(row["object_sha256"])
+        save()
+        report.update(admit_and_link(core_compiler, output, [Path(p) for p in report["object_paths"]],
+                                    exported, expected_object_sha256=expected))
+        assert (report["prelink"]["objects"], report["prelink"]["records"],
+                report["prelink"]["relocations"]) == (7, 13, 6)
+        assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
+        assert tool_ids == {name: dict(path=str(path), sha256=sha(path.read_bytes())) for name, path in tools.items()}
+        assert subviews.validate_compiler(compiler.parent) == qualification
+        report.update(status="PASS", all_source_and_tool_inputs_reread=True,
+                      production_provider_bodies_unchanged=True,
+                      compiler_outputs_bound_to_sealed_link_inputs=True)
+    except Exception as error:
+        report["error"] = repr(error)
+        raise
+    finally:
+        save()
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("compiler-dir", "views-compiler-dir", "core-compiler", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    args = parser.parse_args()
+    report = build_bundle(args.compiler_dir / "compiler-rebuilt-2",
+                          args.views_compiler_dir / "compiler-rebuilt-2", args.core_compiler, args.output)
+    print(json.dumps(dict(status=report["status"], exported=report["exported"],
+                          object_paths=report["object_paths"], linked=report["linked"]["path"],
+                          native_objects=report["prelink"]["objects"], result_bits=64), sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

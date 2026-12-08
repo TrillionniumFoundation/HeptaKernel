@@ -3417,3 +3417,4 @@ include tools/linux_vfs_entry.mk
 include tools/vfs_user_staging.mk
 include tools/linux_vfs_combo.mk
 include tools/hia_link_subviews.mk
+include tools/linux_vfs_dispatch.mk
