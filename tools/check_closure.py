@@ -17,8 +17,16 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import stat
+import subprocess
 
 SCHEMA = "heptakernel.linux-coverage.v1"
+CANDIDATE_SCHEMA = "heptakernel.candidate-source.v1"
+QUALIFICATION_SCHEMA = "heptakernel.candidate-qualification.v1"
+# These contain reports/documentation, not the source inputs being qualified.
+# In particular the ledger and its receipts cannot hash themselves.
+CANDIDATE_EXCLUDED_PREFIXES = ("validation/", "docs/")
+CANDIDATE_EXCLUDED_FILES = {"compatibility/coverage.json", "README.md"}
 LINUX_SHA = "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
 SCOPE = "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope"
 GATE_IDS = (
@@ -50,8 +58,9 @@ NONEXECUTABLE_SUFFIXES = {
     ".ld", ".md", ".rst", ".txt", ".json", ".toml", ".yaml", ".yml", ".csv", ".tbl",
 }
 LIMITATION = (
-    "This checks manifest structure, fixed baseline identities, local evidence "
-    "availability and declared target-source language. A ready result does not "
+    "This checks manifest structure, fixed baseline identities, source-bound "
+    "qualification receipts, local evidence hashes and declared target-source language. "
+    "Receipt assertions remain untrusted declarations. A ready result does not "
     "prove the evidence claims, full Linux compatibility or HIA semantic safety; "
     "independent review of the exact candidate remains required."
 )
@@ -81,9 +90,66 @@ def repository_path(root, value):
     return resolved
 
 
-def evidence_ready(root, items):
+def candidate_sources(root):
+    """Hash actual tracked and nonignored new source inputs, never index blobs.
+
+    Git supplies the inventory and ignore rules, not the bytes. Deleted tracked
+    inputs, unresolved Git metadata, symlinks and submodules fail closed. The
+    exact compiler/build/test/CI inputs are part of the same content identity.
+    """
+    result = {"schema": CANDIDATE_SCHEMA, "sha256": None, "files": [], "problems": []}
+    try:
+        location = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+                                  capture_output=True, check=False, timeout=30)
+        if location.returncode or Path(location.stdout.decode("utf-8").strip()).resolve() != root:
+            result["problems"].append({"code": "candidate_repository_root_unavailable"})
+            return result
+        command = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "--cached", "--others",
+             "--exclude-standard", "-z"], capture_output=True, check=False, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        result["problems"].append({"code": "candidate_inventory_unavailable", "detail": str(exc)})
+        return result
+    if command.returncode:
+        result["problems"].append({"code": "candidate_inventory_unavailable",
+                                   "detail": command.stderr.decode(errors="replace").strip()})
+        return result
+    try:
+        paths = sorted(set(p.decode("utf-8") for p in command.stdout.split(b"\0") if p))
+    except UnicodeDecodeError:
+        result["problems"].append({"code": "candidate_non_utf8_path"})
+        return result
+    for relative in paths:
+        if relative in CANDIDATE_EXCLUDED_FILES or relative.startswith(CANDIDATE_EXCLUDED_PREFIXES):
+            continue
+        path = root / relative
+        # Inspect the link itself; repository_path resolves links for other callers.
+        if path.is_symlink():
+            result["problems"].append({"code": "candidate_symlink_unsupported", "path": relative})
+            continue
+        path = repository_path(root, relative)
+        try:
+            mode = path.stat().st_mode
+            if not stat.S_ISREG(mode):
+                result["problems"].append({"code": "candidate_nonregular_input", "path": relative})
+                continue
+            data = path.read_bytes()
+        except OSError as exc:
+            result["problems"].append({"code": "candidate_input_unreadable", "path": relative,
+                                       "detail": str(exc)})
+            continue
+        result["files"].append({"path": relative, "mode": "100755" if mode & 0o111 else "100644",
+                                "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    if not result["files"]:
+        result["problems"].append({"code": "candidate_inventory_empty"})
+    if not result["problems"]:
+        result["sha256"] = canonical_sha({"schema": CANDIDATE_SCHEMA, "files": result["files"]})
+    return result
+
+
+def evidence_problems(root, items, *, require_hash=False):
     need(isinstance(items, list), "evidence must be an array")
-    ready = bool(items)
+    problems = [] if items else [{"code": "evidence_empty"}]
     for item in items:
         if isinstance(item, str):
             path = repository_path(root, item)
@@ -95,10 +161,19 @@ def evidence_ready(root, items):
             need(isinstance(expected, str) and re.fullmatch(r"[0-9a-f]{64}", expected),
                  "evidence object requires a lowercase SHA-256")
         if not path.is_file() or path.stat().st_size == 0:
-            ready = False
-        elif expected is not None and hashlib.sha256(path.read_bytes()).hexdigest() != expected:
-            ready = False
-    return ready
+            problems.append({"code": "evidence_missing_or_empty", "path": str(path.relative_to(root))})
+        elif expected is not None:
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            if actual != expected:
+                problems.append({"code": "evidence_hash_mismatch", "path": str(path.relative_to(root)),
+                                 "expected_sha256": expected, "actual_sha256": actual})
+        if require_hash and expected is None:
+            problems.append({"code": "evidence_hash_missing", "path": str(path.relative_to(root))})
+    return problems
+
+
+def evidence_ready(root, items):
+    return not evidence_problems(root, items)
 
 
 def paths_ready(root, values):
@@ -111,11 +186,94 @@ def paths_ready(root, values):
     return ready
 
 
-def row_ready(root, row, *, kind):
+def obligation_id(row, kind):
+    if kind == "gate":
+        return row["id"]
+    if kind == "source":
+        return row["path"]
+    return f'{row["number"]}:{row["abi"]}:{row["name"]}'
+
+
+def declaration_sha(row):
+    # The reference to the qualification is the only self-referential field.
+    return canonical_sha({key: value for key, value in row.items() if key != "qualification"})
+
+
+def qualification_problems(root, row, kind, candidate_sha, cache):
+    """Bind one exact obligation and all of its evidence to the current inputs."""
+    qualification = row.get("qualification")
+    if qualification is None:
+        return [{"code": "qualification_missing"}]
+    need(isinstance(qualification, dict), "qualification must be a {path, sha256} object")
+    errors = evidence_problems(root, [qualification], require_hash=True)
+    if errors:
+        return errors
+    path = repository_path(root, qualification.get("path"))
+    key = (str(path), qualification["sha256"])
+    if key not in cache:
+        try:
+            cache[key] = json.loads(path.read_text())
+        except (OSError, UnicodeError, ValueError):
+            cache[key] = None
+    receipt = cache[key]
+    if not isinstance(receipt, dict) or receipt.get("schema") != QUALIFICATION_SCHEMA:
+        return [{"code": "qualification_schema_invalid", "path": qualification["path"]}]
+    problems = []
+    if receipt.get("status") != "PASS":
+        problems.append({"code": "qualification_not_pass", "path": qualification["path"]})
+    if candidate_sha is None or receipt.get("candidate_sha256") != candidate_sha:
+        problems.append({"code": "qualification_candidate_mismatch", "path": qualification["path"],
+                         "expected_sha256": candidate_sha,
+                         "actual_sha256": receipt.get("candidate_sha256")})
+    bindings = receipt.get("obligations")
+    if not isinstance(bindings, list) or not all(isinstance(b, dict) for b in bindings):
+        return problems + [{"code": "qualification_obligations_invalid", "path": qualification["path"]}]
+    identity = obligation_id(row, kind)
+    matches = [b for b in bindings if b.get("kind") == kind and b.get("id") == identity]
+    if len(matches) != 1:
+        return problems + [{"code": "qualification_obligation_not_unique", "path": qualification["path"]}]
+    expected = {"kind": kind, "id": identity, "status": row["status"],
+                "declaration_sha256": declaration_sha(row),
+                "implementation_paths": row["implementation_paths"], "evidence": row["evidence"]}
+    if "baseline_evidence" in row:
+        expected["baseline_evidence"] = row["baseline_evidence"]
+    if matches[0] != expected:
+        problems.append({"code": "qualification_obligation_mismatch", "path": qualification["path"]})
+    return problems
+
+
+def row_ready(root, row, *, kind, candidate_sha=None, candidate_paths=(), diagnostics=None, cache=None):
     need(isinstance(row, dict), "obligation must be an object")
     need(row.get("status") in STATES, "unknown obligation status")
-    evidence_ok = evidence_ready(root, row.get("evidence"))
-    implementation_ok = paths_ready(root, row.get("implementation_paths"))
+    claimed = row["status"] in ("VERIFIED_SCOPE", "NOT_APPLICABLE_WITH_EVIDENCE")
+    problems = evidence_problems(root, row.get("evidence"), require_hash=claimed)
+    evidence_ok = not problems
+    paths_exist = paths_ready(root, row.get("implementation_paths"))
+    implementation_ok = paths_exist
+    if claimed:
+        for value in row["implementation_paths"]:
+            relative = repository_path(root, value).relative_to(root).as_posix()
+            if relative not in candidate_paths:
+                implementation_ok = False
+                problems.append({"code": "implementation_outside_candidate", "path": value})
+    declared_implementation_ok = not row["implementation_paths"] or implementation_ok
+    qualification_ok = False
+    if claimed or "qualification" in row:
+        qualification_errors = qualification_problems(root, row, kind, candidate_sha,
+                                                       {} if cache is None else cache)
+        qualification_ok = not qualification_errors
+        problems.extend(qualification_errors)
+    if diagnostics is not None:
+        for problem in problems:
+            if problem["code"] == "evidence_empty" and not claimed:
+                diagnostics["missing_evidence_counts"][kind] += 1
+            else:
+                diagnostics["problems"].append({"kind": kind, "id": obligation_id(row, kind), **problem})
+        implementation_required = (kind == "source" or
+                                   (kind == "syscall" and row.get("entry") not in (None, "sys_ni_syscall")))
+        if claimed and not paths_exist and (row["implementation_paths"] or implementation_required):
+            diagnostics["problems"].append({"kind": kind, "id": obligation_id(row, kind),
+                                            "code": "implementation_missing_or_empty"})
     if row["status"] == "NOT_APPLICABLE_WITH_EVIDENCE":
         # Only an explicitly obsolete/unimplemented upstream syscall can take
         # this path. The upstream source note and the decision both need records.
@@ -123,18 +281,25 @@ def row_ready(root, row, *, kind):
                     row.get("baseline_behavior") ==
                     "UPSTREAM_UNIMPLEMENTED_OR_OBSOLETE_REQUIRES_MATCHING_ERRNO" and
                     row.get("entry") in (None, "sys_ni_syscall"))
-        baseline_ok = evidence_ready(root, row.get("baseline_evidence", []))
-        return bool(obsolete and evidence_ok and baseline_ok)
+        baseline_errors = evidence_problems(root, row.get("baseline_evidence", []), require_hash=True)
+        if diagnostics is not None:
+            diagnostics["problems"].extend({"kind": kind, "id": obligation_id(row, kind),
+                                            "role": "baseline_evidence", **p} for p in baseline_errors)
+            if not obsolete:
+                diagnostics["problems"].append({"kind": kind, "id": obligation_id(row, kind),
+                                                "code": "not_applicable_for_supported_obligation"})
+        return bool(obsolete and evidence_ok and not baseline_errors and qualification_ok and declared_implementation_ok)
     if row["status"] != "VERIFIED_SCOPE":
         return False
     if kind == "gate":
-        return evidence_ok
+        return evidence_ok and qualification_ok and declared_implementation_ok
     if kind == "syscall" and row.get("entry") in (None, "sys_ni_syscall"):
-        return evidence_ok
-    return evidence_ok and implementation_ok
+        return evidence_ok and qualification_ok and declared_implementation_ok
+    return evidence_ok and implementation_ok and qualification_ok
 
 
 def inspect(manifest, root):
+    root = root.resolve()
     need(isinstance(manifest, dict), "manifest must be an object")
     need(manifest.get("schema") == SCHEMA, "unexpected coverage schema")
     need(manifest.get("scope") == SCOPE, "full Linux target scope changed")
@@ -152,7 +317,14 @@ def inspect(manifest, root):
     counts = Counter(g["id"] for g in gates)
     need(set(counts) == set(GATE_IDS) and all(n == 1 for n in counts.values()),
          "the fixed 17 gate IDs must each occur exactly once")
-    gate_pending = [g["id"] for g in gates if not row_ready(root, g, kind="gate")]
+    candidate = candidate_sources(root)
+    candidate_paths = {entry["path"] for entry in candidate["files"]}
+    diagnostics = {"missing_evidence_counts": {"gate": 0, "source": 0, "syscall": 0}, "problems": []}
+    receipt_cache = {}
+    def ready_row(row, kind):
+        return row_ready(root, row, kind=kind, candidate_sha=candidate["sha256"],
+                         candidate_paths=candidate_paths, diagnostics=diagnostics, cache=receipt_cache)
+    gate_pending = [g["id"] for g in gates if not ready_row(g, "gate")]
 
     families = manifest.get("source_family_obligations")
     need(isinstance(families, dict) and set(families) == set(FAMILY_IDENTITIES),
@@ -168,7 +340,7 @@ def inspect(manifest, root):
         identities = sorted((r["path"], r["upstream_tree_sha"]) for r in rows)
         need(canonical_sha(identities) == expected_hash,
              family + " source-family identities changed")
-        family_pending[family] = sum(not row_ready(root, r, kind="source") for r in rows)
+        family_pending[family] = sum(not ready_row(r, "source") for r in rows)
 
     syscalls = manifest.get("x86_64_syscall_table")
     need(isinstance(syscalls, list) and len(syscalls) == SYSCALL_COUNT,
@@ -179,7 +351,7 @@ def inspect(manifest, root):
     identities = sorted([{k: r[k] for k in keys} for r in syscalls],
                         key=lambda r: (r["number"], r["abi"]))
     need(canonical_sha(identities) == SYSCALL_IDENTITIES, "x86 syscall identities changed")
-    syscall_pending = sum(not row_ready(root, r, kind="syscall") for r in syscalls)
+    syscall_pending = sum(not ready_row(r, "syscall") for r in syscalls)
 
     non_hia = []
     target_directories_missing = []
@@ -204,7 +376,10 @@ def inspect(manifest, root):
 
     flags_pending = [key for key in ("inventory_complete", "full_rewrite_complete")
                      if not manifest[key]]
-    ready = not (flags_pending or gate_pending or any(family_pending.values()) or
+    candidate_after = candidate_sources(root)
+    if candidate_after != candidate:
+        candidate["problems"].append({"code": "candidate_changed_during_inspection"})
+    ready = not (candidate["problems"] or flags_pending or gate_pending or any(family_pending.values()) or
                  syscall_pending or non_hia or target_directories_missing or not hia_sources)
     return {
         "schema": "heptakernel.closure-check.v1",
@@ -220,6 +395,9 @@ def inspect(manifest, root):
         "non_hia_target_sources": non_hia,
         "target_directories_missing": target_directories_missing,
         "hia_source_count": hia_sources,
+        "candidate_source": {k: v for k, v in candidate.items() if k != "files"},
+        "candidate_source_file_count": len(candidate["files"]),
+        "evidence_diagnostics": diagnostics,
         "limitation": LIMITATION,
     }
 
@@ -228,10 +406,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--candidate-only", action="store_true",
+                        help="emit the source input inventory and digest; this is not qualification")
     args = parser.parse_args()
     root = args.root.resolve()
     manifest_path = args.manifest or root / "compatibility/coverage.json"
     try:
+        if args.candidate_only:
+            candidate = candidate_sources(root)
+            print(json.dumps(candidate, sort_keys=True))
+            return 1 if candidate["problems"] else 0
         manifest = json.loads(manifest_path.read_text())
         report = inspect(manifest, root)
     except (OSError, ValueError, TypeError, KeyError) as exc:
