@@ -1,0 +1,40 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_vfs_open_packet)
+fn native_vfs_open_packet(start_saved:readbuf,start_namespace:readbuf,start_packet:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_saved:readbuf,start_namespace:readbuf,start_packet:mutbuf)
+  start_saved_size:usize = buffer.len(start_saved)
+  start_namespace_size:usize = buffer.len(start_namespace)
+  start_packet_size:usize = buffer.len(start_packet)
+  start_saved_want:usize = const() {"value":128}
+  start_namespace_want:usize = const() {"value":96}
+  start_packet_want:usize = const() {"value":224}
+  start_saved_ok:bool = compare.eq(start_saved_size,start_saved_want)
+  start_namespace_ok:bool = compare.eq(start_namespace_size,start_namespace_want)
+  start_packet_ok:bool = compare.eq(start_packet_size,start_packet_want)
+  start_sources_ok:bool = bool.and(start_saved_ok,start_namespace_ok)
+  start_all_ok:bool = bool.and(start_sources_ok,start_packet_ok)
+  branch start_all_ok copy_saved(start_saved,start_namespace,start_packet) bad_size()
+block copy_saved(copy_saved_source:readbuf,copy_saved_namespace:readbuf,copy_saved_packet:mutbuf)
+  copy_saved_count:usize = const() {"value":128}
+  _ = buffer.copy(copy_saved_packet,copy_saved_source,copy_saved_count)
+  copy_saved_zero:usize = const() {"value":0}
+  jump namespace_loop(copy_saved_namespace,copy_saved_packet,copy_saved_zero)
+block namespace_loop(namespace_loop_source:readbuf,namespace_loop_packet:mutbuf,namespace_loop_index:usize)
+  namespace_loop_count:usize = const() {"value":96}
+  namespace_loop_more:bool = compare.lt(namespace_loop_index,namespace_loop_count)
+  branch namespace_loop_more namespace_byte(namespace_loop_source,namespace_loop_packet,namespace_loop_index) done(namespace_loop_packet)
+block namespace_byte(namespace_byte_source:readbuf,namespace_byte_packet:mutbuf,namespace_byte_index:usize)
+  namespace_byte_value:u8 = buffer.load(namespace_byte_source,namespace_byte_index)
+  namespace_byte_prefix:usize = const() {"value":128}
+  namespace_byte_target:usize = int.add.wrap(namespace_byte_prefix,namespace_byte_index)
+  _ = buffer.store(namespace_byte_packet,namespace_byte_target,namespace_byte_value)
+  namespace_byte_one:usize = const() {"value":1}
+  namespace_byte_next:usize = int.add.wrap(namespace_byte_index,namespace_byte_one)
+  jump namespace_loop(namespace_byte_source,namespace_byte_packet,namespace_byte_next)
+block done(done_packet:mutbuf)
+  done_success:u32 = const() {"value":0}
+  ret(done_success)
+block bad_size()
+  bad_size_error:u32 = const() {"value":1}
+  ret(bad_size_error)
+end
