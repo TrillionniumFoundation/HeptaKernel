@@ -20,6 +20,7 @@ from tools import bootstrap_hia_user_frame as user_bootstrap
 from test_guest_native_syscall_setup import bind,compile_object,run,sha
 import test_x86_syscall_capture as previous
 from build_pf_user_compiler_control import CONTROLS
+from test_pinned_linux_open_order import QEMU_SHA256
 
 FIXTURE=ROOT/"tests/fixtures/x86_pf_user.S"
 ENTRY=ROOT/"src/x86_native_pf_user.hepta"
@@ -88,10 +89,6 @@ def changed_callback(kind):
                    f'  pf_probe_value:u64 = const() {{"value":{value}}}\n'
                    '  _ = call(ret6,pf_probe_offset,pf_probe_value) {"function":"pf_write"}\n')
         return (text[:match.end()]+insertion+text[match.end():]).encode()
-    if kind=="omitted-zero":
-        text,count=re.subn(r'^  _ = call\([^\n]+\) \{"function":"pf_zero"\}\n','',text,flags=re.M)
-        assert count==1
-        return text.encode()
     raise AssertionError(kind)
 
 
@@ -127,19 +124,23 @@ def build(directory,case,subjects):
     obj,elf,image=(directory/name for name in ("observer.o","guest.elf","guest32.elf"))
     run("cc","-m64","-c","-nostdlib","-fno-pie",*(f"-D{key}={value:#x}" for key,value in case["defines"].items()),FIXTURE,"-o",obj)
     assembly=run("objdump","-d",obj).decode()
+    (directory/"observer.disassembly").write_text(assembly)
     assert not re.search(r"\b(?:swapgs|iretq?|iretl|sysretq?)\s*$",assembly,re.M)
     assert not re.search(r"\bhandler_pf\b",run("nm",obj).decode())
     run("ld","-nostdlib","-z","noexecstack","-z","max-page-size=0x1000","-T",LINKER,"-o",elf,obj,
         *(subject["object"] for subject in subjects.values()))
     assert not run("nm","-u",elf).strip()
     run("objcopy","-O","elf32-i386",elf,image)
+    user_page=directory/"user-page.bin"
+    run("objcopy","-O","binary","--only-section=.user",elf,user_page)
+    assert len(user_page.read_bytes())==4096
     symbols=bind(elf,image,subjects)
     extents={name:(symbols[name],size) for name,size in (
         ("pml4",4096),("pdpt",4096),("pd",4096),("anon_pd",4096),("pt_a",4096),("pt_b",4096),
         ("app_pt",4096),("idt",4096),("user_page",4096),("user_data",4096),("user_stack",4096),
         ("user_gs_page",4096),("boot_stack",16384),("fault_stack",16384),("capture_stack",16384),
         ("gs_descriptor",4096),("selected_frame",160),("observations",OBS_BYTES),
-        ("initial_frame",160),("observed_frame",160),("metadata",160),("tss",104),("gdt",88))}
+        ("initial_frame",160),("observed_frame",160),("metadata",160),("page_walk",72),("tss",104),("gdt",88))}
     extents["reserved_physical_pool"]=(PHYSICAL,8192)
     for name,(base,size) in extents.items():
         assert base>=4096 and size>0
@@ -152,7 +153,8 @@ def build(directory,case,subjects):
     binding=dict(image=str(image),elf=str(elf),image_sha256=sha(image.read_bytes()),elf_sha256=sha(elf.read_bytes()),
         symbols=symbols,subjects=subjects,defines=case["defines"],linked_extents=extents,
         assembly_observer_sha256=sha(obj.read_bytes()),assembly_page_fault_capture=False,
-        assembly_iret=False,all_linked_extents_disjoint=True)
+        assembly_iret=False,all_linked_extents_disjoint=True,user_page_sha256=sha(user_page.read_bytes()),
+        user_page=str(user_page))
     (directory/"build.json").write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n")
     return binding
 
@@ -172,10 +174,10 @@ def events(text):
 
 
 def decode(data):
-    assert data[:5]==b"PFE01" and len(data)==66277,(len(data),data[:16])
+    assert data[:5]==b"PFE02" and len(data)==66349,(len(data),data[:16])
     at=5;result={}
     for name,size in (("metadata",160),("raw",176),("state",4096),("records",OBS_BYTES),("tables",8192),
-                      ("physical",8192),("user",4096),("selected",160),("terminal",160),("guards",80)):
+                      ("physical",8192),("user",4096),("selected",160),("terminal",160),("guards",80),("page_walk",72)):
         result[name]=data[at:at+size];at+=size
     assert at==len(data)
     return result
@@ -328,6 +330,12 @@ def verify(receipt,case,binding,lowering):
     expected_parent=active|(0x27 if retries==case["pages"] and retries else 7)
     if case["pages"]==0:expected_parent=active|0x27
     assert meta[9]==expected_parent
+    walk=words(data["page_walk"]);slot=(final["cr2"]>>12)&511
+    user_code=Path(binding["user_page"]).read_bytes()
+    assert sha(user_code)==binding["user_page_sha256"]
+    opcode=get(user_code,faults[-1]["rip"]-USER)
+    assert walk==(final["cr2"],s["pml4"],s["pdpt"]|0x27,s["anon_pd"]|0x27,
+                  expected_parent,get(tables[active],slot*8),active+slot*8,opcode,40)
     if case.get("sentinel"):
         assert final["registers"]["rsp"]==s["selected_frame"]+120
         assert tuple(final["registers"][register] for register in REGISTERS)==CANARIES
@@ -337,6 +345,7 @@ def verify(receipt,case,binding,lowering):
         full_user_observations=True,user_pushfq_excludes_rf_vm=True,return_instant_rf_directly_measured=False,
         raw_rf_from_hardware_fault=True,selected_rf_evidence_frames=case["pages"],native_iret_bound=True,
         actual_native_iret_returns=retries,joins=joins)
+    receipt["actual_page_walk"]=dict(zip(("linear","cr3","pml4e","pdpte","pde","pte","pte_address","instruction_first_qword","max_physical_address_bits"),walk))
 
 
 def observe(qemu,directory,board,binding):
@@ -378,6 +387,7 @@ def control_case(kind):
 
 def dependencies():
     paths={Path(__file__).resolve(),FIXTURE,ENTRY,LINKER,author.SOURCE,author.VM,
+           ROOT/"Makefile",
            ROOT/"tools/hia_pf_user_overlay.py",ROOT/"compatibility/hia-pf-user-toolchain-lock.json",
            ROOT/"compatibility/hia-kernel-toolchain-lock.json",ROOT/"compatibility/hia-user-frame-toolchain-lock.json",
            ROOT/"compatibility/hia-kernel-rf-toolchain-lock.json",ROOT/"compatibility/hia-syscall-capture-toolchain-lock.json"}
@@ -406,6 +416,7 @@ def main():
     for path in paths:
         copy_path=out/"inputs"/path.relative_to(ROOT);copy_path.parent.mkdir(parents=True,exist_ok=True);copy_path.write_bytes(path.read_bytes())
     report=dict(schema="heptakernel.native-pf-user.v1",status="FAIL",full_linux_acceptance="HOLD",source_inputs=frozen,
+                diagnostic_format="PFE02",reserved_pte_architecture_status="NOT_RUN",
                 cases=[],controls=[],exploratory_failures=[],development_filtered=bool(args.case or args.board or args.skip_controls))
     def save():
         (out/"report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
@@ -414,6 +425,7 @@ def main():
         report["kernel_compiler"]=kernel_bootstrap.validate_compiler(args.kernel_compiler_dir)
         report["user_compiler"]=user_bootstrap.validate_compiler(args.user_frame_compiler_dir)
         report["inheritance"]=inherit();report["tools"]=previous.tools_identity(args.qemu,args.qemu_binary)
+        assert sha(args.qemu_binary.read_bytes())==QEMU_SHA256
         pf=args.compiler_dir/"compiler-rebuilt-2";kernel=args.kernel_compiler_dir/"compiler-rebuilt-2";user=args.user_frame_compiler_dir/"compiler-rebuilt-2"
         executables={str(path.resolve()):sha(path.read_bytes()) for path in (pf,kernel,user)};report["executables"]=executables
         qualification=json.loads((args.compiler_dir/"report.json").read_text())["pf_user"]
@@ -479,6 +491,10 @@ def main():
         report["inputs_reread_unchanged"]=True
         assert all(row["status"]=="PASS" for row in report["cases"])
         assert all(row["status"]=="DETECTED" for row in report["controls"])
+        assert all(row.get("failure_exactly_correlated") and not row["qualified_credit"] for row in report["exploratory_failures"])
+        if report["exploratory_failures"]:
+            report["reserved_pte_architecture_status"]="FAIL"
+        report["complete_component_campaign"]=not report["development_filtered"]
         report["status"]="PASS"
     except Exception as error:report["error"]=repr(error)
     finally:save()

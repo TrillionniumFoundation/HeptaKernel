@@ -6,16 +6,16 @@ integer-register return to the same faulting instruction. The entry and its
 compiler have their own lock. Existing Core, kernel, RF, user-frame and syscall
 profiles keep their original contracts and bytes.
 
-**Evidence state:** the complete `campaign-dev2` execution used the PFE01
-diagnostic fixture and passed 30 normal/refusal checks plus 16 compiler-defect
-checks; its two reserved-PTE experiments remain explicit architectural failures
-with no qualification credit. The release retains that executed PFE01 fixture
-and checker. The separately archived PFE02 development diagnostic adds a hardware
-page walk, instruction bytes and CPUID address width. Only its PC `read-write`
-case has executed. Its complete two-board campaign and its reserved-PTE page-walk
-observations have not executed. The production HIA entry, callback and compiler
-overlay are byte-identical across these evidence states. The retained report and
-version hashes are in `validation/native-pf-user-20261207/`.
+**Evidence state:** PFE02 now completes the full PC/Q35 campaign: 30 normal/refusal
+checks pass and all 16 compiled-defect runs are detected. Every run records the
+four-level page walk, original faulting instruction bytes and CPUID physical
+address width. The two reserved-PTE experiments remain explicit architectural
+failures, with error 12 instead of 13 and **zero qualification credit**. Their
+page walks and the exact emulator source now identify the missing P bit in QEMU's
+reserved-fault path. The production HIA entry, callback and compiler overlay are
+unchanged. New evidence is under
+`validation/native-pf-user-pagewalk-20261207/`; all original PFE01 failures and the
+earlier single-PC PFE02 run remain in `validation/native-pf-user-20261207/`.
 
 The VM experiment owns two reserved physical pages. It is a bounded demand-zero
 qualification, with actual user read/write retries. It is not a general Linux
@@ -168,7 +168,7 @@ rollback or SMP claim.
 
 ## Qualification evidence
 
-The complete PFE01 campaign ran on PC and Q35 with the pinned QEMU executable. The
+The complete PFE02 campaign runs on PC and Q35 with the pinned QEMU executable. The
 observer records the complete raw176 frame, complete descriptor state, every
 callback record, both complete PTs, both complete physical frames, selected160,
 user observations and guards. Each callback record contains both raw snapshots,
@@ -201,14 +201,40 @@ error 12 on both boards: U/S and RSVD set with P clear. Intel's documented
 RSVD-implies-P rule requires 13 for this access. The native entry captured the
 actual 12 and refused it, but that does not qualify architectural error delivery.
 The PFE01 failures retain raw CR2/error, actual CR3, complete leaf tables and
-the CPU trace. PFE02 adds observations of all four paging levels, the final PTE
-address, instruction bytes and CPUID physical-address width, but those additions
-have only executed for the ordinary PC read/write case. They have not executed
-for either reserved-PTE experiment. The observed difference therefore has no
-proven root-cause attribution here. Both original failures and their subsequent
-PFE01 exploratory repeats remain explicit FAIL records, with no qualified
-refusal or VM-pass credit. The production error mask and the original
-architectural oracle are unchanged.
+the CPU trace. The completed PFE02 campaign adds observations of all four paging
+levels, the final PTE address, instruction bytes and CPUID physical-address width.
+On both boards, the actual CR2 is `0x40000080`; CR3 is `0x10b000`; the three upper
+entries are `0x10c027`, `0x10e027` and `0x10f027`. The PTE at `0x10f000` is
+`0x8008000000400007`: it is present, user accessible and writable, but sets physical
+address bit 51 while CPUID reports MAXPHYADDR 40. The actual user instruction is
+the absolute-address read `48 8b 04 25 80 00 00 40`. Its raw capture and the independent
+QEMU trace both contain error 12. The native entry refuses at its exact
+`pre-error-allowed` guard before calling the VM callback; it does not alter the
+PTE, physical page or publication state.
+
+The [official QEMU v10.0.13 source](https://github.com/qemu/qemu/blob/v10.0.13/target/i386/tcg/system/excp_helper.c)
+explains this result. `mmu_translate` derives reserved address bits from
+`phys_bits`, checks P before the leaf's reserved bits, then jumps to
+`do_fault_rsvd`. That label initializes the error to `PG_ERROR_RSVD_MASK` alone;
+`do_fault_cont` adds `PG_ERROR_U_MASK` for the user read, yielding `8 | 4 = 12`.
+The path never adds `PG_ERROR_P_MASK`. This conflicts with the architectural
+reserved-bit rule in [Intel SDM Volume 3A, section 4.7](https://cdrdv2-public.intel.com/782157/325384-sdm-vol-3abcd.pdf),
+which requires the expected result `8 | 4 | 1 = 13` for this read.
+
+The same file in Debian's exact `1:10.0.13+ds-0+deb13u1` source archive matches the
+official tag byte-for-byte; none of that source package's patches references this
+file. The executed QEMU ELF still matches the original pinned
+`d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067` digest.
+The retained source/custody report binds those inputs and the observed page walks.
+This is source-level attribution of the observed emulator defect; no patched
+emulator or physical CPU is qualified by this campaign.
+
+Both original failures and their PFE01/PFE02 repeats remain explicit FAIL records,
+with no qualified refusal or VM-pass credit. The component report separately sets
+`reserved_pte_architecture_status` to `FAIL` while recording the bounded normal
+and compiled-control campaign. The production error mask and the original error-13
+architectural oracle are unchanged. A corrected emulator or physical-hardware
+campaign is still required for architecture-conforming reserved-PTE delivery.
 
 ## Reproduction
 

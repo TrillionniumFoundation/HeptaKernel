@@ -34,7 +34,7 @@ remove the guard that detected the original fixture mismatch.
 | Two normal PC/Q35 guests | 142 actual raw captures, 26 native I/O calls: 14 reads and 12 writes |
 | Two canary controls | Exact refusal before dispatch, zero native I/O calls |
 | Four malformed-pin/active-writer cases | Exact EIO refusals with state and user memory preserved |
-| Four compiled incorrect HIA controls | Missing pin or writer admission detected by the independent observer |
+| Two compiled incorrect HIA implementations, four PC/Q35 runs | Missing pin or writer admission detected by the independent observer |
 | Executable publication | All 12 guest runs publish an actual file-backed executable |
 | Same ELF on host Linux 6.18.64 | 37 setup syscalls, actual exec, program assertions and final file bytes match; exit zero |
 | Fresh native host repetition | 3,195 complete state/user cases, 30 protected-memory calls, 11 compiled controls, 432 Linux I/O comparisons pass |

@@ -147,8 +147,10 @@ remain unfinished.
   resumes the original load/store after bounded two-page demand-zero mapping.
   Its independent compiler lock, full raw frames, original VM publisher and
   selected-frame return are retained with 30 normal/refusal checks and 16
-  detected compiler controls. Two reserved-PTE error-code experiments remain
-  explicit architectural failures. General paging, signals and nested entry
+  detected compiler controls. The completed PFE02 campaign records all four
+  paging levels and attributes two retained reserved-PTE architectural failures
+  to the exact pinned QEMU source's missing present bit. The original error-13
+  oracle and HIA guard remain intact. General paging, signals and nested entry
   remain open.
 - Canonical read/write now also route descriptors, admit the fixed user window,
   validate the graph, copy bytes and publish inode/shared-cursor changes in one

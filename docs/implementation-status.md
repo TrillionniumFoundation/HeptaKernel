@@ -861,15 +861,17 @@ present write protection, wrong ownership and selected-frame refusals retain
 exact stopping evidence. The mapped exclusive capture stack, one BSP and
 absence of nested/NMI entry remain explicit preconditions.
 
-The complete published PFE01 campaign has 30 normal/refusal checks and 16
-detected compiler-source controls on PC/Q35. Its 48 actual processes also include
-two architectural failures with zero qualification credit: a reserved-PTE
-experiment produces error 12 while the documented expectation is 13. The
-original expectation and production guard are unchanged, and no emulator or
-physical-hardware root cause is asserted. A later PFE02 diagnostic extension
-executed only one PC read/write case; its full original code and evidence are
-retained as development material. The release selects the exact PFE01 fixture
-and checker bytes that completed the full campaign.
+The published PFE01 campaign has 30 normal/refusal checks and 16 detected
+compiler-source controls on PC/Q35. Its 48 actual processes also include two
+architectural failures with zero qualification credit: a reserved-PTE experiment
+produces error 12 while the documented expectation is 13. The completed PFE02
+campaign repeats all 48 cases with full four-level page-walk observations,
+instruction bytes and CPUID physical-address width. It preserves those two
+failures and the original expectation and production guard. The exact official
+and Debian QEMU sources explain error 12: the reserved-bit fault path sets RSVD
+but omits the architectural P bit. This source attribution does not qualify a
+corrected emulator or physical hardware. The current fixture and checker select
+the completed PFE02 campaign; all earlier failure records remain intact.
 
 The release compiler reproduces three equal native generations, two empty-PATH
 rebuilds, 48 malformed-profile refusals and eight byte-identical original-profile
@@ -887,7 +889,11 @@ and nine frozen bootstrap inputs were reread against the published versions;
 the workflow also covers all eight original-profile source comparisons.
 `validation/native-pf-user-20261207/` retains the original failure, full PFE01
 campaign, partial PFE02 diagnostic, complete compiler generations and explicit
-source-version selection. This does not provide a general allocator/pager,
+source-version selection. `validation/native-pf-user-pagewalk-20261207/` adds
+the complete PFE02 runs, exact source attribution and 1,109 original files.
+The integration readback verifies every archive member and reports the one
+subsequent Makefile include independently of the executed source snapshots.
+This does not provide a general allocator/pager,
 faultable user copy, Linux signal delivery, SMP, physical-hardware qualification
 or full Linux acceptance.
 
