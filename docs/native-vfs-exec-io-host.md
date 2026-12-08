@@ -1,5 +1,11 @@
 # Native I/O with execution pins: completed host evidence
 
+**Historical checkpoint:** this document preserves the host-only result and
+failed guest attempt at `1ac4905`. A later campaign corrects the isolated
+fixture contract and qualifies actual PC/Q35 execution; see
+[native execution-pin I/O after file exec](native-vfs-exec-io-syscalls.md).
+The failure and artifacts described below retain their original status.
+
 `src/x86_vfs_exec_io_syscalls.hepta` has completed native **host** qualification
 for a saved 128-byte register view, an already mapped 4096-byte user window and
 the complete 9024-byte canonical file/exec state. The ordinary Core compiler

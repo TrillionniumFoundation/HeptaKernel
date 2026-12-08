@@ -176,7 +176,14 @@ remain unfinished.
 - A fixed upstream source/ABI ledger and a full-acceptance command that continues
   to report `HOLD` while any required implementation or evidence is missing.
 
-A separate 9024-byte execution-pin I/O profile has completed host evidence: 3195 full-state cases, 30 protected-memory calls, 11 compiled controls and 432 actual Linux I/O comparisons with an inactive pin. Its one attempted guest run failed before reaching the new entry, so this increment has zero qualified guest runs and no main Make/CI integration. The retained failure and the completed host artifacts are documented in [native execution-pin I/O host evidence](docs/native-vfs-exec-io-host.md).
+A separate 9024-byte execution-pin I/O profile now also passes actual file-exec
+guest qualification on PC/Q35: 12 runs cover normal execution, strict canary
+refusal, malformed pins, active writers and compiled incorrect HIA controls.
+The two normal guests execute 142 raw captures and 26 native I/O calls while
+preserving every pin byte. Its host campaign was also rerun successfully:
+3195 full-state cases, 30 protected-memory calls, 11 compiled controls and 432
+Linux I/O comparisons. The earlier failed fixture remains retained separately.
+See [native execution-pin I/O after actual exec](docs/native-vfs-exec-io-syscalls.md).
 
 ## Build and verify
 
@@ -207,6 +214,7 @@ make test-vfs-fcntl-syscalls test-guest-native-vfs-fcntl-syscalls test-guest-nat
 make test-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-syscalls test-guest-native-vfs-dupfd-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-io-syscalls test-guest-native-vfs-io-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-open-syscalls test-guest-native-vfs-open-syscalls test-guest-native-vfs-open-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
+make test-vfs-exec-io-syscalls test-guest-native-vfs-exec-io-syscalls HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make test-vfs-exec-return-frame test-guest-native-raw-file-exec HEPTA_COMPILER=/absolute/path/to/hia-native-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/absolute/path/to/syscall-compiler
 make bootstrap-hia-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler
 make test-native-pf-user HEPTA_PF_USER_UPSTREAM_ROOT=/absolute/path/to/pinned-hepta HEPTA_PF_USER_COMPILER_DIR=build/new-pf-user-compiler HEPTA_KERNEL_COMPILER_DIR=/absolute/path/to/kernel-compiler HEPTA_USER_FRAME_COMPILER_DIR=/absolute/path/to/user-frame-compiler
@@ -274,6 +282,7 @@ broader obligations. The exact source and CI receipts are linked from
 - [Native openat allocation, truncation and executable-pin coordination](docs/native-vfs-open-syscalls.md)
 - [Native HIA typed scalar object linking and prelink admission](docs/native-hia-scalar-link.md)
 - [Execution-pin I/O: completed host evidence and unfinished guest boundary](docs/native-vfs-exec-io-host.md)
+- [Execution-pin I/O after actual file exec and strict canary qualification](docs/native-vfs-exec-io-syscalls.md)
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).

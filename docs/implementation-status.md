@@ -1072,6 +1072,29 @@ zero new I/O bytes. These checks add no native/VM execution credit.
 See [the exact scope](native-vfs-exec-io-host.md) and
 `validation/native-vfs-exec-io-host-20261207/`. Full Linux acceptance remains HOLD.
 
+## Execution-pin I/O: actual guest composition
+
+The subsequent PC/Q35 campaign closes the specific guest gap above without
+changing the original HIA implementation. Correct phase-specific stack canary
+addresses retain both exact checks. Twelve guest runs pass their declared
+expectations: two normal executions, two canary refusals, four malformed-pin or
+active-writer refusals and four detected compiled HIA controls. The normal
+guests observe 142 raw captures and 26 native I/O calls; all 12 runs perform an
+actual executable publication. Complete state/user/input bytes and selected
+frames are retained. The same 3605-byte ELF also executes on host Linux 6.18.64.
+
+A fresh host campaign again passes 3195 complete comparisons, 30 protected
+calls, 11 compiled controls and 432 actual Linux I/O comparisons. The previous
+failed guest and its zero-credit receipt remain unchanged. The new Make targets
+and dedicated CI workflow are wired to the actual guest campaign. These are
+local execution results; the workflow definition does not establish remote CI.
+
+See [the current guest qualification](native-vfs-exec-io-syscalls.md) and
+`validation/native-vfs-exec-io-guest-20261208/`. The dated suffix is UTC; the run
+occurred on December 7 in America/New_York. Positional I/O, combined native
+openat, faultable copying and general ownership remain outside this increment.
+All whole-Linux gates remain HOLD.
+
 ## Work still required for the full target
 
 1. Continue adopting the integrated privileged HIA backend beyond the executed
