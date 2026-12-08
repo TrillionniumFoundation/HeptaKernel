@@ -31,7 +31,7 @@ jobs:
       - name: Install native host build tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3 qemu-system-x86
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -59,15 +59,24 @@ jobs:
       - name: Reproduce the locked borrowed-view compiler
         run: |
           make bootstrap-hia-link-views PYTHON=python3 HEPTA_LINK_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Reproduce the native raw SYSCALL compiler
+        run: |
+          make bootstrap-hia-syscall-capture PYTHON=python3 HEPTA_SYSCALL_CAPTURE_UPSTREAM_ROOT=.upstream/hepta-kernel HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler
       - name: Execute complete-state native dispatch and Linux comparisons
         run: |
           make test-vfs-linked-io PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler
+      - name: Execute the complete linked IO actual-file-exec guest campaign
+        run: |
+          make test-guest-native-vfs-linked-io PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 NATIVE_VFS_LINKED_IO_GUEST_OUTPUT=build/linked-io-guest-ci
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-vfs-linked-io-${{ github.sha }}
           path: |
             build/native-vfs-linked-io-host/
+            build/linked-io-guest-ci/
+            build/syscall-capture-compiler/report.json
+            build/syscall-capture-compiler/syscall-capture-bootstrap-report.json
             build/link-views-compiler/report.json
             build/core-compiler/bootstrap-report.json
             build/kernel-compiler/kernel-bootstrap-report.json
