@@ -23,7 +23,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from linux_inventory import enumerate_entries, is_kconfig, git, json_line
 from linux_kconfig_relations import extract
 
-DECL = re.compile(rb"^[ \t]*(config|menuconfig)[ \t]+([A-Za-z_][A-Za-z0-9_]*)\b")
+# Match the canonical simple-word declaration contract, including 64BIT and
+# 9P_FS. Skipping a numeric name would leave an earlier owner active.
+DECL = re.compile(rb"^[ \t]*(config|menuconfig)[ \t]+([A-Za-z0-9_]+)\b")
 HELP = re.compile(rb"^[ \t]*(help|---help---)[ \t]*(?:#.*)?$")
 # A new Kconfig statement is not a property of a previous config. Do not
 # attribute menu/choice/conditional properties to the last config seen.

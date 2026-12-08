@@ -41,6 +41,66 @@ DATA = (
 
 
 class KconfigScopedTests(unittest.TestCase):
+    def test_numeric_normal_and_menuconfig_declarations_replace_owner(self):
+        data = (b"config ALPHA\n\tdefault y\n"
+                b"config 64BIT\n\tdefault y\n"
+                b"menuconfig 9P_FS\n\tdepends on NET\n"
+                b"config NEXT\n\tselect LAST\n"
+                b"menuconfig 6LOWPAN\n\timply IPV6\n")
+        rows = classify_blob(data)
+        self.assertEqual([row["owner"] for row in rows],
+                         ["ALPHA", "64BIT", "9P_FS", "NEXT", "6LOWPAN"])
+        self.assertEqual([row["owner_declaration_line"] for row in rows], [1, 3, 5, 7, 9])
+        self.assertEqual([row["line"] for row in rows], [2, 4, 6, 8, 10])
+        self.assertTrue(all(row["scope_status"] == "SCOPED_LEXICAL_CANDIDATE" for row in rows))
+        self.assertEqual([{key: row[key] for key in original} for row, original in
+                          zip(rows, extract(data))], list(extract(data)))
+
+    def test_numeric_help_comments_boundaries_and_continuations(self):
+        data = (b"config BASE\n"
+                b"\thelp\n"
+                b"\t  config 64BIT\n"
+                b"\t  depends on HELP_ONLY\n"
+                b"\tdefault y\n"
+                b"# config 9P_FS\n"
+                b"\timply KEEP_BASE\n"
+                b"config 9P_FS\n"
+                b"\thelp\n"
+                b"\t  menuconfig OTHER\n"
+                b"\t  select HELP_ONLY\n"
+                b"\tdefault m\n"
+                b"menu \"group\"\n"
+                b"\tdepends on MENU_SCOPE\n"
+                b"endmenu\n"
+                b"config 64BIT\n"
+                b"\tdefault y \\\n"
+                b"\tdepends on CONTINUED\n"
+                b"\timply REAL\n"
+                b"source \"other/Kconfig\"\n"
+                b"\tdefault y\n"
+                b"\tmenuconfig 6LOWPAN\n"
+                b"  select MIXED_INDENT\n"
+                b"\t\tselect NESTED\n")
+        rows = classify_blob(data)
+        self.assertEqual([row["line"] for row in rows], [4, 5, 7, 11, 12, 14, 17, 18, 19, 21, 23, 24])
+        self.assertEqual([row["owner"] for row in rows],
+                         [None, "BASE", "BASE", None, "9P_FS", None,
+                          "64BIT", None, "64BIT", None, None, "6LOWPAN"])
+        self.assertEqual([row["owner_declaration_line"] for row in rows],
+                         [None, 1, 1, None, 8, None, 16, None, 16, None, None, 22])
+        self.assertEqual([row["scope_status"] for row in rows], [
+            "HELP_TEXT_LEXICAL_ONLY", "SCOPED_LEXICAL_CANDIDATE", "SCOPED_LEXICAL_CANDIDATE",
+            "HELP_TEXT_LEXICAL_ONLY", "SCOPED_LEXICAL_CANDIDATE", "UNBOUND_LEXICAL_CANDIDATE",
+            "SCOPED_LEXICAL_CANDIDATE", "UNRESOLVED_CONTINUATION", "SCOPED_LEXICAL_CANDIDATE",
+            "UNBOUND_LEXICAL_CANDIDATE", "UNBOUND_LEXICAL_CANDIDATE", "SCOPED_LEXICAL_CANDIDATE",
+        ])
+
+    def test_initial_numeric_declaration_is_a_candidate_owner(self):
+        data = b"config 64BIT\n\tdef_bool y\n"
+        row, = classify_blob(data)
+        self.assertEqual((row["owner"], row["owner_declaration_line"], row["line"]), ("64BIT", 1, 2))
+        self.assertEqual(row["scope_status"], "SCOPED_LEXICAL_CANDIDATE")
+
     def test_scope_labels_and_source_byte_identity(self):
         rows = classify_blob(DATA)
         self.assertEqual(len(rows), len(list(extract(DATA))))

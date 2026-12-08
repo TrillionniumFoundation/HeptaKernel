@@ -11,6 +11,7 @@ on:
       - 'tools/linux_uapi_ioctl_header_profiles.py'
       - 'tools/linux_kconfig_relations.py'
       - 'tools/linux_kconfig_scoped.py'
+      - 'tools/linux_kconfig_scope_oracle.py'
       - 'tools/linux_kconfig_include_targets.py'
       - 'tools/linux_kconfig_root_closure.py'
       - 'tools/linux_kconfig_profile_matrix.py'
@@ -22,6 +23,7 @@ on:
       - 'tests/test_linux_uapi_ioctl_header_profiles.py'
       - 'tests/test_linux_kconfig_relations.py'
       - 'tests/test_linux_kconfig_scoped.py'
+      - 'tests/test_linux_kconfig_scope_oracle.py'
       - 'tests/test_linux_kconfig_include_targets.py'
       - 'tests/test_linux_kconfig_root_closure.py'
       - 'tests/test_linux_kconfig_profile_matrix.py'
@@ -44,6 +46,7 @@ on:
       - 'tools/linux_uapi_ioctl_header_profiles.py'
       - 'tools/linux_kconfig_relations.py'
       - 'tools/linux_kconfig_scoped.py'
+      - 'tools/linux_kconfig_scope_oracle.py'
       - 'tools/linux_kconfig_include_targets.py'
       - 'tools/linux_kconfig_root_closure.py'
       - 'tools/linux_kconfig_profile_matrix.py'
@@ -55,6 +58,7 @@ on:
       - 'tests/test_linux_uapi_ioctl_header_profiles.py'
       - 'tests/test_linux_kconfig_relations.py'
       - 'tests/test_linux_kconfig_scoped.py'
+      - 'tests/test_linux_kconfig_scope_oracle.py'
       - 'tests/test_linux_kconfig_include_targets.py'
       - 'tests/test_linux_kconfig_root_closure.py'
       - 'tests/test_linux_kconfig_profile_matrix.py'
@@ -92,6 +96,7 @@ jobs:
           python3 -I -B tests/test_linux_uapi_ioctl_header_profiles.py
           python3 -I -B tests/test_linux_kconfig_relations.py
           python3 -I -B tests/test_linux_kconfig_scoped.py
+          python3 -I -B tests/test_linux_kconfig_scope_oracle.py
           python3 -I -B tests/test_linux_kconfig_include_targets.py
           python3 -I -B tests/test_linux_kconfig_root_closure.py
           python3 -I -B tests/test_linux_kconfig_profile_matrix.py
@@ -520,7 +525,7 @@ jobs:
                   assert isinstance(decl, int) and 1 <= decl < after["line"]
                   assert isinstance(after["owner"], str) and after["owner"]
                   statement = lines[decl - 1].lstrip(b" \t")
-                  declaration = re.match(rb"(?:config|menuconfig)[ \t]+([A-Za-z_][A-Za-z0-9_]*)\b", statement)
+                  declaration = re.match(rb"(?:config|menuconfig)[ \t]+([A-Za-z0-9_]+)\b", statement)
                   assert declaration is not None and declaration.group(1) == after["owner"].encode(), (
                       after["blob_oid"], decl, repr(statement), after["owner"])
               else:
@@ -529,6 +534,10 @@ jobs:
           print("KCONFIG_SCOPED_IMMUTABLE_ROWS:", len(now), report["counts"])
           print("KCONFIG_DEPENDENCY_EVALUATION: HOLD")
           PY
+          python3 -I -B tools/linux_kconfig_scope_oracle.py \
+            --repo .upstream/linux --lock compatibility/linux-source-lock.json \
+            --inventory build/linux-inventory \
+            --out build/linux-inventory/kconfig-independent-scope-report.json
 
       - name: Verify immutable Kconfig literal include targets against pinned Git blobs
         shell: bash
@@ -1152,6 +1161,7 @@ jobs:
             build/linux-inventory/kconfig-relation-report.json
             build/linux-inventory/kconfig-property-scopes.jsonl
             build/linux-inventory/kconfig-property-scopes-report.json
+            build/linux-inventory/kconfig-independent-scope-report.json
             build/linux-inventory/kconfig-literal-targets.jsonl
             build/linux-inventory/kconfig-literal-targets-report.json
             build/linux-inventory/kconfig-profile-root-edges.jsonl

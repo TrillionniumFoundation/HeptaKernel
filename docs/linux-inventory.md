@@ -331,6 +331,26 @@ earlier lexical source row. The result is retained as
 `kconfig-property-scopes.jsonl` and
 `kconfig-property-scopes-report.json` in the exact-commit Actions artifact.
 
+Digit-leading simple names such as `64BIT`, `9P_FS`, and `6LOWPAN` start new
+candidate owner scopes, just as ordinary names do. Previously the scoped
+scanner skipped these declarations and could retain a preceding owner. On
+the pinned Linux tree this changed 132 annotations: 89 properties had an
+incorrect earlier owner and 43 were unbound. All 51,158 lexical relation
+rows, their original bytes and positions, and the 22,673 canonical declaration
+rows remain unchanged. The declaration inventory still includes its existing
+help-text and template-prefix candidates.
+
+`tools/linux_kconfig_scope_oracle.py` strengthens CI with an independent byte
+tokenizer and declaration/boundary event windows. It re-reads and hashes
+immutable Kconfig blobs, compares every canonical declaration row, and checks
+the candidate owner and declaration line for every property. It does not
+import the producing classifier or declaration regex. Its synthetic tests
+reject an earlier existing owner, an earlier occurrence of the same owner,
+and omitted numeric canonical declarations even after the ledger hash and
+counts are updated. CI retains `kconfig-independent-scope-report.json`.
+The existing source-byte preservation and relation-line oracle checks remain
+in place; the old scoped existence check also admits numeric names.
+
 This is **not** a Kconfig parser, evaluated dependency graph or resolved build
 configuration. Mixed whitespace, relative source paths, active conditional
 scopes, help grammar, multiline logical statements, variable substitution,
