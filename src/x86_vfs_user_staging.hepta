@@ -1,0 +1,44 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_vfs_user_stage_in,native_vfs_user_stage_out)
+fn native_vfs_user_stage_in(source:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf)
+  source_length:usize = buffer.len(source)
+  destination_length:usize = buffer.len(destination)
+  user_size:usize = const() {"value":4096}
+  arena_size:usize = const() {"value":4192}
+  source_exact:bool = compare.eq(source_length,user_size)
+  destination_exact:bool = compare.eq(destination_length,arena_size)
+  exact:bool = bool.and(source_exact,destination_exact)
+  branch exact copy(source,destination) invalid()
+block copy(in_source:readbuf,in_destination:mutbuf)
+  done:u32 = call(in_source,in_destination) {"function":"stage_copy_page"}
+  ret(done)
+block invalid()
+  refused:u32 = const() {"value":1}
+  ret(refused)
+end
+fn native_vfs_user_stage_out(source:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf)
+  source_length:usize = buffer.len(source)
+  destination_length:usize = buffer.len(destination)
+  arena_size:usize = const() {"value":4192}
+  user_size:usize = const() {"value":4096}
+  source_exact:bool = compare.eq(source_length,arena_size)
+  destination_exact:bool = compare.eq(destination_length,user_size)
+  exact:bool = bool.and(source_exact,destination_exact)
+  branch exact copy(source,destination) invalid()
+block copy(out_source:readbuf,out_destination:mutbuf)
+  done:u32 = call(out_source,out_destination) {"function":"stage_copy_page"}
+  ret(done)
+block invalid()
+  refused:u32 = const() {"value":1}
+  ret(refused)
+end
+fn stage_copy_page(source:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf)
+  copy_zero:usize = const() {"value":0}
+  copy_size:usize = const() {"value":4096}
+  _ = buffer.copy_range(destination,source,copy_zero,copy_zero,copy_size)
+  success:u32 = const() {"value":0}
+  ret(success)
+end
