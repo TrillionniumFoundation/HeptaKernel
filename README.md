@@ -123,9 +123,10 @@ remain unfinished.
   selection, in six canonical guest profiles. Dup/close now also use one closed
   HIA call for graph admission, planning, descriptor/OFD publication and result
   selection. Thirty real guest runs qualify that composition, and its active
-  link omits the old standalone dup/close backends. Other VFS coordination
-  remains assembly; mixed IRQ/NMI handling and general context ownership remain
-  open.
+  link omits the old standalone dup/close backends. Those earlier fixtures
+  retain assembly coordination for other VFS paths; the later unified routing
+  profile is described below. Mixed IRQ/NMI handling and general context
+  ownership remain open.
   The documented direct-CLD emulator limitation is preserved.
 - Native F_SETFD now decodes captured registers and updates the addressed
   descriptor flag while preserving the complete inherited scalar owner.
@@ -167,8 +168,9 @@ remain unfinished.
   executable pin and publishes O_TRUNC/allocation in one call. Six basic raw
   SYSCALL workloads and actual exec/reexec qualify 450 positive openat calls,
   including 76 ETXTBSY results, with 12 additional controlled guest failures.
-  Its 224-byte packet copy and outer dispatcher remain assembly. The separate
-  read/write owner is not yet composed into this openat/exec qualification.
+  That original fixture retains assembly packet copying and outer dispatch.
+  The later unified profile below composes native packet construction, I/O and
+  openat before and after actual exec.
 - Bounded two-CPU fixtures execute native IRQ ownership, writer leases, page
   ownership, alias and local/remote translation controls. Their fixed contracts
   do not yet provide general kernel SMP ownership or scheduling.
@@ -180,7 +182,8 @@ remain unfinished.
   [borrowed-view profile](docs/native-hia-borrowed-link.md) now admits synchronous
   read-only and mutable views across objects, with exact signature/effect and
   ELF admission. Its transport requires valid, disjoint external buffers;
-  general ownership and composed VFS adoption remain separate requirements.
+  general ownership remains a separate requirement. Checked subviews and their
+  bounded VFS adoption are qualified below.
 - A fixed upstream source/ABI ledger and a full-acceptance command that continues
   to report `HOLD` while any required implementation or evidence is missing.
 
@@ -224,6 +227,39 @@ and 16 compiled controls. Twenty-two PC/Q35 processes enter the actual file
 executable; the positive pair observes 28 native truncations, 26 after exec.
 The same static ELF executes on Linux. This closes the bounded truncate bridge;
 general filesystem, process ownership and full Linux obligations remain open.
+
+## Current bounded VFS composition
+
+The [common Linux entry snapshot](docs/native-linux-vfs-entry.md) preserves
+the original raw160 capture and constructs canonical saved128 using the signed
+low 32 bits of RAX. The [combined I/O guest](docs/native-linux-vfs-combo.md)
+and later unified guests carry that snapshot through actual file-backed exec.
+The [object snapshot contract](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking)
+binds compiler-output hashes to immutable memfd bytes shared by native
+admission and linking, with complete relocated and loaded text checks.
+
+The separately locked [checked-subview compiler](docs/native-hia-checked-subviews.md)
+lets the unified router derive exact provider views from three disjoint roots
+of **224 / 4192 / 9024 bytes**. Parent access resumes only after each loan ends.
+The public result is the complete 64-bit syscall value, separate from a
+provider's transport status. Existing owner bodies and compiler locks retain
+their contracts.
+
+| Qualified composition | Scope and evidence |
+| --- | --- |
+| [Nine-object unified host](docs/native-linux-vfs-replacement.md) | 9 objects, 17 ABI records, 8 relocations; 2138 directed comparisons, 261 persistent calls, 261 actual Linux calls and 20 normally returning compiled controls |
+| [Native dup2/dup3 adapter](docs/native-vfs-replace-syscalls.md) | Saved128/reply96/state8992; original graph validation, generation checks, shared references and final-reference release |
+| [Historical unified guest r6](docs/native-vfs-unified-router.md) | Eight-object router plus packet/staging: 10 objects, 18 ABI records, 7 relocations; 8 PC/Q35 runs; each normal guest has 73 captures and 66 unified routes |
+| [Unified replacement guest](docs/native-vfs-unified-replace.md) | Nine-object router plus packet/staging: 11 objects, 20 ABI records, 8 relocations; 10 PC/Q35 runs; each normal guest has 78 captures, 77 selected returns, 71 routes and 142 staging calls |
+
+The router admits the bounded paths for numbers `0,1,3,8,17,18,32,33,72,77,257,292`.
+These are twelve routed numbers; their complete Linux syscall obligations
+remain `IN_PROGRESS`. The profile retains eight descriptors, two inodes,
+fcntl commands 0/1/2/1030, and one already mapped 4096-byte user window.
+The private 96-byte reply tail stays in kernel storage. Actual user access
+to that tail is refused in a separate guest diagnostic. General faultable
+user copying, process ownership, remaining syscall semantics and whole-kernel
+requirements remain open; full Linux acceptance is **HOLD**.
 
 ## Build and verify
 
@@ -271,7 +307,28 @@ The last command currently exits with status 2 (`HOLD`). It is a separate
 whole-project requirement, not the success status of the component tests.
 The source-bootstrap recipe and CI are in [docs/build.md](docs/build.md).
 
+The new VFS gates are separate from the default `make test` dependency graph.
+Their linked contracts give the required compiler paths and fresh output
+directory options:
+
+| Optional target | Contract |
+| --- | --- |
+| `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
+| `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
+| `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |
+| `test-linux-vfs-dispatch` | [Current unified host](docs/native-linux-vfs-replacement.md) |
+| `test-vfs-replace-syscalls` | [Replacement adapter](docs/native-vfs-replace-syscalls.md) |
+| `test-guest-native-vfs-unified-router`, `test-guest-native-vfs-unified-replace` | [Original guest](docs/native-vfs-unified-router.md), [replacement guest](docs/native-vfs-unified-replace.md) |
+
 ## Evidence and boundaries
+
+The default regression at public checkpoint `5139a71` completed with exit 0:
+170 test commands invoking 109 distinct Python test scripts. Its
+[complete local evidence](validation/default-test-public-20261208/) is separate
+from the earlier [62bce5 checkpoint](validation/default-test-20261208/).
+This qualifies that checkpoint's default dependency graph. Optional component
+gates, remote CI conclusions and the independent `full-acceptance` command
+retain their own evidence requirements.
 
 The initial native campaign passed 9,895 allocator ABI calls, including 32 fixed
 random traces, plus a separate guard-page campaign. Later commits add native
@@ -287,9 +344,9 @@ General process lifecycle, Linux ABI coverage, SMP integration, persistent
 filesystems, socket networking and the driver/platform matrix remain open.
 The source ledger records both native HIA and remaining non-HIA target files
 under `src`/`arch`; exact checkpoint counts are retained with each campaign.
-All 17 whole-system gates
-and 422 complete syscall-table obligations remain pending. Component success does not close those
-broader obligations. The exact source and CI receipts are linked from
+All 17 whole-system gates, 422 complete syscall-table obligations and 347
+source-family obligations remain pending. Component success does not close
+those broader obligations. The exact source and CI receipts are linked from
 [docs/implementation-status.md](docs/implementation-status.md).
 
 - [Initial audit and full target](docs/initial-audit.md)

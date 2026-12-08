@@ -74,9 +74,9 @@ import selection. That probe is not counted as independent file semantics.
 The first development run completed its operational checks but failed a new
 audit assertion that incorrectly required an import swap to change unrelocated
 text. The corrected assertion checks the changed object and actual linked
-caller code. The original failure was not relabeled. The later gate-to-link
-object-reread hardening proposal was not applied before the worker outage and
-is not represented as tested code in this publication.
+caller code. The original failure was not relabeled. Gate-to-link object
+hardening was not applied in that historical r2 run; the later completed
+snapshot qualification is recorded separately below.
 
 The execution filesystem became full and then offline before original reports
 and raw evidence could initially be archived. The four published source/test
@@ -118,7 +118,7 @@ This is an object-custody check. It does not prove compiler correctness,
 arbitrary object provenance or general memory ownership. It requires Linux
 memfd sealing and has no mutable-path fallback.
 
-## Remaining guest and Linux ABI work
+## Subsequent guest and Linux ABI composition
 
 The initial publication had **no completed guest campaign for the linked
 dispatcher**: the independent actual-exec fixture was still being implemented
@@ -136,8 +136,29 @@ entry, which sign-extends the low 32 bits before dispatch. The pinned
 [entry_SYSCALL_64 source](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/entry/entry_64.S)
 and [syscall_get_nr](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/syscall.h)
 establish that rule. A local raw Linux probe returned EBADF for both syscall 17
-and `(1 << 32) | 17` with FD -1. A separate request-normalization component is
-being prepared; it has not been adopted here.
+and `(1 << 32) | 17` with FD -1. The subsequent
+[Linux I/O adapter](native-linux-vfs-io.md) and
+[common raw-frame snapshot](native-linux-vfs-entry.md) now implement that
+normalization outside the retained providers. The
+[combined snapshot/I/O guest](native-linux-vfs-combo.md) qualifies their joint
+use before and after real exec. This original three-object dispatcher keeps
+its full-width contract and can receive the already canonical number.
+
+The [checked-subview compiler](native-hia-checked-subviews.md) subsequently
+enabled the [unified VFS router](native-linux-vfs-replacement.md) to import
+this complete three-object I/O bundle alongside the other retained providers.
+The latest host bundle has nine objects, seventeen ABI records and eight
+relocations, with exact 224/4192/9024 root lengths and a full u64 result.
+Its twelve routed numbers remain bounded syscall subsets. Immutable object
+snapshots and unchanged provider bodies remain required throughout the links.
+
+Actual execution is recorded separately: the
+[original unified guest r6](native-vfs-unified-router.md) uses the earlier
+eight-object router plus two helpers, while the
+[replacement guest](native-vfs-unified-replace.md) uses the nine-object router
+plus those helpers and exercises dup2/dup3 after exec. Their respective
+eight-run and ten-run receipts preserve distinct source/object identities;
+neither retroactively changes the original linked-I/O campaign's evidence.
 
 General faultable copying, arbitrary process and memory ownership, full
 syscall dispatch, remaining assembly entry/transport, all architectures and the

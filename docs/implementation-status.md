@@ -2,8 +2,96 @@
 
 The target remains the complete Linux 7.3.4 source, behavior, ABI, architecture
 and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
-gates and 422 x86 syscall-table obligations remain in scope. Full Linux acceptance
-is **HOLD**; no complete gate or syscall obligation has been marked verified.
+gates, 422 x86 syscall-table obligations and 347 source-family obligations remain
+in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
+syscall obligation has been marked verified.
+
+## December 8 sealed native VFS composition
+
+The native gate, ABI observer and linker now consume one immutable snapshot
+of each compiler output. Recorded compile hashes are checked before the Linux
+memfd inputs are sealed; the linker inherits those descriptors and complete
+relocated/loaded text remains checked. The
+[object-custody campaign](native-vfs-linked-io.md#immutable-objects-between-admission-and-linking)
+retains its real-link controls and
+[original evidence](../validation/native-object-binding-20261208/).
+This establishes the byte identity of admitted and linked objects within the
+recorded build, without extending compiler or memory-ownership claims.
+
+The [common Linux snapshot](native-linux-vfs-entry.md) preserves all raw160
+bytes and maps them into saved128 with signed-low32 syscall-number decoding.
+Its guards include the final exit call. The separate
+[common-entry/linked-I/O guest](native-linux-vfs-combo.md) and later unified
+guests exercise that path before and after real file-backed exec. Retained
+full-width provider interfaces are unchanged; the caller applies the Linux
+number rule before invoking them.
+
+The separately locked [checked-subview profile](native-hia-checked-subviews.md)
+derives bounded read-only or mutable ranges while retaining the original
+root/loan rules. Four native compiler generations match; older profiles still
+refuse the new operations. Its compiler campaign has its own
+[evidence](../validation/native-hia-checked-subviews-20261208/) and does not
+itself claim guest execution. The unified router adopts that compiler to pass
+exact provider views from three disjoint 224/4192/9024-byte roots. It ends
+the loans before reading the complete u64 reply and preserves the state pin32.
+
+| Host version | Native objects / ABI records / relocations | Directed / persistent / actual Linux calls | Evidence |
+| --- | --- | --- | --- |
+| Initial unified router | 7 / 13 / 6 | 772 / 242 / 242 | [First receipt](../validation/native-linux-vfs-dispatch-20261208/receipt.json) |
+| Ftruncate and duplicate-from-minimum extension | 8 / 15 / 7 | 1380 / 248 / 248 | [Second receipt](../validation/native-linux-vfs-fd-extensions-20261208/receipt.json) |
+| Dup2/dup3 replacement extension | 9 / 17 / 8 | 2138 / 261 / 261 | [Third receipt](../validation/native-linux-vfs-replacement-20261208/receipt.json) |
+
+These are successive versions of shared coverage, not disjoint totals. The
+latest [host router](native-linux-vfs-replacement.md) also checks 1917 directed
+cases with independent Python oracles, all eight live/closed Linux descriptors
+with 4176 cursor/flag probes, 59 protected-memory cases, 20 normally returning
+incorrect routers and five compile refusals. Every host receipt reports zero
+guest executions. The [native replacement adapter](native-vfs-replace-syscalls.md)
+has separate 7427-call directed and 399-call persistent/Linux qualification;
+the router imports its unchanged saved128/reply96/state8992 body.
+
+| Actual PC/Q35 guest profile | Frozen composition and observations |
+| --- | --- |
+| [Original unified guest r6](native-vfs-unified-router.md) | Eight-object router plus packet/staging: 10 objects, 18 ABI records, 7 relocations. Eight runs; each normal guest has 73 captures, 72 selected returns, 66 routes, 132 staging calls and 264 immediate stage records. [Evidence](../validation/native-vfs-unified-router-20261208/) |
+| [Unified replacement guest](native-vfs-unified-replace.md) | Nine-object router plus packet/staging: 11 objects, 20 ABI records, 8 relocations. Ten runs; each normal guest has 78 captures, 77 selected returns, 71 routes, 142 staging calls and 284 immediate stage records. [Evidence](../validation/native-vfs-unified-replace-20261208/) |
+
+The replacement guest's identical ELF executes on Linux and observes the
+post-exec sequence dup3/GETFD/dup2/GETFD/close with full results 6/1/6/0/0.
+Independent complete-state receipts cover final-target OFD release, shared
+references and flag changes. Its omit-dup2 control returns full-width -38 and
+reaches the exact user failure with the required state/reply differences.
+Both guest profiles retain the large result 4294967309, incorrect half-page
+copy controls and a real CPL3 refusal of the private reply page. That page-fault
+diagnostic establishes fixed mapping isolation, not faultable-copy recovery.
+
+The current router admits numbers `0,1,3,8,17,18,32,33,72,77,257,292` within
+the retained eight-descriptor, two-inode, fixed 4096-byte user-window profile.
+Fcntl commands remain 0/1/2/1030. All twelve corresponding syscall rows remain
+`IN_PROGRESS`; no complete Linux obligation is closed by routing a number.
+The host Linux comparator retains the explicit seek-origin and inode-capacity
+limits, including the preserved original SEEK_DATA discrepancy. The guests
+use private kernel staging and already mapped user storage. General faultable
+user copying, process/concurrent ownership, exec/exit integration beyond the
+qualified paths, remaining assembly transport and broader syscall behavior
+remain open.
+
+### Default regression checkpoint
+
+The default `make test` at public commit `5139a71` completed with exit 0,
+running 170 test commands and 109 distinct Python test scripts. Its
+[complete checkpoint archive](../validation/default-test-public-20261208/)
+retains 2968 original files: 279949212 uncompressed bytes in an 1866556-byte
+archive, SHA256
+`416bfdc09c329b65df94451c218300f49020fb258220aca84b7efdc8f3ed0624`.
+The earlier [62bce5 default-test receipt](../validation/default-test-20261208/)
+remains unchanged.
+
+The default graph includes closure-validator and inventory tests. It does not
+execute the independent `full-acceptance` command or the separately named
+object-snapshot, checked-subview, common-entry, unified-host, replacement-adapter
+and unified-guest gates. Their own completed local receipts remain necessary.
+Neither the default pass nor these component passes assert remote CI success
+or alter the **17 / 422 / 347** pending full-target obligations and **HOLD**.
 
 ## December 7 continued native integration
 

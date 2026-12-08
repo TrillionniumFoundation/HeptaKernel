@@ -1,7 +1,10 @@
 # Unified native Linux VFS dispatcher
 
-This page records the first seven-object version, commit
-`d68fe2df124a2492212e0862efa40d16dc1e3609`, and its preserved evidence.
+This page records the first seven-object version and its preserved evidence.
+The authoring receipt names local commit
+`d68fe2df124a2492212e0862efa40d16dc1e3609`; its independently repeated public
+checkpoint is [8bb3cb0](https://github.com/TrillionniumFoundation/HeptaKernel/commit/8bb3cb0c53ba9d3eadafdafe1f862fca07098b54).
+Use that public checkpoint to reproduce the seven-object version.
 The later [descriptor and truncate extension](native-linux-vfs-fd-extensions.md)
 adds existing providers while retaining the same three-root ABI and u64 result.
 

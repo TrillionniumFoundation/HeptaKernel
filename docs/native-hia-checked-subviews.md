@@ -6,8 +6,12 @@ original Core, scalar-link, borrowed-view and kernel compiler locks remain
 unchanged. Existing profile headers refuse the new operations.
 
 Native HIA can now pass request128 from call224, or state8992 from state9024,
-to an unchanged imported owner. This qualification has no guest executions;
-unified VFS dispatch and full Linux acceptance remain **HOLD**.
+to an unchanged imported owner. This compiler qualification has no guest
+executions of its own. Subsequent adoption is recorded by the
+[unified host router](native-linux-vfs-replacement.md),
+[original unified guest](native-vfs-unified-router.md) and
+[replacement guest](native-vfs-unified-replace.md), each with its own frozen
+inputs and observations. Full Linux acceptance remains **HOLD**.
 
 ## Operations and capabilities
 

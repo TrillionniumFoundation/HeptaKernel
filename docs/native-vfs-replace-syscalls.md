@@ -4,9 +4,12 @@
 `dup2` and `dup3`. One native HIA call decodes the saved request, validates the
 canonical ownership graph, plans replacement, publishes the descriptor and
 sidecar, adjusts OFD references, and returns a normalized reply. It compiles
-with the unchanged locked Core v8 compiler. This is a qualified host adapter;
-its integration into the shared native router and the actual-exec guest is a
-separate step. Full Linux acceptance remains `HOLD`.
+with the unchanged locked Core v8 compiler. This page records the adapter's
+host qualification. Subsequent integration has separate evidence in the
+[unified native router](native-linux-vfs-replacement.md) and
+[actual-exec replacement guest](native-vfs-unified-replace.md); those later
+campaigns retain their own source and object identities. Full Linux acceptance
+remains `HOLD`.
 
 ## Interface and ownership
 
@@ -27,8 +30,9 @@ The saved request uses the existing raw-frame layout: number at byte 0, oldfd at
 dup3 flags use their low 32 bits. Dup2 ignores the flags register. The native
 test also provides 32 real bytes after the 8992-byte state prefix, as in the
 9024-byte I/O owner layout, and checks all 32 bytes after every adapter call.
-Passing length 9024 directly is rejected. A future caller must derive a real
-8992-byte subview rather than inventing a length or sharing mutable roots.
+Passing length 9024 directly is rejected. The subsequent unified router derives
+a checked 8992-byte subview and ends its loan before reading the full reply;
+all mutable roots must still be independently valid and disjoint.
 
 `tests/vfs_replace_syscall_support.py:binding()` checks the complete appended
 owner closure against `src/vfs_open_owner.hepta` SHA-256

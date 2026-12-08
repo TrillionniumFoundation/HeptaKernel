@@ -1,7 +1,8 @@
 # Native unified VFS: truncate and duplicate-from-minimum
 
-This page records commit `752fcbe2f190c5695dc56131838bba20846b2d1d` and its
-preserved eight-object evidence. The later
+This page records the preserved eight-object evidence. The authoring receipt
+names local commit `752fcbe2f190c5695dc56131838bba20846b2d1d`; the independently
+repeated public checkpoint is [dbb7392](https://github.com/TrillionniumFoundation/HeptaKernel/commit/dbb739257033c7de693089daca16e34ac83bdee2). The later
 [replacement extension](native-linux-vfs-replacement.md) adds the retained
 dup2/dup3 adapter to the same public interface.
 
@@ -50,8 +51,10 @@ provider's unsupported-command behavior.
 
 ## Qualification
 
-The existing `build-linux-vfs-dispatch` and `test-linux-vfs-dispatch` targets
-now build this version. They require the same qualified Core, borrowed-view
+At public checkpoint `dbb7392`, `build-linux-vfs-dispatch` and
+`test-linux-vfs-dispatch` build this eight-object version. On later commits,
+the same targets use the current router and provider set. To reproduce these
+historical counts, use that commit with the qualified Core, borrowed-view
 and checked-subview compilers and a fresh output directory:
 
 ```sh

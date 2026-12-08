@@ -1,5 +1,12 @@
 # Native unified VFS routing with a private staging arena
 
+This page records the original r6 campaign. Its authoring receipts name local
+router commit `752fcbe2` and guest commit `d466b624`; the independently repeated
+public checkpoint is [3b1032a](https://github.com/TrillionniumFoundation/HeptaKernel/commit/3b1032ae262ed984abc14fbad2422170d06740a5). Its eight-object base and ten-object guest
+counts are historical. The later
+[replacement guest](native-vfs-unified-replace.md) records the nine-object
+base and actual post-exec dup2/dup3 calls separately.
+
 This independent actual-guest profile composes the common Linux raw-frame
 snapshot, the eight-object native unified VFS router, the existing native
 open-packet constructor, and native user-page staging. It closes the
@@ -173,6 +180,10 @@ identity is reread. Controls retain their compilation hashes and use the
 same admission/link process. Bundle counts are checked against the current
 production builder receipt plus the two fixed helpers, so adding a retained
 provider does not silently inherit an obsolete seven-object assumption.
+
+Use public checkpoint `3b1032a` to reproduce the r6 object counts. Running the
+same target on a later commit uses the current provider bundle and checks its
+counts from that build's receipt; it retains this workload's separate scope.
 
 ```sh
 make test-guest-native-vfs-unified-router \
