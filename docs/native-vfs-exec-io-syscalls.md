@@ -1,5 +1,18 @@
 # Native execution-pin read/write after actual file exec
 
+## Current compatibility gaps
+
+A subsequent [numerical-address and cursor-order audit](native-vfs-io-error-order-audit.md)
+records 24 discrepancies in 76 actual Linux comparisons for this unchanged
+source. A canonical unmapped buffer combined with a positive shared-cursor
+overflow returns EFAULT before Linux's EINVAL; zero-length calls in the reserved
+top user page are admitted where Linux returns EFAULT. These are return-value
+compatibility gaps; all observed refusal paths preserved user/state bytes.
+The earlier host/guest results below retain their original limited input scope.
+Repair and separate guest requalification remain pending.
+
+## Completed bounded guest campaign
+
 The previously host-qualified `src/x86_vfs_exec_io_syscalls.hepta` now executes
 after an actual file-backed `execve` through the native raw SYSCALL capture and
 selected-frame return path. The complete campaign passes on QEMU PC and Q35.

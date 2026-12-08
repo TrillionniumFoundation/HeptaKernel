@@ -186,6 +186,9 @@ preserving every pin byte. Its host campaign was also rerun successfully:
 3195 full-state cases, 30 protected-memory calls, 11 compiled controls and 432
 Linux I/O comparisons. The earlier failed fixture remains retained separately.
 See [native execution-pin I/O after actual exec](docs/native-vfs-exec-io-syscalls.md).
+A later [sequential-I/O audit](docs/native-vfs-io-error-order-audit.md) records
+unrepaired numerical-address and shared-cursor error-order gaps outside that
+campaign's input set; the production source and original evidence are preserved.
 
 The positional owner now also runs after actual exec: 18 PC/Q35 runs qualify
 native `pread64`/`pwrite64`, R10 offsets, preserved shared cursors, append and

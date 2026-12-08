@@ -1103,6 +1103,12 @@ All whole-Linux gates remain HOLD.
 
 ## Execution-pin positional I/O: native owner and actual exec
 
+The earlier sequential entry has a separately retained
+[error-order audit](native-vfs-io-error-order-audit.md): 100 native calls and 76
+actual Linux comparisons expose 24 numerical-address/shared-cursor differences.
+The pure/read-only admission repair and its guest requalification are still
+pending. No earlier limited campaign is reclassified as full compatibility.
+
 The new 9024-byte positional owner reads the original R10 argument and performs
 descriptor, numerical-user, positive-offset, mapped-window, graph and pin checks
 before direct transfer/publication. All FD/OFD and pin bytes remain unchanged;
