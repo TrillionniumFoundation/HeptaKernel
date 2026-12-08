@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Execute native 9024-byte I/O against original native graph/pin/I/O helpers."""
+"""Execute sequential-I/O v2 against native owners and real Linux syscalls."""
 from __future__ import annotations
 import argparse
 import contextlib
@@ -16,6 +16,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
@@ -23,9 +24,12 @@ import test_x86_vfs_io_syscalls as prior
 from test_pmm_multi_arena import compile_hia,text_bytes
 from vfs_exec_io_syscall_support import SOURCE,EXEC,binding,bodies,exact,original_pin_source,original_graph_source
 import vfs_io_syscall_support as io_binding
+from test_x86_vfs_fcntl_syscalls import raw_syscall
 
 BASE,HIGH,U64,PAGE=prior.BASE,prior.HIGH,prior.U64,prior.PAGE
 PIN_MAGIC=3544385981132393288
+USER_MAX=(1<<47)-4096
+POSITION_MAX=(1<<63)-1
 invoke,words,get,saved,layout,load,sha=prior.invoke,prior.words,prior.get,prior.saved,prior.layout,prior.load,prior.sha
 
 
@@ -62,7 +66,7 @@ def model_pin_bits(state):
     return int(valid)|(2 if writer else 0)
 
 
-def reference(functions,q,user,state,counters):
+def reference(functions,q,user,state,counters,scalar):
     if(len(q),len(user),len(state))!=(128,4096,9024):return -5,user,state
     nr,rawfd,address,count=(get(q,at)for at in(0,24,32,40));fd=rawfd&0xffffffff
     if nr>1:return -38,user,state
@@ -72,9 +76,12 @@ def reference(functions,q,user,state,counters):
     assert after==state[:256]
     if code:return -5,user,state
     if get(reply,8):return prior.original.signed(get(reply,8)),user,state
-    counters['admit']+=1
-    admitted=functions['admit'](nr,address,count,BASE,4096)
-    if admitted>4096:return prior.original.signed(admitted),user,state
+    # Independent unbounded Python arithmetic models the fixed address profile,
+    # not the former mapped-window helper or a host-dependent LA57 constant.
+    scalar['numeric_range']+=1
+    if address+count>USER_MAX:return -14,user,state
+    scalar['profile_count_bound']+=1
+    if count>4096:return -22,user,state
     counters['graph']+=1
     valid,empty,prefix=invoke(functions['graph'],b'',b'',state[:8992])
     assert empty==b'' and prefix==state[:8992] and valid in(0,1)
@@ -82,6 +89,13 @@ def reference(functions,q,user,state,counters):
     counters['pin']+=1;bits=pin_bits(functions['pin'],state)
     assert bits==model_pin_bits(state)
     if bits!=1:return -5,user,state
+    scalar['validated_cursor_headroom']+=1
+    obj=get(state,32*fd+8);assert 1<=obj<=8
+    cursor=get(state,384+48*(obj-1)+16);assert cursor<=POSITION_MAX
+    if cursor+count>POSITION_MAX:return -22,user,state
+    counters['admit']+=1
+    admitted=functions['admit'](nr,address,count,BASE,4096)
+    if admitted>4096:return prior.original.signed(admitted),user,state
     counters['io']+=1
     value,after_user,after_prefix=invoke(functions['io'],q,user,state[:8992])
     return value,after_user,after_prefix+state[8992:]
@@ -89,9 +103,10 @@ def reference(functions,q,user,state,counters):
 
 def campaign(fn,functions):
     groups={};counters={name:0 for name in functions};calls=0;results={}
+    scalar={name:0 for name in('numeric_range','profile_count_bound','validated_cursor_headroom')}
     def check(q,state,group,user=PAGE):
         nonlocal calls
-        expected=reference(functions,q,user,state,counters);actual=invoke(fn,q,user,state)
+        expected=reference(functions,q,user,state,counters,scalar);actual=invoke(fn,q,user,state)
         assert actual==expected,(group,[get(q,i)for i in(0,24,32,40)]if len(q)>=48 else len(q),expected[0],actual[0])
         result,after_user,after_state=actual
         assert after_state[8992:]==state[8992:]
@@ -121,11 +136,21 @@ def campaign(fn,functions):
     for active,epoch,version,nr,count in itertools.product((0,1,2),(0,1,U64),(0,1,U64),(0,1),(0,1)):
         model=layout(mode=1 if active==1 else 3,cursor=(1<<63)-1)
         check(saved(nr,0,BASE,count),state_of(model,active,epoch,version),'pin-epoch-and-cursor-order')
+    for nr,mode,fd,cursor,address,count in itertools.product((0,1),(1,2,3),(0,U64),
+        (0,POSITION_MAX-4095,POSITION_MAX),(0,BASE,USER_MAX-4096,USER_MAX-4095,USER_MAX,USER_MAX+1,U64-2),
+        (0,1,4096,4097,U64)):
+        check(saved(nr,fd,address,count),state_of(layout(mode=mode,cursor=cursor)),
+              'numeric-count-cursor-crossed-boundaries')
+    maximum=state_of(layout(cursor=POSITION_MAX))
+    damaged=(maximum,with_word(maximum,8992,0),state_of(layout(cursor=POSITION_MAX),1),
+        with_word(maximum,424,9),with_word(maximum,8,9),with_word(maximum,8,U64),with_word(maximum,24,1))
+    for state,nr,address,count in itertools.product(damaged,(0,1),(0,1,BASE,USER_MAX+1,U64),(0,1,4096,4097)):
+        check(saved(nr,0,address,count),state,'v2-malformed-graph-pin-error-precedence')
     for nr in(2,3,8,72,U64,HIGH,HIGH|1,0x40000000):check(saved(nr),good,'unsupported-full-number')
     for q,u,s in((saved()[:-1],PAGE,good),(saved()+b'x',PAGE,good),(saved(),PAGE[:-1],good),
         (saved(),PAGE+b'x',good),(saved(),PAGE,good[:-1]),(saved(),PAGE,good+b'x'),(saved(),PAGE,good[:8992])):
         check(q,s,'view-shapes',u)
-    return dict(calls=calls,groups=groups,results=results,native_oracle_calls=counters,
+    return dict(calls=calls,groups=groups,results=results,native_oracle_calls=counters,scalar_model_stage_calls=scalar,
       original_pin_model_comparisons_within_campaign=counters['pin'],all_pin_bytes_unchanged=True,
       full_state_bytes=9024,user_bytes=4096)
 
@@ -153,15 +178,50 @@ def mutations(source):
       'zero-count-skips-writer-invariant':('vfs_exec_io_syscalls',
         'writers_busy:bool = call(writers_s,writers_inode) {"function":"eio_writable"}',
         'writers_found:bool = call(writers_s,writers_inode) {"function":"eio_writable"}\n  writers_zero:u64 = const() {"value":0}\n  writers_nonempty:bool = compare.ne(writers_count,writers_zero)\n  writers_busy:bool = bool.and(writers_found,writers_nonempty)',saved(0,0,0,0),writer),
+      'skip-numeric-range':('vfs_exec_io_syscalls',
+        'numeric_good:bool = call(numeric_address,numeric_count) {"function":"eio_user_range"}',
+        'numeric_good:bool = const() {"value":true}',saved(0,0,USER_MAX+1,0),good),
+      'numeric-limit-includes-top-page':('eio_user_range',
+        'limit:u64 = const() {"value":140737488351232}',
+        'limit:u64 = const() {"value":140737488355328}',saved(0,0,USER_MAX+1,0),good),
+      'numeric-limit-is-exclusive':('eio_user_range',
+        'inside:bool = compare.le(address,limit)',
+        'inside:bool = compare.lt(address,limit)',saved(0,0,USER_MAX,0),good),
+      'numeric-range-ignores-count':('eio_user_range',
+        'fits:bool = compare.le(count,room)',
+        'fits:bool = const() {"value":true}',saved(0,0,BASE,U64),good),
+      'numeric-range-ignores-wrap':('eio_user_range',
+        'inside:bool = compare.le(address,limit)',
+        'inside:bool = const() {"value":true}',saved(0,0,U64,1),badmagic),
+      'skip-cursor-headroom':('vfs_exec_io_syscalls',
+        'position_good:bool = call(position_s,position_fd,position_count) {"function":"eio_cursor_headroom"}',
+        'position_good:bool = const() {"value":true}',saved(0,0,0,1),state_of(layout(cursor=POSITION_MAX))),
+      'cursor-headroom-reads-mode':('eio_cursor_headroom',
+        'start_sixteen:u64 = const() {"value":16}',
+        'start_sixteen:u64 = const() {"value":24}',saved(0,0,0,1),state_of(layout(cursor=POSITION_MAX))),
     }
     # These controls preserve native error returns while moving the pin read
     # ahead of an established Linux-facing admission stage.
-    for name,stage,q in(('pin-before-fd','route',saved(0,8)),('pin-before-user','admit',saved(0,0,1<<47,0))):
+    for name,stage,q in(('pin-before-fd','route',saved(0,8)),('pin-before-user','numeric',saved(0,0,1<<47,0))):
         body=functions['vfs_exec_io_syscalls'];line=next(s for s in body.splitlines(True)if s.startswith('block '+stage+'('))
         args=line[line.index('(')+1:line.index(')')]
         early_args=','.join('early_'+p for p in args.split(','));names=','.join('early_'+p.split(':')[0]for p in args.split(','))
         insert='block '+stage+'('+early_args+')\n  early_valid:bool = call(early_'+stage+'_s) {"function":"eio_pin_valid"}\n  branch early_valid '+stage+'_after('+names+') internal()\nblock '+stage+'_after('+args+')\n'
         specs[name]=('vfs_exec_io_syscalls',line,insert,q,badmagic)
+    # A normal-return control demonstrates why mapped admission cannot move
+    # ahead of graph/pin validation or the read-only position preflight.
+    body=functions['vfs_exec_io_syscalls']
+    line=next(s for s in body.splitlines(True)if s.startswith('block state('))
+    args=line[line.index('(')+1:line.index(')')]
+    early_args=','.join('early_'+p for p in args.split(','))
+    names=','.join('early_'+p.split(':')[0]for p in args.split(','))
+    insert='block state('+early_args+')\n'
+    insert+='  early_base:u64 = const() {"value":6291456}\n  early_span:u64 = const() {"value":4096}\n'
+    insert+='  early_result:u64 = call(early_state_nr,early_state_address,early_state_count,early_base,early_span) {"function":"guest_io_admit"}\n'
+    insert+='  early_good:bool = compare.le(early_result,early_span)\n'
+    insert+='  branch early_good state_after('+names+') refused(early_result)\nblock state_after('+args+')\n'
+    specs['mapped-window-before-graph']=('vfs_exec_io_syscalls',line,insert,saved(0,0,0,1),badmagic)
+    specs['mapped-window-before-cursor']=('vfs_exec_io_syscalls',line,insert,saved(0,0,0,1),state_of(layout(cursor=POSITION_MAX)))
     result={}
     for name,(function,old,new,q,state)in specs.items():
         body=functions[function];changed=exact(body,old,new);assert source.decode().count(body)==1
@@ -213,7 +273,13 @@ def guards(fn):
             (state_of(layout(mode=1,cursor=6),1),saved(),0),
             (writer_state(),saved(0,0,0,0),-5),
             (with_word(state_of(layout(mode=1),1),9016,9),saved(),-5),
-            (state_of(layout(mode=1),1),saved(1),-9)):
+            (state_of(layout(mode=1),1),saved(1),-9),
+            (state_of(layout(cursor=POSITION_MAX)),saved(0,0,0,1),-22),
+            (state_of(layout(cursor=POSITION_MAX)),saved(1,0,1,4096),-22),
+            (state_of(layout(cursor=POSITION_MAX)),saved(0,0,U64,1),-14),
+            (state_of(layout()),saved(0,0,USER_MAX+1,0),-14),
+            (with_word(state_of(layout(cursor=POSITION_MAX)),424,9),saved(0,0,0,1),-5),
+            (with_word(state_of(layout(cursor=POSITION_MAX)),8,U64),saved(0,0,0,1),-5)):
             qs=Buffer(q,True);ss=Buffer(state,True)
             try:
                 assert C.c_int32(fn(qs.ptr,128,dead.ptr,4096,ss.ptr,9024)).value==wanted
@@ -263,17 +329,70 @@ def linux_child(shared):
     print(json.dumps(report,sort_keys=True))
 
 
+def linux_order_child(shared):
+    """Re-run every historical disagreement and crossed boundary on Linux.
+
+    The historical audit remains unchanged and continues to require its old
+    native-text hash. Here only its input generator is reused; actual Linux
+    syscalls, complete before/after states and the new object decide success.
+    """
+    from audit_vfs_io_error_order import cases as historical_cases
+    fn,raw=load(shared),raw_syscall()
+    cases=list(historical_cases());historical_count=len(cases)
+    assert historical_count==76
+    for nr,append,span,address in itertools.product((0,1),(0,1024),
+        ((POSITION_MAX,1),(POSITION_MAX-4095,4096)),
+        (USER_MAX-4096,USER_MAX-4095,USER_MAX-1,USER_MAX)):
+        cursor,count=span
+        cases.append(dict(group='inclusive-numeric-end-before-cursor-overflow',nr=nr,
+          append=append,cursor=cursor,address=address,count=count,mode=3,badfd=False))
+    rows=[]
+    with tempfile.TemporaryDirectory(prefix='hepta-io-order-v2-')as temporary:
+        path=Path(temporary)/'regular-file'
+        for index,case in enumerate(cases):
+            model=layout(mode=case['mode'],append=case['append'],cursor=case['cursor'])
+            state=state_of(model);backing=bytes(model.inodes[0][2][:model.inodes[0][1]])
+            path.write_bytes(backing)
+            fd=os.open(path,(case['mode']-1)|case['append']);alias=os.dup(fd)
+            try:
+                assert raw(8,fd,case['cursor'],0)==case['cursor']
+                logical_fd=U64 if case['badfd']else 0
+                request=saved(case['nr'],logical_fd,case['address'],case['count'])
+                native,after_user,after_state=invoke(fn,request,PAGE,state)
+                memory=C.create_string_buffer(PAGE,4096)
+                address=C.addressof(memory)if case['address']==BASE else case['address']
+                linux=raw(case['nr'],U64 if case['badfd']else fd,address,case['count'])
+                assert native==linux,(index,case,native,linux)
+                assert native<=0 and(after_user,after_state)==(PAGE,state)
+                assert memory.raw==PAGE and path.read_bytes()==backing
+                assert raw(8,fd,0,1)==raw(8,alias,0,1)==case['cursor']
+                rows.append(dict(case,origin='historical-audit'if index<historical_count else'new-boundary',
+                  request_hex=request.hex(),hia_result=native,linux_result=linux,
+                  state_before_sha256=sha(state),state_after_sha256=sha(after_state),
+                  user_before_sha256=sha(PAGE),user_after_sha256=sha(after_user),
+                  raw_linux_user_sha256=sha(memory.raw),backing_sha256=sha(backing),
+                  shared_cursor_after=case['cursor'],pin32_unchanged=True))
+            finally:os.close(alias);os.close(fd)
+    print(json.dumps(dict(status='PASS',linux_release=os.uname().release,
+      actual_native_calls=len(rows),actual_linux_io_calls=len(rows),differential_mismatches=0,
+      historical_audit_cases=historical_count,new_inclusive_end_cases=len(rows)-historical_count,
+      rows=rows,complete_before_after_hashes=True,all_file_user_state_and_cursor_bytes_unchanged=True,
+      scope='fixed four-level numerical range and signed shared-cursor error precedence; not general faultable copying'),sort_keys=True))
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--compiler',type=Path);ap.add_argument('--kernel-compiler-dir',type=Path)
-    ap.add_argument('--output',type=Path);ap.add_argument('--guard-worker',type=Path);ap.add_argument('--linux-child',type=Path);args=ap.parse_args()
+    ap.add_argument('--output',type=Path);ap.add_argument('--guard-worker',type=Path);ap.add_argument('--linux-child',type=Path)
+    ap.add_argument('--linux-order-child',type=Path);args=ap.parse_args()
     if args.guard_worker:print(json.dumps(guards(load(args.guard_worker))));return
     if args.linux_child:linux_child(args.linux_child);return
+    if args.linux_order_child:linux_order_child(args.linux_order_child);return
     if not args.compiler or not args.kernel_compiler_dir or not args.output:ap.error('compiler, kernel compiler directory and output required')
     compiler=args.compiler.resolve();kernel=args.kernel_compiler_dir.resolve()/'compiler-rebuilt-2';out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
     for path,lock in((compiler,'hia-toolchain-lock.json'),(kernel,'hia-kernel-toolchain-lock.json')):
         assert sha(path.read_bytes())==json.loads((ROOT/'compatibility'/lock).read_bytes())['compiler_sha256']
     paths={SOURCE,EXEC,io_binding.SOURCE,io_binding.OWNER,io_binding.ROUTE,io_binding.ADMIT,io_binding.LIFECYCLE,compiler,kernel,
-      ROOT/'compatibility/hia-toolchain-lock.json',ROOT/'compatibility/hia-kernel-toolchain-lock.json'}
+      ROOT/'compatibility/hia-toolchain-lock.json',ROOT/'compatibility/hia-kernel-toolchain-lock.json',ROOT/'tests/audit_vfs_io_error_order.py'}
     paths.update(Path(m.__file__).resolve()for m in tuple(sys.modules.values())if getattr(m,'__file__',None)and Path(m.__file__).resolve().is_relative_to(ROOT))
     frozen={str(p):sha(p.read_bytes())for p in sorted(paths)}
     for path in paths:
@@ -282,7 +401,7 @@ def main():
     def tools():
         found={'python':Path(sys.executable).resolve(),**{name:Path(shutil.which(name)).resolve()for name in('ld','nm','objcopy')}}
         return{name:dict(path=str(p),sha256=sha(p.read_bytes()))for name,p in found.items()}
-    execution=tools();report=dict(schema='heptakernel.native-vfs-exec-io-syscalls.v1',status='FAIL',inputs=frozen,
+    execution=tools();report=dict(schema='heptakernel.native-vfs-exec-io-syscalls.v2',status='FAIL',inputs=frozen,
       source_binding=binding(),execution_tools=execution,controls={},full_linux_acceptance='HOLD',
       active_writer_invariant_is_explicit_profile_strengthening=True,faultable_user_copy=False)
     def build(data,name,cc=compiler,symbol='f0',raw=False):
@@ -308,7 +427,8 @@ def main():
         report.update(native=meta,originals=originals,original_pin_helpers=list(pin_names),campaign=campaign(fn,functions))
         print('native full state/user and original raw-pointer pin comparison PASS',flush=True)
         for name,command in(('guards',[sys.executable,'-I','-S','-B',__file__,'--guard-worker',str(out/'exec-io.so')]),
-            ('linux_reference',[sys.executable,'-I','-S','-B',__file__,'--linux-child',str(out/'exec-io.so')])):
+            ('linux_reference',[sys.executable,'-I','-S','-B',__file__,'--linux-child',str(out/'exec-io.so')]),
+            ('linux_error_order',[sys.executable,'-I','-S','-B',__file__,'--linux-order-child',str(out/'exec-io.so')])):
             result=subprocess.run(command,capture_output=True,text=True,timeout=60)
             (out/(name+'.stdout')).write_text(result.stdout);(out/(name+'.stderr')).write_text(result.stderr)
             assert result.returncode==0,(name,result.returncode,result.stderr);report[name]=json.loads(result.stdout)
@@ -321,6 +441,7 @@ def main():
         report.update(status='PASS',all_inputs_reread=True)
     finally:(out/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
     print(json.dumps(dict(status=report['status'],campaign=report['campaign'],guard_calls=report['guards']['calls'],
-      compiled_controls=len(report['controls']),linux_io_calls=report['linux_reference']['matching_raw_io_calls'])),flush=True)
+      compiled_controls=len(report['controls']),linux_io_calls=report['linux_reference']['matching_raw_io_calls'],
+      linux_error_order_calls=report['linux_error_order']['actual_linux_io_calls'])),flush=True)
 
 if __name__=='__main__':main()

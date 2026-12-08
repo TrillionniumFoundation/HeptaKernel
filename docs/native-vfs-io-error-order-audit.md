@@ -6,6 +6,11 @@ This record preserves failing observations and a repair design. It is not a
 qualification result or evidence that the repair has run in a guest. Full Linux
 acceptance remains **HOLD**.
 
+The subsequent [sequential v2 qualification](native-vfs-exec-io-v2-syscalls.md)
+repairs these two errors and replays all 76 inputs through real Linux and the
+new native owner with zero disagreements. This audit and its archived original
+source, object and failing results remain unchanged historical evidence.
+
 ## Reproduced production behavior
 
 `tests/audit_vfs_io_error_order.py` compiled the unmodified production HIA with

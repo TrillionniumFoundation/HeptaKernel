@@ -7,12 +7,23 @@ is **HOLD**; no complete gate or syscall obligation has been marked verified.
 
 ## December 7 continued native integration
 
+The sequential-I/O v2 owner corrects the two reproduced numerical-address and
+shared-cursor error-order gaps. Its host campaign checks 4,735 complete state
+transitions, 36 protected-memory calls, 20 compiled controls, 432 existing Linux
+comparisons and 108 error-order comparisons including all 76 historical inputs.
+The new 30-run actual-exec campaign, the existing 12-run sequential campaign and
+the regenerated positional owner's 18-run guest campaign pass. The original
+audit failures remain retained. See [the v2 contract](native-vfs-exec-io-v2-syscalls.md).
+
 The combined native openat/positional workload now has a Make target and a
 required step in the positional-I/O workflow. Fresh integration executions
 pass six PC/Q35 cases: two normal guests and four attributable compiled
 controls. Complete shared-state handoff checks cover openat publications
 consumed by pread64/pwrite64 before and after actual exec. See
 [the combined contract](native-vfs-exec-open-pio-syscalls.md).
+The six joint cases were rerun after adopting v2; new original evidence in
+`validation/native-vfs-exec-open-pio-v2-20261208/` binds the changed positional
+object. Earlier successful reports keep their original object identities.
 
 The separate corrected-QEMU page-fault campaign was also rerun on this tree.
 Its 50 executions retain 32 corrected-runtime passes, 16 detected compiled

@@ -205,17 +205,18 @@ block route(route_q:readbuf,route_u:mutbuf,route_s:mutbuf,route_nr:u64)
   route_error:u64 = call(route_s,route_fd,route_nr) {"function":"io_fd_route"}
   route_zero:u64 = const() {"value":0}
   route_good:bool = compare.eq(route_error,route_zero)
-  branch route_good admit(route_q,route_u,route_s,route_nr,route_fd) refused(route_error)
-block admit(admit_q:readbuf,admit_u:mutbuf,admit_s:mutbuf,admit_nr:u64,admit_fd:u64)
-  admit_address_at:usize = const() {"value":32}
-  admit_count_at:usize = const() {"value":40}
-  admit_address:u64 = call(admit_q,admit_address_at) {"function":"read_request_u64"}
-  admit_count:u64 = call(admit_q,admit_count_at) {"function":"read_request_u64"}
-  admit_base:u64 = const() {"value":6291456}
-  admit_span:u64 = const() {"value":4096}
-  admit_result:u64 = call(admit_nr,admit_address,admit_count,admit_base,admit_span) {"function":"guest_io_admit"}
-  admit_good:bool = compare.le(admit_result,admit_span)
-  branch admit_good state(admit_u,admit_s,admit_nr,admit_fd,admit_address,admit_count) refused(admit_result)
+  branch route_good numeric(route_q,route_u,route_s,route_nr,route_fd) refused(route_error)
+block numeric(numeric_q:readbuf,numeric_u:mutbuf,numeric_s:mutbuf,numeric_nr:u64,numeric_fd:u64)
+  numeric_address_at:usize = const() {"value":32}
+  numeric_count_at:usize = const() {"value":40}
+  numeric_address:u64 = call(numeric_q,numeric_address_at) {"function":"read_request_u64"}
+  numeric_count:u64 = call(numeric_q,numeric_count_at) {"function":"read_request_u64"}
+  numeric_good:bool = call(numeric_address,numeric_count) {"function":"eio_user_range"}
+  branch numeric_good bounded(numeric_u,numeric_s,numeric_nr,numeric_fd,numeric_address,numeric_count) fault()
+block bounded(bounded_u:mutbuf,bounded_s:mutbuf,bounded_nr:u64,bounded_fd:u64,bounded_address:u64,bounded_count:u64)
+  bounded_limit:u64 = const() {"value":4096}
+  bounded_good:bool = compare.le(bounded_count,bounded_limit)
+  branch bounded_good state(bounded_u,bounded_s,bounded_nr,bounded_fd,bounded_address,bounded_count) invalid()
 block state(state_u:mutbuf,state_s:mutbuf,state_nr:u64,state_fd:u64,state_address:u64,state_count:u64)
   state_valid:bool = call(state_s) {"function":"lc_state_valid"}
   branch state_valid pin(state_u,state_s,state_nr,state_fd,state_address,state_count) internal()
@@ -226,7 +227,16 @@ block writers(writers_u:mutbuf,writers_s:mutbuf,writers_nr:u64,writers_fd:u64,wr
   writers_at:u64 = const() {"value":9008}
   writers_inode:u64 = call(writers_s,writers_at) {"function":"lc_state_at"}
   writers_busy:bool = call(writers_s,writers_inode) {"function":"eio_writable"}
-  branch writers_busy internal() decide(writers_u,writers_s,writers_nr,writers_fd,writers_address,writers_count)
+  branch writers_busy internal() position(writers_u,writers_s,writers_nr,writers_fd,writers_address,writers_count)
+block position(position_u:mutbuf,position_s:mutbuf,position_nr:u64,position_fd:u64,position_address:u64,position_count:u64)
+  position_good:bool = call(position_s,position_fd,position_count) {"function":"eio_cursor_headroom"}
+  branch position_good admit(position_u,position_s,position_nr,position_fd,position_address,position_count) invalid()
+block admit(admit_u:mutbuf,admit_s:mutbuf,admit_nr:u64,admit_fd:u64,admit_address:u64,admit_count:u64)
+  admit_base:u64 = const() {"value":6291456}
+  admit_span:u64 = const() {"value":4096}
+  admit_result:u64 = call(admit_nr,admit_address,admit_count,admit_base,admit_span) {"function":"guest_io_admit"}
+  admit_good:bool = compare.le(admit_result,admit_span)
+  branch admit_good decide(admit_u,admit_s,admit_nr,admit_fd,admit_address,admit_count) refused(admit_result)
 block decide(decide_u:mutbuf,decide_s:mutbuf,decide_nr:u64,decide_fd:u64,decide_address:u64,decide_count:u64)
   decide_result:u32 = call(decide_u,decide_s,decide_nr,decide_fd,decide_address,decide_count) {"function":"io_decide"}
   ret(decide_result)
@@ -239,6 +249,35 @@ block internal()
 block unsupported()
   unsupported_result:u32 = const() {"value":4294967258}
   ret(unsupported_result)
+block fault()
+  fault_result:u32 = const() {"value":4294967282}
+  ret(fault_result)
+block invalid()
+  invalid_result:u32 = const() {"value":4294967274}
+  ret(invalid_result)
+end
+fn eio_user_range(address:u64,count:u64) -> (bool) effects() entry(start)
+block start(address:u64,count:u64)
+  limit:u64 = const() {"value":140737488351232}
+  inside:bool = compare.le(address,limit)
+  room:u64 = int.sub.wrap(limit,address)
+  fits:bool = compare.le(count,room)
+  valid:bool = bool.and(inside,fits)
+  ret(valid)
+end
+fn eio_cursor_headroom(start_s:mutbuf,start_fd:u64,start_count:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_fd:u64,start_count:u64)
+  start_width:u64 = const() {"value":32}
+  start_eight:u64 = const() {"value":8}
+  start_sixteen:u64 = const() {"value":16}
+  start_fd_base:u64 = int.mul.wrap(start_fd,start_width)
+  start_obj:u64 = call(start_s,start_fd_base,start_eight) {"function":"lc_field"}
+  start_ob:u64 = call(start_obj) {"function":"lc_ofd_base"}
+  start_cursor:u64 = call(start_s,start_ob,start_sixteen) {"function":"lc_field"}
+  start_limit:u64 = const() {"value":9223372036854775807}
+  start_remaining:u64 = int.sub.wrap(start_limit,start_cursor)
+  start_fits:bool = compare.le(start_count,start_remaining)
+  ret(start_fits)
 end
 fn eio_pin_valid(start_s:mutbuf) -> (bool) effects(read,trap) entry(start)
 block start(start_s:mutbuf)

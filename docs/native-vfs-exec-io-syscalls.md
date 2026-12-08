@@ -1,6 +1,6 @@
 # Native execution-pin read/write after actual file exec
 
-## Current compatibility gaps
+## Historical compatibility gaps and qualified v2
 
 A subsequent [numerical-address and cursor-order audit](native-vfs-io-error-order-audit.md)
 records 24 discrepancies in 76 actual Linux comparisons for this unchanged
@@ -9,7 +9,10 @@ overflow returns EFAULT before Linux's EINVAL; zero-length calls in the reserved
 top user page are admitted where Linux returns EFAULT. These are return-value
 compatibility gaps; all observed refusal paths preserved user/state bytes.
 The earlier host/guest results below retain their original limited input scope.
-Repair and separate guest requalification remain pending.
+The subsequent [qualified v2 repair](native-vfs-exec-io-v2-syscalls.md)
+corrects both gaps and includes new host, actual-exec guest, and inherited
+positional-owner qualification. The old source and evidence described below
+remain an exact historical checkpoint; their counts are not reassigned to v2.
 
 ## Completed bounded guest campaign
 

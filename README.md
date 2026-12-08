@@ -190,8 +190,11 @@ preserving every pin byte. Its host campaign was also rerun successfully:
 Linux I/O comparisons. The earlier failed fixture remains retained separately.
 See [native execution-pin I/O after actual exec](docs/native-vfs-exec-io-syscalls.md).
 A later [sequential-I/O audit](docs/native-vfs-io-error-order-audit.md) records
-unrepaired numerical-address and shared-cursor error-order gaps outside that
-campaign's input set; the production source and original evidence are preserved.
+numerical-address and shared-cursor error-order gaps outside that campaign's
+input set. The [v2 owner](docs/native-vfs-exec-io-v2-syscalls.md) now fixes both:
+all 76 historical Linux comparisons agree, alongside 32 additional crossed
+boundaries, complete host-state checks and 30 actual-exec guest runs. The
+original failing evidence remains preserved with its original source bytes.
 
 The positional owner now also runs after actual exec: 18 PC/Q35 runs qualify
 native `pread64`/`pwrite64`, R10 offsets, preserved shared cursors, append and
@@ -207,6 +210,8 @@ now carries actual native openat publications into native pread64/pwrite64
 before and after file-backed exec. Six PC/Q35 runs qualify complete shared
 state, append propagation and two distinct compiled controls. Its dedicated
 Make target also runs in the positional-I/O workflow.
+Its six-case joint campaign was rerun after the v2 sequential closure was
+embedded in the positional owner; all normal and controlled outcomes passed.
 
 ## Build and verify
 

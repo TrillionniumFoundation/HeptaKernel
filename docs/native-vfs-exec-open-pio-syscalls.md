@@ -36,6 +36,12 @@ linked text, guest ELF, emulator, raw frames and complete state streams are
 bound in the report. The integration rerun and its original artifacts are
 recorded in `validation/native-integration-session-20261208/`.
 
+After adopting the sequential v2 closure, the positional object's internal
+helper text changes. A fresh invocation of this Make target again passes all
+six runs, with the same 142 normal raw captures and eight state handoffs.
+`validation/native-vfs-exec-open-pio-v2-20261208/` retains that complete run and
+its new positional object identity. It does not relabel the original report.
+
 This is the existing eight-descriptor, two-RAM-file, exclusive-owner profile
 with a fixed mapped 4096-byte user window. Sequential I/O in this particular
 ELF still uses the earlier coordination path. Packet construction, outer

@@ -68,7 +68,7 @@ jobs:
           python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/kernel-compiler --output build/syscall-compiler
       - name: Native execution-pin read/write on host and actual CPL3
         run: |
-          make -j2 test-vfs-exec-io-syscalls test-guest-native-vfs-exec-io-syscalls PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler
+          make -j3 test-vfs-exec-io-syscalls test-guest-native-vfs-exec-io-syscalls test-guest-native-vfs-exec-io-v2-syscalls PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -76,6 +76,7 @@ jobs:
           path: |
             build/native-vfs-exec-io-host/
             build/native-vfs-exec-io-guest/
+            build/native-vfs-exec-io-v2-guest/
             build/core-compiler/bootstrap-report.json
             build/kernel-compiler/kernel-bootstrap-report.json
             build/syscall-compiler/
