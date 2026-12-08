@@ -113,7 +113,7 @@ def bounds_campaign(funcs):
         for field in ('source-fd','target-fd','source-ofd','target-ofd'):
             for generation in (U64-2,U64-1,U64):
                 m=graph_model();target={'self':0,'same-object':2,'vacant':7,'other-object':1,'last-old-alias':4}[relation]
-                if field.endswith('fd'):
+                if field.endswith('-fd'):
                     fd=0 if field=='source-fd' else target;m.fds[fd][0]=generation
                 else:
                     fd=0 if field=='source-ofd' else target;obj=m.fds[fd][1]
