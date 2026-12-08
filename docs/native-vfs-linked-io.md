@@ -79,14 +79,18 @@ object-reread hardening proposal was not applied before the worker outage and
 is not represented as tested code in this publication.
 
 The execution filesystem became full and then offline before original reports
-and raw evidence could be archived. The four published source/test files were
-recovered from their exact write history and each matched its SHA-256 from the
-successful r2 report. The
-[recovery summary](../validation/native-vfs-linked-io-20261208/recovery-summary.json)
-preserves the known input hashes and observed results. The full original report,
-build products and raw observations remain unavailable. The summary does not
-replace those originals; execute the committed test harness for fresh complete
-evidence.
+and raw evidence could initially be archived. The four published source/test
+files were recovered from their exact write history and each matched its r2
+input hash. After the environment recovered, the complete original r2 output
+directory was restored and archived. The
+[archive recovery receipt](../validation/native-vfs-linked-io-20261208/archive-recovery.json)
+binds the original report and all 622 regular artifact files to
+[host-r2-artifacts.tar.gz](../validation/native-vfs-linked-io-20261208/host-r2-artifacts.tar.gz).
+Every archived member was read back and matched by complete bytes, length and
+SHA-256. The adjacent index preserves all relative paths and identities.
+The earlier recovery summary is retained as the historical source-only record;
+its missing-original-evidence limitation is now resolved. Recovery itself adds
+no native executions or whole-kernel acceptance credit.
 
 ## Remaining guest and Linux ABI work
 

@@ -3409,3 +3409,4 @@ include tools/vfs_native_exec_io_syscalls.mk
 include tools/vfs_native_exec_pio_syscalls.mk
 include tools/vfs_native_truncate_syscalls.mk
 include tools/vfs_linked_io.mk
+include tools/vfs_native_open_packet.mk

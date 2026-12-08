@@ -64,24 +64,30 @@ state and user-fault differences.
 These are the local results reported before execution storage filled and the
 worker became offline. They are **not remote CI results**.
 
-## Recovery and evidence limitation
+## Recovered complete original evidence
 
-This commit preserves the exact subject source, whose recovered bytes match
-the SHA-256 read before the environment failed. The full local reports, original
-test harnesses, compiled objects, guest images and raw captures remained on the
-offline execution filesystem. The archive command failed before process
-creation, so no successful archive receipt exists.
+After the execution environment recovered, the original two reports matched
+the hashes recorded before the outage. All 14 host inputs and 188 guest inputs
+were reread, and the original three test/fixture files matched their archived
+input copies. The production and control objects, complete text, linked images
+and all 30 guest frame/state/trace/log streams also matched their report hashes.
 
-The machine-readable
-[recovery summary](../validation/native-vfs-open-packet-20261208/recovery-summary.json)
-records the two original report hashes and observed counts. It is a summary,
-not complete independently reviewable qualification evidence. The unavailable
-test harnesses were not reconstructed from approximate memory. This recovery
-commit therefore does not add a packet Make target, claim current guest
-adoption, or mark an acceptance obligation verified.
+The [archive recovery receipt](../validation/native-vfs-open-packet-20261208/archive-recovery.json)
+records the successful restoration. The complete host r2 and guest r1 output
+directories are retained in
+[qualified-artifacts.tar.gz](../validation/native-vfs-open-packet-20261208/qualified-artifacts.tar.gz),
+with all 1,443 regular files independently reread and hashed through the archive.
+The adjacent index lists every original relative path, size and SHA-256.
+The earlier recovery-summary.json remains the historical record of the initial
+source-only publication; its unavailable-evidence limitation is now resolved.
+Recovering these bytes did not add or repeat any native executions.
 
-Restore the original files and verify their recorded identities, or execute a
-new independently retained campaign, before treating the local run as reusable
-qualification evidence. The broader kernel still has explicit assembly
-bootstrap and transport, bounded memory/file policies and unfinished Linux
-requirements. Full Linux acceptance remains **HOLD**.
+The original host and actual-exec guest harnesses are now committed. Run
+`make test-vfs-open-packet test-guest-native-vfs-open-packet` with the locked Core,
+kernel, raw SYSCALL and borrowed-view compiler variables and qualified QEMU.
+Both targets require fresh output directories. The dedicated workflow contains
+the exact bootstrap and invocation commands; a queued run is not a CI pass.
+
+The broader kernel still has explicit assembly bootstrap and transport,
+bounded memory/file policies and unfinished Linux requirements. Full Linux
+acceptance remains **HOLD**.
