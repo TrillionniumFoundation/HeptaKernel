@@ -7,19 +7,23 @@ on:
       - .github/workflows/native-vfs-linked-io.yml
       - Makefile
       - src/**
+      - arch/x86_64/**
       - tests/**
       - tools/**
       - compatibility/hia-*-lock.json
       - docs/native-vfs-linked-io.md
+      - docs/native-vfs-linked-io-guest.md
   pull_request:
     paths:
       - .github/workflows/native-vfs-linked-io.yml
       - Makefile
       - src/**
+      - arch/x86_64/**
       - tests/**
       - tools/**
       - compatibility/hia-*-lock.json
       - docs/native-vfs-linked-io.md
+      - docs/native-vfs-linked-io-guest.md
 permissions:
   contents: read
 jobs:
@@ -31,7 +35,14 @@ jobs:
       - name: Install native host build tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -56,20 +67,27 @@ jobs:
         run: |
           python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
           python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+          python3 -I -S -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/kernel-compiler --output build/syscall-compiler
       - name: Reproduce the locked borrowed-view compiler
         run: |
           make bootstrap-hia-link-views PYTHON=python3 HEPTA_LINK_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
       - name: Execute complete-state native dispatch and Linux comparisons
         run: |
-          make test-vfs-linked-io PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler
+          make test-vfs-linked-io test-hia-object-snapshot PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler
+      - name: Execute the same cross-object dispatcher after actual file exec
+        run: |
+          make test-guest-native-vfs-linked-io PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-vfs-linked-io-${{ github.sha }}
           path: |
             build/native-vfs-linked-io-host/
+            build/hia-object-snapshot/
+            build/native-vfs-linked-io-guest/
             build/link-views-compiler/report.json
             build/core-compiler/bootstrap-report.json
             build/kernel-compiler/kernel-bootstrap-report.json
+            build/syscall-compiler/syscall-capture-bootstrap-report.json
           if-no-files-found: error
           retention-days: 7

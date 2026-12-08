@@ -120,10 +120,15 @@ memfd sealing and has no mutable-path fallback.
 
 ## Remaining guest and Linux ABI work
 
-This publication has **no completed guest campaign for the linked dispatcher**.
-The independent actual-exec guest was still being implemented when execution
-storage failed. Existing separate owner guest results do not qualify this new
-linked composition.
+The initial publication had **no completed guest campaign for the linked
+dispatcher**: the independent actual-exec fixture was still being implemented
+when execution storage failed. A subsequent
+[cross-object actual-exec campaign](native-vfs-linked-io-guest.md) now qualifies
+the linked dispatcher itself on PC and Q35. Six runs comprise two normal
+executions and four detected compiled controls; the normal pair observes 142
+raw captures and 38 native I/O calls, including 32 after real file exec.
+The static guest linker and its native gate consume the same sealed object
+snapshots. This adds bounded composition evidence, not whole-kernel closure.
 
 The original owners and this dispatcher intentionally retain their existing
 full-width syscall-number contract. That contract differs from Linux x86-64
