@@ -12,6 +12,15 @@ acceptance outputs. Its canonical Kconfig repair restores 85 numeric-leading
 declarations across 70 names. All 17 / 347 / 422 pending obligations remain;
 the inventory repair is not behavioral implementation credit.
 
+The separate [read-only native write admission](native-vfs-write-preflight.md)
+export qualifies 1474 complete unchanged-input comparisons, including 699
+comparisons with the retained native owner, plus 26 memory guards and ten
+normally returning incorrect controls. It returns a full64 count or errno
+without input-address access or owner publication. Its existing borrowed-view
+compiler and sealed single-object build are qualified; this host component
+does not establish copying, fault recovery, guest execution or Linux-wide
+compatibility.
+
 ## December 8 sealed native VFS composition
 
 The native gate, ABI observer and linker now consume one immutable snapshot

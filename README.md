@@ -266,6 +266,11 @@ to that tail is refused in a separate guest diagnostic. General faultable
 user copying, process ownership, remaining syscall semantics and whole-kernel
 requirements remain open; full Linux acceptance is **HOLD**.
 
+A separate [native write-admission export](docs/native-vfs-write-preflight.md)
+checks the existing owner and byte-count rules without reading the supplied
+user address or changing state. Its standalone host qualification retains
+1474 complete comparisons, 26 memory guards and ten detected returning controls.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
