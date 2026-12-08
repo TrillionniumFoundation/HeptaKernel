@@ -8,6 +8,7 @@ import vfs_truncate_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,
 import vfs_replace_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_dense_seek_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_status_flags_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_dupfd_query_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(request:mutbuf,arena:mutbuf,state:mutbuf)
   request_length:usize = buffer.len(request)
@@ -76,7 +77,11 @@ block fcntl_command(command_q:mutbuf,command_a:mutbuf,command_s:mutbuf)
   command_is_get:bool = compare.eq(command_low,command_get)
   command_is_set:bool = compare.eq(command_low,command_set)
   command_is_status:bool = bool.or(command_is_get,command_is_set)
-  branch command_is_status status_flags(command_q,command_a,command_s) scalar(command_q,command_a,command_s)
+  branch command_is_status status_flags(command_q,command_a,command_s) query_command(command_q,command_a,command_s,command_low)
+block query_command(query_q:mutbuf,query_a:mutbuf,query_s:mutbuf,query_value:u64)
+  query_command_value:u64 = const() {"value":1027}
+  query_selected:bool = compare.eq(query_value,query_command_value)
+  branch query_selected querying(query_q,query_a,query_s) scalar(query_q,query_a,query_s)
 block lifecycle_number(lifecycle_q:mutbuf,lifecycle_a:mutbuf,lifecycle_s:mutbuf,lifecycle_nr:u64)
   close:u64 = const() {"value":3}
   dup:u64 = const() {"value":32}
@@ -165,6 +170,22 @@ block status_flags(status_route_q:mutbuf,status_route_a:mutbuf,status_route_s:mu
   status_success:u32 = const() {"value":0}
   status_okay:bool = compare.eq(status_code,status_success)
   branch status_okay result(status_route_a) malformed()
+block querying(query_route_q:mutbuf,query_route_a:mutbuf,query_route_s:mutbuf)
+  querying_zero:usize = const() {"value":0}
+  querying_request_size:usize = const() {"value":128}
+  querying_reply_at:usize = const() {"value":4096}
+  querying_reply_size:usize = const() {"value":96}
+  querying_state_size:usize = const() {"value":8992}
+  querying_request:readbuf = borrow.read_range(query_route_q,querying_zero,querying_request_size)
+  querying_reply:mutbuf = borrow.mut_range(query_route_a,querying_reply_at,querying_reply_size)
+  querying_state:mutbuf = borrow.mut_range(query_route_s,querying_zero,querying_state_size)
+  querying_code:u32 = call(querying_request,querying_reply,querying_state) {"function":"vfs_dupfd_query_syscalls"}
+  _ = loan.end(querying_state)
+  _ = loan.end(querying_reply)
+  _ = loan.end(querying_request)
+  querying_success:u32 = const() {"value":0}
+  querying_okay:bool = compare.eq(querying_code,querying_success)
+  branch querying_okay result(query_route_a) malformed()
 block lifecycle(life_q:mutbuf,life_a:mutbuf,life_s:mutbuf)
   lifecycle_zero:usize = const() {"value":0}
   lifecycle_request_size:usize = const() {"value":128}

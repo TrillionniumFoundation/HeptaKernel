@@ -33,6 +33,14 @@ class Model(OriginalModel):
 
     dupfd = DuplicateModel.dupfd
 
+    def description_query(self, descriptor, target):
+        descriptor, target = descriptor & 0xffffffff, target & 0xffffffff
+        if descriptor >= 8 or self.fds[descriptor][1] is None:
+            return -9
+        if target >= 8 or self.fds[target][1] is None:
+            return -9
+        return int(self.fds[descriptor][1] == self.fds[target][1])
+
     def operate(self, op, arg, extra=0, append=0, clo=0, user=b""):
         origin = append & 0xffffffff
         if op != 7 or origin not in (3, 4):
@@ -172,6 +180,7 @@ def baseline(functions, request_bytes, arena, state):
         name = ("truncation" if nr == 77 else "replacement" if nr in (33, 292)
                 else "seeking" if nr == 8
                 else "status_flags" if nr == 72 and get(normalized, 32) & 0xffffffff in (3, 4)
+                else "description_query" if nr == 72 and get(normalized, 32) & 0xffffffff == 1027
                 else "scalar" if nr == 72 else "lifecycle")
         status = int(functions[name](q.pointer, 128, a.pointer + 4096, 96, s.pointer, 9024 if nr == 77 else 8992))
         value = get(a.read(), 4096) if status == 0 else (-5) & U64
@@ -231,6 +240,8 @@ def model_result(model, request_bytes, arena, state):
             value = model.dupfd(fd, third, command == 1030)
         elif command in (3, 4):
             value = Model.status_flags(model, fd, command, third)
+        elif command == 1027:
+            value = Model.description_query(model, fd, third)
         elif command not in (1, 2):
             value = -95
         elif lowfd >= 8 or model.fds[lowfd][1] is None:

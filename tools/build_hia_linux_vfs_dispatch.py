@@ -27,6 +27,7 @@ import vfs_truncate_syscall_support as truncation
 import vfs_replace_syscall_support as replacement
 import vfs_dense_seek_syscall_support as seeking
 import vfs_status_flags_support as status_flags
+import vfs_dupfd_query_support as description_query
 
 SOURCE = ROOT / "src/x86_linux_vfs_dispatch.hepta"
 EXPORT = "native_linux_vfs_dispatch"
@@ -36,7 +37,8 @@ PROVIDERS = {"opening": (opening, "vfs_open_syscalls"),
              "truncation": (truncation, "vfs_truncate_syscalls"),
              "replacement": (replacement, "vfs_replace_syscalls"),
              "seeking": (seeking, "vfs_dense_seek_syscalls"),
-             "status_flags": (status_flags, "vfs_status_flags_syscalls")}
+             "status_flags": (status_flags, "vfs_status_flags_syscalls"),
+             "description_query": (description_query, "vfs_dupfd_query_syscalls")}
 sha = strict.sha
 
 
@@ -95,7 +97,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
                   router_control=router_source is not None, symbol_suffix=symbol_suffix,
                   external_buffers_must_be_disjoint=True, root_sizes=[224, 4192, 9024],
                   supported_syscalls=[0, 1, 3, 8, 17, 18, 32, 33, 72, 77, 257, 292],
-                  fcntl_commands=[0, 1, 2, 3, 4, 1030],
+                  fcntl_commands=[0, 1, 2, 3, 4, 1027, 1030],
                   lseek_whence=[0, 1, 2, 3, 4], dense_file_seek_policy="all_bytes_below_size_are_data",
                   mutable_file_status_flags=["O_APPEND"],
                   result_bits=64, full_linux_acceptance="HOLD", native_guest_executions=0,
@@ -165,7 +167,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
         report.update(admit_and_link(core_compiler, output, [Path(p) for p in report["object_paths"]],
                                     exported, expected_object_sha256=expected))
         assert (report["prelink"]["objects"], report["prelink"]["records"],
-                report["prelink"]["relocations"]) == (11, 21, 10)
+                report["prelink"]["relocations"]) == (12, 23, 11)
         assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
         assert tool_ids == {name: dict(path=str(path), sha256=sha(path.read_bytes())) for name, path in tools.items()}
         assert subviews.validate_compiler(compiler.parent) == qualification

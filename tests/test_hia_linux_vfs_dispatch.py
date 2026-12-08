@@ -94,6 +94,24 @@ def directed():
         model.ofds[0][0] = generation
         q, state = request(HIGH | 72, HIGH | 1, HIGH | command, argument), state_of(model)
         yield "status-flags-generation-headroom", q, arena, state, model_result(model, q, arena, state)
+    for fd, target, command in itertools.product(
+            (0, 1, 2, 4, 7, 8, U64, HIGH, HIGH | 1, HIGH | 4, HIGH | 7),
+            (0, 1, 2, 4, 7, 8, U64, HIGH, HIGH | 1, HIGH | 4, HIGH | 7),
+            (1027, HIGH | 1027)):
+        model = replacement_graph()
+        q, state = request(HIGH | 72, fd, command, target), state_of(model)
+        yield "query-open-description-identity", q, arena, state, model_result(model, q, arena, state)
+    for pin, fd, target in itertools.product((bytes(32), bytes(range(32)), b"\xff" * 32),
+            (0, 1, 4, 8), (0, 1, 4, 8)):
+        model = replacement_graph()
+        for row in model.fds:
+            row[0] = U64
+        for row in model.ofds:
+            row[0] = U64
+        for row in model.inodes:
+            row[0] = U64
+        q, state = request(HIGH | 72, fd, HIGH | 1027, HIGH | target), model.encode() + pin
+        yield "query-max-generations-and-unread-pin", q, arena, state, model_result(model, q, arena, state)
     for fd, command, argument in itertools.product((0, 1, 7, 8, U64, HIGH | 1),
             (1, 2, HIGH | 1, HIGH | 2, 0, U64), (0, 1, HIGH | 1, U64)):
         model = opened(clo=1)
@@ -183,6 +201,7 @@ def directed():
         bad = bytearray(state_of(opened()))
         bad[at] ^= 0x80
         yield "dupfd-graph-and-unread-pin", request(HIGH | 72, 0, 1030, 2), arena, bytes(bad), None
+        yield "query-graph-and-unread-pin", request(HIGH | 72, 0, 1027, HIGH | 1), arena, bytes(bad), None
     for high in highs:
         q = request(high | 999)
         state = bytes((i * 37) % 256 for i in range(9024))
@@ -224,10 +243,12 @@ def operations():
     # Each tuple is nr, fd/inode, second, third, fourth. Open's second is flags;
     # I/O second is count; lseek/fcntl retain the actual register meanings.
     rows = [(257, 1, 524290, 0, 0), (72, 0, 1, 0, 0), (32, 0, 0, 0, 0),
+            (72, 0, HIGH | 1027, HIGH | 1, 0), (72, 1, 1027, 0, 0),
             (72, 0, 3, 0, 0), (72, 1, 4, 1024, 0), (72, 0, 3, 0, 0),
             (1, 0, 2, 0, 0), (72, 0, 4, 0, 0), (72, 1, 3, 0, 0),
             (8, 0, 0, 0, 0),
             (292, 0, 6, 524288, 0), (72, 6, 1, 0, 0), (33, 0, 6, U64, 0),
+            (72, 0, 1027, 6, 0),
             (72, 6, 1, 0, 0), (33, 0, 0, U64, 0), (292, 0, 0, 524288, 0), (3, 6, 0, 0, 0),
             (72, 0, 1030, 7, 0), (72, 7, 1, 0, 0), (77, 7, 2, 0, 0),
             (17, 0, 6, 0, 0), (77, 0, 9, 0, 0), (3, 7, 0, 0, 0),
@@ -236,10 +257,12 @@ def operations():
             (72, 1, 2, 1, 0), (72, 1, 1, 0, 0),
             (8, 0, (1 << 32) + 13, 0, 0), (8, 1, 0, 1, 0),
             (8, 1, 0, 0, 0), (3, 0, 0, 0, 0), (257, 2, 2, 0, 0),
+            (72, 0, 1027, 1, 0), (72, 1, 1027, 0, 0), (72, 1, 1027, 7, 0),
             (292, 1, 6, 524288, 0), (33, 0, 6, U64, 0), (72, 6, 1, 0, 0),
             (33, 1, 0, 0, 0), (33, 1, 6, 0, 0), (3, 6, 0, 0, 0),
             (1, 0, 4, 0, 0), (18, 1, 2, 0, 20), (3, 1, 0, 0, 0),
-            (32, 0, 0, 0, 0), (257, 1, 2 | 512, 0, 0), (72, 2, 1, 0, 0)]
+            (32, 0, 0, 0, 0), (257, 1, 2 | 512, 0, 0), (72, 2, 1, 0, 0),
+            (72, 0, 1027, 2, 0)]
     rng = random.Random(202612084192)
     for _ in range(220):
         nr = rng.choice((257, 3, 32, 33, 292, 8, 72, 77, 0, 1, 17, 18))
@@ -249,7 +272,7 @@ def operations():
         elif nr == 8:
             row = (nr, fd, rng.choice((0, 1, -1, 6, 32)), rng.choice((0, 1, 2, 3)), 0)
         elif nr == 72:
-            row = (nr, fd, rng.choice((0, 1, 2, 1030)), rng.choice((0, 1, 2, 7, 8, U64, HIGH | 3)), 0)
+            row = (nr, fd, rng.choice((0, 1, 2, 1027, 1030)), rng.choice((0, 1, 2, 7, 8, U64, HIGH | 3)), 0)
         elif nr == 77:
             row = (nr, fd, rng.choice((0, 1, 6, 32, 128, -1)), 0, 0)
         elif nr in (33, 292):
@@ -325,6 +348,8 @@ def probes():
         "setfd": request(HIGH | 72, 0, 2, 0),
         "getfl": request(HIGH | 72, HIGH | 1, HIGH | 3, 0),
         "setfl": request(HIGH | 72, HIGH | 1, HIGH | 4, 1024),
+        "query-alias": request(HIGH | 72, HIGH, HIGH | 1027, HIGH | 1),
+        "query-bad-fd": request(HIGH | 72, HIGH, HIGH | 1027, HIGH | 8),
         "seek-data": request(HIGH | 8, HIGH | 1, 2, HIGH | 3),
         "seek-hole": request(HIGH | 8, HIGH | 1, 0, HIGH | 4),
         "dupfd": request(HIGH | 72, 0, 1030, 7),
@@ -340,6 +365,7 @@ def probes():
         "shape": request(HIGH | 8, 0, 42, 0) + b"!",
     }
     result = {name: (q, arena, state) for name, q in rows.items()}
+    result["query-independent"] = request(HIGH | 72, 0, 1027, 4), arena, state_of(replacement_graph())
     result["truncate-active-writer"] = request(HIGH | 77, 0, 2), arena, state_of(opened(), 1)
     return result
 
@@ -600,6 +626,14 @@ def control_sources():
             'status_state_size:usize = const() {"value":9024}'), "getfl"),
         "pass-pin-to-dense-seek": (replace('seeking_state_size:usize = const() {"value":8992}',
             'seeking_state_size:usize = const() {"value":9024}'), "seek-hole"),
+        "omit-description-query": (replace('query_command_value:u64 = const() {"value":1027}',
+            'query_command_value:u64 = const() {"value":1028}'), "query-alias"),
+        "pass-pin-to-description-query": (replace('querying_state_size:usize = const() {"value":8992}',
+            'querying_state_size:usize = const() {"value":9024}'), "query-alias"),
+        "query-status-as-result": (replace('  branch querying_okay result(query_route_a) malformed()',
+            '  query_transport:u64 = int.cast(querying_code) {"mode":"wrap"}\n  ret(query_transport)'), "query-alias"),
+        "query-reply-overlaps-user": (replace('querying_reply_at:usize = const() {"value":4096}',
+            'querying_reply_at:usize = const() {"value":4095}'), "query-alias"),
         "clobber-pin-tail": (replace('  io_result:u64 = call(io_code) {"function":"unified_signed_u32"}',
             '  pin_at:usize = const() {"value":8992}\n  pin_zero:u8 = const() {"value":0}\n'
             '  _ = buffer.store(io_s,pin_at,pin_zero)\n'
@@ -671,7 +705,7 @@ def controls(args, native, function, functions, output):
                         for name in ("router", "sequential", "positional")]
     expected_objects += [native["objects"][name]["object_sha256"]
                          for name in build.PROVIDERS]
-    assert len(objects) == 10 and [sha(path.read_bytes()) for path in objects] == expected_objects
+    assert len(objects) == 11 and [sha(path.read_bytes()) for path in objects] == expected_objects
     compiler = args.compiler_dir.resolve() / "compiler-rebuilt-2"
     rows, libraries = [], []
     for name, (source, probe) in control_sources().items():
