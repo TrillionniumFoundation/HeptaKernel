@@ -3413,3 +3413,4 @@ include tools/vfs_native_open_packet.mk
 include tools/linux_syscall_request.mk
 include tools/hia_object_snapshot.mk
 include tools/linux_vfs_io.mk
+include tools/linux_vfs_entry.mk

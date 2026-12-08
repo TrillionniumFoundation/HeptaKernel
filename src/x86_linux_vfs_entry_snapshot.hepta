@@ -1,0 +1,203 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn native_linux_vfs_entry_snapshot(raw:readbuf,saved:mutbuf,unused:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(raw:readbuf,saved:mutbuf,unused:mutbuf)
+  raw_len:usize = buffer.len(raw)
+  saved_len:usize = buffer.len(saved)
+  unused_len:usize = buffer.len(unused)
+  raw_size:usize = const() {"value":160}
+  saved_size:usize = const() {"value":128}
+  unused_size:usize = const() {"value":0}
+  raw_exact:bool = compare.eq(raw_len,raw_size)
+  saved_exact:bool = compare.eq(saved_len,saved_size)
+  unused_exact:bool = compare.eq(unused_len,unused_size)
+  pair_exact:bool = bool.and(raw_exact,saved_exact)
+  all_exact:bool = bool.and(pair_exact,unused_exact)
+  branch all_exact selectors(raw,saved) bad_shape()
+block selectors(selector_r:readbuf,selector_s:mutbuf)
+  cs_at:usize = const() {"value":128}
+  ss_at:usize = const() {"value":152}
+  cs:u64 = call(selector_r,cs_at) {"function":"snapshot_read"}
+  ss:u64 = call(selector_r,ss_at) {"function":"snapshot_read"}
+  want_cs:u64 = const() {"value":67}
+  want_ss:u64 = const() {"value":59}
+  cs_good:bool = compare.eq(cs,want_cs)
+  ss_good:bool = compare.eq(ss,want_ss)
+  selectors_good:bool = bool.and(cs_good,ss_good)
+  branch selectors_good geometry(selector_r,selector_s) bad_selectors()
+block geometry(geometry_r:readbuf,geometry_s:mutbuf)
+  rip_at:usize = const() {"value":120}
+  rsp_at:usize = const() {"value":144}
+  rip:u64 = call(geometry_r,rip_at) {"function":"snapshot_read"}
+  rsp:u64 = call(geometry_r,rsp_at) {"function":"snapshot_read"}
+  lower:u64 = const() {"value":4096}
+  upper:u64 = const() {"value":140737488355328}
+  rip_low:bool = compare.ge(rip,lower)
+  rip_high:bool = compare.lt(rip,upper)
+  rsp_low:bool = compare.ge(rsp,lower)
+  rsp_high:bool = compare.lt(rsp,upper)
+  rip_good:bool = bool.and(rip_low,rip_high)
+  rsp_good:bool = bool.and(rsp_low,rsp_high)
+  geometry_good:bool = bool.and(rip_good,rsp_good)
+  branch geometry_good flags(geometry_r,geometry_s,rip) bad_geometry()
+block flags(flags_r:readbuf,flags_s:mutbuf,flags_rip:u64)
+  flags_at:usize = const() {"value":136}
+  observed_flags:u64 = call(flags_r,flags_at) {"function":"snapshot_read"}
+  allowed:u64 = const() {"value":2428887}
+  required:u64 = const() {"value":514}
+  present:u64 = bit.and(observed_flags,required)
+  permitted:u64 = bit.and(observed_flags,allowed)
+  required_good:bool = compare.eq(present,required)
+  allowed_good:bool = compare.eq(permitted,observed_flags)
+  flags_good:bool = bool.and(required_good,allowed_good)
+  branch flags_good binding(flags_r,flags_s,flags_rip,observed_flags) bad_flags()
+block binding(binding_r:readbuf,binding_s:mutbuf,binding_rip:u64,binding_flags:u64)
+  rcx_at:usize = const() {"value":96}
+  r11_at:usize = const() {"value":32}
+  rcx:u64 = call(binding_r,rcx_at) {"function":"snapshot_read"}
+  r11:u64 = call(binding_r,r11_at) {"function":"snapshot_read"}
+  rcx_good:bool = compare.eq(rcx,binding_rip)
+  r11_good:bool = compare.eq(r11,binding_flags)
+  binding_good:bool = bool.and(rcx_good,r11_good)
+  branch binding_good capture(binding_r,binding_s) bad_binding()
+block capture(capture_r:readbuf,capture_s:mutbuf)
+  value_rax:u64 = call(capture_r) {"function":"snapshot_number"}
+  out_rax:usize = const() {"value":0}
+  written_rax:u32 = call(capture_s,out_rax,value_rax) {"function":"snapshot_write"}
+  at_rbx:usize = const() {"value":104}
+  value_rbx:u64 = call(capture_r,at_rbx) {"function":"snapshot_read"}
+  out_rbx:usize = const() {"value":8}
+  written_rbx:u32 = call(capture_s,out_rbx,value_rbx) {"function":"snapshot_write"}
+  at_rbp:usize = const() {"value":64}
+  value_rbp:u64 = call(capture_r,at_rbp) {"function":"snapshot_read"}
+  out_rbp:usize = const() {"value":16}
+  written_rbp:u32 = call(capture_s,out_rbp,value_rbp) {"function":"snapshot_write"}
+  at_rdi:usize = const() {"value":72}
+  value_rdi:u64 = call(capture_r,at_rdi) {"function":"snapshot_read"}
+  out_rdi:usize = const() {"value":24}
+  written_rdi:u32 = call(capture_s,out_rdi,value_rdi) {"function":"snapshot_write"}
+  at_rsi:usize = const() {"value":80}
+  value_rsi:u64 = call(capture_r,at_rsi) {"function":"snapshot_read"}
+  out_rsi:usize = const() {"value":32}
+  written_rsi:u32 = call(capture_s,out_rsi,value_rsi) {"function":"snapshot_write"}
+  at_rdx:usize = const() {"value":88}
+  value_rdx:u64 = call(capture_r,at_rdx) {"function":"snapshot_read"}
+  out_rdx:usize = const() {"value":40}
+  written_rdx:u32 = call(capture_s,out_rdx,value_rdx) {"function":"snapshot_write"}
+  at_r8:usize = const() {"value":56}
+  value_r8:u64 = call(capture_r,at_r8) {"function":"snapshot_read"}
+  out_r8:usize = const() {"value":48}
+  written_r8:u32 = call(capture_s,out_r8,value_r8) {"function":"snapshot_write"}
+  at_r9:usize = const() {"value":48}
+  value_r9:u64 = call(capture_r,at_r9) {"function":"snapshot_read"}
+  out_r9:usize = const() {"value":56}
+  written_r9:u32 = call(capture_s,out_r9,value_r9) {"function":"snapshot_write"}
+  at_r10:usize = const() {"value":40}
+  value_r10:u64 = call(capture_r,at_r10) {"function":"snapshot_read"}
+  out_r10:usize = const() {"value":64}
+  written_r10:u32 = call(capture_s,out_r10,value_r10) {"function":"snapshot_write"}
+  at_r12:usize = const() {"value":24}
+  value_r12:u64 = call(capture_r,at_r12) {"function":"snapshot_read"}
+  out_r12:usize = const() {"value":72}
+  written_r12:u32 = call(capture_s,out_r12,value_r12) {"function":"snapshot_write"}
+  at_r13:usize = const() {"value":16}
+  value_r13:u64 = call(capture_r,at_r13) {"function":"snapshot_read"}
+  out_r13:usize = const() {"value":80}
+  written_r13:u32 = call(capture_s,out_r13,value_r13) {"function":"snapshot_write"}
+  at_r14:usize = const() {"value":8}
+  value_r14:u64 = call(capture_r,at_r14) {"function":"snapshot_read"}
+  out_r14:usize = const() {"value":88}
+  written_r14:u32 = call(capture_s,out_r14,value_r14) {"function":"snapshot_write"}
+  at_r15:usize = const() {"value":0}
+  value_r15:u64 = call(capture_r,at_r15) {"function":"snapshot_read"}
+  out_r15:usize = const() {"value":96}
+  written_r15:u32 = call(capture_s,out_r15,value_r15) {"function":"snapshot_write"}
+  at_rcx:usize = const() {"value":96}
+  value_rcx:u64 = call(capture_r,at_rcx) {"function":"snapshot_read"}
+  out_rcx:usize = const() {"value":104}
+  written_rcx:u32 = call(capture_s,out_rcx,value_rcx) {"function":"snapshot_write"}
+  at_r11:usize = const() {"value":32}
+  value_r11:u64 = call(capture_r,at_r11) {"function":"snapshot_read"}
+  out_r11:usize = const() {"value":112}
+  written_r11:u32 = call(capture_s,out_r11,value_r11) {"function":"snapshot_write"}
+  at_rsp:usize = const() {"value":144}
+  value_rsp:u64 = call(capture_r,at_rsp) {"function":"snapshot_read"}
+  out_rsp:usize = const() {"value":120}
+  written_rsp:u32 = call(capture_s,out_rsp,value_rsp) {"function":"snapshot_write"}
+  success:u32 = const() {"value":0}
+  ret(success)
+block bad_shape()
+  shape_error:u32 = const() {"value":1}
+  ret(shape_error)
+block bad_selectors()
+  selector_error:u32 = const() {"value":3}
+  ret(selector_error)
+block bad_geometry()
+  geometry_error:u32 = const() {"value":4}
+  ret(geometry_error)
+block bad_flags()
+  flags_error:u32 = const() {"value":5}
+  ret(flags_error)
+block bad_binding()
+  binding_error:u32 = const() {"value":6}
+  ret(binding_error)
+end
+fn snapshot_number(number_r:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(number_r:readbuf)
+  raw_at:usize = const() {"value":112}
+  raw_value:u64 = call(number_r,raw_at) {"function":"snapshot_read"}
+  low_mask:u64 = const() {"value":4294967295}
+  sign_mask:u64 = const() {"value":2147483648}
+  high_mask:u64 = const() {"value":18446744069414584320}
+  zero:u64 = const() {"value":0}
+  low:u64 = bit.and(raw_value,low_mask)
+  sign:u64 = bit.and(low,sign_mask)
+  negative:bool = compare.ne(sign,zero)
+  high:u64 = select(negative,high_mask,zero)
+  result:u64 = bit.or(low,high)
+  ret(result)
+end
+fn snapshot_read(bytes:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,offset:usize)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,offset,first,zero)
+block loop(loop_r:readbuf,loop_offset:usize,loop_i:usize,loop_value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(loop_i,width)
+  branch more octet(loop_r,loop_offset,loop_i,loop_value) done(loop_value)
+block octet(octet_r:readbuf,octet_offset:usize,octet_i:usize,octet_value:u64)
+  at:usize = int.add.wrap(octet_offset,octet_i)
+  byte:u8 = buffer.load(octet_r,at)
+  wide:u64 = int.cast(byte) {"mode":"wrap"}
+  index:u64 = int.cast(octet_i) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(index,eight)
+  part:u64 = int.shl.checked(wide,shift)
+  value:u64 = bit.or(octet_value,part)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(octet_i,one)
+  jump loop(octet_r,octet_offset,next,value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn snapshot_write(bytes:mutbuf,offset:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,offset:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(bytes,offset,first,value)
+block loop(loop_s:mutbuf,loop_offset:usize,loop_i:usize,loop_value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(loop_i,width)
+  branch more octet(loop_s,loop_offset,loop_i,loop_value) done()
+block octet(octet_s:mutbuf,octet_offset:usize,octet_i:usize,octet_value:u64)
+  at:usize = int.add.wrap(octet_offset,octet_i)
+  byte:u8 = int.cast(octet_value) {"mode":"wrap"}
+  _ = buffer.store(octet_s,at,byte)
+  eight:u64 = const() {"value":8}
+  next_value:u64 = int.shr.checked(octet_value,eight)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(octet_i,one)
+  jump loop(octet_s,octet_offset,next,next_value)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
