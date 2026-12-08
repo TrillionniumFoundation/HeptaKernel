@@ -99,10 +99,15 @@ sources before running the target.
 
 ## Remaining scope
 
-This host publication does not qualify its new entry after actual guest exec.
-The existing three-object strict dispatcher and earlier separate owners retain
-their own guest evidence. Original raw-frame preservation must be checked when
-the new mutable working-copy entry is adopted into that path.
+The initial host publication did not qualify its new entry after actual guest
+exec. A subsequent [native Linux-number guest campaign](native-linux-vfs-io-guest.md)
+now uses a native HIA request copier and separate working view on PC and Q35.
+Its normal pair observes 142 raw captures and 38 native I/O calls, including
+32 actual post-exec high-RAX requests. Complete original raw frames, saved
+register blocks, working-copy normalization, immediate request guards and
+file effects are checked. Four additional guest runs detect two separately
+compiled incorrect HIA implementations. The earlier strict entry and owner
+profiles retain their own original contracts and evidence.
 
 General faultable copying, process-owned memory and VFS state, concurrent
 ownership, all remaining syscalls, assembly bootstrap/transport and the other

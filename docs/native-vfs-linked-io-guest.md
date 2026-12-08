@@ -131,7 +131,9 @@ kernel sealing and seal readback remain mandatory. The successful r3 run
 is a fresh campaign, not a relabeling of r2.
 
 This fixture retains the original full-width syscall-number contract.
-Low-32-bit Linux entry normalization is a separate integration requirement.
+A separate [Linux-number guest composition](native-linux-vfs-io-guest.md) now
+qualifies native request copying and low-32-bit normalization while preserving
+the original raw capture; it does not change this strict fixture's contract.
 The boot, some dispatch transport and independent observation still use
 assembly. General faultable user copying, concurrent process ownership,
 unbounded files and the remaining whole-kernel obligations remain open.

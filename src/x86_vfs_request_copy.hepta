@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_vfs_request_copy)
+fn native_vfs_request_copy(source:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf)
+  source_length:usize = buffer.len(source)
+  destination_length:usize = buffer.len(destination)
+  expected:usize = const() {"value":128}
+  source_exact:bool = compare.eq(source_length,expected)
+  destination_exact:bool = compare.eq(destination_length,expected)
+  exact:bool = bool.and(source_exact,destination_exact)
+  branch exact copy(source,destination) invalid()
+block copy(copy_source:readbuf,copy_destination:mutbuf)
+  copy_count:usize = const() {"value":128}
+  _ = buffer.copy(copy_destination,copy_source,copy_count)
+  okay:u32 = const() {"value":0}
+  ret(okay)
+block invalid()
+  refused:u32 = const() {"value":1}
+  ret(refused)
+end
