@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'tools/linux_inventory.py'
+      - 'tools/linux_inventory_symlinks.py'
       - 'tools/linux_uapi_tags.py'
       - 'tools/linux_uapi_ioctl_macros.py'
       - 'tools/linux_uapi_ioctl_numbers.py'
@@ -27,6 +28,7 @@ on:
       - 'tests/test_linux_x86_syscall_matrix.py'
       - 'tests/test_linux_x86_ia32_syscall_matrix.py'
       - 'tests/test_linux_inventory.py'
+      - 'tests/test_linux_inventory_symlinks.py'
       - 'tests/test_device_table_spans.py'
       - 'docs/linux-inventory.md'
       - 'docs/linux-uapi-ioctl.md'
@@ -35,6 +37,7 @@ on:
     branches: [main]
     paths:
       - 'tools/linux_inventory.py'
+      - 'tools/linux_inventory_symlinks.py'
       - 'tools/linux_uapi_tags.py'
       - 'tools/linux_uapi_ioctl_macros.py'
       - 'tools/linux_uapi_ioctl_numbers.py'
@@ -58,6 +61,7 @@ on:
       - 'tests/test_linux_x86_syscall_matrix.py'
       - 'tests/test_linux_x86_ia32_syscall_matrix.py'
       - 'tests/test_linux_inventory.py'
+      - 'tests/test_linux_inventory_symlinks.py'
       - 'tests/test_device_table_spans.py'
       - 'docs/linux-inventory.md'
       - 'docs/linux-uapi-ioctl.md'
@@ -80,6 +84,7 @@ jobs:
       - name: Test inventory parser against adversarial Git fixtures
         run: |
           python3 -I -B tests/test_linux_inventory.py
+          python3 -I -B tests/test_linux_inventory_symlinks.py
           python3 -I -B tests/test_device_table_spans.py
           python3 -I -B tests/test_linux_uapi_tags.py
           python3 -I -B tests/test_linux_uapi_ioctl_macros.py
@@ -746,6 +751,7 @@ jobs:
           directories = (root / report["directory_objects_file"]).read_bytes()
           uapi = (root / report["uapi_entries_file"]).read_bytes()
           syscall = (root / report["syscall_table_rows_file"]).read_bytes()
+          table_resolutions = (root / report["syscall_table_resolutions_file"]).read_bytes()
           uapi_macros = (root / report["uapi_macro_rows_file"]).read_bytes()
           device_tables = (root / report["module_device_table_mentions_file"]).read_bytes()
           invocation_bytes = (root / report["module_device_table_invocations_file"]).read_bytes()
@@ -755,6 +761,7 @@ jobs:
           assert hashlib.sha256(directories).hexdigest() == report["directory_objects_sha256"]
           assert hashlib.sha256(uapi).hexdigest() == report["uapi_entries_sha256"]
           assert hashlib.sha256(syscall).hexdigest() == report["syscall_table_rows_sha256"]
+          assert hashlib.sha256(table_resolutions).hexdigest() == report["syscall_table_resolutions_sha256"]
           assert hashlib.sha256(uapi_macros).hexdigest() == report["uapi_macro_rows_sha256"]
           assert hashlib.sha256(device_tables).hexdigest() == report["module_device_table_mentions_sha256"]
           assert hashlib.sha256(invocation_bytes).hexdigest() == report["module_device_table_invocations_sha256"]
@@ -855,15 +862,37 @@ jobs:
           assert len(ref_tables) == report["counts"]["syscall_table_files"]
           actual_syscalls = [json.loads(x) for x in syscall.splitlines()]
           expected_syscalls = []
+          expected_resolutions = []
           unparsed_syscalls = 0
+          resolved_symlinks = 0
+          def verified_table_blob(ref):
+              data = subprocess.check_output([
+                  "git", "--no-replace-objects", "-C", ".upstream/linux",
+                  "cat-file", "blob", ref["oid"]])
+              assert len(data) == ref["size"]
+              assert hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest() == ref["oid"]
+              return data
           for ref in ref_tables:
               path = base64.b64decode(ref["path_b64"])
-              if ref["mode"] not in ("100644", "100755"):
-                  continue
-              blob = subprocess.check_output([
-                  "git", "-C", ".upstream/linux", "cat-file", "blob", ref["oid"]
-              ])
-              assert len(blob) == ref["size"]
+              target = ref
+              hops = []
+              provenance = (None, None, None, None)
+              if ref["mode"] == "120000":
+                  # This oracle binds the one alias in the exact pinned tree
+                  # directly; it does not reuse the production path resolver.
+                  assert path == b"tools/perf/arch/arm64/entry/syscalls/syscall_64.tbl"
+                  assert ref["oid"] == "4fdd58f10c155ee45b8d4f6ab1ca4e36ea677c75"
+                  link = verified_table_blob(ref)
+                  assert link == b"../../../../../scripts/syscall.tbl"
+                  target = by_path[b"tools/scripts/syscall.tbl"]
+                  assert target["oid"] == "0ab5316051202eb62237f47f986e6cb56a9fd7cf"
+                  hops = [{"link": ref, "target_b64": base64.b64encode(link).decode("ascii")}]
+                  provenance = (ref["oid"], ref["mode"], target["path"], target["path_b64"])
+                  resolved_symlinks += 1
+              assert target["mode"] in ("100644", "100755") and target["type"] == "blob"
+              expected_resolutions.append({"source": ref, "hops": hops,
+                                           "status": "RESOLVED", "target": target})
+              blob = verified_table_blob(target)
               for lineno, raw in enumerate(blob.split(b"\n"), 1):
                   source = raw.partition(b"#")[0].strip()
                   if not source:
@@ -872,18 +901,22 @@ jobs:
                   status = "LEXICAL_ROW" if len(fields) >= 3 else "UNPARSED"
                   unparsed_syscalls += status == "UNPARSED"
                   expected_syscalls.append((
-                      path, ref["oid"], lineno, raw, fields, status))
+                      path, target["oid"], lineno, raw, fields, status, provenance))
           emitted_syscalls = [
               (base64.b64decode(x["path_b64"]), x["blob_oid"], x["line"],
                base64.b64decode(x["raw_b64"]),
-               [base64.b64decode(v) for v in x["columns_b64"]], x["status"])
+               [base64.b64decode(v) for v in x["columns_b64"]], x["status"],
+               tuple(x.get(key) for key in ("source_blob_oid", "source_mode", "resolved_path", "resolved_path_b64")))
               for x in actual_syscalls]
           assert emitted_syscalls == expected_syscalls, (
               "missing/reordered/modified syscall table rows")
           assert len(actual_syscalls) == report["counts"]["syscall_table_rows"]
           assert unparsed_syscalls == report["counts"]["syscall_table_unparsed_rows"]
-          assert report["counts"]["unreadable_syscall_table_files"] == sum(
-              x["mode"] not in ("100644", "100755") for x in ref_tables)
+          assert [json.loads(x) for x in table_resolutions.splitlines()] == expected_resolutions
+          assert report["counts"]["resolved_syscall_table_symlinks"] == resolved_symlinks == 1
+          assert report["syscall_table_resolution_status_counts"] == {"RESOLVED": len(ref_tables)}
+          assert report["counts"]["unreadable_syscall_table_files"] == 0
+          assert report["unreadable_syscall_tables"] == []
           edges = [json.loads(x) for x in source_edges.splitlines()]
           assert len(edges) == report["counts"]["kconfig_source_edges"]
           source_kinds = ("source", "rsource", "osource", "orsource")
@@ -926,6 +959,7 @@ jobs:
           print("KCONFIG_DECLARATION_RECORDS:", report["counts"]["kconfig_declarations"])
           print("KCONFIG_SOURCE_EDGES:", report["counts"]["kconfig_source_edges"])
           print("SYSCALL_TABLE_ROWS:", len(actual_syscalls))
+          print("SYSCALL_TABLE_SYMLINK_PROVENANCE: PASS", resolved_symlinks)
           # Independent whole-commit literal search locates candidate blobs;
           # independently inspect their original Git objects line by line.
           # Comments and inactive branches deliberately remain lexical only.
@@ -1137,6 +1171,7 @@ jobs:
             build/linux-inventory/uapi-ioctl-x86_64-report.json
             build/linux-inventory/uapi-ioctl-header-profiles.json
             build/linux-inventory/syscall-table-rows.jsonl
+            build/linux-inventory/syscall-table-resolutions.jsonl
             build/linux-inventory/syscall-x86-native-obligations.jsonl
             build/linux-inventory/syscall-x32-obligations.jsonl
             build/linux-inventory/syscall-x86-dual-report.json

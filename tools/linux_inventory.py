@@ -12,10 +12,19 @@ import argparse
 import base64
 from collections import Counter
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
 import subprocess
+
+# Load the adjacent helper by identity, also when this script is imported via
+# spec_from_file_location rather than installed as a Python package.
+_symlink_spec = importlib.util.spec_from_file_location(
+    "linux_inventory_symlinks", Path(__file__).with_name("linux_inventory_symlinks.py"))
+_symlink_module = importlib.util.module_from_spec(_symlink_spec)
+_symlink_spec.loader.exec_module(_symlink_module)
+GitBlobResolver = _symlink_module.GitBlobResolver
 
 # Kconfig names may start with a digit, including pinned 64BIT and 9P_FS.
 DECLARATION = re.compile(rb"^[ \t]*(config|menuconfig)[ \t]+([A-Za-z0-9_]+)\b")
@@ -406,11 +415,15 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
     entries = enumerate_entries(repo, pinned)
     directories = enumerate_directory_objects(repo, pinned)
     tree_objects_verified = verify_tree_rows(entries, directories, tree)
+    syscall_resolver = GitBlobResolver(
+        dict(entries), dict(directories), lambda oid: git(repo, "cat-file", "blob", oid))
 
     source_lines = bytearray()
     kconfig_lines = bytearray()
     source_edge_lines = bytearray()
     syscall_rows = bytearray()
+    syscall_resolutions = bytearray()
+    syscall_resolution_counts = Counter()
     uapi_macros = bytearray()
     source_edge_counts = Counter()
     uapi_lines = bytearray()
@@ -423,6 +436,7 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
     syscall_table_files = 0
     syscall_table_rows = 0
     syscall_table_unparsed_rows = 0
+    resolved_syscall_table_symlinks = 0
     unreadable_syscall_tables = []
     uapi_header_files = 0
     uapi_macro_rows = 0
@@ -460,12 +474,23 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
             path_counts["selected_syscall_abi_sources"] += 1
         if is_syscall_table(path):
             syscall_table_files += 1
-            if record["mode"] not in ("100644", "100755"):
-                unreadable_syscall_tables.append(encode_path(path))
+            resolution = syscall_resolver.resolve(path)
+            syscall_resolutions.extend(json_line(resolution))
+            syscall_resolution_counts[resolution["status"]] += 1
+            if resolution["status"] != "RESOLVED":
+                unreadable_syscall_tables.append({
+                    **encode_path(path), "resolution_status": resolution["status"]})
             else:
-                blob = git(repo, "cat-file", "blob", record["oid"])
-                if len(blob) != record["size"]:
-                    raise ValueError("syscall table Git blob size mismatch")
+                target = resolution["target"]
+                blob = syscall_resolver.resolved_blob(resolution)
+                provenance = {}
+                if record["mode"] == "120000":
+                    resolved_syscall_table_symlinks += 1
+                    provenance = {
+                        "source_blob_oid": record["oid"], "source_mode": record["mode"],
+                        "resolved_path": target["path"],
+                        "resolved_path_b64": target["path_b64"],
+                    }
                 # Lossless rows, including formats we cannot interpret.
                 for number, raw in enumerate(blob.split(b"\n"), start=1):
                     statement = raw.split(b"#", 1)[0].strip()
@@ -476,7 +501,7 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
                     syscall_table_rows += 1
                     syscall_table_unparsed_rows += int(not parsed)
                     syscall_rows.extend(json_line({
-                        **encode_path(path), "blob_oid": record["oid"],
+                        **encode_path(path), "blob_oid": target["oid"], **provenance,
                         "line": number,
                         "raw_b64": base64.b64encode(raw).decode("ascii"),
                         "columns_b64": [base64.b64encode(v).decode("ascii")
@@ -526,6 +551,7 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
     uapi_bytes = bytes(uapi_lines)
     uapi_macro_bytes = bytes(uapi_macros)
     syscall_bytes = bytes(syscall_rows)
+    syscall_resolution_bytes = bytes(syscall_resolutions)
     device_table_bytes = enumerate_device_table_mentions(repo, pinned, entries)
     device_rows = [json.loads(line) for line in device_table_bytes.splitlines()]
     invocation_bytes = enumerate_device_table_invocations(repo, pinned, entries)
@@ -550,6 +576,9 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
         "uapi_macro_rows_sha256": hashlib.sha256(uapi_macro_bytes).hexdigest(),
         "syscall_table_rows_file": "syscall-table-rows.jsonl",
         "syscall_table_rows_sha256": hashlib.sha256(syscall_bytes).hexdigest(),
+        "syscall_table_resolutions_file": "syscall-table-resolutions.jsonl",
+        "syscall_table_resolutions_sha256": hashlib.sha256(syscall_resolution_bytes).hexdigest(),
+        "syscall_table_resolution_status_counts": dict(sorted(syscall_resolution_counts.items())),
         "module_device_table_mentions_file": "module-device-table-mentions.jsonl",
         "module_device_table_mentions_sha256": hashlib.sha256(device_table_bytes).hexdigest(),
         "module_device_table_invocations_file": "module-device-table-invocations.jsonl",
@@ -570,6 +599,7 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
             "syscall_table_files": syscall_table_files,
             "syscall_table_rows": syscall_table_rows,
             "syscall_table_unparsed_rows": syscall_table_unparsed_rows,
+            "resolved_syscall_table_symlinks": resolved_syscall_table_symlinks,
             "unreadable_syscall_table_files": len(unreadable_syscall_tables),
             "module_device_table_mentions": len(device_rows),
             "module_device_table_unparsed": sum(
@@ -591,6 +621,12 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
             "struct layouts or arch-generated header semantics. Syscall rows "
             "are lexical, not executable dispatch. Driver IDs and device "
             "mappings remain unqualified.",
+            "Selected syscall-table symlinks resolve only inside the pinned Git "
+            "tree, with separately retained link and regular-target identities. "
+            "Rows reached through an alias retain that source path; they are "
+            "not additional unique syscalls or implemented ABI behavior. Cycles, "
+            "missing targets, repository escapes and nonregular targets remain "
+            "explicit unresolved records.",
             "MODULE_DEVICE_TABLE mentions are lexical source references, not "
             "resolved hardware IDs or proven active driver match tables; "
             "same-line C/H/Rust text matches exclude binary blobs and "
@@ -618,6 +654,7 @@ def build(repo: Path, lock: Path, destination: Path) -> dict:
     (destination / "uapi-paths.jsonl").write_bytes(uapi_bytes)
     (destination / "uapi-macro-rows.jsonl").write_bytes(uapi_macro_bytes)
     (destination / "syscall-table-rows.jsonl").write_bytes(syscall_bytes)
+    (destination / "syscall-table-resolutions.jsonl").write_bytes(syscall_resolution_bytes)
     (destination / "module-device-table-mentions.jsonl").write_bytes(device_table_bytes)
     (destination / "module-device-table-invocations.jsonl").write_bytes(invocation_bytes)
     (destination / "report.json").write_bytes(
@@ -654,6 +691,7 @@ def main() -> None:
         "uapi_entries_sha256": report["uapi_entries_sha256"],
         "uapi_macro_rows_sha256": report["uapi_macro_rows_sha256"],
         "syscall_table_rows_sha256": report["syscall_table_rows_sha256"],
+        "syscall_table_resolutions_sha256": report["syscall_table_resolutions_sha256"],
         "module_device_table_mentions_sha256": report["module_device_table_mentions_sha256"],
     }, sort_keys=True))
 

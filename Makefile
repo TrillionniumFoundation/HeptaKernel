@@ -591,6 +591,7 @@ test-closure:
 
 test-linux-inventory:
 	$(PYTHON) tests/test_linux_inventory.py
+	$(PYTHON) tests/test_linux_inventory_symlinks.py
 	$(PYTHON) tests/test_linux_x86_syscall_matrix.py
 	$(PYTHON) tests/test_linux_x86_ia32_syscall_matrix.py
 	$(PYTHON) tests/test_linux_kconfig_relations.py

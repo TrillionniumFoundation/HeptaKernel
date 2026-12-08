@@ -14,6 +14,7 @@ exact commit from the stable maintainer mirror and runs the same program.
 
 ```sh
 python3 -I -B tests/test_linux_inventory.py
+python3 -I -B tests/test_linux_inventory_symlinks.py
 python3 -I -B tools/linux_inventory.py \
   --repo /path/to/exact-pinned-linux-checkout \
   --lock compatibility/linux-source-lock.json \
@@ -143,6 +144,28 @@ columns, and an explicit `LEXICAL_ROW` or `UNPARSED` status. Unexpected
 active formats remain visible instead of disappearing. A separate CI oracle
 reads the original immutable Git objects and checks identity, completeness,
 order and SHA-256, including an adversarial intentionally unparsed fixture.
+
+`syscall-table-resolutions.jsonl` records one source identity and resolution
+outcome for every selected table path. Regular files resolve to themselves.
+For a Git mode `120000` symlink, the resolver reads the exact link blob,
+traverses only entries in the pinned Git tree, and retains every link's
+identity and raw target bytes separately from the final regular file's
+identity. Selected blob sizes and Git object hashes are checked. Directory
+links resolve before a following `..`; host paths and worktree symlinks are
+never consulted. Cycles, missing targets, absolute or escaping links,
+nonregular targets, invalid link bytes and the explicit 128-link expansion
+bound produce unresolved records and remain in the unreadable count.
+
+For an alias row, `path`/`path_b64` continue to identify the original selected
+path; `source_blob_oid` and `source_mode` identify its link blob. `blob_oid`
+identifies the regular content actually parsed, and
+`resolved_path`/`resolved_path_b64` retain that content's tree position.
+The original entry in `source-paths.jsonl` remains a symlink. In the pinned
+Linux tree, `tools/perf/arch/arm64/entry/syscalls/syscall_64.tbl` points to
+`tools/scripts/syscall.tbl` through `../../../../../scripts/syscall.tbl`.
+The independent CI oracle binds that exact link and target directly and
+retains the new ledger as an artifact. Repeated table content under an alias
+adds source rows, not unique syscall numbers or implemented behavior.
 
 This is an **upstream declaration inventory**, not syscall implementation or
 behavioral qualification. It does not establish unique numbers across ABI
