@@ -3424,3 +3424,4 @@ include tools/vfs_unified_replace_guest.mk
 include tools/vfs_native_status_flags_syscalls.mk
 include tools/vfs_native_dense_seek_syscalls.mk
 include tools/vfs_dense_seek_guest.mk
+include tools/vfs_status_flags_guest.mk

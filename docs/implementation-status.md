@@ -65,6 +65,7 @@ standalone [dense provider](native-vfs-dense-seek-syscalls.md) and
 | [Original unified guest r6](native-vfs-unified-router.md) | Eight-object router plus packet/staging: 10 objects, 18 ABI records, 7 relocations. Eight runs; each normal guest has 73 captures, 72 selected returns, 66 routes, 132 staging calls and 264 immediate stage records. [Evidence](../validation/native-vfs-unified-router-20261208/) |
 | [Unified replacement guest](native-vfs-unified-replace.md) | Nine-object router plus packet/staging: 11 objects, 20 ABI records, 8 relocations. Ten runs; each normal guest has 78 captures, 77 selected returns, 71 routes, 142 staging calls and 284 immediate stage records. [Evidence](../validation/native-vfs-unified-replace-20261208/) |
 | [Dense-seek actual-exec guest](native-vfs-dense-seek-guest.md) | Eleven-object router plus packet/staging: 13 objects, 24 ABI records, 10 relocations. Four runs; normal PC/Q35 pair has 146 captures, 132 routes, 264 staging calls and 528 immediate stage records. [Evidence](../validation/native-vfs-dense-seek-guest-20261208/) |
+| [Shared-status actual-exec guest](native-vfs-status-flags-guest.md) | Same 13 objects, 24 ABI records and 10 relocations. Ten runs; normal PC/Q35 pair has 154 captures, 140 routes, 280 staging calls and 560 immediate stage records. [Evidence](../validation/native-vfs-status-flags-guest-20261208/) |
 
 The replacement guest's identical ELF executes on Linux and observes the
 post-exec sequence dup3/GETFD/dup2/GETFD/close with full results 6/1/6/0/0.
@@ -81,6 +82,15 @@ Its identical 3504-byte ELF exits successfully on Linux. A separately compiled
 provider that returns the requested offset for HOLE is detected on both boards
 by its exact complete-state/reply differences and the ELF's own failure path.
 This guest retains the full64 seek and does not itself execute GETFL/SETFL.
+
+The separate shared-status guest sets O_APPEND through a descriptor alias,
+observes it through the original descriptor, appends despite a zero cursor,
+clears it through the original and verifies the alias plus an independent OFD.
+Its identical 3698-byte ELF and complete final file bytes agree with Linux.
+Both boards detect a returning provider that skips only the flag store, as
+well as full64 truncation and half-page copyout, and refuse actual CPL3 access
+to the private reply tail. Those six returning detections and two fault
+refusals are distinct from its two positive runs.
 
 The current router admits numbers `0,1,3,8,17,18,32,33,72,77,257,292` within
 the retained eight-descriptor, two-inode, fixed 4096-byte user-window profile.

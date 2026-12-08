@@ -119,6 +119,9 @@ reports and artifacts remain separate from the integrated counts.
 | Complete loaded text | `114c6e871c4fe1296972b49a522d65787b0d49ff373b692241208ceca6b71e10` |
 | Linked host shared object | `10ca6c0994f2b4a9fbdf0fffb36e58a8648f74abd39326ec8c7508080a64c49c` |
 
-Actual-exec guest qualification, general faultable user copy, process and
-concurrent ownership, persistent filesystems and the remaining Linux target
-are separate requirements. A host pass does not assert remote CI completion.
+The separate [dense-seek guest](native-vfs-dense-seek-guest.md) and
+[shared-status guest](native-vfs-status-flags-guest.md) supply actual-exec
+evidence for this composition. Their counts are separate from this host
+campaign. General faultable user copy, process and concurrent ownership,
+persistent filesystems and the remaining Linux target remain open. A local
+pass does not assert remote CI completion.
