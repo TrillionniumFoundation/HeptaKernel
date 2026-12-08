@@ -1,0 +1,16 @@
+{
+  "request": {
+    "repository_full_name": "gregkh/linux",
+    "path": "fs/file.c",
+    "ref": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "start_line": 1423,
+    "end_line": 1479
+  },
+  "response": {
+    "content": "static int ksys_dup3(unsigned int oldfd, unsigned int newfd, int flags)\n{\n\tint err = -EBADF;\n\tstruct file *file;\n\tstruct files_struct *files = current->files;\n\n\tif ((flags & ~O_CLOEXEC) != 0)\n\t\treturn -EINVAL;\n\n\tif (unlikely(oldfd == newfd))\n\t\treturn -EINVAL;\n\n\tif (newfd >= rlimit(RLIMIT_NOFILE))\n\t\treturn -EBADF;\n\n\tspin_lock(&files->file_lock);\n\terr = expand_files(files, newfd);\n\tfile = files_lookup_fd_locked(files, oldfd);\n\tif (unlikely(!file))\n\t\tgoto Ebadf;\n\tif (unlikely(err < 0)) {\n\t\tif (err == -EMFILE)\n\t\t\tgoto Ebadf;\n\t\tgoto out_unlock;\n\t}\n\treturn do_dup2(files, file, newfd, flags);\n\nEbadf:\n\terr = -EBADF;\nout_unlock:\n\tspin_unlock(&files->file_lock);\n\treturn err;\n}\n\nSYSCALL_DEFINE3(dup3, unsigned int, oldfd, unsigned int, newfd, int, flags)\n{\n\treturn ksys_dup3(oldfd, newfd, flags);\n}\n\nSYSCALL_DEFINE2(dup2, unsigned int, oldfd, unsigned int, newfd)\n{\n\tif (unlikely(newfd == oldfd)) { /* corner case */\n\t\tstruct files_struct *files = current->files;\n\t\tstruct file *f;\n\t\tint retval = oldfd;\n\n\t\trcu_read_lock();\n\t\tf = __fget_files_rcu(files, oldfd, 0);\n\t\tif (!f)\n\t\t\tretval = -EBADF;\n\t\trcu_read_unlock();\n\t\tif (f)\n\t\t\tfput(f);\n\t\treturn retval;\n\t}\n\treturn ksys_dup3(oldfd, newfd, 0);\n}",
+    "encoding": "utf-8",
+    "sha": "628ca07dc4b179db98f0ac6e9f6d60dd7f3c5d3b",
+    "display_url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/fs/file.c",
+    "display_title": "file.c"
+  }
+}

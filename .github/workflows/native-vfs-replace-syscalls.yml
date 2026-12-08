@@ -1,0 +1,87 @@
+name: Native VFS dup2 and dup3 adapter
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/native-vfs-replace-syscalls.yml
+      - Makefile
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/linux-source-lock.json
+      - src/vfs*.hepta
+      - src/x86_vfs*syscalls.hepta
+      - tests/*.py
+      - tools/bootstrap_hia.py
+      - tools/hia_object_snapshot.py
+      - tools/vfs_native_replace_syscalls.mk
+      - validation/native-vfs-replace-syscalls-20261208/pinned-linux-file.c
+  pull_request:
+    paths:
+      - .github/workflows/native-vfs-replace-syscalls.yml
+      - Makefile
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/linux-source-lock.json
+      - src/vfs*.hepta
+      - src/x86_vfs*syscalls.hepta
+      - tests/*.py
+      - tools/bootstrap_hia.py
+      - tools/hia_object_snapshot.py
+      - tools/vfs_native_replace_syscalls.mk
+      - validation/native-vfs-replace-syscalls-20261208/pinned-linux-file.c
+permissions:
+  contents: read
+jobs:
+  native-vfs-replace:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 25
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - name: Materialize only pinned bootstrap support files
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          root = Path('.upstream/hepta-core')
+          tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+          entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                     and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+          assert len(entries) == 1
+          files = ast.literal_eval(entries[0])
+          assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+          subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--no-cone', '--stdin'],
+                         input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the locked Core compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+      - name: Execute native replacement and persistent Linux qualification
+        run: |
+          make test-vfs-replace-syscalls PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-vfs-replace-syscalls-${{ github.sha }}
+          path: |
+            build/native-vfs-replace-host/
+            build/core-compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 7
