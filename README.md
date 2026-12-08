@@ -252,6 +252,7 @@ their contracts.
 | [Native dup2/dup3 adapter](docs/native-vfs-replace-syscalls.md) | Saved128/reply96/state8992; original graph validation, generation checks, shared references and final-reference release |
 | [Historical unified guest r6](docs/native-vfs-unified-router.md) | Eight-object router plus packet/staging: 10 objects, 18 ABI records, 7 relocations; 8 PC/Q35 runs; each normal guest has 73 captures and 66 unified routes |
 | [Unified replacement guest](docs/native-vfs-unified-replace.md) | Nine-object router plus packet/staging: 11 objects, 20 ABI records, 8 relocations; 10 PC/Q35 runs; each normal guest has 78 captures, 77 selected returns, 71 routes and 142 staging calls |
+| [Dense-seek actual-exec guest](docs/native-vfs-dense-seek-guest.md) | Eleven-object router plus packet/staging: 13 objects, 24 ABI records, 10 relocations; 4 PC/Q35 runs; native DATA/HOLE results and precise returning wrong-provider detection |
 
 The router admits the bounded paths for numbers `0,1,3,8,17,18,32,33,72,77,257,292`.
 These are twelve routed numbers; their complete Linux syscall obligations

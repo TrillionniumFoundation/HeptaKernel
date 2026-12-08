@@ -64,15 +64,23 @@ standalone [dense provider](native-vfs-dense-seek-syscalls.md) and
 | --- | --- |
 | [Original unified guest r6](native-vfs-unified-router.md) | Eight-object router plus packet/staging: 10 objects, 18 ABI records, 7 relocations. Eight runs; each normal guest has 73 captures, 72 selected returns, 66 routes, 132 staging calls and 264 immediate stage records. [Evidence](../validation/native-vfs-unified-router-20261208/) |
 | [Unified replacement guest](native-vfs-unified-replace.md) | Nine-object router plus packet/staging: 11 objects, 20 ABI records, 8 relocations. Ten runs; each normal guest has 78 captures, 77 selected returns, 71 routes, 142 staging calls and 284 immediate stage records. [Evidence](../validation/native-vfs-unified-replace-20261208/) |
+| [Dense-seek actual-exec guest](native-vfs-dense-seek-guest.md) | Eleven-object router plus packet/staging: 13 objects, 24 ABI records, 10 relocations. Four runs; normal PC/Q35 pair has 146 captures, 132 routes, 264 staging calls and 528 immediate stage records. [Evidence](../validation/native-vfs-dense-seek-guest-20261208/) |
 
 The replacement guest's identical ELF executes on Linux and observes the
 post-exec sequence dup3/GETFD/dup2/GETFD/close with full results 6/1/6/0/0.
 Independent complete-state receipts cover final-target OFD release, shared
 references and flag changes. Its omit-dup2 control returns full-width -38 and
 reaches the exact user failure with the required state/reply differences.
-Both guest profiles retain the large result 4294967309, incorrect half-page
+The two earlier guest profiles retain the large result 4294967309, incorrect half-page
 copy controls and a real CPL3 refusal of the private reply page. That page-fault
 diagnostic establishes fixed mapping isolation, not faultable-copy recovery.
+
+The dense-seek guest executes DATA/HOLE after actual file-backed exec, including
+EOF refusals, zero-filled bytes below EOF and an independently opened cursor.
+Its identical 3504-byte ELF exits successfully on Linux. A separately compiled
+provider that returns the requested offset for HOLE is detected on both boards
+by its exact complete-state/reply differences and the ELF's own failure path.
+This guest retains the full64 seek and does not itself execute GETFL/SETFL.
 
 The current router admits numbers `0,1,3,8,17,18,32,33,72,77,257,292` within
 the retained eight-descriptor, two-inode, fixed 4096-byte user-window profile.
