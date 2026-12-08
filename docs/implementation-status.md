@@ -92,6 +92,14 @@ well as full64 truncation and half-page copyout, and refuse actual CPL3 access
 to the private reply tail. Those six returning detections and two fault
 refusals are distinct from its two positive runs.
 
+The unchanged replacement guest was also rerun against the current default
+eleven-object router. Its [complete regression evidence](../validation/native-vfs-dense-flags-replace-regression-20261208/)
+retains ten PC/Q35 executions: two positive, six returning-control detections
+and two private-access refusals. The positive pair has 156 captures, 142
+routes, 284 staging calls and 568 immediate records. Its identical 3727-byte
+ELF exits zero on Linux. This checks compatibility of the new composition;
+the existing test does not execute the two new command families itself.
+
 The current router admits numbers `0,1,3,8,17,18,32,33,72,77,257,292` within
 the retained eight-descriptor, two-inode, fixed 4096-byte user-window profile.
 Fcntl commands are 0/1/2/3/4/1030, with SETFL limited to represented O_APPEND;
