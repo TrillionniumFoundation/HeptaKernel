@@ -17,7 +17,8 @@ from pathlib import Path
 import re
 import subprocess
 
-DECLARATION = re.compile(rb"^[ \t]*(config|menuconfig)[ \t]+([A-Za-z_][A-Za-z0-9_]*)\b")
+# Kconfig names may start with a digit, including pinned 64BIT and 9P_FS.
+DECLARATION = re.compile(rb"^[ \t]*(config|menuconfig)[ \t]+([A-Za-z0-9_]+)\b")
 # Lexically record every Kconfig include directive, without guessing how its
 # environment variables, relative path or conditional reachability resolve.
 SOURCE_EDGE = re.compile(rb"^[ \t]*(source|rsource|osource|orsource)[ \t]+(.+?)[ \t]*$")

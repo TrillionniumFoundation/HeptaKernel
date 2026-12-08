@@ -6,6 +6,12 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+The [fresh pinned-source and whole-target audit](../validation/full-target-inventory-audit-20261208/)
+reconstructs the original Linux Git tree and retains complete before/after
+acceptance outputs. Its canonical Kconfig repair restores 85 numeric-leading
+declarations across 70 names. All 17 / 347 / 422 pending obligations remain;
+the inventory repair is not behavioral implementation credit.
+
 ## December 8 sealed native VFS composition
 
 The native gate, ABI observer and linker now consume one immutable snapshot

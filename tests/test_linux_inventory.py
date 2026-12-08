@@ -285,6 +285,53 @@ def check_git_object_order(root: Path) -> None:
     assert dict(leaves)[b"name.c"]["mode"] == "100755"
 
 
+def check_numeric_leading_kconfig_symbols(root: Path) -> None:
+    """Keep real pinned 64BIT/9P names in the immutable declaration ledger."""
+    root.mkdir()
+    git(root, "init", "-q")
+    put(root, "Kconfig", "menuconfig 32BIT\n"
+        "# menuconfig 64BIT_COMMENTED\nconfig 64BIT\n")
+    put(root, "arch/x86/Kconfig", "# Native word size\nconfig 64BIT\nconfig CORE\n")
+    put(root, "fs/9p/Kconfig", "# Names present in the pinned Linux source\n"
+        "\tconfig 9P_FS\nconfig 9P_FSCACHE\n"
+        "config 9P_FS_POSIX_ACL\nconfig 9P_FS_SECURITY\n"
+        "# config 9P_COMMENTED\n")
+    git(root, "add", "-A")
+    git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+        "commit", "-qm", "numeric-leading Kconfig declarations")
+    commit = git(root, "rev-parse", "HEAD")
+    lock = root.parent / "numeric-symbols-lock.json"
+    lock.write_text(json.dumps({"linux": {"commit": commit}}))
+    expected = [
+        ("Kconfig", 1, "menuconfig", "32BIT"),
+        ("Kconfig", 3, "config", "64BIT"),
+        ("arch/x86/Kconfig", 2, "config", "64BIT"),
+        ("arch/x86/Kconfig", 3, "config", "CORE"),
+        ("fs/9p/Kconfig", 2, "config", "9P_FS"),
+        ("fs/9p/Kconfig", 3, "config", "9P_FSCACHE"),
+        ("fs/9p/Kconfig", 4, "config", "9P_FS_POSIX_ACL"),
+        ("fs/9p/Kconfig", 5, "config", "9P_FS_SECURITY"),
+    ]
+    original_oids = {name: git(root, "rev-parse", commit + ":" + name)
+                     for name in {row[0] for row in expected}}
+    for name in original_oids:
+        put(root, name, "config MUTABLE_POISON\n")
+    out = root.parent / "numeric-symbols-output"
+    report = inventory.build(root, lock, out)
+    rows = [json.loads(line) for line in
+            (out / "kconfig-declarations.jsonl").read_text().splitlines()]
+    observed = [(r["path"], r["line"], r["kind"], r["symbol"]) for r in rows]
+    assert observed == expected, (observed, expected)
+    assert all(r["blob_oid"] == original_oids[r["path"]] for r in rows)
+    assert report["counts"]["kconfig_declarations"] == 8
+    assert report["counts"]["distinct_kconfig_symbol_names"] == 7
+    assert report["counts"]["kconfig_paths"] == 3
+    verified = inventory.verify_emitted_tree(root, lock, out)
+    assert verified["tracked_paths"] == 3
+    assert not report["inventory_complete"] and not report["linux_full_rewrite_complete"]
+    assert not verified["semantic_inventory_complete"]
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="heptakernel-linux-inventory-") as temp:
         parent = Path(temp)
@@ -295,6 +342,7 @@ def main() -> None:
         inspect(first, commit)
         check_tree_completeness(source, commit, lock, first)
         check_git_object_order(parent / "git-order")
+        check_numeric_leading_kconfig_symbols(parent / "numeric-symbols")
 
         # Worktree mutation must not alter data extracted from immutable tree
         # objects at the pinned commit.
@@ -338,6 +386,8 @@ def main() -> None:
         "non_utf8_and_newline_paths": "PASS",
         "symlink_and_gitlink": "PASS", "immutable_blob_read": "PASS",
         "tree_hash_reconstruction": "PASS",
+        "numeric_leading_kconfig_declarations": 7,
+        "numeric_leading_immutable_blob_identity": "PASS",
         "omitted_subtree_and_forged_count": "REJECTED",
         "git_no_replace_subprocess_arguments": "PASS",
         "deterministic_byte_replay": "PASS", "wrong_sha_fail_closed": "PASS",

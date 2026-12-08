@@ -71,10 +71,33 @@ independent behavioral tests. No counts in this report represent Linux
 implementation coverage, and none should change
 `compatibility/coverage.json` status without corresponding evidence.
 
-The inventory artifact is retained by GitHub Actions, rather than committing
-tens of thousands of upstream identifiers into the HeptaKernel development
-history. An artifact is only evidence for the exact baseline and candidate
-referenced by its workflow run.
+GitHub Actions retains the inventory as an artifact. Independently replayed
+checkpoints may also retain compressed original outputs, with exact source,
+candidate and per-member identities. Each artifact is evidence only for the
+baseline and candidate named by that run.
+
+## Numeric-leading Kconfig declarations
+
+The canonical scanner accepts numeric-leading names such as `64BIT`, `32BIT`
+and `9P_FS`. The earlier alphabetic-leading regex omitted **85 declarations
+across 70 names and 27 immutable source blobs** in the pinned Linux tree.
+The focused regression demonstrates the failure before the repair and checks
+comments, duplicate declarations, line numbers, blob identities and poisoned
+worktree immunity after it.
+
+The [fresh whole-target checkpoint](../validation/full-target-inventory-audit-20261208/)
+retains both complete exports and their tree verifiers. The repaired lexical
+inventory has **22,673 declaration rows and 21,899 distinct names**. Every
+previous row and eight other ledgers remain byte-identical. A separate
+cross-check rehashes 1,938 Kconfig blobs across 1,942 paths and matches all
+22,667 parseable sparse declarations; six existing unsupported/help-text
+candidates remain explicitly distinct from that parseable set.
+
+Both source exports reconstruct 96,081 tracked leaves and 6,285 tree positions
+to the pinned root. This fixes the demonstrated declaration omission; evaluated
+configuration semantics and the full Linux implementation remain open. The
+official whole-target result before and after the repair is **HOLD**, with
+17 gates, 347 source-family obligations and 422 x86 syscall rows still pending.
 
 ## Directory Git objects and UAPI subindex
 
