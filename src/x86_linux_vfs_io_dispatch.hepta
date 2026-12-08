@@ -1,0 +1,46 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_vfs_io_dispatch)
+import native_vfs_linked_io_dispatch(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_linux_vfs_io_dispatch(request:mutbuf,user:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:mutbuf,user:mutbuf,state:mutbuf)
+  request_length:usize = buffer.len(request)
+  user_length:usize = buffer.len(user)
+  state_length:usize = buffer.len(state)
+  request_size:usize = const() {"value":128}
+  user_size:usize = const() {"value":4096}
+  state_size:usize = const() {"value":9024}
+  request_exact:bool = compare.eq(request_length,request_size)
+  user_exact:bool = compare.eq(user_length,user_size)
+  state_exact:bool = compare.eq(state_length,state_size)
+  request_user_exact:bool = bool.and(request_exact,user_exact)
+  all_exact:bool = bool.and(request_user_exact,state_exact)
+  branch all_exact normalize(request,user,state) malformed()
+block normalize(normalize_q:mutbuf,normalize_u:mutbuf,normalize_s:mutbuf)
+  sign_at:usize = const() {"value":3}
+  sign_byte:u8 = buffer.load(normalize_q,sign_at)
+  sign_mask:u8 = const() {"value":128}
+  sign_bit:u8 = bit.and(sign_byte,sign_mask)
+  zero_byte:u8 = const() {"value":0}
+  negative:bool = compare.ne(sign_bit,zero_byte)
+  full_byte:u8 = const() {"value":255}
+  extension:u8 = select(negative,full_byte,zero_byte)
+  high_begin:usize = const() {"value":4}
+  jump high(normalize_q,normalize_u,normalize_s,high_begin,extension)
+block high(high_q:mutbuf,high_u:mutbuf,high_s:mutbuf,high_index:usize,high_extension:u8)
+  high_end:usize = const() {"value":8}
+  high_more:bool = compare.lt(high_index,high_end)
+  branch high_more store(high_q,high_u,high_s,high_index,high_extension) dispatch(high_q,high_u,high_s)
+block store(store_q:mutbuf,store_u:mutbuf,store_s:mutbuf,store_index:usize,store_extension:u8)
+  _ = buffer.store(store_q,store_index,store_extension)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(store_index,one)
+  jump high(store_q,store_u,store_s,next,store_extension)
+block dispatch(dispatch_q:mutbuf,dispatch_u:mutbuf,dispatch_s:mutbuf)
+  readonly_request:readbuf = borrow.read(dispatch_q)
+  result:u32 = call(readonly_request,dispatch_u,dispatch_s) {"function":"native_vfs_linked_io_dispatch"}
+  _ = loan.end(readonly_request)
+  ret(result)
+block malformed()
+  malformed_result:u32 = const() {"value":4294967291}
+  ret(malformed_result)
+end
