@@ -287,6 +287,69 @@ def prelink_refusals(production, output):
     return dict(native_identity=identity, rows=rows)
 
 
+def admission_input_controls(core, production, output):
+    """Changed compiler/gate/link inputs must never receive a passing receipt."""
+    output.mkdir(parents=True, exist_ok=False)
+    source_objects = [Path(path) for path in production["object_paths"]]
+    expected_hashes = [production["objects"][name]["object_sha256"] for name in ("router", "sequential", "positional")]
+    assert [sha(path.read_bytes()) for path in source_objects] == expected_hashes
+    real_gate, real_observer = build.gate_call, build.observe_generic
+    results = []
+    cases = [("compiler-receipt", "original", "native admission objects differ from compiler receipts")]
+    cases += [(stage, target, "native admission " + target + " changed at " + stage)
+              for stage in ("after-gate", "after-link") for target in ("original", "snapshot")]
+    for stage, target_kind, expected_error in cases:
+        directory = output / (stage + "-" + target_kind); directory.mkdir()
+        input_dir = directory / "inputs"; input_dir.mkdir()
+        paths = []
+        for index, source in enumerate(source_objects):
+            path = input_dir / (str(index) + ".o"); path.write_bytes(source.read_bytes()); paths.append(path)
+        observed = dict(native_gate_calls=0, linked_observer_calls=0, mutated=False)
+
+        def change_input():
+            path = paths[0] if target_kind == "original" else directory / "admitted-objects/0-0.o"
+            raw = path.read_bytes()
+            offset = build.elf(raw)["sections"][".text"]["offset"]
+            changed = bytearray(raw); changed[offset] ^= 1
+            path.chmod(0o644); path.write_bytes(changed)
+            observed.update(mutated=True, path=str(path), original_sha256=sha(raw),
+                            changed_sha256=sha(changed), changed_object_never_executed=True)
+
+        def gate_with_change(*args, **kwargs):
+            answer = real_gate(*args, **kwargs)
+            observed["native_gate_calls"] += 1
+            assert answer[0] == 0, "The real native gate must admit the unchanged control input"
+            if stage == "after-gate": change_input()
+            return answer
+
+        def observer_with_change(*args, **kwargs):
+            observed["linked_observer_calls"] += 1
+            if stage != "after-link":
+                raise AssertionError("Changed gate input unexpectedly reached the linker")
+            result = real_observer(*args, **kwargs)
+            change_input()
+            return result
+
+        build.gate_call, build.observe_generic = gate_with_change, observer_with_change
+        refusal = None
+        try:
+            if stage == "compiler-receipt": change_input()
+            build.admit_and_link(core, directory, paths, expected_object_sha256=expected_hashes)
+        except ValueError as error:
+            refusal = str(error)
+            assert expected_error in refusal, (stage, target_kind, refusal)
+        finally:
+            build.gate_call, build.observe_generic = real_gate, real_observer
+        assert refusal is not None and observed["mutated"], (stage, target_kind, observed)
+        assert observed["native_gate_calls"] == (0 if stage == "compiler-receipt" else 1)
+        assert observed["linked_observer_calls"] == (1 if stage == "after-link" else 0)
+        row = dict(stage=stage, target=target_kind, status="DETECTED", refusal=refusal, **observed)
+        (directory / "control-report.json").write_text(json.dumps(row, sort_keys=True, indent=2) + "\n")
+        results.append(row)
+    assert [sha(path.read_bytes()) for path in source_objects] == expected_hashes
+    return dict(detected=len(results), original_production_objects_unchanged=True, controls=results)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("compiler-dir", "core-compiler", "output", "guard-worker", "linux-worker"):
@@ -334,6 +397,7 @@ def main():
         report["interleaved"] = interleaved(function, originals, output); save()
         print("linked dispatcher complete-state and independent model comparisons PASS", flush=True)
         report["prelink_refusals"] = prelink_refusals(production, output)
+        report["admission_input_controls"] = admission_input_controls(core, production, output / "admission-input-controls"); save()
         commands = [("guards", ["--guard-worker", production["linked"]["path"]])]
         commands += [("linux-" + mode, ["--linux-worker", production["linked"]["path"], "--linux-mode", mode])
                      for mode in ("sequential", "order", "positional")]

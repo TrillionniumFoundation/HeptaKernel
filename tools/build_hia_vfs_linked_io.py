@@ -68,20 +68,53 @@ def compile_twice(compiler: Path, output: Path, name: str, source: bytes) -> dic
                 empty_PATH_identical_compiles=2, abi=abi_records(path))
 
 
-def admit_and_link(core_compiler: Path, output: Path, objects: list[Path], exported: str = EXPORT) -> dict:
-    """Run the locked native gate before linking; bind all relocated text."""
+def admit_and_link(core_compiler: Path, output: Path, objects: list[Path], exported: str = EXPORT,
+                   *, expected_object_sha256: list[str] | None = None) -> dict:
+    """Admit and link one frozen object set; detect changed file inputs.
+
+    Private read-only snapshots isolate ordinary workspace changes. These
+    comparisons are not an atomic guarantee against a hostile same-UID writer.
+    """
+    objects = [Path(path).resolve() for path in objects]
+    frozen = tuple(path.read_bytes() for path in objects)
+    digests = [sha(raw) for raw in frozen]
+    if expected_object_sha256 is not None and digests != expected_object_sha256:
+        raise ValueError("native admission objects differ from compiler receipts")
+    snapshot_dir = output / "admitted-objects"; snapshot_dir.mkdir()
+    snapshots = []
+    for index, (path, raw) in enumerate(zip(objects, frozen)):
+        snapshot = snapshot_dir / (str(index) + "-" + path.name)
+        with snapshot.open("xb") as stream: stream.write(raw)
+        snapshot.chmod(0o444)
+        snapshots.append(snapshot)
+    raw = bundle(list(frozen))
+    bundle_path = output / "bundle.bin"; bundle_path.write_bytes(raw)
+
+    def verify_inputs(stage: str):
+        for original_path, snapshot, expected in zip(objects, snapshots, frozen):
+            if original_path.read_bytes() != expected:
+                raise ValueError("native admission original changed at " + stage + ": " + str(original_path))
+            if snapshot.read_bytes() != expected:
+                raise ValueError("native admission snapshot changed at " + stage + ": " + str(snapshot))
+        if bundle_path.read_bytes() != raw:
+            raise ValueError("native admission bundle changed at " + stage)
+
+    verify_inputs("before-gate")
     gate_source = ROOT / "src/hia_view_prelink.hepta"
     assert sha(gate_source.read_bytes()) == bootstrap.load_lock()["prelink_source_sha256"]
     library, gate, gate_receipt = load_gate(output, gate_source, core_compiler)
-    raw = bundle([path.read_bytes() for path in objects]); (output / "bundle.bin").write_bytes(raw)
     code, answer, workspace = gate_call(gate, raw)
     (output / "gate-output.bin").write_bytes(answer); (output / "gate-workspace.bin").write_bytes(workspace)
     gate_result = dict(code=code, input_sha256=sha(raw), output_sha256=sha(answer),
                        workspace_sha256=sha(workspace), native_gate=gate_receipt,
-                       complete_readonly_input_unchanged=True)
+                       complete_readonly_input_unchanged=True, bundle_path=str(bundle_path),
+                       input_objects=[dict(original_path=str(path), admitted_path=str(snapshot),
+                                           object_sha256=digest)
+                                      for path, snapshot, digest in zip(objects, snapshots, digests)])
     assert code == 0, gate_result
-    records = [record for path in objects for record in abi_records(path)]
-    relocation_count = sum(elf(path.read_bytes())["sections"][".rela.text"]["size"] // 24 for path in objects)
+    verify_inputs("after-gate")
+    records = [record for path in snapshots for record in abi_records(path)]
+    relocation_count = sum(elf(raw_object)["sections"][".rela.text"]["size"] // 24 for raw_object in frozen)
     assert answer[:8] == b"HIALVO01"
     assert struct.unpack_from("<3Q", answer, 8) == (len(objects), len(records), relocation_count)
     order = list(struct.unpack_from("<" + "Q" * len(objects), answer, 32))
@@ -90,10 +123,15 @@ def admit_and_link(core_compiler: Path, output: Path, objects: list[Path], expor
     assert all(record["contract"] == 1 and record["register_words"] <= 6 for record in records)
     gate_result.update(objects=len(objects), records=len(records), relocations=relocation_count, order=order)
     linked_dir = output / "linked"; linked_dir.mkdir()
-    linked = observe_generic(linked_dir, objects, exported, [C.c_void_p, C.c_size_t] * 3, C.c_uint32, [])
+    verify_inputs("before-link")
+    linked = observe_generic(linked_dir, snapshots, exported, [C.c_void_p, C.c_size_t] * 3, C.c_uint32, [])
+    verify_inputs("after-link")
+    if [row["object_sha256"] for row in linked["bindings"]] != digests:
+        raise ValueError("native linked-text observer objects differ from admitted objects")
+    gate_result.update(all_admitted_inputs_reread=True, linked_observer_object_hashes_equal=True,
+                       read_only_snapshot_paths=[str(path) for path in snapshots])
     linked["path"] = str(linked_dir / (exported + ".so"))
     return dict(prelink=gate_result, linked=linked)
-
 
 def build_bundle(compiler: Path, core_compiler: Path, output: Path, *, router_source: bytes | None = None,
                  sequential_source: bytes | None = None, positional_source: bytes | None = None,
@@ -165,7 +203,10 @@ def build_bundle(compiler: Path, core_compiler: Path, output: Path, *, router_so
             else: row["exported"] = exported
             report["objects"][name] = row; report["object_paths"].append(row["path"]); save()
         objects = [Path(path) for path in report["object_paths"]]
-        report.update(admit_and_link(core_compiler, output, objects, exported))
+        compiled_hashes = [report["objects"][name]["object_sha256"] for name in ("router", "sequential", "positional")]
+        report.update(admit_and_link(core_compiler, output, objects, exported,
+                                     expected_object_sha256=compiled_hashes))
+        assert [sha(path.read_bytes()) for path in objects] == compiled_hashes
         assert report["prelink"]["objects"] == 3 and report["prelink"]["records"] == 5
         assert report["prelink"]["relocations"] == 2
         assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
