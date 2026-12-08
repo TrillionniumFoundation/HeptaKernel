@@ -381,6 +381,9 @@ def link(out, prepared, base, config, production, control):
         flags.append("HEPTAKERNEL_UNIFIED_STAGE_OUT_CONTROL")
     elif case == "private-reply-probe":
         flags.append("HEPTAKERNEL_UNIFIED_PRIVATE_PROBE")
+    # Independent workload extensions may select another compiled router
+    # control through the same already observed post-exec transport.
+    flags.extend(prepared.get("additional_boot_flags", ()))
     boot, kernel, image = (out / (case + suffix) for suffix in ("-boot.o", ".elf", "-multiboot.elf"))
     run("cc", *["-D" + flag + "=1" for flag in flags], "-c", "-m64", "-nostdlib", "-fno-pie",
         "-o", boot, "arch/x86_64/boot.S")

@@ -3420,3 +3420,4 @@ include tools/hia_link_subviews.mk
 include tools/linux_vfs_dispatch.mk
 include tools/vfs_native_replace_syscalls.mk
 include tools/vfs_unified_router_guest.mk
+include tools/vfs_unified_replace_guest.mk
