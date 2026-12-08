@@ -3427,3 +3427,4 @@ include tools/vfs_native_dense_seek_syscalls.mk
 include tools/vfs_dense_seek_guest.mk
 include tools/vfs_status_flags_guest.mk
 include tools/vfs_write_preflight.mk
+include tools/vfs_native_dupfd_query_syscalls.mk
