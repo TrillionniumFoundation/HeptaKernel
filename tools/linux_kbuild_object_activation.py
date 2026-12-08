@@ -32,6 +32,9 @@ CONTROL_START = re.compile(rb"^(ifeq|ifneq|ifdef|ifndef)(?=[ \t(]|$)")
 CONTROL_ELSE = re.compile(rb"^else(?=[ \t]|$)")
 CONTROL_END = re.compile(rb"^endif(?=[ \t]|$)")
 INCLUDE = re.compile(rb"^(?:-?include|sinclude)(?=[ \t]|$)")
+DEFINE = re.compile(rb"^define(?:[ \t]|$)")
+PREFIXED_DEFINE = re.compile(
+    rb"^(?:(?:override|export|unexport|private)[ \t]+)+define(?:[ \t]|$)")
 LITERAL = re.compile(rb"(?:[A-Za-z0-9_+.-]+/)*[A-Za-z0-9_+.-]+\.o\Z")
 DIRECTORY = re.compile(rb"(?:[A-Za-z0-9_+.-]+/)+\Z")
 MAX_BLOB = 32 * 1024 * 1024
@@ -162,7 +165,9 @@ def analyze(blob: bytes, path: bytes, oid: bytes, profile: dict[bytes, bytes]):
             counts["recipe_or_tabbed_lines"] += 1
             continue
         # Make define/endef bodies must not be mistaken for executed assignments.
-        if re.match(rb"^define(?:[ \t]|$)", text):
+        # Modifiers apply when Make opens a definition. Within its body,
+        # only a bare define opens another level; prefixed forms are text.
+        if DEFINE.match(text) or (not macro_depth and PREFIXED_DEFINE.match(text)):
             macro_depth += 1
             counts["deferred_define_blocks"] += 1
             continue

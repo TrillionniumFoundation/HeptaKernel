@@ -71,6 +71,63 @@ def rows_of(path):
     return [json.loads(s) for s in path.read_bytes().splitlines()]
 
 
+def deferred_define_cases():
+    """Compare deferred bodies against GNU Make, including modifier prefixes."""
+    footer = (b".PHONY: __define_oracle\n__define_oracle:\n"
+              b"\t@printf '%s\\n' '$(obj-y)'\n")
+    prefixes = (b"", b"override ", b"export ", b"private ", b"unexport ",
+                b"export override ", b"override export ",
+                b"private override export ", b"override\texport\t")
+    sources = []
+    for prefix in prefixes:
+        sources.append((b"obj-y += before.o\n" + prefix +
+                        b"define BLOCK\nobj-y += deferred.o\nendef\n"
+                        b"obj-y += after.o\n", 1))
+        # Only a bare define nests inside an already open body. Modifiers
+        # in that body are stored text, not a second parsed definition.
+        sources.append((b"obj-y += before.o\n" + prefix +
+                        b"define BLOCK\ndefine INNER\n"
+                        b"obj-y += deferred-inner.o\nendef\n"
+                        b"obj-y += deferred-outer.o\nendef\n"
+                        b"obj-y += after.o\n", 2))
+    for inner in prefixes[1:]:
+        sources.append((b"obj-y += before.o\ndefine BLOCK\n" + inner +
+                        b"define TEXT\nobj-y += deferred.o\nendef\n"
+                        b"obj-y += after.o\n", 1))
+    for body, expected_blocks in sources:
+        source = body + footer
+        run = subprocess.run(
+            ["make", "-rR", "--no-print-directory", "-f", "-",
+             "__define_oracle"], input=source, check=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        oracle = set(run.stdout.split())
+        assert oracle == {b"before.o", b"after.o"}, (source, run.stdout)
+        rows, counts = mod.analyze(source, b"Makefile", b"a" * 40, {})
+        active = {base64.b64decode(row["token_b64"]) for row in rows
+                  if row["status"] == "ACTIVE_LEXICAL_LITERAL"}
+        assert active == oracle, (source, active, oracle)
+        assert {base64.b64decode(row["token_b64"]) for row in rows} == oracle
+        assert counts["deferred_define_blocks"] == expected_blocks
+        assert counts["unclosed_constructs"] == 0
+        for row in rows:
+            original = source[row["start_byte"]:row["end_byte"]]
+            assert hashlib.sha256(original).hexdigest() == row["raw_sha256"]
+    # An incomplete prefixed definition may not leave earlier rows active.
+    for prefix in prefixes[1:]:
+        source = (b"obj-y += before.o\n" + prefix +
+                  b"define BLOCK\nobj-y += deferred.o\n")
+        rows, counts = mod.analyze(source, b"Makefile", b"a" * 40, {})
+        assert counts["unclosed_constructs"] == 1
+        assert all(row["status"] != "ACTIVE_LEXICAL_LITERAL" for row in rows)
+        assert all(base64.b64decode(row["token_b64"]) != b"deferred.o"
+                   for row in rows)
+        run = subprocess.run(["make", "-rR", "-f", "-"], input=source,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        assert run.returncode != 0 and b"endef" in run.stderr
+    return len(sources), len(prefixes) - 1
+
+
 def audit(repo, out, sha, state, compare_make=True):
     report = json.loads((out / "report.json").read_bytes())
     assert report["linux_commit"] == sha
@@ -119,6 +176,7 @@ def audit(repo, out, sha, state, compare_make=True):
 
 
 def main():
+    define_cases, invalid_defines = deferred_define_cases()
     with tempfile.TemporaryDirectory(prefix="hia-kbuild-activation-") as tmp:
         home = Path(tmp)
         repo = home / "pinned"
@@ -163,7 +221,10 @@ def main():
             pass
         else:
             raise AssertionError("unlocked source accepted")
-    print("KBUILD_PARTIAL_OBJECT_ACTIVATION: PASS; 3 GNU make profiles, original blob oracle, hostile controls; LINUX: HOLD; rows",n)
+    print("KBUILD_PARTIAL_OBJECT_ACTIVATION: PASS; 3 GNU make profiles, "
+          f"{define_cases} deferred-definition GNU make comparisons, "
+          f"{invalid_defines} incomplete-definition refusals, "
+          "original blob oracle, hostile controls; LINUX: HOLD; rows", n)
 
 if __name__ == "__main__":
     main()
