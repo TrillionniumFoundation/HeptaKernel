@@ -1,0 +1,75 @@
+name: Native HIA cross-object execution-pin IO
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-vfs-linked-io.yml
+      - Makefile
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/hia-*-lock.json
+      - docs/native-vfs-linked-io.md
+  pull_request:
+    paths:
+      - .github/workflows/native-vfs-linked-io.yml
+      - Makefile
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/hia-*-lock.json
+      - docs/native-vfs-linked-io.md
+permissions:
+  contents: read
+jobs:
+  native-vfs-linked-io:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce the locked borrowed-view compiler
+        run: |
+          make bootstrap-hia-link-views PYTHON=python3 HEPTA_LINK_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Execute complete-state native dispatch and Linux comparisons
+        run: |
+          make test-vfs-linked-io PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-vfs-linked-io-${{ github.sha }}
+          path: |
+            build/native-vfs-linked-io-host/
+            build/link-views-compiler/report.json
+            build/core-compiler/bootstrap-report.json
+            build/kernel-compiler/kernel-bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 7

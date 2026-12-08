@@ -3408,3 +3408,4 @@ include tools/hia_link_views.mk
 include tools/vfs_native_exec_io_syscalls.mk
 include tools/vfs_native_exec_pio_syscalls.mk
 include tools/vfs_native_truncate_syscalls.mk
+include tools/vfs_linked_io.mk

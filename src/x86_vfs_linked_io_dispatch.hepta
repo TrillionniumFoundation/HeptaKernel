@@ -1,0 +1,66 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_vfs_linked_io_dispatch)
+import vfs_exec_io_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_exec_pio_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_vfs_linked_io_dispatch(request:readbuf,user:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,user:mutbuf,state:mutbuf)
+  request_length:usize = buffer.len(request)
+  user_length:usize = buffer.len(user)
+  state_length:usize = buffer.len(state)
+  request_size:usize = const() {"value":128}
+  user_size:usize = const() {"value":4096}
+  state_size:usize = const() {"value":9024}
+  request_exact:bool = compare.eq(request_length,request_size)
+  user_exact:bool = compare.eq(user_length,user_size)
+  state_exact:bool = compare.eq(state_length,state_size)
+  request_user_exact:bool = bool.and(request_exact,user_exact)
+  all_exact:bool = bool.and(request_user_exact,state_exact)
+  branch all_exact number(request,user,state) malformed()
+block number(number_q:readbuf,number_u:mutbuf,number_s:mutbuf)
+  number_value:u64 = call(number_q) {"function":"linked_io_number"}
+  number_one:u64 = const() {"value":1}
+  number_sequential:bool = compare.le(number_value,number_one)
+  branch number_sequential sequential(number_q,number_u,number_s) positional_number(number_q,number_u,number_s,number_value)
+block positional_number(pn_q:readbuf,pn_u:mutbuf,pn_s:mutbuf,positional_nr:u64)
+  positional_read:u64 = const() {"value":17}
+  positional_write:u64 = const() {"value":18}
+  positional_is_read:bool = compare.eq(positional_nr,positional_read)
+  positional_is_write:bool = compare.eq(positional_nr,positional_write)
+  positional_allowed:bool = bool.or(positional_is_read,positional_is_write)
+  branch positional_allowed positional(pn_q,pn_u,pn_s) unsupported()
+block sequential(sequential_q:readbuf,sequential_u:mutbuf,sequential_s:mutbuf)
+  sequential_result:u32 = call(sequential_q,sequential_u,sequential_s) {"function":"vfs_exec_io_syscalls"}
+  ret(sequential_result)
+block positional(positional_q:readbuf,positional_u:mutbuf,positional_s:mutbuf)
+  positional_result:u32 = call(positional_q,positional_u,positional_s) {"function":"vfs_exec_pio_syscalls"}
+  ret(positional_result)
+block malformed()
+  malformed_result:u32 = const() {"value":4294967291}
+  ret(malformed_result)
+block unsupported()
+  unsupported_result:u32 = const() {"value":4294967258}
+  ret(unsupported_result)
+end
+fn linked_io_number(request:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(request:readbuf)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(request,first,zero)
+block loop(loop_q:readbuf,loop_i:usize,loop_value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(loop_i,width)
+  branch more byte(loop_q,loop_i,loop_value) done(loop_value)
+block byte(byte_q:readbuf,byte_i:usize,byte_value:u64)
+  octet:u8 = buffer.load(byte_q,byte_i)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  index:u64 = int.cast(byte_i) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_value,shifted)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_i,one)
+  jump loop(byte_q,next,combined)
+block done(value:u64)
+  ret(value)
+end
