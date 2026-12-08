@@ -24,13 +24,15 @@ import vfs_open_syscall_support as opening
 import vfs_dupfd_syscall_support as scalar
 import vfs_lifecycle_syscall_support as lifecycle
 import vfs_truncate_syscall_support as truncation
+import vfs_replace_syscall_support as replacement
 
 SOURCE = ROOT / "src/x86_linux_vfs_dispatch.hepta"
 EXPORT = "native_linux_vfs_dispatch"
 PROVIDERS = {"opening": (opening, "vfs_open_syscalls"),
              "scalar": (scalar, "vfs_dupfd_syscalls"),
              "lifecycle": (lifecycle, "vfs_lifecycle_syscalls"),
-             "truncation": (truncation, "vfs_truncate_syscalls")}
+             "truncation": (truncation, "vfs_truncate_syscalls"),
+             "replacement": (replacement, "vfs_replace_syscalls")}
 sha = strict.sha
 
 
@@ -88,7 +90,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
                   exported=exported, production=router_source is None and not symbol_suffix,
                   router_control=router_source is not None, symbol_suffix=symbol_suffix,
                   external_buffers_must_be_disjoint=True, root_sizes=[224, 4192, 9024],
-                  supported_syscalls=[0, 1, 3, 8, 17, 18, 32, 72, 77, 257],
+                  supported_syscalls=[0, 1, 3, 8, 17, 18, 32, 33, 72, 77, 257, 292],
                   fcntl_commands=[0, 1, 2, 1030],
                   result_bits=64, full_linux_acceptance="HOLD", native_guest_executions=0,
                   objects={}, object_paths=[])
@@ -157,7 +159,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
         report.update(admit_and_link(core_compiler, output, [Path(p) for p in report["object_paths"]],
                                     exported, expected_object_sha256=expected))
         assert (report["prelink"]["objects"], report["prelink"]["records"],
-                report["prelink"]["relocations"]) == (8, 15, 7)
+                report["prelink"]["relocations"]) == (9, 17, 8)
         assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
         assert tool_ids == {name: dict(path=str(path), sha256=sha(path.read_bytes())) for name, path in tools.items()}
         assert subviews.validate_compiler(compiler.parent) == qualification

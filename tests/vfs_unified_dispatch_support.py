@@ -124,7 +124,7 @@ def baseline(functions, request_bytes, arena, state):
         return (-5) & U64, request_bytes, arena, state
     normalized = canonical(request_bytes)
     nr = signed(get(normalized))
-    if nr not in (0, 1, 17, 18, 257, 8, 72, 3, 32, 77):
+    if nr not in (0, 1, 17, 18, 257, 8, 72, 3, 32, 33, 77, 292):
         return (-38) & U64, normalized, arena, state
     q, a, s = [Root(raw, 47 + i * 67) for i, raw in enumerate((normalized, arena, state))]
     if nr in (0, 1, 17, 18, 257):
@@ -132,7 +132,8 @@ def baseline(functions, request_bytes, arena, state):
         value = int(functions[name](q.pointer, 224 if nr == 257 else 128, a.pointer, 4096, s.pointer, 9024))
         value = int.from_bytes(value.to_bytes(4, "little"), "little", signed=True) & U64
     else:
-        name = "truncation" if nr == 77 else "scalar" if nr in (8, 72) else "lifecycle"
+        name = ("truncation" if nr == 77 else "replacement" if nr in (33, 292)
+                else "scalar" if nr in (8, 72) else "lifecycle")
         status = int(functions[name](q.pointer, 128, a.pointer + 4096, 96, s.pointer, 9024 if nr == 77 else 8992))
         value = get(a.read(), 4096) if status == 0 else (-5) & U64
     assert q.read() == normalized, "original provider changed the immutable request"
@@ -183,6 +184,8 @@ def model_result(model, request_bytes, arena, state):
         value, _ = model.operate(2 if nr == 3 else 1, fd)
     elif nr == 77:
         value, _ = model.operate(8, fd, second)
+    elif nr in (33, 292):
+        value, _ = model.operate(9 if nr == 33 else 10, fd, second, third)
     elif nr == 72:
         command, lowfd = second & 0xffffffff, fd & 0xffffffff
         if command in (0, 1030):
@@ -199,5 +202,5 @@ def model_result(model, request_bytes, arena, state):
     else:
         value = -38
     reply = ((value & U64).to_bytes(8, "little") + bytes(88)
-             if nr in (8, 72, 3, 32, 77) else arena[4096:])
+             if nr in (8, 72, 3, 32, 33, 77, 292) else arena[4096:])
     return value & U64, normalized, user + reply, model.encode() + state[8992:]

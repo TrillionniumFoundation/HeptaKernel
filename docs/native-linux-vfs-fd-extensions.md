@@ -1,5 +1,10 @@
 # Native unified VFS: truncate and duplicate-from-minimum
 
+This page records commit `752fcbe2f190c5695dc56131838bba20846b2d1d` and its
+preserved eight-object evidence. The later
+[replacement extension](native-linux-vfs-replacement.md) adds the retained
+dup2/dup3 adapter to the same public interface.
+
 The second unified-router increment adds the existing native `ftruncate`
 provider and the existing `F_DUPFD`/`F_DUPFD_CLOEXEC` provider. The first
 [seven-object version](native-linux-vfs-dispatch.md) remains separately
