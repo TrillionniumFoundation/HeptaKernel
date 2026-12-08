@@ -233,8 +233,11 @@ Both original failures and their PFE01/PFE02 repeats remain explicit FAIL record
 with no qualified refusal or VM-pass credit. The component report separately sets
 `reserved_pte_architecture_status` to `FAIL` while recording the bounded normal
 and compiled-control campaign. The production error mask and the original error-13
-architectural oracle are unchanged. A corrected emulator or physical-hardware
-campaign is still required for architecture-conforming reserved-PTE delivery.
+architectural oracle are unchanged. The original runtime's architectural result
+remains FAIL. A [separately locked corrected-runtime campaign](native-pf-rsvd-runtime.md)
+now satisfies the unchanged error-13 oracle on both boards, alongside the normal
+and compiled-control cases. Its success belongs to that explicit external
+runtime profile; physical-hardware qualification remains open.
 
 ## Reproduction
 

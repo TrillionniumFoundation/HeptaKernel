@@ -150,8 +150,11 @@ remain unfinished.
   detected compiler controls. The completed PFE02 campaign records all four
   paging levels and attributes two retained reserved-PTE architectural failures
   to the exact pinned QEMU source's missing present bit. The original error-13
-  oracle and HIA guard remain intact. General paging, signals and nested entry
-  remain open.
+  oracle and HIA guard remain intact. A
+  [separately locked corrected QEMU profile](docs/native-pf-rsvd-runtime.md)
+  now passes the original error-13 check on both boards in a 50-run campaign,
+  while retaining same-build unpatched failures. General paging, signals and
+  nested entry remain open.
 - Canonical read/write now also route descriptors, admit the fixed user window,
   validate the graph, copy bytes and publish inode/shared-cursor changes in one
   native HIA call. Two positive raw-SYSCALL guests observe 60 complete I/O calls;
@@ -198,6 +201,12 @@ and 2160 actual Linux comparisons. Numerical user-range checks preserve Linux's
 descriptor/address/offset error precedence. See
 [native positional I/O with an executable pin](docs/native-vfs-exec-pio-syscalls.md)
 for the fixed-window contract and preserved development failures.
+
+The [combined openat/positional guest](docs/native-vfs-exec-open-pio-syscalls.md)
+now carries actual native openat publications into native pread64/pwrite64
+before and after file-backed exec. Six PC/Q35 runs qualify complete shared
+state, append propagation and two distinct compiled controls. Its dedicated
+Make target also runs in the positional-I/O workflow.
 
 ## Build and verify
 

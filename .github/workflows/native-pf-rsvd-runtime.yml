@@ -1,0 +1,129 @@
+name: Separate corrected QEMU native page-fault profile
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-pf-rsvd-runtime.yml
+      - Makefile
+      - compatibility/qemu-pf-rsvd-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-pf-user-toolchain-lock.json
+      - compatibility/hia-user-frame-toolchain-lock.json
+      - docs/native-pf-rsvd-runtime.md
+      - src/x86_native_pf_user.hepta
+      - src/x86_pf_demand_zero.hepta
+      - src/x86_guest_anon_publish.hepta
+      - tests/test_x86_pf_rsvd_runtime.py
+      - tests/test_x86_pf_user.py
+      - tests/fixtures/x86_pf_user.S
+      - tests/fixtures/x86_user_frame_return.ld
+      - tests/build_pf_user_compiler_control.py
+      - tools/bootstrap_qemu_pf_rsvd.py
+      - tools/qemu_pf_rsvd_present.patch
+      - tools/qemu_pf_rsvd_present.patch.LICENSE
+      - tools/pf_rsvd_runtime.mk
+  pull_request:
+    paths:
+      - .github/workflows/native-pf-rsvd-runtime.yml
+      - Makefile
+      - compatibility/qemu-pf-rsvd-toolchain-lock.json
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-pf-user-toolchain-lock.json
+      - compatibility/hia-user-frame-toolchain-lock.json
+      - docs/native-pf-rsvd-runtime.md
+      - src/x86_native_pf_user.hepta
+      - src/x86_pf_demand_zero.hepta
+      - src/x86_guest_anon_publish.hepta
+      - tests/test_x86_pf_rsvd_runtime.py
+      - tests/test_x86_pf_user.py
+      - tests/fixtures/x86_pf_user.S
+      - tests/fixtures/x86_user_frame_return.ld
+      - tests/build_pf_user_compiler_control.py
+      - tools/bootstrap_qemu_pf_rsvd.py
+      - tools/qemu_pf_rsvd_present.patch
+      - tools/qemu_pf_rsvd_present.patch.LICENSE
+      - tools/pf_rsvd_runtime.mk
+permissions:
+  contents: read
+jobs:
+  separate-pf-runtime:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install pinned snapshot build dependencies and the original runtime
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl
+          printf '%s\n' 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg check-valid-until=no] https://snapshot.debian.org/archive/debian/20261204T015000Z/ trixie main' > /tmp/hepta-snapshot.list
+          apt-get -o Dir::Etc::sourcelist=/tmp/hepta-snapshot.list -o Dir::Etc::sourceparts=- update
+          apt-get -o Dir::Etc::sourcelist=/tmp/hepta-snapshot.list -o Dir::Etc::sourceparts=- install -y --no-install-recommends \
+            git build-essential binutils python3 python3-venv meson ninja-build \
+            python3-pycotap python3-packaging libglib2.0-dev libpixman-1-dev zlib1g-dev \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - name: Prepare exact source archives and explicit firmware
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/qemu-source-inputs build/pf-runtime-firmware
+          curl -fL --retry 3 -o build/qemu-source-inputs/qemu_10.0.13+ds.orig.tar.xz https://snapshot.debian.org/archive/debian/20261204T015000Z/pool/main/q/qemu/qemu_10.0.13+ds.orig.tar.xz
+          curl -fL --retry 3 -o build/qemu-source-inputs/qemu_10.0.13+ds-0+deb13u1.debian.tar.xz https://snapshot.debian.org/archive/debian/20261204T015000Z/pool/main/q/qemu/qemu_10.0.13+ds-0+deb13u1.debian.tar.xz
+          cp -a /usr/share/qemu/. build/pf-runtime-firmware/
+          cp -a /usr/share/seabios/. build/pf-runtime-firmware/
+      - name: Build and verify the separately locked unpatched and fixed counterparts
+        run: |
+          make bootstrap-qemu-pf-rsvd PYTHON=python3 QEMU_PF_BUILD_JOBS=4 \
+            QEMU_PF_SOURCE_ARCHIVE=build/qemu-source-inputs/qemu_10.0.13+ds.orig.tar.xz \
+            QEMU_PF_DEBIAN_ARCHIVE=build/qemu-source-inputs/qemu_10.0.13+ds-0+deb13u1.debian.tar.xz \
+            QEMU_PF_FIRMWARE_DIR=build/pf-runtime-firmware \
+            HEPTA_PF_RSVD_RUNTIME_DIR=build/qemu-pf-rsvd-runtime
+      - name: Reproduce the existing HIA compiler locks
+        run: |
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/base-kernel-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/base-kernel-compiler --output build/user-frame-compiler
+          python3 -B tools/bootstrap_hia_pf_user.py --root .upstream/hepta-kernel --base-compiler-dir build/base-kernel-compiler --output build/pf-user-compiler
+      - name: Execute the complete separate-runtime campaign with the original oracle
+        run: |
+          make test-native-pf-rsvd-runtime PYTHON=python3 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            HEPTA_PF_RSVD_RUNTIME_DIR=build/qemu-pf-rsvd-runtime \
+            HEPTA_PF_USER_COMPILER_DIR=build/pf-user-compiler \
+            HEPTA_PF_USER_UPSTREAM_ROOT=.upstream/hepta-kernel \
+            HEPTA_KERNEL_COMPILER_DIR=build/base-kernel-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler \
+            NATIVE_PF_RSVD_OUTPUT=build/pf-rsvd-guest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: separate-qemu-pf-rsvd-runtime
+          path: |
+            build/qemu-pf-rsvd-runtime/build-report.json
+            build/qemu-pf-rsvd-runtime/baseline-source-manifest.json
+            build/qemu-pf-rsvd-runtime/debian-source-preparation.patch
+            build/qemu-pf-rsvd-runtime/unpatched/qemu-launcher
+            build/qemu-pf-rsvd-runtime/unpatched/version.stdout
+            build/qemu-pf-rsvd-runtime/unpatched/version.stderr
+            build/qemu-pf-rsvd-runtime/fixed/qemu-launcher
+            build/qemu-pf-rsvd-runtime/fixed/version.stdout
+            build/qemu-pf-rsvd-runtime/fixed/version.stderr
+            build/qemu-pf-rsvd-runtime/build/*.stdout
+            build/qemu-pf-rsvd-runtime/build/*.stderr
+            build/qemu-pf-rsvd-runtime/build/*.process.json
+            build/qemu-pf-rsvd-runtime/build/compile_commands.json
+            build/qemu-pf-rsvd-runtime/build/config-host.h
+            build/qemu-pf-rsvd-runtime/build/config-host.mak
+            build/pf-rsvd-guest/
+          if-no-files-found: error
+          retention-days: 7

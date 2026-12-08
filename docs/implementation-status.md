@@ -5,6 +5,24 @@ and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
 gates and 422 x86 syscall-table obligations remain in scope. Full Linux acceptance
 is **HOLD**; no complete gate or syscall obligation has been marked verified.
 
+## December 7 continued native integration
+
+The combined native openat/positional workload now has a Make target and a
+required step in the positional-I/O workflow. Fresh integration executions
+pass six PC/Q35 cases: two normal guests and four attributable compiled
+controls. Complete shared-state handoff checks cover openat publications
+consumed by pread64/pwrite64 before and after actual exec. See
+[the combined contract](native-vfs-exec-open-pio-syscalls.md).
+
+The separate corrected-QEMU page-fault campaign was also rerun on this tree.
+Its 50 executions retain 32 corrected-runtime passes, 16 detected compiled
+defects and two unpatched architectural failures detected by the unchanged
+error-13 oracle. The native HIA source and original emulator pin remain
+unchanged. Complete new originals and source readbacks are in
+`validation/native-integration-session-20261208/`. That checkpoint's full
+acceptance remains HOLD with 17 gates, 422 syscall rows and 347 source-family
+obligations pending. Remote CI outcomes are separate from these local runs.
+
 ## December 6 integrated checkpoint
 
 The current published implementation through `deaab22` includes the following
@@ -896,6 +914,25 @@ subsequent Makefile include independently of the executed source snapshots.
 This does not provide a general allocator/pager,
 faultable user copy, Linux signal delivery, SMP, physical-hardware qualification
 or full Linux acceptance.
+
+### Separately qualified corrected emulator
+
+The independent `qemu-10.0.13-heptakernel-pf-rsvd-p.v1` test-runtime profile
+sets the missing P bit in QEMU's reserved-fault path. It keeps the original
+runtime pin, native HIA entry, error mask, callback, error-13 oracle and all old
+failure records. Two fresh-directory paired builds produce identical unpatched
+and fixed executable hashes; the counterparts differ in one runtime source
+assignment.
+
+The full campaign executes 50 processes: 32 corrected-runtime normal/refusal
+passes, 16 detected compiled defects, and two same-build unpatched controls.
+The latter retain error 12, architectural FAIL and zero reserved-fault credit.
+The fixed reserved cases deliver error 13 to the unchanged HIA guard, with zero
+callback publication and unchanged page tables/state. All 1,325 original guest
+and selected build records are retained without distributing external QEMU
+binaries or source archives. See [the independent runtime profile](native-pf-rsvd-runtime.md).
+This closes the identified emulator discrepancy for that bounded test profile;
+it does not qualify physical hardware, general paging or whole Linux.
 
 ## Native canonical read/write coordination
 
