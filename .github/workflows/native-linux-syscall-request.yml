@@ -1,0 +1,66 @@
+name: Native HIA Linux syscall request normalization
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-linux-syscall-request-*"]
+    paths:
+      - .github/workflows/native-linux-syscall-request.yml
+      - Makefile
+      - src/x86_linux_syscall_request.hepta
+      - src/x86_vfs_exec_io_syscalls.hepta
+      - src/x86_vfs_exec_pio_syscalls.hepta
+      - tests/**
+      - tools/bootstrap_hia.py
+      - tools/linux_syscall_request.mk
+      - compatibility/hia-toolchain-lock.json
+  pull_request:
+    paths:
+      - .github/workflows/native-linux-syscall-request.yml
+      - Makefile
+      - src/x86_linux_syscall_request.hepta
+      - src/x86_vfs_exec_io_syscalls.hepta
+      - src/x86_vfs_exec_pio_syscalls.hepta
+      - tests/**
+      - tools/bootstrap_hia.py
+      - tools/linux_syscall_request.mk
+      - compatibility/hia-toolchain-lock.json
+permissions:
+  contents: read
+jobs:
+  native-linux-syscall-request:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+      - name: Reproduce the locked original Core compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+      - name: Execute the native request and original-owner host campaign
+        run: |
+          make test-linux-syscall-request PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler NATIVE_LINUX_SYSCALL_REQUEST_OUTPUT=build/linux-syscall-request-ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-linux-syscall-request-${{ github.sha }}
+          path: |
+            build/linux-syscall-request-ci/
+            build/core-compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 7
