@@ -1,0 +1,167 @@
+name: Native HIA checked subviews
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-hia-checked-subviews.yml
+      - Makefile
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-link-scalar-toolchain-lock.json
+      - compatibility/hia-link-views-toolchain-lock.json
+      - compatibility/hia-toolchain-lock.json
+      - docs/native-hia-borrowed-link.md
+      - src/hia_view_prelink.hepta
+      - src/kernel.hepta
+      - src/vfs_iovec.hepta
+      - src/vfs_open_owner.hepta
+      - src/x86_vfs_dupfd_syscalls.hepta
+      - src/x86_vfs_lifecycle_syscalls.hepta
+      - src/x86_vfs_scalar_syscalls.hepta
+      - tests/hia_link_scalar_support.py
+      - tests/hia_link_views_support.py
+      - tests/test_hia_link_scalar.py
+      - tests/test_hia_link_scalar_legacy.py
+      - tests/test_hia_link_views.py
+      - tests/test_hia_link_views_legacy.py
+      - tools/author_hia_scalar_prelink.py
+      - tools/author_hia_view_prelink.py
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_link_scalar.py
+      - tools/bootstrap_hia_link_views.py
+      - tools/hia_link_scalar_overlay.py
+      - tools/hia_link_views.mk
+      - tools/hia_link_subviews.mk
+      - tools/hia_link_subviews_overlay.py
+      - tools/bootstrap_hia_link_subviews.py
+      - tests/hia_link_subviews_support.py
+      - tests/test_hia_link_subviews.py
+      - compatibility/hia-link-subviews-toolchain-lock.json
+      - docs/native-hia-checked-subviews.md
+      - tools/hia_link_views_overlay.py
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-checked-subviews.yml
+      - Makefile
+      - compatibility/hia-kernel-toolchain-lock.json
+      - compatibility/hia-link-scalar-toolchain-lock.json
+      - compatibility/hia-link-views-toolchain-lock.json
+      - compatibility/hia-toolchain-lock.json
+      - docs/native-hia-borrowed-link.md
+      - src/hia_view_prelink.hepta
+      - src/kernel.hepta
+      - src/vfs_iovec.hepta
+      - src/vfs_open_owner.hepta
+      - src/x86_vfs_dupfd_syscalls.hepta
+      - src/x86_vfs_lifecycle_syscalls.hepta
+      - src/x86_vfs_scalar_syscalls.hepta
+      - tests/hia_link_scalar_support.py
+      - tests/hia_link_views_support.py
+      - tests/test_hia_link_scalar.py
+      - tests/test_hia_link_scalar_legacy.py
+      - tests/test_hia_link_views.py
+      - tests/test_hia_link_views_legacy.py
+      - tools/author_hia_scalar_prelink.py
+      - tools/author_hia_view_prelink.py
+      - tools/bootstrap_hia.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/bootstrap_hia_link_scalar.py
+      - tools/bootstrap_hia_link_views.py
+      - tools/hia_link_scalar_overlay.py
+      - tools/hia_link_views.mk
+      - tools/hia_link_subviews.mk
+      - tools/hia_link_subviews_overlay.py
+      - tools/bootstrap_hia_link_subviews.py
+      - tests/hia_link_subviews_support.py
+      - tests/test_hia_link_subviews.py
+      - compatibility/hia-link-subviews-toolchain-lock.json
+      - docs/native-hia-checked-subviews.md
+      - tools/hia_link_views_overlay.py
+permissions:
+  contents: read
+jobs:
+  native-hia-borrowed-link:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.upstream/hepta-core'), Path('.upstream/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--no-cone', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce the retained scalar compiler
+        run: |
+          make bootstrap-hia-link-scalar PYTHON=python3 HEPTA_LINK_SCALAR_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_SCALAR_COMPILER_DIR=build/link-scalar-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Reproduce the separate borrowed-view compiler
+        run: |
+          make bootstrap-hia-link-views PYTHON=python3 HEPTA_LINK_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Reproduce four checked-subview native generations
+        run: |
+          make bootstrap-hia-link-subviews PYTHON=python3 HEPTA_LINK_SUBVIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Execute subviews, guards, loan refusals and unchanged owners
+        run: |
+          make test-native-hia-link-subviews PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler NATIVE_HIA_LINK_SUBVIEWS_OUTPUT=build/native-hia-link-subviews
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-hia-checked-subviews-${{ github.sha }}
+          path: |
+            build/link-subviews-compiler/
+            build/native-hia-link-subviews/
+            build/link-views-compiler/report.json
+            build/link-scalar-compiler/report.json
+            build/core-compiler/bootstrap-report.json
+            build/kernel-compiler/kernel-bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 7
