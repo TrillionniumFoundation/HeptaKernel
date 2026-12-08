@@ -45,10 +45,14 @@ def compile_object(directory, name, source, *, compiler=None, accepted=True):
     return prefix.with_suffix(".o"), receipt
 
 
-def observe_generic(directory, objects, exported, parameter_types, result_type, vectors):
+def observe_generic(directory, objects, exported, parameter_types, result_type, vectors, *, pass_fds=()):
     shared = directory / (exported + ".so")
     raws = [p.read_bytes() for p in objects]
-    run(["ld", "-shared", "--no-undefined", "-Bsymbolic", "-z", "noexecstack", "-o", str(shared), *map(str, objects)])
+    command = ["ld", "-shared", "--no-undefined", "-Bsymbolic", "-z", "noexecstack", "-o", str(shared), *map(str, objects)]
+    if pass_fds:
+        subprocess.run(command, capture_output=True, check=True, timeout=60, pass_fds=pass_fds)
+    else:
+        run(command)
     assert not run(["nm", "-u", str(shared)]).strip()
     final = elf(shared.read_bytes())
     assert ".rela.dyn" not in final["sections"] and ".rela.plt" not in final["sections"]

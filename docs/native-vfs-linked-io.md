@@ -92,6 +92,32 @@ The earlier recovery summary is retained as the historical source-only record;
 its missing-original-evidence limitation is now resolved. Recovery itself adds
 no native executions or whole-kernel acceptance credit.
 
+## Immutable objects between admission and linking
+
+The later object-binding change closes the reread gap described in the original
+r2 history. `tools/hia_object_snapshot.py` takes one snapshot of every compiler
+output and places it in a Linux memfd sealed against writes, resizing and seal
+removal. The native HIA gate, ABI observer and GNU linker consume that same
+snapshot. The linker inherits only the explicitly passed snapshot descriptors;
+it does not reopen the original object paths. The build also compares the
+snapshot hashes with the recorded compiler outputs and checks the original
+evidence paths after admission and linking. The complete relocated and loaded
+text observers remain enabled.
+
+`make test-hia-object-snapshot` runs the real native gate and links real HIA
+objects. Its normally returning constant providers distinguish the admitted
+object from another compiled object with the same public ABI; these probes
+establish object identity, not file semantics. The campaign checks a changed
+compiler output, a change after admission, a transient path change while the
+linker runs, and six refused writes/resizes of sealed inputs. The original
+linked-I/O campaign separately checks the actual file providers and Linux
+comparisons. Retained results and the initial Python constant-availability
+failure are in `validation/native-object-binding-20261208/`.
+
+This is an object-custody check. It does not prove compiler correctness,
+arbitrary object provenance or general memory ownership. It requires Linux
+memfd sealing and has no mutable-path fallback.
+
 ## Remaining guest and Linux ABI work
 
 This publication has **no completed guest campaign for the linked dispatcher**.

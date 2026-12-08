@@ -18,6 +18,7 @@ sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
 from hia_link_scalar_support import elf, gate_call, load_gate
 from hia_link_views_support import abi_records, bundle
 from test_hia_link_scalar import observe_generic
+from hia_object_snapshot import sealed_objects, verify_originals
 import bootstrap_hia_link_views as bootstrap
 import vfs_exec_io_syscall_support as sequential
 import vfs_exec_pio_syscall_support as positional
@@ -68,18 +69,26 @@ def compile_twice(compiler: Path, output: Path, name: str, source: bytes) -> dic
                 empty_PATH_identical_compiles=2, abi=abi_records(path))
 
 
-def admit_and_link(core_compiler: Path, output: Path, objects: list[Path], exported: str = EXPORT) -> dict:
+def admit_and_link(core_compiler: Path, output: Path, objects: list[Path], exported: str = EXPORT,
+                   *, expected_object_sha256=None) -> dict:
     """Run the locked native gate before linking; bind all relocated text."""
+    with sealed_objects(objects, expected_object_sha256) as snapshot:
+        return _admit_snapshot(core_compiler, output, objects, exported, snapshot)
+
+
+def _admit_snapshot(core_compiler, output, originals, exported, snapshot):
+    objects = snapshot["paths"]
     gate_source = ROOT / "src/hia_view_prelink.hepta"
     assert sha(gate_source.read_bytes()) == bootstrap.load_lock()["prelink_source_sha256"]
     library, gate, gate_receipt = load_gate(output, gate_source, core_compiler)
-    raw = bundle([path.read_bytes() for path in objects]); (output / "bundle.bin").write_bytes(raw)
+    raw = bundle(snapshot["payloads"]); (output / "bundle.bin").write_bytes(raw)
     code, answer, workspace = gate_call(gate, raw)
     (output / "gate-output.bin").write_bytes(answer); (output / "gate-workspace.bin").write_bytes(workspace)
     gate_result = dict(code=code, input_sha256=sha(raw), output_sha256=sha(answer),
                        workspace_sha256=sha(workspace), native_gate=gate_receipt,
                        complete_readonly_input_unchanged=True)
     assert code == 0, gate_result
+    verify_originals(originals, snapshot["payloads"])
     records = [record for path in objects for record in abi_records(path)]
     relocation_count = sum(elf(path.read_bytes())["sections"][".rela.text"]["size"] // 24 for path in objects)
     assert answer[:8] == b"HIALVO01"
@@ -88,9 +97,15 @@ def admit_and_link(core_compiler: Path, output: Path, objects: list[Path], expor
     assert sorted(order) == list(range(len(objects)))
     assert answer[32 + len(objects) * 8:] == bytes(224 - len(objects) * 8)
     assert all(record["contract"] == 1 and record["register_words"] <= 6 for record in records)
-    gate_result.update(objects=len(objects), records=len(records), relocations=relocation_count, order=order)
+    gate_result.update(objects=len(objects), records=len(records), relocations=relocation_count, order=order,
+                       admitted_object_sha256=snapshot["sha256"],
+                       immutable_link_inputs=True, linux_memfd_seals=snapshot["seals"])
     linked_dir = output / "linked"; linked_dir.mkdir()
-    linked = observe_generic(linked_dir, objects, exported, [C.c_void_p, C.c_size_t] * 3, C.c_uint32, [])
+    linked = observe_generic(linked_dir, objects, exported, [C.c_void_p, C.c_size_t] * 3, C.c_uint32, [],
+                             pass_fds=snapshot["descriptors"])
+    assert [row["object_sha256"] for row in linked["bindings"]] == snapshot["sha256"]
+    verify_originals(originals, snapshot["payloads"])
+    linked["admitted_objects_match_linked_objects"] = True
     linked["path"] = str(linked_dir / (exported + ".so"))
     return dict(prelink=gate_result, linked=linked)
 
@@ -165,7 +180,8 @@ def build_bundle(compiler: Path, core_compiler: Path, output: Path, *, router_so
             else: row["exported"] = exported
             report["objects"][name] = row; report["object_paths"].append(row["path"]); save()
         objects = [Path(path) for path in report["object_paths"]]
-        report.update(admit_and_link(core_compiler, output, objects, exported))
+        report.update(admit_and_link(core_compiler, output, objects, exported,
+                                    expected_object_sha256=[report["objects"][name]["object_sha256"] for name in sources]))
         assert report["prelink"]["objects"] == 3 and report["prelink"]["records"] == 5
         assert report["prelink"]["relocations"] == 2
         assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
