@@ -3415,3 +3415,4 @@ include tools/hia_object_snapshot.mk
 include tools/linux_vfs_io.mk
 include tools/linux_vfs_entry.mk
 include tools/vfs_user_staging.mk
+include tools/linux_vfs_combo.mk
