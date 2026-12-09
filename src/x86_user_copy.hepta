@@ -1,0 +1,12 @@
+hia-asm.v1 hepta.hia.program.user-copy.v1 selfhost_elf
+exports(native_user_copy,native_pf_copy)
+fn native_user_copy(context:u64,user:u64,count:u64,direction:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(context:u64,user:u64,count:u64,direction:u64)
+  _ = x86.user.copy_return(context,user,count,direction)
+  trap user
+end
+fn native_pf_copy() -> () effects(privilege,read,write,trap) entry(start)
+block start()
+  _ = x86.pf.dispatch_copy()
+  trap user
+end
