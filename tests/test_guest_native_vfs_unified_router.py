@@ -38,6 +38,7 @@ SIZES = {"P": 1008, "I": 16880, "R": 27056, "O": 16880, "F": 376}
 
 def frozen():
     names = set(combo.frozen())
+    names.update(str(path.relative_to(ROOT)) for path in build.vectors.source_paths())
     names.update((PACKET, STAGING, OBSERVER, "src/x86_linux_vfs_dispatch.hepta",
                   "tools/vfs_unified_router_guest.mk"))
     names.update(str(path.relative_to(ROOT)) for path in
@@ -310,7 +311,8 @@ def compile_base(args, out):
     objects[common.EXPORT] = entry
     unified = build.build_bundle(args.link_subviews_compiler_dir / "compiler-rebuilt-2",
                                  args.link_views_compiler_dir / "compiler-rebuilt-2",
-                                 args.compiler, out / "unified-base")
+                                 args.compiler, out / "unified-base",
+                                 disjoint_compiler_dir=disjoint_compiler_directory(args))
     directory = out / "production-bundle"
     directory.mkdir()
     extras = {}
@@ -438,10 +440,14 @@ def link(out, prepared, base, config, production, control):
     assert all(name not in table for name in (*combo.linked.RETIRED, "native_vfs_syscall_frame",
                                              "native_linux_vfs_io_dispatch", "native_vfs_request_copy"))
     assert common.EXPORT in table
+    arena_bytes = prepared.get("kernel_arena_bytes", 4192)
+    observation_bytes = prepared.get("observation_bytes", 27056)
+    assert type(arena_bytes) is int and arena_bytes >= 4192
+    assert type(observation_bytes) is int and observation_bytes >= 27056
     spans = sorted((table[name], table[name] + size, name) for name, size in (
         ("linux_entry_left", 144), ("linux_entry_guard_record", 64), ("gopen_before", 9040),
-        ("unified_call_left", 240), ("unified_arena_left", 4208),
-        ("unified_counter", 8), ("unified_result", 8), ("unified_observation", 27056),
+        ("unified_call_left", 240), ("unified_arena_left", arena_bytes + 16),
+        ("unified_counter", 8), ("unified_result", 8), ("unified_observation", observation_bytes),
         ("gopen_capture_descriptor", 16), ("gopen_capture_frame", 8), ("gopen_capture_context", 56),
         ("gopen_exec_selected_frame", 160), ("gexec_tx", 13456), ("gexec_reply", 9024),
         ("gexec_tables_a", 12288), ("gexec_tables_b", 12288), ("stack_bottom", 262144)))
@@ -451,7 +457,7 @@ def link(out, prepared, base, config, production, control):
             ("linux_entry_left", "gopen_saved", "linux_entry_right", 128),
             ("gopen_before", "gopen_state", "gopen_state_after", 9024),
             ("unified_call_left", "unified_call", "unified_call_right", 224),
-            ("unified_arena_left", "unified_arena", "unified_arena_right", 4192)):
+            ("unified_arena_left", "unified_arena", "unified_arena_right", arena_bytes)):
         assert table[left] + 8 == table[target] and table[target] + size == table[right]
     fixtures = {}
     for name in ("constants.inc.S", "user-calls.inc.S", "return-sites.inc.S",
@@ -464,7 +470,8 @@ def link(out, prepared, base, config, production, control):
                   guest_prelink=receipt, elf_sha256=sha(kernel.read_bytes()), image_sha256=sha(image.read_bytes()),
                   owned_spans=spans, assembly_privilege_sites=privilege, fixtures=fixtures,
                   old_program_syscalls=prepared["old_calls"], tables=prepared["tables"], calls=prepared["calls"],
-                  raw_terminal_unchanged=True, actual_user_view_bytes=4096, actual_kernel_arena_bytes=4192,
+                  raw_terminal_unchanged=True, actual_user_view_bytes=4096, actual_kernel_arena_bytes=arena_bytes,
+                  actual_observation_bytes=observation_bytes,
                   private_reply_bytes=96, packet_and_staging_are_native_hia=True,
                   production_provider_bodies_unchanged=True, control_selected_only_after_exec=control is not None,
                   unused_legacy_open_scalar_lifecycle_objects_retained=True,
@@ -773,11 +780,18 @@ def observe(args, out, record, prepared, board):
                 trace_sha256=sha(trace.read_bytes()), log_sha256=sha(process.stdout), stderr_sha256=sha(process.stderr))
 
 
+def disjoint_compiler_directory(args):
+    directory = getattr(args, "disjoint_compiler_dir", None)
+    return (Path(args.link_subviews_compiler_dir).resolve().parent / "link-disjoint-compiler"
+            if directory is None else Path(directory)).resolve()
+
+
 def identities(args):
     return dict(kernel=raw.raw_capture.validate_kernel(args.kernel_compiler_dir),
                 capture=raw.raw_capture.validate_capture(args.capture_compiler_dir),
                 views=build.strict.bootstrap.validate_compiler(args.link_views_compiler_dir),
-                subviews=build.subviews.validate_compiler(args.link_subviews_compiler_dir))
+                subviews=build.subviews.validate_compiler(args.link_subviews_compiler_dir),
+                disjoint=build.disjoint.validate_compiler(disjoint_compiler_directory(args)))
 
 
 def worker(args):
@@ -862,6 +876,7 @@ def main():
              "link-views-compiler-dir", "link-subviews-compiler-dir")
     for name in names:
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--disjoint-compiler-dir", type=Path)
     parser.add_argument("--qemu", required=True)
     parser.add_argument("--qemu-binary", type=Path)
     parser.add_argument("--output", type=Path, required=True)
@@ -870,6 +885,8 @@ def main():
     for name in names:
         attr = name.replace("-", "_")
         setattr(args, attr, getattr(args, attr).resolve())
+    args.disjoint_compiler_dir = disjoint_compiler_directory(args)
+    names += ("disjoint-compiler-dir",)
     if args.workspace_worker:
         report = worker(args)
     else:
