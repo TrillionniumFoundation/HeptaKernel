@@ -32,6 +32,15 @@ is published by this component; general copying and page-fault recovery remain
 separate obligations. [Complete evidence](../validation/native-vfs-read-preflight-20261208/)
 retains the native outputs and original observations.
 
+The [native positional preflight](native-vfs-pio-preflight.md) adds read-only
+admission for numbers 17 and 18 with 17 unchanged positional-owner helpers.
+Its final campaign passes 3623 independent comparisons (1568 also
+checked against the original Core owner), 648 actual Linux positional calls,
+38 protected-memory calls and sixteen returning compiled controls. It checks
+negative-offset, descriptor, numerical address and positive-overflow ordering
+while leaving the shared cursor and all state unchanged. This is a host
+admission component; copying, publication and full syscall closure are pending.
+
 The native gate, ABI observer and linker now consume one immutable snapshot
 of each compiler output. Recorded compile hashes are checked before the Linux
 memfd inputs are sealed; the linker inherits those descriptors and complete

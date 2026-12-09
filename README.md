@@ -289,6 +289,13 @@ retains six guest runs, including twelve correct write returns with the real
 input page absent. Successful writes still require mapped source bytes;
 recoverable required-byte faults and partial-copy publication remain open.
 
+The [positional admission export](docs/native-vfs-pio-preflight.md) now checks
+`pread64` and `pwrite64` before user access, preserving explicit-offset error
+ordering and shared-cursor independence. It qualifies 3623 complete-state
+cases, 648 actual Linux syscalls, 38 memory guards and sixteen returning
+controls. This export leaves both the user address and all canonical state
+untouched; copying and positional publication remain separate obligations.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
