@@ -10,7 +10,8 @@ on:
       - tests/**
       - tools/**
       - arch/x86_64/**
-      - compatibility/hia-*-lock.json
+      - compatibility/**
+      - docs/native-hia-static-disjoint-views.md
       - docs/native-vfs-unified-replace.md
   pull_request:
     paths:
@@ -20,7 +21,8 @@ on:
       - tests/**
       - tools/**
       - arch/x86_64/**
-      - compatibility/hia-*-lock.json
+      - compatibility/**
+      - docs/native-hia-static-disjoint-views.md
       - docs/native-vfs-unified-replace.md
 permissions:
   contents: read
@@ -72,9 +74,12 @@ jobs:
       - name: Reproduce the locked checked-subview compiler
         run: |
           make bootstrap-hia-link-subviews PYTHON=python3 HEPTA_LINK_SUBVIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Reproduce the separately locked static-disjoint compiler
+        run: |
+          make bootstrap-hia-link-disjoint PYTHON=python3 HEPTA_LINK_DISJOINT_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
       - name: Native descriptor replacement after real exec
         run: |
-          make test-guest-native-vfs-unified-replace PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-guest-native-vfs-unified-replace PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -86,5 +91,6 @@ jobs:
             build/syscall-compiler/
             build/link-views-compiler/report.json
             build/link-subviews-compiler/report.json
+            build/link-disjoint-compiler/
           if-no-files-found: error
           retention-days: 7
