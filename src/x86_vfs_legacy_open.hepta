@@ -1,0 +1,115 @@
+hia-asm.v1 hepta.hia.program.subviews.v1 selfhost_elf
+exports(native_vfs_legacy_open)
+import vfs_open_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_vfs_legacy_open(start_request:mutbuf,start_user:mutbuf,start_state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_request:mutbuf,start_user:mutbuf,start_state:mutbuf)
+  start_qn:usize = buffer.len(start_request)
+  start_un:usize = buffer.len(start_user)
+  start_sn:usize = buffer.len(start_state)
+  start_qw:usize = const() {"value":224}
+  start_uw:usize = const() {"value":4096}
+  start_sw:usize = const() {"value":8992}
+  start_ew:usize = const() {"value":9024}
+  start_qa:bool = compare.eq(start_qn,start_qw)
+  start_ua:bool = compare.eq(start_un,start_uw)
+  start_sa:bool = compare.eq(start_sn,start_sw)
+  start_ea:bool = compare.eq(start_sn,start_ew)
+  start_se:bool = bool.or(start_sa,start_ea)
+  start_qu:bool = bool.and(start_qa,start_ua)
+  start_all:bool = bool.and(start_qu,start_se)
+  branch start_all number(start_request,start_user,start_state) malformed()
+block number(number_q:mutbuf,number_u:mutbuf,number_s:mutbuf)
+  number_zero:usize = const() {"value":0}
+  number_nr:u64 = call(number_q,number_zero) {"function":"legacy_open_get"}
+  number_mask:u64 = const() {"value":4294967295}
+  number_low:u64 = bit.and(number_nr,number_mask)
+  number_open:u64 = const() {"value":2}
+  number_known:bool = compare.eq(number_low,number_open)
+  branch number_known capture(number_q,number_u,number_s,number_nr) unknown()
+block capture(capture_q:mutbuf,capture_u:mutbuf,capture_s:mutbuf,capture_nr:u64)
+  capture_a1:usize = const() {"value":24}
+  capture_a2:usize = const() {"value":32}
+  capture_a3:usize = const() {"value":40}
+  capture_a4:usize = const() {"value":64}
+  capture_path:u64 = call(capture_q,capture_a1) {"function":"legacy_open_get"}
+  capture_flags:u64 = call(capture_q,capture_a2) {"function":"legacy_open_get"}
+  capture_mode:u64 = call(capture_q,capture_a3) {"function":"legacy_open_get"}
+  capture_r10:u64 = call(capture_q,capture_a4) {"function":"legacy_open_get"}
+  jump translate(capture_q,capture_u,capture_s,capture_nr,capture_path,capture_flags,capture_mode,capture_r10)
+block translate(translate_q:mutbuf,translate_u:mutbuf,translate_s:mutbuf,translate_nr:u64,translate_path:u64,translate_flags:u64,translate_mode:u64,translate_r10:u64)
+  translate_zero:usize = const() {"value":0}
+  translate_a1:usize = const() {"value":24}
+  translate_a2:usize = const() {"value":32}
+  translate_a3:usize = const() {"value":40}
+  translate_a4:usize = const() {"value":64}
+  translate_openat:u64 = const() {"value":257}
+  translate_cwd:u64 = const() {"value":18446744073709551516}
+  translate_x0:u32 = call(translate_q,translate_zero,translate_openat) {"function":"legacy_open_put"}
+  translate_x1:u32 = call(translate_q,translate_a1,translate_cwd) {"function":"legacy_open_put"}
+  translate_x2:u32 = call(translate_q,translate_a2,translate_path) {"function":"legacy_open_put"}
+  translate_x3:u32 = call(translate_q,translate_a3,translate_flags) {"function":"legacy_open_put"}
+  translate_x4:u32 = call(translate_q,translate_a4,translate_mode) {"function":"legacy_open_put"}
+  translate_width:usize = const() {"value":224}
+  translate_read_request:readbuf = borrow.read_range(translate_q,translate_zero,translate_width)
+  translate_result:u32 = call(translate_read_request,translate_u,translate_s) {"function":"vfs_open_syscalls"}
+  _ = loan.end(translate_read_request)
+  translate_y0:u32 = call(translate_q,translate_zero,translate_nr) {"function":"legacy_open_put"}
+  translate_y1:u32 = call(translate_q,translate_a1,translate_path) {"function":"legacy_open_put"}
+  translate_y2:u32 = call(translate_q,translate_a2,translate_flags) {"function":"legacy_open_put"}
+  translate_y3:u32 = call(translate_q,translate_a3,translate_mode) {"function":"legacy_open_put"}
+  translate_y4:u32 = call(translate_q,translate_a4,translate_r10) {"function":"legacy_open_put"}
+  ret(translate_result)
+block malformed()
+  malformed_value:u32 = const() {"value":4294967291}
+  ret(malformed_value)
+block unknown()
+  unknown_value:u32 = const() {"value":4294967258}
+  ret(unknown_value)
+end
+fn legacy_open_get(start_q:mutbuf,start_at:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_q:mutbuf,start_at:usize)
+  start_first:usize = const() {"value":0}
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_q,start_at,start_first,start_zero)
+block loop(loop_q:mutbuf,loop_at:usize,loop_i:usize,loop_value:u64)
+  loop_width:usize = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_width)
+  branch loop_more byte(loop_q,loop_at,loop_i,loop_value) done(loop_value)
+block byte(byte_q:mutbuf,byte_at:usize,byte_i:usize,byte_value:u64)
+  byte_offset:usize = int.add.wrap(byte_at,byte_i)
+  byte_octet:u8 = buffer.load(byte_q,byte_offset)
+  byte_widened:u64 = int.cast(byte_octet) {"mode":"wrap"}
+  byte_index:u64 = int.cast(byte_i) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_index,byte_eight)
+  byte_shifted:u64 = int.shl.checked(byte_widened,byte_shift)
+  byte_next_value:u64 = bit.or(byte_value,byte_shifted)
+  byte_one:usize = const() {"value":1}
+  byte_next:usize = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_q,byte_at,byte_next,byte_next_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn legacy_open_put(start_q:mutbuf,start_at:usize,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_q:mutbuf,start_at:usize,start_value:u64)
+  start_first:usize = const() {"value":0}
+  jump loop(start_q,start_at,start_value,start_first)
+block loop(loop_q:mutbuf,loop_at:usize,loop_value:u64,loop_i:usize)
+  loop_width:usize = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_width)
+  branch loop_more byte(loop_q,loop_at,loop_value,loop_i) done()
+block byte(byte_q:mutbuf,byte_at:usize,byte_value:u64,byte_i:usize)
+  byte_offset:usize = int.add.wrap(byte_at,byte_i)
+  byte_index:u64 = int.cast(byte_i) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_index,byte_eight)
+  byte_shifted:u64 = int.shr.checked(byte_value,byte_shift)
+  byte_octet:u8 = int.cast(byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_q,byte_offset,byte_octet)
+  byte_one:usize = const() {"value":1}
+  byte_next:usize = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_q,byte_at,byte_value,byte_next)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end

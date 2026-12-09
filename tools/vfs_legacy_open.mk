@@ -1,0 +1,20 @@
+# Native legacy open through the existing canonical openat owner.
+HEPTA_LINK_SUBVIEWS_COMPILER_DIR ?= .toolchain/link-subviews-compiler
+HEPTA_LINK_VIEWS_COMPILER_DIR ?= .toolchain/link-views-compiler
+NATIVE_VFS_LEGACY_OPEN_HOST_OUTPUT ?= build/native-vfs-legacy-open-host
+NATIVE_VFS_LEGACY_OPEN_BUILD_OUTPUT ?= build/native-vfs-legacy-open-bundle
+
+.PHONY: build-vfs-legacy-open test-vfs-legacy-open
+build-vfs-legacy-open: check-compiler | build
+	$(PYTHON) -I -S -B tools/build_hia_vfs_legacy_open.py \
+	  --compiler-dir "$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --output "$(NATIVE_VFS_LEGACY_OPEN_BUILD_OUTPUT)"
+
+test-vfs-legacy-open: check-compiler | build
+	$(PYTHON) -I -S -B tests/test_hia_vfs_legacy_open.py \
+	  --compiler-dir "$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --output "$(NATIVE_VFS_LEGACY_OPEN_HOST_OUTPUT)"
