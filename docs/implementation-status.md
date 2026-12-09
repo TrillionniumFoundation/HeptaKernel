@@ -23,6 +23,15 @@ compatibility.
 
 ## December 8 sealed native VFS composition
 
+The [native read-admission export](native-vfs-read-preflight.md) additionally
+qualifies 1858 complete unchanged-input cases, including 1083 comparisons with
+the retained owner, 960 actual Linux regular-file reads, 27 memory guards and
+12 normally returning compiled controls. Its 17 helper bodies remain identical
+to the existing sequential owner. No destination byte is accessed and no cursor
+is published by this component; general copying and page-fault recovery remain
+separate obligations. [Complete evidence](../validation/native-vfs-read-preflight-20261208/)
+retains the native outputs and original observations.
+
 The native gate, ABI observer and linker now consume one immutable snapshot
 of each compiler output. Recorded compile hashes are checked before the Linux
 memfd inputs are sealed; the linker inherits those descriptors and complete

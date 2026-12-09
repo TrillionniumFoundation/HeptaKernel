@@ -271,6 +271,13 @@ checks the existing owner and byte-count rules without reading the supplied
 user address or changing state. Its standalone host qualification retains
 1474 complete comparisons, 26 memory guards and ten detected returning controls.
 
+The [native read-admission export](docs/native-vfs-read-preflight.md) now checks
+read permissions, EOF, the shared cursor and executable-pin invariants without
+accessing the destination or publishing state. Qualification retains 1858
+complete state comparisons, 960 actual Linux reads, 27 memory guards and 12
+detected returning controls. This is admission only; recoverable user copying
+and complete read syscall obligations remain open.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
