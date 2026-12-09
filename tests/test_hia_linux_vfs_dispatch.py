@@ -953,7 +953,7 @@ def main():
                   full_linux_acceptance="HOLD", guest_executions=0, result_bits=64,
                   root_sizes=list(ROOT_SIZES), external_buffers_must_be_disjoint=True)
     paths = {Path(__file__).resolve(), support.ROOT / "src/x86_linux_vfs_dispatch.hepta",
-             *build.vectors.source_paths()}
+             *build.vectors.source_paths(), *build.positional_vectors.source_paths()}
     for module in tuple(sys.modules.values()):
         filename = getattr(module, "__file__", None)
         if filename:
