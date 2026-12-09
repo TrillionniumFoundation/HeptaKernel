@@ -362,6 +362,7 @@ def main():
              "link-views-compiler-dir", "link-subviews-compiler-dir")
     for name in names:
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--disjoint-compiler-dir", type=Path)
     parser.add_argument("--qemu", required=True)
     parser.add_argument("--qemu-binary", type=Path)
     parser.add_argument("--output", type=Path, required=True)
@@ -370,6 +371,8 @@ def main():
     for name in names:
         attr = name.replace("-", "_")
         setattr(args, attr, getattr(args, attr).resolve())
+    args.disjoint_compiler_dir = transport.disjoint_compiler_directory(args)
+    names += ("disjoint-compiler-dir",)
     if args.workspace_worker:
         report = worker(args)
     else:

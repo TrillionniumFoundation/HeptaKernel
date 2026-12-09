@@ -1,6 +1,6 @@
 # Separately locked, statically disjoint sibling views retain HIALVW01.
 HEPTA_LINK_DISJOINT_UPSTREAM_ROOT ?= $(HEPTA_LINK_SUBVIEWS_UPSTREAM_ROOT)
-HEPTA_LINK_DISJOINT_COMPILER_DIR ?= .toolchain/link-disjoint-compiler
+HEPTA_LINK_DISJOINT_COMPILER_DIR ?= $(dir $(patsubst %/,%,$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)))link-disjoint-compiler
 NATIVE_HIA_LINK_DISJOINT_OUTPUT ?= build/native-hia-link-disjoint
 NATIVE_HIA_LINK_DISJOINT_COMPOSITION_SOURCE ?=
 
