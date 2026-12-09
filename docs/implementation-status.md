@@ -75,7 +75,7 @@ guest executions. The [native replacement adapter](native-vfs-replace-syscalls.m
 has separate 7427-call directed and 399-call persistent/Linux qualification;
 the router imports its unchanged saved128/reply96/state8992 body.
 
-The current [eleven-object host](native-linux-vfs-dense-flags.md) routes dense
+The preceding [eleven-object host](native-linux-vfs-dense-flags.md) routes dense
 SEEK_DATA/SEEK_HOLE and shared-OFD F_GETFL/F_SETFL. It additionally models
 3465 of its 3686 directed cases independently, preserves all three root
 buffers and the executable pin, and detects 25 returning wrong routers.
@@ -83,6 +83,16 @@ Its mixed Linux trace has 4288 extra cursor/flag probes; 67 protected or
 inaccessible-memory calls and five compile refusals remain distinct. The
 standalone [dense provider](native-vfs-dense-seek-syscalls.md) and
 [status provider](native-vfs-status-flags-syscalls.md) have their own evidence.
+
+The current [twelve-object host](native-linux-vfs-dupfd-query.md) also routes
+F_DUPFD_QUERY command 1027. Its retained host evidence covers 3993 directed
+cases, 275 persistent/Linux calls and 29 returning wrong routers. The new
+[actual-exec query guest](native-vfs-dupfd-query-guest.md) adds two positive
+PC/Q35 runs with 146 raw captures, 132 unified routes and 28 post-exec queries.
+The identical 3443-byte ELF passes on Linux. Two normally returning providers
+that confuse inode and OFD identity are detected by that ELF's exact failure
+path. The production guest composition has 14 objects, 26 ABI records and
+11 relocations; every query preserves all state and user-page bytes.
 
 | Actual PC/Q35 guest profile | Frozen composition and observations |
 | --- | --- |
@@ -126,7 +136,7 @@ the existing test does not execute the two new command families itself.
 
 The current router admits numbers `0,1,3,8,17,18,32,33,72,77,257,292` within
 the retained eight-descriptor, two-inode, fixed 4096-byte user-window profile.
-Fcntl commands are 0/1/2/3/4/1030, with SETFL limited to represented O_APPEND;
+Fcntl commands are 0/1/2/3/4/1027/1030, with SETFL limited to represented O_APPEND;
 dense-file seek origins are 0/1/2/3/4. All twelve corresponding syscall rows remain
 `IN_PROGRESS`; no complete Linux obligation is closed by routing a number.
 The host Linux comparator retains the explicit seek-origin and inode-capacity

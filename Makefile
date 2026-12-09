@@ -3430,3 +3430,4 @@ include tools/vfs_status_flags_guest.mk
 include tools/vfs_write_preflight.mk
 include tools/vfs_read_preflight.mk
 include tools/vfs_native_dupfd_query_syscalls.mk
+include tools/vfs_dupfd_query_guest.mk
