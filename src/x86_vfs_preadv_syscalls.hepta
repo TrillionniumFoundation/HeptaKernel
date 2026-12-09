@@ -1,0 +1,410 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_vfs_preadv_syscalls)
+import vfs_exec_io_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import open_owner(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import iovec_io(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import ram_file_positional(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_vfs_preadv_syscalls(request:readbuf,arena:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,arena:mutbuf,state:mutbuf)
+  qn:usize = buffer.len(request)
+  an:usize = buffer.len(arena)
+  sn:usize = buffer.len(state)
+  qw:usize = const() {"value":224}
+  aw:usize = const() {"value":33272}
+  sw:usize = const() {"value":9024}
+  request_shape:bool = compare.eq(qn,qw)
+  arena_shape:bool = compare.eq(an,aw)
+  state_shape:bool = compare.eq(sn,sw)
+  inputs_shape:bool = bool.and(request_shape,arena_shape)
+  shape_ok:bool = bool.and(inputs_shape,state_shape)
+  branch shape_ok number(request,arena,state) internal()
+block number(nq:readbuf,na:mutbuf,ns:mutbuf)
+  nr_at:usize = const() {"value":0}
+  nr:u64 = call(nq,nr_at) {"function":"pvec_request_word"}
+  readv:u64 = const() {"value":295}
+  writev:u64 = const() {"value":296}
+  is_read:bool = compare.eq(nr,readv)
+  is_write:bool = compare.eq(nr,writev)
+  known:bool = bool.or(is_read,is_write)
+  op:u64 = int.sub.wrap(nr,readv)
+  branch known position(nq,na,ns,op) unsupported()
+block position(pxq:readbuf,pxa:mutbuf,pxs:mutbuf,pxo:u64)
+  offset_at:usize = const() {"value":64}
+  offset:u64 = call(pxq,offset_at) {"function":"pvec_request_word"}
+  signed_max:u64 = const() {"value":9223372036854775807}
+  nonnegative:bool = compare.le(offset,signed_max)
+  branch nonnegative guard(pxq,pxa,pxs,pxo,offset) negative()
+block guard(gq:readbuf,ga:mutbuf,gs:mutbuf,go:u64,gp:u64)
+  guard_rc:u32 = call(gq,ga,gs,go) {"function":"pvec_guard"}
+  guard_zero:u32 = const() {"value":0}
+  guard_ok:bool = compare.eq(guard_rc,guard_zero)
+  branch guard_ok admission(gq,ga,gs,go,gp) returned(guard_rc)
+block admission(aq:readbuf,aa:mutbuf,as:mutbuf,ao:u64,ap:u64)
+  fd_at:usize = const() {"value":24}
+  fd:u64 = call(aq,fd_at) {"function":"pvec_request_word"}
+  count_zero:u64 = const() {"value":0}
+  admission_rc:u32 = call(aa,as,ao,fd,count_zero,ap) {"function":"pvec_prepare"}
+  admission_zero:u32 = const() {"value":0}
+  admission_ok:bool = compare.eq(admission_rc,admission_zero)
+  branch admission_ok importing(aq,aa,as,ao,fd,ap) returned(admission_rc)
+block importing(iq:readbuf,ia:mutbuf,is:mutbuf,io:u64,ifd:u64,ip:u64)
+  header_rc:u32 = call(iq,ia,io,ip) {"function":"pvec_header"}
+  import_rc:u32 = call(ia) {"function":"pvec_plan"}
+  import_zero:u32 = const() {"value":0}
+  import_ok:bool = compare.eq(import_rc,import_zero)
+  branch import_ok amount(ia,is,io,ifd,ip) returned(import_rc)
+block amount(ma:mutbuf,ms:mutbuf,mo:u64,mfd:u64,mp:u64)
+  amount_at:usize = const() {"value":12592}
+  amount_value:u64 = call(ma,amount_at) {"function":"pvec_arena_word"}
+  amount_zero:u64 = const() {"value":0}
+  amount_empty:bool = compare.eq(amount_value,amount_zero)
+  branch amount_empty empty() bounded(ma,ms,mo,mfd,amount_value,mp)
+block bounded(ba:mutbuf,bs:mutbuf,bo:u64,bfd:u64,bn:u64,bp:u64)
+  bound:u64 = const() {"value":4096}
+  fits:bool = compare.le(bn,bound)
+  branch fits preparing(ba,bs,bo,bfd,bn,bp) internal()
+block preparing(pa:mutbuf,ps:mutbuf,po:u64,pfd:u64,pn:u64,pp:u64)
+  prepare_rc:u32 = call(pa,ps,po,pfd,pn,pp) {"function":"pvec_prepare"}
+  prepare_zero:u32 = const() {"value":0}
+  prepare_ok:bool = compare.eq(prepare_rc,prepare_zero)
+  branch prepare_ok ram(pa,ps,po,pn) returned(prepare_rc)
+block ram(ra:mutbuf,rs:mutbuf,ro:u64,rn:u64)
+  ram_rc:u32 = call(ra,ro,rn) {"function":"pvec_ram"}
+  ram_zero:u32 = const() {"value":0}
+  ram_ok:bool = compare.eq(ram_rc,ram_zero)
+  branch ram_ok verify(ra,rs,ro,rn) internal()
+block verify(va:mutbuf,vs:mutbuf,vo:u64,vn:u64)
+  verify_rc:u32 = call(va) {"function":"pvec_verify"}
+  verify_zero:u32 = const() {"value":0}
+  verify_ok:bool = compare.eq(verify_rc,verify_zero)
+  branch verify_ok commit(va,vs,vo,vn) returned(verify_rc)
+block commit(ca:mutbuf,cs:mutbuf,co:u64,cn:u64)
+  commit_rc:u32 = call(ca,cs,cn) {"function":"pvec_commit"}
+  expected:u32 = int.cast(cn) {"mode":"wrap"}
+  committed:bool = compare.eq(commit_rc,expected)
+  branch committed publish(ca,co,commit_rc) returned(commit_rc)
+block publish(ua:mutbuf,uo:u64,ur:u32)
+  read_op:u64 = const() {"value":0}
+  scatter:bool = compare.eq(uo,read_op)
+  branch scatter scatter_user(ua,ur) returned(ur)
+block scatter_user(sa:mutbuf,sr:u32)
+  user_at:usize = const() {"value":0}
+  preview_at:usize = const() {"value":29176}
+  page_size:usize = const() {"value":4096}
+  _ = buffer.move_within(sa,user_at,preview_at,page_size)
+  ret(sr)
+block empty()
+  empty_rc:u32 = const() {"value":0}
+  ret(empty_rc)
+block returned(value:u32)
+  ret(value)
+block internal()
+  internal_rc:u32 = const() {"value":4294967291}
+  ret(internal_rc)
+block negative()
+  negative_rc:u32 = const() {"value":4294967274}
+  ret(negative_rc)
+block unsupported()
+  unsupported_rc:u32 = const() {"value":4294967258}
+  ret(unsupported_rc)
+end
+fn pvec_guard(request:readbuf,arena:mutbuf,state:mutbuf,op:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,arena:mutbuf,state:mutbuf,op:u64)
+  tx:usize = const() {"value":4192}
+  saved_size:usize = const() {"value":128}
+  user_at:usize = const() {"value":0}
+  user_size:usize = const() {"value":4096}
+  zero_byte:u8 = const() {"value":0}
+  _ = buffer.fill_range(arena,tx,saved_size,zero_byte)
+  fd_at:usize = const() {"value":24}
+  fd:u64 = call(request,fd_at) {"function":"pvec_request_word"}
+  fd_dst:usize = const() {"value":4216}
+  address_dst:usize = const() {"value":4224}
+  base:u64 = const() {"value":6291456}
+  put_nr:u32 = call(arena,tx,op) {"function":"pvec_put_word"}
+  put_fd:u32 = call(arena,fd_dst,fd) {"function":"pvec_put_word"}
+  put_base:u32 = call(arena,address_dst,base) {"function":"pvec_put_word"}
+  saved:readbuf = borrow.read_range(arena,tx,saved_size)
+  user:mutbuf = borrow.mut_range(arena,user_at,user_size)
+  result:u32 = call(saved,user,state) {"function":"vfs_exec_io_syscalls"}
+  _ = loan.end(user)
+  _ = loan.end(saved)
+  ret(result)
+end
+fn pvec_prepare(arena:mutbuf,state:mutbuf,op:u64,fd:u64,count:u64,offset:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,state:mutbuf,op:u64,fd:u64,count:u64,offset:u64)
+  tx:usize = const() {"value":4192}
+  header_size:usize = const() {"value":48}
+  plan_at:usize = const() {"value":4240}
+  plan_size:usize = const() {"value":4216}
+  state_at:usize = const() {"value":0}
+  state_size:usize = const() {"value":8992}
+  zero_byte:u8 = const() {"value":0}
+  _ = buffer.fill_range(arena,tx,header_size,zero_byte)
+  five:u64 = const() {"value":5}
+  operation:u64 = int.add.wrap(op,five)
+  op_at:usize = const() {"value":4200}
+  fd_at:usize = const() {"value":4208}
+  count_at:usize = const() {"value":4216}
+  put_op:u32 = call(arena,op_at,operation) {"function":"pvec_put_word"}
+  put_fd:u32 = call(arena,fd_at,fd) {"function":"pvec_put_word"}
+  put_count:u32 = call(arena,count_at,count) {"function":"pvec_put_word"}
+  offset_at:usize = const() {"value":4224}
+  put_offset:u32 = call(arena,offset_at,offset) {"function":"pvec_put_word"}
+  request:readbuf = borrow.read_range(arena,tx,header_size)
+  plan:mutbuf = borrow.mut_range(arena,plan_at,plan_size)
+  canonical:mutbuf = borrow.mut_range(state,state_at,state_size)
+  result:u32 = call(request,plan,canonical) {"function":"open_owner"}
+  _ = loan.end(canonical)
+  _ = loan.end(plan)
+  _ = loan.end(request)
+  zero:u32 = const() {"value":0}
+  okay:bool = compare.eq(result,zero)
+  branch okay reply(arena) invalid()
+block reply(reply_arena:mutbuf)
+  error_at:usize = const() {"value":4248}
+  error:u64 = call(reply_arena,error_at) {"function":"pvec_arena_word"}
+  code:u32 = int.cast(error) {"mode":"wrap"}
+  ret(code)
+block invalid()
+  invalid_code:u32 = const() {"value":4294967291}
+  ret(invalid_code)
+end
+fn pvec_header(request:readbuf,arena:mutbuf,op:u64,offset:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,arena:mutbuf,op:u64,offset:u64)
+  pointer_at:usize = const() {"value":32}
+  count_at:usize = const() {"value":40}
+  pointer:u64 = call(request,pointer_at) {"function":"pvec_request_word"}
+  count:u64 = call(request,count_at) {"function":"pvec_request_word"}
+  effective_at:usize = const() {"value":4256}
+  size_at:usize = const() {"value":4344}
+  flags_at:usize = const() {"value":4312}
+  absolute_effective:u64 = call(arena,effective_at) {"function":"pvec_arena_word"}
+  capacity:u64 = const() {"value":4096}
+  within:bool = compare.le(absolute_effective,capacity)
+  effective:u64 = select(within,absolute_effective,capacity)
+  size:u64 = call(arena,size_at) {"function":"pvec_arena_word"}
+  flags:u64 = call(arena,flags_at) {"function":"pvec_arena_word"}
+  validation_epoch:u64 = const() {"value":0}
+  out_phase:usize = const() {"value":20840}
+  out_op:usize = const() {"value":20848}
+  out_pointer:usize = const() {"value":20856}
+  out_count:usize = const() {"value":20864}
+  out_base:usize = const() {"value":20872}
+  out_cursor:usize = const() {"value":20880}
+  out_effective:usize = const() {"value":20888}
+  out_size:usize = const() {"value":20896}
+  out_flags:usize = const() {"value":20904}
+  out_generation:usize = const() {"value":20912}
+  zero:u64 = const() {"value":0}
+  base:u64 = const() {"value":6291456}
+  p0:u32 = call(arena,out_phase,zero) {"function":"pvec_put_word"}
+  p1:u32 = call(arena,out_op,op) {"function":"pvec_put_word"}
+  p2:u32 = call(arena,out_pointer,pointer) {"function":"pvec_put_word"}
+  p3:u32 = call(arena,out_count,count) {"function":"pvec_put_word"}
+  p4:u32 = call(arena,out_base,base) {"function":"pvec_put_word"}
+  p5:u32 = call(arena,out_cursor,offset) {"function":"pvec_put_word"}
+  p6:u32 = call(arena,out_effective,effective) {"function":"pvec_put_word"}
+  p7:u32 = call(arena,out_size,size) {"function":"pvec_put_word"}
+  p8:u32 = call(arena,out_flags,flags) {"function":"pvec_put_word"}
+  p9:u32 = call(arena,out_generation,validation_epoch) {"function":"pvec_put_word"}
+  rc:u32 = const() {"value":0}
+  ret(rc)
+end
+fn pvec_plan(arena:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(arena:mutbuf)
+  header_at:usize = const() {"value":20840}
+  header_size:usize = const() {"value":80}
+  plan_at:usize = const() {"value":12584}
+  plan_size:usize = const() {"value":8256}
+  user_at:usize = const() {"value":0}
+  user_size:usize = const() {"value":4096}
+  header:readbuf = borrow.read_range(arena,header_at,header_size)
+  plan:mutbuf = borrow.mut_range(arena,plan_at,plan_size)
+  user:mutbuf = borrow.mut_range(arena,user_at,user_size)
+  result:u32 = call(header,plan,user) {"function":"iovec_io"}
+  _ = loan.end(user)
+  _ = loan.end(plan)
+  _ = loan.end(header)
+  ret(result)
+end
+fn pvec_ram(arena:mutbuf,op:u64,amount:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,op:u64,amount:u64)
+  ram_at:usize = const() {"value":25048}
+  ram_generation_at:usize = const() {"value":25056}
+  ram_amount_at:usize = const() {"value":25064}
+  generation_at:usize = const() {"value":4328}
+  generation:u64 = call(arena,generation_at) {"function":"pvec_arena_word"}
+  seven:u64 = const() {"value":7}
+  operation:u64 = int.add.wrap(op,seven)
+  effective_at:usize = const() {"value":4256}
+  effective:u64 = call(arena,effective_at) {"function":"pvec_arena_word"}
+  ram_offset_at:usize = const() {"value":25072}
+  p3:u32 = call(arena,ram_offset_at,effective) {"function":"pvec_put_word"}
+  p0:u32 = call(arena,ram_at,operation) {"function":"pvec_put_word"}
+  p1:u32 = call(arena,ram_generation_at,generation) {"function":"pvec_put_word"}
+  p2:u32 = call(arena,ram_amount_at,amount) {"function":"pvec_put_word"}
+  payload_at:usize = const() {"value":25080}
+  gathered_at:usize = const() {"value":16744}
+  amount_size:usize = int.cast(amount) {"mode":"wrap"}
+  _ = buffer.move_within(arena,payload_at,gathered_at,amount_size)
+  zero:u64 = const() {"value":0}
+  writing:bool = compare.ne(op,zero)
+  header_size:usize = const() {"value":32}
+  writing_size:usize = int.add.wrap(header_size,amount_size)
+  request_size:usize = select(writing,writing_size,header_size)
+  request_capacity:usize = const() {"value":4128}
+  reply_at:usize = const() {"value":8456}
+  reply_size:usize = const() {"value":4128}
+  work_at:usize = const() {"value":4336}
+  work_size:usize = const() {"value":4120}
+  request:readbuf = borrow.read_range(arena,ram_at,request_capacity)
+  reply:mutbuf = borrow.mut_range(arena,reply_at,reply_size)
+  work:mutbuf = borrow.mut_range(arena,work_at,work_size)
+  result:u32 = call(request,reply,work,request_size) {"function":"pvec_ram_exact"}
+  _ = loan.end(work)
+  _ = loan.end(reply)
+  _ = loan.end(request)
+  ret(result)
+end
+fn pvec_ram_exact(request:readbuf,reply:mutbuf,work:mutbuf,size:usize) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,work:mutbuf,size:usize)
+  zero:usize = const() {"value":0}
+  exact:readbuf = borrow.read_range(request,zero,size)
+  result:u32 = call(exact,reply,work) {"function":"ram_file_positional"}
+  _ = loan.end(exact)
+  ret(result)
+end
+fn pvec_verify(arena:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(arena:mutbuf)
+  user_at:usize = const() {"value":0}
+  preview_at:usize = const() {"value":29176}
+  page_size:usize = const() {"value":4096}
+  _ = buffer.move_within(arena,preview_at,user_at,page_size)
+  reply_at:usize = const() {"value":8456}
+  staged_reply_at:usize = const() {"value":20920}
+  reply_size:usize = const() {"value":4128}
+  _ = buffer.move_within(arena,staged_reply_at,reply_at,reply_size)
+  phase_at:usize = const() {"value":20840}
+  phase_one:u64 = const() {"value":1}
+  phase_put:u32 = call(arena,phase_at,phase_one) {"function":"pvec_put_word"}
+  planned_amount_at:usize = const() {"value":12592}
+  effective_at:usize = const() {"value":20888}
+  planned_amount:u64 = call(arena,planned_amount_at) {"function":"pvec_arena_word"}
+  effective:u64 = call(arena,effective_at) {"function":"pvec_arena_word"}
+  verifier_position:u64 = int.add.wrap(effective,planned_amount)
+  verifier_position_at:usize = const() {"value":20936}
+  verifier_epoch_at:usize = const() {"value":20944}
+  put_verifier_position:u32 = call(arena,verifier_position_at,verifier_position) {"function":"pvec_put_word"}
+  put_verifier_epoch:u32 = call(arena,verifier_epoch_at,phase_one) {"function":"pvec_put_word"}
+  phase_size:usize = const() {"value":4208}
+  plan_at:usize = const() {"value":12584}
+  plan_size:usize = const() {"value":8256}
+  request:readbuf = borrow.read_range(arena,phase_at,phase_size)
+  plan:mutbuf = borrow.mut_range(arena,plan_at,plan_size)
+  preview:mutbuf = borrow.mut_range(arena,preview_at,page_size)
+  result:u32 = call(request,plan,preview) {"function":"iovec_io"}
+  _ = loan.end(preview)
+  _ = loan.end(plan)
+  _ = loan.end(request)
+  ret(result)
+end
+fn pvec_commit(arena:mutbuf,state:mutbuf,amount:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,state:mutbuf,amount:u64)
+  tx_at:usize = const() {"value":4192}
+  phase_two:u64 = const() {"value":2}
+  phase_put:u32 = call(arena,tx_at,phase_two) {"function":"pvec_put_word"}
+  tx_size:usize = const() {"value":8392}
+  flat_at:usize = const() {"value":25080}
+  flat_size:usize = const() {"value":4096}
+  canonical_at:usize = const() {"value":0}
+  canonical_size:usize = const() {"value":8992}
+  amount_size:usize = int.cast(amount) {"mode":"wrap"}
+  transaction:readbuf = borrow.read_range(arena,tx_at,tx_size)
+  flat:mutbuf = borrow.mut_range(arena,flat_at,flat_size)
+  canonical:mutbuf = borrow.mut_range(state,canonical_at,canonical_size)
+  result:u32 = call(transaction,flat,canonical,amount_size) {"function":"pvec_commit_exact"}
+  _ = loan.end(canonical)
+  _ = loan.end(flat)
+  _ = loan.end(transaction)
+  ret(result)
+end
+fn pvec_commit_exact(transaction:readbuf,flat:mutbuf,state:mutbuf,amount:usize) -> (u32) effects(read,write,trap) entry(start)
+block start(transaction:readbuf,flat:mutbuf,state:mutbuf,amount:usize)
+  zero:usize = const() {"value":0}
+  exact:mutbuf = borrow.mut_range(flat,zero,amount)
+  result:u32 = call(transaction,exact,state) {"function":"open_owner"}
+  _ = loan.end(exact)
+  ret(result)
+end
+fn pvec_request_word(input:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:usize)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(input,at,first,zero)
+block loop(q:readbuf,base:usize,i:usize,value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(i,width)
+  branch more byte(q,base,i,value) done(value)
+block byte(bq:readbuf,bb:usize,bi:usize,bv:u64)
+  offset:usize = int.add.wrap(bb,bi)
+  octet:u8 = buffer.load(bq,offset)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  index:u64 = int.cast(bi) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(index,eight)
+  part:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(bv,part)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,one)
+  jump loop(bq,bb,next,combined)
+block done(result:u64)
+  ret(result)
+end
+fn pvec_arena_word(input:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(input:mutbuf,at:usize)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(input,at,first,zero)
+block loop(q:mutbuf,base:usize,i:usize,value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(i,width)
+  branch more byte(q,base,i,value) done(value)
+block byte(bq:mutbuf,bb:usize,bi:usize,bv:u64)
+  offset:usize = int.add.wrap(bb,bi)
+  octet:u8 = buffer.load(bq,offset)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  index:u64 = int.cast(bi) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(index,eight)
+  part:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(bv,part)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,one)
+  jump loop(bq,bb,next,combined)
+block done(result:u64)
+  ret(result)
+end
+fn pvec_put_word(output:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(output,at,value,first)
+block loop(q:mutbuf,base:usize,word:u64,i:usize)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(i,width)
+  branch more byte(q,base,word,i) done()
+block byte(bq:mutbuf,bb:usize,bv:u64,bi:usize)
+  offset:usize = int.add.wrap(bb,bi)
+  index:u64 = int.cast(bi) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(index,eight)
+  part:u64 = int.shr.checked(bv,shift)
+  octet:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(bq,offset,octet)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,one)
+  jump loop(bq,bb,bv,next)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
