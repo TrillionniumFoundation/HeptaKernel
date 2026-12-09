@@ -148,6 +148,17 @@ user copying, process/concurrent ownership, exec/exit integration beyond the
 qualified paths, remaining assembly transport and broader syscall behavior
 remain open.
 
+The separate [direct native write entry](native-vfs-write-user.md) removes
+whole-page staging for its bounded write composition, with 2057 independent
+complete-state comparisons, 160 persistent calls, 288 Linux writes, 56 guarded
+calls and eleven detected compiled controls. Its
+[actual-exec PC/Q35 campaign](native-vfs-write-user-guest.md) retains six QEMU
+runs: the production pair has 14 direct writes, including twelve early returns
+with the actual input page absent. The same 3518-byte ELF passes on Linux.
+Exact native eager-load faults and incorrect errno-extension returns are
+detected separately. This establishes absence of unnecessary user access;
+required-byte fault recovery and partial publication remain unimplemented.
+
 ### Default regression checkpoint
 
 The default `make test` at public commit `5139a71` completed with exit 0,

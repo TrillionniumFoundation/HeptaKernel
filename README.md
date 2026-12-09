@@ -280,6 +280,15 @@ complete state comparisons, 960 actual Linux reads, 27 memory guards and 12
 detected returning controls. This is admission only; recoverable user copying
 and complete read syscall obligations remain open.
 
+The separate [direct native write entry](docs/native-vfs-write-user.md) avoids
+whole-page staging while retaining the existing owner's admission order and
+full-width results. Its host qualification checks 2057 complete states, 160
+persistent calls, 288 actual Linux writes, 56 memory guards and eleven compiled
+incorrect controls. [Actual-exec PC/Q35 qualification](docs/native-vfs-write-user-guest.md)
+retains six guest runs, including twelve correct write returns with the real
+input page absent. Successful writes still require mapped source bytes;
+recoverable required-byte faults and partial-copy publication remain open.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,

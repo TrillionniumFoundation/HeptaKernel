@@ -1,0 +1,91 @@
+hia-asm.v1 hepta.hia.program.subviews.v1 selfhost_elf
+exports(native_vfs_write_user)
+import vfs_exec_io_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_vfs_write_user(request:mutbuf,user:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:mutbuf,user:mutbuf,state:mutbuf)
+  request_length:usize = buffer.len(request)
+  user_length:usize = buffer.len(user)
+  state_length:usize = buffer.len(state)
+  request_size:usize = const() {"value":224}
+  user_size:usize = const() {"value":4096}
+  state_size:usize = const() {"value":9024}
+  request_exact:bool = compare.eq(request_length,request_size)
+  user_exact:bool = compare.eq(user_length,user_size)
+  state_exact:bool = compare.eq(state_length,state_size)
+  request_user_exact:bool = bool.and(request_exact,user_exact)
+  all_exact:bool = bool.and(request_user_exact,state_exact)
+  branch all_exact normalize(request,user,state) malformed()
+block normalize(normalize_q:mutbuf,normalize_u:mutbuf,normalize_s:mutbuf)
+  sign_at:usize = const() {"value":3}
+  sign_byte:u8 = buffer.load(normalize_q,sign_at)
+  sign_mask:u8 = const() {"value":128}
+  sign_bits:u8 = bit.and(sign_byte,sign_mask)
+  zero_byte:u8 = const() {"value":0}
+  ones_byte:u8 = const() {"value":255}
+  negative:bool = compare.ne(sign_bits,zero_byte)
+  extension:u8 = select(negative,ones_byte,zero_byte)
+  first_high:usize = const() {"value":4}
+  jump normalize_loop(normalize_q,normalize_u,normalize_s,first_high,extension)
+block normalize_loop(loop_q:mutbuf,loop_u:mutbuf,loop_s:mutbuf,loop_i:usize,loop_byte:u8)
+  number_width:usize = const() {"value":8}
+  more_high:bool = compare.lt(loop_i,number_width)
+  branch more_high normalize_byte(loop_q,loop_u,loop_s,loop_i,loop_byte) number(loop_q,loop_u,loop_s)
+block normalize_byte(byte_q:mutbuf,byte_u:mutbuf,byte_s:mutbuf,byte_i:usize,byte_value:u8)
+  _ = buffer.store(byte_q,byte_i,byte_value)
+  increment:usize = const() {"value":1}
+  next_high:usize = int.add.wrap(byte_i,increment)
+  jump normalize_loop(byte_q,byte_u,byte_s,next_high,byte_value)
+block number(number_q:mutbuf,number_u:mutbuf,number_s:mutbuf)
+  zero:usize = const() {"value":0}
+  number_size:usize = const() {"value":8}
+  number_view:readbuf = borrow.read_range(number_q,zero,number_size)
+  number_value:u64 = call(number_view) {"function":"write_user_number"}
+  _ = loan.end(number_view)
+  write_number:u64 = const() {"value":1}
+  is_write:bool = compare.eq(number_value,write_number)
+  branch is_write owner(number_q,number_u,number_s) unsupported()
+block owner(owner_q:mutbuf,owner_u:mutbuf,owner_s:mutbuf)
+  owner_zero:usize = const() {"value":0}
+  owner_saved_size:usize = const() {"value":128}
+  owner_request:readbuf = borrow.read_range(owner_q,owner_zero,owner_saved_size)
+  owner_code:u32 = call(owner_request,owner_u,owner_s) {"function":"vfs_exec_io_syscalls"}
+  _ = loan.end(owner_request)
+  owner_wide:u64 = int.cast(owner_code) {"mode":"wrap"}
+  owner_sign_mask:u64 = const() {"value":2147483648}
+  owner_sign:u64 = bit.and(owner_wide,owner_sign_mask)
+  owner_zero64:u64 = const() {"value":0}
+  owner_high_ones:u64 = const() {"value":18446744069414584320}
+  owner_negative:bool = compare.ne(owner_sign,owner_zero64)
+  owner_extension:u64 = select(owner_negative,owner_high_ones,owner_zero64)
+  owner_result:u64 = bit.or(owner_wide,owner_extension)
+  ret(owner_result)
+block malformed()
+  malformed_result:u64 = const() {"value":18446744073709551611}
+  ret(malformed_result)
+block unsupported()
+  unsupported_result:u64 = const() {"value":18446744073709551578}
+  ret(unsupported_result)
+end
+fn write_user_number(request:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(request:readbuf)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(request,first,zero)
+block loop(loop_q:readbuf,loop_i:usize,loop_value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(loop_i,width)
+  branch more byte(loop_q,loop_i,loop_value) done(loop_value)
+block byte(byte_q:readbuf,byte_i:usize,byte_value:u64)
+  octet:u8 = buffer.load(byte_q,byte_i)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  index:u64 = int.cast(byte_i) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_value,shifted)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_i,one)
+  jump loop(byte_q,next,combined)
+block done(value:u64)
+  ret(value)
+end
