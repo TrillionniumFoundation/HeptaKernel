@@ -15,6 +15,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+LEGACY_ROUTER = ROOT / "tests/fixtures/hia_disjoint_legacy_router.hepta"
+LEGACY_ROUTER_SHA256 = "649e51330c167a941c81d5bd82983b6d0ed2000a1a9531d9a61f92d87b7bab1f"
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
 import bootstrap_hia_link_disjoint as bootstrap
 import bootstrap_hia_link_subviews as prior_bootstrap
@@ -121,10 +123,11 @@ def main():
     view_qualification = views_bootstrap.validate_compiler(args.views_compiler_dir)
     producer_qualification = kernel_bootstrap.validate_compiler(args.kernel_compiler_dir)
     upstream = bootstrap.validate_upstream(args.root)
+    assert sha(LEGACY_ROUTER.read_bytes()) == LEGACY_ROUTER_SHA256
     import test_x86_vfs_scalar_syscalls as scalar_model
     paths = set(bootstrap.input_paths()) | {Path(__file__), ROOT / "tests/hia_link_disjoint_support.py",
                                           ROOT / "src/x86_vfs_scalar_syscalls.hepta",
-                                          ROOT / "src/x86_linux_vfs_dispatch.hepta"}
+                                          LEGACY_ROUTER}
     for module in tuple(sys.modules.values()):
         filename = getattr(module, "__file__", None)
         if filename:
@@ -140,6 +143,8 @@ def main():
                   guest_executions=0, compiler_qualification=qualification, prior_subview_qualification=prior,
                   prior_view_qualification=view_qualification, producer_qualification=producer_qualification,
                   upstream=upstream, source_inputs=frozen, unchanged_HIALVW01_contract=True,
+                  legacy_router_fixture=dict(path=str(LEGACY_ROUTER.relative_to(ROOT)),
+                                             sha256=LEGACY_ROUTER_SHA256),
                   original_root_origin_parent_retained=True, static_direct_parent_only=True,
                   derived_loans_block_local=True, runtime_public_alias_check=False,
                   disjoint_external_parameter_precondition_retained=True,
@@ -178,7 +183,7 @@ def main():
         # Freeze source identity comparisons separately from target execution.
         legacy_cases = [("old-length", previous.range_length(), True),
                         ("old-copy", previous.copy_caller(), True),
-                        ("old-unified-router", (ROOT / "src/x86_linux_vfs_dispatch.hepta").read_bytes(), True),
+                        ("old-unified-router", (LEGACY_ROUTER).read_bytes(), True),
                         ("old-self-rebuild", (args.subviews_compiler_dir / "candidate/candidate-self.hepta").read_bytes(), True)]
         for mode in ("read", "mut"):
             for kind in ("direct", "nested", "cfg"):

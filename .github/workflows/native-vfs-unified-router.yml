@@ -11,6 +11,7 @@ on:
       - tools/**
       - arch/x86_64/**
       - compatibility/**
+      - docs/native-hia-static-disjoint-views.md
       - docs/native-vfs*.md
   pull_request:
     paths:
@@ -21,6 +22,7 @@ on:
       - tools/**
       - arch/x86_64/**
       - compatibility/**
+      - docs/native-hia-static-disjoint-views.md
       - docs/native-vfs*.md
 permissions:
   contents: read
@@ -75,6 +77,9 @@ jobs:
       - name: Reproduce the locked checked-subview compiler
         run: |
           make bootstrap-hia-link-subviews PYTHON=python3 HEPTA_LINK_SUBVIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Reproduce the separately locked static-disjoint compiler
+        run: |
+          make bootstrap-hia-link-disjoint PYTHON=python3 HEPTA_LINK_DISJOINT_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
       - name: Native close_range state, guards, Linux comparison and controls
         run: |
           make test-vfs-close-range PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler
@@ -83,28 +88,37 @@ jobs:
           make test-vfs-legacy-open PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
       - name: Combined native VFS host dispatch regression
         run: |
-          make test-linux-vfs-dispatch PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-linux-vfs-dispatch PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
+      - name: Execute vectored I/O through the public VFS router
+        run: |
+          make test-linux-vfs-iovec-dispatch PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
+      - name: Execute native readv/writev composition and real Linux comparisons
+        run: |
+          make test-native-vfs-iovec PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
+      - name: Execute native readv/writev after actual file-backed exec
+        run: |
+          make test-guest-native-vfs-iovec PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64
       - name: Native unified VFS and private staging after real exec
         run: |
-          make test-guest-native-vfs-unified-router PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-guest-native-vfs-unified-router PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Native close_range after real exec
         run: |
-          make test-guest-native-vfs-close-range PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-guest-native-vfs-close-range PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Native legacy open after real exec
         run: |
-          make test-guest-native-vfs-legacy-open PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-guest-native-vfs-legacy-open PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Native dense DATA and HOLE seeks after real exec
         run: |
-          make test-guest-native-vfs-dense-seek PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-guest-native-vfs-dense-seek PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Native shared status flags and append writes after real exec
         run: |
-          make test-guest-native-vfs-status-flags PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-guest-native-vfs-status-flags PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Native open-description identity queries after real exec
         run: |
-          make test-guest-native-vfs-dupfd-query PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-guest-native-vfs-dupfd-query PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Native direct writes with actual input pages absent
         run: |
-          make test-guest-native-vfs-write-user PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+          make test-guest-native-vfs-write-user PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -114,6 +128,9 @@ jobs:
             build/native-vfs-close-range/
             build/native-vfs-legacy-open-host/
             build/native-linux-vfs-dispatch-host/
+            build/native-linux-vfs-iovec-dispatch-host/
+            build/native-vfs-iovec/
+            build/native-vfs-iovec-guest/
             build/native-vfs-unified-router-guest/
             build/native-vfs-close-range-guest/
             build/native-vfs-legacy-open-guest/
@@ -126,5 +143,6 @@ jobs:
             build/syscall-compiler/
             build/link-views-compiler/report.json
             build/link-subviews-compiler/report.json
+            build/link-disjoint-compiler/
           if-no-files-found: error
           retention-days: 7

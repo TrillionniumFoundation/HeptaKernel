@@ -885,7 +885,11 @@ def controls(args, native, function, functions, output):
                         for name in ("router", "sequential", "positional")]
     expected_objects += [native["objects"][name]["object_sha256"]
                          for name in (*build.PROVIDERS, *build.ADAPTERS)]
-    assert len(objects) == 3 + len(build.PROVIDERS) + len(build.ADAPTERS)
+    vector_objects = native["iovec_provider_build"]
+    assert len(vector_objects["object_paths"]) == len(vector_objects["object_sha256"]) == 4
+    assert objects[-4:] == [Path(path) for path in vector_objects["object_paths"]]
+    expected_objects += vector_objects["object_sha256"]
+    assert len(objects) == 3 + len(build.PROVIDERS) + len(build.ADAPTERS) + 4
     assert [sha(path.read_bytes()) for path in objects] == expected_objects
     compiler = args.compiler_dir.resolve() / "compiler-rebuilt-2"
     rows, libraries = [], []
@@ -936,13 +940,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("compiler-dir", "views-compiler-dir", "core-compiler", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--disjoint-compiler-dir", type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema="heptakernel.native-linux-vfs-dispatch-host.v1", status="FAIL",
                   full_linux_acceptance="HOLD", guest_executions=0, result_bits=64,
                   root_sizes=list(ROOT_SIZES), external_buffers_must_be_disjoint=True)
-    paths = {Path(__file__).resolve(), support.ROOT / "src/x86_linux_vfs_dispatch.hepta"}
+    paths = {Path(__file__).resolve(), support.ROOT / "src/x86_linux_vfs_dispatch.hepta",
+             *build.vectors.source_paths()}
     for module in tuple(sys.modules.values()):
         filename = getattr(module, "__file__", None)
         if filename:
@@ -961,7 +967,8 @@ def main():
         save()
         native = build.build_bundle(args.compiler_dir / "compiler-rebuilt-2",
                                     args.views_compiler_dir / "compiler-rebuilt-2",
-                                    args.core_compiler, output / "native")
+                                    args.core_compiler, output / "native",
+                                    disjoint_compiler_dir=args.disjoint_compiler_dir)
         report["build"] = native
         library, function, receipt = load_checked(native["linked"]["path"])
         report["loaded_router"] = receipt

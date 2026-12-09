@@ -1,6 +1,7 @@
 hia-asm.v1 hepta.hia.program.subviews.v1 selfhost_elf
 exports(native_linux_vfs_dispatch)
 import native_vfs_linked_io_dispatch(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_vfs_iovec_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_open_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import native_vfs_legacy_open(mutbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_close_range_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
@@ -18,11 +19,14 @@ block start(request:mutbuf,arena:mutbuf,state:mutbuf)
   state_length:usize = buffer.len(state)
   request_size:usize = const() {"value":224}
   arena_size:usize = const() {"value":4192}
+  vector_arena_size:usize = const() {"value":33264}
   state_size:usize = const() {"value":9024}
   request_exact:bool = compare.eq(request_length,request_size)
   arena_exact:bool = compare.eq(arena_length,arena_size)
+  vector_arena_exact:bool = compare.eq(arena_length,vector_arena_size)
+  arena_accepted:bool = bool.or(arena_exact,vector_arena_exact)
   state_exact:bool = compare.eq(state_length,state_size)
-  request_arena_exact:bool = bool.and(request_exact,arena_exact)
+  request_arena_exact:bool = bool.and(request_exact,arena_accepted)
   all_exact:bool = bool.and(request_arena_exact,state_exact)
   branch all_exact normalize(request,arena,state) malformed()
 block normalize(normalize_q:mutbuf,normalize_a:mutbuf,normalize_s:mutbuf)
@@ -56,7 +60,14 @@ block number(number_q:mutbuf,number_a:mutbuf,number_s:mutbuf)
   positional_write:bool = compare.eq(nr,pwrite)
   positional:bool = bool.or(positional_read,positional_write)
   io_allowed:bool = bool.or(sequential,positional)
-  branch io_allowed io(number_q,number_a,number_s) open_number(number_q,number_a,number_s,nr)
+  branch io_allowed io(number_q,number_a,number_s) vector_number(number_q,number_a,number_s,nr)
+block vector_number(vector_q:mutbuf,vector_a:mutbuf,vector_s:mutbuf,vector_nr:u64)
+  readv:u64 = const() {"value":19}
+  writev:u64 = const() {"value":20}
+  is_readv:bool = compare.eq(vector_nr,readv)
+  is_writev:bool = compare.eq(vector_nr,writev)
+  is_vector:bool = bool.or(is_readv,is_writev)
+  branch is_vector vectored(vector_q,vector_a,vector_s) open_number(vector_q,vector_a,vector_s,vector_nr)
 block open_number(open_q:mutbuf,open_a:mutbuf,open_s:mutbuf,open_nr:u64)
   openat:u64 = const() {"value":257}
   is_open:bool = compare.eq(open_nr,openat)
@@ -121,6 +132,14 @@ block io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)
   _ = loan.end(io_request)
   io_result:u64 = call(io_code) {"function":"unified_signed_u32"}
   ret(io_result)
+block vectored(vectored_q:mutbuf,vectored_a:mutbuf,vectored_s:mutbuf)
+  vectored_zero:usize = const() {"value":0}
+  vectored_request_size:usize = const() {"value":224}
+  vectored_request:readbuf = borrow.read_range(vectored_q,vectored_zero,vectored_request_size)
+  vectored_code:u32 = call(vectored_request,vectored_a,vectored_s) {"function":"native_vfs_iovec_syscalls"}
+  _ = loan.end(vectored_request)
+  vectored_result:u64 = call(vectored_code) {"function":"unified_signed_u32"}
+  ret(vectored_result)
 block opening(opening_q:mutbuf,opening_a:mutbuf,opening_s:mutbuf)
   opening_zero:usize = const() {"value":0}
   opening_request_size:usize = const() {"value":224}

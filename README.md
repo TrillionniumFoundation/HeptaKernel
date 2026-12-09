@@ -240,14 +240,22 @@ admission and linking, with complete relocated and loaded text checks.
 
 The separately locked [checked-subview compiler](docs/native-hia-checked-subviews.md)
 lets the unified router derive exact provider views from three disjoint roots
-of **224 / 4192 / 9024 bytes**. Parent access resumes only after each loan ends.
+of **224 / 4192 / 9024 bytes**. The new
+[vector composition](docs/native-linux-vfs-iovec-dispatch.md) also accepts an
+exact **33264-byte arena**, preserving the original 4192-byte prefix. Its
+[separately locked disjoint-view compiler](docs/native-hia-static-disjoint-views.md)
+proves literal sibling ranges while preserving root and parent identity.
+Parent access resumes only after each loan ends.
 The public result is the complete 64-bit syscall value, separate from a
 provider's transport status. Existing owner bodies and compiler locks retain
 their contracts.
 
 | Qualified composition | Scope and evidence |
 | --- | --- |
-| [Open and close_range in the current host and guests](docs/native-vfs-open-close-range-integration.md) | 14 objects, 28 ABI records, 14 relocations; 4336 directed comparisons, 282 persistent/Linux calls, 81 protected-memory checks and 33 returning controls; separate native 24-object gate |
+| [Current native readv/writev common entry](docs/native-linux-vfs-iovec-dispatch.md) | 18 objects, 37 ABI records, 21 relocations; 890 vector calls, 4216 old calls with extended storage, 23 persistent mixed calls, 14 shape cases, 9 protected calls and 3 new returning controls; complete prior host suite also passes |
+| [Native vector I/O after actual exec](docs/native-vfs-iovec-guest.md) | 20-object production guest; original and main Make campaigns each execute 6 PC/Q35 runs with 146 positive raw captures, 132 common routes and 40 vector calls; identical 3829-byte Linux ELF; precise wrong-result and half-scatter controls |
+| [Existing guests with the vector bundle](validation/native-vfs-existing-common-iovec-20261209/README.md) | Eight unchanged case matrices: 48 PC/Q35 runs, 16 production passes, 26 detected controls and 6 refusals; all 260 transitive inputs match; original archives retained |
+| [Earlier open and close_range host and guests](docs/native-vfs-open-close-range-integration.md) | 14 objects, 28 ABI records, 14 relocations; 4336 directed comparisons, 282 persistent/Linux calls, 81 protected-memory checks and 33 returning controls; separate native 24-object gate |
 | [Earlier open-description identity host](docs/native-linux-vfs-dupfd-query.md) | 12 objects, 23 ABI records, 11 relocations; 3993 directed comparisons, 275 persistent/Linux calls and 29 returning controls |
 | [Dense seek and shared status flags](docs/native-linux-vfs-dense-flags.md) | 11 objects, 21 ABI records, 10 relocations; 3686 directed comparisons, 268 persistent calls, 268 actual Linux calls and 25 normally returning compiled controls |
 | [Nine-object unified host](docs/native-linux-vfs-replacement.md) | 9 objects, 17 ABI records, 8 relocations; 2138 directed comparisons, 261 persistent calls, 261 actual Linux calls and 20 normally returning compiled controls |
@@ -258,8 +266,8 @@ their contracts.
 | [Shared-status actual-exec guest](docs/native-vfs-status-flags-guest.md) | Same 13-object composition; 10 PC/Q35 runs; alias GETFL/SETFL, append and restored positional writes, full64 and private-page controls |
 | [Open-description identity after actual exec](docs/native-vfs-dupfd-query-guest.md) | 14 objects, 26 ABI records, 11 relocations; 4 PC/Q35 runs, 28 positive post-exec queries, identical Linux ELF and two returning incorrect-provider detections |
 
-The router admits bounded paths for numbers `0,1,2,3,8,17,18,32,33,72,77,257,292,436`.
-These are fourteen routed numbers; their complete Linux syscall obligations
+The router admits bounded paths for numbers `0,1,2,3,8,17,18,19,20,32,33,72,77,257,292,436`.
+These are sixteen routed numbers; their complete Linux syscall obligations
 remain `IN_PROGRESS`. The profile retains eight descriptors, two inodes,
 fcntl commands 0/1/2/3/4/1027/1030, dense-file seek origins 0/1/2/3/4, and one
 already mapped 4096-byte user window. F_SETFL changes represented O_APPEND;
@@ -371,7 +379,9 @@ directory options:
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |
-| `test-linux-vfs-dispatch`, `test-vfs-close-range`, `test-vfs-legacy-open` | [Current unified host](docs/native-vfs-open-close-range-integration.md) |
+| `test-linux-vfs-dispatch`, `test-vfs-close-range`, `test-vfs-legacy-open` | [Current common host](docs/native-linux-vfs-iovec-dispatch.md), [open/close scope](docs/native-vfs-open-close-range-integration.md) |
+| `test-native-vfs-iovec`, `test-linux-vfs-iovec-dispatch` | [Native vector adapter](docs/native-vfs-iovec-composition.md), [current common entry](docs/native-linux-vfs-iovec-dispatch.md) |
+| `test-guest-native-vfs-iovec` | [Vector I/O after actual exec](docs/native-vfs-iovec-guest.md) |
 | `test-native-hia-view-prelink24` | [Separate 24-object native admission](docs/native-hia-view-prelink24.md) |
 | `test-guest-native-vfs-close-range`, `test-guest-native-vfs-legacy-open` | [Open and range close after actual exec](docs/native-vfs-open-close-range-integration.md) |
 | `test-guest-file-exec-paging-mode` | [Live-mode refusal and successful retry](docs/native-file-exec-paging-mode.md) |
