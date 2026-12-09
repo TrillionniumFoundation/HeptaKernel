@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'src/x86_vfs_exec_io_syscalls.hepta'
 EXEC=ROOT/'src/vfs_exec_image.hepta'
 IO_SHA='c101100a72daa4ac443206ae33aa50f0a377383ff8bfc30b72eb9d76f720cbf1'
-EXEC_SHA='1e8eb25fcadabadb3388dbae19b99842e13fe2391dcfd4c92b58ff08f5dff098'
+EXEC_SHA='1e70fed7eb3f7709f26a43e1a3d90e5a22d15ffd43ea0a41199dcc98faded39f'
 sha=lambda data:hashlib.sha256(data).hexdigest()
 
 

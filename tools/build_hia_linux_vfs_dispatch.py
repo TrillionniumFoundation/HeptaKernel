@@ -17,7 +17,9 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import bootstrap_hia_link_subviews as subviews
 import build_hia_vfs_linked_io as strict
 from hia_object_snapshot import sealed_objects, verify_originals
-from hia_link_scalar_support import elf, gate_call, load_gate
+from hia_link_scalar_support import elf, gate_call
+from hia_view_prelink24 import (load_gate as load_unified_gate,
+    SOURCE as UNIFIED_GATE_SOURCE, LOCK_PATH as UNIFIED_GATE_LOCK)
 from hia_link_views_support import abi_records, bundle
 from test_hia_link_scalar import observe_generic
 import vfs_open_syscall_support as opening
@@ -28,6 +30,7 @@ import vfs_replace_syscall_support as replacement
 import vfs_dense_seek_syscall_support as seeking
 import vfs_status_flags_support as status_flags
 import vfs_dupfd_query_support as description_query
+import vfs_close_range_support as closing_range
 
 SOURCE = ROOT / "src/x86_linux_vfs_dispatch.hepta"
 EXPORT = "native_linux_vfs_dispatch"
@@ -38,7 +41,9 @@ PROVIDERS = {"opening": (opening, "vfs_open_syscalls"),
              "replacement": (replacement, "vfs_replace_syscalls"),
              "seeking": (seeking, "vfs_dense_seek_syscalls"),
              "status_flags": (status_flags, "vfs_status_flags_syscalls"),
-             "description_query": (description_query, "vfs_dupfd_query_syscalls")}
+             "description_query": (description_query, "vfs_dupfd_query_syscalls"),
+             "closing_range": (closing_range, "vfs_close_range_syscalls")}
+ADAPTERS = {"legacy_open": (ROOT / "src/x86_vfs_legacy_open.hepta", "native_vfs_legacy_open")}
 sha = strict.sha
 
 
@@ -50,9 +55,7 @@ def admit_and_link(core_compiler, output, objects, exported=EXPORT, *, expected_
     existing observer before its CDLL function is exposed to the host harness.
     """
     with sealed_objects(objects, expected_object_sha256) as snapshot:
-        gate_source = ROOT / "src/hia_view_prelink.hepta"
-        assert sha(gate_source.read_bytes()) == strict.bootstrap.load_lock()["prelink_source_sha256"]
-        library, gate, receipt = load_gate(output, gate_source, core_compiler)
+        library, gate, receipt = load_unified_gate(output, core_compiler)
         payload = bundle(snapshot["payloads"])
         (output / "bundle.bin").write_bytes(payload)
         code, answer, workspace = gate_call(gate, payload)
@@ -96,7 +99,8 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
                   exported=exported, production=router_source is None and not symbol_suffix,
                   router_control=router_source is not None, symbol_suffix=symbol_suffix,
                   external_buffers_must_be_disjoint=True, root_sizes=[224, 4192, 9024],
-                  supported_syscalls=[0, 1, 3, 8, 17, 18, 32, 33, 72, 77, 257, 292],
+                  supported_syscalls=[0, 1, 2, 3, 8, 17, 18, 32, 33, 72, 77, 257, 292, 436],
+                  close_range_flags=[0, 4], close_range_unshare_errno=-95,
                   fcntl_commands=[0, 1, 2, 3, 4, 1027, 1030],
                   lseek_whence=[0, 1, 2, 3, 4], dense_file_seek_policy="all_bytes_below_size_are_data",
                   mutable_file_status_flags=["O_APPEND"],
@@ -112,6 +116,8 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
         core_lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_bytes())
         assert sha(core_compiler.read_bytes()) == core_lock["compiler_sha256"]
         paths = {SOURCE, Path(__file__).resolve(), ROOT / "src/hia_view_prelink.hepta",
+                 UNIFIED_GATE_SOURCE, UNIFIED_GATE_LOCK,
+                 *(path for path, _ in ADAPTERS.values()),
                  *ROOT.glob("compatibility/*toolchain-lock.json")}
         bindings = {name: module.binding() for name, (module, _) in PROVIDERS.items()}
         for module, _ in PROVIDERS.values():
@@ -155,6 +161,16 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
             report["object_paths"].append(row["path"])
             expected.append(row["object_sha256"])
             save()
+        for name, (path, symbol) in ADAPTERS.items():
+            original = path.read_bytes()
+            row = strict.compile_twice(compiler, output, name, original)
+            row.update(original_source=str(path.relative_to(ROOT)),
+                       original_source_sha256=sha(original), original_body_unchanged=True,
+                       body_sha256=sha(original), exported=symbol)
+            report["objects"][name] = row
+            report["object_paths"].append(row["path"])
+            expected.append(row["object_sha256"])
+            save()
         source = SOURCE.read_bytes() if router_source is None else bytes(router_source)
         if symbol_suffix:
             source = re.sub(rb"\b" + EXPORT.encode() + rb"\b", exported.encode(), source)
@@ -167,7 +183,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
         report.update(admit_and_link(core_compiler, output, [Path(p) for p in report["object_paths"]],
                                     exported, expected_object_sha256=expected))
         assert (report["prelink"]["objects"], report["prelink"]["records"],
-                report["prelink"]["relocations"]) == (12, 23, 11)
+                report["prelink"]["relocations"]) == (14, 28, 14)
         assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
         assert tool_ids == {name: dict(path=str(path), sha256=sha(path.read_bytes())) for name, path in tools.items()}
         assert subviews.validate_compiler(compiler.parent) == qualification

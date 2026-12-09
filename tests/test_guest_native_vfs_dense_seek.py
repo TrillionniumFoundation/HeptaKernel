@@ -304,9 +304,9 @@ def check_unified(data, captured, record, prepared):
         if nr in (1, 18) and normal["case"][6] > 0:
             assert expected_user[address - 0x600000:address - 0x600000 + count] == payload
         normal_tail = (struct.pack("<Q", normal["case"][6] & U64) + bytes(88)
-                       if nr in (3, 32, 8, 72, 77, 33, 292) else previous_arena[4096:])
+                       if nr in (3, 32, 8, 72, 77, 33, 292, 436) else previous_arena[4096:])
         expected_tail = (struct.pack("<Q", wanted & U64) + bytes(88)
-                         if nr in (3, 32, 8, 72, 77, 33, 292) else previous_arena[4096:])
+                         if nr in (3, 32, 8, 72, 77, 33, 292, 436) else previous_arena[4096:])
         expected_arena = bytes(expected_user) + expected_tail
         assert router_arena_after == expected_arena, (prepared["case"], phase, "arena4192")
         outgoing = quartet[3][1]

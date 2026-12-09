@@ -2,6 +2,8 @@ hia-asm.v1 hepta.hia.program.subviews.v1 selfhost_elf
 exports(native_linux_vfs_dispatch)
 import native_vfs_linked_io_dispatch(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_open_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_vfs_legacy_open(mutbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_close_range_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_dupfd_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_lifecycle_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_truncate_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
@@ -58,7 +60,11 @@ block number(number_q:mutbuf,number_a:mutbuf,number_s:mutbuf)
 block open_number(open_q:mutbuf,open_a:mutbuf,open_s:mutbuf,open_nr:u64)
   openat:u64 = const() {"value":257}
   is_open:bool = compare.eq(open_nr,openat)
-  branch is_open opening(open_q,open_a,open_s) scalar_number(open_q,open_a,open_s,open_nr)
+  branch is_open opening(open_q,open_a,open_s) legacy_open_number(open_q,open_a,open_s,open_nr)
+block legacy_open_number(legacy_q:mutbuf,legacy_a:mutbuf,legacy_s:mutbuf,legacy_nr:u64)
+  legacy_open:u64 = const() {"value":2}
+  is_legacy_open:bool = compare.eq(legacy_nr,legacy_open)
+  branch is_legacy_open legacy_opening(legacy_q,legacy_a,legacy_s) scalar_number(legacy_q,legacy_a,legacy_s,legacy_nr)
 block scalar_number(scalar_q:mutbuf,scalar_a:mutbuf,scalar_s:mutbuf,scalar_nr:u64)
   lseek:u64 = const() {"value":8}
   is_seek:bool = compare.eq(scalar_nr,lseek)
@@ -99,7 +105,11 @@ block replace_number(replace_q:mutbuf,replace_a:mutbuf,replace_s:mutbuf,replace_
   is_dup2:bool = compare.eq(replace_nr,dup2)
   is_dup3:bool = compare.eq(replace_nr,dup3)
   is_replace:bool = bool.or(is_dup2,is_dup3)
-  branch is_replace replacing(replace_q,replace_a,replace_s) unsupported()
+  branch is_replace replacing(replace_q,replace_a,replace_s) close_range_number(replace_q,replace_a,replace_s,replace_nr)
+block close_range_number(range_q:mutbuf,range_a:mutbuf,range_s:mutbuf,range_nr:u64)
+  close_range:u64 = const() {"value":436}
+  is_close_range:bool = compare.eq(range_nr,close_range)
+  branch is_close_range closing(range_q,range_a,range_s) unsupported()
 block io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)
   io_zero:usize = const() {"value":0}
   io_request_size:usize = const() {"value":128}
@@ -122,6 +132,14 @@ block opening(opening_q:mutbuf,opening_a:mutbuf,opening_s:mutbuf)
   _ = loan.end(opening_request)
   opening_result:u64 = call(opening_code) {"function":"unified_signed_u32"}
   ret(opening_result)
+block legacy_opening(legacy_open_q:mutbuf,legacy_open_a:mutbuf,legacy_open_s:mutbuf)
+  legacy_zero:usize = const() {"value":0}
+  legacy_user_size:usize = const() {"value":4096}
+  legacy_user:mutbuf = borrow.mut_range(legacy_open_a,legacy_zero,legacy_user_size)
+  legacy_code:u32 = call(legacy_open_q,legacy_user,legacy_open_s) {"function":"native_vfs_legacy_open"}
+  _ = loan.end(legacy_user)
+  legacy_result:u64 = call(legacy_code) {"function":"unified_signed_u32"}
+  ret(legacy_result)
 block scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)
   scalar_zero:usize = const() {"value":0}
   scalar_request_size:usize = const() {"value":128}
@@ -231,6 +249,22 @@ block replacing(replacing_q:mutbuf,replacing_a:mutbuf,replacing_s:mutbuf)
   replacing_success:u32 = const() {"value":0}
   replacing_okay:bool = compare.eq(replacing_code,replacing_success)
   branch replacing_okay result(replacing_a) malformed()
+block closing(close_route_q:mutbuf,close_route_a:mutbuf,close_route_s:mutbuf)
+  closing_zero:usize = const() {"value":0}
+  closing_request_size:usize = const() {"value":128}
+  closing_reply_at:usize = const() {"value":4096}
+  closing_reply_size:usize = const() {"value":96}
+  closing_state_size:usize = const() {"value":8992}
+  closing_request:readbuf = borrow.read_range(close_route_q,closing_zero,closing_request_size)
+  closing_reply:mutbuf = borrow.mut_range(close_route_a,closing_reply_at,closing_reply_size)
+  closing_state:mutbuf = borrow.mut_range(close_route_s,closing_zero,closing_state_size)
+  closing_code:u32 = call(closing_request,closing_reply,closing_state) {"function":"vfs_close_range_syscalls"}
+  _ = loan.end(closing_state)
+  _ = loan.end(closing_reply)
+  _ = loan.end(closing_request)
+  closing_success:u32 = const() {"value":0}
+  closing_okay:bool = compare.eq(closing_code,closing_success)
+  branch closing_okay result(close_route_a) malformed()
 block result(result_arena:mutbuf)
   result_at:usize = const() {"value":4096}
   result_value:u64 = call(result_arena,result_at) {"function":"unified_read_u64"}

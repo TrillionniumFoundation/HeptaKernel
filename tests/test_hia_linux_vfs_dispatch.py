@@ -10,6 +10,7 @@ import hashlib
 import itertools
 import json
 import mmap
+import multiprocessing
 import os
 from pathlib import Path
 import random
@@ -18,6 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
@@ -59,13 +61,13 @@ def observations(result):
 def directed():
     arena = PAGE + REPLY
     highs = (0, HIGH, 0x8000000000000000, 0xffffffff00000000)
-    numbers = (0, 1, 17, 18, 3, 8, 32, 33, 72, 77, 257, 292, 2, 59, 60, 0x40000000, 0x80000000, 0xffffffff)
+    numbers = (0, 1, 17, 18, 3, 8, 32, 33, 72, 77, 257, 292, 2, 436, 59, 60, 0x40000000, 0x80000000, 0xffffffff)
     for high, nr in itertools.product(highs, numbers):
         model = opened()
         user = bytearray(PAGE)
         user[32:38] = b"alpha\0"
-        q = request(high | nr, -100 if nr == 257 else HIGH,
-                    BASE + 32 if nr == 257 else 1 if nr == 72 else 9 if nr == 77 else 7 if nr in (33, 292) else (1 << 32) + 13 if nr == 8 else BASE + 512,
+        q = request(high | nr, -100 if nr == 257 else BASE + 32 if nr == 2 else HIGH,
+                    BASE + 32 if nr == 257 else 2 if nr == 2 else 1 if nr == 72 else 9 if nr == 77 else 7 if nr in (33, 292) else (1 << 32) + 13 if nr == 8 else BASE + 512,
                     2 if nr == 257 else 524288 if nr in (33, 292) else 0 if nr == 8 else 3, 1, seed=nr)
         state = state_of(model)
         original_arena = bytes(user) + REPLY
@@ -161,11 +163,13 @@ def directed():
                 model.ofds[obj][0] = generation
         q, state = request(HIGH | nr, HIGH, HIGH | target, HIGH | 524288), state_of(model)
         yield "replacement-generation-and-reference-boundaries", q, arena, state, model_result(model, q, arena, state)
-    for flags in (0, 1, 2, 3, 512, 514, 1026, 524290, 525826, 65536, HIGH | 2):
+    for nr, flags in itertools.product((2, 257), (0, 1, 2, 3, 512, 514, 1026, 524290, 525826, 65536, HIGH | 2)):
         model = opened()
         user = bytearray(PAGE)
         user[32:38] = b"alpha\0"
-        q, state = request(HIGH | 257, -100, BASE + 32, flags), state_of(model)
+        q = (request(HIGH | 257, -100, BASE + 32, flags) if nr == 257 else
+             request(HIGH | 2, BASE + 32, flags, HIGH | 0o644, U64))
+        state = state_of(model)
         full = bytes(user) + REPLY
         yield "open-namespace-and-flags", q, full, state, model_result(model, q, full, state)
     for nr, access, count, position in itertools.product((0, 1, 17, 18), (1, 2, 3),
@@ -173,7 +177,19 @@ def directed():
         model = opened(0, access=access)
         q, state = request(HIGH | nr, HIGH | 1, BASE + 512, count, position), state_of(model)
         yield "four-io-routes", q, arena, state, model_result(model, q, arena, state)
-    for nr in (0, 8, 257, 33, 292, 99):
+    for first, last, flags in itertools.product((0, 1, 2, 7, 8, HIGH | 1, 0xffffffff),
+            (0, 1, 7, 0xffffffff, HIGH | 7), (0, 4, 2, 6, 8, HIGH | 4, 0xffffffff)):
+        model = replacement_graph()
+        q, state = request(HIGH | 436, first, last, flags), state_of(model)
+        yield "close-range-inclusive-low32-and-flags", q, arena, state, model_result(model, q, arena, state)
+    for field, generation, last, flags in itertools.product(("fd", "ofd"),
+            (U64 - 2, U64 - 1, U64), (0, 1, 2), (0, 4)):
+        model = opened()
+        assert model.operate(1, 0)[0] == 2
+        (model.fds if field == "fd" else model.ofds)[0][0] = generation
+        q, state = request(HIGH | 436, 0, last, flags), state_of(model)
+        yield "close-range-cumulative-shared-generation", q, arena, state, model_result(model, q, arena, state)
+    for nr in (0, 2, 8, 257, 33, 292, 436, 99):
         good = [request(HIGH | nr), arena, state_of(opened())]
         for which, lengths in ((0, (0, 1, 127, 128, 160, 223, 225)),
                                (1, (0, 4096, 4191, 4193)), (2, (0, 8992, 9023, 9025))):
@@ -202,6 +218,7 @@ def directed():
         bad[at] ^= 0x80
         yield "dupfd-graph-and-unread-pin", request(HIGH | 72, 0, 1030, 2), arena, bytes(bad), None
         yield "query-graph-and-unread-pin", request(HIGH | 72, 0, 1027, HIGH | 1), arena, bytes(bad), None
+        yield "close-range-graph-and-unread-pin", request(HIGH | 436, 0, 0xffffffff, 0), arena, bytes(bad), None
     for high in highs:
         q = request(high | 999)
         state = bytes((i * 37) % 256 for i in range(9024))
@@ -262,7 +279,10 @@ def operations():
             (33, 1, 0, 0, 0), (33, 1, 6, 0, 0), (3, 6, 0, 0, 0),
             (1, 0, 4, 0, 0), (18, 1, 2, 0, 20), (3, 1, 0, 0, 0),
             (32, 0, 0, 0, 0), (257, 1, 2 | 512, 0, 0), (72, 2, 1, 0, 0),
-            (72, 0, 1027, 2, 0)]
+            (72, 0, 1027, 2, 0),
+            (436, 8, 0xffffffff, 0, 0), (436, 6, 5, 0, 0),
+            (436, 0, 0xffffffff, 4, 0), (436, 7, 7, 0, 0),
+            (436, 0, 0xffffffff, 0, 0), (2, 2, 2 | 1024, 0, 0), (2, 1, 2, 0, 0)]
     rng = random.Random(202612084192)
     for _ in range(220):
         nr = rng.choice((257, 3, 32, 33, 292, 8, 72, 77, 0, 1, 17, 18))
@@ -289,11 +309,12 @@ def operation_request(row, user, index):
     nr, fd, second, third, fourth = row
     high = (HIGH, 0x8000000000000000, 0xffffffff00000000, 0)[index % 4]
     page = bytearray(user)
-    if nr == 257:
+    if nr in (2, 257):
         name = b"alpha\0" if fd == 1 else b"beta\0"
         page[32:38] = b"\0" * 6
         page[32:32 + len(name)] = name
-        q = request(high | nr, HIGH | 0xffffff9c, BASE + 32, HIGH | second, U64, seed=index)
+        q = (request(high | nr, HIGH | 0xffffff9c, BASE + 32, HIGH | second, U64, seed=index)
+             if nr == 257 else request(high | nr, BASE + 32, HIGH | second, HIGH | 0o644, U64, seed=index))
     elif nr in (0, 1, 17, 18):
         page[512:536] = bytes((index + 17 * i) % 256 for i in range(24))
         q = request(high | nr, HIGH | fd, BASE + 512, second, fourth, seed=index)
@@ -344,6 +365,9 @@ def probes():
         "pwrite": request(HIGH | 18, 0, BASE + 512, 3, 1),
         "bad-fd": request(HIGH, 7, BASE + 512, 3),
         "open": request(HIGH | 257, -100, BASE + 32, 2),
+        "legacy-open": request(HIGH | 2, BASE + 32, 2, HIGH | 0o644, U64),
+        "close-range": request(HIGH | 436, 0, 0xffffffff, 0),
+        "close-range-invalid": request(HIGH | 436, 2, 1, 0),
         "getfd": request(HIGH | 72, 0, 1, 0),
         "setfd": request(HIGH | 72, 0, 2, 0),
         "getfl": request(HIGH | 72, HIGH | 1, HIGH | 3, 0),
@@ -484,11 +508,10 @@ def raw_syscall():
 
 
 def linux_campaign(function, output):
-    """A real FD limit makes Linux's lowest free descriptors exactly 0..7.
+    """Use parent-owned inode witnesses and anonymous memory for observation.
 
-    Read-only inode witnesses and the report descriptor are opened beforehand
-    above the limit. Native subject and Linux execute the same mixed history;
-    every observed inode, user-page byte, cursor, flag and result is compared.
+    The child executes unchanged UINT_MAX range arguments and may close every
+    descriptor. Its reporting and synchronization never reopen a subject FD.
     """
     import fcntl
     report_path = output / "linux.json"
@@ -503,17 +526,16 @@ def linux_campaign(function, output):
             low = os.open(directory / name, os.O_RDONLY)
             witness.append(fcntl.fcntl(low, fcntl.F_DUPFD_CLOEXEC, 64))
             os.close(low)
-        low = os.open(report_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        report_fd = fcntl.fcntl(low, fcntl.F_DUPFD_CLOEXEC, 96)
-        os.close(low)
+        report_memory = mmap.mmap(-1, 1 << 20)
+        slot_size = 8 + 8193
+        snapshot = mmap.mmap(-1, 2 * slot_size)
+        context = multiprocessing.get_context("fork")
+        ready, observed, finished = (context.Event() for _ in range(3))
         raw = raw_syscall()
         paths = {inode: C.create_string_buffer(os.fsencode(directory / name))
                  for inode, name in ((1, "alpha"), (2, "beta"))}
-        # This mixed history can create sparse host-file extents through
-        # truncate. The RAM inode has a dense all-data extent contract.
-        # Exercise genuinely invalid whence=5 here; the new DATA/HOLE provider
-        # has its own fully materialized real-Linux differential campaign.
-        # The directed unified matrix above exercises DATA/HOLE unchanged.
+        # Sparse host extents have no dense RAM-file equivalence. Directed
+        # DATA/HOLE checks remain separate; this history uses invalid whence 5.
         rows_to_run = [(nr, fd, second, 5 if nr == 8 and third == 3 else third, fourth)
                        for nr, fd, second, third, fourth in operations()]
         pid = os.fork()
@@ -522,7 +544,7 @@ def linux_campaign(function, output):
             rows = []
             result = dict(status="FAIL", linux_release=os.uname().release, rows=rows)
             try:
-                for descriptor in range(8):
+                for descriptor in (*range(8), *witness):
                     try:
                         os.close(descriptor)
                     except OSError:
@@ -532,6 +554,7 @@ def linux_campaign(function, output):
                 state, arena = state_of(model), PAGE + REPLY
                 subject = Persistent(function, state, arena)
                 checks = 0
+                contents = []
                 for index, operation in enumerate(rows_to_run):
                     nr, fd, second, third, fourth = operation
                     q, user = operation_request(operation, arena[:4096], index)
@@ -544,9 +567,11 @@ def linux_campaign(function, output):
                     linux_user = Root(user, 151)
                     if nr == 257:
                         real = raw(high_nr, get(q, 24), C.addressof(paths[fd]), get(q, 40), get(q, 64))
+                    elif nr == 2:
+                        real = raw(high_nr, C.addressof(paths[fd]), get(q, 32), get(q, 40))
                     elif nr in (0, 1, 17, 18):
                         real = raw(high_nr, get(q, 24), linux_user.pointer + 512, get(q, 40), get(q, 64))
-                    elif nr in (8, 72, 33, 292):
+                    elif nr in (8, 72, 33, 292, 436):
                         real = raw(high_nr, get(q, 24), get(q, 32), get(q, 40))
                     elif nr == 77:
                         real = raw(high_nr, get(q, 24), get(q, 32))
@@ -554,11 +579,17 @@ def linux_campaign(function, output):
                         real = raw(high_nr, get(q, 24))
                     assert real == signed(actual[0]), ("Linux full64 result", index, operation, real, signed(actual[0]))
                     assert linux_user.read() == actual[2][:4096], ("Linux complete user page", index)
-                    for inode_index, descriptor in enumerate(witness):
-                        content = os.pread(descriptor, 8193, 0)
-                        inode = model.inodes[inode_index]
+                    ready.set()
+                    assert observed.wait(30), "parent inode observation timed out"
+                    observed.clear()
+                    contents = []
+                    for inode_index, inode in enumerate(model.inodes):
+                        offset = inode_index * slot_size
+                        size = struct.unpack_from("<Q", snapshot, offset)[0]
+                        assert size == inode[1] and size < 8193, ("Linux file size", index, inode_index, size)
+                        content = snapshot[offset + 8:offset + 8 + size]
                         assert content == bytes(inode[2][:inode[1]]), ("Linux whole file", index, inode_index)
-                        assert os.fstat(descriptor).st_size == inode[1]
+                        contents.append(content)
                     for descriptor, entry in enumerate(model.fds):
                         if entry[1] is not None:
                             assert raw(8, descriptor, 0, 1) == model.ofds[entry[1]][2]
@@ -578,16 +609,47 @@ def linux_campaign(function, output):
                               lseek_whence_profile=[0, 1, 2, 5],
                               ftruncate_nonnegative_lengths_at_most=4096,
                               sparse_host_extent_equivalence_not_claimed=True,
-                              final_files_sha256=[sha(os.pread(fd, 8193, 0)) for fd in witness])
+                              anonymous_shared_memory_reporting=True,
+                              parent_inode_observer_after_each_call=True,
+                              unchanged_close_range_arguments=True,
+                              no_subject_observer_fd_reopening=True,
+                              final_files_sha256=[sha(content) for content in contents])
             except BaseException as error:
                 result["error"] = repr(error)
             payload = json.dumps(result, sort_keys=True, indent=2).encode() + b"\n"
-            while payload:
-                payload = payload[os.write(report_fd, payload):]
+            assert len(payload) + 8 <= len(report_memory)
+            report_memory[8:8 + len(payload)] = payload
+            struct.pack_into("<Q", report_memory, 0, len(payload))
+            finished.set()
             os._exit(0 if result["status"] == "PASS" else 91)
-        _, status = os.waitpid(pid, 0)
-        for descriptor in (*witness, report_fd):
-            os.close(descriptor)
+        status = None
+        deadline = time.monotonic() + 35
+        try:
+            while not finished.is_set():
+                if ready.wait(0.1):
+                    for inode_index, descriptor in enumerate(witness):
+                        content = os.pread(descriptor, 8193, 0)
+                        offset = inode_index * slot_size
+                        struct.pack_into("<Q", snapshot, offset, os.fstat(descriptor).st_size)
+                        snapshot[offset + 8:offset + slot_size] = content + bytes(8193 - len(content))
+                    ready.clear()
+                    observed.set()
+                    deadline = time.monotonic() + 35
+                waited, candidate_status = os.waitpid(pid, os.WNOHANG)
+                if waited:
+                    status = candidate_status
+                    break
+                assert time.monotonic() <= deadline, "Linux child stopped reporting progress"
+            if status is None:
+                _, status = os.waitpid(pid, 0)
+            size = struct.unpack_from("<Q", report_memory, 0)[0]
+            assert 0 < size <= len(report_memory) - 8, ("missing Linux report", status)
+            report_path.write_bytes(report_memory[8:8 + size])
+        finally:
+            for descriptor in witness:
+                os.close(descriptor)
+            report_memory.close()
+            snapshot.close()
         record = json.loads(report_path.read_bytes())
         assert os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0 and record["status"] == "PASS", record.get("error", status)
     return {**{key: value for key, value in record.items() if key != "rows"},
@@ -640,6 +702,12 @@ def control_sources():
             '  io_result:u64 = call(io_code) {"function":"unified_signed_u32"}'), "read"),
         "omit-pwrite": (replace('pwrite:u64 = const() {"value":18}', 'pwrite:u64 = const() {"value":19}'), "pwrite"),
         "omit-open": (replace('openat:u64 = const() {"value":257}', 'openat:u64 = const() {"value":258}'), "open"),
+        "omit-legacy-open": (replace('legacy_open:u64 = const() {"value":2}', 'legacy_open:u64 = const() {"value":4}'), "legacy-open"),
+        "omit-close-range": (replace('close_range:u64 = const() {"value":436}', 'close_range:u64 = const() {"value":437}'), "close-range"),
+        "pass-pin-to-close-range": (replace('closing_state_size:usize = const() {"value":8992}',
+            'closing_state_size:usize = const() {"value":9024}'), "close-range"),
+        "close-range-status-as-result": (replace('  branch closing_okay result(close_route_a) malformed()',
+            '  close_status:u64 = int.cast(closing_code) {"mode":"wrap"}\n  ret(close_status)'), "close-range-invalid"),
         "omit-dup": (replace('dup:u64 = const() {"value":32}', 'dup:u64 = const() {"value":33}'), "dup"),
         "skip-request-shape": (replace('request_exact:bool = compare.eq(request_length,request_size)',
             'request_exact:bool = const() {"value":true}'), "shape"),
@@ -704,8 +772,9 @@ def controls(args, native, function, functions, output):
     expected_objects = [native["io_provider_build"]["objects"][name]["object_sha256"]
                         for name in ("router", "sequential", "positional")]
     expected_objects += [native["objects"][name]["object_sha256"]
-                         for name in build.PROVIDERS]
-    assert len(objects) == 11 and [sha(path.read_bytes()) for path in objects] == expected_objects
+                         for name in (*build.PROVIDERS, *build.ADAPTERS)]
+    assert len(objects) == 3 + len(build.PROVIDERS) + len(build.ADAPTERS)
+    assert [sha(path.read_bytes()) for path in objects] == expected_objects
     compiler = args.compiler_dir.resolve() / "compiler-rebuilt-2"
     rows, libraries = [], []
     for name, (source, probe) in control_sources().items():

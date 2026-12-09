@@ -129,7 +129,8 @@ All potentially failing work precedes the parent-entry CAS:
 3. Fill the three private pages and shadow page tables while the old user
    mappings remain installed.
 4. In one native call, recompute all canonical dependencies and staged
-   results; check IF, CR3, long-mode/NX state, the exact live parent entries,
+   results; check IF, CR0.PE/PG/WP, CR4.PAE with LA57/PCIDE clear,
+   EFER.LME/LMA/NXE, CR3, the exact live parent entries,
    all six table addresses, all directory and leaf entries and every one of
    the 12288 materialized bytes.
 5. Perform `x86.atomic.cmpxchg64` on the live PDPT entry. An expected-entry
@@ -145,13 +146,20 @@ huge code mapping at VA 0x500000 disappears. The independent fault fixture
 actually reads that address from CPL3 and observes page fault error 4 at the
 exact new-program instruction, with CR2 0x500000.
 
-Failed ELF, pathname, argument, writable-executable, materialization,
+Failed ELF, pathname, argument, writable-executable, live paging-mode, materialization,
 captured-CLOEXEC and CAS attempts retain all 9024 canonical bytes and all
 old code/data/stack bytes. The observer compares the full directory and
 parent entry, excluding only hardware-maintained Accessed/Dirty bits; first
 access to a private staging frame can set those bits in the old identity
 mapping without changing its address or permissions. The failure cases
 resume the old program, and the injected failures retry successfully.
+
+The [paging-mode regression](native-file-exec-paging-mode.md) executes the
+historical and repaired native publishers under actual CR0.WP and CR4.PCIDE
+changes. It observes all canonical state bytes before refusal and verifies
+a subsequent user-visible exec retry. PGE remains permitted. The live-mode
+guard applies only to privileged phase 2; pure prepare, staging and
+executable-open admission retain their existing host-executable behavior.
 
 This is an exclusive-owner, admitted-memory publication contract. It is not
 an SMP transaction, arbitrary kernel-fault recovery or general process

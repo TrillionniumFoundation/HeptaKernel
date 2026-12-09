@@ -1360,7 +1360,10 @@ block start(start_q:u64,start_r:u64,start_s:u64)
   start_zero:u64 = const() {"value":0}
   start_if:u64 = bit.and(start_flags,start_mask)
   start_quiet:bool = compare.eq(start_if,start_zero)
-  branch start_quiet geometry(start_q,start_r,start_s) bad()
+  branch start_quiet mode(start_q,start_r,start_s) bad()
+block mode(mode_q:u64,mode_r:u64,mode_s:u64)
+  mode_valid:bool = call() {"function":"exec_paging_mode"}
+  branch mode_valid geometry(mode_q,mode_r,mode_s) bad()
 block geometry(geometry_q:u64,geometry_r:u64,geometry_s:u64)
   geometry_good:bool = call(geometry_q,geometry_r,geometry_s) {"function":"exec_hardware_geometry"}
   branch geometry_good hardware(geometry_q,geometry_r,geometry_s) bad()
@@ -1417,6 +1420,26 @@ block published(published_r:u64,published_s:u64,published_root:u64)
 block bad()
   bad_no:bool = const() {"value":false}
   ret(bad_no)
+end
+fn exec_paging_mode() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  mode_cr0:u64 = x86.cr0.read()
+  mode_cr4:u64 = x86.cr4.read()
+  mode_efer_index:u32 = const() {"value":3221225600}
+  mode_efer:u64 = x86.msr.read(mode_efer_index)
+  mode_cr0_required:u64 = const() {"value":2147549185}
+  mode_cr4_mask:u64 = const() {"value":135200}
+  mode_pae:u64 = const() {"value":32}
+  mode_efer_required:u64 = const() {"value":3328}
+  mode_cr0_bits:u64 = bit.and(mode_cr0,mode_cr0_required)
+  mode_cr4_bits:u64 = bit.and(mode_cr4,mode_cr4_mask)
+  mode_efer_bits:u64 = bit.and(mode_efer,mode_efer_required)
+  mode_protected:bool = compare.eq(mode_cr0_bits,mode_cr0_required)
+  mode_four_level:bool = compare.eq(mode_cr4_bits,mode_pae)
+  mode_long_nx:bool = compare.eq(mode_efer_bits,mode_efer_required)
+  mode_paging:bool = bool.and(mode_protected,mode_four_level)
+  mode_valid:bool = bool.and(mode_paging,mode_long_nx)
+  ret(mode_valid)
 end
 fn exec_hardware_geometry(start_q:u64,start_r:u64,start_s:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
 block start(start_q:u64,start_r:u64,start_s:u64)

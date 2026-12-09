@@ -10,6 +10,7 @@ on:
       - 'tools/bootstrap_hia*.py'
       - 'tools/pack_boot_cases.py'
       - 'tools/vfs_guest_file_exec.mk'
+      - 'tools/vfs_exec_paging_mode.mk'
       - 'compatibility/hia*-toolchain-lock.json'
       - 'Makefile'
       - '.github/workflows/vfs-guest-file-exec.yml'
@@ -21,6 +22,7 @@ on:
       - 'tools/bootstrap_hia*.py'
       - 'tools/pack_boot_cases.py'
       - 'tools/vfs_guest_file_exec.mk'
+      - 'tools/vfs_exec_paging_mode.mk'
       - 'compatibility/hia*-toolchain-lock.json'
       - 'Makefile'
       - '.github/workflows/vfs-guest-file-exec.yml'
@@ -54,9 +56,9 @@ jobs:
         run: |
           python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
           python -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output "$RUNNER_TEMP/kernel-compiler"
-      - name: Execute native transaction checks and actual file-backed launch
+      - name: Execute native transaction, actual launch and paging-mode refusal/retry
         run: |
-          make HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" test-vfs-exec-image-native test-guest-file-exec
+          make -f Makefile -f tools/vfs_exec_paging_mode.mk HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" test-vfs-exec-image-native test-guest-file-exec-paging-mode
           make HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" test-guest-open-otrunc-native-entry
           git rev-parse HEAD > build/guest-file-exec-commit.txt
       - uses: actions/upload-artifact@v4
@@ -66,6 +68,8 @@ jobs:
           path: |
             build/vfs-exec-image-native.json
             build/guest-file-exec-*
+            build/file-exec-paging-mode.*/
+            build/file-exec-paging-mode-report.json
             build/exec-native/
             build/exec-close-native/
             build/guest-open-otrunc-*.json

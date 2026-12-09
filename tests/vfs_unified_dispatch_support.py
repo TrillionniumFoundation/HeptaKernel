@@ -19,6 +19,7 @@ from vfs_dupfd_model import Model as DuplicateModel
 from test_x86_vfs_open_syscalls import expected_open
 from test_x86_vfs_exec_io_syscalls import state_of
 from vfs_linked_io_support import core_provider
+from vfs_close_range_support import model_range
 
 BASE = 0x600000
 U64 = (1 << 64) - 1
@@ -169,15 +170,25 @@ def baseline(functions, request_bytes, arena, state):
         return (-5) & U64, request_bytes, arena, state
     normalized = canonical(request_bytes)
     nr = signed(get(normalized))
-    if nr not in (0, 1, 17, 18, 257, 8, 72, 3, 32, 33, 77, 292):
+    if nr not in (0, 1, 2, 17, 18, 257, 8, 72, 3, 32, 33, 77, 292, 436):
         return (-38) & U64, normalized, arena, state
     q, a, s = [Root(raw, 47 + i * 67) for i, raw in enumerate((normalized, arena, state))]
-    if nr in (0, 1, 17, 18, 257):
+    if nr == 2:
+        translated = bytearray(normalized)
+        struct.pack_into("<Q", translated, 0, 257)
+        for at, value in ((24, (-100) & U64), (32, get(normalized, 24)),
+                          (40, get(normalized, 32)), (64, get(normalized, 40))):
+            struct.pack_into("<Q", translated, at, value)
+        q.write(translated)
+        value = int(functions["opening"](q.pointer, 224, a.pointer, 4096, s.pointer, 9024))
+        value = int.from_bytes(value.to_bytes(4, "little"), "little", signed=True) & U64
+        q.write(normalized)
+    elif nr in (0, 1, 17, 18, 257):
         name = "opening" if nr == 257 else "sequential" if nr < 2 else "positional"
         value = int(functions[name](q.pointer, 224 if nr == 257 else 128, a.pointer, 4096, s.pointer, 9024))
         value = int.from_bytes(value.to_bytes(4, "little"), "little", signed=True) & U64
     else:
-        name = ("truncation" if nr == 77 else "replacement" if nr in (33, 292)
+        name = ("closing_range" if nr == 436 else "truncation" if nr == 77 else "replacement" if nr in (33, 292)
                 else "seeking" if nr == 8
                 else "status_flags" if nr == 72 and get(normalized, 32) & 0xffffffff in (3, 4)
                 else "description_query" if nr == 72 and get(normalized, 32) & 0xffffffff == 1027
@@ -212,13 +223,16 @@ def model_result(model, request_bytes, arena, state):
     normalized = canonical(request_bytes)
     nr, fd, second, third, fourth = (get(normalized, at) for at in (0, 24, 32, 40, 64))
     user = arena[:4096]
-    if nr == 257:
-        at = second - BASE
+    if nr in (2, 257):
+        at = (fd if nr == 2 else second) - BASE
         assert 0 <= at < 4096
         name = user[at:].split(b"\0", 1)[0]
         assert name in (b"alpha", b"beta", b"/alpha", b"/beta")
         inode = 1 if name.endswith(b"alpha") else 2
-        value = expected_open(model, inode, third, active=get(state, 9008))
+        value = expected_open(model, inode, second if nr == 2 else third, active=get(state, 9008))
+    elif nr == 436:
+        value, updated = model_range(model, fd, second, third)
+        model.fds, model.ofds, model.inodes = updated.fds, updated.ofds, updated.inodes
     elif nr in (0, 1, 17, 18):
         at = second - BASE if third else 0
         assert 0 <= at <= at + third <= 4096
@@ -254,5 +268,5 @@ def model_result(model, request_bytes, arena, state):
     else:
         value = -38
     reply = ((value & U64).to_bytes(8, "little") + bytes(88)
-             if nr in (8, 72, 3, 32, 33, 77, 292) else arena[4096:])
+             if nr in (8, 72, 3, 32, 33, 77, 292, 436) else arena[4096:])
     return value & U64, normalized, user + reply, model.encode() + state[8992:]

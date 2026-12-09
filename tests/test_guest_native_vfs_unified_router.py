@@ -40,6 +40,10 @@ def frozen():
     names = set(combo.frozen())
     names.update((PACKET, STAGING, OBSERVER, "src/x86_linux_vfs_dispatch.hepta",
                   "tools/vfs_unified_router_guest.mk"))
+    names.update(str(path.relative_to(ROOT)) for path in
+                 (build.UNIFIED_GATE_SOURCE, build.UNIFIED_GATE_LOCK))
+    names.update(str(module.SOURCE.relative_to(ROOT)) for module, _ in build.PROVIDERS.values())
+    names.update(str(path.relative_to(ROOT)) for path, _ in build.ADAPTERS.values())
     names.update(str(path.relative_to(ROOT)) for path in ROOT.glob("compatibility/*toolchain-lock.json"))
     for module in tuple(sys.modules.values()):
         filename = getattr(module, "__file__", None)
@@ -399,8 +403,8 @@ def link(out, prepared, base, config, production, control):
     bundle = production if control is None else control
     gate_directory = out / (case + "-guest-prelink")
     gate_directory.mkdir()
-    library, gate, gate_receipt = build.strict.load_gate(gate_directory, ROOT / "src/hia_view_prelink.hepta",
-                                                       Path(production["tools"]["core"]["path"]))
+    library, gate, gate_receipt = build.load_unified_gate(
+        gate_directory, Path(production["tools"]["core"]["path"]))
     core_paths = [boot, *[Path(meta["object"]) for meta in objects.values()]]
     core_hashes = [sha(boot.read_bytes()), *[meta["object_sha256"] for meta in objects.values()]]
     with sealed_objects(core_paths, core_hashes) as core_snapshot, \

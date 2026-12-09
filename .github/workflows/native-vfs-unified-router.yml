@@ -10,8 +10,8 @@ on:
       - tests/**
       - tools/**
       - arch/x86_64/**
-      - compatibility/hia-*-lock.json
-      - docs/native-vfs-unified-router.md
+      - compatibility/**
+      - docs/native-vfs*.md
   pull_request:
     paths:
       - .github/workflows/native-vfs-unified-router.yml
@@ -20,15 +20,15 @@ on:
       - tests/**
       - tools/**
       - arch/x86_64/**
-      - compatibility/hia-*-lock.json
-      - docs/native-vfs-unified-router.md
+      - compatibility/**
+      - docs/native-vfs*.md
 permissions:
   contents: read
 jobs:
   native-vfs-unified-router:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Install the qualified emulator and firmware packages
         run: |
@@ -69,12 +69,30 @@ jobs:
       - name: Reproduce the locked borrowed-view compiler
         run: |
           make bootstrap-hia-link-views PYTHON=python3 HEPTA_LINK_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Qualify the separately locked 24-object native prelink gate
+        run: |
+          python3 -I -S -B tests/test_hia_view_prelink24.py --root .upstream/hepta-core --compiler-dir build/link-views-compiler --core-compiler build/core-compiler/native-compiler --output build/native-hia-view-prelink24
       - name: Reproduce the locked checked-subview compiler
         run: |
           make bootstrap-hia-link-subviews PYTHON=python3 HEPTA_LINK_SUBVIEWS_UPSTREAM_ROOT=.upstream/hepta-core HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler
+      - name: Native close_range state, guards, Linux comparison and controls
+        run: |
+          make test-vfs-close-range PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler
+      - name: Native legacy open owner and checked views
+        run: |
+          make test-vfs-legacy-open PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+      - name: Combined native VFS host dispatch regression
+        run: |
+          make test-linux-vfs-dispatch PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
       - name: Native unified VFS and private staging after real exec
         run: |
           make test-guest-native-vfs-unified-router PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+      - name: Native close_range after real exec
+        run: |
+          make test-guest-native-vfs-close-range PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
+      - name: Native legacy open after real exec
+        run: |
+          make test-guest-native-vfs-legacy-open PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
       - name: Native dense DATA and HOLE seeks after real exec
         run: |
           make test-guest-native-vfs-dense-seek PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler
@@ -92,7 +110,13 @@ jobs:
         with:
           name: native-vfs-unified-router-${{ github.sha }}
           path: |
+            build/native-hia-view-prelink24/
+            build/native-vfs-close-range/
+            build/native-vfs-legacy-open-host/
+            build/native-linux-vfs-dispatch-host/
             build/native-vfs-unified-router-guest/
+            build/native-vfs-close-range-guest/
+            build/native-vfs-legacy-open-guest/
             build/native-vfs-dense-seek-guest/
             build/native-vfs-status-flags-guest/
             build/native-vfs-dupfd-query-guest/

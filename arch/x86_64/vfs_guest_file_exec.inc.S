@@ -291,9 +291,15 @@ gexec_dispatch:
 #endif
 3:
 #endif
+#ifdef HEPTAKERNEL_EXEC_MODE_OBSERVER
+    call gexec_mode_before
+#endif
     movq $2, gexec_tx(%rip)
     movl $13456, %esi
     call gexec_native
+#ifdef HEPTAKERNEL_EXEC_MODE_OBSERVER
+    call gexec_mode_after
+#endif
     testl %eax, %eax
     jne gopen_internal
     /* No fallible operation follows successful publication. */
@@ -482,4 +488,8 @@ gexec_pass: .asciz "HIA CPL3 CANONICAL FILE EXECVE PASS\n"
 
 #ifdef HEPTAKERNEL_TEST_SYSCALL_GUEST_FILE_REEXEC
 #include "vfs_guest_file_reexec_observer.inc.S"
+#endif
+
+#ifdef HEPTAKERNEL_EXEC_MODE_OBSERVER
+#include "../../tests/fixtures/vfs_exec_paging_mode.inc.S"
 #endif
