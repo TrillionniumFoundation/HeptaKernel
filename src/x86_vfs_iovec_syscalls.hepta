@@ -12,12 +12,12 @@ block start(request:readbuf,arena:mutbuf,state:mutbuf)
   qw:usize = const() {"value":224}
   aw:usize = const() {"value":33264}
   sw:usize = const() {"value":9024}
-  request_shape_ok:bool = compare.eq(qn,qw)
-  arena_shape_ok:bool = compare.eq(an,aw)
-  state_shape_ok:bool = compare.eq(sn,sw)
-  qaa:bool = bool.and(request_shape_ok,arena_shape_ok)
-  all:bool = bool.and(qaa,state_shape_ok)
-  branch all number(request,arena,state) internal()
+  request_shape:bool = compare.eq(qn,qw)
+  arena_shape:bool = compare.eq(an,aw)
+  state_shape:bool = compare.eq(sn,sw)
+  inputs_shape:bool = bool.and(request_shape,arena_shape)
+  shape_ok:bool = bool.and(inputs_shape,state_shape)
+  branch shape_ok number(request,arena,state) internal()
 block number(nq:readbuf,na:mutbuf,ns:mutbuf)
   nr_at:usize = const() {"value":0}
   nr:u64 = call(nq,nr_at) {"function":"iov_request_word"}
@@ -363,10 +363,10 @@ fn iov_put_word(output:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) e
 block start(output:mutbuf,at:usize,value:u64)
   first:usize = const() {"value":0}
   jump loop(output,at,value,first)
-block loop(q:mutbuf,base:usize,loop_value:u64,i:usize)
+block loop(q:mutbuf,base:usize,word:u64,i:usize)
   width:usize = const() {"value":8}
   more:bool = compare.lt(i,width)
-  branch more byte(q,base,loop_value,i) done()
+  branch more byte(q,base,word,i) done()
 block byte(bq:mutbuf,bb:usize,bv:u64,bi:usize)
   offset:usize = int.add.wrap(bb,bi)
   index:u64 = int.cast(bi) {"mode":"wrap"}

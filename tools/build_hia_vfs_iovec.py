@@ -13,9 +13,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import build_hia_vfs_linked_io as strict
-import vfs_exec_io_syscall_support as sequential
 import bootstrap_hia_link_disjoint as disjoint
 import bootstrap_hia_link_views as views
+import vfs_exec_io_syscall_support as sequential
 
 SOURCE = ROOT / "src/x86_vfs_iovec_syscalls.hepta"
 EXPORT = "native_vfs_iovec_syscalls"
@@ -50,9 +50,11 @@ sha = strict.sha
 
 def source_paths():
     """Paths needed before compiling, including the separately locked profile."""
-    paths = {SOURCE, Path(__file__).resolve(), *[row[0] for row in PROVIDERS.values()],
+    paths = {SOURCE, Path(__file__).resolve(), *disjoint.input_paths(), *[row[0] for row in PROVIDERS.values()],
              sequential.SOURCE, ROOT / "tools/build_hia_vfs_linked_io.py",
-             *disjoint.input_paths(),
+             ROOT / "tools/hia_link_disjoint_overlay.py",
+             ROOT / "tools/bootstrap_hia_link_disjoint.py",
+             ROOT / "compatibility/hia-link-disjoint-toolchain-lock.json",
              ROOT / "src/hia_view_prelink.hepta",
              *ROOT.glob("compatibility/*toolchain-lock.json")}
     for module in tuple(sys.modules.values()):
@@ -222,3 +224,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

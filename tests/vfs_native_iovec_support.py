@@ -309,3 +309,4 @@ def poisoned_sources():
                      '  _ = buffer.store(va,damage_at,damage_byte)\n').encode()
         rows[name] = source.replace(anchor, injection + anchor)
     return rows
+

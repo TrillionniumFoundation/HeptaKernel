@@ -18,3 +18,4 @@ test-native-vfs-iovec:
 		--views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
 		--core-compiler "$(HEPTA_COMPILER)" \
 		--output "$(NATIVE_VFS_IOVEC_OUTPUT)"
+

@@ -105,3 +105,4 @@ int main(void) {
     if (munmap(mapping, 3 * PAGE)) failure("unmap private window");
     return 0;
 }
+

@@ -278,9 +278,8 @@ def main():
         report["loaded"] = loaded
         functions, libraries, receipts, counters = support.core_oracles(args.core_compiler, args.output / "oracles")
         report["original_core_providers"] = receipts
-        paths = set(build.source_paths()) | {Path(__file__).resolve(),
-                    ROOT / "tests/vfs_native_iovec_support.py",
-                    ROOT / "tests/linux_reference/native_iovec_oracle.c"}
+        paths = set(build.source_paths()) | {Path(__file__).resolve(), ROOT / "tests/vfs_native_iovec_support.py",
+                                           ROOT / "tests/linux_reference/native_iovec_oracle.c"}
         for module in tuple(sys.modules.values()):
             filename = getattr(module, "__file__", None)
             if filename:
@@ -387,3 +386,4 @@ if __name__ == "__main__":
         linux_worker(sys.argv[2], sys.argv[3], sys.argv[4])
     else:
         main()
+
