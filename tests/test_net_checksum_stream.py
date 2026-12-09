@@ -29,9 +29,12 @@ def build(tmp, compiler, source, label):
     obj.write_bytes(binary)
     assert not command(["nm", "-u", obj])
     command(["ld", "-shared", "-z", "noexecstack", "-o", so, obj])
+    shared = so.read_bytes()
     obj_text, so_text = tmp / (label + ".objtext"), tmp / (label + ".sotext")
-    command(["objcopy", f"--dump-section", f".text={obj_text}", obj])
-    command(["objcopy", f"--dump-section", f".text={so_text}", so])
+    # Without an explicit output, objcopy rewrites its input even for a dump.
+    command(["objcopy", "--dump-section", f".text={obj_text}", obj, "/dev/null"])
+    command(["objcopy", "--dump-section", f".text={so_text}", so, "/dev/null"])
+    assert obj.read_bytes() == binary and so.read_bytes() == shared
     assert obj_text.read_bytes() == so_text.read_bytes()
     f = ctypes.CDLL(str(so)).f0
     f.argtypes = (ctypes.c_void_p, ctypes.c_size_t) * 3

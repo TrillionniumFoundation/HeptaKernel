@@ -161,6 +161,17 @@ required-byte fault recovery and partial publication remain unimplemented.
 
 ### Default regression checkpoint
 
+The [native object-inspection repair](../validation/native-object-inspection-20261209/)
+reproduces a later default-suite failure byte for byte: `objcopy --dump-section`
+without an explicit output rewrote its input ELF. All 32 affected Makefile
+commands and both checksum-harness calls now preserve the input; the checksum
+harness also checks complete object and shared-library identity after inspection.
+The repaired default suite passes 172 direct test-script commands across 111
+distinct scripts, plus one unittest command. Its 1439 inputs were frozen and
+reread unchanged, and its exact executed Makefile is retained. Later optional
+direct-write includes are outside that snapshot. The original failure and both
+contaminated objects remain available; no reproduction assertion was weakened.
+
 The default `make test` at public commit `5139a71` completed with exit 0,
 running 170 test commands and 109 distinct Python test scripts. Its
 [complete checkpoint archive](../validation/default-test-public-20261208/)

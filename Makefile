@@ -1104,8 +1104,8 @@ build/page-zero-%-multiboot.elf: build/page-zero-%.elf
 test-page-zero-hw: build/page-zero-hw-multiboot.elf build/page-zero-dishonest-multiboot.elf build/page-zero-decoy-multiboot.elf build/page-zero-recycle-bypass-multiboot.elf
 	@set -eu; original=$$(mktemp build/.page-zero-original.XXXXXX); renamed=$$(mktemp build/.page-zero-renamed.XXXXXX); \
 	  trap 'rm -f "$$original" "$$renamed"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$original" build/page-zero.o; \
-	  objcopy --dump-section .text="$$renamed" build/page-zero-boot.o; \
+	  objcopy --dump-section .text="$$original" build/page-zero.o /dev/null; \
+	  objcopy --dump-section .text="$$renamed" build/page-zero-boot.o /dev/null; \
 	  cmp "$$original" "$$renamed"
 	$(PYTHON) tests/test_page_zero_qemu.py --qemu "$(QEMU)"
 
@@ -1179,11 +1179,11 @@ build/page-copy-detach-source-decoy.elf: build/boot-page-copy-detach-source-deco
 test-page-copy-hw: build/page-copy-hw-multiboot.elf build/page-copy-dishonest-multiboot.elf build/page-copy-decoy-multiboot.elf build/page-copy-source-decoy-multiboot.elf build/page-copy-owner-base-forge-multiboot.elf build/page-copy-owner-count-forge-multiboot.elf build/page-copy-detach-multiboot.elf build/page-copy-detach-bypass-multiboot.elf build/page-copy-detach-source-decoy-multiboot.elf
 	@set -eu; original=$$(mktemp build/.page-copy-original.XXXXXX); renamed=$$(mktemp build/.page-copy-renamed.XXXXXX); \
 	  trap 'rm -f "$$original" "$$renamed"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$original" build/page-copy.o; \
-	  objcopy --dump-section .text="$$renamed" build/page-copy-boot.o; \
+	  objcopy --dump-section .text="$$original" build/page-copy.o /dev/null; \
+	  objcopy --dump-section .text="$$renamed" build/page-copy-boot.o /dev/null; \
 	  cmp "$$original" "$$renamed"; \
-	  objcopy --dump-section .text="$$original" build/page-zero.o; \
-	  objcopy --dump-section .text="$$renamed" build/page-zero-boot.o; \
+	  objcopy --dump-section .text="$$original" build/page-zero.o /dev/null; \
+	  objcopy --dump-section .text="$$renamed" build/page-zero-boot.o /dev/null; \
 	  cmp "$$original" "$$renamed"
 	$(PYTHON) tests/test_page_copy_qemu.py --qemu "$(QEMU)"
 
@@ -1249,8 +1249,8 @@ build/cow-refcount-%-multiboot.elf: build/cow-refcount-%.elf
 test-cow-refcount-hw: build/cow-refcount-hw-multiboot.elf build/cow-refcount-dishonest-multiboot.elf build/cow-refcount-stale-multiboot.elf build/cow-refcount-decoy-multiboot.elf
 	@set -eu; original=$$(mktemp build/.cow-original.XXXXXX); renamed=$$(mktemp build/.cow-boot.XXXXXX); \
 	  trap 'rm -f "$$original" "$$renamed"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$original" build/cow-refcount.o; \
-	  objcopy --dump-section .text="$$renamed" build/cow-refcount-boot.o; \
+	  objcopy --dump-section .text="$$original" build/cow-refcount.o /dev/null; \
+	  objcopy --dump-section .text="$$renamed" build/cow-refcount-boot.o /dev/null; \
 	  cmp "$$original" "$$renamed"
 	timeout 130 $(PYTHON) tests/test_cow_refcount_qemu.py --qemu "$(QEMU)"
 
@@ -1345,8 +1345,8 @@ build/cow-split-%-multiboot.elf: build/cow-split-%.elf
 test-cow-split-hw: build/cow-split-hw-multiboot.elf build/cow-split-dishonest-multiboot.elf build/cow-split-stale-multiboot.elf build/cow-split-dest-decoy-multiboot.elf build/cow-split-source-decoy-multiboot.elf
 	@set -eu; original=$$(mktemp build/.split-original.XXXXXX); renamed=$$(mktemp build/.split-boot.XXXXXX); \
 	  trap 'rm -f "$$original" "$$renamed"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$original" build/cow-split.o; \
-	  objcopy --dump-section .text="$$renamed" build/cow-split-boot.o; \
+	  objcopy --dump-section .text="$$original" build/cow-split.o /dev/null; \
+	  objcopy --dump-section .text="$$renamed" build/cow-split-boot.o /dev/null; \
 	  cmp "$$original" "$$renamed"
 	timeout 180 $(PYTHON) tests/test_cow_split_qemu.py --qemu "$(QEMU)"
 
@@ -1411,8 +1411,8 @@ build/cow-pte-%-multiboot.elf: build/cow-pte-%.elf
 test-cow-pte-hw: build/cow-pte-hw-multiboot.elf build/cow-pte-stale-multiboot.elf build/cow-pte-bypass-multiboot.elf build/cow-pte-dishonest-multiboot.elf
 	@set -eu; orig=$$(mktemp build/.cow-pte-original.XXXXXX); boot=$$(mktemp build/.cow-pte-boot.XXXXXX); \
 	  trap 'rm -f "$$orig" "$$boot"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$orig" build/cow-pte-swap.o; \
-	  objcopy --dump-section .text="$$boot" build/cow-pte-boot.o; \
+	  objcopy --dump-section .text="$$orig" build/cow-pte-swap.o /dev/null; \
+	  objcopy --dump-section .text="$$boot" build/cow-pte-boot.o /dev/null; \
 	  cmp "$$orig" "$$boot"
 	timeout 160 $(PYTHON) tests/test_cow_pte_swap_qemu.py --qemu "$(QEMU)"
 
@@ -1512,10 +1512,10 @@ build/cow-integrated-%-multiboot.elf: build/cow-integrated-%.elf
 test-cow-integrated-hw: build/cow-integrated-hw-multiboot.elf build/cow-integrated-stale-multiboot.elf build/cow-integrated-dishonest-multiboot.elf build/cow-integrated-decoy-multiboot.elf build/cow-integrated-abort-multiboot.elf build/cow-integrated-abort-noop-multiboot.elf build/cow-integrated-guarded-multiboot.elf build/cow-integrated-guarded-noop-multiboot.elf build/cow-integrated-guarded-stale-multiboot.elf build/cow-integrated-guarded-published-multiboot.elf build/cow-integrated-recycle-multiboot.elf build/cow-integrated-recycle-double-multiboot.elf
 	@set -eu; a=$$(mktemp build/.cow-integrated-split-a.XXXXXX); b=$$(mktemp build/.cow-integrated-split-b.XXXXXX); c=$$(mktemp build/.cow-integrated-pte-a.XXXXXX); d=$$(mktemp build/.cow-integrated-pte-b.XXXXXX); \
 	  trap 'rm -f "$$a" "$$b" "$$c" "$$d"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$a" build/cow-split.o; objcopy --dump-section .text="$$b" build/cow-split-boot.o; cmp "$$a" "$$b"; \
-	  objcopy --dump-section .text="$$c" build/cow-pte-swap.o; objcopy --dump-section .text="$$d" build/cow-pte-boot.o; cmp "$$c" "$$d"; \
-	  objcopy --dump-section .text="$$a" build/cow-abort.o; objcopy --dump-section .text="$$b" build/cow-abort-boot.o; cmp "$$a" "$$b"; \
-	  objcopy --dump-section .text="$$a" build/cow-abort-pte-guarded.o; objcopy --dump-section .text="$$b" build/cow-abort-pte-guarded-boot.o; cmp "$$a" "$$b"
+	  objcopy --dump-section .text="$$a" build/cow-split.o /dev/null; objcopy --dump-section .text="$$b" build/cow-split-boot.o /dev/null; cmp "$$a" "$$b"; \
+	  objcopy --dump-section .text="$$c" build/cow-pte-swap.o /dev/null; objcopy --dump-section .text="$$d" build/cow-pte-boot.o /dev/null; cmp "$$c" "$$d"; \
+	  objcopy --dump-section .text="$$a" build/cow-abort.o /dev/null; objcopy --dump-section .text="$$b" build/cow-abort-boot.o /dev/null; cmp "$$a" "$$b"; \
+	  objcopy --dump-section .text="$$a" build/cow-abort-pte-guarded.o /dev/null; objcopy --dump-section .text="$$b" build/cow-abort-pte-guarded-boot.o /dev/null; cmp "$$a" "$$b"
 	timeout 240 $(PYTHON) tests/test_cow_integrated_qemu.py --qemu "$(QEMU)"
 
 # Native Core v8 PTE-guarded prepublication COW cleanup (single-owner).
@@ -1608,8 +1608,8 @@ build/cow-binding-%-multiboot.elf: build/cow-binding-%.elf
 test-cow-frame-binding-hw: build/cow-binding-hw-multiboot.elf build/cow-binding-pte-stale-multiboot.elf build/cow-binding-bitmap-multiboot.elf build/cow-binding-noop-multiboot.elf
 	@set -eu; a=$$(mktemp build/.cow-binding-hia-source.XXXXXX); b=$$(mktemp build/.cow-binding-hia-linked.XXXXXX); \
 	  trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$a" build/cow-frame-binding.o; objcopy --dump-section .text="$$b" build/cow-frame-binding-boot.o; cmp "$$a" "$$b"; \
-	  objcopy --dump-section .text="$$a" build/cow-frame-binding-noop.o; objcopy --dump-section .text="$$b" build/cow-frame-binding-dishonest-boot.o; cmp "$$a" "$$b"
+	  objcopy --dump-section .text="$$a" build/cow-frame-binding.o /dev/null; objcopy --dump-section .text="$$b" build/cow-frame-binding-boot.o /dev/null; cmp "$$a" "$$b"; \
+	  objcopy --dump-section .text="$$a" build/cow-frame-binding-noop.o /dev/null; objcopy --dump-section .text="$$b" build/cow-frame-binding-dishonest-boot.o /dev/null; cmp "$$a" "$$b"
 	timeout 180 $(PYTHON) tests/test_cow_frame_binding_qemu.py --qemu "$(QEMU)"
 
 # Genuine native HIA complete PMM bitmap scan; not an atomic/privileged COW path.
@@ -1688,8 +1688,8 @@ build/pmm-bitmap-%-multiboot.elf: build/pmm-bitmap-%.elf
 test-pmm-bitmap-hw: build/pmm-bitmap-hw-multiboot.elf build/pmm-bitmap-free-stale-multiboot.elf build/pmm-bitmap-reserved-missing-multiboot.elf build/pmm-bitmap-tail-dirty-multiboot.elf build/pmm-bitmap-noop-multiboot.elf
 	@set -eu; a=$$(mktemp build/.pmm-bitmap-qemu-a.XXXXXX); b=$$(mktemp build/.pmm-bitmap-qemu-b.XXXXXX); \
 	  trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$a" build/pmm-bitmap-integrity.o; objcopy --dump-section .text="$$b" build/pmm-bitmap-boot.o; cmp "$$a" "$$b"; \
-	  objcopy --dump-section .text="$$a" build/pmm-bitmap-unsafe.o; objcopy --dump-section .text="$$b" build/pmm-bitmap-dishonest-boot.o; cmp "$$a" "$$b"
+	  objcopy --dump-section .text="$$a" build/pmm-bitmap-integrity.o /dev/null; objcopy --dump-section .text="$$b" build/pmm-bitmap-boot.o /dev/null; cmp "$$a" "$$b"; \
+	  objcopy --dump-section .text="$$a" build/pmm-bitmap-unsafe.o /dev/null; objcopy --dump-section .text="$$b" build/pmm-bitmap-dishonest-boot.o /dev/null; cmp "$$a" "$$b"
 	timeout 180 $(PYTHON) tests/test_pmm_bitmap_qemu.py --qemu "$(QEMU)"
 
 # Actual pinned HIA Core v8 native ELF64 x86-64 executable-header admission.
@@ -1844,10 +1844,10 @@ build/elf-page-%-multiboot.elf: build/elf-page-%.elf
 test-elf64-page-hw: build/elf-page-hw-multiboot.elf build/elf-page-truncated-multiboot.elf build/elf-page-noop-multiboot.elf build/elf-page-decoy-multiboot.elf
 	@set -eu; a=$$(mktemp build/.elf-page-original.XXXXXX); b=$$(mktemp build/.elf-page-native.XXXXXX); \
 	  trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
-	  objcopy --dump-section .text="$$a" build/elf64-page-fill.o; \
-	  objcopy --dump-section .text="$$b" build/elf64-page-fill-boot.o; cmp "$$a" "$$b"; \
-	  objcopy --dump-section .text="$$a" build/elf64-page-fill-unsafe.o; \
-	  objcopy --dump-section .text="$$b" build/elf64-page-fill-dishonest-boot.o; cmp "$$a" "$$b"
+	  objcopy --dump-section .text="$$a" build/elf64-page-fill.o /dev/null; \
+	  objcopy --dump-section .text="$$b" build/elf64-page-fill-boot.o /dev/null; cmp "$$a" "$$b"; \
+	  objcopy --dump-section .text="$$a" build/elf64-page-fill-unsafe.o /dev/null; \
+	  objcopy --dump-section .text="$$b" build/elf64-page-fill-dishonest-boot.o /dev/null; cmp "$$a" "$$b"
 	timeout 160 $(PYTHON) tests/test_elf64_page_fill_qemu.py --qemu "$(QEMU)"
 
 
