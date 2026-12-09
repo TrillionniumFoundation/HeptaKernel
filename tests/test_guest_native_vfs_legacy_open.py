@@ -21,6 +21,12 @@ original_history = common.history
 original_derive = common.derive
 
 
+def frozen():
+    names = set(common.frozen())
+    names.add('tools/vfs_legacy_open.mk')
+    return {name: sha((ROOT / name).read_bytes()) for name in sorted(names)}
+
+
 def history(image):
     """Keep the independent file model; only describe the changed user ABI."""
     rows = original_history(image)
@@ -121,7 +127,7 @@ def observe(args, out, record, prepared, board):
 def worker(args):
     os.chdir(ROOT); out = args.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     Path('build').mkdir(exist_ok=True)
-    inputs = common.frozen()
+    inputs = frozen()
     report = dict(schema='heptakernel.native-vfs-legacy-open-guest.v1', status='FAIL', inputs=inputs,
         full_linux_acceptance='HOLD', all_target_code_hia=False, hardware_fault_recovery=False,
         actual_user_syscall=2, unchanged_canonical_openat_owner=True, observations=[])
@@ -176,7 +182,7 @@ def main():
     else:
         out = args.output.resolve(); out.mkdir(parents=True, exist_ok=False)
         workspace = out / 'workspace'; workspace.mkdir()
-        inputs = common.frozen()
+        inputs = frozen()
         for name in ('arch', 'src', 'tests', 'tools', 'compatibility'):
             shutil.copytree(ROOT / name, workspace / name, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
         for name, digest in inputs.items(): assert sha((workspace / name).read_bytes()) == digest, name
