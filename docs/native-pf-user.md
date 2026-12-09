@@ -22,6 +22,15 @@ qualification, with actual user read/write retries. It is not a general Linux
 pager, allocator, signal path, task dispatcher or proof of full Linux acceptance.
 The shared architecture entry points remain outside this independent slice.
 
+The [live paging-mode guard](native-anon-paging-mode.md) now additionally binds
+both this callback and its inherited publisher to CR0.PE/PG/WP,
+CR4.PAE with LA57/PCIDE clear, and EFER.LME/LMA/NXE. The callback refuses an
+unsupported mode before reading its descriptor or preparing any reserved page.
+An actual-CPL3 WP-off fault on PC/Q35 checks unchanged complete callback state,
+records, selected frame, leaf tables and physical pool. This is an additional
+bounded admission check; existing compiler locks and the historical PFE02
+evidence retain their original identities.
+
 ## Direct native entry
 
 `src/x86_native_pf_user.hepta` uses the new

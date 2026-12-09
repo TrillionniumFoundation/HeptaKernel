@@ -48,6 +48,7 @@ def cases():
         "two-page-exhaustion":dict(defines={"PF_EXHAUST":1},pages=2,calls=3,guard="post-frame-null",refusal=2),
         "present-write-protection":dict(defines={"PF_PROTECTION":1},pages=0,calls=1,guard="post-frame-null",refusal=3,error=7),
         "unexpected-owned-leaf":dict(defines={"PF_UNOWNED_LEAF":1},pages=0,calls=1,guard="post-frame-null",refusal=4),
+        "paging-write-protection-off":dict(defines={"PF_PAGING_NO_WP":1},pages=0,calls=0,guard="post-frame-null"),
         "selected-aliases-capture":dict(defines={"PF_SELECTED_ALIAS_RAW":1},pages=0,calls=0,guard="post-frame-null"),
         "live-if-trap-gate":dict(defines={"PF_GATE_TYPE":0x8f},pages=0,calls=0,guard="pre-caller-if"),
         "descriptor-null":dict(defines={"PF_DESCRIPTOR_POINTER":0},pages=0,calls=0,guard="descriptor-null"),
@@ -230,7 +231,8 @@ def verify(receipt,case,binding,lowering):
     assert terminal[:15]==tuple(final["registers"][register] for register in REGISTERS)
     assert terminal[15:]==(final["rip"],final["cs"],final["rflags"]|0x10000,final["registers"]["rsp"],0x3b if final["cpl"]==3 else 0)
     assert meta[3:5]==(0x18,0) and meta[7]==0x4b
-    assert meta[8]==s["pml4"] and meta[10]==0xd00 and meta[11]&0x80010000==0x80010000 and meta[12]&0x10000==0
+    expected_cr0 = 0x80000000 if d.get("PF_PAGING_NO_WP") else 0x80010000
+    assert meta[8]==s["pml4"] and meta[10]==0xd00 and meta[11]&0x80010000==expected_cr0 and meta[12]&0x10000==0
     assert meta[13:]==(s["gs_descriptor"],s["capture_top"],HIGH+s["native_pf_user"],USER+s["user_done"]-s["user_page"],USER_GS,flags,1)
     assert data["guards"]==struct.pack("<10Q",*([POISON]*10))
     guard=case.get("guard")

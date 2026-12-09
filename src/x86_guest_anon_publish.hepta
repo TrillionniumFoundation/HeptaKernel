@@ -7,7 +7,10 @@ block start(f0__start__root:u64,f0__start__pdpt:u64,f0__start__kernel_pd:u64,f0_
   f0__start__z:u64 = const() {"value":0}
   f0__start__bits:u64 = bit.and(f0__start__flags,f0__start__mask)
   f0__start__quiet:bool = compare.eq(f0__start__bits,f0__start__z)
-  branch f0__start__quiet geometry(f0__start__root,f0__start__pdpt,f0__start__kernel_pd,f0__start__user_pd,f0__start__current,f0__start__candidate) busy()
+  branch f0__start__quiet modes(f0__start__root,f0__start__pdpt,f0__start__kernel_pd,f0__start__user_pd,f0__start__current,f0__start__candidate) busy()
+block modes(mode_root:u64,mode_pdpt:u64,mode_kernel_pd:u64,mode_user_pd:u64,mode_current:u64,mode_candidate:u64)
+  mode_valid:bool = call() {"function":"paging_mode"}
+  branch mode_valid geometry(mode_root,mode_pdpt,mode_kernel_pd,mode_user_pd,mode_current,mode_candidate) invalid()
 block geometry(f0__geometry__root:u64,f0__geometry__pdpt:u64,f0__geometry__kernel_pd:u64,f0__geometry__user_pd:u64,f0__geometry__current:u64,f0__geometry__candidate:u64)
   f0__geometry__p0:bool = call(f0__geometry__root) {"function":"ptr_valid"}
   f0__geometry__p1:bool = call(f0__geometry__pdpt) {"function":"ptr_valid"}
@@ -126,6 +129,26 @@ block bad_table()
 block busy()
   f0__busy__code:u64 = const() {"value":16}
   ret(f0__busy__code)
+end
+fn paging_mode() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  mode_cr0:u64 = x86.cr0.read()
+  mode_cr4:u64 = x86.cr4.read()
+  mode_efer_index:u32 = const() {"value":3221225600}
+  mode_efer:u64 = x86.msr.read(mode_efer_index)
+  mode_cr0_required:u64 = const() {"value":2147549185}
+  mode_cr4_mask:u64 = const() {"value":135200}
+  mode_pae:u64 = const() {"value":32}
+  mode_efer_required:u64 = const() {"value":3328}
+  mode_cr0_bits:u64 = bit.and(mode_cr0,mode_cr0_required)
+  mode_cr4_bits:u64 = bit.and(mode_cr4,mode_cr4_mask)
+  mode_efer_bits:u64 = bit.and(mode_efer,mode_efer_required)
+  mode_protected:bool = compare.eq(mode_cr0_bits,mode_cr0_required)
+  mode_four_level:bool = compare.eq(mode_cr4_bits,mode_pae)
+  mode_long_nx:bool = compare.eq(mode_efer_bits,mode_efer_required)
+  mode_paging:bool = bool.and(mode_protected,mode_four_level)
+  mode_valid:bool = bool.and(mode_paging,mode_long_nx)
+  ret(mode_valid)
 end
 fn ptr_valid(ptr_valid__start__address:u64) -> (bool) effects() entry(start)
 block start(ptr_valid__start__address:u64)

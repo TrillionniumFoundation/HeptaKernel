@@ -18,7 +18,8 @@ OBS_BYTES = 40960
 PHYS = 0x400000
 VIRTUAL = 0x40000000
 VM_NAMES = {"f0": "vm_publish", "ptr_valid": "vm_ptr_valid",
-            "parent_matches": "vm_parent_matches", "valid_table": "vm_valid_table"}
+            "parent_matches": "vm_parent_matches", "valid_table": "vm_valid_table",
+            "paging_mode": "vm_paging_mode"}
 
 
 class Function:
@@ -81,9 +82,12 @@ class Function:
 def callbacks():
     effects = "privilege,atomic,read,write,trap"
     f = Function("f0", [("raw","u64")], "u64", effects)
+    modes = f.call("vm_paging_mode", typ="bool")
+    f.branch(modes, "owned(raw)", "unowned()")
+    f.block("owned", [("owned_raw", "u64")])
     state = f.value("u64", "x86.msr.read", f.const(0xc0000101,"u32"))
     accepted = f.call("pf_extent",state,f.const(4096),f.const(4095),typ="bool")
-    f.branch(accepted, f"configuration({state},raw)", "unowned()")
+    f.branch(accepted, f"configuration({state},owned_raw)", "unowned()")
     f.block("configuration",[("s","u64"),("r","u64")])
     flags = f.value("u64","x86.rflags.read")
     valid = f.call("pf_resources","s","r",typ="bool")

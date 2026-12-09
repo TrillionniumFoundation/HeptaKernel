@@ -117,6 +117,13 @@ long64:
     movw %ax,%es
     movw %ax,%ss
     leaq boot_top(%rip),%rsp
+#ifdef PF_PAGING_NO_WP
+    /* The callback must refuse the unsupported protection mode before
+     * touching descriptor records, staging pages or the reserved pool. */
+    movq %cr0,%rax
+    andq $-65537,%rax
+    movq %rax,%cr0
+#endif
     movb $0xff,%al
     outb %al,$0x21
     outb %al,$0xa1
