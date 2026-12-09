@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Native HIA readv/writev composition over the unchanged canonical providers.
-HEPTA_LINK_DISJOINT_COMPILER_DIR ?= .toolchain/link-disjoint-compiler
+HEPTA_LINK_DISJOINT_COMPILER_DIR ?= $(dir $(patsubst %/,%,$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)))link-disjoint-compiler
 NATIVE_VFS_IOVEC_BUILD_OUTPUT ?= build/native-vfs-iovec-build
 NATIVE_VFS_IOVEC_OUTPUT ?= build/native-vfs-iovec
 
