@@ -11,10 +11,18 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
-import subprocess
+
+# Explicit adjacent loading also works under the workflow's Python -I mode.
+_git_spec = importlib.util.spec_from_file_location(
+    "linux_git_source", Path(__file__).with_name("linux_git_source.py"))
+_git_module = importlib.util.module_from_spec(_git_spec)
+_git_spec.loader.exec_module(_git_module)
+git = _git_module.git
+pinned_regular_blob = _git_module.pinned_regular_blob
 
 TABLE = b"arch/x86/entry/syscalls/syscall_32.tbl"
 NUM = re.compile(rb"(?:0|[1-9][0-9]*)\Z")
@@ -31,13 +39,6 @@ def enc(data: bytes) -> str:
 
 def dec(data: str) -> bytes:
     return base64.b64decode(data, validate=True)
-
-
-def git(repo: Path, *args: str) -> bytes:
-    return subprocess.run(
-        ["git", "-C", str(repo), *args], check=True, timeout=40,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-    ).stdout
 
 
 def jsonl(rows: list[dict]) -> bytes:
@@ -130,14 +131,7 @@ def run(repo: Path, inventory: Path, lock_file: Path) -> dict:
             or matches[0]["mode"] not in ("100644", "100755")):
         raise ValueError("i386 table missing or not a regular Git blob")
     item = matches[0]
-    pinned_path_oid = git(
-        repo, "rev-parse", "HEAD:arch/x86/entry/syscalls/syscall_32.tbl"
-    ).strip().decode("ascii")
-    if pinned_path_oid != item["oid"]:
-        raise ValueError("i386 table blob does not match pinned tree path")
-    blob = git(repo, "cat-file", "blob", item["oid"])
-    if len(blob) != item["size"]:
-        raise ValueError("i386 source blob size mismatch")
+    blob = pinned_regular_blob(repo, commit, TABLE, item)
     original = [r for r in map(json.loads, ledger_data.splitlines())
                 if dec(r["path_b64"]) == TABLE]
     physical = [(i, raw) for i, raw in enumerate(blob.split(b"\n"), 1)

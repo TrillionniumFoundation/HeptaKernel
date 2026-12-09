@@ -497,6 +497,24 @@ Inventory CI independently reconstructs both dispatch tables directly from pinne
 
 The immutable upstream Git syscall table ends in one LF, while the existing vendored copy ends in two: exactly one additional final LF. The importer uses the upstream bytes as authoritative and independently records/validates this exact vendor-only difference and both SHA-256 digests; no input rows are removed.
 
+Both x86 source projectors now independently bind the selected syscall-table
+leaf to its **exact path in the pinned commit tree**, including mode, type,
+Git object ID and size. They ignore local Git replacement refs and recompute
+the Git blob hash over the bytes they parse. Self-consistent source-ledger
+hashes cannot substitute a different valid blob or relabel replacement content
+with the original object ID. The earlier native/x32 projector lacked the
+tree-path binding; both earlier projectors followed replacement refs and
+accepted unchecked object bytes. The IA32 projector already checked the
+path's object ID but did not check its complete leaf metadata.
+
+`tests/test_linux_syscall_source_binding.py` runs both importers against real,
+isolated Git repositories. It retains normal exact-source and Python `-I`
+CLI cases alongside substituted-blob, replacement-ref, corrupted-loose-object,
+mode/type mismatch and poisoned-worktree controls. Rejected inputs do not
+publish new obligation artifacts. These are provenance checks for the source
+inventory; they do not qualify syscall behavior or change any Linux closure
+gate.
+
 ## Pinned i386/IA32_EMULATION source obligations
 
 `tools/linux_x86_ia32_syscall_matrix.py` derives a separate, source-only

@@ -13,22 +13,24 @@ import argparse
 import base64
 from collections import Counter
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
-import subprocess
+
+# Keep the CLI usable with Python -I, which omits the script directory from
+# sys.path. Load only the adjacent checked-in helper, not an installed module.
+_git_spec = importlib.util.spec_from_file_location(
+    "linux_git_source", Path(__file__).with_name("linux_git_source.py"))
+_git_module = importlib.util.module_from_spec(_git_spec)
+_git_spec.loader.exec_module(_git_module)
+git = _git_module.git
+pinned_regular_blob = _git_module.pinned_regular_blob
 
 TABLE = b"arch/x86/entry/syscalls/syscall_64.tbl"
 X32_BIT = 0x40000000
 NUM = re.compile(rb"(?:0|[1-9][0-9]*)\Z")
 NAME = re.compile(rb"[A-Za-z_][A-Za-z_0-9]*\Z")
-
-
-def git(repo: Path, *args: str) -> bytes:
-    return subprocess.run(
-        ["git", "-C", str(repo), *args], check=True, timeout=40,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-    ).stdout
 
 
 def digest(data: bytes) -> str:
@@ -140,9 +142,7 @@ def run(repo: Path, inventory: Path, lock_file: Path, vendor_file: Path) -> dict
     if len(targets) != 1 or targets[0]["mode"] not in ("100644", "100755"):
         raise ValueError("missing regular pinned x86 syscall table")
     target = targets[0]
-    blob = git(repo, "cat-file", "blob", target["oid"])
-    if len(blob) != target["size"]:
-        raise ValueError("pinned Git syscall blob size mismatch")
+    blob = pinned_regular_blob(repo, commit, TABLE, target)
     vendor = vendor_file.read_bytes()
     if vendor == blob:
         vendor_status = "EXACT_GIT_BLOB"
