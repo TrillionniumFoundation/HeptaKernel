@@ -1,0 +1,29 @@
+hia-asm.v1 hepta.hia.program.atomics.v1 selfhost_elf
+exports(native_atomic_compare,native_atomic_increment,native_atomic_store_then_load)
+fn native_atomic_compare(view:atomicbuf,offset:usize,expected:u64,desired:u64) -> (u64) effects(read,write,trap,atomic) entry(start)
+block start(view:atomicbuf,offset:usize,expected:u64,desired:u64)
+  old:u64 = atomic.cmpxchg64(view,offset,expected,desired)
+  ret(old)
+end
+fn native_atomic_increment(view:atomicbuf,offset:usize) -> (u64) effects(read,write,trap,atomic) entry(start)
+block start(view:atomicbuf,offset:usize)
+  initial:u64 = const() {"value":0}
+  jump retry(view,offset,initial)
+block retry(shared:atomicbuf,at:usize,expected:u64)
+  one:u64 = const() {"value":1}
+  desired:u64 = int.add.wrap(expected,one)
+  old:u64 = atomic.cmpxchg64(shared,at,expected,desired)
+  matched:bool = compare.eq(old,expected)
+  branch matched done(old) retry(shared,at,old)
+block done(ticket:u64)
+  ret(ticket)
+end
+fn native_atomic_store_then_load(writer:atomicbuf,reader:atomicbuf) -> (u64) effects(read,write,trap,atomic) entry(start)
+block start(writer:atomicbuf,reader:atomicbuf)
+  offset:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  prior:u64 = atomic.cmpxchg64(writer,offset,zero,one)
+  seen:u64 = atomic.cmpxchg64(reader,offset,zero,zero)
+  ret(seen)
+end
