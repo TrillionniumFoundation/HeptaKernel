@@ -367,6 +367,7 @@ def probes():
         "open": request(HIGH | 257, -100, BASE + 32, 2),
         "legacy-open": request(HIGH | 2, BASE + 32, 2, HIGH | 0o644, U64),
         "close-range": request(HIGH | 436, 0, 0xffffffff, 0),
+        "close-range-cloexec": request(HIGH | 436, 0, 0xffffffff, HIGH | 4),
         "close-range-invalid": request(HIGH | 436, 2, 1, 0),
         "getfd": request(HIGH | 72, 0, 1, 0),
         "setfd": request(HIGH | 72, 0, 2, 0),

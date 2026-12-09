@@ -79,3 +79,44 @@ This first receipt is host execution. Its `native_guest_executions` is zero.
 Guest use through the common syscall entry needs its own execution receipt.
 Full Linux acceptance remains `HOLD`; this adapter does not close the complete
 Linux `open` obligation.
+
+## Actual raw entry and file-exec guest
+
+The `test-guest-native-vfs-legacy-open` target qualifies the adapter through the
+common native syscall dispatcher. The fresh qualification retained in
+`validation/native-vfs-legacy-open-20261209/guest-integrated-summary.json` passes
+on both PC and Q35. Each board completes a 73-syscall program, including an
+actual file-backed exec and 66 common native VFS routes.
+
+The static CPL3 ELF issues three legacy open calls after exec: an inaccessible
+pathname returns `EFAULT`, write-open of the currently executing inode returns
+`ETXTBSY`, and opening beta with append returns FD 0. Subsequent native
+positional I/O and descriptor duplication consume that published state. The
+identical static ELF also executes successfully on Linux.
+
+All six actual legacy open calls carry nonzero high syscall-number bits and a
+nonzero, unused R10 witness distinct from the mode argument. The observer checks
+raw160, canonical saved128, the entire request224, all 9024 canonical-state
+bytes, the user page and private arena, and every full selected return frame.
+Across both boards the fresh campaign observes 146 raw captures, 144 selected
+returns and two actual exec publications. It uses the separately locked
+24-object prelink gate and the live paging-mode guard in the exec publisher.
+The guest follows the single-owner stable-page contract; this does not qualify
+general fault recovery.
+
+The full archive retains native objects, linked images, raw captures, private
+state observations, trace logs and exact frozen source inputs. An earlier
+observed success is recorded separately in `pre-reset-observation.json`; its
+raw files were lost when the executor was replaced. It contributes no
+additional executions to these fresh qualification counts.
+
+```sh
+make test-guest-native-vfs-legacy-open \
+  HEPTA_COMPILER=/path/to/core/native-compiler \
+  HEPTA_KERNEL_COMPILER_DIR=/path/to/kernel-compiler \
+  HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=/path/to/capture-compiler \
+  HEPTA_LINK_VIEWS_COMPILER_DIR=/path/to/views-compiler \
+  HEPTA_LINK_SUBVIEWS_COMPILER_DIR=/path/to/subviews-compiler \
+  QEMU=/absolute/path/to/locked-qemu-launcher \
+  QEMU_BINARY=/absolute/path/to/locked-qemu-binary
+```

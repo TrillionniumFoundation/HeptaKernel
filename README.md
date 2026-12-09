@@ -247,7 +247,8 @@ their contracts.
 
 | Qualified composition | Scope and evidence |
 | --- | --- |
-| [Open-description identity in the default host](docs/native-linux-vfs-dupfd-query.md) | 12 objects, 23 ABI records, 11 relocations; 3993 directed comparisons, 275 persistent/Linux calls and 29 returning controls |
+| [Open and close_range in the current host and guests](docs/native-vfs-open-close-range-integration.md) | 14 objects, 28 ABI records, 14 relocations; 4336 directed comparisons, 282 persistent/Linux calls, 81 protected-memory checks and 33 returning controls; separate native 24-object gate |
+| [Earlier open-description identity host](docs/native-linux-vfs-dupfd-query.md) | 12 objects, 23 ABI records, 11 relocations; 3993 directed comparisons, 275 persistent/Linux calls and 29 returning controls |
 | [Dense seek and shared status flags](docs/native-linux-vfs-dense-flags.md) | 11 objects, 21 ABI records, 10 relocations; 3686 directed comparisons, 268 persistent calls, 268 actual Linux calls and 25 normally returning compiled controls |
 | [Nine-object unified host](docs/native-linux-vfs-replacement.md) | 9 objects, 17 ABI records, 8 relocations; 2138 directed comparisons, 261 persistent calls, 261 actual Linux calls and 20 normally returning compiled controls |
 | [Native dup2/dup3 adapter](docs/native-vfs-replace-syscalls.md) | Saved128/reply96/state8992; original graph validation, generation checks, shared references and final-reference release |
@@ -257,12 +258,16 @@ their contracts.
 | [Shared-status actual-exec guest](docs/native-vfs-status-flags-guest.md) | Same 13-object composition; 10 PC/Q35 runs; alias GETFL/SETFL, append and restored positional writes, full64 and private-page controls |
 | [Open-description identity after actual exec](docs/native-vfs-dupfd-query-guest.md) | 14 objects, 26 ABI records, 11 relocations; 4 PC/Q35 runs, 28 positive post-exec queries, identical Linux ELF and two returning incorrect-provider detections |
 
-The router admits the bounded paths for numbers `0,1,3,8,17,18,32,33,72,77,257,292`.
-These are twelve routed numbers; their complete Linux syscall obligations
+The router admits bounded paths for numbers `0,1,2,3,8,17,18,32,33,72,77,257,292,436`.
+These are fourteen routed numbers; their complete Linux syscall obligations
 remain `IN_PROGRESS`. The profile retains eight descriptors, two inodes,
 fcntl commands 0/1/2/3/4/1027/1030, dense-file seek origins 0/1/2/3/4, and one
 already mapped 4096-byte user window. F_SETFL changes represented O_APPEND;
 sparse extent maps and other mutable status flags remain outside this profile.
+Range close supports flags 0 and 4 with cumulative generation preflight;
+shared-table UNSHARE remains explicitly unsupported. The native anonymous
+publisher and [file-exec publisher](docs/native-file-exec-paging-mode.md) also
+check the actual CPU paging mode before publication or fault staging.
 The private 96-byte reply tail stays in kernel storage. Actual user access
 to that tail is refused in a separate guest diagnostic. General faultable
 user copying, process ownership, remaining syscall semantics and whole-kernel
@@ -366,7 +371,10 @@ directory options:
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |
-| `test-linux-vfs-dispatch` | [Current unified host](docs/native-linux-vfs-replacement.md) |
+| `test-linux-vfs-dispatch`, `test-vfs-close-range`, `test-vfs-legacy-open` | [Current unified host](docs/native-vfs-open-close-range-integration.md) |
+| `test-native-hia-view-prelink24` | [Separate 24-object native admission](docs/native-hia-view-prelink24.md) |
+| `test-guest-native-vfs-close-range`, `test-guest-native-vfs-legacy-open` | [Open and range close after actual exec](docs/native-vfs-open-close-range-integration.md) |
+| `test-guest-file-exec-paging-mode` | [Live-mode refusal and successful retry](docs/native-file-exec-paging-mode.md) |
 | `test-vfs-replace-syscalls` | [Replacement adapter](docs/native-vfs-replace-syscalls.md) |
 | `test-guest-native-vfs-unified-router`, `test-guest-native-vfs-unified-replace` | [Original guest](docs/native-vfs-unified-router.md), [replacement guest](docs/native-vfs-unified-replace.md) |
 

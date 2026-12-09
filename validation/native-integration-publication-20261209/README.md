@@ -1,7 +1,11 @@
-# Source publication and pending raw evidence
+# Source and original raw evidence publication
 
-The native legacy-open/close-range integration, separately locked 24-object admission gate and file-exec paging-mode guard are published in this source checkpoint. Fresh host and PC/Q35 campaigns completed successfully before the execution environment disconnected again.
+The native legacy-open/close-range integration, separately locked 24-object admission gate and file-exec paging-mode guard are published with their original successful host and PC/Q35 qualification artifacts.
 
-The original report archives were committed locally but were not uploaded before the disconnection. The adjacent status JSON records the results actually observed and the archive identities returned by those completed jobs. It is **not a substitute for the original reports, object/images, raw CPU frames or source-bound qualification receipts**. References to those new evidence directories in component documentation remain pending until the files are restored or newly executed evidence is published.
+The execution environment became readable again after the source-only publication at `e187002494dc226bdc89f503426612f46413d542`. All five original archives were recovered byte for byte: their sizes and SHA-256 identities match the values recorded before the disconnection. This revision retains those archives, original reports, artifact indexes, source snapshots, objects, images, raw CPU frames and qualified runtime receipts. The actual Linux reference release for these original runs is **6.18.64**; no new run on a different host is substituted or implied.
 
-The earlier four public native-provider/anonymous-mode commits and their evidence are unaffected. This checkpoint does not declare whole-candidate qualification, full HIA target purity or Linux completion. Full acceptance remains **HOLD**.
+The adjacent `status.json` records the retained artifact paths and observed results. The final published host-test source includes the additional CLOEXEC start/end protected-memory probe and its original **81-call** protected-memory result. Full archive contents and exact source inputs remain in each component's evidence directory.
+
+The previous pending-upload status is preserved in Git history. A separate host-test supervisor cleanup change is being qualified and does not alter these already observed successful native runs.
+
+Whole-candidate independent qualification, full HIA target purity and Linux completion are not claimed. Full acceptance remains **HOLD**.
