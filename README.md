@@ -255,6 +255,7 @@ their contracts.
 | [Current native readv/writev common entry](docs/native-linux-vfs-iovec-dispatch.md) | 18 objects, 37 ABI records, 21 relocations; 890 vector calls, 4216 old calls with extended storage, 23 persistent mixed calls, 14 shape cases, 9 protected calls and 3 new returning controls; complete prior host suite also passes |
 | [Native vector I/O after actual exec](docs/native-vfs-iovec-guest.md) | 20-object production guest; original and main Make campaigns each execute 6 PC/Q35 runs with 146 positive raw captures, 132 common routes and 40 vector calls; identical 3829-byte Linux ELF; precise wrong-result and half-scatter controls |
 | [Existing guests with the vector bundle](validation/native-vfs-existing-common-iovec-20261209/README.md) | Eight unchanged case matrices: 48 PC/Q35 runs, 16 production passes, 26 detected controls and 6 refusals; all 260 transitive inputs match; original archives retained |
+| [Native preadv/pwritev composition](docs/native-vfs-preadv-composition.md) | Separate five-object native composition; original and main Make campaigns each pass 711 complete native/model comparisons, 17 protected probes and 134 raw Linux calls; shared cursors stay unchanged; common-entry adoption is separately qualified |
 | [Earlier open and close_range host and guests](docs/native-vfs-open-close-range-integration.md) | 14 objects, 28 ABI records, 14 relocations; 4336 directed comparisons, 282 persistent/Linux calls, 81 protected-memory checks and 33 returning controls; separate native 24-object gate |
 | [Earlier open-description identity host](docs/native-linux-vfs-dupfd-query.md) | 12 objects, 23 ABI records, 11 relocations; 3993 directed comparisons, 275 persistent/Linux calls and 29 returning controls |
 | [Dense seek and shared status flags](docs/native-linux-vfs-dense-flags.md) | 11 objects, 21 ABI records, 10 relocations; 3686 directed comparisons, 268 persistent calls, 268 actual Linux calls and 25 normally returning compiled controls |
@@ -381,6 +382,7 @@ directory options:
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |
 | `test-linux-vfs-dispatch`, `test-vfs-close-range`, `test-vfs-legacy-open` | [Current common host](docs/native-linux-vfs-iovec-dispatch.md), [open/close scope](docs/native-vfs-open-close-range-integration.md) |
 | `test-native-vfs-iovec`, `test-linux-vfs-iovec-dispatch` | [Native vector adapter](docs/native-vfs-iovec-composition.md), [current common entry](docs/native-linux-vfs-iovec-dispatch.md) |
+| `test-native-vfs-preadv` | [Native positional vector adapter](docs/native-vfs-preadv-composition.md), [actual main Make evidence](validation/native-vfs-preadv-main-20261209/README.md) |
 | `test-guest-native-vfs-iovec` | [Vector I/O after actual exec](docs/native-vfs-iovec-guest.md) |
 | `test-native-hia-view-prelink24` | [Separate 24-object native admission](docs/native-hia-view-prelink24.md) |
 | `test-guest-native-vfs-close-range`, `test-guest-native-vfs-legacy-open` | [Open and range close after actual exec](docs/native-vfs-open-close-range-integration.md) |
