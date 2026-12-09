@@ -1,0 +1,343 @@
+--- src/vfs_open_owner.hepta
++++ src/vfs_open_owner_rwf.hepta
+@@ -1,4 +1,69 @@
+ hia-asm.v1 hepta.hia.program.v8 selfhost_elf
++fn open_owner_rwf(q:readbuf,r:mutbuf,s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
++block start(q:readbuf,r:mutbuf,s:mutbuf)
++  qn:usize = buffer.len(q)
++  sn:usize = buffer.len(s)
++  prep:usize = const() {"value":48}
++  commit:usize = const() {"value":8408}
++  state:usize = const() {"value":8992}
++  is_prep:bool = compare.eq(qn,prep)
++  is_commit:bool = compare.eq(qn,commit)
++  q_shape:bool = bool.or(is_prep,is_commit)
++  s_shape:bool = compare.eq(sn,state)
++  shape:bool = bool.and(q_shape,s_shape)
++  branch shape decode(q,r,s,is_prep) bad()
++block decode(dq:readbuf,dr:mutbuf,ds:mutbuf,preparing:bool)
++  zero:u64 = const() {"value":0}
++  two:u64 = const() {"value":2}
++  eight:u64 = const() {"value":8}
++  five:u64 = const() {"value":5}
++  six:u64 = const() {"value":6}
++  phase:u64 = call(dq,zero) {"function":"request_at"}
++  op:u64 = call(dq,eight) {"function":"request_at"}
++  expected:u64 = select(preparing,zero,two)
++  phase_okay:bool = compare.eq(phase,expected)
++  lower:bool = compare.ge(op,five)
++  upper:bool = compare.le(op,six)
++  known:bool = bool.and(lower,upper)
++  valid:bool = bool.and(phase_okay,known)
++  branch valid dispatch(dq,dr,ds,preparing) bad()
++block dispatch(eq:readbuf,er:mutbuf,es:mutbuf,prep_mode:bool)
++  branch prep_mode prepare(eq,er,es) commit(eq,er,es)
++block prepare(pq:readbuf,pr:mutbuf,ps:mutbuf)
++  actual:usize = buffer.len(pr)
++  wanted:usize = const() {"value":4232}
++  room:bool = compare.eq(actual,wanted)
++  branch room plan(pq,pr,ps) bad()
++block plan(iq:readbuf,ir:mutbuf,is:mutbuf)
++  code:u32 = call(iq,ir,is) {"function":"open_owner"}
++  none:u32 = const() {"value":0}
++  okay:bool = compare.eq(code,none)
++  branch okay status(iq,ir,code) returned(code)
++block status(bq:readbuf,br:mutbuf,rc:u32)
++  error_at:u64 = const() {"value":8}
++  error:u64 = call(br,error_at) {"function":"state_at"}
++  no_error:u64 = const() {"value":0}
++  ready:bool = compare.eq(error,no_error)
++  branch ready bind(bq,br,rc) returned(rc)
++block bind(tq:readbuf,tr:mutbuf,trc:u32)
++  flags_at:u64 = const() {"value":40}
++  offset_at:u64 = const() {"value":32}
++  bind_flags_at:u64 = const() {"value":4216}
++  bind_offset_at:u64 = const() {"value":4224}
++  flags:u64 = call(tq,flags_at) {"function":"request_at"}
++  offset:u64 = call(tq,offset_at) {"function":"request_at"}
++  bound_flags:u32 = call(tr,bind_flags_at,flags) {"function":"put"}
++  bound_offset:u32 = call(tr,bind_offset_at,offset) {"function":"put"}
++  ret(trc)
++block commit(cq:readbuf,cr:mutbuf,cs:mutbuf)
++  committed:u32 = call(cq,cr,cs) {"function":"open_owner"}
++  ret(committed)
++block returned(result:u32)
++  ret(result)
++block bad()
++  error_code:u32 = const() {"value":4294967291}
++  ret(error_code)
++end
+ fn open_owner(start_q:readbuf,start_r:mutbuf,start_s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+ block start(start_q:readbuf,start_r:mutbuf,start_s:mutbuf)
+   start_n:usize = buffer.len(start_q)
+@@ -40,7 +105,7 @@
+   seeking_result:u32 = call(seeking_q,seeking_r,seeking_s) {"function":"seek_owner"}
+   ret(seeking_result)
+ block io_shape(io_shape_q:readbuf,io_shape_r:mutbuf,io_shape_s:mutbuf,io_shape_n:usize)
+-  io_shape_want:usize = const() {"value":8392}
++  io_shape_want:usize = const() {"value":8408}
+   io_shape_statewant:usize = const() {"value":8992}
+   io_shape_slen:usize = buffer.len(io_shape_s)
+   io_shape_a:bool = compare.eq(io_shape_n,io_shape_want)
+@@ -401,21 +466,21 @@
+   reserved_two:u64 = const() {"value":2}
+   reserved_io:bool = compare.gt(reserved_op,reserved_two)
+   reserved_a:bool = call(reserved_op,reserved_flags,reserved_extra) {"function":"positional_request"}
+-  reserved_b:bool = compare.eq(reserved_clo,reserved_zero)
++  reserved_b:bool = call(reserved_clo) {"function":"rwf_valid"}
+   reserved_c:bool = compare.eq(reserved_extra,reserved_zero)
+   reserved_d:bool = bool.or(reserved_c,reserved_io)
+   reserved_ab:bool = bool.and(reserved_a,reserved_b)
+   reserved_okay:bool = bool.and(reserved_ab,reserved_d)
+   reserved_mask:u64 = const() {"value":4294967295}
+   reserved_fd:u64 = bit.and(reserved_arg,reserved_mask)
+-  branch reserved_okay run(reserved_r,reserved_s,reserved_op,reserved_fd,reserved_extra,reserved_flags) invalid(reserved_r)
+-block run(run_r:mutbuf,run_s:mutbuf,run_op:u64,run_fd:u64,run_n:u64,run_offset:u64)
++  branch reserved_okay run(reserved_r,reserved_s,reserved_op,reserved_fd,reserved_extra,reserved_flags,reserved_clo) invalid(reserved_r)
++block run(run_r:mutbuf,run_s:mutbuf,run_op:u64,run_fd:u64,run_n:u64,run_offset:u64,run_rwf:u64)
+   run_result:u32 = call(run_r,run_s,run_op,run_fd,run_n) {"function":"plan_existing"}
+   run_zero:u32 = const() {"value":0}
+   run_good:bool = compare.eq(run_result,run_zero)
+-  branch run_good position(run_r,run_s,run_op,run_offset) failed(run_result)
+-block position(position_r:mutbuf,position_s:mutbuf,position_op:u64,position_offset:u64)
+-  position_result:u32 = call(position_r,position_s,position_op,position_offset) {"function":"plan_position"}
++  branch run_good position(run_r,run_s,run_op,run_offset,run_rwf,run_n) failed(run_result)
++block position(position_r:mutbuf,position_s:mutbuf,position_op:u64,position_offset:u64,position_rwf:u64,position_count:u64)
++  position_result:u32 = call(position_r,position_s,position_op,position_offset,position_rwf,position_count) {"function":"plan_position"}
+   ret(position_result)
+ block failed(failed_result:u32)
+   ret(failed_result)
+@@ -1186,18 +1251,18 @@
+ end
+ fn io_matches(start_q:readbuf,start_status:u64,start_n:u64,start_pos:u64,start_gen:u64,start_sg:u64,start_ss:u64,start_sp:u64) -> (bool) effects(read,trap) entry(start)
+ block start(start_q:readbuf,start_status:u64,start_n:u64,start_pos:u64,start_gen:u64,start_sg:u64,start_ss:u64,start_sp:u64)
+-  start_o0:u64 = const() {"value":4264}
++  start_o0:u64 = const() {"value":4280}
+   start_v0:u64 = call(start_q,start_o0) {"function":"request_at"}
+   start_eq0:bool = compare.eq(start_v0,start_status)
+-  start_o1:u64 = const() {"value":4272}
++  start_o1:u64 = const() {"value":4288}
+   start_v1:u64 = call(start_q,start_o1) {"function":"request_at"}
+   start_eq1:bool = compare.eq(start_v1,start_n)
+   start_all1:bool = bool.and(start_eq0,start_eq1)
+-  start_o2:u64 = const() {"value":4280}
++  start_o2:u64 = const() {"value":4296}
+   start_v2:u64 = call(start_q,start_o2) {"function":"request_at"}
+   start_eq2:bool = compare.eq(start_v2,start_pos)
+   start_all2:bool = bool.and(start_all1,start_eq2)
+-  start_o3:u64 = const() {"value":4288}
++  start_o3:u64 = const() {"value":4304}
+   start_v3:u64 = call(start_q,start_o3) {"function":"request_at"}
+   start_eq3:bool = compare.eq(start_v3,start_gen)
+   start_all3:bool = bool.and(start_all2,start_eq3)
+@@ -1288,7 +1353,7 @@
+   read_bytes_more:bool = compare.lt(read_bytes_i,read_bytes_n)
+   branch read_bytes_more read_byte(read_bytes_q,read_bytes_s,read_bytes_n,read_bytes_ib,read_bytes_start,read_bytes_i) good()
+ block read_byte(read_byte_q:readbuf,read_byte_s:mutbuf,read_byte_n:u64,read_byte_ib:u64,read_byte_start:u64,read_byte_i:u64)
+-  read_byte_data:u64 = const() {"value":4296}
++  read_byte_data:u64 = const() {"value":4312}
+   read_byte_header:u64 = const() {"value":16}
+   read_byte_at:u64 = int.add.wrap(read_byte_data,read_byte_i)
+   read_byte_off:usize = int.cast(read_byte_at) {"mode":"wrap"}
+@@ -1321,7 +1386,7 @@
+   user_loop_more:bool = compare.lt(user_loop_i,user_loop_n)
+   branch user_loop_more user_byte(user_loop_q,user_loop_u,user_loop_s,user_loop_n,user_loop_i) ofd(user_loop_q,user_loop_s,user_loop_n)
+ block user_byte(user_byte_q:readbuf,user_byte_u:mutbuf,user_byte_s:mutbuf,user_byte_n:u64,user_byte_i:u64)
+-  user_byte_data:u64 = const() {"value":4296}
++  user_byte_data:u64 = const() {"value":4312}
+   user_byte_at:u64 = int.add.wrap(user_byte_data,user_byte_i)
+   user_byte_off:usize = int.cast(user_byte_at) {"mode":"wrap"}
+   user_byte_value:u8 = buffer.load(user_byte_q,user_byte_off)
+@@ -1370,7 +1435,29 @@
+   ofd_four:u64 = const() {"value":4}
+   ofd_operation:u64 = call(ofd_q,ofd_o8) {"function":"request_at"}
+   ofd_positional:bool = compare.gt(ofd_operation,ofd_four)
+-  branch ofd_positional done(ofd_n) cursor(ofd_q,ofd_s,ofd_n)
++  branch ofd_positional rwf_ofd(ofd_q,ofd_s,ofd_n) cursor(ofd_q,ofd_s,ofd_n)
++block rwf_ofd(rwf_ofd_q:readbuf,rwf_ofd_s:mutbuf,rwf_ofd_n:u64)
++  rwf_ofd_offset_at:u64 = const() {"value":32}
++  rwf_ofd_offset:u64 = call(rwf_ofd_q,rwf_ofd_offset_at) {"function":"request_at"}
++  rwf_ofd_current:u64 = const() {"value":18446744073709551615}
++  rwf_ofd_changes:bool = compare.eq(rwf_ofd_offset,rwf_ofd_current)
++  branch rwf_ofd_changes rwf_cursor(rwf_ofd_q,rwf_ofd_s,rwf_ofd_n) done(rwf_ofd_n)
++block rwf_cursor(rwf_cursor_q:readbuf,rwf_cursor_s:mutbuf,rwf_cursor_n:u64)
++  rwf_cursor_obj_at:u64 = const() {"value":88}
++  rwf_cursor_gen_at:u64 = const() {"value":96}
++  rwf_cursor_pos_at:u64 = const() {"value":64}
++  rwf_cursor_obj:u64 = call(rwf_cursor_q,rwf_cursor_obj_at) {"function":"request_at"}
++  rwf_cursor_old:u64 = call(rwf_cursor_q,rwf_cursor_gen_at) {"function":"request_at"}
++  rwf_cursor_start:u64 = call(rwf_cursor_q,rwf_cursor_pos_at) {"function":"request_at"}
++  rwf_cursor_one:u64 = const() {"value":1}
++  rwf_cursor_generation:u64 = int.add.wrap(rwf_cursor_old,rwf_cursor_one)
++  rwf_cursor_position:u64 = int.add.wrap(rwf_cursor_start,rwf_cursor_n)
++  rwf_cursor_base:u64 = call(rwf_cursor_obj) {"function":"ofd_base"}
++  rwf_cursor_sixteen:u64 = const() {"value":16}
++  rwf_cursor_at:u64 = int.add.wrap(rwf_cursor_base,rwf_cursor_sixteen)
++  rwf_cursor_a:u32 = call(rwf_cursor_s,rwf_cursor_base,rwf_cursor_generation) {"function":"put"}
++  rwf_cursor_b:u32 = call(rwf_cursor_s,rwf_cursor_at,rwf_cursor_position) {"function":"put"}
++  jump done(rwf_cursor_n)
+ block cursor(cursor_q:readbuf,cursor_s:mutbuf,cursor_n:u64)
+   cursor_o88:u64 = const() {"value":88}
+   cursor_o144:u64 = const() {"value":144}
+@@ -1415,7 +1502,10 @@
+   positional_positive:bool = compare.le(positional_offset,positional_max)
+   positional_remaining:u64 = int.sub.wrap(positional_max,positional_offset)
+   positional_nowrap:bool = compare.le(positional_count,positional_remaining)
+-  positional_result:bool = bool.and(positional_positive,positional_nowrap)
++  positional_plain:bool = bool.and(positional_positive,positional_nowrap)
++  positional_minus_one:u64 = const() {"value":18446744073709551615}
++  positional_current:bool = compare.eq(positional_offset,positional_minus_one)
++  positional_result:bool = bool.or(positional_plain,positional_current)
+   ret(positional_result)
+ block sequential(sequential_offset:u64)
+   sequential_zero:u64 = const() {"value":0}
+@@ -1432,8 +1522,8 @@
+   start_result:u64 = select(start_appending,start_size,start_offset)
+   ret(start_result)
+ end
+-fn plan_position(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_offset:u64) -> (u32) effects(read,write,trap) entry(start)
+-block start(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_offset:u64)
++fn plan_position(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_offset:u64,start_rwf:u64,start_count:u64) -> (u32) effects(read,write,trap) entry(start)
++block start(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_offset:u64,start_rwf:u64,start_count:u64)
+   start_four:u64 = const() {"value":4}
+   start_o8:u64 = const() {"value":8}
+   start_zero:u64 = const() {"value":0}
+@@ -1441,19 +1531,50 @@
+   start_okay:bool = compare.eq(start_error,start_zero)
+   start_positional:bool = compare.gt(start_op,start_four)
+   start_ready:bool = bool.and(start_okay,start_positional)
+-  branch start_ready record(start_r,start_s,start_op,start_offset) done()
+-block record(record_r:mutbuf,record_s:mutbuf,record_op:u64,record_offset:u64)
++  branch start_ready record(start_r,start_s,start_op,start_offset,start_rwf,start_count) done()
++block record(record_r:mutbuf,record_s:mutbuf,record_op:u64,record_offset:u64,record_rwf:u64,record_count:u64)
+   record_o56:u64 = const() {"value":56}
+   record_o72:u64 = const() {"value":72}
++  record_o80:u64 = const() {"value":80}
++  record_o48:u64 = const() {"value":48}
+   record_o8:u64 = const() {"value":8}
+-  record_o16:u64 = const() {"value":16}
+   record_inode:u64 = call(record_r,record_o56) {"function":"state_at"}
+   record_flags:u64 = call(record_r,record_o72) {"function":"state_at"}
++  record_cursor:u64 = call(record_r,record_o80) {"function":"state_at"}
++  record_og:u64 = call(record_r,record_o48) {"function":"state_at"}
+   record_ib:u64 = call(record_inode) {"function":"inode_base"}
+   record_size:u64 = call(record_s,record_ib,record_o8) {"function":"field"}
+-  record_effective:u64 = call(record_op,record_flags,record_offset,record_size) {"function":"effective_position"}
+-  record_result:u32 = call(record_r,record_o16,record_effective) {"function":"put"}
+-  ret(record_result)
++  record_max:u64 = const() {"value":18446744073709551615}
++  record_current:bool = compare.eq(record_offset,record_max)
++  record_position:u64 = select(record_current,record_cursor,record_offset)
++  record_signed_max:u64 = const() {"value":9223372036854775807}
++  record_room:u64 = int.sub.wrap(record_signed_max,record_position)
++  record_range:bool = compare.le(record_count,record_room)
++  branch record_range generation(record_r,record_op,record_offset,record_rwf,record_count,record_flags,record_cursor,record_og,record_size,record_current) invalid(record_r)
++block generation(generation_r:mutbuf,generation_op:u64,generation_offset:u64,generation_rwf:u64,generation_count:u64,generation_flags:u64,generation_cursor:u64,generation_og:u64,generation_size:u64,generation_current:bool)
++  generation_max:u64 = const() {"value":18446744073709551615}
++  generation_zero:u64 = const() {"value":0}
++  generation_room:bool = compare.lt(generation_og,generation_max)
++  generation_empty:bool = compare.eq(generation_count,generation_zero)
++  generation_positional:bool = bool.not(generation_current)
++  generation_no_change:bool = bool.or(generation_empty,generation_positional)
++  generation_okay:bool = bool.or(generation_room,generation_no_change)
++  branch generation_okay effective(generation_r,generation_op,generation_flags,generation_offset,generation_size,generation_cursor,generation_rwf) exhausted(generation_r)
++block effective(effective_r:mutbuf,effective_op:u64,effective_flags:u64,effective_offset:u64,effective_size:u64,effective_cursor:u64,effective_rwf:u64)
++  effective_at:u64 = const() {"value":16}
++  effective_value:u64 = call(effective_op,effective_flags,effective_offset,effective_size,effective_cursor,effective_rwf) {"function":"rwf_effective"}
++  effective_rc:u32 = call(effective_r,effective_at,effective_value) {"function":"put"}
++  ret(effective_rc)
++block invalid(invalid_r:mutbuf)
++  invalid_error:u64 = const() {"value":18446744073709551594}
++  invalid_status:u32 = const() {"value":0}
++  invalid_result:u32 = call(invalid_r,invalid_error,invalid_status) {"function":"reply_error"}
++  ret(invalid_result)
++block exhausted(exhausted_r:mutbuf)
++  exhausted_error:u64 = const() {"value":18446744073709551541}
++  exhausted_status:u32 = const() {"value":0}
++  exhausted_result:u32 = call(exhausted_r,exhausted_error,exhausted_status) {"function":"reply_error"}
++  ret(exhausted_result)
+ block done()
+   done_zero:u32 = const() {"value":0}
+   ret(done_zero)
+@@ -1521,7 +1642,15 @@
+   start_d:bool = compare.le(start_count,start_cap)
+   start_e:bool = compare.eq(start_n,start_count)
+   start_f:bool = call(start_op,start_offset,start_count) {"function":"positional_request"}
+-  start_g:bool = compare.eq(start_reserved,start_zero)
++  start_flags_valid:bool = call(start_reserved) {"function":"rwf_valid"}
++  start_bind_flags_at:u64 = const() {"value":4264}
++  start_bind_offset_at:u64 = const() {"value":4272}
++  start_bind_flags:u64 = call(start_q,start_bind_flags_at) {"function":"request_at"}
++  start_bind_offset:u64 = call(start_q,start_bind_offset_at) {"function":"request_at"}
++  start_same_flags:bool = compare.eq(start_reserved,start_bind_flags)
++  start_same_offset:bool = compare.eq(start_offset,start_bind_offset)
++  start_binding:bool = bool.and(start_same_flags,start_same_offset)
++  start_g:bool = bool.and(start_flags_valid,start_binding)
+   start_ab:bool = bool.and(start_a,start_b)
+   start_cd:bool = bool.and(start_c,start_d)
+   start_ef:bool = bool.and(start_e,start_f)
+@@ -1554,9 +1683,25 @@
+   state_access:u64 = bit.and(state_mode,state_want)
+   state_zero:u64 = const() {"value":0}
+   state_permitted:bool = compare.ne(state_access,state_zero)
+-  state_effective:u64 = call(state_op,state_flags,state_offset,state_size) {"function":"effective_position"}
++  state_rwf_at:u64 = const() {"value":40}
++  state_rwf:u64 = call(state_q,state_rwf_at) {"function":"request_at"}
++  state_effective:u64 = call(state_op,state_flags,state_offset,state_size,state_cursor,state_rwf) {"function":"rwf_effective"}
+   state_identity:bool = call(state_q,state_s,state_fd,state_effective) {"function":"io_identity"}
+-  state_ready:bool = bool.and(state_permitted,state_identity)
++  state_initial:bool = bool.and(state_permitted,state_identity)
++  state_max:u64 = const() {"value":18446744073709551615}
++  state_current:bool = compare.eq(state_offset,state_max)
++  state_position:u64 = select(state_current,state_cursor,state_offset)
++  state_signed_max:u64 = const() {"value":9223372036854775807}
++  state_remaining:u64 = int.sub.wrap(state_signed_max,state_position)
++  state_range:bool = compare.le(state_n,state_remaining)
++  state_og:u64 = call(state_s,state_ob) {"function":"state_at"}
++  state_generation_room:bool = compare.lt(state_og,state_max)
++  state_empty:bool = compare.eq(state_n,state_zero)
++  state_positional:bool = bool.not(state_current)
++  state_unchanged:bool = bool.or(state_empty,state_positional)
++  state_generation_okay:bool = bool.or(state_generation_room,state_unchanged)
++  state_shape:bool = bool.and(state_range,state_generation_okay)
++  state_ready:bool = bool.and(state_initial,state_shape)
+   state_cap:u64 = const() {"value":4096}
+   state_bounded:bool = compare.lt(state_cursor,state_cap)
+   state_staged_cursor:u64 = select(state_bounded,state_cursor,state_cap)
+@@ -2850,3 +2995,36 @@
+   done_zero:u32 = const() {"value":0}
+   ret(done_zero)
+ end
++fn rwf_valid(flags:u64) -> (bool) effects() entry(start)
++block start(flags:u64)
++  accepted:u64 = const() {"value":311}
++  present:u64 = bit.and(flags,accepted)
++  known:bool = compare.eq(present,flags)
++  pair:u64 = const() {"value":48}
++  append_pair:u64 = bit.and(flags,pair)
++  conflict:bool = compare.eq(append_pair,pair)
++  consistent:bool = bool.not(conflict)
++  okay:bool = bool.and(known,consistent)
++  ret(okay)
++end
++fn rwf_effective(op:u64,flags:u64,offset:u64,size:u64,cursor:u64,rwf:u64) -> (u64) effects() entry(start)
++block start(op:u64,flags:u64,offset:u64,size:u64,cursor:u64,rwf:u64)
++  current:u64 = const() {"value":18446744073709551615}
++  sequential:bool = compare.eq(offset,current)
++  position:u64 = select(sequential,cursor,offset)
++  append_mask:u64 = const() {"value":16}
++  noappend_mask:u64 = const() {"value":32}
++  zero:u64 = const() {"value":0}
++  force_bit:u64 = bit.and(rwf,append_mask)
++  suppress_bit:u64 = bit.and(rwf,noappend_mask)
++  force:bool = compare.ne(force_bit,zero)
++  keep:bool = compare.eq(suppress_bit,zero)
++  original:bool = compare.ne(flags,zero)
++  retained:bool = bool.and(original,keep)
++  append:bool = bool.or(force,retained)
++  write_op:u64 = const() {"value":6}
++  writing:bool = compare.eq(op,write_op)
++  appending:bool = bool.and(writing,append)
++  effective:u64 = select(appending,size,position)
++  ret(effective)
++end
