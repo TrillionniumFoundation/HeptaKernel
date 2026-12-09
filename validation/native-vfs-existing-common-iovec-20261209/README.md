@@ -6,7 +6,7 @@ All eight existing guest targets passed on PC and Q35 after the native readv/wri
 | --- | ---: | ---: | ---: | ---: |
 | [unified-router](unified-router-r1/README.md) | 8 | 2 | 4 | 2 |
 | [close-range](close-range-r1/README.md) | 4 | 2 | 2 | 0 |
-| [legacy-open](legacy-open-r1/README.md) | 2 | 2 | 0 | 0 |
+| [legacy-open](legacy-open-r2/README.md) | 2 | 2 | 0 | 0 |
 | [dupfd-query](dupfd-query-r1/README.md) | 4 | 2 | 2 | 0 |
 | [unified-replace](unified-replace-r1/README.md) | 10 | 2 | 6 | 2 |
 | [dense-seek](dense-seek-r1/README.md) | 4 | 2 | 2 | 0 |
@@ -17,10 +17,12 @@ Every target was invoked through its Make rule with explicit locked Core, kernel
 
 ## Complete raw evidence
 
-The eight raw archives preserve 16287 original files (624069829 bytes before compression). Their combined archive size is 19655992 bytes. Every member was read back and rehashed. Each group retains the exact invocation, complete logs, native objects, boot images, raw captures, private-state observations, source derivations, compiler identities, full original report and a member-by-member SHA-256 index.
+The eight raw archives preserve 16287 original files (624070643 bytes before compression). Their combined archive size is 19656020 bytes. Every member was read back and rehashed. Each group retains the exact invocation, complete logs, native objects, boot images, raw captures, private-state observations, source derivations, compiler identities, full original report and a member-by-member SHA-256 index.
+
+The earlier two legacy-open runs remain archived separately. The final matrix uses only its r2 run, after the driver began freezing its own Make recipe in both parent and worker. The two runs have identical complete production-object bytes; only the driver hash and newly added Make input differ. There are 50 actual guest runs including that retained history, with 48 in the final matrix.
 
 ## Source consistency
 
-source-binding.json compares all 259 unique frozen inputs across the eight groups, rereads them from the isolated checkout and binds them to the published source tree at d154f48a170eed27b4e38d33dae4f218883c7533. The explicit integration/driver files and unchanged base files are checked separately. No shared input changes between groups. The separate existing-host test driver is not in these guest dependencies; its object-count correction therefore does not invalidate the first group.
+source-binding.json compares all 260 unique frozen inputs across the eight groups, rereads them from the isolated checkout and binds them to the published source tree at 0e7bd9a153de7d9d2f10dd568096b1ad4ef4f862. The explicit integration/driver files and unchanged base files are checked separately. No shared input changes between groups. The separate existing-host test driver is not in these guest dependencies; its object-count correction therefore does not invalidate the first group.
 
 The scope is the affected existing common-entry guest paths, including their actual execution and established failure controls. It does not qualify arbitrary user address spaces, concurrent ownership, a different faultable-copy compiler profile or the whole candidate. Full Linux acceptance remains **HOLD**.
