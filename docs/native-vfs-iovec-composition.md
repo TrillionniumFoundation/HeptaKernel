@@ -111,6 +111,34 @@ bound with only declared relocations. The standalone five-object bundle fits
 the original gate; the common bundle uses the separately qualified 24-object
 gate.
 
+## Qualified standalone result
+
+The final campaign compiled the exact c0d62d2f adapter with the independently
+qualified disjoint compiler f890e615 and completed successfully. It compared
+all 224 request bytes, 33264 arena bytes and 9024 state bytes for 548 calls:
+95 directed cases, 350 deterministic randomized cases, 36 execution-pin cases
+and 67 malformed input/graph cases. All 11 protected-memory probes, 82 actual
+Linux comparisons, eight separately compiled wrong-implementation controls
+and three staged-byte corruption controls also passed.
+
+The actual Linux reference was the recorded x86-64 host kernel 6.18.64. This
+campaign does not claim a pinned Linux boot or any guest execution. The native
+adapter, all three unchanged provider bodies, the sequential admission body,
+the compiler profiles and every transitive qualification input were bound by
+60 source hashes and reread unchanged.
+
+The complete [qualification archive and summary](../validation/native-vfs-iovec-composition-20261209/README.md)
+retain 1340 original files, including raw before/after calls, generated objects,
+loaded-code receipts, all controls, the Linux oracle's binary transport and
+the three native compiler executables. Every archive member was read back and
+rehashed. The archive SHA-256 is
+e17322618659427f6cc9c706237f8c8815c953dd88aae32bdfde61d7f35a81ec.
+
+The earlier source-only checkpoint and its pending qualification status remain
+in Git history. The fresh archived campaign supplies the qualification for the
+exact restored source. Actual common-router host and PC/Q35 guest acceptance
+are separate integration evidence.
+
 ## Qualification and reproduction
 
 The [standalone driver](../tests/test_x86_vfs_iovec_syscalls.py) checks a full
