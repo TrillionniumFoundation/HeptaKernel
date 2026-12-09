@@ -304,6 +304,13 @@ The host campaign also passes 2898 independent state cases, 55 guards and
 twelve compiled controls. The copied count is still supplied by an external
 transport; this component does not provide hardware-fault recovery.
 
+The [native read stage and commit](docs/native-vfs-read-stage.md) copy admitted
+file bytes into resident staging, then advance the shared cursor only by the
+reported user-copy prefix. Qualification retains 2055 stage and 6419 commit
+state comparisons, 2304 actual Linux reads (including 64 positive partial
+reads), 92 guards and fourteen returning controls. Native user-destination
+store recovery remains a separate transport requirement.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,

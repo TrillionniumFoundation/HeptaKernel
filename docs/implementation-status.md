@@ -51,6 +51,15 @@ Git-tree-bound pinned shmem source: an initial fault can extend the hole while
 preserving OFD cursor and generation. Actual user copying and its hardware
 recovery are external to this host-qualified commit component.
 
+The [native read stage and commit](native-vfs-read-stage.md) preserve the full
+authoritative state while staging and publish only the copied-prefix cursor
+advance at commit. Their four-object native composition passes 2055 stage and
+6419 commit comparisons, 2304 actual Linux reads (64 partials and 120 initial
+faults), 92 native memory guards and fourteen returning compiled controls.
+All original request words are restored, and no inode changes on read. The
+Linux reference supplies the faulted copy; a native destination-store recovery
+path and its guest integration remain unqualified.
+
 The native gate, ABI observer and linker now consume one immutable snapshot
 of each compiler output. Recorded compile hashes are checked before the Linux
 memfd inputs are sealed; the linker inherits those descriptors and complete
