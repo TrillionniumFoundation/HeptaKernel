@@ -3434,3 +3434,4 @@ include tools/vfs_dupfd_query_guest.mk
 include tools/vfs_write_user.mk
 include tools/vfs_write_user_guest.mk
 include tools/vfs_pio_preflight.mk
+include tools/vfs_write_commit.mk

@@ -296,6 +296,14 @@ cases, 648 actual Linux syscalls, 38 memory guards and sixteen returning
 controls. This export leaves both the user address and all canonical state
 untouched; copying and positional publication remain separate obligations.
 
+The [native staged write commit](docs/native-vfs-write-commit.md) publishes an
+admitted copied prefix and restores the original request. Its 128 actual
+Linux memfd comparisons include partial writes and the pinned shmem behavior
+that a first-byte fault can extend a sparse hole without moving the cursor.
+The host campaign also passes 2898 independent state cases, 55 guards and
+twelve compiled controls. The copied count is still supplied by an external
+transport; this component does not provide hardware-fault recovery.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,

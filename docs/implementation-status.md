@@ -41,6 +41,16 @@ negative-offset, descriptor, numerical address and positive-overflow ordering
 while leaving the shared cursor and all state unchanged. This is a host
 admission component; copying, publication and full syscall closure are pending.
 
+The [native staged-prefix write commit](native-vfs-write-commit.md) publishes
+partial write results through the unchanged owner and restores the full original
+request. Its final campaign passes 2898 independent cases, including 808
+original-owner comparisons, 55 guards, 128 exact Linux memfd comparisons,
+eleven returning wrong implementations and one eager-stage SIGSEGV control.
+The original sparse-zero-fault mismatch is retained and corrected against
+Git-tree-bound pinned shmem source: an initial fault can extend the hole while
+preserving OFD cursor and generation. Actual user copying and its hardware
+recovery are external to this host-qualified commit component.
+
 The native gate, ABI observer and linker now consume one immutable snapshot
 of each compiler output. Recorded compile hashes are checked before the Linux
 memfd inputs are sealed; the linker inherits those descriptors and complete
