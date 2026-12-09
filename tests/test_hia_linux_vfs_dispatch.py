@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import copy
 import ctypes as C
+import errno
 import hashlib
 import itertools
 import json
@@ -15,6 +16,7 @@ import os
 from pathlib import Path
 import random
 import resource
+import signal
 import struct
 import subprocess
 import sys
@@ -508,6 +510,27 @@ def raw_syscall():
     return call
 
 
+def _reap_owned_linux_child(pid):
+    """Reap our child before releasing its shared observation resources."""
+    try:
+        waited, status = os.waitpid(pid, os.WNOHANG)
+    except ChildProcessError:
+        return None
+    if waited:
+        assert waited == pid
+        return status
+    # A child that we still own cannot have its PID reused before it is reaped.
+    # In particular, never signal a PID for which waitpid already gave ECHILD.
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        return os.waitpid(pid, 0)[1]
+    except ChildProcessError:
+        return None
+
+
 def linux_campaign(function, output):
     """Use parent-owned inode witnesses and anonymous memory for observation.
 
@@ -646,6 +669,13 @@ def linux_campaign(function, output):
             size = struct.unpack_from("<Q", report_memory, 0)[0]
             assert 0 < size <= len(report_memory) - 8, ("missing Linux report", status)
             report_path.write_bytes(report_memory[8:8 + size])
+        except BaseException as failure:
+            if status is None:
+                try:
+                    status = _reap_owned_linux_child(pid)
+                except BaseException as cleanup_failure:
+                    failure.add_note("Linux child cleanup failed: " + repr(cleanup_failure))
+            raise
         finally:
             for descriptor in witness:
                 os.close(descriptor)
@@ -655,6 +685,87 @@ def linux_campaign(function, output):
         assert os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0 and record["status"] == "PASS", record.get("error", status)
     return {**{key: value for key, value in record.items() if key != "rows"},
             "history_sha256": sha(report_path.read_bytes())}
+
+
+def linux_parent_failure_controls(function, output):
+    """Exercise real fork/native/Linux work before a parent observer EIO."""
+    first_operation = operations()[0]
+    assert first_operation == (257, 1, 524290, 0, 0), first_operation
+    real_fork, real_pread = os.fork, os.pread
+    real_cleanup = _reap_owned_linux_child
+    rows = []
+    for cleanup_enabled in (True, False):
+        label = "reap-on-parent-error" if cleanup_enabled else "cleanup-omitted-control"
+        case_output = output / label
+        case_output.mkdir()
+        children, reads, ownership = [], [], []
+        injected = OSError(errno.EIO, "injected parent inode witness failure")
+        caught = None
+
+        def tracked_fork():
+            pid = real_fork()
+            if pid > 0:
+                children.append(pid)
+            return pid
+
+        def failing_pread(descriptor, size, offset):
+            # The parent can reach this only after the child has compared the
+            # actual compiled router/model result and the first real syscall.
+            reads.append((descriptor, size, offset))
+            raise injected
+
+        def omitted_cleanup(pid):
+            return None
+
+        try:
+            os.fork, os.pread = tracked_fork, failing_pread
+            if not cleanup_enabled:
+                globals()["_reap_owned_linux_child"] = omitted_cleanup
+            try:
+                linux_campaign(function, case_output)
+            except BaseException as failure:
+                caught = failure
+        finally:
+            os.fork, os.pread = real_fork, real_pread
+            globals()["_reap_owned_linux_child"] = real_cleanup
+            # The checker must clean up even when the production cleanup is
+            # deliberately omitted or an assertion below will reject the run.
+            for child in children:
+                entry = dict(child_pid=child)
+                try:
+                    try:
+                        waited, status = os.waitpid(child, os.WNOHANG)
+                    except ChildProcessError as failure:
+                        entry.update(before_checker="ECHILD", errno=failure.errno,
+                                     reaped_before_checker=True)
+                    else:
+                        entry.update(before_checker="running" if waited == 0 else "exited",
+                                     reaped_before_checker=False, checker_wait_status=status)
+                finally:
+                    real_cleanup(child)
+                try:
+                    os.waitpid(child, os.WNOHANG)
+                except ChildProcessError as failure:
+                    entry["final_wait_errno"] = failure.errno
+                ownership.append(entry)
+
+        assert caught is injected, (label, "original exception was not preserved", repr(caught))
+        assert len(children) == 1 and len(reads) == 1, (label, children, reads)
+        assert ownership[0]["reaped_before_checker"] == cleanup_enabled, (label, ownership)
+        assert ownership[0].get("final_wait_errno") == errno.ECHILD, (label, ownership)
+        rows.append(dict(name=label, status="PASS" if cleanup_enabled else "DETECTED",
+                         original_exception_identity_preserved=True, injected_errno=errno.EIO,
+                         real_fork_count=len(children), parent_pread_failures=len(reads),
+                         first_completed_native_and_linux_operation=list(first_operation),
+                         first_native_model_and_raw_linux_comparisons_passed=True,
+                         cleanup_omission_detected=not cleanup_enabled,
+                         all_children_reaped=True, child_lifecycle=ownership))
+    record = dict(status="PASS", real_fork_cases=len(rows), cleanup_omitted_controls_detected=1,
+                  actual_compiled_native_router_used=True, all_children_reaped=True,
+                  native_hia_control_credit=0, cases=rows)
+    path = output / "host-supervisor-controls.json"
+    path.write_text(json.dumps(record, sort_keys=True, indent=2) + "\n")
+    return {**record, "report_sha256": sha(path.read_bytes())}
 
 
 def control_sources():
@@ -862,6 +973,7 @@ def main():
         save()
         report["guards"] = guards(function, functions)
         report["linux"] = linux_campaign(function, output)
+        report["host_supervisor_controls"] = linux_parent_failure_controls(function, output)
         report["controls"] = controls(args, native, function, functions, output)
         assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
         _, _, final_loaded = load_checked(native["linked"]["path"])
@@ -872,7 +984,7 @@ def main():
         raise
     finally:
         save()
-    print(json.dumps({name: report[name] for name in ("status", "directed", "interleaved", "guards", "linux", "controls")}, sort_keys=True))
+    print(json.dumps({name: report[name] for name in ("status", "directed", "interleaved", "guards", "linux", "host_supervisor_controls", "controls")}, sort_keys=True))
 
 
 if __name__ == "__main__":
