@@ -39,6 +39,7 @@ SIZES = {"P": 1008, "I": 16880, "R": 27056, "O": 16880, "F": 376}
 def frozen():
     names = set(combo.frozen())
     names.update(str(path.relative_to(ROOT)) for path in build.vectors.source_paths())
+    names.update(str(path.relative_to(ROOT)) for path in build.positional_vectors.source_paths())
     names.update((PACKET, STAGING, OBSERVER, "src/x86_linux_vfs_dispatch.hepta",
                   "tools/vfs_unified_router_guest.mk"))
     names.update(str(path.relative_to(ROOT)) for path in

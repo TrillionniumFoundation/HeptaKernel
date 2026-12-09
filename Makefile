@@ -3446,3 +3446,4 @@ include tools/vfs_pio_preflight.mk
 include tools/vfs_write_commit.mk
 include tools/vfs_read_stage.mk
 include tools/vfs_native_preadv.mk
+include tools/vfs_native_preadv_guest.mk

@@ -110,7 +110,7 @@ def shape_campaign(function, stream):
             assert actual == ((-5) & U64, expected_q, roots[1], roots[2]), (nr, sizes)
             record(stream, "shapes", str(nr) + ":" + str(sizes), roots, actual)
             calls += 1
-    return dict(calls=calls, exact_two_arena_shapes_only=True,
+    return dict(calls=calls, scalar_and_sequential_vector_shape_cases=True,
                 short_legacy_arena_refused_for_vectors=True,
                 malformed_roots_preserved_except_defined_number_normalization=True)
 
@@ -357,7 +357,8 @@ def main():
     report = dict(schema="heptakernel.native-linux-vfs-iovec-dispatch.v1", status="FAIL",
                   full_linux_acceptance="HOLD", guest_executions=0,
                   root_sizes=[224, ARENA_SIZE, 9024], result_bits=64)
-    paths = {Path(__file__).resolve(), *build.vectors.source_paths(), build.SOURCE}
+    paths = {Path(__file__).resolve(), *build.vectors.source_paths(),
+             *build.positional_vectors.source_paths(), build.SOURCE}
     for module in tuple(sys.modules.values()):
         filename = getattr(module, "__file__", None)
         if filename:

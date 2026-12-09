@@ -95,6 +95,9 @@ jobs:
       - name: Execute native readv/writev composition and real Linux comparisons
         run: |
           make test-native-vfs-iovec PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
+      - name: Execute common positional-vector entry and preserved old routes
+        run: |
+          make test-linux-vfs-preadv-dispatch PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Execute native preadv/pwritev and raw Linux comparisons
         run: |
           make test-native-vfs-preadv PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
@@ -122,6 +125,9 @@ jobs:
       - name: Native direct writes with actual input pages absent
         run: |
           make test-guest-native-vfs-write-user PYTHON=python3 QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
+      - name: Execute positional vectors after actual file exec
+        run: |
+          make test-guest-native-vfs-preadv PYTHON=python3 HEPTA_COMPILER=build/core-compiler/native-compiler HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-compiler QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -134,6 +140,8 @@ jobs:
             build/native-linux-vfs-iovec-dispatch-host/
             build/native-vfs-iovec/
             build/native-vfs-preadv/
+            build/native-linux-vfs-preadv-dispatch-host/
+            build/native-vfs-preadv-guest/
             build/native-vfs-iovec-guest/
             build/native-vfs-unified-router-guest/
             build/native-vfs-close-range-guest/
