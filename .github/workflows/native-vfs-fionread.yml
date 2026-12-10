@@ -1,0 +1,75 @@
+name: Native HIA regular-file FIONREAD
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-vfs-fionread.yml
+      - Makefile
+      - src/x86_vfs_fionread_syscalls.hepta
+      - src/x86_vfs_scalar_syscalls.hepta
+      - tests/test_x86_vfs_fionread_syscalls.py
+      - tests/vfs_fionread_support.py
+      - tests/test_x86_vfs_scalar_syscalls.py
+      - tests/test_x86_vfs_truncate_syscalls.py
+      - tests/test_x86_vfs_fcntl_syscalls.py
+      - tests/test_guest_open_native.py
+      - tests/test_pmm_multi_arena.py
+      - tools/vfs_native_fionread_syscalls.mk
+      - tools/bootstrap_hia.py
+      - compatibility/hia-toolchain-lock.json
+  pull_request:
+    paths:
+      - .github/workflows/native-vfs-fionread.yml
+      - src/x86_vfs_fionread_syscalls.hepta
+      - src/x86_vfs_scalar_syscalls.hepta
+      - tests/test_x86_vfs_fionread_syscalls.py
+      - tests/vfs_fionread_support.py
+      - tests/test_x86_vfs_scalar_syscalls.py
+      - tests/test_x86_vfs_truncate_syscalls.py
+      - tests/test_x86_vfs_fcntl_syscalls.py
+      - tests/test_guest_open_native.py
+      - tests/test_pmm_multi_arena.py
+      - tools/vfs_native_fionread_syscalls.mk
+      - tools/bootstrap_hia.py
+      - compatibility/hia-toolchain-lock.json
+permissions:
+  contents: read
+jobs:
+  native-fionread:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install the host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Bind the source receipts to the checked out repositories
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+      - name: Reproduce the locked native HIA compiler
+        run: python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+      - name: Compare native graph behavior, real Linux ioctl and compiled controls
+        run: |
+          make test-vfs-fionread-syscalls PYTHON=python3 \
+            HEPTA_COMPILER="$PWD/build/core-compiler/native-compiler"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-vfs-fionread-${{ github.sha }}
+          path: |
+            build/native-vfs-fionread-host/
+            build/core-compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 7

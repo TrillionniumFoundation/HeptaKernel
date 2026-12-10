@@ -393,6 +393,17 @@ directory options:
 | `test-guest-file-exec-paging-mode` | [Live-mode refusal and successful retry](docs/native-file-exec-paging-mode.md) |
 | `test-vfs-replace-syscalls` | [Replacement adapter](docs/native-vfs-replace-syscalls.md) |
 | `test-guest-native-vfs-unified-router`, `test-guest-native-vfs-unified-replace` | [Original guest](docs/native-vfs-unified-router.md), [replacement guest](docs/native-vfs-unified-replace.md) |
+| `test-vfs-fionread-syscalls` | [Native regular-file FIONREAD](docs/native-vfs-fionread-syscalls.md) |
+
+The bounded regular-file `ioctl(FIONREAD)` provider now executes native HIA
+against the canonical FD/OFD/inode graph. It publishes exactly the four-byte
+Linux result, including negative and truncated differences after seeking past
+EOF, while preserving all file state. Its independent host qualification
+passes 2,799 graph/boundary comparisons, 1,332 real Linux ioctl comparisons,
+72 protected-memory calls and ten compiled incorrect implementations. This
+standalone provider does not yet add a guest route or complete the Linux ioctl
+obligation. [Exact scope and retained evidence](docs/native-vfs-fionread-syscalls.md)
+remain separate from the full-target ledger.
 
 ## Evidence and boundaries
 
