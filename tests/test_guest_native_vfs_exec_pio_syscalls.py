@@ -18,6 +18,7 @@ sys.path.insert(0,str(ROOT/'tests'));sys.path.insert(0,str(ROOT))
 import test_guest_native_raw_file_exec as raw
 import vfs_exec_pio_scenario as scenario
 import vfs_exec_pio_syscall_support as support
+import linux_io_environment
 from test_x86_vfs_exec_pio_syscalls import mutations
 from build_guest_open import compile_object,run,sha,symbols
 
@@ -350,8 +351,15 @@ def observe(args,out,record,prepared,board):
 
 def linux_reference(image,path):
     assert sys.platform=='linux'and os.uname().machine=='x86_64';system_call=raw.setter_exec.raw_syscall()
+    path=Path(path)
+    environment_path=path.with_name(path.stem+'-environment.json')
+    execution_path=path.with_name(path.stem+'-execution.json')
+    prefix_path=path.with_name(path.stem+'-prefix.stdout')
     with tempfile.TemporaryDirectory(prefix='hepta-native-pio-exec-')as directory:
         root=Path(directory);(root/'alpha').write_bytes(image);(root/'alpha').chmod(0o700);(root/'beta').write_bytes(b'UVWXYZ')
+        environment=linux_io_environment.collect(root)
+        environment['subject_elf_sha256']=sha(image)
+        environment_path.write_text(json.dumps(environment,sort_keys=True,indent=2)+'\n')
         read,write=os.pipe();report_fd=system_call(72,write,1030,64);assert report_fd>=64;os.close(write)
         names={raw.initial.PATH:C.create_string_buffer(b'alpha'),raw.initial.BETA:C.create_string_buffer(b'beta'),raw.initial.MISSING:C.create_string_buffer(b'alphb')}
         argument=C.create_string_buffer(b'alpha');argv=(C.c_void_p*2)(C.addressof(argument),0)
@@ -390,11 +398,21 @@ def linux_reference(image,path):
             if not chunk:break
             chunks.append(chunk)
         os.close(read);_,status=os.waitpid(pid,0);text=b''.join(chunks)
+        prefix_path.write_bytes(text)
+        execution=dict(schema='heptakernel.linux-pio-exec-observation.v1',diagnostic_only=True,
+            subject_elf_sha256=sha(image),raw_wait_status=status,normal_exit=os.WIFEXITED(status),
+            exit_status=os.WEXITSTATUS(status)if os.WIFEXITED(status)else None,
+            signal=os.WTERMSIG(status)if os.WIFSIGNALED(status)else None,
+            core_dumped=bool(os.WCOREDUMP(status)),prefix_bytes=len(text),prefix_sha256=sha(text),
+            complete_prefix_stdout=str(prefix_path),environment=str(environment_path),
+            environment_sha256=sha(environment_path.read_bytes()),comparison_expectations_unchanged=True)
+        execution_path.write_text(json.dumps(execution,sort_keys=True,indent=2)+'\n')
         assert os.WIFEXITED(status)and os.WEXITSTATUS(status)==0,(status,text)
         observed=json.loads(text);assert observed['status']=='READY_FOR_EXEC'
         assert(root/'alpha').read_bytes()==image and(root/'beta').read_bytes()==scenario.BETA_FINAL
         report=dict(status='PASS',linux_release=os.uname().release,file_sha256=sha(image),file_bytes=len(image),
             matching_raw_prefix_calls=len(observed['prefix']),prefix=observed['prefix'],actual_execve_entered_identical_elf=True,
+            environment_observation=str(environment_path),execution_observation=str(execution_path),
             program_exit_status=0,final_beta_hex=scenario.BETA_FINAL.hex(),full_linux_acceptance='HOLD')
     path.write_text(json.dumps(report,sort_keys=True,indent=2)+'\n');return report
 
