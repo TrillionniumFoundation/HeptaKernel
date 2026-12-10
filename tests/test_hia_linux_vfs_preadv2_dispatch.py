@@ -544,6 +544,7 @@ def main():
                   full_linux_acceptance="HOLD", guest_executions=0, result_bits=64,
                   arena_sizes=list(ARENA_SIZES), request_size=224, state_size=9024, rows=[])
     paths = {Path(__file__).resolve(), ROOT / "tools/linux_vfs_dispatch.mk",
+             ROOT / "tools/linux_vfs_preadv2_dispatch.mk", *build.prelink_input_paths(),
              ROOT / "tests/linux_reference/native_preadv2_oracle.c", build.SOURCE,
              *build.vectors.source_paths(), *build.positional_vectors.source_paths(),
              *rwf.build.source_paths()}

@@ -1,0 +1,161 @@
+name: Native positional-v2 calls through the common VFS entry
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-linux-vfs-preadv2.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+      - arch/x86_64/**
+      - docs/patches/native-vfs-preadv2-owner.patch
+  pull_request:
+    paths:
+      - .github/workflows/native-linux-vfs-preadv2.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+      - arch/x86_64/**
+      - docs/patches/native-vfs-preadv2-owner.patch
+permissions:
+  contents: read
+jobs:
+  native-linux-vfs-preadv2:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 60
+    steps:
+      - name: Install the qualified emulator and host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust the exact source checkouts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Materialize the pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.upstream/hepta-core'), Path('.upstream/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce Core, kernel and raw syscall compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+          python3 -I -S -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/kernel-compiler --output build/syscall-capture-compiler
+      - name: Reproduce the view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Compare full native state, Linux syscalls and compiled controls
+        run: |
+          make test-linux-vfs-preadv2-dispatch PYTHON=python3 \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
+      - name: Qualify the separate 32-object profile and preserved 24-object behavior
+        run: |
+          make test-native-hia-view-prelink32 PYTHON=python3 \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_LINK_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler
+      - name: Execute actual positional-v2 and legacy vector guests
+        run: |
+          make test-guest-native-vfs-preadv2 test-guest-native-vfs-preadv test-guest-native-vfs-iovec PYTHON=python3 \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64
+      - name: Regress prior guest subjects and their compiled controls
+        run: |
+          make test-guest-native-vfs-write-user test-guest-native-vfs-dense-seek \
+            test-guest-native-vfs-unified-router test-guest-native-vfs-unified-replace \
+            test-guest-native-vfs-close-range test-guest-native-vfs-dupfd-query \
+            test-guest-native-vfs-status-flags test-guest-native-vfs-legacy-open PYTHON=python3 \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-linux-vfs-preadv2-${{ github.sha }}
+          path: |
+            build/native-linux-vfs-preadv2-dispatch-host/
+            build/native-vfs-preadv2-guest/
+            build/native-vfs-preadv-guest/
+            build/native-vfs-iovec-guest/
+            build/native-hia-view-prelink32/
+            build/native-vfs-write-user-guest/
+            build/native-vfs-dense-seek-guest/
+            build/native-vfs-unified-router-guest/
+            build/native-vfs-unified-replace-guest/
+            build/native-vfs-close-range-guest/
+            build/native-vfs-dupfd-query-guest/
+            build/native-vfs-status-flags-guest/
+            build/native-vfs-legacy-open-guest/
+            build/core-compiler/bootstrap-report.json
+            build/kernel-compiler/kernel-bootstrap-report.json
+            build/syscall-capture-compiler/report.json
+            build/link-views-compiler/report.json
+            build/link-subviews-compiler/report.json
+            build/link-disjoint-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

@@ -667,6 +667,12 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workspace-worker", action="store_true")
     args = parser.parse_args()
+    # Bind the launcher before the isolated worker changes its working directory.
+    found = shutil.which(args.qemu)
+    assert found, args.qemu
+    args.qemu = str(Path(found).resolve())
+    if args.qemu_binary:
+        args.qemu_binary = args.qemu_binary.resolve()
     for name in names:
         attr = name.replace("-", "_")
         setattr(args, attr, getattr(args, attr).resolve())
@@ -683,7 +689,13 @@ def main():
         for name in ("arch", "src", "tests", "tools", "compatibility"):
             shutil.copytree(ROOT / name, workspace / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for name, digest in inputs.items():
-            assert sha((workspace / name).read_bytes()) == digest, name
+            target = workspace / name
+            if not target.exists():
+                # The frozen source closure also owns patches outside the
+                # standard workspace trees; copy and verify those exact bytes.
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+            assert sha(target.read_bytes()) == digest, name
         command = [sys.executable, "-I", "-S", "-B", str(workspace / "tests/test_guest_native_vfs_write_user.py"), "--workspace-worker"]
         for name in names:
             command.extend(("--" + name, str(getattr(args, name.replace("-", "_")))))

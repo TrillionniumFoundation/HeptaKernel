@@ -3408,6 +3408,7 @@ include tools/vfs_native_open_syscalls.mk
 include tools/hia_link_scalar.mk
 include tools/hia_link_views.mk
 include tools/hia_view_prelink24.mk
+include tools/hia_view_prelink32.mk
 include tools/vfs_close_range.mk
 include tools/vfs_close_range_guest.mk
 include tools/vfs_legacy_open.mk
@@ -3447,4 +3448,7 @@ include tools/vfs_write_commit.mk
 include tools/vfs_read_stage.mk
 include tools/vfs_native_preadv.mk
 include tools/vfs_native_preadv_guest.mk
+include tools/vfs_native_preadv2.mk
+include tools/linux_vfs_preadv2_dispatch.mk
+include tools/vfs_native_preadv2_guest.mk
 include tools/vfs_native_fionread_syscalls.mk

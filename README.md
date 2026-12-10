@@ -388,7 +388,9 @@ directory options:
 | `test-native-vfs-preadv` | [Native positional vector adapter](docs/native-vfs-preadv-composition.md), [actual main Make evidence](validation/native-vfs-preadv-main-20261209/README.md) |
 | `test-linux-vfs-preadv-dispatch`, `test-guest-native-vfs-preadv` | [Current positional common entry](docs/native-linux-vfs-preadv-dispatch.md), [actual main guest evidence](validation/native-vfs-preadv-main-guest-20261209/README.md) |
 | `test-guest-native-vfs-iovec` | [Vector I/O after actual exec](docs/native-vfs-iovec-guest.md) |
+| `test-native-vfs-preadv2`, `test-linux-vfs-preadv2-dispatch`, `test-guest-native-vfs-preadv2` | [Positional-v2 guest contract](docs/native-vfs-preadv2-guest.md), [current common composition evidence](docs/native-vfs-common-integration.md) |
 | `test-native-hia-view-prelink24` | [Separate 24-object native admission](docs/native-hia-view-prelink24.md) |
+| `test-native-hia-view-prelink32` | [Explicit 24/32-object consumers and actual 25-object guest controls](docs/native-vfs-common-integration.md) |
 | `test-guest-native-vfs-close-range`, `test-guest-native-vfs-legacy-open` | [Open and range close after actual exec](docs/native-vfs-open-close-range-integration.md) |
 | `test-guest-file-exec-paging-mode` | [Live-mode refusal and successful retry](docs/native-file-exec-paging-mode.md) |
 | `test-vfs-replace-syscalls` | [Replacement adapter](docs/native-vfs-replace-syscalls.md) |
@@ -404,6 +406,16 @@ passes 2,799 graph/boundary comparisons, 1,332 real Linux ioctl comparisons,
 standalone provider does not yet add a guest route or complete the Linux ioctl
 obligation. [Exact scope and retained evidence](docs/native-vfs-fionread-syscalls.md)
 remain separate from the full-target ledger.
+
+The completed [common VFS integration](docs/native-vfs-common-integration.md)
+qualifies the positional-v2 guest and retained scalar/vector paths on a frozen
+source snapshot: 68 PC/Q35 runs across eleven suites, 29,028 native model
+comparisons, 2,622 actual Linux comparisons, 52 protected-memory calls and 17
+compiled implementation controls. Native admission selects the separately
+locked 24- or 32-object profile and binds the same complete input and output
+at the final guest link. The source closure includes the external RWF patch;
+workers resolve the emulator before changing directories. The original gates,
+bounded exclusions and full-target obligations remain intact.
 
 ## Evidence and boundaries
 

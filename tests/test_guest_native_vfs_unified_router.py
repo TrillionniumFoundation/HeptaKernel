@@ -40,10 +40,10 @@ def frozen():
     names = set(combo.frozen())
     names.update(str(path.relative_to(ROOT)) for path in build.vectors.source_paths())
     names.update(str(path.relative_to(ROOT)) for path in build.positional_vectors.source_paths())
+    names.update(str(path.relative_to(ROOT)) for path in build.positional_vectors2.source_paths())
     names.update((PACKET, STAGING, OBSERVER, "src/x86_linux_vfs_dispatch.hepta",
                   "tools/vfs_unified_router_guest.mk"))
-    names.update(str(path.relative_to(ROOT)) for path in
-                 (build.UNIFIED_GATE_SOURCE, build.UNIFIED_GATE_LOCK))
+    names.update(str(path.relative_to(ROOT)) for path in build.prelink_input_paths())
     names.update(str(module.SOURCE.relative_to(ROOT)) for module, _ in build.PROVIDERS.values())
     names.update(str(path.relative_to(ROOT)) for path, _ in build.ADAPTERS.values())
     names.update(str(path.relative_to(ROOT)) for path in ROOT.glob("compatibility/*toolchain-lock.json"))
@@ -406,14 +406,28 @@ def link(out, prepared, base, config, production, control):
     bundle = production if control is None else control
     gate_directory = out / (case + "-guest-prelink")
     gate_directory.mkdir()
-    library, gate, gate_receipt = build.load_unified_gate(
+    count = len(bundle["object_paths"])
+    assert 1 <= count <= 32
+    if count <= 24:
+        load_gate, call_gate = build.load_unified_gate, build.strict.gate_call
+        capacity, output_bytes = 24, 256
+    else:
+        load_gate, call_gate = build.prelink32.load_gate, build.prelink32.gate_call
+        capacity, output_bytes = 32, build.prelink32.OUTPUT_BYTES
+    library, gate, gate_receipt = load_gate(
         gate_directory, Path(production["tools"]["core"]["path"]))
+    assert (gate_receipt["object_capacity"], gate_receipt["output_bytes"]) == (capacity, output_bytes)
+    for key in ("profile", "source_sha256", "object_sha256", "loaded_complete_text_sha256", "lock_sha256"):
+        assert gate_receipt[key] == bundle["prelink"]["native_gate"][key], ("guest prelink gate changed", key)
     core_paths = [boot, *[Path(meta["object"]) for meta in objects.values()]]
     core_hashes = [sha(boot.read_bytes()), *[meta["object_sha256"] for meta in objects.values()]]
     with sealed_objects(core_paths, core_hashes) as core_snapshot, \
          sealed_objects(bundle["object_paths"], bundle["expected_object_sha256"]) as snapshot:
         payload = build.strict.bundle(snapshot["payloads"])
-        code, answer, workspace = build.strict.gate_call(gate, payload)
+        code, answer, workspace = call_gate(gate, payload)
+        assert sha(payload) == bundle["prelink"]["input_sha256"]
+        assert len(answer) == output_bytes
+        assert sha(answer) == bundle["prelink"]["output_sha256"]
         (gate_directory / "bundle.bin").write_bytes(payload)
         (gate_directory / "output.bin").write_bytes(answer)
         (gate_directory / "workspace.bin").write_bytes(workspace)
@@ -430,6 +444,8 @@ def link(out, prepared, base, config, production, control):
         verify_originals(bundle["object_paths"], snapshot["payloads"])
         verify_originals(core_paths, core_snapshot["payloads"])
         receipt = dict(code=code, native_gate=gate_receipt, admitted_object_sha256=snapshot["sha256"],
+                       profile=gate_receipt["profile"], object_capacity=capacity, output_bytes=output_bytes,
+                       selected_by_object_count=True, same_gate_and_complete_output_as_bundle_admission=True,
                        objects=len(snapshot["paths"]), memfd_seals=snapshot["seals"],
                        input_sha256=sha(payload), output_sha256=sha(answer), workspace_sha256=sha(workspace),
                        gate_and_static_link_share_sealed_bytes=True, original_evidence_reread=True,
@@ -474,7 +490,9 @@ def link(out, prepared, base, config, production, control):
                   raw_terminal_unchanged=True, actual_user_view_bytes=4096, actual_kernel_arena_bytes=arena_bytes,
                   actual_observation_bytes=observation_bytes,
                   private_reply_bytes=96, packet_and_staging_are_native_hia=True,
-                  production_provider_bodies_unchanged=True, control_selected_only_after_exec=control is not None,
+                  production_provider_bodies_unchanged=True,
+                  control_selected_only_after_exec=control is not None and not control.get("same_symbol_replacement", False),
+                  control_linked_for_entire_execution=control is not None and control.get("same_symbol_replacement", False),
                   unused_legacy_open_scalar_lifecycle_objects_retained=True,
                   original_exec_exit_paths_retained=True, truncate_uses_native_unified_router=True)
     record["binding"] = combo.verify_linked(record, prepared)
@@ -883,6 +901,12 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workspace-worker", action="store_true")
     args = parser.parse_args()
+    # Bind the launcher before the isolated worker changes its working directory.
+    found = shutil.which(args.qemu)
+    assert found, args.qemu
+    args.qemu = str(Path(found).resolve())
+    if args.qemu_binary:
+        args.qemu_binary = args.qemu_binary.resolve()
     for name in names:
         attr = name.replace("-", "_")
         setattr(args, attr, getattr(args, attr).resolve())
@@ -899,7 +923,13 @@ def main():
         for name in ("arch", "src", "tests", "tools", "compatibility"):
             shutil.copytree(ROOT / name, workspace / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for name, digest in inputs.items():
-            assert sha((workspace / name).read_bytes()) == digest, name
+            target = workspace / name
+            if not target.exists():
+                # The frozen source closure also owns patches outside the
+                # standard workspace trees; copy and verify those exact bytes.
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+            assert sha(target.read_bytes()) == digest, name
         command = [sys.executable, "-I", "-S", "-B", str(workspace / "tests/test_guest_native_vfs_unified_router.py"),
                    "--workspace-worker"]
         for name in names:

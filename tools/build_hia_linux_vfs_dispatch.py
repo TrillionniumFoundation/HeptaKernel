@@ -24,6 +24,7 @@ from hia_object_snapshot import sealed_objects, verify_originals
 from hia_link_scalar_support import elf, gate_call
 from hia_view_prelink24 import (load_gate as load_unified_gate,
     SOURCE as UNIFIED_GATE_SOURCE, LOCK_PATH as UNIFIED_GATE_LOCK)
+import hia_view_prelink32 as prelink32
 from hia_link_views_support import abi_records, bundle
 from test_hia_link_scalar import observe_generic
 import vfs_open_syscall_support as opening
@@ -51,6 +52,15 @@ ADAPTERS = {"legacy_open": (ROOT / "src/x86_vfs_legacy_open.hepta", "native_vfs_
 sha = strict.sha
 
 
+def prelink_input_paths():
+    """Freeze both explicit profiles and every preserved predecessor input."""
+    paths = {UNIFIED_GATE_SOURCE, UNIFIED_GATE_LOCK, prelink32.SOURCE, prelink32.LOCK_PATH}
+    for lock_path in (UNIFIED_GATE_LOCK, prelink32.LOCK_PATH):
+        lock = json.loads(lock_path.read_bytes())
+        paths.update(ROOT / name for name in lock['preserved_inputs'])
+    return sorted(paths)
+
+
 def admit_and_link(core_compiler, output, objects, exported=EXPORT, *, expected_object_sha256):
     """Same native prelink contract; the public syscall result is a real u64.
 
@@ -58,11 +68,20 @@ def admit_and_link(core_compiler, output, objects, exported=EXPORT, *, expected_
     No path is reopened by ld, and every relocated .text byte is bound by the
     existing observer before its CDLL function is exposed to the host harness.
     """
+    count = len(objects)
+    assert 1 <= count <= 32, ('native VFS bundle object count must be in 1..32', count)
+    if count <= 24:
+        load_selected_gate, call_selected_gate = load_unified_gate, gate_call
+        object_capacity, output_bytes = 24, 256
+    else:
+        load_selected_gate, call_selected_gate = prelink32.load_gate, prelink32.gate_call
+        object_capacity, output_bytes = 32, prelink32.OUTPUT_BYTES
     with sealed_objects(objects, expected_object_sha256) as snapshot:
-        library, gate, receipt = load_unified_gate(output, core_compiler)
+        library, gate, receipt = load_selected_gate(output, core_compiler)
+        assert receipt['object_capacity'] == object_capacity and receipt['output_bytes'] == output_bytes
         payload = bundle(snapshot["payloads"])
         (output / "bundle.bin").write_bytes(payload)
-        code, answer, workspace = gate_call(gate, payload)
+        code, answer, workspace = call_selected_gate(gate, payload)
         (output / "gate-output.bin").write_bytes(answer)
         (output / "gate-workspace.bin").write_bytes(workspace)
         assert code == 0 and answer[:8] == b"HIALVO01", (code, answer.hex())
@@ -71,7 +90,8 @@ def admit_and_link(core_compiler, output, objects, exported=EXPORT, *, expected_
         assert struct.unpack_from("<3Q", answer, 8) == (len(objects), len(records), relocations)
         order = list(struct.unpack_from("<" + "Q" * len(objects), answer, 32))
         assert sorted(order) == list(range(len(objects)))
-        assert answer[32 + 8 * len(objects):] == bytes(224 - 8 * len(objects))
+        assert len(answer) == output_bytes
+        assert answer[32 + 8 * len(objects):] == bytes(output_bytes - 32 - 8 * len(objects))
         assert all(row["contract"] == 1 and row["register_words"] <= 6 for row in records)
         verify_originals(objects, snapshot["payloads"])
         linked_dir = output / "linked"
@@ -85,6 +105,8 @@ def admit_and_link(core_compiler, output, objects, exported=EXPORT, *, expected_
                       admitted_objects_match_linked_objects=True)
         return dict(prelink=dict(code=code, objects=len(objects), records=len(records),
                     relocations=relocations, order=order, native_gate=receipt,
+                    profile=receipt['profile'], object_capacity=object_capacity,
+                    output_bytes=output_bytes, selected_by_object_count=True,
                     input_sha256=sha(payload), output_sha256=sha(answer), workspace_sha256=sha(workspace),
                     complete_readonly_input_unchanged=True, immutable_link_inputs=True,
                     admitted_object_sha256=snapshot["sha256"], linux_memfd_seals=snapshot["seals"]),
@@ -136,8 +158,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
         assert sha(disjoint_compiler.read_bytes()) == disjoint.load_lock()["compiler_sha256"]
         core_lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_bytes())
         assert sha(core_compiler.read_bytes()) == core_lock["compiler_sha256"]
-        paths = {SOURCE, Path(__file__).resolve(), ROOT / "src/hia_view_prelink.hepta",
-                 UNIFIED_GATE_SOURCE, UNIFIED_GATE_LOCK,
+        paths = {SOURCE, Path(__file__).resolve(), *prelink_input_paths(),
                  *(path for path, _ in ADAPTERS.values()),
                  *vectors.source_paths(),
                  *positional_vectors.source_paths(),

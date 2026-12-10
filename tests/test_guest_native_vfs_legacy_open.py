@@ -175,6 +175,12 @@ def main():
     parser.add_argument('--qemu', required=True); parser.add_argument('--qemu-binary', type=Path)
     parser.add_argument('--output', type=Path, required=True); parser.add_argument('--workspace-worker', action='store_true')
     args = parser.parse_args()
+    # Bind the launcher before the isolated worker changes its working directory.
+    found = shutil.which(args.qemu)
+    assert found, args.qemu
+    args.qemu = str(Path(found).resolve())
+    if args.qemu_binary:
+        args.qemu_binary = args.qemu_binary.resolve()
     for name in names: setattr(args, name.replace('-', '_'), getattr(args, name.replace('-', '_')).resolve())
     args.disjoint_compiler_dir = common.disjoint_compiler_directory(args)
     names += ('disjoint-compiler-dir',)
@@ -185,7 +191,14 @@ def main():
         inputs = frozen()
         for name in ('arch', 'src', 'tests', 'tools', 'compatibility'):
             shutil.copytree(ROOT / name, workspace / name, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-        for name, digest in inputs.items(): assert sha((workspace / name).read_bytes()) == digest, name
+        for name, digest in inputs.items():
+            target = workspace / name
+            if not target.exists():
+                # The frozen source closure also owns patches outside the
+                # standard workspace trees; copy and verify those exact bytes.
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+            assert sha(target.read_bytes()) == digest, name
         command = [sys.executable, '-I', '-S', '-B', str(workspace / 'tests/test_guest_native_vfs_legacy_open.py'), '--workspace-worker']
         for name in names: command += ['--' + name, str(getattr(args, name.replace('-', '_')))]
         command += ['--qemu', args.qemu, '--output', str(out / 'run')]

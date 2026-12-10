@@ -262,6 +262,7 @@ def prepare(case):
         raw.single_build.prefix = original
     assert len(old) == PREFIX_CALLS and total == 73
     normal, selected = history(payload), []
+    assert all(row["case"][1] not in (19, 20, 295, 296) for row in normal[:PREFIX_CALLS])
     for row in normal:
         selected.append(dict(row))
         if case != "ok" and row["phase"] == FIRST_READ:
@@ -298,7 +299,7 @@ def compile_control(args, out, case, production):
   page_size:usize = const() {"value":4096}'''
         new = old.replace(b'"value":4096', b'"value":2048')
     assert original.count(old) == 1
-    changed = original.replace(old, new).replace(PROVIDER.encode(), (PROVIDER + "_control").encode())
+    changed = original.replace(old, new)
     (directory / "original-adapter.hepta").write_bytes(original)
     (directory / "changed-adapter.hepta").write_bytes(changed)
     (directory / "adapter.diff").write_text("".join(difflib.unified_diff(
@@ -306,18 +307,28 @@ def compile_control(args, out, case, production):
         fromfile=SOURCE, tofile=case + ".hepta")))
     adapter = build.strict.compile_twice(args.disjoint_compiler_dir / "compiler-rebuilt-2",
                                          directory, "control-adapter", changed)
-    source = build.SOURCE.read_bytes()
-    source = source.replace(PROVIDER.encode(), (PROVIDER + "_control").encode())
-    source = source.replace(build.EXPORT.encode(), (build.EXPORT + "_control").encode())
-    router = build.strict.compile_twice(args.link_subviews_compiler_dir / "compiler-rebuilt-2",
-                                        directory, "control-router", source)
-    assert adapter["object_sha256"] != production["unified_build"]["objects"]["preadv_adapter"]["object_sha256"]
-    paths = [*production["object_paths"], adapter["path"], router["path"]]
-    expected = [*production["expected_object_sha256"], adapter["object_sha256"], router["object_sha256"]]
+    original_adapter = production["unified_build"]["objects"]["preadv_adapter"]
+    assert adapter["object_sha256"] != original_adapter["object_sha256"]
+    paths = list(production["object_paths"])
+    expected = list(production["expected_object_sha256"])
+    original_path = original_adapter["path"]
+    assert paths.count(original_path) == 1
+    replaced = paths.index(original_path)
+    assert expected[replaced] == original_adapter["object_sha256"]
+    paths[replaced], expected[replaced] = adapter["path"], adapter["object_sha256"]
+    assert len(paths) == len(production["object_paths"]) <= 24
+    assert all(paths[i] == production["object_paths"][i] and
+               expected[i] == production["expected_object_sha256"][i]
+               for i in range(len(paths)) if i != replaced)
     receipt = build.admit_and_link(args.compiler, directory, list(map(Path, paths)), expected_object_sha256=expected)
-    return dict(object_paths=paths, expected_object_sha256=expected, control_object=router,
+    assert tuple(receipt["prelink"][name] for name in ("objects", "records", "relocations")) == tuple(
+        production["prelink"][name] for name in ("objects", "records", "relocations"))
+    return dict(object_paths=paths, expected_object_sha256=expected, control_object=adapter,
                 control_adapter_object=adapter, original_adapter_source_sha256=sha(original),
-                changed_adapter_source_sha256=sha(changed), tools=production["tools"], **receipt)
+                changed_adapter_source_sha256=sha(changed), same_symbol_replacement=True,
+                replaced_object_index=replaced, original_object_sha256=original_adapter["object_sha256"],
+                original_router_unchanged=True, object_capacity_unchanged=24,
+                prefix_contains_no_vector_calls=True, tools=production["tools"], **receipt)
 
 
 def packet(record, prepared, phase):
@@ -609,8 +620,7 @@ def worker(args):
         for case in CASES:
             control = compile_control(args, out, case, production)
             prepared = prepare(case)
-            selected = dict(prepared, additional_boot_flags=["HEPTAKERNEL_UNIFIED_RESULT_CONTROL"]) if control else prepared
-            record = transport.link(out, selected, base, config, production, control)
+            record = transport.link(out, prepared, base, config, production, control)
             report["builds"].append(record)
             roots, receipt = independent_roots(out, record, prepared, functions, sequential_functions)
             report["independent_model_receipts"].append(receipt)
@@ -683,7 +693,13 @@ def main():
         for name in ("arch", "src", "tests", "tools", "compatibility"):
             shutil.copytree(ROOT / name, workspace / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for name, digest in inputs.items():
-            assert sha((workspace / name).read_bytes()) == digest, name
+            target = workspace / name
+            if not target.exists():
+                # Source-bound provider patches live outside the copied runtime
+                # directories and remain mandatory build inputs in the worker.
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((ROOT / name).read_bytes())
+            assert sha(target.read_bytes()) == digest, name
         command = [sys.executable, "-I", "-S", "-B", str(workspace / "tests/test_guest_native_vfs_preadv.py"), "--workspace-worker"]
         for name in names:
             command.extend(("--" + name, str(getattr(args, name.replace("-", "_")))))
