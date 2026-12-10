@@ -303,7 +303,7 @@ def prepare(case):
 
 
 def compile_control(args, out, case, production):
-    """Replace one actual object, keeping the existing 24-object admission gate."""
+    """Replace one actual object, retaining the production 25-object / 32-slot profile."""
     if case == "ok":
         return None
     directory = out / (case + "-bundle")
@@ -336,8 +336,16 @@ def compile_control(args, out, case, production):
     index = paths.index(selected["path"])
     assert expected[index] == selected["object_sha256"]
     paths[index], expected[index] = adapter["path"], adapter["object_sha256"]
-    assert len(paths) == len(production["object_paths"]) == 24
+    assert len(paths) == len(production["object_paths"]) == 25
+    assert production["prelink"]["object_capacity"] == 32
+    assert all(paths[i] == production["object_paths"][i] and
+               expected[i] == production["expected_object_sha256"][i]
+               for i in range(len(paths)) if i != index)
     receipt = build.admit_and_link(args.compiler, directory, list(map(Path, paths)), expected_object_sha256=expected)
+    assert tuple(receipt["prelink"][name] for name in
+                 ("objects", "records", "relocations", "object_capacity", "output_bytes", "profile")) == tuple(
+        production["prelink"][name] for name in
+        ("objects", "records", "relocations", "object_capacity", "output_bytes", "profile"))
     return dict(object_paths=paths, expected_object_sha256=expected,
                 control_adapter_object=adapter, replaced_index=index,
                 replaced_object_sha256=selected["object_sha256"], same_symbol_replacement=True,
@@ -740,7 +748,8 @@ def worker(args):
             args.compiler, out / "independent-positional-oracles")
         assert positional_libraries
         report["independent_positional_core_oracles"] = positional_receipts
-        assert production["prelink"]["objects"] == 24
+        assert production["prelink"]["objects"] == 25
+        assert production["prelink"]["object_capacity"] == 32
         for case in CASES:
             control = compile_control(args, out, case, production)
             prepared = prepare(case)
@@ -786,7 +795,8 @@ def worker(args):
                       independent_sequential_core_oracle_calls=sequential_counts,
                       independent_positional_core_oracle_calls=positional_counts,
                       normally_returning_wrong_rwf_register_detected=2,
-                      native_bundle_objects=24, controls_replace_objects_without_raising_gate=True)
+                      native_bundle_objects=25, native_gate_object_capacity=32,
+                      controls_replace_objects_without_raising_gate=True)
     except BaseException as error:
         report["failure"] = dict(type=type(error).__name__, detail=str(error))
         raise

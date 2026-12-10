@@ -1,10 +1,14 @@
-# Current native VFS composition qualification
+# Positional-v2 native VFS composition qualification
 
 This records the candidate built from `793531d8bbd27faa3dd3d9f87320ccc3fb6c9fb7`
 and the exact source hashes in
 [`summary.json`](../validation/native-vfs-common-integration-20261210/summary.json).
 It is a fresh execution of the common VFS source and guest harnesses. Earlier
 December 9 campaign archives retain their historical source scope.
+
+The later [FIONREAD integration](native-vfs-fionread-integration.md) adds one
+provider and repeats the prior guest and host campaigns. Object counts below
+describe this positional-v2 checkpoint before that additional provider.
 
 ## Changes
 

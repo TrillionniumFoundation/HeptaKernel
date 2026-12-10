@@ -3452,3 +3452,5 @@ include tools/vfs_native_preadv2.mk
 include tools/linux_vfs_preadv2_dispatch.mk
 include tools/vfs_native_preadv2_guest.mk
 include tools/vfs_native_fionread_syscalls.mk
+include tools/vfs_native_fionread_dispatch.mk
+include tools/vfs_fionread_guest.mk

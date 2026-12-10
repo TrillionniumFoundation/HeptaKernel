@@ -316,18 +316,19 @@ def compile_control(args, out, case, production):
     replaced = paths.index(original_path)
     assert expected[replaced] == original_adapter["object_sha256"]
     paths[replaced], expected[replaced] = adapter["path"], adapter["object_sha256"]
-    assert len(paths) == len(production["object_paths"]) <= 24
+    assert len(paths) == len(production["object_paths"]) == 25
+    assert production["prelink"]["object_capacity"] == 32
     assert all(paths[i] == production["object_paths"][i] and
                expected[i] == production["expected_object_sha256"][i]
                for i in range(len(paths)) if i != replaced)
     receipt = build.admit_and_link(args.compiler, directory, list(map(Path, paths)), expected_object_sha256=expected)
-    assert tuple(receipt["prelink"][name] for name in ("objects", "records", "relocations")) == tuple(
-        production["prelink"][name] for name in ("objects", "records", "relocations"))
+    assert tuple(receipt["prelink"][name] for name in ("objects", "records", "relocations", "object_capacity", "output_bytes", "profile")) == tuple(
+        production["prelink"][name] for name in ("objects", "records", "relocations", "object_capacity", "output_bytes", "profile"))
     return dict(object_paths=paths, expected_object_sha256=expected, control_object=adapter,
                 control_adapter_object=adapter, original_adapter_source_sha256=sha(original),
                 changed_adapter_source_sha256=sha(changed), same_symbol_replacement=True,
                 replaced_object_index=replaced, original_object_sha256=original_adapter["object_sha256"],
-                original_router_unchanged=True, object_capacity_unchanged=24,
+                original_router_unchanged=True, object_capacity_unchanged=32,
                 prefix_contains_no_vector_calls=True, tools=production["tools"], **receipt)
 
 

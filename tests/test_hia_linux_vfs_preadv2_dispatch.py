@@ -439,7 +439,7 @@ def controls(args, native, oracles, output):
         compiled = build.strict.compile_twice(compiler, directory, "control", source)
         paths, hashes = list(original_paths), list(original_hashes)
         paths[index], hashes[index] = Path(compiled["path"]), compiled["object_sha256"]
-        assert len(paths) == 22
+        assert len(paths) == len(original_paths) == 23
         linked = build.admit_and_link(args.core_compiler, directory, paths, expected_object_sha256=hashes)
         library, wrong, loaded = load_checked(linked["linked"]["path"])
         expected = reference(oracles, *probes[probe])
@@ -459,7 +459,7 @@ def controls(args, native, oracles, output):
             compiled=compiled, native_link=linked, loaded=loaded,
             raw=verify_recording(directory / "native-calls.bin.gz", 1)))
     assert [sha(path.read_bytes()) for path in original_paths] == original_hashes
-    return dict(calls=len(rows), replacement_only=True, original_object_count=22,
+    return dict(calls=len(rows), replacement_only=True, original_object_count=23,
                 all_native_compiled_controls_detected=True, cases=rows)
 
 
@@ -568,7 +568,8 @@ def main():
         native = build.build_bundle(args.compiler_dir / "compiler-rebuilt-2",
             args.views_compiler_dir / "compiler-rebuilt-2", args.core_compiler, output / "native",
             disjoint_compiler_dir=args.disjoint_compiler_dir)
-        assert len(native["object_paths"]) == 22
+        assert len(native["object_paths"]) == 23
+        assert native["prelink"]["object_capacity"] == 24
         report["build"] = native
         library, function, loaded = load_checked(native["linked"]["path"])
         originals, old_receipts, old_libraries = common.originals(

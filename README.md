@@ -390,22 +390,27 @@ directory options:
 | `test-guest-native-vfs-iovec` | [Vector I/O after actual exec](docs/native-vfs-iovec-guest.md) |
 | `test-native-vfs-preadv2`, `test-linux-vfs-preadv2-dispatch`, `test-guest-native-vfs-preadv2` | [Positional-v2 guest contract](docs/native-vfs-preadv2-guest.md), [current common composition evidence](docs/native-vfs-common-integration.md) |
 | `test-native-hia-view-prelink24` | [Separate 24-object native admission](docs/native-hia-view-prelink24.md) |
-| `test-native-hia-view-prelink32` | [Explicit 24/32-object consumers and actual 25-object guest controls](docs/native-vfs-common-integration.md) |
+| `test-native-hia-view-prelink32` | [Explicit 24/32-object consumers and compiled guest controls](docs/native-vfs-common-integration.md) |
 | `test-guest-native-vfs-close-range`, `test-guest-native-vfs-legacy-open` | [Open and range close after actual exec](docs/native-vfs-open-close-range-integration.md) |
 | `test-guest-file-exec-paging-mode` | [Live-mode refusal and successful retry](docs/native-file-exec-paging-mode.md) |
 | `test-vfs-replace-syscalls` | [Replacement adapter](docs/native-vfs-replace-syscalls.md) |
 | `test-guest-native-vfs-unified-router`, `test-guest-native-vfs-unified-replace` | [Original guest](docs/native-vfs-unified-router.md), [replacement guest](docs/native-vfs-unified-replace.md) |
 | `test-vfs-fionread-syscalls` | [Native regular-file FIONREAD](docs/native-vfs-fionread-syscalls.md) |
+| `test-hia-vfs-fionread-dispatch`, `test-guest-native-vfs-fionread` | [Common route and actual CPL3 FIONREAD](docs/native-vfs-fionread-integration.md) |
 
 The bounded regular-file `ioctl(FIONREAD)` provider now executes native HIA
 against the canonical FD/OFD/inode graph. It publishes exactly the four-byte
 Linux result, including negative and truncated differences after seeking past
 EOF, while preserving all file state. Its independent host qualification
 passes 2,799 graph/boundary comparisons, 1,332 real Linux ioctl comparisons,
-72 protected-memory calls and ten compiled incorrect implementations. This
-standalone provider does not yet add a guest route or complete the Linux ioctl
-obligation. [Exact scope and retained evidence](docs/native-vfs-fionread-syscalls.md)
-remain separate from the full-target ledger.
+72 protected-memory calls and ten compiled incorrect implementations. The
+[common route and actual CPL3 integration](docs/native-vfs-fionread-integration.md)
+also pass 11,196 complete-root calls, 4,336 prior route checks and two compiled
+adapter controls. The identical ELF passes Linux and both PC/Q35 guests;
+the guests detect the compiled wrong-subtraction provider at their exact
+user-space byte comparison. Each positive guest executes 20 scenario ioctl
+calls, including 18 FIONREAD commands and two invalid-fd precedence checks.
+General faultable user copying and the full Linux ioctl obligation remain open.
 
 The completed [common VFS integration](docs/native-vfs-common-integration.md)
 qualifies the positional-v2 guest and retained scalar/vector paths on a frozen
@@ -416,6 +421,13 @@ locked 24- or 32-object profile and binds the same complete input and output
 at the final guest link. The source closure includes the external RWF patch;
 workers resolve the emulator before changing directories. The original gates,
 bounded exclusions and full-target obligations remain intact.
+
+After FIONREAD adds the twenty-first bounded syscall route, a separate frozen
+regression repeats all eleven prior guest suites and the full 31,650-call host
+campaign successfully. The common bundle contains 23 objects, and the common
+guest transport contains 25; exact admission counts and the existing controls remain
+checked. [Integration evidence](docs/native-vfs-fionread-integration.md) records
+the new source identities separately from the earlier composition checkpoint.
 
 ## Evidence and boundaries
 

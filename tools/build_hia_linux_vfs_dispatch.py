@@ -36,6 +36,7 @@ import vfs_dense_seek_syscall_support as seeking
 import vfs_status_flags_support as status_flags
 import vfs_dupfd_query_support as description_query
 import vfs_close_range_support as closing_range
+import vfs_fionread_support as readable_bytes
 
 SOURCE = ROOT / "src/x86_linux_vfs_dispatch.hepta"
 EXPORT = "native_linux_vfs_dispatch"
@@ -47,7 +48,8 @@ PROVIDERS = {"opening": (opening, "vfs_open_syscalls"),
              "seeking": (seeking, "vfs_dense_seek_syscalls"),
              "status_flags": (status_flags, "vfs_status_flags_syscalls"),
              "description_query": (description_query, "vfs_dupfd_query_syscalls"),
-             "closing_range": (closing_range, "vfs_close_range_syscalls")}
+             "closing_range": (closing_range, "vfs_close_range_syscalls"),
+             "fionread": (readable_bytes, "vfs_fionread_syscalls")}
 ADAPTERS = {"legacy_open": (ROOT / "src/x86_vfs_legacy_open.hepta", "native_vfs_legacy_open")}
 sha = strict.sha
 
@@ -140,7 +142,8 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
                   positional_vector2_current_offset=18446744073709551615,
                   positional_vector2_separate_bound_owner=True,
                   extended_arena_tail_preserved_by_original_routes=True,
-                  supported_syscalls=[0, 1, 2, 3, 8, 17, 18, 19, 20, 32, 33, 72, 77, 257, 292, 295, 296, 327, 328, 436],
+                  supported_syscalls=[0, 1, 2, 3, 8, 16, 17, 18, 19, 20, 32, 33, 72, 77, 257, 292, 295, 296, 327, 328, 436],
+                  ioctl_commands=[21531], other_ioctl_commands_errno=-95,
                   close_range_flags=[0, 4], close_range_unshare_errno=-95,
                   fcntl_commands=[0, 1, 2, 3, 4, 1027, 1030],
                   lseek_whence=[0, 1, 2, 3, 4], dense_file_seek_policy="all_bytes_below_size_are_data",
@@ -295,7 +298,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
         report.update(admit_and_link(core_compiler, output, [Path(p) for p in report["object_paths"]],
                                     exported, expected_object_sha256=expected))
         assert (report["prelink"]["objects"], report["prelink"]["records"],
-                report["prelink"]["relocations"]) == (22, 51, 35)
+                report["prelink"]["relocations"]) == (23, 53, 36)
         assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
         assert tool_ids == {name: dict(path=str(path), sha256=sha(path.read_bytes())) for name, path in tools.items()}
         assert subviews.validate_compiler(compiler.parent) == qualification

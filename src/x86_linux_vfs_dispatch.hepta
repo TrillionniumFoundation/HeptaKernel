@@ -14,6 +14,7 @@ import vfs_replace_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,t
 import vfs_dense_seek_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_status_flags_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_dupfd_query_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import vfs_fionread_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(request:mutbuf,arena:mutbuf,state:mutbuf)
   request_length:usize = buffer.len(request)
@@ -68,7 +69,11 @@ block number(number_q:mutbuf,number_a:mutbuf,number_s:mutbuf)
   positional_write:bool = compare.eq(nr,pwrite)
   positional:bool = bool.or(positional_read,positional_write)
   io_allowed:bool = bool.or(sequential,positional)
-  branch io_allowed io(number_q,number_a,number_s) vector_number(number_q,number_a,number_s,nr)
+  branch io_allowed io(number_q,number_a,number_s) ioctl_number(number_q,number_a,number_s,nr)
+block ioctl_number(ioctl_q:mutbuf,ioctl_a:mutbuf,ioctl_s:mutbuf,ioctl_nr:u64)
+  ioctl_value:u64 = const() {"value":16}
+  is_ioctl:bool = compare.eq(ioctl_nr,ioctl_value)
+  branch is_ioctl fionread(ioctl_q,ioctl_a,ioctl_s) vector_number(ioctl_q,ioctl_a,ioctl_s,ioctl_nr)
 block vector_number(vector_q:mutbuf,vector_a:mutbuf,vector_s:mutbuf,vector_nr:u64)
   readv:u64 = const() {"value":19}
   writev:u64 = const() {"value":20}
@@ -154,6 +159,20 @@ block io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)
   _ = loan.end(io_request)
   io_result:u64 = call(io_code) {"function":"unified_signed_u32"}
   ret(io_result)
+block fionread(fionread_q:mutbuf,fionread_a:mutbuf,fionread_s:mutbuf)
+  fionread_zero:usize = const() {"value":0}
+  fionread_request_size:usize = const() {"value":128}
+  fionread_user_size:usize = const() {"value":4096}
+  fionread_state_size:usize = const() {"value":8992}
+  fionread_request:readbuf = borrow.read_range(fionread_q,fionread_zero,fionread_request_size)
+  fionread_user:mutbuf = borrow.mut_range(fionread_a,fionread_zero,fionread_user_size)
+  fionread_state:mutbuf = borrow.mut_range(fionread_s,fionread_zero,fionread_state_size)
+  fionread_code:u32 = call(fionread_request,fionread_user,fionread_state) {"function":"vfs_fionread_syscalls"}
+  _ = loan.end(fionread_state)
+  _ = loan.end(fionread_user)
+  _ = loan.end(fionread_request)
+  fionread_result:u64 = call(fionread_code) {"function":"unified_signed_u32"}
+  ret(fionread_result)
 block vectored_shape(vector_shape_q:mutbuf,vector_shape_a:mutbuf,vector_shape_s:mutbuf)
   vector_shape_length:usize = buffer.len(vector_shape_a)
   vector_shape_minimum:usize = const() {"value":33264}

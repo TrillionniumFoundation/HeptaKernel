@@ -1,4 +1,4 @@
-name: Native positional-v2 calls through the common VFS entry
+name: Native common VFS positional-v2 and FIONREAD
 on:
   workflow_dispatch:
   push:
@@ -110,9 +110,17 @@ jobs:
             HEPTA_COMPILER=build/core-compiler/native-compiler \
             HEPTA_LINK_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core \
             HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler
+      - name: Compare the native FIONREAD route and complete root preservation
+        run: |
+          make test-hia-vfs-fionread-dispatch PYTHON=python3 \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Execute actual positional-v2 and legacy vector guests
         run: |
-          make test-guest-native-vfs-preadv2 test-guest-native-vfs-preadv test-guest-native-vfs-iovec PYTHON=python3 \
+          make test-guest-native-vfs-preadv2 test-guest-native-vfs-preadv test-guest-native-vfs-iovec \
+            test-guest-native-vfs-fionread PYTHON=python3 \
             HEPTA_COMPILER=build/core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler \
             HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler \
@@ -142,6 +150,8 @@ jobs:
             build/native-vfs-preadv2-guest/
             build/native-vfs-preadv-guest/
             build/native-vfs-iovec-guest/
+            build/native-vfs-fionread-dispatch/
+            build/native-vfs-fionread-guest/
             build/native-hia-view-prelink32/
             build/native-vfs-write-user-guest/
             build/native-vfs-dense-seek-guest/
