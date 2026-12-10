@@ -887,14 +887,20 @@ def controls(args, native, function, functions, output):
                          for name in (*build.PROVIDERS, *build.ADAPTERS)]
     vector_objects = native["iovec_provider_build"]
     assert len(vector_objects["object_paths"]) == len(vector_objects["object_sha256"]) == 4
-    assert objects[-6:-2] == [Path(path) for path in vector_objects["object_paths"]]
+    vector_start = 3 + len(build.PROVIDERS) + len(build.ADAPTERS)
+    assert objects[vector_start:vector_start + 4] == [Path(path) for path in vector_objects["object_paths"]]
     expected_objects += vector_objects["object_sha256"]
     positional_paths = native["preadv_added_object_paths"]
     positional_hashes = native["preadv_added_object_sha256"]
     assert len(positional_paths) == len(positional_hashes) == 2
-    assert objects[-2:] == [Path(path) for path in positional_paths]
+    assert objects[vector_start + 4:vector_start + 6] == [Path(path) for path in positional_paths]
     expected_objects += positional_hashes
-    assert len(objects) == 3 + len(build.PROVIDERS) + len(build.ADAPTERS) + 4 + 2
+    v2_paths = native["preadv2_added_object_paths"]
+    v2_hashes = native["preadv2_added_object_sha256"]
+    assert len(v2_paths) == len(v2_hashes) == 2
+    assert objects[vector_start + 6:] == [Path(path) for path in v2_paths]
+    expected_objects += v2_hashes
+    assert len(objects) == vector_start + 4 + 2 + 2
     assert [sha(path.read_bytes()) for path in objects] == expected_objects
     compiler = args.compiler_dir.resolve() / "compiler-rebuilt-2"
     rows, libraries = [], []

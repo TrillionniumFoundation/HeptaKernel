@@ -3,6 +3,7 @@ exports(native_linux_vfs_dispatch)
 import native_vfs_linked_io_dispatch(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import native_vfs_iovec_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import native_vfs_preadv_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_vfs_preadv2_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_open_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import native_vfs_legacy_open(mutbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import vfs_close_range_syscalls(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
@@ -22,13 +23,16 @@ block start(request:mutbuf,arena:mutbuf,state:mutbuf)
   arena_size:usize = const() {"value":4192}
   vector_arena_size:usize = const() {"value":33264}
   positional_vector_arena_size:usize = const() {"value":33272}
+  positional_vector2_arena_size:usize = const() {"value":33288}
   state_size:usize = const() {"value":9024}
   request_exact:bool = compare.eq(request_length,request_size)
   arena_exact:bool = compare.eq(arena_length,arena_size)
   vector_arena_exact:bool = compare.eq(arena_length,vector_arena_size)
   positional_vector_arena_exact:bool = compare.eq(arena_length,positional_vector_arena_size)
+  positional_vector2_arena_exact:bool = compare.eq(arena_length,positional_vector2_arena_size)
   original_arena_accepted:bool = bool.or(arena_exact,vector_arena_exact)
-  arena_accepted:bool = bool.or(original_arena_accepted,positional_vector_arena_exact)
+  previous_arena_accepted:bool = bool.or(original_arena_accepted,positional_vector_arena_exact)
+  arena_accepted:bool = bool.or(previous_arena_accepted,positional_vector2_arena_exact)
   state_exact:bool = compare.eq(state_length,state_size)
   request_arena_exact:bool = bool.and(request_exact,arena_accepted)
   all_exact:bool = bool.and(request_arena_exact,state_exact)
@@ -78,7 +82,14 @@ block positional_vector_number(pvector_q:mutbuf,pvector_a:mutbuf,pvector_s:mutbu
   is_preadv:bool = compare.eq(pvector_nr,preadv)
   is_pwritev:bool = compare.eq(pvector_nr,pwritev)
   is_positional_vector:bool = bool.or(is_preadv,is_pwritev)
-  branch is_positional_vector positional_vectored_shape(pvector_q,pvector_a,pvector_s) open_number(pvector_q,pvector_a,pvector_s,pvector_nr)
+  branch is_positional_vector positional_vectored_shape(pvector_q,pvector_a,pvector_s) positional_vector2_number(pvector_q,pvector_a,pvector_s,pvector_nr)
+block positional_vector2_number(pvector2_q:mutbuf,pvector2_a:mutbuf,pvector2_s:mutbuf,pvector2_nr:u64)
+  preadv2:u64 = const() {"value":327}
+  pwritev2:u64 = const() {"value":328}
+  is_preadv2:bool = compare.eq(pvector2_nr,preadv2)
+  is_pwritev2:bool = compare.eq(pvector2_nr,pwritev2)
+  is_positional_vector2:bool = bool.or(is_preadv2,is_pwritev2)
+  branch is_positional_vector2 positional_vectored2_shape(pvector2_q,pvector2_a,pvector2_s) open_number(pvector2_q,pvector2_a,pvector2_s,pvector2_nr)
 block open_number(open_q:mutbuf,open_a:mutbuf,open_s:mutbuf,open_nr:u64)
   openat:u64 = const() {"value":257}
   is_open:bool = compare.eq(open_nr,openat)
@@ -162,16 +173,32 @@ block vectored(vectored_q:mutbuf,vectored_a:mutbuf,vectored_s:mutbuf)
 block positional_vectored_shape(pvector_shape_q:mutbuf,pvector_shape_a:mutbuf,pvector_shape_s:mutbuf)
   pvector_shape_length:usize = buffer.len(pvector_shape_a)
   pvector_shape_required:usize = const() {"value":33272}
-  pvector_shape_ok:bool = compare.eq(pvector_shape_length,pvector_shape_required)
+  pvector_shape_ok:bool = compare.ge(pvector_shape_length,pvector_shape_required)
   branch pvector_shape_ok positional_vectored(pvector_shape_q,pvector_shape_a,pvector_shape_s) malformed()
 block positional_vectored(pvectored_q:mutbuf,pvectored_a:mutbuf,pvectored_s:mutbuf)
   pvectored_zero:usize = const() {"value":0}
   pvectored_request_size:usize = const() {"value":224}
+  pvectored_arena_size:usize = const() {"value":33272}
   pvectored_request:readbuf = borrow.read_range(pvectored_q,pvectored_zero,pvectored_request_size)
-  pvectored_code:u32 = call(pvectored_request,pvectored_a,pvectored_s) {"function":"native_vfs_preadv_syscalls"}
+  pvectored_arena:mutbuf = borrow.mut_range(pvectored_a,pvectored_zero,pvectored_arena_size)
+  pvectored_code:u32 = call(pvectored_request,pvectored_arena,pvectored_s) {"function":"native_vfs_preadv_syscalls"}
+  _ = loan.end(pvectored_arena)
   _ = loan.end(pvectored_request)
   pvectored_result:u64 = call(pvectored_code) {"function":"unified_signed_u32"}
   ret(pvectored_result)
+block positional_vectored2_shape(pvector2_shape_q:mutbuf,pvector2_shape_a:mutbuf,pvector2_shape_s:mutbuf)
+  pvector2_shape_length:usize = buffer.len(pvector2_shape_a)
+  pvector2_shape_required:usize = const() {"value":33288}
+  pvector2_shape_ok:bool = compare.eq(pvector2_shape_length,pvector2_shape_required)
+  branch pvector2_shape_ok positional_vectored2(pvector2_shape_q,pvector2_shape_a,pvector2_shape_s) malformed()
+block positional_vectored2(pvectored2_q:mutbuf,pvectored2_a:mutbuf,pvectored2_s:mutbuf)
+  pvectored2_zero:usize = const() {"value":0}
+  pvectored2_request_size:usize = const() {"value":224}
+  pvectored2_request:readbuf = borrow.read_range(pvectored2_q,pvectored2_zero,pvectored2_request_size)
+  pvectored2_code:u32 = call(pvectored2_request,pvectored2_a,pvectored2_s) {"function":"native_vfs_preadv2_syscalls"}
+  _ = loan.end(pvectored2_request)
+  pvectored2_result:u64 = call(pvectored2_code) {"function":"unified_signed_u32"}
+  ret(pvectored2_result)
 block opening(opening_q:mutbuf,opening_a:mutbuf,opening_s:mutbuf)
   opening_zero:usize = const() {"value":0}
   opening_request_size:usize = const() {"value":224}

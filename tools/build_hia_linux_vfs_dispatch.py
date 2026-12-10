@@ -19,6 +19,7 @@ import bootstrap_hia_link_disjoint as disjoint
 import build_hia_vfs_linked_io as strict
 import build_hia_vfs_iovec as vectors
 import build_hia_vfs_preadv as positional_vectors
+import build_hia_vfs_preadv2 as positional_vectors2
 from hia_object_snapshot import sealed_objects, verify_originals
 from hia_link_scalar_support import elf, gate_call
 from hia_view_prelink24 import (load_gate as load_unified_gate,
@@ -105,13 +106,19 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
                   exported=exported, production=router_source is None and not symbol_suffix,
                   router_control=router_source is not None, symbol_suffix=symbol_suffix,
                   external_buffers_must_be_disjoint=True, root_sizes=[224, 4192, 9024],
-                  additional_arena_sizes=[vectors.ARENA_SIZE, positional_vectors.ARENA_SIZE],
+                  additional_arena_sizes=[vectors.ARENA_SIZE, positional_vectors.ARENA_SIZE,
+                                          positional_vectors2.ARENA_SIZE],
                   iovec_root_sizes=[224, vectors.ARENA_SIZE, 9024],
                   preadv_root_sizes=[224, positional_vectors.ARENA_SIZE, 9024],
+                  preadv2_root_sizes=[224, positional_vectors2.ARENA_SIZE, 9024],
                   iovec_exact_subview_in_larger_arena=True,
+                  preadv_exact_subview_in_larger_arena=True,
                   positional_vector_offset_register="r10", positional_vector_r8_ignored=True,
+                  positional_vector2_flags_register="r9-low32",
+                  positional_vector2_current_offset=18446744073709551615,
+                  positional_vector2_separate_bound_owner=True,
                   extended_arena_tail_preserved_by_original_routes=True,
-                  supported_syscalls=[0, 1, 2, 3, 8, 17, 18, 19, 20, 32, 33, 72, 77, 257, 292, 295, 296, 436],
+                  supported_syscalls=[0, 1, 2, 3, 8, 17, 18, 19, 20, 32, 33, 72, 77, 257, 292, 295, 296, 327, 328, 436],
                   close_range_flags=[0, 4], close_range_unshare_errno=-95,
                   fcntl_commands=[0, 1, 2, 3, 4, 1027, 1030],
                   lseek_whence=[0, 1, 2, 3, 4], dense_file_seek_policy="all_bytes_below_size_are_data",
@@ -134,6 +141,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
                  *(path for path, _ in ADAPTERS.values()),
                  *vectors.source_paths(),
                  *positional_vectors.source_paths(),
+                 *positional_vectors2.source_paths(),
                  *ROOT.glob("compatibility/*toolchain-lock.json")}
         bindings = {name: module.binding() for name, (module, _) in PROVIDERS.items()}
         for module, _ in PROVIDERS.values():
@@ -226,6 +234,34 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
             report["preadv_added_object_paths"].append(row["path"])
             report["preadv_added_object_sha256"].append(row["object_sha256"])
         save()
+        positional2_objects = positional_vectors2.build_objects(
+            disjoint_compiler, views_compiler, core_compiler, output / "preadv2-providers")
+        assert positional2_objects["production"] and positional2_objects["production_provider_bodies_unchanged"]
+        assert positional2_objects["owner_is_new_version"] and positional2_objects["original_owner_module_unchanged"]
+        assert positional2_objects["required_imports"] == ["vfs_exec_io_syscalls"]
+        assert len(positional2_objects["object_paths"]) == len(positional2_objects["object_sha256"]) == 4
+        # The RWF adapter owns a new, separately named owner. It reuses only
+        # the unchanged iovec and positional RAM exports; old routes retain
+        # their original owner definition and canonical transaction contract.
+        reused2 = {}
+        for name, original_objects in (("iovec", vector_objects), ("ram", positional_objects)):
+            old, new = original_objects["objects"][name], positional2_objects["objects"][name]
+            assert Path(old["path"]).read_bytes() == Path(new["path"]).read_bytes()
+            assert old["object_sha256"] == new["object_sha256"]
+            reused2[name] = dict(linked_path=old["path"], independently_compiled_path=new["path"],
+                                 object_sha256=old["object_sha256"], exact_object_bytes_equal=True)
+        report["preadv2_provider_build"] = positional2_objects
+        report["preadv2_reused_providers"] = reused2
+        report["preadv2_added_object_paths"] = []
+        report["preadv2_added_object_sha256"] = []
+        for name in ("adapter", "owner"):
+            row = positional2_objects["objects"][name]
+            report["objects"]["preadv2_" + name] = row
+            report["object_paths"].append(row["path"])
+            expected.append(row["object_sha256"])
+            report["preadv2_added_object_paths"].append(row["path"])
+            report["preadv2_added_object_sha256"].append(row["object_sha256"])
+        save()
         source = SOURCE.read_bytes() if router_source is None else bytes(router_source)
         if symbol_suffix:
             source = re.sub(rb"\b" + EXPORT.encode() + rb"\b", exported.encode(), source)
@@ -238,7 +274,7 @@ def build_bundle(compiler, views_compiler, core_compiler, output, *,
         report.update(admit_and_link(core_compiler, output, [Path(p) for p in report["object_paths"]],
                                     exported, expected_object_sha256=expected))
         assert (report["prelink"]["objects"], report["prelink"]["records"],
-                report["prelink"]["relocations"]) == (20, 44, 28)
+                report["prelink"]["relocations"]) == (22, 51, 35)
         assert frozen == {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
         assert tool_ids == {name: dict(path=str(path), sha256=sha(path.read_bytes())) for name, path in tools.items()}
         assert subviews.validate_compiler(compiler.parent) == qualification
