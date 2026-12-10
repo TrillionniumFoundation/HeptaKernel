@@ -23,7 +23,7 @@ import guest_file_reexec_scenario as scenario
 from build_guest_open import sha, symbols, compile_object
 from native_guest_return import check_boot
 from test_guest_file_exec_native_return import parse, preserve_component, source_changes, write_report
-from test_guest_native_vfs_return import SEEDS, HIGH, retained, trace_events
+from test_guest_native_vfs_return import SEEDS, HIGH, retained, trace_events, resolve_qemu
 from test_guest_native_syscall_setup import msr_snapshot
 from test_vfs_exec_vectors_native import stack_model
 from test_x86_user_return_frame import model as frame_model, CAPTURE, RESTORED, U64
@@ -408,6 +408,7 @@ def main():
     ap.add_argument('--qemu', required=True)
     ap.add_argument('--output', type=Path, required=True)
     args = ap.parse_args()
+    args.qemu = resolve_qemu(args.qemu)
     os.chdir(ROOT)
     core, kernel, terminal = args.compiler.resolve(), args.kernel_compiler_dir.resolve(), args.return_compiler_dir.resolve()
     output = args.output.resolve()
@@ -423,7 +424,7 @@ def main():
         return_compiler=validate_return(terminal), qemu=run(args.qemu, '--version').decode().splitlines()[0],
         commands=[], native_sysret_claimed=False, repeated_successful_exec_claimed=False,
         remaining_assembly='bootstrap, capture/layout adapter, bounded loader coordination and independent observations')
-    env = dict(os.environ, HEPTAKERNEL_RETURN_QEMU=str(Path(args.qemu).resolve()),
+    env = dict(os.environ, HEPTAKERNEL_RETURN_QEMU=args.qemu,
                HEPTAKERNEL_RETURN_RECORDS=str(raw))
     try:
         report['legacy_regression'] = legacy_regression(core, kernel, args.qemu, output)

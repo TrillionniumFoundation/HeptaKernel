@@ -22,7 +22,7 @@ import guest_file_exec_scenario as scenario
 from build_guest_open import sha, symbols, text_section, compile_object
 from native_guest_return import check_boot
 from test_x86_user_return_frame import model as frame_model, CAPTURE, RESTORED, U64
-from test_guest_native_vfs_return import (SEEDS, HIGH, retained, trace_events,
+from test_guest_native_vfs_return import (SEEDS, HIGH, retained, trace_events, resolve_qemu,
                                         frozen_inputs as vfs_inputs)
 from test_guest_native_syscall_setup import msr_snapshot
 from tools.bootstrap_hia_kernel import validate_compiler as validate_kernel
@@ -441,7 +441,9 @@ def main():
     ap.add_argument('--qemu', required=True)
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--vectors', action='store_true')
-    args = ap.parse_args(); os.chdir(ROOT)
+    args = ap.parse_args()
+    args.qemu = resolve_qemu(args.qemu)
+    os.chdir(ROOT)
     core, kernel, terminal = args.compiler.resolve(), args.kernel_compiler_dir.resolve(), args.return_compiler_dir.resolve()
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=False)
     raw = output / 'raw'; raw.mkdir()
@@ -454,7 +456,7 @@ def main():
                   return_compiler=validate_return(terminal), qemu=run(args.qemu,'--version').decode().splitlines()[0],
                   commands=[], native_sysret_claimed=False,
                   remaining_assembly='bootstrap, capture/layout adapter, bounded loader coordination and independent observations')
-    env = dict(os.environ, HEPTAKERNEL_RETURN_QEMU=str(Path(args.qemu).resolve()),
+    env = dict(os.environ, HEPTAKERNEL_RETURN_QEMU=args.qemu,
                HEPTAKERNEL_RETURN_RECORDS=str(raw))
     try:
         report['legacy_exec_regression'] = old_exec_images(core, kernel, args.qemu, output)

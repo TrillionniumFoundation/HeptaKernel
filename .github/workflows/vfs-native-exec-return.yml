@@ -20,6 +20,7 @@ on:
       - 'tests/test_guest_native_*.py'
       - 'tests/native_guest_*.py'
       - 'tests/qemu_native_return_capture.py'
+      - 'tests/test_qemu_return_launcher.py'
       - 'tests/test_x86_user_return_frame.py'
       - 'tests/test_boot.py'
       - 'tests/test_pmm_multi_arena.py'
@@ -50,6 +51,7 @@ on:
       - 'tests/test_guest_native_*.py'
       - 'tests/native_guest_*.py'
       - 'tests/qemu_native_return_capture.py'
+      - 'tests/test_qemu_return_launcher.py'
       - 'tests/test_x86_user_return_frame.py'
       - 'tests/test_boot.py'
       - 'tests/test_pmm_multi_arena.py'
@@ -93,6 +95,8 @@ jobs:
           persist-credentials: false
       - name: Trust the checked out workspace for source receipts
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Verify executable selection and debug-recording launcher
+        run: python3 -I -S -B tests/test_qemu_return_launcher.py
       - name: Reproduce all three separately locked compilers
         run: |
           python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ci-core-compiler

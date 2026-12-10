@@ -51,6 +51,14 @@ def run(*args, **kwargs):
                           timeout=300, **kwargs).stdout
 
 
+def resolve_qemu(command):
+    """Bind the same executable subprocess would select, including PATH names."""
+    executable = shutil.which(str(command))
+    if executable is None:
+        raise FileNotFoundError('QEMU executable is unavailable: ' + str(command))
+    return str(Path(executable).resolve(strict=True))
+
+
 def retained(command, out, label, env=None):
     result = subprocess.run([str(x) for x in command], capture_output=True, timeout=600, env=env)
     (out / (label + '.stdout')).write_bytes(result.stdout)
@@ -386,6 +394,7 @@ def main():
     ap.add_argument('--qemu', required=True)
     ap.add_argument('--output', type=Path, required=True)
     args = ap.parse_args()
+    args.qemu = resolve_qemu(args.qemu)
     os.chdir(ROOT)
     out = args.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     raw_directory = out / 'raw'; raw_directory.mkdir()
@@ -399,7 +408,7 @@ def main():
                   return_compiler=validate_return(terminal), qemu=run(args.qemu, '--version').decode().splitlines()[0],
                   commands=[], components={}, native_sysret_claimed=False,
                   remaining_assembly=['32-bit bootstrap', 'raw register capture and coordination', 'independent observation'])
-    env = dict(os.environ, HEPTAKERNEL_RETURN_QEMU=str(Path(args.qemu).resolve()),
+    env = dict(os.environ, HEPTAKERNEL_RETURN_QEMU=args.qemu,
                HEPTAKERNEL_RETURN_RECORDS=str(raw_directory))
     wrapper = ROOT / 'tests/qemu_native_return_capture.py'
     try:

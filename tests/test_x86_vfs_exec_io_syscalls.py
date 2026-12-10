@@ -16,7 +16,6 @@ import shutil
 import struct
 import subprocess
 import sys
-import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
@@ -347,33 +346,45 @@ def linux_order_child(shared):
         cases.append(dict(group='inclusive-numeric-end-before-cursor-overflow',nr=nr,
           append=append,cursor=cursor,address=address,count=count,mode=3,badfd=False))
     rows=[]
-    with tempfile.TemporaryDirectory(prefix='hepta-io-order-v2-')as temporary:
-        path=Path(temporary)/'regular-file'
-        for index,case in enumerate(cases):
+    for index,case in enumerate(cases):
+        # The signed-limit cases need shmem's full loff_t seek range.  An
+        # arbitrary TMPDIR filesystem can reject the setup lseek at its own
+        # s_maxbytes before either I/O implementation is reached.  Reopen the
+        # memfd to give the oracle its actual read/write mode and O_APPEND;
+        # dup alone would retain the creation descriptor's O_RDWR access.
+        with contextlib.ExitStack() as descriptors:
             model=layout(mode=case['mode'],append=case['append'],cursor=case['cursor'])
             state=state_of(model);backing=bytes(model.inodes[0][2][:model.inodes[0][1]])
-            path.write_bytes(backing)
-            fd=os.open(path,(case['mode']-1)|case['append']);alias=os.dup(fd)
-            try:
-                assert raw(8,fd,case['cursor'],0)==case['cursor']
-                logical_fd=U64 if case['badfd']else 0
-                request=saved(case['nr'],logical_fd,case['address'],case['count'])
-                native,after_user,after_state=invoke(fn,request,PAGE,state)
-                memory=C.create_string_buffer(PAGE,4096)
-                address=C.addressof(memory)if case['address']==BASE else case['address']
-                linux=raw(case['nr'],U64 if case['badfd']else fd,address,case['count'])
-                assert native==linux,(index,case,native,linux)
-                assert native<=0 and(after_user,after_state)==(PAGE,state)
-                assert memory.raw==PAGE and path.read_bytes()==backing
-                assert raw(8,fd,0,1)==raw(8,alias,0,1)==case['cursor']
-                rows.append(dict(case,origin='historical-audit'if index<historical_count else'new-boundary',
-                  request_hex=request.hex(),hia_result=native,linux_result=linux,
-                  state_before_sha256=sha(state),state_after_sha256=sha(after_state),
-                  user_before_sha256=sha(PAGE),user_after_sha256=sha(after_user),
-                  raw_linux_user_sha256=sha(memory.raw),backing_sha256=sha(backing),
-                  shared_cursor_after=case['cursor'],pin32_unchanged=True))
-            finally:os.close(alias);os.close(fd)
+            backing_fd=os.memfd_create('hepta-io-order-v2',os.MFD_CLOEXEC)
+            descriptors.callback(os.close,backing_fd)
+            assert os.pwrite(backing_fd,backing,0)==len(backing)
+            flags=(case['mode']-1)|case['append']
+            fd=os.open('/proc/self/fd/'+str(backing_fd),flags|os.O_CLOEXEC)
+            descriptors.callback(os.close,fd)
+            alias=os.dup(fd);descriptors.callback(os.close,alias)
+            observed_flags=raw(72,fd,3,0)
+            assert observed_flags>=0 and observed_flags&(os.O_ACCMODE|os.O_APPEND)==flags
+            assert raw(8,fd,case['cursor'],0)==case['cursor'],(index,case,'memfd cursor setup')
+            logical_fd=U64 if case['badfd']else 0
+            request=saved(case['nr'],logical_fd,case['address'],case['count'])
+            native,after_user,after_state=invoke(fn,request,PAGE,state)
+            memory=C.create_string_buffer(PAGE,4096)
+            address=C.addressof(memory)if case['address']==BASE else case['address']
+            linux=raw(case['nr'],U64 if case['badfd']else fd,address,case['count'])
+            assert native==linux,(index,case,native,linux)
+            assert native<=0 and(after_user,after_state)==(PAGE,state)
+            assert memory.raw==PAGE and os.pread(backing_fd,len(backing)+1,0)==backing
+            assert os.fstat(backing_fd).st_size==len(backing)
+            assert raw(8,fd,0,1)==raw(8,alias,0,1)==case['cursor']
+            rows.append(dict(case,origin='historical-audit'if index<historical_count else'new-boundary',
+              request_hex=request.hex(),hia_result=native,linux_result=linux,
+              state_before_sha256=sha(state),state_after_sha256=sha(after_state),
+              user_before_sha256=sha(PAGE),user_after_sha256=sha(after_user),
+              raw_linux_user_sha256=sha(memory.raw),backing_sha256=sha(backing),
+              linux_access_mode=observed_flags&os.O_ACCMODE,linux_append=bool(observed_flags&os.O_APPEND),
+              shared_cursor_after=case['cursor'],pin32_unchanged=True))
     print(json.dumps(dict(status='PASS',linux_release=os.uname().release,
+      linux_backing='memfd-shmem',descriptor_access_and_append_verified=True,
       actual_native_calls=len(rows),actual_linux_io_calls=len(rows),differential_mismatches=0,
       historical_audit_cases=historical_count,new_inclusive_end_cases=len(rows)-historical_count,
       rows=rows,complete_before_after_hashes=True,all_file_user_state_and_cursor_bytes_unchanged=True,
