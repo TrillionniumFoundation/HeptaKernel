@@ -92,6 +92,13 @@ jobs:
             QEMU=/usr/bin/qemu-system-x86_64 \
             QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             NATIVE_EXT2_VFS_SYSCALL_OUTPUT=build/ext2-vfs-syscall-guest
+      - name: Qualify native ELF metadata publication
+        run: |
+          make test-native-elf64-load-metadata \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            NATIVE_ELF64_LOAD_METADATA_OUTPUT=build/elf64-load-metadata-host
       - name: Qualify the HIA resident VFS bridge on host and through CPL3
         run: |
           make test-native-ext2-vfs-bridge-host test-native-ext2-vfs-bridge \
@@ -118,5 +125,6 @@ jobs:
             build/ext2-vfs-syscall-guest/
             build/ext2-vfs-bridge-host/
             build/ext2-vfs-bridge-guest/
+            build/elf64-load-metadata-host/
           if-no-files-found: error
           retention-days: 7

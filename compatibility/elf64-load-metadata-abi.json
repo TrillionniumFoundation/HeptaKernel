@@ -1,0 +1,68 @@
+{
+  "arguments": [
+    "image:readbuf",
+    "reply:mutbuf",
+    "scratch:mutbuf"
+  ],
+  "at_phdr_computed": false,
+  "export": "elf64_load_metadata",
+  "failure_publication": "reply and scratch unchanged",
+  "input_immutable": true,
+  "phoff_is_file_offset": true,
+  "placement_policy": "caller maps phoff to a virtual address only after proving the relevant file range is contained in the selected PT_LOAD; current disk-exec fixture restricts two one-page PT_LOAD segments",
+  "profile": "hepta.hia.program.link-views.v1",
+  "reply_bytes": 32,
+  "reply_fields": [
+    {
+      "encoding": "little-endian",
+      "name": "entry",
+      "offset": 0,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "phoff",
+      "offset": 8,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "phentsize",
+      "offset": 16,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "phnum",
+      "offset": 24,
+      "type": "u64"
+    }
+  ],
+  "result": "u32",
+  "retained_admission": {
+    "body_bytes": 20013,
+    "body_sha256": "9735ed182a87e52ea133de1ae8a79866f8e96ea57406c917b355fd9bc82f4364",
+    "private_entry": "elf64_metadata_admit",
+    "source": "src/elf64_load_segments.hepta",
+    "source_sha256": "0e553469db062e70bda7b11e3e9a758c3c111fbff8b881260bce4a5ceca63a6a",
+    "transformation": "drop Core profile header; rename only first function definition; preserve all remaining body bytes"
+  },
+  "root_ownership": "caller holds physically disjoint resident image/reply/scratch roots for the complete synchronous call",
+  "runtime_qualified": false,
+  "schema": "heptakernel.elf64-load-metadata-abi.v1",
+  "scope": "static ELF admission and header metadata publication; no page ownership, mapping, or process replacement",
+  "scratch": "any length; passed unchanged to retained admission, never written",
+  "source": "src/elf64_load_metadata.hepta",
+  "source_sha256": "d43ba3291340e7302dd6b0925e5884a48ff78bde3a4abc35977a45d3bd207014",
+  "status": {
+    "bad_reply_length": 32,
+    "elf_refusal": "unchanged elf64_load_segments u32 status",
+    "success": 0
+  },
+  "validation_order": [
+    "exact reply length 32",
+    "complete retained ELF admission",
+    "read admitted header fields",
+    "publish all 32 reply bytes"
+  ]
+}
