@@ -1,0 +1,105 @@
+name: Native ext2 disk files through actual VFS syscalls
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-ext2-*"]
+    paths:
+      - .github/workflows/native-ext2-vfs-syscall.yml
+      - Makefile
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+  pull_request:
+    paths:
+      - .github/workflows/native-ext2-vfs-syscall.yml
+      - Makefile
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-ext2-vfs-syscall:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/ext2-syscall-environment
+          git rev-parse HEAD > build/ext2-syscall-environment/source-commit.txt
+          qemu-system-x86_64 --version > build/ext2-syscall-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-syscall-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-syscall-environment/packages.txt
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ext2-syscall-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ext2-syscall-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-frame-compiler
+      - name: Read actual ext2 files through CPL3 syscalls
+        run: |
+          make test-native-ext2-vfs-syscall \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_EXT2_VFS_SYSCALL_OUTPUT=build/ext2-vfs-syscall-guest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ext2-vfs-syscall-${{ github.sha }}
+          include-hidden-files: true
+          path: |
+            build/ext2-syscall-environment/
+            build/ext2-syscall-*-compiler/
+            build/ext2-vfs-syscall-guest/
+          if-no-files-found: error
+          retention-days: 7
