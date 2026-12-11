@@ -1,0 +1,113 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(s1_snapshot:u64,s1_snapshot_bytes:u64,s1_first_sector:u64,s1_sector_count:u64,s1_poll_budget:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(s1_snapshot:u64,s1_snapshot_bytes:u64,s1_first_sector:u64,s1_sector_count:u64,s1_poll_budget:u64)
+  s1_expected:u64 = const() {"value":8388608}
+  s1_maximum:u64 = const() {"value":16384}
+  s1_sector_bytes:u64 = const() {"value":512}
+  s1_maximum_polls:u64 = const() {"value":1000000}
+  s1_zero:u64 = const() {"value":0}
+  s1_address_ok:bool = compare.eq(s1_snapshot,s1_expected)
+  s1_count_nonzero:bool = compare.gt(s1_sector_count,s1_zero)
+  s1_count_bounded:bool = compare.le(s1_sector_count,s1_maximum)
+  s1_size:u64 = int.mul.wrap(s1_sector_count,s1_sector_bytes)
+  s1_length_ok:bool = compare.eq(s1_snapshot_bytes,s1_size)
+  s1_poll_nonzero:bool = compare.gt(s1_poll_budget,s1_zero)
+  s1_poll_bounded:bool = compare.le(s1_poll_budget,s1_maximum_polls)
+  s1_first_ok:bool = bool.and(s1_address_ok,s1_count_nonzero)
+  s1_second_ok:bool = bool.and(s1_count_bounded,s1_length_ok)
+  s1_third_ok:bool = bool.and(s1_poll_nonzero,s1_poll_bounded)
+  s1_first_two:bool = bool.and(s1_first_ok,s1_second_ok)
+  s1_shape_ok:bool = bool.and(s1_first_two,s1_third_ok)
+  branch s1_shape_ok extent(s1_first_sector,s1_sector_count,s1_poll_budget) invalid()
+block extent(s2_extent_first:u64,s2_extent_count:u64,s2_extent_budget:u64)
+  s2_limit:u64 = const() {"value":18446744073709551615}
+  s2_available:u64 = int.sub.wrap(s2_limit,s2_extent_first)
+  s2_fits:bool = compare.le(s2_extent_count,s2_available)
+  branch s2_fits initialize(s2_extent_first,s2_extent_count,s2_extent_budget) invalid()
+block initialize(s3_init_first:u64,s3_init_count:u64,s3_init_budget:u64)
+  s3_op:u64 = const() {"value":0}
+  s3_ctx:u64 = const() {"value":5242880}
+  s3_ctx_bytes:u64 = const() {"value":256}
+  s3_dma:u64 = const() {"value":4194304}
+  s3_dma_bytes:u64 = const() {"value":36864}
+  s3_sector:u64 = const() {"value":0}
+  s3_initialized:u64 = call(s3_op,s3_ctx,s3_ctx_bytes,s3_dma,s3_dma_bytes,s3_sector) {"function":"snapshot_block_driver"}
+  s3_success:bool = compare.eq(s3_initialized,s3_op)
+  branch s3_success capacity(s3_init_first,s3_init_count,s3_init_budget) done(s3_initialized)
+block capacity(s4_cap_first:u64,s4_cap_count:u64,s4_cap_budget:u64)
+  s4_capacity_offset:u64 = const() {"value":80}
+  s4_capacity_sectors:u64 = call(s4_capacity_offset) {"function":"ctx_read"}
+  s4_end_sector:u64 = int.add.wrap(s4_cap_first,s4_cap_count)
+  s4_capacity_ok:bool = compare.le(s4_end_sector,s4_capacity_sectors)
+  s4_first_index:u64 = const() {"value":0}
+  branch s4_capacity_ok next_sector(s4_cap_first,s4_cap_count,s4_cap_budget,s4_first_index) invalid()
+block next_sector(s5_next_first:u64,s5_next_count:u64,s5_next_budget:u64,s5_next_index:u64)
+  s5_more:bool = compare.lt(s5_next_index,s5_next_count)
+  branch s5_more submit(s5_next_first,s5_next_count,s5_next_budget,s5_next_index) complete()
+block submit(s6_submit_first:u64,s6_submit_count:u64,s6_submit_budget:u64,s6_submit_index:u64)
+  s6_op:u64 = const() {"value":1}
+  s6_ctx:u64 = const() {"value":5242880}
+  s6_ctx_bytes:u64 = const() {"value":256}
+  s6_dma:u64 = const() {"value":4194304}
+  s6_dma_bytes:u64 = const() {"value":36864}
+  s6_sector:u64 = int.add.wrap(s6_submit_first,s6_submit_index)
+  s6_submitted:u64 = call(s6_op,s6_ctx,s6_ctx_bytes,s6_dma,s6_dma_bytes,s6_sector) {"function":"snapshot_block_driver"}
+  s6_zero:u64 = const() {"value":0}
+  s6_success:bool = compare.eq(s6_submitted,s6_zero)
+  branch s6_success poll(s6_submit_first,s6_submit_count,s6_submit_budget,s6_submit_index,s6_zero) done(s6_submitted)
+block poll(s7_poll_first:u64,s7_poll_count:u64,s7_poll_budget:u64,s7_poll_index:u64,s7_poll_attempt:u64)
+  s7_more:bool = compare.lt(s7_poll_attempt,s7_poll_budget)
+  branch s7_more poll_device(s7_poll_first,s7_poll_count,s7_poll_budget,s7_poll_index,s7_poll_attempt) timed_out()
+block poll_device(s8_device_first:u64,s8_device_count:u64,s8_device_budget:u64,s8_device_index:u64,s8_device_attempt:u64)
+  s8_op:u64 = const() {"value":3}
+  s8_ctx:u64 = const() {"value":5242880}
+  s8_ctx_bytes:u64 = const() {"value":256}
+  s8_dma:u64 = const() {"value":4194304}
+  s8_dma_bytes:u64 = const() {"value":36864}
+  s8_zero:u64 = const() {"value":0}
+  s8_polled:u64 = call(s8_op,s8_ctx,s8_ctx_bytes,s8_dma,s8_dma_bytes,s8_zero) {"function":"snapshot_block_driver"}
+  s8_pending:bool = compare.eq(s8_polled,s8_zero)
+  branch s8_pending repoll(s8_device_first,s8_device_count,s8_device_budget,s8_device_index,s8_device_attempt) observed(s8_device_first,s8_device_count,s8_device_budget,s8_device_index,s8_polled)
+block repoll(s9_repoll_first:u64,s9_repoll_count:u64,s9_repoll_budget:u64,s9_repoll_index:u64,s9_repoll_attempt:u64)
+  s9_one:u64 = const() {"value":1}
+  s9_next_attempt:u64 = int.add.wrap(s9_repoll_attempt,s9_one)
+  jump poll(s9_repoll_first,s9_repoll_count,s9_repoll_budget,s9_repoll_index,s9_next_attempt)
+block observed(s10_observed_first:u64,s10_observed_count:u64,s10_observed_budget:u64,s10_observed_index:u64,s10_observed_result:u64)
+  s10_one:u64 = const() {"value":1}
+  s10_completed:bool = compare.eq(s10_observed_result,s10_one)
+  s10_first_byte:u64 = const() {"value":0}
+  branch s10_completed copy_word(s10_observed_first,s10_observed_count,s10_observed_budget,s10_observed_index,s10_first_byte) done(s10_observed_result)
+block copy_word(s11_copy_first:u64,s11_copy_count:u64,s11_copy_budget:u64,s11_copy_index:u64,s11_copy_offset:u64)
+  s11_width:u64 = const() {"value":512}
+  s11_more:bool = compare.lt(s11_copy_offset,s11_width)
+  branch s11_more transfer(s11_copy_first,s11_copy_count,s11_copy_budget,s11_copy_index,s11_copy_offset) copied(s11_copy_first,s11_copy_count,s11_copy_budget,s11_copy_index)
+block transfer(s12_transfer_first:u64,s12_transfer_count:u64,s12_transfer_budget:u64,s12_transfer_index:u64,s12_transfer_offset:u64)
+  s12_payload:u64 = const() {"value":4227584}
+  s12_snapshot:u64 = const() {"value":8388608}
+  s12_width:u64 = const() {"value":512}
+  s12_source:u64 = int.add.wrap(s12_payload,s12_transfer_offset)
+  s12_destination_base:u64 = int.mul.wrap(s12_transfer_index,s12_width)
+  s12_destination_offset:u64 = int.add.wrap(s12_destination_base,s12_transfer_offset)
+  s12_destination:u64 = int.add.wrap(s12_snapshot,s12_destination_offset)
+  s12_word:u32 = x86.mmio.read32(s12_source)
+  _ = x86.mmio.write32(s12_destination,s12_word)
+  s12_step:u64 = const() {"value":4}
+  s12_next_offset:u64 = int.add.wrap(s12_transfer_offset,s12_step)
+  jump copy_word(s12_transfer_first,s12_transfer_count,s12_transfer_budget,s12_transfer_index,s12_next_offset)
+block copied(s13_copied_first:u64,s13_copied_count:u64,s13_copied_budget:u64,s13_copied_index:u64)
+  s13_one:u64 = const() {"value":1}
+  s13_next_index:u64 = int.add.wrap(s13_copied_index,s13_one)
+  jump next_sector(s13_copied_first,s13_copied_count,s13_copied_budget,s13_next_index)
+block complete()
+  s14_success:u64 = const() {"value":0}
+  ret(s14_success)
+block invalid()
+  s15_invalid:u64 = const() {"value":18446744073709551594}
+  ret(s15_invalid)
+block timed_out()
+  s16_timeout:u64 = const() {"value":18446744073709551506}
+  ret(s16_timeout)
+block done(s17_result:u64)
+  ret(s17_result)
+end
