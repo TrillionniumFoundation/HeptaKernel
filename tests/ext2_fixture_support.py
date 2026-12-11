@@ -110,8 +110,10 @@ def generate_image(output: Path, block_size=1024, inode_size=128, revision=1,
     if version_match is None:
         raise RuntimeError('Unrecognized mke2fs version: ' + version_text)
     version = tuple(map(int, version_match.groups()))
-    revision_args = [] if version >= (1, 47, 3) else ['-r', revision]
-    extended = ('revision=' + str(revision) + ',' if version >= (1, 47, 3) else '')
+    # e2fsprogs 1.47.2 already rejects -r 0.  This includes Debian trixie's
+    # 1.47.2 package used by CI; the replacement is an extended option.
+    revision_args = [] if version >= (1, 47, 2) else ['-r', revision]
+    extended = ('revision=' + str(revision) + ',' if version >= (1, 47, 2) else '')
     extended += 'lazy_itable_init=0'
     image = output / 'ext2.img'
     with image.open('xb') as handle:
