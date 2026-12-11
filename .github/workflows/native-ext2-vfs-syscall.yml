@@ -99,9 +99,9 @@ jobs:
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
             NATIVE_ELF64_LOAD_METADATA_OUTPUT=build/elf64-load-metadata-host
-      - name: Qualify the HIA resident VFS bridge on host and through CPL3
+      - name: Qualify the HIA VFS bridge and disk-loaded programs
         run: |
-          make test-native-ext2-vfs-bridge-host test-native-ext2-vfs-bridge \
+          make test-native-ext2-vfs-bridge-host test-native-ext2-vfs-bridge test-native-ext2-vfs-disk-exec \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -113,7 +113,8 @@ jobs:
             QEMU=/usr/bin/qemu-system-x86_64 \
             QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             NATIVE_EXT2_VFS_BRIDGE_HOST_OUTPUT=build/ext2-vfs-bridge-host \
-            NATIVE_EXT2_VFS_BRIDGE_OUTPUT=build/ext2-vfs-bridge-guest
+            NATIVE_EXT2_VFS_BRIDGE_OUTPUT=build/ext2-vfs-bridge-guest \
+            NATIVE_EXT2_VFS_DISK_EXEC_OUTPUT=build/ext2-vfs-disk-exec-guest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -126,5 +127,6 @@ jobs:
             build/ext2-vfs-bridge-host/
             build/ext2-vfs-bridge-guest/
             build/elf64-load-metadata-host/
+            build/ext2-vfs-disk-exec-guest/
           if-no-files-found: error
           retention-days: 7
