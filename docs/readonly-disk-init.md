@@ -19,7 +19,10 @@ backing disk.
 
 ## Actual runtime qualification
 
-The complete read-only campaign passes ten boots with one frozen kernel image:
+The complete read-only campaign passes ten boots with one frozen kernel image.
+It was repeated from a clean projection of commit
+`7c37bd9b6fd4bd5b403907b2ccc7ab1b30d4987d`, with the full new runtime evidence
+retained in the repository:
 
 | Cases | Boots | Observation |
 | --- | ---: | --- |
@@ -46,7 +49,7 @@ not counted as independently observed entries by this campaign.
 
 ## Snapshot boundary qualification
 
-A separate read-only snapshot campaign passes six PC/Q35 executions: a
+A separate read-only snapshot campaign passed six PC/Q35 executions: a
 17-sector range starting at sector five, the complete 16,384-sector maximum,
 and an out-of-capacity request. It completes 32,802 native reads. The full
 selected bytes, disk preservation and boundary canaries are checked. The
@@ -55,7 +58,8 @@ preserve the caller's snapshot output and submit no read request.
 
 These six executions validate the shared snapshot composition and are separate
 from the ten default-runtime boots. They do not imply additional syscall or
-whole-Linux coverage.
+whole-Linux coverage. Their original raw archive was lost during an executor
+disconnect; they were not repeated in the runtime evidence recovery below.
 
 ## Reproduction
 
@@ -81,10 +85,12 @@ python3 -B tests/test_disk_init_runtime.py \
 The existing ext2/VFS workflow now includes both media modes. Local execution
 does not establish a successful remote workflow run. The
 [evidence retention record](../validation/readonly-disk-init-20261211/README.md)
-records the successful local campaigns and the interrupted read-only archive
-upload. The complete common build and writable campaign are preserved in the
-native frame-bridge capsule. The complete read-only raw archive is not yet
-available in this repository; reproduce it with the commands above.
+records the recovered ten-boot runtime campaign and the earlier interrupted
+archive upload. The fresh read-only runtime archive retains every runtime
+artifact and selected rebuild proofs; its image hash matches the complete
+common build and writable campaign preserved in the native frame-bridge
+capsule. The six earlier standalone snapshot executions still have no retained
+raw archive. Reproduce the runtime campaign with the commands above.
 
 One BSP, one fixed-layout process, eager resident copies, no scheduling,
 no Linux exit, no `execve`, no mounted filesystem and all whole-Linux

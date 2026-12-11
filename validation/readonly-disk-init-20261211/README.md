@@ -1,46 +1,55 @@
-# Read-only disk-init integration: qualification and retention
+# Read-only disk-init integration: recovered runtime evidence
 
-The local read-only runtime and snapshot campaigns completed successfully before
-the execution environment disconnected. This commit preserves the tested source
-and a compact result record; it does not contain the complete read-only raw
-archive.
+The ten-boot read-only runtime campaign was repeated successfully from a clean,
+detached source projection of commit
+`7c37bd9b6fd4bd5b403907b2ccc7ab1b30d4987d`. The resulting kernel image has SHA-256
+`5fa2b3a3c9471faf64b0b84aff003b90f45b01a8710de74259b1e7ac7516cd0c`, exactly matching
+the previously published common runtime build and writable-media campaign.
 
-## Completed local execution
+`rerun-originals.tar.xz` retains the complete new runtime campaign, including its
+report, 1,704 manifest-bound artifacts, generated disk inputs, raw guest memory,
+register traces, QEMU commands and output. It also includes selected rebuild
+proofs: the build report, linked executable, bootable image, boot observer object
+and linker script. The archive contains 1,721 files, is 3,835,352 bytes long, and
+has SHA-256
+`1e930546c1b582291670d242bbd81fb0937ec6ad57cebb0dfb17b88cd114ce27`.
+Every archived file was reread and checked against
+`rerun-artifact-manifest.json` after compression.
 
-- One frozen runtime image passed ten PC/Q35 boots with explicitly read-only file
-  and raw backends. Four independent disk programs completed 308 actual syscalls
-  and 308 CPL3 returns. The remaining six cases retained their expected refusal
-  boundaries.
-- Eight boots passed memory admission, exposed the actual offered RO bit and
-  negotiated feature value 32, and each completed 8,192 native sector reads.
-  Their complete 4 MiB snapshots matched the disks. All ten disks stayed unchanged.
-- A separate six-boot snapshot campaign completed 32,802 native reads across
-  subrange, maximum-range and capacity-refusal cases.
-- The same native image passed the separate writable-media campaign. Its complete
-  build, host bridge tests and ten writable boots are retained in
-  [the native frame-bridge capsule](../native-vfs-frame-bridge-20261211/README.md).
+The complete native compiler outputs and source-build graph are already retained
+in [`../native-vfs-frame-bridge-20261211/originals.tar.xz`](../native-vfs-frame-bridge-20261211/originals.tar.xz).
+They are referenced instead of duplicated in this runtime archive. This archive
+alone does not contain the entire native rebuild graph. Original absolute paths
+in the runtime report map to the archive's `runtime/` prefix; selected new build
+files are under `selected-rebuild/`.
 
-The common image SHA-256 is
-`5fa2b3a3c9471faf64b0b84aff003b90f45b01a8710de74259b1e7ac7516cd0c`.
+## Repeated observations
 
-## Interrupted archive publication
+The same image completed all ten read-only boots: four independent successful
+program executions on PC/Q35 and 1/4 KiB ext2 images, four diagnosed missing-file
+or invalid-ELF cases, and two memory-admission refusals. The successful programs
+made 308 actual syscalls and completed 308 returns to CPL3. Eight admitted boots
+completed 8,192 native sector reads each, for 65,536 reads total. Every complete
+4 MiB guest snapshot matched its independently generated disk. All ten complete
+backing disks remained unchanged.
 
-The local read-only archive was created and its 3,376 regular members were
-reread before upload. The executor went offline while GitHub publication was
-reading the artifact manifest; the archive itself was not uploaded. Its expected
-identity is 21,267,780 bytes and SHA-256
-`165a95fc3f6d677b9d77ed21c52fb27d22bd124f7f5f493e8adf47cab0e8bcef`.
-The intended local path was
-`/tmp/heptakernel-1810f6ec/validation/readonly-disk-init-20261211/originals.tar.xz`.
-This identity records what must be recovered; it is not a claim that those bytes
-are available remotely. No missing archive or manifest is represented as retained.
+Both QEMU file and raw block nodes explicitly selected read-only access and
+disabled automatic access fallback. Raw context dumps for all eight admitted
+boots contain `VBLK0003`, an offered RO bit and negotiated feature value 32.
+`rerun-independent-review.json` records these checks and verifies all 182 source
+inputs by content SHA-256 and by their Git blob identities in the frozen commit.
+The recovery was isolated from subsequent lifecycle and CI source edits.
 
-`summary.json` is a recovery/result record, not a replacement for raw guest
-observations. Recover the exact archive after executor restoration, or rerun the
-ordinary read-only campaign and retain its newly identified artifacts. The
-workflow added in this change also reproduces both media modes; its outcome must
-be checked separately.
+## Earlier interrupted archive
 
-See [the integration contract](../../docs/readonly-disk-init.md) for commands and
-scope. Mounted ext2, disk writeback, process ownership, scheduling and full Linux
-acceptance remain open. Full Linux acceptance is **HOLD**.
+The first campaign also included six standalone snapshot executions and 32,802
+native reads. Its combined 21 MiB archive was lost when the executor disconnected
+before upload. That earlier record is preserved in
+`prior-interrupted-retention.json`. The six standalone snapshot executions were
+not repeated as part of this recovery; their original raw evidence is still
+unavailable. The fresh ten-boot runtime evidence above is retained in full.
+
+`summary.json` distinguishes these retention states. Local execution does not
+establish a successful remote CI run. Whole-Linux acceptance remains `HOLD`.
+See [`../../docs/readonly-disk-init.md`](../../docs/readonly-disk-init.md) for the
+implementation boundary and reproduction commands.
