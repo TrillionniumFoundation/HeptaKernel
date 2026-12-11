@@ -1,0 +1,80 @@
+name: Native HIA writable and readonly virtio block IO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-virtio-blk-access.yml
+      - Makefile
+      - compatibility/**
+      - src/x86_virtio_blk_legacy_access.hepta
+      - tools/**
+      - tests/**
+  pull_request:
+    paths:
+      - .github/workflows/native-virtio-blk-access.yml
+      - Makefile
+      - compatibility/**
+      - src/x86_virtio_blk_legacy_access.hepta
+      - tools/**
+      - tests/**
+
+permissions:
+  contents: read
+
+jobs:
+  native-block-io:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install the qualified emulator and build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - name: Record the source and emulator identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/virtio-environment
+          git rev-parse HEAD > build/virtio-environment/source-commit.txt
+          qemu-system-x86_64 --version > build/virtio-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/virtio-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 > build/virtio-environment/packages.txt
+      - name: Reproduce the unchanged native kernel compiler
+        run: |
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/virtio-kernel-compiler
+      - name: Read writable and read-only disks and refuse read-only writes on PC and Q35
+        run: |
+          make test-native-virtio-blk-access \
+            HEPTA_KERNEL_COMPILER_DIR=build/virtio-kernel-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_VIRTIO_BLK_ACCESS_OUTPUT=build/native-virtio-blk-access
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-virtio-blk-access
+          include-hidden-files: true
+          path: |
+            build/virtio-environment/
+            build/virtio-kernel-compiler/
+            build/native-virtio-blk-access/
+          if-no-files-found: error
+          retention-days: 7

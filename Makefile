@@ -8,6 +8,7 @@ COMPILER_SHA256 := 87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4e
 include tools/vfs_fcntl.mk
 include tools/virtio_blk_legacy.mk
 include tools/virtio_blk_flush.mk
+include tools/virtio_blk_access.mk
 include tools/ext2_readonly.mk
 include tools/ext2_virtio.mk
 include tools/ext2_exec.mk
