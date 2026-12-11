@@ -24,7 +24,7 @@ def build(output, compilers, tool_paths, sources):
     commands, objects = [], {}
     definitions = (
         ('snapshot', snapshot.compose_source(sources['src/x86_virtio_blk_snapshot.hepta'],
-                                            sources['src/x86_virtio_blk_legacy.hepta']),
+                                            sources['src/x86_virtio_blk_legacy_access.hepta']),
          'native_ext2_snapshot', 'snapshot_call_site', 'snapshot_return_site'),
         ('parser', sources['src/ext2_readonly.hepta'],
          'native_ext2_readonly', 'ext2_call_site', 'ext2_return_site'),
@@ -83,7 +83,7 @@ def source_paths():
             ROOT / 'tests/virtio_blk_legacy_support.py',
             ROOT / 'tests/test_x86_virtio_blk_legacy.py',
             ROOT / 'compatibility/ext2-readonly-abi.json',
-            ROOT / 'compatibility/x86-virtio-blk-legacy-abi.json'}
+            ROOT / 'compatibility/x86-virtio-blk-legacy-access-abi.json'}
 
 def run_board(output, board, block_size, qemu, built):
     output.mkdir()

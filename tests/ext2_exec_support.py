@@ -188,7 +188,7 @@ def observe(trace: bytes, disk: bytes, fixture: dict, built: dict) -> dict:
         assert trace[cursor:cursor + 4096] == expected, ('complete page', name)
         cursor += 4096
     context = dict(zip(transport.block.CONTEXT_FIELDS, struct.unpack_from('<32Q', trace, cursor)))
-    controlled = dict(magic=int.from_bytes(b'VBLK0001', 'little'), phase=1,
+    controlled = dict(magic=int.from_bytes(b'VBLK0003', 'little'), phase=1,
                       queue_size=1024, capacity_sectors=DISK_BYTES // 512,
                       submissions=DISK_BYTES // 512, completions=DISK_BYTES // 512,
                       avail_idx=DISK_BYTES // 512, last_used_idx=DISK_BYTES // 512,

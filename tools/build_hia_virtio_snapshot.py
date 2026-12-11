@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compose the native snapshot owner with the unchanged legacy block driver."""
+"""Compose the native snapshot owner with the versioned read-only-capable legacy block driver."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -11,7 +11,7 @@ import bootstrap_hia_kernel as bootstrap
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'src/x86_virtio_blk_snapshot.hepta'
-DRIVER = ROOT / 'src/x86_virtio_blk_legacy.hepta'
+DRIVER = ROOT / 'src/x86_virtio_blk_legacy_access.hepta'
 HEADER = b'hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf\nexports(f0)\n'
 
 def sha(data: bytes) -> str:

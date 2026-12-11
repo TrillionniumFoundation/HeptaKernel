@@ -40,7 +40,7 @@ def run_case(output,case,args,built,frozen):
         report.update(program=program,fixture=fixture,module=support.identity(module) if module else None,
             disk_before_sha256=sha(initial),created_after_runtime_and_observer_freeze=program['created_monotonic_ns']>frozen)
         save()
-        machine=support.run_machine(output,case['board'],case['ram_mib'],args.qemu,built,fixture,module=module)
+        machine=support.run_machine(output,case['board'],case['ram_mib'],args.qemu,built,fixture,module=module,readonly=args.readonly_media)
         report['machine']=machine;save()
         observations=support.observe(output,built,fixture,machine,kind,module)
         after=Path(fixture['image']).read_bytes();assert after==initial
@@ -64,6 +64,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('runtime-report','qemu','qemu-binary','output'):parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--smoke',action='store_true',help='Development-only PC/1KiB66-syscall case')
+    parser.add_argument('--readonly-media',action='store_true',help='Attach an explicitly read-only file and raw backend for every case')
     args=parser.parse_args()
     for name,value in vars(args).items():
         if isinstance(value,Path):setattr(args,name,value.resolve())
@@ -72,7 +73,7 @@ def main():
     output=args.output;output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-runtime-qualification.v1',status='FAIL',output=str(output),
         runtime_report=support.identity(args.runtime_report),runtime_image=built['executable']['image'],
-        runtime_qualified=False,development_filtered=args.smoke,full_linux_acceptance='HOLD',results=[],
+        runtime_qualified=False,readonly_media=args.readonly_media,development_filtered=args.smoke,full_linux_acceptance='HOLD',results=[],
         independent_single_process_target=True,default_kernel_replacement=False,one_runtime_image_for_all_cases=True,
         runtime_result_oracle=False,syscall_call_limit=False,linux_exit_qualified=False,execve_qualified=False,
         generic_process_ownership_qualified=False,faultable_usercopy_qualified=False,per_read_ext2_backend=False,

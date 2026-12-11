@@ -253,7 +253,7 @@ def observe(trace,disk,fixture,variant,hardware_events,refusal=False):
         assert event['registers']['rsp']==USER_STACK_TOP
     assert data['device_context'][:32]==b'\xa1'*32 and data['device_context'][-32:]==b'\xa2'*32
     device=dict(zip(block.CONTEXT_FIELDS,struct.unpack('<32Q',data['device_context'][32:-32])))
-    controlled=dict(magic=int.from_bytes(b'VBLK0001','little'),phase=1,pci_target=0x80002000,
+    controlled=dict(magic=int.from_bytes(b'VBLK0003','little'),phase=1,pci_target=0x80002000,
         guest_features=0,queue_size=1024,queue_pfn=DMA_BASE>>12,capacity_sectors=SECTORS,
         avail_idx=SECTORS,last_used_idx=SECTORS,request_sector=SECTORS-1,request_op=1,
         submissions=SECTORS,completions=SECTORS,last_used_head=0,last_used_len=513,

@@ -181,7 +181,7 @@ def observe(trace: bytes, disk: bytes, fixture: dict, binding: dict) -> dict:
     cursor += 128
     context_bytes = trace[cursor:cursor + 256]
     context = dict(zip(block.CONTEXT_FIELDS, struct.unpack('<32Q', context_bytes)))
-    controlled = dict(magic=int.from_bytes(b'VBLK0001', 'little'), phase=1,
+    controlled = dict(magic=int.from_bytes(b'VBLK0003', 'little'), phase=1,
                       pci_target=0x80002000, guest_features=0, queue_size=1024,
                       queue_pfn=0x400000 >> 12, capacity_sectors=SECTORS,
                       avail_idx=SECTORS, last_used_idx=SECTORS,

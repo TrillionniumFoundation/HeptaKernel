@@ -18,7 +18,7 @@ IMAGE_BYTES,DATA_BYTES,ELF_MAX=4194304,16384,65536
 RESULT_OFFSET,SCRATCH_OFFSET,COUNTER_OFFSET,DONE_OFFSET,HASH_OFFSET=512,14976,15200,15208,15424
 PHASES={1:'memory-admission',2:'memory-admitted',3:'disk-snapshot',4:'resident-import',5:'elf-stat',
         6:'elf-read',7:'elf-admission-and-placement',8:'page-plan-and-fill',9:'initial-stack',
-        10:'syscall-setup',11:'userspace',12:'capture-adapter',13:'return-adapter',14:'entry-returned',15:'cpu-trap'}
+        10:'syscall-setup',11:'userspace',12:'native-frame-bridge',13:'returned-frame',14:'entry-returned',15:'cpu-trap'}
 
 def stimulus(variant):
     rows=[dict(r) for r in disk.stimulus()]
@@ -261,7 +261,7 @@ def page_digest(data,index):
     return value
 
 
-def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=180):
+def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=180,readonly=False):
     """Host-controlled stop/dump/quit; the kernel never sees observation goals."""
     import subprocess
     output=Path(output);symbols=built['physical_binding']['symbols']
@@ -271,14 +271,14 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
     argv=[str(qemu),'-machine',board,'-accel','tcg','-cpu','qemu64','-smp','1','-m',str(ram_mib)+'M',
       '-nodefaults','-no-user-config','-display','none','-serial','none','-no-reboot',
       '-kernel',built['executable']['image']['path'],
-      '-blockdev',json.dumps(dict(driver='file',filename=fixture['image'],**{'node-name':'ext2-file'})),
-      '-blockdev',json.dumps(dict(driver='raw',file='ext2-file',**{'node-name':'ext2'})),
+      '-blockdev',json.dumps(dict(driver='file',filename=fixture['image'],**{'node-name':'ext2-file','read-only':readonly,'auto-read-only':False})),
+      '-blockdev',json.dumps(dict(driver='raw',file='ext2-file',**{'node-name':'ext2','read-only':readonly,'auto-read-only':False})),
       '-device','virtio-blk-pci-transitional,drive=ext2,num-queues=1,queue-size=1024,vectors=0,bus='+bus+',addr=4',
       '-chardev','file,id=debug,path='+str(debug),'-device','isa-debugcon,iobase=0xe9,chardev=debug',
       '-chardev','socket,id=qmp,fd='+str(child.fileno()),'-mon','chardev=qmp,mode=control',
       '-d','int','-D',str(hardware)]
     if module is not None:argv+=['-initrd',str(module)]
-    record=dict(command=argv,image=built['executable']['image'],started_monotonic_ns=time.monotonic_ns(),
+    record=dict(command=argv,readonly_media=readonly,image=built['executable']['image'],started_monotonic_ns=time.monotonic_ns(),
                 timeout_seconds=timeout,termination_method='external QMP stop, memory observation, then QMP quit',dumps={})
     write_json(output/'launch.json',record)
     stdout=(output/'qemu.stdout').open('wb');stderr=(output/'qemu.stderr').open('wb')
@@ -514,11 +514,12 @@ def observe(output,built,fixture,machine,kind,module=None):
     if admitted:
         block=disk.block
         device=dict(zip(block.CONTEXT_FIELDS,struct.unpack('<32Q',external('context-reservation',CTX,256))))
-        controlled=dict(magic=int.from_bytes(b'VBLK0001','little'),phase=1,pci_target=0x80002000,guest_features=0,
+        controlled=dict(magic=int.from_bytes(b'VBLK0003','little'),phase=1,pci_target=0x80002000,guest_features=32 if machine['readonly_media'] else 0,
             queue_size=1024,queue_pfn=DMA>>12,capacity_sectors=8192,avail_idx=8192,last_used_idx=8192,
             request_sector=8191,request_op=1,submissions=8192,completions=8192,last_used_head=0,last_used_len=513,
             last_status_byte=0,last_result=1,device_status=7,pci_identity=0x10011af4,failure_code=0)
         assert {n:device[n] for n in controlled}==controlled and device['polls']>=8192 and device['last_isr'] in (0,1)
+        assert bool(device['host_features']&32)==machine['readonly_media']
         block.dma_expected(external('dma-reservation',DMA,0x9000),dict(ordinal=8192,operation=1,sector=8191,payload=disk_image[-512:]),[513]*1024)
         compare(external('snapshot-reservation',IMAGE,IMAGE_BYTES),disk_image,'entire immutable device snapshot')
         for name,address,size in (('dma-reservation',0x3ff000,4096),('dma-reservation',0x409000,4096),
@@ -549,7 +550,9 @@ def observe(output,built,fixture,machine,kind,module=None):
     write_json(output/'expected-calls.json',summaries)
     result=dict(status='PASS',kind=kind,memory_admission=memory_proof,module_proof=module_proof,
         actual_syscalls=len(wanted),completed_returns=len(wanted),persistent_cycles=len(wanted)//22,
-        actual_native_bridge_calls=len(wanted),native_frame_adapter_calls=2*len(wanted),
+        actual_native_frame_bridge_calls=len(wanted),assembly_frame_adapter_calls=0,
+        internal_frame_adapter_call_counts_measured=False,
+        internal_resident_bridge_call_counts_measured=False,
         internal_bridge_step_call_counts_measured=False,all_returned_general_registers_and_user_if_df_compared=True,
         full_user_return_register_bytes_compared=160*len(wanted),user_page_digests_compared=len(wanted),
         intermediate_user_pages_compared_bytewise=False,intermediate_kernel_context_copies=False,

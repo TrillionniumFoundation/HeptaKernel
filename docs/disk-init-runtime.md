@@ -29,12 +29,13 @@ does not start an emulator or generate a user program.
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
 | Multiboot/E820/resource admission | 4 | Existing gate24 with four actual objects; complete closed graph |
-| Privileged syscall, frame and storage terminals | 6 | Separate profile and full native-text binding |
+| Privileged syscall and storage terminals | 5 | Separate profile and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 42 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Thirteen assembly call sites resolve to the declared native exports.
-There is no new 42-object or general mixed-profile admission gate.
+all 41 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Twelve assembly call sites resolve to the declared native exports.
+The native frame bridge incorporates the original frame adapter locally.
+There is no new unified or general mixed-profile admission gate.
 
 The build report says `BUILT`, with `runtime_qualified: false`. Only a
 separate guest campaign can qualify execution. Repeating the Make target
@@ -113,9 +114,11 @@ arbitrary segment placement; booting init is separate from `execve`.
 ## Persistent syscall path
 
 The native syscall capture and user-frame profiles own privilege entry and
-return. The bootstrap callback invokes the native frame adapter, resident VFS
-bridge and native return adapter on each request. Negative syscall results
-return to the program; they are not kernel test failures.
+return. The bootstrap callback invokes the
+[native frame bridge](native-vfs-frame-bridge.md) once per request. HIA owns
+frame validation and snapshotting, resident VFS sequencing and full-width
+result publication. Negative syscall results return to the program; they
+are not kernel test failures.
 
 The qualified path covers `read`, legacy `open`, `close`, `lseek`, `pread64`
 and `dup`, with an unsupported-number `-ENOSYS` case. Qualification remains

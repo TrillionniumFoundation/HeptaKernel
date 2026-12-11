@@ -26,7 +26,7 @@ def build(output,compilers,tool_paths,sources):
     output.mkdir()
     commands,objects,variants = [],{},{}
     definitions = (
-        ('snapshot',snapshot.compose_source(sources['src/x86_virtio_blk_snapshot.hepta'],sources['src/x86_virtio_blk_legacy.hepta']),
+        ('snapshot',snapshot.compose_source(sources['src/x86_virtio_blk_snapshot.hepta'],sources['src/x86_virtio_blk_legacy_access.hepta']),
          'native_indirect_snapshot','kernel','snapshot_call_site','snapshot_return_site'),
         ('parser',sources['src/ext2_readonly.hepta'],'native_indirect_ext2','views','ext2_call_site','ext2_return_site'))
     for name,source,export,profile,callsite,returnsite in definitions:

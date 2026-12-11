@@ -36,13 +36,13 @@ def source_paths():
             Path(builder.__file__).resolve(), Path(bootstrap.__file__).resolve(), bootstrap.LOCK,
             Path(binding.__file__).resolve(), Path(block.__file__).resolve(),
             ROOT / 'tests/test_x86_virtio_blk_legacy.py',
-            ROOT / 'compatibility/x86-virtio-blk-legacy-abi.json'}
+            ROOT / 'compatibility/x86-virtio-blk-legacy-access-abi.json'}
 
 def build(output, compiler, tools, sources):
     output.mkdir()
     commands = []
     source = builder.compose_source(sources['src/x86_virtio_blk_snapshot.hepta'],
-                                    sources['src/x86_virtio_blk_legacy.hepta'])
+                                    sources['src/x86_virtio_blk_legacy_access.hepta'])
     (output / 'compiler-input.hepta').write_bytes(source)
     raw = [command(output, 'compile-' + str(i), [compiler], commands, input_=source,
                    env={'PATH': ''}, timeout=120) for i in range(2)]
@@ -100,7 +100,7 @@ def verify_build(built):
                 Path(item['linked']['path']).read_bytes(), Path(item['image']['path']).read_bytes())
         assert observed == item['executable_binding']
 
-def observe(trace, initial, case, built):
+def observe(trace, initial, case, built, readonly=False):
     size = case['count'] * 512
     assert len(initial) == case['capacity'] * 512
     assert len(trace) == 256 + 256 + 36864 + 64 + size + 64
@@ -117,13 +117,14 @@ def observe(trace, initial, case, built):
     assert words[26:] == (0,) * 6
     context = dict(zip(block.CONTEXT_FIELDS, struct.unpack_from('<32Q', trace, 256)))
     completed = case['count'] if case['result'] == 0 else 0
-    controlled = dict(magic=int.from_bytes(b'VBLK0001', 'little'), phase=1,
+    controlled = dict(magic=int.from_bytes(b'VBLK0003', 'little'), phase=1,
                       capacity_sectors=case['capacity'], queue_size=1024,
-                      queue_pfn=0x400000 >> 12, guest_features=0,
+                      queue_pfn=0x400000 >> 12, guest_features=32 if readonly else 0,
                       avail_idx=completed, last_used_idx=completed,
                       submissions=completed, completions=completed, failure_code=0,
                       device_status=7, last_result=1 if completed else 0)
     assert {key: context[key] for key in controlled} == controlled
+    assert bool(context['host_features'] & 32) == readonly
     dma = trace[512:512 + 36864]
     assert struct.unpack_from('<H', dma, 0x4002)[0] == completed
     assert struct.unpack_from('<H', dma, 0x5002)[0] == completed
@@ -151,9 +152,9 @@ def observe(trace, initial, case, built):
                 queue_position_wraps=completed // 1024, device_queue_indices_checked=True,
                 actual_faults=0, timeout_recovery_qualified=False)
 
-def run_case(output, board, case, qemu, built):
+def run_case(output, board, case, qemu, built, readonly=False):
     output.mkdir()
-    receipt = dict(status='FAIL', board=board, case=case, guest_launch_attempted=False)
+    receipt = dict(status='FAIL', board=board, readonly=readonly, case=case, guest_launch_attempted=False)
     try:
         verify_build(built)
         created = time.monotonic_ns()
@@ -171,8 +172,8 @@ def run_case(output, board, case, qemu, built):
                 '-smp', '1', '-m', '32M', '-nodefaults', '-no-user-config',
                 '-display', 'none', '-serial', 'none', '-monitor', 'none', '-no-reboot',
                 '-kernel', image['image']['path'],
-                '-blockdev', json.dumps(dict(driver='file', filename=str(disk), **{'node-name': 'file'})),
-                '-blockdev', json.dumps(dict(driver='raw', file='file', **{'node-name': 'disk'})),
+                '-blockdev', json.dumps(dict(driver='file', filename=str(disk), **{'node-name': 'file', 'read-only': readonly, 'auto-read-only': False})),
+                '-blockdev', json.dumps(dict(driver='raw', file='file', **{'node-name': 'disk', 'read-only': readonly, 'auto-read-only': False})),
                 '-device', 'virtio-blk-pci-transitional,drive=disk,num-queues=1,queue-size=1024,vectors=0,bus=' + bus + ',addr=4',
                 '-chardev', 'file,id=debug,path=' + str(debug),
                 '-device', 'isa-debugcon,iobase=0xe9,chardev=debug',
@@ -193,7 +194,7 @@ def run_case(output, board, case, qemu, built):
                        debug=debug.read_text(errors='replace') if debug.exists() else None)
         assert result.returncode == 33, receipt
         assert debug.read_bytes() == b'SNAPSHOT_PASS\n', receipt
-        observed = observe(trace.read_bytes(), initial, case, image)
+        observed = observe(trace.read_bytes(), initial, case, image, readonly)
         assert disk.read_bytes() == initial
         verify_build(built)
         receipt.update(status='PASS', observation=observed, trace_sha256=sha(trace.read_bytes()),
@@ -213,13 +214,15 @@ def main():
     p.add_argument('--qemu', required=True)
     p.add_argument('--qemu-binary', required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--readonly-media', action='store_true')
     args = p.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema='heptakernel.virtio-snapshot-runtime.v1', status='FAIL', cases=[],
                   runtime_qualified=False, full_linux_acceptance='HOLD',
                   timeout_behavior_qualified=False, reset_recovery_qualified=False,
-                  disk_contract='exclusive writable legacy device; read requests only; full disk preservation checked')
+                  readonly_media=args.readonly_media,
+                  disk_contract='exclusive legacy device in selected RO/RW mode; read requests only; full disk preservation checked')
     try:
         assert not any(n.startswith('HEPTA_HIA_') for n in os.environ)
         compiler_dir = args.compiler_dir.resolve()
@@ -250,7 +253,7 @@ def main():
             for board in ('pc', 'q35'):
                 dest = output / (case['name'] + '-' + board)
                 try:
-                    run_case(dest, board, case, qemu, built)
+                    run_case(dest, board, case, qemu, built, args.readonly_media)
                 finally:
                     receipt = dest / 'case-report.json'
                     if receipt.is_file():

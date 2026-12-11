@@ -121,7 +121,7 @@ jobs:
             NATIVE_EXT2_VFS_DISK_EXEC_OUTPUT=build/ext2-vfs-disk-exec-guest
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-native-disk-boot-memory test-disk-init-runtime-cache test-disk-init-runtime \
+          make test-native-disk-boot-memory test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -134,8 +134,10 @@ jobs:
             QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
             DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
+            VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
             DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
-            DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/disk-init-runtime-readonly-guest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -151,7 +153,9 @@ jobs:
             build/ext2-vfs-disk-exec-guest/
             build/disk-boot-memory-host/
             build/disk-init-runtime/
+            build/vfs-frame-bridge-host/
             build/disk-init-runtime-cache-test/
             build/disk-init-runtime-guest/
+            build/disk-init-runtime-readonly-guest/
           if-no-files-found: error
           retention-days: 7

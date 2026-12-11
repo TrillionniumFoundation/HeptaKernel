@@ -3,8 +3,9 @@
 """Build a closed native boot-memory graph beside the frozen disk-init graph.
 
 The 32-object disk/VFS graph and four-object boot graph are independently
-admitted by existing native gates. Six privilege terminals are separately
-bound. Final linking binds all 42 objects; it claims no 42-object gate.
+admitted by existing native gates. Five privilege terminals are separately
+bound. The frame adapter now lives inside the ordinary native frame bridge.
+Final linking binds all 41 objects; it claims no unified mixed-profile gate.
 """
 from __future__ import annotations
 import json
@@ -26,7 +27,11 @@ ROOT=baseline.ROOT
 SOURCE=ROOT/'src/disk_boot_memory.hepta'
 ABI=ROOT/'compatibility/disk-boot-memory-abi.json'
 MEMORY_EXPORT='native_disk_boot_memory'
-EXPORTS={**baseline.EXPORTS,'memory':MEMORY_EXPORT}
+FRAME_SOURCE=ROOT/'src/x86_vfs_frame_bridge.hepta'
+FRAME_ABI=ROOT/'compatibility/x86-vfs-frame-bridge-abi.json'
+FRAME_EXPORT='native_vfs_frame_bridge'
+EXPORTS={**{k:v for k,v in baseline.EXPORTS.items() if k!='adapter'},
+         'bridge':FRAME_EXPORT,'memory':MEMORY_EXPORT}
 PROVIDERS={name:ROOT/'src'/(stem+'.hepta') for name,stem in
            (('mmap','multiboot_mmap'),('e820','e820_region'),('reservation','reservation_gate'))}
 PROFILE=b'hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\n'
@@ -49,7 +54,99 @@ def memory_source_paths():
 
 
 def source_paths():
-    return sorted(set(baseline.source_paths())|set(memory_source_paths()))
+    return sorted(set(baseline.source_paths())|set(memory_source_paths())|{FRAME_SOURCE,FRAME_ABI})
+
+
+def frame_source_binding():
+    """Keep both original owners byte-for-byte, except one private name."""
+    original_bridge=baseline.bridge.BRIDGE_SOURCE.read_bytes()
+    adapter_path=ROOT/'src/x86_vfs_syscall_frame.hepta'
+    original_adapter=adapter_path.read_bytes()
+    old_export=b'exports(native_vfs_resident_bridge)\n'
+    new_export=b'exports(native_vfs_resident_bridge,native_vfs_frame_bridge)\n'
+    assert original_bridge.count(old_export)==1
+    header,adapter=original_adapter.split(b'\n',1)
+    assert header==b'hia-asm.v1 hepta.hia.program.v8 selfhost_elf'
+    assert adapter.startswith(b'fn f0(') and adapter.count(b'fn f0(')==1
+    adapter=adapter.replace(b'fn f0(',b'fn frame_bridge_adapter(',1)
+    prefix=original_bridge.replace(old_export,new_export,1)+adapter
+    source=FRAME_SOURCE.read_bytes()
+    assert source.startswith(prefix)
+    wrapper=source[len(prefix):]
+    assert wrapper.startswith(b'fn native_vfs_frame_bridge(')
+    assert len(re.findall(rb'^fn ',wrapper,re.M))==1
+    abi=json.loads(FRAME_ABI.read_bytes())
+    assert abi['schema']=='heptakernel.x86-vfs-frame-bridge-abi.v1'
+    assert abi['source']==str(FRAME_SOURCE.relative_to(ROOT)) and abi['source_sha256']==sha(source)
+    assert abi['original_bridge_source_sha256']==sha(original_bridge)
+    assert abi['original_adapter_source_sha256']==sha(original_adapter)
+    assert abi['profile']=='hepta.hia.program.disjoint.v1'
+    assert abi['export']==FRAME_EXPORT and abi['result']=='u32'
+    assert abi['arguments']==['raw:mutbuf','user:mutbuf','context:mutbuf']
+    assert abi['exact_root_bytes']==[160,4096,13680]
+    assert abi['context_regions']==dict(bridge=dict(offset=0,bytes=13536),
+        saved=dict(offset=13536,bytes=128),adapter_request=dict(offset=13664,bytes=16))
+    assert abi['frame_adapter_inside_bridge'] and abi['assembly_frame_adapter_calls']==0
+    return dict(source=identity(FRAME_SOURCE),abi=identity(FRAME_ABI),contract=abi,
+        original_bridge=identity(baseline.bridge.BRIDGE_SOURCE),original_adapter=identity(adapter_path),
+        unchanged_original_body_prefix_sha256=sha(prefix),wrapper_sha256=sha(wrapper))
+
+
+def build_frame_bridge(output,args,original):
+    """Replace exactly the resident bridge object in the existing closed graph."""
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
+    binding=frame_source_binding()
+    compiler=Path(args.disjoint_compiler_dir).resolve()/'compiler-rebuilt-2'
+    compiled=output/'objects';compiled.mkdir()
+    row=unified.strict.compile_twice(compiler,compiled,'frame-bridge',FRAME_SOURCE.read_bytes())
+    row.update(source_identity=identity(compiled/'frame-bridge.hepta'),
+        compile_outputs=[identity(compiled/f'frame-bridge.compile-{i}.stdout') for i in range(2)])
+    paths=list(original['ordinary_graph']['object_paths'])
+    hashes=list(original['ordinary_graph']['object_sha256'])
+    old_path=original['ordinary']['bridge']['path']
+    index=paths.index(old_path)
+    assert index==26 and len(paths)==32
+    paths[index],hashes[index]=row['path'],row['object_sha256']
+    admission_dir=output/'admission';admission_dir.mkdir()
+    admission=unified.admit_and_link(Path(args.core_compiler).resolve(),admission_dir,
+        list(map(Path,paths)),exported=FRAME_EXPORT,expected_object_sha256=hashes)
+    assert (admission['prelink']['objects'],admission['prelink']['records'],
+        admission['prelink']['relocations'],admission['prelink']['object_capacity'])==(32,68,40,32)
+    result=dict(binding=binding,native=row,replaced_index=index,
+        replaced_object_sha256=original['ordinary_graph']['object_sha256'][index],
+        graph=dict(object_paths=paths,object_sha256=hashes,**admission),
+        gate_files={name:identity(admission_dir/name) for name in ('bundle.bin','gate-output.bin','gate-workspace.bin')},
+        shared_library=identity(admission['linked']['path']))
+    verify_frame_bridge(result,original)
+    write_json(output/'report.json',result)
+    return result
+
+
+def verify_frame_bridge(frame,original):
+    assert frame['binding']==frame_source_binding()
+    row=frame['native'];source=FRAME_SOURCE.read_bytes()
+    assert identity(row['source_identity']['path'])==row['source_identity']
+    assert Path(row['source_identity']['path']).read_bytes()==source and row['source_sha256']==sha(source)
+    assert row['compiler_sha256']==original['compiler_identities']['disjoint']['sha256']
+    raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
+    for receipt in row['compile_outputs']:
+        assert identity(receipt['path'])==receipt and Path(receipt['path']).read_bytes()==raw
+    text=object_elf(raw)['sections']['.text']['data']
+    assert sha(text)==row['text_sha256'] and len(text)==row['text_bytes']
+    assert unified.strict.abi_records(Path(row['path']))==row['abi']
+    graph=frame['graph'];prior=original['ordinary_graph'];index=frame['replaced_index']
+    assert index==26 and frame['replaced_object_sha256']==prior['object_sha256'][index]
+    assert graph['object_paths']==prior['object_paths'][:index]+[row['path']]+prior['object_paths'][index+1:]
+    assert graph['object_sha256']==prior['object_sha256'][:index]+[row['object_sha256']]+prior['object_sha256'][index+1:]
+    gate=graph['prelink']
+    assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(32,68,40,32,0)
+    assert gate['admitted_object_sha256']==graph['object_sha256']
+    for name,field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
+        receipt=frame['gate_files'][name]
+        assert identity(receipt['path'])==receipt and receipt['sha256']==gate[field]
+    shared=frame['shared_library'];assert identity(shared['path'])==shared
+    assert shared['path']==graph['linked']['path'] and shared['sha256']==graph['linked']['shared_sha256']
+    assert _closure(graph['object_paths'])['closed']
 
 
 def load_abi():
@@ -181,18 +278,28 @@ def build(output,args):
     try:
         original=baseline.build(output/'disk-exec',args)
         memory=build_memory(output/'boot-memory',args)
+        frame=build_frame_bridge(output/'frame-bridge',args,original)
         sources=dict(original['source_inputs'])
         for path,row in memory['source_inputs'].items():
             assert path not in sources or sources[path]==row;sources[path]=row
+        for path in (FRAME_SOURCE,FRAME_ABI):sources[str(path)]=identity(path)
+        standalone={name:row for name,row in original['standalone'].items() if name!='adapter'}
+        adapter_path=original['standalone']['adapter']['path']
+        selected=[(path,digest) for path,digest in
+            zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
+            if path!=adapter_path]
+        assert len(selected)==5
+        paths=frame['graph']['object_paths']+[path for path,_ in selected]+memory['graph']['object_paths']
+        hashes=frame['graph']['object_sha256']+[digest for _,digest in selected]+memory['graph']['object_sha256']
         report.update(source_inputs=sources,exports=EXPORTS,
             baseline_report=identity(output/'disk-exec/report.json'),memory_report=identity(output/'boot-memory/report.json'),
             baseline_verifier=identity(Path(baseline.__file__).resolve()),
             compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
-            standalone=original['standalone'],ordinary_graph=original['ordinary_graph'],boot_graph=memory['graph'],
-            abi=memory['abi'],object_paths=original['object_paths']+memory['graph']['object_paths'],
-            object_sha256=original['object_sha256']+memory['graph']['object_sha256'],
-            ordinary_object_count=32,boot_object_count=4,standalone_object_count=6,linked_object_count=42,
-            closed_graphs=dict(disk_vfs=_closure(original['ordinary_graph']['object_paths']),boot_memory=memory['closure']))
+            standalone=standalone,ordinary_graph=frame['graph'],boot_graph=memory['graph'],frame_bridge=frame,
+            abi=memory['abi'],object_paths=paths,object_sha256=hashes,
+            ordinary_object_count=32,boot_object_count=4,standalone_object_count=5,linked_object_count=41,
+            assembly_frame_adapter_calls=0,frame_sequence_owned_by_hia=True,
+            closed_graphs=dict(disk_vfs=_closure(frame['graph']['object_paths']),boot_memory=memory['closure']))
         _snapshot(output,sources);verify_build(report)
         report.update(status='COMPILED',independently_admitted_closed_graphs=True,every_original_source_reread=True)
     except BaseException as error:
@@ -207,15 +314,21 @@ def verify_build(built):
     original=json.loads(Path(built['baseline_report']['path']).read_bytes())
     memory=json.loads(Path(built['memory_report']['path']).read_bytes())
     baseline.verify_build(original);verify_memory(memory)
+    verify_frame_bridge(built['frame_bridge'],original)
     baseline.bridge.baseline.verify_build(built)
-    assert built['ordinary_graph']==original['ordinary_graph'] and built['boot_graph']==memory['graph']
-    assert built['object_paths']==original['object_paths']+memory['graph']['object_paths']
-    assert built['object_sha256']==original['object_sha256']+memory['graph']['object_sha256']
-    assert len(set(built['object_paths']))==42
+    assert built['ordinary_graph']==built['frame_bridge']['graph'] and built['boot_graph']==memory['graph']
+    selected=[(path,digest) for path,digest in
+        zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
+        if path!=original['standalone']['adapter']['path']]
+    assert len(selected)==5
+    assert built['object_paths']==built['ordinary_graph']['object_paths']+[path for path,_ in selected]+memory['graph']['object_paths']
+    assert built['object_sha256']==built['ordinary_graph']['object_sha256']+[digest for _,digest in selected]+memory['graph']['object_sha256']
+    assert len(set(built['object_paths']))==41
     assert built['exports']==EXPORTS and built['abi']==load_abi()
-    assert built['standalone']==original['standalone']
-    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,4,6,42)
-    closures=built['closed_graphs'];left=_closure(original['ordinary_graph']['object_paths']);right=memory['closure']
+    assert built['standalone']=={name:row for name,row in original['standalone'].items() if name!='adapter'}
+    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,4,5,41)
+    assert built['assembly_frame_adapter_calls']==0 and built['frame_sequence_owned_by_hia']
+    closures=built['closed_graphs'];left=_closure(built['ordinary_graph']['object_paths']);right=memory['closure']
     assert closures==dict(disk_vfs=left,boot_memory=right)
     assert not set(left['exports'])&set(right['exports'])
     assert not set(left['imports'])&set(right['exports']) and not set(right['imports'])&set(left['exports'])

@@ -59,7 +59,7 @@ def build(output, compilers, tool_paths, sources):
     importer = sources['src/ext2_vfs_import.hepta']
     suffix = original_parser.split(b'\n', 2)[2].replace(b'fn f0(', b'fn ext2_import_probe(', 1)
     assert importer.endswith(suffix), 'existing ext2 parser body mismatch'
-    native_snapshot = snapshot.compose_source(sources['src/x86_virtio_blk_snapshot.hepta'], sources['src/x86_virtio_blk_legacy.hepta'])
+    native_snapshot = snapshot.compose_source(sources['src/x86_virtio_blk_snapshot.hepta'], sources['src/x86_virtio_blk_legacy_access.hepta'])
     definitions = [('snapshot', native_snapshot, 'native_vfs_snapshot', 'kernel', {'composition':'unchanged snapshot builder'})]
     code, proof = adapted_source(importer, True)
     definitions.append(('import', code, 'native_ext2_vfs_import', 'subviews', proof))

@@ -1,9 +1,13 @@
 # Standalone fixed single-process disk boot, built independently of test disks.
 DISK_INIT_RUNTIME_OUTPUT ?= build/disk-init-runtime
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
+DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
 DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT ?= build/disk-init-runtime-cache-test
+VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 
 .PHONY: disk-init-runtime test-disk-init-runtime test-disk-init-runtime-cache
+.PHONY: test-native-vfs-frame-bridge
+.PHONY: test-disk-init-runtime-readonly
 disk-init-runtime:
 	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) \
 	  --output "$(DISK_INIT_RUNTIME_OUTPUT)"
@@ -18,3 +22,14 @@ test-disk-init-runtime: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_RUNTIME_TEST_OUTPUT)"
+
+test-native-vfs-frame-bridge: disk-init-runtime
+	$(PYTHON) -B tests/test_vfs_frame_bridge.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(VFS_FRAME_BRIDGE_TEST_OUTPUT)"
+
+test-disk-init-runtime-readonly: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --readonly-media --output "$(DISK_INIT_RUNTIME_READONLY_OUTPUT)"

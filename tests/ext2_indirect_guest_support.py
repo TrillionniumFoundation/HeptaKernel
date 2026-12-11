@@ -159,7 +159,7 @@ def observe(trace,disk,manifest,built):
         assert entry&~0x60==(i<<21)|0x83
     cursor += 12288
     assert cursor-footer_start==4207424 and cursor==len(trace)
-    controlled = dict(magic=int.from_bytes(b'VBLK0001','little'),phase=1,pci_target=0x80002000,
+    controlled = dict(magic=int.from_bytes(b'VBLK0003','little'),phase=1,pci_target=0x80002000,
         guest_features=0,queue_size=1024,queue_pfn=DMA_BASE>>12,capacity_sectors=SECTORS,
         avail_idx=SECTORS,last_used_idx=SECTORS,request_sector=SECTORS-1,request_op=1,
         submissions=SECTORS,completions=SECTORS,polls=values[10],last_used_head=0,last_used_len=513,

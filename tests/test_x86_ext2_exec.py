@@ -30,14 +30,14 @@ def source_paths():
             bootstrap.LOCK, views_bootstrap.LOCK_PATH,
             ROOT / 'tests/virtio_blk_legacy_support.py', ROOT / 'tests/test_x86_virtio_blk_legacy.py',
             ROOT / 'compatibility/ext2-readonly-abi.json',
-            ROOT / 'compatibility/x86-virtio-blk-legacy-abi.json'}
+            ROOT / 'compatibility/x86-virtio-blk-legacy-access-abi.json'}
 
 def build(output, compilers, tools, sources):
     output.mkdir()
     commands, objects = [], {}
     definitions = [
         ('snapshot', snapshot.compose_source(sources['src/x86_virtio_blk_snapshot.hepta'],
-                    sources['src/x86_virtio_blk_legacy.hepta']), 'kernel'),
+                    sources['src/x86_virtio_blk_legacy_access.hepta']), 'kernel'),
         ('parser', sources['src/ext2_readonly.hepta'], 'views'),
         *((name, support.adapt_core_source(sources['src/' + source + '.hepta']), 'views')
           for name, source in support.HELPERS.items()),

@@ -418,8 +418,8 @@ parser_call_return:
     addq $8,%rsp
     ret
 
-/* Unbounded synchronous callback for one process/BSP. Negative syscall
- * results are returned unchanged; only an invalid internal frame stops boot. */
+/* One synchronous native frame bridge owns snapshot, VFS sequencing and
+ * full-width result publication. Assembly supplies views and observations. */
 syscall_callback:
     pushq %rbx
     pushq %rbp
@@ -434,27 +434,21 @@ syscall_callback:
     movq %rsp,runtime_state+23*8(%rip)
     incq runtime_state+4*8(%rip)
     PHASE 12
-    movq $0,adapter_request(%rip)
-    movq $0,adapter_request+8(%rip)
-    call adapt_frame
-    testl %eax,%eax
-    jne fatal_status
-    leaq saved(%rip),%rdi
-    movl $128,%esi
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
     movl $COPY_BASE,%edx
     movl $4096,%ecx
-    leaq bridge_context(%rip),%r8
-    movl $13536,%r9d
+    leaq frame_bridge_context(%rip),%r8
+    movl $13680,%r9d
 bridge_call_site:
-    call native_vfs_resident_bridge
+    call native_vfs_frame_bridge
 bridge_call_return:
-    movq %rax,runtime_state+14*8(%rip)
-    movq %rax,adapter_request+8(%rip)
-    movq $1,adapter_request(%rip)
-    PHASE 13
-    call adapt_frame
     testl %eax,%eax
     jne fatal_status
+    PHASE 13
+    movq captured_frame(%rip),%rax
+    movq 112(%rax),%rdx
+    movq %rdx,runtime_state+14*8(%rip)
     incq runtime_state+5*8(%rip)
     movq captured_frame(%rip),%rax
     movq %rax,runtime_state+25*8(%rip)
@@ -466,19 +460,6 @@ bridge_call_return:
     popq %r12
     popq %rbp
     popq %rbx
-    ret
-adapt_frame:
-    subq $8,%rsp
-    leaq adapter_request(%rip),%rdi
-    movl $16,%esi
-    leaq saved(%rip),%rdx
-    movl $128,%ecx
-    movq captured_frame(%rip),%r8
-    movl $160,%r9d
-adapter_call_site:
-    call native_vfs_syscall_frame
-adapter_call_return:
-    addq $8,%rsp
     ret
 write_gate:
     movw %ax,(%rdi)
@@ -635,6 +616,8 @@ runtime_state:
     .quad 1
     .fill 30,8,0
 stack_request: .quad USER_STACK,0,USER_CODE+64,56,2
+.balign 16
+frame_bridge_context:
 bridge_context:
 namespace: .quad 1,5
     .ascii "alpha"
@@ -646,11 +629,17 @@ packet: .fill 224,1,0
 arena: .fill 4192,1,0
 state: .fill 9024,1,0
 bridge_context_end:
+saved: .fill 128,1,0
+adapter_request: .fill 16,1,0
+frame_bridge_context_end:
 .if state-bridge_context != 4512
 .error "resident canonical state offset must remain4512"
 .endif
 .if bridge_context_end-bridge_context != 13536
 .error "resident bridge owns exactly13536 bytes"
+.endif
+.if frame_bridge_context_end-frame_bridge_context != 13680
+.error "native frame bridge owns exactly13680 bytes"
 .endif
 
 .section .bss,"aw",@nobits
@@ -680,8 +669,6 @@ syscall_stack: .skip 262144
 syscall_top:
 .balign 16
 gs_descriptor: .skip 16
-saved: .skip 128
-adapter_request: .skip 16
 captured_frame: .skip 8
 .balign 16
 initial_frame: .skip 160
