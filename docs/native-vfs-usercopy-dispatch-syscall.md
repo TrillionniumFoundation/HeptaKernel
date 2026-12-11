@@ -162,3 +162,19 @@ selected by `NATIVE_VFS_USERCOPY_DISPATCH_SYSCALL_OUTPUT`. It uses the existing
 Core, kernel, borrowed-view, checked-subview, user-copy, kernel-view, syscall
 capture and user-frame compiler directories. The native-usercopy workflow
 reproduces those compiler profiles before running this additional composition.
+
+## Published CI verification
+
+The dedicated workflow passed at main commit
+`dff902874124938c65d8762ab1ec36b92689b61a`, including the new native dispatch step:
+[run 48712924490](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/48712924490).
+Independent download verification checked all 1,421 reported artifact hashes
+and all 186 source hashes against that exact Git commit. The remote campaign
+again records 16 guests and 48 completed native dispatch calls and CPL3 returns.
+
+The [CI evidence capsule](../validation/native-vfs-usercopy-dispatch-ci-20261210/)
+retains the complete dispatcher subtree, original workflow job log, remote
+metadata and per-member archive hashes. Its original remote report SHA-256 is
+`73ff02dc82c1384b8951ea884ba03a9b503e7fce7d0b0fccafba8ff3b78ae8ce`.
+Other workflow failures remain separately recorded; this success does not
+change the full Linux acceptance status.
