@@ -136,9 +136,11 @@ semantics, zero-length no-touch behavior or arbitrary user buffers. The
 16 KiB ELF data segment is separate from that fixed VFS window.
 
 There is one bootstrap processor and one process, with no scheduling or
-concurrent callbacks. After the diagnostic IDT is installed, interrupts and
-exceptions outside the configured native syscall entry cause a diagnosed
-permanent stop. The early CPU, NXE and mode-switch prerequisites remain
+concurrent callbacks. After both the diagnostic IDT and TSS activation have
+completed, interrupts and exceptions outside the configured native syscall
+entry cause a diagnosed permanent stop. The earlier bootstrap, including the
+interval between loading the IDT and activating the TSS, remains outside this
+diagnostic guarantee. The early CPU, NXE and mode-switch prerequisites remain
 explicit platform assumptions. A user program may
 remain in its own loop; that is not Linux `exit` or process reaping.
 
