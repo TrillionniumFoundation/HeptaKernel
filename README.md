@@ -406,14 +406,14 @@ objects are bound into both boot formats. This bounded two-segment layout
 retains assembly boot/page-table/observation glue and does not implement the
 VFS `execve` syscall or general process ownership.
 
-The [native ext2 VFS importer](docs/ext2-vfs-import.md) now initializes the
+The initial [native ext2 VFS importer](docs/ext2-vfs-import.md) initializes the
 existing canonical descriptor graph from two real disk files. The host
 campaign passes 476 native calls, including 292 calls to unchanged VFS owners.
 Six actual PC/Q35 guests add 82 import/open/read/seek/dup/close operations and
 49,152 native sector reads, with complete state and output comparisons. These
 are private resident copies, each bounded to 4,096 bytes; the guest operations
-run directly at CPL0. Mount routing, per-read ext2 access, persistent writes,
-process syscall integration and default boot remain open. The
+run directly at CPL0. That checkpoint leaves mount routing, per-read ext2
+access, persistent writes, process syscall integration and default boot open. The
 [full evidence](validation/native-ext2-vfs-20261211/README.md) preserves both
 campaigns and the full Linux **HOLD** result.
 
@@ -426,6 +426,16 @@ recorded separately from Linux's smaller 4 KiB maximum-file-size policy.
 The [source-bound capsule](validation/native-ext2-indirect-20261211/README.md)
 retains all seven campaigns; directory, physical-image and resident-VFS limits
 remain explicit. Full Linux acceptance remains **HOLD**.
+
+The [disk-derived VFS syscall composition](docs/native-ext2-vfs-syscall.md)
+now connects those resident imports to actual CPL3 `open/read/pread/lseek/dup/close`
+through 32 native objects. Four PC/Q35 positives execute 88 real syscalls and
+complete user returns; two missing-file cases refuse before user entry while
+preserving the zero state. Full-width seek, shared cursors, FD reuse and exact
+disk-derived bytes are checked. The [complete evidence](validation/native-ext2-vfs-syscall-20261211/README.md)
+retains all six boots and independent frame/state/paging review. Each syscall
+eagerly stages a mapped 4 KiB user page; faultable copy, mounted ext2, general
+process ownership and default boot remain open.
 
 ## Build and verify
 
@@ -488,6 +498,7 @@ directory options:
 | `test-native-ext2-vfs` | [Actual virtio-to-resident-VFS qualification](validation/native-ext2-vfs-20261211/README.md) |
 | `test-native-ext2-indirect` | [Complete pointer trees against an independent host span reader](docs/ext2-indirect.md) |
 | `test-native-ext2-indirect-virtio` | [Actual full-tree native device reads](validation/native-ext2-indirect-20261211/README.md) |
+| `test-native-ext2-vfs-syscall` | [Actual disk-derived files through CPL3 syscalls](docs/native-ext2-vfs-syscall.md) |
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |

@@ -1,0 +1,221 @@
+{
+  "boundaries": [
+    "eager whole-page staging of an owned fully mapped4096-byte user page",
+    "zero and EOF do not establish no user-memory accesses by the composed path",
+    "private resident VFS; no ext2 mount or per-read ext2 backend",
+    "no generic process ownership, scheduling, exec composition or fault-recovery claim"
+  ],
+  "correction": {
+    "changed_existing_native_implementation": false,
+    "description": "Add the snapshot guard identity leaf; compare the entire page-table image and translate this supervisor mapping in the independent observer.",
+    "leaf_index": 511,
+    "no_execute": true,
+    "physical_page": 8384512,
+    "source_diffs": {
+      "tests/ext2_vfs_syscall_build_support.py": "",
+      "tests/ext2_vfs_syscall_guest_support.py": "--- smoke-r1/tests/ext2_vfs_syscall_guest_support.py\n+++ smoke-r2/tests/ext2_vfs_syscall_guest_support.py\n@@ -261,6 +261,7 @@\n     expected[1027]=symbols['copy_pt']|7\n     expected[1536]=symbols['user_first']|NX|7\n     expected[1537]=symbols['user_second']|NX|7\n+    expected[1536+511]=0x7ff000|NX|3\n     expected[2048]=symbols['user_pt']|7\n     expected[2560]=symbols['user_page']|5\n     expected[2561]=symbols['user_results']|NX|7\n@@ -285,7 +286,8 @@\n     mappings={name:translate(address) for name,address in (\n         ('user-code',USER_CODE),('user-results',USER_RESULTS),('user-stack',USER_STACK_TOP-4096),\n         ('copy-first',USER_BASE),('copy-neighbour',USER_BASE+4096),('dma',DMA_BASE),\n-        ('snapshot',IMAGE_BASE),('state',symbols['state']),('arena',symbols['arena']),\n+        ('snapshot',IMAGE_BASE),('snapshot-left-guard',IMAGE_BASE-32),\n+        ('state',symbols['state']),('arena',symbols['arena']),\n         ('high-lstar',HIGH+symbols['native_syscall_capture']))}\n     for key,name,writable,executable in (\n         ('user-code','user_page',False,True),('user-results','user_results',True,False),\n@@ -295,7 +297,8 @@\n         assert value['physical']==symbols[name] and value['user']\n         assert value['writable']==writable and value['executable']==executable\n     assert len({mappings[k]['physical'] for k in ('user-code','user-results','user-stack','copy-first','copy-neighbour')})==5\n-    assert all(not mappings[k]['user'] for k in ('dma','snapshot','state','arena','high-lstar'))\n+    assert all(not mappings[k]['user'] for k in ('dma','snapshot','snapshot-left-guard','state','arena','high-lstar'))\n+    assert mappings['snapshot-left-guard']['physical']==IMAGE_BASE-32\n     assert mappings['dma']['physical']==DMA_BASE and mappings['snapshot']['physical']==IMAGE_BASE\n     assert mappings['high-lstar']['physical']==symbols['native_syscall_capture']\n     return dict(all_3072_entries_compared=True,only_hardware_access_dirty_bits_masked=True,\n",
+      "tests/fixtures/x86_ext2_vfs_syscall.S": "--- smoke-r1/tests/fixtures/x86_ext2_vfs_syscall.S\n+++ smoke-r2/tests/fixtures/x86_ext2_vfs_syscall.S\n@@ -97,6 +97,10 @@\n     orl $7,%eax\n     movl %eax,copy_pt+8\n     movl $0x80000000,copy_pt+12\n+    /* The snapshot's left guard lies at the end of this otherwise sparse\n+     * 6..8MiB page table. Give its page a supervisor-only identity leaf. */\n+    movl $0x7ff003,copy_pt+511*8\n+    movl $0x80000000,copy_pt+511*8+4\n     movl $user_page,%eax\n     orl $5,%eax\n     movl %eax,user_pt\n",
+      "tests/test_x86_ext2_vfs_syscall.py": ""
+    },
+    "supervisor_only": true,
+    "virtual_page": 8384512,
+    "writable": true
+  },
+  "development_archive": {
+    "index": "iteration-artifact-index.json",
+    "ordered_parts": [
+      {
+        "archive_offset": 0,
+        "bytes": 2066792,
+        "git_blob_sha": "250e06b5b87ccc9e7db9c4d8794048df150bea31",
+        "path": "iteration-evidence.tar.xz",
+        "sha256": "602e8a75e6626eed3784daf9befa2805e2df0c72bd43ca3e4e6f20d93c1520de"
+      }
+    ],
+    "sha256": "602e8a75e6626eed3784daf9befa2805e2df0c72bd43ca3e4e6f20d93c1520de"
+  },
+  "development_runs": [
+    {
+      "archive_prefix": "heptakernel-ext2-vfs-syscall-smoke-r1/",
+      "counted_as_formal_boots": 0,
+      "development_filtered": true,
+      "image": {
+        "bytes": 1102500,
+        "path": "/tmp/heptakernel-ext2-vfs-syscall-smoke-r1/build/normal/guest32.elf",
+        "sha256": "5b1c641a128f90170e3ac1fd20daa9bf68c8664372413c8b0412ca91f4cc14eb"
+      },
+      "report": {
+        "bytes": 611065,
+        "git_blob_sha": "e3965ed5ab2964a06ff7928611970802fb379db8",
+        "path": "heptakernel-ext2-vfs-syscall-smoke-r1/report.json",
+        "sha256": "4df43ee84b8b8183c401e405277ccd33009aa9a8516ed82d42e42bb862aac2dc"
+      },
+      "retained_raw_records": {
+        "heptakernel-ext2-vfs-syscall-smoke-r1/pc-1024/board-report.json": {
+          "bytes": 39579,
+          "git_blob_sha": "1766e5b38773fc450dd98669ed56b4de0368d0c6",
+          "sha256": "6f18008eee03897572b856c3fc8d91df40d6ca6f0404e2eafe3e982d87cd63da"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r1/pc-1024/debug.log": {
+          "bytes": 1,
+          "git_blob_sha": "500c0709ca24338426091ca19777e13a1920ebdf",
+          "sha256": "4b68ab3847feda7d6c62c1fbcbeebfa35eab7351ed5e78f4ddadea5df64b8015"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r1/pc-1024/hardware.log": {
+          "bytes": 3198,
+          "git_blob_sha": "aaa07ef0f666e04e710d42e41823923b9e5fa826",
+          "sha256": "d397fb699c7dc2d91f5f2982bceecf6267f6f19562f7aef95a7ce70e98888f9a"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r1/pc-1024/qemu.stderr": {
+          "bytes": 0,
+          "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r1/pc-1024/qemu.stdout": {
+          "bytes": 0,
+          "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r1/pc-1024/trace.bin": {
+          "bytes": 0,
+          "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r1/report.json": {
+          "bytes": 611065,
+          "git_blob_sha": "e3965ed5ab2964a06ff7928611970802fb379db8",
+          "sha256": "4df43ee84b8b8183c401e405277ccd33009aa9a8516ed82d42e42bb862aac2dc"
+        }
+      },
+      "runtime_qualified": false,
+      "source_sha256": {
+        "tests/ext2_vfs_syscall_build_support.py": "d65d873b49e24397c4d0aa14a198143cc626f576e9a364faac288243c498f39b",
+        "tests/ext2_vfs_syscall_guest_support.py": "d13e4c363c4e0a0397a7f79283736e46b89dc9a733790785d494392f859139b9",
+        "tests/fixtures/x86_ext2_vfs_syscall.S": "ab00b7d152dce5e5eb5c40df0bd0554e9b30e8d8bf7327ba6380800fd62d554d",
+        "tests/test_x86_ext2_vfs_syscall.py": "6f038dcfeb74338f1a0951b6097d7f3af6b026fa326325829994654e0fb51ee9"
+      },
+      "status": "FAIL"
+    },
+    {
+      "archive_prefix": "heptakernel-ext2-vfs-syscall-smoke-r2/",
+      "counted_as_formal_boots": 0,
+      "development_filtered": true,
+      "image": {
+        "bytes": 1102500,
+        "path": "/tmp/heptakernel-ext2-vfs-syscall-smoke-r2/build/normal/guest32.elf",
+        "sha256": "55267fdb8401ce34bdd8b581f00fbb53b6dd1caf51eeec2de610c006d0aa27dc"
+      },
+      "report": {
+        "bytes": 705562,
+        "git_blob_sha": "a1c11915b9756b8b37d573b92d529e458fb1b916",
+        "path": "heptakernel-ext2-vfs-syscall-smoke-r2/report.json",
+        "sha256": "e5bd5aacbc16a4f35da79dddb352d7dcc16d4b91d25c99bf81e13962aaa50bd4"
+      },
+      "retained_raw_records": {
+        "heptakernel-ext2-vfs-syscall-smoke-r2/pc-1024/board-report.json": {
+          "bytes": 120492,
+          "git_blob_sha": "0a98bc4625d0c4aac72bf4c0bac3240e53b240cc",
+          "sha256": "12dba3513a0de3d0ce7af05deb78c4a90b1f27cec45e68a85829cd8003f042df"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r2/pc-1024/debug.log": {
+          "bytes": 13,
+          "git_blob_sha": "b83623c23dd00d3146e8517fec38b265904643fd",
+          "sha256": "f370809ac15b77809a88958d456a4522061b0f16b637aecd0ab330620a090748"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r2/pc-1024/hardware.log": {
+          "bytes": 3122,
+          "git_blob_sha": "8707a64858410530415119428f7eb0a02e126ae1",
+          "sha256": "68c0395090297feaa0889ecaef360b1d47dad715de20f549ae4cc26b89bebe6d"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r2/pc-1024/qemu.stderr": {
+          "bytes": 0,
+          "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r2/pc-1024/qemu.stdout": {
+          "bytes": 0,
+          "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r2/pc-1024/trace.bin": {
+          "bytes": 5283432,
+          "git_blob_sha": "74c520d34be3978f8b3e98dc48f2ceca68d0a843",
+          "sha256": "446dd9ebac974a396fa1e3031de5994447129abfd247e3317741f5b3ec738de0"
+        },
+        "heptakernel-ext2-vfs-syscall-smoke-r2/report.json": {
+          "bytes": 705562,
+          "git_blob_sha": "a1c11915b9756b8b37d573b92d529e458fb1b916",
+          "sha256": "e5bd5aacbc16a4f35da79dddb352d7dcc16d4b91d25c99bf81e13962aaa50bd4"
+        }
+      },
+      "runtime_qualified": false,
+      "source_sha256": {
+        "tests/ext2_vfs_syscall_build_support.py": "d65d873b49e24397c4d0aa14a198143cc626f576e9a364faac288243c498f39b",
+        "tests/ext2_vfs_syscall_guest_support.py": "3bf64e5702465fceb47cd8bca323fd0d206959035f9a239316c20b855aba0e44",
+        "tests/fixtures/x86_ext2_vfs_syscall.S": "423eb80ccfa16d8278f18c79c67ead1d4f91d0be7da6686dada7774e6a58a1aa",
+        "tests/test_x86_ext2_vfs_syscall.py": "6f038dcfeb74338f1a0951b6097d7f3af6b026fa326325829994654e0fb51ee9"
+      },
+      "status": "PASS"
+    }
+  ],
+  "failure": {
+    "cause": "Replacing the 6..8MiB huge leaf with copy_pt mapped only user copy pages0/1, leaving 0x7fffe0 absent.",
+    "cpl": 0,
+    "cr2": 8388576,
+    "debug_ascii": "X",
+    "error_code": 2,
+    "observed_vector": 14,
+    "qemu_exit": 37,
+    "rip": 1049185,
+    "stage": "initialization of the snapshot left guard before native device snapshot",
+    "trace_bytes": 0
+  },
+  "final_qualification": "Fresh complete native rebuild and both frozen images preceded six new independently authored disks; four positive and two ENOENT boots PASS.",
+  "formal_actual_cpl3_returns": 88,
+  "formal_boots": 6,
+  "formal_positive_boots": 4,
+  "formal_pre_user_refusals": 2,
+  "formal_report_sha256": "2e70fdd2cf8b4275a1c5cc621726b1ab108d05f3fd310759c712789fbae23884",
+  "native_objects": {
+    "all_development_and_formal_native_object_sha256_identical": true,
+    "count": 32,
+    "retained_development_build_prefix": "heptakernel-ext2-vfs-syscall-build-r2/",
+    "retained_development_report_sha256": "6360ca6acaf27b69500c4a4207078fa5cedbce7eef205fedbbc664948f999a9d",
+    "sha256": [
+      "23f18949a314822604b4d2f38e173c76dbc6636b2d207ca1023bdfafccbb8c75",
+      "26a1f7d929c568be19607a632ec180cb25a9fb266aad3111b027f3f48cc753b0",
+      "462e57929022a60f11a4831a5bd35938e7c1b1ab75b9599404fc246a08479059",
+      "178fb460ab73b268b0f1ecc53c93b9a3b9c2170ec37198d70fef85fd2daf6c6e",
+      "5b561d3ddf3c082236364de3526eff9d39f89431f5443addefe718cb1f1380ae",
+      "61f26f120f30fb91ad95414ae46274d4f0b68049eb6bc02192227ccd757c2591",
+      "5ee26810de1475ac699508d5b51c5b572aa7c39da03271c68b82fd364b056c96",
+      "67fb190b78d4ab4dfe3bc7308d5bf2178aadfedd91e3698fafa2a2732c29519f",
+      "7de80b6699df5f501f21eab51739fe6dbe63fa6473eb78193a607e69e15dcc83",
+      "9f37ce74b8f7b5386b20f7f6067af21ee1986dcbdc2515bbc6d75e20a8b16967",
+      "09589dccf8c08607c3d0f0eee9472afefd65776a11dcadca8dbb7545d711aae0",
+      "4bc7ea26135d2957ee278eb3e76cb195c73587b4f16662be12300abf2fd87889",
+      "b745bdb2ea52ca963b94284166c0d5ff7bebbfe59e2fbd0d108c98560c0c906a",
+      "6e7166a98c69604faa7e36eb59c9ab7a4b7198008e44c40664b81d2b20ea1ff5",
+      "24a459be9de1dbeace92cdfd79c793da25245b319ef1c345620b651e85f87843",
+      "41bcf1c64c676b928c34204550281e037ab22f770113defd7800d889eb010342",
+      "10eebda22bf6489bfc46abec04f5e4b8ee6698aac1e137616de24bd4926fd19a",
+      "1c9f893628e00579b5e796de0fa04d055f4af157542743f39f4b2304399410e3",
+      "efdab3f655de550abed8aedda468d21f2c45bc38edb10b5f8ff12e752b1cbf6f",
+      "3124ebe1ec78a66a23f9d1916015cc3f93500848588032f0d360806c4a9b86dd",
+      "b1f8bb0a513d093bacec39c050c4afddb029a9df8dd5d2610a1758a57b5b006d",
+      "350fe69acd3589bd46eebf00d16442d96393749f9e4beb7f7ad8b9f8185d8ccc",
+      "7bed2f1423411afc2af71a8f4fa895717ba51e94fa31e541322b540b9b01bb7f",
+      "fdee90aa745e60351811048c84f0a10958aa31c827992fd80fc43159cff0bb02",
+      "8cc60a25dc83d887f24023ec1a2d33d48752da1b3a6715d8a716fa0ba6fb591d",
+      "632684bffbae4b6a9f611402f6351b082e86defa3b699c559aca5805a13d09dd",
+      "79a8bdf9ed2ee76920870baf416007cd8b74766a41e9e44bc9ba00d90d99a73c",
+      "c521fac0da869ff8e8a223f6ea80f8f0bed517770a7caaeb3c0db2c8dd87d482",
+      "5295ffb257b72deb4b3d2e7e4ac0c848218c8659e2a83d830784d1e08bf7aa10",
+      "9738b3bc7ebe7ef2d5f7100bf70ff353cf10df6804619c98baf10734704a995c",
+      "9a3c87953116a8af6ed92586f37d56be129fcf4e9daae53009ef6896f8c104d4",
+      "9f4074a9d8db69d550b85224350028efc5dd2f92a40161b3bc83bca0b5331668"
+    ]
+  },
+  "schema": "heptakernel.ext2-vfs-syscall-iteration-notes.v1",
+  "subsequent_development_result": "smoke-r2 PASS: one PC/1KiB run and22 real CPL3 returns; runtime_qualified=false; zero formal boot credit"
+}

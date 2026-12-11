@@ -6,6 +6,30 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 11 disk-derived VFS through CPL3 syscalls
+
+The [new composition](native-ext2-vfs-syscall.md) joins actual virtio/ext2
+imports to existing native capture, packet/staging, common VFS dispatch and
+return owners. Four PC/Q35 positives over 1/4 KiB filesystems pass 88 actual
+SYSCALL entries and 88 full CPL3 returns. Two second-file ENOENT cases preserve
+all 9,024 zero state bytes and execute no user entry. All 32 objects, declared
+rel32 calls, actual call sites, both boot formats and physical ownership are
+bound. Higher user virtual pages have distinct backing below active DMA.
+
+The final campaign compares 1,750,656 canonical-state, 1,106,688 private-arena,
+1,130,496 user/neighbor and 29,120 raw-frame bytes, alongside complete DMA,
+six paging pages per boot and 25,165,824 bytes each of disk and snapshot.
+Full-width 4,294,967,309 seek, shared-cursor pread, EOF, descriptor reuse and
+full-u64 errno results are checked independently. Complete original and
+development evidence is [retained](../validation/native-ext2-vfs-syscall-20261211/README.md).
+
+The callback still uses assembly to carry views and sequence native calls;
+all syscall routing and VFS decisions are HIA. Every call stages the complete
+mapped user page, including zero-count/EOF cases. This is private resident
+storage with stable mappings, not mounted ext2, faultable usercopy, general
+process or exec semantics, persistence, scheduling, SMP or default boot.
+No full Linux gate, source family or syscall obligation is completed.
+
 ## December 11 complete ext2 regular-file pointer trees
 
 The [full-tree reader](ext2-indirect.md) supports all direct, single, double and
