@@ -1,0 +1,63 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(linux_ioctl_pack,linux_ioctl_unpack)
+fn linux_ioctl_pack(dir:u64,kind:u64,nr:u64,size:u64) -> (u64) effects(trap) entry(start)
+block start(dir:u64,kind:u64,nr:u64,size:u64)
+  maxdir:u64 = const() {"value":3}
+  maxbyte:u64 = const() {"value":255}
+  maxsize:u64 = const() {"value":16383}
+  gooddir:bool = compare.le(dir,maxdir)
+  branch gooddir ck_kind(dir,kind,nr,size,maxbyte,maxsize) no()
+block ck_kind(d0:u64,t0:u64,n0:u64,s0:u64,m0:u64,x0:u64)
+  goodkind:bool = compare.le(t0,m0)
+  branch goodkind ck_nr(d0,t0,n0,s0,m0,x0) no()
+block ck_nr(d1:u64,t1:u64,n1:u64,s1:u64,m1:u64,x1:u64)
+  goodnr:bool = compare.le(n1,m1)
+  branch goodnr ck_size(d1,t1,n1,s1,x1) no()
+block ck_size(d2:u64,t2:u64,n2:u64,s2:u64,x2:u64)
+  goodsize:bool = compare.le(s2,x2)
+  branch goodsize emit(d2,t2,n2,s2) no()
+block emit(d3:u64,t3:u64,n3:u64,s3:u64)
+  shift_d:u64 = const() {"value":30}
+  shift_t:u64 = const() {"value":8}
+  shift_s:u64 = const() {"value":16}
+  dbits:u64 = int.shl.checked(d3,shift_d)
+  tbits:u64 = int.shl.checked(t3,shift_t)
+  sbits:u64 = int.shl.checked(s3,shift_s)
+  bottom:u64 = bit.or(n3,tbits)
+  top:u64 = bit.or(sbits,dbits)
+  packed:u64 = bit.or(bottom,top)
+  ret(packed)
+block no()
+  sentinel:u64 = const() {"value":18446744073709551615}
+  ret(sentinel)
+end
+fn linux_ioctl_unpack(word:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64)
+  maxword:u64 = const() {"value":4294967295}
+  valid:bool = compare.le(word,maxword)
+  branch valid extract(word) no()
+block extract(w:u64)
+  shift_t:u64 = const() {"value":8}
+  shift_s:u64 = const() {"value":16}
+  shift_d:u64 = const() {"value":30}
+  byte:u64 = const() {"value":255}
+  size_mask:u64 = const() {"value":16383}
+  nar:u64 = bit.and(w,byte)
+  ty_shifted:u64 = int.shr.checked(w,shift_t)
+  ty:u64 = bit.and(ty_shifted,byte)
+  sz_shifted:u64 = int.shr.checked(w,shift_s)
+  sz:u64 = bit.and(sz_shifted,size_mask)
+  di:u64 = int.shr.checked(w,shift_d)
+  out_s:u64 = const() {"value":32}
+  out_d:u64 = const() {"value":48}
+  tbits:u64 = int.shl.checked(ty,shift_s)
+  sbits:u64 = int.shl.checked(sz,out_s)
+  dbits:u64 = int.shl.checked(di,out_d)
+  bottom:u64 = bit.or(nar,tbits)
+  top:u64 = bit.or(sbits,dbits)
+  decoded:u64 = bit.or(bottom,top)
+  ret(decoded)
+block no()
+  sentinel:u64 = const() {"value":18446744073709551615}
+  ret(sentinel)
+end
