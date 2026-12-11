@@ -359,6 +359,15 @@ router and does not replace the default boot path. Syscall-time fault recovery,
 general process ownership and the complete Linux read/write obligations remain
 open.
 
+The subsequent [native HIA syscall-number dispatcher](docs/native-vfs-usercopy-dispatch-syscall.md)
+moves read/write/unsupported selection into a separately qualified HIA
+composition while preserving the original compiler and coordinator. Eight
+mapped cases on PC/Q35 pass 16 guests and 48 observed dispatcher call/return
+pairs, with complete root/frame equality and zero data-copy faults. Two mapped
+high32 inputs establish this dispatcher's full-u64 selector contract; Linux
+signed-low32 normalization remains a separate adapter. Assembly still marshals
+frame/view arguments, and the default boot target is unchanged.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,

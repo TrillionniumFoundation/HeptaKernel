@@ -1,0 +1,205 @@
+hia-asm.v1 hepta.hia.program.kviews.v1 selfhost_elf
+exports(native_vfs_read_usercopy,native_vfs_write_usercopy,native_vfs_usercopy_dispatch)
+import vfs_write_preflight(readbuf,mutbuf) -> (u64) effects(read,trap)
+import vfs_read_stage(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_vfs_write_commit(mutbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import vfs_read_commit(mutbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_usercopy(u64,mutbuf,u64) -> (u64) effects(privilege,read,write,trap)
+fn native_vfs_read_usercopy(request:mutbuf,stage:mutbuf,state:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:mutbuf,stage:mutbuf,state:mutbuf)
+  q_length:usize = buffer.len(request)
+  d_length:usize = buffer.len(stage)
+  s_length:usize = buffer.len(state)
+  q_size:usize = const() {"value":136}
+  d_size:usize = const() {"value":4096}
+  s_size:usize = const() {"value":9024}
+  q_exact:bool = compare.eq(q_length,q_size)
+  d_exact:bool = compare.eq(d_length,d_size)
+  s_exact:bool = compare.eq(s_length,s_size)
+  first_exact:bool = bool.and(q_exact,d_exact)
+  all_exact:bool = bool.and(first_exact,s_exact)
+  branch all_exact admit(request,stage,state) malformed()
+block admit(admit_request:mutbuf,admit_stage:mutbuf,admit_state:mutbuf)
+  admit_view:readbuf = borrow.read(admit_request)
+  admitted:u64 = call(admit_view,admit_stage,admit_state) {"function":"vfs_read_stage"}
+  _ = loan.end(admit_view)
+  maximum:u64 = const() {"value":4096}
+  admitted_bounded:bool = compare.le(admitted,maximum)
+  branch admitted_bounded empty(admit_request,admit_stage,admit_state,admitted) done(admitted)
+block empty(empty_request:mutbuf,empty_stage:mutbuf,empty_state:mutbuf,empty_admitted:u64)
+  zero:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(empty_admitted,zero)
+  branch is_empty done(empty_admitted) locate(empty_request,empty_stage,empty_state,empty_admitted)
+block locate(locate_request:mutbuf,locate_stage:mutbuf,locate_state:mutbuf,locate_admitted:u64)
+  user_at:usize = const() {"value":32}
+  request_view:readbuf = borrow.read(locate_request)
+  user:u64 = call(request_view,user_at) {"function":"read_request_u64"}
+  _ = loan.end(request_view)
+  prefix_start:usize = const() {"value":0}
+  prefix_count:usize = int.cast(locate_admitted) {"mode":"wrap"}
+  prefix:mutbuf = borrow.mut_range(locate_stage,prefix_start,prefix_count)
+  direction:u64 = const() {"value":1}
+  copied:u64 = call(user,prefix,direction) {"function":"native_usercopy"}
+  _ = loan.end(prefix)
+  copied_bounded:bool = compare.le(copied,locate_admitted)
+  branch copied_bounded publish(locate_request,locate_stage,locate_state,copied) copy_error(copied)
+block publish(publish_request:mutbuf,publish_stage:mutbuf,publish_state:mutbuf,publish_copied:u64)
+  copied_at:usize = const() {"value":128}
+  stored:u32 = call(publish_request,copied_at,publish_copied) {"function":"lc_write_u64"}
+  result:u64 = call(publish_request,publish_stage,publish_state) {"function":"vfs_read_commit"}
+  ret(result)
+block copy_error(copy_result:u64)
+  invalid:u64 = const() {"value":18446744073709551594}
+  fault:u64 = const() {"value":18446744073709551602}
+  is_invalid:bool = compare.eq(copy_result,invalid)
+  is_fault:bool = compare.eq(copy_result,fault)
+  known_error:bool = bool.or(is_invalid,is_fault)
+  branch known_error done(copy_result) malformed()
+block done(done_result:u64)
+  ret(done_result)
+block malformed()
+  internal_error:u64 = const() {"value":18446744073709551611}
+  ret(internal_error)
+end
+fn native_vfs_write_usercopy(request:mutbuf,stage:mutbuf,state:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:mutbuf,stage:mutbuf,state:mutbuf)
+  q_length:usize = buffer.len(request)
+  d_length:usize = buffer.len(stage)
+  s_length:usize = buffer.len(state)
+  q_size:usize = const() {"value":136}
+  d_size:usize = const() {"value":4096}
+  s_size:usize = const() {"value":9024}
+  q_exact:bool = compare.eq(q_length,q_size)
+  d_exact:bool = compare.eq(d_length,d_size)
+  s_exact:bool = compare.eq(s_length,s_size)
+  first_exact:bool = bool.and(q_exact,d_exact)
+  all_exact:bool = bool.and(first_exact,s_exact)
+  branch all_exact admit(request,stage,state) malformed()
+block admit(admit_request:mutbuf,admit_stage:mutbuf,admit_state:mutbuf)
+  admit_view:readbuf = borrow.read(admit_request)
+  admitted:u64 = call(admit_view,admit_state) {"function":"vfs_write_preflight"}
+  _ = loan.end(admit_view)
+  maximum:u64 = const() {"value":4096}
+  admitted_bounded:bool = compare.le(admitted,maximum)
+  branch admitted_bounded empty(admit_request,admit_stage,admit_state,admitted) done(admitted)
+block empty(empty_request:mutbuf,empty_stage:mutbuf,empty_state:mutbuf,empty_admitted:u64)
+  zero:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(empty_admitted,zero)
+  branch is_empty done(empty_admitted) locate(empty_request,empty_stage,empty_state,empty_admitted)
+block locate(locate_request:mutbuf,locate_stage:mutbuf,locate_state:mutbuf,locate_admitted:u64)
+  user_at:usize = const() {"value":32}
+  request_view:readbuf = borrow.read(locate_request)
+  user:u64 = call(request_view,user_at) {"function":"read_request_u64"}
+  _ = loan.end(request_view)
+  prefix_start:usize = const() {"value":0}
+  prefix_count:usize = int.cast(locate_admitted) {"mode":"wrap"}
+  prefix:mutbuf = borrow.mut_range(locate_stage,prefix_start,prefix_count)
+  direction:u64 = const() {"value":0}
+  copied:u64 = call(user,prefix,direction) {"function":"native_usercopy"}
+  _ = loan.end(prefix)
+  copied_bounded:bool = compare.le(copied,locate_admitted)
+  branch copied_bounded publish(locate_request,locate_stage,locate_state,copied) copy_error(copied)
+block publish(publish_request:mutbuf,publish_stage:mutbuf,publish_state:mutbuf,publish_copied:u64)
+  copied_at:usize = const() {"value":128}
+  stored:u32 = call(publish_request,copied_at,publish_copied) {"function":"lc_write_u64"}
+  result:u64 = call(publish_request,publish_stage,publish_state) {"function":"native_vfs_write_commit"}
+  ret(result)
+block copy_error(copy_result:u64)
+  invalid:u64 = const() {"value":18446744073709551594}
+  fault:u64 = const() {"value":18446744073709551602}
+  is_invalid:bool = compare.eq(copy_result,invalid)
+  is_fault:bool = compare.eq(copy_result,fault)
+  known_error:bool = bool.or(is_invalid,is_fault)
+  branch known_error done(copy_result) malformed()
+block done(done_result:u64)
+  ret(done_result)
+block malformed()
+  internal_error:u64 = const() {"value":18446744073709551611}
+  ret(internal_error)
+end
+fn read_request_u64(bytes:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,offset:usize)
+  first:u64 = const() {"value":0}
+  initial:u64 = const() {"value":0}
+  jump loop(bytes,offset,first,initial)
+block loop(input:readbuf,base_offset:usize,index:u64,accumulator:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more read_byte(input,base_offset,index,accumulator) done(accumulator)
+block read_byte(byte_input:readbuf,word_offset:usize,byte_index:u64,current:u64)
+  index_usize:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(word_offset,index_usize)
+  octet:u8 = buffer.load(byte_input,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(current,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_input,word_offset,next,combined)
+block done(value:u64)
+  ret(value)
+end
+fn lc_write_u64(start_bytes:mutbuf,start_offset:usize,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_bytes:mutbuf,start_offset:usize,start_value:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_value,start_first)
+block loop(loop_output:mutbuf,loop_base_offset:usize,loop_word:u64,loop_index:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more write_byte(loop_output,loop_base_offset,loop_word,loop_index) done()
+block write_byte(write_byte_byte_output:mutbuf,write_byte_word_offset:usize,write_byte_source:u64,write_byte_byte_index:u64)
+  write_byte_index_usize:usize = int.cast(write_byte_byte_index) {"mode":"wrap"}
+  write_byte_address:usize = int.add.wrap(write_byte_word_offset,write_byte_index_usize)
+  write_byte_eight:u64 = const() {"value":8}
+  write_byte_shift:u64 = int.mul.wrap(write_byte_byte_index,write_byte_eight)
+  write_byte_shifted:u64 = int.shr.checked(write_byte_source,write_byte_shift)
+  write_byte_octet:u8 = int.cast(write_byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(write_byte_byte_output,write_byte_address,write_byte_octet)
+  write_byte_one:u64 = const() {"value":1}
+  write_byte_next:u64 = int.add.wrap(write_byte_byte_index,write_byte_one)
+  jump loop(write_byte_byte_output,write_byte_word_offset,write_byte_source,write_byte_next)
+block done()
+  done_success:u32 = const() {"value":0}
+  ret(done_success)
+end
+fn native_vfs_usercopy_dispatch(request:mutbuf,stage:mutbuf,state:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:mutbuf,stage:mutbuf,state:mutbuf)
+  q_length:usize = buffer.len(request)
+  d_length:usize = buffer.len(stage)
+  s_length:usize = buffer.len(state)
+  q_size:usize = const() {"value":136}
+  d_size:usize = const() {"value":4096}
+  s_size:usize = const() {"value":9024}
+  q_exact:bool = compare.eq(q_length,q_size)
+  d_exact:bool = compare.eq(d_length,d_size)
+  s_exact:bool = compare.eq(s_length,s_size)
+  first_exact:bool = bool.and(q_exact,d_exact)
+  all_exact:bool = bool.and(first_exact,s_exact)
+  branch all_exact decode(request,stage,state) malformed()
+block decode(decode_request:mutbuf,decode_stage:mutbuf,decode_state:mutbuf)
+  request_view:readbuf = borrow.read(decode_request)
+  number_at:usize = const() {"value":0}
+  number:u64 = call(request_view,number_at) {"function":"read_request_u64"}
+  _ = loan.end(request_view)
+  read_number:u64 = const() {"value":0}
+  is_read:bool = compare.eq(number,read_number)
+  branch is_read read_call(decode_request,decode_stage,decode_state) choose_write(decode_request,decode_stage,decode_state,number)
+block choose_write(write_request:mutbuf,write_stage:mutbuf,write_state:mutbuf,write_number:u64)
+  write_one:u64 = const() {"value":1}
+  is_write:bool = compare.eq(write_number,write_one)
+  branch is_write write_call(write_request,write_stage,write_state) unsupported()
+block read_call(read_request:mutbuf,read_stage:mutbuf,read_state:mutbuf)
+  read_result:u64 = call(read_request,read_stage,read_state) {"function":"native_vfs_read_usercopy"}
+  ret(read_result)
+block write_call(call_request:mutbuf,call_stage:mutbuf,call_state:mutbuf)
+  write_result:u64 = call(call_request,call_stage,call_state) {"function":"native_vfs_write_usercopy"}
+  ret(write_result)
+block unsupported()
+  unsupported_result:u64 = const() {"value":18446744073709551578}
+  ret(unsupported_result)
+block malformed()
+  internal_error:u64 = const() {"value":18446744073709551611}
+  ret(internal_error)
+end

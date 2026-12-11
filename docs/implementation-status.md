@@ -42,6 +42,17 @@ callback router, boot, stimulus and observation. This separate fixture leaves
 the default kernel boot path unchanged; syscall-time fault recovery and
 generic task ownership remain outside its scope.
 
+The subsequent [native HIA full-u64 dispatcher](native-vfs-usercopy-dispatch-syscall.md)
+removes read/write/unsupported-number selection from that assembly callback.
+A separately locked combined source preserves the original coordinator and
+compiler qualification. Eight mapped cases on PC/Q35 pass 16 guests and 48
+observed native dispatch call/return pairs, including two high32 unsupported
+selectors. There are 32 classified read/write requests, 16 unsupported results
+and zero data-copy faults. The complete roots and frames remain checked;
+internal leaf-entry counts are not independently measured. Assembly frame/view
+marshaling and default-boot integration remain separate work. This raw full-u64
+interface does not replace the separate Linux signed-low32 entry adapter.
+
 The [coordinator workflow](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/48700492826)
 passed every step at commit `2d5220a607f6582c22f05b5e0c32a69fb5e2cd66`.
 The [reference lifetime repair](../validation/ci-reference-lifetime-20261210/)
@@ -61,6 +72,12 @@ the build evidence and reruns this ordinary workload; it does not rebuild
 Linux in CI. Existing legacy wrappers and assertions remain unchanged, and
 this reference-only checkpoint does not resolve their remaining discrepancies
 or add HIA target coverage.
+
+The [dedicated shmem reference workflow](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/48707788004)
+passes at `59a71657e7ddafd0b32c918d15939c234f957325`, including retained-build
+validation and both actual ordinary guests. Its downloaded original artifact
+is also hash-checked against all 52 retained runtime artifacts and six source
+inputs. This CI result still supplies no legacy-campaign or HIA target credit.
 
 The [fresh pinned-source and whole-target audit](../validation/full-target-inventory-audit-20261208/)
 reconstructs the original Linux Git tree and retains complete before/after

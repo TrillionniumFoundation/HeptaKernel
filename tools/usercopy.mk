@@ -76,3 +76,20 @@ test-native-vfs-usercopy-syscall:
 	  --user-frame-compiler-dir "$(HEPTA_USER_FRAME_COMPILER_DIR)" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(NATIVE_VFS_USERCOPY_SYSCALL_OUTPUT)"
+
+NATIVE_VFS_USERCOPY_DISPATCH_SYSCALL_OUTPUT ?= build/native-vfs-usercopy-dispatch-syscall
+
+.PHONY: test-native-vfs-usercopy-dispatch-syscall
+
+test-native-vfs-usercopy-dispatch-syscall:
+	$(PYTHON) -B tests/test_x86_vfs_usercopy_dispatch_syscall.py \
+	  --compiler-dir "$(HEPTA_KERNEL_VIEWS_COMPILER_DIR)" \
+	  --usercopy-compiler-dir "$(HEPTA_USERCOPY_COMPILER_DIR)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --subviews-compiler-dir "$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)" \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --capture-compiler-dir "$(HEPTA_SYSCALL_CAPTURE_COMPILER_DIR)" \
+	  --kernel-compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" \
+	  --user-frame-compiler-dir "$(HEPTA_USER_FRAME_COMPILER_DIR)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(NATIVE_VFS_USERCOPY_DISPATCH_SYSCALL_OUTPUT)"

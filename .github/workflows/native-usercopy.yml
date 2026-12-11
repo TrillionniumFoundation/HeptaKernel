@@ -124,6 +124,19 @@ jobs:
             HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler \
             QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             NATIVE_VFS_USERCOPY_SYSCALL_OUTPUT=build/vfs-usercopy-syscall-guest
+      - name: Execute native HIA syscall-number dispatch on PC and Q35
+        run: |
+          make test-native-vfs-usercopy-dispatch-syscall \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_VIEWS_COMPILER_DIR=build/kernel-views-compiler \
+            HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/base-kernel-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_VFS_USERCOPY_DISPATCH_SYSCALL_OUTPUT=build/vfs-usercopy-dispatch-syscall-guest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -137,6 +150,7 @@ jobs:
             build/kernel-views-compiler/
             build/vfs-usercopy-coordinator-guest/
             build/vfs-usercopy-syscall-guest/
+            build/vfs-usercopy-dispatch-syscall-guest/
             build/syscall-capture-compiler/
             build/user-frame-compiler/
             build/core-compiler/bootstrap-report.json
