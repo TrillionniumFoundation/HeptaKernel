@@ -1,0 +1,26 @@
+# Separately locked fixed-window copy with direct native supervisor #PF recovery.
+HEPTA_USERCOPY_UPSTREAM_ROOT ?= .upstream/hepta-kernel
+HEPTA_USERCOPY_COMPILER_DIR ?= .toolchain/usercopy-compiler
+NATIVE_USERCOPY_OUTPUT ?= build/native-usercopy
+NATIVE_USERCOPY_CONTROLS_OUTPUT ?= build/native-usercopy-controls
+
+.PHONY: bootstrap-hia-usercopy test-native-usercopy test-native-usercopy-controls
+
+bootstrap-hia-usercopy:
+	$(PYTHON) -B tools/bootstrap_hia_usercopy.py \
+	  --root "$(HEPTA_USERCOPY_UPSTREAM_ROOT)" \
+	  --base-compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" \
+	  --output "$(HEPTA_USERCOPY_COMPILER_DIR)"
+
+test-native-usercopy:
+	$(PYTHON) -B tests/test_x86_usercopy.py \
+	  --compiler-dir "$(HEPTA_USERCOPY_COMPILER_DIR)" \
+	  --qemu "$(QEMU)" $(if $(strip $(QEMU_BINARY)),--qemu-binary "$(QEMU_BINARY)",) \
+	  --output "$(NATIVE_USERCOPY_OUTPUT)"
+
+test-native-usercopy-controls:
+	$(PYTHON) -B tests/test_x86_usercopy_controls.py \
+	  --root "$(HEPTA_USERCOPY_UPSTREAM_ROOT)" \
+	  --compiler-dir "$(HEPTA_USERCOPY_COMPILER_DIR)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(NATIVE_USERCOPY_CONTROLS_OUTPUT)"

@@ -328,6 +328,16 @@ state comparisons, 2304 actual Linux reads (including 64 positive partial
 reads), 92 guards and fourteen returning controls. Native user-destination
 store recovery remains a separate transport requirement.
 
+The separately locked [native user-copy transport](docs/native-usercopy.md)
+now executes the byte loop and supervisor page-fault recovery in one HIA
+object. Its 74 PC/Q35 runs include 30 actual recovered faults with exact prefix,
+full interrupted-register/flags checks, unchanged GS and four subsequent
+resident-copy checks. It confines user access to an owned two-page window and
+requires resident, physically disjoint kernel resources and a single-BSP
+context. Its ordinary caller-clobber interface is separate from the handler's
+full interrupted-frame preservation. General process ownership, VFS composition
+and the full Linux obligations remain open.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
