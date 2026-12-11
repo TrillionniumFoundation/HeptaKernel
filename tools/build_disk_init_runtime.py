@@ -15,13 +15,13 @@ LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir')
-CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('memory','snapshot','load','parser','plan','fill','stack','gs','setup','enter','bridge')}
+CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('memory','snapshot','load','layout','parser','plan','fill','stack','gs','setup','enter','bridge')}
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
 def source_paths():return sorted(set(native.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tests/test_x86_virtio_blk_legacy.py'})
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'mutable'),
- ('stack_request',40,'request'),('frame_bridge_context',13680,'mutable'),('pml4',24576,'page-tables'),
+ ('stack_request',40,'request'),('frame_bridge_context',13712,'mutable'),('pml4',24576,'page-tables'),
  ('idt',4096,'descriptor-table'),('user_page',4096,'user-code'),('user_data',16384,'user-data'),
  ('user_stack',4096,'user-stack'),('user_first',8192,'copy-window'),('boot_work',16384,'boot-work'),
  ('tss',104,'descriptor-table'),('boot_stack',262144,'stack'),('fault_stack',16384,'stack'),
@@ -63,7 +63,8 @@ def physical_binding(path):
     assert symbols['frame_bridge_context']==symbols['bridge_context']
     assert symbols['saved']==symbols['frame_bridge_context']+13536
     assert symbols['adapter_request']==symbols['frame_bridge_context']+13664
-    assert symbols['frame_bridge_context_end']==symbols['frame_bridge_context']+13680
+    assert symbols['process_state']==symbols['frame_bridge_context']+13680
+    assert symbols['frame_bridge_context_end']==symbols['frame_bridge_context']+13712
     assert '.user' not in image['sections']
     return dict(symbols=symbols,ownership_reservations=ranges,resident_roots=roots,
       allocated_load_segments=[{k:v for k,v in s.items() if k!='data'} for s in loads],
@@ -120,10 +121,11 @@ def build(output,args):
       runtime_qualified=False,full_linux_acceptance='HOLD',one_bsp_fixed_process=True,
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
-      linux_exit_qualified=False,execve_qualified=False,scheduling_qualified=False,
-      closed_ordinary_graphs=[32,4],unified_42_object_gate_claimed=False,
-      fixed_page_placement_in_assembly=True,native_entry_and_stack_receipt_used=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=41,
+      linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
+      closed_ordinary_graphs=[32,5],unified_42_object_gate_claimed=False,
+      fixed_page_placement_in_assembly=True,elf_layout_policy_owned_by_hia=True,
+      native_at_phdr_and_stack_request=True,native_entry_and_stack_receipt_used=True,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=42,
       pending_device_resources_retained_forever_on_fail_stop=True,
       preconditions=['trusted readable low Multiboot info/map metadata, disjoint from bootstrap PT_LOAD; native E820 admits separate extra metadata window before reading it',
         'bootloader has loaded the complete ELF image and established exclusive ownership of its PT_LOAD extent',
@@ -154,7 +156,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==41 and len(calls)==12
+        assert len(built['object_paths'])==42 and len(calls)==13
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())

@@ -315,13 +315,31 @@ block start(raw:mutbuf,user:mutbuf,context:mutbuf)
   context_length:usize = buffer.len(context)
   raw_size:usize = const() {"value":160}
   user_size:usize = const() {"value":4096}
-  context_size:usize = const() {"value":13680}
+  context_size:usize = const() {"value":13712}
   raw_exact:bool = compare.eq(raw_length,raw_size)
   user_exact:bool = compare.eq(user_length,user_size)
   context_exact:bool = compare.eq(context_length,context_size)
   input_exact:bool = bool.and(raw_exact,user_exact)
   shape_ok:bool = bool.and(input_exact,context_exact)
-  branch shape_ok initialize(raw,user,context) invalid()
+  branch shape_ok process_state(raw,user,context) invalid()
+block process_state(process_raw:mutbuf,process_user:mutbuf,process_context:mutbuf)
+  process_state_at:usize = const() {"value":13680}
+  process_status_at:usize = const() {"value":13688}
+  process_number_at:usize = const() {"value":13696}
+  process_cleanup_at:usize = const() {"value":13704}
+  process_state:u64 = call(process_context,process_state_at) {"function":"read_frame"}
+  process_status:u64 = call(process_context,process_status_at) {"function":"read_frame"}
+  process_number:u64 = call(process_context,process_number_at) {"function":"read_frame"}
+  process_cleanup:u64 = call(process_context,process_cleanup_at) {"function":"read_frame"}
+  process_zero:u64 = const() {"value":0}
+  process_active:bool = compare.eq(process_state,process_zero)
+  process_status_empty:bool = compare.eq(process_status,process_zero)
+  process_number_empty:bool = compare.eq(process_number,process_zero)
+  process_cleanup_empty:bool = compare.eq(process_cleanup,process_zero)
+  process_left:bool = bool.and(process_active,process_status_empty)
+  process_right:bool = bool.and(process_number_empty,process_cleanup_empty)
+  process_valid:bool = bool.and(process_left,process_right)
+  branch process_valid initialize(process_raw,process_user,process_context) stopped()
 block initialize(init_raw:mutbuf,init_user:mutbuf,init_context:mutbuf)
   init_at:usize = const() {"value":13664}
   init_size:usize = const() {"value":16}
@@ -345,7 +363,103 @@ block capture(capture_raw:mutbuf,capture_user:mutbuf,capture_context:mutbuf)
   _ = loan.end(capture_request)
   capture_zero:u32 = const() {"value":0}
   capture_ok:bool = compare.eq(capture_status,capture_zero)
-  branch capture_ok dispatch(capture_raw,capture_user,capture_context) returned(capture_status)
+  branch capture_ok process_number(capture_raw,capture_user,capture_context) returned(capture_status)
+block process_number(number_raw:mutbuf,number_user:mutbuf,number_context:mutbuf)
+  number_at:usize = const() {"value":13536}
+  number_full:u64 = call(number_context,number_at) {"function":"read_frame"}
+  number_mask:u64 = const() {"value":4294967295}
+  number:u64 = bit.and(number_full,number_mask)
+  getpid:u64 = const() {"value":39}
+  gettid:u64 = const() {"value":186}
+  is_getpid:bool = compare.eq(number,getpid)
+  is_gettid:bool = compare.eq(number,gettid)
+  own_identity:bool = bool.or(is_getpid,is_gettid)
+  branch own_identity identity_one(number_raw,number_context) zero_identity(number_raw,number_user,number_context,number)
+block identity_one(identity_raw:mutbuf,identity_context:mutbuf)
+  initial_pid:u64 = const() {"value":1}
+  jump prepare_result(identity_raw,identity_context,initial_pid)
+block zero_identity(zero_raw:mutbuf,zero_user:mutbuf,zero_context:mutbuf,zero_number:u64)
+  getppid:u64 = const() {"value":110}
+  getuid:u64 = const() {"value":102}
+  getgid:u64 = const() {"value":104}
+  geteuid:u64 = const() {"value":107}
+  getegid:u64 = const() {"value":108}
+  is_getppid:bool = compare.eq(zero_number,getppid)
+  is_getuid:bool = compare.eq(zero_number,getuid)
+  is_getgid:bool = compare.eq(zero_number,getgid)
+  is_geteuid:bool = compare.eq(zero_number,geteuid)
+  is_getegid:bool = compare.eq(zero_number,getegid)
+  real_identity:bool = bool.or(is_getuid,is_getgid)
+  effective_identity:bool = bool.or(is_geteuid,is_getegid)
+  credentials:bool = bool.or(real_identity,effective_identity)
+  zero_identity:bool = bool.or(is_getppid,credentials)
+  branch zero_identity identity_zero(zero_raw,zero_context) exit_number(zero_raw,zero_user,zero_context,zero_number)
+block identity_zero(identity_zero_raw:mutbuf,identity_zero_context:mutbuf)
+  identity_zero:u64 = const() {"value":0}
+  jump prepare_result(identity_zero_raw,identity_zero_context,identity_zero)
+block exit_number(exit_raw:mutbuf,exit_user:mutbuf,exit_context:mutbuf,exit_number:u64)
+  exit_thread:u64 = const() {"value":60}
+  exit_group:u64 = const() {"value":231}
+  is_exit_thread:bool = compare.eq(exit_number,exit_thread)
+  is_exit_group:bool = compare.eq(exit_number,exit_group)
+  is_exit:bool = bool.or(is_exit_thread,is_exit_group)
+  branch is_exit exit_begin(exit_context,exit_number) dispatch(exit_raw,exit_user,exit_context)
+block exit_begin(exit_begin_context:mutbuf,exit_begin_number:u64)
+  exit_status_at:usize = const() {"value":13560}
+  exit_status_full:u64 = call(exit_begin_context,exit_status_at) {"function":"read_frame"}
+  exit_status_mask:u64 = const() {"value":255}
+  exit_status:u64 = bit.and(exit_status_full,exit_status_mask)
+  exit_packet_first:usize = const() {"value":96}
+  jump exit_packet_zero(exit_begin_context,exit_begin_number,exit_status,exit_packet_first)
+block exit_packet_zero(zero_packet_context:mutbuf,zero_packet_number:u64,zero_packet_status:u64,zero_packet_at:usize)
+  zero_packet_end:usize = const() {"value":320}
+  zero_packet_more:bool = compare.lt(zero_packet_at,zero_packet_end)
+  branch zero_packet_more exit_packet_byte(zero_packet_context,zero_packet_number,zero_packet_status,zero_packet_at) exit_request(zero_packet_context,zero_packet_number,zero_packet_status)
+block exit_packet_byte(byte_packet_context:mutbuf,byte_packet_number:u64,byte_packet_status:u64,byte_packet_at:usize)
+  zero_packet_byte:u8 = const() {"value":0}
+  _ = buffer.store(byte_packet_context,byte_packet_at,zero_packet_byte)
+  packet_one:usize = const() {"value":1}
+  packet_next:usize = int.add.wrap(byte_packet_at,packet_one)
+  jump exit_packet_zero(byte_packet_context,byte_packet_number,byte_packet_status,packet_next)
+block exit_request(exit_request_context:mutbuf,exit_request_number:u64,exit_request_status:u64)
+  exit_request_at:usize = const() {"value":96}
+  exit_request_last_at:usize = const() {"value":128}
+  close_range_number:u64 = const() {"value":436}
+  close_range_last:u64 = const() {"value":4294967295}
+  exit_written_number:u32 = call(exit_request_context,exit_request_at,close_range_number) {"function":"write_word"}
+  exit_written_last:u32 = call(exit_request_context,exit_request_last_at,close_range_last) {"function":"write_word"}
+  jump exit_cleanup(exit_request_context,exit_request_number,exit_request_status)
+block exit_cleanup(cleanup_context:mutbuf,cleanup_number:u64,cleanup_status:u64)
+  cleanup_packet_at:usize = const() {"value":96}
+  cleanup_packet_size:usize = const() {"value":224}
+  cleanup_arena_at:usize = const() {"value":320}
+  cleanup_arena_size:usize = const() {"value":4192}
+  cleanup_state_at:usize = const() {"value":4512}
+  cleanup_state_size:usize = const() {"value":9024}
+  cleanup_packet:mutbuf = borrow.mut_range(cleanup_context,cleanup_packet_at,cleanup_packet_size)
+  cleanup_arena:mutbuf = borrow.mut_range(cleanup_context,cleanup_arena_at,cleanup_arena_size)
+  cleanup_state:mutbuf = borrow.mut_range(cleanup_context,cleanup_state_at,cleanup_state_size)
+  cleanup_result:u64 = call(cleanup_packet,cleanup_arena,cleanup_state) {"function":"native_linux_vfs_dispatch"}
+  _ = loan.end(cleanup_state)
+  _ = loan.end(cleanup_arena)
+  _ = loan.end(cleanup_packet)
+  cleanup_zero:u64 = const() {"value":0}
+  cleanup_ok:bool = compare.eq(cleanup_result,cleanup_zero)
+  cleanup_success_state:u64 = const() {"value":1}
+  cleanup_failure_state:u64 = const() {"value":2}
+  cleanup_terminal_state:u64 = select(cleanup_ok,cleanup_success_state,cleanup_failure_state)
+  cleanup_process_at:usize = const() {"value":13680}
+  cleanup_exit_status_at:usize = const() {"value":13688}
+  cleanup_number_at:usize = const() {"value":13696}
+  cleanup_result_at:usize = const() {"value":13704}
+  cleanup_written_status:u32 = call(cleanup_context,cleanup_exit_status_at,cleanup_status) {"function":"write_word"}
+  cleanup_written_number:u32 = call(cleanup_context,cleanup_number_at,cleanup_number) {"function":"write_word"}
+  cleanup_written_result:u32 = call(cleanup_context,cleanup_result_at,cleanup_result) {"function":"write_word"}
+  cleanup_written_state:u32 = call(cleanup_context,cleanup_process_at,cleanup_terminal_state) {"function":"write_word"}
+  cleanup_success:u32 = const() {"value":16}
+  cleanup_failure:u32 = const() {"value":18}
+  cleanup_return:u32 = select(cleanup_ok,cleanup_success,cleanup_failure)
+  ret(cleanup_return)
 block dispatch(dispatch_raw:mutbuf,dispatch_user:mutbuf,dispatch_context:mutbuf)
   bridge_at:usize = const() {"value":0}
   bridge_size:usize = const() {"value":13536}
@@ -381,6 +495,9 @@ block publish(publish_raw:mutbuf,publish_context:mutbuf)
   ret(publish_status)
 block returned(return_status:u32)
   ret(return_status)
+block stopped()
+  stopped_status:u32 = const() {"value":17}
+  ret(stopped_status)
 block invalid()
   invalid_status:u32 = const() {"value":1}
   ret(invalid_status)

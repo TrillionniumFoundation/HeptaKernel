@@ -244,47 +244,21 @@ load_call_site:
 load_call_return:
     testl %eax,%eax
     jne fatal_status
-    /* The fixed address-space owner maps exactly these two PT_LOAD ranges. */
-    cmpq $64,load_reply+8(%rip)
-    jne layout_refusal
-    cmpq $56,load_reply+16(%rip)
-    jne layout_refusal
-    cmpq $2,load_reply+24(%rip)
-    jne layout_refusal
-    cmpw $2,elf_file+16(%rip)
-    jne layout_refusal
-    cmpl $1,elf_file+64(%rip)
-    jne layout_refusal
-    cmpl $5,elf_file+68(%rip)
-    jne layout_refusal
-    cmpq $0,elf_file+72(%rip)
-    jne layout_refusal
-    cmpq $USER_CODE,elf_file+80(%rip)
-    jne layout_refusal
-    cmpq $176,elf_file+96(%rip)
-    jb layout_refusal
-    cmpq $4096,elf_file+104(%rip)
-    jne layout_refusal
-    cmpl $1,elf_file+120(%rip)
-    jne layout_refusal
-    cmpl $6,elf_file+124(%rip)
-    jne layout_refusal
-    cmpq $4096,elf_file+128(%rip)
-    jne layout_refusal
-    cmpq $USER_DATA,elf_file+136(%rip)
-    jne layout_refusal
-    cmpq $USER_DATA_BYTES,elf_file+160(%rip)
+    /* Native HIA checks the fixed mapping policy over the same admitted
+     * immutable image and publishes the complete initial-stack request. */
+    leaq elf_file(%rip),%rdi
+    movq runtime_state+20*8(%rip),%rsi
+    leaq load_reply(%rip),%rdx
+    movl $32,%ecx
+    leaq stack_request(%rip),%r8
+    movl $40,%r9d
+layout_call_site:
+    call native_disk_init_elf_layout
+layout_call_return:
+    testl %eax,%eax
     jne layout_refusal
     movq load_reply(%rip),%rax
     movq %rax,runtime_state+21*8(%rip)
-    movq %rax,stack_request+8(%rip)
-    movq load_reply+8(%rip),%rax
-    addq $USER_CODE,%rax
-    movq %rax,stack_request+16(%rip)
-    movq load_reply+16(%rip),%rax
-    movq %rax,stack_request+24(%rip)
-    movq load_reply+24(%rip),%rax
-    movq %rax,stack_request+32(%rip)
     PHASE 8
 plan_pages:
     movq runtime_state+26*8(%rip),%rax
@@ -439,10 +413,12 @@ syscall_callback:
     movl $COPY_BASE,%edx
     movl $4096,%ecx
     leaq frame_bridge_context(%rip),%r8
-    movl $13680,%r9d
+    movl $13712,%r9d
 bridge_call_site:
     call native_vfs_frame_bridge
 bridge_call_return:
+    cmpl $16,%eax
+    je process_exit
     testl %eax,%eax
     jne fatal_status
     PHASE 13
@@ -461,6 +437,18 @@ bridge_call_return:
     popq %rbp
     popq %rbx
     ret
+/* The sole process has terminated. Native HIA has already published its
+ * exit record and closed its descriptors. No user return follows this path. */
+process_exit:
+    movq process_state+8(%rip),%rax
+    movq %rax,runtime_state+27*8(%rip)
+    movq process_state+16(%rip),%rax
+    movq %rax,runtime_state+28*8(%rip)
+    PHASE 16
+    cli
+process_halt:
+    hlt
+    jmp process_halt
 write_gate:
     movw %ax,(%rdi)
     movw $0x18,2(%rdi)
@@ -475,7 +463,7 @@ write_gate:
     ret
 
 /* Every interrupt is a kernel-only diagnosed fail-stop. There is no DPL3
- * observation interrupt or process exit service in this bounded runtime. */
+ * observation interrupt; bounded process termination uses native SYSCALL. */
 .altmacro
 .macro TRAP_STUB number
 trap_\number:
@@ -615,7 +603,7 @@ runtime_state:
     .ascii "HDKINIT1"
     .quad 1
     .fill 30,8,0
-stack_request: .quad USER_STACK,0,USER_CODE+64,56,2
+stack_request: .fill 40,1,0
 .balign 16
 frame_bridge_context:
 bridge_context:
@@ -631,6 +619,7 @@ state: .fill 9024,1,0
 bridge_context_end:
 saved: .fill 128,1,0
 adapter_request: .fill 16,1,0
+process_state: .fill 32,1,0
 frame_bridge_context_end:
 .if state-bridge_context != 4512
 .error "resident canonical state offset must remain4512"
@@ -638,8 +627,11 @@ frame_bridge_context_end:
 .if bridge_context_end-bridge_context != 13536
 .error "resident bridge owns exactly13536 bytes"
 .endif
-.if frame_bridge_context_end-frame_bridge_context != 13680
-.error "native frame bridge owns exactly13680 bytes"
+.if process_state-frame_bridge_context != 13680
+.error "native process state begins at13680"
+.endif
+.if frame_bridge_context_end-frame_bridge_context != 13712
+.error "native frame bridge owns exactly13712 bytes"
 .endif
 
 .section .bss,"aw",@nobits

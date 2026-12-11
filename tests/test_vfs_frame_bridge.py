@@ -26,9 +26,12 @@ import ext2_vfs_host_support as host
 import usercopy_syscall_support as raw
 import vfs_unified_dispatch_support as model_api
 from test_ext2_vfs_bridge import Buffer,sequence
+from disk_init_process_host_support import qualify_process
 
 MASK=(1<<64)-1
-CONTEXT_BYTES=13680
+CONTEXT_BYTES=13712
+PROCESS_AT=13680
+IDENTITIES={39:1,186:1,110:0,102:0,104:0,107:0,108:0}
 sha,identity=runtime.sha,runtime.identity
 
 
@@ -53,7 +56,8 @@ def main():
     report=dict(schema='heptakernel.vfs-frame-bridge-host.v1',status='FAIL',
         runtime_report=identity(args.runtime_report.resolve()),full_linux_acceptance='HOLD',
         runtime_qualified=False,actual_cpl3_entries=0,ordinary_calls=0,shape_refusals=0,
-        frame_refusals=0,complete_root_bytes_compared=0,results=[])
+        frame_refusals=0,identity_calls=0,exit_calls=0,cleanup_refusals=0,
+        stopped_refusals=0,complete_root_bytes_compared=0,results=[])
     save=lambda:(output/'report.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
     try:
         paths={Path(__file__).resolve()}
@@ -96,8 +100,9 @@ def main():
             beta=rng.randbytes(3073)
             model=host.imported_model(alpha,beta)
             state=host.canonical(model)
-            context=host.namespace()+b'\xa3'*224+b'\xc6'*4192+state+b'\x5b'*128+b'\x8d'*16
+            context=host.namespace()+b'\xa3'*224+b'\xc6'*4192+state+b'\x5b'*128+b'\x8d'*16+bytes(32)
             for label,nr,rdi,rsi,rdx,r10 in sequence():
+                if label=='unsupported':nr=9999
                 registers={name:rng.getrandbits(64) for name in raw.SAVED_ORDER}
                 registers.update(rax=nr,rdi=rdi,rsi=rsi,rdx=rdx,r10=r10)
                 frame,saved=captured(registers)
@@ -105,14 +110,23 @@ def main():
                 user=bytes(user)
                 request=saved+host.namespace()
                 value,packet,arena,state=model_api.model_result(model,request,user+context[4416:4512],state)
-                expected_context=host.namespace()+packet+arena+state+saved+words(1,value)
+                expected_context=host.namespace()+packet+arena+state+saved+words(1,value)+bytes(32)
                 expected_frame=frame[:112]+words(value)+frame[120:]
                 actual=execute(variant+':'+label,frame,user,context,0,
                     (expected_frame,arena[:4096],expected_context))
                 context=actual[2];report['ordinary_calls']+=1
+                # Interleave process queries with real VFS cursor mutations.
+                identity_nr=tuple(IDENTITIES)[report['ordinary_calls']%len(IDENTITIES)]
+                identity_value=IDENTITIES[identity_nr]
+                registers.update(rax=(rng.getrandbits(32)<<32)|identity_nr)
+                identity_frame,identity_saved=captured(registers)
+                identity_expected=(identity_frame[:112]+words(identity_value)+identity_frame[120:],
+                    actual[1],context[:13536]+identity_saved+words(1,identity_value)+bytes(32))
+                actual=execute(variant+':identity-after-'+label,identity_frame,actual[1],context,0,identity_expected)
+                context=actual[2];report['identity_calls']+=1
         frame,_=captured(dict(raw.SEEDS,rax=39,rdi=0,rsi=0,rdx=0,r10=0))
         user=rng.randbytes(4096)
-        context=host.namespace()+rng.randbytes(224+4192)+host.canonical(host.imported_model(b'alpha',b'beta'))+rng.randbytes(144)
+        context=host.namespace()+rng.randbytes(224+4192)+host.canonical(host.imported_model(b'alpha',b'beta'))+rng.randbytes(144)+bytes(32)
         for root in range(3):
             for delta in (-1,1):
                 lengths=[160,4096,CONTEXT_BYTES];lengths[root]+=delta
@@ -124,11 +138,13 @@ def main():
             ('rip-low',120,0,4),('rsp-low',144,0,4),('rip-high',120,1<<47,4),
             ('rsp-high',144,1<<47,4),('flags-required',136,2,5),
             ('flags-reserved',136,0x80000202,5),('rcx-binding',96,0,6),('r11-binding',32,0,6))
-        for label,offset,value,status in variations:
-            bad=bytearray(frame);struct.pack_into('<Q',bad,offset,value)
-            expected_context=context[:13664]+bytes(16)
-            execute('frame-'+label,bytes(bad),user,context,status,(bytes(bad),user,expected_context))
-            report['frame_refusals']+=1
+        for nr in (39,60,231):
+            for label,offset,value,status in variations:
+                bad=bytearray(frame);struct.pack_into('<Q',bad,112,nr);struct.pack_into('<Q',bad,offset,value)
+                expected_context=context[:13664]+bytes(48)
+                execute(f'frame-{nr}-'+label,bytes(bad),user,context,status,(bytes(bad),user,expected_context))
+                report['frame_refusals']+=1
+        qualify_process(execute,rng,report,captured)
         trace.close()
         assert C.string_at(load+text['address'],text['size'])==text['data']
         runtime.verify_runtime(args.runtime_report.resolve())
@@ -142,7 +158,8 @@ def main():
         report['error']=repr(error);raise
     finally:save()
     print(json.dumps({name:report[name] for name in
-        ('status','ordinary_calls','shape_refusals','frame_refusals','complete_root_bytes_compared')}))
+        ('status','ordinary_calls','identity_calls','exit_calls','cleanup_refusals',
+         'stopped_refusals','shape_refusals','frame_refusals','complete_root_bytes_compared')}))
 
 
 if __name__=='__main__':main()

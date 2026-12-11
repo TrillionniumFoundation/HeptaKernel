@@ -18,10 +18,13 @@ IMAGE_BYTES,DATA_BYTES,ELF_MAX=4194304,16384,65536
 RESULT_OFFSET,SCRATCH_OFFSET,COUNTER_OFFSET,DONE_OFFSET,HASH_OFFSET=512,14976,15200,15208,15424
 PHASES={1:'memory-admission',2:'memory-admitted',3:'disk-snapshot',4:'resident-import',5:'elf-stat',
         6:'elf-read',7:'elf-admission-and-placement',8:'page-plan-and-fill',9:'initial-stack',
-        10:'syscall-setup',11:'userspace',12:'native-frame-bridge',13:'returned-frame',14:'entry-returned',15:'cpu-trap'}
+        10:'syscall-setup',11:'userspace',12:'native-frame-bridge',13:'returned-frame',14:'entry-returned',15:'cpu-trap',
+        16:'process-exited'}
 
 def stimulus(variant):
     rows=[dict(r) for r in disk.stimulus()]
+    for row in rows:
+        if row['label']=='unsupported-enosys':row['nr']=9999
     if variant=='b':
         rows[1]['rdx']=43;rows[3]['rdx']=29
     return rows
@@ -29,18 +32,21 @@ def stimulus(variant):
 def expected_stack(entry):
     return bytes(3968)+words(0,0,0,3,CODE+64,4,56,5,2,6,4096,9,entry,0,0,0)
 
-def user_program(output,frozen,variant,*,bad_magic=False):
+def user_program(output,frozen,variant,*,bad_magic=False,plan=None):
     assert time.monotonic_ns()>frozen
     output=Path(output);output.mkdir()
-    total=66 if variant=='a' else 88
+    rows=stimulus(variant) if plan is None else [dict(row) for row in plan]
+    cycle=len(rows);assert cycle>0
+    total=(66 if variant=='a' else 88) if plan is None else cycle
     nonce,token=secrets.randbits(64),secrets.randbits(64)|1
     data=secrets.token_bytes(256)
     body=disk.USER_PROGRAM_TEMPLATE.read_text().split('user_page:\n',1)[1].split('    .fill 4096-(.-user_page),1,0xcc',1)[0]
     begin,tail=body.split('    jb user_loop\n',1)
-    plan=tail[tail.index('.balign 8\nuser_plan:'):]
-    plan=plan.replace('CALL_COUNT*48','22*48')
+    table=tail[tail.index('.balign 8\nuser_plan:'):]
+    table=table.replace('CALL_COUNT*48',f'{cycle}*48')
     before='    movq USER_COUNTER,%rax\n    imulq $48,%rax,%rax'
     after='    movq USER_COUNTER,%rax\n    xorl %edx,%edx\n    movl $22,%ecx\n    divq %rcx\n    imulq $48,%rdx,%rax'
+    after=after.replace('$22,%ecx',f'${cycle},%ecx')
     assert begin.count(before)==2
     body=begin.replace(before,after)+'    jb user_loop\n'+f'''    movabsq ${token},%rax
     movq %rax,USER_DONE
@@ -48,7 +54,7 @@ user_pause:
     pause
     jmp user_pause
 user_pause_end:
-'''+plan
+'''+table
     body=body.replace('    incq USER_COUNTER',f"""    movq USER_COUNTER,%rax
     movl $COPY_BASE,%esi
     movl $512,%ecx
@@ -59,7 +65,6 @@ user_pause_end:
     movq USER_COUNTER,%rdi
     movq %rax,{DATA+HASH_OFFSET}(,%rdi,8)
     incq USER_COUNTER""")
-    rows=stimulus(variant)
     (output/'syscall-plan.bin').write_bytes(b''.join(words(r['nr'],r['rdi'],r['rsi'],r['rdx'],r['r10'],int.from_bytes(bytes([r['fill']])*8,'little')) for r in rows))
     source=f'''/* Independent disk program; the runtime has no completion protocol. */
 .set USER_CODE,{CODE}
@@ -122,7 +127,8 @@ user_page:
         actual_syscall_goal=total,plan=rows,data_sha256=sha(data),code_sha256=sha(code),code_bytes=len(code),
         code_file_bytes=entry_offset+len(code),source=identity(source_path),object=identity(obj),linked=identity(linked),
         bad_magic=bad_magic,created_monotonic_ns=time.monotonic_ns(),frozen_monotonic_ns=frozen,
-        initial_rsp=USER_RSP,completion='user-owned pause loop observed externally; no kernel completion service',commands=commands)
+        initial_rsp=USER_RSP,completion=('terminal syscall observed externally' if plan is not None else
+            'user-owned pause loop observed externally; no kernel completion service'),commands=commands)
     write_json(output/'program.json',result);return result
 
 def make_disk(output,program,block_size,frozen,*,missing_second=False):
@@ -291,12 +297,13 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
             assert process.poll() is None,('QEMU ended before external observation',process.returncode)
             state=monitor.physical(symbols['runtime_state'],32)
             if state[15]:stopped_reason='runtime-fail-stop'
+            elif state[2]==16:stopped_reason='process-exited'
             elif state[13] and monitor.physical(symbols['user_data']+DONE_OFFSET)[0]==program['token']:
                 assert monitor.physical(symbols['user_data']+COUNTER_OFFSET)[0]==program['actual_syscall_goal']
                 stopped_reason='user-owned-pause-loop'
             if stopped_reason:
                 monitor.command('stop');text=monitor.human('info registers');registers=cpu_registers(text)
-                if registers['smm'] or (stopped_reason=='runtime-fail-stop' and not registers['hlt']):
+                if registers['smm'] or (stopped_reason in ('runtime-fail-stop','process-exited') and not registers['hlt']):
                     monitor.command('cont');stopped_reason=None
                 else:break
             time.sleep(0.05)
@@ -457,6 +464,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         context=host.namespace()+bytes(224+4192)+host.canonical(host.imported_model(*contents))
     else:context=initial_context
     compare(get('bridge_context',13536),context,'complete persistent resident VFS context')
+    compare(get('process_state',32),bytes(32),'active process lifecycle remains unchanged')
     if positive:
         last=wanted[-1]
         compare(get('saved',128),last['saved'],'last native saved syscall packet')
@@ -489,7 +497,7 @@ def observe(output,built,fixture,machine,kind,module=None):
             ('initial_frame',160),('user_page',4096),('user_data',DATA_BYTES),('user_stack',4096),('stack_receipt',16),
             ('load_plans',200),('load_reply',32),('fill_receipts',80)):
             compare(get(name,size),bytes(size),'no publication before rejection: '+name)
-        compare(get('stack_request',40),words(STACK,0,CODE+64,56,2),'untouched stack request on refusal')
+        compare(get('stack_request',40),bytes(40),'untouched stack request on refusal')
         envelope=bytes(40)+(image+bytes(ELF_MAX-len(image)) if kind=='bad-elf' else bytes(ELF_MAX))
     compare(get('elf_envelope',ELF_MAX+40),envelope,'whole native ELF envelope and unchanged tail')
     stat=words(*fixture['metadata']['/bin/init']) if kind in ('positive','bad-elf') else bytes(48)

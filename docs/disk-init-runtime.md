@@ -14,7 +14,9 @@ does not consult the observer or wait for an observer completion token.
 
 This is a bounded single-process x86-64 runtime. It does not provide a
 general Linux process environment, scheduler, dynamic address-space manager,
-`execve`, or Linux process exit. Whole-Linux acceptance remains **HOLD**.
+`execve`, process creation or reaping. The sole init process has a native
+exit/exit_group transition that closes its descriptors and enters a permanent
+kernel stop. Whole-Linux acceptance remains **HOLD**.
 
 ## Build and executable identity
 
@@ -28,14 +30,16 @@ does not start an emulator or generate a user program.
 | Component | Native objects | Admission and binding |
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
-| Multiboot/E820/resource admission | 4 | Existing gate24 with four actual objects; complete closed graph |
+| Multiboot/E820/resource and fixed ELF-layout admission | 5 | Existing gate24 with five actual objects; complete closed graph |
 | Privileged syscall and storage terminals | 5 | Separate profile and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 41 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Twelve assembly call sites resolve to the declared native exports.
+all 42 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Thirteen assembly call sites resolve to the declared native exports.
 The native frame bridge incorporates the original frame adapter locally.
-There is no new unified or general mixed-profile admission gate.
+The original four-object memory graph retains its independent admission; a
+second gate24 admission adds the independent ELF-layout owner without changing
+any memory object. There is no new unified or general mixed-profile admission gate.
 
 The build report says `BUILT`, with `runtime_qualified: false`. Only a
 separate guest campaign can qualify execution. Repeating the Make target
@@ -106,9 +110,11 @@ Native metadata admission supplies the entry and program-header values.
 Five native page plans and five native page-fill calls materialize the code
 page and four data pages, including zero-filled portions. The native stack
 owner constructs the initial stack and auxiliary-vector receipt. Native user
-entry takes the actual metadata entry and stack receipt. The fixed bootstrap
-still checks placement and derives virtual `AT_PHDR` from the admitted file
-offset inside the first segment. This policy excludes dynamic linking and
+entry takes the actual metadata entry and stack receipt. The [native fixed-layout owner](native-disk-init-elf-layout.md)
+binds the returned metadata to the same immutable ELF, checks the fixed
+placement and the complete file-backed program-header table, then constructs
+the entire stack request including virtual `AT_PHDR`. The bootstrap supplies
+buffer addresses and retains page-table installation. This policy excludes dynamic linking and
 arbitrary segment placement; booting init is separate from `execve`.
 
 ## Persistent syscall path
@@ -131,11 +137,16 @@ semantics, zero-length no-touch behavior or arbitrary user buffers. The
 16 KiB ELF data segment is separate from that fixed VFS window.
 
 There is one bootstrap processor and one process, with no scheduling or
-concurrent callbacks. After the diagnostic IDT is installed, interrupts and
+concurrent callbacks. A 32-byte native process record extends the frame-bridge
+context to 13,712 bytes. Successful exit/exit_group closes all descriptors and
+returns an internal terminal status to the kernel callback; it never returns
+to CPL3. The callback records phase 16 and the low eight-bit exit status, then
+halts. Failed cleanup and attempted re-entry into a terminal process fail closed. After the diagnostic IDT is installed, interrupts and
 exceptions outside the configured native syscall entry cause a diagnosed
 permanent stop. The early CPU, NXE and mode-switch prerequisites remain
 explicit platform assumptions. A user program may
-remain in its own loop; that is not Linux `exit` or process reaping.
+remain in its own loop. The bounded init exit transition does not implement
+process creation, parent notification, signals or process reaping.
 
 ## Qualification boundary
 
@@ -151,7 +162,8 @@ stop while preserving ownership of resources already admitted. A missing
 diagnostic, early crash, timeout or absent observation is not a passing boot.
 
 Architecture assembly still handles the initial 32-bit handoff, mode switch,
-descriptor/page-table setup, fixed ELF placement and call marshalling. The
+descriptor/page-table setup, fixed page publication and call marshalling.
+Fixed ELF-layout admission and initial-stack request construction are now HIA. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI
 behavior. A usable disk-init build target does not close those broader gates.
