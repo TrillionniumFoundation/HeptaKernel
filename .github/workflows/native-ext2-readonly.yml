@@ -20,7 +20,17 @@ on:
       - tests/test_ext2_readonly.py
       - tests/test_x86_ext2_readonly.py
       - tests/test_virtio_snapshot_admission.py
+      - tests/test_virtio_snapshot_runtime.py
+      - tests/fixtures/x86_virtio_snapshot_control.S
       - tests/fixtures/x86_ext2_readonly.*
+      - src/elf64_load_segments.hepta
+      - src/elf64_page_plan.hepta
+      - src/elf64_page_fill.hepta
+      - src/elf64_start_stack.hepta
+      - src/x86_iret_user.hepta
+      - tests/test_x86_ext2_exec.py
+      - tests/test_elf64_load_segments.py
+      - tests/fixtures/x86_ext2_exec.S
   pull_request:
     paths:
       - .github/workflows/native-ext2-readonly.yml
@@ -38,7 +48,17 @@ on:
       - tests/test_ext2_readonly.py
       - tests/test_x86_ext2_readonly.py
       - tests/test_virtio_snapshot_admission.py
+      - tests/test_virtio_snapshot_runtime.py
+      - tests/fixtures/x86_virtio_snapshot_control.S
       - tests/fixtures/x86_ext2_readonly.*
+      - src/elf64_load_segments.hepta
+      - src/elf64_page_plan.hepta
+      - src/elf64_page_fill.hepta
+      - src/elf64_start_stack.hepta
+      - src/x86_iret_user.hepta
+      - tests/test_x86_ext2_exec.py
+      - tests/test_elf64_load_segments.py
+      - tests/fixtures/x86_ext2_exec.S
 
 permissions:
   contents: read
@@ -93,9 +113,15 @@ jobs:
         run: |
           python3 -B tests/test_virtio_snapshot_admission.py --compiler-dir build/ext2-kernel-compiler --output build/ext2-snapshot-admission
           python3 -B tests/test_ext2_readonly.py --compiler-dir build/ext2-views-compiler --output build/ext2-host
+      - name: Check native snapshot ranges and physical boundaries
+        run: |
+          python3 -B tests/test_virtio_snapshot_runtime.py --compiler-dir build/ext2-kernel-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-snapshot-runtime
       - name: Read independent ext2 disks through native HIA on PC and Q35
         run: |
           python3 -B tests/test_x86_ext2_readonly.py --compiler-dir build/ext2-kernel-compiler --views-compiler-dir build/ext2-views-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-guest
+      - name: Load actual ext2 ELF files and enter CPL3 through native HIA
+        run: |
+          python3 -B tests/test_x86_ext2_exec.py --compiler-dir build/ext2-kernel-compiler --views-compiler-dir build/ext2-views-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-exec
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -106,7 +132,9 @@ jobs:
             build/ext2-kernel-compiler/
             build/ext2-views-compiler/
             build/ext2-snapshot-admission/
+            build/ext2-snapshot-runtime/
             build/ext2-host/
             build/ext2-guest/
+            build/ext2-exec/
           if-no-files-found: error
           retention-days: 7
