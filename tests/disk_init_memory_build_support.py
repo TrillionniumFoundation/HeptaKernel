@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Build a closed native boot-memory graph beside the frozen disk-init graph.
+
+The 32-object disk/VFS graph and four-object boot graph are independently
+admitted by existing native gates. Six privilege terminals are separately
+bound. Final linking binds all 42 objects; it claims no 42-object gate.
+"""
+from __future__ import annotations
+import json
+from pathlib import Path
+import re
+import shutil
+import struct
+import sys
+import time
+
+if sys.flags.optimize:
+    raise SystemExit('Native qualification requires Python assertions; disable -O and PYTHONOPTIMIZE')
+
+import ext2_vfs_disk_exec_build_support as baseline
+import bootstrap_hia_link_disjoint as disjoint
+import bootstrap_hia_link_views as views
+
+ROOT=baseline.ROOT
+SOURCE=ROOT/'src/disk_boot_memory.hepta'
+ABI=ROOT/'compatibility/disk-boot-memory-abi.json'
+MEMORY_EXPORT='native_disk_boot_memory'
+EXPORTS={**baseline.EXPORTS,'memory':MEMORY_EXPORT}
+PROVIDERS={name:ROOT/'src'/(stem+'.hepta') for name,stem in
+           (('mmap','multiboot_mmap'),('e820','e820_region'),('reservation','reservation_gate'))}
+PROFILE=b'hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\n'
+sha,identity,image_elf=baseline.sha,baseline.identity,baseline.image_elf
+disk,object_elf=baseline.disk,baseline.object_elf
+sealed_objects,verify_originals=baseline.sealed_objects,baseline.verify_originals
+_run,write_json=baseline._run,baseline.write_json
+unified=baseline.unified
+
+
+def memory_source_paths():
+    paths={SOURCE,ABI,Path(__file__).resolve(),*PROVIDERS.values(),
+           *disjoint.input_paths(),*views.input_paths(),*unified.prelink_input_paths()}
+    for module in tuple(sys.modules.values()):
+        name=getattr(module,'__file__',None)
+        if name:
+            path=Path(name).resolve()
+            if path.is_relative_to(ROOT) and path.is_file():paths.add(path)
+    return sorted(paths)
+
+
+def source_paths():
+    return sorted(set(baseline.source_paths())|set(memory_source_paths()))
+
+
+def load_abi():
+    result=json.loads(ABI.read_bytes())
+    assert result['schema']=='heptakernel.disk-boot-memory-abi.v1'
+    assert result['source']=='src/disk_boot_memory.hepta'
+    assert result['source_sha256']==sha(SOURCE.read_bytes())
+    assert result['profile']=='hepta.hia.program.disjoint.v1'
+    assert result['export']==MEMORY_EXPORT and result['result']=='u64'
+    assert result['arguments']==['request:readbuf','lowmem:readbuf','work:mutbuf']
+    assert result['exact_root_bytes']==[32,1048576,12288]
+    assert result['receipt_bytes']==128 and result['metadata_window']==[4096,655360]
+    assert result['closed_graph']==dict(objects=4,abi_records=7,rel32_calls=3,
+        native_gate_capacity=24,cross_graph_externs=0)
+    return result
+
+
+def adapted_source(name,raw):
+    header,body=raw.split(b'\n',1)
+    assert header==b'hia-asm.v1 hepta.hia.program.v8 selfhost_elf'
+    found=re.match(rb'fn ([A-Za-z_0-9]+)\(',body);assert found
+    original=found.group(1);public=('boot_native_'+name).encode()
+    assert not re.search(rb'"function"\s*:\s*"'+original+rb'"',body)
+    changed=body.replace(b'fn '+original+b'(',b'fn '+public+b'(',1)
+    assert changed.replace(b'fn '+public+b'(',b'fn '+original+b'(',1)==body
+    return PROFILE+b'exports('+public+b')\n'+changed
+
+
+def _snapshot(output,sources):
+    for index,(path,row) in enumerate(sorted(sources.items())):
+        path=Path(path)
+        relative=path.relative_to(ROOT) if path.is_relative_to(ROOT) else Path('external')/str(index)/path.name
+        target=output/'inputs'/relative;target.parent.mkdir(parents=True,exist_ok=True)
+        raw=path.read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
+
+
+def _closure(paths):
+    records=[row for path in paths for row in unified.strict.abi_records(Path(path))]
+    exports=[row['name'] for row in records if row['kind']==2]
+    imports=[row['name'] for row in records if row['kind']==1]
+    assert len(exports)==len(set(exports)) and set(imports)<=set(exports)
+    return dict(exports=sorted(exports),imports=sorted(imports),closed=True)
+
+
+def build_memory(output,args):
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
+    sources={str(path):identity(path) for path in memory_source_paths()}
+    compilers=dict(core=Path(args.core_compiler).resolve(),
+        views=Path(args.views_compiler_dir).resolve()/'compiler-rebuilt-2',
+        disjoint=Path(args.disjoint_compiler_dir).resolve()/'compiler-rebuilt-2')
+    report=dict(schema='heptakernel.disk-boot-memory-native-build.v1',status='FAIL',
+        output=str(output),source_inputs=sources,objects={},runtime_qualified=False,
+        host_physical_authenticity_claimed=False,full_linux_acceptance='HOLD')
+    try:
+        report['abi']=load_abi();report['abi_identity']=identity(ABI)
+        report['toolchains']=dict(views=views.validate_compiler(compilers['views'].parent),
+            disjoint=disjoint.validate_compiler(compilers['disjoint'].parent))
+        lock=json.loads((ROOT/'compatibility/hia-toolchain-lock.json').read_bytes())
+        assert sha(compilers['core'].read_bytes())==lock['compiler_sha256']
+        report['compiler_identities']={name:identity(path) for name,path in compilers.items()}
+        report['tools']={name:identity(Path(shutil.which(name)).resolve()) for name in ('ld','nm')}
+        compiled=output/'objects';compiled.mkdir()
+        for name,path in [('owner',SOURCE),*PROVIDERS.items()]:
+            raw=path.read_bytes();source=raw if name=='owner' else adapted_source(name,raw)
+            compiler=compilers['disjoint' if name=='owner' else 'views']
+            row=unified.strict.compile_twice(compiler,compiled,name,source)
+            row.update(original_source_identity=identity(path),source_identity=identity(compiled/(name+'.hepta')),
+                complete_body_preserved_except_public_definition=name!='owner',
+                complete_source_unchanged=name=='owner',
+                compile_outputs=[identity(compiled/(name+f'.compile-{i}.stdout')) for i in range(2)])
+            report['objects'][name]=row
+        paths=[report['objects'][name]['path'] for name in ('owner',*PROVIDERS)]
+        hashes=[report['objects'][name]['object_sha256'] for name in ('owner',*PROVIDERS)]
+        gate=output/'admission';gate.mkdir()
+        admission=unified.admit_and_link(compilers['core'],gate,list(map(Path,paths)),
+            exported=MEMORY_EXPORT,expected_object_sha256=hashes)
+        assert (admission['prelink']['objects'],admission['prelink']['records'],
+                admission['prelink']['relocations'],admission['prelink']['object_capacity'])==(4,7,3,24)
+        report['graph']=dict(object_paths=paths,object_sha256=hashes,**admission)
+        report['closure']=_closure(paths)
+        assert report['closure']['exports']==sorted([MEMORY_EXPORT,*('boot_native_'+n for n in PROVIDERS)])
+        assert report['closure']['imports']==sorted('boot_native_'+n for n in PROVIDERS)
+        report['gate_files']={name:identity(gate/name) for name in ('bundle.bin','gate-output.bin','gate-workspace.bin')}
+        report['shared_library']=identity(admission['linked']['path'])
+        _snapshot(output,sources);verify_memory(report)
+        report.update(status='COMPILED',native_prelink_pass=True,every_original_source_reread=True)
+    except BaseException as error:
+        report['error']=repr(error);raise
+    finally:write_json(output/'report.json',report)
+    return report
+
+
+def verify_memory(built):
+    for group in ('source_inputs','compiler_identities','tools'):
+        for row in built[group].values():assert identity(row['path'])==row
+    assert identity(ABI)==built['abi_identity'] and built['abi']==load_abi()
+    graph=built['graph']
+    assert len(graph['object_paths'])==len(graph['object_sha256'])==4
+    for index,(name,path) in enumerate([('owner',SOURCE),*PROVIDERS.items()]):
+        row=built['objects'][name];source=path.read_bytes() if name=='owner' else adapted_source(name,path.read_bytes())
+        assert identity(path)==row['original_source_identity']
+        assert Path(row['source_identity']['path']).read_bytes()==source and identity(row['source_identity']['path'])==row['source_identity']
+        assert sha(source)==row['source_sha256']
+        assert row['compiler_sha256']==built['compiler_identities']['disjoint' if name=='owner' else 'views']['sha256']
+        assert graph['object_paths'][index]==row['path'] and graph['object_sha256'][index]==row['object_sha256']
+        raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
+        for receipt in row['compile_outputs']:
+            assert identity(receipt['path'])==receipt and Path(receipt['path']).read_bytes()==raw
+        text=object_elf(raw)['sections']['.text']['data']
+        assert sha(text)==row['text_sha256'] and len(text)==row['text_bytes']
+        assert unified.strict.abi_records(Path(row['path']))==row['abi']
+    gate=graph['prelink']
+    assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(4,7,3,24,0)
+    assert gate['admitted_object_sha256']==graph['object_sha256']
+    assert _closure(graph['object_paths'])==built['closure']
+    for name,field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
+        row=built['gate_files'][name];assert identity(row['path'])==row and row['sha256']==gate[field]
+    shared=built['shared_library'];assert identity(shared['path'])==shared
+    assert shared['path']==graph['linked']['path'] and shared['sha256']==graph['linked']['shared_sha256']
+
+
+def build(output,args):
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
+    report=dict(schema='heptakernel.disk-init-runtime-native-build.v1',status='FAIL',output=str(output),
+        runtime_qualified=False,unified_42_object_gate_claimed=False,mixed_profile_prelink_claimed=False)
+    try:
+        original=baseline.build(output/'disk-exec',args)
+        memory=build_memory(output/'boot-memory',args)
+        sources=dict(original['source_inputs'])
+        for path,row in memory['source_inputs'].items():
+            assert path not in sources or sources[path]==row;sources[path]=row
+        report.update(source_inputs=sources,exports=EXPORTS,
+            baseline_report=identity(output/'disk-exec/report.json'),memory_report=identity(output/'boot-memory/report.json'),
+            baseline_verifier=identity(Path(baseline.__file__).resolve()),
+            compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
+            standalone=original['standalone'],ordinary_graph=original['ordinary_graph'],boot_graph=memory['graph'],
+            abi=memory['abi'],object_paths=original['object_paths']+memory['graph']['object_paths'],
+            object_sha256=original['object_sha256']+memory['graph']['object_sha256'],
+            ordinary_object_count=32,boot_object_count=4,standalone_object_count=6,linked_object_count=42,
+            closed_graphs=dict(disk_vfs=_closure(original['ordinary_graph']['object_paths']),boot_memory=memory['closure']))
+        _snapshot(output,sources);verify_build(report)
+        report.update(status='COMPILED',independently_admitted_closed_graphs=True,every_original_source_reread=True)
+    except BaseException as error:
+        report['error']=repr(error);raise
+    finally:write_json(output/'report.json',report)
+    return report
+
+
+def verify_build(built):
+    for name in ('baseline_report','memory_report','baseline_verifier'):
+        assert identity(built[name]['path'])==built[name]
+    original=json.loads(Path(built['baseline_report']['path']).read_bytes())
+    memory=json.loads(Path(built['memory_report']['path']).read_bytes())
+    baseline.verify_build(original);verify_memory(memory)
+    baseline.bridge.baseline.verify_build(built)
+    assert built['ordinary_graph']==original['ordinary_graph'] and built['boot_graph']==memory['graph']
+    assert built['object_paths']==original['object_paths']+memory['graph']['object_paths']
+    assert built['object_sha256']==original['object_sha256']+memory['graph']['object_sha256']
+    assert len(set(built['object_paths']))==42
+    assert built['exports']==EXPORTS and built['abi']==load_abi()
+    assert built['standalone']==original['standalone']
+    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,4,6,42)
+    closures=built['closed_graphs'];left=_closure(original['ordinary_graph']['object_paths']);right=memory['closure']
+    assert closures==dict(disk_vfs=left,boot_memory=right)
+    assert not set(left['exports'])&set(right['exports'])
+    assert not set(left['imports'])&set(right['exports']) and not set(right['imports'])&set(left['exports'])
+    assert not built['unified_42_object_gate_claimed'] and not built['mixed_profile_prelink_claimed']
+
+
+# Preserve all native-text, relocation, sealing and ELF load checks. The
+# additions bind both closed graphs and the actual page-rounded kernel end.
+def linked_binding(built, linked, image):
+    """Resolve only declared rel32 calls, compare every native text/load byte."""
+    verify_build(built)
+    files = [Path(linked).read_bytes(), Path(image).read_bytes()]
+    parsed = [image_elf(raw) for raw in files]
+    assert [p['bits'] for p in parsed] == [64, 32]
+    results, previous = [], None
+    for raw, final in zip(files, parsed):
+        assert final['kind'] == 2 and final['entry'] == final['symbols']['_start']['value']
+        allocated = {name: (s['address'], s['size'], s['flags'], s['type'], s['data'])
+                     for name, s in final['sections'].items() if s['flags'] & 2}
+        if previous is not None:
+            assert allocated == previous
+        previous = allocated
+        loads = [row for row in final['segments'] if row['type'] == 1]
+        assert loads and all(row['address'] == row['physical'] for row in loads)
+        ordered = sorted(loads, key=lambda row: row['address'])
+        assert all(0x100000 <= row['address'] < row['address'] + row['memory_bytes'] <= 0x3ff000
+                   and row['flags'] in (5, 6) for row in ordered)
+        assert all(a['address'] + a['memory_bytes'] <= b['address'] for a, b in zip(ordered, ordered[1:]))
+        for name, section in final['sections'].items():
+            if not section['flags'] & 2 or not section['size']:
+                continue
+            start, end = section['address'], section['address'] + section['size']
+            owners = [row for row in loads if row['address'] <= start and end <= row['address'] + row['memory_bytes']]
+            assert len(owners) == 1, name
+            owner = owners[0]
+            assert bool(section['flags'] & 1) == bool(owner['flags'] & 2)
+            assert not section['flags'] & 4 or owner['flags'] & 1
+            if section['type'] != 8:
+                offset = owner['offset'] + start - owner['address']
+                assert offset + section['size'] <= owner['offset'] + owner['file_bytes']
+                assert raw[offset:offset + section['size']] == section['data']
+        native = []
+        for path, digest in zip(built['object_paths'], built['object_sha256'], strict=True):
+            original_bytes = Path(path).read_bytes()
+            assert sha(original_bytes) == digest
+            original = object_elf(original_bytes)
+            text = original['sections']['.text']
+            exports = {name: row for name, row in original['symbols'].items()
+                       if row['info'] == 18 and row['section'] == text['index']}
+            assert exports
+            bases = {final['symbols'][name]['value'] - row['value'] for name, row in exports.items()}
+            assert len(bases) == 1
+            base = bases.pop()
+            wanted = bytearray(text['data'])
+            relocations = []
+            relocation = original['sections'].get('.rela.text', dict(size=0, data=b''))
+            assert all(not row['size'] or name == '.rela.text'
+                       for name, row in original['sections'].items() if row['type'] in (4, 9))
+            for at in range(0, relocation['size'], 24):
+                offset, info, addend = struct.unpack_from('<QQq', relocation['data'], at)
+                target_name = original['records'][info >> 32]['name']
+                target = final['symbols'][target_name]['value']
+                assert info & 0xffffffff == 4 and addend == -4
+                assert 1 <= offset and offset + 4 <= len(wanted)
+                assert wanted[offset - 1] == 0xe8 and wanted[offset:offset + 4] == bytes(4)
+                displacement = target + addend - base - offset
+                assert -(1 << 31) <= displacement < 1 << 31
+                struct.pack_into('<i', wanted, offset, displacement)
+                relocations.append(dict(offset=offset, target=target_name, address=target, displacement=displacement))
+            assert disk.block.section_bytes_at(final, base, len(wanted)) == wanted
+            native.append(dict(path=path, object_sha256=digest, text_base=base,
+                text_bytes=len(wanted), original_text_sha256=sha(text['data']),
+                loaded_text_sha256=sha(wanted), exports={name: final['symbols'][name]['value'] for name in exports},
+                relocations=relocations))
+        results.append(dict(bits=final['bits'], native=native, load_segments=loads))
+    assert results[0]['native'] == results[1]['native']
+    assert sum(len(row['relocations']) for row in results[0]['native']) == \
+        built['ordinary_graph']['prelink']['relocations'] + built['boot_graph']['prelink']['relocations']
+    final=parsed[0]
+    assert final['symbols']['__kernel_start']['value']==0x100000
+    top=final['symbols']['__kernel_end']['value']
+    assert top%4096==0 and 0x100000<top<=0x3ff000
+    assert max(row['address']+row['memory_bytes'] for row in final['segments'] if row['type']==1)<=top
+    return dict(images=results, all_native_text_bytes_bound=True,
+                kernel_reserved_interval=[0x100000,top],
+                independently_admitted_boot_objects=4,unified_42_object_gate_claimed=False,
+                allocated_sections_identical=True, loaded_bytes_checked=True,
+                ordinary_prelink_object_count=len(built['ordinary_graph']['object_paths']), separately_bound_privilege_objects=len(built['standalone']),
+                mixed_profile_prelink_claimed=False)
+
+
+def link_native(output, observer, linker, built):
+    """Link exact sealed inputs and return the final ELF64/ELF32 identities."""
+    verify_build(built)
+    output = Path(output).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    observer, linker = Path(observer).resolve(), Path(linker).resolve()
+    observer_id, linker_id = identity(observer), identity(linker)
+    linked, image = output / 'guest.elf', output / 'guest32.elf'
+    assert not linked.exists() and not image.exists()
+    with sealed_objects([observer], [observer_id['sha256']]) as boot, \
+            sealed_objects(built['object_paths'], built['object_sha256']) as native:
+        _run(output, 'link', [built['tools']['ld']['path'], '-nostdlib', '-z', 'noexecstack',
+            '-z', 'max-page-size=0x1000', '-T', linker, '-o', linked,
+            *boot['paths'], *native['paths']], pass_fds=boot['descriptors'] + native['descriptors'])
+        verify_originals([observer], boot['payloads'])
+        verify_originals(built['object_paths'], native['payloads'])
+        sealing = dict(objects=len(native['paths']), object_sha256=native['sha256'],
+                       seals=native['seals'], observer_seals=boot['seals'])
+    assert not _run(output, 'undefined', [built['tools']['nm']['path'], '-u', linked]).strip()
+    _run(output, 'convert', [built['tools']['objcopy']['path'], '-O', 'elf32-i386', linked, image])
+    assert identity(observer) == observer_id and identity(linker) == linker_id
+    proof = linked_binding(built, linked, image)
+    result = dict(linked=identity(linked), image=identity(image), observer=observer_id,
+                  linker=linker_id, sealed_inputs=sealing, executable_binding=proof,
+                  image_frozen_monotonic_ns=time.monotonic_ns())
+    write_json(output / 'link-report.json', result)
+    return result
