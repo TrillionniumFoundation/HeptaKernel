@@ -78,6 +78,20 @@ Native-call totals include initialization, submission and variable polling; they
 
 The [retained evidence capsule](../validation/native-virtio-blk-legacy-20261210/README.md) contains the authoritative final report, all 53 report-manifest artifacts, original build-only results and both failed initialization attempts. Root review rereads all source inputs, tools and archived bytes and independently recomputes the complete final disks from retained initial bytes. This is local qualification; a separate remote CI run is required to establish remote reproduction.
 
+## First remote reproduction and archive gap
+
+The [first dedicated remote CI run](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/48721254709)
+at commit `69ec6ff1f1e1761d031cc8bf4132737c83f4bb0b` also passed both ordinary
+guests with 36 completed requests and the identical native object. Root verified
+all 11 source identities against that exact Git commit and independently
+recomputed both remote final disks. Its first uploaded artifact omitted the
+hidden `inputs/.github/workflows/native-virtio-blk-legacy.yml` source copy:
+52 of 53 declared artifacts are present. The [original remote evidence](../validation/native-virtio-legacy-ci-20261211/README.md)
+retains that transport gap explicitly. The legacy and FLUSH workflows now enable
+hidden files within their three explicit evidence directories; a fresh remote
+artifact must verify the corrected transport. The first run is not described
+as a complete archive or an all-workflows success.
+
 ## Retained initialization failures
 
 The first PC attempt failed during initialization without completing a request. Its historical aggregate counter recorded zero guest executions despite the actual process launch; the evidence summary distinguishes that failed launch from successful execution credit. A second ordinary attempt added passive observation and recorded full-u64 `-ENODEV`, queue size 1,024, PFN zero and the driver's FAILED status. Register, stack and CF8 checks remained intact and the disk stayed unchanged. Both original failures are retained without successful runtime credit.
