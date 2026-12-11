@@ -185,6 +185,21 @@ def frames(path):
     return result,len(raw)-at
 
 
+def check_link_ready(observations):
+    ready = [item for item in observations if item.get('kind') == 'link-ready']
+    assert len(ready) == 1, ready
+    ready = ready[0]
+    assert set(ready) == {'kind', 'name', 'flags', 'observations',
+                          'poll_nanoseconds', 'maximum_observations'}
+    assert ready['name'] == 'eth0' and ready['flags'] & 0x41 == 0x41
+    assert 1 <= ready['observations'] <= ready['maximum_observations'] == 100
+    assert ready['poll_nanoseconds'] == 100_000_000
+    socket_calls = [item for item in observations if item.get('name') == 'socket-tcp6']
+    assert len(socket_calls) == 1
+    assert observations.index(ready) < observations.index(socket_calls[0])
+    return ready
+
+
 def assess(directory,row):
     """Observe original files before deriving any expected packet or state."""
     input_frames,partial_in=frames(directory/'linux-to-peer.stream')
@@ -198,6 +213,7 @@ def assess(directory,row):
               for i,frame in enumerate(values)],
         partial_wire_bytes=[partial_in,partial_out],owner_raw_sha256=sha(owner_raw),
         completion_raw_sha256=sha(completion_raw))
+    row['linux_link_ready'] = check_link_ready(observations)
     # A Linux Ethernet multicast not selected by the guest NIC never invokes the owner.
     # Determine processed RX frames from actual completion counts and owner records;
     # for this static IPv6 setup only unicast and the configured solicited-node group
@@ -301,7 +317,7 @@ def main():
             (args.qemu,args.qemu_binary,args.core_compiler,kernel,build/'.config')}
         table={f[2]:int(f[0]) for line in (source/'arch/x86/entry/syscalls/syscall_64.tbl').read_text().splitlines()
                if len(f:=line.split())>=3 and f[0].isdigit() and f[1] in ('64','common')}
-        numbers=dict(write=1,close=3,ioctl=16,pause=34,getpid=39,socket=41,connect=42,sendto=44,
+        numbers=dict(write=1,close=3,ioctl=16,pause=34,nanosleep=35,getpid=39,socket=41,connect=42,sendto=44,
             recvfrom=45,shutdown=48,setsockopt=54,exit=60,uname=63,mount=165,ioperm=173,openat=257)
         assert all(table[k]==v for k,v in numbers.items());report['syscall_numbers']=numbers
         initrd,report['linux_init']=build_init(out)

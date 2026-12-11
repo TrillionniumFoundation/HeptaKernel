@@ -19,6 +19,7 @@ CONFIG_SHA = "97bb8e60bea3927ac244bf833ecf8b9d7fbf99f2c9710d8ba49804c1e17f7449"
 
 
 def check_linux(observations):
+    peer.check_link_ready(observations)
     summaries = [v for v in observations if v.get("kind") == "summary"]
     assert summaries == [dict(kind="summary", status="PASS", rounds=5, echoed_bytes=sum(peer.SIZES),
         eof=True, close=0, socket_implementation="upstream-linux")]

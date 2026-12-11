@@ -5,6 +5,7 @@ struct ifreq { char name[16]; unsigned char value[24]; };
 struct in6_ifreq { unsigned char address[16]; unsigned int prefix; int index; };
 struct sockaddr6 { unsigned short family, port; unsigned int flow; unsigned char address[16]; unsigned int scope; };
 struct timeval { long seconds, micros; };
+struct timespec { long seconds, nanos; };
 static long call(long n,long a,long b,long c,long d,long e,long f)
 {
     register long r10 __asm__("r10")=d;
@@ -63,6 +64,29 @@ static struct in6_ifreq own={{0xfd,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},64,0};
 static struct sockaddr6 peer={10,0x0700,0,{0xfd,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2},0};
 static struct timeval timeout={5,0};
 static int one=1;
+static void wait_link(long control)
+{
+    const struct timespec interval={0,100000000};
+    unsigned int attempts=0;
+    /* Carrier discovery precedes the application deadline.  Otherwise the
+     * e1000 link-up delay can consume most of SO_SNDTIMEO before the first SYN
+     * reaches the peer, leaving no time for the qualified one-second retry.
+     * No active TCP stream exists during these readiness observations. */
+    for(;attempts<100;++attempts) {
+        long r=call(16,control,0x8913,(long)&iface,0,0,0);
+        if(r)fatal("link-flags",r);
+        unsigned int flags=*(unsigned short *)iface.value;
+        if((flags&0x41)==0x41) {
+            text("HEPTAKERNEL_TCP_PEER {\"kind\":\"link-ready\",\"name\":\"eth0\",\"flags\":");
+            number(flags);text(",\"observations\":");number(attempts+1);
+            text(",\"poll_nanoseconds\":100000000,\"maximum_observations\":100}\n");
+            return;
+        }
+        r=call(35,(long)&interval,0,0,0,0,0);
+        if(r)fatal("link-wait",r);
+    }
+    fatal("link-not-ready",attempts);
+}
 __attribute__((noreturn)) void probe_main(void)
 {
     /* Ordinary-host guard precedes all filesystem/network/privileged operations. */
@@ -93,6 +117,7 @@ __attribute__((noreturn)) void probe_main(void)
     *(unsigned short *)iface.value |= 1;
     checked("SIOCSIFFLAGS",call(16,control,0x8914,(long)&iface,0,0,0),0);
     checked("SIOCSIFADDR",call(16,control,0x8916,(long)&own,0,0,0),0);
+    wait_link(control);
     checked("close-control",call(3,control,0,0,0,0,0),0);
     long fd=call(41,10,1,0,0,0,0);observation("socket-tcp6",fd,10,-1);
     if(fd<0)fatal("socket-tcp6",fd);
