@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/native-ext2-vfs-syscall.yml
       - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
       - tools/**
@@ -15,6 +17,8 @@ on:
     paths:
       - .github/workflows/native-ext2-vfs-syscall.yml
       - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
       - tools/**
@@ -115,6 +119,23 @@ jobs:
             NATIVE_EXT2_VFS_BRIDGE_HOST_OUTPUT=build/ext2-vfs-bridge-host \
             NATIVE_EXT2_VFS_BRIDGE_OUTPUT=build/ext2-vfs-bridge-guest \
             NATIVE_EXT2_VFS_DISK_EXEC_OUTPUT=build/ext2-vfs-disk-exec-guest
+      - name: Qualify actual boot memory admission and the standalone disk runtime
+        run: |
+          make test-native-disk-boot-memory test-disk-init-runtime-cache test-disk-init-runtime \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
+            DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
+            DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -128,5 +149,9 @@ jobs:
             build/ext2-vfs-bridge-guest/
             build/elf64-load-metadata-host/
             build/ext2-vfs-disk-exec-guest/
+            build/disk-boot-memory-host/
+            build/disk-init-runtime/
+            build/disk-init-runtime-cache-test/
+            build/disk-init-runtime-guest/
           if-no-files-found: error
           retention-days: 7

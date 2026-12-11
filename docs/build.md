@@ -95,7 +95,7 @@ An already available compiler with the exact locked digest can be supplied
 without repeating the bootstrap:
 
 ```sh
-make HEPTA_COMPILER=/absolute/path/to/native-compiler
+make foundation HEPTA_COMPILER=/absolute/path/to/native-compiler
 make test HEPTA_COMPILER=/absolute/path/to/native-compiler
 ```
 
@@ -128,6 +128,89 @@ records three matching native generations and two empty-PATH self-rebuilds.
 Device/privileged campaigns validate those artifacts and their qualification
 receipt against the lock. A typed instruction does not by itself establish
 ownership of an address space, device or resource.
+
+## Build the standalone disk-init runtime
+
+The default `make` target selects `disk-init-runtime`, a single-process image that reads its
+initial ELF program from an ext2 disk. The build command does not generate a
+user program, create a disk, start QEMU or qualify runtime behavior. Its
+source-bound report has status `BUILT` and `runtime_qualified: false`.
+
+This target needs seven existing locked compiler profiles. After the Core and
+kernel bootstraps above, reproduce the remaining profiles with the same two
+pinned source checkouts:
+
+```sh
+python3 -B tools/bootstrap_hia_link_views.py \
+  --root .toolchain/hepta \
+  --kernel-compiler-dir .toolchain/kernel-compiler \
+  --output .toolchain/link-views-compiler
+python3 -B tools/bootstrap_hia_link_subviews.py \
+  --root .toolchain/hepta \
+  --kernel-compiler-dir .toolchain/kernel-compiler \
+  --output .toolchain/link-subviews-compiler
+python3 -B tools/bootstrap_hia_link_disjoint.py \
+  --root .toolchain/hepta \
+  --kernel-compiler-dir .toolchain/kernel-compiler \
+  --output .toolchain/link-disjoint-compiler
+python3 -B tools/bootstrap_hia_syscall_capture.py \
+  --root .toolchain/hepta-kernel \
+  --base-compiler-dir .toolchain/kernel-compiler \
+  --output .toolchain/syscall-capture-compiler
+python3 -B tools/bootstrap_hia_user_frame.py \
+  --root .toolchain/hepta-kernel \
+  --base-compiler-dir .toolchain/kernel-compiler \
+  --output .toolchain/user-frame-compiler
+```
+
+Each compiler bootstrap requires a fresh output directory. Existing validated
+compiler directories can be supplied directly; reproducing them on every
+kernel build is unnecessary.
+
+```sh
+make disk-init-runtime \
+  HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler" \
+  HEPTA_KERNEL_COMPILER_DIR="$PWD/.toolchain/kernel-compiler" \
+  HEPTA_LINK_VIEWS_COMPILER_DIR="$PWD/.toolchain/link-views-compiler" \
+  HEPTA_LINK_SUBVIEWS_COMPILER_DIR="$PWD/.toolchain/link-subviews-compiler" \
+  HEPTA_LINK_DISJOINT_COMPILER_DIR="$PWD/.toolchain/link-disjoint-compiler" \
+  HEPTA_SYSCALL_CAPTURE_COMPILER_DIR="$PWD/.toolchain/syscall-capture-compiler" \
+  HEPTA_USER_FRAME_COMPILER_DIR="$PWD/.toolchain/user-frame-compiler"
+```
+
+| Stable output path | Purpose |
+| --- | --- |
+| `build/disk-init-runtime/kernel-multiboot.elf` | Multiboot ELF32 container with linked x86-64 native code |
+| `build/disk-init-runtime/kernel.elf` | Corresponding ELF64 image with symbols |
+| `build/disk-init-runtime/report.json` | Source, compiler, graph, image and physical-layout bindings |
+
+The wrapper serializes concurrent builds and retains immutable revisions.
+Every repeated invocation revalidates source inputs, tools, native graphs,
+complete text, load segments and artifacts. A stale revision causes a new
+build; a failed build does not replace the selected revision. Changing
+compiler arguments selects a new revision. The report and both images share
+one atomically updated `current` selector. `DISK_INIT_RUNTIME_OUTPUT` selects
+another cache root, which must be empty or already managed by this wrapper.
+
+The direct builder, `tools/build_disk_init_runtime.py`, takes the same seven
+compiler arguments and `--output` for a fresh single-build directory. Its
+`--verify-only REPORT` operation reads back an existing build without QEMU and
+accepts the stable report link above.
+
+`make test-native-disk-boot-memory test-disk-init-runtime-cache test-disk-init-runtime` adds the native
+memory-admission host campaign and separate external QMP runtime campaign.
+The latter builds or revalidates the image, then constructs disks and
+observes the running guest. Set `QEMU` and `QEMU_BINARY` to the qualified
+launcher and actual executable when they differ. The runtime campaign's
+output, selected by `DISK_INIT_RUNTIME_TEST_OUTPUT`, must be new so every
+original boot and refusal observation remains available. The cache campaign
+separately checks repeat builds, stable image/report links and exact artifact
+reuse without QEMU; its output must also be new.
+
+See [the memory-admission contract](native-disk-boot-memory.md) and
+[the disk-init runtime contract](disk-init-runtime.md) for supported handoff,
+device, ELF layout and syscall behavior. Build the original Core-only
+foundation image explicitly with `make foundation`.
 
 ## Current component campaigns
 
@@ -163,7 +246,7 @@ does not execute every integrated component.
 After the source bootstrap:
 
 ```sh
-make HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
+make foundation HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
 make test HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
 ```
 

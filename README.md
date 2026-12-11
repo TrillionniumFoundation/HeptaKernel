@@ -12,6 +12,24 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Current default boot
+
+The default `make` target builds the
+[standalone disk-init runtime](docs/disk-init-runtime.md). It admits the actual
+Multiboot memory handoff, retains disjoint device and loader resources, reads
+a 4 MiB ext2 snapshot, and enters the disk's `/bin/init` through native HIA ELF
+and user-entry owners. Its resident VFS callback has no fixed test-call quota
+or user completion interrupt. One unchanged image passes ten PC/Q35 boots:
+four programs complete 308 syscall/return pairs, four file/ELF cases refuse
+at their publication boundaries, and actual low-RAM and conflicting-module
+handoffs refuse before device initialization.
+
+This remains one process with a fixed ELF layout and resident copy window;
+general process, memory, filesystem, scheduling and Linux ABI completion stay
+open. The [build guide](docs/build.md#build-the-standalone-disk-init-runtime)
+reproduces all seven profiles and explains the verified revision cache.
+`make foundation` preserves the original Core allocator-test image.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the
@@ -463,11 +481,11 @@ default boot and general process ownership still outside this checkpoint.
 
 ## Build and verify
 
-Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
+Requirements: Linux x86-64 host, the pinned native HIA compiler profiles, GNU binutils,
 GNU make, Python 3 for host test orchestration, and QEMU system x86.
 
 ```sh
-make HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
+make foundation HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test-vfs-fd-fcntl HEPTA_COMPILER=/absolute/path/to/hia-native-compiler
 make test-multiboot-mmap test-multiboot-mmap-boot

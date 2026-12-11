@@ -6,6 +6,45 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 11 standalone disk-init default
+
+The default build now selects the [standalone disk-init runtime](disk-init-runtime.md).
+The old Core allocator exercise remains available as `make foundation` and
+its CI workflow names that target explicitly. The new image is built without
+a disk or user test program, retains one native VFS context across callbacks,
+and has no fixed call quota, completion interrupt or successful debug-exit.
+An external QMP observer terminates its own emulator processes.
+
+Native HIA now admits the actual loader handoff before touching device
+resources. Its separate low-memory and post-image read-only roots cover the
+real QEMU metadata placement without extending a read-only view across the
+mutable kernel. Four independently linked HIA owners validate the raw map,
+usable RAM and retained reservations. Their final host campaign passes 105
+calls: 23 admissions, 59 refusals and 23 attempts to reuse a published receipt.
+
+One unchanged runtime image passes ten actual boots. Four PC/Q35 positives
+over 1/4 KiB ext2 complete 308 native syscall/bridge/CPL3 return pairs; four
+file/ELF refusals preserve their distinct publication boundaries. Actual
+8 MiB RAM and a 2 MiB loader module overlapping DMA refuse before device
+initialization. Independent review reconstructs all final resident roots,
+308 returned records, 30,720 page-table entries and the complete 163,840 bytes
+of boot-memory work, including private scratch.
+
+The build binds 42 native objects, 1,208,929 text bytes and 13 external assembly
+CALL sites. Its unchanged gates admit separate closed graphs of 32 and four
+objects; six privileged terminals bind separately. The revised build cache
+verifies all current source, tool and artifact identities before reuse. An
+actual bare `make` and a repeated cache invocation preserve the selected
+revision and reproduce the exact formally executed ELF32 image.
+
+The [complete capsule](../validation/native-disk-init-runtime-20261211/README.md)
+keeps formal host/guest evidence, independent review, cache qualification and
+separate development failures. Current scope remains one BSP, one fixed-layout
+process, private resident copies and eager copying of a mapped 4 KiB window.
+Assembly still coordinates ELF placement and AT_PHDR, early mode switching,
+page tables and call marshalling. Linux exit, execve, faultable copying,
+scheduling, general process ownership and all whole-Linux gates remain open.
+
 ## December 11 actual disk programs through native VFS syscalls
 
 The [disk-program composition](native-ext2-vfs-disk-exec.md) now loads actual
@@ -37,8 +76,9 @@ failed/corrected development records.
 
 AT_PHDR translation and fixed two-segment placement remain assembly. INT80
 only observes completion. This checkpoint does not qualify execve, Linux exit,
-dynamic linking, default boot, mounted ext2, per-read disk access, faultable
-copy or general process/SMP ownership. The default allocator-test boot has a
+dynamic linking, default boot at that checkpoint, mounted ext2, per-read disk
+access, faultable copy or general process/SMP ownership. The then-default
+allocator-test boot has a
 4–8 MiB arena that overlaps the new device buffers; real handoff admission and
 permanent resource reservations are required before these paths can become a
 default running kernel. All full-Linux obligations remain pending.
