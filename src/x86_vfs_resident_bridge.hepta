@@ -1,0 +1,79 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_vfs_resident_bridge)
+import native_vfs_open_packet(readbuf,readbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_vfs_user_stage_in(readbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_linux_vfs_dispatch(mutbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_vfs_user_stage_out(readbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_vfs_resident_bridge(saved:readbuf,user:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(saved:readbuf,user:mutbuf,context:mutbuf)
+  saved_length:usize = buffer.len(saved)
+  user_length:usize = buffer.len(user)
+  context_length:usize = buffer.len(context)
+  saved_size:usize = const() {"value":128}
+  user_size:usize = const() {"value":4096}
+  context_size:usize = const() {"value":13536}
+  saved_exact:bool = compare.eq(saved_length,saved_size)
+  user_exact:bool = compare.eq(user_length,user_size)
+  context_exact:bool = compare.eq(context_length,context_size)
+  input_exact:bool = bool.and(saved_exact,user_exact)
+  shape_ok:bool = bool.and(input_exact,context_exact)
+  branch shape_ok packet(saved,user,context) invalid()
+block packet(packet_saved:readbuf,packet_user:mutbuf,packet_context:mutbuf)
+  namespace_at:usize = const() {"value":0}
+  namespace_size:usize = const() {"value":96}
+  packet_at:usize = const() {"value":96}
+  packet_size:usize = const() {"value":224}
+  namespace:readbuf = borrow.read_range(packet_context,namespace_at,namespace_size)
+  packet_view:mutbuf = borrow.mut_range(packet_context,packet_at,packet_size)
+  packet_result:u32 = call(packet_saved,namespace,packet_view) {"function":"native_vfs_open_packet"}
+  _ = loan.end(packet_view)
+  _ = loan.end(namespace)
+  packet_zero:u32 = const() {"value":0}
+  packet_ok:bool = compare.eq(packet_result,packet_zero)
+  branch packet_ok stage_in(packet_user,packet_context) internal()
+block stage_in(stage_user:mutbuf,stage_context:mutbuf)
+  stage_user_at:usize = const() {"value":0}
+  stage_user_size:usize = const() {"value":4096}
+  stage_arena_at:usize = const() {"value":320}
+  stage_arena_size:usize = const() {"value":4192}
+  stage_source:readbuf = borrow.read_range(stage_user,stage_user_at,stage_user_size)
+  stage_destination:mutbuf = borrow.mut_range(stage_context,stage_arena_at,stage_arena_size)
+  stage_result:u32 = call(stage_source,stage_destination) {"function":"native_vfs_user_stage_in"}
+  _ = loan.end(stage_destination)
+  _ = loan.end(stage_source)
+  stage_zero:u32 = const() {"value":0}
+  stage_ok:bool = compare.eq(stage_result,stage_zero)
+  branch stage_ok dispatch(stage_user,stage_context) internal()
+block dispatch(dispatch_user:mutbuf,dispatch_context:mutbuf)
+  dispatch_packet_at:usize = const() {"value":96}
+  dispatch_packet_size:usize = const() {"value":224}
+  dispatch_arena_at:usize = const() {"value":320}
+  dispatch_arena_size:usize = const() {"value":4192}
+  dispatch_state_at:usize = const() {"value":4512}
+  dispatch_state_size:usize = const() {"value":9024}
+  dispatch_packet:mutbuf = borrow.mut_range(dispatch_context,dispatch_packet_at,dispatch_packet_size)
+  dispatch_arena:mutbuf = borrow.mut_range(dispatch_context,dispatch_arena_at,dispatch_arena_size)
+  dispatch_state:mutbuf = borrow.mut_range(dispatch_context,dispatch_state_at,dispatch_state_size)
+  dispatch_result:u64 = call(dispatch_packet,dispatch_arena,dispatch_state) {"function":"native_linux_vfs_dispatch"}
+  _ = loan.end(dispatch_state)
+  _ = loan.end(dispatch_arena)
+  _ = loan.end(dispatch_packet)
+  jump stage_out(dispatch_user,dispatch_context,dispatch_result)
+block stage_out(out_user:mutbuf,out_context:mutbuf,out_result:u64)
+  out_arena_at:usize = const() {"value":320}
+  out_arena_size:usize = const() {"value":4192}
+  out_arena:readbuf = borrow.read_range(out_context,out_arena_at,out_arena_size)
+  out_code:u32 = call(out_arena,out_user) {"function":"native_vfs_user_stage_out"}
+  _ = loan.end(out_arena)
+  out_zero:u32 = const() {"value":0}
+  out_ok:bool = compare.eq(out_code,out_zero)
+  branch out_ok returned(out_result) internal()
+block returned(return_value:u64)
+  ret(return_value)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+block internal()
+  internal_value:u64 = const() {"value":18446744073709551611}
+  ret(internal_value)
+end
