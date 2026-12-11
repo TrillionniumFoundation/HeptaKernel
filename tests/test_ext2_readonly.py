@@ -154,8 +154,11 @@ def ordinary_campaign(function, manifest, observations):
         payload = Path(row['payload_path']).read_bytes()
         if path == '/double.bin':
             boundary = (12 + bs // 4) * bs
-            h.call('double-tier-refusal', request(path, 1, boundary, 17), 17, errno=95)
-            h.call('double-tier-atomic-refusal', request(path, 1, boundary - 7, 21), 32, errno=95)
+            h.call('double-tier-read', request(path, 1, boundary, 17), 17,
+                   expected=payload[boundary:boundary + 17])
+            h.call('single-double-boundary-read',
+                   request(path, 1, boundary - 7, 21), 32,
+                   expected=payload[boundary - 7:boundary + 14])
             continue
         windows = {(0, 0), (0, 1), (0, len(payload) + 7),
                    (len(payload), 32), (len(payload) + 7, 32),
@@ -353,6 +356,8 @@ def guard_child(shared, image_path, output):
 
 
 def main():
+    if sys.flags.optimize:
+        raise SystemExit("Native qualification requires Python assertions; disable -O and PYTHONOPTIMIZE")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler-dir', type=Path)
     parser.add_argument('--output', type=Path)

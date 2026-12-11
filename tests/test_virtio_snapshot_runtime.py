@@ -206,6 +206,8 @@ def run_case(output, board, case, qemu, built):
     return receipt
 
 def main():
+    if sys.flags.optimize:
+        raise SystemExit("Native qualification requires Python assertions; disable -O and PYTHONOPTIMIZE")
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--compiler-dir', type=Path, required=True)
     p.add_argument('--qemu', required=True)

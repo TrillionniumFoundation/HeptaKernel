@@ -207,6 +207,8 @@ def run_board(output, board, block_size, refusal, qemu, built):
 
 
 def main():
+    if sys.flags.optimize:
+        raise SystemExit("Native qualification requires Python assertions; disable -O and PYTHONOPTIMIZE")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler-dir', type=Path, required=True)
     parser.add_argument('--views-compiler-dir', type=Path, required=True)

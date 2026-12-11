@@ -6,17 +6,41 @@
   "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
   "abi": {
     "export": "f0",
-    "arguments": ["image:readbuf", "request:readbuf", "output:mutbuf"],
-    "sysv_register_words": ["rdi:image_pointer", "rsi:image_bytes", "rdx:request_pointer", "rcx:request_bytes", "r8:output_pointer", "r9:output_bytes"],
+    "arguments": [
+      "image:readbuf",
+      "request:readbuf",
+      "output:mutbuf"
+    ],
+    "sysv_register_words": [
+      "rdi:image_pointer",
+      "rsi:image_bytes",
+      "rdx:request_pointer",
+      "rcx:request_bytes",
+      "r8:output_pointer",
+      "r9:output_bytes"
+    ],
     "result": "u64 in RAX; successful byte count or two's-complement negative Linux errno",
-    "effects": ["read", "write", "trap"],
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
     "external_buffer_preconditions": "Valid resident mappings for the synchronous call; image and request stay immutable; output is disjoint from both. External mappings and aliases are not authenticated by the view compiler."
   },
   "request": {
     "byte_order": "little",
     "exact_extent": "32 + path_bytes",
-    "fields": {"operation_u64": 0, "offset_u64": 8, "count_u64": 16, "path_bytes_u64": 24, "path": 32},
-    "operations": {"stat": 0, "pread": 1},
+    "fields": {
+      "operation_u64": 0,
+      "offset_u64": 8,
+      "count_u64": 16,
+      "path_bytes_u64": 24,
+      "path": 32
+    },
+    "operations": {
+      "stat": 0,
+      "pread": 1
+    },
     "path": "Absolute raw byte pathname, 1..4096 bytes, no NUL, each component at most 255 bytes; repeated separators and on-disk dot entries supported; no symlink following.",
     "stat_parameters": "offset=0, count=0, output_bytes>=48",
     "pread_parameters": "offset<2^63, count<=1048576, output_bytes>=count, regular file required"
@@ -24,22 +48,36 @@
   "stat_output": {
     "extent": 48,
     "encoding": "six little-endian u64 words",
-    "fields": {"inode": 0, "mode": 8, "size_bytes": 16, "block_size": 24, "i_blocks_512": 32, "links": 40},
+    "fields": {
+      "inode": 0,
+      "mode": 8,
+      "size_bytes": 16,
+      "block_size": 24,
+      "i_blocks_512": 32,
+      "links": 40
+    },
     "success_result": 48
   },
   "pread_output": {
     "success_result": "min(count,size-offset), or zero at/after EOF",
     "tail": "Bytes after the successful prefix remain unchanged.",
-    "sparse_holes": "Zero block pointers in direct/single-indirect mapping produce zeros.",
+    "sparse_holes": "A zero direct pointer or pointer at any of the three indirect levels produces zero-filled bytes.",
     "publication": "All selected mappings checked before the first store; copying relies on immutable image."
   },
   "filesystem_profile": {
     "image_max_bytes": 1073741824,
     "image_base": "Filesystem byte zero; no partition offset inferred",
-    "revision": [0, 1],
+    "revision": [
+      0,
+      1
+    ],
     "creator_os": 0,
     "required_state": 1,
-    "block_sizes": [1024, 2048, 4096],
+    "block_sizes": [
+      1024,
+      2048,
+      4096
+    ],
     "inode_sizes": "Revision0:128; revision1:power of two from128 throughblock_size",
     "feature_compat_allowed_mask": 56,
     "feature_incompat_allowed_mask": 2,
@@ -47,9 +85,17 @@
     "revision_zero_feature_words": "All zero required",
     "inode_flags_allowed_mask": 131320,
     "metadata_admission": "All primary descriptor bitmap/inode-table extents; selected inode allocation/link/deletion/type/flags and selected block allocation/range",
-    "block_mapping": "12direct pointers and one single-indirect block; selected double/triple tier unsupported",
-    "directories": "Nonindexed, block-aligned, nonempty, no holes; full visited-directory record/name scan; duplicate matching names invalid",
-    "stat_scope": "Linked allocated regular files and directories; reports permissions without credential enforcement"
+    "block_mapping": "12 direct pointers plus single, double and triple indirect trees; every nonzero selected metadata/data pointer is range/allocation checked",
+    "directories": "Nonindexed, block-aligned, nonempty, no holes; size limited to (12+N)*block_size; full visited-directory record/name scan; duplicate matching names invalid",
+    "stat_scope": "Linked allocated regular files and directories; reports permissions without credential enforcement",
+    "mapping_capacity_blocks": "12+N+N*N+N*N*N, where N=block_size/4",
+    "mapping_capacity_bytes": {
+      "1024": 17247252480,
+      "2048": 275415851008,
+      "4096": 4402345721856
+    },
+    "linux_max_file_size_equivalence": false,
+    "linux_max_file_size_note": "Pinned Linux x86-64 ext2 s_maxbytes matches the first two structural capacities but caps 4096-byte blocks at 2196873666560 bytes. Larger raw-format sparse traversal is not Linux file-size equivalence."
   },
   "errors": {
     "ENOENT_2": "Missing directory entry",
@@ -59,10 +105,20 @@
     "EINVAL_22": "Malformed request, invalid operation/parameters/offset/count, nonabsolute/NUL pathname, short output",
     "ENAMETOOLONG_36": "Path exceeds4096 or component exceeds255",
     "ELOOP_40": "Symlink selected; following unsupported",
-    "EOPNOTSUPP_95": "Unsupported revision/creator/state/block size/features/inode flags/type/directory capacity/selected indirect tier"
+    "EOPNOTSUPP_95": "Unsupported revision/creator/state/block size/features/inode flags/type/directory capacity, or selected logical block outside the complete pointer tree"
   },
   "error_atomicity": "Returned errors preserve every input/output byte under resident immutable disjoint buffer preconditions.",
-  "not_established": ["Global filesystem consistency/fsck", "Credential or process ownership", "Journaling/recovery", "Filesystem writes", "Device I/O", "Partitions", "DMA/SMP ownership", "Default boot", "Full ext2/Linux compatibility"],
+  "not_established": [
+    "Global filesystem consistency/fsck",
+    "Credential or process ownership",
+    "Journaling/recovery",
+    "Filesystem writes",
+    "Device I/O",
+    "Partitions",
+    "DMA/SMP ownership",
+    "Default boot",
+    "Full ext2/Linux compatibility"
+  ],
   "qualification_status": "Candidate; exact source/object test reports determine qualification separately",
   "full_linux_acceptance": "HOLD"
 }

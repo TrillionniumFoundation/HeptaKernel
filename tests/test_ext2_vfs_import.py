@@ -186,6 +186,8 @@ def source_inputs():
     return {str(path.relative_to(ROOT)): path.read_bytes() for path in sorted(paths)}
 
 def main():
+    if sys.flags.optimize:
+        raise SystemExit("Native qualification requires Python assertions; disable -O and PYTHONOPTIMIZE")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler-dir', type=Path, required=True,
                         help='Pinned link-views compiler directory for original VFS owners')
@@ -193,7 +195,6 @@ def main():
                         help='Pinned link-subviews compiler directory for importer')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    assert not sys.flags.optimize, 'assertions are required'
     assert platform.machine() in ('x86_64', 'amd64') and C.sizeof(C.c_void_p) == 8
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)

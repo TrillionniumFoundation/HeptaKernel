@@ -14,6 +14,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import build_hia_virtio_snapshot as builder
 
 def main() -> int:
+    if sys.flags.optimize:
+        raise SystemExit("Native qualification requires Python assertions; disable -O and PYTHONOPTIMIZE")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler-dir', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)

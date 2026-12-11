@@ -927,56 +927,85 @@ block bad()
 end
 fn map_block(im:readbuf,inode:u64,logical:u64) -> (u64) effects(read,trap) entry(start)
 block start(im:readbuf,inode:u64,logical:u64)
-  v0:u64 = const() {"value":12}
-  v1:bool = compare.lt(logical,v0)
-  branch v1 direct(im,inode,logical) single(im,inode,logical)
+  direct_count:u64 = const() {"value":12}
+  is_direct:bool = compare.lt(logical,direct_count)
+  branch is_direct direct(im,inode,logical) tiers(im,inode,logical)
 block direct(direct_im:readbuf,direct_inode:u64,direct_logical:u64)
-  v2:u64 = const() {"value":40}
-  v3:u64 = int.add.wrap(direct_inode,v2)
-  v4:u64 = const() {"value":4}
-  v5:u64 = int.mul.wrap(direct_logical,v4)
-  v6:u64 = int.add.wrap(v3,v5)
-  v7:u64 = call(direct_im,v6) {"function":"r32"}
-  v8:u64 = call(direct_im,v7) {"function":"block_get"}
-  ret(v8)
-block single(single_im:readbuf,single_inode:u64,single_logical:u64)
-  v9:u64 = call(single_im) {"function":"block_size"}
-  v10:u64 = const() {"value":2}
-  v11:u64 = int.shr.checked(v9,v10)
-  v12:u64 = const() {"value":12}
-  v13:u64 = int.add.wrap(v12,v11)
-  v14:bool = compare.lt(single_logical,v13)
-  branch v14 indirect(single_im,single_inode,single_logical,v9) unsupported()
-block indirect(indirect_im:readbuf,indirect_inode:u64,indirect_logical:u64,indirect_bs:u64)
-  v15:u64 = const() {"value":88}
-  v16:u64 = int.add.wrap(indirect_inode,v15)
-  v17:u64 = call(indirect_im,v16) {"function":"r32"}
-  v18:u64 = call(indirect_im,v17) {"function":"block_get"}
-  v19:u64 = const() {"value":9223372036854775808}
-  v20:bool = compare.lt(v18,v19)
-  branch v20 pointer(indirect_im,indirect_logical,indirect_bs,v18) error(v18)
-block pointer(pointer_im:readbuf,pointer_logical:u64,pointer_bs:u64,pointer_ptr:u64)
-  v21:u64 = const() {"value":0}
-  v22:bool = compare.eq(pointer_ptr,v21)
-  branch v22 hole() data(pointer_im,pointer_logical,pointer_bs,pointer_ptr)
-block data(data_im:readbuf,data_logical:u64,data_bs:u64,data_ptr:u64)
-  v23:u64 = int.mul.wrap(data_ptr,data_bs)
-  v24:u64 = const() {"value":12}
-  v25:u64 = int.sub.wrap(data_logical,v24)
-  v26:u64 = const() {"value":4}
-  v27:u64 = int.mul.wrap(v25,v26)
-  v28:u64 = int.add.wrap(v23,v27)
-  v29:u64 = call(data_im,v28) {"function":"r32"}
-  v30:u64 = call(data_im,v29) {"function":"block_get"}
-  ret(v30)
-block error(error_value:u64)
-  ret(error_value)
-block hole()
-  v31:u64 = const() {"value":0}
-  ret(v31)
+  direct_base:u64 = const() {"value":40}
+  direct_width:u64 = const() {"value":4}
+  direct_header:u64 = int.add.wrap(direct_inode,direct_base)
+  direct_index:u64 = int.mul.wrap(direct_logical,direct_width)
+  direct_at:u64 = int.add.wrap(direct_header,direct_index)
+  direct_pointer:u64 = call(direct_im,direct_at) {"function":"r32"}
+  direct_block:u64 = call(direct_im,direct_pointer) {"function":"block_get"}
+  ret(direct_block)
+block tiers(tiers_im:readbuf,tiers_inode:u64,tiers_logical:u64)
+  tiers_bs:u64 = call(tiers_im) {"function":"block_size"}
+  tiers_log_at:u64 = const() {"value":1048}
+  tiers_log:u64 = call(tiers_im,tiers_log_at) {"function":"r32"}
+  tiers_eight:u64 = const() {"value":8}
+  tiers_bits:u64 = int.add.wrap(tiers_eight,tiers_log)
+  tiers_one:u64 = const() {"value":1}
+  tiers_entries:u64 = int.shl.checked(tiers_one,tiers_bits)
+  tiers_mask:u64 = int.sub.wrap(tiers_entries,tiers_one)
+  tiers_direct:u64 = const() {"value":12}
+  tiers_relative:u64 = int.sub.wrap(tiers_logical,tiers_direct)
+  tiers_single:bool = compare.lt(tiers_relative,tiers_entries)
+  branch tiers_single single(tiers_im,tiers_inode,tiers_bs,tiers_bits,tiers_mask,tiers_relative) double_range(tiers_im,tiers_inode,tiers_bs,tiers_bits,tiers_mask,tiers_relative,tiers_entries)
+block single(single_im:readbuf,single_inode:u64,single_bs:u64,single_bits:u64,single_mask:u64,single_relative:u64)
+  single_root:u64 = const() {"value":88}
+  single_depth:u64 = const() {"value":1}
+  jump root(single_im,single_inode,single_bs,single_bits,single_mask,single_relative,single_root,single_depth)
+block double_range(double_im:readbuf,double_inode:u64,double_bs:u64,double_bits:u64,double_mask:u64,double_prior:u64,double_entries:u64)
+  double_relative:u64 = int.sub.wrap(double_prior,double_entries)
+  double_capacity:u64 = int.mul.wrap(double_entries,double_entries)
+  double_inside:bool = compare.lt(double_relative,double_capacity)
+  branch double_inside double(double_im,double_inode,double_bs,double_bits,double_mask,double_relative) triple_range(double_im,double_inode,double_bs,double_bits,double_mask,double_relative,double_entries,double_capacity)
+block double(double_data:readbuf,double_ino:u64,double_size:u64,double_shift:u64,double_slots:u64,double_index:u64)
+  double_root:u64 = const() {"value":92}
+  double_depth:u64 = const() {"value":2}
+  jump root(double_data,double_ino,double_size,double_shift,double_slots,double_index,double_root,double_depth)
+block triple_range(triple_im:readbuf,triple_inode:u64,triple_bs:u64,triple_bits:u64,triple_mask:u64,triple_prior:u64,triple_entries:u64,triple_double:u64)
+  triple_relative:u64 = int.sub.wrap(triple_prior,triple_double)
+  triple_capacity:u64 = int.mul.wrap(triple_double,triple_entries)
+  triple_inside:bool = compare.lt(triple_relative,triple_capacity)
+  branch triple_inside triple(triple_im,triple_inode,triple_bs,triple_bits,triple_mask,triple_relative) unsupported()
+block triple(triple_data:readbuf,triple_ino:u64,triple_size:u64,triple_shift:u64,triple_slots:u64,triple_index:u64)
+  triple_root:u64 = const() {"value":96}
+  triple_depth:u64 = const() {"value":3}
+  jump root(triple_data,triple_ino,triple_size,triple_shift,triple_slots,triple_index,triple_root,triple_depth)
+block root(root_im:readbuf,root_inode:u64,root_bs:u64,root_bits:u64,root_mask:u64,root_relative:u64,root_offset:u64,root_depth:u64)
+  root_at:u64 = int.add.wrap(root_inode,root_offset)
+  root_pointer:u64 = call(root_im,root_at) {"function":"r32"}
+  jump walk(root_im,root_bs,root_bits,root_mask,root_relative,root_depth,root_pointer)
+block walk(walk_im:readbuf,walk_bs:u64,walk_bits:u64,walk_mask:u64,walk_relative:u64,walk_depth:u64,walk_pointer:u64)
+  walk_block:u64 = call(walk_im,walk_pointer) {"function":"block_get"}
+  walk_sign:u64 = const() {"value":9223372036854775808}
+  walk_valid:bool = compare.lt(walk_block,walk_sign)
+  branch walk_valid checked(walk_im,walk_bs,walk_bits,walk_mask,walk_relative,walk_depth,walk_block) done(walk_block)
+block checked(checked_im:readbuf,checked_bs:u64,checked_bits:u64,checked_mask:u64,checked_relative:u64,checked_depth:u64,checked_block:u64)
+  checked_zero:u64 = const() {"value":0}
+  checked_hole:bool = compare.eq(checked_block,checked_zero)
+  checked_data:bool = compare.eq(checked_depth,checked_zero)
+  checked_finished:bool = bool.or(checked_hole,checked_data)
+  branch checked_finished done(checked_block) child(checked_im,checked_bs,checked_bits,checked_mask,checked_relative,checked_depth,checked_block)
+block child(child_im:readbuf,child_bs:u64,child_bits:u64,child_mask:u64,child_relative:u64,child_depth:u64,child_block:u64)
+  child_one:u64 = const() {"value":1}
+  child_next_depth:u64 = int.sub.wrap(child_depth,child_one)
+  child_shift:u64 = int.mul.wrap(child_next_depth,child_bits)
+  child_shifted:u64 = int.shr.checked(child_relative,child_shift)
+  child_index:u64 = bit.and(child_shifted,child_mask)
+  child_width:u64 = const() {"value":4}
+  child_base:u64 = int.mul.wrap(child_block,child_bs)
+  child_slot:u64 = int.mul.wrap(child_index,child_width)
+  child_at:u64 = int.add.wrap(child_base,child_slot)
+  child_pointer:u64 = call(child_im,child_at) {"function":"r32"}
+  jump walk(child_im,child_bs,child_bits,child_mask,child_relative,child_next_depth,child_pointer)
+block done(done_block:u64)
+  ret(done_block)
 block unsupported()
-  v32:u64 = const() {"value":18446744073709551521}
-  ret(v32)
+  unsupported_value:u64 = const() {"value":18446744073709551521}
+  ret(unsupported_value)
 end
 fn name_equal(im:readbuf,req:readbuf,disk:u64,packed:u64) -> (u64) effects(read,trap) entry(start)
 block start(im:readbuf,req:readbuf,disk:u64,packed:u64)
@@ -1272,7 +1301,11 @@ block bounds(bounds_im:readbuf,bounds_inode:u64,bounds_offset:u64,bounds_count:u
   v12:u64 = const() {"value":2}
   v13:u64 = int.shr.checked(v11,v12)
   v14:u64 = const() {"value":12}
-  v15:u64 = int.add.wrap(v14,v13)
+  full_single:u64 = int.add.wrap(v14,v13)
+  full_double:u64 = int.mul.wrap(v13,v13)
+  full_triple:u64 = int.mul.wrap(full_double,v13)
+  full_pair:u64 = int.add.wrap(full_single,full_double)
+  v15:u64 = int.add.wrap(full_pair,full_triple)
   v16:bool = compare.lt(v10,v15)
   branch v16 loop(bounds_im,bounds_inode,v6,v10) unsupported()
 block loop(loop_im:readbuf,loop_inode:u64,loop_ix:u64,loop_last:u64)

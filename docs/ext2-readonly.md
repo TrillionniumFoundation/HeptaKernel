@@ -93,13 +93,26 @@ structural admission, not whole-filesystem consistency checking or image
 provenance authentication. Backup superblocks and global cross-inode ownership
 are not consistency-checked.
 
-Mapping handles 12 direct pointers and one single-indirect block. A selected
-logical block must be below `12 + block_size/4`. Stat may report a larger
-regular-file size, and reads of an earlier supported region remain possible.
-A read requiring double/triple indirection returns `-EOPNOTSUPP` before any
-output write, even when its earlier prefix lies in the supported region.
+Regular-file mapping handles 12 direct pointers plus all single, double and
+triple indirect levels. For `N = block_size / 4`, selected logical blocks must
+be below `12 + N + N*N + N*N*N`. Every nonzero pointer block and data block is
+range- and allocation-checked before dereferencing it. A zero pointer at any
+level represents a sparse subtree. The bounded iterative walk descends at most
+three pointer levels; it does not divide a wide file offset through the
+parser's separate 32-bit geometry divider. The complete requested range is
+preflighted before any output write.
 
-Directory size must be nonzero, block-aligned and within that mapping limit.
+This is the raw ext2 pointer-tree capacity. Pinned Linux x86-64 uses the same
+limits for 1 KiB and 2 KiB blocks, but its 4 KiB `s_maxbytes` limit is
+2,196,873,666,560 bytes, below the raw tree's 4,402,345,721,856 bytes. Sparse
+raw-format traversal beyond that Linux limit does not establish Linux file-size
+behavior or general VFS compatibility. The one-MiB read and one-GiB resident
+image bounds remain unchanged.
+The Linux comparison uses `ext2_max_size` and its `sb->s_maxbytes` assignment in
+[`fs/ext2/super.c` at the pinned Linux commit](https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/fs/ext2/super.c).
+
+Directory size retains its separate limit: nonzero, block-aligned, and at most
+`(12 + N) * block_size`.
 Directory holes are refused. Every record in each visited directory is checked
 for alignment, block containment, name length, inode-number bounds and supported
 file-type encoding. Live names cannot contain NUL or slash. The scan continues
@@ -122,7 +135,7 @@ concurrent metadata mutation is outside the contract. Inputs stay read-only.
 | `-EINVAL` | Malformed request/path, invalid parameters or short output |
 | `-ENAMETOOLONG` | Path or component exceeds its bound |
 | `-ELOOP` | Symlink selected |
-| `-EOPNOTSUPP` | Unsupported format, state, inode representation or mapping tier |
+| `-EOPNOTSUPP` | Unsupported format, state, inode representation, directory extent or selected logical block outside the complete pointer tree |
 
 Results preserve the complete two's-complement 64-bit errno encoding. An
 inaccessible or externally aliased buffer violates caller requirements; this
