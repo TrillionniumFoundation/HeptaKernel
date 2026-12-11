@@ -197,8 +197,9 @@ compiler arguments and `--output` for a fresh single-build directory. Its
 `--verify-only REPORT` operation reads back an existing build without QEMU and
 accepts the stable report link above.
 
-`make test-native-disk-boot-memory test-disk-init-runtime-cache test-disk-init-runtime` adds the native
-memory-admission host campaign and separate external QMP runtime campaign.
+`make test-native-disk-boot-memory test-native-elf64-fixed-prepare test-disk-init-runtime-cache test-disk-init-runtime`
+adds the native memory-admission and fixed-ELF host campaigns, cache checks
+and separate external QMP runtime campaign.
 The latter builds or revalidates the image, then constructs disks and
 observes the running guest. Set `QEMU` and `QEMU_BINARY` to the qualified
 launcher and actual executable when they differ. The runtime campaign's
