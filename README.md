@@ -368,6 +368,16 @@ high32 inputs establish this dispatcher's full-u64 selector contract; Linux
 signed-low32 normalization remains a separate adapter. Assembly still marshals
 frame/view arguments, and the default boot target is unchanged.
 
+The [native HIA legacy virtio block driver](docs/native-virtio-blk-legacy.md)
+now owns PCI discovery, legacy transport initialization and a complete resident
+1,024-entry split queue. An unchanged kernel compiler builds its complete HIA
+unit twice identically. Ordinary PC and Q35 runs complete 36 requests (24 reads
+and 12 writes); all 12,288 read bytes and 131,072 final disk bytes agree with
+independent initial-disk-derived expectations. Both initialization failures and
+the queue-layout correction are retained. This is one exclusive BSP polling
+queue over caller-owned resident resources; flush, crash durability, filesystems,
+general DMA ownership and default-boot integration remain open.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
@@ -420,6 +430,7 @@ directory options:
 
 | Optional target | Contract |
 | --- | --- |
+| `test-native-virtio-blk-legacy` | [Native legacy virtio block I/O](docs/native-virtio-blk-legacy.md), [retained local evidence](validation/native-virtio-blk-legacy-20261210/README.md) |
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |
