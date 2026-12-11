@@ -375,8 +375,16 @@ unit twice identically. Ordinary PC and Q35 runs complete 36 requests (24 reads
 and 12 writes); all 12,288 read bytes and 131,072 final disk bytes agree with
 independent initial-disk-derived expectations. Both initialization failures and
 the queue-layout correction are retained. This is one exclusive BSP polling
-queue over caller-owned resident resources; flush, crash durability, filesystems,
+queue over caller-owned resident resources. Crash durability, filesystems,
 general DMA ownership and default-boot integration remain open.
+
+The [versioned native FLUSH extension](docs/native-virtio-blk-flush.md) now
+negotiates feature bit 9 and constructs real two-descriptor flush requests.
+Four ordinary PC/Q35 writer/reader boots complete 54 requests: 30 reads,
+12 writes and 12 flushes. Fresh guests reopen each writer's same unmodified
+disk; all 15,360 read bytes and complete post-guest disk comparisons pass.
+The explicit writeback backend retains flush handling. Clean restart visibility
+and observed FLUSH completion do not establish crash or physical durability.
 
 ## Build and verify
 
@@ -431,6 +439,7 @@ directory options:
 | Optional target | Contract |
 | --- | --- |
 | `test-native-virtio-blk-legacy` | [Native legacy virtio block I/O](docs/native-virtio-blk-legacy.md), [retained local evidence](validation/native-virtio-blk-legacy-20261210/README.md) |
+| `test-native-virtio-blk-flush` | [Native FLUSH and clean restart](docs/native-virtio-blk-flush.md), [retained local evidence](validation/native-virtio-blk-flush-20261210/README.md) |
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |

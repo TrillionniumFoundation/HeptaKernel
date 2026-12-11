@@ -1,0 +1,342 @@
+{
+  "schema": "heptakernel.x86-virtio-blk-legacy-flush-abi.v1",
+  "source": "src/x86_virtio_blk_legacy_flush.hepta",
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "compiler_sha256": "b19fe9a9388a8f1fee38dda4549a7728ec88265d6cc51a571737afeb7e190a78",
+  "abi": {
+    "export": "f0",
+    "arguments": [
+      "op:u64",
+      "ctx:u64",
+      "ctx_bytes:u64",
+      "dma:u64",
+      "dma_bytes:u64",
+      "sector:u64"
+    ],
+    "sysv_registers": [
+      "rdi",
+      "rsi",
+      "rdx",
+      "rcx",
+      "r8",
+      "r9"
+    ],
+    "result": "u64 in rax",
+    "effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "ordinary_hia_abi_admitted": false
+  },
+  "context": {
+    "address": 5242880,
+    "bytes": 256,
+    "slot_bytes": 8,
+    "magic_ascii": "VBLK0002",
+    "magic_u64": 3616443484758360662,
+    "fields": {
+      "magic": 0,
+      "phase": 8,
+      "pci_target": 16,
+      "io_base": 24,
+      "command_before": 32,
+      "command_after": 40,
+      "host_features": 48,
+      "guest_features": 56,
+      "queue_size": 64,
+      "queue_pfn": 72,
+      "capacity_sectors": 80,
+      "avail_idx": 88,
+      "last_used_idx": 96,
+      "request_sector": 104,
+      "request_op": 112,
+      "submissions": 120,
+      "completions": 128,
+      "polls": 136,
+      "last_used_head": 144,
+      "last_used_len": 152,
+      "last_status_byte": 160,
+      "last_result": 168,
+      "device_status": 176,
+      "saved_cf8": 184,
+      "last_isr": 192,
+      "pci_identity": 200,
+      "class_revision": 208,
+      "subsystem_word": 216,
+      "bar0_raw": 224,
+      "header_word": 232,
+      "capability_count": 240,
+      "failure_code": 248
+    },
+    "phases": {
+      "uninitialized": 0,
+      "idle": 1,
+      "pending": 2,
+      "failed": 3
+    },
+    "small_hardware_fields": "Zero-extended into u64 slots. last_result and failure_code retain full encoded errno.",
+    "request_op_encoding": {
+      "none": 0,
+      "API_read_submit": 1,
+      "API_write_submit": 2,
+      "API_flush_submit": 4,
+      "device_header_type": "API 1/2 map to read 0/write 1; API 4 maps exactly to wire FLUSH 4."
+    },
+    "post_init_fixed_values": {
+      "magic": 3616443484758360662,
+      "phase": 1,
+      "guest_features": 512,
+      "queue_size": 1024,
+      "queue_pfn": 1024,
+      "avail_idx": 0,
+      "last_used_idx": 0,
+      "request_sector": 0,
+      "request_op": 0,
+      "submissions": 0,
+      "completions": 0,
+      "polls": 0,
+      "last_used_head": 0,
+      "last_used_len": 0,
+      "last_status_byte": 255,
+      "last_result": 0,
+      "device_status": 7,
+      "last_isr": 0,
+      "failure_code": 0
+    },
+    "post_init_observed_fields": [
+      "pci_target",
+      "io_base",
+      "command_before",
+      "command_after",
+      "host_features",
+      "capacity_sectors",
+      "saved_cf8",
+      "pci_identity",
+      "class_revision",
+      "subsystem_word",
+      "bar0_raw",
+      "header_word",
+      "capability_count"
+    ],
+    "counter_semantics": "submissions and completions count reads, writes, and flushes; poll calls are counted separately. No internal flush counter is inferred."
+  },
+  "dma": {
+    "address": 4194304,
+    "bytes": 36864,
+    "descriptor": 0,
+    "available": 16384,
+    "used": 20480,
+    "header": 32768,
+    "payload": 33280,
+    "status": 33792,
+    "payload_bytes": 512,
+    "queue_size": 1024,
+    "descriptor_bytes": 16,
+    "header_bytes": 16,
+    "status_descriptor_bytes": 1,
+    "status_owned_bytes": 4,
+    "init": {
+      "all_bytes": 0,
+      "available_header_u32": 1,
+      "status_padded_u32": 4294967295,
+      "descriptors": "All zero until first submit.",
+      "available_heads": 1024,
+      "available_head_value": 0
+    },
+    "read_descriptor_flags": [
+      1,
+      3,
+      2
+    ],
+    "write_descriptor_flags": [
+      1,
+      1,
+      2
+    ],
+    "descriptor_lengths": [
+      16,
+      512,
+      1
+    ],
+    "descriptor_next": [
+      1,
+      2,
+      0
+    ],
+    "descriptor_table_bytes": 16384,
+    "available_ring_bytes_with_event": 2054,
+    "used_ring_bytes_with_event": 8198,
+    "flush_descriptor_indices": [
+      0,
+      2
+    ],
+    "flush_descriptor_flags": [
+      1,
+      2
+    ],
+    "flush_descriptor_lengths": [
+      16,
+      1
+    ],
+    "flush_descriptor_next": [
+      2,
+      0
+    ],
+    "flush_descriptor1": "All 16 bytes cleared before publication; not linked into the request.",
+    "flush_payload": "All 512 payload bytes remain unchanged and no submitted descriptor references them."
+  },
+  "operations": {
+    "init": 0,
+    "read_submit": 1,
+    "write_submit": 2,
+    "poll": 3,
+    "flush_submit": 4
+  },
+  "returns": {
+    "init_and_submit_success": 0,
+    "poll_pending": 0,
+    "poll_completed": 1,
+    "EINVAL": -22,
+    "EBUSY": -16,
+    "ENODEV": -19,
+    "EIO": -5,
+    "encoding": "Negative values are returned modulo 2^64."
+  },
+  "operation_contract": {
+    "init": "sector=0; all context bytes initially zero. A nonzero context is not reinitialized. Reset readback precedes full DMA initialization. IDLE is published only after DRIVER_OK.",
+    "read_submit": "IDLE and sector < capacity. Device writes payload. Return 0 only after publication and notify.",
+    "write_submit": "IDLE and sector < capacity. Caller supplies the entire 512-byte payload before calling. Return 0 only after publication and notify.",
+    "poll": "sector=0 and PENDING for a read, write, or flush. Return 0 leaves ownership with device. Return 1 consumes exactly one head-0 completion with status 0 and releases the request to the caller.",
+    "diagnostics": "polls counts valid pending poll attempts; used.len is recorded, never a success condition. ISR is observed and acknowledged on successful completion; no interrupt is required.",
+    "failure": "Unexpected completion or device protocol state makes phase FAILED. No reset, recovery, descriptor reuse, or DMA release is provided after failure.",
+    "flush_submit": "sector=0, IDLE, negotiated FLUSH bit 9. Submit header type 4 with a two-descriptor 0->2 chain, no data payload, and a one-byte writable status. Return 0 after publish and notify; op3 returns 1 only when the request completes. Caller must wait for earlier writes to complete before submitting the flush."
+  },
+  "pci": {
+    "bus": 0,
+    "functions_examined": 256,
+    "vendor": 6900,
+    "device": 4097,
+    "revision": 0,
+    "class_revision": 16777216,
+    "header_type": 0,
+    "subsystem_device": 2,
+    "unique_match_required": true,
+    "bar": 0,
+    "bar_kind": "assigned I/O; no sizing or relocation writes",
+    "io_base_min": 256,
+    "io_base_max": 65508,
+    "register_bytes": 28,
+    "command_enable_bits": 5,
+    "command_access_bits": 16,
+    "selector_preserved": true,
+    "capability_limit": 48,
+    "msix": "Reject MSI-X capability; legacy device configuration begins at offset 20."
+  },
+  "legacy_register_offsets": {
+    "host_features": 0,
+    "guest_features": 4,
+    "queue_pfn": 8,
+    "queue_size": 12,
+    "queue_select": 14,
+    "queue_notify": 16,
+    "device_status": 18,
+    "isr": 19,
+    "capacity_lo": 20,
+    "capacity_hi": 24
+  },
+  "legacy_initialization": {
+    "guest_features": 512,
+    "readonly_feature_bit": 5,
+    "queue_select": 0,
+    "queue_size_required": 1024,
+    "queue_pfn": 1024,
+    "device_status_sequence": [
+      0,
+      1,
+      3,
+      7
+    ],
+    "features_ok_used": false,
+    "capacity": "Two equal nonzero 64-bit observations.",
+    "reset_poll_limit": 1024,
+    "required_offered_feature_bits": [
+      9
+    ],
+    "config_wce_negotiated": false,
+    "flush_feature_missing": "Reject the unsupported profile with encoded ENODEV; do not silently fall back to feature0."
+  },
+  "ownership": {
+    "callers": 1,
+    "inflight_requests": 1,
+    "interrupts": "IF=0 and DF=0 on every call; exclusive single-BSP ownership.",
+    "memory": "Caller owns resident identity-mapped coherent WB ctx and DMA, disjoint from code/stack/other device buffers, with no live aliases used concurrently.",
+    "device": "One assigned root-bus legacy virtio-blk function and dedicated scratch disk, no concurrent PCI selector, device, IRQ, DMA, or queue owner.",
+    "available_heads": "All 1024 available heads remain zero after initialization. Only the flags/index dword changes.",
+    "used_ring": "Driver zeroes before queue activation and never writes afterward.",
+    "publication": "Descriptor/header/status and caller payload -> MFENCE -> avail index -> MFENCE -> notify.",
+    "completion": "New used index -> MFENCE -> head/status/payload consumption; unexpected completion remains failed and owned.",
+    "scope": "Fixed physical reservations, queue1024, one read/write/flush request, exactly negotiated feature bit9. FLUSH completion is a device/backend contract; compile-only evidence is not runtime, restart, crash-consistency, filesystem or physical-durability qualification. No general allocator, SMP, interrupt delivery, hotplug or failure recovery claim.",
+    "context_authority": "The context is private driver-owned state. The caller must zero it before the first initialization and must not edit, forge, restore, or alias-write any context byte afterward, including diagnostics, cached PCI fields, phases and counters.",
+    "dma_authority": "After initialization, the caller must not edit descriptors, available/used rings, header, status, or padding. Only the 512-byte payload may be written by the caller while phase is IDLE; no caller accesses any request buffer while phase is PENDING or FAILED.",
+    "execution": "x86-64 CPL0, the existing qualified six-scalar ABI, IF=0, DF=0, and one exclusive BSP caller."
+  },
+  "sources": [
+    {
+      "repository": "linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "paths": [
+        "include/uapi/linux/virtio_pci.h",
+        "include/uapi/linux/virtio_ring.h",
+        "include/uapi/linux/virtio_blk.h",
+        "drivers/virtio/virtio_pci_legacy_dev.c"
+      ]
+    },
+    {
+      "url": "https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html",
+      "sections": [
+        "2.7.2",
+        "2.7.13",
+        "3.1.2",
+        "4.1.4.10",
+        "4.1.5.1.3.1",
+        "5.2.6.3"
+      ]
+    },
+    {
+      "repository": "qemu/qemu",
+      "ref": "v10.0.13",
+      "path": "hw/virtio/virtio.c",
+      "blob_sha": "b2ac868a4b97ef78c68122c46821409dbc3ae1f6",
+      "function": "virtio_add_queue",
+      "relevance": "The pinned device initializes queue size to VIRTQUEUE_MAX_SIZE=1024. The legacy queue-size register is read-only; this profile allocates and requires the complete exact geometry."
+    },
+    {
+      "repository": "qemu/qemu",
+      "ref": "v10.0.13",
+      "path": "hw/block/virtio-blk.c",
+      "blob_sha": "8b9739c2c312d59ece73c1cad9e672091cf9a2f9"
+    },
+    {
+      "repository": "qemu/qemu",
+      "ref": "v10.0.13",
+      "path": "block/io.c",
+      "blob_sha": "1e7c8658dac4514f6b42593d91dbb6465388060b"
+    },
+    {
+      "repository": "qemu/qemu",
+      "ref": "v10.0.13",
+      "path": "block/file-posix.c",
+      "blob_sha": "796553bafd002574bb1ea5018a2e2849338148c1"
+    }
+  ],
+  "baseline": {
+    "source": "src/x86_virtio_blk_legacy.hepta",
+    "source_sha256": "2b12ec4b4ebb9d3108895c20d1bfe89caeb4490ab63dd8a264c8bf6861593812",
+    "abi": "compatibility/x86-virtio-blk-legacy-abi.json",
+    "abi_sha256": "91e30cd2eff766fec8249c5d0e2f4350899151d024d841a422107345410e324f",
+    "preserved": true
+  }
+}
