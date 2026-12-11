@@ -12,7 +12,7 @@ sha,identity,elf,write_json=disk.sha,disk.identity,disk.elf,disk.write_json
 words,host,raw,unified=disk.words,disk.host,disk.raw,disk.unified
 fixtures=disk.fixtures
 MASK,NX=disk.MASK,disk.NX
-CODE,STACK,DATA,USER_RSP=0x40000000,0x40002000,0x40004000,0x40002f80
+CODE,STACK,DATA,USER_RSP=0x40000000,0x40002000,0x40004000,0x40002f40
 COPY,IMAGE,DMA,CTX=0x600000,0x800000,0x400000,0x500000
 IMAGE_BYTES,DATA_BYTES,ELF_MAX=4194304,16384,65536
 RESULT_OFFSET,SCRATCH_OFFSET,COUNTER_OFFSET,DONE_OFFSET,HASH_OFFSET=512,14976,15200,15208,15424
@@ -30,7 +30,8 @@ def stimulus(variant):
     return rows
 
 def expected_stack(entry):
-    return bytes(3968)+words(0,0,0,3,CODE+64,4,56,5,2,6,4096,9,entry,0,0,0)
+    return (bytes(3904)+words(1,STACK+4032,0,0,3,CODE+64,4,56,5,2,6,4096,9,entry,0,0)
+            +b'/bin/init\0'+bytes(54))
 
 def user_program(output,frozen,variant,*,bad_magic=False,plan=None,elf_kind=2):
     assert time.monotonic_ns()>frozen
@@ -90,14 +91,22 @@ user_page:
     movq USER_DATA+256,%r8
     movq %r8,USER_DATA+288
     movq %rsp,USER_DATA+264
-    movq 96(%rsp),%rsi
+    movq 104(%rsp),%rsi
     movq %rsi,USER_DATA+272
-    movq 32(%rsp),%rdx
+    movq 40(%rsp),%rdx
     movq %rdx,USER_DATA+280
     xorq %rsi,%rax
     movq %rax,USER_DATA+256
     movabsq ${token},%rax
     movq %rax,USER_DATA+296
+    movq (%rsp),%rax
+    movq %rax,USER_DATA+304
+    movq 8(%rsp),%rsi
+    movq %rsi,USER_DATA+312
+    movq (%rsi),%rax
+    movq %rax,USER_DATA+320
+    movzwl 8(%rsi),%eax
+    movw %ax,USER_DATA+328
 '''+body+'\n.section .note.GNU-stack,"",@progbits\n'
     source_path,obj,linked=output/'user.S',output/'user.o',output/'user-linked.elf'
     source_path.write_text(source);commands=[]
@@ -128,7 +137,8 @@ user_page:
         actual_syscall_goal=total,plan=rows,data_sha256=sha(data),code_sha256=sha(code),code_bytes=len(code),
         code_file_bytes=entry_offset+len(code),source=identity(source_path),object=identity(obj),linked=identity(linked),
         bad_magic=bad_magic,elf_kind=elf_kind,created_monotonic_ns=time.monotonic_ns(),frozen_monotonic_ns=frozen,
-        initial_rsp=USER_RSP,completion=('terminal syscall observed externally' if plan is not None else
+        initial_rsp=USER_RSP,initial_argc=1,initial_argv0='/bin/init',initial_argv0_address=STACK+4032,
+        completion=('terminal syscall observed externally' if plan is not None else
             'user-owned pause loop observed externally; no kernel completion service'),commands=commands)
     write_json(output/'program.json',result);return result
 
@@ -478,16 +488,17 @@ def observe(output,built,fixture,machine,kind,module=None):
         compare(get('user_page',4096),image[:4096],'complete loaded immutable executable page')
         data=bytearray(DATA_BYTES);data[:256]=image[4096:4352]
         data[256:304]=words(program['expected_hash'],USER_RSP,program['entry'],CODE+64,0,program['token'])
+        data[304:336]=words(1,STACK+4032)+b'/bin/init\0'+bytes(6)
         for row in wanted:
             i=row['index'];data[RESULT_OFFSET+i*160:RESULT_OFFSET+(i+1)*160]=row['user_registers']
             data[HASH_OFFSET+i*8:HASH_OFFSET+(i+1)*8]=words(page_digest(row['user'],i))
         data[SCRATCH_OFFSET:SCRATCH_OFFSET+160]=last['user_registers']
         data[COUNTER_OFFSET:COUNTER_OFFSET+8]=words(len(wanted));data[DONE_OFFSET:DONE_OFFSET+8]=words(program['token'])
         compare(get('user_data',DATA_BYTES),data,'all four disk-loaded user data/BSS pages, return registers and page digests')
-        stack=bytearray(expected_stack(program['entry']));struct.pack_into('<Q',stack,3960,0x202)
+        stack=bytearray(expected_stack(program['entry']));struct.pack_into('<Q',stack,3896,0x202)
         compare(get('user_stack',4096),stack,'complete native initial stack after userspace pushf')
         compare(get('stack_request',40),words(STACK,program['entry'],CODE+64,56,2),'native stack request')
-        compare(get('stack_receipt',16),words(USER_RSP,128),'native stack receipt')
+        compare(get('stack_receipt',16),words(USER_RSP,192),'native stack receipt')
         plans=words(0,program['code_file_bytes'],4096,0,0)+b''.join(words(4096,256,DATA_BYTES,0,i) for i in range(4))
         compare(get('load_plans',200),plans,'five exact native page plans')
         compare(get('load_reply',32),words(program['entry'],64,56,2),'native admission metadata')
@@ -578,6 +589,8 @@ def observe(output,built,fixture,machine,kind,module=None):
         fault_record_empty=True,native_syscall_call_limit=False,runtime_completion_oracle=False,
         unavailable_snapshot_padding_retained_opaque=(kind=='low-ram'),
         actual_native_entry_from_disk=positive,native_stack_receipt_used=positive,linux_exit_qualified=False,
+        initial_argc_argv0_compared=positive,initial_argument_observation_bytes_compared=32 if positive else 0,
+        native_stack_payload_bytes=192 if positive else 0,general_argv_envp_qualified=False,
         native_fixed_layout_refused=(kind=='bad-layout'),native_elf_metadata_admission_succeeded=(positive or kind=='bad-layout'),
         execve_qualified=False,per_read_ext2_backend=False,faultable_usercopy_qualified=False,
         external_stop_and_termination=True,build_runtime_image_sha256=built['executable']['image']['sha256'])

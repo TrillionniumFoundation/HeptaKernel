@@ -114,6 +114,7 @@ def observe(output,built,fixture,machine):
     compare(get('user_page',4096),image[:4096],'complete loaded executable retained')
     data=bytearray(support.DATA_BYTES);data[:256]=image[4096:4352]
     data[256:304]=words(program['expected_hash'],support.USER_RSP,program['entry'],support.CODE+64,0,program['token'])
+    data[304:336]=words(1,support.STACK+4032)+b'/bin/init\0'+bytes(6)
     for row in returned:
         index=row['index'];begin=support.RESULT_OFFSET+index*160
         data[begin:begin+160]=row['registers'];begin=support.HASH_OFFSET+index*8
@@ -122,8 +123,10 @@ def observe(output,built,fixture,machine):
     data[support.COUNTER_OFFSET:support.COUNTER_OFFSET+8]=words(len(returned))
     compare(get('user_data',support.DATA_BYTES),data,'all return registers, data/BSS and absent exit return')
     assert data[support.DONE_OFFSET:support.DONE_OFFSET+8]==bytes(8)
-    stack=bytearray(support.expected_stack(program['entry']));struct.pack_into('<Q',stack,3960,0x202)
+    stack=bytearray(support.expected_stack(program['entry']));struct.pack_into('<Q',stack,3896,0x202)
     compare(get('user_stack',4096),stack,'complete user stack retained')
+    compare(get('stack_request',40),words(support.STACK,program['entry'],support.CODE+64,56,2),'native stack request')
+    compare(get('stack_receipt',16),words(support.USER_RSP,192),'native stack receipt')
     mapping=support.page_tables(get('pml4',24576),symbols,built['physical_binding'],True)
     support.observe_descriptors(get,symbols,True)
     boot=Path(built['executable']['image']['path']).read_bytes();parsed=support.elf(boot)
@@ -161,6 +164,8 @@ def observe(output,built,fixture,machine):
                 process_exit_returns=0,exit_status=wanted['status'],terminating_syscall=wanted['number'],
                 all_descriptors_and_ofds_closed=True,inode_bytes_and_execution_pin_retained=True,
                 complete_frame_context_user_data_stack_compared=True,
+                initial_argc_argv0_compared=True,initial_argument_observation_bytes_compared=32,
+                native_stack_payload_bytes=192,general_argv_envp_qualified=False,
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
                 page_tables=mapping,memory_admission=handoff)

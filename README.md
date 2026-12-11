@@ -19,8 +19,8 @@ The default `make` target builds the
 Multiboot memory handoff, retains disjoint device and loader resources, reads
 a 4 MiB ext2 snapshot, and enters the disk's `/bin/init` through native HIA ELF
 and user-entry owners. Its resident VFS callback has no fixed test-call quota
-or user completion interrupt. One unchanged image passes ten PC/Q35 boots:
-four programs complete 308 syscall/return pairs, four file/ELF cases refuse
+or user completion interrupt. One unchanged image passes twelve PC/Q35 boots:
+four programs complete 308 syscall/return pairs, six file/ELF cases refuse
 at their publication boundaries, and actual low-RAM and conflicting-module
 handoffs refuse before device initialization.
 
@@ -31,7 +31,10 @@ reproduces all seven profiles and explains the verified revision cache.
 `make foundation` preserves the original Core allocator-test image.
 
 The default runtime's fixed ELF placement policy and initial stack request are
-now authored in `src/disk_init_elf_layout.hepta`. Its resident native frame
+now authored in `src/disk_init_elf_layout.hepta`. The default HIA stack owner
+supplies `argc = 1`, `argv[0] = "/bin/init"`, an empty environment and the
+existing auxiliary vector; the guest campaigns read back the actual startup
+argument. Its resident native frame
 bridge also implements fixed init-process identity queries and bounded
 `exit`/`exit_group`: native descriptor cleanup publishes an exit record and
 the callback stops without returning to user mode. Address-space reclamation,

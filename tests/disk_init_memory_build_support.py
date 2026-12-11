@@ -33,6 +33,10 @@ FRAME_EXPORT='native_vfs_frame_bridge'
 LAYOUT_SOURCE=ROOT/'src/disk_init_elf_layout.hepta'
 LAYOUT_ABI=ROOT/'compatibility/disk-init-elf-layout-abi.json'
 LAYOUT_EXPORT='native_disk_init_elf_layout'
+STACK_SOURCE=ROOT/'src/disk_init_start_stack.hepta'
+STACK_ABI=ROOT/'compatibility/disk-init-start-stack-abi.json'
+STACK_EXPORT='native_disk_exec_stack'
+ORIGINAL_STACK_SOURCE=ROOT/'src/elf64_start_stack.hepta'
 EXPORTS={**{k:v for k,v in baseline.EXPORTS.items() if k!='adapter'},
          'bridge':FRAME_EXPORT,'memory':MEMORY_EXPORT,'layout':LAYOUT_EXPORT}
 PROVIDERS={name:ROOT/'src'/(stem+'.hepta') for name,stem in
@@ -57,7 +61,7 @@ def memory_source_paths():
 
 
 def source_paths():
-    return sorted(set(baseline.source_paths())|set(memory_source_paths())|{FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI})
+    return sorted(set(baseline.source_paths())|set(memory_source_paths())|{FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,STACK_SOURCE,STACK_ABI})
 
 
 def frame_source_binding():
@@ -249,6 +253,102 @@ def verify_boot_graph(boot,memory):
     assert shared['path']==graph['linked']['path'] and shared['sha256']==graph['linked']['shared_sha256']
 
 
+def stack_source_binding():
+    """Retain the original complete admission and private byte helpers."""
+    original=ORIGINAL_STACK_SOURCE.read_bytes()
+    header,body=original.split(b'\n',1)
+    assert header==b'hia-asm.v1 hepta.hia.program.v8 selfhost_elf'
+    marker=b'block store_stack(p4:mutbuf,m4:mutbuf,base4:u64,entry4:u64,phdr4:u64,phnum4:u64)\n'
+    assert body.count(marker)==1
+    prefix=body[:body.index(marker)]
+    helpers=body[body.index(b'fn read_word('):]
+    assert prefix.count(b'fn f0(')==1
+    retained=PROFILE+b'exports('+STACK_EXPORT.encode()+b')\n'+prefix.replace(
+        b'fn f0(',b'fn '+STACK_EXPORT.encode()+b'(',1)
+    source=STACK_SOURCE.read_bytes()
+    assert source.startswith(retained) and source.endswith(helpers)
+    publication=source[len(retained):-len(helpers)]
+    assert publication.startswith(marker) and publication.endswith(b'\nend\n')
+    assert source.count(b'\nfn ')==3
+    abi=json.loads(STACK_ABI.read_bytes())
+    assert abi['schema']=='heptakernel.disk-init-start-stack-abi.v1'
+    assert abi['source']==str(STACK_SOURCE.relative_to(ROOT)) and abi['source_sha256']==sha(source)
+    assert abi['profile']=='hepta.hia.program.link-views.v1'
+    assert abi['export']==STACK_EXPORT and abi['result']=='u32'
+    assert abi['arguments']==['request:readbuf','page:mutbuf','receipt:mutbuf']
+    assert abi['exact_root_bytes']==[40,4096,16]
+    assert abi['status']==dict(success=0,bad_request=1,bad_size=2,bad_values=3)
+    assert (abi['argc'],abi['envc'],abi['argv0'])==(1,0,'/bin/init')
+    assert (abi['stack_offset'],abi['vector_bytes'],abi['string_offset'],
+            abi['string_capacity'],abi['published_bytes'])==(3904,128,4032,64,192)
+    assert abi['initial_rsp_alignment']==16 and abi['untouched_prefix_bytes']==3904
+    assert abi['argv0_nul_terminated'] and abi['refusal_preserves_all_roots']
+    assert abi['external_mutable_roots_disjoint'] and not abi['arbitrary_argv']
+    assert abi['retained_admission']==dict(source=str(ORIGINAL_STACK_SOURCE.relative_to(ROOT)),
+        source_sha256=sha(original),prefix_sha256=sha(prefix),helpers_sha256=sha(helpers),
+        only_public_name_changed=True)
+    return dict(source=identity(STACK_SOURCE),abi=identity(STACK_ABI),contract=abi,
+        original_source=identity(ORIGINAL_STACK_SOURCE),admission_prefix_sha256=sha(retained),
+        publication_sha256=sha(publication),helpers_sha256=sha(helpers))
+
+
+def build_init_stack(output,args,original,frame):
+    """Replace only the default stack provider in the already closed graph."""
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
+    binding=stack_source_binding()
+    compiler=Path(args.views_compiler_dir).resolve()/'compiler-rebuilt-2'
+    compiled=output/'objects';compiled.mkdir()
+    row=unified.strict.compile_twice(compiler,compiled,'init-stack',STACK_SOURCE.read_bytes())
+    row.update(source_identity=identity(compiled/'init-stack.hepta'),
+        compile_outputs=[identity(compiled/f'init-stack.compile-{i}.stdout') for i in range(2)])
+    paths=list(frame['graph']['object_paths'])
+    hashes=list(frame['graph']['object_sha256'])
+    prior=original['ordinary_provider_adaptations']['stack']
+    index=paths.index(prior['path'])
+    assert index==31 and len(paths)==32
+    paths[index],hashes[index]=row['path'],row['object_sha256']
+    gate=output/'admission';gate.mkdir()
+    admission=unified.admit_and_link(Path(args.core_compiler).resolve(),gate,list(map(Path,paths)),
+        exported=STACK_EXPORT,expected_object_sha256=hashes)
+    result=dict(binding=binding,native=row,replaced_index=index,
+        replaced_object_sha256=frame['graph']['object_sha256'][index],
+        graph=dict(object_paths=paths,object_sha256=hashes,**admission),
+        closure=_closure(paths),original_stack_and_frame_graph_preserved=True,
+        gate_files={name:identity(gate/name) for name in ('bundle.bin','gate-output.bin','gate-workspace.bin')},
+        shared_library=identity(admission['linked']['path']))
+    verify_init_stack(result,original,frame)
+    write_json(output/'report.json',result)
+    return result
+
+
+def verify_init_stack(stack,original,frame):
+    assert stack['binding']==stack_source_binding()
+    row=stack['native'];source=STACK_SOURCE.read_bytes()
+    assert identity(row['source_identity']['path'])==row['source_identity']
+    assert Path(row['source_identity']['path']).read_bytes()==source and row['source_sha256']==sha(source)
+    assert row['compiler_sha256']==original['compiler_identities']['views']['sha256']
+    raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
+    for receipt in row['compile_outputs']:
+        assert identity(receipt['path'])==receipt and Path(receipt['path']).read_bytes()==raw
+    text=object_elf(raw)['sections']['.text']['data']
+    assert sha(text)==row['text_sha256'] and len(text)==row['text_bytes']
+    assert unified.strict.abi_records(Path(row['path']))==row['abi']
+    graph=stack['graph'];prior=frame['graph'];index=stack['replaced_index']
+    assert index==31 and prior['object_paths'][index]==original['ordinary_provider_adaptations']['stack']['path']
+    assert stack['replaced_object_sha256']==prior['object_sha256'][index]
+    assert graph['object_paths']==prior['object_paths'][:index]+[row['path']]+prior['object_paths'][index+1:]
+    assert graph['object_sha256']==prior['object_sha256'][:index]+[row['object_sha256']]+prior['object_sha256'][index+1:]
+    gate=graph['prelink']
+    assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(32,68,41,32,0)
+    assert gate['admitted_object_sha256']==graph['object_sha256']
+    assert _closure(graph['object_paths'])==stack['closure']==_closure(prior['object_paths'])
+    for name,field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
+        receipt=stack['gate_files'][name]
+        assert identity(receipt['path'])==receipt and receipt['sha256']==gate[field]
+    shared=stack['shared_library'];assert identity(shared['path'])==shared
+    assert shared['path']==graph['linked']['path'] and shared['sha256']==graph['linked']['shared_sha256']
+
+
 def _snapshot(output,sources):
     for index,(path,row) in enumerate(sorted(sources.items())):
         path=Path(path)
@@ -351,27 +451,29 @@ def build(output,args):
         memory=build_memory(output/'boot-memory',args)
         boot=build_boot_graph(output/'boot-policy',args,memory)
         frame=build_frame_bridge(output/'frame-bridge',args,original)
+        stack=build_init_stack(output/'init-stack',args,original,frame)
         sources=dict(original['source_inputs'])
         for path,row in memory['source_inputs'].items():
             assert path not in sources or sources[path]==row;sources[path]=row
-        for path in (FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI):sources[str(path)]=identity(path)
+        for path in (FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,STACK_SOURCE,STACK_ABI):sources[str(path)]=identity(path)
         standalone={name:row for name,row in original['standalone'].items() if name!='adapter'}
         adapter_path=original['standalone']['adapter']['path']
         selected=[(path,digest) for path,digest in
             zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
             if path!=adapter_path]
         assert len(selected)==5
-        paths=frame['graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
-        hashes=frame['graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
+        paths=stack['graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
+        hashes=stack['graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
         report.update(source_inputs=sources,exports=EXPORTS,
             baseline_report=identity(output/'disk-exec/report.json'),memory_report=identity(output/'boot-memory/report.json'),
             baseline_verifier=identity(Path(baseline.__file__).resolve()),
             compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
-            standalone=standalone,ordinary_graph=frame['graph'],boot_graph=boot['graph'],frame_bridge=frame,boot_policy=boot,
+            standalone=standalone,ordinary_graph=stack['graph'],boot_graph=boot['graph'],frame_bridge=frame,boot_policy=boot,init_stack=stack,
             abi=memory['abi'],object_paths=paths,object_sha256=hashes,
             ordinary_object_count=32,boot_object_count=5,standalone_object_count=5,linked_object_count=42,
             assembly_frame_adapter_calls=0,frame_sequence_owned_by_hia=True,
-            closed_graphs=dict(disk_vfs=_closure(frame['graph']['object_paths']),boot_memory=boot['closure']))
+            closed_graphs=dict(disk_vfs=_closure(stack['graph']['object_paths']),boot_memory=boot['closure']),
+            default_init_argc=1,default_init_argv0='/bin/init',default_stack_receipt_bytes=192)
         _snapshot(output,sources);verify_build(report)
         report.update(status='COMPILED',independently_admitted_closed_graphs=True,every_original_source_reread=True)
     except BaseException as error:
@@ -388,8 +490,10 @@ def verify_build(built):
     baseline.verify_build(original);verify_memory(memory)
     boot=built['boot_policy'];verify_boot_graph(boot,memory)
     verify_frame_bridge(built['frame_bridge'],original)
+    stack=built['init_stack'];verify_init_stack(stack,original,built['frame_bridge'])
     baseline.bridge.baseline.verify_build(built)
-    assert built['ordinary_graph']==built['frame_bridge']['graph'] and built['boot_graph']==boot['graph']
+    assert built['ordinary_graph']==stack['graph'] and built['boot_graph']==boot['graph']
+    assert (built['default_init_argc'],built['default_init_argv0'],built['default_stack_receipt_bytes'])==(1,'/bin/init',192)
     selected=[(path,digest) for path,digest in
         zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
         if path!=original['standalone']['adapter']['path']]

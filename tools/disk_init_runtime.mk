@@ -5,12 +5,13 @@ DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
 DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT ?= build/disk-init-runtime-cache-test
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
+DISK_INIT_START_STACK_TEST_OUTPUT ?= build/disk-init-start-stack-host
 DISK_INIT_PROCESS_TEST_OUTPUT ?= build/disk-init-process-guest
 
 .PHONY: disk-init-runtime test-disk-init-runtime test-disk-init-runtime-cache
 .PHONY: test-native-vfs-frame-bridge
 .PHONY: test-disk-init-runtime-readonly
-.PHONY: test-native-disk-init-elf-layout test-disk-init-process
+.PHONY: test-native-disk-init-elf-layout test-native-disk-init-start-stack test-disk-init-process
 disk-init-runtime:
 	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) \
 	  --output "$(DISK_INIT_RUNTIME_OUTPUT)"
@@ -47,3 +48,8 @@ test-disk-init-process: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_PROCESS_TEST_OUTPUT)"
+
+test-native-disk-init-start-stack: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_start_stack.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_START_STACK_TEST_OUTPUT)"

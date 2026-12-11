@@ -108,9 +108,13 @@ and program headers in its file-backed bytes.
 
 Native metadata admission supplies the entry and program-header values.
 Five native page plans and five native page-fill calls materialize the code
-page and four data pages, including zero-filled portions. The native stack
-owner constructs the initial stack and auxiliary-vector receipt. Native user
-entry takes the actual metadata entry and stack receipt. The [native fixed-layout owner](native-disk-init-elf-layout.md)
+page and four data pages, including zero-filled portions. The default
+[native stack owner](native-disk-init-start-stack.md) publishes `argc = 1`,
+`argv[0] = "/bin/init"`, a null argv terminator, an empty environment and the
+existing auxiliary vector. Its initial RSP is `0x40002f40`; the argument lives
+at `0x40002fc0` in a zero-padded 64-byte tail. The complete published tail is
+192 bytes and RSP is 16-byte aligned. Native user entry takes the actual
+metadata entry and stack receipt. The [native fixed-layout owner](native-disk-init-elf-layout.md)
 binds the returned metadata to the same immutable ELF, checks the fixed
 placement and the complete file-backed program-header table, then constructs
 the entire stack request including virtual `AT_PHDR`. The bootstrap supplies
@@ -131,8 +135,9 @@ and `dup`, with an unsupported-number `-ENOSYS` case. Qualification remains
 tied to exercised operations and resident state. Linking a broader dispatcher
 does not establish every Linux syscall.
 
-Each call stages the complete 4,096-byte copy window, which is resident and
-stable. This path does not claim faultable user-copy recovery, short-copy
+File calls through the resident VFS stage the complete 4,096-byte copy
+window, which is resident and stable. The separate fixed process identity and
+termination paths preserve that user window without copying it. This path does not claim faultable user-copy recovery, short-copy
 semantics, zero-length no-touch behavior or arbitrary user buffers. The
 16 KiB ELF data segment is separate from that fixed VFS window.
 
@@ -157,7 +162,8 @@ CPU state, and terminates its own QEMU processes. Expected results, disk
 generation and completion checks remain outside the runtime image.
 
 The campaign distinguishes successful execution from missing-file,
-invalid-ELF and insufficient-RAM refusals. A refusal must reach its diagnosed
+invalid-ELF, generic-admitted but fixed-layout-refused ELF, insufficient-RAM
+and conflicting-loader-module refusals. A refusal must reach its diagnosed
 stop while preserving ownership of resources already admitted. A missing
 diagnostic, early crash, timeout or absent observation is not a passing boot.
 

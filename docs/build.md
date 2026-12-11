@@ -212,6 +212,14 @@ into the selected runtime. It checks fixed code/data placement, admitted ELF
 metadata, the complete initial-stack request and unchanged inputs/output on
 refusal. `DISK_INIT_ELF_LAYOUT_TEST_OUTPUT` selects a fresh evidence directory.
 
+`make test-native-disk-init-start-stack` checks the exact default stack provider
+linked into that graph. It publishes the fixed `/bin/init` argument, its pointer,
+`argc`, and the auxiliary vector while preserving the caller's stack prefix.
+`DISK_INIT_START_STACK_TEST_OUTPUT` selects a fresh evidence directory. The
+runtime and process guest suites also read `argc`, the argument pointer and
+all ten argument-string bytes from the actual initial user stack. This default
+profile does not supply arbitrary arguments or environment strings.
+
 `make test-disk-init-process` runs independently generated disk programs against
 one frozen runtime image on PC and Q35. It checks fixed process identities,
 interleaved VFS calls, native descriptor cleanup, low-eight-bit exit status and
