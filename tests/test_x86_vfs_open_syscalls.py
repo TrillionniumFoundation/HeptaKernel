@@ -369,14 +369,29 @@ def linux_campaign(fn, artifacts):
     history = []; order = []; pin_results = []; native_opens = 0
     with tempfile.TemporaryDirectory(prefix='native-openat-linux-') as temporary:
         directory = Path(temporary)
-        for name, data in (('alpha', b'abcdef'), ('beta', b'UVWXYZ')): (directory / name).write_bytes(data)
+        # The model includes the full signed loff_t seek range. Keep the
+        # pathname/openat exercise, but back its two data inodes with shmem;
+        # TMPDIR may be an extent filesystem whose s_maxbytes rejects the
+        # setup seek before the operation under comparison is reached.
+        masters = []; backings = []
+        for name, data in (('alpha', b'abcdef'), ('beta', b'UVWXYZ')):
+            descriptor = os.memfd_create('hepta-openat-' + name, os.MFD_CLOEXEC)
+            masters.append(descriptor)
+            assert os.pwrite(descriptor, data, 0) == len(data)
+            (directory / name).symlink_to('/proc/self/fd/' + str(descriptor))
+            filesystem = C.create_string_buffer(256)
+            assert raw(138, descriptor, C.addressof(filesystem)) == 0
+            assert get(filesystem.raw, 0) == 0x01021994, 'expected TMPFS_MAGIC'
+            assert raw(8, descriptor, (1 << 63) - 1, 0) == (1 << 63) - 1
+            assert raw(8, descriptor, 0, 0) == 0
+            backings.append(dict(name=name, kind='memfd-shmem',
+                f_type=get(filesystem.raw, 0), full_signed_seek_range_observed=True))
         # A private executable has write permission before execution. Using
         # the runtime interpreter itself can stop at EACCES before Linux's
         # executable-inode gate and therefore cannot establish ETXTBSY.
         executable_source = Path('/bin/sleep').resolve(); executable_bytes = executable_source.read_bytes()
         executable = directory / 'active-program'; executable.write_bytes(executable_bytes); executable.chmod(0o700)
         (artifacts / 'linux-active-executable').write_bytes(executable_bytes)
-        masters = [os.open(directory / name, os.O_RDONLY) for name in ('alpha', 'beta')]
         holders = []; oldcwd = Path.cwd(); os.chdir(directory)
         for fd in range(3, base):
             if raw(72, fd, 1, 0) == -9:
@@ -457,6 +472,7 @@ def linux_campaign(fn, artifacts):
             for fd in masters: os.close(fd)
             os.chdir(oldcwd)
     return dict(status='PASS', raw_trace_operations=len(history), native_openat_calls=native_opens,
+                linux_data_backings=backings, pathname_transport='private symlinks to owned memfd descriptors',
                 history=history, allocation_name_error_order=order,
                 host_order_differences=[r for r in order if r['actual'] != r['pinned']],
                 executable_inode_gate=pin_results, linux_release=os.uname().release,

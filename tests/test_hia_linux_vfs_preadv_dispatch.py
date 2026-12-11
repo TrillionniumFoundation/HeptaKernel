@@ -85,6 +85,11 @@ def reference(oracles, q, arena, state):
         return (-5) & U64, q, arena, state
     q = canonical(q)
     nr = get(q)
+    if nr in (327, 328):
+        # The current common entry recognizes positional-v2, but none of
+        # this preserved campaign's three arenas has its required33288 bytes.
+        # A known route with short scratch returns EIO, not unknown ENOSYS.
+        return (-5) & U64, q, arena, state
     if nr in (19, 20):
         if len(arena) == 4192:
             return (-5) & U64, q, arena, state
@@ -209,6 +214,17 @@ def shapes(function, oracles, rows):
     for name, raw_q, a, s in positional.malformed_cases():
         checked(function, oracles, (raw_q, a, s), "malformed", name, rows)
         calls += 1
+    newer_shape_calls = 0
+    for nr in (327, 328):
+        for size in ARENA_SIZES:
+            for high in (0, HIGH):
+                raw_q = request(high | nr)
+                before = raw_q, arena[:size], state
+                actual = checked(function, oracles, before, "newer-route-short-arena",
+                                 str(nr) + ":" + str(size) + ":" + str(high), rows)
+                assert actual == ((-5) & U64, canonical(raw_q), before[1], state)
+                calls += 1
+                newer_shape_calls += 1
     for nr in (59, 60, 297, 0x40000127, 0x80000000, 0xffffffff):
         for size in ARENA_SIZES:
             raw_q = request(HIGH | nr)
@@ -217,6 +233,7 @@ def shapes(function, oracles, rows):
             assert actual == ((-38) & U64, canonical(raw_q), before[1], state)
             calls += 1
     return dict(calls=calls, exact_three_arena_shapes_only=True,
+                recognized_positional2_short_arena_calls=newer_shape_calls,
                 short_arenas_refused_before_provider_access=True,
                 old_vectors_use_exact_checked_subview=True,
                 malformed_graph_and_pin_error_order=True)

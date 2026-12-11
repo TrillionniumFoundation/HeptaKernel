@@ -12,7 +12,6 @@ import shutil
 import struct
 import subprocess
 import sys
-import tempfile
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'));sys.path.insert(0,str(ROOT))
 import build_guest_file_exec as builder
@@ -20,6 +19,7 @@ import guest_file_exec_scenario as original
 import native_guest_entry as entry
 import test_guest_native_vfs_fcntl_syscalls as guest
 import vfs_fcntl_exec_scenario as scenario
+from linux_exec_reference import shmem_exec_files
 from build_guest_open import compile_object,run,sha,symbols,text_section
 from test_x86_vfs_fcntl_syscalls import raw_syscall
 from vfs_fcntl_syscall_support import binding
@@ -55,7 +55,8 @@ def frozen():
     names=set(guest.frozen())
     names.update(src for src,_,_ in builder.SUBJECTS)
     names.update(('src/vfs_exec_image.hepta','tests/guest_file_exec_program.S',
-        'tests/vfs_fcntl_exec_scenario.py','tests/test_guest_native_vfs_fcntl_exec.py'))
+        'tests/vfs_fcntl_exec_scenario.py','tests/test_guest_native_vfs_fcntl_exec.py',
+        'tests/linux_exec_reference.py'))
     return {name:sha((ROOT/name).read_bytes())for name in sorted(names)}
 
 
@@ -206,15 +207,14 @@ def observe(args,out,case,record,board,payload):
 
 def linux_reference(image,path):
     assert sys.platform=='linux'and os.uname().machine=='x86_64';raw=raw_syscall()
-    with tempfile.TemporaryDirectory(prefix='hepta-fcntl-exec-')as directory:
-        root=Path(directory);(root/'alpha').write_bytes(image);(root/'alpha').chmod(0o700);(root/'beta').write_bytes(b'UVWXYZ')
+    with shmem_exec_files(image,'hepta-fcntl-exec-')as(root,backing):
         read,write=os.pipe();report_fd=raw(72,write,1030,64);assert report_fd>=64;os.close(write)
         names={original.PATH:C.create_string_buffer(b'alpha'),original.BETA:C.create_string_buffer(b'beta'),original.MISSING:C.create_string_buffer(b'alphb')}
         argument=C.create_string_buffer(b'alpha');argv=(C.c_void_p*2)(C.addressof(argument),0)
         pid=os.fork()
         if pid==0:
             try:
-                os.chdir(directory)
+                os.chdir(root)
                 for fd in range(64):raw(3,fd)
                 model=original.Model();history=[]
                 for phase,case in enumerate(scenario.prefix(image)):
@@ -251,7 +251,7 @@ def linux_reference(image,path):
         assert(root/'alpha').read_bytes()==image and(root/'beta').read_bytes()==b'UVGOEXEC'
         report=dict(status='PASS',linux_release=os.uname().release,file_sha256=sha(image),file_bytes=len(image),
             matching_raw_prefix_calls=len(observed['prefix']),prefix=observed['prefix'],actual_execve_entered_identical_elf=True,
-            program_exit_status=0,final_beta_hex=b'UVGOEXEC'.hex(),full_linux_acceptance='HOLD')
+            program_exit_status=0,final_beta_hex=b'UVGOEXEC'.hex(),reference_backing=backing,full_linux_acceptance='HOLD')
     path.write_text(json.dumps(report,sort_keys=True,indent=2)+'\n');return report
 
 

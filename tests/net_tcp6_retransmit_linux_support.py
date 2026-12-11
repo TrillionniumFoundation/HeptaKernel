@@ -145,6 +145,8 @@ def capture_pair(qemu, image, kernel, initrd, board, scenario, directory, timeou
     directory.mkdir(parents=True, exist_ok=False)
     ends, pending, raw, forwarded, incoming, streams, commands, processes, errors = ({ } for _ in range(9))
     policy, actions, forwarding_errors = DropPolicy(scenario), [], []
+    delivered = {name: bytearray() for name in ("hepta", "linux")}
+    relay_lifecycle = []
     counts = dict(hepta=0, linux=0)
     for name in ("hepta", "linux"):
         host, guest = socket.socketpair(); host.setblocking(False)
@@ -205,12 +207,25 @@ def capture_pair(qemu, image, kernel, initrd, board, scenario, directory, timeou
                         forwarding_errors.append(dict(destination=name,error=repr(error),pending_bytes=len(pending[name])))
                         sent=0
                         if name in wire_open:wire_open.remove(name);multiplexer.unregister(key.fileobj)
-                    if sent:del pending[name][:sent]
+                    if sent:
+                        payload = bytes(pending[name][:sent])
+                        delivered[name].extend(payload)
+                        relay_lifecycle.append(dict(event="sent", destination=name, bytes=sent,
+                            sha256=sha(payload), seconds=time.monotonic()-start))
+                        del pending[name][:sent]
                     if name in wire_open and not pending[name]:multiplexer.modify(key.fileobj,selectors.EVENT_READ,("wire",name))
                 if events&selectors.EVENT_READ and name in wire_open:
+                    close_reason = "eof"
                     try:data=key.fileobj.recv(65536)
-                    except ConnectionResetError:data=b""
-                    if not data:wire_open.remove(name);multiplexer.unregister(key.fileobj);continue
+                    except ConnectionResetError as error:
+                        data=b"";close_reason=repr(error)
+                    if not data:
+                        relay_lifecycle.append(dict(event="wire-read-closed", vm=name,
+                            reason=close_reason, seconds=time.monotonic()-start,
+                            process_returncode=processes[name].poll(),
+                            pending_bytes=len(pending[name]),
+                            delivered_bytes=len(delivered[name]), received_bytes=len(raw[name])))
+                        wire_open.remove(name);multiplexer.unregister(key.fileobj);continue
                     raw[name].extend(data);incoming[name].extend(data)
                     while len(incoming[name])>=4:
                         length=struct.unpack_from("!I",incoming[name])[0]
@@ -240,11 +255,14 @@ def capture_pair(qemu, image, kernel, initrd, board, scenario, directory, timeou
             (directory/(name+".stdout")).write_bytes(streams[name])
             (directory/(name+"-original.stream")).write_bytes(raw[name])
             (directory/(name+"-received.stream")).write_bytes(forwarded[name])
+            (directory/(name+"-delivered.stream")).write_bytes(delivered[name])
         (directory/"relay-actions.json").write_text(json.dumps(actions,indent=2,sort_keys=True)+"\n")
+        (directory/"relay-lifecycle.json").write_text(json.dumps(relay_lifecycle,indent=2,sort_keys=True)+"\n")
     return dict(board=board,scenario=scenario,exits=exits,timed_out=timed_out,
                 aborted_after_hepta_failure=aborted_after_hepta_failure,seconds=time.monotonic()-start,
                 forwarding_errors=forwarding_errors,pending_bytes={k:len(v) for k,v in pending.items()},
                 partial_frame_bytes={k:len(v) for k,v in incoming.items()},drop_counts=policy.counts,
                 drop_rule=policy.receipt(),
                 commands=commands,startup=startup,linux_started_after_native_ready=True,
+                delivered_bytes={k:len(v) for k,v in delivered.items()},relay_lifecycle=relay_lifecycle,
                 serial=streams["hepta"].decode(errors="replace"),relay_actions=actions)

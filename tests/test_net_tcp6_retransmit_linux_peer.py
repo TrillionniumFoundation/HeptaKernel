@@ -102,6 +102,20 @@ def inspect(directory, row, binding):
     assert not row["timed_out"] and row["exits"]=={"hepta":33,"linux":33}, (row["exits"],row["serial"])
     assert not row["forwarding_errors"] and not any(row["pending_bytes"].values())
     assert not any(row["partial_frame_bytes"].values())
+    for name in ("hepta", "linux"):
+        delivered=(directory/(name+"-delivered.stream")).read_bytes()
+        queued=(directory/(name+"-received.stream")).read_bytes()
+        assert delivered==queued, (name,"queued bytes were not delivered")
+        assert row["delivered_bytes"][name]==len(delivered)
+        offset=0
+        for receipt in row["relay_lifecycle"]:
+            if receipt["event"]!="sent" or receipt["destination"]!=name:continue
+            end=offset+receipt["bytes"]
+            assert receipt["bytes"]>0 and end<=len(delivered)
+            assert sha(delivered[offset:end])==receipt["sha256"]
+            offset=end
+        assert offset==len(delivered)
+    row["complete_relay_delivery_bound"]=True
     assert [event["vm"] for event in row["startup"]]==["hepta","linux"]
     assert bytes.fromhex(row["startup"][1]["target_ready_prefix"])==row["serial"][:10].encode()
     assert row["serial"][0]=="I" and row["serial"][9]=="R"
