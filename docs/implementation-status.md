@@ -6,6 +6,43 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 11 actual disk programs through native VFS syscalls
+
+The [disk-program composition](native-ext2-vfs-disk-exec.md) now loads actual
+ext2 `/bin/init` instructions into the existing native syscall/VFS chain. HIA
+publishes admitted entry metadata, plans and fills the code/data pages, builds
+the initial stack and enters the disk program. The boot contains no user
+instructions. All three boot variants freeze before the eight independent
+programs are generated; four actual executions produce distinct code/data/auxv
+results independently reconstructed from disk bytes.
+
+Four PC/Q35 positives over 1/4 KiB filesystems complete 88 syscall/bridge/CPL3
+return pairs. Two missing-second-file cases preserve zero state before any ELF
+call. Two bad-magic cases retain earlier successful imports but preserve the
+metadata reply/scratch and never plan/fill pages, construct a stack or enter
+user mode. These are different publication boundaries, without whole-boot
+rollback. The new metadata owner separately passes 24 host calls, including
+12 successful replies and 12 ELF/shape refusals with complete raw root/guard
+and allocation-address evidence.
+
+The complete graph binds 38 native objects and 1,130,290 text bytes. Its 32
+ordinary objects fit the unchanged gate32 with 67 ABI records and 40 rel32;
+six entry/device objects bind separately. All 12 external CALL sites, three
+ELF64/ELF32 boot variants, 24,576 paging entries and 2915 artifacts are checked.
+Final byte comparisons include 2,707,200 context, 294,912 executable-page,
+524,608 executable-envelope, and 33,554,432 each of disk/snapshot data.
+The [full capsule](../validation/native-ext2-vfs-disk-exec-20261211/README.md)
+retains 185 distinct formal source identities, independent review and separate
+failed/corrected development records.
+
+AT_PHDR translation and fixed two-segment placement remain assembly. INT80
+only observes completion. This checkpoint does not qualify execve, Linux exit,
+dynamic linking, default boot, mounted ext2, per-read disk access, faultable
+copy or general process/SMP ownership. The default allocator-test boot has a
+4–8 MiB arena that overlaps the new device buffers; real handoff admission and
+permanent resource reservations are required before these paths can become a
+default running kernel. All full-Linux obligations remain pending.
+
 ## December 11 native HIA resident VFS coordination
 
 The [resident bridge](native-ext2-vfs-bridge.md) now performs request creation,

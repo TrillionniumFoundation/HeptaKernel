@@ -448,6 +448,19 @@ frames, paging and retained device ownership are checked. Internal four-stage
 runtime counters are not claimed. [Raw evidence and independent review](validation/native-ext2-vfs-bridge-20261211/README.md)
 retain the exact bounded contract; full Linux acceptance remains **HOLD**.
 
+The [disk-program composition](docs/native-ext2-vfs-disk-exec.md) now loads real
+ext2 `/bin/init` instructions before entering that same native VFS syscall
+chain. HIA publishes the admitted entry metadata, plans/fills pages and builds
+the initial stack; no user program is embedded in the boot image. Four PC/Q35
+positives complete 88 syscall returns, and four file/ELF refusals preserve their
+distinct publication boundaries. The ordinary graph reaches 32 objects within
+the unchanged gate32, with 38 total native objects. Independent review checks
+disk-derived code/data results and complete memory/native bindings. The
+[retained evidence](validation/native-ext2-vfs-disk-exec-20261211/README.md)
+also contains the 24-call metadata host campaign and earlier iterations.
+This establishes bounded boot-time file execution, with execve, Linux exit,
+default boot and general process ownership still outside this checkpoint.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
@@ -511,6 +524,7 @@ directory options:
 | `test-native-ext2-indirect-virtio` | [Actual full-tree native device reads](validation/native-ext2-indirect-20261211/README.md) |
 | `test-native-ext2-vfs-syscall` | [Actual disk-derived files through CPL3 syscalls](docs/native-ext2-vfs-syscall.md) |
 | `test-native-ext2-vfs-bridge-host`, `test-native-ext2-vfs-bridge` | [HIA resident coordinator on host and through real CPL3](docs/native-ext2-vfs-bridge.md) |
+| `test-native-elf64-load-metadata`, `test-native-ext2-vfs-disk-exec` | [Native ELF metadata](docs/native-elf64-load-metadata.md), [actual disk programs through the VFS syscall chain](docs/native-ext2-vfs-disk-exec.md) |
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |

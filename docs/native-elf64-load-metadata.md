@@ -92,3 +92,8 @@ make test-native-elf64-load-metadata \
 
 Use a fresh output directory. The existing native ext2 syscall CI reproduces
 the pinned Core and view compilers before invoking this host target.
+
+The [disk-execution capsule](../validation/native-ext2-vfs-disk-exec-20261211/README.md)
+retains this host-r2 and its independent review alongside the eight guest boots.
+The [composition contract](native-ext2-vfs-disk-exec.md) distinguishes admitted
+header metadata from the remaining bounded virtual-placement policy.
