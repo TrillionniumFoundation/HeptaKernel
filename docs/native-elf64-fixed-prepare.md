@@ -106,6 +106,22 @@ allocation addresses, source snapshots and native text are retained. This
 host result does not itself qualify page mapping, CPU entry or execution of
 the new owner in a guest.
 
+## Disk-init runtime adoption
+
+The default disk-init runtime now invokes the coordinator once and installs
+the six code/data/stack user PTEs only after its zero result and valid final
+receipt. A fresh ten-boot PC/Q35 campaign uses one unchanged image. Four
+independently created disk programs complete 308 actual syscall/return pairs.
+Two bad-ELF boots return `-ENOEXEC` from the coordinator; two missing-file,
+one actual low-memory and one actual conflicting-module boot refuse before
+calling it. Every refused boot retains unmapped execution-page leaves.
+
+The actual guest compares the complete 98,304-byte work allocation, including
+its final pages and private provider scratch. The bootstrap no longer reads
+ELF headers or sequences these providers. It retains physical mapping and
+CPU-entry marshalling; the runtime qualification does not remove those
+architecture requirements or add arbitrary process replacement semantics.
+
 General ELF layouts, dynamic linking, arbitrary argv/envp, Linux execve,
 process replacement, concurrent ownership and whole-Linux acceptance remain
 separate requirements.

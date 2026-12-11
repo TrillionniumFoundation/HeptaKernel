@@ -27,14 +27,15 @@ does not start an emulator or generate a user program.
 
 | Component | Native objects | Admission and binding |
 | --- | ---: | --- |
-| Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
+| Disk and resident VFS providers | 28 | Existing gate32; complete closed graph |
+| ELF preparation coordinator and providers | 5 | Existing gate24; complete closed graph |
 | Multiboot/E820/resource admission | 4 | Existing gate24 with four actual objects; complete closed graph |
 | Privileged syscall, frame and storage terminals | 6 | Separate profile and full native-text binding |
 
-The two ordinary graphs have no cross-graph imports. The final build binds
-all 42 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Thirteen assembly call sites resolve to the declared native exports.
-There is no new 42-object or general mixed-profile admission gate.
+The three ordinary graphs have no cross-graph imports. The final build binds
+all 43 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Ten assembly call sites resolve to the declared native exports.
+There is no new 43-object or general mixed-profile admission gate.
 
 The build report says `BUILT`, with `runtime_qualified: false`. Only a
 separate guest campaign can qualify execution. Repeating the Make target
@@ -101,14 +102,21 @@ and program headers in its file-backed bytes.
 | Second `PT_LOAD` | `0x40004000` | 16 KiB memory | Read/write, non-executable; file offset 4,096 |
 | VFS copy window | `0x600000` | 4 KiB | Read/write, non-executable; separate resident backing |
 
-Native metadata admission supplies the entry and program-header values.
-Five native page plans and five native page-fill calls materialize the code
-page and four data pages, including zero-filled portions. The native stack
-owner constructs the initial stack and auxiliary-vector receipt. Native user
-entry takes the actual metadata entry and stack receipt. The fixed bootstrap
-still checks placement and derives virtual `AT_PHDR` from the admitted file
-offset inside the first segment. This policy excludes dynamic linking and
-arbitrary segment placement; booting init is separate from `execve`.
+One [native HIA preparation owner](native-elf64-fixed-prepare.md) now performs
+metadata admission, fixed placement validation, virtual `AT_PHDR` translation,
+all five page plans and fills, and complete initial-stack preparation. It
+publishes the final entry, stack pointer and layout receipt after successful
+preparation. Its 98,304-byte work allocation contains the code, four data
+pages and stack in aligned disjoint subregions; private scratch remains
+outside the user mappings.
+
+The bootstrap calls that owner once, then installs user code/data/stack PTEs
+only after a zero result and valid final receipt. Native CPU entry uses the
+receipt's actual RIP/RSP. The assembly no longer reads ELF headers or sequences
+the admission, plan, fill and stack providers. It retains CPU mapping and
+entry marshalling. The work allocation remains owned while those pages are
+mapped; its receipt cannot be cleared for reuse. This policy excludes dynamic
+linking and arbitrary segment placement; booting init is separate from `execve`.
 
 ## Persistent syscall path
 
@@ -148,7 +156,7 @@ stop while preserving ownership of resources already admitted. A missing
 diagnostic, early crash, timeout or absent observation is not a passing boot.
 
 Architecture assembly still handles the initial 32-bit handoff, mode switch,
-descriptor/page-table setup, fixed ELF placement and call marshalling. The
+descriptor/page-table setup and call marshalling. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI
 behavior. A usable disk-init build target does not close those broader gates.

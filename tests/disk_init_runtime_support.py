@@ -6,18 +6,21 @@ import json,re,secrets,socket,struct,sys,time
 from pathlib import Path
 import ext2_vfs_disk_exec_guest_support as disk
 ROOT=disk.ROOT
-sys.path.insert(0,str(ROOT/'tools'))
+PACKAGE_ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(PACKAGE_ROOT/'tools'))
 import build_disk_init_runtime as runtime
+import test_elf64_fixed_prepare as prepare_oracle
 sha,identity,elf,write_json=disk.sha,disk.identity,disk.elf,disk.write_json
 words,host,raw,unified=disk.words,disk.host,disk.raw,disk.unified
 fixtures=disk.fixtures
 MASK,NX=disk.MASK,disk.NX
 CODE,STACK,DATA,USER_RSP=0x40000000,0x40002000,0x40004000,0x40002f80
 COPY,IMAGE,DMA,CTX=0x600000,0x800000,0x400000,0x500000
-IMAGE_BYTES,DATA_BYTES,ELF_MAX=4194304,16384,65536
+IMAGE_BYTES,DATA_BYTES,ELF_MAX,PREPARE_BYTES=4194304,16384,65536,98304
+PREPARE_REQUEST=words(1,CODE,DATA,STACK)
 RESULT_OFFSET,SCRATCH_OFFSET,COUNTER_OFFSET,DONE_OFFSET,HASH_OFFSET=512,14976,15200,15208,15424
 PHASES={1:'memory-admission',2:'memory-admitted',3:'disk-snapshot',4:'resident-import',5:'elf-stat',
-        6:'elf-read',7:'elf-admission-and-placement',8:'page-plan-and-fill',9:'initial-stack',
+        6:'elf-read',7:'native-fixed-elf-prepare',
         10:'syscall-setup',11:'userspace',12:'capture-adapter',13:'return-adapter',14:'entry-returned',15:'cpu-trap'}
 
 def stimulus(variant):
@@ -342,7 +345,7 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
     return record
 
 
-def page_tables(data,symbols,binding,admitted):
+def page_tables(data,symbols,binding,admitted,prepared):
     actual=struct.unpack('<3072Q',data);expected=[0]*3072
     expected[0]=symbols['pdpt']|7;expected[256]=symbols['pdpt']|3
     expected[512]=symbols['kernel_pd']|7;expected[513]=symbols['user_pd']|7
@@ -350,8 +353,9 @@ def page_tables(data,symbols,binding,admitted):
     if admitted:expected[1027]=symbols['copy_pt']|7
     expected[1536]=symbols['user_first']|NX|7;expected[1537]=symbols['user_second']|NX|7
     expected[2047]=0x7ff000|NX|3;expected[2048]=symbols['user_pt']|7
-    expected[2560]=symbols['user_page']|5;expected[2562]=symbols['user_stack']|NX|7
-    for i in range(4):expected[2564+i]=(symbols['user_data']+i*4096)|NX|7
+    if prepared:
+        expected[2560]=symbols['user_page']|5;expected[2562]=symbols['user_stack']|NX|7
+        for i in range(4):expected[2564+i]=(symbols['user_data']+i*4096)|NX|7
     assert tuple(v&~0x60 for v in actual)==tuple(expected),'all3072 page table entries'
     tables={symbols[name]:actual[i*512:(i+1)*512] for i,name in enumerate(('pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt'))}
     def translate(address):
@@ -365,8 +369,12 @@ def page_tables(data,symbols,binding,admitted):
             pointer=entry&0x000ffffffffff000
         else:physical=pointer+(address&4095)
         return dict(virtual=address,physical=physical,user=user,writable=write,executable=not nx)
-    user_regions=[('code',CODE,symbols['user_page'],False,True),('stack',STACK,symbols['user_stack'],True,False)]
-    user_regions += [('data-'+str(i),DATA+i*4096,symbols['user_data']+i*4096,True,False) for i in range(4)]
+    user_regions=[]
+    if prepared:
+        user_regions=[('code',CODE,symbols['user_page'],False,True),('stack',STACK,symbols['user_stack'],True,False)]
+        user_regions += [('data-'+str(i),DATA+i*4096,symbols['user_data']+i*4096,True,False) for i in range(4)]
+    else:
+        assert all(translate(va) is None for va in (CODE,STACK,DATA,DATA+4096,DATA+8192,DATA+12288))
     if admitted:user_regions += [('copy',COPY,symbols['user_first'],True,False),('copy-neighbour',COPY+4096,symbols['user_second'],True,False)]
     mappings={}
     for name,va,pa,write,execute in user_regions:
@@ -383,7 +391,8 @@ def page_tables(data,symbols,binding,admitted):
     assert high['physical']==symbols['native_syscall_capture'] and not high['user']
     return dict(all3072_entries_compared=True,only_hardware_access_dirty_bits_masked=True,user_mappings=mappings,
         private_identity_pages=private_pages,high_capture_alias=high,distinct_user_backings=True,
-        two_unmapped_user_guard_pages=True,copy_alias_installed_after_admission=bool(admitted),sha256=sha(data))
+        two_unmapped_user_guard_pages=True,copy_alias_installed_after_admission=bool(admitted),
+        prepared_user_leaves_installed=bool(prepared),prepare_private_header_scratch_tail_not_user_mapped=True,sha256=sha(data))
 
 
 def compare(actual,expected,label):
@@ -427,24 +436,30 @@ def observe(output,built,fixture,machine,kind,module=None):
     if kind in ('low-ram','module-overlap'):
         assert memory_proof['signed_result']==(-12 if kind=='low-ram' else -16)
     else:assert admitted
-    expected=[0]*32;expected[0]=int.from_bytes(b'HDKINIT1','little');expected[1]=1
+    expected=[0]*32;expected[0]=int.from_bytes(b'HDKINIT2','little');expected[1]=2
     expected[2]=11 if positive else {'missing-second':4,'bad-elf':7,'low-ram':1,'module-overlap':1}[kind]
-    expected[3]=0 if positive else ((-2)&MASK if kind=='missing-second' else 2 if kind=='bad-elf' else memory_proof['result'])
+    expected[3]=0 if positive else ((-2)&MASK if kind=='missing-second' else (-8)&MASK if kind=='bad-elf' else memory_proof['result'])
     expected[15]=int(not positive);expected[16]=1;expected[17]=memory_proof['result'];expected[18]=int(admitted)
     expected[29]=symbols['boot_top']
     if admitted:expected[6]=expected[7]=1
-    if admitted and kind!='missing-second':expected[8]=2;expected[9]=1;expected[20]=len(image)
+    prepared=positive
+    prepare_called=kind in ('positive','bad-elf')
+    if prepare_called:
+        expected[8]=2;expected[9]=expected[10]=1;expected[11]=0 if positive else (-8)&MASK;expected[20]=len(image)
+    prepare_result,prepared_work=prepare_oracle.reference(image,PREPARE_REQUEST,bytes(PREPARE_BYTES)) if prepare_called else (None,bytes(PREPARE_BYTES))
+    if prepare_called:assert prepare_result==expected[11]
+    prepared_work=bytearray(prepared_work)
+    compare(get('prepare_request',32),PREPARE_REQUEST,'immutable native prepare request')
+    prepare_record=words(symbols['elf_file'],len(image),symbols['prepare_request'],32,symbols['prepare_work'],PREPARE_BYTES,symbols['boot_top'],2,prepare_result,0) if prepare_called else bytes(80)
+    compare(get('prepare_call_record',80),prepare_record,'actual six native prepare arguments, RSP/flags and full result')
     wanted=expected_calls(fixture) if positive else []
     if positive:
-        count=len(wanted);expected[4]=expected[5]=count;expected[10]=expected[11]=5
+        count=len(wanted);expected[4]=expected[5]=count
         expected[12]=expected[13]=1;expected[14]=wanted[-1]['result'];expected[21]=program['entry'];expected[22]=USER_RSP
-        expected[23]=symbols['syscall_top']-224;expected[24]=expected[25]=symbols['syscall_top']-160;expected[26]=5
+        expected[23]=symbols['syscall_top']-224;expected[24]=expected[25]=symbols['syscall_top']-160
     compare(get('runtime_state',256),words(*expected),'complete runtime diagnostic state')
-    compare(get('load_scratch',64),bytes(64),'untouched native ELF scratch')
-    compare(get('plan_status',40),bytes(40),'five native plan results')
-    compare(get('fill_status',40),bytes(40),'five native fill results')
     compare(get('user_second',4096),bytes(4096),'untouched adjacent user copy page')
-    mapping=page_tables(get('pml4',24576),symbols,built['physical_binding'],admitted)
+    mapping=page_tables(get('pml4',24576),symbols,built['physical_binding'],admitted,prepared)
     descriptors=observe_descriptors(get,symbols,positive)
     boot_bytes=Path(built['executable']['image']['path']).read_bytes();parsed=elf(boot_bytes);readonly=0
     for segment in parsed['segments']:
@@ -477,21 +492,15 @@ def observe(output,built,fixture,machine,kind,module=None):
         compare(get('user_data',DATA_BYTES),data,'all four disk-loaded user data/BSS pages, return registers and page digests')
         stack=bytearray(expected_stack(program['entry']));struct.pack_into('<Q',stack,3960,0x202)
         compare(get('user_stack',4096),stack,'complete native initial stack after userspace pushf')
-        compare(get('stack_request',40),words(STACK,program['entry'],CODE+64,56,2),'native stack request')
-        compare(get('stack_receipt',16),words(USER_RSP,128),'native stack receipt')
-        plans=words(0,program['code_file_bytes'],4096,0,0)+b''.join(words(4096,256,DATA_BYTES,0,i) for i in range(4))
-        compare(get('load_plans',200),plans,'five exact native page plans')
-        compare(get('load_reply',32),words(program['entry'],64,56,2),'native admission metadata')
-        compare(get('fill_receipts',80),(b'\xa5'+bytes(15))*5,'five native fill receipts')
-        envelope=plans[-40:]+image+bytes(ELF_MAX-len(image))
+        prepared_work[8192:24576]=data
+        prepared_work[24576:28672]=stack
     else:
         for name,size in (('saved',128),('adapter_request',16),('captured_frame',8),('user_first',4096),('gs_descriptor',16),
-            ('initial_frame',160),('user_page',4096),('user_data',DATA_BYTES),('user_stack',4096),('stack_receipt',16),
-            ('load_plans',200),('load_reply',32),('fill_receipts',80)):
+            ('initial_frame',160),('user_page',4096),('user_data',DATA_BYTES),('user_stack',4096)):
             compare(get(name,size),bytes(size),'no publication before rejection: '+name)
-        compare(get('stack_request',40),words(STACK,0,CODE+64,56,2),'untouched stack request on refusal')
-        envelope=bytes(40)+(image+bytes(ELF_MAX-len(image)) if kind=='bad-elf' else bytes(ELF_MAX))
-    compare(get('elf_envelope',ELF_MAX+40),envelope,'whole native ELF envelope and unchanged tail')
+    compare(get('prepare_work',PREPARE_BYTES),prepared_work,'complete native prepare work with exact userspace-owned page changes')
+    staged=image+bytes(ELF_MAX-len(image)) if prepare_called else bytes(ELF_MAX)
+    compare(get('elf_file',ELF_MAX),staged,'whole immutable ELF staging root and unchanged tail')
     stat=words(*fixture['metadata']['/bin/init']) if kind in ('positive','bad-elf') else bytes(48)
     compare(get('file_stat',48),stat,'whole native disk-file stat')
     cpu=machine['cpu'];assert cpu['cr3']==symbols['pml4'] and cpu['cr2']==0
@@ -555,7 +564,13 @@ def observe(output,built,fixture,machine,kind,module=None):
         intermediate_user_pages_compared_bytewise=False,intermediate_kernel_context_copies=False,
         full_final_bridge_context_bytes_compared=13536,full_final_canonical_bytes_compared=9024,
         full_final_user_code_data_stack_bytes_compared=6*4096,full_final_copy_window_bytes_compared=8192,
-        complete_runtime_state_bytes_compared=256,complete_native_elf_envelope_bytes_compared=ELF_MAX+40,
+        complete_runtime_state_bytes_compared=256,complete_native_elf_staging_bytes_compared=ELF_MAX,
+        complete_prepare_work_bytes_compared=PREPARE_BYTES,prepare_receipt_hex=bytes(prepared_work[:128]).hex(),
+        actual_native_prepare_calls=int(prepare_called),actual_native_prepare_returns=int(prepare_called),
+        prepare_call_record_hex=prepare_record.hex(),prepare_result=prepare_result,
+        prepare_provider_status=struct.unpack_from('<Q',prepared_work,592)[0],
+        internal_prepare_provider_dynamic_call_counts_measured=False,
+        native_fixed_elf_preparation=True,native_at_phdr_translation=True,
         complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,
         descriptor_tables=descriptors,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * Fixed one-BSP disk-init runtime bootstrap. Native HIA owns admission,
- * storage, ELF materialization, syscall entry/return and VFS decisions.
+ * storage, complete fixed ELF preparation, syscall entry/return and VFS decisions.
  * There is no test completion gate, call limit, expected-result routing or exit.
  * The loader must provide readable low Multiboot info/map bytes below
  * 0xa0000, disjoint from this PT_LOAD image. Extra metadata after the kernel
@@ -73,29 +73,7 @@ protected32:
      * 6..8MiB page table. Give its page a supervisor-only identity leaf. */
     movl $0x7ff003,copy_pt+511*8
     movl $0x80000000,copy_pt+511*8+4
-    movl $user_page,%eax
-    orl $5,%eax
-    movl %eax,user_pt
-    movl $user_stack,%eax
-    orl $7,%eax
-    movl %eax,user_pt+16
-    movl $0x80000000,user_pt+20
-    movl $user_data,%eax
-    orl $7,%eax
-    movl %eax,user_pt+32
-    movl $0x80000000,user_pt+36
-    movl $(user_data+4096),%eax
-    orl $7,%eax
-    movl %eax,user_pt+40
-    movl $0x80000000,user_pt+44
-    movl $(user_data+8192),%eax
-    orl $7,%eax
-    movl %eax,user_pt+48
-    movl $0x80000000,user_pt+52
-    movl $(user_data+12288),%eax
-    orl $7,%eax
-    movl %eax,user_pt+56
-    movl $0x80000000,user_pt+60
+    /* Prepared user leaf mappings are published only after native success. */
     movl %cr4,%eax
     andl $~0x211000,%eax
     orl $0x20,%eax
@@ -235,134 +213,63 @@ import_call_return:
     incq runtime_state+9*8(%rip)
     leaq elf_file(%rip),%rdi
     movq runtime_state+20*8(%rip),%rsi
-    leaq load_reply(%rip),%rdx
+    leaq prepare_request(%rip),%rdx
     movl $32,%ecx
-    leaq load_scratch(%rip),%r8
-    movl $64,%r9d
-load_call_site:
-    call native_disk_exec_load
-load_call_return:
-    testl %eax,%eax
-    jne fatal_status
-    /* The fixed address-space owner maps exactly these two PT_LOAD ranges. */
-    cmpq $64,load_reply+8(%rip)
-    jne layout_refusal
-    cmpq $56,load_reply+16(%rip)
-    jne layout_refusal
-    cmpq $2,load_reply+24(%rip)
-    jne layout_refusal
-    cmpw $2,elf_file+16(%rip)
-    jne layout_refusal
-    cmpl $1,elf_file+64(%rip)
-    jne layout_refusal
-    cmpl $5,elf_file+68(%rip)
-    jne layout_refusal
-    cmpq $0,elf_file+72(%rip)
-    jne layout_refusal
-    cmpq $USER_CODE,elf_file+80(%rip)
-    jne layout_refusal
-    cmpq $176,elf_file+96(%rip)
-    jb layout_refusal
-    cmpq $4096,elf_file+104(%rip)
-    jne layout_refusal
-    cmpl $1,elf_file+120(%rip)
-    jne layout_refusal
-    cmpl $6,elf_file+124(%rip)
-    jne layout_refusal
-    cmpq $4096,elf_file+128(%rip)
-    jne layout_refusal
-    cmpq $USER_DATA,elf_file+136(%rip)
-    jne layout_refusal
-    cmpq $USER_DATA_BYTES,elf_file+160(%rip)
-    jne layout_refusal
-    movq load_reply(%rip),%rax
-    movq %rax,runtime_state+21*8(%rip)
-    movq %rax,stack_request+8(%rip)
-    movq load_reply+8(%rip),%rax
-    addq $USER_CODE,%rax
-    movq %rax,stack_request+16(%rip)
-    movq load_reply+16(%rip),%rax
-    movq %rax,stack_request+24(%rip)
-    movq load_reply+24(%rip),%rax
-    movq %rax,stack_request+32(%rip)
-    PHASE 8
-plan_pages:
-    movq runtime_state+26*8(%rip),%rax
-    shlq $4,%rax
-    leaq load_selectors(%rip),%rdx
-    addq %rax,%rdx
-    movq runtime_state+26*8(%rip),%rax
-    imulq $40,%rax,%rax
-    leaq load_plans(%rip),%r8
-    addq %rax,%r8
-    leaq elf_file(%rip),%rdi
-    movq runtime_state+20*8(%rip),%rsi
-    movl $16,%ecx
-    movl $40,%r9d
+    leaq prepare_work(%rip),%r8
+    movl $98304,%r9d
+    movq %rdi,prepare_call_record(%rip)
+    movq %rsi,prepare_call_record+8(%rip)
+    movq %rdx,prepare_call_record+16(%rip)
+    movq %rcx,prepare_call_record+24(%rip)
+    movq %r8,prepare_call_record+32(%rip)
+    movq %r9,prepare_call_record+40(%rip)
+    movq %rsp,prepare_call_record+48(%rip)
+    pushfq
+    popq %rax
+    movq %rax,prepare_call_record+56(%rip)
+prepare_call_site:
+    call native_disk_exec_prepare
+prepare_call_return:
+    movq %rax,prepare_call_record+64(%rip)
     incq runtime_state+10*8(%rip)
-plan_call_site:
-    call native_disk_exec_plan
-plan_call_return:
-    movq runtime_state+26*8(%rip),%rcx
-    leaq plan_status(%rip),%rdx
-    movq %rax,(%rdx,%rcx,8)
-    testl %eax,%eax
+    movq %rax,runtime_state+11*8(%rip)
+    testq %rax,%rax
     jne fatal_status
-    incq runtime_state+26*8(%rip)
-    cmpq $5,runtime_state+26*8(%rip)
-    jb plan_pages
-    movq $0,runtime_state+26*8(%rip)
-fill_pages:
-    movq runtime_state+26*8(%rip),%rax
-    imulq $40,%rax,%rax
-    leaq load_plans(%rip),%rsi
-    addq %rax,%rsi
-    leaq elf_envelope(%rip),%rdi
-    movl $5,%ecx
-    rep movsq
-    movq runtime_state+26*8(%rip),%rax
-    shlq $4,%rax
-    leaq fill_receipts(%rip),%rdx
-    addq %rax,%rdx
-    movq runtime_state+26*8(%rip),%rax
-    leaq page_targets(%rip),%r8
-    movq (%r8,%rax,8),%r8
-    leaq elf_envelope(%rip),%rdi
-    movq runtime_state+20*8(%rip),%rsi
-    addq $40,%rsi
-    movl $16,%ecx
-    movl $4096,%r9d
-    incq runtime_state+11*8(%rip)
-fill_call_site:
-    call native_disk_exec_fill
-fill_call_return:
-    movq runtime_state+26*8(%rip),%rcx
-    leaq fill_status(%rip),%rdx
-    movq %rax,(%rdx,%rcx,8)
-    testl %eax,%eax
-    jne fatal_status
-    incq runtime_state+26*8(%rip)
-    cmpq $5,runtime_state+26*8(%rip)
-    jb fill_pages
-    PHASE 9
-    leaq user_stack(%rip),%rdi
-    xorl %eax,%eax
-    movl $512,%ecx
-    rep stosq
-    incq runtime_state+12*8(%rip)
-    leaq stack_request(%rip),%rdi
-    movl $40,%esi
-    leaq user_stack(%rip),%rdx
-    movl $4096,%ecx
-    leaq stack_receipt(%rip),%r8
-    movl $16,%r9d
-stack_call_site:
-    call native_disk_exec_stack
-stack_call_return:
-    testl %eax,%eax
-    jne fatal_status
-    movq stack_receipt(%rip),%rax
+    /* The HIA owner publishes entry, RSP, PHDR and all prepared pages.
+     * This bootstrap only installs physical mappings from that receipt. */
+    movabsq $0x31303030464c4548,%rax
+    cmpq %rax,prepare_work(%rip)
+    jne prepare_protocol_failure
+    cmpq $1,prepare_work+8(%rip)
+    jne prepare_protocol_failure
+    movq prepare_work+16(%rip),%rax
+    movq %rax,runtime_state+21*8(%rip)
+    movq prepare_work+24(%rip),%rax
     movq %rax,runtime_state+22*8(%rip)
+prepared_user_mapping_site:
+    leaq prepare_work(%rip),%rdi
+    movq prepare_work+72(%rip),%rax
+    addq %rdi,%rax
+    orq $5,%rax
+    movq %rax,user_pt(%rip)
+    movabsq $0x8000000000000007,%rdx
+    movq prepare_work+120(%rip),%rax
+    addq %rdi,%rax
+    orq %rdx,%rax
+    movq %rax,user_pt+16(%rip)
+    movq prepare_work+96(%rip),%rax
+    addq %rdi,%rax
+    orq %rdx,%rax
+    leaq user_pt+32(%rip),%rdi
+    movl $4,%ecx
+1:  movq %rax,(%rdi)
+    addq $4096,%rax
+    addq $8,%rdi
+    loop 1b
+    movq %cr3,%rax
+    movq %rax,%cr3
+    movq $1,runtime_state+12*8(%rip)
+prepared_user_mapping_return:
     PHASE 10
     leaq syscall_callback(%rip),%rsi
     movq %rsi,gs_descriptor(%rip)
@@ -387,11 +294,11 @@ setup_call_site:
 setup_call_return:
     testq %rax,%rax
     jne fatal_status
-    movq load_reply(%rip),%rax
+    movq prepare_work+16(%rip),%rax
     movq %rax,initial_frame+120(%rip)
     movq $0x43,initial_frame+128(%rip)
     movq $0x202,initial_frame+136(%rip)
-    movq stack_receipt(%rip),%rax
+    movq prepare_work+24(%rip),%rax
     movq %rax,initial_frame+144(%rip)
     movq $0x3b,initial_frame+152(%rip)
     PHASE 11
@@ -406,8 +313,8 @@ enter_call_return:
 file_too_large:
     movq $-27,%rax
     jmp fatal_status
-layout_refusal:
-    movq $-8,%rax
+prepare_protocol_failure:
+    movq $-5,%rax
     jmp fatal_status
 invoke_parser:
     subq $8,%rsp
@@ -620,8 +527,7 @@ exec_stat_request: .quad 0,0,0,9
 exec_read_request: .quad 1,0,ELF_MAX,9
     .ascii "/bin/init"
 .balign 8
-load_selectors: .quad 0,0,1,0,1,1,1,2,1,3
-page_targets: .quad user_page,user_data,user_data+4096,user_data+8192,user_data+12288
+prepare_request: .quad 1,USER_CODE,USER_DATA,USER_STACK
 
 .section .data,"aw",@progbits
 .balign 16
@@ -631,10 +537,9 @@ gdt:
 .balign 16
 boot_request: .quad 0,0,__kernel_start,__kernel_end
 runtime_state:
-    .ascii "HDKINIT1"
-    .quad 1
+    .ascii "HDKINIT2"
+    .quad 2
     .fill 30,8,0
-stack_request: .quad USER_STACK,0,USER_CODE+64,56,2
 bridge_context:
 namespace: .quad 1,5
     .ascii "alpha"
@@ -662,9 +567,13 @@ copy_pt: .skip 4096
 user_pd: .skip 4096
 user_pt: .skip 4096
 idt: .skip 4096
+prepare_work:
+    .skip 4096
 user_page: .skip 4096
 user_data: .skip USER_DATA_BYTES
 user_stack: .skip 4096
+    .skip 98304-(.-prepare_work)
+prepare_work_end:
 user_first: .skip 4096
 user_second: .skip 4096
 boot_work: .skip 16384
@@ -687,14 +596,7 @@ captured_frame: .skip 8
 initial_frame: .skip 160
 fault_record: .skip 256
 file_stat: .skip 48
-load_reply: .skip 32
-load_scratch: .skip 64
-load_plans: .skip 200
-plan_status: .skip 40
-fill_receipts: .skip 80
-fill_status: .skip 40
-stack_receipt: .skip 16
+prepare_call_record: .skip 80
 .balign 16
-elf_envelope: .skip 40
 elf_file: .skip ELF_MAX
 .section .note.GNU-stack,"",@progbits

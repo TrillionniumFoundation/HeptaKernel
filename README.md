@@ -30,6 +30,14 @@ open. The [build guide](docs/build.md#build-the-standalone-disk-init-runtime)
 reproduces all seven profiles and explains the verified revision cache.
 `make foundation` preserves the original Core allocator-test image.
 
+The [native ELF preparation owner](docs/native-elf64-fixed-prepare.md) now also
+owns fixed placement, `AT_PHDR`, all page preparation and the initial stack.
+The bootstrap maps those prepared pages only after its final receipt succeeds.
+The current 43-object composition passes a fresh ten-boot campaign with the
+same 308-return workload; its 95-call native host campaign checks complete
+work and publication behavior. Early mode switching, CPU mappings and other
+architecture duties remain explicit assembly work.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

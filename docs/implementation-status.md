@@ -6,6 +6,39 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 11 native HIA ELF preparation in the default runtime
+
+The [new preparation owner](native-elf64-fixed-prepare.md) replaces assembly
+ELF admission coordination, fixed placement checks, AT_PHDR translation,
+page-plan/fill loops and initial-stack preparation. One HIA call publishes
+the final entry/RSP/layout receipt. Only then does the bootstrap install the
+six code/data/stack user mappings. The 98,304-byte work allocation retains
+those pages while its private metadata and scratch remain supervisor-only.
+
+The repository-source host campaign passes 95 native calls: 32 successes,
+31 refusals and 32 published-receipt reuse refusals. Independent comparison
+covers 9,240,576 complete work bytes. The four existing providers and all
+42 earlier native objects retain their exact bytes; the new HIA coordinator
+adds one object. Separate unchanged gates admit closed graphs of 28, five
+and four objects; six privileged terminals bind separately. The final 43
+objects contain 1,234,049 text bytes with 47 rel32 calls. External assembly
+CALL sites decrease from 13 to 10.
+
+A fresh ten-boot PC/Q35 campaign passes on one new image. Four programs
+complete 308 real syscall/bridge/CPL3 return pairs. Six boots reach the native
+preparer: four succeed and two bad-ELF cases refuse. The missing-file pair,
+actual low-RAM case and actual DMA/module conflict refuse earlier. All six
+execution-page leaves remain unmapped on every refused boot. The entire
+preparation allocation and the actual disk-derived pages are compared.
+
+The prior 42-object campaign remains preserved separately. Current scope is
+still fixed ET_EXEC placement, one BSP/process, private resident VFS and a
+fully mapped copy window. Early CPU mode transition, descriptor/page-table
+setup and call marshalling remain assembly. General process ownership,
+Linux exit/execve, scheduling, faultable copy and full-Linux acceptance remain
+open. The [current capsule](../validation/native-disk-init-prepare-20261211/)
+retains separate host, native, runtime and development evidence.
+
 ## December 11 standalone disk-init default
 
 The default build now selects the [standalone disk-init runtime](disk-init-runtime.md).

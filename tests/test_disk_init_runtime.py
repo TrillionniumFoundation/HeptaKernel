@@ -70,13 +70,15 @@ def main():
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
     output=args.output;output.mkdir(parents=True,exist_ok=False)
-    report=dict(schema='heptakernel.disk-init-runtime-qualification.v1',status='FAIL',output=str(output),
+    report=dict(schema='heptakernel.disk-init-runtime-qualification.v2',status='FAIL',output=str(output),
         runtime_report=support.identity(args.runtime_report),runtime_image=built['executable']['image'],
         runtime_qualified=False,development_filtered=args.smoke,full_linux_acceptance='HOLD',results=[],
         independent_single_process_target=True,default_kernel_replacement=False,one_runtime_image_for_all_cases=True,
         runtime_result_oracle=False,syscall_call_limit=False,linux_exit_qualified=False,execve_qualified=False,
         generic_process_ownership_qualified=False,faultable_usercopy_qualified=False,per_read_ext2_backend=False,
-        closed_ordinary_graphs=[32,4],unified_42_object_gate_claimed=False,
+        closed_ordinary_graphs=[28,5,4],unified_43_object_gate_claimed=False,
+        native_fixed_elf_preparation=True,native_at_phdr_translation=True,
+        prepare_work_retained_while_output_pages_mapped=True,
         retained_pending_device_resources=True,external_qmp_observation_and_termination=True)
     def save():support.write_json(output/'report.json',report)
     try:
@@ -113,6 +115,8 @@ def main():
         report.update(status='PASS',runtime_qualified=not args.smoke,boots=len(report['results']),
             actual_syscalls=sum(r['observations']['actual_syscalls'] for r in report['results']),
             completed_returns=sum(r['observations']['completed_returns'] for r in report['results']),
+            actual_native_prepare_calls=sum(r['observations']['actual_native_prepare_calls'] for r in report['results']),
+            actual_native_prepare_returns=sum(r['observations']['actual_native_prepare_returns'] for r in report['results']),
             successful_programs=sum(r['case']['kind']=='positive' for r in report['results']),
             all_sources_tools_runtime_and_disks_reread=True,artifact_manifest=artifact_manifest(output))
         verify_inputs(report)
