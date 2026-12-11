@@ -34,6 +34,10 @@ on:
       - tools/ext2*.mk
       - tests/ext2*.py
       - tests/test_ext2_readonly.py
+      - tests/test_ext2_indirect.py
+      - tests/test_x86_ext2_indirect.py
+      - tests/fixtures/ext2_indirect_reference.c
+      - tests/fixtures/x86_ext2_indirect.S
       - tests/test_x86_ext2_readonly.py
       - tests/test_virtio_snapshot_admission.py
       - tests/test_virtio_snapshot_runtime.py
@@ -78,6 +82,10 @@ on:
       - tools/ext2*.mk
       - tests/ext2*.py
       - tests/test_ext2_readonly.py
+      - tests/test_ext2_indirect.py
+      - tests/test_x86_ext2_indirect.py
+      - tests/fixtures/ext2_indirect_reference.c
+      - tests/fixtures/x86_ext2_indirect.S
       - tests/test_x86_ext2_readonly.py
       - tests/test_virtio_snapshot_admission.py
       - tests/test_virtio_snapshot_runtime.py
@@ -106,6 +114,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates git build-essential binutils python3 e2fsprogs \
+            libext2fs-dev comerr-dev \
             qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
             qemu-system-common=1:10.0.13+ds-0+deb13u1 \
             qemu-system-data=1:10.0.13+ds-0+deb13u1 \
@@ -136,7 +145,7 @@ jobs:
           git rev-parse HEAD > build/ext2-environment/source-commit.txt
           qemu-system-x86_64 --version > build/ext2-environment/qemu-version.txt
           sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-environment/qemu-sha256.txt
-          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-environment/packages.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs libext2fs-dev comerr-dev > build/ext2-environment/packages.txt
       - name: Reproduce the unchanged native kernel compiler
         run: |
           python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ext2-kernel-compiler
@@ -149,6 +158,9 @@ jobs:
       - name: Import real ext2 files into unchanged native VFS owners
         run: |
           python3 -B tests/test_ext2_vfs_import.py --compiler-dir build/ext2-views-compiler --subviews-compiler-dir build/ext2-subviews-compiler --output build/ext2-vfs-host
+      - name: Read complete indirect trees against the independent ext2 library
+        run: |
+          python3 -B tests/test_ext2_indirect.py --compiler-dir build/ext2-views-compiler --output build/ext2-indirect-host
       - name: Check native snapshot ranges and physical boundaries
         run: |
           python3 -B tests/test_virtio_snapshot_runtime.py --compiler-dir build/ext2-kernel-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-snapshot-runtime
@@ -158,6 +170,9 @@ jobs:
       - name: Load actual ext2 ELF files and enter CPL3 through native HIA
         run: |
           python3 -B tests/test_x86_ext2_exec.py --compiler-dir build/ext2-kernel-compiler --views-compiler-dir build/ext2-views-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-exec
+      - name: Read all ext2 pointer tiers through native virtio on PC and Q35
+        run: |
+          python3 -B tests/test_x86_ext2_indirect.py --compiler-dir build/ext2-kernel-compiler --views-compiler-dir build/ext2-views-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-indirect-guest
       - name: Consume actual disk files through unchanged native VFS owners
         run: |
           python3 -B tests/test_x86_ext2_vfs.py --compiler-dir build/ext2-kernel-compiler --views-compiler-dir build/ext2-views-compiler --subviews-compiler-dir build/ext2-subviews-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-vfs-guest
@@ -178,5 +193,7 @@ jobs:
             build/ext2-vfs-guest/
             build/ext2-guest/
             build/ext2-exec/
+            build/ext2-indirect-host/
+            build/ext2-indirect-guest/
           if-no-files-found: error
           retention-days: 7
