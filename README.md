@@ -30,6 +30,16 @@ open. The [build guide](docs/build.md#build-the-standalone-disk-init-runtime)
 reproduces all seven profiles and explains the verified revision cache.
 `make foundation` preserves the original Core allocator-test image.
 
+The default runtime's fixed ELF placement policy and initial stack request are
+now authored in `src/disk_init_elf_layout.hepta`. Its resident native frame
+bridge also implements fixed init-process identity queries and bounded
+`exit`/`exit_group`: native descriptor cleanup publishes an exit record and
+the callback stops without returning to user mode. Address-space reclamation,
+wait/reaping, multiple processes and complete Linux PID 1 exit semantics remain
+open. See [native ELF placement](docs/native-disk-init-elf-layout.md) and
+[bounded process termination](docs/disk-init-process.md) for the contracts and
+separate host/guest qualification commands.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

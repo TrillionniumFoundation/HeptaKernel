@@ -68,7 +68,9 @@ def qualify_process(execute,rng,report,captured):
         if defect=='references':
             malformed=bytearray(state);struct.pack_into('<Q',malformed,424,7);state=bytes(malformed)
         context=host.namespace()+rng.randbytes(224+4192)+state+rng.randbytes(144)+bytes(32)
-        frame,saved=captured(dict(raw.SEEDS,rax=60,rdi=0x1234))
+        registers={name:0 for name in raw.SAVED_ORDER}
+        registers.update(raw.SEEDS,rax=60,rdi=0x1234)
+        frame,saved=captured(registers)
         result=(-5 if defect=='references' else -75)&MASK
         packet=bytearray(224)
         struct.pack_into('<Q',packet,0,436);struct.pack_into('<Q',packet,32,0xffffffff)

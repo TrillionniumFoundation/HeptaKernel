@@ -32,7 +32,8 @@ def run_case(output,case,args,built,frozen):
     def save():support.write_json(output/'report.json',report)
     try:
         variant=case['variant'];kind=case['kind']
-        program=support.user_program(output/'program',frozen,variant,bad_magic=kind=='bad-elf')
+        program=support.user_program(output/'program',frozen,variant,bad_magic=kind=='bad-elf',
+            elf_kind=3 if kind=='bad-layout' else 2)
         fixture=support.make_disk(output/'disk',program,case['block_size'],frozen,missing_second=kind=='missing-second')
         initial=Path(fixture['image']).read_bytes();module=None
         if case.get('module_bytes'):
@@ -102,7 +103,7 @@ def main():
             for variant,block_size in (('a',1024),('b',4096)):
                 cases.append(dict(name=board+'-'+variant,board=board,variant=variant,block_size=block_size,
                     kind='positive',ram_mib=64,module_bytes=1024 if variant=='b' else 0))
-            for kind in ('missing-second','bad-elf'):
+            for kind in ('missing-second','bad-elf','bad-layout'):
                 cases.append(dict(name=board+'-'+kind,board=board,variant='a',block_size=1024,kind=kind,ram_mib=64))
         cases += [dict(name='pc-low-ram',board='pc',variant='a',block_size=1024,kind='low-ram',ram_mib=8),
             dict(name='q35-module-overlap',board='q35',variant='a',block_size=1024,kind='module-overlap',ram_mib=64,module_bytes=2*1024*1024)]
@@ -115,10 +116,11 @@ def main():
             actual_syscalls=sum(r['observations']['actual_syscalls'] for r in report['results']),
             completed_returns=sum(r['observations']['completed_returns'] for r in report['results']),
             successful_programs=sum(r['case']['kind']=='positive' for r in report['results']),
+            native_layout_refusals=sum(r['observations']['native_fixed_layout_refused'] for r in report['results']),
             all_sources_tools_runtime_and_disks_reread=True,artifact_manifest=artifact_manifest(output))
         verify_inputs(report)
     except BaseException as error:report['error']=repr(error);raise
     finally:save()
     print(json.dumps(dict(status=report['status'],runtime_qualified=report['runtime_qualified'],boots=report['boots'],
-        actual_syscalls=report['actual_syscalls'],report=str(output/'report.json'))))
+        actual_syscalls=report['actual_syscalls'],native_layout_refusals=report['native_layout_refusals'],report=str(output/'report.json'))))
 if __name__=='__main__':main()

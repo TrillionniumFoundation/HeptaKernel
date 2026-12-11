@@ -32,8 +32,9 @@ def stimulus(variant):
 def expected_stack(entry):
     return bytes(3968)+words(0,0,0,3,CODE+64,4,56,5,2,6,4096,9,entry,0,0,0)
 
-def user_program(output,frozen,variant,*,bad_magic=False,plan=None):
+def user_program(output,frozen,variant,*,bad_magic=False,plan=None,elf_kind=2):
     assert time.monotonic_ns()>frozen
+    assert elf_kind in (2,3) and not (bad_magic and elf_kind!=2)
     output=Path(output);output.mkdir()
     rows=stimulus(variant) if plan is None else [dict(row) for row in plan]
     cycle=len(rows);assert cycle>0
@@ -111,7 +112,7 @@ user_page:
     assert code[symbols['user_syscall']-entry:symbols['user_return']-entry]==b'\x0f\x05'
     assert code[symbols['user_pause']-entry:symbols['user_pause']-entry+2]==b'\xf3\x90'
     image=bytearray(4352);image[:16]=b'\x7fELF\x02\x01\x01'+bytes(9)
-    struct.pack_into('<HHIQQQIHHHHHH',image,16,2,62,1,entry,64,0,0,64,56,2,0,0,0)
+    struct.pack_into('<HHIQQQIHHHHHH',image,16,elf_kind,62,1,entry,64,0,0,64,56,2,0,0,0)
     struct.pack_into('<IIQQQQQQ',image,64,1,5,0,CODE,CODE,entry_offset+len(code),4096,4096)
     struct.pack_into('<IIQQQQQQ',image,120,1,6,4096,DATA,DATA,256,DATA_BYTES,4096)
     image[entry_offset:entry_offset+len(code)]=code;image[4096:]=data
@@ -126,7 +127,7 @@ user_page:
         entry=entry,entry_offset=entry_offset,symbols=symbols,nonce=nonce,token=token,expected_hash=computed,
         actual_syscall_goal=total,plan=rows,data_sha256=sha(data),code_sha256=sha(code),code_bytes=len(code),
         code_file_bytes=entry_offset+len(code),source=identity(source_path),object=identity(obj),linked=identity(linked),
-        bad_magic=bad_magic,created_monotonic_ns=time.monotonic_ns(),frozen_monotonic_ns=frozen,
+        bad_magic=bad_magic,elf_kind=elf_kind,created_monotonic_ns=time.monotonic_ns(),frozen_monotonic_ns=frozen,
         initial_rsp=USER_RSP,completion=('terminal syscall observed externally' if plan is not None else
             'user-owned pause loop observed externally; no kernel completion service'),commands=commands)
     write_json(output/'program.json',result);return result
@@ -435,8 +436,8 @@ def observe(output,built,fixture,machine,kind,module=None):
         assert memory_proof['signed_result']==(-12 if kind=='low-ram' else -16)
     else:assert admitted
     expected=[0]*32;expected[0]=int.from_bytes(b'HDKINIT1','little');expected[1]=1
-    expected[2]=11 if positive else {'missing-second':4,'bad-elf':7,'low-ram':1,'module-overlap':1}[kind]
-    expected[3]=0 if positive else ((-2)&MASK if kind=='missing-second' else 2 if kind=='bad-elf' else memory_proof['result'])
+    expected[2]=11 if positive else {'missing-second':4,'bad-elf':7,'bad-layout':7,'low-ram':1,'module-overlap':1}[kind]
+    expected[3]=0 if positive else ((-2)&MASK if kind=='missing-second' else 2 if kind=='bad-elf' else (-8)&MASK if kind=='bad-layout' else memory_proof['result'])
     expected[15]=int(not positive);expected[16]=1;expected[17]=memory_proof['result'];expected[18]=int(admitted)
     expected[29]=symbols['boot_top']
     if admitted:expected[6]=expected[7]=1
@@ -459,7 +460,7 @@ def observe(output,built,fixture,machine,kind,module=None):
             compare(at(segment['physical'],segment['file_bytes']),boot_bytes[segment['offset']:segment['offset']+segment['file_bytes']],'complete immutable boot/native/readonly PT_LOAD');readonly+=segment['file_bytes']
     initial_context=host.namespace()+bytes(224+4192+9024)
     if positive:context=host.namespace()+wanted[-1]['packet']+wanted[-1]['arena']+wanted[-1]['state']
-    elif admitted and kind=='bad-elf':
+    elif admitted and kind in ('bad-elf','bad-layout'):
         contents=[Path(fixture['files'][name]['payload_path']).read_bytes() for name in ('/vfs/alpha.bin','/vfs/beta.bin')]
         context=host.namespace()+bytes(224+4192)+host.canonical(host.imported_model(*contents))
     else:context=initial_context
@@ -495,12 +496,16 @@ def observe(output,built,fixture,machine,kind,module=None):
     else:
         for name,size in (('saved',128),('adapter_request',16),('captured_frame',8),('user_first',4096),('gs_descriptor',16),
             ('initial_frame',160),('user_page',4096),('user_data',DATA_BYTES),('user_stack',4096),('stack_receipt',16),
-            ('load_plans',200),('load_reply',32),('fill_receipts',80)):
+            ('load_plans',200),('fill_receipts',80)):
             compare(get(name,size),bytes(size),'no publication before rejection: '+name)
+        # A complete generic ELF admission precedes the fixed-policy refusal.
+        # Its metadata is published; no stack/page/user publication follows.
+        rejected_metadata=words(program['entry'],64,56,2) if kind=='bad-layout' else bytes(32)
+        compare(get('load_reply',32),rejected_metadata,'ELF admission metadata at refusal boundary')
         compare(get('stack_request',40),bytes(40),'untouched stack request on refusal')
-        envelope=bytes(40)+(image+bytes(ELF_MAX-len(image)) if kind=='bad-elf' else bytes(ELF_MAX))
+        envelope=bytes(40)+(image+bytes(ELF_MAX-len(image)) if kind in ('bad-elf','bad-layout') else bytes(ELF_MAX))
     compare(get('elf_envelope',ELF_MAX+40),envelope,'whole native ELF envelope and unchanged tail')
-    stat=words(*fixture['metadata']['/bin/init']) if kind in ('positive','bad-elf') else bytes(48)
+    stat=words(*fixture['metadata']['/bin/init']) if kind in ('positive','bad-elf','bad-layout') else bytes(48)
     compare(get('file_stat',48),stat,'whole native disk-file stat')
     cpu=machine['cpu'];assert cpu['cr3']==symbols['pml4'] and cpu['cr2']==0
     assert cpu['cr0']&0x80010001==0x80010001 and cpu['cr4']&0x20 and not cpu['cr4']&0x211000
@@ -573,6 +578,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         fault_record_empty=True,native_syscall_call_limit=False,runtime_completion_oracle=False,
         unavailable_snapshot_padding_retained_opaque=(kind=='low-ram'),
         actual_native_entry_from_disk=positive,native_stack_receipt_used=positive,linux_exit_qualified=False,
+        native_fixed_layout_refused=(kind=='bad-layout'),native_elf_metadata_admission_succeeded=(positive or kind=='bad-layout'),
         execve_qualified=False,per_read_ext2_backend=False,faultable_usercopy_qualified=False,
         external_stop_and_termination=True,build_runtime_image_sha256=built['executable']['image']['sha256'])
     write_json(output/'observations.json',result);return result

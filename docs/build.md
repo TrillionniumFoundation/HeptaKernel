@@ -207,6 +207,20 @@ original boot and refusal observation remains available. The cache campaign
 separately checks repeat builds, stable image/report links and exact artifact
 reuse without QEMU; its output must also be new.
 
+`make test-native-disk-init-elf-layout` exercises the exact layout object linked
+into the selected runtime. It checks fixed code/data placement, admitted ELF
+metadata, the complete initial-stack request and unchanged inputs/output on
+refusal. `DISK_INIT_ELF_LAYOUT_TEST_OUTPUT` selects a fresh evidence directory.
+
+`make test-disk-init-process` runs independently generated disk programs against
+one frozen runtime image on PC and Q35. It checks fixed process identities,
+interleaved VFS calls, native descriptor cleanup, low-eight-bit exit status and
+non-returning `exit`/`exit_group` without a guest completion interrupt.
+`DISK_INIT_PROCESS_TEST_OUTPUT` selects its fresh evidence directory; the QEMU
+arguments and compiler profiles are the same as above. This finite one-process
+terminal contract does not qualify general Linux process lifecycle or reclaim
+the retained memory and device resources.
+
 See [the memory-admission contract](native-disk-boot-memory.md) and
 [the disk-init runtime contract](disk-init-runtime.md) for supported handoff,
 device, ELF layout and syscall behavior. Build the original Core-only
