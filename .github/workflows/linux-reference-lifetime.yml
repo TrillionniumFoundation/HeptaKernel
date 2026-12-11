@@ -1,0 +1,31 @@
+name: Linux reference file lifetime
+
+on:
+  push:
+    paths:
+      - '.github/workflows/linux-reference-lifetime.yml'
+      - 'tests/linux_exec_reference.py'
+      - 'tests/test_linux_exec_reference.py'
+  pull_request:
+    paths:
+      - '.github/workflows/linux-reference-lifetime.yml'
+      - 'tests/linux_exec_reference.py'
+      - 'tests/test_linux_exec_reference.py'
+
+permissions:
+  contents: read
+
+jobs:
+  reference-lifetime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Check backing lifetime through close_range and exec
+        run: python3 -I -S -B tests/test_linux_exec_reference.py --output build/linux-exec-reference-lifetime
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-reference-lifetime-${{ github.sha }}
+          path: build/linux-exec-reference-lifetime/
+          if-no-files-found: error

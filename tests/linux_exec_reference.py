@@ -5,8 +5,9 @@
 The bounded RAM-file profile compares against Linux shmem semantics. The
 filesystem containing a temporary directory is not part of that contract:
 disk files can have a smaller maximum seek offset and different RWF support.
-Keep only read-only descriptors outside the modeled range across exec, so
-the workload still observes real ETXTBSY, CLOEXEC, inode, and OFD behavior.
+Keep read-only backing descriptors in the parent process. Child workloads
+can close their entire descriptor table and still reopen the same inodes by
+pathname, while observing real ETXTBSY, CLOEXEC, inode, and OFD behavior.
 """
 from __future__ import annotations
 
@@ -42,16 +43,21 @@ def shmem_exec_files(image, prefix):
     Reopening /proc/self/fd creates a separate read-only OFD for each keeper.
     Closing the original writable memfd before fork is essential: retaining
     it would make the workload's eventual successful exec fail with ETXTBSY.
-    F_DUPFD leaves the keeper inheritable; the existing child closes only
-    descriptors 0..63, which still have their original exact assertions.
+    Each private pathname names the parent's descriptor, not the child's.
+    CLOEXEC drops inherited backing descriptors at exec; subsequent child
+    close_range calls cannot invalidate the parent-owned pathname anchors.
     """
     keepers = []
+    owner_pid = os.getpid()
     with tempfile.TemporaryDirectory(prefix=prefix) as directory:
         root = Path(directory)
         receipt = {
-            'schema': 'heptakernel.linux-exec-shmem-files.v1',
+            'schema': 'heptakernel.linux-exec-shmem-files.v2',
             'backend': 'memfd-shmem',
             'keeper_minimum_fd': FIRST_KEEPER_FD,
+            'keeper_owner_pid': owner_pid,
+            'pathname_anchor': 'parent-proc-fd',
+            'child_may_close_entire_fd_table': True,
             'existing_child_close_range': [0, FIRST_KEEPER_FD],
             'keeper_access': 'read-only',
             'source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -68,7 +74,7 @@ def shmem_exec_files(image, prefix):
                     readonly = os.open('/proc/self/fd/' + str(writable),
                                        os.O_RDONLY | os.O_CLOEXEC)
                     try:
-                        keeper = fcntl.fcntl(readonly, fcntl.F_DUPFD,
+                        keeper = fcntl.fcntl(readonly, fcntl.F_DUPFD_CLOEXEC,
                                              FIRST_KEEPER_FD)
                         keepers.append(keeper)
                     finally:
@@ -76,21 +82,23 @@ def shmem_exec_files(image, prefix):
                 finally:
                     os.close(writable)
                 assert keeper >= FIRST_KEEPER_FD
-                assert fcntl.fcntl(keeper, fcntl.F_GETFD) == 0
+                assert fcntl.fcntl(keeper, fcntl.F_GETFD) == fcntl.FD_CLOEXEC
                 assert fcntl.fcntl(keeper, fcntl.F_GETFL) & os.O_ACCMODE == os.O_RDONLY
                 kind = filesystem_type(keeper)
                 assert kind == SHMEM_MAGIC, (name, hex(kind))
-                os.symlink('/proc/self/fd/' + str(keeper), root / name)
+                anchor = '/proc/' + str(owner_pid) + '/fd/' + str(keeper)
+                os.symlink(anchor, root / name)
                 info = os.fstat(keeper)
                 linked = (root / name).stat()
                 assert (linked.st_dev, linked.st_ino) == (info.st_dev, info.st_ino)
                 assert (root / name).read_bytes() == contents
                 receipt['files'].append({
-                    'name': name, 'keeper_fd': keeper, 'filesystem_type': hex(kind),
+                    'name': name, 'keeper_fd': keeper, 'anchor': anchor,
+                    'filesystem_type': hex(kind),
                     'device': info.st_dev, 'inode': info.st_ino,
                     'mode': oct(info.st_mode & 0o777), 'initial_size': info.st_size,
                     'initial_sha256': hashlib.sha256(contents).hexdigest(),
-                    'inheritable': True, 'writable_keeper': False,
+                    'inheritable': False, 'writable_keeper': False,
                 })
             yield root, receipt
         finally:
