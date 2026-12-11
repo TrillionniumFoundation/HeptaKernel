@@ -532,18 +532,7 @@ def observe(args, out, record, prepared, board):
 
 def linux_reference(image, path):
     """The identical high32 ELF; old-program raw calls also use nonzero high32."""
-    factory = raw.setter_exec.raw_syscall
-    def high_factory():
-        syscall = factory()
-        def high_call(number, *arguments):
-            assert number in (3, 8, 18, 32, 59, 72, 77, 257)
-            return syscall(PREFIX_HIGH | number, *arguments)
-        return high_call
-    raw.setter_exec.raw_syscall = high_factory
-    try:
-        result = pio.linux_reference(image, path)
-    finally:
-        raw.setter_exec.raw_syscall = factory
+    result = pio.linux_reference(image, path, syscall_high32=PREFIX_HIGH)
     result.update(prefix_high32=PREFIX_HIGH >> 32, identical_elf_high32=SUFFIX_HIGH >> 32,
                   matching_raw_prefix_calls_use_nonzero_high32=True)
     path.write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')

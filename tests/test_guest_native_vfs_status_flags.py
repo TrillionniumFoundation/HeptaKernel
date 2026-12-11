@@ -571,10 +571,45 @@ def observe(args, out, record, prepared, board):
                 trace_sha256=sha(trace.read_bytes()), log_sha256=sha(process.stdout), stderr_sha256=sha(process.stderr))
 
 
+def pinned_linux_reference(image, expected_beta, path):
+    """Keep this workload's full per-FD status-flag oracle in both reference VMs."""
+    rows = raw.setter_scenario.prefix(image)
+    report = pio.linux_vfs_exec_reference.linux_reference(
+        image, path, prefix_rows=rows, model_factory=raw.initial.Model,
+        advance=raw.setter_scenario.advance, final_beta=expected_beta, syscall_high32=combo.PREFIX_HIGH)
+    try:
+        for board in report["board_observations"]:
+            observation_bytes = Path(board["report"]).read_bytes()
+            assert sha(observation_bytes) == board["report_sha256"]
+            observed = json.loads(observation_bytes)
+            model = raw.initial.Model()
+            for phase, (case, actual) in enumerate(zip(rows, observed["prefix"])):
+                raw.setter_scenario.advance(model, case)
+                for fd, (_, obj, _clo) in enumerate(model.fds):
+                    status = actual["all_descriptor_observations"][fd]["status_flags"]
+                    expected = -9 if obj is None else LARGEFILE | (model.ofds[obj][3] - 1) | model.ofds[obj][4]
+                    assert status == expected, (board["board"], phase, fd, status, expected)
+                    if obj is not None and board["board"] == "pc":
+                        report["prefix"][phase]["descriptors"][str(fd)]["status_flags"] = status
+        report.update(prefix_high32=combo.PREFIX_HIGH >> 32, identical_elf_high32=combo.SUFFIX_HIGH >> 32,
+                      matching_raw_prefix_calls_use_nonzero_high32=True,
+                      final_beta_expected_from_complete_independent_history=True,
+                      status_flags_checked_inside_identical_elf=True,
+                      prefix_status_flags_checked_on_both_boards=True)
+    except BaseException as error:
+        report.update(status="FAIL", error=repr(error))
+        raise
+    finally:
+        Path(path).write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+    return report
+
+
 def linux_reference(prepared, path):
     """Execute the same complete static ELF after real Linux file-backed exec."""
     image = prepared["payloads"]["parent"]
     expected_beta = beta_bytes(prepared["normal_history"][-1]["after"])
+    if pio.linux_vfs_exec_reference.configured():
+        return pinned_linux_reference(image, expected_beta, path)
     assert sys.platform == "linux" and os.uname().machine == "x86_64"
     syscall = raw.setter_exec.raw_syscall()
 

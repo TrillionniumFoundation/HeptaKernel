@@ -18,6 +18,7 @@ import test_guest_native_raw_file_exec as raw
 import vfs_exec_pio_scenario as scenario
 import vfs_exec_pio_syscall_support as support
 import linux_io_environment
+import linux_vfs_exec_reference
 from linux_exec_reference import shmem_exec_files
 from test_x86_vfs_exec_pio_syscalls import mutations
 from build_guest_open import compile_object,run,sha,symbols
@@ -349,8 +350,16 @@ def observe(args,out,record,prepared,board):
       fault_injection=prepared['fault'],compiler_control=prepared['mutant'],first_production_model_disagreement=disagreements[0]if disagreements else None)
 
 
-def linux_reference(image,path):
-    assert sys.platform=='linux'and os.uname().machine=='x86_64';system_call=raw.setter_exec.raw_syscall()
+def linux_reference(image,path,*,syscall_high32=0):
+    assert isinstance(syscall_high32,int)and 0<=syscall_high32<=U64 and not syscall_high32&0xffffffff
+    if linux_vfs_exec_reference.configured():
+        return linux_vfs_exec_reference.linux_reference(image,path,
+            prefix_rows=raw.setter_scenario.prefix(image),model_factory=raw.initial.Model,
+            advance=raw.setter_scenario.advance,final_beta=scenario.BETA_FINAL,syscall_high32=syscall_high32)
+    assert sys.platform=='linux'and os.uname().machine=='x86_64';native_call=raw.setter_exec.raw_syscall()
+    def system_call(number,*arguments):
+        if syscall_high32:assert number in(3,8,18,32,59,72,77,257)
+        return native_call(number|syscall_high32,*arguments)
     path=Path(path)
     environment_path=path.with_name(path.stem+'-environment.json')
     execution_path=path.with_name(path.stem+'-execution.json')

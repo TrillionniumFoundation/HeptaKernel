@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Actual bounded Linux tmpfs exec observations in an explicit local VM.
 
-Only inputs enter the VM. Expectations remain with the caller. The supplied
-ELF never executes on the host, and no host address discovery occurs.
+Prefix result expectations remain with the caller. The supplied ELF never
+executes on the host, and no host address discovery occurs. Callers explicitly
+declare when an existing supplied ELF contains its own assertions.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -136,7 +137,7 @@ def newc(entries):
     return bytes(archive + bytes(-len(archive) % 512))
 
 
-def build_init(output, image, beta, prefix):
+def build_init(output, image, beta, prefix, *, subject_contains_assertions=False):
     compiler = Path(shutil.which('gcc')).resolve()
     init = output / 'init'
     argv = [compiler, '-std=c11', '-Os', '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
@@ -160,7 +161,9 @@ def build_init(output, image, beta, prefix):
     initrd.write_bytes(gzip.compress(newc(entries), mtime=0))
     return initrd, dict(compile_command=list(map(str, argv)), compiler=tool_identity(compiler),
                         init_sha256=sha(init.read_bytes()), initramfs_sha256=sha(initrd.read_bytes()),
-                        host_guard_exit=78, no_guest_expected_results=True,
+                        host_guard_exit=78, no_guest_expected_results=not subject_contains_assertions,
+                        prefix_contains_no_expected_results=True,
+                        subject_contains_assertions=subject_contains_assertions,
                         entries=[dict(name=name, mode=mode, bytes=len(data), sha256=sha(data),
                                       device_major=major, device_minor=minor)
                                  for name, mode, data, major, minor in entries])
@@ -298,7 +301,7 @@ def source_paths():
 
 
 def linux_reference(image, path, *, prefix_rows, configuration, beta=b'UVWXYZ', preexec_fds=(None, None),
-                    syscall_high32=0):
+                    syscall_high32=0, subject_contains_assertions=False):
     """Collect one explicit VM reference for an existing linux_reference wrapper.
 
     The caller supplies its exact prefix and compares its original expected
@@ -308,13 +311,16 @@ def linux_reference(image, path, *, prefix_rows, configuration, beta=b'UVWXYZ', 
     assert isinstance(configuration, Configuration) and configuration.board in ('pc', 'q35')
     assert isinstance(image, bytes) and isinstance(beta, bytes) and len(beta) <= LIMIT
     assert isinstance(syscall_high32, int) and 0 <= syscall_high32 <= U64 and not syscall_high32 & 0xFFFFFFFF
+    assert isinstance(subject_contains_assertions, bool)
     path = Path(path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     output = path.with_name(path.stem + '-vm')
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema='heptakernel.linux-shmem-exec-reference.v1', status='FAIL', reference_only=True,
                   full_linux_acceptance='HOLD', supplied_elf_host_executions=0,
-                  guest_expectations_embedded=False, legacy_suite_automatically_invoked=False,
+                  guest_expectations_embedded=subject_contains_assertions,
+                  prefix_contains_no_expected_results=True, subject_contains_assertions=subject_contains_assertions,
+                  legacy_suite_automatically_invoked=False,
                   exec_vector_shape="argv=['alpha']; envp=NULL")
     artifacts = {}
     def save():
@@ -344,7 +350,8 @@ def linux_reference(image, path, *, prefix_rows, configuration, beta=b'UVWXYZ', 
             copy = output / 'inputs' / source.relative_to(ROOT)
             copy.parent.mkdir(parents=True, exist_ok=True)
             copy.write_bytes(source.read_bytes())
-        initrd, report['init'] = build_init(output, image, beta, packed)
+        initrd, report['init'] = build_init(output, image, beta, packed,
+                                          subject_contains_assertions=subject_contains_assertions)
         retained_inputs = {str(item.relative_to(output)): sha(item.read_bytes())
                            for item in sorted(output.rglob('*')) if item.is_file()}
         assert report['init']['compiler'] == tools['gcc']

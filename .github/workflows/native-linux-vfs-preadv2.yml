@@ -7,6 +7,7 @@ on:
       - .github/workflows/native-linux-vfs-preadv2.yml
       - Makefile
       - compatibility/**
+      - validation/pinned-linux-shmem-reference-20261210/**
       - src/**
       - tools/**
       - tests/**
@@ -17,6 +18,7 @@ on:
       - .github/workflows/native-linux-vfs-preadv2.yml
       - Makefile
       - compatibility/**
+      - validation/pinned-linux-shmem-reference-20261210/**
       - src/**
       - tools/**
       - tests/**
@@ -29,6 +31,10 @@ jobs:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
     timeout-minutes: 60
+    env:
+      HEPTAKERNEL_LINUX_REFERENCE_BUILD: ${{ github.workspace }}/build/pinned-linux-shmem
+      HEPTAKERNEL_LINUX_REFERENCE_QEMU: /usr/bin/qemu-system-x86_64
+      HEPTAKERNEL_LINUX_REFERENCE_QEMU_BINARY: /usr/bin/qemu-system-x86_64
     steps:
       - name: Install the qualified emulator and host build tools
         run: |
@@ -87,6 +93,9 @@ jobs:
               subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
                              input=''.join('/' + name + '\n' for name in files), text=True, check=True)
           PYCODE
+      - name: Validate the retained four-level Linux reference
+        run: |
+          python3 -I -S -B tools/prepare_linux_shmem_reference.py --output build/pinned-linux-shmem
       - name: Reproduce Core, kernel and raw syscall compiler locks
         run: |
           python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
@@ -145,7 +154,9 @@ jobs:
         if: always()
         with:
           name: native-linux-vfs-preadv2-${{ github.sha }}
+          include-hidden-files: true
           path: |
+            build/pinned-linux-shmem/
             build/native-linux-vfs-preadv2-dispatch-host/
             build/native-vfs-preadv2-guest/
             build/native-vfs-preadv-guest/

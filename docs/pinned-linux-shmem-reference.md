@@ -15,10 +15,11 @@ evidence](../validation/pinned-linux-shmem-reference-20261210/README.md)
 contains the strict kernel build and the unfiltered two-board campaign.
 
 This is **Linux reference infrastructure**. It gives no HIA target execution,
-Linux-compatibility completion or legacy regression credit. Existing host
-reference wrappers and their old matrices remain unchanged; their previously
-observed host mismatch remains unresolved until those exact comparisons are
-integrated and qualified. Full Linux acceptance remains **HOLD**.
+Linux-compatibility completion or legacy regression credit by itself. The
+[explicit canonical VFS integration](native-vfs-pinned-linux-reference.md)
+separately selects this VM for its original executable comparisons. Standalone
+host matrices retain their existing paths and unresolved host-profile mismatch.
+Full Linux acceptance remains **HOLD**.
 
 ## Separate source and configuration identity
 
