@@ -17,7 +17,7 @@ The resident roots contain 136 request bytes, 4,096 stage bytes and 9,024 state 
 
 Nonpositive admission skips copying and commit. Positive admission becomes the actual copy count. Its returned prefix is stored at request offset128 before commit. Original syscall number, address and count remain intact. A first-byte fault after positive admission returns full-width `-EFAULT`; a partial copy publishes only its prefix. Read staging preserves the cursor and commit advances it only by the copied amount.
 
-Invalid FD/mode, EOF and empty admission skip user access. A sixteen-byte request may admit eight bytes due to EOF or bounded capacity; the campaign verifies copying stops before an inaccessible next page. Sparse writes retain the existing RAM/shmem contract: publishing a zero-filled gap before a first-byte fault can extend inode size/generation without advancing the cursor. Ordinary append first-byte failure preserves file state.
+Invalid FD/mode, EOF and empty admission skip user access. A sixteen-byte request may admit eight bytes due to EOF or bounded capacity; the campaign verifies copying stops before an inaccessible next page. Sparse writes retain the existing RAM/shmem contract: after first-byte copy-fault recovery, commit can publish a zero-filled gap and extend inode size/generation without advancing the cursor. Ordinary append first-byte failure preserves file state.
 
 ## Image and execution evidence
 
@@ -46,3 +46,5 @@ make test-native-usercopy-vfs \
 The driver retains and rereads sources, fixture roots, compiler identities, objects, images, observations and traces. Development case/board filters cannot receive full-campaign credit. CI reproduces the profiles and runs transport, observer and VFS campaigns.
 
 Common-router adoption, native HIA coordination, process ownership, concurrent unmap, SMAP/SMP and complete Linux read/write remain open.
+
+The subsequent [native HIA coordinator](native-vfs-usercopy-coordinator.md) removes this fixture's assembly call sequence under a separate privileged-view contract. Its own retained campaign qualifies that follow-on increment.

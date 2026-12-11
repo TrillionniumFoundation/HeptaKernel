@@ -341,6 +341,14 @@ using actual prefixes for file publication. That composition retains an
 assembly call coordinator. General process ownership, native syscall
 coordination and the full Linux obligations remain open.
 
+The subsequent [native HIA read/write coordinator](docs/native-vfs-usercopy-coordinator.md)
+now performs admission, checked prefix borrowing, actual copying and file
+publication within one native HIA call. Its separate privileged-view profile
+preserves the exact raw-copy effect and ABI contract without changing ordinary
+providers or their native gate. All 52 PC/Q35 coordinator runs pass with 22
+recovered faults. This remains a bounded CPL0 call over exclusive resident
+roots; general syscall entry and task-owned memory remain open.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,

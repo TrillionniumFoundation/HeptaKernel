@@ -34,3 +34,28 @@ test-native-usercopy-vfs:
 	  --core-compiler "$(HEPTA_COMPILER)" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(NATIVE_USERCOPY_VFS_OUTPUT)"
+
+HEPTA_KERNEL_VIEWS_UPSTREAM_ROOT ?= $(HEPTA_LINK_VIEWS_UPSTREAM_ROOT)
+HEPTA_KERNEL_VIEWS_COMPILER_DIR ?= .toolchain/kernel-views-compiler
+NATIVE_VFS_USERCOPY_COORDINATOR_OUTPUT ?= build/native-vfs-usercopy-coordinator
+
+.PHONY: bootstrap-hia-kernel-views test-native-vfs-usercopy-coordinator
+
+bootstrap-hia-kernel-views:
+	$(PYTHON) -B tools/bootstrap_hia_kernel_views.py \
+	  --root "$(HEPTA_KERNEL_VIEWS_UPSTREAM_ROOT)" \
+	  --kernel-compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --subviews-compiler-dir "$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)" \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --output "$(HEPTA_KERNEL_VIEWS_COMPILER_DIR)"
+
+test-native-vfs-usercopy-coordinator:
+	$(PYTHON) -B tests/test_x86_vfs_usercopy_coordinator.py \
+	  --compiler-dir "$(HEPTA_KERNEL_VIEWS_COMPILER_DIR)" \
+	  --usercopy-compiler-dir "$(HEPTA_USERCOPY_COMPILER_DIR)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --subviews-compiler-dir "$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)" \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(NATIVE_VFS_USERCOPY_COORDINATOR_OUTPUT)"

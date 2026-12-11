@@ -88,6 +88,25 @@ jobs:
             HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
             QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             NATIVE_USERCOPY_VFS_OUTPUT=build/usercopy-vfs-guest
+      - name: Reproduce the separate privileged-view compiler
+        run: |
+          make bootstrap-hia-kernel-views \
+            HEPTA_KERNEL_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/base-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_KERNEL_VIEWS_COMPILER_DIR=build/kernel-views-compiler
+      - name: Execute the native HIA admission-copy-commit coordinator
+        run: |
+          make test-native-vfs-usercopy-coordinator \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_VIEWS_COMPILER_DIR=build/kernel-views-compiler \
+            HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_VFS_USERCOPY_COORDINATOR_OUTPUT=build/vfs-usercopy-coordinator-guest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -98,6 +117,8 @@ jobs:
             build/usercopy-guest/
             build/usercopy-controls/
             build/usercopy-vfs-guest/
+            build/kernel-views-compiler/
+            build/vfs-usercopy-coordinator-guest/
             build/core-compiler/bootstrap-report.json
             build/link-views-compiler/
             build/link-subviews-compiler/
