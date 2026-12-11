@@ -54,13 +54,16 @@ def source_paths():
 
 def load_abi():
     result=json.loads(ABI.read_bytes())
-    assert result['schema']=='heptakernel.disk-boot-memory-abi.v1'
+    assert result['schema']=='heptakernel.disk-boot-memory-abi.v2'
     assert result['source']=='src/disk_boot_memory.hepta'
     assert result['source_sha256']==sha(SOURCE.read_bytes())
     assert result['profile']=='hepta.hia.program.disjoint.v1'
     assert result['export']==MEMORY_EXPORT and result['result']=='u64'
-    assert result['arguments']==['request:readbuf','lowmem:readbuf','work:mutbuf']
-    assert result['exact_root_bytes']==[32,1048576,12288]
+    assert result['arguments']==['lowmem:readbuf','extra:readbuf','work:mutbuf']
+    assert result['exact_root_bytes']==[1048576,None,16384]
+    assert result['extra_root_bytes_expression']=='0x3ff000 - kernel_end'
+    assert result['receipt_offset']==32 and result['receipt_version']==2
+    assert result['request_location']==dict(root='work',offset=0,bytes=32,immutable=True)
     assert result['receipt_bytes']==128 and result['metadata_window']==[4096,655360]
     assert result['closed_graph']==dict(objects=4,abi_records=7,rel32_calls=3,
         native_gate_capacity=24,cross_graph_externs=0)

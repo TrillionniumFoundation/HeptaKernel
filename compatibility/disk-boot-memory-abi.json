@@ -1,11 +1,11 @@
 {
   "allowed_flags": 591,
   "arguments": [
-    "request:readbuf",
     "lowmem:readbuf",
+    "extra:readbuf",
     "work:mutbuf"
   ],
-  "boot_integration": "call before first DMA, context, snapshot or device write; bootstrap writes only its own linked image; reject unsupported handoff; never run old4-8MiB allocator probe",
+  "boot_integration": "call before first DMA/context/snapshot/device write with actual low identity and disjoint extra root; bootstrap may write its linked image and work request prefix; never use old4-8MiB allocator probe",
   "canonical_map_max_rows": 128,
   "closed_graph": {
     "abi_records": 7,
@@ -23,12 +23,20 @@
     "unsupported": -95
   },
   "exact_root_bytes": [
-    32,
     1048576,
-    12288
+    null,
+    16384
   ],
   "export": "native_disk_boot_memory",
-  "failure_policy": "bad root sizes preserve work; nonzero first128 bytes return EBUSY before lowmem access and preserve work; otherwise failures keep receipt zero but may change private scratch",
+  "extra_metadata_window": {
+    "end": 4190208,
+    "entire_window_ram_admitted_before_any_read": true,
+    "permanently_reserved_until_halt": true,
+    "start": "kernel_end",
+    "zero_length_allowed": true
+  },
+  "extra_root_bytes_expression": "0x3ff000 - kernel_end",
+  "failure_policy": "wrong low/work root lengths preserve work; nonzero work[32:160] returns EBUSY before metadata access and preserves work; request work[0:32] is always unchanged; all other failures keep receipt zero but may modify private scratch",
   "full_linux_acceptance": "HOLD",
   "general_pmm": false,
   "info_alignment": 4,
@@ -40,6 +48,7 @@
   },
   "kernel_reserved_separately": true,
   "loader_authentication": false,
+  "low_metadata_policy": "MBI and raw mmap must be entirely inside [0x1000,0xa0000); module tables and all referenced strings may be in that low window or the disjoint extra window",
   "metadata_window": [
     4096,
     655360
@@ -47,12 +56,17 @@
   "module_max_count": 64,
   "module_payload_policy": "nonempty u32 [start,end), reserved word zero; payload never read; all intervals protected without merging, overlapping modules allowed",
   "multiboot_magic": 732803074,
-  "ownership": "request and lowmem immutable; all roots resident and disjoint; exclusive work; loader metadata stable for whole call; zero receipt required; all admitted fixed regions and modules retained until halt; no allocator or release",
+  "ownership": "lowmem and extra immutable; work request prefix immutable; all roots resident and physically disjoint; extra physical root is [kernel_end,0x3ff000), excluding the complete kernel PT_LOAD/BSS that owns work; exclusive BSP and stable actual loader metadata; all fixed resources, complete extra window and module payload reservations retained until halt",
   "permanent_regions": [
     {
       "end": 1048576,
       "name": "low-loader-data",
       "start": 0
+    },
+    {
+      "end": 4190208,
+      "name": "loader-extra-window",
+      "start": "kernel_end"
     },
     {
       "end": 4235264,
@@ -70,7 +84,13 @@
       "start": 8384512
     }
   ],
-  "physical_provenance": "actual guest loader EAX/EBX and identity-mapped stable metadata window supplied by bootstrap; lowmem root length alone does not certify RAM; host buffers are simulated metadata only",
+  "physical_provenance": "actual guest EAX/EBX and linker bounds supplied in work[0:32]; loader+bootstrap supplies stable/readable low metadata; extra root length and physical mapping must match kernel_end and is wholly native-E820-admitted before reading any high byte; root lengths alone do not certify physical RAM",
+  "prior_abi": {
+    "commit": "c2ee79a",
+    "qualification": "historical76-call host-r1; actualQEMU high-string handoff was safely refused before device access",
+    "reused_for_v2_claims": false,
+    "schema": "heptakernel.disk-boot-memory-abi.v1"
+  },
   "profile": "hepta.hia.program.disjoint.v1",
   "providers": {
     "boot_native_e820": "src/e820_region.hepta",
@@ -178,7 +198,9 @@
       "type": "u64"
     }
   ],
-  "receipt_magic": 3544385890686943816,
+  "receipt_magic": 3616443484724871752,
+  "receipt_offset": 32,
+  "receipt_version": 2,
   "request_fields": [
     {
       "encoding": "little-endian",
@@ -205,68 +227,76 @@
       "type": "u64"
     }
   ],
+  "request_location": {
+    "bytes": 32,
+    "immutable": true,
+    "offset": 0,
+    "root": "work"
+  },
   "required_flags": 64,
   "result": "u64",
-  "schema": "heptakernel.disk-boot-memory-abi.v1",
+  "schema": "heptakernel.disk-boot-memory-abi.v2",
   "source": "src/disk_boot_memory.hepta",
-  "source_sha256": "aa189fa92df76e173a80af1dc1c3464000c903f6dc2c43ed6e739f697cac0dd4",
+  "source_sha256": "3dc587b058685f2ec89b02ea788b62f8acef9f5047df74c716abf3423edfe613",
   "string_max_bytes_including_nul": 4096,
   "success": 0,
   "uefi_supported": false,
   "work_layout": {
     "cache": {
-      "base": 11072,
-      "canbytes": 11136,
-      "end": 11080,
-      "extra0": 11152,
-      "extra1": 11160,
-      "flags": 11088,
-      "info": 11064,
-      "magic": 11056,
-      "map": 11096,
-      "mapbytes": 11104,
-      "metacount": 11144,
-      "modtable": 11120,
-      "modules": 11112,
-      "rows": 11128
+      "base": 11104,
+      "canbytes": 11168,
+      "end": 11112,
+      "extra0": 11184,
+      "extra1": 11192,
+      "flags": 11120,
+      "info": 11096,
+      "magic": 11088,
+      "map": 11128,
+      "mapbytes": 11136,
+      "metacount": 11176,
+      "modtable": 11152,
+      "modules": 11144,
+      "rows": 11160
     },
     "meta_records_capacity": 70,
-    "meta_records_offset": 11168,
+    "meta_records_offset": 11200,
     "receipt_bytes": 128,
+    "receipt_offset": 32,
     "regions": {
       "canonical": [
-        3768,
+        3800,
         3072
       ],
       "e820_reply": [
-        9936,
+        9968,
         16
       ],
       "e820_request": [
-        6840,
+        6872,
         3096
       ],
       "mmap_reply": [
-        3744,
+        3776,
         24
       ],
       "mmap_request": [
-        128,
+        160,
         3616
       ],
       "reservation_reply": [
-        11024,
+        11056,
         16
       ],
       "reservation_request": [
-        9952,
+        9984,
         1072
       ],
       "unused": [
-        11040,
+        11072,
         16
       ]
     },
-    "work_bytes": 12288
+    "request_bytes": 32,
+    "work_bytes": 16384
   }
 }

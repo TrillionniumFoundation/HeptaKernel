@@ -26,7 +26,7 @@ import disk_init_memory_build_support as build
 MASK=(1<<64)-1
 WINDOW=(0x1000,0xa0000)
 FIXED=((0x3ff000,0x40a000),(0x4ff000,0x501000),(0x7ff000,0xc01000))
-MAGIC=int.from_bytes(b'HBMI0001','little')
+MAGIC=int.from_bytes(b'HBMI0002','little')
 
 
 class Refusal(Exception):
@@ -37,35 +37,25 @@ def require(condition,code):
     if not condition:raise Refusal(code)
 
 
-def reference(request,low,work):
-    """Separate integer/interval oracle; never invokes native helper models."""
+def reference(low,extra,work):
+    """Independent integer/interval oracle for two disjoint physical windows."""
     try:
-        require([len(request),len(low),len(work)]==[32,1048576,12288],-22)
-        require(not any(work[:128]),-16)
-        magic,info,base,end=struct.unpack('<4Q',request)
+        require(len(low)==1048576 and len(work)==16384,-22)
+        require(not any(work[32:160]),-16)
+        magic,info,base,end=struct.unpack('<4Q',work[:32])
         require(magic==0x2badb002 and base==0x100000 and base<end<=0x3ff000 and end%4096==0,-22)
-        def span(at,size):return WINDOW[0]<=at<=WINDOW[1] and 0<size<=WINDOW[1]-at
+        require(len(extra)==0x3ff000-end,-22)
+        def low_span(at,size):return WINDOW[0]<=at<=WINDOW[1] and 0<size<=WINDOW[1]-at
+        def high_span(at,size):return end<=at<=0x3ff000 and 0<size<=0x3ff000-at
+        def selected(at,size):
+            if low_span(at,size):return low,at
+            require(high_span(at,size),-95);return extra,at-end
         def u32(at):return struct.unpack_from('<I',low,at)[0]
-        require(span(info,116) and info%4==0,-95)
+        require(low_span(info,116) and info%4==0,-95)
         flags=u32(info);require(flags&64 and not flags&~0x24f,-95)
         count,table=u32(info+44),u32(info+48)
-        require(0<count<=3584,-7);require(span(table,count),-95)
+        require(0<count<=3584,-7);require(low_span(table,count),-95)
         metadata=[(info,116),(table,count)];modules=[]
-        def string(at):
-            require(span(at,1),-95)
-            stop=min(at+4096,WINDOW[1]);zero=low.find(b'\0',at,stop)
-            require(zero>=at,-95);metadata.append((at,zero-at+1))
-        for bit,field in ((4,16),(512,64)):
-            if flags&bit:string(u32(info+field))
-        if flags&8:
-            n,mt=u32(info+20),u32(info+24);require(n<=64,-7)
-            if n:
-                require(span(mt,n*16),-95);metadata.append((mt,n*16))
-                for i in range(n):
-                    first,last,text,reserved=struct.unpack_from('<4I',low,mt+i*16)
-                    require(first<last and reserved==0,-22)
-                    modules.append((first,last))
-                    if text:string(text)
         rows=[];at=table;stop=table+count
         while at<stop:
             require(stop-at>=4,-22);width=u32(at)
@@ -87,18 +77,35 @@ def reference(request,low,work):
                 cursor=max(cursor,right)
                 if cursor>=last:break
             require(cursor>=last,-12)
+        if end<0x3ff000:admit(end,0x3ff000)
+        def string(at):
+            data,offset=selected(at,1)
+            boundary=WINDOW[1] if low_span(at,1) else len(extra)
+            stop=min(offset+4096,boundary);zero=data.find(b'\0',offset,stop)
+            require(zero>=offset,-95);metadata.append((at,zero-offset+1))
+        for bit,field in ((4,16),(512,64)):
+            if flags&bit:string(u32(info+field))
+        if flags&8:
+            n,mt=u32(info+20),u32(info+24);require(n<=64,-7)
+            if n:
+                data,offset=selected(mt,n*16);metadata.append((mt,n*16))
+                for i in range(n):
+                    first,last,text,reserved=struct.unpack_from('<4I',data,offset+i*16)
+                    require(first<last and reserved==0,-22)
+                    modules.append((first,last))
+                    if text:string(text)
         for at,size in metadata:admit(at//4096*4096,(at+size+4095)//4096*4096)
         for first,last in ((base,end),*FIXED):
             admit(first,last)
             require(all(last<=left or right<=first for left,right in [(0,1048576),*modules]),-16)
-        receipt=struct.pack('<16Q',MAGIC,1,len(rows),len(modules),info,table,count,flags,
+        receipt=struct.pack('<16Q',MAGIC,2,len(rows),len(modules),info,table,count,flags,
                             base,end,*[v for pair in FIXED for v in pair])
         canonical=b''.join(struct.pack('<QQII',*row) for row in rows)
         return 0,receipt,canonical
     except Refusal as error:return error.code&MASK,None,None
 
 
-def fixture(*,rows=None,extended=False,modules=(),flags=64,info=0x1000,map_at=0x2000,
+def legacy_fixture(*,rows=None,extended=False,modules=(),flags=64,info=0x1000,map_at=0x2000,
             kernel_end=0x300000,command=None,loader=None):
     low=bytearray(1048576)
     rows=rows if rows is not None else [(0,0xa0000,1,1),(0x100000,0x7f00000,1,1)]
@@ -124,9 +131,9 @@ def fixture(*,rows=None,extended=False,modules=(),flags=64,info=0x1000,map_at=0x
     return req,bytes(low),bytes(work)
 
 
-def cases():
+def legacy_cases():
     result=[]
-    def add(name,**kwargs):result.append((name,*fixture(**kwargs)))
+    def add(name,**kwargs):result.append((name,*legacy_fixture(**kwargs)))
     add('legacy-map')
     add('extended-map',extended=True)
     add('unordered-fragments',extended=True,rows=[(0x800000,0x7800000,1,1),(0,0xa0000,1,1),(0x100000,0x400000,1,1),(0x400000,0x400000,1,1)])
@@ -142,7 +149,7 @@ def cases():
     add('maximum-string',command=b'x'*4095)
     add('maximum-map-rows',extended=True,rows=[(0,0x8000000,1,1)]*128)
     add('zero-module-count',flags=64|8)
-    base=fixture()
+    base=legacy_fixture()
     def word(name,which,at,value,fmt='<I'):
         data=list(base);raw=bytearray(data[which]);struct.pack_into(fmt,raw,at,value);data[which]=bytes(raw);result.append((name,*data))
     for i,lengths in enumerate(((31,33),(1048575,1048577),(12287,12289))):
@@ -165,10 +172,10 @@ def cases():
     word('map-crosses-window-end',1,0x1000+48,0xa0000-24)
     word('incomplete-map-record',1,0x1000+44,47)
     add('too-many-map-rows',rows=[(0,0x8000000,1,1)]*129)
-    data=list(fixture(modules=[(0x1000000,0x1001000,None)]))
+    data=list(legacy_fixture(modules=[(0x1000000,0x1001000,None)]))
     for label,at,value in [('too-many-modules',0x1000+20,65),('module-table-outside-window',0x1000+24,0xa0000),('empty-module',0x3000+4,0x1000000),('module-reserved-word',0x3000+12,1),('module-string-outside-window',0x3000+8,0xa0000)]:
         changed=list(data);raw=bytearray(changed[1]);struct.pack_into('<I',raw,at,value);changed[1]=bytes(raw);result.append((label,*changed))
-    data=list(fixture(command=b'x'*4095));raw=bytearray(data[1]);raw[0x5000+4095]=120;data[1]=bytes(raw);result.append(('unterminated-bounded-string',*data))
+    data=list(legacy_fixture(command=b'x'*4095));raw=bytearray(data[1]);raw[0x5000+4095]=120;data[1]=bytes(raw);result.append(('unterminated-bounded-string',*data))
     add('snapshot-beyond-8mib',rows=[(0,0x800000,1,1)])
     add('kernel-coverage-gap',rows=[(0,0x180000,1,1),(0x181000,0x8000000-0x181000,1,1)])
     for name,first,last in [('dma',*FIXED[0]),('context',*FIXED[1]),('snapshot',*FIXED[2])]:
@@ -179,6 +186,70 @@ def cases():
         add('module-collision-'+name,modules=[(at,at+1,b'retained')])
     add('zero-length-map-record',rows=[(0,0x8000000,1,1),(0xf0000000,0,2,1)])
     add('overflow-map-record',rows=[(0,0x8000000,1,1),(MASK,2,2,1)])
+    return result
+
+
+def convert(request,low,work):
+    end=struct.unpack_from('<Q',request,24)[0]
+    extra=bytes(max(0,0x3ff000-end))
+    return low,extra,request+work+b'\x57'*4064
+
+
+def cases():
+    result=[]
+    for label,request,low,work in legacy_cases():
+        if label.startswith('root-0-length-'):continue
+        result.append(('low-'+label,*convert(request,low,work)))
+    def high_case(name,*,modules=(),tables=False,texts=True):
+        old=legacy_fixture(modules=modules,command=b'disk-init actual loader shape',loader=b'QEMU loader')
+        low,extra,work=convert(*old);low=bytearray(low);extra=bytearray(extra)
+        end=struct.unpack_from('<Q',work,24)[0];info=struct.unpack_from('<Q',work,8)[0]
+        cursor=0
+        positions=[info+16,info+64]
+        if modules:positions += [0x3000+i*16+8 for i in range(len(modules))]
+        if texts:
+            for position in positions:
+                pointer=struct.unpack_from('<I',low,position)[0]
+                if not pointer:continue
+                stop=low.index(0,pointer)+1;payload=bytes(low[pointer:stop])
+                extra[cursor:cursor+len(payload)]=payload
+                struct.pack_into('<I',low,position,end+cursor);cursor+=len(payload)+16
+        if tables and modules:
+            at=0x8000;extra[at:at+len(modules)*16]=low[0x3000:0x3000+len(modules)*16]
+            struct.pack_into('<I',low,info+24,end+at)
+        row=(name,bytes(low),bytes(extra),work);result.append(row);return row
+    high_case('high-command-and-loader')
+    high_case('high-module-table-and-strings',modules=[(0x1000000,0x1001000,b'one'),(0x1002000,0x1003000,b'two')],tables=True)
+    high_case('low-module-table-high-strings',modules=[(0x1000000,0x1001000,b'module')])
+    high_case('high-module-table-low-strings',modules=[(0x1000000,0x1001000,b'module')],tables=True,texts=False)
+    high_case('high-maximum-module-table',modules=[(0x1000000+i*4096,0x1000000+i*4096+128,str(i).encode()) for i in range(64)],tables=True)
+    base=convert(*legacy_fixture())
+    def command_at(name,address,payload):
+        low,extra,work=base;low=bytearray(low);extra=bytearray(extra)
+        end=struct.unpack_from('<Q',work,24)[0]
+        struct.pack_into('<I',low,0x1000,64|4);struct.pack_into('<I',low,0x1010,address)
+        if payload is not None:
+            offset=address-end;extra[offset:offset+len(payload)]=payload
+        result.append((name,bytes(low),bytes(extra),work))
+    command_at('high-last-byte-nul',0x3fefff,b'\0')
+    command_at('high-maximum-string-at-window-end',0x3fe000,b'x'*4095+b'\0')
+    command_at('high-unterminated-at-window-end',0x3fefff,b'x')
+    command_at('high-unterminated-4096-bytes',0x300000,b'x'*4096)
+    command_at('string-in-kernel-owned-image',0x2fffff,None)
+    command_at('string-beyond-extra-window',0x3ff000,None)
+    low,extra,work=convert(*legacy_fixture(modules=[(0x1000000,0x1001000,None)]))
+    for label,address,payload in [('high-module-table-at-window-end',0x3feff0,struct.pack('<4I',0x1000000,0x1001000,0,0)),('high-module-table-crosses-window',0x3feff8,None)]:
+        lo=bytearray(low);hi=bytearray(extra);struct.pack_into('<I',lo,0x1018,address)
+        if payload is not None:hi[-16:]=payload
+        result.append((label,bytes(lo),bytes(hi),work))
+    for label,rows in [('extra-window-ram-gap',[(0,0x340000,1,1),(0x341000,0x8000000-0x341000,1,1)]),('extra-window-reserved-page',[(0,0x8000000,1,1),(0x340000,4096,2,1)]),('extra-window-nonvolatile-page',[(0,0x8000000,1,1),(0x340000,4096,1,3)])]:
+        result.append((label,*convert(*legacy_fixture(rows=rows,extended=True,command=b'low text'))))
+    for length in (len(base[1])-1,len(base[1])+1):
+        changed=list(base);changed[1]=(changed[1]+b'x')[:length];result.append((f'extra-root-size-{length}',*changed))
+    for length in (0,31,32,159):
+        changed=list(base);changed[2]=changed[2][:length];result.append((f'work-prefix-short-{length}',*changed))
+    low,extra,work=base;changed=bytearray(work);changed[32]=1
+    result.append(('busy-before-extra-shape',low,b'',bytes(changed)))
     return result
 
 
@@ -194,34 +265,36 @@ class Root:
             allocation_bytes=len(raw),before_hex=self.before.hex(),after_hex=raw.hex())
 
 
-def invoke(function,label,request,low,work):
-    roots=[Root(data) for data in (request,low,work)]
+def invoke(function,label,low,extra,work):
+    roots=[Root(data) for data in (low,extra,work)]
     intervals=sorted((r.allocation,r.allocation+len(r.before)) for r in roots)
     assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
-    expected,receipt,canonical=reference(request,low,work)
+    expected,receipt,canonical=reference(low,extra,work)
     args=[v for root in roots for v in (root.address,root.length)]
     actual=function(*args)
     assert actual==expected,(label,actual,expected)
-    assert roots[0].payload()==request and roots[1].payload()==low
-    changed=roots[2].payload()
+    assert roots[0].payload()==low and roots[1].payload()==extra
+    changed=roots[2].payload();assert changed[:32]==work[:32]
     if actual==0:
-        assert changed[:128]==receipt
-        assert changed[3768:3768+len(canonical)]==canonical
-        assert changed[6840+24:6840+24+len(canonical)]==canonical
-        rows=len(canonical)//24;module_count=struct.unpack_from('<Q',receipt,24)[0]
-        # Scratch bytes without a declared write remain their original bytes.
-        mutable=[(0,128),(128,160+struct.unpack_from('<Q',receipt,48)[0]),(3744,3768),
-            (3768,3768+len(canonical)),(6840,6840+24+len(canonical)),(9936,9952),
-            (9952,9952+32+16*(module_count+1)),(11024,11040),(11056,11152)]
-        metadata_count=struct.unpack_from('<Q',changed,11144)[0]
-        mutable.append((11168,11168+16*metadata_count))
-        permitted=bytearray(12288)
+        assert changed[32:160]==receipt
+        assert changed[3800:3800+len(canonical)]==canonical
+        assert changed[6896:6896+len(canonical)]==canonical
+        module_count=struct.unpack_from('<Q',receipt,24)[0]
+        mutable=[(32,160),(160,192+struct.unpack_from('<Q',receipt,48)[0]),(3776,3800),
+            (3800,3800+len(canonical)),(6872,6896+len(canonical)),(9968,9984),
+            (9984,9984+32+16*(module_count+1)),(11056,11072),(11088,11192)]
+        metadata_count=struct.unpack_from('<Q',changed,11176)[0]
+        mutable.append((11200,11200+16*metadata_count))
+        permitted=bytearray(16384)
         for a,b in mutable:permitted[a:b]=b'\1'*(b-a)
         assert all(before==after or permitted[i] for i,(before,after) in enumerate(zip(work,changed)))
-    elif len(work)==12288 and not any(work[:128]):assert changed[:128]==bytes(128)
-    if [len(request),len(low),len(work)]!=[32,1048576,12288] or any(work[:128]):assert changed==work
+    elif len(work)==16384 and not any(work[32:160]):assert changed[32:160]==bytes(128)
+    if len(low)!=1048576 or len(work)!=16384 or any(work[32:160]):assert changed==work
+    if len(work)==16384:
+        end=struct.unpack_from('<Q',work,24)[0]
+        if end<=0x3ff000 and len(extra)!=0x3ff000-end:assert changed==work
     return dict(label=label,expected=expected,actual=actual,abi_arguments=args,
-        receipt_hex=changed[:128].hex(),roots=[root.record() for root in roots],
+        request_prefix_hex=changed[:32].hex(),receipt_hex=changed[32:160].hex(),roots=[root.record() for root in roots],
         canonical_bytes=0 if canonical is None else len(canonical)),changed
 
 
@@ -231,7 +304,7 @@ def main():
         parser.add_argument('--'+name,type=Path,required=True)
     args=parser.parse_args();args.output=args.output.resolve();args.output.mkdir(parents=True,exist_ok=False)
     output=args.output
-    report=dict(schema='heptakernel.disk-boot-memory-host.v1',status='FAIL',native_calls=0,
+    report=dict(schema='heptakernel.disk-boot-memory-host.v2',status='FAIL',native_calls=0,
         accepted_calls=0,refusal_calls=0,replay_refusals=0,case_results=[],actual_loader_provenance=False,
         complete_raw_roots_guards_addresses=True,full_linux_acceptance='HOLD')
     try:
@@ -247,12 +320,12 @@ def main():
             host_process_virtual_addresses_only=True)
         build.write_json(output/'report.json',report)
         with gzip.open(output/'calls.jsonl.gz','wt',encoding='utf-8',compresslevel=6) as trace:
-            for label,req,low,work in cases():
-                row,after=invoke(fn,label,req,low,work);trace.write(json.dumps(row,sort_keys=True)+'\n')
+            for label,low,extra,work in cases():
+                row,after=invoke(fn,label,low,extra,work);trace.write(json.dumps(row,sort_keys=True)+'\n')
                 report['native_calls']+=1;report['case_results'].append(dict(label=label,result=row['actual']))
                 if row['actual']==0:
                     report['accepted_calls']+=1
-                    replay,_=invoke(fn,label+'-receipt-reuse',req,low,after)
+                    replay,_=invoke(fn,label+'-receipt-reuse',low,extra,after)
                     assert replay['actual']==(-16&MASK);trace.write(json.dumps(replay,sort_keys=True)+'\n')
                     report['native_calls']+=1;report['replay_refusals']+=1
                     report['case_results'].append(dict(label=replay['label'],result=replay['actual']))
@@ -263,7 +336,7 @@ def main():
             complete_loaded_text_unchanged=True,trace=build.identity(output/'calls.jsonl.gz'),
             exact_receipt_bytes=128*report['accepted_calls'],
             limitations=['host fixtures do not establish actual physical firmware provenance',
-                         'loader supplies initial stable/readable low metadata window',
+                         'loader supplies stable low metadata; entire extra window is E820-admitted before any high read',
                          'exclusive BSP static reservations; no generic allocator or release'])
     except BaseException as error:
         report['error']=repr(error);raise

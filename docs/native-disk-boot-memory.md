@@ -15,28 +15,36 @@ a separate target; its allocator exercise must not run inside this runtime.
 ## Native interface
 
 ```text
-native_disk_boot_memory(request: readbuf, lowmem: readbuf, work: mutbuf) -> u64
+native_disk_boot_memory(lowmem: readbuf, extra: readbuf, work: mutbuf) -> u64
 ```
 
 The machine-readable contract is
 [`disk-boot-memory-abi.json`](../compatibility/disk-boot-memory-abi.json).
-The three resident, disjoint roots have exact lengths 32, 1,048,576 and 12,288
-bytes. The first two roots are immutable during the call. The caller owns the
-work root exclusively and supplies a zero first 128 bytes.
+The v2 roots are physically disjoint: lowmem has 1,048,576 bytes, extra has
+`0x3ff000 - kernel_end` bytes, and work has 16,384 bytes. Both read roots remain
+immutable. The first 32 work bytes contain the immutable request below;
+work bytes `[32, 160)` must be zero and receive the 128-byte receipt. The
+caller owns work exclusively throughout the call.
 
-| Request offset | Little-endian `u64` value |
+| Offset inside work | Little-endian `u64` input |
 | --- | --- |
 | 0 | Multiboot loader EAX value |
 | 8 | Multiboot loader EBX physical address |
 | 16 | Linked kernel start, exactly `0x100000` |
 | 24 | Page-aligned linked kernel end, at most `0x3ff000` |
 
-The guest bootstrap supplies the actual incoming EAX and EBX. Its low-memory
-root represents physical `[0, 1 MiB)` through an identity mapping. The owner
-accepts metadata only inside `[0x1000, 0xa0000)` and checks the complete
-extent before each metadata read. The bootstrap and bootloader still have to
-provide readable, stable handoff memory. Numeric bounds and a view length do
-not establish physical provenance or prove a mapping is readable.
+The bootstrap records actual incoming EAX/EBX in work. Lowmem represents
+physical `[0, 1 MiB)` through an identity mapping; the information record and
+raw map must lie entirely inside `[0x1000, 0xa0000)`. Extra represents the
+separate physical interval `[kernel_end, 0x3ff000)`, ending before the DMA
+reservation and excluding the image that owns work. The HIA owner admits
+the complete extra interval as usable RAM before reading any byte from it.
+Module tables and referenced strings may occupy either supported window.
+
+The bootstrap and loader still supply stable readable metadata and correct
+physical-to-view mappings. Bounds alone do not establish that provenance.
+Extending the lowmem root across the image would alias mutable work and is
+not an acceptable substitute for the separate extra capability.
 
 Supported metadata includes the fixed 116-byte information record,
 variable-width memory-map records, an optional table of at most 64 modules,
@@ -62,6 +70,7 @@ by a buffer.
 | --- | --- | --- |
 | Loader and low-memory exclusion | `0x0` | `0x100000` |
 | Linked image, stacks, page tables and resident state | `0x100000` | Actual linked kernel end |
+| Additional immutable loader metadata | Actual linked kernel end | `0x3ff000` |
 | VirtIO DMA and boundary pages | `0x3ff000` | `0x40a000` |
 | Driver context and boundary pages | `0x4ff000` | `0x501000` |
 | 4 MiB disk snapshot and boundary pages | `0x7ff000` | `0xc01000` |
@@ -81,7 +90,7 @@ failure would not establish that device DMA had stopped.
 
 ## Receipt and refusal behavior
 
-On success, the first 128 work bytes contain 16 little-endian `u64` values:
+On success, work bytes `[32, 160)` contain 16 little-endian `u64` values:
 magic, version, canonical-row count, module count, information address, map
 address, map length, flags, kernel start/end, DMA start/end, context start/end
 and snapshot start/end. The exact constants and offsets are in the ABI file.
@@ -102,10 +111,11 @@ ordering guarantee.
 | `-EOPNOTSUPP` | Unsupported handoff flags, metadata placement or string |
 
 Return values retain their complete two's-complement `u64` representation.
-Bad root sizes preserve the entire work buffer. A nonzero byte in the receipt
-returns `-EBUSY` before low-memory reads and preserves work. Other refusals
-leave the receipt zero, but may change private scratch. The contract makes
-no whole-work rollback claim for those calls.
+Wrong lowmem or work lengths preserve the entire work buffer. A nonzero byte
+in the receipt returns `-EBUSY` before metadata reads and preserves work.
+Every call preserves the 32-byte input prefix. Other refusals leave the
+receipt zero but may change scratch, including refusal of an incorrect extra
+length. The contract makes no whole-work rollback claim for those calls.
 
 ## Compilation and graph admission
 
@@ -126,13 +136,33 @@ relocations, complete native text and executable load bytes. It does not
 claim a new 42-object native admission gate or a general mixed-profile
 linker.
 
-## Host qualification
+## V2 native host qualification
 
-The formal native host run passed 76 calls: 15 successful admissions, 46
+The revised native owner passes 105 calls: 23 accepted handoffs, 59 functional
+refusals and 23 receipt-reuse refusals. The accepted calls publish 2,944 exact
+receipt bytes. Qualification retains complete before/after lowmem, extra and
+work roots, their guards and actual host allocation addresses. All 78,659
+loaded native text bytes remain unchanged. The four-object graph still has
+seven ABI records and three `rel32` calls under the same locked compilers.
+
+The additional cases exercise high loader strings and module tables, empty
+and nonempty extra windows, RAM coverage of that complete window, bounds at
+the image/DMA boundary, and the immutable work-input prefix. Host buffers
+simulate physical addresses; these results do not by themselves establish
+actual loader register values or guest mapping provenance.
+
+## Retained v1 qualification
+
+The prior low-window-only v1 host run passed 76 calls: 15 successful admissions, 46
 functional refusals and 15 `-EBUSY` receipt-reuse refusals. The accepted calls
 published 1,920 independently expected receipt bytes. The run retained full
 before/after roots, 32-byte guards and host virtual addresses in its compressed
 trace. It verified that all 69,763 loaded native text bytes were unchanged.
+Those results remain historical evidence and do not qualify the revised v2
+interface. The first real QEMU boot supplied command-line and loader-name
+strings after the kernel image; v1 returned `-EOPNOTSUPP` before any device
+operation. The v2 extra view addresses that actual handoff without changing
+EBX, ignoring information flags or aliasing mutable work.
 
 Accepted cases include ordinary and extended map records, unordered RAM
 fragments, supported disabled rows, kernel and metadata boundaries, retained
@@ -140,6 +170,8 @@ module intervals, maximum supported metadata counts and bounded strings.
 Refusals cover root geometry, unsupported metadata, incomplete maps,
 insufficient RAM, reserved boundary pages and module collisions. These are
 local functional qualifications of the admission contract.
+
+## Reproduce the current contract
 
 ```sh
 make test-native-disk-boot-memory \
