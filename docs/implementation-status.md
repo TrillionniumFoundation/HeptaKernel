@@ -6,6 +6,49 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 11 native ext2 storage path
+
+The [read-only ext2 parser](ext2-readonly.md) uses the unchanged borrowed-view
+compiler and allocates no memory. It admits revision 0/1, 1/2/4 KiB blocks,
+multiple inode groups, direct/single-indirect file mappings and sparse holes.
+Complete mapping preflight precedes output writes. Its final 476-call host
+campaign compares 378,272 file bytes and 2,256 metadata bytes across four real
+filesystems, with seven protected-page probes. The large-file feature threshold
+is checked at 2 GiB, including a zero high size word.
+
+The [native sector snapshot owner](native-virtio-snapshot.md) moves initialization,
+submission, polling and payload copying into HIA. The [actual disk composition](native-ext2-virtio.md)
+passes six PC/Q35 guests across all three block sizes: 49,152 completed native
+reads, 48 parser calls, and 25,165,824 bytes each of complete backing-disk and
+resident-snapshot comparisons. Independent file contents are created after
+the guest executable is frozen, and both native objects remain byte-identical
+in the linked images. Boot and observation still use assembly.
+
+Six additional device controls qualify nonzero source sectors, the maximum
+8 MiB snapshot, and post-initialization capacity refusal. They complete 32,802
+reads and preserve all 768 boundary-canary bytes. The refusal pair shows zero
+submissions, completions and polls; the maximum-size pair crosses 16 queue
+position wraps each. Timeout recovery remains unqualified.
+
+This changes the `fs/ext2` source family from `NOT_IMPLEMENTED` to `IN_PROGRESS`.
+It adds no complete Linux syscall or whole-system gate. Resident-image ownership,
+VFS attachment, general executable loading, writeback/recovery and default-boot adoption
+remain separate requirements. The [retained package](../validation/native-ext2-readonly-20261211/)
+distinguishes all three runtime campaigns and the scalar admission checks.
+
+The subsequent [disk ELF execution composition](native-ext2-exec.md) passes
+four actual CPL3 executions and two exact native ELF-format refusals on PC/Q35.
+Seven native objects perform disk snapshotting, ext2 reads, original ELF
+validation/page planning/filling, initial-stack construction and IRET. Both
+boot variants are frozen before six independent executable files are created.
+All 26,112 file bytes, prepared/final user pages, hardware frames and 25,165,824
+snapshot bytes match independent expectations. Native helper bodies remain
+unchanged under the explicit borrowed-view export adapter. Assembly still owns
+bounded placement, page-table/TSS setup and observation. The actual disk source
+closes that bounded loader seam, while VFS execve, process replacement and
+default-boot adoption remain open. [Complete execution evidence](../validation/native-ext2-exec-20261211/)
+retains all 557 artifacts with the initial/final disk manifests distinguished.
+
 ## December 10 native user-copy integration
 
 The separately locked [native supervisor copier](native-usercopy.md) executes

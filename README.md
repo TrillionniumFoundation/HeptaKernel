@@ -386,6 +386,26 @@ disk; all 15,360 read bytes and complete post-guest disk comparisons pass.
 The explicit writeback backend retains flush handling. Clean restart visibility
 and observed FLUSH completion do not establish crash or physical durability.
 
+The [native HIA ext2 reader and disk composition](docs/native-ext2-virtio.md)
+now resolve absolute paths, return metadata and read direct/single-indirect
+regular-file data, including sparse holes, from real ext2 images. The corrected
+parser passes 476 native host calls. Six PC/Q35 guests across 1/2/4 KiB blocks
+complete 49,152 sector reads entirely through HIA and 48 native filesystem calls;
+all complete disk and resident-image bytes agree. Six further device controls
+qualify nonzero subranges, the 8 MiB maximum snapshot and capacity refusals with
+checked adjacent canaries. This is an eager read-only image under one exclusive
+owner. VFS syscall attachment, writable filesystems, recovery and default boot
+remain separate work; full Linux acceptance remains **HOLD**.
+
+The subsequent [disk ELF execution composition](docs/native-ext2-exec.md)
+loads `/bin/init` from independently created ext2 disks and reaches real CPL3
+through native HIA ELF validation, page planning/filling, stack construction
+and IRET. Four PC/Q35 executions compare disk-dependent CPU results and complete
+user pages; two invalid-format cases refuse before user entry. Seven native
+objects are bound into both boot formats. This bounded two-segment layout
+retains assembly boot/page-table/observation glue and does not implement the
+VFS `execve` syscall or general process ownership.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
@@ -440,6 +460,9 @@ directory options:
 | --- | --- |
 | `test-native-virtio-blk-legacy` | [Native legacy virtio block I/O](docs/native-virtio-blk-legacy.md), [retained local evidence](validation/native-virtio-blk-legacy-20261210/README.md) |
 | `test-native-virtio-blk-flush` | [Native FLUSH and clean restart](docs/native-virtio-blk-flush.md), [retained local evidence](validation/native-virtio-blk-flush-20261210/README.md) |
+| `test-native-ext2-readonly` | [Native ext2 parser and exact buffer contract](docs/ext2-readonly.md) |
+| `test-native-ext2-virtio` | [Actual native disk-to-filesystem reads](docs/native-ext2-virtio.md), [retained local evidence](validation/native-ext2-readonly-20261211/README.md) |
+| `test-native-ext2-exec` | [Actual ext2 ELF loading and CPL3 entry](docs/native-ext2-exec.md), [retained local evidence](validation/native-ext2-exec-20261211/README.md) |
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |
