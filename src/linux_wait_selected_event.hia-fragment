@@ -1,0 +1,43 @@
+fn linux_wait4_selected_event(pid:u32,options:u32,kind:u64,payload:u64,core:u64) -> (u64) effects(trap) entry(start)
+block start(pid:u32,options:u32,kind:u64,payload:u64,core:u64)
+  plan:u64 = call(pid,options) {"function":"linux_wait4_preflight"}
+  answer:u64 = call(plan,kind,payload,core) {"function":"wait_event_after_admission"}
+  ret(answer)
+end
+fn linux_waitid_selected_event(which:u32,id:u32,options:u32,kind:u64,payload:u64,core:u64) -> (u64) effects(trap) entry(start)
+block start(which:u32,id:u32,options:u32,kind:u64,payload:u64,core:u64)
+  plan:u64 = call(which,id,options) {"function":"linux_waitid_preflight"}
+  answer:u64 = call(plan,kind,payload,core) {"function":"wait_event_after_admission"}
+  ret(answer)
+end
+fn wait_event_after_admission(plan:u64,kind:u64,payload:u64,core:u64) -> (u64) effects(trap) entry(start)
+block start(plan:u64,kind:u64,payload:u64,core:u64)
+  top:u64 = const() {"value":9223372036854775808}
+  rejected:bool = compare.ge(plan,top)
+  branch rejected return_plan(plan) validate_event(plan,kind,payload,core)
+block return_plan(rplan:u64)
+  ret(rplan)
+block validate_event(vplan:u64,vkind:u64,vpayload:u64,vcore:u64)
+  event:u64 = call(vkind,vpayload,vcore) {"function":"linux_child_wait_status"}
+  bad:u64 = const() {"value":18446744073709551615}
+  malformed:bool = compare.eq(event,bad)
+  branch malformed invalid() requires_event(vplan,vkind,event)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block requires_event(eplan:u64,ekind:u64,v:u64)
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  is_stop:bool = compare.eq(ekind,three)
+  is_continue:bool = compare.eq(ekind,four)
+  wstop:u64 = const() {"value":2}
+  wexit:u64 = const() {"value":4}
+  wcontinued:u64 = const() {"value":8}
+  t:u64 = select(is_stop,wstop,wexit)
+  needed:u64 = select(is_continue,wcontinued,t)
+  match:u64 = bit.and(eplan,needed)
+  not_selected:u64 = const() {"value":0}
+  selected:bool = compare.ne(match,not_selected)
+  output:u64 = select(selected,v,not_selected)
+  ret(output)
+end
