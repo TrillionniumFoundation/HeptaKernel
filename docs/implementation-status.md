@@ -6,6 +6,49 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 10 native user-copy integration
+
+The separately locked [native supervisor copier](native-usercopy.md) executes
+bounded transfer and precise CPL0 page-fault recovery in HIA-generated code.
+Its final PC/Q35 campaign records 74 runs, 30 recovered hardware faults and
+four subsequent resident-copy checks. The separate result/register observer
+campaign contains eight runs. The contract retains a fixed two-page user
+window, one BSP and explicit resident-buffer ownership.
+
+The [first VFS composition](native-usercopy-vfs.md) connects actual copy
+results to the existing admission/stage/commit providers. Its 52 runs record
+38 copy calls, 38 commit calls and 22 recovered faults. The subsequent
+[native HIA coordinator](native-vfs-usercopy-coordinator.md) moves admission,
+checked stage-prefix borrowing, copying, prefix publication and commit from
+assembly into HIA. Its separate 52-run campaign records 52 coordinator calls
+and 22 recovered faults, comparing all 21,448 request/stage/state/user bytes
+per run. These are successive compositions, not disjoint syscall coverage.
+
+The coordinator uses a distinct privileged-view contract. Four native compiler
+executables are identical, and six ordinary provider objects retain their
+exact previous bytes. The ordinary gate still refuses privileged objects;
+the sealed graph has a separate explicit observer. This does not establish
+a general native privileged-object linker. The coordinator is a CPL0 callable
+function with DF and IF clear; generic SYSCALL integration, process/SMP
+ownership and whole-kernel acceptance remain separate obligations.
+
+The next [positive CPL3 composition](native-vfs-usercopy-syscall.md) now
+connects the unchanged coordinator to the separately qualified native capture,
+frame-adaptation and return objects. Six cases on PC/Q35 execute 12 guests,
+36 actual SYSCALL entries/returns, 24 coordinator calls and 12 full-u64
+unsupported-call replies. Complete roots and captured/returned frames match;
+there are no data-copy page faults in this campaign. Assembly retains a small
+callback router, boot, stimulus and observation. This separate fixture leaves
+the default kernel boot path unchanged; syscall-time fault recovery and
+generic task ownership remain outside its scope.
+
+The [coordinator workflow](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/48700492826)
+passed every step at commit `2d5220a607f6582c22f05b5e0c32a69fb5e2cd66`.
+The [reference lifetime repair](../validation/ci-reference-lifetime-20261210/)
+separately preserves parent-owned shmem paths across child close_range and
+exec. Its two ordinary host executions pass. The retained CI host numeric
+profile discrepancy remains open. No complete Linux gate is closed.
+
 The [fresh pinned-source and whole-target audit](../validation/full-target-inventory-audit-20261208/)
 reconstructs the original Linux Git tree and retains complete before/after
 acceptance outputs. Its canonical Kconfig repair restores 85 numeric-leading

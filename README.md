@@ -349,6 +349,16 @@ providers or their native gate. All 52 PC/Q35 coordinator runs pass with 22
 recovered faults. This remains a bounded CPL0 call over exclusive resident
 roots; general syscall entry and task-owned memory remain open.
 
+The [positive CPL3 syscall composition](docs/native-vfs-usercopy-syscall.md)
+connects that unchanged coordinator to the qualified native SYSCALL capture,
+frame adapter and user return. Six cases on PC/Q35 pass 36 actual entries and
+returns, 24 coordinator calls and 12 full-width `-ENOSYS` replies. Every call
+compares all 21,448 root bytes and the complete captured and returned integer
+frames. This separate qualification fixture retains a small assembly callback
+router and does not replace the default boot path. Syscall-time fault recovery,
+general process ownership and the complete Linux read/write obligations remain
+open.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
