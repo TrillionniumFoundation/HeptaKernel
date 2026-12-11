@@ -49,6 +49,21 @@ closes that bounded loader seam, while VFS execve, process replacement and
 default-boot adoption remain open. [Complete execution evidence](../validation/native-ext2-exec-20261211/)
 retains all 557 artifacts with the initial/final disk manifests distinguished.
 
+The [native ext2-to-canonical importer](ext2-vfs-import.md) subsequently closes
+the bounded disk-derived resident-VFS initialization seam. It requires an
+entirely zero unpublished 9,024-byte destination and two distinct ext2 files,
+each at most 4,096 bytes. Both complete data mappings pass before publication.
+Four real host filesystem geometries pass 476 native calls: 184 importer and
+292 unchanged descriptor-owner calls. Six PC/Q35 guests then pass 82 direct
+native operations over actual virtio snapshots, including shared cursors,
+EOF, close/reuse and an exact second-file refusal with zero publication.
+Every pre/post request, user, reply and canonical byte is compared, with
+physical interval, paging, native call and loaded-code checks. These private
+resident copies retain the original RAM write semantics. General mount
+routing, a per-read ext2 backend, persistence, new syscall/CPL3 composition,
+process ownership and default boot remain open. Both original campaigns are
+retained in [the VFS evidence capsule](../validation/native-ext2-vfs-20261211/).
+
 ## December 10 native user-copy integration
 
 The separately locked [native supervisor copier](native-usercopy.md) executes

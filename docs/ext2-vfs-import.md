@@ -160,6 +160,51 @@ invocations with an empty PATH. Runtime qualification is supplied separately
 by the real-image host and virtio guest campaigns; compile success alone is
 not evidence that open/read/seek/close executed.
 
+## Runtime qualification
+
+The [retained host and guest evidence](../validation/native-ext2-vfs-20261211/)
+uses fresh ordinary ext2 images created only after the native code is frozen.
+The host checks four filesystem geometries across revision 0/1, block sizes
+1/2/4 KiB, and inode sizes 128/256. It executes 476 native calls: 184 importer
+calls and 292 calls to the original open, read, pread, seek and lifecycle
+owners. The 204 expected refusals include oversized files, missing second
+files, duplicate inode identity, nonzero initialization targets and ordinary
+closed/full descriptor conditions. Complete canonical and output bytes are
+compared after every call, with immutable inputs and surrounding guards.
+All six native object texts match their repeated compilations, shared
+libraries and actual loaded code.
+
+The guest campaign reads six actual 4 MiB virtio disks. PC and Q35 each
+execute positive cases at 1 KiB and 4 KiB block sizes, plus a missing-second-file
+refusal. The four positive cases each perform 20 operations; the refusal pair
+each performs one importer call. These are direct CPL0 calls to the importer
+and four unchanged owners. The open/read result is sign-extended from u32;
+scalar/lifecycle status and full-width reply values remain distinct.
+
+| Guest observation | Total |
+| --- | ---: |
+| Import / open / read / seek / lifecycle calls | 10 / 12 / 32 / 8 / 20 |
+| Native snapshot calls / completed sector reads | 6 / 49,152 |
+| Complete pre/post canonical-state bytes | 1,479,936 |
+| Complete pre/post user bytes | 671,744 |
+| Complete reply / request-storage bytes | 15,744 / 36,736 |
+| Full disk bytes / native snapshot bytes | 25,165,824 / 25,165,824 |
+
+ELF64 and converted ELF32 images bind every native text byte and actual call.
+Runtime observations include CR3, paging pages, full physical separation,
+register/stack preservation, IF/DF and all operand-root and stack guards.
+All 756 qualified guest artifacts are retained and rehashed. These runs
+establish no new CPL3 or SYSCALL path; the earlier ext2 ELF execution campaign
+remains separate.
+
+Use `make test-native-ext2-vfs-import test-native-ext2-vfs` after reproducing
+the unchanged locked compilers. Set `HEPTA_LINK_VIEWS_COMPILER_DIR`,
+`HEPTA_LINK_SUBVIEWS_COMPILER_DIR`, `HEPTA_KERNEL_COMPILER_DIR`, `QEMU` and
+`QEMU_BINARY` to the qualified local paths. The output variables are
+`NATIVE_EXT2_VFS_IMPORT_OUTPUT` and `NATIVE_EXT2_VFS_OUTPUT`; each output
+directory must be new. The dedicated native-ext2 workflow reproduces these
+compilers and both campaigns alongside the storage and ELF checks.
+
 ## Remaining boundaries
 
 The importer does not preserve a general filesystem namespace, ownership,

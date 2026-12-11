@@ -406,6 +406,17 @@ objects are bound into both boot formats. This bounded two-segment layout
 retains assembly boot/page-table/observation glue and does not implement the
 VFS `execve` syscall or general process ownership.
 
+The [native ext2 VFS importer](docs/ext2-vfs-import.md) now initializes the
+existing canonical descriptor graph from two real disk files. The host
+campaign passes 476 native calls, including 292 calls to unchanged VFS owners.
+Six actual PC/Q35 guests add 82 import/open/read/seek/dup/close operations and
+49,152 native sector reads, with complete state and output comparisons. These
+are private resident copies, each bounded to 4,096 bytes; the guest operations
+run directly at CPL0. Mount routing, per-read ext2 access, persistent writes,
+process syscall integration and default boot remain open. The
+[full evidence](validation/native-ext2-vfs-20261211/README.md) preserves both
+campaigns and the full Linux **HOLD** result.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
@@ -463,6 +474,8 @@ directory options:
 | `test-native-ext2-readonly` | [Native ext2 parser and exact buffer contract](docs/ext2-readonly.md) |
 | `test-native-ext2-virtio` | [Actual native disk-to-filesystem reads](docs/native-ext2-virtio.md), [retained local evidence](validation/native-ext2-readonly-20261211/README.md) |
 | `test-native-ext2-exec` | [Actual ext2 ELF loading and CPL3 entry](docs/native-ext2-exec.md), [retained local evidence](validation/native-ext2-exec-20261211/README.md) |
+| `test-native-ext2-vfs-import` | [Native import and unchanged descriptor-owner host semantics](docs/ext2-vfs-import.md) |
+| `test-native-ext2-vfs` | [Actual virtio-to-resident-VFS qualification](validation/native-ext2-vfs-20261211/README.md) |
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |
