@@ -6,7 +6,32 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## December 11 native ext2 storage path
+## December 11 complete ext2 regular-file pointer trees
+
+The [full-tree reader](ext2-indirect.md) supports all direct, single, double and
+triple regular-file mappings. Only the mapper and range preflight changed;
+17 other parser bodies remain identical. Every selected nonzero metadata/data
+block receives existing range/allocation checks, zero subtrees produce zeros,
+and complete preflight still precedes publication. The resident importer
+contains the complete current parser body.
+
+The final source-bound host campaigns pass 198 new full-tree calls plus 476
+existing parser and 476 resident-VFS calls. The new device campaign passes six
+PC/Q35 × 1/2/4 KiB boots and 396 parser calls, comparing 6,730,032 returned bytes.
+Existing read, disk-ELF and resident-VFS cohorts pass another 18 boots. Across
+the four guest cohorts, 196,608 native sector reads and 100,663,296 bytes each
+of backing disks and native snapshots are checked. All seven raw campaigns
+are retained in [the capsule](../validation/native-ext2-indirect-20261211/README.md).
+
+The 4 KiB high-end sparse cases qualify raw format capacity, not Linux's
+distinct 2,196,873,666,560-byte `s_maxbytes` policy. The one-MiB read, one-GiB
+physical-image, direct/single-directory and two-4-KiB-inode VFS bounds remain.
+The new higher-tier guest invokes the reader directly at CPL0; mounted
+namespaces, syscall-time disk ownership, persistent writes, general process
+semantics and default boot remain separate work. No full Linux obligation
+changes to a completed state.
+
+## December 11 initial native ext2 storage path
 
 The [read-only ext2 parser](ext2-readonly.md) uses the unchanged borrowed-view
 compiler and allocates no memory. It admits revision 0/1, 1/2/4 KiB blocks,

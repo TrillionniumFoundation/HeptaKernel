@@ -386,8 +386,8 @@ disk; all 15,360 read bytes and complete post-guest disk comparisons pass.
 The explicit writeback backend retains flush handling. Clean restart visibility
 and observed FLUSH completion do not establish crash or physical durability.
 
-The [native HIA ext2 reader and disk composition](docs/native-ext2-virtio.md)
-now resolve absolute paths, return metadata and read direct/single-indirect
+The initial [native HIA ext2 reader and disk composition](docs/native-ext2-virtio.md)
+resolve absolute paths, return metadata and read direct/single-indirect
 regular-file data, including sparse holes, from real ext2 images. The corrected
 parser passes 476 native host calls. Six PC/Q35 guests across 1/2/4 KiB blocks
 complete 49,152 sector reads entirely through HIA and 48 native filesystem calls;
@@ -416,6 +416,16 @@ run directly at CPL0. Mount routing, per-read ext2 access, persistent writes,
 process syscall integration and default boot remain open. The
 [full evidence](validation/native-ext2-vfs-20261211/README.md) preserves both
 campaigns and the full Linux **HOLD** result.
+
+The subsequent [complete regular-file pointer-tree extension](docs/ext2-indirect.md)
+adds double- and triple-indirect reads in HIA. The final source passes 198 new
+host calls and six new actual device boots with 396 parser calls. Coupled
+regressions pass another 952 host calls and 18 device boots, including actual
+disk ELF execution and the resident-VFS owner chain. Raw tree capacity is
+recorded separately from Linux's smaller 4 KiB maximum-file-size policy.
+The [source-bound capsule](validation/native-ext2-indirect-20261211/README.md)
+retains all seven campaigns; directory, physical-image and resident-VFS limits
+remain explicit. Full Linux acceptance remains **HOLD**.
 
 ## Build and verify
 
@@ -476,6 +486,8 @@ directory options:
 | `test-native-ext2-exec` | [Actual ext2 ELF loading and CPL3 entry](docs/native-ext2-exec.md), [retained local evidence](validation/native-ext2-exec-20261211/README.md) |
 | `test-native-ext2-vfs-import` | [Native import and unchanged descriptor-owner host semantics](docs/ext2-vfs-import.md) |
 | `test-native-ext2-vfs` | [Actual virtio-to-resident-VFS qualification](validation/native-ext2-vfs-20261211/README.md) |
+| `test-native-ext2-indirect` | [Complete pointer trees against an independent host span reader](docs/ext2-indirect.md) |
+| `test-native-ext2-indirect-virtio` | [Actual full-tree native device reads](validation/native-ext2-indirect-20261211/README.md) |
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |

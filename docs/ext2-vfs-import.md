@@ -162,6 +162,13 @@ not evidence that open/read/seek/close executed.
 
 ## Runtime qualification
 
+The later [complete pointer-tree increment](ext2-indirect.md) synchronizes this
+module with the current parser and reruns both import/owner campaigns against
+the new exact source hashes. Those fresh reports are retained in
+[the indirect-tree capsule](../validation/native-ext2-indirect-20261211/README.md).
+The importer still enforces two 4,096-byte resident inode capacities; the
+larger parser mapping range does not enlarge its VFS storage contract.
+
 The [retained host and guest evidence](../validation/native-ext2-vfs-20261211/)
 uses fresh ordinary ext2 images created only after the native code is frozen.
 The host checks four filesystem geometries across revision 0/1, block sizes
