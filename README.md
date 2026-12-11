@@ -335,8 +335,11 @@ full interrupted-register/flags checks, unchanged GS and four subsequent
 resident-copy checks. It confines user access to an owned two-page window and
 requires resident, physically disjoint kernel resources and a single-BSP
 context. Its ordinary caller-clobber interface is separate from the handler's
-full interrupted-frame preservation. General process ownership, VFS composition
-and the full Linux obligations remain open.
+full interrupted-frame preservation. Its [resident VFS composition](docs/native-usercopy-vfs.md)
+now passes 52 PC/Q35 runs with 38 copy/commit calls and 22 recovered faults,
+using actual prefixes for file publication. That composition retains an
+assembly call coordinator. General process ownership, native syscall
+coordination and the full Linux obligations remain open.
 
 ## Build and verify
 

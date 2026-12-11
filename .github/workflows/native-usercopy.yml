@@ -1,4 +1,4 @@
-name: Native HIA supervisor user-copy fault recovery
+name: Native HIA supervisor user-copy and VFS composition
 
 on:
   workflow_dispatch:
@@ -7,50 +7,18 @@ on:
     paths:
       - .github/workflows/native-usercopy.yml
       - Makefile
-      - compatibility/hia-kernel-toolchain-lock.json
-      - compatibility/hia-kernel-rf-toolchain-lock.json
-      - compatibility/hia-syscall-capture-toolchain-lock.json
-      - compatibility/hia-user-frame-toolchain-lock.json
-      - compatibility/hia-usercopy-toolchain-lock.json
-      - src/x86_native_usercopy.hepta
-      - tools/bootstrap_hia_kernel.py
-      - tools/bootstrap_hia_usercopy.py
-      - tools/hia_usercopy_overlay.py
-      - tools/hia_kernel_rf_overlay.py
-      - tools/hia_syscall_capture_overlay.py
-      - tools/hia_user_frame_overlay.py
-      - tools/usercopy.mk
-      - tests/test_x86_usercopy.py
-      - tests/test_x86_usercopy_controls.py
-      - tests/build_usercopy_compiler_control.py
-      - tests/test_guest_native_syscall_setup.py
-      - tests/test_x86_pf_user.py
-      - tests/fixtures/x86_usercopy.S
-      - tests/fixtures/x86_usercopy.ld
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
   pull_request:
     paths:
       - .github/workflows/native-usercopy.yml
       - Makefile
-      - compatibility/hia-kernel-toolchain-lock.json
-      - compatibility/hia-kernel-rf-toolchain-lock.json
-      - compatibility/hia-syscall-capture-toolchain-lock.json
-      - compatibility/hia-user-frame-toolchain-lock.json
-      - compatibility/hia-usercopy-toolchain-lock.json
-      - src/x86_native_usercopy.hepta
-      - tools/bootstrap_hia_kernel.py
-      - tools/bootstrap_hia_usercopy.py
-      - tools/hia_usercopy_overlay.py
-      - tools/hia_kernel_rf_overlay.py
-      - tools/hia_syscall_capture_overlay.py
-      - tools/hia_user_frame_overlay.py
-      - tools/usercopy.mk
-      - tests/test_x86_usercopy.py
-      - tests/test_x86_usercopy_controls.py
-      - tests/build_usercopy_compiler_control.py
-      - tests/test_guest_native_syscall_setup.py
-      - tests/test_x86_pf_user.py
-      - tests/fixtures/x86_usercopy.S
-      - tests/fixtures/x86_usercopy.ld
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
 
 permissions:
   contents: read
@@ -59,7 +27,7 @@ jobs:
   native-usercopy:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Install the qualified emulator and build tools
         run: |
@@ -81,10 +49,17 @@ jobs:
           ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
           path: .upstream/hepta-kernel
           persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
       - name: Record source and emulator identities
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
           mkdir -p build/usercopy-environment
           qemu-system-x86_64 --version > build/usercopy-environment/qemu-version.txt
           sha256sum /usr/bin/qemu-system-x86_64 > build/usercopy-environment/qemu-sha256.txt
@@ -99,6 +74,20 @@ jobs:
       - name: Check the result and register observers
         run: |
           make test-native-usercopy-controls HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 NATIVE_USERCOPY_CONTROLS_OUTPUT=build/usercopy-controls
+      - name: Reproduce the ordinary VFS compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/base-kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/base-kernel-compiler --output build/link-subviews-compiler
+      - name: Execute native read and write composition on PC and Q35
+        run: |
+          make test-native-usercopy-vfs \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_USERCOPY_VFS_OUTPUT=build/usercopy-vfs-guest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -108,6 +97,10 @@ jobs:
             build/usercopy-compiler/
             build/usercopy-guest/
             build/usercopy-controls/
+            build/usercopy-vfs-guest/
+            build/core-compiler/bootstrap-report.json
+            build/link-views-compiler/
+            build/link-subviews-compiler/
             build/base-kernel-compiler/kernel-bootstrap-report.json
             build/base-kernel-compiler/report.json
           if-no-files-found: error

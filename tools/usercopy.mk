@@ -3,8 +3,9 @@ HEPTA_USERCOPY_UPSTREAM_ROOT ?= .upstream/hepta-kernel
 HEPTA_USERCOPY_COMPILER_DIR ?= .toolchain/usercopy-compiler
 NATIVE_USERCOPY_OUTPUT ?= build/native-usercopy
 NATIVE_USERCOPY_CONTROLS_OUTPUT ?= build/native-usercopy-controls
+NATIVE_USERCOPY_VFS_OUTPUT ?= build/native-usercopy-vfs
 
-.PHONY: bootstrap-hia-usercopy test-native-usercopy test-native-usercopy-controls
+.PHONY: bootstrap-hia-usercopy test-native-usercopy test-native-usercopy-controls test-native-usercopy-vfs
 
 bootstrap-hia-usercopy:
 	$(PYTHON) -B tools/bootstrap_hia_usercopy.py \
@@ -24,3 +25,12 @@ test-native-usercopy-controls:
 	  --compiler-dir "$(HEPTA_USERCOPY_COMPILER_DIR)" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(NATIVE_USERCOPY_CONTROLS_OUTPUT)"
+
+test-native-usercopy-vfs:
+	$(PYTHON) -B tests/test_x86_usercopy_vfs.py \
+	  --compiler-dir "$(HEPTA_USERCOPY_COMPILER_DIR)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --subviews-compiler-dir "$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)" \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(NATIVE_USERCOPY_VFS_OUTPUT)"

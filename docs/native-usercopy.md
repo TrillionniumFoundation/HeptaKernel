@@ -144,7 +144,8 @@ independently reread manifests for both campaigns.
 Bootstrap and observation remain explicitly non-HIA fixture code. The ordinary
 borrowed-view linker does not certify this privileged object; it has separate
 compiler and execution qualification. Existing read-stage/write-commit
-modules consume a prefix at request offset 128. Their next composition must
-obtain it from actual copying, run admission before user access, preserve the
-request and publish state once. General ownership and complete read/write
-syscall obligations remain open.
+modules consume a prefix at request offset 128. The subsequently qualified
+[resident VFS composition](native-usercopy-vfs.md) obtains that prefix from
+actual copying after admission, preserving the request and publishing through
+the existing native providers. Its call coordinator remains assembly. General
+ownership and complete read/write syscall obligations remain open.
