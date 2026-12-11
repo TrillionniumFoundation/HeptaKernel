@@ -1,0 +1,3899 @@
+{
+  "schema": "heptakernel.native-ext2-vfs-resident-bridge-independent-review.v1",
+  "status": "PASS",
+  "date": "2026-12-11",
+  "reviewer": "elf_exec_review",
+  "blocking_correctness_gaps": [],
+  "reviewed_checkout": "/tmp/heptakernel-0f3b5940cc10",
+  "reviewed_reports": {
+    "host": {
+      "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/report.json",
+      "sha256": "c1a81e6a02458e624a66654b2a90916fe56cca76dd578745867e4cfda0035a85"
+    },
+    "guest": {
+      "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/report.json",
+      "sha256": "81f717df47b909918a4849c31720d0447c30bbe7efa4540de7ab3fdff0189184"
+    },
+    "guest_artifact_manifest": {
+      "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/artifact-manifest.json",
+      "sha256": "506c27a3c28b667a808071b6b6fc3bbe4e1fd4004e1a68aec0be053ae44d3b95",
+      "files": 2156
+    }
+  },
+  "scope": {
+    "reviewed_existing_ordinary_functional_evidence_only": true,
+    "existing_source_raw_artifacts_and_refs_modified": false,
+    "additional_vm_or_provider_calls_performed": false,
+    "mapped_existing_host_shared_text_without_invoking_exports": true,
+    "output_files_created": [
+      "validation/native-ext2-vfs-bridge-20261211/independent-review.json",
+      "validation/native-ext2-vfs-bridge-20261211/independent-review.md"
+    ],
+    "full_linux_acceptance": "HOLD"
+  },
+  "frozen_new_source_sha256": {
+    "compatibility/x86-vfs-resident-bridge-abi.json": "2c9e3147d1558cc2ed575d655545cf4ce9e15f6eddc6d481302879648001284e",
+    "src/x86_vfs_resident_bridge.hepta": "f51b9819262260a5b63b380f8252b780c89ac3575ae899b6d0cee50b10d7616f",
+    "tests/ext2_vfs_bridge_build_support.py": "9779bba215fdb2c2b069f9b8b42f5bbe80077edee3f0f238c17019cb4942f380",
+    "tests/ext2_vfs_bridge_guest_support.py": "a9eb8c3113eb8936f25dcf1ecef6d616bf6c4df08fdce64b0d058bab1497ad9a",
+    "tests/fixtures/x86_ext2_vfs_bridge.S": "84fe5800c5a4f7f39bf0941c641848bfd12ff26df4be77501760b8a5c360ea0d",
+    "tests/test_x86_ext2_vfs_bridge.py": "3d1a8e709b7654c67e67f499fac521fec22b175ef8428dd9a72dae20a3c303dd",
+    "tests/test_ext2_vfs_bridge.py": "70bf2a1c3a5caacca08ea4302cb6fb74becce2ef331a0dda3a2c7cc4845a4c82"
+  },
+  "frozen_baseline_source_sha256": {
+    "tests/ext2_vfs_syscall_build_support.py": "d65d873b49e24397c4d0aa14a198143cc626f576e9a364faac288243c498f39b",
+    "tests/ext2_vfs_syscall_guest_support.py": "3bf64e5702465fceb47cd8bca323fd0d206959035f9a239316c20b855aba0e44",
+    "tests/fixtures/x86_ext2_vfs_syscall.S": "423eb80ccfa16d8278f18c79c67ead1d4f91d0be7da6686dada7774e6a58a1aa",
+    "tests/test_x86_ext2_vfs_syscall.py": "6f038dcfeb74338f1a0951b6097d7f3af6b026fa326325829994654e0fb51ee9"
+  },
+  "methods": [
+    "Read the bridge and ABI, build helper, host runner, assembly, guest observer and runner; compare new composition with the frozen syscall baseline without changing either.",
+    "Use an independent Python standard-library ext2 decoder, ELF32/ELF64 decoder and FD/OFD/inode model. No project expected_calls/model_result/observe/helper model was imported; expected_* trace fields were ignored.",
+    "Resolve actual ext2 directory/inode/block data, check allocation admission and sparse zero blocks, and compare disk contents with retained debugfs dumps and authored bytes after the recorded sparse punch.",
+    "Replay all 110 host records and all six guest traces, deriving complete context, saved register input, packet normalization, private reply bytes, user bytes, canonical graph and full-u64 return values.",
+    "Resolve each native export to a common object base, apply only declared R_X86_64_PLT32 CALL relocations and compare every native text byte to linked/loaded bytes. Re-read all guest manifest artifacts, source snapshots, compiler profiles and tool hashes.",
+    "Decode all observed page-table entries, walk every outer physical region and external bridge root, compare actual CR3/control state, raw captured and returned frames, user result pages, complete DMA rings/buffers, snapshot and immutable disk.",
+    "Verify boot-image freeze precedes all six fresh disk creation/authorship times and actual QEMU blockdev/kernel arguments identify retained images. Independently parse QEMU completion events."
+  ],
+  "bridge_contract": {
+    "source_sha256": "f51b9819262260a5b63b380f8252b780c89ac3575ae899b6d0cee50b10d7616f",
+    "abi_sha256": "2c9e3147d1558cc2ed575d655545cf4ce9e15f6eddc6d481302879648001284e",
+    "profile": "hepta.hia.program.disjoint.v1",
+    "exact_external_roots": [
+      {
+        "name": "saved",
+        "kind": "readbuf",
+        "bytes": 128
+      },
+      {
+        "name": "user",
+        "kind": "mutbuf",
+        "bytes": 4096
+      },
+      {
+        "name": "context",
+        "kind": "mutbuf",
+        "bytes": 13536
+      }
+    ],
+    "context_regions": [
+      {
+        "name": "namespace",
+        "offset": 0,
+        "bytes": 96,
+        "preserved": true
+      },
+      {
+        "name": "packet",
+        "offset": 96,
+        "bytes": 224,
+        "private_scratch": true
+      },
+      {
+        "name": "arena",
+        "offset": 320,
+        "bytes": 4192,
+        "user_prefix_bytes": 4096,
+        "private_reply_bytes": 96
+      },
+      {
+        "name": "canonical_state",
+        "offset": 4512,
+        "bytes": 9024
+      }
+    ],
+    "disjoint_sibling_subviews": "Namespace/packet and packet/arena/state use nonoverlapping constant ranges. Every loan ends before parent reuse. The locked disjoint compiler admits the unchanged complete source.",
+    "external_root_contract": "Physical nonaliasing, residency, lifetime stability and exclusive mutable ownership are caller preconditions; exact-length validation does not detect aliasing or page faultability.",
+    "native_sequence": [
+      "native_vfs_open_packet",
+      "native_vfs_user_stage_in",
+      "native_linux_vfs_dispatch",
+      "native_vfs_user_stage_out"
+    ],
+    "full_u64_result": "The router result is carried separately as u64 across stage_out; its u32 status is checked independently. All observed errno values and 4294967309 are preserved.",
+    "length_error": {
+      "errno": -22,
+      "payload_access_before_shape_admission": false,
+      "qualified_cases": 6,
+      "full_allocated_payload_unchanged": true,
+      "inaccessible_roots_tested": false
+    },
+    "unexpected_packet_or_staging_error": {
+      "errno": -5,
+      "tested": false,
+      "rollback_claimed": false,
+      "limitation": "Scratch may already change, and canonical state may already be committed when stage_out fails. No general transaction rollback is promised."
+    },
+    "actual_syscall_errors": "Observed EBADF, ENOSYS and empty-file negative SEEK_END preserve canonical state and user bytes; packet and staging scratch can change.",
+    "import_refusal": "Both guest ENOENT cases fail in the separate unchanged importer before bridge/user entry and preserve the complete initial 13536-byte context.",
+    "frame_adapter_inside_bridge": false
+  },
+  "host_trace_review": {
+    "status": "PASS",
+    "report_sha256": "c1a81e6a02458e624a66654b2a90916fe56cca76dd578745867e4cfda0035a85",
+    "trace_sha256": "a8e4cc38185c040e093afa9e71b4e07086e3f9a3c7b3da6e583b788d2732b4a7",
+    "calls": 110,
+    "bridge_calls": 100,
+    "import_calls": 4,
+    "shape_refusals": 6,
+    "returned_file_bytes": 14544,
+    "context_bytes_compared": 2896704,
+    "user_bytes_compared": 843776,
+    "saved_bytes_compared": 13568,
+    "cases": [
+      {
+        "block_size": 1024,
+        "case": "populated",
+        "disk_sha256": "63e998dd83ee06845ecbf8eb2be38e0356e298a8638719105ac060aee656c51c",
+        "files": [
+          {
+            "path": "/vfs/alpha.bin",
+            "inode": 20,
+            "bytes": 4096,
+            "sha256": "ecf3175dd26c5e6e6230bd22cf50dbacb7a47976060e7ea8ec46d4bc184afe39"
+          },
+          {
+            "path": "/vfs/beta.bin",
+            "inode": 21,
+            "bytes": 3073,
+            "sha256": "1b4dbf8723bbf075f0a8fefcf02dcd1c629992d3b2acc854a54ab0a75841dcda"
+          }
+        ],
+        "returned_file_bytes": 3176,
+        "results": [
+          0,
+          1,
+          17,
+          2,
+          31,
+          11,
+          48,
+          4087,
+          9,
+          0,
+          4294967309,
+          0,
+          3,
+          3073,
+          0,
+          0,
+          -9,
+          0,
+          19,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -38
+        ],
+        "ofd0_history": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            17,
+            1
+          ],
+          [
+            3,
+            17,
+            2
+          ],
+          [
+            4,
+            48,
+            2
+          ],
+          [
+            4,
+            48,
+            2
+          ],
+          [
+            4,
+            48,
+            2
+          ],
+          [
+            5,
+            4087,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            7,
+            4096,
+            1
+          ],
+          [
+            7,
+            4096,
+            1
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            10,
+            16,
+            1
+          ],
+          [
+            11,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            0
+          ]
+        ],
+        "final_fds": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_ofds": [
+          [
+            11,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_context_sha256": "386d278ced69767022d27e141620f73e52a6e2a73720447ac1eab203c7541c9b"
+      },
+      {
+        "block_size": 1024,
+        "case": "empty-sparse",
+        "disk_sha256": "63e998dd83ee06845ecbf8eb2be38e0356e298a8638719105ac060aee656c51c",
+        "files": [
+          {
+            "path": "/vfs/empty",
+            "inode": 22,
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/vfs/sparse.bin",
+            "inode": 24,
+            "bytes": 4096,
+            "sha256": "891563f7bf2fd88f523f345902fcc573490e82310861797150413efbdbf513a2"
+          }
+        ],
+        "returned_file_bytes": 4096,
+        "results": [
+          0,
+          1,
+          0,
+          2,
+          0,
+          0,
+          0,
+          -22,
+          0,
+          0,
+          4294967309,
+          0,
+          3,
+          4096,
+          0,
+          0,
+          -9,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -38
+        ],
+        "ofd0_history": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ]
+        ],
+        "final_fds": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_ofds": [
+          [
+            6,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_context_sha256": "03a0965951398ca132a45a19eda1a714466291bc09d7c5004f82cdf97ea2aa6c"
+      },
+      {
+        "block_size": 4096,
+        "case": "populated",
+        "disk_sha256": "b4ca2cd2fa2be42ca70cad9a815a41eaefb634fc7aa17bc544c2b972bfef6961",
+        "files": [
+          {
+            "path": "/vfs/alpha.bin",
+            "inode": 20,
+            "bytes": 4096,
+            "sha256": "302ae9547885bdefda191e518304ec8b10f6bc15b67c425821907ecb03d01c12"
+          },
+          {
+            "path": "/vfs/beta.bin",
+            "inode": 21,
+            "bytes": 3073,
+            "sha256": "b0c5584587de20a6b273f91474ada6403fef938002a93692afa123f03e2fe460"
+          }
+        ],
+        "returned_file_bytes": 3176,
+        "results": [
+          0,
+          1,
+          17,
+          2,
+          31,
+          11,
+          48,
+          4087,
+          9,
+          0,
+          4294967309,
+          0,
+          3,
+          3073,
+          0,
+          0,
+          -9,
+          0,
+          19,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -38
+        ],
+        "ofd0_history": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            17,
+            1
+          ],
+          [
+            3,
+            17,
+            2
+          ],
+          [
+            4,
+            48,
+            2
+          ],
+          [
+            4,
+            48,
+            2
+          ],
+          [
+            4,
+            48,
+            2
+          ],
+          [
+            5,
+            4087,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            7,
+            4096,
+            1
+          ],
+          [
+            7,
+            4096,
+            1
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            10,
+            16,
+            1
+          ],
+          [
+            11,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            0
+          ]
+        ],
+        "final_fds": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_ofds": [
+          [
+            11,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_context_sha256": "c929f9f3bcd19db481f067c1ee5ea35ce85098fa48ef8b6a34755bdf1eb80bff"
+      },
+      {
+        "block_size": 4096,
+        "case": "empty-sparse",
+        "disk_sha256": "b4ca2cd2fa2be42ca70cad9a815a41eaefb634fc7aa17bc544c2b972bfef6961",
+        "files": [
+          {
+            "path": "/vfs/empty",
+            "inode": 22,
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/vfs/sparse.bin",
+            "inode": 24,
+            "bytes": 4096,
+            "sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
+          }
+        ],
+        "returned_file_bytes": 4096,
+        "results": [
+          0,
+          1,
+          0,
+          2,
+          0,
+          0,
+          0,
+          -22,
+          0,
+          0,
+          4294967309,
+          0,
+          3,
+          4096,
+          0,
+          0,
+          -9,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -38
+        ],
+        "ofd0_history": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ]
+        ],
+        "final_fds": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_ofds": [
+          [
+            6,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_context_sha256": "645e3a51136292cfd084d3d7fb3ba6023f8b9700ec162f8ebc7d8f638f5765fa"
+      }
+    ],
+    "shape_lengths": [
+      [
+        127,
+        4096,
+        13536
+      ],
+      [
+        129,
+        4096,
+        13536
+      ],
+      [
+        128,
+        4095,
+        13536
+      ],
+      [
+        128,
+        4097,
+        13536
+      ],
+      [
+        128,
+        4096,
+        13535
+      ],
+      [
+        128,
+        4096,
+        13537
+      ]
+    ],
+    "scope": "Raw payload/state replay; retained host canary booleans are not raw guard/address observations."
+  },
+  "host_native_review": {
+    "status": "PASS",
+    "host_report_sha256": "c1a81e6a02458e624a66654b2a90916fe56cca76dd578745867e4cfda0035a85",
+    "source_inputs_reread": 140,
+    "native_source_inputs_reread": 140,
+    "native_objects": 33,
+    "ordinary_objects": 27,
+    "ordinary_abi_records": 62,
+    "ordinary_rel32": 40,
+    "ordinary_object_text_bytes": 978108,
+    "bridge_source_sha256": "f51b9819262260a5b63b380f8252b780c89ac3575ae899b6d0cee50b10d7616f",
+    "bridge_abi_sha256": "2c9e3147d1558cc2ed575d655545cf4ce9e15f6eddc6d481302879648001284e",
+    "bridge_object_sha256": "895c47d86160f2574558531d054fd66adff8fc7264f07a1d84fd04945b313943",
+    "bridge_text_bytes": 2523,
+    "loaded_ordinary_text_bytes": 978315,
+    "loaded_ordinary_text_sha256": "baedd3c951f73f77a2a3b9a0b48bdbb634aff218e1824b00ef36184d70a9b709",
+    "shared_sha256": "a7a26ccef433986e4dd9c367306213e67002bdb07196c0cd2737b987f619646a",
+    "baseline_sources_unchanged": {
+      "tests/ext2_vfs_syscall_build_support.py": "d65d873b49e24397c4d0aa14a198143cc626f576e9a364faac288243c498f39b",
+      "tests/ext2_vfs_syscall_guest_support.py": "3bf64e5702465fceb47cd8bca323fd0d206959035f9a239316c20b855aba0e44",
+      "tests/fixtures/x86_ext2_vfs_syscall.S": "423eb80ccfa16d8278f18c79c67ead1d4f91d0be7da6686dada7774e6a58a1aa",
+      "tests/test_x86_ext2_vfs_syscall.py": "6f038dcfeb74338f1a0951b6097d7f3af6b026fa326325829994654e0fb51ee9"
+    },
+    "native_bindings": [
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/io-providers/router.o",
+        "base": 4096,
+        "text_bytes": 2490,
+        "exports": [
+          "native_vfs_linked_io_dispatch"
+        ],
+        "relocations": 2,
+        "text_sha256": "b7020856b0dea1f88f938b0b777a564626d8f8b4d26c450b392b64a66dbcb992",
+        "loaded_sha256": "5c7e4e2183732dc749548691a196e87ffede0288eddd6363865d28fd2c2b5371"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/io-providers/sequential.o",
+        "base": 6592,
+        "text_bytes": 60816,
+        "exports": [
+          "vfs_exec_io_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "4f1f7e0aede1d2716da7452be9b4f816e7e00174ef856dc23843e3957030ed35",
+        "loaded_sha256": "4f1f7e0aede1d2716da7452be9b4f816e7e00174ef856dc23843e3957030ed35"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/io-providers/positional.o",
+        "base": 67408,
+        "text_bytes": 70885,
+        "exports": [
+          "vfs_exec_pio_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "d0de8ec6572c5f7802cfcb4e73d30e06ccb76b09ff2cec1e60893f5232d87aa9",
+        "loaded_sha256": "d0de8ec6572c5f7802cfcb4e73d30e06ccb76b09ff2cec1e60893f5232d87aa9"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/opening.o",
+        "base": 138304,
+        "text_bytes": 35073,
+        "exports": [
+          "vfs_open_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "9146b3974826076f0fc2b02362176527db9d18c4e513a86634e9187b3cfe2e0b",
+        "loaded_sha256": "9146b3974826076f0fc2b02362176527db9d18c4e513a86634e9187b3cfe2e0b"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/scalar.o",
+        "base": 173392,
+        "text_bytes": 86528,
+        "exports": [
+          "vfs_dupfd_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "f9b071d337f4a3398fe97ee4192cd0238a89b813cd7c614b50afacd1ba9451ca",
+        "loaded_sha256": "f9b071d337f4a3398fe97ee4192cd0238a89b813cd7c614b50afacd1ba9451ca"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/lifecycle.o",
+        "base": 259920,
+        "text_bytes": 34024,
+        "exports": [
+          "vfs_lifecycle_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "1439e3b5e2923aa0e2ec42df0965aa5ce3311561ded3121bda269a783584ce47",
+        "loaded_sha256": "1439e3b5e2923aa0e2ec42df0965aa5ce3311561ded3121bda269a783584ce47"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/truncation.o",
+        "base": 293952,
+        "text_bytes": 22434,
+        "exports": [
+          "vfs_truncate_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "22ffc6ad13977ad8e5a85dc4877f1c3a2eb9e640d0b0fcb2a737616b356f34c9",
+        "loaded_sha256": "22ffc6ad13977ad8e5a85dc4877f1c3a2eb9e640d0b0fcb2a737616b356f34c9"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/replacement.o",
+        "base": 316400,
+        "text_bytes": 30710,
+        "exports": [
+          "vfs_replace_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "f27bcd2839effbca919fcb236242bbe15d9931cb0334b0019a296b14ae02d14e",
+        "loaded_sha256": "f27bcd2839effbca919fcb236242bbe15d9931cb0334b0019a296b14ae02d14e"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/seeking.o",
+        "base": 347120,
+        "text_bytes": 33281,
+        "exports": [
+          "vfs_dense_seek_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "01adb05c67bb5568c1eea30c2b134aede311c5cd23807b10a50807069332dc99",
+        "loaded_sha256": "01adb05c67bb5568c1eea30c2b134aede311c5cd23807b10a50807069332dc99"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/status_flags.o",
+        "base": 380416,
+        "text_bytes": 17762,
+        "exports": [
+          "vfs_status_flags_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "bfc5033615c1a21984688ccf3e09299d0551875ebc47c0cbae8f26ef716c8f8e",
+        "loaded_sha256": "bfc5033615c1a21984688ccf3e09299d0551875ebc47c0cbae8f26ef716c8f8e"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/description_query.o",
+        "base": 398192,
+        "text_bytes": 15911,
+        "exports": [
+          "vfs_dupfd_query_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "1b2268097439d9464a4f6812d07c0e74464a80cbd776af0678083662ede7f14b",
+        "loaded_sha256": "1b2268097439d9464a4f6812d07c0e74464a80cbd776af0678083662ede7f14b"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/closing_range.o",
+        "base": 414112,
+        "text_bytes": 24308,
+        "exports": [
+          "vfs_close_range_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "17db486ea74f3a97615ba947445faebb415079f8c53b5af42158170a6f0662c9",
+        "loaded_sha256": "17db486ea74f3a97615ba947445faebb415079f8c53b5af42158170a6f0662c9"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/fionread.o",
+        "base": 438432,
+        "text_bytes": 14136,
+        "exports": [
+          "vfs_fionread_syscalls"
+        ],
+        "relocations": 0,
+        "text_sha256": "8235690a47d09af6bf9118c76bfeaa0cb250488f43ebe05021c229f0b865a642",
+        "loaded_sha256": "8235690a47d09af6bf9118c76bfeaa0cb250488f43ebe05021c229f0b865a642"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/legacy_open.o",
+        "base": 452576,
+        "text_bytes": 4816,
+        "exports": [
+          "native_vfs_legacy_open"
+        ],
+        "relocations": 1,
+        "text_sha256": "b2f382b24d12d124303f04fa87623ebac8847cc32c025c70d28d032b92dec505",
+        "loaded_sha256": "8443d2f02c359e6bfd46480fb721541513d16fa97b2d7d2c9443adfc859b003a"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/iovec-providers/adapter.o",
+        "base": 457392,
+        "text_bytes": 15852,
+        "exports": [
+          "native_vfs_iovec_syscalls"
+        ],
+        "relocations": 6,
+        "text_sha256": "76ccac4bfd0b696f1bea3258ad919dfd746302705afa52bef2d3a47e2b55299a",
+        "loaded_sha256": "8782a91e59417057456d11c9b51453827d9db6881d8bb1ab96b2c307fb5c4aac"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/iovec-providers/owner.o",
+        "base": 473248,
+        "text_bytes": 141807,
+        "exports": [
+          "open_owner"
+        ],
+        "relocations": 0,
+        "text_sha256": "0ed25701e0101adf9a3f7af1c87a2a571438546598e1b727bc06149eb4a351e5",
+        "loaded_sha256": "0ed25701e0101adf9a3f7af1c87a2a571438546598e1b727bc06149eb4a351e5"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/iovec-providers/iovec.o",
+        "base": 615056,
+        "text_bytes": 29448,
+        "exports": [
+          "iovec_io"
+        ],
+        "relocations": 0,
+        "text_sha256": "b7a9cf78f8e15a02ce48e89668b9bf6d792d3292b7e16180ab524f853a167455",
+        "loaded_sha256": "b7a9cf78f8e15a02ce48e89668b9bf6d792d3292b7e16180ab524f853a167455"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/iovec-providers/ram.o",
+        "base": 644512,
+        "text_bytes": 14357,
+        "exports": [
+          "ram_file"
+        ],
+        "relocations": 0,
+        "text_sha256": "6fd2ea6c4b91c43f66086b906fe107f8704f09a95735fb11ac3840c0eedff9c5",
+        "loaded_sha256": "6fd2ea6c4b91c43f66086b906fe107f8704f09a95735fb11ac3840c0eedff9c5"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/preadv-providers/adapter.o",
+        "base": 658880,
+        "text_bytes": 17171,
+        "exports": [
+          "native_vfs_preadv_syscalls"
+        ],
+        "relocations": 6,
+        "text_sha256": "bd4bc809b293cf9144f8d13a7d4dcdfb2bbf8de401115b8600741b7184a80691",
+        "loaded_sha256": "86b9c0dfda27c2753386c6a0ee5bcceaa4e565e55cccfbc81bf6bf6a036449ec"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/preadv-providers/ram.o",
+        "base": 676064,
+        "text_bytes": 37753,
+        "exports": [
+          "ram_file_positional"
+        ],
+        "relocations": 0,
+        "text_sha256": "6a01b47aeca14086949607e3b6db147bc98f32c46e6ec6d3320e828c7934e180",
+        "loaded_sha256": "6a01b47aeca14086949607e3b6db147bc98f32c46e6ec6d3320e828c7934e180"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/preadv2-providers/adapter.o",
+        "base": 713824,
+        "text_bytes": 32109,
+        "exports": [
+          "native_vfs_preadv2_syscalls"
+        ],
+        "relocations": 6,
+        "text_sha256": "5a6bed9efd5b0f7ec9243963b812b828c164cf984bbfbdf0e188ca09c09d3579",
+        "loaded_sha256": "2ed58ff705a3a5852ed8b1714aa651c9277f1410c091620c506b6c3a8962ce8c"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/preadv2-providers/owner.o",
+        "base": 745936,
+        "text_bytes": 149490,
+        "exports": [
+          "open_owner_rwf"
+        ],
+        "relocations": 0,
+        "text_sha256": "33fb519a95f1880f4901881095a9c09dc31ee76c7b713787af48b7e2ec015c8b",
+        "loaded_sha256": "33fb519a95f1880f4901881095a9c09dc31ee76c7b713787af48b7e2ec015c8b"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/common-vfs/unified-router.o",
+        "base": 895440,
+        "text_bytes": 17851,
+        "exports": [
+          "native_linux_vfs_dispatch"
+        ],
+        "relocations": 15,
+        "text_sha256": "3ccb746a6dc76901009be959abe0b9b7794299b9a77b426d9e7acc5612062235",
+        "loaded_sha256": "75dd5ebb9e488911958b75d955494ef7c90e398d906ac1e85e8c893aefc66217"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/ordinary-extra/packet.o",
+        "base": 913296,
+        "text_bytes": 1537,
+        "exports": [
+          "native_vfs_open_packet"
+        ],
+        "relocations": 0,
+        "text_sha256": "bc637e6acdd2acd94bf3504dd8ebcf6db9e973c373fa0722d72cf17a14a5ac14",
+        "loaded_sha256": "bc637e6acdd2acd94bf3504dd8ebcf6db9e973c373fa0722d72cf17a14a5ac14"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/ordinary-extra/staging.o",
+        "base": 914848,
+        "text_bytes": 1472,
+        "exports": [
+          "native_vfs_user_stage_in",
+          "native_vfs_user_stage_out"
+        ],
+        "relocations": 0,
+        "text_sha256": "ed3bc518678f17114d565237636a8f6fd2b0a5702f57142e9cc1190b10e1cd55",
+        "loaded_sha256": "ed3bc518678f17114d565237636a8f6fd2b0a5702f57142e9cc1190b10e1cd55"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/baseline/ordinary-extra/importer.o",
+        "base": 916320,
+        "text_bytes": 63564,
+        "exports": [
+          "ext2_vfs_import"
+        ],
+        "relocations": 0,
+        "text_sha256": "9474c548ec95d88c64a01df8bb0f11723aa1dcb812ee9d1bf3d74e619f9b0457",
+        "loaded_sha256": "9474c548ec95d88c64a01df8bb0f11723aa1dcb812ee9d1bf3d74e619f9b0457"
+      },
+      {
+        "path": "/tmp/heptakernel-ext2-vfs-bridge-host-r1/native/bridge/bridge.o",
+        "base": 979888,
+        "text_bytes": 2523,
+        "exports": [
+          "native_vfs_resident_bridge"
+        ],
+        "relocations": 4,
+        "text_sha256": "05c83b73210693922004e91f780e66e6968f918de7e86f3f50baf2fd5f47fd7b",
+        "loaded_sha256": "e985083c42d2820906b5038f158967ced9e77cf66705a24129e923105ec13202"
+      }
+    ]
+  },
+  "guest_trace_review": {
+    "status": "PASS",
+    "report_sha256": "81f717df47b909918a4849c31720d0447c30bbe7efa4540de7ab3fdff0189184",
+    "cases": [
+      {
+        "board": "pc",
+        "block_size": 1024,
+        "refusal": false,
+        "calls": 22,
+        "returned_file_bytes": 3193,
+        "disk_sha256": "1b51970e67910968d68de123f81ceea7b5b489d8f2aea35bc18e4c7d3d4fc4a9",
+        "trace_sha256": "c89fb50df8c09cecf98121ca59bc3a296aee23a73c7fdcadb07774596b65a5a4",
+        "final_state_sha256": "5998bfc980b92843efd4650be1a24a0c128bf1428b2266494d86b69929e7ada5",
+        "final_context_sha256": "2e6cd29ff0e096f2cb12f97cd4e54d00a1e3c5ceb90af30c5b0c3871744583ff",
+        "physical_external_roots": [
+          {
+            "name": "saved",
+            "virtual": 2085248,
+            "physical": 2085248,
+            "bytes": 128,
+            "end": 2085376,
+            "user": false
+          },
+          {
+            "name": "user",
+            "virtual": 6291456,
+            "physical": 2105344,
+            "bytes": 4096,
+            "end": 2109440,
+            "user": true
+          },
+          {
+            "name": "context",
+            "virtual": 2085440,
+            "physical": 2085440,
+            "bytes": 13536,
+            "end": 2098976,
+            "user": false
+          }
+        ],
+        "results": [
+          0,
+          31,
+          1,
+          37,
+          19,
+          68,
+          4079,
+          17,
+          0,
+          4294967309,
+          0,
+          2,
+          3073,
+          0,
+          0,
+          -9,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -38
+        ],
+        "ofd0_history": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            31,
+            1
+          ],
+          [
+            3,
+            31,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            5,
+            4079,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            7,
+            4294967309,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            1
+          ],
+          [
+            12,
+            16,
+            1
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ]
+        ],
+        "final_fds": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_ofds": [
+          [
+            13,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "board": "q35",
+        "block_size": 1024,
+        "refusal": false,
+        "calls": 22,
+        "returned_file_bytes": 3193,
+        "disk_sha256": "b3a19d92284c58c097acbd7ec1a7342d114815d6783a4bf78f23f255c66122f9",
+        "trace_sha256": "fda620f9bc1886fb811a48cb46be58ceb931068c563f56794b57a06d923f5282",
+        "final_state_sha256": "eee8ec4c1700175d625c8662cd01f07d439f69d96a261273ef31cca14e3f4553",
+        "final_context_sha256": "fc7c7d9657269cc68912c16bab5cd01ad0639d984675bbd9e03a5516ea4feb50",
+        "physical_external_roots": [
+          {
+            "name": "saved",
+            "virtual": 2085248,
+            "physical": 2085248,
+            "bytes": 128,
+            "end": 2085376,
+            "user": false
+          },
+          {
+            "name": "user",
+            "virtual": 6291456,
+            "physical": 2105344,
+            "bytes": 4096,
+            "end": 2109440,
+            "user": true
+          },
+          {
+            "name": "context",
+            "virtual": 2085440,
+            "physical": 2085440,
+            "bytes": 13536,
+            "end": 2098976,
+            "user": false
+          }
+        ],
+        "results": [
+          0,
+          31,
+          1,
+          37,
+          19,
+          68,
+          4079,
+          17,
+          0,
+          4294967309,
+          0,
+          2,
+          3073,
+          0,
+          0,
+          -9,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -38
+        ],
+        "ofd0_history": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            31,
+            1
+          ],
+          [
+            3,
+            31,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            5,
+            4079,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            7,
+            4294967309,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            1
+          ],
+          [
+            12,
+            16,
+            1
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ]
+        ],
+        "final_fds": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_ofds": [
+          [
+            13,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "board": "pc",
+        "block_size": 4096,
+        "refusal": false,
+        "calls": 22,
+        "returned_file_bytes": 3193,
+        "disk_sha256": "345b9f31e5a69646a6bae70b250a0098e64f3214c9ef115181bd419d935c225e",
+        "trace_sha256": "e90ac74f1215848e4d0643dda5b24151504000cd51779d933577f95e12107e20",
+        "final_state_sha256": "33f72c8706fb3fdc5b1478d7ceaa2b0874e2ecfe176e42d34b22384160614d22",
+        "final_context_sha256": "214e41060289a5eae6585ccc3b20a92a61fb1ecc06d2545058521ea93015aabb",
+        "physical_external_roots": [
+          {
+            "name": "saved",
+            "virtual": 2085248,
+            "physical": 2085248,
+            "bytes": 128,
+            "end": 2085376,
+            "user": false
+          },
+          {
+            "name": "user",
+            "virtual": 6291456,
+            "physical": 2105344,
+            "bytes": 4096,
+            "end": 2109440,
+            "user": true
+          },
+          {
+            "name": "context",
+            "virtual": 2085440,
+            "physical": 2085440,
+            "bytes": 13536,
+            "end": 2098976,
+            "user": false
+          }
+        ],
+        "results": [
+          0,
+          31,
+          1,
+          37,
+          19,
+          68,
+          4079,
+          17,
+          0,
+          4294967309,
+          0,
+          2,
+          3073,
+          0,
+          0,
+          -9,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -38
+        ],
+        "ofd0_history": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            31,
+            1
+          ],
+          [
+            3,
+            31,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            5,
+            4079,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            7,
+            4294967309,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            1
+          ],
+          [
+            12,
+            16,
+            1
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ]
+        ],
+        "final_fds": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_ofds": [
+          [
+            13,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "board": "q35",
+        "block_size": 4096,
+        "refusal": false,
+        "calls": 22,
+        "returned_file_bytes": 3193,
+        "disk_sha256": "ec0c7d902f12630a51b331ed5779864b50445b9171ece8e077f8684f36664a88",
+        "trace_sha256": "35103f3e868da4d717fd79237f51f7c78fa1b97dca9cdee3d73bc5cafa1e9c57",
+        "final_state_sha256": "afd2a28b5906cc527af1b233e3102462ef99912eb5039b58f7ae1345c7fe1666",
+        "final_context_sha256": "20c271254d116c5bcce2cea1e7309d93e1fef4e9d9a6749af749e61c0f1c8c78",
+        "physical_external_roots": [
+          {
+            "name": "saved",
+            "virtual": 2085248,
+            "physical": 2085248,
+            "bytes": 128,
+            "end": 2085376,
+            "user": false
+          },
+          {
+            "name": "user",
+            "virtual": 6291456,
+            "physical": 2105344,
+            "bytes": 4096,
+            "end": 2109440,
+            "user": true
+          },
+          {
+            "name": "context",
+            "virtual": 2085440,
+            "physical": 2085440,
+            "bytes": 13536,
+            "end": 2098976,
+            "user": false
+          }
+        ],
+        "results": [
+          0,
+          31,
+          1,
+          37,
+          19,
+          68,
+          4079,
+          17,
+          0,
+          4294967309,
+          0,
+          2,
+          3073,
+          0,
+          0,
+          -9,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -38
+        ],
+        "ofd0_history": [
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            31,
+            1
+          ],
+          [
+            3,
+            31,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            4,
+            68,
+            2
+          ],
+          [
+            5,
+            4079,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            6,
+            4096,
+            2
+          ],
+          [
+            7,
+            4294967309,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            8,
+            0,
+            2
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            1
+          ],
+          [
+            12,
+            16,
+            1
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ]
+        ],
+        "final_fds": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "final_ofds": [
+          [
+            13,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "board": "pc",
+        "block_size": 1024,
+        "refusal": true,
+        "calls": 0,
+        "returned_file_bytes": 0,
+        "disk_sha256": "679f04f0593970fa6589c099e5f0b13ef891368268edaa90173f6c0b109c2adf",
+        "trace_sha256": "73339db46c3b16ba99fda70d3bac3fe3095f4df0a9e9d48a379c26503f63cefd",
+        "final_state_sha256": "63282cc2586ef5fab1a5e6736cb06428ae8cc5306cce925b9eab8dbbd0d2cb27",
+        "final_context_sha256": "f3581292737f89b93a2f42ddef5b5907111bfec2bb317416c332ddce699d40ae",
+        "physical_external_roots": [
+          {
+            "name": "saved",
+            "virtual": 2085248,
+            "physical": 2085248,
+            "bytes": 128,
+            "end": 2085376,
+            "user": false
+          },
+          {
+            "name": "user",
+            "virtual": 6291456,
+            "physical": 2105344,
+            "bytes": 4096,
+            "end": 2109440,
+            "user": true
+          },
+          {
+            "name": "context",
+            "virtual": 2085440,
+            "physical": 2085440,
+            "bytes": 13536,
+            "end": 2098976,
+            "user": false
+          }
+        ],
+        "results": [],
+        "ofd0_history": [],
+        "final_fds": null,
+        "final_ofds": null
+      },
+      {
+        "board": "q35",
+        "block_size": 1024,
+        "refusal": true,
+        "calls": 0,
+        "returned_file_bytes": 0,
+        "disk_sha256": "9b0fdde1ad2191704ef997ab83606801f77a60fbe943ea3c3d90f7d1db973119",
+        "trace_sha256": "702e6b3666a3c0b6b2a99d44dd7201feeafe884da30572e64cef0f2c7356a740",
+        "final_state_sha256": "63282cc2586ef5fab1a5e6736cb06428ae8cc5306cce925b9eab8dbbd0d2cb27",
+        "final_context_sha256": "f3581292737f89b93a2f42ddef5b5907111bfec2bb317416c332ddce699d40ae",
+        "physical_external_roots": [
+          {
+            "name": "saved",
+            "virtual": 2085248,
+            "physical": 2085248,
+            "bytes": 128,
+            "end": 2085376,
+            "user": false
+          },
+          {
+            "name": "user",
+            "virtual": 6291456,
+            "physical": 2105344,
+            "bytes": 4096,
+            "end": 2109440,
+            "user": true
+          },
+          {
+            "name": "context",
+            "virtual": 2085440,
+            "physical": 2085440,
+            "bytes": 13536,
+            "end": 2098976,
+            "user": false
+          }
+        ],
+        "results": [],
+        "ofd0_history": [],
+        "final_fds": null,
+        "final_ofds": null
+      }
+    ],
+    "total_returned_file_bytes": 12772,
+    "total_canonical_bytes": 1750656,
+    "total_bridge_context_bytes": 2625984,
+    "total_saved_bytes": 12032,
+    "total_user_and_neighbour_bytes": 1130496,
+    "full_dma_bytes": 221184,
+    "full_snapshot_bytes": 25165824,
+    "complete_page_table_entries": 18432
+  },
+  "guest_native_review": {
+    "status": "PASS",
+    "artifacts_reread": 2156,
+    "source_inputs_reread": 173,
+    "native_source_inputs_reread": 171,
+    "root_tools_reread": 12,
+    "native_compiler_profiles_reread": 7,
+    "parser_sha256": "bb09d10043b0bc4f664ab613094377d3f7deeeed92932948515e5babb11b8149",
+    "importer_sha256": "63811423240006faa71a8116b81e0e918575970f61d03e4e7f01300de1e71ea7",
+    "ordinary_objects": 27,
+    "ordinary_abi_records": 62,
+    "ordinary_rel32_relocations": 40,
+    "standalone_objects": 6,
+    "variants": [
+      {
+        "name": "normal",
+        "image_sha256": "7850575ce10fc63a15d0b4055bd2d95ea5f8ddf6942be55cb9c4e2b365e30f12",
+        "whole_native_objects": 33,
+        "total_text_bytes": 1026808,
+        "external_rel32_relocations": 40,
+        "native_call_sites": 7,
+        "physical_regions": [
+          {
+            "bytes": 1036288,
+            "end": 2084864,
+            "name": "load-0",
+            "start": 1048576
+          },
+          {
+            "bytes": 647168,
+            "end": 2732032,
+            "name": "load-1",
+            "start": 2084864
+          },
+          {
+            "bytes": 36928,
+            "end": 4231200,
+            "name": "dma-with-guards",
+            "start": 4194272
+          },
+          {
+            "bytes": 320,
+            "end": 5243168,
+            "name": "context-with-guards",
+            "start": 5242848
+          },
+          {
+            "bytes": 4194368,
+            "end": 12582944,
+            "name": "snapshot-with-guards",
+            "start": 8388576
+          }
+        ],
+        "resident_region_count": 33,
+        "native_bindings": [
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/io-providers/router.o",
+            "base": 1051712,
+            "text_bytes": 2490,
+            "exports": [
+              "native_vfs_linked_io_dispatch"
+            ],
+            "relocations": 2,
+            "text_sha256": "b7020856b0dea1f88f938b0b777a564626d8f8b4d26c450b392b64a66dbcb992",
+            "loaded_sha256": "5c7e4e2183732dc749548691a196e87ffede0288eddd6363865d28fd2c2b5371"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/io-providers/sequential.o",
+            "base": 1054208,
+            "text_bytes": 60816,
+            "exports": [
+              "vfs_exec_io_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "4f1f7e0aede1d2716da7452be9b4f816e7e00174ef856dc23843e3957030ed35",
+            "loaded_sha256": "4f1f7e0aede1d2716da7452be9b4f816e7e00174ef856dc23843e3957030ed35"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/io-providers/positional.o",
+            "base": 1115024,
+            "text_bytes": 70885,
+            "exports": [
+              "vfs_exec_pio_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "d0de8ec6572c5f7802cfcb4e73d30e06ccb76b09ff2cec1e60893f5232d87aa9",
+            "loaded_sha256": "d0de8ec6572c5f7802cfcb4e73d30e06ccb76b09ff2cec1e60893f5232d87aa9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/opening.o",
+            "base": 1185920,
+            "text_bytes": 35073,
+            "exports": [
+              "vfs_open_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "9146b3974826076f0fc2b02362176527db9d18c4e513a86634e9187b3cfe2e0b",
+            "loaded_sha256": "9146b3974826076f0fc2b02362176527db9d18c4e513a86634e9187b3cfe2e0b"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/scalar.o",
+            "base": 1221008,
+            "text_bytes": 86528,
+            "exports": [
+              "vfs_dupfd_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "f9b071d337f4a3398fe97ee4192cd0238a89b813cd7c614b50afacd1ba9451ca",
+            "loaded_sha256": "f9b071d337f4a3398fe97ee4192cd0238a89b813cd7c614b50afacd1ba9451ca"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/lifecycle.o",
+            "base": 1307536,
+            "text_bytes": 34024,
+            "exports": [
+              "vfs_lifecycle_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "1439e3b5e2923aa0e2ec42df0965aa5ce3311561ded3121bda269a783584ce47",
+            "loaded_sha256": "1439e3b5e2923aa0e2ec42df0965aa5ce3311561ded3121bda269a783584ce47"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/truncation.o",
+            "base": 1341568,
+            "text_bytes": 22434,
+            "exports": [
+              "vfs_truncate_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "22ffc6ad13977ad8e5a85dc4877f1c3a2eb9e640d0b0fcb2a737616b356f34c9",
+            "loaded_sha256": "22ffc6ad13977ad8e5a85dc4877f1c3a2eb9e640d0b0fcb2a737616b356f34c9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/replacement.o",
+            "base": 1364016,
+            "text_bytes": 30710,
+            "exports": [
+              "vfs_replace_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "f27bcd2839effbca919fcb236242bbe15d9931cb0334b0019a296b14ae02d14e",
+            "loaded_sha256": "f27bcd2839effbca919fcb236242bbe15d9931cb0334b0019a296b14ae02d14e"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/seeking.o",
+            "base": 1394736,
+            "text_bytes": 33281,
+            "exports": [
+              "vfs_dense_seek_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "01adb05c67bb5568c1eea30c2b134aede311c5cd23807b10a50807069332dc99",
+            "loaded_sha256": "01adb05c67bb5568c1eea30c2b134aede311c5cd23807b10a50807069332dc99"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/status_flags.o",
+            "base": 1428032,
+            "text_bytes": 17762,
+            "exports": [
+              "vfs_status_flags_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "bfc5033615c1a21984688ccf3e09299d0551875ebc47c0cbae8f26ef716c8f8e",
+            "loaded_sha256": "bfc5033615c1a21984688ccf3e09299d0551875ebc47c0cbae8f26ef716c8f8e"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/description_query.o",
+            "base": 1445808,
+            "text_bytes": 15911,
+            "exports": [
+              "vfs_dupfd_query_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "1b2268097439d9464a4f6812d07c0e74464a80cbd776af0678083662ede7f14b",
+            "loaded_sha256": "1b2268097439d9464a4f6812d07c0e74464a80cbd776af0678083662ede7f14b"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/closing_range.o",
+            "base": 1461728,
+            "text_bytes": 24308,
+            "exports": [
+              "vfs_close_range_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "17db486ea74f3a97615ba947445faebb415079f8c53b5af42158170a6f0662c9",
+            "loaded_sha256": "17db486ea74f3a97615ba947445faebb415079f8c53b5af42158170a6f0662c9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/fionread.o",
+            "base": 1486048,
+            "text_bytes": 14136,
+            "exports": [
+              "vfs_fionread_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "8235690a47d09af6bf9118c76bfeaa0cb250488f43ebe05021c229f0b865a642",
+            "loaded_sha256": "8235690a47d09af6bf9118c76bfeaa0cb250488f43ebe05021c229f0b865a642"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/legacy_open.o",
+            "base": 1500192,
+            "text_bytes": 4816,
+            "exports": [
+              "native_vfs_legacy_open"
+            ],
+            "relocations": 1,
+            "text_sha256": "b2f382b24d12d124303f04fa87623ebac8847cc32c025c70d28d032b92dec505",
+            "loaded_sha256": "8443d2f02c359e6bfd46480fb721541513d16fa97b2d7d2c9443adfc859b003a"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/iovec-providers/adapter.o",
+            "base": 1505008,
+            "text_bytes": 15852,
+            "exports": [
+              "native_vfs_iovec_syscalls"
+            ],
+            "relocations": 6,
+            "text_sha256": "76ccac4bfd0b696f1bea3258ad919dfd746302705afa52bef2d3a47e2b55299a",
+            "loaded_sha256": "8782a91e59417057456d11c9b51453827d9db6881d8bb1ab96b2c307fb5c4aac"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/iovec-providers/owner.o",
+            "base": 1520864,
+            "text_bytes": 141807,
+            "exports": [
+              "open_owner"
+            ],
+            "relocations": 0,
+            "text_sha256": "0ed25701e0101adf9a3f7af1c87a2a571438546598e1b727bc06149eb4a351e5",
+            "loaded_sha256": "0ed25701e0101adf9a3f7af1c87a2a571438546598e1b727bc06149eb4a351e5"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/iovec-providers/iovec.o",
+            "base": 1662672,
+            "text_bytes": 29448,
+            "exports": [
+              "iovec_io"
+            ],
+            "relocations": 0,
+            "text_sha256": "b7a9cf78f8e15a02ce48e89668b9bf6d792d3292b7e16180ab524f853a167455",
+            "loaded_sha256": "b7a9cf78f8e15a02ce48e89668b9bf6d792d3292b7e16180ab524f853a167455"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/iovec-providers/ram.o",
+            "base": 1692128,
+            "text_bytes": 14357,
+            "exports": [
+              "ram_file"
+            ],
+            "relocations": 0,
+            "text_sha256": "6fd2ea6c4b91c43f66086b906fe107f8704f09a95735fb11ac3840c0eedff9c5",
+            "loaded_sha256": "6fd2ea6c4b91c43f66086b906fe107f8704f09a95735fb11ac3840c0eedff9c5"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/preadv-providers/adapter.o",
+            "base": 1706496,
+            "text_bytes": 17171,
+            "exports": [
+              "native_vfs_preadv_syscalls"
+            ],
+            "relocations": 6,
+            "text_sha256": "bd4bc809b293cf9144f8d13a7d4dcdfb2bbf8de401115b8600741b7184a80691",
+            "loaded_sha256": "86b9c0dfda27c2753386c6a0ee5bcceaa4e565e55cccfbc81bf6bf6a036449ec"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/preadv-providers/ram.o",
+            "base": 1723680,
+            "text_bytes": 37753,
+            "exports": [
+              "ram_file_positional"
+            ],
+            "relocations": 0,
+            "text_sha256": "6a01b47aeca14086949607e3b6db147bc98f32c46e6ec6d3320e828c7934e180",
+            "loaded_sha256": "6a01b47aeca14086949607e3b6db147bc98f32c46e6ec6d3320e828c7934e180"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/preadv2-providers/adapter.o",
+            "base": 1761440,
+            "text_bytes": 32109,
+            "exports": [
+              "native_vfs_preadv2_syscalls"
+            ],
+            "relocations": 6,
+            "text_sha256": "5a6bed9efd5b0f7ec9243963b812b828c164cf984bbfbdf0e188ca09c09d3579",
+            "loaded_sha256": "2ed58ff705a3a5852ed8b1714aa651c9277f1410c091620c506b6c3a8962ce8c"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/preadv2-providers/owner.o",
+            "base": 1793552,
+            "text_bytes": 149490,
+            "exports": [
+              "open_owner_rwf"
+            ],
+            "relocations": 0,
+            "text_sha256": "33fb519a95f1880f4901881095a9c09dc31ee76c7b713787af48b7e2ec015c8b",
+            "loaded_sha256": "33fb519a95f1880f4901881095a9c09dc31ee76c7b713787af48b7e2ec015c8b"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/unified-router.o",
+            "base": 1943056,
+            "text_bytes": 17851,
+            "exports": [
+              "native_linux_vfs_dispatch"
+            ],
+            "relocations": 15,
+            "text_sha256": "3ccb746a6dc76901009be959abe0b9b7794299b9a77b426d9e7acc5612062235",
+            "loaded_sha256": "75dd5ebb9e488911958b75d955494ef7c90e398d906ac1e85e8c893aefc66217"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/ordinary-extra/packet.o",
+            "base": 1960912,
+            "text_bytes": 1537,
+            "exports": [
+              "native_vfs_open_packet"
+            ],
+            "relocations": 0,
+            "text_sha256": "bc637e6acdd2acd94bf3504dd8ebcf6db9e973c373fa0722d72cf17a14a5ac14",
+            "loaded_sha256": "bc637e6acdd2acd94bf3504dd8ebcf6db9e973c373fa0722d72cf17a14a5ac14"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/ordinary-extra/staging.o",
+            "base": 1962464,
+            "text_bytes": 1472,
+            "exports": [
+              "native_vfs_user_stage_in",
+              "native_vfs_user_stage_out"
+            ],
+            "relocations": 0,
+            "text_sha256": "ed3bc518678f17114d565237636a8f6fd2b0a5702f57142e9cc1190b10e1cd55",
+            "loaded_sha256": "ed3bc518678f17114d565237636a8f6fd2b0a5702f57142e9cc1190b10e1cd55"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/ordinary-extra/importer.o",
+            "base": 1963936,
+            "text_bytes": 63564,
+            "exports": [
+              "ext2_vfs_import"
+            ],
+            "relocations": 0,
+            "text_sha256": "9474c548ec95d88c64a01df8bb0f11723aa1dcb812ee9d1bf3d74e619f9b0457",
+            "loaded_sha256": "9474c548ec95d88c64a01df8bb0f11723aa1dcb812ee9d1bf3d74e619f9b0457"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/bridge/bridge.o",
+            "base": 2027504,
+            "text_bytes": 2523,
+            "exports": [
+              "native_vfs_resident_bridge"
+            ],
+            "relocations": 4,
+            "text_sha256": "05c83b73210693922004e91f780e66e6968f918de7e86f3f50baf2fd5f47fd7b",
+            "loaded_sha256": "e985083c42d2820906b5038f158967ced9e77cf66705a24129e923105ec13202"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/capture/named.o",
+            "base": 2030032,
+            "text_bytes": 640,
+            "exports": [
+              "native_syscall_capture"
+            ],
+            "relocations": 0,
+            "text_sha256": "f6fc65e0b8d34c8e0919349adc879f4eb007f634aed8333b911f5307894685dd",
+            "loaded_sha256": "f6fc65e0b8d34c8e0919349adc879f4eb007f634aed8333b911f5307894685dd"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/setup/named.o",
+            "base": 2030672,
+            "text_bytes": 3273,
+            "exports": [
+              "native_syscall_setup"
+            ],
+            "relocations": 0,
+            "text_sha256": "5d85efdf79dc2c3c09080f52d4949ca67b498c53d48e2cb391637dfa18b7a9c9",
+            "loaded_sha256": "5d85efdf79dc2c3c09080f52d4949ca67b498c53d48e2cb391637dfa18b7a9c9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/gs/named.o",
+            "base": 2033952,
+            "text_bytes": 2279,
+            "exports": [
+              "native_vfs_syscall_gs"
+            ],
+            "relocations": 0,
+            "text_sha256": "f3a7d27e6933ecb042430fded8668f7af88636142e9863ca4f6ff8787d59447b",
+            "loaded_sha256": "f3a7d27e6933ecb042430fded8668f7af88636142e9863ca4f6ff8787d59447b"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/adapter/named.o",
+            "base": 2036240,
+            "text_bytes": 9763,
+            "exports": [
+              "native_vfs_syscall_frame"
+            ],
+            "relocations": 0,
+            "text_sha256": "c70fb7be23e5add3c2f3cfd2eb8b159b99d847ab45e81c324b9c33ee50be0c21",
+            "loaded_sha256": "c70fb7be23e5add3c2f3cfd2eb8b159b99d847ab45e81c324b9c33ee50be0c21"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/enter/named.o",
+            "base": 2046016,
+            "text_bytes": 334,
+            "exports": [
+              "native_enter_user"
+            ],
+            "relocations": 0,
+            "text_sha256": "f748cde0aa3270426f5b2c328367813fc7aa1b0eb994dee217ebff33da4e5ec9",
+            "loaded_sha256": "f748cde0aa3270426f5b2c328367813fc7aa1b0eb994dee217ebff33da4e5ec9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/snapshot/named.o",
+            "base": 2046352,
+            "text_bytes": 32411,
+            "exports": [
+              "native_vfs_snapshot"
+            ],
+            "relocations": 0,
+            "text_sha256": "b26bbba42fdb4248873f2d3304ea279fc653a1345360259228ba1c8cc60fb554",
+            "loaded_sha256": "b26bbba42fdb4248873f2d3304ea279fc653a1345360259228ba1c8cc60fb554"
+          }
+        ]
+      },
+      {
+        "name": "refusal",
+        "image_sha256": "6b8b81705a2e6e8baffb5e07410e5f23eb429db30f3ead6e5df90100c2fe7b72",
+        "whole_native_objects": 33,
+        "total_text_bytes": 1026808,
+        "external_rel32_relocations": 40,
+        "native_call_sites": 7,
+        "physical_regions": [
+          {
+            "bytes": 1036288,
+            "end": 2084864,
+            "name": "load-0",
+            "start": 1048576
+          },
+          {
+            "bytes": 647168,
+            "end": 2732032,
+            "name": "load-1",
+            "start": 2084864
+          },
+          {
+            "bytes": 36928,
+            "end": 4231200,
+            "name": "dma-with-guards",
+            "start": 4194272
+          },
+          {
+            "bytes": 320,
+            "end": 5243168,
+            "name": "context-with-guards",
+            "start": 5242848
+          },
+          {
+            "bytes": 4194368,
+            "end": 12582944,
+            "name": "snapshot-with-guards",
+            "start": 8388576
+          }
+        ],
+        "resident_region_count": 33,
+        "native_bindings": [
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/io-providers/router.o",
+            "base": 1051728,
+            "text_bytes": 2490,
+            "exports": [
+              "native_vfs_linked_io_dispatch"
+            ],
+            "relocations": 2,
+            "text_sha256": "b7020856b0dea1f88f938b0b777a564626d8f8b4d26c450b392b64a66dbcb992",
+            "loaded_sha256": "5c7e4e2183732dc749548691a196e87ffede0288eddd6363865d28fd2c2b5371"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/io-providers/sequential.o",
+            "base": 1054224,
+            "text_bytes": 60816,
+            "exports": [
+              "vfs_exec_io_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "4f1f7e0aede1d2716da7452be9b4f816e7e00174ef856dc23843e3957030ed35",
+            "loaded_sha256": "4f1f7e0aede1d2716da7452be9b4f816e7e00174ef856dc23843e3957030ed35"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/io-providers/positional.o",
+            "base": 1115040,
+            "text_bytes": 70885,
+            "exports": [
+              "vfs_exec_pio_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "d0de8ec6572c5f7802cfcb4e73d30e06ccb76b09ff2cec1e60893f5232d87aa9",
+            "loaded_sha256": "d0de8ec6572c5f7802cfcb4e73d30e06ccb76b09ff2cec1e60893f5232d87aa9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/opening.o",
+            "base": 1185936,
+            "text_bytes": 35073,
+            "exports": [
+              "vfs_open_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "9146b3974826076f0fc2b02362176527db9d18c4e513a86634e9187b3cfe2e0b",
+            "loaded_sha256": "9146b3974826076f0fc2b02362176527db9d18c4e513a86634e9187b3cfe2e0b"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/scalar.o",
+            "base": 1221024,
+            "text_bytes": 86528,
+            "exports": [
+              "vfs_dupfd_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "f9b071d337f4a3398fe97ee4192cd0238a89b813cd7c614b50afacd1ba9451ca",
+            "loaded_sha256": "f9b071d337f4a3398fe97ee4192cd0238a89b813cd7c614b50afacd1ba9451ca"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/lifecycle.o",
+            "base": 1307552,
+            "text_bytes": 34024,
+            "exports": [
+              "vfs_lifecycle_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "1439e3b5e2923aa0e2ec42df0965aa5ce3311561ded3121bda269a783584ce47",
+            "loaded_sha256": "1439e3b5e2923aa0e2ec42df0965aa5ce3311561ded3121bda269a783584ce47"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/truncation.o",
+            "base": 1341584,
+            "text_bytes": 22434,
+            "exports": [
+              "vfs_truncate_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "22ffc6ad13977ad8e5a85dc4877f1c3a2eb9e640d0b0fcb2a737616b356f34c9",
+            "loaded_sha256": "22ffc6ad13977ad8e5a85dc4877f1c3a2eb9e640d0b0fcb2a737616b356f34c9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/replacement.o",
+            "base": 1364032,
+            "text_bytes": 30710,
+            "exports": [
+              "vfs_replace_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "f27bcd2839effbca919fcb236242bbe15d9931cb0334b0019a296b14ae02d14e",
+            "loaded_sha256": "f27bcd2839effbca919fcb236242bbe15d9931cb0334b0019a296b14ae02d14e"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/seeking.o",
+            "base": 1394752,
+            "text_bytes": 33281,
+            "exports": [
+              "vfs_dense_seek_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "01adb05c67bb5568c1eea30c2b134aede311c5cd23807b10a50807069332dc99",
+            "loaded_sha256": "01adb05c67bb5568c1eea30c2b134aede311c5cd23807b10a50807069332dc99"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/status_flags.o",
+            "base": 1428048,
+            "text_bytes": 17762,
+            "exports": [
+              "vfs_status_flags_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "bfc5033615c1a21984688ccf3e09299d0551875ebc47c0cbae8f26ef716c8f8e",
+            "loaded_sha256": "bfc5033615c1a21984688ccf3e09299d0551875ebc47c0cbae8f26ef716c8f8e"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/description_query.o",
+            "base": 1445824,
+            "text_bytes": 15911,
+            "exports": [
+              "vfs_dupfd_query_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "1b2268097439d9464a4f6812d07c0e74464a80cbd776af0678083662ede7f14b",
+            "loaded_sha256": "1b2268097439d9464a4f6812d07c0e74464a80cbd776af0678083662ede7f14b"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/closing_range.o",
+            "base": 1461744,
+            "text_bytes": 24308,
+            "exports": [
+              "vfs_close_range_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "17db486ea74f3a97615ba947445faebb415079f8c53b5af42158170a6f0662c9",
+            "loaded_sha256": "17db486ea74f3a97615ba947445faebb415079f8c53b5af42158170a6f0662c9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/fionread.o",
+            "base": 1486064,
+            "text_bytes": 14136,
+            "exports": [
+              "vfs_fionread_syscalls"
+            ],
+            "relocations": 0,
+            "text_sha256": "8235690a47d09af6bf9118c76bfeaa0cb250488f43ebe05021c229f0b865a642",
+            "loaded_sha256": "8235690a47d09af6bf9118c76bfeaa0cb250488f43ebe05021c229f0b865a642"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/legacy_open.o",
+            "base": 1500208,
+            "text_bytes": 4816,
+            "exports": [
+              "native_vfs_legacy_open"
+            ],
+            "relocations": 1,
+            "text_sha256": "b2f382b24d12d124303f04fa87623ebac8847cc32c025c70d28d032b92dec505",
+            "loaded_sha256": "8443d2f02c359e6bfd46480fb721541513d16fa97b2d7d2c9443adfc859b003a"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/iovec-providers/adapter.o",
+            "base": 1505024,
+            "text_bytes": 15852,
+            "exports": [
+              "native_vfs_iovec_syscalls"
+            ],
+            "relocations": 6,
+            "text_sha256": "76ccac4bfd0b696f1bea3258ad919dfd746302705afa52bef2d3a47e2b55299a",
+            "loaded_sha256": "8782a91e59417057456d11c9b51453827d9db6881d8bb1ab96b2c307fb5c4aac"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/iovec-providers/owner.o",
+            "base": 1520880,
+            "text_bytes": 141807,
+            "exports": [
+              "open_owner"
+            ],
+            "relocations": 0,
+            "text_sha256": "0ed25701e0101adf9a3f7af1c87a2a571438546598e1b727bc06149eb4a351e5",
+            "loaded_sha256": "0ed25701e0101adf9a3f7af1c87a2a571438546598e1b727bc06149eb4a351e5"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/iovec-providers/iovec.o",
+            "base": 1662688,
+            "text_bytes": 29448,
+            "exports": [
+              "iovec_io"
+            ],
+            "relocations": 0,
+            "text_sha256": "b7a9cf78f8e15a02ce48e89668b9bf6d792d3292b7e16180ab524f853a167455",
+            "loaded_sha256": "b7a9cf78f8e15a02ce48e89668b9bf6d792d3292b7e16180ab524f853a167455"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/iovec-providers/ram.o",
+            "base": 1692144,
+            "text_bytes": 14357,
+            "exports": [
+              "ram_file"
+            ],
+            "relocations": 0,
+            "text_sha256": "6fd2ea6c4b91c43f66086b906fe107f8704f09a95735fb11ac3840c0eedff9c5",
+            "loaded_sha256": "6fd2ea6c4b91c43f66086b906fe107f8704f09a95735fb11ac3840c0eedff9c5"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/preadv-providers/adapter.o",
+            "base": 1706512,
+            "text_bytes": 17171,
+            "exports": [
+              "native_vfs_preadv_syscalls"
+            ],
+            "relocations": 6,
+            "text_sha256": "bd4bc809b293cf9144f8d13a7d4dcdfb2bbf8de401115b8600741b7184a80691",
+            "loaded_sha256": "86b9c0dfda27c2753386c6a0ee5bcceaa4e565e55cccfbc81bf6bf6a036449ec"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/preadv-providers/ram.o",
+            "base": 1723696,
+            "text_bytes": 37753,
+            "exports": [
+              "ram_file_positional"
+            ],
+            "relocations": 0,
+            "text_sha256": "6a01b47aeca14086949607e3b6db147bc98f32c46e6ec6d3320e828c7934e180",
+            "loaded_sha256": "6a01b47aeca14086949607e3b6db147bc98f32c46e6ec6d3320e828c7934e180"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/preadv2-providers/adapter.o",
+            "base": 1761456,
+            "text_bytes": 32109,
+            "exports": [
+              "native_vfs_preadv2_syscalls"
+            ],
+            "relocations": 6,
+            "text_sha256": "5a6bed9efd5b0f7ec9243963b812b828c164cf984bbfbdf0e188ca09c09d3579",
+            "loaded_sha256": "2ed58ff705a3a5852ed8b1714aa651c9277f1410c091620c506b6c3a8962ce8c"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/preadv2-providers/owner.o",
+            "base": 1793568,
+            "text_bytes": 149490,
+            "exports": [
+              "open_owner_rwf"
+            ],
+            "relocations": 0,
+            "text_sha256": "33fb519a95f1880f4901881095a9c09dc31ee76c7b713787af48b7e2ec015c8b",
+            "loaded_sha256": "33fb519a95f1880f4901881095a9c09dc31ee76c7b713787af48b7e2ec015c8b"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/common-vfs/unified-router.o",
+            "base": 1943072,
+            "text_bytes": 17851,
+            "exports": [
+              "native_linux_vfs_dispatch"
+            ],
+            "relocations": 15,
+            "text_sha256": "3ccb746a6dc76901009be959abe0b9b7794299b9a77b426d9e7acc5612062235",
+            "loaded_sha256": "75dd5ebb9e488911958b75d955494ef7c90e398d906ac1e85e8c893aefc66217"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/ordinary-extra/packet.o",
+            "base": 1960928,
+            "text_bytes": 1537,
+            "exports": [
+              "native_vfs_open_packet"
+            ],
+            "relocations": 0,
+            "text_sha256": "bc637e6acdd2acd94bf3504dd8ebcf6db9e973c373fa0722d72cf17a14a5ac14",
+            "loaded_sha256": "bc637e6acdd2acd94bf3504dd8ebcf6db9e973c373fa0722d72cf17a14a5ac14"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/ordinary-extra/staging.o",
+            "base": 1962480,
+            "text_bytes": 1472,
+            "exports": [
+              "native_vfs_user_stage_in",
+              "native_vfs_user_stage_out"
+            ],
+            "relocations": 0,
+            "text_sha256": "ed3bc518678f17114d565237636a8f6fd2b0a5702f57142e9cc1190b10e1cd55",
+            "loaded_sha256": "ed3bc518678f17114d565237636a8f6fd2b0a5702f57142e9cc1190b10e1cd55"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/ordinary-extra/importer.o",
+            "base": 1963952,
+            "text_bytes": 63564,
+            "exports": [
+              "ext2_vfs_import"
+            ],
+            "relocations": 0,
+            "text_sha256": "9474c548ec95d88c64a01df8bb0f11723aa1dcb812ee9d1bf3d74e619f9b0457",
+            "loaded_sha256": "9474c548ec95d88c64a01df8bb0f11723aa1dcb812ee9d1bf3d74e619f9b0457"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/bridge/bridge.o",
+            "base": 2027520,
+            "text_bytes": 2523,
+            "exports": [
+              "native_vfs_resident_bridge"
+            ],
+            "relocations": 4,
+            "text_sha256": "05c83b73210693922004e91f780e66e6968f918de7e86f3f50baf2fd5f47fd7b",
+            "loaded_sha256": "e985083c42d2820906b5038f158967ced9e77cf66705a24129e923105ec13202"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/capture/named.o",
+            "base": 2030048,
+            "text_bytes": 640,
+            "exports": [
+              "native_syscall_capture"
+            ],
+            "relocations": 0,
+            "text_sha256": "f6fc65e0b8d34c8e0919349adc879f4eb007f634aed8333b911f5307894685dd",
+            "loaded_sha256": "f6fc65e0b8d34c8e0919349adc879f4eb007f634aed8333b911f5307894685dd"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/setup/named.o",
+            "base": 2030688,
+            "text_bytes": 3273,
+            "exports": [
+              "native_syscall_setup"
+            ],
+            "relocations": 0,
+            "text_sha256": "5d85efdf79dc2c3c09080f52d4949ca67b498c53d48e2cb391637dfa18b7a9c9",
+            "loaded_sha256": "5d85efdf79dc2c3c09080f52d4949ca67b498c53d48e2cb391637dfa18b7a9c9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/gs/named.o",
+            "base": 2033968,
+            "text_bytes": 2279,
+            "exports": [
+              "native_vfs_syscall_gs"
+            ],
+            "relocations": 0,
+            "text_sha256": "f3a7d27e6933ecb042430fded8668f7af88636142e9863ca4f6ff8787d59447b",
+            "loaded_sha256": "f3a7d27e6933ecb042430fded8668f7af88636142e9863ca4f6ff8787d59447b"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/adapter/named.o",
+            "base": 2036256,
+            "text_bytes": 9763,
+            "exports": [
+              "native_vfs_syscall_frame"
+            ],
+            "relocations": 0,
+            "text_sha256": "c70fb7be23e5add3c2f3cfd2eb8b159b99d847ab45e81c324b9c33ee50be0c21",
+            "loaded_sha256": "c70fb7be23e5add3c2f3cfd2eb8b159b99d847ab45e81c324b9c33ee50be0c21"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/enter/named.o",
+            "base": 2046032,
+            "text_bytes": 334,
+            "exports": [
+              "native_enter_user"
+            ],
+            "relocations": 0,
+            "text_sha256": "f748cde0aa3270426f5b2c328367813fc7aa1b0eb994dee217ebff33da4e5ec9",
+            "loaded_sha256": "f748cde0aa3270426f5b2c328367813fc7aa1b0eb994dee217ebff33da4e5ec9"
+          },
+          {
+            "path": "/tmp/heptakernel-0f3b5940cc10/build/native-ext2-vfs-bridge-r1/native/baseline/snapshot/named.o",
+            "base": 2046368,
+            "text_bytes": 32411,
+            "exports": [
+              "native_vfs_snapshot"
+            ],
+            "relocations": 0,
+            "text_sha256": "b26bbba42fdb4248873f2d3304ea279fc653a1345360259228ba1c8cc60fb554",
+            "loaded_sha256": "b26bbba42fdb4248873f2d3304ea279fc653a1345360259228ba1c8cc60fb554"
+          }
+        ]
+      }
+    ],
+    "source_hashes": {
+      "compatibility/x86-vfs-resident-bridge-abi.json": "2c9e3147d1558cc2ed575d655545cf4ce9e15f6eddc6d481302879648001284e",
+      "src/x86_vfs_resident_bridge.hepta": "f51b9819262260a5b63b380f8252b780c89ac3575ae899b6d0cee50b10d7616f",
+      "tests/ext2_vfs_bridge_build_support.py": "9779bba215fdb2c2b069f9b8b42f5bbe80077edee3f0f238c17019cb4942f380",
+      "tests/ext2_vfs_bridge_guest_support.py": "a9eb8c3113eb8936f25dcf1ecef6d616bf6c4df08fdce64b0d058bab1497ad9a",
+      "tests/fixtures/x86_ext2_vfs_bridge.S": "84fe5800c5a4f7f39bf0941c641848bfd12ff26df4be77501760b8a5c360ea0d",
+      "tests/test_x86_ext2_vfs_bridge.py": "3d1a8e709b7654c67e67f499fac521fec22b175ef8428dd9a72dae20a3c303dd"
+    }
+  },
+  "quantitative_scope": {
+    "host_native_calls": 110,
+    "host_bridge_calls": 100,
+    "host_import_calls": 4,
+    "host_shape_refusals": 6,
+    "host_returned_file_bytes": 14544,
+    "guest_boots": 6,
+    "guest_positive_boots": 4,
+    "guest_pre_user_refusals": 2,
+    "guest_cpl3_syscalls": 88,
+    "guest_bridge_calls": 88,
+    "guest_completed_cpl3_returns": 88,
+    "guest_returned_file_bytes": 12772,
+    "guest_native_frame_adapter_calls": 176,
+    "guest_full_bridge_context_bytes": 2625984,
+    "guest_full_canonical_state_bytes": 1750656,
+    "guest_saved_bytes": 12032,
+    "guest_user_and_neighbour_bytes": 1130496,
+    "guest_raw_and_completion_frame_bytes": 29120,
+    "guest_result_page_bytes": 24576,
+    "guest_page_table_entries": 18432,
+    "guest_dma_bytes": 221184,
+    "guest_snapshot_bytes": 25165824,
+    "ordinary_graph_objects": 27,
+    "ordinary_abi_records": 62,
+    "ordinary_external_rel32": 40,
+    "separately_bound_entry_device_objects": 6,
+    "total_native_objects": 33,
+    "native_text_bytes_sum": 1026808,
+    "bridge_text_bytes": 2523,
+    "assembly_native_call_sites": 7,
+    "assembly_bridge_call_sites": 1,
+    "internal_four_stage_dynamic_call_counts_measured": false,
+    "intermediate_staging_observed": false
+  },
+  "physical_boundary_review": {
+    "exact_ranges_in_both_images": [
+      {
+        "bytes": 1036288,
+        "end": 2084864,
+        "name": "load-0",
+        "start": 1048576
+      },
+      {
+        "bytes": 647168,
+        "end": 2732032,
+        "name": "load-1",
+        "start": 2084864
+      },
+      {
+        "bytes": 36928,
+        "end": 4231200,
+        "name": "dma-with-guards",
+        "start": 4194272
+      },
+      {
+        "bytes": 320,
+        "end": 5243168,
+        "name": "context-with-guards",
+        "start": 5242848
+      },
+      {
+        "bytes": 4194368,
+        "end": 12582944,
+        "name": "snapshot-with-guards",
+        "start": 8388576
+      }
+    ],
+    "runtime_external_roots": [
+      {
+        "name": "saved",
+        "virtual": 2085248,
+        "physical": 2085248,
+        "bytes": 128,
+        "end": 2085376,
+        "user": false
+      },
+      {
+        "name": "user",
+        "virtual": 6291456,
+        "physical": 2105344,
+        "bytes": 4096,
+        "end": 2109440,
+        "user": true
+      },
+      {
+        "name": "context",
+        "virtual": 2085440,
+        "physical": 2085440,
+        "bytes": 13536,
+        "end": 2098976,
+        "user": false
+      }
+    ],
+    "resident_region_count_per_image": 33,
+    "all_three_bridge_roots_physically_disjoint": true,
+    "saved_and_context_supervisor_only": true,
+    "user_page_rw_nx": true,
+    "user_code_rx": true,
+    "five_user_backing_pages_distinct": true,
+    "user_backing_prefix_guard": {
+      "physical_start": 2105312,
+      "bytes": 32,
+      "observed_through": "low identity alias",
+      "not_adjacent_in_logical_user_virtual_window": true
+    },
+    "user_suffix_guard": {
+      "virtual_start": 6295552,
+      "physical_start": 2109440,
+      "bytes": 32,
+      "observed_as_first_bytes_of_neighbour_page": true
+    },
+    "logical_address_user_minus_32": {
+      "virtual": 6291424,
+      "physical": 6291424,
+      "user": false
+    },
+    "snapshot_left_guard": {
+      "physical": 8388576,
+      "copy_pt_index": 511,
+      "leaf_physical": 8384512,
+      "user": false,
+      "writable": true,
+      "nx": true
+    },
+    "general_kernel_w_x_qualified": false
+  },
+  "evidence_limits": [
+    "Host traces retain complete payloads but only boolean canary assertions, not raw guard bytes or allocation addresses. Host canary preservation/nonaliasing is supported by the frozen runner checks and separately live allocations; exact historical root intervals cannot be independently reconstructed.",
+    "Guest guards and physical intervals are directly observed. The user prefix sentinel is physically adjacent backing viewed through a low identity alias; only the suffix sentinel is also adjacent to the logical user4096 VA. This is not a pair of virtual guard pages.",
+    "All 4096 user bytes are eagerly staged on every admitted call, including EOF, zero count and syscall errors. The caller-owned page is already mapped; faultable usercopy, lazy access and no-touch-on-zero are not qualified.",
+    "Only the outer bridge CALL/return is dynamically counted. The four internal stages have statically bound call sites but no independent entry counters or intermediate arena snapshots.",
+    "The six host shape refusals use allocated buffers and lengths one byte below/above each required size. No inaccessible-root, alias or unexpected internal-provider failure campaign was performed.",
+    "The resident VFS has two private copies of at most 4096 bytes and explicit alpha/beta aliases. Disk inode identities differ from resident inode IDs. This is neither an ext2 mount nor a per-read disk backend; disk writes are not exercised.",
+    "One BSP performs synchronous nonnested callbacks with explicit resident ownership. Generic process state selection, scheduling, fork/exec, concurrency, DMA release/reuse and default-kernel integration are outside this qualification.",
+    "Actual CPL3 requests cover legacy open(2), read(0), pread64(17), lseek(8), dup(32), close(3) and unsupported number39. High-32-bit-tagged legacy open exercises retained signed-low32 normalization. Direct CPL3 openat and other linked syscalls are not qualified.",
+    "The 27 ordinary objects are admitted by the existing 32-object native gate. Six entry/device objects are independently bound as native text; general mixed-privilege linker admission is not claimed.",
+    "The ext2 parser and importer are unchanged. This resident 4096-byte integration does not expand prior raw-tree scope or establish Linux maximum-file-size equivalence.",
+    "Original host before/after mapped-text checks are retained assertions. This review additionally mapped the same retained shared object and compared its complete current text without invoking provider exports.",
+    "The reviewer ran no new VM, benchmark, penetration test or vulnerability reproduction."
+  ],
+  "conclusion": "PASS for the frozen ordinary functional host and CPL3 resident-bridge composition; no blocking mismatch found within the stated scope."
+}

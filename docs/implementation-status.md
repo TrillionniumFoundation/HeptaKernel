@@ -6,7 +6,39 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## December 11 disk-derived VFS through CPL3 syscalls
+## December 11 native HIA resident VFS coordination
+
+The [resident bridge](native-ext2-vfs-bridge.md) now performs request creation,
+eager user-page staging, common VFS dispatch and reply copying within one HIA
+function. It uses the unchanged disjoint profile with exact saved128,
+user4096 and context13536 roots. Context contains namespace96, packet224,
+arena4192 and state9024 at explicit non-overlapping offsets. The full-u64
+dispatch result survives the output-copy call. Raw frame adapters remain
+outside the bridge; ordinary length refusals preserve every root byte.
+
+A fresh host campaign passes 110 top-level native calls and compares 14,544
+returned file bytes. Four new PC/Q35 positives execute 88 actual SYSCALLs,
+88 bridge CALL/return pairs and 88 full CPL3 returns; two missing-second-file
+boots refuse before user entry. Complete context comparisons cover 2,625,984
+bytes, including 1,750,656 canonical-state bytes. User/neighbor comparisons
+cover 1,130,496 bytes. Six snapshots retain 49,152 sector reads and 25,165,824
+bytes each of original disks and native copies.
+
+The actual boot contains 33 sealed native objects; the ordinary subgraph
+passes gate32 with 27 objects, 62 ABI records and 40 rel32 calls. Seven actual
+assembly CALL sites, full native text, both ELF load formats, all page tables
+and physical roots are checked. The [capsule](../validation/native-ext2-vfs-bridge-20261211/README.md)
+preserves the raw campaigns and independent reconstruction. The earlier
+four-call composition and all four of its frozen source files remain unchanged.
+
+The observation now covers the single bridge boundary. It does not assign
+runtime counts to its four internal calls or claim intermediate staging
+observations. Eager full-page copies, resident two-file storage, exclusive
+BSP ownership and stable mappings remain explicit prerequisites. Mounted
+ext2, demand I/O, fault recovery, persistence, scheduling, process ownership,
+exec composition, default boot and full Linux acceptance remain open.
+
+## December 11 initial disk-derived VFS through CPL3 syscalls
 
 The [new composition](native-ext2-vfs-syscall.md) joins actual virtio/ext2
 imports to existing native capture, packet/staging, common VFS dispatch and

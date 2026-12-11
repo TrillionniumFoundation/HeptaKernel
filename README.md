@@ -437,6 +437,17 @@ retains all six boots and independent frame/state/paging review. Each syscall
 eagerly stages a mapped 4 KiB user page; faultable copy, mounted ext2, general
 process ownership and default boot remain open.
 
+The subsequent [HIA resident VFS bridge](docs/native-ext2-vfs-bridge.md) composes
+packet construction, eager page staging, common VFS dispatch and reply copying
+inside one native function. Its three resident roots use the existing disjoint
+view profile. A fresh host campaign passes 110 calls; six fresh PC/Q35 boots
+pass 88 actual syscall, bridge and CPL3 return pairs plus two pre-user refusals.
+The ordinary 27-object graph binds 62 ABI records and 40 rel32 calls; six
+standalone objects bring the complete boot graph to 33. Full context, user,
+frames, paging and retained device ownership are checked. Internal four-stage
+runtime counters are not claimed. [Raw evidence and independent review](validation/native-ext2-vfs-bridge-20261211/README.md)
+retain the exact bounded contract; full Linux acceptance remains **HOLD**.
+
 ## Build and verify
 
 Requirements: Linux x86-64 host, the pinned native HIA compiler, GNU binutils,
@@ -499,6 +510,7 @@ directory options:
 | `test-native-ext2-indirect` | [Complete pointer trees against an independent host span reader](docs/ext2-indirect.md) |
 | `test-native-ext2-indirect-virtio` | [Actual full-tree native device reads](validation/native-ext2-indirect-20261211/README.md) |
 | `test-native-ext2-vfs-syscall` | [Actual disk-derived files through CPL3 syscalls](docs/native-ext2-vfs-syscall.md) |
+| `test-native-ext2-vfs-bridge-host`, `test-native-ext2-vfs-bridge` | [HIA resident coordinator on host and through real CPL3](docs/native-ext2-vfs-bridge.md) |
 | `test-hia-object-snapshot` | [Immutable native link inputs](docs/native-vfs-linked-io.md#immutable-objects-between-admission-and-linking) |
 | `test-linux-vfs-entry-snapshot`, `test-guest-native-linux-vfs-entry` | [Common Linux entry](docs/native-linux-vfs-entry.md) |
 | `test-native-hia-link-subviews` | [Checked subviews](docs/native-hia-checked-subviews.md) |
