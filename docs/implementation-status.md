@@ -49,6 +49,19 @@ separately preserves parent-owned shmem paths across child close_range and
 exec. Its two ordinary host executions pass. The retained CI host numeric
 profile discrepancy remains open. No complete Linux gate is closed.
 
+The [actual CPL3 user-copy workflow](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/48704199678)
+also passes at commit `dae5febd6ca7a9f92a7ceb190cf7fcb61f93b674`.
+That head has 18 successful workflows and three remaining failures in older
+host-reference comparisons. The separate [pinned shmem Linux reference](pinned-linux-shmem-reference.md)
+now reproduces its kernel/configuration/lock exactly and passes one ordinary
+file/exec workload on PC and Q35: two guests, twelve prefix calls and
+twenty-six recorded workload results. Its collector receives operations and
+input bytes without expected-result values. The retained-build CI validates
+the build evidence and reruns this ordinary workload; it does not rebuild
+Linux in CI. Existing legacy wrappers and assertions remain unchanged, and
+this reference-only checkpoint does not resolve their remaining discrepancies
+or add HIA target coverage.
+
 The [fresh pinned-source and whole-target audit](../validation/full-target-inventory-audit-20261208/)
 reconstructs the original Linux Git tree and retains complete before/after
 acceptance outputs. Its canonical Kconfig repair restores 85 numeric-leading

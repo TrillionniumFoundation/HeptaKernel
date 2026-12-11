@@ -1,0 +1,81 @@
+name: Pinned Linux shmem file and exec reference
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/pinned-linux-shmem-reference.yml'
+      - 'tools/linux_reference.mk'
+      - 'tools/build_linux_shmem_reference.py'
+      - 'compatibility/linux-source-lock.json'
+      - 'compatibility/linux-shmem-reference-lock.json'
+      - 'tests/linux_reference/shmem_exec*'
+      - 'tests/linux_shmem_exec_reference.py'
+      - 'tests/test_linux_shmem_exec_reference.py'
+      - 'validation/pinned-linux-shmem-reference-20261210/**'
+  pull_request:
+    paths:
+      - '.github/workflows/pinned-linux-shmem-reference.yml'
+      - 'tools/linux_reference.mk'
+      - 'tools/build_linux_shmem_reference.py'
+      - 'compatibility/linux-source-lock.json'
+      - 'compatibility/linux-shmem-reference-lock.json'
+      - 'tests/linux_reference/shmem_exec*'
+      - 'tests/linux_shmem_exec_reference.py'
+      - 'tests/test_linux_shmem_exec_reference.py'
+      - 'validation/pinned-linux-shmem-reference-20261210/**'
+
+permissions:
+  contents: read
+
+jobs:
+  ordinary-shmem-reference:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 15
+    steps:
+      - name: Install the qualified emulator and userspace build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate the retained pinned Linux build
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          from pathlib import Path
+          import json, sys, tarfile
+          sys.path.insert(0, str(Path('tools').resolve()))
+          import build_linux_shmem_reference as builder
+          destination = Path('build/pinned-linux-shmem')
+          destination.mkdir(parents=True, exist_ok=False)
+          with tarfile.open('validation/pinned-linux-shmem-reference-20261210/kernel-build.tar.xz') as archive:
+              members = archive.getmembers()
+              expected = {*builder.RETAINED_ARTIFACTS, 'reference-build-report.json'}
+              assert len(members) == len(expected)
+              assert {member.name for member in members} == expected
+              assert all(member.isfile() for member in members)
+              archive.extractall(destination, filter='data')
+          print(json.dumps(builder.validate_reference(destination), sort_keys=True))
+          PYCODE
+      - name: Run ordinary file and exec reference on PC and Q35
+        run: |
+          make test-pinned-linux-shmem-exec \
+            LINUX_SHMEM_REFERENCE_BUILD=build/pinned-linux-shmem \
+            LINUX_SHMEM_REFERENCE_OUTPUT=build/linux-shmem-exec-reference \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pinned-linux-shmem-reference-${{ github.sha }}
+          path: build/linux-shmem-exec-reference/
+          if-no-files-found: error
+          retention-days: 7

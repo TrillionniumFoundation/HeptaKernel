@@ -494,6 +494,7 @@ those broader obligations. The exact source and CI receipts are linked from
 - [HIA E820-region admission contract](docs/e820-region.md)
 - [Native HIA multi-arena router contract](docs/arena-router.md)
 - [Build and test instructions](docs/build.md)
+- [Pinned Linux shmem file and exec reference](docs/pinned-linux-shmem-reference.md)
 - [Full compatibility ledger](compatibility/coverage.json)
 - [Ordered implementation backlog](docs/next-steps.md)
 - [Native descriptor flags and duplication](docs/vfs-fd-fcntl.md)
