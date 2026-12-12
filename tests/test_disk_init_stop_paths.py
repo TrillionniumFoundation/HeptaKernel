@@ -23,6 +23,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native qualification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 
 import disk_init_runtime_support as support
+import disk_init_pmm_observer as pmm_observer
 import ext2_fixture_support as fixture_tools
 import test_disk_init_runtime as runtime_tests
 from test_x86_virtio_blk_legacy import QEMU_SHA256, artifact_manifest, command, executable
@@ -152,6 +153,12 @@ def observe(output, built, fixture, machine):
     def get(name, size):
         return at(symbols[name], size)
 
+    low = Path(machine['dumps']['low-memory']['file']['path']).read_bytes()
+    extra = Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()
+    handoff = support.handoff(low, extra, get('boot_request', 32), get('boot_work', 16384))
+    assert handoff['result'] == 0 and not handoff['modules']
+    pmm = pmm_observer.observe_pmm(get, symbols, low, extra, True)
+
     program, cpu = fixture['program'], machine['cpu']
     case = program['case']
     packed_status = case['vector'] << 32 | case['error']
@@ -254,7 +261,7 @@ def observe(output, built, fixture, machine):
                 native_stop_report=stop, hardware_exception=hardware,
                 native_descriptor_activation=activation, physical_mapping=mappings,
                 native_user_paging=paging, native_cr3_reload=reload, native_pic_mask=pic,
-                native_timer=timer,
+                native_timer=timer, memory_admission=handoff, native_pmm=pmm,
                 native_user_context=context, native_elf_pages=pages,
                 complete_runtime_state_words=expected_state, runtime_state_bytes_compared=256,
                 complete_immutable_load_bytes_compared=readonly, disk_user_bytes_compared=24576,

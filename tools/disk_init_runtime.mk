@@ -16,6 +16,20 @@ NATIVE_CR3_RELOAD_TEST_OUTPUT ?= build/native-cr3-reload
 NATIVE_PIC_MASK_ALL_TEST_OUTPUT ?= build/native-pic-mask-all
 NATIVE_STOP_REPORT_TEST_OUTPUT ?= build/native-stop-report
 DISK_INIT_STOP_PATHS_TEST_OUTPUT ?= build/disk-init-stop-paths
+DISK_INIT_PMM_TEST_OUTPUT ?= build/disk-init-pmm-host
+DISK_INIT_PMM_RUNTIME_TEST_OUTPUT ?= build/disk-init-pmm-runtime
+
+.PHONY: test-native-disk-init-pmm test-disk-init-pmm-runtime
+test-native-disk-init-pmm: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_pmm.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_PMM_TEST_OUTPUT)"
+
+test-disk-init-pmm-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_pmm_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_PMM_RUNTIME_TEST_OUTPUT)"
 
 .PHONY: test-native-stop-report test-disk-init-stop-paths
 test-native-stop-report:

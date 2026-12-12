@@ -1,0 +1,204 @@
+{
+  "allocator_window": [
+    12587008,
+    67108864
+  ],
+  "arguments": [
+    "boot:readbuf",
+    "work:mutbuf",
+    "metadata:mutbuf"
+  ],
+  "boot_input": {
+    "abi": "compatibility/disk-boot-memory-abi.json",
+    "canonical_count_max": 128,
+    "canonical_count_offset": 48,
+    "canonical_offset": 3800,
+    "canonical_row_bytes": 24,
+    "module_count_max": 64,
+    "module_count_offset": 56,
+    "module_record_bytes": 16,
+    "module_record_encoding": [
+      "base",
+      "byte_length"
+    ],
+    "module_records_offset": 10032,
+    "obsolete_reservation_request_header_used": false,
+    "original_low_reservation_offset": 10016,
+    "original_low_reservation_words": [
+      0,
+      1048576
+    ],
+    "receipt_bytes": 128,
+    "receipt_offset": 32,
+    "receipt_version": 2,
+    "root_bytes": 16384,
+    "schema": "heptakernel.disk-boot-memory-abi.v2"
+  },
+  "caller_preconditions": [
+    "actual successful native disk_boot_memory admission for this immutable boot_work; receipt consistency is not physical provenance",
+    "three live pairwise-disjoint roots with exact declared extents; metadata and work reside in reserved linked kernel image below0x3ff000",
+    "exclusive one-BSP caller and immutable boot_work throughout call; boot integration keeps IF=0",
+    "only admitted firmware RAM inside fixed window can become free; all boot module payload reservations remain retained",
+    "this initialization occurs before allocator metadata is published to consumers; no actor retains allocations from a prior initialization"
+  ],
+  "closed_graph": {
+    "abi_records": 5,
+    "cross_graph_imports": 0,
+    "native_gate_capacity": 24,
+    "objects": 3,
+    "rel32_calls": 2
+  },
+  "count_reply_words": [
+    "status_zero",
+    "initial_free_pages",
+    "UINT64_MAX"
+  ],
+  "count_request_words": [
+    2,
+    0,
+    0,
+    0
+  ],
+  "exact_root_bytes": [
+    16384,
+    12288,
+    4096
+  ],
+  "export": "native_disk_init_pmm",
+  "full_linux_acceptance": "HOLD",
+  "init_request_bytes_expression": "64 + 24*canonical_rows + 16*(module_count+1)",
+  "init_request_final_operation": 1,
+  "init_request_reservations": "one permanent low-prefix exclusion followed by every retained boot module, including records outside allocator window",
+  "maximum_arenas": 32,
+  "maximum_window_pages": 13311,
+  "metadata_capacity_bytes": 4096,
+  "metadata_upper_bound_bytes": 4027,
+  "metadata_upper_bound_expression": "32 + 72*32 + floor((13311 + 7*32)/8)",
+  "permanent_prefix_reservation": [
+    0,
+    12587008
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "providers": {
+    "discover": {
+      "linked_export": "native_disk_init_pmm_discover",
+      "original_body_preserved_except_public_definition": true,
+      "source": "src/pmm_multi_init.hepta",
+      "source_sha256": "9fc9c1271b68aa35f2a634dd7cfc366e22475cb78b4cbede5b85ae71b2538a8d"
+    },
+    "pages": {
+      "linked_export": "native_disk_init_pmm_pages",
+      "original_body_preserved_except_public_definition": true,
+      "source": "src/pmm_multi_arena.hepta",
+      "source_sha256": "d54243169f450fcec9ebb4dc374a20a8c2ff31cdff49ec654c249786dbf7625c"
+    }
+  },
+  "publication": {
+    "all_refusals_preserve_metadata_and_receipt": true,
+    "complete_boot_root_preserved": true,
+    "initial_metadata_entirely_zero": true,
+    "initial_private_scratch_may_be_dirty": true,
+    "initial_receipt_entirely_zero": true,
+    "measure_before_exact_private_initialization": true,
+    "metadata_capacity_tail_preserved": true,
+    "metadata_only_used_prefix_written": true,
+    "multiword_atomic_or_concurrent_publication": false,
+    "no_physical_frame_bytes_read_or_written": true,
+    "no_release_or_reinitialize_live_allocator": true,
+    "private_staged_metadata_tail_preserved": true,
+    "provider_refusals_may_change_private_scratch": true,
+    "shape_busy_and_boot_admission_refusals_preserve_entire_work": true,
+    "unchanged_allocator_query_before_publication": true
+  },
+  "receipt": {
+    "bytes": 128,
+    "encoding": "16 little-endian u64 words",
+    "fields": [
+      "magic",
+      "version",
+      "window_start",
+      "window_end",
+      "used_metadata_bytes",
+      "arena_count",
+      "initial_free_pages",
+      "canonical_rows",
+      "module_count",
+      "reservation_count",
+      "metadata_capacity",
+      "boot_receipt_version",
+      "reserved0",
+      "reserved1",
+      "reserved2",
+      "reserved3"
+    ],
+    "magic": 3544386015308303176,
+    "magic_ascii": "HKPMM001",
+    "magic_published_last": true,
+    "offset": 0,
+    "reserved_words_zero": true,
+    "root": "work",
+    "version": 1
+  },
+  "result": "u64",
+  "schema": "heptakernel.disk-init-pmm-abi.v1",
+  "scope": {
+    "default_runtime_integration_qualified": false,
+    "dynamic_virtual_memory": false,
+    "full_linux_acceptance": "HOLD",
+    "physical_frame_allocation_bytes_exercised": false,
+    "scheduler": false,
+    "smp": false
+  },
+  "source": "src/disk_init_pmm.hepta",
+  "source_sha256": "301bedd412957834f5a597590aa28c1f17a2121123548b85e019cd11a5e1651b",
+  "status": {
+    "invalid_shape_or_boot_or_provider_records": -22,
+    "more_than_32_arenas": -7,
+    "no_free_pages": -12,
+    "published_or_dirty_destination": -16,
+    "success": 0,
+    "unexpected_provider_result_or_reconciliation": -5
+  },
+  "status_encoding": "full-width two-complement u64",
+  "untouched_work_regions": [
+    [
+      4304,
+      16
+    ],
+    [
+      4408,
+      8
+    ],
+    [
+      8512,
+      3776
+    ]
+  ],
+  "work_region_encoding": "[byte_offset,capacity_bytes]",
+  "work_regions": {
+    "count_reply": [
+      4384,
+      24
+    ],
+    "count_request": [
+      4352,
+      32
+    ],
+    "init_reply": [
+      4320,
+      32
+    ],
+    "init_request": [
+      128,
+      4176
+    ],
+    "receipt": [
+      0,
+      128
+    ],
+    "staged_metadata": [
+      4416,
+      4096
+    ]
+  }
+}

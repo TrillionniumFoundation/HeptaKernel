@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Build a closed native boot-memory graph beside the frozen disk-init graph.
 
-The 32-object disk/VFS graph and eight-object boot graph are independently
-admitted by existing native gates. Thirteen privilege terminals are separately
+The 32-object disk/VFS, eight-object boot and three-object PMM graphs are
+independently admitted by existing native gates. Thirteen privilege terminals are separately
 bound. The frame adapter now lives inside the ordinary native frame bridge.
-Final linking binds all 53 objects; it claims no unified mixed-profile gate.
+Final linking binds all 56 objects; it claims no unified mixed-profile gate.
 """
 from __future__ import annotations
 import json
@@ -27,6 +27,7 @@ import disk_init_elf_pages_support as pages_owner
 import disk_init_user_context_support as context_owner
 import disk_init_activation_support as activation_owner
 import disk_init_timer_build_support as timer_owner
+import disk_init_pmm_build_support as pmm_owner
 
 ROOT=baseline.ROOT
 SOURCE=ROOT/'src/disk_boot_memory.hepta'
@@ -52,7 +53,8 @@ ORIGINAL_STACK_SOURCE=ROOT/'src/elf64_start_stack.hepta'
 EXPORTS={**{k:v for k,v in baseline.EXPORTS.items() if k!='adapter'},
          'bridge':FRAME_EXPORT,'memory':MEMORY_EXPORT,'layout':LAYOUT_EXPORT,
          'paging':PAGING_EXPORT,'descriptors':DESCRIPTOR_EXPORT,'pages':pages_owner.EXPORT,
-         'user_context':context_owner.EXPORT,**activation_owner.EXPORTS,**timer_owner.EXPORTS}
+         'user_context':context_owner.EXPORT,'pmm':pmm_owner.EXPORT,
+         **activation_owner.EXPORTS,**timer_owner.EXPORTS}
 PROVIDERS={name:ROOT/'src'/(stem+'.hepta') for name,stem in
            (('mmap','multiboot_mmap'),('e820','e820_region'),('reservation','reservation_gate'))}
 PROFILE=b'hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\n'
@@ -75,7 +77,7 @@ def memory_source_paths():
 
 
 def source_paths():
-    return sorted(set(baseline.source_paths())|set(memory_source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|{FRAME_SOURCE,FRAME_ABI,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI})
+    return sorted(set(baseline.source_paths())|set(memory_source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths())|{FRAME_SOURCE,FRAME_ABI,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI})
 
 
 def frame_source_binding():
@@ -563,6 +565,7 @@ def build(output,args):
         original=baseline.build(output/'disk-exec',args)
         activation=activation_owner.build(output/'activation',args,original)
         timer=timer_owner.build(output/'timer',args,original)
+        pmm=pmm_owner.build(output/'pmm',args)
         memory=build_memory(output/'boot-memory',args)
         boot=build_boot_graph(output/'boot-policy',args,memory)
         frame=build_frame_bridge(output/'frame-bridge',args,original)
@@ -571,7 +574,7 @@ def build(output,args):
         sources=dict(original['source_inputs'])
         for path,row in memory['source_inputs'].items():
             assert path not in sources or sources[path]==row;sources[path]=row
-        for path in {FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI}|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths():sources[str(path)]=identity(path)
+        for path in {FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI}|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths()):sources[str(path)]=identity(path)
         standalone={name:row for name,row in original['standalone'].items() if name!='adapter'}
         standalone.update(activation['standalone'])
         standalone.update(timer['standalone'])
@@ -582,17 +585,18 @@ def build(output,args):
         selected.extend(zip(activation['object_paths'],activation['object_sha256'],strict=True))
         selected.extend(zip(timer['object_paths'],timer['object_sha256'],strict=True))
         assert len(selected)==13
-        paths=pages['graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
-        hashes=pages['graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
+        paths=pages['graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']+pmm['graph']['object_paths']
+        hashes=pages['graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']+pmm['graph']['object_sha256']
         report.update(source_inputs=sources,exports=EXPORTS,
             baseline_report=identity(output/'disk-exec/report.json'),memory_report=identity(output/'boot-memory/report.json'),
             baseline_verifier=identity(Path(baseline.__file__).resolve()),
             compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
-            standalone=standalone,activation=activation,timer=timer,ordinary_graph=pages['graph'],boot_graph=boot['graph'],frame_bridge=frame,boot_policy=boot,init_stack=stack,init_pages=pages,
+            standalone=standalone,activation=activation,timer=timer,pmm=pmm,
+            ordinary_graph=pages['graph'],boot_graph=boot['graph'],pmm_graph=pmm['graph'],frame_bridge=frame,boot_policy=boot,init_stack=stack,init_pages=pages,
             abi=memory['abi'],object_paths=paths,object_sha256=hashes,
-            ordinary_object_count=32,boot_object_count=8,standalone_object_count=13,linked_object_count=53,
+            ordinary_object_count=32,boot_object_count=8,pmm_object_count=3,standalone_object_count=13,linked_object_count=56,
             assembly_frame_adapter_calls=0,frame_sequence_owned_by_hia=True,
-            closed_graphs=dict(disk_vfs=_closure(pages['graph']['object_paths']),boot_memory=boot['closure']),
+            closed_graphs=dict(disk_vfs=_closure(pages['graph']['object_paths']),boot_memory=boot['closure'],pmm=_closure(pmm['graph']['object_paths'])),
             default_init_argc=1,default_init_argv0='/bin/init',default_stack_receipt_bytes=192)
         _snapshot(output,sources);verify_build(report)
         report.update(status='COMPILED',independently_admitted_closed_graphs=True,every_original_source_reread=True)
@@ -610,12 +614,13 @@ def verify_build(built):
     baseline.verify_build(original);verify_memory(memory)
     activation=built['activation'];activation_owner.verify(activation,original)
     timer=built['timer'];timer_owner.verify(timer,original)
+    pmm=built['pmm'];pmm_owner.verify(pmm)
     boot=built['boot_policy'];verify_boot_graph(boot,memory)
     verify_frame_bridge(built['frame_bridge'],original)
     stack=built['init_stack'];verify_init_stack(stack,original,built['frame_bridge'])
     pages=built['init_pages'];pages_owner.verify_runtime_replacement(pages,original,stack)
     baseline.bridge.baseline.verify_build(built)
-    assert built['ordinary_graph']==pages['graph'] and built['boot_graph']==boot['graph']
+    assert built['ordinary_graph']==pages['graph'] and built['boot_graph']==boot['graph'] and built['pmm_graph']==pmm['graph']
     assert (built['default_init_argc'],built['default_init_argv0'],built['default_stack_receipt_bytes'])==(1,'/bin/init',192)
     selected=[(path,digest) for path,digest in
         zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
@@ -623,22 +628,26 @@ def verify_build(built):
     selected.extend(zip(activation['object_paths'],activation['object_sha256'],strict=True))
     selected.extend(zip(timer['object_paths'],timer['object_sha256'],strict=True))
     assert len(selected)==13
-    assert built['object_paths']==built['ordinary_graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
-    assert built['object_sha256']==built['ordinary_graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
-    assert len(set(built['object_paths']))==53
+    assert built['object_paths']==built['ordinary_graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']+pmm['graph']['object_paths']
+    assert built['object_sha256']==built['ordinary_graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']+pmm['graph']['object_sha256']
+    assert len(set(built['object_paths']))==56
     assert built['exports']==EXPORTS and built['abi']==load_abi()
     assert built['standalone']=={**{name:row for name,row in original['standalone'].items() if name!='adapter'},**activation['standalone'],**timer['standalone']}
-    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,8,13,53)
+    assert (built['ordinary_object_count'],built['boot_object_count'],built['pmm_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,8,3,13,56)
     assert built['assembly_frame_adapter_calls']==0 and built['frame_sequence_owned_by_hia']
-    closures=built['closed_graphs'];left=_closure(built['ordinary_graph']['object_paths']);right=boot['closure']
-    assert closures==dict(disk_vfs=left,boot_memory=right)
-    assert not set(left['exports'])&set(right['exports'])
-    assert not set(left['imports'])&set(right['exports']) and not set(right['imports'])&set(left['exports'])
+    closures=built['closed_graphs']
+    assert closures==dict(disk_vfs=_closure(built['ordinary_graph']['object_paths']),
+                         boot_memory=boot['closure'],pmm=_closure(pmm['graph']['object_paths']))
+    for name,left in closures.items():
+        for other,right in closures.items():
+            if name==other:continue
+            assert not set(left['exports'])&set(right['exports'])
+            assert not set(left['imports'])&set(right['exports'])
     assert not built['unified_mixed_profile_gate_claimed'] and not built['mixed_profile_prelink_claimed']
 
 
 # Preserve all native-text, relocation, sealing and ELF load checks. The
-# additions bind both closed graphs and the actual page-rounded kernel end.
+# additions bind every closed graph and the actual page-rounded kernel end.
 def linked_binding(built, linked, image):
     """Resolve only declared rel32 calls, compare every native text/load byte."""
     verify_build(built)
@@ -708,7 +717,7 @@ def linked_binding(built, linked, image):
         results.append(dict(bits=final['bits'], native=native, load_segments=loads))
     assert results[0]['native'] == results[1]['native']
     assert sum(len(row['relocations']) for row in results[0]['native']) == \
-        built['ordinary_graph']['prelink']['relocations'] + built['boot_graph']['prelink']['relocations']
+        built['ordinary_graph']['prelink']['relocations'] + built['boot_graph']['prelink']['relocations'] + built['pmm_graph']['prelink']['relocations']
     final=parsed[0]
     assert final['symbols']['__kernel_start']['value']==0x100000
     top=final['symbols']['__kernel_end']['value']
@@ -716,7 +725,8 @@ def linked_binding(built, linked, image):
     assert max(row['address']+row['memory_bytes'] for row in final['segments'] if row['type']==1)<=top
     return dict(images=results, all_native_text_bytes_bound=True,
                 kernel_reserved_interval=[0x100000,top],
-                independently_admitted_boot_objects=8,unified_mixed_profile_gate_claimed=False,
+                independently_admitted_boot_objects=8,independently_admitted_pmm_objects=3,
+                unified_mixed_profile_gate_claimed=False,
                 allocated_sections_identical=True, loaded_bytes_checked=True,
                 ordinary_prelink_object_count=len(built['ordinary_graph']['object_paths']), separately_bound_privilege_objects=len(built['standalone']),
                 mixed_profile_prelink_claimed=False)

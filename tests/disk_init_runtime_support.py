@@ -7,6 +7,7 @@ from pathlib import Path
 import ext2_vfs_disk_exec_guest_support as disk
 import disk_init_activation_support as activation_owner
 import disk_init_pic_observer as pic_observer
+import disk_init_pmm_observer as pmm_observer
 ROOT=disk.ROOT
 sys.path.insert(0,str(ROOT/'tools'))
 import build_disk_init_runtime as runtime
@@ -727,6 +728,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     extra=Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()
     memory_proof=handoff(low,extra,get('boot_request',32),get('boot_work',16384))
     admitted=memory_proof['result']==0;positive=kind=='positive'
+    pmm=pmm_observer.observe_pmm(get,symbols,low,extra,admitted)
     program=fixture['program'];disk_image=Path(fixture['image']).read_bytes();image=Path(program['path']).read_bytes()
     assert len(disk_image)==IMAGE_BYTES and sha(disk_image)==fixture['image_sha256']
     assert len(image)==program['bytes'] and sha(image)==program['sha256']
@@ -886,6 +888,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         native_cr3_reload=reload,
         native_pic_mask=pic,
         native_timer=timer,
+        native_pmm=pmm,
         native_stop_report=stop_report,
         native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,

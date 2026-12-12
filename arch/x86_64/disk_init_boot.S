@@ -138,6 +138,24 @@ memory_call_return:
     testq %rax,%rax
     jne fatal_status
     PHASE 2
+    /* Publish bounded PMM metadata from the admitted immutable handoff.
+     * The allocation window excludes all fixed runtime resources. */
+pmm_count_site:
+    incq pmm_init_state(%rip)
+pmm_arguments_site:
+    leaq boot_work(%rip),%rdi
+    movl $16384,%esi
+    leaq pmm_work(%rip),%rdx
+    movl $12288,%ecx
+    leaq pmm_metadata(%rip),%r8
+    movl $4096,%r9d
+pmm_call_site:
+    call native_disk_init_pmm
+pmm_call_return:
+    movq %rax,pmm_init_state+8(%rip)
+    testq %rax,%rax
+    jne fatal_status
+pmm_guard_return:
     /* No actor may use the changed low or high aliases until publication
      * and CR3 reload finish. Active code, stacks and roots remain below4MiB;
      * the diagnostic trap path uses only those unaffected identity aliases.
@@ -621,6 +639,8 @@ user_stack: .skip 4096
 user_first: .skip 4096
 user_second: .skip 4096
 boot_work: .skip 16384
+pmm_work: .skip 12288
+pmm_metadata: .skip 4096
 .balign 16
 .global boot_stack,boot_top,syscall_stack,syscall_top,irq_stack,irq_top
 boot_stack: .skip 262144
@@ -671,6 +691,7 @@ user_context_state: .skip 16
 .balign 16
 irq_state: .skip 256
 timer_start_state: .skip 16
+pmm_init_state: .skip 16
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

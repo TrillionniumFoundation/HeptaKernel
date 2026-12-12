@@ -175,14 +175,18 @@ the real context, original startup records, GS setup and observed CPL3 entry.
 
 ## Current integration and retained historical evidence
 
-The current 53-object timer image uses this version-2 constructor in its
+The retained 53-object timer checkpoint uses this version-2 constructor in its
 eight-object boot graph. Its PC/Q35 runtime, process and timer observers
 compare the original 80-byte request, 88-byte startup root, complete 192-byte
 context and 16-byte invocation state. The dedicated timer campaign checks the
 same 32-byte descriptor during 1,447 actual CPL3 IRQs and 308 syscall/return
 pairs, including its unchanged SYSCALL prefix. See the
-[current timer evidence](native-disk-init-timer.md#executed-evidence). These
+[historical timer evidence](native-disk-init-timer.md#executed-evidence). These
 guest results remain distinct from the standalone constructor host campaign.
+The [current runtime composition](disk-init-runtime.md#build-and-executable-identity)
+retains the version-2 context and adds the separate PMM graph; its later
+[integration evidence](native-disk-init-pmm.md#executed-evidence) identifies
+the resulting 56-object image separately.
 
 The earlier version-1 eight-object boot graph repeated the complete 1,031-call campaign
 with the same five protected-memory cases and two compiled controls. The

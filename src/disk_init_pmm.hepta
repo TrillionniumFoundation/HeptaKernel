@@ -1,0 +1,740 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_pmm)
+import native_disk_init_pmm_discover(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_disk_init_pmm_pages(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_pmm(boot:readbuf,work:mutbuf,metadata:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,work:mutbuf,metadata:mutbuf)
+  native_disk_init_pmm__v1:usize = buffer.len(boot)
+  native_disk_init_pmm__v2:usize = const() {"value":16384}
+  native_disk_init_pmm__v3:bool = compare.eq(native_disk_init_pmm__v1,native_disk_init_pmm__v2)
+  native_disk_init_pmm__v4:usize = buffer.len(work)
+  native_disk_init_pmm__v5:usize = const() {"value":12288}
+  native_disk_init_pmm__v6:bool = compare.eq(native_disk_init_pmm__v4,native_disk_init_pmm__v5)
+  native_disk_init_pmm__v7:usize = buffer.len(metadata)
+  native_disk_init_pmm__v8:usize = const() {"value":4096}
+  native_disk_init_pmm__v9:bool = compare.eq(native_disk_init_pmm__v7,native_disk_init_pmm__v8)
+  native_disk_init_pmm__v10:bool = bool.and(native_disk_init_pmm__v3,native_disk_init_pmm__v6)
+  native_disk_init_pmm__v11:bool = bool.and(native_disk_init_pmm__v10,native_disk_init_pmm__v9)
+  branch native_disk_init_pmm__v11 empty(boot,work,metadata) invalid()
+block empty(eb:readbuf,ew:mutbuf,em:mutbuf)
+  native_disk_init_pmm__v12:usize = const() {"value":0}
+  native_disk_init_pmm__v13:usize = const() {"value":128}
+  native_disk_init_pmm__v14:readbuf = borrow.read_range(ew,native_disk_init_pmm__v12,native_disk_init_pmm__v13)
+  native_disk_init_pmm__v15:readbuf = borrow.read(em)
+  native_disk_init_pmm__v16:bool = call(native_disk_init_pmm__v14) {"function":"pmm_empty"}
+  native_disk_init_pmm__v17:bool = call(native_disk_init_pmm__v15) {"function":"pmm_empty"}
+  _ = loan.end(native_disk_init_pmm__v15)
+  _ = loan.end(native_disk_init_pmm__v14)
+  native_disk_init_pmm__v18:bool = bool.and(native_disk_init_pmm__v16,native_disk_init_pmm__v17)
+  branch native_disk_init_pmm__v18 admit(eb,ew,em) busy()
+block admit(ab:readbuf,aw:mutbuf,am:mutbuf)
+  native_disk_init_pmm__v19:bool = call(ab) {"function":"pmm_boot_valid"}
+  branch native_disk_init_pmm__v19 stage(ab,aw,am) invalid()
+block stage(sb:readbuf,sw:mutbuf,sm:mutbuf)
+  native_disk_init_pmm__v20:u64 = call(sb,sw) {"function":"pmm_stage"}
+  native_disk_init_pmm__v21:u64 = const() {"value":0}
+  native_disk_init_pmm__v22:bool = compare.eq(native_disk_init_pmm__v20,native_disk_init_pmm__v21)
+  branch native_disk_init_pmm__v22 publish(sb,sw,sm) propagate(native_disk_init_pmm__v20)
+block publish(pb:readbuf,pw:mutbuf,pm:mutbuf)
+  native_disk_init_pmm__v23:u64 = call(pb,pw,pm) {"function":"pmm_publish"}
+  ret(native_disk_init_pmm__v23)
+block propagate(ps:u64)
+  ret(ps)
+block invalid()
+  native_disk_init_pmm__v24:u64 = const() {"value":18446744073709551594}
+  ret(native_disk_init_pmm__v24)
+block busy()
+  native_disk_init_pmm__v25:u64 = const() {"value":18446744073709551600}
+  ret(native_disk_init_pmm__v25)
+end
+fn pmm_boot_valid(boot:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(boot:readbuf)
+  pmm_boot_valid__v1:u64 = const() {"value":0}
+  pmm_boot_valid__v2:u64 = const() {"value":8}
+  pmm_boot_valid__v3:u64 = call(boot,pmm_boot_valid__v1,pmm_boot_valid__v2) {"function":"pmm_read"}
+  pmm_boot_valid__v4:u64 = const() {"value":732803074}
+  pmm_boot_valid__v5:bool = compare.eq(pmm_boot_valid__v3,pmm_boot_valid__v4)
+  pmm_boot_valid__v6:u64 = const() {"value":16}
+  pmm_boot_valid__v7:u64 = const() {"value":8}
+  pmm_boot_valid__v8:u64 = call(boot,pmm_boot_valid__v6,pmm_boot_valid__v7) {"function":"pmm_read"}
+  pmm_boot_valid__v9:u64 = const() {"value":1048576}
+  pmm_boot_valid__v10:bool = compare.eq(pmm_boot_valid__v8,pmm_boot_valid__v9)
+  pmm_boot_valid__v11:u64 = const() {"value":32}
+  pmm_boot_valid__v12:u64 = const() {"value":8}
+  pmm_boot_valid__v13:u64 = call(boot,pmm_boot_valid__v11,pmm_boot_valid__v12) {"function":"pmm_read"}
+  pmm_boot_valid__v14:u64 = const() {"value":3616443484724871752}
+  pmm_boot_valid__v15:bool = compare.eq(pmm_boot_valid__v13,pmm_boot_valid__v14)
+  pmm_boot_valid__v16:u64 = const() {"value":40}
+  pmm_boot_valid__v17:u64 = const() {"value":8}
+  pmm_boot_valid__v18:u64 = call(boot,pmm_boot_valid__v16,pmm_boot_valid__v17) {"function":"pmm_read"}
+  pmm_boot_valid__v19:u64 = const() {"value":2}
+  pmm_boot_valid__v20:bool = compare.eq(pmm_boot_valid__v18,pmm_boot_valid__v19)
+  pmm_boot_valid__v21:u64 = const() {"value":96}
+  pmm_boot_valid__v22:u64 = const() {"value":8}
+  pmm_boot_valid__v23:u64 = call(boot,pmm_boot_valid__v21,pmm_boot_valid__v22) {"function":"pmm_read"}
+  pmm_boot_valid__v24:u64 = const() {"value":1048576}
+  pmm_boot_valid__v25:bool = compare.eq(pmm_boot_valid__v23,pmm_boot_valid__v24)
+  pmm_boot_valid__v26:u64 = const() {"value":112}
+  pmm_boot_valid__v27:u64 = const() {"value":8}
+  pmm_boot_valid__v28:u64 = call(boot,pmm_boot_valid__v26,pmm_boot_valid__v27) {"function":"pmm_read"}
+  pmm_boot_valid__v29:u64 = const() {"value":4190208}
+  pmm_boot_valid__v30:bool = compare.eq(pmm_boot_valid__v28,pmm_boot_valid__v29)
+  pmm_boot_valid__v31:u64 = const() {"value":120}
+  pmm_boot_valid__v32:u64 = const() {"value":8}
+  pmm_boot_valid__v33:u64 = call(boot,pmm_boot_valid__v31,pmm_boot_valid__v32) {"function":"pmm_read"}
+  pmm_boot_valid__v34:u64 = const() {"value":4235264}
+  pmm_boot_valid__v35:bool = compare.eq(pmm_boot_valid__v33,pmm_boot_valid__v34)
+  pmm_boot_valid__v36:u64 = const() {"value":128}
+  pmm_boot_valid__v37:u64 = const() {"value":8}
+  pmm_boot_valid__v38:u64 = call(boot,pmm_boot_valid__v36,pmm_boot_valid__v37) {"function":"pmm_read"}
+  pmm_boot_valid__v39:u64 = const() {"value":5238784}
+  pmm_boot_valid__v40:bool = compare.eq(pmm_boot_valid__v38,pmm_boot_valid__v39)
+  pmm_boot_valid__v41:u64 = const() {"value":136}
+  pmm_boot_valid__v42:u64 = const() {"value":8}
+  pmm_boot_valid__v43:u64 = call(boot,pmm_boot_valid__v41,pmm_boot_valid__v42) {"function":"pmm_read"}
+  pmm_boot_valid__v44:u64 = const() {"value":5246976}
+  pmm_boot_valid__v45:bool = compare.eq(pmm_boot_valid__v43,pmm_boot_valid__v44)
+  pmm_boot_valid__v46:u64 = const() {"value":144}
+  pmm_boot_valid__v47:u64 = const() {"value":8}
+  pmm_boot_valid__v48:u64 = call(boot,pmm_boot_valid__v46,pmm_boot_valid__v47) {"function":"pmm_read"}
+  pmm_boot_valid__v49:u64 = const() {"value":8384512}
+  pmm_boot_valid__v50:bool = compare.eq(pmm_boot_valid__v48,pmm_boot_valid__v49)
+  pmm_boot_valid__v51:u64 = const() {"value":152}
+  pmm_boot_valid__v52:u64 = const() {"value":8}
+  pmm_boot_valid__v53:u64 = call(boot,pmm_boot_valid__v51,pmm_boot_valid__v52) {"function":"pmm_read"}
+  pmm_boot_valid__v54:u64 = const() {"value":12587008}
+  pmm_boot_valid__v55:bool = compare.eq(pmm_boot_valid__v53,pmm_boot_valid__v54)
+  pmm_boot_valid__v56:u64 = const() {"value":10016}
+  pmm_boot_valid__v57:u64 = const() {"value":8}
+  pmm_boot_valid__v58:u64 = call(boot,pmm_boot_valid__v56,pmm_boot_valid__v57) {"function":"pmm_read"}
+  pmm_boot_valid__v59:u64 = const() {"value":0}
+  pmm_boot_valid__v60:bool = compare.eq(pmm_boot_valid__v58,pmm_boot_valid__v59)
+  pmm_boot_valid__v61:u64 = const() {"value":10024}
+  pmm_boot_valid__v62:u64 = const() {"value":8}
+  pmm_boot_valid__v63:u64 = call(boot,pmm_boot_valid__v61,pmm_boot_valid__v62) {"function":"pmm_read"}
+  pmm_boot_valid__v64:u64 = const() {"value":1048576}
+  pmm_boot_valid__v65:bool = compare.eq(pmm_boot_valid__v63,pmm_boot_valid__v64)
+  pmm_boot_valid__v66:u64 = const() {"value":11088}
+  pmm_boot_valid__v67:u64 = const() {"value":8}
+  pmm_boot_valid__v68:u64 = call(boot,pmm_boot_valid__v66,pmm_boot_valid__v67) {"function":"pmm_read"}
+  pmm_boot_valid__v69:u64 = const() {"value":732803074}
+  pmm_boot_valid__v70:bool = compare.eq(pmm_boot_valid__v68,pmm_boot_valid__v69)
+  pmm_boot_valid__v71:u64 = const() {"value":11104}
+  pmm_boot_valid__v72:u64 = const() {"value":8}
+  pmm_boot_valid__v73:u64 = call(boot,pmm_boot_valid__v71,pmm_boot_valid__v72) {"function":"pmm_read"}
+  pmm_boot_valid__v74:u64 = const() {"value":1048576}
+  pmm_boot_valid__v75:bool = compare.eq(pmm_boot_valid__v73,pmm_boot_valid__v74)
+  pmm_boot_valid__v76:u64 = const() {"value":8}
+  pmm_boot_valid__v77:u64 = const() {"value":8}
+  pmm_boot_valid__v78:u64 = call(boot,pmm_boot_valid__v76,pmm_boot_valid__v77) {"function":"pmm_read"}
+  pmm_boot_valid__v79:u64 = const() {"value":64}
+  pmm_boot_valid__v80:u64 = const() {"value":8}
+  pmm_boot_valid__v81:u64 = call(boot,pmm_boot_valid__v79,pmm_boot_valid__v80) {"function":"pmm_read"}
+  pmm_boot_valid__v82:bool = compare.eq(pmm_boot_valid__v78,pmm_boot_valid__v81)
+  pmm_boot_valid__v83:u64 = const() {"value":8}
+  pmm_boot_valid__v84:u64 = const() {"value":8}
+  pmm_boot_valid__v85:u64 = call(boot,pmm_boot_valid__v83,pmm_boot_valid__v84) {"function":"pmm_read"}
+  pmm_boot_valid__v86:u64 = const() {"value":11096}
+  pmm_boot_valid__v87:u64 = const() {"value":8}
+  pmm_boot_valid__v88:u64 = call(boot,pmm_boot_valid__v86,pmm_boot_valid__v87) {"function":"pmm_read"}
+  pmm_boot_valid__v89:bool = compare.eq(pmm_boot_valid__v85,pmm_boot_valid__v88)
+  pmm_boot_valid__v90:u64 = const() {"value":24}
+  pmm_boot_valid__v91:u64 = const() {"value":8}
+  pmm_boot_valid__v92:u64 = call(boot,pmm_boot_valid__v90,pmm_boot_valid__v91) {"function":"pmm_read"}
+  pmm_boot_valid__v93:u64 = const() {"value":104}
+  pmm_boot_valid__v94:u64 = const() {"value":8}
+  pmm_boot_valid__v95:u64 = call(boot,pmm_boot_valid__v93,pmm_boot_valid__v94) {"function":"pmm_read"}
+  pmm_boot_valid__v96:bool = compare.eq(pmm_boot_valid__v92,pmm_boot_valid__v95)
+  pmm_boot_valid__v97:u64 = const() {"value":24}
+  pmm_boot_valid__v98:u64 = const() {"value":8}
+  pmm_boot_valid__v99:u64 = call(boot,pmm_boot_valid__v97,pmm_boot_valid__v98) {"function":"pmm_read"}
+  pmm_boot_valid__v100:u64 = const() {"value":11112}
+  pmm_boot_valid__v101:u64 = const() {"value":8}
+  pmm_boot_valid__v102:u64 = call(boot,pmm_boot_valid__v100,pmm_boot_valid__v101) {"function":"pmm_read"}
+  pmm_boot_valid__v103:bool = compare.eq(pmm_boot_valid__v99,pmm_boot_valid__v102)
+  pmm_boot_valid__v104:u64 = const() {"value":48}
+  pmm_boot_valid__v105:u64 = const() {"value":8}
+  pmm_boot_valid__v106:u64 = call(boot,pmm_boot_valid__v104,pmm_boot_valid__v105) {"function":"pmm_read"}
+  pmm_boot_valid__v107:u64 = const() {"value":11160}
+  pmm_boot_valid__v108:u64 = const() {"value":8}
+  pmm_boot_valid__v109:u64 = call(boot,pmm_boot_valid__v107,pmm_boot_valid__v108) {"function":"pmm_read"}
+  pmm_boot_valid__v110:bool = compare.eq(pmm_boot_valid__v106,pmm_boot_valid__v109)
+  pmm_boot_valid__v111:u64 = const() {"value":56}
+  pmm_boot_valid__v112:u64 = const() {"value":8}
+  pmm_boot_valid__v113:u64 = call(boot,pmm_boot_valid__v111,pmm_boot_valid__v112) {"function":"pmm_read"}
+  pmm_boot_valid__v114:u64 = const() {"value":11144}
+  pmm_boot_valid__v115:u64 = const() {"value":8}
+  pmm_boot_valid__v116:u64 = call(boot,pmm_boot_valid__v114,pmm_boot_valid__v115) {"function":"pmm_read"}
+  pmm_boot_valid__v117:bool = compare.eq(pmm_boot_valid__v113,pmm_boot_valid__v116)
+  pmm_boot_valid__v118:u64 = const() {"value":72}
+  pmm_boot_valid__v119:u64 = const() {"value":8}
+  pmm_boot_valid__v120:u64 = call(boot,pmm_boot_valid__v118,pmm_boot_valid__v119) {"function":"pmm_read"}
+  pmm_boot_valid__v121:u64 = const() {"value":11128}
+  pmm_boot_valid__v122:u64 = const() {"value":8}
+  pmm_boot_valid__v123:u64 = call(boot,pmm_boot_valid__v121,pmm_boot_valid__v122) {"function":"pmm_read"}
+  pmm_boot_valid__v124:bool = compare.eq(pmm_boot_valid__v120,pmm_boot_valid__v123)
+  pmm_boot_valid__v125:u64 = const() {"value":80}
+  pmm_boot_valid__v126:u64 = const() {"value":8}
+  pmm_boot_valid__v127:u64 = call(boot,pmm_boot_valid__v125,pmm_boot_valid__v126) {"function":"pmm_read"}
+  pmm_boot_valid__v128:u64 = const() {"value":11136}
+  pmm_boot_valid__v129:u64 = const() {"value":8}
+  pmm_boot_valid__v130:u64 = call(boot,pmm_boot_valid__v128,pmm_boot_valid__v129) {"function":"pmm_read"}
+  pmm_boot_valid__v131:bool = compare.eq(pmm_boot_valid__v127,pmm_boot_valid__v130)
+  pmm_boot_valid__v132:u64 = const() {"value":88}
+  pmm_boot_valid__v133:u64 = const() {"value":8}
+  pmm_boot_valid__v134:u64 = call(boot,pmm_boot_valid__v132,pmm_boot_valid__v133) {"function":"pmm_read"}
+  pmm_boot_valid__v135:u64 = const() {"value":11120}
+  pmm_boot_valid__v136:u64 = const() {"value":8}
+  pmm_boot_valid__v137:u64 = call(boot,pmm_boot_valid__v135,pmm_boot_valid__v136) {"function":"pmm_read"}
+  pmm_boot_valid__v138:bool = compare.eq(pmm_boot_valid__v134,pmm_boot_valid__v137)
+  pmm_boot_valid__v139:u64 = const() {"value":48}
+  pmm_boot_valid__v140:u64 = const() {"value":8}
+  pmm_boot_valid__v141:u64 = call(boot,pmm_boot_valid__v139,pmm_boot_valid__v140) {"function":"pmm_read"}
+  pmm_boot_valid__v142:u64 = const() {"value":56}
+  pmm_boot_valid__v143:u64 = const() {"value":8}
+  pmm_boot_valid__v144:u64 = call(boot,pmm_boot_valid__v142,pmm_boot_valid__v143) {"function":"pmm_read"}
+  pmm_boot_valid__v145:u64 = const() {"value":24}
+  pmm_boot_valid__v146:u64 = const() {"value":8}
+  pmm_boot_valid__v147:u64 = call(boot,pmm_boot_valid__v145,pmm_boot_valid__v146) {"function":"pmm_read"}
+  pmm_boot_valid__v148:u64 = const() {"value":64}
+  pmm_boot_valid__v149:u64 = const() {"value":8}
+  pmm_boot_valid__v150:u64 = call(boot,pmm_boot_valid__v148,pmm_boot_valid__v149) {"function":"pmm_read"}
+  pmm_boot_valid__v151:u64 = const() {"value":72}
+  pmm_boot_valid__v152:u64 = const() {"value":8}
+  pmm_boot_valid__v153:u64 = call(boot,pmm_boot_valid__v151,pmm_boot_valid__v152) {"function":"pmm_read"}
+  pmm_boot_valid__v154:u64 = const() {"value":80}
+  pmm_boot_valid__v155:u64 = const() {"value":8}
+  pmm_boot_valid__v156:u64 = call(boot,pmm_boot_valid__v154,pmm_boot_valid__v155) {"function":"pmm_read"}
+  pmm_boot_valid__v157:u64 = const() {"value":88}
+  pmm_boot_valid__v158:u64 = const() {"value":8}
+  pmm_boot_valid__v159:u64 = call(boot,pmm_boot_valid__v157,pmm_boot_valid__v158) {"function":"pmm_read"}
+  pmm_boot_valid__v160:u64 = const() {"value":1}
+  pmm_boot_valid__v161:bool = compare.ge(pmm_boot_valid__v141,pmm_boot_valid__v160)
+  pmm_boot_valid__v162:u64 = const() {"value":128}
+  pmm_boot_valid__v163:bool = compare.le(pmm_boot_valid__v141,pmm_boot_valid__v162)
+  pmm_boot_valid__v164:u64 = const() {"value":64}
+  pmm_boot_valid__v165:bool = compare.le(pmm_boot_valid__v144,pmm_boot_valid__v164)
+  pmm_boot_valid__v166:u64 = const() {"value":1048576}
+  pmm_boot_valid__v167:bool = compare.gt(pmm_boot_valid__v147,pmm_boot_valid__v166)
+  pmm_boot_valid__v168:u64 = const() {"value":4190208}
+  pmm_boot_valid__v169:bool = compare.le(pmm_boot_valid__v147,pmm_boot_valid__v168)
+  pmm_boot_valid__v170:u64 = const() {"value":4095}
+  pmm_boot_valid__v171:u64 = bit.and(pmm_boot_valid__v147,pmm_boot_valid__v170)
+  pmm_boot_valid__v172:u64 = const() {"value":0}
+  pmm_boot_valid__v173:bool = compare.eq(pmm_boot_valid__v171,pmm_boot_valid__v172)
+  pmm_boot_valid__v174:u64 = const() {"value":4096}
+  pmm_boot_valid__v175:bool = compare.ge(pmm_boot_valid__v150,pmm_boot_valid__v174)
+  pmm_boot_valid__v176:u64 = const() {"value":655244}
+  pmm_boot_valid__v177:bool = compare.le(pmm_boot_valid__v150,pmm_boot_valid__v176)
+  pmm_boot_valid__v178:u64 = const() {"value":3}
+  pmm_boot_valid__v179:u64 = bit.and(pmm_boot_valid__v150,pmm_boot_valid__v178)
+  pmm_boot_valid__v180:u64 = const() {"value":0}
+  pmm_boot_valid__v181:bool = compare.eq(pmm_boot_valid__v179,pmm_boot_valid__v180)
+  pmm_boot_valid__v182:u64 = const() {"value":4096}
+  pmm_boot_valid__v183:bool = compare.ge(pmm_boot_valid__v153,pmm_boot_valid__v182)
+  pmm_boot_valid__v184:u64 = const() {"value":655360}
+  pmm_boot_valid__v185:bool = compare.le(pmm_boot_valid__v153,pmm_boot_valid__v184)
+  pmm_boot_valid__v186:u64 = const() {"value":1}
+  pmm_boot_valid__v187:bool = compare.ge(pmm_boot_valid__v156,pmm_boot_valid__v186)
+  pmm_boot_valid__v188:u64 = const() {"value":3584}
+  pmm_boot_valid__v189:bool = compare.le(pmm_boot_valid__v156,pmm_boot_valid__v188)
+  pmm_boot_valid__v190:u64 = int.add.wrap(pmm_boot_valid__v153,pmm_boot_valid__v156)
+  pmm_boot_valid__v191:u64 = const() {"value":655360}
+  pmm_boot_valid__v192:bool = compare.le(pmm_boot_valid__v190,pmm_boot_valid__v191)
+  pmm_boot_valid__v193:u64 = const() {"value":64}
+  pmm_boot_valid__v194:u64 = bit.and(pmm_boot_valid__v159,pmm_boot_valid__v193)
+  pmm_boot_valid__v195:u64 = const() {"value":64}
+  pmm_boot_valid__v196:bool = compare.eq(pmm_boot_valid__v194,pmm_boot_valid__v195)
+  pmm_boot_valid__v197:u64 = const() {"value":18446744073709551024}
+  pmm_boot_valid__v198:u64 = bit.and(pmm_boot_valid__v159,pmm_boot_valid__v197)
+  pmm_boot_valid__v199:u64 = const() {"value":0}
+  pmm_boot_valid__v200:bool = compare.eq(pmm_boot_valid__v198,pmm_boot_valid__v199)
+  pmm_boot_valid__v201:u64 = const() {"value":11168}
+  pmm_boot_valid__v202:u64 = const() {"value":8}
+  pmm_boot_valid__v203:u64 = call(boot,pmm_boot_valid__v201,pmm_boot_valid__v202) {"function":"pmm_read"}
+  pmm_boot_valid__v204:u64 = const() {"value":24}
+  pmm_boot_valid__v205:u64 = int.mul.wrap(pmm_boot_valid__v141,pmm_boot_valid__v204)
+  pmm_boot_valid__v206:bool = compare.eq(pmm_boot_valid__v203,pmm_boot_valid__v205)
+  pmm_boot_valid__v207:u64 = const() {"value":10008}
+  pmm_boot_valid__v208:u64 = const() {"value":8}
+  pmm_boot_valid__v209:u64 = call(boot,pmm_boot_valid__v207,pmm_boot_valid__v208) {"function":"pmm_read"}
+  pmm_boot_valid__v210:u64 = const() {"value":1}
+  pmm_boot_valid__v211:u64 = int.add.wrap(pmm_boot_valid__v144,pmm_boot_valid__v210)
+  pmm_boot_valid__v212:bool = compare.eq(pmm_boot_valid__v209,pmm_boot_valid__v211)
+  pmm_boot_valid__v213:bool = bool.and(pmm_boot_valid__v5,pmm_boot_valid__v10)
+  pmm_boot_valid__v214:bool = bool.and(pmm_boot_valid__v213,pmm_boot_valid__v15)
+  pmm_boot_valid__v215:bool = bool.and(pmm_boot_valid__v214,pmm_boot_valid__v20)
+  pmm_boot_valid__v216:bool = bool.and(pmm_boot_valid__v215,pmm_boot_valid__v25)
+  pmm_boot_valid__v217:bool = bool.and(pmm_boot_valid__v216,pmm_boot_valid__v30)
+  pmm_boot_valid__v218:bool = bool.and(pmm_boot_valid__v217,pmm_boot_valid__v35)
+  pmm_boot_valid__v219:bool = bool.and(pmm_boot_valid__v218,pmm_boot_valid__v40)
+  pmm_boot_valid__v220:bool = bool.and(pmm_boot_valid__v219,pmm_boot_valid__v45)
+  pmm_boot_valid__v221:bool = bool.and(pmm_boot_valid__v220,pmm_boot_valid__v50)
+  pmm_boot_valid__v222:bool = bool.and(pmm_boot_valid__v221,pmm_boot_valid__v55)
+  pmm_boot_valid__v223:bool = bool.and(pmm_boot_valid__v222,pmm_boot_valid__v60)
+  pmm_boot_valid__v224:bool = bool.and(pmm_boot_valid__v223,pmm_boot_valid__v65)
+  pmm_boot_valid__v225:bool = bool.and(pmm_boot_valid__v224,pmm_boot_valid__v70)
+  pmm_boot_valid__v226:bool = bool.and(pmm_boot_valid__v225,pmm_boot_valid__v75)
+  pmm_boot_valid__v227:bool = bool.and(pmm_boot_valid__v226,pmm_boot_valid__v82)
+  pmm_boot_valid__v228:bool = bool.and(pmm_boot_valid__v227,pmm_boot_valid__v89)
+  pmm_boot_valid__v229:bool = bool.and(pmm_boot_valid__v228,pmm_boot_valid__v96)
+  pmm_boot_valid__v230:bool = bool.and(pmm_boot_valid__v229,pmm_boot_valid__v103)
+  pmm_boot_valid__v231:bool = bool.and(pmm_boot_valid__v230,pmm_boot_valid__v110)
+  pmm_boot_valid__v232:bool = bool.and(pmm_boot_valid__v231,pmm_boot_valid__v117)
+  pmm_boot_valid__v233:bool = bool.and(pmm_boot_valid__v232,pmm_boot_valid__v124)
+  pmm_boot_valid__v234:bool = bool.and(pmm_boot_valid__v233,pmm_boot_valid__v131)
+  pmm_boot_valid__v235:bool = bool.and(pmm_boot_valid__v234,pmm_boot_valid__v138)
+  pmm_boot_valid__v236:bool = bool.and(pmm_boot_valid__v235,pmm_boot_valid__v161)
+  pmm_boot_valid__v237:bool = bool.and(pmm_boot_valid__v236,pmm_boot_valid__v163)
+  pmm_boot_valid__v238:bool = bool.and(pmm_boot_valid__v237,pmm_boot_valid__v165)
+  pmm_boot_valid__v239:bool = bool.and(pmm_boot_valid__v238,pmm_boot_valid__v167)
+  pmm_boot_valid__v240:bool = bool.and(pmm_boot_valid__v239,pmm_boot_valid__v169)
+  pmm_boot_valid__v241:bool = bool.and(pmm_boot_valid__v240,pmm_boot_valid__v173)
+  pmm_boot_valid__v242:bool = bool.and(pmm_boot_valid__v241,pmm_boot_valid__v175)
+  pmm_boot_valid__v243:bool = bool.and(pmm_boot_valid__v242,pmm_boot_valid__v177)
+  pmm_boot_valid__v244:bool = bool.and(pmm_boot_valid__v243,pmm_boot_valid__v181)
+  pmm_boot_valid__v245:bool = bool.and(pmm_boot_valid__v244,pmm_boot_valid__v183)
+  pmm_boot_valid__v246:bool = bool.and(pmm_boot_valid__v245,pmm_boot_valid__v185)
+  pmm_boot_valid__v247:bool = bool.and(pmm_boot_valid__v246,pmm_boot_valid__v187)
+  pmm_boot_valid__v248:bool = bool.and(pmm_boot_valid__v247,pmm_boot_valid__v189)
+  pmm_boot_valid__v249:bool = bool.and(pmm_boot_valid__v248,pmm_boot_valid__v192)
+  pmm_boot_valid__v250:bool = bool.and(pmm_boot_valid__v249,pmm_boot_valid__v196)
+  pmm_boot_valid__v251:bool = bool.and(pmm_boot_valid__v250,pmm_boot_valid__v200)
+  pmm_boot_valid__v252:bool = bool.and(pmm_boot_valid__v251,pmm_boot_valid__v206)
+  pmm_boot_valid__v253:bool = bool.and(pmm_boot_valid__v252,pmm_boot_valid__v212)
+  ret(pmm_boot_valid__v253)
+end
+fn pmm_prepare(boot:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,work:mutbuf)
+  pmm_prepare__v1:u64 = const() {"value":48}
+  pmm_prepare__v2:u64 = const() {"value":8}
+  pmm_prepare__v3:u64 = call(boot,pmm_prepare__v1,pmm_prepare__v2) {"function":"pmm_read"}
+  pmm_prepare__v4:u64 = const() {"value":56}
+  pmm_prepare__v5:u64 = const() {"value":8}
+  pmm_prepare__v6:u64 = call(boot,pmm_prepare__v4,pmm_prepare__v5) {"function":"pmm_read"}
+  pmm_prepare__v7:u64 = const() {"value":1}
+  pmm_prepare__v8:u64 = int.add.wrap(pmm_prepare__v6,pmm_prepare__v7)
+  pmm_prepare__v9:u64 = const() {"value":1}
+  pmm_prepare__v10:u64 = const() {"value":0}
+  pmm_prepare__v11:u64 = const() {"value":12587008}
+  pmm_prepare__v12:u64 = const() {"value":67108864}
+  pmm_prepare__v13:u64 = const() {"value":0}
+  pmm_prepare__v14:u64 = const() {"value":0}
+  pmm_prepare__v15:u64 = const() {"value":128}
+  pmm_prepare__v16:u64 = call(work,pmm_prepare__v15,pmm_prepare__v9) {"function":"pmm_write"}
+  pmm_prepare__v17:u64 = const() {"value":136}
+  pmm_prepare__v18:u64 = call(work,pmm_prepare__v17,pmm_prepare__v10) {"function":"pmm_write"}
+  pmm_prepare__v19:u64 = const() {"value":144}
+  pmm_prepare__v20:u64 = call(work,pmm_prepare__v19,pmm_prepare__v11) {"function":"pmm_write"}
+  pmm_prepare__v21:u64 = const() {"value":152}
+  pmm_prepare__v22:u64 = call(work,pmm_prepare__v21,pmm_prepare__v12) {"function":"pmm_write"}
+  pmm_prepare__v23:u64 = const() {"value":160}
+  pmm_prepare__v24:u64 = call(work,pmm_prepare__v23,pmm_prepare__v3) {"function":"pmm_write"}
+  pmm_prepare__v25:u64 = const() {"value":168}
+  pmm_prepare__v26:u64 = call(work,pmm_prepare__v25,pmm_prepare__v8) {"function":"pmm_write"}
+  pmm_prepare__v27:u64 = const() {"value":176}
+  pmm_prepare__v28:u64 = call(work,pmm_prepare__v27,pmm_prepare__v13) {"function":"pmm_write"}
+  pmm_prepare__v29:u64 = const() {"value":184}
+  pmm_prepare__v30:u64 = call(work,pmm_prepare__v29,pmm_prepare__v14) {"function":"pmm_write"}
+  pmm_prepare__v31:u64 = const() {"value":24}
+  pmm_prepare__v32:u64 = int.mul.wrap(pmm_prepare__v3,pmm_prepare__v31)
+  pmm_prepare__v33:u64 = const() {"value":16}
+  pmm_prepare__v34:u64 = int.mul.wrap(pmm_prepare__v6,pmm_prepare__v33)
+  pmm_prepare__v35:usize = int.cast(pmm_prepare__v32) {"mode":"wrap"}
+  pmm_prepare__v36:usize = const() {"value":3800}
+  pmm_prepare__v37:readbuf = borrow.read_range(boot,pmm_prepare__v36,pmm_prepare__v35)
+  pmm_prepare__v38:usize = const() {"value":192}
+  pmm_prepare__v39:mutbuf = borrow.mut_range(work,pmm_prepare__v38,pmm_prepare__v35)
+  pmm_prepare__v40:u64 = call(pmm_prepare__v37,pmm_prepare__v39) {"function":"pmm_copy"}
+  _ = loan.end(pmm_prepare__v39)
+  _ = loan.end(pmm_prepare__v37)
+  pmm_prepare__v41:u64 = const() {"value":192}
+  pmm_prepare__v42:u64 = int.add.wrap(pmm_prepare__v32,pmm_prepare__v41)
+  pmm_prepare__v43:u64 = const() {"value":0}
+  pmm_prepare__v44:u64 = call(work,pmm_prepare__v42,pmm_prepare__v43) {"function":"pmm_write"}
+  pmm_prepare__v45:u64 = const() {"value":8}
+  pmm_prepare__v46:u64 = int.add.wrap(pmm_prepare__v42,pmm_prepare__v45)
+  pmm_prepare__v47:u64 = const() {"value":12587008}
+  pmm_prepare__v48:u64 = call(work,pmm_prepare__v46,pmm_prepare__v47) {"function":"pmm_write"}
+  pmm_prepare__v49:usize = const() {"value":10032}
+  pmm_prepare__v50:usize = int.cast(pmm_prepare__v34) {"mode":"wrap"}
+  pmm_prepare__v51:readbuf = borrow.read_range(boot,pmm_prepare__v49,pmm_prepare__v50)
+  pmm_prepare__v52:u64 = const() {"value":16}
+  pmm_prepare__v53:u64 = int.add.wrap(pmm_prepare__v42,pmm_prepare__v52)
+  pmm_prepare__v54:usize = int.cast(pmm_prepare__v53) {"mode":"wrap"}
+  pmm_prepare__v55:usize = int.cast(pmm_prepare__v34) {"mode":"wrap"}
+  pmm_prepare__v56:mutbuf = borrow.mut_range(work,pmm_prepare__v54,pmm_prepare__v55)
+  pmm_prepare__v57:u64 = call(pmm_prepare__v51,pmm_prepare__v56) {"function":"pmm_copy"}
+  _ = loan.end(pmm_prepare__v56)
+  _ = loan.end(pmm_prepare__v51)
+  pmm_prepare__v58:u64 = const() {"value":2}
+  pmm_prepare__v59:u64 = const() {"value":4352}
+  pmm_prepare__v60:u64 = call(work,pmm_prepare__v59,pmm_prepare__v58) {"function":"pmm_write"}
+  pmm_prepare__v61:u64 = const() {"value":0}
+  pmm_prepare__v62:u64 = const() {"value":4360}
+  pmm_prepare__v63:u64 = call(work,pmm_prepare__v62,pmm_prepare__v61) {"function":"pmm_write"}
+  pmm_prepare__v64:u64 = const() {"value":0}
+  pmm_prepare__v65:u64 = const() {"value":4368}
+  pmm_prepare__v66:u64 = call(work,pmm_prepare__v65,pmm_prepare__v64) {"function":"pmm_write"}
+  pmm_prepare__v67:u64 = const() {"value":0}
+  pmm_prepare__v68:u64 = const() {"value":4376}
+  pmm_prepare__v69:u64 = call(work,pmm_prepare__v68,pmm_prepare__v67) {"function":"pmm_write"}
+  pmm_prepare__v70:u64 = const() {"value":0}
+  ret(pmm_prepare__v70)
+end
+fn pmm_init_call(work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  pmm_init_call__v1:usize = const() {"value":128}
+  pmm_init_call__v2:usize = const() {"value":4176}
+  pmm_init_call__v3:readbuf = borrow.read_range(work,pmm_init_call__v1,pmm_init_call__v2)
+  pmm_init_call__v4:usize = const() {"value":4320}
+  pmm_init_call__v5:usize = const() {"value":32}
+  pmm_init_call__v6:mutbuf = borrow.mut_range(work,pmm_init_call__v4,pmm_init_call__v5)
+  pmm_init_call__v7:usize = const() {"value":4416}
+  pmm_init_call__v8:usize = const() {"value":4096}
+  pmm_init_call__v9:mutbuf = borrow.mut_range(work,pmm_init_call__v7,pmm_init_call__v8)
+  pmm_init_call__v10:u32 = call(pmm_init_call__v3,pmm_init_call__v6,pmm_init_call__v9) {"function":"pmm_init_invoke"}
+  _ = loan.end(pmm_init_call__v9)
+  _ = loan.end(pmm_init_call__v6)
+  _ = loan.end(pmm_init_call__v3)
+  ret(pmm_init_call__v10)
+end
+fn pmm_init_invoke(request:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,state:mutbuf)
+  pmm_init_invoke__v1:u64 = const() {"value":32}
+  pmm_init_invoke__v2:u64 = const() {"value":8}
+  pmm_init_invoke__v3:u64 = call(request,pmm_init_invoke__v1,pmm_init_invoke__v2) {"function":"pmm_read"}
+  pmm_init_invoke__v4:u64 = const() {"value":40}
+  pmm_init_invoke__v5:u64 = const() {"value":8}
+  pmm_init_invoke__v6:u64 = call(request,pmm_init_invoke__v4,pmm_init_invoke__v5) {"function":"pmm_read"}
+  pmm_init_invoke__v7:u64 = const() {"value":8}
+  pmm_init_invoke__v8:u64 = const() {"value":8}
+  pmm_init_invoke__v9:u64 = call(request,pmm_init_invoke__v7,pmm_init_invoke__v8) {"function":"pmm_read"}
+  pmm_init_invoke__v10:u64 = const() {"value":64}
+  pmm_init_invoke__v11:u64 = const() {"value":24}
+  pmm_init_invoke__v12:u64 = int.mul.wrap(pmm_init_invoke__v3,pmm_init_invoke__v11)
+  pmm_init_invoke__v13:u64 = const() {"value":16}
+  pmm_init_invoke__v14:u64 = int.mul.wrap(pmm_init_invoke__v6,pmm_init_invoke__v13)
+  pmm_init_invoke__v15:u64 = int.add.wrap(pmm_init_invoke__v12,pmm_init_invoke__v14)
+  pmm_init_invoke__v16:u64 = int.add.wrap(pmm_init_invoke__v10,pmm_init_invoke__v15)
+  pmm_init_invoke__v17:u64 = const() {"value":8}
+  pmm_init_invoke__v18:u64 = call(reply,pmm_init_invoke__v17) {"function":"pmm_work_read"}
+  pmm_init_invoke__v19:u64 = const() {"value":1}
+  pmm_init_invoke__v20:bool = compare.eq(pmm_init_invoke__v9,pmm_init_invoke__v19)
+  pmm_init_invoke__v21:u64 = const() {"value":4096}
+  pmm_init_invoke__v22:u64 = select(pmm_init_invoke__v20,pmm_init_invoke__v18,pmm_init_invoke__v21)
+  pmm_init_invoke__v23:usize = const() {"value":0}
+  pmm_init_invoke__v24:usize = int.cast(pmm_init_invoke__v16) {"mode":"wrap"}
+  pmm_init_invoke__v25:readbuf = borrow.read_range(request,pmm_init_invoke__v23,pmm_init_invoke__v24)
+  pmm_init_invoke__v26:usize = const() {"value":0}
+  pmm_init_invoke__v27:usize = int.cast(pmm_init_invoke__v22) {"mode":"wrap"}
+  pmm_init_invoke__v28:mutbuf = borrow.mut_range(state,pmm_init_invoke__v26,pmm_init_invoke__v27)
+  pmm_init_invoke__v29:u32 = call(pmm_init_invoke__v25,reply,pmm_init_invoke__v28) {"function":"native_disk_init_pmm_discover"}
+  _ = loan.end(pmm_init_invoke__v28)
+  _ = loan.end(pmm_init_invoke__v25)
+  ret(pmm_init_invoke__v29)
+end
+fn pmm_count_call(work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  pmm_count_call__v1:usize = const() {"value":4320}
+  pmm_count_call__v2:usize = const() {"value":64}
+  pmm_count_call__v3:readbuf = borrow.read_range(work,pmm_count_call__v1,pmm_count_call__v2)
+  pmm_count_call__v4:usize = const() {"value":4384}
+  pmm_count_call__v5:usize = const() {"value":24}
+  pmm_count_call__v6:mutbuf = borrow.mut_range(work,pmm_count_call__v4,pmm_count_call__v5)
+  pmm_count_call__v7:usize = const() {"value":4416}
+  pmm_count_call__v8:usize = const() {"value":4096}
+  pmm_count_call__v9:mutbuf = borrow.mut_range(work,pmm_count_call__v7,pmm_count_call__v8)
+  pmm_count_call__v10:u32 = call(pmm_count_call__v3,pmm_count_call__v6,pmm_count_call__v9) {"function":"pmm_count_invoke"}
+  _ = loan.end(pmm_count_call__v9)
+  _ = loan.end(pmm_count_call__v6)
+  _ = loan.end(pmm_count_call__v3)
+  ret(pmm_count_call__v10)
+end
+fn pmm_count_invoke(input:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(input:readbuf,reply:mutbuf,state:mutbuf)
+  pmm_count_invoke__v1:u64 = const() {"value":8}
+  pmm_count_invoke__v2:u64 = const() {"value":8}
+  pmm_count_invoke__v3:u64 = call(input,pmm_count_invoke__v1,pmm_count_invoke__v2) {"function":"pmm_read"}
+  pmm_count_invoke__v4:usize = const() {"value":32}
+  pmm_count_invoke__v5:usize = const() {"value":32}
+  pmm_count_invoke__v6:readbuf = borrow.read_range(input,pmm_count_invoke__v4,pmm_count_invoke__v5)
+  pmm_count_invoke__v7:usize = const() {"value":0}
+  pmm_count_invoke__v8:usize = int.cast(pmm_count_invoke__v3) {"mode":"wrap"}
+  pmm_count_invoke__v9:mutbuf = borrow.mut_range(state,pmm_count_invoke__v7,pmm_count_invoke__v8)
+  pmm_count_invoke__v10:u32 = call(pmm_count_invoke__v6,reply,pmm_count_invoke__v9) {"function":"native_disk_init_pmm_pages"}
+  _ = loan.end(pmm_count_invoke__v9)
+  _ = loan.end(pmm_count_invoke__v6)
+  ret(pmm_count_invoke__v10)
+end
+fn pmm_stage(boot:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,work:mutbuf)
+  pmm_stage__v1:u64 = call(boot,work) {"function":"pmm_prepare"}
+  pmm_stage__v2:u32 = call(work) {"function":"pmm_init_call"}
+  pmm_stage__v3:u32 = const() {"value":0}
+  pmm_stage__v4:bool = compare.eq(pmm_stage__v2,pmm_stage__v3)
+  branch pmm_stage__v4 measured(work) provider_error(pmm_stage__v2)
+block measured(mw:mutbuf)
+  pmm_stage__v5:u64 = const() {"value":4320}
+  pmm_stage__v6:u64 = call(mw,pmm_stage__v5) {"function":"pmm_work_read"}
+  pmm_stage__v7:u64 = const() {"value":4328}
+  pmm_stage__v8:u64 = call(mw,pmm_stage__v7) {"function":"pmm_work_read"}
+  pmm_stage__v9:u64 = const() {"value":4336}
+  pmm_stage__v10:u64 = call(mw,pmm_stage__v9) {"function":"pmm_work_read"}
+  pmm_stage__v11:u64 = const() {"value":4344}
+  pmm_stage__v12:u64 = call(mw,pmm_stage__v11) {"function":"pmm_work_read"}
+  pmm_stage__v13:u64 = const() {"value":0}
+  pmm_stage__v14:bool = compare.eq(pmm_stage__v6,pmm_stage__v13)
+  pmm_stage__v15:u64 = const() {"value":105}
+  pmm_stage__v16:bool = compare.ge(pmm_stage__v8,pmm_stage__v15)
+  pmm_stage__v17:u64 = const() {"value":4096}
+  pmm_stage__v18:bool = compare.le(pmm_stage__v8,pmm_stage__v17)
+  pmm_stage__v19:u64 = const() {"value":1}
+  pmm_stage__v20:bool = compare.ge(pmm_stage__v10,pmm_stage__v19)
+  pmm_stage__v21:u64 = const() {"value":32}
+  pmm_stage__v22:bool = compare.le(pmm_stage__v10,pmm_stage__v21)
+  pmm_stage__v23:u64 = const() {"value":1}
+  pmm_stage__v24:bool = compare.ge(pmm_stage__v12,pmm_stage__v23)
+  pmm_stage__v25:u64 = const() {"value":13311}
+  pmm_stage__v26:bool = compare.le(pmm_stage__v12,pmm_stage__v25)
+  pmm_stage__v27:bool = bool.and(pmm_stage__v14,pmm_stage__v16)
+  pmm_stage__v28:bool = bool.and(pmm_stage__v27,pmm_stage__v18)
+  pmm_stage__v29:bool = bool.and(pmm_stage__v28,pmm_stage__v20)
+  pmm_stage__v30:bool = bool.and(pmm_stage__v29,pmm_stage__v22)
+  pmm_stage__v31:bool = bool.and(pmm_stage__v30,pmm_stage__v24)
+  pmm_stage__v32:bool = bool.and(pmm_stage__v31,pmm_stage__v26)
+  branch pmm_stage__v32 initialize(mw,pmm_stage__v8,pmm_stage__v10,pmm_stage__v12) internal()
+block initialize(iw:mutbuf,isz:u64,in:u64,ifr:u64)
+  pmm_stage__v33:u64 = const() {"value":1}
+  pmm_stage__v34:u64 = const() {"value":136}
+  pmm_stage__v35:u64 = call(iw,pmm_stage__v34,pmm_stage__v33) {"function":"pmm_write"}
+  pmm_stage__v36:u32 = call(iw) {"function":"pmm_init_call"}
+  pmm_stage__v37:u32 = const() {"value":0}
+  pmm_stage__v38:bool = compare.eq(pmm_stage__v36,pmm_stage__v37)
+  pmm_stage__v39:u64 = const() {"value":4320}
+  pmm_stage__v40:u64 = call(iw,pmm_stage__v39) {"function":"pmm_work_read"}
+  pmm_stage__v41:u64 = const() {"value":0}
+  pmm_stage__v42:bool = compare.eq(pmm_stage__v40,pmm_stage__v41)
+  pmm_stage__v43:u64 = const() {"value":4328}
+  pmm_stage__v44:u64 = call(iw,pmm_stage__v43) {"function":"pmm_work_read"}
+  pmm_stage__v45:bool = compare.eq(pmm_stage__v44,isz)
+  pmm_stage__v46:u64 = const() {"value":4336}
+  pmm_stage__v47:u64 = call(iw,pmm_stage__v46) {"function":"pmm_work_read"}
+  pmm_stage__v48:bool = compare.eq(pmm_stage__v47,in)
+  pmm_stage__v49:u64 = const() {"value":4344}
+  pmm_stage__v50:u64 = call(iw,pmm_stage__v49) {"function":"pmm_work_read"}
+  pmm_stage__v51:bool = compare.eq(pmm_stage__v50,ifr)
+  pmm_stage__v52:bool = bool.and(pmm_stage__v38,pmm_stage__v42)
+  pmm_stage__v53:bool = bool.and(pmm_stage__v52,pmm_stage__v45)
+  pmm_stage__v54:bool = bool.and(pmm_stage__v53,pmm_stage__v48)
+  pmm_stage__v55:bool = bool.and(pmm_stage__v54,pmm_stage__v51)
+  branch pmm_stage__v55 count(iw,ifr) internal()
+block count(cw:mutbuf,cfr:u64)
+  pmm_stage__v56:u32 = call(cw) {"function":"pmm_count_call"}
+  pmm_stage__v57:u32 = const() {"value":0}
+  pmm_stage__v58:bool = compare.eq(pmm_stage__v56,pmm_stage__v57)
+  pmm_stage__v59:u64 = const() {"value":4384}
+  pmm_stage__v60:u64 = call(cw,pmm_stage__v59) {"function":"pmm_work_read"}
+  pmm_stage__v61:u64 = const() {"value":0}
+  pmm_stage__v62:bool = compare.eq(pmm_stage__v60,pmm_stage__v61)
+  pmm_stage__v63:u64 = const() {"value":4392}
+  pmm_stage__v64:u64 = call(cw,pmm_stage__v63) {"function":"pmm_work_read"}
+  pmm_stage__v65:bool = compare.eq(pmm_stage__v64,cfr)
+  pmm_stage__v66:u64 = const() {"value":4400}
+  pmm_stage__v67:u64 = call(cw,pmm_stage__v66) {"function":"pmm_work_read"}
+  pmm_stage__v68:u64 = const() {"value":18446744073709551615}
+  pmm_stage__v69:bool = compare.eq(pmm_stage__v67,pmm_stage__v68)
+  pmm_stage__v70:bool = bool.and(pmm_stage__v58,pmm_stage__v62)
+  pmm_stage__v71:bool = bool.and(pmm_stage__v70,pmm_stage__v65)
+  pmm_stage__v72:bool = bool.and(pmm_stage__v71,pmm_stage__v69)
+  branch pmm_stage__v72 success() internal()
+block success()
+  pmm_stage__v73:u64 = const() {"value":0}
+  ret(pmm_stage__v73)
+block internal()
+  pmm_stage__v74:u64 = const() {"value":18446744073709551611}
+  ret(pmm_stage__v74)
+block provider_error(error:u32)
+  pmm_stage__v75:u64 = call(error) {"function":"pmm_provider_status"}
+  ret(pmm_stage__v75)
+end
+fn pmm_provider_status(status:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(status:u32)
+  pmm_provider_status__v1:u32 = const() {"value":2}
+  pmm_provider_status__v2:bool = compare.eq(status,pmm_provider_status__v1)
+  pmm_provider_status__v3:u32 = const() {"value":3}
+  pmm_provider_status__v4:bool = compare.eq(status,pmm_provider_status__v3)
+  pmm_provider_status__v5:bool = bool.or(pmm_provider_status__v2,pmm_provider_status__v4)
+  pmm_provider_status__v6:u64 = const() {"value":18446744073709551594}
+  pmm_provider_status__v7:u64 = const() {"value":18446744073709551611}
+  pmm_provider_status__v8:u64 = select(pmm_provider_status__v5,pmm_provider_status__v6,pmm_provider_status__v7)
+  pmm_provider_status__v9:u32 = const() {"value":4}
+  pmm_provider_status__v10:bool = compare.eq(status,pmm_provider_status__v9)
+  pmm_provider_status__v11:u64 = const() {"value":18446744073709551604}
+  pmm_provider_status__v12:u64 = select(pmm_provider_status__v10,pmm_provider_status__v11,pmm_provider_status__v8)
+  pmm_provider_status__v13:u32 = const() {"value":5}
+  pmm_provider_status__v14:bool = compare.eq(status,pmm_provider_status__v13)
+  pmm_provider_status__v15:u64 = const() {"value":18446744073709551609}
+  pmm_provider_status__v16:u64 = select(pmm_provider_status__v14,pmm_provider_status__v15,pmm_provider_status__v12)
+  ret(pmm_provider_status__v16)
+end
+fn pmm_publish(boot:readbuf,work:mutbuf,metadata:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,work:mutbuf,metadata:mutbuf)
+  pmm_publish__v1:u64 = const() {"value":4328}
+  pmm_publish__v2:u64 = call(work,pmm_publish__v1) {"function":"pmm_work_read"}
+  pmm_publish__v3:u64 = const() {"value":4336}
+  pmm_publish__v4:u64 = call(work,pmm_publish__v3) {"function":"pmm_work_read"}
+  pmm_publish__v5:u64 = const() {"value":4344}
+  pmm_publish__v6:u64 = call(work,pmm_publish__v5) {"function":"pmm_work_read"}
+  pmm_publish__v7:u64 = const() {"value":48}
+  pmm_publish__v8:u64 = const() {"value":8}
+  pmm_publish__v9:u64 = call(boot,pmm_publish__v7,pmm_publish__v8) {"function":"pmm_read"}
+  pmm_publish__v10:u64 = const() {"value":56}
+  pmm_publish__v11:u64 = const() {"value":8}
+  pmm_publish__v12:u64 = call(boot,pmm_publish__v10,pmm_publish__v11) {"function":"pmm_read"}
+  pmm_publish__v13:usize = const() {"value":4416}
+  pmm_publish__v14:usize = int.cast(pmm_publish__v2) {"mode":"wrap"}
+  pmm_publish__v15:readbuf = borrow.read_range(work,pmm_publish__v13,pmm_publish__v14)
+  pmm_publish__v16:u64 = call(pmm_publish__v15,metadata) {"function":"pmm_copy"}
+  _ = loan.end(pmm_publish__v15)
+  pmm_publish__v17:u64 = const() {"value":1}
+  pmm_publish__v18:u64 = const() {"value":12587008}
+  pmm_publish__v19:u64 = const() {"value":67108864}
+  pmm_publish__v20:u64 = const() {"value":1}
+  pmm_publish__v21:u64 = int.add.wrap(pmm_publish__v12,pmm_publish__v20)
+  pmm_publish__v22:u64 = const() {"value":4096}
+  pmm_publish__v23:u64 = const() {"value":2}
+  pmm_publish__v24:u64 = const() {"value":0}
+  pmm_publish__v25:u64 = const() {"value":0}
+  pmm_publish__v26:u64 = const() {"value":0}
+  pmm_publish__v27:u64 = const() {"value":0}
+  pmm_publish__v28:u64 = const() {"value":3544386015308303176}
+  pmm_publish__v29:u64 = const() {"value":8}
+  pmm_publish__v30:u64 = call(work,pmm_publish__v29,pmm_publish__v17) {"function":"pmm_write"}
+  pmm_publish__v31:u64 = const() {"value":16}
+  pmm_publish__v32:u64 = call(work,pmm_publish__v31,pmm_publish__v18) {"function":"pmm_write"}
+  pmm_publish__v33:u64 = const() {"value":24}
+  pmm_publish__v34:u64 = call(work,pmm_publish__v33,pmm_publish__v19) {"function":"pmm_write"}
+  pmm_publish__v35:u64 = const() {"value":32}
+  pmm_publish__v36:u64 = call(work,pmm_publish__v35,pmm_publish__v2) {"function":"pmm_write"}
+  pmm_publish__v37:u64 = const() {"value":40}
+  pmm_publish__v38:u64 = call(work,pmm_publish__v37,pmm_publish__v4) {"function":"pmm_write"}
+  pmm_publish__v39:u64 = const() {"value":48}
+  pmm_publish__v40:u64 = call(work,pmm_publish__v39,pmm_publish__v6) {"function":"pmm_write"}
+  pmm_publish__v41:u64 = const() {"value":56}
+  pmm_publish__v42:u64 = call(work,pmm_publish__v41,pmm_publish__v9) {"function":"pmm_write"}
+  pmm_publish__v43:u64 = const() {"value":64}
+  pmm_publish__v44:u64 = call(work,pmm_publish__v43,pmm_publish__v12) {"function":"pmm_write"}
+  pmm_publish__v45:u64 = const() {"value":72}
+  pmm_publish__v46:u64 = call(work,pmm_publish__v45,pmm_publish__v21) {"function":"pmm_write"}
+  pmm_publish__v47:u64 = const() {"value":80}
+  pmm_publish__v48:u64 = call(work,pmm_publish__v47,pmm_publish__v22) {"function":"pmm_write"}
+  pmm_publish__v49:u64 = const() {"value":88}
+  pmm_publish__v50:u64 = call(work,pmm_publish__v49,pmm_publish__v23) {"function":"pmm_write"}
+  pmm_publish__v51:u64 = const() {"value":96}
+  pmm_publish__v52:u64 = call(work,pmm_publish__v51,pmm_publish__v24) {"function":"pmm_write"}
+  pmm_publish__v53:u64 = const() {"value":104}
+  pmm_publish__v54:u64 = call(work,pmm_publish__v53,pmm_publish__v25) {"function":"pmm_write"}
+  pmm_publish__v55:u64 = const() {"value":112}
+  pmm_publish__v56:u64 = call(work,pmm_publish__v55,pmm_publish__v26) {"function":"pmm_write"}
+  pmm_publish__v57:u64 = const() {"value":120}
+  pmm_publish__v58:u64 = call(work,pmm_publish__v57,pmm_publish__v27) {"function":"pmm_write"}
+  pmm_publish__v59:u64 = const() {"value":0}
+  pmm_publish__v60:u64 = call(work,pmm_publish__v59,pmm_publish__v28) {"function":"pmm_write"}
+  pmm_publish__v61:u64 = const() {"value":0}
+  ret(pmm_publish__v61)
+end
+fn pmm_empty(bytes:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(bytes:readbuf)
+  pmm_empty__v1:usize = const() {"value":0}
+  jump loop(bytes,pmm_empty__v1)
+block loop(lb:readbuf,i:usize)
+  pmm_empty__v2:usize = buffer.len(lb)
+  pmm_empty__v3:bool = compare.lt(i,pmm_empty__v2)
+  branch pmm_empty__v3 octet(lb,i) yes()
+block octet(ob:readbuf,oi:usize)
+  pmm_empty__v4:u8 = buffer.load(ob,oi)
+  pmm_empty__v5:u8 = const() {"value":0}
+  pmm_empty__v6:bool = compare.eq(pmm_empty__v4,pmm_empty__v5)
+  pmm_empty__v7:usize = const() {"value":1}
+  pmm_empty__v8:usize = int.add.wrap(oi,pmm_empty__v7)
+  branch pmm_empty__v6 loop(ob,pmm_empty__v8) no()
+block yes()
+  pmm_empty__v9:bool = const() {"value":true}
+  ret(pmm_empty__v9)
+block no()
+  pmm_empty__v10:bool = const() {"value":false}
+  ret(pmm_empty__v10)
+end
+fn pmm_copy(source:readbuf,target:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf)
+  pmm_copy__v1:usize = const() {"value":0}
+  jump loop(source,target,pmm_copy__v1)
+block loop(ls:readbuf,lt:mutbuf,i:usize)
+  pmm_copy__v2:usize = buffer.len(ls)
+  pmm_copy__v3:bool = compare.lt(i,pmm_copy__v2)
+  branch pmm_copy__v3 octet(ls,lt,i) done()
+block octet(os:readbuf,ot:mutbuf,oi:usize)
+  pmm_copy__v4:u8 = buffer.load(os,oi)
+  _ = buffer.store(ot,oi,pmm_copy__v4)
+  pmm_copy__v5:usize = const() {"value":1}
+  pmm_copy__v6:usize = int.add.wrap(oi,pmm_copy__v5)
+  jump loop(os,ot,pmm_copy__v6)
+block done()
+  pmm_copy__v7:u64 = const() {"value":0}
+  ret(pmm_copy__v7)
+end
+fn pmm_read(v0:readbuf,v1:u64,v2:u64) -> (u64) effects(read,trap) entry(start)
+block start(v0:readbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  v4:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3,v4)
+block loop(v5:readbuf,v6:u64,v7:u64,v8:u64,v9:u64)
+  v10:bool = compare.lt(v8,v7)
+  branch v10 octet(v5,v6,v7,v8,v9) done(v9)
+block octet(v11:readbuf,v12:u64,v13:u64,v14:u64,v15:u64)
+  v16:u64 = int.add.wrap(v12,v14)
+  v17:usize = int.cast(v16) {"mode":"wrap"}
+  v18:u8 = buffer.load(v11,v17)
+  v19:u64 = int.cast(v18) {"mode":"wrap"}
+  v20:u64 = const() {"value":8}
+  v21:u64 = int.mul.wrap(v14,v20)
+  v22:u64 = int.shl.checked(v19,v21)
+  v23:u64 = bit.or(v15,v22)
+  v24:u64 = const() {"value":1}
+  v25:u64 = int.add.wrap(v14,v24)
+  jump loop(v11,v12,v13,v25,v23)
+block done(v26:u64)
+  ret(v26)
+end
+fn pmm_write(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:mutbuf,v5:u64,v6:u64,v7:u64)
+  v8:u64 = const() {"value":8}
+  v9:bool = compare.lt(v7,v8)
+  branch v9 octet(v4,v5,v6,v7) done()
+block octet(v10:mutbuf,v11:u64,v12:u64,v13:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.mul.wrap(v13,v14)
+  v16:u64 = int.shr.checked(v12,v15)
+  v17:u64 = int.add.wrap(v11,v13)
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u8 = int.cast(v16) {"mode":"wrap"}
+  _ = buffer.store(v10,v18,v19)
+  v20:u64 = const() {"value":1}
+  v21:u64 = int.add.wrap(v13,v20)
+  jump loop(v10,v11,v12,v21)
+block done()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+end
+fn pmm_work_read(v0:mutbuf,v1:u64) -> (u64) effects(read,trap) entry(start)
+block start(v0:mutbuf,v1:u64)
+  v2:readbuf = borrow.read(v0)
+  v3:u64 = const() {"value":8}
+  v4:u64 = call(v2,v1,v3) {"function":"pmm_read"}
+  _ = loan.end(v2)
+  ret(v4)
+end

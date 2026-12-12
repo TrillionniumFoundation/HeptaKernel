@@ -7,6 +7,7 @@ from pathlib import Path
 if sys.flags.optimize or not __debug__:
     raise SystemExit('Native qualification requires Python assertions')
 import disk_init_runtime_support as support
+import disk_init_pmm_observer as pmm_observer
 import test_disk_init_runtime as original
 import ext2_fixture_support as fixture_tools
 from test_x86_virtio_blk_legacy import QEMU_SHA256,artifact_manifest,command,executable
@@ -109,6 +110,7 @@ def observe(output,built,fixture,machine):
     extra=Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()
     handoff=support.handoff(low,extra,get('boot_request',32),get('boot_work',16384))
     assert handoff['result']==0 and not handoff['modules']
+    pmm=pmm_observer.observe_pmm(get,symbols,low,extra,True)
     diagnostic=[0]*32
     diagnostic[0]=int.from_bytes(b'HDKINIT1','little');diagnostic[1]=1;diagnostic[2]=16
     diagnostic[4]=len(returned)+1;diagnostic[5]=len(returned)
@@ -199,7 +201,7 @@ def observe(output,built,fixture,machine):
                 fstat_preserved_fd_ofd_inode_and_cursor_state=True,
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
-                page_tables=mapping,native_user_paging=paging,memory_admission=handoff,
+                page_tables=mapping,native_user_paging=paging,memory_admission=handoff,native_pmm=pmm,
                 descriptor_tables=descriptors,native_descriptor_activation=activation,native_cr3_reload=reload,
                 native_pic_mask=pic,
                 native_timer=timer,

@@ -136,15 +136,19 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 53 native objects: the unchanged-capacity
-32-object ordinary graph, an eight-object boot graph under gate24, and thirteen
-separately bound privileged objects. Twenty-one external native call sites
+The current composition binds 56 native objects: the unchanged-capacity
+32-object ordinary graph, an eight-object boot graph, a separate three-object
+PMM graph under gate24, and thirteen separately bound privileged objects.
+Twenty-two external native call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
 [IDTR/TR activation owners](native-disk-init-activation.md) reuse their
 existing kernel-profile sources and compiler. Three separate native objects
 provide the direct CPL3 IRQ terminal and continuous PIT setup/service; their
 integration is described in [the timer contract](native-disk-init-timer.md).
+The [PMM coordinator](native-disk-init-pmm.md) uses the existing disjoint-view
+compiler and two preserved allocator-provider bodies. It adds no compiler
+profile and has no imports across the three ordinary graphs.
 
 This target needs eight locked compiler profiles. After the Core and
 kernel bootstraps above, reproduce the remaining profiles with the same two
@@ -313,6 +317,38 @@ four boots, 308 syscall/return pairs and 1,447 actual CPL3 IRQs. This campaign
 is separate from `make test-native-irq-user`, which qualifies the reusable IRQ
 terminal with its own small fixture. Continuous one-process service does not
 qualify scheduling, SMP, NMI, extended CPU state or timer accuracy.
+
+`make test-native-disk-init-pmm test-disk-init-pmm-runtime` builds or revalidates
+the selected runtime and runs two separate campaigns. The host campaign calls
+the actual linked PMM graph over independently authored boot records and
+checks its publication/refusals and normal allocator lifetime on host-owned
+metadata. The guest campaign boots PC/Q35 with normal RAM/module variations,
+derives expected allocator state from the actual Multiboot records and checks
+all work, metadata and receipt bytes. Its positive programs also exercise
+the existing SYSCALL and continuous timer paths. It does not allocate or free
+guest physical pages.
+
+`DISK_INIT_PMM_TEST_OUTPUT` and `DISK_INIT_PMM_RUNTIME_TEST_OUTPUT` select fresh
+directories, defaulting to `build/disk-init-pmm-host` and
+`build/disk-init-pmm-runtime`. Both targets use the same eight compiler
+selections above; the guest target also uses `QEMU` and `QEMU_BINARY`. With an
+already verified image:
+
+```sh
+python3 -B tests/test_disk_init_pmm.py \
+  --runtime-report build/disk-init-runtime/report.json \
+  --output build/disk-init-pmm-host
+python3 -B tests/test_disk_init_pmm_runtime.py \
+  --runtime-report build/disk-init-runtime/report.json \
+  --qemu /path/to/qualified/qemu-launcher \
+  --qemu-binary /path/to/qualified/qemu-system-x86_64 \
+  --output build/disk-init-pmm-runtime
+```
+
+The [PMM qualification](native-disk-init-pmm.md#executed-evidence) records ten
+actual boots, eight initializations, two early memory refusals, 616
+syscall/return pairs and 2,912 actual CPL3 IRQs. The allocator remains a bounded
+discovered subset; default runtime objects still use their fixed backings.
 
 See [the memory-admission contract](native-disk-boot-memory.md) and
 [the disk-init runtime contract](disk-init-runtime.md) for supported handoff,

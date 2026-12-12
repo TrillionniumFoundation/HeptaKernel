@@ -84,11 +84,11 @@ only the old stack provider at graph index 31, and admits the resulting
 The intermediate frame/stack replacement graph retains 68 ABI records and
 41 external call relocations. The later ELF-page coordinator produces the
 final ordinary graph with 70 ABI records and 46 relocations; its capacity
-remains 32 objects. Together with the eight-object boot graph and thirteen
-privileged objects, the current default runtime links 53 native objects and
-binds 21 external native calls, including the later continuous timer
-integration. This stack change itself adds no object, call site or
-compiler profile.
+remains 32 objects. At the retained 53-object timer checkpoint, that graph
+combined with eight boot objects and thirteen privileged objects, with
+21 external native calls. The [current runtime composition](disk-init-runtime.md#build-and-executable-identity)
+also contains the later separate PMM graph. This stack change itself adds no
+object, call site or compiler profile.
 
 The assembly adapter now supplies the three views and checks the native
 result. Its old `rep stosq` page-clear sequence has been removed. The runtime

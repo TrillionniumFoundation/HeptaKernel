@@ -2,7 +2,8 @@
 
 The disk-init target builds a kernel image independently of a test program or
 disk. At boot it admits the actual Multiboot handoff, reserves its physical
-resources, reads a disk snapshot through native HIA VirtIO code, loads
+resources, initializes a bounded physical-page allocator, reads a disk
+snapshot through native HIA VirtIO code, loads
 `/bin/init` from ext2, and enters that program at CPL3. A persistent callback
 routes subsequent system calls through the native resident VFS bridge.
 The native IRQ path services the PIT during user execution and rearms it
@@ -33,11 +34,12 @@ does not start an emulator or generate a user program.
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
 | Multiboot/E820/resource, ELF-layout, user-page, descriptor and user-context publication | 8 | Existing gate24 with eight actual objects; complete closed graph |
+| PMM coordinator, firmware discovery and multi-arena provider | 3 | Separate existing gate24 admission; five ABI records and two external relocations |
 | Privileged syscall, storage, descriptor, CR3, PIC, stop-report and timer/IRQ owners | 13 | Separate profiles and full native-text binding |
 
-The two ordinary graphs have no cross-graph imports. The final build binds
-all 53 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Twenty-one external native call sites resolve to the declared exports.
+The three ordinary graphs have no cross-graph imports. The final build binds
+all 56 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Twenty-two external native call sites resolve to the declared exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
 second gate24 admission adds the independent ELF-layout, user-paging,
@@ -77,7 +79,9 @@ See [the memory-admission contract](native-disk-boot-memory.md).
 | Driver context and boundary pages | `[0x4ff000, 0x501000)` |
 | Disk snapshot and boundary pages | `[0x7ff000, 0xc01000)` |
 
-After memory admission, the [native user-paging owner](native-disk-init-user-paging.md)
+After memory admission, the [native PMM owner](native-disk-init-pmm.md)
+constructs its allocator metadata and final receipt from the original
+immutable boot work. The [native user-paging owner](native-disk-init-user-paging.md) then
 checks every entry of the six-page bootstrap table slab and publishes twelve
 entries for the fixed code, data, stack and copy aliases. Its readonly request
 is bound to the actual linked physical roots. The architecture caller checks
@@ -101,6 +105,47 @@ The low-memory root has an explicit trusted-loader precondition: the supplied
 metadata must be readable, stable and disjoint from the bootstrap image.
 Range checks alone do not prove physical provenance. This contract supports
 the qualified Multiboot path; it does not accept UEFI or arbitrary layouts.
+
+## Native bounded PMM initialization
+
+`native_disk_init_pmm` executes once after successful memory admission and
+phase 2, before user-paging publication, CR3 reload or device initialization.
+Its three roots are the original readonly 16,384-byte `boot_work`, a disjoint
+12,288-byte work root and a disjoint 4,096-byte metadata root. The latter two
+remain inside the reserved linked kernel image. The final-image binder checks
+the actual argument addresses, exact lengths, invocation record and full-width
+status guard in both executable encodings.
+
+The coordinator constructs a native discovery packet from the actual admitted
+canonical E820 rows and every retained module record. It considers only
+`[0xc01000, 0x4000000)`, reserves the entire lower prefix and subtracts module
+payloads and enabled nonusable firmware intervals. Only complete usable pages
+enter the result. The subset can contain at most 13,311 pages in 32 arenas;
+it is not a claim that all physical RAM is free or managed.
+
+The original `pmm_multi_init` and `pmm_multi_arena` bodies form a separate
+three-object graph with the coordinator. Discovery first measures the exact
+metadata size, then initializes that size inside private staging and performs
+a read-only free-count query. Only reconciled results are copied into the
+public metadata prefix. The 128-byte receipt occupies work offset zero and
+its `HKPMM001` magic is published last. The initially zero metadata tail and
+all unused work regions remain unchanged. Early refusal preserves the whole
+work root; provider refusal may change private scratch but preserves public
+metadata and receipt. Publication requires an exclusive one-BSP boot boundary
+and does not provide an atomic live allocator replacement.
+
+The [56-object PMM receipt](../validation/native-disk-init-pmm-20261212.json)
+records ten PC/Q35 boots: eight successful initializations at 16/32/64/96 MiB
+and two 8 MiB memory-admission refusals. Successful user programs execute
+616 syscall/return pairs and receive 2,912 actual CPL3 IRQs, with 73 additional
+idle IRQs while PMM state remains unchanged. Four real modules are retained
+and represented in the packets; their actual loader addresses are below
+the allocator window. Separate native host cases exercise in-window module
+exclusions. The default guest performs no allocation/free operation and no
+physical frame read/write through this allocator. Existing runtime objects
+continue to use fixed resident backings. See the
+[complete PMM contract](native-disk-init-pmm.md) for root layouts, host evidence
+and the remaining memory-management boundary.
 
 ## Native descriptor construction and activation
 
@@ -269,8 +314,8 @@ decision. Service continues while the sole user process remains in its loop;
 process exit or a diagnosed failure still leads to the permanent kernel stop.
 
 The integrated scope is one BSP, user GS base zero, resident exclusive roots,
-no nested IRQ/NMI, no concurrent callback and no FP/SIMD state. The independent
-[53-object receipt](../validation/native-disk-init-timer-20261212.json) records
+no nested IRQ/NMI, no concurrent callback and no FP/SIMD state. The historical
+[53-object timer receipt](../validation/native-disk-init-timer-20261212.json) records
 four PC/Q35 timer boots over 1 KiB and 4 KiB ext2: 308 syscall/return pairs,
 1,447 actual CPL3 IRQ0 events and 35 additional IRQs between externally stopped,
 resumed and stopped observations after the user workload had finished. Full
@@ -278,6 +323,9 @@ raw-frame, returned-register, GS, descriptor and separate last-SYSCALL state
 comparisons remain distinct from counter observations. The same image also
 passes the ordinary runtime, process and CPL3 exception regressions recorded
 in that receipt; CR3 refusals use separately identified caller variants.
+The later [PMM integration](native-disk-init-pmm.md#executed-evidence) repeats
+actual IRQ/SYSCALL coexistence on its distinct 56-object image; the earlier
+timer counts do not qualify that later image.
 Dynamic counter-overflow and stale-timer-state refusals have not been exercised.
 
 ## Native stop reporting
@@ -319,7 +367,7 @@ early supervisor identity map, trap transport, callback
 coordination and call marshalling. Descriptor construction and activation,
 ELF-page coordination, fixed ELF-layout admission, initial-stack request
 construction, initial GS/frame publication, late user page-table publication,
-CR3 reload, PIC masking, PIT setup/rearm, IRQ0 capture/service/return and
+CR3 reload, bounded PMM initialization, PIC masking, PIT setup/rearm, IRQ0 capture/service/return and
 stop-message formatting/output are now HIA. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI

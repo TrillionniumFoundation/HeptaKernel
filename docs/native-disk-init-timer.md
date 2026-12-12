@@ -30,11 +30,16 @@ ELF64 and Multiboot ELF32 load images. It checks the timer-start call count,
 actual state/descriptor/stack arguments, return-status guard and executable
 IRQ/callback targets. Privileged owners are never executed on the build host.
 
-The current image contains 53 native objects: 32 in the existing ordinary
+The retained timer checkpoint contains 53 native objects: 32 in the existing ordinary
 graph, eight in the boot graph and thirteen separately bound privileged
 objects. It uses eight locked compiler profiles and binds 21 external native
 call sites. The two ordinary graphs retain their existing gate32/gate24
 admission; this integration does not establish a general mixed-profile gate.
+The [current runtime composition](disk-init-runtime.md#build-and-executable-identity)
+also includes the later separate PMM graph. Its
+[PMM integration evidence](native-disk-init-pmm.md#executed-evidence) qualifies
+that distinct 56-object image; the counts below remain bound to the historical
+53-object timer checkpoint.
 
 ## Boot order and resident ownership
 

@@ -16,19 +16,34 @@ remain unfinished.
 
 The default `make` target builds the
 [standalone disk-init runtime](docs/disk-init-runtime.md). It admits the actual
-Multiboot memory handoff, retains disjoint device and loader resources, reads
+Multiboot memory handoff, retains disjoint device and loader resources,
+initializes a bounded native physical-page allocator, reads
 a 4 MiB ext2 snapshot, and enters the disk's `/bin/init` through native HIA ELF
 and user-entry owners. Its resident VFS callback has no fixed test-call quota
 or user completion interrupt. The default also runs
 [continuous native PIT service](docs/native-disk-init-timer.md): IRQ0 enters
 native HIA directly from CPL3, uses a dedicated stack, preserves the complete
 integer frame and rearms the timer without a kernel IRQ quota. The current
-[53-object receipt](validation/native-disk-init-timer-20261212.json) records
-four timer boots on PC/Q35 with 308 syscall/return pairs and 1,447 actual CPL3
-IRQs. Two external observations per boot show 35 further IRQs after the user
-workload finished. Twelve ordinary runtime boots and six process boots
-separately repeat the existing disk, refusal, syscall and exit behavior on
-that same image.
+[56-object PMM receipt](validation/native-disk-init-pmm-20261212.json) records
+ten PC/Q35 boots across 8, 16, 32, 64 and 96 MiB of RAM. Eight boots initialize
+the allocator and execute 616 syscall/return pairs with 2,912 actual CPL3 IRQs;
+two 8 MiB boots refuse before PMM or device initialization. Resumed user loops
+receive 73 further IRQs while the complete PMM state remains unchanged.
+
+The [native PMM owner](docs/native-disk-init-pmm.md) discovers only the usable
+subset of `[0xc01000, 0x4000000)`, excludes retained module extents and stages
+the complete metadata before publishing its final receipt. Its 16 KiB boot
+input, 12 KiB work root and 4 KiB metadata root are bound to the actual linked
+image. Four real loader modules are preserved in the guest campaign; they
+lie below the allocator window. The default image still uses fixed resident
+objects and executes no allocation/free operations. General memory ownership
+and dynamic allocation remain open.
+
+The earlier [53-object timer receipt](validation/native-disk-init-timer-20261212.json)
+retains its separate four-boot result: 308 syscall/return pairs, 1,447 IRQs
+and 35 additional idle IRQs. Its accompanying ordinary and process results
+remain evidence for that historical image; the PMM receipt records the later
+integration and its own regressions.
 
 This remains one process with a fixed ELF layout and resident copy window;
 general process, memory, filesystem, scheduling and Linux ABI completion stay
@@ -79,8 +94,10 @@ publication and `LIDT`/`LTR` are removed. The shared GS descriptor is 32 bytes,
 preserving its SYSCALL prefix and adding IRQ callback/state words. The version-2
 descriptor request is 2,128 bytes with an 80-byte header; vector 32 uses the
 native IRQ target and its own TSS.RSP0 stack. The current composition has
-53 native objects: 32 ordinary, eight boot and thirteen separately bound
-privileged objects, with twenty-one external native call sites.
+56 native objects: 32 in the ordinary graph, eight in the boot graph, three
+in a separate PMM graph and thirteen separately bound privileged objects,
+with twenty-two external native call sites. The three ordinary graphs have
+no cross-graph imports and retain their existing gate32/gate24 admission.
 
 `src/disk_init_stop_report.hepta` now owns the stop-message strings, full-width
 hexadecimal conversion and debug-port output. Assembly retains exception and

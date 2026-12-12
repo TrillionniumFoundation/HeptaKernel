@@ -138,7 +138,7 @@ Actual `LIDT` / `LTR`, CPU descriptor state and continued disk-init execution
 require the separate PC/Q35 runtime and process campaigns. Those observers
 compare every final IDT gate, TSS byte and GDT field, with only the relevant
 hardware Accessed changes admitted and the busy TSS type checked exactly.
-The [current timer receipt](../validation/native-disk-init-timer-20261212.json)
+The [retained timer receipt](../validation/native-disk-init-timer-20261212.json)
 retains the standalone constructor report separately from integrated guests.
 Those guests compare the entire 2,128-byte request, all gates, GDT and TSS in
 the actual 53-object image; the timer campaign observes direct native vector-32
@@ -160,8 +160,10 @@ argument/status/activation instruction bytes in both ELF encodings.
 
 The [source-bound capsule](../validation/native-disk-init-boot-owners-20261211/README.md)
 retains those executions separately from the development host qualification.
-The current [runtime composition](disk-init-runtime.md#build-and-executable-identity)
-contains eight boot objects and 53 total objects, including the version-2
-constructor and the later native timer integration. The earlier 2,112-byte
+The later historical timer checkpoint contained eight boot objects and
+53 total objects, including the version-2 constructor and native timer
+integration. The [current runtime composition](disk-init-runtime.md#build-and-executable-identity)
+also adds a separate PMM graph, with its own
+[integration evidence](native-disk-init-pmm.md#executed-evidence). The earlier 2,112-byte
 request and its 5,409 host cases belong to the historical checkpoint; they do
 not qualify the current constructor or runtime image.
