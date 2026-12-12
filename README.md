@@ -165,6 +165,19 @@ ownership or publish live mappings. Default `mmap`/`mprotect`/`munmap`
 integration remains open; this component checkpoint leaves the current
 58-object default runtime unchanged.
 
+
+### Separate anonymous-ownership reconciliation
+
+A [read-only native ownership guard](docs/native-disk-init-anon-ownership.md)
+now checks that complete PMM metadata equals the six retained initial frames
+plus the unique anonymous-book owners. Its separate one-object host campaign
+passes 924 native calls, comparing 26,937,155 complete-root bytes with all
+three roots unchanged. Four authored ownership lifetimes retain the initial
+six frames and reject inconsistent metadata/book snapshots. This component
+performs no physical allocation, clearing, mapping or syscall operation;
+default anonymous-memory integration remains open and the qualified 58-object
+runtime is unchanged.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the
