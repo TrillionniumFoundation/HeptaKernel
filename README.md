@@ -327,6 +327,24 @@ remain unchanged. These results qualify the bounded ordinary component;
 the current production image, fixed VFS copy window and transport behavior
 are unchanged. Actual user-memory copying and runtime integration remain open.
 
+### Ordinary pathname metadata queries
+
+The [bounded pathname-stat component](docs/native-vfs-path-stat.md) implements
+saved-request `stat` and `lstat` over the two resident files. It resolves the
+existing namespace and publishes the same complete 144-byte metadata format
+as fstat. No descriptor allocation, cursor change, reference-count change or
+generation reservation is performed; pathname/output overlap is admitted
+after all lookup reads finish.
+
+The separate [component receipt](validation/native-vfs-path-stat-20261212.json)
+records 18,671 ordinary native calls, including 18,525 publications and 146
+refusals. Complete-root comparison covers 249,118,914 bytes and 3,584,832
+canary bytes; every refusal preserves all roots. The campaign includes both
+inodes and operations at every size from 0 through 4096 and all 256 FD
+occupancy masks. This one-object component leaves the production route
+unchanged. Actual target syscalls, general path traversal, symbolic links,
+newfstatat/statx and arbitrary user-memory transport remain unqualified.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

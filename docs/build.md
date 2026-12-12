@@ -484,6 +484,24 @@ oracle compares all three complete roots. The
 commands. This component does not copy user data or replace the default
 runtime's existing copy path. Whole-Linux acceptance remains **HOLD**.
 
+### Bounded pathname metadata
+
+`make test-native-vfs-path-stat` builds a separate ordinary pathname-stat
+component and runs its complete-root host comparison. Supply
+`HEPTA_COMPILER` and `HEPTA_LINK_VIEWS_COMPILER_DIR` for nondefault compiler
+locations. `VFS_PATH_STAT_TEST_OUTPUT` selects a fresh output directory,
+defaulting to `build/vfs-path-stat-host`. The target has no guest dependency.
+
+The [component receipt](../validation/native-vfs-path-stat-20261212.json)
+records 18,671 native entries and 249,118,914 compared root bytes, including
+both resident inodes at every size 0..4096. It separately records the pure
+reference preflight and the same-oracle saved-trace replay; neither adds
+native calls. The [contract](native-vfs-path-stat.md) defines the exact
+224/4096/9024-byte roots and bounded pathname/metadata policy. The current
+kernel route is unchanged by this standalone component.
+
+### Other component campaigns
+
 After both bootstraps above, default Make paths locate their compilers. Set
 `HEPTA_COMPILER`, `HEPTA_KERNEL_COMPILER_DIR` and `QEMU` explicitly when using
 other locations.

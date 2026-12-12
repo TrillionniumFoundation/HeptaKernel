@@ -26,6 +26,7 @@ DISK_INIT_ANON_RUNTIME_TEST_OUTPUT ?= build/disk-init-anon-runtime-guest
 DISK_INIT_MPROTECT_RUNTIME_TEST_OUTPUT ?= build/disk-init-mprotect-runtime-guest
 DISK_INIT_MPROTECT_FAULT_TEST_OUTPUT ?= build/disk-init-mprotect-faults
 DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT ?= build/disk-init-usercopy-plan-host
+VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
 DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT ?= build/disk-init-anon-zero-readers
 
 .PHONY: test-native-disk-init-anon-zero-readers
@@ -70,6 +71,13 @@ test-native-disk-init-usercopy-plan:
 	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
 	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT)"
+
+.PHONY: test-native-vfs-path-stat
+test-native-vfs-path-stat:
+	$(PYTHON) -B tests/test_x86_vfs_path_stat.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --output "$(VFS_PATH_STAT_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-anon-ownership
 test-native-disk-init-anon-ownership:
