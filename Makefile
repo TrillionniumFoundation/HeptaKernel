@@ -3472,3 +3472,5 @@ include tools/vfs_native_fionread_syscalls.mk
 include tools/vfs_native_fionread_dispatch.mk
 include tools/vfs_fionread_guest.mk
 include tools/usercopy.mk
+
+include tools/irq_user.mk

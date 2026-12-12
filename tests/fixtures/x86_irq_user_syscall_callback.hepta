@@ -1,0 +1,105 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(start__frame:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start__frame:u64)
+  start__gs_msr:u32 = const() {"value":3221225729}
+  start__descriptor:u64 = x86.msr.read(start__gs_msr)
+  start__state_at:u64 = const() {"value":24}
+  start__state:u64 = call(start__descriptor,start__state_at) {"function":"f1"}
+  start__zero:u64 = const() {"value":0}
+  start__eight:u64 = const() {"value":8}
+  start__limit_at:u64 = const() {"value":16}
+  start__top_at:u64 = const() {"value":168}
+  start__irq_count:u64 = call(start__state,start__zero) {"function":"f1"}
+  start__count:u64 = call(start__state,start__eight) {"function":"f1"}
+  start__limit:u64 = call(start__state,start__limit_at) {"function":"f1"}
+  start__top:u64 = call(start__state,start__top_at) {"function":"f1"}
+  start__size:u64 = const() {"value":160}
+  start__expected:u64 = int.sub.wrap(start__top,start__size)
+  start__frame_ok:bool = compare.eq(start__frame,start__expected)
+  start__count_ok:bool = compare.eq(start__count,start__irq_count)
+  start__remaining:bool = compare.lt(start__count,start__limit)
+  start__maximum:u64 = const() {"value":16}
+  start__bounded:bool = compare.le(start__limit,start__maximum)
+  start__a:bool = bool.and(start__frame_ok,start__count_ok)
+  start__b:bool = bool.and(start__remaining,start__bounded)
+  start__valid:bool = bool.and(start__a,start__b)
+  branch start__valid record(start__frame,start__state,start__count) refused()
+block record(record__raw:u64,record__state:u64,record__index:u64)
+  record__prefix:u64 = const() {"value":3584}
+  record__size:u64 = const() {"value":160}
+  record__offset:u64 = int.mul.wrap(record__index,record__size)
+  record__base:u64 = int.add.wrap(record__state,record__prefix)
+  record__target:u64 = int.add.wrap(record__base,record__offset)
+  _ = call(record__raw,record__target,record__size) {"function":"f3"}
+  record__user_at:u64 = const() {"value":24}
+  record__spin_at:u64 = const() {"value":32}
+  record__user:u64 = call(record__state,record__user_at) {"function":"f1"}
+  record__spin:u64 = call(record__state,record__spin_at) {"function":"f1"}
+  record__zero:u64 = const() {"value":0}
+  record__eight:u64 = const() {"value":8}
+  record__one:u64 = const() {"value":1}
+  record__count:u64 = int.add.wrap(record__index,record__one)
+  _ = call(record__state,record__eight,record__count) {"function":"f2"}
+  _ = call(record__user,record__zero,record__spin) {"function":"f2"}
+  record__pit_command:u16 = const() {"value":67}
+  record__pit_data:u16 = const() {"value":64}
+  record__oneshot:u8 = const() {"value":48}
+  record__low:u8 = const() {"value":255}
+  record__high:u8 = const() {"value":255}
+  _ = x86.io.out8(record__pit_command,record__oneshot)
+  _ = x86.io.out8(record__pit_data,record__low)
+  _ = x86.io.out8(record__pit_data,record__high)
+  record__master_data:u16 = const() {"value":33}
+  record__irq0_only:u8 = const() {"value":254}
+  _ = x86.io.out8(record__master_data,record__irq0_only)
+  ret(record__raw)
+block refused()
+  refused__no:u64 = const() {"value":0}
+  ret(refused__no)
+end
+fn f1(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end
+fn f2(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end
+fn f3(source:u64,target:u64,bytes:u64) -> () effects(privilege,read,write,trap) entry(start)
+block start(source:u64,target:u64,bytes:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(source,target,bytes,zero)
+block loop(from:u64,to:u64,limit:u64,at:u64)
+  more:bool = compare.lt(at,limit)
+  branch more word(from,to,limit,at) done()
+block word(src:u64,dst:u64,size:u64,index:u64)
+  read:u64 = int.add.wrap(src,index)
+  write:u64 = int.add.wrap(dst,index)
+  data:u32 = x86.mmio.read32(read)
+  _ = x86.mmio.write32(write,data)
+  step:u64 = const() {"value":4}
+  next:u64 = int.add.wrap(index,step)
+  jump loop(src,dst,size,next)
+block done()
+  ret()
+end

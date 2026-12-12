@@ -1,0 +1,227 @@
+{
+  "admission": {
+    "allowed_rflags": 2428887,
+    "allowed_rflags_bits": [
+      "CF",
+      "fixed bit 1",
+      "PF",
+      "AF",
+      "ZF",
+      "SF",
+      "TF",
+      "IF",
+      "DF",
+      "OF",
+      "RF",
+      "AC",
+      "ID"
+    ],
+    "flag_admission_does_not_prove_subsequent_user_instructions_exception_free": true,
+    "incoming_rf_required": false,
+    "live_cs": 24,
+    "live_if": 0,
+    "live_ss": 0,
+    "required_rflags": 514,
+    "saved_cs": 67,
+    "saved_rip": "nonzero lower canonical",
+    "saved_rsp": "nonzero lower canonical; may be unaligned or currently unmapped",
+    "saved_ss": 59,
+    "swapgs_after_raw_cpl3_admission": true,
+    "user_rip_rsp_mapping_and_execution_permissions": "entry does not dereference user RSP; address-space owner supplies mappings and permissions required by subsequent user execution"
+  },
+  "callback": {
+    "argument_registers": [
+      "rdi",
+      "rsi"
+    ],
+    "may_write": "its separately owned state and declared device registers only",
+    "nonzero_status": "UD2 at callback-status guard, no return",
+    "preserves": [
+      "all raw160 bytes",
+      "descriptor32",
+      "GS_BASE",
+      "KERNEL_GS_BASE",
+      "ordinary x86-64 SysV callee-saved registers and RSP",
+      "live IF=0",
+      "caller CS=0x18 and SS=0"
+    ],
+    "same_frame": "raw frame is recovered from original ABI RSP after CALL; callback result never supplies a frame pointer",
+    "signature": "(frame:u64,state:u64)->u64",
+    "success_status": 0
+  },
+  "descriptor": {
+    "address_range": "nonzero lower canonical; complete 32-byte extent below 2^47",
+    "alignment": 8,
+    "authority": "trusted IA32_KERNEL_GS_BASE before entry; actual GS_BASE after SWAPGS",
+    "bytes": 32,
+    "descriptor_written_by_irq_terminal": false,
+    "fields": [
+      {
+        "name": "syscall_callback",
+        "offset": 0,
+        "owner": "unchanged SYSCALL contract"
+      },
+      {
+        "name": "syscall_stack_exchange",
+        "offset": 8,
+        "owner": "unchanged SYSCALL contract"
+      },
+      {
+        "name": "irq_callback",
+        "offset": 16,
+        "validation": "nonzero lower canonical executable callback precondition"
+      },
+      {
+        "name": "irq_state",
+        "offset": 24,
+        "validation": "nonzero eight-byte-aligned lower canonical opaque pointer"
+      }
+    ],
+    "prefix_read_or_written_by_irq_terminal": false,
+    "state_dereferenced_by_irq_terminal": false,
+    "state_extent_mapping_ownership_checked_by": "trusted native callback"
+  },
+  "effects": [
+    "privilege",
+    "read",
+    "write",
+    "trap"
+  ],
+  "entry_kind": "direct IDT no-error-code CPL3 external IRQ entry; not an ordinary callable function",
+  "entry_parameters": [],
+  "entry_results": [],
+  "export_may_be_renamed_without_text_change": true,
+  "failure": {
+    "descriptor_callback_and_post_guards_active_gs": "trusted kernel descriptor",
+    "initial_capture_writes_already_occurred": true,
+    "instruction": "UD2",
+    "pre_admission_active_gs": "original user GS",
+    "recovery_or_general_fault_dispatch_proved": false
+  },
+  "operation": "x86.irq.dispatch_user",
+  "preconditions": [
+    "one BSP",
+    "kernel IF remains zero",
+    "direct no-error-code IRQ gate with qualified CS and resident TSS.RSP0",
+    "capture stack exclusively owned and sufficiently sized before first push",
+    "descriptor, raw stack, callback text and state mapped, stable and appropriately disjoint",
+    "trusted callback follows ordinary ABI and read-only raw-frame contract",
+    "no nested IRQ/fault, NMI, stack migration or concurrent owner",
+    "existing SYSCALL SFMASK clears IF throughout kernel callback execution",
+    "NMI is excluded across both SWAPGS windows and all entry/return instructions",
+    "callback does not use or modify unsaved FP, SIMD or other extended CPU state"
+  ],
+  "profile": "hia-asm.v1 hepta.hia.program.irq-user.v1 selfhost_elf",
+  "raw_export": "f0",
+  "raw_frame": {
+    "address_range": "nonzero lower canonical; complete 160-byte extent below 2^47",
+    "alignment": 16,
+    "bytes": 160,
+    "callback_access": "read-only by callback contract; no MMU-enforced immutability claim",
+    "cr2_captured": false,
+    "first_instruction": "push rax",
+    "first_memory_operation": "push rax on hardware-selected resident kernel stack",
+    "hardware_error_code_present": false,
+    "layout": [
+      {
+        "name": "r15",
+        "offset": 0
+      },
+      {
+        "name": "r14",
+        "offset": 8
+      },
+      {
+        "name": "r13",
+        "offset": 16
+      },
+      {
+        "name": "r12",
+        "offset": 24
+      },
+      {
+        "name": "r11",
+        "offset": 32
+      },
+      {
+        "name": "r10",
+        "offset": 40
+      },
+      {
+        "name": "r9",
+        "offset": 48
+      },
+      {
+        "name": "r8",
+        "offset": 56
+      },
+      {
+        "name": "rbp",
+        "offset": 64
+      },
+      {
+        "name": "rdi",
+        "offset": 72
+      },
+      {
+        "name": "rsi",
+        "offset": 80
+      },
+      {
+        "name": "rdx",
+        "offset": 88
+      },
+      {
+        "name": "rcx",
+        "offset": 96
+      },
+      {
+        "name": "rbx",
+        "offset": 104
+      },
+      {
+        "name": "rax",
+        "offset": 112
+      },
+      {
+        "name": "rip",
+        "offset": 120
+      },
+      {
+        "name": "cs",
+        "offset": 128
+      },
+      {
+        "name": "rflags",
+        "offset": 136
+      },
+      {
+        "name": "rsp",
+        "offset": 144
+      },
+      {
+        "name": "ss",
+        "offset": 152
+      }
+    ],
+    "live_df_cleared_after_all_gprs_saved": true
+  },
+  "return": {
+    "arbitrary_frame_selection": false,
+    "rechecks": "complete original raw160 geometry, caller state, saved selectors, RIP/RSP and flags",
+    "restores": "all fifteen GPRs and original five hardware words",
+    "terminal": "SWAPGS then IRETQ"
+  },
+  "schema": "heptakernel.x86-irq-user-abi.v1",
+  "scope": {
+    "default_runtime_adopted": false,
+    "fpu_simd_state": false,
+    "full_linux_acceptance": "HOLD",
+    "native_entry_qualification": "separate compiler qualification and actual guest evidence required",
+    "nmi": false,
+    "old_profile_locks_replaced": false,
+    "scheduler_or_task_switch": false,
+    "smp": false
+  },
+  "source": "src/x86_native_irq_user.hepta"
+}
