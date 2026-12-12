@@ -36,6 +36,12 @@ stacks require 16-byte alignment; the IDT requires page alignment. The supplied
 TSS address must be exactly IDT plus 4,096. Fault-stack top must be bottom
 plus 16,384; IRQ-stack top must be bottom plus 262,144.
 
+The separate [PMM-backed user stack](native-disk-init-stack-claim.md) does not
+replace either privileged stack. Its user virtual address remains
+`0x40002000`; TSS.RSP0 still selects the resident IRQ stack on CPL3 entry,
+and IST1 still selects the resident fault stack. This constructor's source,
+request and descriptor publication contract are unchanged by that consumer.
+
 Every trap target must fall inside the numerical kernel-image extent.
 The final-image caller must additionally bind each target to its actual
 linked executable label: `native_disk_init_irq_user` for vector 32 and
@@ -163,7 +169,11 @@ retains those executions separately from the development host qualification.
 The later historical timer checkpoint contained eight boot objects and
 53 total objects, including the version-2 constructor and native timer
 integration. The [current runtime composition](disk-init-runtime.md#build-and-executable-identity)
-also adds a separate PMM graph, with its own
-[integration evidence](native-disk-init-pmm.md#executed-evidence). The earlier 2,112-byte
+also adds a separate PMM graph. Its metadata-only
+[integration evidence](native-disk-init-pmm.md#executed-evidence) is the
+historical 56-object image; the current
+[stack-claim composition](native-disk-init-stack-claim.md) has 57 objects and
+its own [executed evidence](native-disk-init-stack-claim.md#executed-evidence),
+including actual CPL3 IRQ delivery and the stop-path regressions. The earlier 2,112-byte
 request and its 5,409 host cases belong to the historical checkpoint; they do
 not qualify the current constructor or runtime image.

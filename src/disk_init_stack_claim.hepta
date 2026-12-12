@@ -1,0 +1,861 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_stack_claim)
+import native_disk_init_pmm_pages(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_stack_claim(pool:readbuf,metadata:mutbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(pool:readbuf,metadata:mutbuf,work:mutbuf)
+  native_disk_init_stack_claim__v1:usize = buffer.len(pool)
+  native_disk_init_stack_claim__v2:usize = const() {"value":12288}
+  native_disk_init_stack_claim__v3:bool = compare.eq(native_disk_init_stack_claim__v1,native_disk_init_stack_claim__v2)
+  native_disk_init_stack_claim__v4:usize = buffer.len(metadata)
+  native_disk_init_stack_claim__v5:usize = const() {"value":4096}
+  native_disk_init_stack_claim__v6:bool = compare.eq(native_disk_init_stack_claim__v4,native_disk_init_stack_claim__v5)
+  native_disk_init_stack_claim__v7:usize = buffer.len(work)
+  native_disk_init_stack_claim__v8:usize = const() {"value":8192}
+  native_disk_init_stack_claim__v9:bool = compare.eq(native_disk_init_stack_claim__v7,native_disk_init_stack_claim__v8)
+  native_disk_init_stack_claim__v10:bool = bool.and(native_disk_init_stack_claim__v3,native_disk_init_stack_claim__v6)
+  native_disk_init_stack_claim__v11:bool = bool.and(native_disk_init_stack_claim__v10,native_disk_init_stack_claim__v9)
+  branch native_disk_init_stack_claim__v11 empty(pool,metadata,work) invalid()
+block empty(ep:readbuf,em:mutbuf,ew:mutbuf)
+  native_disk_init_stack_claim__v12:usize = const() {"value":0}
+  native_disk_init_stack_claim__v13:usize = const() {"value":128}
+  native_disk_init_stack_claim__v14:readbuf = borrow.read_range(ew,native_disk_init_stack_claim__v12,native_disk_init_stack_claim__v13)
+  native_disk_init_stack_claim__v15:bool = call(native_disk_init_stack_claim__v14) {"function":"claim_empty"}
+  _ = loan.end(native_disk_init_stack_claim__v14)
+  branch native_disk_init_stack_claim__v15 pool_admission(ep,em,ew) busy()
+block pool_admission(pp:readbuf,pm:mutbuf,pw:mutbuf)
+  native_disk_init_stack_claim__v16:bool = call(pp) {"function":"claim_pool_valid"}
+  branch native_disk_init_stack_claim__v16 official(pp,pm,pw) invalid()
+block official(op:readbuf,om:mutbuf,ow:mutbuf)
+  native_disk_init_stack_claim__v17:readbuf = borrow.read(om)
+  native_disk_init_stack_claim__v18:bool = call(op,native_disk_init_stack_claim__v17) {"function":"claim_metadata_match"}
+  _ = loan.end(native_disk_init_stack_claim__v17)
+  branch native_disk_init_stack_claim__v18 stage(op,om,ow) busy()
+block stage(sp:readbuf,sm:mutbuf,sw:mutbuf)
+  native_disk_init_stack_claim__v19:u64 = call(sp,sw) {"function":"claim_stage"}
+  native_disk_init_stack_claim__v20:u64 = const() {"value":12587008}
+  native_disk_init_stack_claim__v21:bool = compare.ge(native_disk_init_stack_claim__v19,native_disk_init_stack_claim__v20)
+  native_disk_init_stack_claim__v22:u64 = const() {"value":67108864}
+  native_disk_init_stack_claim__v23:bool = compare.lt(native_disk_init_stack_claim__v19,native_disk_init_stack_claim__v22)
+  native_disk_init_stack_claim__v24:bool = bool.and(native_disk_init_stack_claim__v21,native_disk_init_stack_claim__v23)
+  branch native_disk_init_stack_claim__v24 commit(sp,sm,sw,native_disk_init_stack_claim__v19) failed(native_disk_init_stack_claim__v19)
+block commit(cp:readbuf,cm:mutbuf,cw:mutbuf,selection:u64)
+  native_disk_init_stack_claim__v25:u64 = const() {"value":18446744073709547520}
+  native_disk_init_stack_claim__v26:u64 = bit.and(selection,native_disk_init_stack_claim__v25)
+  native_disk_init_stack_claim__v27:u64 = const() {"value":4095}
+  native_disk_init_stack_claim__v28:u64 = bit.and(selection,native_disk_init_stack_claim__v27)
+  native_disk_init_stack_claim__v29:u64 = const() {"value":40}
+  native_disk_init_stack_claim__v30:u64 = const() {"value":8}
+  native_disk_init_stack_claim__v31:u64 = call(cp,native_disk_init_stack_claim__v29,native_disk_init_stack_claim__v30) {"function":"claim_read"}
+  native_disk_init_stack_claim__v32:bool = compare.lt(native_disk_init_stack_claim__v28,native_disk_init_stack_claim__v31)
+  branch native_disk_init_stack_claim__v32 publish(cp,cm,cw,native_disk_init_stack_claim__v26,native_disk_init_stack_claim__v28) internal()
+block publish(bp:readbuf,bm:mutbuf,bw:mutbuf,pa:u64,ai:u64)
+  native_disk_init_stack_claim__v33:u64 = const() {"value":32}
+  native_disk_init_stack_claim__v34:u64 = const() {"value":8}
+  native_disk_init_stack_claim__v35:u64 = call(bp,native_disk_init_stack_claim__v33,native_disk_init_stack_claim__v34) {"function":"claim_read"}
+  native_disk_init_stack_claim__v36:u64 = const() {"value":48}
+  native_disk_init_stack_claim__v37:u64 = const() {"value":8}
+  native_disk_init_stack_claim__v38:u64 = call(bp,native_disk_init_stack_claim__v36,native_disk_init_stack_claim__v37) {"function":"claim_read"}
+  native_disk_init_stack_claim__v39:u64 = const() {"value":168}
+  native_disk_init_stack_claim__v40:u64 = call(bw,native_disk_init_stack_claim__v39) {"function":"claim_work_read"}
+  native_disk_init_stack_claim__v41:usize = const() {"value":192}
+  native_disk_init_stack_claim__v42:usize = int.cast(native_disk_init_stack_claim__v35) {"mode":"wrap"}
+  native_disk_init_stack_claim__v43:readbuf = borrow.read_range(bw,native_disk_init_stack_claim__v41,native_disk_init_stack_claim__v42)
+  native_disk_init_stack_claim__v44:u64 = call(native_disk_init_stack_claim__v43,bm) {"function":"claim_copy"}
+  _ = loan.end(native_disk_init_stack_claim__v43)
+  native_disk_init_stack_claim__v45:u64 = const() {"value":1}
+  native_disk_init_stack_claim__v46:u64 = const() {"value":4096}
+  native_disk_init_stack_claim__v47:u64 = const() {"value":1073750016}
+  native_disk_init_stack_claim__v48:u64 = const() {"value":1}
+  native_disk_init_stack_claim__v49:u64 = const() {"value":1}
+  native_disk_init_stack_claim__v50:u64 = const() {"value":12587008}
+  native_disk_init_stack_claim__v51:u64 = const() {"value":67108864}
+  native_disk_init_stack_claim__v52:u64 = const() {"value":0}
+  native_disk_init_stack_claim__v53:u64 = const() {"value":0}
+  native_disk_init_stack_claim__v54:u64 = const() {"value":0}
+  native_disk_init_stack_claim__v55:u64 = const() {"value":3544386006836005704}
+  native_disk_init_stack_claim__v56:u64 = const() {"value":8}
+  native_disk_init_stack_claim__v57:u64 = call(bw,native_disk_init_stack_claim__v56,native_disk_init_stack_claim__v45) {"function":"claim_write"}
+  native_disk_init_stack_claim__v58:u64 = const() {"value":16}
+  native_disk_init_stack_claim__v59:u64 = call(bw,native_disk_init_stack_claim__v58,pa) {"function":"claim_write"}
+  native_disk_init_stack_claim__v60:u64 = const() {"value":24}
+  native_disk_init_stack_claim__v61:u64 = call(bw,native_disk_init_stack_claim__v60,native_disk_init_stack_claim__v46) {"function":"claim_write"}
+  native_disk_init_stack_claim__v62:u64 = const() {"value":32}
+  native_disk_init_stack_claim__v63:u64 = call(bw,native_disk_init_stack_claim__v62,native_disk_init_stack_claim__v47) {"function":"claim_write"}
+  native_disk_init_stack_claim__v64:u64 = const() {"value":40}
+  native_disk_init_stack_claim__v65:u64 = call(bw,native_disk_init_stack_claim__v64,native_disk_init_stack_claim__v35) {"function":"claim_write"}
+  native_disk_init_stack_claim__v66:u64 = const() {"value":48}
+  native_disk_init_stack_claim__v67:u64 = call(bw,native_disk_init_stack_claim__v66,ai) {"function":"claim_write"}
+  native_disk_init_stack_claim__v68:u64 = const() {"value":56}
+  native_disk_init_stack_claim__v69:u64 = call(bw,native_disk_init_stack_claim__v68,native_disk_init_stack_claim__v38) {"function":"claim_write"}
+  native_disk_init_stack_claim__v70:u64 = const() {"value":64}
+  native_disk_init_stack_claim__v71:u64 = call(bw,native_disk_init_stack_claim__v70,native_disk_init_stack_claim__v40) {"function":"claim_write"}
+  native_disk_init_stack_claim__v72:u64 = const() {"value":72}
+  native_disk_init_stack_claim__v73:u64 = call(bw,native_disk_init_stack_claim__v72,native_disk_init_stack_claim__v48) {"function":"claim_write"}
+  native_disk_init_stack_claim__v74:u64 = const() {"value":80}
+  native_disk_init_stack_claim__v75:u64 = call(bw,native_disk_init_stack_claim__v74,native_disk_init_stack_claim__v49) {"function":"claim_write"}
+  native_disk_init_stack_claim__v76:u64 = const() {"value":88}
+  native_disk_init_stack_claim__v77:u64 = call(bw,native_disk_init_stack_claim__v76,native_disk_init_stack_claim__v50) {"function":"claim_write"}
+  native_disk_init_stack_claim__v78:u64 = const() {"value":96}
+  native_disk_init_stack_claim__v79:u64 = call(bw,native_disk_init_stack_claim__v78,native_disk_init_stack_claim__v51) {"function":"claim_write"}
+  native_disk_init_stack_claim__v80:u64 = const() {"value":104}
+  native_disk_init_stack_claim__v81:u64 = call(bw,native_disk_init_stack_claim__v80,native_disk_init_stack_claim__v52) {"function":"claim_write"}
+  native_disk_init_stack_claim__v82:u64 = const() {"value":112}
+  native_disk_init_stack_claim__v83:u64 = call(bw,native_disk_init_stack_claim__v82,native_disk_init_stack_claim__v53) {"function":"claim_write"}
+  native_disk_init_stack_claim__v84:u64 = const() {"value":120}
+  native_disk_init_stack_claim__v85:u64 = call(bw,native_disk_init_stack_claim__v84,native_disk_init_stack_claim__v54) {"function":"claim_write"}
+  native_disk_init_stack_claim__v86:u64 = const() {"value":0}
+  native_disk_init_stack_claim__v87:u64 = call(bw,native_disk_init_stack_claim__v86,native_disk_init_stack_claim__v55) {"function":"claim_write"}
+  native_disk_init_stack_claim__v88:u64 = const() {"value":0}
+  ret(native_disk_init_stack_claim__v88)
+block failed(fs:u64)
+  native_disk_init_stack_claim__v89:u64 = const() {"value":18446744073709551611}
+  native_disk_init_stack_claim__v90:bool = compare.eq(fs,native_disk_init_stack_claim__v89)
+  native_disk_init_stack_claim__v91:u64 = const() {"value":18446744073709551604}
+  native_disk_init_stack_claim__v92:bool = compare.eq(fs,native_disk_init_stack_claim__v91)
+  native_disk_init_stack_claim__v93:bool = bool.or(native_disk_init_stack_claim__v90,native_disk_init_stack_claim__v92)
+  branch native_disk_init_stack_claim__v93 propagate(fs) internal()
+block propagate(ps:u64)
+  ret(ps)
+block invalid()
+  native_disk_init_stack_claim__v94:u64 = const() {"value":18446744073709551594}
+  ret(native_disk_init_stack_claim__v94)
+block busy()
+  native_disk_init_stack_claim__v95:u64 = const() {"value":18446744073709551600}
+  ret(native_disk_init_stack_claim__v95)
+block internal()
+  native_disk_init_stack_claim__v96:u64 = const() {"value":18446744073709551611}
+  ret(native_disk_init_stack_claim__v96)
+end
+fn claim_pool_valid(pool:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(pool:readbuf)
+  claim_pool_valid__v1:u64 = const() {"value":0}
+  claim_pool_valid__v2:u64 = const() {"value":8}
+  claim_pool_valid__v3:u64 = call(pool,claim_pool_valid__v1,claim_pool_valid__v2) {"function":"claim_read"}
+  claim_pool_valid__v4:u64 = const() {"value":3544386015308303176}
+  claim_pool_valid__v5:bool = compare.eq(claim_pool_valid__v3,claim_pool_valid__v4)
+  claim_pool_valid__v6:u64 = const() {"value":8}
+  claim_pool_valid__v7:u64 = const() {"value":8}
+  claim_pool_valid__v8:u64 = call(pool,claim_pool_valid__v6,claim_pool_valid__v7) {"function":"claim_read"}
+  claim_pool_valid__v9:u64 = const() {"value":1}
+  claim_pool_valid__v10:bool = compare.eq(claim_pool_valid__v8,claim_pool_valid__v9)
+  claim_pool_valid__v11:u64 = const() {"value":16}
+  claim_pool_valid__v12:u64 = const() {"value":8}
+  claim_pool_valid__v13:u64 = call(pool,claim_pool_valid__v11,claim_pool_valid__v12) {"function":"claim_read"}
+  claim_pool_valid__v14:u64 = const() {"value":12587008}
+  claim_pool_valid__v15:bool = compare.eq(claim_pool_valid__v13,claim_pool_valid__v14)
+  claim_pool_valid__v16:u64 = const() {"value":24}
+  claim_pool_valid__v17:u64 = const() {"value":8}
+  claim_pool_valid__v18:u64 = call(pool,claim_pool_valid__v16,claim_pool_valid__v17) {"function":"claim_read"}
+  claim_pool_valid__v19:u64 = const() {"value":67108864}
+  claim_pool_valid__v20:bool = compare.eq(claim_pool_valid__v18,claim_pool_valid__v19)
+  claim_pool_valid__v21:u64 = const() {"value":80}
+  claim_pool_valid__v22:u64 = const() {"value":8}
+  claim_pool_valid__v23:u64 = call(pool,claim_pool_valid__v21,claim_pool_valid__v22) {"function":"claim_read"}
+  claim_pool_valid__v24:u64 = const() {"value":4096}
+  claim_pool_valid__v25:bool = compare.eq(claim_pool_valid__v23,claim_pool_valid__v24)
+  claim_pool_valid__v26:u64 = const() {"value":88}
+  claim_pool_valid__v27:u64 = const() {"value":8}
+  claim_pool_valid__v28:u64 = call(pool,claim_pool_valid__v26,claim_pool_valid__v27) {"function":"claim_read"}
+  claim_pool_valid__v29:u64 = const() {"value":2}
+  claim_pool_valid__v30:bool = compare.eq(claim_pool_valid__v28,claim_pool_valid__v29)
+  claim_pool_valid__v31:u64 = const() {"value":96}
+  claim_pool_valid__v32:u64 = const() {"value":8}
+  claim_pool_valid__v33:u64 = call(pool,claim_pool_valid__v31,claim_pool_valid__v32) {"function":"claim_read"}
+  claim_pool_valid__v34:u64 = const() {"value":0}
+  claim_pool_valid__v35:bool = compare.eq(claim_pool_valid__v33,claim_pool_valid__v34)
+  claim_pool_valid__v36:u64 = const() {"value":104}
+  claim_pool_valid__v37:u64 = const() {"value":8}
+  claim_pool_valid__v38:u64 = call(pool,claim_pool_valid__v36,claim_pool_valid__v37) {"function":"claim_read"}
+  claim_pool_valid__v39:u64 = const() {"value":0}
+  claim_pool_valid__v40:bool = compare.eq(claim_pool_valid__v38,claim_pool_valid__v39)
+  claim_pool_valid__v41:u64 = const() {"value":112}
+  claim_pool_valid__v42:u64 = const() {"value":8}
+  claim_pool_valid__v43:u64 = call(pool,claim_pool_valid__v41,claim_pool_valid__v42) {"function":"claim_read"}
+  claim_pool_valid__v44:u64 = const() {"value":0}
+  claim_pool_valid__v45:bool = compare.eq(claim_pool_valid__v43,claim_pool_valid__v44)
+  claim_pool_valid__v46:u64 = const() {"value":120}
+  claim_pool_valid__v47:u64 = const() {"value":8}
+  claim_pool_valid__v48:u64 = call(pool,claim_pool_valid__v46,claim_pool_valid__v47) {"function":"claim_read"}
+  claim_pool_valid__v49:u64 = const() {"value":0}
+  claim_pool_valid__v50:bool = compare.eq(claim_pool_valid__v48,claim_pool_valid__v49)
+  claim_pool_valid__v51:u64 = const() {"value":128}
+  claim_pool_valid__v52:u64 = const() {"value":8}
+  claim_pool_valid__v53:u64 = call(pool,claim_pool_valid__v51,claim_pool_valid__v52) {"function":"claim_read"}
+  claim_pool_valid__v54:u64 = const() {"value":1}
+  claim_pool_valid__v55:bool = compare.eq(claim_pool_valid__v53,claim_pool_valid__v54)
+  claim_pool_valid__v56:u64 = const() {"value":136}
+  claim_pool_valid__v57:u64 = const() {"value":8}
+  claim_pool_valid__v58:u64 = call(pool,claim_pool_valid__v56,claim_pool_valid__v57) {"function":"claim_read"}
+  claim_pool_valid__v59:u64 = const() {"value":1}
+  claim_pool_valid__v60:bool = compare.eq(claim_pool_valid__v58,claim_pool_valid__v59)
+  claim_pool_valid__v61:u64 = const() {"value":144}
+  claim_pool_valid__v62:u64 = const() {"value":8}
+  claim_pool_valid__v63:u64 = call(pool,claim_pool_valid__v61,claim_pool_valid__v62) {"function":"claim_read"}
+  claim_pool_valid__v64:u64 = const() {"value":12587008}
+  claim_pool_valid__v65:bool = compare.eq(claim_pool_valid__v63,claim_pool_valid__v64)
+  claim_pool_valid__v66:u64 = const() {"value":152}
+  claim_pool_valid__v67:u64 = const() {"value":8}
+  claim_pool_valid__v68:u64 = call(pool,claim_pool_valid__v66,claim_pool_valid__v67) {"function":"claim_read"}
+  claim_pool_valid__v69:u64 = const() {"value":67108864}
+  claim_pool_valid__v70:bool = compare.eq(claim_pool_valid__v68,claim_pool_valid__v69)
+  claim_pool_valid__v71:u64 = const() {"value":176}
+  claim_pool_valid__v72:u64 = const() {"value":8}
+  claim_pool_valid__v73:u64 = call(pool,claim_pool_valid__v71,claim_pool_valid__v72) {"function":"claim_read"}
+  claim_pool_valid__v74:u64 = const() {"value":0}
+  claim_pool_valid__v75:bool = compare.eq(claim_pool_valid__v73,claim_pool_valid__v74)
+  claim_pool_valid__v76:u64 = const() {"value":184}
+  claim_pool_valid__v77:u64 = const() {"value":8}
+  claim_pool_valid__v78:u64 = call(pool,claim_pool_valid__v76,claim_pool_valid__v77) {"function":"claim_read"}
+  claim_pool_valid__v79:u64 = const() {"value":0}
+  claim_pool_valid__v80:bool = compare.eq(claim_pool_valid__v78,claim_pool_valid__v79)
+  claim_pool_valid__v81:u64 = const() {"value":4320}
+  claim_pool_valid__v82:u64 = const() {"value":8}
+  claim_pool_valid__v83:u64 = call(pool,claim_pool_valid__v81,claim_pool_valid__v82) {"function":"claim_read"}
+  claim_pool_valid__v84:u64 = const() {"value":0}
+  claim_pool_valid__v85:bool = compare.eq(claim_pool_valid__v83,claim_pool_valid__v84)
+  claim_pool_valid__v86:u64 = const() {"value":4352}
+  claim_pool_valid__v87:u64 = const() {"value":8}
+  claim_pool_valid__v88:u64 = call(pool,claim_pool_valid__v86,claim_pool_valid__v87) {"function":"claim_read"}
+  claim_pool_valid__v89:u64 = const() {"value":2}
+  claim_pool_valid__v90:bool = compare.eq(claim_pool_valid__v88,claim_pool_valid__v89)
+  claim_pool_valid__v91:u64 = const() {"value":4360}
+  claim_pool_valid__v92:u64 = const() {"value":8}
+  claim_pool_valid__v93:u64 = call(pool,claim_pool_valid__v91,claim_pool_valid__v92) {"function":"claim_read"}
+  claim_pool_valid__v94:u64 = const() {"value":0}
+  claim_pool_valid__v95:bool = compare.eq(claim_pool_valid__v93,claim_pool_valid__v94)
+  claim_pool_valid__v96:u64 = const() {"value":4368}
+  claim_pool_valid__v97:u64 = const() {"value":8}
+  claim_pool_valid__v98:u64 = call(pool,claim_pool_valid__v96,claim_pool_valid__v97) {"function":"claim_read"}
+  claim_pool_valid__v99:u64 = const() {"value":0}
+  claim_pool_valid__v100:bool = compare.eq(claim_pool_valid__v98,claim_pool_valid__v99)
+  claim_pool_valid__v101:u64 = const() {"value":4376}
+  claim_pool_valid__v102:u64 = const() {"value":8}
+  claim_pool_valid__v103:u64 = call(pool,claim_pool_valid__v101,claim_pool_valid__v102) {"function":"claim_read"}
+  claim_pool_valid__v104:u64 = const() {"value":0}
+  claim_pool_valid__v105:bool = compare.eq(claim_pool_valid__v103,claim_pool_valid__v104)
+  claim_pool_valid__v106:u64 = const() {"value":4384}
+  claim_pool_valid__v107:u64 = const() {"value":8}
+  claim_pool_valid__v108:u64 = call(pool,claim_pool_valid__v106,claim_pool_valid__v107) {"function":"claim_read"}
+  claim_pool_valid__v109:u64 = const() {"value":0}
+  claim_pool_valid__v110:bool = compare.eq(claim_pool_valid__v108,claim_pool_valid__v109)
+  claim_pool_valid__v111:u64 = const() {"value":4400}
+  claim_pool_valid__v112:u64 = const() {"value":8}
+  claim_pool_valid__v113:u64 = call(pool,claim_pool_valid__v111,claim_pool_valid__v112) {"function":"claim_read"}
+  claim_pool_valid__v114:u64 = const() {"value":18446744073709551615}
+  claim_pool_valid__v115:bool = compare.eq(claim_pool_valid__v113,claim_pool_valid__v114)
+  claim_pool_valid__v116:u64 = const() {"value":4416}
+  claim_pool_valid__v117:u64 = const() {"value":8}
+  claim_pool_valid__v118:u64 = call(pool,claim_pool_valid__v116,claim_pool_valid__v117) {"function":"claim_read"}
+  claim_pool_valid__v119:u64 = const() {"value":3544385890552728392}
+  claim_pool_valid__v120:bool = compare.eq(claim_pool_valid__v118,claim_pool_valid__v119)
+  claim_pool_valid__v121:u64 = const() {"value":4424}
+  claim_pool_valid__v122:u64 = const() {"value":8}
+  claim_pool_valid__v123:u64 = call(pool,claim_pool_valid__v121,claim_pool_valid__v122) {"function":"claim_read"}
+  claim_pool_valid__v124:u64 = const() {"value":1}
+  claim_pool_valid__v125:bool = compare.eq(claim_pool_valid__v123,claim_pool_valid__v124)
+  claim_pool_valid__v126:u64 = const() {"value":32}
+  claim_pool_valid__v127:u64 = const() {"value":8}
+  claim_pool_valid__v128:u64 = call(pool,claim_pool_valid__v126,claim_pool_valid__v127) {"function":"claim_read"}
+  claim_pool_valid__v129:u64 = const() {"value":4328}
+  claim_pool_valid__v130:u64 = const() {"value":8}
+  claim_pool_valid__v131:u64 = call(pool,claim_pool_valid__v129,claim_pool_valid__v130) {"function":"claim_read"}
+  claim_pool_valid__v132:bool = compare.eq(claim_pool_valid__v128,claim_pool_valid__v131)
+  claim_pool_valid__v133:u64 = const() {"value":40}
+  claim_pool_valid__v134:u64 = const() {"value":8}
+  claim_pool_valid__v135:u64 = call(pool,claim_pool_valid__v133,claim_pool_valid__v134) {"function":"claim_read"}
+  claim_pool_valid__v136:u64 = const() {"value":4336}
+  claim_pool_valid__v137:u64 = const() {"value":8}
+  claim_pool_valid__v138:u64 = call(pool,claim_pool_valid__v136,claim_pool_valid__v137) {"function":"claim_read"}
+  claim_pool_valid__v139:bool = compare.eq(claim_pool_valid__v135,claim_pool_valid__v138)
+  claim_pool_valid__v140:u64 = const() {"value":48}
+  claim_pool_valid__v141:u64 = const() {"value":8}
+  claim_pool_valid__v142:u64 = call(pool,claim_pool_valid__v140,claim_pool_valid__v141) {"function":"claim_read"}
+  claim_pool_valid__v143:u64 = const() {"value":4344}
+  claim_pool_valid__v144:u64 = const() {"value":8}
+  claim_pool_valid__v145:u64 = call(pool,claim_pool_valid__v143,claim_pool_valid__v144) {"function":"claim_read"}
+  claim_pool_valid__v146:bool = compare.eq(claim_pool_valid__v142,claim_pool_valid__v145)
+  claim_pool_valid__v147:u64 = const() {"value":48}
+  claim_pool_valid__v148:u64 = const() {"value":8}
+  claim_pool_valid__v149:u64 = call(pool,claim_pool_valid__v147,claim_pool_valid__v148) {"function":"claim_read"}
+  claim_pool_valid__v150:u64 = const() {"value":4392}
+  claim_pool_valid__v151:u64 = const() {"value":8}
+  claim_pool_valid__v152:u64 = call(pool,claim_pool_valid__v150,claim_pool_valid__v151) {"function":"claim_read"}
+  claim_pool_valid__v153:bool = compare.eq(claim_pool_valid__v149,claim_pool_valid__v152)
+  claim_pool_valid__v154:u64 = const() {"value":56}
+  claim_pool_valid__v155:u64 = const() {"value":8}
+  claim_pool_valid__v156:u64 = call(pool,claim_pool_valid__v154,claim_pool_valid__v155) {"function":"claim_read"}
+  claim_pool_valid__v157:u64 = const() {"value":160}
+  claim_pool_valid__v158:u64 = const() {"value":8}
+  claim_pool_valid__v159:u64 = call(pool,claim_pool_valid__v157,claim_pool_valid__v158) {"function":"claim_read"}
+  claim_pool_valid__v160:bool = compare.eq(claim_pool_valid__v156,claim_pool_valid__v159)
+  claim_pool_valid__v161:u64 = const() {"value":72}
+  claim_pool_valid__v162:u64 = const() {"value":8}
+  claim_pool_valid__v163:u64 = call(pool,claim_pool_valid__v161,claim_pool_valid__v162) {"function":"claim_read"}
+  claim_pool_valid__v164:u64 = const() {"value":168}
+  claim_pool_valid__v165:u64 = const() {"value":8}
+  claim_pool_valid__v166:u64 = call(pool,claim_pool_valid__v164,claim_pool_valid__v165) {"function":"claim_read"}
+  claim_pool_valid__v167:bool = compare.eq(claim_pool_valid__v163,claim_pool_valid__v166)
+  claim_pool_valid__v168:u64 = const() {"value":40}
+  claim_pool_valid__v169:u64 = const() {"value":8}
+  claim_pool_valid__v170:u64 = call(pool,claim_pool_valid__v168,claim_pool_valid__v169) {"function":"claim_read"}
+  claim_pool_valid__v171:u64 = const() {"value":4432}
+  claim_pool_valid__v172:u64 = const() {"value":8}
+  claim_pool_valid__v173:u64 = call(pool,claim_pool_valid__v171,claim_pool_valid__v172) {"function":"claim_read"}
+  claim_pool_valid__v174:bool = compare.eq(claim_pool_valid__v170,claim_pool_valid__v173)
+  claim_pool_valid__v175:u64 = const() {"value":32}
+  claim_pool_valid__v176:u64 = const() {"value":8}
+  claim_pool_valid__v177:u64 = call(pool,claim_pool_valid__v175,claim_pool_valid__v176) {"function":"claim_read"}
+  claim_pool_valid__v178:u64 = const() {"value":40}
+  claim_pool_valid__v179:u64 = const() {"value":8}
+  claim_pool_valid__v180:u64 = call(pool,claim_pool_valid__v178,claim_pool_valid__v179) {"function":"claim_read"}
+  claim_pool_valid__v181:u64 = const() {"value":48}
+  claim_pool_valid__v182:u64 = const() {"value":8}
+  claim_pool_valid__v183:u64 = call(pool,claim_pool_valid__v181,claim_pool_valid__v182) {"function":"claim_read"}
+  claim_pool_valid__v184:u64 = const() {"value":56}
+  claim_pool_valid__v185:u64 = const() {"value":8}
+  claim_pool_valid__v186:u64 = call(pool,claim_pool_valid__v184,claim_pool_valid__v185) {"function":"claim_read"}
+  claim_pool_valid__v187:u64 = const() {"value":64}
+  claim_pool_valid__v188:u64 = const() {"value":8}
+  claim_pool_valid__v189:u64 = call(pool,claim_pool_valid__v187,claim_pool_valid__v188) {"function":"claim_read"}
+  claim_pool_valid__v190:u64 = const() {"value":72}
+  claim_pool_valid__v191:u64 = const() {"value":8}
+  claim_pool_valid__v192:u64 = call(pool,claim_pool_valid__v190,claim_pool_valid__v191) {"function":"claim_read"}
+  claim_pool_valid__v193:u64 = const() {"value":105}
+  claim_pool_valid__v194:bool = compare.ge(claim_pool_valid__v177,claim_pool_valid__v193)
+  claim_pool_valid__v195:u64 = const() {"value":4096}
+  claim_pool_valid__v196:bool = compare.le(claim_pool_valid__v177,claim_pool_valid__v195)
+  claim_pool_valid__v197:u64 = const() {"value":1}
+  claim_pool_valid__v198:bool = compare.ge(claim_pool_valid__v180,claim_pool_valid__v197)
+  claim_pool_valid__v199:u64 = const() {"value":32}
+  claim_pool_valid__v200:bool = compare.le(claim_pool_valid__v180,claim_pool_valid__v199)
+  claim_pool_valid__v201:u64 = const() {"value":1}
+  claim_pool_valid__v202:bool = compare.ge(claim_pool_valid__v183,claim_pool_valid__v201)
+  claim_pool_valid__v203:u64 = const() {"value":13311}
+  claim_pool_valid__v204:bool = compare.le(claim_pool_valid__v183,claim_pool_valid__v203)
+  claim_pool_valid__v205:u64 = const() {"value":1}
+  claim_pool_valid__v206:bool = compare.ge(claim_pool_valid__v186,claim_pool_valid__v205)
+  claim_pool_valid__v207:u64 = const() {"value":128}
+  claim_pool_valid__v208:bool = compare.le(claim_pool_valid__v186,claim_pool_valid__v207)
+  claim_pool_valid__v209:u64 = const() {"value":64}
+  claim_pool_valid__v210:bool = compare.le(claim_pool_valid__v189,claim_pool_valid__v209)
+  claim_pool_valid__v211:u64 = const() {"value":1}
+  claim_pool_valid__v212:u64 = int.add.wrap(claim_pool_valid__v189,claim_pool_valid__v211)
+  claim_pool_valid__v213:bool = compare.eq(claim_pool_valid__v192,claim_pool_valid__v212)
+  claim_pool_valid__v214:bool = bool.and(claim_pool_valid__v5,claim_pool_valid__v10)
+  claim_pool_valid__v215:bool = bool.and(claim_pool_valid__v214,claim_pool_valid__v15)
+  claim_pool_valid__v216:bool = bool.and(claim_pool_valid__v215,claim_pool_valid__v20)
+  claim_pool_valid__v217:bool = bool.and(claim_pool_valid__v216,claim_pool_valid__v25)
+  claim_pool_valid__v218:bool = bool.and(claim_pool_valid__v217,claim_pool_valid__v30)
+  claim_pool_valid__v219:bool = bool.and(claim_pool_valid__v218,claim_pool_valid__v35)
+  claim_pool_valid__v220:bool = bool.and(claim_pool_valid__v219,claim_pool_valid__v40)
+  claim_pool_valid__v221:bool = bool.and(claim_pool_valid__v220,claim_pool_valid__v45)
+  claim_pool_valid__v222:bool = bool.and(claim_pool_valid__v221,claim_pool_valid__v50)
+  claim_pool_valid__v223:bool = bool.and(claim_pool_valid__v222,claim_pool_valid__v55)
+  claim_pool_valid__v224:bool = bool.and(claim_pool_valid__v223,claim_pool_valid__v60)
+  claim_pool_valid__v225:bool = bool.and(claim_pool_valid__v224,claim_pool_valid__v65)
+  claim_pool_valid__v226:bool = bool.and(claim_pool_valid__v225,claim_pool_valid__v70)
+  claim_pool_valid__v227:bool = bool.and(claim_pool_valid__v226,claim_pool_valid__v75)
+  claim_pool_valid__v228:bool = bool.and(claim_pool_valid__v227,claim_pool_valid__v80)
+  claim_pool_valid__v229:bool = bool.and(claim_pool_valid__v228,claim_pool_valid__v85)
+  claim_pool_valid__v230:bool = bool.and(claim_pool_valid__v229,claim_pool_valid__v90)
+  claim_pool_valid__v231:bool = bool.and(claim_pool_valid__v230,claim_pool_valid__v95)
+  claim_pool_valid__v232:bool = bool.and(claim_pool_valid__v231,claim_pool_valid__v100)
+  claim_pool_valid__v233:bool = bool.and(claim_pool_valid__v232,claim_pool_valid__v105)
+  claim_pool_valid__v234:bool = bool.and(claim_pool_valid__v233,claim_pool_valid__v110)
+  claim_pool_valid__v235:bool = bool.and(claim_pool_valid__v234,claim_pool_valid__v115)
+  claim_pool_valid__v236:bool = bool.and(claim_pool_valid__v235,claim_pool_valid__v120)
+  claim_pool_valid__v237:bool = bool.and(claim_pool_valid__v236,claim_pool_valid__v125)
+  claim_pool_valid__v238:bool = bool.and(claim_pool_valid__v237,claim_pool_valid__v132)
+  claim_pool_valid__v239:bool = bool.and(claim_pool_valid__v238,claim_pool_valid__v139)
+  claim_pool_valid__v240:bool = bool.and(claim_pool_valid__v239,claim_pool_valid__v146)
+  claim_pool_valid__v241:bool = bool.and(claim_pool_valid__v240,claim_pool_valid__v153)
+  claim_pool_valid__v242:bool = bool.and(claim_pool_valid__v241,claim_pool_valid__v160)
+  claim_pool_valid__v243:bool = bool.and(claim_pool_valid__v242,claim_pool_valid__v167)
+  claim_pool_valid__v244:bool = bool.and(claim_pool_valid__v243,claim_pool_valid__v174)
+  claim_pool_valid__v245:bool = bool.and(claim_pool_valid__v244,claim_pool_valid__v194)
+  claim_pool_valid__v246:bool = bool.and(claim_pool_valid__v245,claim_pool_valid__v196)
+  claim_pool_valid__v247:bool = bool.and(claim_pool_valid__v246,claim_pool_valid__v198)
+  claim_pool_valid__v248:bool = bool.and(claim_pool_valid__v247,claim_pool_valid__v200)
+  claim_pool_valid__v249:bool = bool.and(claim_pool_valid__v248,claim_pool_valid__v202)
+  claim_pool_valid__v250:bool = bool.and(claim_pool_valid__v249,claim_pool_valid__v204)
+  claim_pool_valid__v251:bool = bool.and(claim_pool_valid__v250,claim_pool_valid__v206)
+  claim_pool_valid__v252:bool = bool.and(claim_pool_valid__v251,claim_pool_valid__v208)
+  claim_pool_valid__v253:bool = bool.and(claim_pool_valid__v252,claim_pool_valid__v210)
+  claim_pool_valid__v254:bool = bool.and(claim_pool_valid__v253,claim_pool_valid__v213)
+  branch claim_pool_valid__v254 offsets(pool,claim_pool_valid__v177,claim_pool_valid__v180) no()
+block offsets(op:readbuf,ou:u64,on:u64)
+  claim_pool_valid__v255:u64 = const() {"value":8}
+  claim_pool_valid__v256:u64 = int.mul.wrap(on,claim_pool_valid__v255)
+  claim_pool_valid__v257:u64 = const() {"value":32}
+  claim_pool_valid__v258:u64 = int.add.wrap(claim_pool_valid__v256,claim_pool_valid__v257)
+  claim_pool_valid__v259:u64 = const() {"value":8}
+  claim_pool_valid__v260:u64 = int.mul.wrap(on,claim_pool_valid__v259)
+  claim_pool_valid__v261:u64 = const() {"value":4440}
+  claim_pool_valid__v262:u64 = int.add.wrap(claim_pool_valid__v260,claim_pool_valid__v261)
+  claim_pool_valid__v263:u64 = const() {"value":4440}
+  claim_pool_valid__v264:u64 = const() {"value":8}
+  claim_pool_valid__v265:u64 = call(op,claim_pool_valid__v263,claim_pool_valid__v264) {"function":"claim_read"}
+  claim_pool_valid__v266:bool = compare.eq(claim_pool_valid__v265,claim_pool_valid__v258)
+  claim_pool_valid__v267:u64 = const() {"value":8}
+  claim_pool_valid__v268:u64 = call(op,claim_pool_valid__v262,claim_pool_valid__v267) {"function":"claim_read"}
+  claim_pool_valid__v269:bool = compare.eq(claim_pool_valid__v268,ou)
+  claim_pool_valid__v270:bool = bool.and(claim_pool_valid__v266,claim_pool_valid__v269)
+  ret(claim_pool_valid__v270)
+block no()
+  claim_pool_valid__v271:bool = const() {"value":false}
+  ret(claim_pool_valid__v271)
+end
+fn claim_metadata_match(pool:readbuf,metadata:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(pool:readbuf,metadata:readbuf)
+  claim_metadata_match__v1:usize = const() {"value":0}
+  jump loop(pool,metadata,claim_metadata_match__v1)
+block loop(lp:readbuf,lm:readbuf,i:usize)
+  claim_metadata_match__v2:usize = const() {"value":4096}
+  claim_metadata_match__v3:bool = compare.lt(i,claim_metadata_match__v2)
+  branch claim_metadata_match__v3 octet(lp,lm,i) yes()
+block octet(op:readbuf,om:readbuf,oi:usize)
+  claim_metadata_match__v4:u64 = const() {"value":32}
+  claim_metadata_match__v5:u64 = const() {"value":8}
+  claim_metadata_match__v6:u64 = call(op,claim_metadata_match__v4,claim_metadata_match__v5) {"function":"claim_read"}
+  claim_metadata_match__v7:usize = int.cast(claim_metadata_match__v6) {"mode":"wrap"}
+  claim_metadata_match__v8:usize = const() {"value":4416}
+  claim_metadata_match__v9:usize = int.add.wrap(oi,claim_metadata_match__v8)
+  claim_metadata_match__v10:u8 = buffer.load(op,claim_metadata_match__v9)
+  claim_metadata_match__v11:bool = compare.lt(oi,claim_metadata_match__v7)
+  claim_metadata_match__v12:u8 = const() {"value":0}
+  claim_metadata_match__v13:u8 = select(claim_metadata_match__v11,claim_metadata_match__v10,claim_metadata_match__v12)
+  claim_metadata_match__v14:u8 = buffer.load(om,oi)
+  claim_metadata_match__v15:bool = compare.eq(claim_metadata_match__v14,claim_metadata_match__v13)
+  claim_metadata_match__v16:usize = const() {"value":1}
+  claim_metadata_match__v17:usize = int.add.wrap(oi,claim_metadata_match__v16)
+  branch claim_metadata_match__v15 loop(op,om,claim_metadata_match__v17) no()
+block yes()
+  claim_metadata_match__v18:bool = const() {"value":true}
+  ret(claim_metadata_match__v18)
+block no()
+  claim_metadata_match__v19:bool = const() {"value":false}
+  ret(claim_metadata_match__v19)
+end
+fn claim_request(work:mutbuf,operation:u64,argument:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf,operation:u64,argument:u64)
+  claim_request__v1:u64 = const() {"value":0}
+  claim_request__v2:u64 = const() {"value":0}
+  claim_request__v3:u64 = const() {"value":128}
+  claim_request__v4:u64 = call(work,claim_request__v3,operation) {"function":"claim_write"}
+  claim_request__v5:u64 = const() {"value":136}
+  claim_request__v6:u64 = call(work,claim_request__v5,argument) {"function":"claim_write"}
+  claim_request__v7:u64 = const() {"value":144}
+  claim_request__v8:u64 = call(work,claim_request__v7,claim_request__v1) {"function":"claim_write"}
+  claim_request__v9:u64 = const() {"value":152}
+  claim_request__v10:u64 = call(work,claim_request__v9,claim_request__v2) {"function":"claim_write"}
+  claim_request__v11:u64 = const() {"value":0}
+  ret(claim_request__v11)
+end
+fn claim_call(work:mutbuf,used:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf,used:u64)
+  claim_call__v1:usize = const() {"value":128}
+  claim_call__v2:usize = const() {"value":32}
+  claim_call__v3:readbuf = borrow.read_range(work,claim_call__v1,claim_call__v2)
+  claim_call__v4:usize = const() {"value":160}
+  claim_call__v5:usize = const() {"value":24}
+  claim_call__v6:mutbuf = borrow.mut_range(work,claim_call__v4,claim_call__v5)
+  claim_call__v7:usize = const() {"value":192}
+  claim_call__v8:usize = const() {"value":4096}
+  claim_call__v9:mutbuf = borrow.mut_range(work,claim_call__v7,claim_call__v8)
+  claim_call__v10:u32 = call(claim_call__v3,claim_call__v6,claim_call__v9) {"function":"claim_invoke"}
+  _ = loan.end(claim_call__v9)
+  _ = loan.end(claim_call__v6)
+  _ = loan.end(claim_call__v3)
+  ret(claim_call__v10)
+end
+fn claim_invoke(request:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,state:mutbuf)
+  claim_invoke__v1:u64 = const() {"value":16}
+  claim_invoke__v2:u64 = call(state,claim_invoke__v1) {"function":"claim_work_read"}
+  claim_invoke__v3:u64 = const() {"value":1}
+  claim_invoke__v4:bool = compare.ge(claim_invoke__v2,claim_invoke__v3)
+  claim_invoke__v5:u64 = const() {"value":32}
+  claim_invoke__v6:bool = compare.le(claim_invoke__v2,claim_invoke__v5)
+  claim_invoke__v7:bool = bool.and(claim_invoke__v4,claim_invoke__v6)
+  branch claim_invoke__v7 length(request,reply,state,claim_invoke__v2) invalid()
+block length(lr:readbuf,lp:mutbuf,ls:mutbuf,ln:u64)
+  claim_invoke__v8:u64 = const() {"value":8}
+  claim_invoke__v9:u64 = int.mul.wrap(ln,claim_invoke__v8)
+  claim_invoke__v10:u64 = const() {"value":24}
+  claim_invoke__v11:u64 = int.add.wrap(claim_invoke__v9,claim_invoke__v10)
+  claim_invoke__v12:u64 = call(ls,claim_invoke__v11) {"function":"claim_work_read"}
+  claim_invoke__v13:u64 = const() {"value":105}
+  claim_invoke__v14:bool = compare.ge(claim_invoke__v12,claim_invoke__v13)
+  claim_invoke__v15:u64 = const() {"value":4096}
+  claim_invoke__v16:bool = compare.le(claim_invoke__v12,claim_invoke__v15)
+  claim_invoke__v17:bool = bool.and(claim_invoke__v14,claim_invoke__v16)
+  branch claim_invoke__v17 call(lr,lp,ls,claim_invoke__v12) invalid()
+block call(cr:readbuf,cp:mutbuf,cs:mutbuf,cz:u64)
+  claim_invoke__v18:usize = const() {"value":0}
+  claim_invoke__v19:usize = int.cast(cz) {"mode":"wrap"}
+  claim_invoke__v20:mutbuf = borrow.mut_range(cs,claim_invoke__v18,claim_invoke__v19)
+  claim_invoke__v21:u32 = call(cr,cp,claim_invoke__v20) {"function":"native_disk_init_pmm_pages"}
+  _ = loan.end(claim_invoke__v20)
+  ret(claim_invoke__v21)
+block invalid()
+  claim_invoke__v22:u32 = const() {"value":4}
+  ret(claim_invoke__v22)
+end
+fn claim_stage(pool:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(pool:readbuf,work:mutbuf)
+  claim_stage__v1:u64 = const() {"value":32}
+  claim_stage__v2:u64 = const() {"value":8}
+  claim_stage__v3:u64 = call(pool,claim_stage__v1,claim_stage__v2) {"function":"claim_read"}
+  claim_stage__v4:usize = const() {"value":4416}
+  claim_stage__v5:usize = int.cast(claim_stage__v3) {"mode":"wrap"}
+  claim_stage__v6:readbuf = borrow.read_range(pool,claim_stage__v4,claim_stage__v5)
+  claim_stage__v7:usize = const() {"value":192}
+  claim_stage__v8:usize = int.cast(claim_stage__v3) {"mode":"wrap"}
+  claim_stage__v9:mutbuf = borrow.mut_range(work,claim_stage__v7,claim_stage__v8)
+  claim_stage__v10:u64 = call(claim_stage__v6,claim_stage__v9) {"function":"claim_copy"}
+  _ = loan.end(claim_stage__v9)
+  _ = loan.end(claim_stage__v6)
+  claim_stage__v11:u64 = const() {"value":2}
+  claim_stage__v12:u64 = const() {"value":0}
+  claim_stage__v13:u64 = call(work,claim_stage__v11,claim_stage__v12) {"function":"claim_request"}
+  claim_stage__v14:u32 = call(work,claim_stage__v3) {"function":"claim_call"}
+  claim_stage__v15:u64 = const() {"value":48}
+  claim_stage__v16:u64 = const() {"value":8}
+  claim_stage__v17:u64 = call(pool,claim_stage__v15,claim_stage__v16) {"function":"claim_read"}
+  claim_stage__v18:u32 = const() {"value":0}
+  claim_stage__v19:bool = compare.eq(claim_stage__v14,claim_stage__v18)
+  claim_stage__v20:u64 = const() {"value":160}
+  claim_stage__v21:u64 = call(work,claim_stage__v20) {"function":"claim_work_read"}
+  claim_stage__v22:u64 = const() {"value":0}
+  claim_stage__v23:bool = compare.eq(claim_stage__v21,claim_stage__v22)
+  claim_stage__v24:u64 = const() {"value":168}
+  claim_stage__v25:u64 = call(work,claim_stage__v24) {"function":"claim_work_read"}
+  claim_stage__v26:bool = compare.eq(claim_stage__v25,claim_stage__v17)
+  claim_stage__v27:u64 = const() {"value":176}
+  claim_stage__v28:u64 = call(work,claim_stage__v27) {"function":"claim_work_read"}
+  claim_stage__v29:u64 = const() {"value":18446744073709551615}
+  claim_stage__v30:bool = compare.eq(claim_stage__v28,claim_stage__v29)
+  claim_stage__v31:bool = bool.and(claim_stage__v19,claim_stage__v23)
+  claim_stage__v32:bool = bool.and(claim_stage__v31,claim_stage__v26)
+  claim_stage__v33:bool = bool.and(claim_stage__v32,claim_stage__v30)
+  branch claim_stage__v33 allocate(pool,work,claim_stage__v3,claim_stage__v17) internal()
+block allocate(ap:readbuf,aw:mutbuf,au:u64,af:u64)
+  claim_stage__v34:u64 = const() {"value":0}
+  claim_stage__v35:u64 = const() {"value":1}
+  claim_stage__v36:u64 = call(aw,claim_stage__v34,claim_stage__v35) {"function":"claim_request"}
+  claim_stage__v37:u32 = call(aw,au) {"function":"claim_call"}
+  claim_stage__v38:u32 = const() {"value":0}
+  claim_stage__v39:bool = compare.eq(claim_stage__v37,claim_stage__v38)
+  branch claim_stage__v39 transition(ap,aw,au,af) allocator_error(claim_stage__v37)
+block transition(tp:readbuf,tw:mutbuf,tu:u64,tf:u64)
+  claim_stage__v40:readbuf = borrow.read(tw)
+  claim_stage__v41:bool = call(tp,claim_stage__v40) {"function":"claim_allocation_valid"}
+  _ = loan.end(claim_stage__v40)
+  branch claim_stage__v41 query(tp,tw,tu,tf) internal()
+block query(qp:readbuf,qw:mutbuf,qu:u64,qf:u64)
+  claim_stage__v42:u64 = const() {"value":168}
+  claim_stage__v43:u64 = call(qw,claim_stage__v42) {"function":"claim_work_read"}
+  claim_stage__v44:u64 = const() {"value":176}
+  claim_stage__v45:u64 = call(qw,claim_stage__v44) {"function":"claim_work_read"}
+  claim_stage__v46:u64 = bit.or(claim_stage__v43,claim_stage__v45)
+  claim_stage__v47:u64 = const() {"value":2}
+  claim_stage__v48:u64 = const() {"value":0}
+  claim_stage__v49:u64 = call(qw,claim_stage__v47,claim_stage__v48) {"function":"claim_request"}
+  claim_stage__v50:u32 = call(qw,qu) {"function":"claim_call"}
+  claim_stage__v51:u64 = const() {"value":1}
+  claim_stage__v52:u64 = int.sub.wrap(qf,claim_stage__v51)
+  claim_stage__v53:u32 = const() {"value":0}
+  claim_stage__v54:bool = compare.eq(claim_stage__v50,claim_stage__v53)
+  claim_stage__v55:u64 = const() {"value":160}
+  claim_stage__v56:u64 = call(qw,claim_stage__v55) {"function":"claim_work_read"}
+  claim_stage__v57:u64 = const() {"value":0}
+  claim_stage__v58:bool = compare.eq(claim_stage__v56,claim_stage__v57)
+  claim_stage__v59:u64 = const() {"value":168}
+  claim_stage__v60:u64 = call(qw,claim_stage__v59) {"function":"claim_work_read"}
+  claim_stage__v61:bool = compare.eq(claim_stage__v60,claim_stage__v52)
+  claim_stage__v62:u64 = const() {"value":176}
+  claim_stage__v63:u64 = call(qw,claim_stage__v62) {"function":"claim_work_read"}
+  claim_stage__v64:u64 = const() {"value":18446744073709551615}
+  claim_stage__v65:bool = compare.eq(claim_stage__v63,claim_stage__v64)
+  claim_stage__v66:bool = bool.and(claim_stage__v54,claim_stage__v58)
+  claim_stage__v67:bool = bool.and(claim_stage__v66,claim_stage__v61)
+  claim_stage__v68:bool = bool.and(claim_stage__v67,claim_stage__v65)
+  branch claim_stage__v68 success(claim_stage__v46) internal()
+block success(answer:u64)
+  ret(answer)
+block allocator_error(status:u32)
+  claim_stage__v69:u32 = const() {"value":5}
+  claim_stage__v70:bool = compare.eq(status,claim_stage__v69)
+  branch claim_stage__v70 no_memory() internal()
+block no_memory()
+  claim_stage__v71:u64 = const() {"value":18446744073709551604}
+  ret(claim_stage__v71)
+block internal()
+  claim_stage__v72:u64 = const() {"value":18446744073709551611}
+  ret(claim_stage__v72)
+end
+fn claim_allocation_valid(pool:readbuf,work:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(pool:readbuf,work:readbuf)
+  claim_allocation_valid__v1:u64 = const() {"value":168}
+  claim_allocation_valid__v2:u64 = const() {"value":8}
+  claim_allocation_valid__v3:u64 = call(work,claim_allocation_valid__v1,claim_allocation_valid__v2) {"function":"claim_read"}
+  claim_allocation_valid__v4:u64 = const() {"value":176}
+  claim_allocation_valid__v5:u64 = const() {"value":8}
+  claim_allocation_valid__v6:u64 = call(work,claim_allocation_valid__v4,claim_allocation_valid__v5) {"function":"claim_read"}
+  claim_allocation_valid__v7:u64 = const() {"value":40}
+  claim_allocation_valid__v8:u64 = const() {"value":8}
+  claim_allocation_valid__v9:u64 = call(pool,claim_allocation_valid__v7,claim_allocation_valid__v8) {"function":"claim_read"}
+  claim_allocation_valid__v10:u64 = const() {"value":32}
+  claim_allocation_valid__v11:u64 = const() {"value":8}
+  claim_allocation_valid__v12:u64 = call(pool,claim_allocation_valid__v10,claim_allocation_valid__v11) {"function":"claim_read"}
+  claim_allocation_valid__v13:u64 = const() {"value":160}
+  claim_allocation_valid__v14:u64 = const() {"value":8}
+  claim_allocation_valid__v15:u64 = call(work,claim_allocation_valid__v13,claim_allocation_valid__v14) {"function":"claim_read"}
+  claim_allocation_valid__v16:u64 = const() {"value":0}
+  claim_allocation_valid__v17:bool = compare.eq(claim_allocation_valid__v15,claim_allocation_valid__v16)
+  claim_allocation_valid__v18:u64 = const() {"value":12587008}
+  claim_allocation_valid__v19:bool = compare.ge(claim_allocation_valid__v3,claim_allocation_valid__v18)
+  claim_allocation_valid__v20:u64 = const() {"value":67104768}
+  claim_allocation_valid__v21:bool = compare.le(claim_allocation_valid__v3,claim_allocation_valid__v20)
+  claim_allocation_valid__v22:u64 = const() {"value":4095}
+  claim_allocation_valid__v23:u64 = bit.and(claim_allocation_valid__v3,claim_allocation_valid__v22)
+  claim_allocation_valid__v24:u64 = const() {"value":0}
+  claim_allocation_valid__v25:bool = compare.eq(claim_allocation_valid__v23,claim_allocation_valid__v24)
+  claim_allocation_valid__v26:bool = compare.lt(claim_allocation_valid__v6,claim_allocation_valid__v9)
+  claim_allocation_valid__v27:bool = bool.and(claim_allocation_valid__v17,claim_allocation_valid__v19)
+  claim_allocation_valid__v28:bool = bool.and(claim_allocation_valid__v27,claim_allocation_valid__v21)
+  claim_allocation_valid__v29:bool = bool.and(claim_allocation_valid__v28,claim_allocation_valid__v25)
+  claim_allocation_valid__v30:bool = bool.and(claim_allocation_valid__v29,claim_allocation_valid__v26)
+  branch claim_allocation_valid__v30 offset(pool,work,claim_allocation_valid__v3,claim_allocation_valid__v6,claim_allocation_valid__v9,claim_allocation_valid__v12) no()
+block offset(op:readbuf,ow:readbuf,opa:u64,oi:u64,on:u64,ou:u64)
+  claim_allocation_valid__v31:u64 = const() {"value":8}
+  claim_allocation_valid__v32:u64 = int.mul.wrap(oi,claim_allocation_valid__v31)
+  claim_allocation_valid__v33:u64 = const() {"value":4440}
+  claim_allocation_valid__v34:u64 = int.add.wrap(claim_allocation_valid__v32,claim_allocation_valid__v33)
+  claim_allocation_valid__v35:u64 = const() {"value":8}
+  claim_allocation_valid__v36:u64 = call(op,claim_allocation_valid__v34,claim_allocation_valid__v35) {"function":"claim_read"}
+  claim_allocation_valid__v37:u64 = const() {"value":8}
+  claim_allocation_valid__v38:u64 = int.mul.wrap(on,claim_allocation_valid__v37)
+  claim_allocation_valid__v39:u64 = const() {"value":32}
+  claim_allocation_valid__v40:u64 = int.add.wrap(claim_allocation_valid__v38,claim_allocation_valid__v39)
+  claim_allocation_valid__v41:bool = compare.ge(claim_allocation_valid__v36,claim_allocation_valid__v40)
+  claim_allocation_valid__v42:u64 = const() {"value":64}
+  claim_allocation_valid__v43:u64 = int.sub.wrap(ou,claim_allocation_valid__v42)
+  claim_allocation_valid__v44:bool = compare.le(claim_allocation_valid__v36,claim_allocation_valid__v43)
+  claim_allocation_valid__v45:bool = bool.and(claim_allocation_valid__v41,claim_allocation_valid__v44)
+  branch claim_allocation_valid__v45 arena(op,ow,opa,claim_allocation_valid__v36,ou) no()
+block arena(ap:readbuf,aw:readbuf,apa:u64,ao:u64,au:u64)
+  claim_allocation_valid__v46:u64 = const() {"value":4432}
+  claim_allocation_valid__v47:u64 = int.add.wrap(ao,claim_allocation_valid__v46)
+  claim_allocation_valid__v48:u64 = const() {"value":8}
+  claim_allocation_valid__v49:u64 = call(ap,claim_allocation_valid__v47,claim_allocation_valid__v48) {"function":"claim_read"}
+  claim_allocation_valid__v50:u64 = const() {"value":4424}
+  claim_allocation_valid__v51:u64 = int.add.wrap(ao,claim_allocation_valid__v50)
+  claim_allocation_valid__v52:u64 = const() {"value":8}
+  claim_allocation_valid__v53:u64 = call(ap,claim_allocation_valid__v51,claim_allocation_valid__v52) {"function":"claim_read"}
+  claim_allocation_valid__v54:u64 = const() {"value":4448}
+  claim_allocation_valid__v55:u64 = int.add.wrap(ao,claim_allocation_valid__v54)
+  claim_allocation_valid__v56:u64 = const() {"value":8}
+  claim_allocation_valid__v57:u64 = call(ap,claim_allocation_valid__v55,claim_allocation_valid__v56) {"function":"claim_read"}
+  claim_allocation_valid__v58:u64 = const() {"value":4096}
+  claim_allocation_valid__v59:u64 = int.mul.wrap(claim_allocation_valid__v53,claim_allocation_valid__v58)
+  claim_allocation_valid__v60:u64 = int.add.wrap(claim_allocation_valid__v49,claim_allocation_valid__v59)
+  claim_allocation_valid__v61:u64 = const() {"value":1}
+  claim_allocation_valid__v62:bool = compare.ge(claim_allocation_valid__v53,claim_allocation_valid__v61)
+  claim_allocation_valid__v63:u64 = const() {"value":65536}
+  claim_allocation_valid__v64:bool = compare.le(claim_allocation_valid__v53,claim_allocation_valid__v63)
+  claim_allocation_valid__v65:u64 = const() {"value":1}
+  claim_allocation_valid__v66:bool = compare.ge(claim_allocation_valid__v57,claim_allocation_valid__v65)
+  claim_allocation_valid__v67:bool = compare.le(claim_allocation_valid__v57,claim_allocation_valid__v53)
+  claim_allocation_valid__v68:bool = compare.ge(apa,claim_allocation_valid__v49)
+  claim_allocation_valid__v69:bool = compare.gt(claim_allocation_valid__v60,claim_allocation_valid__v49)
+  claim_allocation_valid__v70:bool = compare.lt(apa,claim_allocation_valid__v60)
+  claim_allocation_valid__v71:bool = bool.and(claim_allocation_valid__v62,claim_allocation_valid__v64)
+  claim_allocation_valid__v72:bool = bool.and(claim_allocation_valid__v71,claim_allocation_valid__v66)
+  claim_allocation_valid__v73:bool = bool.and(claim_allocation_valid__v72,claim_allocation_valid__v67)
+  claim_allocation_valid__v74:bool = bool.and(claim_allocation_valid__v73,claim_allocation_valid__v68)
+  claim_allocation_valid__v75:bool = bool.and(claim_allocation_valid__v74,claim_allocation_valid__v69)
+  claim_allocation_valid__v76:bool = bool.and(claim_allocation_valid__v75,claim_allocation_valid__v70)
+  branch claim_allocation_valid__v76 bit(ap,aw,apa,ao,au,claim_allocation_valid__v49,claim_allocation_valid__v57) no()
+block bit(bp:readbuf,bw:readbuf,bpa:u64,bo:u64,bu:u64,bb:u64,bf:u64)
+  claim_allocation_valid__v77:u64 = int.sub.wrap(bpa,bb)
+  claim_allocation_valid__v78:u64 = const() {"value":12}
+  claim_allocation_valid__v79:u64 = int.shr.checked(claim_allocation_valid__v77,claim_allocation_valid__v78)
+  claim_allocation_valid__v80:u64 = const() {"value":64}
+  claim_allocation_valid__v81:u64 = int.add.wrap(bo,claim_allocation_valid__v80)
+  claim_allocation_valid__v82:u64 = const() {"value":3}
+  claim_allocation_valid__v83:u64 = int.shr.checked(claim_allocation_valid__v79,claim_allocation_valid__v82)
+  claim_allocation_valid__v84:u64 = int.add.wrap(claim_allocation_valid__v81,claim_allocation_valid__v83)
+  claim_allocation_valid__v85:u64 = const() {"value":1}
+  claim_allocation_valid__v86:u64 = const() {"value":7}
+  claim_allocation_valid__v87:u64 = bit.and(claim_allocation_valid__v79,claim_allocation_valid__v86)
+  claim_allocation_valid__v88:u64 = int.shl.checked(claim_allocation_valid__v85,claim_allocation_valid__v87)
+  claim_allocation_valid__v89:bool = compare.lt(claim_allocation_valid__v84,bu)
+  branch claim_allocation_valid__v89 changed(bp,bw,bo,bf,claim_allocation_valid__v84,claim_allocation_valid__v88) no()
+block changed(cp:readbuf,cw:readbuf,co:u64,cf:u64,cb:u64,cm:u64)
+  claim_allocation_valid__v90:u64 = const() {"value":4416}
+  claim_allocation_valid__v91:u64 = int.add.wrap(cb,claim_allocation_valid__v90)
+  claim_allocation_valid__v92:usize = int.cast(claim_allocation_valid__v91) {"mode":"wrap"}
+  claim_allocation_valid__v93:u8 = buffer.load(cp,claim_allocation_valid__v92)
+  claim_allocation_valid__v94:u64 = const() {"value":192}
+  claim_allocation_valid__v95:u64 = int.add.wrap(cb,claim_allocation_valid__v94)
+  claim_allocation_valid__v96:usize = int.cast(claim_allocation_valid__v95) {"mode":"wrap"}
+  claim_allocation_valid__v97:u8 = buffer.load(cw,claim_allocation_valid__v96)
+  claim_allocation_valid__v98:u64 = int.cast(claim_allocation_valid__v93) {"mode":"wrap"}
+  claim_allocation_valid__v99:u64 = bit.or(claim_allocation_valid__v98,cm)
+  claim_allocation_valid__v100:u64 = const() {"value":1}
+  claim_allocation_valid__v101:u64 = int.sub.wrap(cf,claim_allocation_valid__v100)
+  claim_allocation_valid__v102:u64 = const() {"value":224}
+  claim_allocation_valid__v103:u64 = int.add.wrap(co,claim_allocation_valid__v102)
+  claim_allocation_valid__v104:u64 = const() {"value":8}
+  claim_allocation_valid__v105:u64 = call(cw,claim_allocation_valid__v103,claim_allocation_valid__v104) {"function":"claim_read"}
+  claim_allocation_valid__v106:u64 = bit.and(claim_allocation_valid__v98,cm)
+  claim_allocation_valid__v107:u64 = const() {"value":0}
+  claim_allocation_valid__v108:bool = compare.eq(claim_allocation_valid__v106,claim_allocation_valid__v107)
+  claim_allocation_valid__v109:u64 = int.cast(claim_allocation_valid__v97) {"mode":"wrap"}
+  claim_allocation_valid__v110:bool = compare.eq(claim_allocation_valid__v109,claim_allocation_valid__v99)
+  claim_allocation_valid__v111:bool = compare.eq(claim_allocation_valid__v105,claim_allocation_valid__v101)
+  claim_allocation_valid__v112:bool = bool.and(claim_allocation_valid__v108,claim_allocation_valid__v110)
+  claim_allocation_valid__v113:bool = bool.and(claim_allocation_valid__v112,claim_allocation_valid__v111)
+  branch claim_allocation_valid__v113 others(cp,cw,co,cb) no()
+block others(xp:readbuf,xw:readbuf,xo:u64,xb:u64)
+  claim_allocation_valid__v114:bool = call(xp,xw,xo,xb) {"function":"claim_other_bytes"}
+  ret(claim_allocation_valid__v114)
+block no()
+  claim_allocation_valid__v115:bool = const() {"value":false}
+  ret(claim_allocation_valid__v115)
+end
+fn claim_other_bytes(pool:readbuf,work:readbuf,arena:u64,bitmap:u64) -> (bool) effects(read,trap) entry(start)
+block start(pool:readbuf,work:readbuf,arena:u64,bitmap:u64)
+  claim_other_bytes__v1:u64 = const() {"value":0}
+  jump loop(pool,work,arena,bitmap,claim_other_bytes__v1)
+block loop(lp:readbuf,lw:readbuf,la:u64,lb:u64,i:u64)
+  claim_other_bytes__v2:u64 = const() {"value":32}
+  claim_other_bytes__v3:u64 = const() {"value":8}
+  claim_other_bytes__v4:u64 = call(lp,claim_other_bytes__v2,claim_other_bytes__v3) {"function":"claim_read"}
+  claim_other_bytes__v5:bool = compare.lt(i,claim_other_bytes__v4)
+  branch claim_other_bytes__v5 octet(lp,lw,la,lb,i) yes()
+block octet(op:readbuf,ow:readbuf,oa:u64,ob:u64,oi:u64)
+  claim_other_bytes__v6:u64 = const() {"value":32}
+  claim_other_bytes__v7:u64 = int.add.wrap(oa,claim_other_bytes__v6)
+  claim_other_bytes__v8:bool = compare.ge(oi,claim_other_bytes__v7)
+  claim_other_bytes__v9:u64 = const() {"value":40}
+  claim_other_bytes__v10:u64 = int.add.wrap(oa,claim_other_bytes__v9)
+  claim_other_bytes__v11:bool = compare.lt(oi,claim_other_bytes__v10)
+  claim_other_bytes__v12:bool = bool.and(claim_other_bytes__v8,claim_other_bytes__v11)
+  claim_other_bytes__v13:bool = compare.eq(oi,ob)
+  claim_other_bytes__v14:bool = bool.or(claim_other_bytes__v12,claim_other_bytes__v13)
+  claim_other_bytes__v15:u64 = const() {"value":4416}
+  claim_other_bytes__v16:u64 = int.add.wrap(oi,claim_other_bytes__v15)
+  claim_other_bytes__v17:usize = int.cast(claim_other_bytes__v16) {"mode":"wrap"}
+  claim_other_bytes__v18:u8 = buffer.load(op,claim_other_bytes__v17)
+  claim_other_bytes__v19:u64 = const() {"value":192}
+  claim_other_bytes__v20:u64 = int.add.wrap(oi,claim_other_bytes__v19)
+  claim_other_bytes__v21:usize = int.cast(claim_other_bytes__v20) {"mode":"wrap"}
+  claim_other_bytes__v22:u8 = buffer.load(ow,claim_other_bytes__v21)
+  claim_other_bytes__v23:bool = compare.eq(claim_other_bytes__v18,claim_other_bytes__v22)
+  claim_other_bytes__v24:bool = bool.or(claim_other_bytes__v14,claim_other_bytes__v23)
+  claim_other_bytes__v25:u64 = const() {"value":1}
+  claim_other_bytes__v26:u64 = int.add.wrap(oi,claim_other_bytes__v25)
+  branch claim_other_bytes__v24 loop(op,ow,oa,ob,claim_other_bytes__v26) no()
+block yes()
+  claim_other_bytes__v27:bool = const() {"value":true}
+  ret(claim_other_bytes__v27)
+block no()
+  claim_other_bytes__v28:bool = const() {"value":false}
+  ret(claim_other_bytes__v28)
+end
+fn claim_read(v0:readbuf,v1:u64,v2:u64) -> (u64) effects(read,trap) entry(start)
+block start(v0:readbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  v4:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3,v4)
+block loop(v5:readbuf,v6:u64,v7:u64,v8:u64,v9:u64)
+  v10:bool = compare.lt(v8,v7)
+  branch v10 octet(v5,v6,v7,v8,v9) done(v9)
+block octet(v11:readbuf,v12:u64,v13:u64,v14:u64,v15:u64)
+  v16:u64 = int.add.wrap(v12,v14)
+  v17:usize = int.cast(v16) {"mode":"wrap"}
+  v18:u8 = buffer.load(v11,v17)
+  v19:u64 = int.cast(v18) {"mode":"wrap"}
+  v20:u64 = const() {"value":8}
+  v21:u64 = int.mul.wrap(v14,v20)
+  v22:u64 = int.shl.checked(v19,v21)
+  v23:u64 = bit.or(v15,v22)
+  v24:u64 = const() {"value":1}
+  v25:u64 = int.add.wrap(v14,v24)
+  jump loop(v11,v12,v13,v25,v23)
+block done(v26:u64)
+  ret(v26)
+end
+fn claim_write(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:mutbuf,v5:u64,v6:u64,v7:u64)
+  v8:u64 = const() {"value":8}
+  v9:bool = compare.lt(v7,v8)
+  branch v9 octet(v4,v5,v6,v7) done()
+block octet(v10:mutbuf,v11:u64,v12:u64,v13:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.mul.wrap(v13,v14)
+  v16:u64 = int.shr.checked(v12,v15)
+  v17:u64 = int.add.wrap(v11,v13)
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u8 = int.cast(v16) {"mode":"wrap"}
+  _ = buffer.store(v10,v18,v19)
+  v20:u64 = const() {"value":1}
+  v21:u64 = int.add.wrap(v13,v20)
+  jump loop(v10,v11,v12,v21)
+block done()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+end
+fn claim_work_read(v0:mutbuf,v1:u64) -> (u64) effects(read,trap) entry(start)
+block start(v0:mutbuf,v1:u64)
+  v2:readbuf = borrow.read(v0)
+  v3:u64 = const() {"value":8}
+  v4:u64 = call(v2,v1,v3) {"function":"claim_read"}
+  _ = loan.end(v2)
+  ret(v4)
+end
+fn claim_empty(bytes:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(bytes:readbuf)
+  claim_empty__v1:usize = const() {"value":0}
+  jump loop(bytes,claim_empty__v1)
+block loop(lb:readbuf,i:usize)
+  claim_empty__v2:usize = buffer.len(lb)
+  claim_empty__v3:bool = compare.lt(i,claim_empty__v2)
+  branch claim_empty__v3 octet(lb,i) yes()
+block octet(ob:readbuf,oi:usize)
+  claim_empty__v4:u8 = buffer.load(ob,oi)
+  claim_empty__v5:u8 = const() {"value":0}
+  claim_empty__v6:bool = compare.eq(claim_empty__v4,claim_empty__v5)
+  claim_empty__v7:usize = const() {"value":1}
+  claim_empty__v8:usize = int.add.wrap(oi,claim_empty__v7)
+  branch claim_empty__v6 loop(ob,claim_empty__v8) no()
+block yes()
+  claim_empty__v9:bool = const() {"value":true}
+  ret(claim_empty__v9)
+block no()
+  claim_empty__v10:bool = const() {"value":false}
+  ret(claim_empty__v10)
+end
+fn claim_copy(source:readbuf,target:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf)
+  claim_copy__v1:usize = const() {"value":0}
+  jump loop(source,target,claim_copy__v1)
+block loop(ls:readbuf,lt:mutbuf,i:usize)
+  claim_copy__v2:usize = buffer.len(ls)
+  claim_copy__v3:bool = compare.lt(i,claim_copy__v2)
+  branch claim_copy__v3 octet(ls,lt,i) done()
+block octet(os:readbuf,ot:mutbuf,oi:usize)
+  claim_copy__v4:u8 = buffer.load(os,oi)
+  _ = buffer.store(ot,oi,claim_copy__v4)
+  claim_copy__v5:usize = const() {"value":1}
+  claim_copy__v6:usize = int.add.wrap(oi,claim_copy__v5)
+  jump loop(os,ot,claim_copy__v6)
+block done()
+  claim_copy__v7:u64 = const() {"value":0}
+  ret(claim_copy__v7)
+end

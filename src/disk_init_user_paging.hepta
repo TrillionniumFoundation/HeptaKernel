@@ -5,7 +5,7 @@ block start(request:readbuf,tables:mutbuf,receipt:mutbuf)
   request_len:usize = buffer.len(request)
   tables_len:usize = buffer.len(tables)
   receipt_len:usize = buffer.len(receipt)
-  request_size:usize = const() {"value":64}
+  request_size:usize = const() {"value":192}
   tables_size:usize = const() {"value":24576}
   receipt_size:usize = const() {"value":32}
   request_ok:bool = compare.eq(request_len,request_size)
@@ -53,16 +53,16 @@ block start(request:readbuf)
   code:u64 = call(request,code_at) {"function":"paging_read"}
   data_at:usize = const() {"value":40}
   data:u64 = call(request,data_at) {"function":"paging_read"}
-  stack_at:usize = const() {"value":48}
+  stack_at:usize = const() {"value":80}
   stack:u64 = call(request,stack_at) {"function":"paging_read"}
   copy_at:usize = const() {"value":56}
   copy:u64 = call(request,copy_at) {"function":"paging_read"}
-  one:u64 = const() {"value":1}
+  version_two:u64 = const() {"value":2}
   first:u64 = const() {"value":1048576}
   maximum:u64 = const() {"value":4190208}
   page_mask:u64 = const() {"value":4095}
   zero:u64 = const() {"value":0}
-  version_ok:bool = compare.eq(version,one)
+  version_ok:bool = compare.eq(version,version_two)
   start_ok:bool = compare.eq(start,first)
   end_low:bool = compare.gt(end,start)
   end_high:bool = compare.le(end,maximum)
@@ -72,7 +72,13 @@ block start(request:readbuf)
   head1:bool = bool.and(head0,end_low)
   head2:bool = bool.and(head1,end_high)
   head3:bool = bool.and(head2,end_aligned)
-  branch head3 extents(start,end,tables,code,data,stack,copy) invalid()
+  reserved_at:usize = const() {"value":48}
+  reserved:u64 = call(request,reserved_at) {"function":"paging_read"}
+  reserved_ok:bool = compare.eq(reserved,zero)
+  claim_ok:bool = call(request) {"function":"paging_claim_valid"}
+  head4:bool = bool.and(head3,reserved_ok)
+  head5:bool = bool.and(head4,claim_ok)
+  branch head5 extents(start,end,tables,code,data,stack,copy) invalid()
 block extents(extent_start:u64,extent_end:u64,extent_tables:u64,extent_code:u64,extent_data:u64,extent_stack:u64,extent_copy:u64)
   tables_size:u64 = const() {"value":24576}
   tables_extent_ok:bool = call(extent_start,extent_end,extent_tables,tables_size) {"function":"paging_extent"}
@@ -81,7 +87,9 @@ block extents(extent_start:u64,extent_end:u64,extent_tables:u64,extent_code:u64,
   data_size:u64 = const() {"value":16384}
   data_extent_ok:bool = call(extent_start,extent_end,extent_data,data_size) {"function":"paging_extent"}
   stack_size:u64 = const() {"value":4096}
-  stack_extent_ok:bool = call(extent_start,extent_end,extent_stack,stack_size) {"function":"paging_extent"}
+  stack_pool_start:u64 = const() {"value":12587008}
+  stack_pool_end:u64 = const() {"value":67108864}
+  stack_extent_ok:bool = call(stack_pool_start,stack_pool_end,extent_stack,stack_size) {"function":"paging_extent"}
   copy_size:u64 = const() {"value":8192}
   copy_extent_ok:bool = call(extent_start,extent_end,extent_copy,copy_size) {"function":"paging_extent"}
   extent0:bool = bool.and(tables_extent_ok,code_extent_ok)
@@ -118,6 +126,95 @@ block disjoint(disjoint_tables:u64,disjoint_code:u64,disjoint_data:u64,disjoint_
 block invalid()
   invalid:bool = const() {"value":false}
   ret(invalid)
+end
+fn paging_claim_valid(request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(request:readbuf)
+  magic_at:usize = const() {"value":64}
+  magic:u64 = call(request,magic_at) {"function":"paging_read"}
+  version_at:usize = const() {"value":72}
+  version:u64 = call(request,version_at) {"function":"paging_read"}
+  physical_at:usize = const() {"value":80}
+  physical:u64 = call(request,physical_at) {"function":"paging_read"}
+  bytes_at:usize = const() {"value":88}
+  bytes:u64 = call(request,bytes_at) {"function":"paging_read"}
+  virtual_at:usize = const() {"value":96}
+  virtual:u64 = call(request,virtual_at) {"function":"paging_read"}
+  used_at:usize = const() {"value":104}
+  used:u64 = call(request,used_at) {"function":"paging_read"}
+  arena_at:usize = const() {"value":112}
+  arena:u64 = call(request,arena_at) {"function":"paging_read"}
+  before_at:usize = const() {"value":120}
+  before:u64 = call(request,before_at) {"function":"paging_read"}
+  after_at:usize = const() {"value":128}
+  after:u64 = call(request,after_at) {"function":"paging_read"}
+  alignment_at:usize = const() {"value":136}
+  alignment:u64 = call(request,alignment_at) {"function":"paging_read"}
+  purpose_at:usize = const() {"value":144}
+  purpose:u64 = call(request,purpose_at) {"function":"paging_read"}
+  pool_start_at:usize = const() {"value":152}
+  pool_start:u64 = call(request,pool_start_at) {"function":"paging_read"}
+  pool_end_at:usize = const() {"value":160}
+  pool_end:u64 = call(request,pool_end_at) {"function":"paging_read"}
+  reserved0_at:usize = const() {"value":168}
+  reserved0:u64 = call(request,reserved0_at) {"function":"paging_read"}
+  reserved1_at:usize = const() {"value":176}
+  reserved1:u64 = call(request,reserved1_at) {"function":"paging_read"}
+  reserved2_at:usize = const() {"value":184}
+  reserved2:u64 = call(request,reserved2_at) {"function":"paging_read"}
+  expected_magic:u64 = const() {"value":3544386006836005704}
+  magic_ok:bool = compare.eq(magic,expected_magic)
+  expected_version:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,expected_version)
+  expected_bytes:u64 = const() {"value":4096}
+  bytes_ok:bool = compare.eq(bytes,expected_bytes)
+  expected_virtual:u64 = const() {"value":1073750016}
+  virtual_ok:bool = compare.eq(virtual,expected_virtual)
+  expected_alignment:u64 = const() {"value":1}
+  alignment_ok:bool = compare.eq(alignment,expected_alignment)
+  expected_purpose:u64 = const() {"value":1}
+  purpose_ok:bool = compare.eq(purpose,expected_purpose)
+  expected_pool_start:u64 = const() {"value":12587008}
+  pool_start_ok:bool = compare.eq(pool_start,expected_pool_start)
+  expected_pool_end:u64 = const() {"value":67108864}
+  pool_end_ok:bool = compare.eq(pool_end,expected_pool_end)
+  expected_reserved0:u64 = const() {"value":0}
+  reserved0_ok:bool = compare.eq(reserved0,expected_reserved0)
+  expected_reserved1:u64 = const() {"value":0}
+  reserved1_ok:bool = compare.eq(reserved1,expected_reserved1)
+  expected_reserved2:u64 = const() {"value":0}
+  reserved2_ok:bool = compare.eq(reserved2,expected_reserved2)
+  used_minimum:u64 = const() {"value":105}
+  used_minimum_ok:bool = compare.ge(used,used_minimum)
+  used_maximum:u64 = const() {"value":4096}
+  used_maximum_ok:bool = compare.le(used,used_maximum)
+  arena_maximum:u64 = const() {"value":32}
+  arena_maximum_ok:bool = compare.lt(arena,arena_maximum)
+  before_minimum:u64 = const() {"value":1}
+  before_minimum_ok:bool = compare.ge(before,before_minimum)
+  before_maximum:u64 = const() {"value":13311}
+  before_maximum_ok:bool = compare.le(before,before_maximum)
+  decrement:u64 = const() {"value":1}
+  expected_after:u64 = int.sub.wrap(before,decrement)
+  after_ok:bool = compare.eq(after,expected_after)
+  physical_ok:bool = call(expected_pool_start,expected_pool_end,physical,expected_bytes) {"function":"paging_extent"}
+  combined0:bool = bool.and(magic_ok,version_ok)
+  combined1:bool = bool.and(combined0,bytes_ok)
+  combined2:bool = bool.and(combined1,virtual_ok)
+  combined3:bool = bool.and(combined2,alignment_ok)
+  combined4:bool = bool.and(combined3,purpose_ok)
+  combined5:bool = bool.and(combined4,pool_start_ok)
+  combined6:bool = bool.and(combined5,pool_end_ok)
+  combined7:bool = bool.and(combined6,reserved0_ok)
+  combined8:bool = bool.and(combined7,reserved1_ok)
+  combined9:bool = bool.and(combined8,reserved2_ok)
+  combined10:bool = bool.and(combined9,used_minimum_ok)
+  combined11:bool = bool.and(combined10,used_maximum_ok)
+  combined12:bool = bool.and(combined11,arena_maximum_ok)
+  combined13:bool = bool.and(combined12,before_minimum_ok)
+  combined14:bool = bool.and(combined13,before_maximum_ok)
+  combined15:bool = bool.and(combined14,after_ok)
+  combined16:bool = bool.and(combined15,physical_ok)
+  ret(combined16)
 end
 fn paging_extent(first:u64,last:u64,base:u64,bytes:u64) -> (bool) effects() entry(start)
 block start(first:u64,last:u64,base:u64,bytes:u64)
@@ -249,7 +346,7 @@ block start(request:readbuf,tables:mutbuf,receipt:mutbuf)
   code:u64 = call(request,code_at) {"function":"paging_read"}
   data_at:usize = const() {"value":40}
   data:u64 = call(request,data_at) {"function":"paging_read"}
-  stack_at:usize = const() {"value":48}
+  stack_at:usize = const() {"value":80}
   stack:u64 = call(request,stack_at) {"function":"paging_read"}
   copy_at:usize = const() {"value":56}
   copy:u64 = call(request,copy_at) {"function":"paging_read"}

@@ -17,13 +17,13 @@ remain unfinished.
 The default `make` target builds the
 [standalone disk-init runtime](docs/disk-init-runtime.md). It admits the actual
 Multiboot memory handoff, retains disjoint device and loader resources,
-initializes a bounded native physical-page allocator, reads
+initializes a bounded native physical-page allocator, claims one page for the user stack, reads
 a 4 MiB ext2 snapshot, and enters the disk's `/bin/init` through native HIA ELF
 and user-entry owners. Its resident VFS callback has no fixed test-call quota
 or user completion interrupt. The default also runs
 [continuous native PIT service](docs/native-disk-init-timer.md): IRQ0 enters
 native HIA directly from CPL3, uses a dedicated stack, preserves the complete
-integer frame and rearms the timer without a kernel IRQ quota. The current
+integer frame and rearms the timer without a kernel IRQ quota. The historical
 [56-object PMM receipt](validation/native-disk-init-pmm-20261212.json) records
 ten PC/Q35 boots across 8, 16, 32, 64 and 96 MiB of RAM. Eight boots initialize
 the allocator and execute 616 syscall/return pairs with 2,912 actual CPL3 IRQs;
@@ -35,9 +35,17 @@ subset of `[0xc01000, 0x4000000)`, excludes retained module extents and stages
 the complete metadata before publishing its final receipt. Its 16 KiB boot
 input, 12 KiB work root and 4 KiB metadata root are bound to the actual linked
 image. Four real loader modules are preserved in the guest campaign; they
-lie below the allocator window. The default image still uses fixed resident
-objects and executes no allocation/free operations. General memory ownership
-and dynamic allocation remain open.
+lie below the allocator window in that historical campaign. The current
+[native stack claim](docs/native-disk-init-stack-claim.md) consumes one page,
+keeps it occupied for the entire boot and supplies the same receipt to paging
+and the unchanged complete-page stack initializer. Its fixed user VA and RSP
+remain unchanged. The [57-object stack-claim receipt](validation/native-disk-init-stack-claim-20261212.json)
+records ten fresh PC/Q35 boots: eight actual stack allocations, two early
+memory refusals, 616 syscall/return pairs and 2,998 actual CPL3 IRQs. Resumed
+user loops receive 71 further IRQs with the allocation held. Separate ordinary,
+process, stop-path and CR3-refusal campaigns bring this checkpoint to 36 guest
+executions, 1,074 syscalls and 1,068 completed returns. General memory
+ownership, reclamation and concurrent allocation remain open.
 
 The earlier [53-object timer receipt](validation/native-disk-init-timer-20261212.json)
 retains its separate four-boot result: 308 syscall/return pairs, 1,447 IRQs
@@ -72,9 +80,10 @@ syscalls, with all 4,320 successful stat bytes independently compared. This
 does not establish mounted-filesystem metadata or general faultable usercopy.
 
 The [native paging owner](docs/native-disk-init-user-paging.md) also publishes
-the fixed init address space after memory admission. It validates all 3,072
+the fixed init address space after memory admission and the native stack claim. It validates all 3,072
 bootstrap entries before changing twelve entries, including code/data/stack
-permissions and the copy aliases. The boot graph remains inside
+permissions and the copy aliases. Its version-2 request includes the actual
+adjacent claim receipt; the static stack slot is reserved zero. The boot graph remains inside
 the unchanged gate24. Assembly retains the early supervisor identity map.
 The [late CR3 reload](docs/native-disk-init-cr3-reload.md) now calls the native
 HIA root owner; this bounded publication does not implement general
@@ -94,9 +103,9 @@ publication and `LIDT`/`LTR` are removed. The shared GS descriptor is 32 bytes,
 preserving its SYSCALL prefix and adding IRQ callback/state words. The version-2
 descriptor request is 2,128 bytes with an 80-byte header; vector 32 uses the
 native IRQ target and its own TSS.RSP0 stack. The current composition has
-56 native objects: 32 in the ordinary graph, eight in the boot graph, three
+57 native objects: 32 in the ordinary graph, eight in the boot graph, four
 in a separate PMM graph and thirteen separately bound privileged objects,
-with twenty-two external native call sites. The three ordinary graphs have
+with twenty-three external native call sites. The three ordinary graphs have
 no cross-graph imports and retain their existing gate32/gate24 admission.
 
 `src/disk_init_stop_report.hepta` now owns the stop-message strings, full-width

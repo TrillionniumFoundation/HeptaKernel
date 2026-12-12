@@ -156,14 +156,33 @@ pmm_call_return:
     testq %rax,%rax
     jne fatal_status
 pmm_guard_return:
+    /* The first allocator consumer owns one physical frame for the user
+     * stack. HIA stages the metadata transition and publishes its receipt. */
+stack_claim_count_site:
+    incq stack_claim_state(%rip)
+stack_claim_arguments_site:
+    leaq pmm_work(%rip),%rdi
+    movl $12288,%esi
+    leaq pmm_metadata(%rip),%rdx
+    movl $4096,%ecx
+    leaq stack_claim_work(%rip),%r8
+    movl $8192,%r9d
+stack_claim_call_site:
+    call native_disk_init_stack_claim
+stack_claim_call_return:
+    movq %rax,stack_claim_state+8(%rip)
+    testq %rax,%rax
+    jne fatal_status
+stack_claim_guard_return:
     /* No actor may use the changed low or high aliases until publication
      * and CR3 reload finish. Active code, stacks and roots remain below4MiB;
      * the diagnostic trap path uses only those unaffected identity aliases.
      * Devices and user code have not started. HIA owns all twelve entries. */
+paging_count_site:
     incq runtime_state+30*8(%rip)
 paging_arguments_site:
     leaq paging_request(%rip),%rdi
-    movl $64,%esi
+    movl $192,%esi
     leaq pml4(%rip),%rdx
     movl $24576,%ecx
     leaq paging_receipt(%rip),%r8
@@ -315,7 +334,7 @@ stack_count_site:
 stack_arguments_site:
     leaq stack_request(%rip),%rdi
     movl $40,%esi
-    leaq user_stack(%rip),%rdx
+    movq stack_claim_work+16(%rip),%rdx
     movl $4096,%ecx
     leaq stack_receipt(%rip),%r8
     movl $16,%r9d
@@ -560,7 +579,6 @@ trap_table:
 .endr
 .noaltmacro
 .balign 8
-paging_request: .quad 1,__kernel_start,__kernel_end,pml4,user_page,user_data,user_stack,user_first
 user_context_request: .quad 2,__kernel_start,__kernel_end,syscall_callback,syscall_stack,syscall_top,user_context,0,native_disk_init_timer_irq,irq_state
 import_request:
     .quad import_first_end-import_first,import_second_end-import_second
@@ -592,6 +610,17 @@ runtime_state:
     .ascii "HDKINIT1"
     .quad 1
     .fill 30,8,0
+.balign 16
+paging_request: .quad 2,__kernel_start,__kernel_end,pml4,user_page,user_data,0,user_first
+stack_claim_work: .fill 8192,1,0
+stack_claim_work_end:
+paging_request_end:
+.if stack_claim_work-paging_request != 64
+.error "native stack claim must directly follow the fixed paging header"
+.endif
+.if paging_request_end-paging_request != 8256
+.error "composite paging and stack-claim root must remain 8256 bytes"
+.endif
 .balign 16
 frame_bridge_context:
 bridge_context:
@@ -635,7 +664,6 @@ tss: .skip 104
 .balign 4096
 user_page: .skip 4096
 user_data: .skip USER_DATA_BYTES
-user_stack: .skip 4096
 user_first: .skip 4096
 user_second: .skip 4096
 boot_work: .skip 16384
@@ -692,6 +720,7 @@ user_context_state: .skip 16
 irq_state: .skip 256
 timer_start_state: .skip 16
 pmm_init_state: .skip 16
+stack_claim_state: .skip 16
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

@@ -152,7 +152,9 @@ def observe(output, candidate, fixture, machine, case):
     expected[15], expected[16], expected[29], expected[30] = 1, 1, symbols['boot_top'], 1
     support.compare(get('runtime_state', 256), words(*expected), 'complete phase2 runtime diagnostic state')
     support.compare(get('paging_reload_state', 16), words(1, case['status']), 'native CR3 refusal call and full status')
-    mappings, paging = support.observe_paging(get, symbols, candidate['physical_binding'], True, machine['cpu'])
+    mappings, paging = support.observe_paging(get, symbols, candidate['physical_binding'], True, machine['cpu'],
+        stack_physical=pmm['stack_physical'], claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
+    allocated_stack = support.observe_allocated_stack(machine, pmm)
     descriptors = support.observe_descriptors(get, symbols, False)
     activation = support.observe_activation(get, symbols, machine['cpu'])
     context = support.observe_user_context(get, symbols, fixture['program'], False)
@@ -162,7 +164,7 @@ def observe(output, candidate, fixture, machine, case):
 
     unchanged = []
     for name, size in (
-            ('user_page', 4096), ('user_data', support.DATA_BYTES), ('user_stack', 4096),
+            ('user_page', 4096), ('user_data', support.DATA_BYTES),
             ('user_first', 8192), ('user_context', 192), ('captured_frame', 8),
             ('syscall_stack', 262144), ('fault_stack', 16384), ('fault_record', 256),
             ('startup', 88), ('file_stat', 48), ('load_scratch', 64),
@@ -210,6 +212,7 @@ def observe(output, candidate, fixture, machine, case):
     return dict(status='PASS', native_refusal_status=case['status'], native_cr3_calls=1,
                 exact_runtime_state_words=expected, runtime_diagnostics_bytes_compared=256,
                 reload_state_words=[1, case['status']], memory_admission=handoff, native_pmm=pmm,
+                native_stack_claim=pmm['stack_claim'], allocated_user_stack=allocated_stack,
                 physical_mapping=mappings, native_user_paging=paging,
                 descriptor_tables=descriptors, native_descriptor_activation=activation,
                 native_user_context=context, native_elf_pages=pages,

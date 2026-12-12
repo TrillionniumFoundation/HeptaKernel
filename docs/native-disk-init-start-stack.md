@@ -12,6 +12,14 @@ contract in `compatibility/disk-init-start-stack-abi.json`. It uses the
 unchanged pinned `hepta.hia.program.link-views.v1` compiler and preserves the
 public `native_disk_exec_stack` signature.
 
+The current runtime obtains this owner's output page from a separate
+[native PMM stack claim](native-disk-init-stack-claim.md). The initialization
+algorithm and its 40/4096/16-byte interface remain unchanged. Its page buffer
+is the physical address in the actual held claim receipt; the request still
+names virtual base `0x40002000`. Paging v2 consumes the same receipt.
+Physical contents are opaque until this owner clears and initializes the
+whole page, and the allocation remains occupied for the entire boot.
+
 ## Admission and source preservation
 
 The original `src/elf64_start_stack.hepta` remains unchanged for its existing
@@ -87,15 +95,19 @@ final ordinary graph with 70 ABI records and 46 relocations; its capacity
 remains 32 objects. At the retained 53-object timer checkpoint, that graph
 combined with eight boot objects and thirteen privileged objects, with
 21 external native calls. The [current runtime composition](disk-init-runtime.md#build-and-executable-identity)
-also contains the later separate PMM graph. This stack change itself adds no
-object, call site or compiler profile.
+also contains the later separate PMM graph, now with its one-page stack
+consumer. The stack-content owner itself adds no object, call site or
+compiler profile; the claim owner is a distinct addition to the PMM graph.
 
 The assembly adapter now supplies the three views and checks the native
 result. Its old `rep stosq` page-clear sequence has been removed. The runtime
 builder binds the exact phase, call-count update, three argument views and
 status guard in both executable images, so a caller-side clear cannot be
 silently inserted at this boundary. The native export and 40-byte ELF-layout
-request retain their existing calling convention.
+request retain their existing calling convention. The current adapter loads
+the physical page word from the actual adjacent claim receipt instead of
+using a static kernel-image stack backing. The final-image binder checks that
+load and the preceding claim result guard.
 
 ## Verification
 

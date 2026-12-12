@@ -5,8 +5,10 @@
     "present_nonleaf": 32
   },
   "all3072_existing_entries_validated": true,
-  "all_physical_extents_inside_image": true,
+  "all_fixed_physical_extents_inside_image": true,
+  "all_physical_extents_inside_image": false,
   "all_physical_extents_pairwise_disjoint": true,
+  "allocated_stack_comes_only_from_validated_adjacent_claim": true,
   "arguments": [
     "request:readbuf",
     "tables:mutbuf",
@@ -25,9 +27,16 @@
   "caller_binds_physical_root_provenance": true,
   "caller_excludes_other_live_roots_from_user_backings": true,
   "caller_owns_all_named_physical_extents": true,
+  "caller_preconditions": [
+    "actual successful one-shot native stack claim over the initialized allocator before this call",
+    "request is the fixed64-byte runtime header followed by the actual claim owner receipt128; header offset48 remains zero",
+    "same claimed physical page is passed to the unchanged complete-page native stack initializer before any user entry",
+    "the claim remains held throughout this boot; caller cannot release or reinitialize the allocator",
+    "uninitialized allocated frame bytes are opaque until the native stack initializer succeeds"
+  ],
   "caller_reloads_cr3_before_alias_use": true,
   "exact_root_bytes": [
-    64,
+    192,
     24576,
     32
   ],
@@ -56,6 +65,11 @@
       "tables",
       "request",
       "receipt"
+    ],
+    "allocated_stack_bytes_accessed_during_table_publication": false,
+    "allocated_stack_identity_window": [
+      "0xc01000",
+      "0x4000000"
     ],
     "bounded_boot_publication_only": true,
     "full_modified_parent_pointer_ranges": [
@@ -159,7 +173,7 @@
     },
     {
       "encoding": "little-endian",
-      "name": "stack_physical",
+      "name": "reserved_zero",
       "offset": 48,
       "type": "u64"
     },
@@ -168,14 +182,69 @@
       "name": "copy_physical",
       "offset": 56,
       "type": "u64"
+    },
+    {
+      "encoding": "16 little-endian u64 words",
+      "name": "published_stack_claim",
+      "offset": 64,
+      "type": "128-byte receipt"
     }
   ],
-  "request_version": 1,
+  "request_header_bytes": 64,
+  "request_version": 2,
   "result": "u32",
-  "schema": "heptakernel.disk-init-user-paging-abi.v1",
+  "schema": "heptakernel.disk-init-user-paging-abi.v2",
   "smp_qualified": false,
   "source": "src/disk_init_user_paging.hepta",
-  "source_sha256": "df7fd7a2dc0bae94ff4268c6984551ab29e5cebb8a76ef96951c2a3ba8615f91",
+  "source_sha256": "65dc048fdf7cde6ec616a7bb576c8d998785825bd1651f9797ec351dffb373b3",
+  "stack_claim": {
+    "actual_adjacent_owner_receipt_required": true,
+    "alignment_pages": 1,
+    "arena_index_exclusive_max": 32,
+    "bytes": 128,
+    "fields": [
+      "magic",
+      "version",
+      "physical",
+      "bytes",
+      "virtual",
+      "used",
+      "arena",
+      "before",
+      "after",
+      "alignment",
+      "purpose",
+      "pool_start",
+      "pool_end",
+      "reserved0",
+      "reserved1",
+      "reserved2"
+    ],
+    "free_after": "free_before-1",
+    "free_before_bounds": [
+      1,
+      13311
+    ],
+    "magic": 3544386006836005704,
+    "magic_ascii": "HKSTK001",
+    "metadata_used_bounds": [
+      105,
+      4096
+    ],
+    "no_release_during_boot": true,
+    "offset": 64,
+    "physical_bytes": 4096,
+    "physical_offset_in_request": 80,
+    "pool": [
+      12587008,
+      67108864
+    ],
+    "purpose_user_stack": 1,
+    "receipt_consistency_is_not_physical_provenance": true,
+    "reserved_words_zero": true,
+    "version": 1,
+    "virtual": 1073750016
+  },
   "status": {
     "bad_request": 2,
     "bad_shape": 1,

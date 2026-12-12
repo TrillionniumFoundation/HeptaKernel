@@ -7,7 +7,8 @@ borrowed-view compiler. The implementation has no external imports and emits
 ordinary native memory operations. It neither executes a privileged instruction
 nor asks an assembly helper to choose addresses or permission bits.
 
-The publication boundary follows successful native boot-memory admission and
+The publication boundary follows successful native boot-memory admission,
+PMM initialization and the [native stack claim](native-disk-init-stack-claim.md), and
 precedes device initialization and use of the copy alias. The architecture
 bootstrap retains the supervisor identity mappings needed to enter long mode,
 the active CR3, and the immediate CR3 reload after successful publication.
@@ -18,24 +19,40 @@ acceptance remains **HOLD**.
 ## Root and request contract
 
 The three external roots must be resident, stable and mutually disjoint. Their
-exact sizes are 64, 24,576 and 32 bytes respectively. All request and receipt
+exact sizes are 192, 24,576 and 32 bytes respectively. All request and receipt
 words use little-endian `u64` encoding.
 
 | Request offset | Meaning |
 | --- | --- |
-| 0 | Version, exactly 1 |
+| 0 | Version, exactly 2 |
 | 8 | Kernel image start, exactly `0x100000` |
 | 16 | Page-aligned exclusive kernel image end, at most `0x3ff000` |
 | 24 | Physical address of the six-page table slab |
 | 32 | Physical address of the one-page user code backing |
 | 40 | Physical address of the four-page user data backing |
-| 48 | Physical address of the one-page user stack backing |
+| 48 | Reserved, exactly zero |
 | 56 | Physical address of the two-page user copy backing |
+| 64 | Actual adjacent 128-byte `HKSTK001` claim receipt |
 
-Each of the five physical extents must be page aligned, wholly contained in
-that nonempty image interval, nonwrapping, and disjoint from the other four.
-The caller binds these numerical addresses to the actual linked allocations
-and ensures the user backings contain no other live kernel roots. The owner
+The fixed table, code, data and copy extents must be page aligned, wholly
+contained in that nonempty image interval, nonwrapping and mutually disjoint.
+The stack address comes only from request offset 80, the physical-page word
+of the adjacent claim. It must name one aligned page inside
+`[0xc01000, 0x4000000)` and remain disjoint from every fixed extent.
+
+The owner validates all sixteen claim words: magic/version, page size,
+fixed user VA, used metadata bounds, arena-index bound, free-before bound,
+the exact one-page decrement, alignment/purpose, fixed pool and zero reserved
+words. The original claim owner separately binds the selected arena to actual
+allocator metadata. Paging consumes that real published receipt; the caller
+does not construct a synthetic claim or place an address in header offset 48.
+
+The runtime composite root is a fixed 64-byte header followed immediately by
+the 8,192-byte claim work. Paging borrows only its first 192 bytes. The claim
+owner receives the subview beginning at offset 64, and the stack initializer
+later receives the page selected by that same receipt. All 64 header bytes
+remain unchanged. The caller binds the static values to actual linked roots
+and the dynamic value to the successfully held allocation. The owner
 cannot authenticate physical provenance from a borrowed byte-buffer address.
 The build's physical-root bindings and the guest's page-table reconstruction
 cover that separate obligation.
@@ -80,7 +97,7 @@ recorded by flattened index in
 | Virtual extent | Physical backing | User permission |
 | --- | --- | --- |
 | `0x40000000..0x40001000` | Code page | Read and execute |
-| `0x40002000..0x40003000` | Stack page | Read/write, non-executable |
+| `0x40002000..0x40003000` | Claimed PMM stack page | Read/write, non-executable |
 | `0x40004000..0x40008000` | Four data pages | Read/write, non-executable |
 | `0x600000..0x602000` | Two copy pages | Read/write, non-executable |
 | `0x7ff000..0x800000` | Identity-mapped snapshot guard | Supervisor read/write, non-executable |
@@ -111,13 +128,18 @@ require the same exclusion for the supervisor high aliases
 `[0xffff800000600000, 0xffff800000800000)` and
 `[0xffff800040000000, 0xffff800080000000)`.
 
-Code, stack, tables, request and receipt must all be accessed through unaffected
+Active kernel code, kernel stack, tables, request and receipt use unaffected
 identity mappings below `0x400000` throughout publication. The actual runtime's
 image ends before `0x3ff000`; its linked root bindings establish this geometry.
 The access exclusion also applies to interrupt, NMI and exception handlers,
 and to any device actor using these virtual translations. Having one BSP and
 clearing IF alone does not establish that exclusion or make bytewise stores
 atomic.
+
+The allocated stack frame remains reachable through the unchanged supervisor
+identity mapping of the PMM window. Paging writes no bytes into that frame.
+Its contents remain opaque until the unchanged native stack owner initializes
+the complete page before user entry. The claim remains held for the boot.
 
 This is bounded boot publication, not an atomic update of live mappings. The
 owner performs no TLB invalidation, SMP shootdown, allocation, reclaim,
@@ -130,7 +152,7 @@ retains the immediate CR3 reload before admitting any use of the new aliases.
 | --- | --- |
 | 0 | All twelve entries and the receipt were published |
 | 1 | A root has the wrong length |
-| 2 | Request version, image interval or physical extents are invalid |
+| 2 | Request version, reserved slot, claim, image interval or physical extents are invalid |
 | 3 | The complete table root does not match the bootstrap state |
 | 4 | The receipt is not empty |
 
@@ -149,7 +171,25 @@ the locked compiler, compiles the exact source twice, links a separate shared
 object and identifies the complete loaded native text. Its report explicitly
 does not claim runtime-graph or guest execution.
 
-The suite performs 3,422 native calls: 96 successful publications and 3,326
+The current version-2 suite retains complete table-slot and hardware-bit
+coverage and adds all sixteen claim words, the reserved static stack slot,
+unpublished claims and physical window boundaries. The shared observer
+receives the independently predicted physical page and exact receipt as
+explicit arguments; it never substitutes a dynamic value into linked symbols.
+The suite executes 3,470 native calls from the actual 57-object runtime graph:
+96 publications and 3,374 refusals. It compares 86,056,000 complete root bytes
+plus allocation guards, controls every one of the 3,072 initial table slots
+and all sixteen claim words, and verifies that only twelve entry words are
+published. Shared observer controls accept two valid states and reject 145
+altered states. Complete native text and every source and tool are reread
+after execution. These host calls establish no physical provenance or TLB
+effect; the separate [integrated guest evidence](native-disk-init-stack-claim.md#executed-evidence)
+observes the real allocation, page tables, CR3 and stack contents in the same
+57-object image.
+
+### Historical version-1 qualification
+
+The earlier version-1 suite performed 3,422 native calls: 96 successful publications and 3,326
 refusals. It covers nineteen physical layouts, independent hardware-bit
 patterns, every table slot, root-shape failures, physical wrap/range/alignment,
 all pairs of overlapping extents, all receipt bytes, permission and reserved-bit
@@ -162,7 +202,7 @@ This host result proves no hardware TLB effect or guest execution. The runtime
 campaign independently binds the linked object, observes the actual CR3 and
 all 3,072 guest entries, and follows the user program through native syscalls.
 
-The integrated campaign passes the same 3,422 calls from the actual six-object
+That historical integrated campaign passed the same 3,422 calls from the actual six-object
 boot graph. Its separate observer controls accept two valid table states and
 reject 113 altered states, including nonleaf dirty bits, absent-entry A/D,
 request/receipt mutations and wrong CR3. Eighteen PC/Q35 boots pass: twelve

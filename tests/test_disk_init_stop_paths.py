@@ -218,7 +218,8 @@ def observe(output, built, fixture, machine):
                            (address >> 16) & 65535, address >> 32, 0)
         support.compare(at(symbols['idt'] + vector * 16, 16), gate, 'actual DPL0 IST1 gate ' + str(vector))
     activation = support.observe_activation(get, symbols, cpu)
-    mappings, paging = support.observe_paging(get, symbols, built['physical_binding'], True, cpu)
+    mappings, paging = support.observe_paging(get, symbols, built['physical_binding'], True, cpu,
+        stack_physical=pmm['stack_physical'], claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
     reload = support.observe_cr3_reload(get, symbols, True, cpu)
     pic = support.observe_pic_mask(get, symbols, True, machine)
     timer = support.observe_timer(get, symbols, True, cpu=cpu)
@@ -232,7 +233,7 @@ def observe(output, built, fixture, machine):
                     'all disk-loaded data and BSS remain unchanged')
     stack = bytearray(support.expected_stack(program['entry']))
     struct.pack_into('<Q', stack, support.USER_RSP - support.STACK - 8, 0x202)
-    support.compare(get('user_stack', 4096), stack, 'whole user stack after authored push and pop of flags')
+    allocated_stack = support.observe_allocated_stack(machine, pmm, expected=stack)
     contents = [Path(fixture['files'][name]['payload_path']).read_bytes()
                 for name in ('/vfs/alpha.bin', '/vfs/beta.bin')]
     resident = (support.host.namespace() + bytes(224 + 4192)
@@ -262,6 +263,7 @@ def observe(output, built, fixture, machine):
                 native_descriptor_activation=activation, physical_mapping=mappings,
                 native_user_paging=paging, native_cr3_reload=reload, native_pic_mask=pic,
                 native_timer=timer, memory_admission=handoff, native_pmm=pmm,
+                native_stack_claim=pmm['stack_claim'], allocated_user_stack=allocated_stack,
                 native_user_context=context, native_elf_pages=pages,
                 complete_runtime_state_words=expected_state, runtime_state_bytes_compared=256,
                 complete_immutable_load_bytes_compared=readonly, disk_user_bytes_compared=24576,

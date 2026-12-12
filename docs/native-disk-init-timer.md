@@ -39,7 +39,13 @@ The [current runtime composition](disk-init-runtime.md#build-and-executable-iden
 also includes the later separate PMM graph. Its
 [PMM integration evidence](native-disk-init-pmm.md#executed-evidence) qualifies
 that distinct 56-object image; the counts below remain bound to the historical
-53-object timer checkpoint.
+53-object timer checkpoint. The current
+[native stack claim](native-disk-init-stack-claim.md) adds one physical-page
+consumer and produces a separate 57-object image. Its own
+[executed evidence](native-disk-init-stack-claim.md#executed-evidence) records
+2,998 actual CPL3 IRQs and 71 additional idle IRQs in the ten-boot PMM campaign,
+with the allocated stack retained across resumed user execution. The counts
+below remain evidence for the historical timer image.
 
 ## Boot order and resident ownership
 
@@ -68,6 +74,12 @@ each own a separate 262,144-byte resident stack; the fault stack is 16,384
 bytes. State256, descriptor32 and the stacks are disjoint. The final-image
 binder authenticates the numerical addresses against actual linked objects;
 range checks in a native function alone do not establish pointer provenance.
+
+The PMM-backed user stack is separate from both privileged stacks. User RSP
+and the IRQ raw-frame contract retain their fixed virtual values. Resumed
+guest observations compare the independently predicted physical user-stack
+page, allocator metadata and claim while checking the existing separate
+SYSCALL/IRQ frames. Timer service does not allocate, free or release the page.
 
 After successful context publication, GS setup and SYSCALL setup, the caller
 invokes `native_disk_init_timer_start(irq_state, gs_descriptor, irq_top)`.

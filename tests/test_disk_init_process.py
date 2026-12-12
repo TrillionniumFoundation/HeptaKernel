@@ -145,10 +145,11 @@ def observe(output,built,fixture,machine):
     compare(get('user_data',support.DATA_BYTES),data,'all return registers, data/BSS and absent exit return')
     assert data[support.DONE_OFFSET:support.DONE_OFFSET+8]==bytes(8)
     stack=bytearray(support.expected_stack(program['entry']));struct.pack_into('<Q',stack,3896,0x202)
-    compare(get('user_stack',4096),stack,'complete user stack retained')
+    allocated_stack=support.observe_allocated_stack(machine,pmm,expected=stack)
     compare(get('stack_request',40),words(support.STACK,program['entry'],support.CODE+64,56,2),'native stack request')
     compare(get('stack_receipt',16),words(support.USER_RSP,192),'native stack receipt')
-    mapping,paging=support.observe_paging(get,symbols,built['physical_binding'],True,machine['cpu'])
+    mapping,paging=support.observe_paging(get,symbols,built['physical_binding'],True,machine['cpu'],
+        stack_physical=pmm['stack_physical'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
     descriptors=support.observe_descriptors(get,symbols,True)
     activation=support.observe_activation(get,symbols,machine['cpu'])
     reload=support.observe_cr3_reload(get,symbols,True,machine['cpu'])
@@ -202,6 +203,7 @@ def observe(output,built,fixture,machine):
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
                 page_tables=mapping,native_user_paging=paging,memory_admission=handoff,native_pmm=pmm,
+                native_stack_claim=pmm['stack_claim'],allocated_user_stack=allocated_stack,
                 descriptor_tables=descriptors,native_descriptor_activation=activation,native_cr3_reload=reload,
                 native_pic_mask=pic,
                 native_timer=timer,

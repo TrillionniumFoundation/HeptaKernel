@@ -86,6 +86,7 @@ def snapshot_machine(output,monitor,built,cpu,cpu_text,argv):
         ('snapshot-reservation',0x7ff000,0x402000)]
     for name,address,size in ranges:
         record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))
+    support.dump_allocated_stack(monitor,record,symbols,output)
     support.write_json(output/'machine.json',record);return record
 
 
@@ -235,8 +236,12 @@ def run_case(output,board,variant,block_size,args,built,frozen):
         first,second=machine['snapshots'];assert second['ticks']>=first['ticks']+8
         symbols=built['physical_binding']['symbols'];_,at0,get0=kernel_memory(first,symbols);_,at1,get1=kernel_memory(second,symbols)
         for name,size in (('runtime_state',256),('frame_bridge_context',13712),('user_first',8192),
+                          ('pmm_work',12288),('pmm_metadata',4096),('stack_claim_work',8192),('stack_claim_state',16),
                           ('user_data',support.DATA_BYTES),('user_page',4096),('gs_descriptor',32),('process_state',32)):
             support.compare(get1(name,size),get0(name,size),'Resumed timer preserves '+name)
+        support.compare(Path(second['dumps']['allocated-user-stack']['file']['path']).read_bytes(),
+                        Path(first['dumps']['allocated-user-stack']['file']['path']).read_bytes(),
+                        'Additional IRQ service preserves complete allocated user stack')
         support.compare(at1(symbols['syscall_top']-160,160),at0(symbols['syscall_top']-160,160),
                         'Last syscall frame unchanged across additional IRQs')
         controls=corruption_controls(second,built,fixture,events,wanted)

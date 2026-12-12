@@ -2,7 +2,7 @@
 
 The disk-init target builds a kernel image independently of a test program or
 disk. At boot it admits the actual Multiboot handoff, reserves its physical
-resources, initializes a bounded physical-page allocator, reads a disk
+resources, initializes a bounded physical-page allocator, claims one page for its user stack, reads a disk
 snapshot through native HIA VirtIO code, loads
 `/bin/init` from ext2, and enters that program at CPL3. A persistent callback
 routes subsequent system calls through the native resident VFS bridge.
@@ -34,12 +34,12 @@ does not start an emulator or generate a user program.
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
 | Multiboot/E820/resource, ELF-layout, user-page, descriptor and user-context publication | 8 | Existing gate24 with eight actual objects; complete closed graph |
-| PMM coordinator, firmware discovery and multi-arena provider | 3 | Separate existing gate24 admission; five ABI records and two external relocations |
+| PMM coordinator, stack claim, firmware discovery and multi-arena provider | 4 | Separate existing gate24 admission; seven ABI records and three external relocations |
 | Privileged syscall, storage, descriptor, CR3, PIC, stop-report and timer/IRQ owners | 13 | Separate profiles and full native-text binding |
 
 The three ordinary graphs have no cross-graph imports. The final build binds
-all 56 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Twenty-two external native call sites resolve to the declared exports.
+all 57 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Twenty-three external native call sites resolve to the declared exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
 second gate24 admission adds the independent ELF-layout, user-paging,
@@ -73,18 +73,23 @@ See [the memory-admission contract](native-disk-boot-memory.md).
 
 | Physical ownership | Extent |
 | --- | --- |
-| Linked image and all resident roots | `[0x100000, __kernel_end)`, ending by `0x3ff000` |
+| Linked image and fixed resident roots | `[0x100000, __kernel_end)`, ending by `0x3ff000` |
 | Additional immutable loader metadata | `[__kernel_end, 0x3ff000)` |
 | DMA and boundary pages | `[0x3ff000, 0x40a000)` |
 | Driver context and boundary pages | `[0x4ff000, 0x501000)` |
 | Disk snapshot and boundary pages | `[0x7ff000, 0xc01000)` |
+| Allocated user-stack backing | One admitted 4 KiB PMM page inside `[0xc01000, 0x4000000)`, retained for the boot |
 
 After memory admission, the [native PMM owner](native-disk-init-pmm.md)
 constructs its allocator metadata and final receipt from the original
-immutable boot work. The [native user-paging owner](native-disk-init-user-paging.md) then
+immutable boot work. The [native stack claim](native-disk-init-stack-claim.md)
+then allocates one page using a private metadata copy, reconciles the result
+and publishes its ownership receipt. The [native user-paging owner](native-disk-init-user-paging.md) then
 checks every entry of the six-page bootstrap table slab and publishes twelve
-entries for the fixed code, data, stack and copy aliases. Its readonly request
-is bound to the actual linked physical roots. The architecture caller checks
+entries for the fixed code, data, stack and copy aliases. Its 192-byte read-only
+view contains a fixed 64-byte header and the actual adjacent 128-byte claim
+receipt. Header offset 48 remains zero; only the validated claim supplies the
+stack physical address. The architecture caller checks
 the returned status and calls the [native CR3 owner](native-disk-init-cr3-reload.md); the build verifies the actual
 argument, status-guard and reload instruction bytes in both executable images.
 Only then does it initialize the first-use 256-byte driver context and begin
@@ -124,7 +129,8 @@ enter the result. The subset can contain at most 13,311 pages in 32 arenas;
 it is not a claim that all physical RAM is free or managed.
 
 The original `pmm_multi_init` and `pmm_multi_arena` bodies form a separate
-three-object graph with the coordinator. Discovery first measures the exact
+initialization subgraph with the coordinator; the stack-claim consumer adds
+the fourth object. Discovery first measures the exact
 metadata size, then initializes that size inside private staging and performs
 a read-only free-count query. Only reconciled results are copied into the
 public metadata prefix. The 128-byte receipt occupies work offset zero and
@@ -134,16 +140,24 @@ work root; provider refusal may change private scratch but preserves public
 metadata and receipt. Publication requires an exclusive one-BSP boot boundary
 and does not provide an atomic live allocator replacement.
 
-The [56-object PMM receipt](../validation/native-disk-init-pmm-20261212.json)
+The historical [56-object PMM receipt](../validation/native-disk-init-pmm-20261212.json)
 records ten PC/Q35 boots: eight successful initializations at 16/32/64/96 MiB
 and two 8 MiB memory-admission refusals. Successful user programs execute
 616 syscall/return pairs and receive 2,912 actual CPL3 IRQs, with 73 additional
 idle IRQs while PMM state remains unchanged. Four real modules are retained
 and represented in the packets; their actual loader addresses are below
 the allocator window. Separate native host cases exercise in-window module
-exclusions. The default guest performs no allocation/free operation and no
-physical frame read/write through this allocator. Existing runtime objects
-continue to use fixed resident backings. See the
+exclusions. That checkpoint performs no guest allocation/free operation or
+physical-frame access through the allocator. The current runtime adds one
+native claim for its user stack; the initialized PMM work remains immutable
+while official metadata records that one page as occupied. The claim and
+page remain held after later startup refusal or process exit. No release or
+allocator reset is implemented. The new 57-object image has its own
+[executed stack-claim evidence](native-disk-init-stack-claim.md#executed-evidence):
+ten PMM guest boots include eight actual allocations, two early memory
+refusals, 616 syscall/return pairs and 2,998 actual CPL3 IRQs. Its ordinary,
+process, stop-path and CR3-refusal regressions also pass against the bound
+native objects. See the
 [complete PMM contract](native-disk-init-pmm.md) for root layouts, host evidence
 and the remaining memory-management boundary.
 
@@ -196,7 +210,7 @@ and program headers in its file-backed bytes.
 | --- | --- | ---: | --- |
 | First `PT_LOAD` | `0x40000000` | 4 KiB memory | Read/execute; file offset 0 |
 | Unmapped gap | `0x40001000` | 4 KiB | No user mapping |
-| Initial stack | `0x40002000` | 4 KiB | Read/write, non-executable; native stack owner |
+| Initial stack | `0x40002000` | 4 KiB | Read/write, non-executable; PMM claim and native complete-page stack owner |
 | Stack guard | `0x40003000` | 4 KiB | No user mapping |
 | Second `PT_LOAD` | `0x40004000` | 16 KiB memory | Read/write, non-executable; file offset 4,096 |
 | VFS copy window | `0x600000` | 4 KiB | Read/write, non-executable; separate resident backing |
@@ -216,7 +230,10 @@ at `0x40002fc0` in a zero-padded 64-byte tail. The complete published tail is
 192 bytes and RSP is 16-byte aligned. After full admission, the same native
 owner initializes the complete 4,096-byte stack page; the architecture
 adapter no longer clears the page in assembly. Refusals preserve the whole
-page and receipt. Native user entry takes the actual
+page and receipt. The physical buffer is loaded from the successful native
+claim, while the metadata request retains its virtual stack base. Before
+initialization the claimed frame's contents remain opaque; early failure
+keeps the page held without claiming it was zeroed. Native user entry takes the actual
 metadata entry and stack receipt. The [native fixed-layout owner](native-disk-init-elf-layout.md)
 binds the returned metadata to the same immutable ELF, checks the fixed
 placement and the complete file-backed program-header table, then constructs
@@ -367,7 +384,8 @@ early supervisor identity map, trap transport, callback
 coordination and call marshalling. Descriptor construction and activation,
 ELF-page coordination, fixed ELF-layout admission, initial-stack request
 construction, initial GS/frame publication, late user page-table publication,
-CR3 reload, bounded PMM initialization, PIC masking, PIT setup/rearm, IRQ0 capture/service/return and
+CR3 reload, bounded PMM initialization, boot-lifetime user-stack allocation,
+PIC masking, PIT setup/rearm, IRQ0 capture/service/return and
 stop-message formatting/output are now HIA. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI
