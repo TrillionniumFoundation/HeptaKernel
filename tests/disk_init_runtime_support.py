@@ -5,6 +5,7 @@ from __future__ import annotations
 import json,re,secrets,socket,struct,sys,time
 from pathlib import Path
 import ext2_vfs_disk_exec_guest_support as disk
+import disk_init_activation_support as activation_owner
 ROOT=disk.ROOT
 sys.path.insert(0,str(ROOT/'tools'))
 import build_disk_init_runtime as runtime
@@ -249,6 +250,7 @@ def cpu_registers(text):
     for name in ('cpl','hlt','smm'):
         match=re.search(r'\b'+name.upper()+r'=(\d+)',text);assert match,(name,text)
         registers[name]=int(match.group(1))
+    registers.update(activation_owner.cpu_descriptor_state(text))
     return registers
 
 def handoff(raw_low,raw_extra,request,work):
@@ -339,13 +341,17 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
                 assert monitor.physical(symbols['user_data']+COUNTER_OFFSET)[0]==program['actual_syscall_goal']
                 stopped_reason='user-owned-pause-loop'
             if stopped_reason:
-                monitor.command('stop');text=monitor.human('info registers');registers=cpu_registers(text)
+                monitor.command('stop');text=monitor.human('info registers')
+                # Preserve the exact QMP/HMP string before any parser can fail.
+                # write_bytes retains CRLF; the QMP log also retains the reply.
+                snapshot=output/'cpu-registers.txt';snapshot.write_bytes(text.encode('utf-8'))
+                record['cpu_registers_snapshot']=identity(snapshot)
+                registers=cpu_registers(text)
                 if registers['smm'] or (stopped_reason in ('runtime-fail-stop','process-exited') and not registers['hlt']):
                     monitor.command('cont');stopped_reason=None
                 else:break
             time.sleep(0.05)
         assert stopped_reason,'external observation timeout'
-        (output/'cpu-registers.txt').write_text(text)
         assert monitor.command('query-status')['running'] is False
         record.update(stopped_reason=stopped_reason,cpu=registers,stopped_monotonic_ns=time.monotonic_ns())
         ranges=[('low-memory',0,1048576),('kernel-memory',symbols['__kernel_start'],symbols['__kernel_end']-symbols['__kernel_start']),
@@ -507,6 +513,70 @@ def observe_descriptors(get,symbols,entered):
                 request_sha256=sha(request),complete_table_bytes_compared=4272)
 
 
+def observe_activation(get,symbols,cpu):
+    """Join exact native call diagnostics with actual CPU table readback."""
+    state=get('activation_state',32)
+    compare(state,words(1,0,1,0),'native IDTR and TR activation calls and results')
+    assert symbols['idt_ptr']%16==0,'native IDTR operand alignment'
+    idtr=get('idt_ptr',10);gdtr=get('gdt_ptr',10)
+    compare(idtr,struct.pack('<HQ',4095,symbols['idt']),'complete immutable IDTR operand')
+    compare(gdtr,struct.pack('<HQ',71,symbols['gdt']),'complete immutable GDTR operand')
+    hardware=activation_owner.observe_cpu_tables(cpu,symbols)
+    calls=struct.unpack('<4Q',state)
+    return dict(status='PASS',native_idt_calls=calls[0],native_idt_status=calls[1],
+                native_tss_calls=calls[2],native_tss_status=calls[3],
+                state_words=list(calls),state_hex=state.hex(),state_sha256=sha(state),
+                state_bytes_compared=32,descriptor_operand_bytes_compared=20,
+                idtr_operand_hex=idtr.hex(),gdtr_operand_hex=gdtr.hex(),
+                hardware_readback=hardware)
+
+
+def observe_user_context(get,symbols,program,loaded,*,metadata_admitted=None):
+    """Compare the complete request, startup inputs and native context root."""
+    if metadata_admitted is None:metadata_admitted=loaded
+    assert not loaded or metadata_admitted
+    assert symbols['user_context']%16==0
+    assert symbols['gs_descriptor']==symbols['user_context']
+    assert symbols['initial_frame']==symbols['user_context']+16
+    assert symbols['user_context_end']==symbols['user_context']+176
+    assert symbols['load_reply']==symbols['startup']
+    assert symbols['stack_request']==symbols['startup']+32
+    assert symbols['stack_receipt']==symbols['startup']+72
+    assert symbols['startup_end']==symbols['startup']+88
+    request=get('user_context_request',64)
+    expected_request=words(1,symbols['__kernel_start'],symbols['__kernel_end'],
+                           symbols['syscall_callback'],symbols['syscall_stack'],
+                           symbols['syscall_top'],symbols['user_context'],0)
+    compare(request,expected_request,'complete immutable native user-context request')
+    # Generic ELF metadata may precede a fixed-layout refusal. Only complete
+    # page and stack admission permits the context publisher to be invoked.
+    metadata=words(program['entry'],64,56,2) if metadata_admitted else bytes(32)
+    stack_request=words(STACK,program['entry'],CODE+64,56,2) if loaded else bytes(40)
+    stack_receipt=words(USER_RSP,192) if loaded else bytes(16)
+    startup=get('startup',88)
+    compare(startup,metadata+stack_request+stack_receipt,'complete native user-context startup inputs')
+    context=get('user_context',176)
+    expected_context=(words(symbols['syscall_callback'],symbols['syscall_top'])+bytes(120)
+                      +words(program['entry'],0x43,0x202,USER_RSP,0x3b)) if loaded else bytes(176)
+    compare(context,expected_context,'complete native GS descriptor and initial user frame')
+    state=get('user_context_state',16)
+    compare(state,words(int(loaded),0),'native user-context invocation and status')
+    calls=struct.unpack('<2Q',state)
+    return dict(status='PASS',native_calls=calls[0],native_status=calls[1],
+                request_bytes_compared=64,startup_bytes_compared=88,context_bytes_compared=176,
+                state_bytes_compared=16,initial_general_register_bytes_compared=120,
+                request_words=list(struct.unpack('<8Q',request)),request_hex=request.hex(),
+                startup_words=list(struct.unpack('<11Q',startup)),startup_hex=startup.hex(),
+                context_words=list(struct.unpack('<22Q',context)),context_hex=context.hex(),
+                state_words=list(calls),state_hex=state.hex(),
+                request_sha256=sha(request),startup_sha256=sha(startup),
+                context_sha256=sha(context),state_sha256=sha(state),
+                complete_context_published=bool(loaded),
+                context_and_call_state_zero_before_publication=not loaded,
+                generic_elf_metadata_admitted=bool(metadata_admitted),
+                startup_regions_adjacent=True,context_regions_adjacent=True)
+
+
 def observe_elf_pages(get,program,loaded):
     """Compare complete coordinator state independently from its HIA code."""
     expected=bytes(488)
@@ -562,6 +632,9 @@ def observe(output,built,fixture,machine,kind,module=None):
     compare(get('user_second',4096),bytes(4096),'untouched adjacent user copy page')
     mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'])
     descriptors=observe_descriptors(get,symbols,positive)
+    activation=observe_activation(get,symbols,machine['cpu'])
+    user_context=observe_user_context(get,symbols,program,positive,
+                                      metadata_admitted=positive or kind=='bad-layout')
     elf_pages=observe_elf_pages(get,program,positive)
     boot_bytes=Path(built['executable']['image']['path']).read_bytes();parsed=elf(boot_bytes);readonly=0
     for segment in parsed['segments']:
@@ -683,7 +756,8 @@ def observe(output,built,fixture,machine,kind,module=None):
         full_final_user_code_data_stack_bytes_compared=6*4096,full_final_copy_window_bytes_compared=8192,
         complete_runtime_state_bytes_compared=256,complete_native_elf_envelope_bytes_compared=ELF_MAX+40,
         complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,native_user_paging=paging,
-        descriptor_tables=descriptors,native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
+        descriptor_tables=descriptors,native_descriptor_activation=activation,native_user_context=user_context,
+        native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,
         fault_record_empty=True,native_syscall_call_limit=False,runtime_completion_oracle=False,
         unavailable_snapshot_padding_retained_opaque=(kind=='low-ram'),

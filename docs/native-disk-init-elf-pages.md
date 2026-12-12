@@ -140,15 +140,15 @@ kernel build and executes its actual admitted shared graph. Neither mode
 claims guest execution: the PC/Q35 disk-init runtime and process campaigns
 separately inspect actual page contents, native receipts and CPL3 execution.
 
-## Default-image integration checkpoint
+## Retained 44-object integration checkpoint
 
-The actual runtime graph passes 831 coordinator calls, including 199
+The actual runtime graph at this checkpoint passed 831 coordinator calls, including 199
 successful loads and 632 refusals, plus four protected-root calls and eighteen
 calls of the retained public plan export. Five compiled fill controls verify
 the partial-publication boundary at every page position. The complete root
 comparisons cover 22,867,210 bytes.
 
-The same 44-object image passes thirty PC/Q35 boots over writable and read-only
+The same 44-object image passed thirty PC/Q35 boots over writable and read-only
 media and terminal process workloads. Fourteen successful program loads each
 execute the native coordinator, retain its exact 488-byte final work root and
 reach the disk program; sixteen earlier refusals retain zero coordinator state.
@@ -156,3 +156,7 @@ Guest comparisons include actual code/data/BSS bytes and the unchanged ELF
 payload. Native-reported plan/fill counts are not described as separate
 hardware observations of internal calls. See the
 [complete evidence capsule](../validation/native-disk-init-boot-owners-20261211/README.md).
+The current [runtime composition](disk-init-runtime.md#build-and-executable-identity)
+also has [native context publication](native-disk-init-user-context.md) and
+[native descriptor activation](native-disk-init-activation.md), with separate
+qualification for its 47-object image.

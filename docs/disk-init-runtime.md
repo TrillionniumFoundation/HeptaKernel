@@ -30,17 +30,18 @@ does not start an emulator or generate a user program.
 | Component | Native objects | Admission and binding |
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
-| Multiboot/E820/resource, ELF-layout, user-page and descriptor publication | 7 | Existing gate24 with seven actual objects; complete closed graph |
-| Privileged syscall and storage terminals | 5 | Separate profile and full native-text binding |
+| Multiboot/E820/resource, ELF-layout, user-page, descriptor and user-context publication | 8 | Existing gate24 with eight actual objects; complete closed graph |
+| Privileged syscall, storage and descriptor-activation terminals | 7 | Separate profile and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 44 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Fourteen assembly call sites resolve to the declared native exports.
+all 47 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Seventeen assembly call sites resolve to the declared native exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
-second gate24 admission adds the independent ELF-layout, user-paging and
-descriptor owners without changing any memory object. The seven-object graph has ten ABI records
-and three external relocations. There is no new unified or general
+second gate24 admission adds the independent ELF-layout, user-paging,
+descriptor and user-context owners without changing any memory object. The
+eight-object graph has eleven ABI records and three external relocations.
+There is no new unified or general
 mixed-profile admission gate.
 
 The ELF page coordinator replaces the original plan object while preserving
@@ -99,7 +100,7 @@ metadata must be readable, stable and disjoint from the bootstrap image.
 Range checks alone do not prove physical provenance. This contract supports
 the qualified Multiboot path; it does not accept UEFI or arbitrary layouts.
 
-## Native descriptor construction
+## Native descriptor construction and activation
 
 The [descriptor owner](native-disk-init-descriptor-tables.md) executes after
 entry to long mode and before the memory-admission phase. Its readonly
@@ -108,11 +109,17 @@ and 256 executable trap labels. HIA validates every target and initial table
 byte before publishing the IDT gates, TSS and late GDT fields. The original
 mode-entry GDT fields remain bootstrap data.
 
-The architecture caller checks the native status before loading IDTR and TR.
-Both final images bind the exact six argument registers, status guard,
-descriptor pointer and LIDT/LTR sequence. Guest observers compare the full
-request, 4,272 table bytes and invocation record, permitting only eligible
-hardware Accessed-bit changes and checking the busy TSS descriptor exactly.
+The architecture caller checks the constructor status, then invokes the
+[native IDTR and task-register owners](native-disk-init-activation.md) from
+unchanged `src/x86_idt_activate.hepta` and `src/x86_tss_activate.hepta`.
+Both execute at CPL0 with interrupts disabled and each result is checked
+before the next operation. There is no inline assembly `LIDT`/`LTR` fallback.
+Both final images bind the constructor arguments, readonly descriptor pointer,
+activation arguments and status guards to the actual linked native text.
+Guest observers compare the full request, 4,272 table bytes and invocation
+records, permitting only eligible hardware Accessed-bit changes and checking
+the busy TSS descriptor exactly. Separate CPU observations bind the active
+IDTR, GDTR and TR to the linked tables.
 This is an exclusive startup operation; it does not provide atomic updates
 of tables used by concurrent CPUs, NMIs or running processes.
 
@@ -163,6 +170,31 @@ the entire stack request including virtual `AT_PHDR`. The bootstrap supplies
 buffer addresses; native HIA selects and publishes the user page-table entries.
 This policy excludes dynamic linking and
 arbitrary segment placement; booting init is separate from `execve`.
+
+## Native initial user context
+
+After successful stack construction, the
+[native user-context owner](native-disk-init-user-context.md) admits three
+disjoint roots: a readonly 64-byte physical request, the readonly 88-byte
+startup record and an initially zero 176-byte context. The startup record is
+the original adjacent `load_reply`, `stack_request` and `stack_receipt`;
+assembly does not reconstruct their metadata. HIA checks their entry, PHDR
+and stack-layout agreement, the linked image bounds, callback placement,
+syscall-stack extent and context geometry before any publication.
+
+The owner publishes the sixteen-byte GS callback descriptor followed by the
+complete 160-byte initial user frame. All fifteen general-register slots
+start at zero; RIP and RSP come from the admitted records, with CS `0x43`,
+SS `0x3b` and RFLAGS `0x202`. The caller checks the result before invoking
+native GS setup, syscall setup and user entry. Inline GS/frame construction
+has been removed from the assembly adapter.
+
+Every ordinary refusal preserves all three roots. The physical values in the
+request do not establish pointer provenance by themselves: final-image
+binding must identify the actual readonly request, executable callback,
+stable startup records, syscall stack and mutable context. Publication remains
+an exclusive boot operation, without concurrent readers or live context
+replacement. It does not create a general Linux task or scheduler context.
 
 ## Persistent syscall path
 
@@ -219,10 +251,11 @@ stop while preserving ownership of resources already admitted. A missing
 diagnostic, early crash, timeout or absent observation is not a passing boot.
 
 Architecture assembly still handles the initial 32-bit handoff, mode switch,
-descriptor activation, early supervisor identity map, CR3 reload, trap
-transport and call marshalling. Descriptor construction, ELF-page
-coordination, fixed ELF-layout admission, initial-stack request construction
-and late user page-table publication are now HIA. The
+early supervisor identity map, immediate CR3 reload, trap transport, callback
+coordination and call marshalling. Descriptor construction and activation,
+ELF-page coordination, fixed ELF-layout admission, initial-stack request
+construction, initial GS/frame publication and late user page-table
+publication are now HIA. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI
 behavior. A usable disk-init build target does not close those broader gates.

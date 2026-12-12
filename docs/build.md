@@ -136,6 +136,14 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
+The current composition binds 47 native objects: the unchanged-capacity
+32-object ordinary graph, an eight-object boot graph under gate24, and seven
+separately bound privileged objects. Seventeen external assembly call sites
+are checked in both executable images. The boot graph includes the
+[user-context constructor](native-disk-init-user-context.md); the separate
+[IDTR/TR activation owners](native-disk-init-activation.md) reuse their
+existing kernel-profile sources and compiler.
+
 This target needs seven existing locked compiler profiles. After the Core and
 kernel bootstraps above, reproduce the remaining profiles with the same two
 pinned source checkouts:
@@ -223,6 +231,17 @@ Both must be fresh. These host campaigns compare complete guarded roots,
 refusal behavior and independently reconstructed architectural/file bytes.
 The runtime, read-only-media and process campaigns separately observe the
 actual default image after descriptor activation and disk-program execution.
+
+`make test-native-disk-init-user-context` validates the selected runtime
+report and executes its actual boot-graph owner. It compares the complete
+readonly 64-byte request, readonly 88-byte startup record and 176-byte context,
+including metadata disagreement, each dirty output byte, refusal precedence,
+protected roots and separately compiled incorrect-publication controls.
+`DISK_INIT_USER_CONTEXT_TEST_OUTPUT` selects a fresh evidence directory. The
+runtime and process guest campaigns separately inspect the published context,
+original startup records, GS setup and actual user entry. The existing
+`native-ext2-vfs-syscall` CI workflow runs this target with the other default
+runtime tests and retains its complete evidence directory.
 
 `make test-native-disk-init-elf-layout` exercises the exact layout object linked
 into the selected runtime. It checks fixed code/data placement, admitted ELF

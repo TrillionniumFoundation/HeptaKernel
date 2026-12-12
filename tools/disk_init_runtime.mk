@@ -11,6 +11,7 @@ VFS_FSTAT_TEST_OUTPUT ?= build/vfs-fstat-host
 DISK_INIT_USER_PAGING_TEST_OUTPUT ?= build/disk-init-user-paging-host
 DISK_INIT_DESCRIPTOR_TEST_OUTPUT ?= build/disk-init-descriptor-host
 DISK_INIT_ELF_PAGES_TEST_OUTPUT ?= build/disk-init-elf-pages-host
+DISK_INIT_USER_CONTEXT_TEST_OUTPUT ?= build/disk-init-user-context-host
 
 .PHONY: disk-init-runtime test-disk-init-runtime test-disk-init-runtime-cache
 .PHONY: test-native-vfs-frame-bridge
@@ -19,6 +20,11 @@ DISK_INIT_ELF_PAGES_TEST_OUTPUT ?= build/disk-init-elf-pages-host
 .PHONY: test-native-vfs-fstat
 .PHONY: test-native-disk-init-user-paging
 .PHONY: test-native-disk-init-descriptors test-native-disk-init-elf-pages
+.PHONY: test-native-disk-init-user-context
+.PHONY: test-disk-init-activation-observer
+test-disk-init-activation-observer:
+	$(PYTHON) -B tests/test_disk_init_activation_observer.py
+
 test-native-disk-init-descriptors: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_descriptor_tables.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
@@ -28,6 +34,11 @@ test-native-disk-init-elf-pages: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_elf_pages.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_ELF_PAGES_TEST_OUTPUT)"
+
+test-native-disk-init-user-context: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_user_context.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_USER_CONTEXT_TEST_OUTPUT)"
 
 test-native-disk-init-user-paging: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_user_paging.py \

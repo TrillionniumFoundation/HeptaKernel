@@ -95,9 +95,25 @@ descriptors_call_return:
     testl %eax,%eax
     jne fatal_status
 descriptor_activate_site:
-    lidt idt_ptr(%rip)
-    movw $0x20,%ax
-    ltr %ax
+    incq activation_state(%rip)
+idt_activate_arguments_site:
+    leaq idt_ptr(%rip),%rdi
+idt_activate_call_site:
+    call native_disk_init_idt_activate
+idt_activate_call_return:
+    movq %rax,activation_state+8(%rip)
+    testq %rax,%rax
+    jne fatal_status
+idt_activate_guard_return:
+    incq activation_state+16(%rip)
+tss_activate_arguments_site:
+    movl $0x20,%edi
+tss_activate_call_site:
+    call native_disk_init_tss_activate
+tss_activate_call_return:
+    movq %rax,activation_state+24(%rip)
+    testq %rax,%rax
+    jne fatal_status
 descriptor_activate_return:
 
 /* Fixed device/DMA resources remain untouched until admission returns zero. */
@@ -276,11 +292,27 @@ stack_call_return:
     movq stack_receipt(%rip),%rax
     movq %rax,runtime_state+22*8(%rip)
     PHASE 10
-    leaq syscall_callback(%rip),%rsi
-    movq %rsi,gs_descriptor(%rip)
-    leaq syscall_top(%rip),%rdx
-    movq %rdx,gs_descriptor+8(%rip)
+user_context_count_site:
+    incq user_context_state(%rip)
+user_context_arguments_site:
+    leaq user_context_request(%rip),%rdi
+    movl $64,%esi
+    leaq startup(%rip),%rdx
+    movl $88,%ecx
+    leaq user_context(%rip),%r8
+    movl $176,%r9d
+user_context_call_site:
+    call native_disk_init_user_context
+user_context_call_return:
+    movl %eax,%eax
+    movq %rax,user_context_state+8(%rip)
+    testl %eax,%eax
+    jne fatal_status
+user_context_guard_return:
+gs_arguments_site:
     leaq gs_descriptor(%rip),%rdi
+    leaq syscall_callback(%rip),%rsi
+    leaq syscall_top(%rip),%rdx
 gs_call_site:
     call native_vfs_syscall_gs
 gs_call_return:
@@ -299,13 +331,6 @@ setup_call_site:
 setup_call_return:
     testq %rax,%rax
     jne fatal_status
-    movq load_reply(%rip),%rax
-    movq %rax,initial_frame+120(%rip)
-    movq $0x43,initial_frame+128(%rip)
-    movq $0x202,initial_frame+136(%rip)
-    movq stack_receipt(%rip),%rax
-    movq %rax,initial_frame+144(%rip)
-    movq $0x3b,initial_frame+152(%rip)
     PHASE 11
     incq runtime_state+13*8(%rip)
     leaq initial_frame(%rip),%rdi
@@ -481,6 +506,7 @@ hex_digits: .ascii "0123456789abcdef"
 .balign 8
 gdt_ptr: .word 71
     .quad gdt
+.balign 16
 idt_ptr: .word 4095
     .quad idt
 .balign 8
@@ -498,6 +524,7 @@ trap_table:
 .noaltmacro
 .balign 8
 paging_request: .quad 1,__kernel_start,__kernel_end,pml4,user_page,user_data,user_stack,user_first
+user_context_request: .quad 1,__kernel_start,__kernel_end,syscall_callback,syscall_stack,syscall_top,user_context,0
 import_request:
     .quad import_first_end-import_first,import_second_end-import_second
 import_first:
@@ -528,7 +555,6 @@ runtime_state:
     .ascii "HDKINIT1"
     .quad 1
     .fill 30,8,0
-stack_request: .fill 40,1,0
 .balign 16
 frame_bridge_context:
 bridge_context:
@@ -585,13 +611,20 @@ fault_top:
 syscall_stack: .skip 262144
 syscall_top:
 .balign 16
+user_context:
 gs_descriptor: .skip 16
+initial_frame: .skip 160
+user_context_end:
 captured_frame: .skip 8
 .balign 16
-initial_frame: .skip 160
 fault_record: .skip 256
 file_stat: .skip 48
+.balign 16
+startup:
 load_reply: .skip 32
+stack_request: .skip 40
+stack_receipt: .skip 16
+startup_end:
 load_scratch: .skip 64
 .balign 16
 elf_page_work:
@@ -605,11 +638,12 @@ elf_page_work_end:
 .if elf_page_work_end-elf_page_work != 488
 .error "native ELF page coordinator work root must remain 488 bytes"
 .endif
-stack_receipt: .skip 16
 .balign 16
 paging_receipt: .skip 32
 descriptor_state: .skip 16
 elf_pages_state: .skip 16
+activation_state: .skip 32
+user_context_state: .skip 16
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

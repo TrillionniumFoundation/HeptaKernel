@@ -3,8 +3,10 @@
 `src/disk_init_descriptor_tables.hepta` constructs the default runtime's
 256 IDT gates, 104-byte TSS and final GDT descriptor fields in native HIA.
 It replaces the fixed descriptor construction policy in the assembly boot
-bridge. The initial 32-bit CPU handoff, mode switch, early supervisor map
-and the later `LIDT` / `LTR` instructions remain explicit architecture code.
+bridge. The subsequent [IDTR and task-register activation](native-disk-init-activation.md)
+uses the unchanged native HIA activation owners. The initial 32-bit CPU
+handoff, mode switch, early supervisor map and immediate CR3 reload remain
+explicit architecture code.
 This owner does not implement a general descriptor manager, interrupt
 service, live table replacement or a full Linux kernel.
 
@@ -132,12 +134,12 @@ hardware Accessed changes admitted and the busy TSS type checked exactly.
 The host counts above establish neither guest execution nor a whole-Linux
 acceptance gate. Full Linux acceptance remains **HOLD**.
 
-## Default-image integration checkpoint
+## Retained 44-object integration checkpoint
 
-The owner is now part of the actual seven-object boot graph admitted by
-unchanged gate24. Repeating the complete host suite against that graph passes
+The owner entered the actual seven-object boot graph admitted by unchanged
+gate24 at this checkpoint. Repeating the complete host suite against that graph passed
 the same 5,409 cases and all protected-memory and compiled controls. The
-44-object default image passes thirty PC/Q35 boots: twelve writable-media,
+44-object default image passed thirty PC/Q35 boots: twelve writable-media,
 twelve read-only-media and six terminal-process cases. Each boot observes one
 successful native descriptor call, all 256 gates, the entire TSS and GDT,
 and the unchanged complete request. The final-image binder checks every
@@ -146,3 +148,6 @@ argument/status/activation instruction bytes in both ELF encodings.
 
 The [source-bound capsule](../validation/native-disk-init-boot-owners-20261211/README.md)
 retains those executions separately from the development host qualification.
+The current [runtime composition](disk-init-runtime.md#build-and-executable-identity)
+adds the user-context owner and native activation, for eight boot objects and
+47 total objects. The earlier checkpoint does not qualify that later image.

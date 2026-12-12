@@ -73,6 +73,8 @@ jobs:
           qemu-system-x86_64 --version > build/ext2-syscall-environment/qemu-version.txt
           sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-syscall-environment/qemu-sha256.txt
           dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-syscall-environment/packages.txt
+      - name: Reject malformed descriptor observations and accept raw QMP line endings
+        run: python3 -B tests/test_disk_init_activation_observer.py
       - name: Reproduce all unchanged native compiler profiles
         run: |
           python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ext2-syscall-core-compiler
@@ -121,7 +123,7 @@ jobs:
             NATIVE_EXT2_VFS_DISK_EXEC_OUTPUT=build/ext2-vfs-disk-exec-guest
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process \
+          make test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -138,6 +140,7 @@ jobs:
             DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
             DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest \
             DISK_INIT_RUNTIME_READONLY_OUTPUT=build/disk-init-runtime-readonly-guest \
+            DISK_INIT_USER_CONTEXT_TEST_OUTPUT=build/disk-init-user-context-host \
             DISK_INIT_ELF_LAYOUT_TEST_OUTPUT=build/disk-init-elf-layout-host \
             DISK_INIT_START_STACK_TEST_OUTPUT=build/disk-init-start-stack-host \
             DISK_INIT_PROCESS_TEST_OUTPUT=build/disk-init-process-guest
@@ -159,6 +162,9 @@ jobs:
             build/vfs-frame-bridge-host/
             build/vfs-fstat-host/
             build/disk-init-user-paging-host/
+            build/disk-init-descriptor-host/
+            build/disk-init-elf-pages-host/
+            build/disk-init-user-context-host/
             build/disk-init-runtime-cache-test/
             build/disk-init-runtime-guest/
             build/disk-init-runtime-readonly-guest/

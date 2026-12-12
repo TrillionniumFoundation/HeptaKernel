@@ -1,0 +1,285 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_disk_init_user_context)
+fn native_disk_init_user_context(request:readbuf,startup:readbuf,context:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,startup:readbuf,context:mutbuf)
+  request_length:usize = buffer.len(request)
+  request_size:usize = const() {"value":64}
+  request_ok:bool = compare.eq(request_length,request_size)
+  startup_length:usize = buffer.len(startup)
+  startup_size:usize = const() {"value":88}
+  startup_ok:bool = compare.eq(startup_length,startup_size)
+  context_length:usize = buffer.len(context)
+  context_size:usize = const() {"value":176}
+  context_ok:bool = compare.eq(context_length,context_size)
+  inputs_ok:bool = bool.and(request_ok,startup_ok)
+  shape_ok:bool = bool.and(inputs_ok,context_ok)
+  branch shape_ok request_policy(request,startup,context) bad_shape()
+block bad_shape()
+  shape_code:u32 = const() {"value":1}
+  ret(shape_code)
+block request_policy(r:readbuf,s:readbuf,c:mutbuf)
+  admitted:bool = call(r) {"function":"context_request_valid"}
+  branch admitted startup_policy(r,s,c) bad_request()
+block bad_request()
+  request_code:u32 = const() {"value":2}
+  ret(request_code)
+block startup_policy(r1:readbuf,s1:readbuf,c1:mutbuf)
+  bound:bool = call(s1) {"function":"context_startup_valid"}
+  branch bound empty(r1,s1,c1) bad_startup()
+block bad_startup()
+  startup_code:u32 = const() {"value":3}
+  ret(startup_code)
+block empty(r2:readbuf,s2:readbuf,c2:mutbuf)
+  vacant:bool = call(c2) {"function":"context_empty"}
+  branch vacant publish(r2,s2,c2) busy()
+block busy()
+  busy_code:u32 = const() {"value":4}
+  ret(busy_code)
+block publish(r3:readbuf,s3:readbuf,c3:mutbuf)
+  callback_at:usize = const() {"value":24}
+  top_at:usize = const() {"value":40}
+  entry_at:usize = const() {"value":0}
+  rsp_at:usize = const() {"value":72}
+  callback:u64 = call(r3,callback_at) {"function":"context_read"}
+  top:u64 = call(r3,top_at) {"function":"context_read"}
+  entry:u64 = call(s3,entry_at) {"function":"context_read"}
+  rsp:u64 = call(s3,rsp_at) {"function":"context_read"}
+  first:usize = const() {"value":0}
+  bytes:usize = const() {"value":176}
+  zero:u8 = const() {"value":0}
+  _ = buffer.fill_range(c3,first,bytes,zero)
+  callback_out:usize = const() {"value":0}
+  callback_stored:u32 = call(c3,callback_out,callback) {"function":"context_write"}
+  top_out:usize = const() {"value":8}
+  top_stored:u32 = call(c3,top_out,top) {"function":"context_write"}
+  entry_out:usize = const() {"value":136}
+  entry_stored:u32 = call(c3,entry_out,entry) {"function":"context_write"}
+  cs_out:usize = const() {"value":144}
+  cs:u64 = const() {"value":67}
+  cs_stored:u32 = call(c3,cs_out,cs) {"function":"context_write"}
+  flags_out:usize = const() {"value":152}
+  flags:u64 = const() {"value":514}
+  flags_stored:u32 = call(c3,flags_out,flags) {"function":"context_write"}
+  rsp_out:usize = const() {"value":160}
+  rsp_stored:u32 = call(c3,rsp_out,rsp) {"function":"context_write"}
+  ss_out:usize = const() {"value":168}
+  ss:u64 = const() {"value":59}
+  ss_stored:u32 = call(c3,ss_out,ss) {"function":"context_write"}
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn context_read(source:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,offset:usize)
+  index:usize = const() {"value":0}
+  value:u64 = const() {"value":0}
+  jump loop(source,offset,index,value)
+block loop(s:readbuf,at:usize,i:usize,v:u64)
+  size:usize = const() {"value":8}
+  more:bool = compare.lt(i,size)
+  branch more octet(s,at,i,v) done(v)
+block octet(s1:readbuf,at1:usize,i1:usize,v1:u64)
+  target:usize = int.add.wrap(at1,i1)
+  byte:u8 = buffer.load(s1,target)
+  low:u64 = int.cast(byte) {"mode":"wrap"}
+  eight:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(i1,eight)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(low,shift)
+  next_value:u64 = bit.or(v1,shifted)
+  one:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(i1,one)
+  jump loop(s1,at1,next_index,next_value)
+block done(result:u64)
+  ret(result)
+end
+fn context_write(target:mutbuf,offset:usize,value:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(target:mutbuf,offset:usize,value:u64)
+  index:usize = const() {"value":0}
+  jump loop(target,offset,value,index)
+block loop(t:mutbuf,at:usize,v:u64,i:usize)
+  size:usize = const() {"value":8}
+  more:bool = compare.lt(i,size)
+  branch more octet(t,at,v,i) done()
+block octet(t1:mutbuf,at1:usize,v1:u64,i1:usize)
+  eight:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(i1,eight)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(v1,shift)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  destination:usize = int.add.wrap(at1,i1)
+  _ = buffer.store(t1,destination,byte)
+  one:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(i1,one)
+  jump loop(t1,at1,v1,next_index)
+block done()
+  result:u32 = const() {"value":0}
+  ret(result)
+end
+fn context_empty(context:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(context:mutbuf)
+  index:usize = const() {"value":0}
+  jump loop(context,index)
+block loop(c:mutbuf,i:usize)
+  size:usize = const() {"value":176}
+  more:bool = compare.lt(i,size)
+  branch more octet(c,i) yes()
+block octet(c1:mutbuf,i1:usize)
+  view:readbuf = borrow.read(c1)
+  byte:u8 = buffer.load(view,i1)
+  _ = loan.end(view)
+  zero:u8 = const() {"value":0}
+  is_zero:bool = compare.eq(byte,zero)
+  branch is_zero next(c1,i1) no()
+block next(c2:mutbuf,i2:usize)
+  one:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(i2,one)
+  jump loop(c2,next_index)
+block yes()
+  result_yes:bool = const() {"value":true}
+  ret(result_yes)
+block no()
+  result_no:bool = const() {"value":false}
+  ret(result_no)
+end
+fn context_request_valid(request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(request:readbuf)
+  version_at:usize = const() {"value":0}
+  version:u64 = call(request,version_at) {"function":"context_read"}
+  start_at:usize = const() {"value":8}
+  start:u64 = call(request,start_at) {"function":"context_read"}
+  end_at:usize = const() {"value":16}
+  end:u64 = call(request,end_at) {"function":"context_read"}
+  callback_at:usize = const() {"value":24}
+  callback:u64 = call(request,callback_at) {"function":"context_read"}
+  stack_base_at:usize = const() {"value":32}
+  stack_base:u64 = call(request,stack_base_at) {"function":"context_read"}
+  stack_top_at:usize = const() {"value":40}
+  stack_top:u64 = call(request,stack_top_at) {"function":"context_read"}
+  context_base_at:usize = const() {"value":48}
+  context_base:u64 = call(request,context_base_at) {"function":"context_read"}
+  reserved_at:usize = const() {"value":56}
+  reserved:u64 = call(request,reserved_at) {"function":"context_read"}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  required_start:u64 = const() {"value":1048576}
+  maximum_end:u64 = const() {"value":4190208}
+  page_mask:u64 = const() {"value":4095}
+  align_mask:u64 = const() {"value":15}
+  stack_size:u64 = const() {"value":262144}
+  context_size:u64 = const() {"value":176}
+  end_low:u64 = bit.and(end,page_mask)
+  version_ok:bool = compare.eq(version,one)
+  reserved_ok:bool = compare.eq(reserved,zero)
+  start_ok:bool = compare.eq(start,required_start)
+  end_after:bool = compare.gt(end,start)
+  end_bounded:bool = compare.le(end,maximum_end)
+  end_aligned:bool = compare.eq(end_low,zero)
+  header0:bool = bool.and(version_ok,reserved_ok)
+  header1:bool = bool.and(header0,start_ok)
+  header2:bool = bool.and(header1,end_after)
+  header3:bool = bool.and(header2,end_bounded)
+  header_ok:bool = bool.and(header3,end_aligned)
+  callback_lower:bool = compare.ge(callback,start)
+  callback_upper:bool = compare.lt(callback,end)
+  callback_ok:bool = bool.and(callback_lower,callback_upper)
+  stack_lower:bool = compare.ge(stack_base,start)
+  stack_upper:bool = compare.le(stack_top,end)
+  stack_order:bool = compare.gt(stack_top,stack_base)
+  stack_extent:u64 = int.sub.wrap(stack_top,stack_base)
+  stack_extent_ok:bool = compare.eq(stack_extent,stack_size)
+  stack_base_low:u64 = bit.and(stack_base,align_mask)
+  stack_top_low:u64 = bit.and(stack_top,align_mask)
+  stack_base_aligned:bool = compare.eq(stack_base_low,zero)
+  stack_top_aligned:bool = compare.eq(stack_top_low,zero)
+  stack0:bool = bool.and(stack_lower,stack_upper)
+  stack1:bool = bool.and(stack0,stack_order)
+  stack2:bool = bool.and(stack1,stack_extent_ok)
+  stack3:bool = bool.and(stack2,stack_base_aligned)
+  stack_ok:bool = bool.and(stack3,stack_top_aligned)
+  context_lower:bool = compare.ge(context_base,start)
+  context_upper:bool = compare.lt(context_base,end)
+  context_available:u64 = int.sub.wrap(end,context_base)
+  context_fits:bool = compare.ge(context_available,context_size)
+  context_low:u64 = bit.and(context_base,align_mask)
+  context_aligned:bool = compare.eq(context_low,zero)
+  context_end:u64 = int.add.wrap(context_base,context_size)
+  context0:bool = bool.and(context_lower,context_upper)
+  context1:bool = bool.and(context0,context_fits)
+  context_ok:bool = bool.and(context1,context_aligned)
+  context_before_stack:bool = compare.le(context_end,stack_base)
+  stack_before_context:bool = compare.le(stack_top,context_base)
+  roots_disjoint:bool = bool.or(context_before_stack,stack_before_context)
+  callback_before_stack:bool = compare.lt(callback,stack_base)
+  callback_after_stack:bool = compare.ge(callback,stack_top)
+  callback_outside_stack:bool = bool.or(callback_before_stack,callback_after_stack)
+  callback_before_context:bool = compare.lt(callback,context_base)
+  callback_after_context:bool = compare.ge(callback,context_end)
+  callback_outside_context:bool = bool.or(callback_before_context,callback_after_context)
+  all0:bool = bool.and(header_ok,callback_ok)
+  all1:bool = bool.and(all0,stack_ok)
+  all2:bool = bool.and(all1,context_ok)
+  all3:bool = bool.and(all2,roots_disjoint)
+  all4:bool = bool.and(all3,callback_outside_stack)
+  all_ok:bool = bool.and(all4,callback_outside_context)
+  ret(all_ok)
+end
+fn context_startup_valid(startup:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(startup:readbuf)
+  entry_at:usize = const() {"value":0}
+  entry:u64 = call(startup,entry_at) {"function":"context_read"}
+  phoff_at:usize = const() {"value":8}
+  phoff:u64 = call(startup,phoff_at) {"function":"context_read"}
+  phentsize_at:usize = const() {"value":16}
+  phentsize:u64 = call(startup,phentsize_at) {"function":"context_read"}
+  phnum_at:usize = const() {"value":24}
+  phnum:u64 = call(startup,phnum_at) {"function":"context_read"}
+  stack_base_at:usize = const() {"value":32}
+  stack_base:u64 = call(startup,stack_base_at) {"function":"context_read"}
+  stack_entry_at:usize = const() {"value":40}
+  stack_entry:u64 = call(startup,stack_entry_at) {"function":"context_read"}
+  phdr_at:usize = const() {"value":48}
+  phdr:u64 = call(startup,phdr_at) {"function":"context_read"}
+  stack_phentsize_at:usize = const() {"value":56}
+  stack_phentsize:u64 = call(startup,stack_phentsize_at) {"function":"context_read"}
+  stack_phnum_at:usize = const() {"value":64}
+  stack_phnum:u64 = call(startup,stack_phnum_at) {"function":"context_read"}
+  rsp_at:usize = const() {"value":72}
+  rsp:u64 = call(startup,rsp_at) {"function":"context_read"}
+  published_at:usize = const() {"value":80}
+  published:u64 = call(startup,published_at) {"function":"context_read"}
+  code_base:u64 = const() {"value":1073741824}
+  code_end:u64 = const() {"value":1073745920}
+  entry_low:bool = compare.ge(entry,code_base)
+  entry_high:bool = compare.lt(entry,code_end)
+  entry_ok:bool = bool.and(entry_low,entry_high)
+  entry_same:bool = compare.eq(stack_entry,entry)
+  required_phoff:u64 = const() {"value":64}
+  phoff_ok:bool = compare.eq(phoff,required_phoff)
+  required_phentsize:u64 = const() {"value":56}
+  phentsize_ok:bool = compare.eq(phentsize,required_phentsize)
+  required_phnum:u64 = const() {"value":2}
+  phnum_ok:bool = compare.eq(phnum,required_phnum)
+  required_stack_base:u64 = const() {"value":1073750016}
+  stack_base_ok:bool = compare.eq(stack_base,required_stack_base)
+  required_phdr:u64 = const() {"value":1073741888}
+  phdr_ok:bool = compare.eq(phdr,required_phdr)
+  required_stack_phentsize:u64 = const() {"value":56}
+  stack_phentsize_ok:bool = compare.eq(stack_phentsize,required_stack_phentsize)
+  required_stack_phnum:u64 = const() {"value":2}
+  stack_phnum_ok:bool = compare.eq(stack_phnum,required_stack_phnum)
+  required_rsp:u64 = const() {"value":1073753920}
+  rsp_ok:bool = compare.eq(rsp,required_rsp)
+  required_published:u64 = const() {"value":192}
+  published_ok:bool = compare.eq(published,required_published)
+  bound0:bool = bool.and(entry_ok,entry_same)
+  bound1:bool = bool.and(bound0,phoff_ok)
+  bound2:bool = bool.and(bound1,phentsize_ok)
+  bound3:bool = bool.and(bound2,phnum_ok)
+  bound4:bool = bool.and(bound3,stack_base_ok)
+  bound5:bool = bool.and(bound4,phdr_ok)
+  bound6:bool = bool.and(bound5,stack_phentsize_ok)
+  bound7:bool = bool.and(bound6,stack_phnum_ok)
+  bound8:bool = bool.and(bound7,rsp_ok)
+  bound9:bool = bool.and(bound8,published_ok)
+  ret(bound9)
+end

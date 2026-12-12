@@ -78,7 +78,7 @@ def main():
         independent_single_process_target=True,default_kernel_replacement=False,one_runtime_image_for_all_cases=True,
         runtime_result_oracle=False,syscall_call_limit=False,linux_exit_qualified=False,execve_qualified=False,
         generic_process_ownership_qualified=False,faultable_usercopy_qualified=False,per_read_ext2_backend=False,
-        closed_ordinary_graphs=[built['native']['ordinary_object_count'],built['native']['boot_object_count']],unified_43_object_gate_claimed=False,
+        closed_ordinary_graphs=[built['native']['ordinary_object_count'],built['native']['boot_object_count']],unified_47_object_gate_claimed=False,
         retained_pending_device_resources=True,external_qmp_observation_and_termination=True)
     def save():support.write_json(output/'report.json',report)
     try:

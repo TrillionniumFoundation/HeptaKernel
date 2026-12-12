@@ -6,6 +6,49 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native initial user context and descriptor activation
+
+The current default runtime moves GS callback-descriptor and initial-frame
+publication into [native HIA](native-disk-init-user-context.md). The owner
+accepts a readonly 64-byte physical request, the original adjacent 88 bytes
+of ELF metadata and stack records, and a separate zeroed 176-byte context.
+It validates every root and the fixed-layout relationships before writing
+the sixteen-byte GS descriptor and full 160-byte user frame. Ordinary
+refusals preserve all roots; pointer provenance remains a caller and build
+obligation distinct from numerical bounds checks.
+
+Default IDTR/TR activation now calls the unchanged HIA bodies in
+`src/x86_idt_activate.hepta` and `src/x86_tss_activate.hepta`; see the
+[activation contract](native-disk-init-activation.md). Inline assembly
+GS/frame publication and `LIDT`/`LTR` are removed. The current composition has
+47 native objects: 32 ordinary, eight boot and seven standalone privileged
+objects, with seventeen external assembly call sites. The ordinary and boot
+graphs retain their existing gate32/gate24 limits. Early mode transitions,
+the supervisor identity map, immediate CR3 reload, trap transport and callback
+coordination still contain assembly.
+
+The actual eight-object boot graph passes 1,031 user-context native calls,
+five protected-memory calls and two detected incorrect compiled controls.
+The image
+`4ea3eac6e2ee920a8a78c08978fb5be941c6ca993d1659fbdd619fdc52da8101`
+passes thirty new PC/Q35 boots: twelve runtime, twelve read-only-media and
+six process boots, with 766 actual syscalls and 760 completed returns.
+Every boot observes actual IDTR/GDTR/TR and both native activation records.
+Fourteen boots publish the exact native user context; sixteen stop before
+that boundary and preserve its zero state. Complete startup/context roots
+and all previous descriptor/page/ELF observations are retained. Cache reuse
+preserves both images and the selected report exactly.
+
+The first three boot attempts exposed a CRLF handling defect in the external
+CPU observer. They remain failed attempts in the evidence. The corrected
+observer retains raw QMP snapshot bytes before parsing, accepts the actual
+wire line endings and rejects missing, duplicate or malformed descriptor
+records. A cheap permanent regression is included in CI. The historical
+44-object results below remain bound to their original checkpoint.
+The [complete new evidence](../validation/native-disk-init-activation-context-20261211/README.md)
+separates all failed attempts, successful runs and independent archival replay.
+General process, VM, filesystem, SMP and whole-Linux completion stay open.
+
 ## December 11 native descriptor construction and ELF page coordination
 
 The default disk-init image now replaces two more assembly policy regions
@@ -38,8 +81,8 @@ The [retained evidence](../validation/native-disk-init-boot-owners-20261211/READ
 binds this checkpoint separately from the earlier paging-only image. These
 are exclusive one-BSP boot publications. General process/VM/filesystem
 support, atomic live descriptor updates, SMP and all whole-Linux gates remain
-open. Early mode switching, LIDT/LTR activation, trap transport and callback
-coordination still contain assembly.
+open. At that checkpoint, early mode switching, LIDT/LTR activation, trap
+transport and callback coordination still contained assembly.
 
 ## December 11 HIA publication of the default init address space
 

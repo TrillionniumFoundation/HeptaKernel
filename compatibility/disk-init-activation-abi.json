@@ -1,0 +1,68 @@
+{
+  "actual_runtime_postconditions": [
+    "IDTR base equals linked idt and limit equals4095",
+    "GDTR base equals linked gdt and limit equals71",
+    "TR selector equals0x20, cached base equals linked tss and cached limit equals103",
+    "in-memory TSS descriptor is busy0x8b and all other descriptor bytes match their published values"
+  ],
+  "caller_preconditions": [
+    "CPL0 and IF=0 on one BSP",
+    "complete validated IDT/TSS/GDT publication succeeded before either activation",
+    "the IDTR descriptor is immutable and readable, 16-byte aligned, and contains the actual linked IDT base and limit4095",
+    "the current GDTR names the actual linked GDT with the admitted available TSS descriptor at selector0x20",
+    "current TR is zero before first TSS activation",
+    "early descriptor construction and activation remain exclusive against NMI, exception and other actors",
+    "native status is checked before proceeding to memory/device initialization"
+  ],
+  "entries": {
+    "idt_activate": {
+      "argument": "descriptor:u64",
+      "linked_export": "native_disk_init_idt_activate",
+      "native_export": "f0",
+      "public_symbol_rename_only": true,
+      "result": "u64",
+      "source": "src/x86_idt_activate.hepta",
+      "source_sha256": "ccb63ef7fa13fd1425fa30f748ce4017b916543ad325ad314a7568f2c54ea3a1"
+    },
+    "tss_activate": {
+      "argument": "selector:u16",
+      "linked_export": "native_disk_init_tss_activate",
+      "native_export": "f0",
+      "public_symbol_rename_only": true,
+      "result": "u64",
+      "source": "src/x86_tss_activate.hepta",
+      "source_sha256": "491ba97161c935007fb1268242a8ef10a77c569526b24286c02234ee7d2b849b"
+    }
+  },
+  "full_linux_acceptance": "HOLD",
+  "general_fault_recovery_qualified": false,
+  "idt": {
+    "descriptor_alignment": 16,
+    "descriptor_bytes": 10,
+    "required_base": "actual linked idt root",
+    "required_limit": 4095,
+    "status": {
+      "interrupts_enabled": 16,
+      "invalid_address": 6,
+      "success": 0
+    }
+  },
+  "interrupt_delivery_qualified_by_activation_alone": false,
+  "mixed_profile_prelink_claimed": false,
+  "privileged_success_executed_on_host": false,
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "schema": "heptakernel.disk-init-activation-abi.v1",
+  "tr_cached_flags_note": "Pinned QEMU reports0x8900 available in the cached TR flags after LTR while the in-memory GDT type is0x8b; these are independently observed fields.",
+  "tss": {
+    "descriptor_type_after_in_gdt": 139,
+    "descriptor_type_before": 137,
+    "initial_tr": 0,
+    "selector": 32,
+    "status": {
+      "already_active": 9,
+      "interrupts_enabled": 16,
+      "invalid_selector": 6,
+      "success": 0
+    }
+  }
+}
