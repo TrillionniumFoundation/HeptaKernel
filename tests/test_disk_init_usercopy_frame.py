@@ -59,6 +59,9 @@ uint64_t native_vfs_write_commit(void *a,size_t an,void *b,size_t bn,void *c,siz
 uint64_t vfs_read_commit(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
     return observer(7,a,an,b,bn,c,cn);
 }
+uint64_t native_vfs_fstat(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
+    return observer(8,a,an,b,bn,c,cn);
+}
 '''
 
 def words(*values):
@@ -80,6 +83,49 @@ def frame(nr,address):
                 rsp=0x40002ff0,cs=0x43,ss=0x3b,flags=0x202)
     regs.update(rcx=regs['rip'],r11=regs['flags'])
     return words(*(regs[name] for name in RAW))
+
+def fstat_cases():
+    for prefix in (144,143,127,64,23,1,0):
+        yield dict(label=f'fstat-prefix-{prefix}',nr=5,
+                   settings=[0,0,prefix,prefix,0,77],calls=[8,4,5],
+                   result=0 if prefix==144 else -14)
+    for error in (-9,-22,-5,-14,-34,1,144,0x1234567887654321):
+        yield dict(label=f'fstat-metadata-error-{error}',nr=5,
+                   settings=[error,0,144,144,0,77],calls=[8],result=error)
+    for error in (-22,-5,-14,-34,1,144):
+        yield dict(label=f'fstat-planner-error-{error}',nr=5,
+                   settings=[0,error,9,9,0,77],calls=[8,4],
+                   result=error if error in (-22,-5,-14) else -5)
+    for result in (-22,-5,-16,-14,-34,0,8,10,145,0x1234567887654321):
+        yield dict(label=f'fstat-inconsistent-transfer-{result}',nr=5,
+                   settings=[0,0,9,result,0,77],calls=[8,4,5],result=-5)
+    for prefix in (145,4096,0x1234567887654321):
+        yield dict(label=f'fstat-oversized-plan-{prefix}',nr=5,
+                   settings=[0,0,prefix,prefix,0,77],calls=[8,4,5],result=-5)
+    for address in (0,0x5fffff,0x601000,1<<63):
+        yield dict(label=f'fstat-outside-error-{address:x}',nr=5,address=address,
+                   settings=[0,-14,0,0,0,77],calls=[8,4],result=-14)
+        yield dict(label=f'fstat-descriptor-before-pointer-{address:x}',nr=5,address=address,
+                   settings=[-9,0,144,144,0,77],calls=[8],result=-9)
+    for address in (0x600000,0x600fff):
+        for nr in (5,(0xfedcba98<<32)|5):
+            yield dict(label=f'fstat-legacy-{nr}-{address:x}',nr=nr,address=address,
+                       settings=[0,0,144,144,0,0xa1234567],calls=[1],status=0xa1234567)
+    yield dict(label='fstat-wide-syscall',nr=(0xfedcba98<<32)|5,
+               settings=[0,0,144,144,0,77],calls=[8,4,5],result=0)
+    for name,values in (('rdi',(0,0xffffffff,0x1234567800000004)),
+                        ('rdx',(0,1,144,0xffffffffffffffff))):
+        for value in values:
+            yield dict(label=f'fstat-preserved-{name}-{value}',nr=5,frame_word=[name,value],
+                       settings=[0,0,144,144,0,77],calls=[8,4,5],result=0)
+    for offset in (0,8,16,24):
+        yield dict(label=f'fstat-stopped-{offset}',nr=5,process_word=offset,
+                   settings=[0,0,144,144,0,77],calls=[],status=17)
+    for root,size in enumerate((160,4096,CONTEXT_BYTES)):
+        for length in (0,size-1,size+1):
+            lengths=[160,4096,CONTEXT_BYTES]; lengths[root]=length
+            yield dict(label=f'fstat-shape-{root}-{length}',nr=5,lengths=lengths,
+                       settings=[0,0,144,144,0,77],calls=[],status=1)
 
 def cases():
     # Explicit expected sequences never use observed calls or generated HIA.
@@ -116,7 +162,9 @@ def cases():
                        settings=[17,0,9,9,9,0xa1234567],calls=[1],status=0xa1234567)
     for nr in (2,5,9,10,11,17,18,39,60,231,262,0x100000009):
         yield dict(label=f'delegate-syscall-{nr}',nr=nr,
+                   address=0x600000 if nr==5 else 0x40200ff9,
                    settings=[17,0,9,9,9,77],calls=[1],status=77)
+    yield from fstat_cases()
     for root,size in enumerate((160,4096,CONTEXT_BYTES)):
         for length in (0,size-1,size+1):
             lengths=[160,4096,CONTEXT_BYTES]; lengths[root]=length
@@ -128,7 +176,7 @@ def cases():
     refusals=[('cs',0x18,3),('ss',0x10,3),('rip',0,4),('rsp',0,4),
               ('rip',1<<47,4),('rsp',1<<47,4),('flags',2,5),
               ('flags',0x80000202,5),('rcx',0,6),('r11',0,6)]
-    for nr in (0,1):
+    for nr in (0,1,5):
         for name,value,status in refusals:
             yield dict(label=f'frame-{nr}-{name}-{value}',nr=nr,
                        frame_word=[name,value],settings=[17,0,9,9,9,77],
@@ -152,6 +200,7 @@ def run_case(case,function,library,trace):
     settings=[value&MASK for value in case['settings']]
     observed,errors=[],[]
     plan=bytearray((17+29*i)&255 for i in range(192)); plan[40:48]=words(settings[2])
+    metadata=bytes((113+23*i)&255 for i in range(144))
     @CALLBACK
     def callback(identifier,*arguments):
         try:
@@ -162,7 +211,10 @@ def run_case(case,function,library,trace):
             if identifier==4 and settings[1]==0:
                 assert arguments[4:]==[context_ptr+PLAN,192]
                 C.memmove(arguments[4],bytes(plan),192)
-            return settings[{1:5,2:0,3:0,4:1,5:3,6:4,7:4}[identifier]]
+            if identifier==8 and settings[0]==0:
+                assert arguments[2:4]==[context_ptr+STAGE,4096]
+                C.memmove(arguments[2],metadata,144)
+            return settings[{1:5,2:0,3:0,4:1,5:3,6:4,7:4,8:0}[identifier]]
         except BaseException as error:
             errors.append(repr(error)); return (-5)&MASK
     library.install_observer(callback)
@@ -193,12 +245,17 @@ def run_case(case,function,library,trace):
         expected_context[SAVED_AT:SAVED_AT+128]=saved
         expected_context[REQUEST:REQUEST+136]=saved+bytes(8)
         reading=(case['nr']&0xffffffff)==0
-        admission=[view(REQUEST,136)]
-        if reading: admission.append(view(STAGE,4096))
+        statting=(case['nr']&0xffffffff)==5
+        if statting: expected_context[REQUEST+32:REQUEST+40]=words(0x600000)
+        admission=[view(REQUEST,128 if statting else 136)]
+        if reading or statting: admission.append(view(STAGE,4096))
         admission.append(view(STATE,9024)); expected_call(calls[0],admission)
+        if statting:
+            expected_context[REQUEST+32:REQUEST+40]=words(registers['rsi'])
+            if settings[0]==0: expected_context[STAGE:STAGE+144]=metadata
         if 4 in calls:
-            request=words(int.from_bytes(b'HKUCQ001','little'),1,1 if reading else 0,
-                          registers['rsi'],settings[0],0,0,0)
+            request=words(int.from_bytes(b'HKUCQ001','little'),1,1 if reading or statting else 0,
+                          registers['rsi'],144 if statting else settings[0],0,0,0)
             expected_context[PLAN_REQUEST:PLAN_REQUEST+64]=request
             expected_call(4,[view(PLAN_REQUEST,64),view(0,65600),view(PLAN,192)])
             if settings[1]==0: expected_context[PLAN:PLAN+192]=plan
@@ -273,6 +330,11 @@ def main():
             assert sha((output/'inputs'/name).read_bytes())==receipt['sha256']
         for receipt in report['tools'].values(): assert identity(receipt['path'])==receipt
         report.update(status='PASS',native_caller_calls=len(rows),
+                      owned_fstat_caller_calls=sum(8 in row['calls'] for row in rows),
+                      fstat_metadata_error_restores_original_private_pointer=True,
+                      fstat_plans_fixed_144_bytes_and_preserves_ignored_rdx=True,
+                      fstat_full_copy_returns_zero_partial_copy_returns_efault=True,
+                      fstat_copy_suffix_and_canonical_state_unchanged=True,
                       instrumented_import_calls=sum(len(row['calls']) for row in rows),
                       complete_root_bytes_compared=sum(row['complete_root_bytes_compared'] for row in rows),
                       guard_bytes_checked=sum(row['guard_bytes_checked'] for row in rows),

@@ -71,19 +71,19 @@ def _selection(original,providers,frame,transfer):
             assert not names&original_exports
             added_paths.append(path);added_hashes.append(digest);selected.append(path);new_exports|=names
     assert len(shared)==2 and {name for row in shared for name in row['exports']}==SHARED_EXPORTS
-    assert len(added_paths)==6 and len(selected)==8
+    assert len(added_paths)==7 and len(selected)==9
     added_paths+=[frame['native']['path'],*transfer['object_paths']]
     added_hashes+=[frame['native']['object_sha256'],*transfer['object_sha256']]
     for path in added_paths[-2:]:
         names=_object_exports(Path(path).read_bytes())
         assert not names&(original_exports|new_exports);new_exports|=names
-    assert len(added_paths)==len(added_hashes)==8
+    assert len(added_paths)==len(added_hashes)==9
     return added_paths,added_hashes,selected,shared
 
 def _ordinary_bindings(frame,selected):
     records=[row for path in selected for row in abi_records(Path(path))]
     exports=[row['name'] for row in records if row['kind']==2]
-    assert len(exports)==len(set(exports))==8
+    assert len(exports)==len(set(exports))==9
     bound=user_contract.bind_ordinary_providers(frame['native']['contract'],records)
     assert {row['name'] for row in bound}==set(frame_owner.IMPORTS)-set(user_contract.TERMINALS)
     return bound
@@ -130,16 +130,17 @@ def build(output,args):
             toolchains={**original['toolchains'],'user_views':frame['compiler_qualification']},
             object_paths=original['object_paths']+paths,object_sha256=original['object_sha256']+hashes,
             new_object_paths=paths,new_object_sha256=hashes,
-            base_native_object_count=64,new_native_object_count=8,linked_object_count=72,
-            usercopy_ordinary_provider_object_count=6,usercopy_closed_graph_object_count=8,
+            base_native_object_count=64,new_native_object_count=9,linked_object_count=73,
+            usercopy_ordinary_provider_object_count=7,usercopy_closed_graph_object_count=9,
             usercopy_shared_provider_object_count=2,usercopy_caller_object_count=1,
+            usercopy_caller_import_count=8,usercopy_caller_external_call_sites=10,
             usercopy_privileged_terminal_object_count=1,standalone_object_count=17,
             standalone={**original['standalone'],**transfer['standalone']},
             selected_usercopy_ordinary_providers=selected,shared_usercopy_providers=shared,
             ordinary_usercopy_import_bindings=_ordinary_bindings(frame,selected),
             privileged_usercopy_import_bindings=_privileged_bindings(original,frame,transfer),
             existing_64_objects_unchanged=True,original_vm_frame_retained=True,
-            ordinary_graph_sizes=[*original['ordinary_graph_sizes'],8],
+            ordinary_graph_sizes=[*original['ordinary_graph_sizes'],9],
             usercopy_contract_metadata_preserved=True,assembly_frame_adapter_calls=0,
             frame_sequence_owned_by_hia=True,runtime_qualified=False,actual_privileged_calls=0,guest_executions=0,
             unified_mixed_profile_gate_claimed=False,mixed_profile_prelink_claimed=False,full_linux_acceptance='HOLD')
@@ -161,7 +162,7 @@ def verify_build(built):
     assert built['new_object_paths']==paths and built['new_object_sha256']==hashes
     assert built['object_paths']==original['object_paths']+paths
     assert built['object_sha256']==original['object_sha256']+hashes
-    assert len(original['object_paths'])==64 and len(built['object_paths'])==len(set(built['object_paths']))==72
+    assert len(original['object_paths'])==64 and len(built['object_paths'])==len(set(built['object_paths']))==73
     assert built['selected_usercopy_ordinary_providers']==selected and built['shared_usercopy_providers']==shared
     assert built['source_inputs']==_sources(original,providers,frame,transfer)
     for name,row in built['source_inputs'].items():
@@ -178,10 +179,13 @@ def verify_build(built):
     assert built['privileged_usercopy_import_bindings']==_privileged_bindings(original,frame,transfer)
     assert built['standalone']=={**original['standalone'],**transfer['standalone']}
     assert len(built['standalone'])==built['standalone_object_count']==17
-    assert (built['base_native_object_count'],built['new_native_object_count'],built['linked_object_count'])==(64,8,72)
+    assert (built['base_native_object_count'],built['new_native_object_count'],built['linked_object_count'])==(64,9,73)
     assert (built['usercopy_ordinary_provider_object_count'],built['usercopy_closed_graph_object_count'],
-        built['usercopy_shared_provider_object_count'],built['usercopy_caller_object_count'],built['usercopy_privileged_terminal_object_count'])==(6,8,2,1,1)
-    assert built['ordinary_graph_sizes']==[32,8,4,2,1,8]
+        built['usercopy_shared_provider_object_count'],built['usercopy_caller_object_count'],built['usercopy_privileged_terminal_object_count'])==(7,9,2,1,1)
+    imports=[row for row in frame['native']['contract']['records'] if row['kind']==1]
+    assert built['usercopy_caller_import_count']==len(imports)==8
+    assert built['usercopy_caller_external_call_sites']==sum(row['calls'] for row in imports)==10
+    assert built['ordinary_graph_sizes']==[32,8,4,2,1,9]
     assert built['existing_64_objects_unchanged'] and built['original_vm_frame_retained']
     assert built['usercopy_contract_metadata_preserved'] and built['vm_contract_metadata_preserved'] and built['frame_sequence_owned_by_hia']
     assert built['assembly_frame_adapter_calls']==built['actual_privileged_calls']==built['guest_executions']==0
@@ -216,7 +220,7 @@ def _added_text_binding(built,final):
         rows.append(dict(path=path,object_sha256=digest,text_base=address,text_bytes=len(wanted),
             original_text_sha256=sha(text['data']),loaded_text_sha256=sha(wanted),
             exports={name:final['symbols'][name]['value'] for name in exports},relocations=relocations))
-    assert len(rows)==8 and sum(len(row['relocations']) for row in rows)==13
+    assert len(rows)==9 and sum(len(row['relocations']) for row in rows)==16
     return rows
 
 def linked_binding(built,linked,image):
@@ -234,19 +238,20 @@ def linked_binding(built,linked,image):
         additions=_added_text_binding(built,final);added.append(additions)
         images.append({**retained,'native':retained['native']+additions})
     assert added[0]==added[1] and [entry['bits'] for entry in images]==[64,32]
-    assert all(len(entry['native'])==72 for entry in images)
+    assert all(len(entry['native'])==73 for entry in images)
     caller_binding=user_contract.linked_binding(caller,linked,imports=frame_owner.IMPORTS,exports=frame_owner.EXPORTS)
     result=dict(previous)
     result.update(images=images,preserved_vm_runtime_binding=previous,
-        base_native_object_count=64,new_native_object_count=8,total_native_object_count=72,
-        original_64_native_objects_unchanged=True,complete_eight_new_native_texts_bound=True,
+        base_native_object_count=64,new_native_object_count=9,total_native_object_count=73,
+        original_64_native_objects_unchanged=True,complete_nine_new_native_texts_bound=True,
         usercopy_frame_binding=caller_binding,usercopy_frame_metadata=dict(section=user_contract.SECTION,
             magic=user_contract.MAGIC.decode(),contract=user_contract.CONTRACT,
             bytes=len(metadata),sha256=sha(metadata),identical_in_both_images=True,ordinary_abi_not_substituted=True),
         ordinary_usercopy_import_bindings=built['ordinary_usercopy_import_bindings'],
         privileged_usercopy_import_bindings=built['privileged_usercopy_import_bindings'],
         shared_usercopy_providers=built['shared_usercopy_providers'],
-        independently_admitted_usercopy_provider_objects=8,new_usercopy_provider_objects=6,
+        independently_admitted_usercopy_provider_objects=9,new_usercopy_provider_objects=7,
+        usercopy_caller_import_count=8,usercopy_caller_external_call_sites=10,
         separately_bound_privilege_objects=17,separately_bound_vm_callers=1,separately_bound_usercopy_callers=1,
         unified_mixed_profile_gate_claimed=False,mixed_profile_prelink_claimed=False)
     return result
@@ -263,7 +268,7 @@ def link_native(output,observer,linker,built):
             '-z','max-page-size=0x1000','-T',linker,'-o',linked,*boot['paths'],*native['paths']],
             pass_fds=boot['descriptors']+native['descriptors'])
         verify_originals([observer],boot['payloads']);verify_originals(built['object_paths'],native['payloads'])
-        sealing=dict(objects=72,object_sha256=native['sha256'],seals=native['seals'],observer_seals=boot['seals'])
+        sealing=dict(objects=73,object_sha256=native['sha256'],seals=native['seals'],observer_seals=boot['seals'])
     assert not _run(output,'undefined',[built['tools']['nm']['path'],'-u',linked]).strip()
     _run(output,'convert',[built['tools']['objcopy']['path'],'-O','elf32-i386',linked,image])
     assert identity(observer)==observer_id and identity(linker)==linker_id

@@ -1,15 +1,16 @@
-# Native owned-buffer read/write frame
+# Native owned-buffer I/O and fstat frame
 
-The default disk-init frame now has a composed HIA owner for sequential `read`
-and `write` on admitted initial and anonymous user pages. This is a bounded
-extension of the existing one-process runtime. Full Linux acceptance remains
+The default disk-init frame now has a composed HIA owner for sequential `read`,
+`write` and `fstat` output on admitted initial and anonymous user pages. This is
+a bounded extension of the existing one-process runtime. Full Linux acceptance remains
 HOLD; a compiled image is not a guest qualification result.
 
 ## Dispatch and ordering
 
 `native_disk_init_usercopy_frame` receives the original raw160 frame, the legacy
-4096-byte buffer view and the existing81920-byte system context. Non-read/write
-syscalls and addresses in `[0x600000,0x601000)` delegate to the unchanged
+4096-byte buffer view and the existing81920-byte system context. Syscalls other
+than low-32-bit numbers 0, 1 and 5, and addresses in `[0x600000,0x601000)`,
+delegate to the unchanged
 `native_disk_init_vm_frame`. The existing VM caller and its contract-three
 metadata stay linked. The new caller uses the separately qualified
 `hepta.hia.program.userviews.v1` profile and `.hia.uabi` contract four.
@@ -42,6 +43,42 @@ terminal prefix inconsistent with the admitted plan publish `-EIO` without
 calling commit. Publication uses the retained adapter and changes only the
 returned raw RAX field, preserving the other original registers.
 
+### Fixed-size fstat output
+
+The fstat branch first invokes the unchanged ordinary `native_vfs_fstat`
+provider with read-only saved-request128, mutable staging4096 and read-only
+canonical-state9024 views. Only the private request's RSI is temporarily
+normalized to the staging window; it is restored before any error return or
+planner call. The original saved128 and ignored RDX remain unchanged. Metadata
+errors precede pointer planning and preserve the preceding stage and plan.
+
+Successful metadata generation writes exactly 144 stage bytes and preserves
+the remainder. The planner receives the original output address, direction
+to-user and count144, irrespective of RDX. The terminal must return exactly
+the planned prefix, at most144. A complete copy returns zero; a valid partial
+or zero copy preserves its written prefix and returns `-EFAULT`. An inconsistent
+terminal result, including a terminal error, becomes `-EIO`. Recognized planner
+errors retain the mapping described above. No VFS commit runs, the private
+copied-count word remains zero, and descriptors, OFDs and cursors are unchanged.
+
+This bounded policy copies the entire admitted prefix. Linux's general usercopy
+contract permits a shorter partial prefix; this implementation does not claim
+universal equivalence to every architecture's fault-recovery sequence. The
+separate ordinary-host observer in `tests/observe_owned_fstat_linux.py` records
+its actual kernel version, return values, complete before/after pages and cursor
+observations. It does not execute HIA or boot the pinned Linux source.
+
+The pinned Linux
+[fstat implementation](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/fs/stat.c)
+obtains metadata before output copying and returns `-EFAULT` for a nonzero
+copy residual. Its
+[usercopy contract](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/uaccess.h)
+requires the copied prefix and unchanged suffix described above. The preserved
+host evidence identifies Linux 6.18.64 x86-64 and passes 37 raw fstat calls,
+606,208 compared before/after bytes and 189 deliberately corrupted observation
+controls. These observations support the selected behavior without proving
+equivalence to all pinned-kernel configurations.
+
 ## Context and transport
 
 | Region | Offset | Bytes |
@@ -67,21 +104,21 @@ claimed.
 
 ## Build evidence boundaries
 
-The provider helper runs the unchanged ordinary gate24 on an eight-object,
-fourteen-record, six-relocation closed graph. The old VFS I/O owner and anonymous
+The provider helper runs the unchanged ordinary gate24 on a nine-object,
+fifteen-record, six-relocation closed graph. The old VFS I/O owner and anonymous
 ownership provider are shared only after complete object-byte equality. The
-final image therefore contains72 native objects: the original64, six new
+final image therefore contains73 native objects: the original64, seven new
 ordinary providers, one contract-four caller and one raw privileged terminal.
 
-The runtime layer reruns the original64-object verification, binds all eight
-added native texts and their thirteen declared call relocations, preserves both
+The runtime layer reruns the original64-object verification, binds all nine
+added native texts and their sixteen declared call relocations, preserves both
 metadata sections, seals every linker input, and compares all loaded native
 text in ELF64 and ELF32. Both privileged imports are separately signature-bound;
 no privileged metadata is promoted into the ordinary ABI. No unified mixed
 profile gate is claimed. The independently implemented guest campaign, rather
 than these build receipts, qualifies the bounded runtime paths.
 
-The [accepted checkpoint](../validation/owned-usercopy-runtime-20261212/README.md)
+The earlier 72-object [read/write checkpoint](../validation/owned-usercopy-runtime-20261212/README.md)
 passes four new PC/Q35 boots with 116 actual syscall returns and 26,090 copied
 bytes. It compares all initial and ever-allocated anonymous frames, canonical
 VFS state, original registers, private request/plan roots and unchanged disks.
@@ -89,12 +126,18 @@ Fifteen additional legacy boots pass 488 syscalls, including six expected
 process exits. All nineteen default-runtime boots use one image. The separate
 terminal campaign and host caller controls retain their own scopes and counts.
 
+The current 73-object [fstat checkpoint](../validation/owned-fstat-runtime-20261212/README.md)
+passes eighteen boots, 414 calls and 408 returns on one image, including six
+expected process exits. Focused fstat and read/write workloads copy 29,414 bytes;
+process and actual permission-fault regressions retain their separate counts.
+The earlier 72-object executions are not recounted in these totals.
+
 ## Caller controls
 
 `tests/test_disk_init_usercopy_frame.py` executes the actual compiled caller
-against instrumented, nonprivileged import doubles. The first complete run
-passes 117 caller invocations and 200 imported calls, comparing 10,082,592
-complete frame, legacy-buffer and composite-context bytes plus 44,928 canary
+against instrumented, nonprivileged import doubles. The current fstat extension
+passes 194 caller invocations and 320 imported calls, comparing 16,718,144
+complete frame, legacy-buffer and composite-context bytes plus 74,496 canary
 bytes. It checks exact call order, all six flattened argument words, retained
 register requests and full-width results. Zero admission skips planning,
 transport and commit; a valid zero prefix after positive admission still
@@ -102,6 +145,11 @@ reaches commit. Unexpected errors, inconsistent positive transfer results and
 an oversized plan cannot produce a successful commit. Legacy-window endpoints,
 low-32-bit syscall selection, invalid frames and stopped-process records are
 covered separately.
+
+Fstat controls also check metadata refusal before pointer planning, private RSI
+restoration after every metadata result, ignored RDX preservation, fixed-size
+planning, exact prefix validation, complete versus partial return semantics,
+unchanged stage tails and canonical state, and the absence of VFS commit calls.
 
 Every external import is a test double in this host campaign. No privileged
 copy terminal, VM owner or real VFS provider runs on the host. Complete caller

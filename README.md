@@ -31,16 +31,19 @@ permission changes retain their physical owners and contents. The supported
 protection subset is NONE, read-only and read/write, always non-executable.
 The ordinary frame also handles bounded pathname `stat`, `lstat` and
 [newfstatat](docs/native-disk-init-newfstatat.md), including empty-path queries
-through an existing descriptor. They share the resident metadata policy and
-fixed user window with `fstat`.
+through an existing descriptor. They share the resident metadata policy;
+pathname buffers still use the fixed user window.
 Sequential `read` and `write` now have an
 [owned-buffer frame route](docs/native-disk-init-usercopy-frame.md): an ordinary
 ownership planner and a separately bound native terminal transfer up to 4 KiB
 through the initial process pages or the bounded anonymous window, including
 two independently owned physical frames. The original fixed-window route
-remains available. Positional I/O and pathname/metadata buffers retain their
-previous limits; this does not provide arbitrary faultable usercopy.
-The [owned-buffer checkpoint](validation/owned-usercopy-runtime-20261212/README.md)
+remains available. `fstat` also uses owned pages for its 144-byte output: it
+obtains metadata before pointer planning, preserves descriptor cursors and
+returns `-EFAULT` after an admitted partial copy. Positional I/O and pathname
+buffers retain their previous limits; this does not provide arbitrary faultable usercopy.
+The current [fstat checkpoint](validation/owned-fstat-runtime-20261212/README.md) passes eighteen boots on one 73-object image: 414 actual syscalls, 408 returns and six expected process exits. It retains the prior owned read/write behavior and qualifies 144-byte fstat output, partial-copy errors and unchanged cursors.
+The earlier 72-object [owned-buffer checkpoint](validation/owned-usercopy-runtime-20261212/README.md)
 passes nineteen default-runtime boots with 604 actual syscalls and 598 returns,
 including six expected process exits. Its four new PC/Q35 workloads copy
 26,090 bytes through the owned-buffer path; separate terminal and host caller
@@ -143,9 +146,9 @@ publication and `LIDT`/`LTR` are removed. The shared GS descriptor is 32 bytes,
 preserving its SYSCALL prefix and adding IRQ callback/state words. The version-2
 descriptor request is 2,128 bytes with an 80-byte header; vector 32 uses the
 native IRQ target and its own TSS.RSP0 stack. The current composition has
-72 native objects. It retains all 64 previous objects and adds six unique
+73 native objects. It retains all 64 previous objects and adds seven unique
 ordinary usercopy providers, one privileged copy terminal and one composed
-owned-buffer caller. The added eight-object ordinary closure shares two
+owned-buffer caller. The added nine-object ordinary closure shares two
 providers only after complete object-byte equality and retains gate24.
 Twenty-five direct architecture call sites, every added native text byte and
 all declared runtime inputs are bound to both ELF encodings. The VM and

@@ -19,12 +19,13 @@ EXPORT='native_disk_init_usercopy_frame'
 EXPORTS={EXPORT:([7,7,7],3,30,0)}
 IMPORTS={
  'native_disk_init_vm_frame':([7,7,7],3,30,1),
- 'native_disk_init_usercopy_plan':([6,6,7],1,14,1),
+ 'native_disk_init_usercopy_plan':([6,6,7],1,14,2),
  'vfs_write_preflight':([6,7],1,10,1),
  'vfs_read_stage':([6,7,7],1,14,1),
  'native_vfs_write_commit':([7,7,7],1,14,1),
  'vfs_read_commit':([7,7,7],1,14,1),
- 'native_disk_init_usercopy':([6,6,7],1,30,1)}
+ 'native_vfs_fstat':([6,7,6],1,14,1),
+ 'native_disk_init_usercopy':([6,6,7],1,30,2)}
 REGIONS={
  'owners':dict(offset=0,bytes=65600),'stage':dict(offset=66016,bytes=4096),
  'vfs_state':dict(offset=70112,bytes=9024),'saved':dict(offset=79136,bytes=128),
@@ -71,6 +72,16 @@ def source_binding():
     assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(ordered,ordered[1:]))
     assert ordered[-1]['offset']+ordered[-1]['bytes']<=81920
     assert abi['sequential_syscalls']==[0,1] and abi['syscall_number_mask']==0xffffffff
+    assert abi['owned_metadata_syscalls']==[5]
+    assert abi['fstat']==dict(provider='native_vfs_fstat',saved_bytes=128,record_bytes=144,
+        provider_parameters=['readbuf','mutbuf','readbuf'],provider_result='u64',provider_effect_mask=14,
+        private_address_normalized_to=0x600000,private_address_offset=32,
+        private_address_restored_before_planner=True,original_saved_snapshot_unchanged=True,
+        original_count_ignored_and_preserved=True,canonical_state_readonly=True,
+        stage_prefix_offset=0,stage_tail_unchanged=True,metadata_errors_precede_copy=True,
+        direction=1,full_copy_result=0,partial_or_zero_copy_result=-14,
+        transfer_not_exact_planned_prefix_result=-5,planned_prefix_must_not_exceed=144,
+        private_copied_count_remains_zero=True,no_vfs_commit=True)
     assert abi['legacy_address_interval']==[0x600000,0x601000]
     assert abi['legacy_and_other_syscall_provider']=='native_disk_init_vm_frame'
     assert (abi['original_request_register_bytes'],abi['copied_prefix_offset'])==(128,128)
@@ -98,7 +109,7 @@ def source_binding():
         EXPORT.encode(),b'uc_frame_adapter_apply',b'uc_frame_snapshot'}
     wrapper=author.wrapper_body()
     assert abi['wrapper_sha256']==sha(wrapper) and source.endswith(wrapper)
-    for name in IMPORTS:assert wrapper.count(('"function":"'+name+'"').encode())==1,name
+    for name,row in IMPORTS.items():assert wrapper.count(('"function":"'+name+'"').encode())==row[3],name
     assert not any(token in source for token in (b'x86.',b'buffer.address',b'borrow.address'))
     return dict(source=identity(SOURCE),abi=identity(ABI),contract=abi,
                 original_adapter=identity(ADAPTER),inverse_adapter_byte_identical=True,
@@ -120,7 +131,7 @@ def compile_source(output,compiler):
     assert runs[0]==runs[1]
     path=output/'usercopy-frame.o';path.write_bytes(runs[0])
     observed=contract.inspect_object(runs[0],imports=IMPORTS,exports=EXPORTS)
-    assert len(observed['records'])==8 and len(observed['relocations'])==7
+    assert len(observed['records'])==9 and len(observed['relocations'])==10
     return dict(path=str(path),object_sha256=sha(runs[0]),source=identity(source_path),
         original_source=identity(SOURCE),source_sha256=sha(source),compiler=identity(compiler),
         empty_PATH_identical_compiles=2,contract=observed,text_bytes=observed['text_bytes'],
@@ -172,7 +183,7 @@ def verify(built):
         if name.endswith('.stdout'):assert Path(receipt['path']).read_bytes()==raw
     observed=contract.inspect_object(raw,imports=IMPORTS,exports=EXPORTS);assert observed==row['contract']
     assert (row['text_bytes'],row['text_sha256'])==(observed['text_bytes'],observed['text_sha256'])
-    assert len(observed['records'])==8 and len(observed['relocations'])==7
+    assert len(observed['records'])==9 and len(observed['relocations'])==10
     assert built['exports']==list(EXPORTS) and built['imports']==list(IMPORTS)
     assert not built['runtime_qualified'] and not built['native_prelink_gate']
     assert built['actual_privileged_calls']==built['guest_executions']==0

@@ -40,13 +40,13 @@ does not start an emulator or generate a user program.
 | PMM coordinator, six-page user-memory claim, multi-arena initializer and allocator | 4 | Separate existing gate24 admission; seven ABI records and three external relocations |
 | Anonymous mapping and shadow-table policies | 2 | Separate existing gate24 admission |
 | Anonymous PMM/book ownership reconciliation | 1 | Separate existing gate24 admission; read-only roots |
-| Unique ordinary owned-buffer I/O providers | 6 | Separate gate24 admission of eight objects, with two complete-object-identical shared providers |
+| Unique ordinary owned-buffer I/O and fstat providers | 7 | Separate gate24 admission of nine objects, with two complete-object-identical shared providers |
 | Privileged syscall, storage, descriptor, CR3, PIC, stop-report, timer/IRQ, loader-alias retirement, anonymous publication, page clearing and owned-page copying | 17 | Separate profiles and full native-text binding |
 | Composed VM transaction and syscall-frame owner | 1 | Exact VM-view metadata, ordinary-provider signatures, complete text and relocation binding |
-| Composed owned-buffer sequential I/O frame owner | 1 | Separate user-view metadata contract and exact ordinary/privileged import binding |
+| Composed owned-buffer sequential I/O and fstat frame owner | 1 | Separate user-view metadata contract and exact ordinary/privileged import binding |
 
 The six ordinary closures retain their existing native gate limits. The final build
-binds all 72 objects, relocation targets, complete native text and ELF64/ELF32
+binds all 73 objects, relocation targets, complete native text and ELF64/ELF32
 load bytes. Twenty-five external native call sites resolve to the declared
 exports. The composed VM caller retains the complete transaction body and
 incorporates the original frame adapter through private function renaming.
@@ -159,8 +159,10 @@ Sequential `read` and `write` now admit buffers in the initial process pages
 and this bounded anonymous window through an ownership planner and a native
 physical-copy terminal. An operation transfers at most 4,096 bytes and may
 span two independently owned frames. The legacy copy window retains its
-previous route. Positional I/O and pathname/metadata buffers still use their
-previous limits; see [the owned-buffer contract](native-disk-init-usercopy-frame.md).
+previous route. The fstat branch stages 144 bytes before planning and writes
+the admitted owned-page prefix, returning zero only after a full copy. It
+preserves the original request, descriptor state and OFD cursor. Positional I/O
+and pathname buffers still use their previous limits; see [the owned-buffer contract](native-disk-init-usercopy-frame.md).
 
 The low-memory root has an explicit trusted-loader precondition: the supplied
 metadata must be readable, stable and disjoint from the bootstrap image.

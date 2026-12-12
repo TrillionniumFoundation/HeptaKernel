@@ -6,37 +6,57 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-buffer I/O integration
+## Current owned-buffer I/O and fstat integration
 
-The default composition now contains 72 native objects. It retains the prior
-64 objects and adds six ordinary providers, a privileged physical-copy
-terminal and a composed sequential-I/O frame owner. The added ordinary
-closure passes the unchanged gate24; two shared providers are reused only
-after complete object-byte equality. The final-image verifier binds all
-165,721 added native text bytes and thirteen added external-call relocations
-in both executable encodings. The image ends at `0x3e0000`, leaving 126,976
-bytes before the DMA reservation.
+The default composition now contains 73 native objects. It retains the prior
+64 objects and adds seven ordinary providers, a privileged physical-copy
+terminal and a composed I/O and fstat frame owner. The added ordinary closure
+passes the unchanged gate24 with nine objects, fifteen records and six
+relocations; two shared providers are reused only after complete object-byte
+equality. The final-image verifier binds all 190,373 added native text bytes
+and sixteen added external-call relocations in both executable encodings.
+The image ends at `0x3e6000`, leaving 102,400 bytes before the DMA reservation.
+Relative to the earlier 72-object read/write image, 71 complete object byte
+identities and all ten compiler identities remain unchanged; only the caller
+changes and the existing fstat metadata provider is added.
 
 The [owned-buffer frame](native-disk-init-usercopy-frame.md) admits sequential
 `read`/`write` buffers in the original process pages and bounded anonymous
 window. It plans an owned prefix, checks every selected mapping before any
 data store, transfers at most 4 KiB across up to two physical frames, then
-calls the unchanged VFS commit provider. The prior resident window and other
-syscalls delegate to the original VM/frame owner. Its `.hia.vabi` contract 3
-remains distinct from the new `.hia.uabi` contract 4.
+calls the unchanged VFS commit provider. Fstat obtains metadata before pointer
+planning and copies its 144-byte record through the same owned-page transport.
+Full output returns zero; an admitted partial or zero output returns `-EFAULT`.
+It preserves the original saved registers, private RSI, ignored RDX, copied-count
+suffix and canonical VFS/descriptor/OFD state. It never calls VFS commit.
+The prior resident window and other syscalls delegate to the original VM/frame
+owner. Its `.hia.vabi` contract 3 remains distinct from `.hia.uabi` contract 4.
 
-The separate host caller controls pass 117 native invocations and 200
-instrumented imports, comparing 10,082,592 complete root bytes. They use
-nonprivileged doubles and do not qualify real transport or VFS execution.
-Standalone terminal and integrated default-runtime guest evidence are recorded
-separately in the [accepted checkpoint](../validation/owned-usercopy-runtime-20261212/README.md).
-Four new PC/Q35 boots pass 116 syscall returns and copy 26,090 bytes. Fifteen
-legacy boots add 488 syscalls, including six expected exits. The same image
-therefore passes nineteen default-runtime boots and 604 actual syscalls.
-Positional I/O and pathname/metadata buffers retain their earlier
-limits. General fault recovery, process creation, scheduling, SMP and every
-whole-Linux acceptance gate remain open. The older checkpoint sections below
-retain the scope and object counts of their original images.
+The extended host caller controls pass 194 native invocations and 320
+instrumented imports, comparing 16,718,144 complete root bytes and 74,496
+canary bytes. They use nonprivileged doubles and do not qualify real transport
+or VFS execution. The standalone ordinary Linux observer separately passes
+37 raw fstat calls on its recorded Linux 6.18.64 x86-64 host; it compares
+606,208 complete before/after bytes and rejects 189 corrupted observations.
+That is a host reference, not a boot of the pinned Linux source.
+
+The current [fstat checkpoint](../validation/owned-fstat-runtime-20261212/README.md)
+passes eighteen boots on this exact image: four focused fstat boots, four owned
+read/write boots, six legacy process boots and four actual permission-fault
+boots. They complete 414 syscalls and 408 returns; six exits do not return.
+Owned paths copy 29,414 bytes. Four expected CPL3 faults enter the native stop
+path; no supervisor usercopy fault occurs. No remote CI pass is claimed.
+
+The earlier 72-object [read/write checkpoint](../validation/owned-usercopy-runtime-20261212/README.md)
+retains four new PC/Q35 boots with 116 syscall returns and 26,090 copied bytes,
+plus fifteen legacy boots with 488 syscalls and six expected process exits.
+Those nineteen boots and 604 calls qualify that exact earlier image; they are
+not recounted as executions of the 73-object extension.
+
+Positional I/O and pathname buffers retain their earlier limits. General fault
+recovery, process creation, scheduling, SMP and every whole-Linux acceptance
+gate remain open. The older checkpoint sections below retain the scope and
+object counts of their original images.
 
 ## Native stop reporting in the default runtime
 

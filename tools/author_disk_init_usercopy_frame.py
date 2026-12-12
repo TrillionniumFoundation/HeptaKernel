@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Author the owned-buffer read/write frame coordinator as HIA source text."""
+"""Author owned-buffer read/write and fstat coordination as HIA source text."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -34,6 +34,7 @@ IMPORTS={
  'vfs_read_stage':('readbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'native_vfs_write_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'vfs_read_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
+ 'native_vfs_fstat':('readbuf,mutbuf,readbuf','u64','read,write,trap'),
  'native_disk_init_usercopy':('readbuf,readbuf,mutbuf','u64','privilege,read,write,trap')}
 PROVIDERS={
  'vfs_write_preflight':'src/x86_vfs_write_preflight.hepta',
@@ -41,7 +42,8 @@ PROVIDERS={
  'vfs_read_stage':'src/x86_vfs_read_stage.hepta',
  'native_vfs_write_commit':'src/x86_vfs_write_commit.hepta',
  'vfs_read_commit':'src/x86_vfs_read_commit.hepta',
- 'vfs_exec_io_syscalls':'src/x86_vfs_exec_io_syscalls.hepta'}
+ 'vfs_exec_io_syscalls':'src/x86_vfs_exec_io_syscalls.hepta',
+ 'native_vfs_fstat':'src/x86_vfs_fstat.hepta'}
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 
 class Text(BaseText):
@@ -89,7 +91,10 @@ def wrapper_body():
  sequential=t.op('bool','bool.or',reading,writing);address=t.read('sraw',80)
  legacy=t.op('bool','bool.and',t.op('bool','compare.ge',address,t.c(LEGACY_START,'u64')),t.op('bool','compare.lt',address,t.c(LEGACY_END,'u64')))
  owned=t.op('bool','bool.and',sequential,t.op('bool','bool.not',legacy))
- t.line('  branch '+owned+' process(sraw,scontext,'+reading+') legacy(sraw,suser,scontext)')
+ metadata=t.op('bool','bool.and',t.op('bool','compare.eq',nr,t.c(5,'u64')),t.op('bool','bool.not',legacy))
+ t.line('  branch '+owned+' process(sraw,scontext,'+reading+') stat_select(sraw,suser,scontext,'+metadata+')')
+ t.line('block stat_select(stat_raw:mutbuf,stat_user:mutbuf,stat_context:mutbuf,metadata:bool)')
+ t.line('  branch metadata stat_process(stat_raw,stat_context) legacy(stat_raw,stat_user,stat_context)')
  t.line('block legacy(lraw:mutbuf,luser:mutbuf,lcontext:mutbuf)')
  result=t.call('u32','native_disk_init_vm_frame','lraw','luser','lcontext');t.line('  ret('+result+')')
  t.line('block process(praw:mutbuf,pcontext:mutbuf,reading:bool)')
@@ -146,6 +151,43 @@ def wrapper_body():
   t.line('block '+label+'(craw:mutbuf,ccontext:mutbuf)')
   request=t.borrow('mutbuf','ccontext',REQUEST_AT,REQUEST_BYTES);stage=t.borrow('mutbuf','ccontext',STAGE_AT,STAGE_BYTES);state=t.borrow('mutbuf','ccontext',STATE_AT,STATE_BYTES)
   result=t.call('u64',provider,request,stage,state);t.end(request,stage,state);t.line('  jump result(craw,ccontext,'+result+')')
+ t.line('block stat_process(stat_raw:mutbuf,stat_context:mutbuf)')
+ checks=[t.op('bool','compare.eq',t.read('stat_context',PROCESS_AT+offset),t.c(0,'u64')) for offset in (0,8,16,24)]
+ valid=t.op('bool','bool.and',t.op('bool','bool.and',checks[0],checks[1]),t.op('bool','bool.and',checks[2],checks[3]))
+ t.line('  branch '+valid+' stat_initialize(stat_raw,stat_context) stopped()')
+ t.line('block stat_initialize(stat_raw:mutbuf,stat_context:mutbuf)')
+ zero=t.c(0,'u64');t.write('stat_context',ADAPTER_AT,zero);t.write('stat_context',ADAPTER_AT+8,zero)
+ status=t.call('u32','uc_frame_adapter_apply','stat_raw','stat_context');valid=t.op('bool','compare.eq',status,t.c(0,'u32'))
+ t.line('  branch '+valid+' stat_stage(stat_raw,stat_context) returned('+status+')')
+ t.line('block stat_stage(stat_raw:mutbuf,stat_context:mutbuf)')
+ t.call('u32','uc_frame_snapshot','stat_context')
+ address=t.read('stat_context',REQUEST_AT+32)
+ t.write('stat_context',REQUEST_AT+32,t.c(LEGACY_START,'u64'))
+ request=t.borrow('readbuf','stat_context',REQUEST_AT,128);stage=t.borrow('mutbuf','stat_context',STAGE_AT,STAGE_BYTES);state=t.borrow('readbuf','stat_context',STATE_AT,STATE_BYTES)
+ result=t.call('u64','native_vfs_fstat',request,stage,state);t.end(request,stage,state)
+ t.write('stat_context',REQUEST_AT+32,address)
+ valid=t.op('bool','compare.eq',result,t.c(0,'u64'))
+ t.line('  branch '+valid+' stat_plan_request(stat_raw,stat_context) result(stat_raw,stat_context,'+result+')')
+ t.line('block stat_plan_request(stat_raw:mutbuf,stat_context:mutbuf)')
+ address=t.read('stat_context',REQUEST_AT+32)
+ fields=[t.c(REQUEST_MAGIC,'u64'),t.c(1,'u64'),t.c(1,'u64'),address,t.c(144,'u64'),t.c(0,'u64'),t.c(0,'u64'),t.c(0,'u64')]
+ for offset,value in enumerate(fields):t.write('stat_context',PLAN_REQUEST_AT+offset*8,value)
+ t.line('  jump stat_plan(stat_raw,stat_context)')
+ t.line('block stat_plan(stat_raw:mutbuf,stat_context:mutbuf)')
+ request=t.borrow('readbuf','stat_context',PLAN_REQUEST_AT,PLAN_REQUEST_BYTES);owners=t.borrow('readbuf','stat_context',0,OWNER_BYTES);plan=t.borrow('mutbuf','stat_context',PLAN_AT,PLAN_BYTES)
+ result=t.call('u64','native_disk_init_usercopy_plan',request,owners,plan);t.end(request,owners,plan)
+ valid=t.op('bool','compare.eq',result,t.c(0,'u64'))
+ t.line('  branch '+valid+' stat_transfer(stat_raw,stat_context) plan_error(stat_raw,stat_context,'+result+')')
+ t.line('block stat_transfer(stat_raw:mutbuf,stat_context:mutbuf)')
+ plan=t.borrow('readbuf','stat_context',PLAN_AT,PLAN_BYTES);owners=t.borrow('readbuf','stat_context',0,OWNER_BYTES);stage=t.borrow('mutbuf','stat_context',STAGE_AT,STAGE_BYTES)
+ copied=t.call('u64','native_disk_init_usercopy',plan,owners,stage);t.end(plan,owners,stage)
+ planned=t.read('stat_context',PLAN_AT+40)
+ valid=t.op('bool','bool.and',t.op('bool','compare.eq',copied,planned),t.op('bool','compare.le',planned,t.c(144,'u64')))
+ t.line('  branch '+valid+' stat_copied(stat_raw,stat_context,'+copied+') result(stat_raw,stat_context,'+t.c((-5)&U64,'u64')+')')
+ t.line('block stat_copied(stat_raw:mutbuf,stat_context:mutbuf,copied:u64)')
+ complete=t.op('bool','compare.eq','copied',t.c(144,'u64'))
+ result=t.op('u64','select',complete,t.c(0,'u64'),t.c((-14)&U64,'u64'))
+ t.line('  jump result(stat_raw,stat_context,'+result+')')
  t.line('block result(result_raw:mutbuf,result_context:mutbuf,result:u64)')
  t.write('result_context',ADAPTER_AT,t.c(1,'u64'));t.write('result_context',ADAPTER_AT+8,'result')
  status=t.call('u32','uc_frame_adapter_apply','result_raw','result_context');t.line('  ret('+status+')')
@@ -177,6 +219,16 @@ def compose():
    private_function_renames=PRIVATE_NAMES,body_sha256=sha(adapter),body_unchanged_except_private_names=True),
   wrapper_sha256=sha(wrapper),providers={name:dict(source=path,source_sha256=sha((ROOT/path).read_bytes())) for name,path in PROVIDERS.items()},
   sequential_syscalls=[0,1],syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
+  owned_metadata_syscalls=[5],
+  fstat=dict(provider='native_vfs_fstat',saved_bytes=128,record_bytes=144,
+   provider_parameters=['readbuf','mutbuf','readbuf'],provider_result='u64',provider_effect_mask=14,
+   private_address_normalized_to=LEGACY_START,private_address_offset=32,
+   private_address_restored_before_planner=True,original_saved_snapshot_unchanged=True,
+   original_count_ignored_and_preserved=True,canonical_state_readonly=True,
+   stage_prefix_offset=0,stage_tail_unchanged=True,metadata_errors_precede_copy=True,
+   direction=1,full_copy_result=0,partial_or_zero_copy_result=-14,
+   transfer_not_exact_planned_prefix_result=-5,planned_prefix_must_not_exceed=144,
+   private_copied_count_remains_zero=True,no_vfs_commit=True),
   legacy_and_other_syscall_provider='native_disk_init_vm_frame',original_request_register_bytes=128,copied_prefix_offset=128,
   transfer='native_disk_init_usercopy',transfer_errno=[-22,-5,-16],unexpected_transfer_result=-5,
   planner_errno=[-22,-5,-14],unexpected_planner_result=-5,
@@ -187,7 +239,7 @@ def compose():
   full_original_frame_adapter_retained=True,physically_disjoint_stable_resident_roots_required=True,
   exclusive_single_bsp_without_mapping_changes_required=True,ordinary_providers_unchanged=True,
   native_prelink_gate=False,runtime_qualified=False,full_linux_acceptance='HOLD',
-  limits=['Sequential read/write only; positional and pathname calls retain their prior paths.',
+  limits=['Sequential read/write and fstat output only; positional and pathname calls retain their prior paths.',
    'The legacy fixed-address interval delegates the unchanged VM frame owner.',
    'Stable resident roots and authenticated process backing are required for the entire call.',
    'A source binding and native compilation do not qualify actual privileged transfers.'])
