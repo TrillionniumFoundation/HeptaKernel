@@ -11,6 +11,8 @@ on:
       - tests/**
       - tools/**
       - compatibility/hia-*-lock.json
+      - compatibility/linux-shmem-reference-lock.json
+      - validation/pinned-linux-shmem-reference-20261210/**
       - docs/native-linux-vfs-io.md
       - docs/native-linux-vfs-io-guest.md
   pull_request:
@@ -22,6 +24,8 @@ on:
       - tests/**
       - tools/**
       - compatibility/hia-*-lock.json
+      - compatibility/linux-shmem-reference-lock.json
+      - validation/pinned-linux-shmem-reference-20261210/**
       - docs/native-linux-vfs-io.md
       - docs/native-linux-vfs-io-guest.md
 permissions:
@@ -31,6 +35,10 @@ jobs:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
     timeout-minutes: 45
+    env:
+      HEPTAKERNEL_LINUX_REFERENCE_BUILD: ${{ github.workspace }}/build/pinned-linux-shmem
+      HEPTAKERNEL_LINUX_REFERENCE_QEMU: /usr/bin/qemu-system-x86_64
+      HEPTAKERNEL_LINUX_REFERENCE_QEMU_BINARY: /usr/bin/qemu-system-x86_64
     steps:
       - name: Install native host build tools
         run: |
@@ -63,6 +71,9 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Validate the retained four-level Linux reference
+        run: |
+          python3 -I -S -B tools/prepare_linux_shmem_reference.py --output build/pinned-linux-shmem
       - name: Reproduce the original Core and kernel producer locks
         run: |
           python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
@@ -81,7 +92,9 @@ jobs:
         if: always()
         with:
           name: native-linux-vfs-io-${{ github.sha }}
+          include-hidden-files: true
           path: |
+            build/pinned-linux-shmem/
             build/native-linux-vfs-io-host/
             build/native-linux-vfs-io-guest/
             build/link-views-compiler/report.json

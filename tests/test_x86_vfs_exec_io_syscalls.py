@@ -23,6 +23,7 @@ import test_x86_vfs_io_syscalls as prior
 from test_pmm_multi_arena import compile_hia,text_bytes
 from vfs_exec_io_syscall_support import SOURCE,EXEC,binding,bodies,exact,original_pin_source,original_graph_source
 import vfs_io_syscall_support as io_binding
+import linux_io_matrix_reference as linux_matrix
 from test_x86_vfs_fcntl_syscalls import raw_syscall
 
 BASE,HIGH,U64,PAGE=prior.BASE,prior.HIGH,prior.U64,prior.PAGE
@@ -345,6 +346,9 @@ def linux_order_child(shared):
         cursor,count=span
         cases.append(dict(group='inclusive-numeric-end-before-cursor-overflow',nr=nr,
           append=append,cursor=cursor,address=address,count=count,mode=3,badfd=False))
+    if linux_matrix.configured():
+        linux_order_vm(fn, shared, cases, historical_count)
+        return
     rows=[]
     for index,case in enumerate(cases):
         # The signed-limit cases need shmem's full loff_t seek range.  An
@@ -391,6 +395,55 @@ def linux_order_child(shared):
       scope='fixed four-level numerical range and signed shared-cursor error precedence; not general faultable copying'),sort_keys=True))
 
 
+def linux_order_vm(fn, shared, cases, historical_count):
+    """Keep the original native matrix; compare both pinned Linux boards."""
+    inputs, expected = [], []
+    for case in cases:
+        model = layout(mode=case['mode'], append=case['append'], cursor=case['cursor'])
+        before = state_of(model)
+        backing = bytes(model.inodes[0][2][:model.inodes[0][1]])
+        logical = U64 if case['badfd'] else 0
+        request = saved(case['nr'], logical, case['address'], case['count'])
+        native, user, after = invoke(fn, request, PAGE, before)
+        assert native <= 0 and (user, after) == (PAGE, before)
+        expected.append((request, native, before, backing))
+        inputs.append(dict(nr=case['nr'], mode=case['mode'], append=case['append'],
+                           cursor=case['cursor'], logical_fd=logical, address=case['address'],
+                           count=case['count'], offset=0,
+                           mapped_offset=0 if case['address'] == BASE else U64, backing=backing))
+    path = Path(shared).resolve().parent / 'linux-error-order-vm'
+    reference = linux_matrix.collect(inputs, PAGE, path)
+    rows = []
+    for index, (case, (request, native, before, backing)) in enumerate(zip(cases, expected)):
+        observations = {}
+        for board in reference['boards']:
+            actual = board['rows'][index]
+            assert actual['result'] == native, (board['board'], index, case, native, actual['result'])
+            assert linux_matrix.user_bytes(actual, PAGE) == PAGE
+            assert bytes.fromhex(actual['file_hex']) == backing and actual['file_size'] == len(backing)
+            assert actual['cursor'] == actual['alias_cursor'] == case['cursor']
+            assert actual['flags'] & (os.O_ACCMODE | os.O_APPEND) == (case['mode'] - 1) | case['append']
+            observations[board['board']] = actual['result']
+        rows.append(dict(case, origin='historical-audit' if index < historical_count else 'new-boundary',
+                         request_hex=request.hex(), hia_result=native, linux_result=native,
+                         linux_board_results=observations, state_before_sha256=sha(before),
+                         state_after_sha256=sha(before), user_before_sha256=sha(PAGE), user_after_sha256=sha(PAGE),
+                         raw_linux_user_sha256=sha(PAGE), backing_sha256=sha(backing),
+                         linux_access_mode=case['mode'] - 1, linux_append=bool(case['append']),
+                         shared_cursor_after=case['cursor'], pin32_unchanged=True))
+    print(json.dumps(dict(status='PASS', linux_release=reference['boards'][0]['environment']['kernel']['release'],
+                         linux_backing='memfd-shmem', linux_reference_backend='pinned-linux-vm',
+                         linux_reference_report=str(path / 'report.json'),
+                         linux_reference_report_sha256=sha((path / 'report.json').read_bytes()),
+                         linux_reference_boards=[board['board'] for board in reference['boards']],
+                         descriptor_access_and_append_verified=True, actual_native_calls=len(rows),
+                         actual_linux_io_calls=reference['actual_linux_io_calls'], differential_mismatches=0,
+                         historical_audit_cases=historical_count, new_inclusive_end_cases=len(rows)-historical_count,
+                         rows=rows, complete_before_after_hashes=True,
+                         all_file_user_state_and_cursor_bytes_unchanged=True,
+                         scope='fixed four-level numerical range and signed shared-cursor error precedence; not general faultable copying'), sort_keys=True))
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--compiler',type=Path);ap.add_argument('--kernel-compiler-dir',type=Path)
     ap.add_argument('--output',type=Path);ap.add_argument('--guard-worker',type=Path);ap.add_argument('--linux-child',type=Path)
@@ -404,6 +457,7 @@ def main():
         assert sha(path.read_bytes())==json.loads((ROOT/'compatibility'/lock).read_bytes())['compiler_sha256']
     paths={SOURCE,EXEC,io_binding.SOURCE,io_binding.OWNER,io_binding.ROUTE,io_binding.ADMIT,io_binding.LIFECYCLE,compiler,kernel,
       ROOT/'compatibility/hia-toolchain-lock.json',ROOT/'compatibility/hia-kernel-toolchain-lock.json',ROOT/'tests/audit_vfs_io_error_order.py'}
+    paths.update(linux_matrix.source_paths())
     paths.update(Path(m.__file__).resolve()for m in tuple(sys.modules.values())if getattr(m,'__file__',None)and Path(m.__file__).resolve().is_relative_to(ROOT))
     frozen={str(p):sha(p.read_bytes())for p in sorted(paths)}
     for path in paths:
@@ -440,7 +494,8 @@ def main():
         for name,command in(('guards',[sys.executable,'-I','-S','-B',__file__,'--guard-worker',str(out/'exec-io.so')]),
             ('linux_reference',[sys.executable,'-I','-S','-B',__file__,'--linux-child',str(out/'exec-io.so')]),
             ('linux_error_order',[sys.executable,'-I','-S','-B',__file__,'--linux-order-child',str(out/'exec-io.so')])):
-            result=subprocess.run(command,capture_output=True,text=True,timeout=60)
+            timeout=240 if name=='linux_error_order' and linux_matrix.configured() else 60
+            result=subprocess.run(command,capture_output=True,text=True,timeout=timeout)
             (out/(name+'.stdout')).write_text(result.stdout);(out/(name+'.stderr')).write_text(result.stderr)
             assert result.returncode==0,(name,result.returncode,result.stderr);report[name]=json.loads(result.stdout)
         for name,(changed,q,state)in mutations(source).items():

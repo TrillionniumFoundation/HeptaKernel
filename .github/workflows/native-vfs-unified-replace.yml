@@ -11,6 +11,7 @@ on:
       - tools/**
       - arch/x86_64/**
       - compatibility/**
+      - validation/pinned-linux-shmem-reference-20261210/**
       - docs/native-hia-static-disjoint-views.md
       - docs/native-vfs-unified-replace.md
   pull_request:
@@ -22,6 +23,7 @@ on:
       - tools/**
       - arch/x86_64/**
       - compatibility/**
+      - validation/pinned-linux-shmem-reference-20261210/**
       - docs/native-hia-static-disjoint-views.md
       - docs/native-vfs-unified-replace.md
 permissions:
@@ -31,6 +33,10 @@ jobs:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
     timeout-minutes: 30
+    env:
+      HEPTAKERNEL_LINUX_REFERENCE_BUILD: ${{ github.workspace }}/build/pinned-linux-shmem
+      HEPTAKERNEL_LINUX_REFERENCE_QEMU: /usr/bin/qemu-system-x86_64
+      HEPTAKERNEL_LINUX_REFERENCE_QEMU_BINARY: /usr/bin/qemu-system-x86_64
     steps:
       - name: Install the qualified emulator and firmware packages
         run: |
@@ -63,6 +69,9 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Validate the retained four-level Linux reference
+        run: |
+          python3 -I -S -B tools/prepare_linux_shmem_reference.py --output build/pinned-linux-shmem
       - name: Reproduce the Core, kernel and raw SYSCALL compiler locks
         run: |
           python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
@@ -84,7 +93,9 @@ jobs:
         if: always()
         with:
           name: native-vfs-unified-replace-${{ github.sha }}
+          include-hidden-files: true
           path: |
+            build/pinned-linux-shmem/
             build/native-vfs-unified-replace-guest/
             build/core-compiler/bootstrap-report.json
             build/kernel-compiler/kernel-bootstrap-report.json

@@ -79,7 +79,9 @@ the supplied ELF on the host.
 
 ## Workflow coverage and remaining scope
 
-`native-vfs-unified-router.yml` and `native-linux-vfs-preadv2.yml` explicitly
+`native-vfs-unified-router.yml`, `native-linux-vfs-preadv2.yml`,
+`native-vfs-exec-io-syscalls.yml`, `native-vfs-exec-pio-syscalls.yml`,
+`native-linux-vfs-io.yml` and `native-vfs-unified-replace.yml` explicitly
 select this backend and validate the retained build before running comparisons.
 They retain the reference build, including its `.config`, with their runtime
 artifacts. No existing test step, expected result or compiled control is removed.
@@ -90,12 +92,13 @@ close-range, descriptor-query and legacy-open guests that call the common
 canonical wrapper. The separate status-flags wrapper selects the same backend
 while preserving its additional status-flag assertions.
 
-Standalone host matrices, including
-[`test_x86_vfs_exec_pio_syscalls.py`](../tests/test_x86_vfs_exec_pio_syscalls.py),
-continue to use their own host comparison paths. Their host-profile mismatch
-is a separate unresolved integration task. Selecting this backend also does
-not establish that every workflow has completed successfully on GitHub; local
-campaign results and actual remote workflow conclusions are separate evidence.
+The [scalar matrix integration](native-linux-reference-matrices.md) separately
+selects the same pinned VM for the complete positional matrix and sequential
+error-order cases. It preserves every original native result and byte/state
+assertion. Ordinary mapped-buffer sequential comparisons continue to use their
+existing development-host path. Selecting this backend does not establish that
+every workflow has completed successfully on GitHub; local campaign results
+and actual remote workflow conclusions are separate evidence.
 
 Each aggregate reference report records both board report paths and hashes.
 Each board report retains the actual kernel/tool identities, complete prefix

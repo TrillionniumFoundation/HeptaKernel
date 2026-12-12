@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 import test_guest_open_pio_native as positional
 import test_x86_vfs_exec_io_syscalls as pin_io
 import vfs_io_syscall_support as io_binding
+import linux_io_matrix_reference as linux_matrix
 from test_pmm_multi_arena import compile_hia, text_bytes
 from test_x86_vfs_fcntl_syscalls import raw_syscall
 from vfs_exec_io_syscall_support import original_graph_source, original_pin_source
@@ -286,6 +287,9 @@ def guards(fn):
 
 def linux_child(shared):
     assert sys.platform == 'linux' and os.uname().machine == 'x86_64'
+    if linux_matrix.configured():
+        linux_vm_child(shared)
+        return
     fn, raw, rows = load(shared), raw_syscall(), []
     with tempfile.TemporaryDirectory(prefix='hepta-native-pio-') as directory:
         path = Path(directory) / 'file'
@@ -353,6 +357,69 @@ def linux_child(shared):
         bounded_capacity_and_whole_window_policies_not_claimed_as_linux=True), sort_keys=True))
 
 
+def linux_vm_child(shared):
+    """Run every original positional matrix input against both pinned boards."""
+    cases, descriptions = [], []
+    for mode, nr, append, cursor, count, offset, variant in itertools.product(
+            (1, 2, 3), (17, 18), (0, 1024), (0, 5), (0, 1, 4),
+            (0, 2, 8, MAX_OFFSET, U64), ('plain', 'high', 'bad')):
+        logical = 0 if variant == 'plain' else HIGH if variant == 'high' else U64
+        cases.append(dict(nr=nr, mode=mode, append=append, cursor=cursor, logical_fd=logical,
+                          address=0 if count == 0 else BASE + 17, count=count, offset=offset,
+                          mapped_offset=U64 if count == 0 else 17, backing=b'abcdef'))
+        descriptions.append(dict(mode=mode, nr=nr, append=append, cursor=cursor, count=count,
+                                 offset=offset, fd_variant=variant))
+    ordinary = len(cases)
+    crossed_ranges = ((0, 0), (0, MAX_OFFSET), (0, U64),
+        (1, 0), (1, MAX_OFFSET), (1, U64), (2, MAX_OFFSET - 1),
+        (4096, 0), (4096, MAX_OFFSET), (4096, U64))
+    for nr, mode, invalid_fd, address, pair in itertools.product(
+            (17, 18), (1, 2, 3), (False, True),
+            (0, USER_PTR_MAX - 4096, USER_PTR_MAX - 4095, USER_PTR_MAX - 1,
+             USER_PTR_MAX, USER_PTR_MAX + 1, (1 << 47) - 1, 1 << 47, U64 - 2), crossed_ranges):
+        count, offset = pair
+        cases.append(dict(nr=nr, mode=mode, append=0, cursor=0, logical_fd=U64 if invalid_fd else 0,
+                          address=address, count=count, offset=offset, mapped_offset=U64, backing=b'abcdef'))
+        descriptions.append(dict(kind='crossed-address-position-errors', nr=nr, mode=mode,
+                                 invalid_fd=invalid_fd, address=address, count=count, offset=offset))
+    assert ordinary == 1080 and len(cases) == 2160
+    fn, expected = load(shared), []
+    for index, case in enumerate(cases):
+        model = layout(case['mode'], case['append'], case['cursor'])
+        model.inodes[0][2] = bytearray(b'abcdef' + bytes(4090))
+        before = state_of(model)
+        request = saved(case['nr'], case['logical_fd'], case['address'], case['count'], case['offset'])
+        result, user, state = invoke(fn, request, PAGE, before)
+        assert state[:768] == before[:768] and state[8992:] == before[8992:]
+        if index >= ordinary:
+            assert result <= 0 and user == PAGE and state == before
+        size = get(state, 776)
+        expected.append((result, user, state[784:784 + size]))
+    path = Path(shared).resolve().parent / 'linux-positional-matrix-vm'
+    reference = linux_matrix.collect(cases, PAGE, path)
+    rows = []
+    for index, (case, description, (result, user, file_bytes)) in enumerate(zip(cases, descriptions, expected)):
+        board_results = {}
+        for board in reference['boards']:
+            actual = board['rows'][index]
+            assert actual['result'] == result, (board['board'], index, description, actual['result'], result)
+            assert linux_matrix.user_bytes(actual, PAGE) == user
+            assert actual['file_size'] == len(file_bytes) and bytes.fromhex(actual['file_hex']) == file_bytes
+            assert actual['cursor'] == actual['alias_cursor'] == case['cursor']
+            assert actual['flags'] & (os.O_ACCMODE | os.O_APPEND) == (case['mode'] - 1) | case['append']
+            board_results[board['board']] = actual['result']
+        rows.append(dict(description, result=result, linux_board_results=board_results,
+                         shared_alias_cursor_unchanged=True, file_sha256=sha(file_bytes), user_sha256=sha(user)))
+    print(json.dumps(dict(status='PASS', linux_release=reference['boards'][0]['environment']['kernel']['release'],
+                         matching_raw_pio_calls=len(rows), actual_linux_pio_calls=reference['actual_linux_io_calls'],
+                         linux_reference_backend='pinned-linux-vm',
+                         linux_reference_boards=[board['board'] for board in reference['boards']],
+                         linux_reference_report=str(path / 'report.json'),
+                         linux_reference_report_sha256=sha((path / 'report.json').read_bytes()),
+                         rows=rows, inactive_pin_only=True, whole_page_and_file_observed=True,
+                         bounded_capacity_and_whole_window_policies_not_claimed_as_linux=True), sort_keys=True))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler', type=Path)
@@ -383,6 +450,7 @@ def main():
         'pram': ((ROOT / 'src/vfs_ram_file_pwrite.hepta').read_bytes(), compiler, 'f0', 6),
     }
     paths = {SOURCE, ADMIT, compiler, kernel}
+    paths.update(linux_matrix.source_paths())
     paths.update(ROOT / name for name in ('src/x86_vfs_exec_io_syscalls.hepta', 'src/x86_vfs_io_syscalls.hepta',
         'src/vfs_exec_image.hepta', 'src/vfs_open_owner.hepta', 'src/vfs_ram_file_pwrite.hepta',
         'src/x86_vfs_lifecycle_syscalls.hepta', 'src/vfs_fd_route.hepta', 'src/x86_guest_io_admit.hepta',
@@ -426,7 +494,8 @@ def main():
         print('native positional owner, complete state and independent model comparison PASS', flush=True)
         for name, option in (('guards', '--guard-worker'), ('linux_reference', '--linux-child')):
             command = [sys.executable, '-I', '-S', '-B', __file__, option, str(out / 'exec-pio.so')]
-            result = subprocess.run(command, capture_output=True, text=True, timeout=90)
+            timeout = 240 if name == 'linux_reference' and linux_matrix.configured() else 90
+            result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
             (out / (name + '.stdout')).write_text(result.stdout)
             (out / (name + '.stderr')).write_text(result.stderr)
             assert result.returncode == 0, (name, result.returncode, result.stderr)

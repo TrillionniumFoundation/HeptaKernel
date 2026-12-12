@@ -17,8 +17,9 @@ contains the strict kernel build and the unfiltered two-board campaign.
 This is **Linux reference infrastructure**. It gives no HIA target execution,
 Linux-compatibility completion or legacy regression credit by itself. The
 [explicit canonical VFS integration](native-vfs-pinned-linux-reference.md)
-separately selects this VM for its original executable comparisons. Standalone
-host matrices retain their existing paths and unresolved host-profile mismatch.
+separately selects this VM for its original executable comparisons. The
+[scalar matrix integration](native-linux-reference-matrices.md) also runs the
+original positional and sequential error-order cases under this fixed profile.
 Full Linux acceptance remains **HOLD**.
 
 ## Separate source and configuration identity

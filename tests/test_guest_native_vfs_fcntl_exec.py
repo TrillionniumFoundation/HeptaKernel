@@ -19,6 +19,7 @@ import guest_file_exec_scenario as original
 import native_guest_entry as entry
 import test_guest_native_vfs_fcntl_syscalls as guest
 import vfs_fcntl_exec_scenario as scenario
+import linux_vfs_exec_reference
 from linux_exec_reference import shmem_exec_files
 from build_guest_open import compile_object,run,sha,symbols,text_section
 from test_x86_vfs_fcntl_syscalls import raw_syscall
@@ -56,7 +57,8 @@ def frozen():
     names.update(src for src,_,_ in builder.SUBJECTS)
     names.update(('src/vfs_exec_image.hepta','tests/guest_file_exec_program.S',
         'tests/vfs_fcntl_exec_scenario.py','tests/test_guest_native_vfs_fcntl_exec.py',
-        'tests/linux_exec_reference.py'))
+        'tests/linux_exec_reference.py','tests/linux_vfs_exec_reference.py'))
+    names.update(str(path.relative_to(ROOT)) for path in linux_vfs_exec_reference.reference.source_paths())
     return {name:sha((ROOT/name).read_bytes())for name in sorted(names)}
 
 
@@ -206,6 +208,10 @@ def observe(args,out,case,record,board,payload):
 
 
 def linux_reference(image,path):
+    if linux_vfs_exec_reference.configured():
+        return linux_vfs_exec_reference.linux_reference(image,path,
+            prefix_rows=scenario.prefix(image),model_factory=original.Model,
+            advance=scenario.advance,final_beta=b'UVGOEXEC')
     assert sys.platform=='linux'and os.uname().machine=='x86_64';raw=raw_syscall()
     with shmem_exec_files(image,'hepta-fcntl-exec-')as(root,backing):
         read,write=os.pipe();report_fd=raw(72,write,1030,64);assert report_fd>=64;os.close(write)
