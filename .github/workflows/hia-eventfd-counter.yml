@@ -1,0 +1,52 @@
+name: Native bounded eventfd counter (HOLD)
+on:
+  pull_request:
+    paths:
+      - 'src/eventfd_counter.hepta'
+      - 'tests/test_eventfd_counter.py'
+      - '.github/workflows/hia-eventfd-counter.yml'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  eventfd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Locked compiler and native eventfd differential
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          mkdir -p build
+          git rev-parse HEAD > build/eventfd-commit.txt
+          python3 -I -S -B tests/test_eventfd_counter.py .toolchain/compiler/native-compiler build/eventfd-a
+          python3 -I -S -B tests/test_eventfd_counter.py .toolchain/compiler/native-compiler build/eventfd-b
+          cmp build/eventfd-a/report.json build/eventfd-b/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eventfd-counter-${{ github.sha }}
+          path: |
+            build/eventfd-a/report.json
+            build/eventfd-b/report.json
+            build/eventfd-commit.txt
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
