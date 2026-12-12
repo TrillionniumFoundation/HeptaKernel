@@ -35,10 +35,13 @@ def package_owner(path):
     # Debian's merged-/usr database can retain either spelling. Capture only
     # a real package-owned file and record the resolved source separately.
     for query in dict.fromkeys((str(path),str(path.resolve()))):
-        result=subprocess.run(['dpkg-query','-S',query],capture_output=True,text=True,timeout=30)
+        result=subprocess.run(['dpkg-query','-S',query],capture_output=True,text=True,
+                              env={**os.environ,'LC_ALL':'C'},timeout=30)
         if result.returncode:continue
         owners=[]
         for line in result.stdout.splitlines():
+            # Merged-/usr diversion annotations are not package ownership rows.
+            if line.startswith(('diversion by ','local diversion ')):continue
             owner,separator,filename=line.rpartition(': ')
             if separator and filename==query:
                 owners.extend(value.strip() for value in owner.split(','))
@@ -83,8 +86,10 @@ loader=root/manifest['loader']
 libraries=':'.join(str(root/name) for name in manifest['library_directories'])
 environment={key:value for key,value in os.environ.items() if not key.startswith('LD_')}
 environment['QEMU_MODULE_DIR']=str(root/manifest['module_directory'])
-arguments=[str(loader),'--inhibit-cache','--library-path',libraries,str(binary),
-           '-L',str(root/manifest['firmware_directory']),*sys.argv[1:]]
+arguments=[str(loader),'--inhibit-cache','--library-path',libraries,str(binary)]
+for name in manifest['firmware_directories']:
+    arguments.extend(('-L',str(root/name)))
+arguments.extend(sys.argv[1:])
 os.execve(loader,arguments,environment)
 '''
 
@@ -127,8 +132,11 @@ def archive(output,binary):
     interpreters=re.findall(r'\[Requesting program interpreter: ([^\]]+)\]',header)
     assert len(interpreters)==1
     loader=Path(interpreters[0]);capture(loader)
-    for required in ('usr/share/qemu/bios-256k.bin','usr/share/qemu/vgabios-stdvga.bin'):
+    for required in ('usr/share/seabios/bios-256k.bin','usr/share/seabios/vgabios-stdvga.bin',
+                     'usr/share/qemu/efi-e1000.rom','usr/share/qemu/efi-e1000e.rom'):
         assert required in files,('required firmware missing',required)
+    firmware_dirs=[name for name in ('usr/share/qemu','usr/share/seabios','usr/share/ipxe',
+                    'usr/lib/ipxe/qemu','usr/lib/ipxe') if (root/name).is_dir()]
     version=command(str(binary),'--version');assert '10.0.13' in version
     package_versions={name:command('dpkg-query','-W','-f=${binary:Package}\t${Version}\n',name).strip()
                       for name in sorted(owners)}
@@ -136,16 +144,26 @@ def archive(output,binary):
     manifest=dict(schema='heptakernel.qualified-qemu-runtime.v1',status='CAPTURED',
         qemu_sha256=QEMU_SHA256,binary=binary.relative_to('/').as_posix(),
         loader=loader.relative_to('/').as_posix(),library_directories=sorted(library_dirs),
-        module_directory=module_dirs.pop().relative_to('/').as_posix(),firmware_directory='usr/share/qemu',
+        module_directory=module_dirs.pop().relative_to('/').as_posix(),firmware_directories=firmware_dirs,
         version=version,packages=package_versions,files=[files[name] for name in sorted(files)],
         dependency_observations=dependency_logs,elf_program_headers=header,
         wrapper_sha256=sha(wrapper.read_bytes()),builder_sha256=sha(Path(__file__).read_bytes()),
         package_owned_sources_only=True,original_symlinks_captured_as_regular_file_bytes=True,
         downloads=False,system_files_modified=False,guest_executions=0)
     (root/'manifest.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
-    # Exercise the portable loader and firmware/module path setup on the
-    # capture host. This is a version command, not a guest qualification.
+    # Version and paused machine initialization exercise the captured loader,
+    # libraries, modules, BIOS, VGA BIOS and iPXE ROMs; no guest code runs.
     portable=command(str(wrapper),'--version');assert portable==version
+    initializations=[]
+    for machine,nic in (('pc','e1000'),('q35','e1000e')):
+        arguments=[str(wrapper),'-machine',machine+',accel=tcg','-m','64M','-display','none',
+                   '-serial','none','-monitor','stdio','-S','-nic','none',
+                   '-device',nic+',romfile=efi-'+nic+'.rom']
+        observed=subprocess.run(arguments,input='quit\n',capture_output=True,text=True,
+                                env={**os.environ,'LC_ALL':'C'},timeout=30)
+        assert observed.returncode==0,(machine,observed.stdout,observed.stderr)
+        initializations.append(dict(machine=machine,arguments=arguments,returncode=observed.returncode,
+            stdout=observed.stdout,stderr=observed.stderr,cpu_paused=True,guest_executions=0))
     for path,item in originals.items():
         raw=Path(path).read_bytes();assert len(raw)==item['bytes'] and sha(raw)==item['sha256']
     destination=output/'qualified-qemu-runtime.tar.gz'
@@ -154,6 +172,7 @@ def archive(output,binary):
     receipt=dict(status='PASS',archive=destination.name,bytes=destination.stat().st_size,
         sha256=sha(destination.read_bytes()),manifest_sha256=sha((root/'manifest.json').read_bytes()),
         files=len(files),module_files=len(modules),portable_version_matches=True,
+        portable_machine_initializations=initializations,
         original_sources_reread=True,qemu_sha256=QEMU_SHA256,guest_executions=0)
     (output/'receipt.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
     print(json.dumps(receipt,sort_keys=True))
