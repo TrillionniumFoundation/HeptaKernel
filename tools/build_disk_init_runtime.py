@@ -15,7 +15,7 @@ LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir')
-CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','paging','snapshot','load','layout','parser','pages','stack','user_context','gs','setup','enter','bridge')}
+CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','paging','paging_reload','snapshot','load','layout','parser','pages','stack','user_context','gs','setup','enter','bridge')}
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
@@ -33,7 +33,7 @@ ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'
  ('descriptor_request',2112,'readonly'),('descriptor_state',16,'mutable'),('elf_pages_state',16,'mutable'),
  ('gdt_ptr',10,'readonly'),('idt_ptr',10,'readonly'),('activation_state',32,'mutable'),
  ('user_context_request',64,'readonly'),('user_context_state',16,'mutable'),
- ('paging_request',64,'readonly'),('paging_receipt',32,'mutable'))
+ ('paging_request',64,'readonly'),('paging_receipt',32,'mutable'),('paging_reload_state',16,'mutable'))
 
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
@@ -117,7 +117,7 @@ def call_binding(linked,boot,symbols):
     return rows
 
 def paging_binding(linked,boot,symbols):
-    """Bind physical arguments, readonly request and immediate CR3 reload.
+    """Bind physical arguments, readonly request and native CR3 reload.
 
     The native owner writes ordinary bytes only. This architecture boundary is
     qualified for the exclusive bootstrap, before devices or user execution.
@@ -138,21 +138,35 @@ def paging_binding(linked,boot,symbols):
     guard=(b'\x89\xc0\x48\x89\x05'+struct.pack('<i',symbols['runtime_state']+31*8-(returned+9))+
            b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+17)))
     assert returned+len(guard)==reload_site
-    reload_bytes=b'\x0f\x20\xd8\x0f\x22\xd8'
-    assert symbols['paging_cr3_reload_return']==reload_site+len(reload_bytes)
+    reload_count=b'\x48\xff\x05'+struct.pack('<i',symbols['paging_reload_state']-(reload_site+7))
+    reload_arguments=symbols['paging_reload_arguments_site']
+    assert reload_site+len(reload_count)==reload_arguments
+    reload_args=(b'\x48\x8d\x3d'+struct.pack('<i',symbols['pml4']-(reload_arguments+7))+
+                 b'\x48\x8d\x35'+struct.pack('<i',symbols['pml4']-(reload_arguments+14))+
+                 b'\xba'+struct.pack('<I',32))
+    assert reload_arguments+len(reload_args)==symbols['paging_reload_call_site']
+    reload_return=symbols['paging_reload_call_return']
+    reload_guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['paging_reload_state']+8-(reload_return+7))+
+                  b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(reload_return+16)))
+    assert symbols['paging_cr3_reload_return']==reload_return+len(reload_guard)
     for path in (linked,boot):
         parsed=elf(Path(path).read_bytes())
         for section_name,address,wanted in (
                 ('.rodata',symbols['paging_request'],request),
                 ('.text',argument_site,bytes(arguments)),
-                ('.text',returned,guard),('.text',reload_site,reload_bytes)):
+                ('.text',returned,guard),('.text',reload_site,reload_count),
+                ('.text',reload_arguments,reload_args),('.text',reload_return,reload_guard)):
             section=parsed['sections'][section_name];offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,section_name,address)
     return dict(request_sha256=sha(request),request_words=list(struct.unpack('<8Q',request)),
                 argument_site=argument_site,argument_bytes_hex=arguments.hex(),
                 status_guard_site=returned,status_guard_bytes_hex=guard.hex(),
                 cr3_reload_site=reload_site,cr3_reload_return=symbols['paging_cr3_reload_return'],
-                cr3_reload_bytes_hex=reload_bytes.hex(),reload_required_before_alias_use=True,
+                cr3_reload_count_bytes_hex=reload_count.hex(),cr3_reload_argument_bytes_hex=reload_args.hex(),
+                cr3_reload_status_guard_bytes_hex=reload_guard.hex(),cr3_reload_result_bits=64,
+                cr3_reload_native_export=native.EXPORTS['paging_reload'],cr3_reload_owned_by_hia=True,
+                cr3_reload_expected=symbols['pml4'],cr3_reload_candidate=symbols['pml4'],
+                cr3_reload_physical_bits=32,reload_required_before_alias_use=True,
                 readonly_request_matches_actual_physical_roots=True,
                 atomic_live_mapping_update_claimed=False,smp_tlb_shootdown_claimed=False)
 
@@ -310,15 +324,16 @@ def build(output,args):
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
-      closed_ordinary_graphs=[32,8],unified_47_object_gate_claimed=False,
+      closed_ordinary_graphs=[32,8],unified_mixed_profile_gate_claimed=False,
       fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
       descriptor_table_construction_owned_by_hia=True,descriptor_activation_in_assembly=False,
       descriptor_activation_owned_by_hia=True,user_context_owned_by_hia=True,
       initial_gs_and_frame_publication_in_assembly=False,
       elf_page_coordination_owned_by_hia=True,assembly_plan_fill_calls=0,
       page_table_policy_owned_by_hia=True,late_user_mapping_installation_in_assembly=False,
+      late_cr3_reload_owned_by_hia=True,late_cr3_reload_in_assembly=False,
       native_at_phdr_and_stack_request=True,native_entry_and_stack_receipt_used=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=47,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=48,
       pending_device_resources_retained_forever_on_fail_stop=True,
       preconditions=['trusted readable low Multiboot info/map metadata, disjoint from bootstrap PT_LOAD; native E820 admits separate extra metadata window before reading it',
         'bootloader has loaded the complete ELF image and established exclusive ownership of its PT_LOAD extent',
@@ -350,7 +365,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==47 and len(calls)==17
+        assert len(built['object_paths'])==48 and len(calls)==18
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
                       native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),

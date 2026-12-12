@@ -3,9 +3,9 @@
 """Build a closed native boot-memory graph beside the frozen disk-init graph.
 
 The 32-object disk/VFS graph and eight-object boot graph are independently
-admitted by existing native gates. Seven privilege terminals are separately
+admitted by existing native gates. Eight privilege terminals are separately
 bound. The frame adapter now lives inside the ordinary native frame bridge.
-Final linking binds all 47 objects; it claims no unified mixed-profile gate.
+Final linking binds all 48 objects; it claims no unified mixed-profile gate.
 """
 from __future__ import annotations
 import json
@@ -554,7 +554,7 @@ def verify_memory(built):
 def build(output,args):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-runtime-native-build.v1',status='FAIL',output=str(output),
-        runtime_qualified=False,unified_47_object_gate_claimed=False,mixed_profile_prelink_claimed=False)
+        runtime_qualified=False,unified_mixed_profile_gate_claimed=False,mixed_profile_prelink_claimed=False)
     try:
         original=baseline.build(output/'disk-exec',args)
         activation=activation_owner.build(output/'activation',args,original)
@@ -574,7 +574,7 @@ def build(output,args):
             zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
             if path!=adapter_path]
         selected.extend(zip(activation['object_paths'],activation['object_sha256'],strict=True))
-        assert len(selected)==7
+        assert len(selected)==8
         paths=pages['graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
         hashes=pages['graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
         report.update(source_inputs=sources,exports=EXPORTS,
@@ -583,7 +583,7 @@ def build(output,args):
             compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
             standalone=standalone,activation=activation,ordinary_graph=pages['graph'],boot_graph=boot['graph'],frame_bridge=frame,boot_policy=boot,init_stack=stack,init_pages=pages,
             abi=memory['abi'],object_paths=paths,object_sha256=hashes,
-            ordinary_object_count=32,boot_object_count=8,standalone_object_count=7,linked_object_count=47,
+            ordinary_object_count=32,boot_object_count=8,standalone_object_count=8,linked_object_count=48,
             assembly_frame_adapter_calls=0,frame_sequence_owned_by_hia=True,
             closed_graphs=dict(disk_vfs=_closure(pages['graph']['object_paths']),boot_memory=boot['closure']),
             default_init_argc=1,default_init_argv0='/bin/init',default_stack_receipt_bytes=192)
@@ -613,19 +613,19 @@ def verify_build(built):
         zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
         if path!=original['standalone']['adapter']['path']]
     selected.extend(zip(activation['object_paths'],activation['object_sha256'],strict=True))
-    assert len(selected)==7
+    assert len(selected)==8
     assert built['object_paths']==built['ordinary_graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
     assert built['object_sha256']==built['ordinary_graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
-    assert len(set(built['object_paths']))==47
+    assert len(set(built['object_paths']))==48
     assert built['exports']==EXPORTS and built['abi']==load_abi()
     assert built['standalone']=={**{name:row for name,row in original['standalone'].items() if name!='adapter'},**activation['standalone']}
-    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,8,7,47)
+    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,8,8,48)
     assert built['assembly_frame_adapter_calls']==0 and built['frame_sequence_owned_by_hia']
     closures=built['closed_graphs'];left=_closure(built['ordinary_graph']['object_paths']);right=boot['closure']
     assert closures==dict(disk_vfs=left,boot_memory=right)
     assert not set(left['exports'])&set(right['exports'])
     assert not set(left['imports'])&set(right['exports']) and not set(right['imports'])&set(left['exports'])
-    assert not built['unified_47_object_gate_claimed'] and not built['mixed_profile_prelink_claimed']
+    assert not built['unified_mixed_profile_gate_claimed'] and not built['mixed_profile_prelink_claimed']
 
 
 # Preserve all native-text, relocation, sealing and ELF load checks. The
@@ -707,7 +707,7 @@ def linked_binding(built, linked, image):
     assert max(row['address']+row['memory_bytes'] for row in final['segments'] if row['type']==1)<=top
     return dict(images=results, all_native_text_bytes_bound=True,
                 kernel_reserved_interval=[0x100000,top],
-                independently_admitted_boot_objects=8,unified_47_object_gate_claimed=False,
+                independently_admitted_boot_objects=8,unified_mixed_profile_gate_claimed=False,
                 allocated_sections_identical=True, loaded_bytes_checked=True,
                 ordinary_prelink_object_count=len(built['ordinary_graph']['object_paths']), separately_bound_privilege_objects=len(built['standalone']),
                 mixed_profile_prelink_claimed=False)

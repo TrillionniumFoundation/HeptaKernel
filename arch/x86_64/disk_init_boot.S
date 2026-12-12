@@ -158,8 +158,19 @@ paging_call_return:
     testl %eax,%eax
     jne fatal_status
 paging_cr3_reload_site:
-    movq %cr3,%rax
-    movq %rax,%cr3
+    /* The fixed bootstrap owns the exact root below4MiB without PCID or
+     * no-flush flags. The qualified native owner checks IF and live CR3. */
+    incq paging_reload_state(%rip)
+paging_reload_arguments_site:
+    leaq pml4(%rip),%rdi
+    leaq pml4(%rip),%rsi
+    movl $32,%edx
+paging_reload_call_site:
+    call native_disk_init_cr3_reload
+paging_reload_call_return:
+    movq %rax,paging_reload_state+8(%rip)
+    testq %rax,%rax
+    jne fatal_status
 paging_cr3_reload_return:
     /* Only the admitted boot owns these aliases and fixed device resources. */
     movl $CTX,%edi
@@ -640,6 +651,7 @@ elf_page_work_end:
 .endif
 .balign 16
 paging_receipt: .skip 32
+paging_reload_state: .skip 16
 descriptor_state: .skip 16
 elf_pages_state: .skip 16
 activation_state: .skip 32

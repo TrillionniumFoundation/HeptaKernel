@@ -3,7 +3,8 @@
     "IDTR base equals linked idt and limit equals4095",
     "GDTR base equals linked gdt and limit equals71",
     "TR selector equals0x20, cached base equals linked tss and cached limit equals103",
-    "in-memory TSS descriptor is busy0x8b and all other descriptor bytes match their published values"
+    "in-memory TSS descriptor is busy0x8b and all other descriptor bytes match their published values",
+    "native CR3 owner returns success with the exact same pml4 root active before devices and user aliases are used"
   ],
   "caller_preconditions": [
     "CPL0 and IF=0 on one BSP",
@@ -12,8 +13,27 @@
     "the current GDTR names the actual linked GDT with the admitted available TSS descriptor at selector0x20",
     "current TR is zero before first TSS activation",
     "early descriptor construction and activation remain exclusive against NMI, exception and other actors",
-    "native status is checked before proceeding to memory/device initialization"
+    "native status is checked before proceeding to memory/device initialization",
+    "native page-table publication succeeded before CR3 reload",
+    "current CR3 exactly equals linked pml4; no PCID, no-flush or cache-control flags",
+    "active native code and stack remain in the unaffected supervisor identity mapping below4MiB",
+    "all actors exclude changed aliases until the same-root CR3 reload succeeds; its full-u64 status is checked before device initialization"
   ],
+  "cr3": {
+    "expected_and_candidate": "actual linked pml4",
+    "pcid_or_noflush_flags": false,
+    "physical_bits": 32,
+    "root_alignment": 4096,
+    "root_exclusive_maximum": 4194304,
+    "same_root_reload": true,
+    "smp_shootdown": false,
+    "status": {
+      "interrupts_enabled": 16,
+      "invalid_argument": 6,
+      "stale_root": 9,
+      "success": 0
+    }
+  },
   "entries": {
     "idt_activate": {
       "argument": "descriptor:u64",
@@ -23,6 +43,15 @@
       "result": "u64",
       "source": "src/x86_idt_activate.hepta",
       "source_sha256": "ccb63ef7fa13fd1425fa30f748ce4017b916543ad325ad314a7568f2c54ea3a1"
+    },
+    "paging_reload": {
+      "argument": "expected:u64,candidate:u64,phys_bits:u64",
+      "linked_export": "native_disk_init_cr3_reload",
+      "native_export": "f0",
+      "public_symbol_rename_only": true,
+      "result": "u64",
+      "source": "src/x86_cr3_switch.hepta",
+      "source_sha256": "66d170eb094b5ebac550c5aac8e37032c5debdf224b8b0eeff51a41d2864127b"
     },
     "tss_activate": {
       "argument": "selector:u16",

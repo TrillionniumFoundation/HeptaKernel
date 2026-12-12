@@ -54,8 +54,9 @@ The [native paging owner](docs/native-disk-init-user-paging.md) also publishes
 the fixed init address space after memory admission. It validates all 3,072
 bootstrap entries before changing twelve entries, including code/data/stack
 permissions and the copy aliases. The boot graph remains inside
-the unchanged gate24. Assembly retains the early supervisor identity map and
-the immediate CR3 reload; this bounded publication does not implement general
+the unchanged gate24. Assembly retains the early supervisor identity map.
+The [late CR3 reload](docs/native-disk-init-cr3-reload.md) now calls the native
+HIA root owner; this bounded publication does not implement general
 virtual memory or an atomic live mapping update.
 
 Default boot now also uses [native descriptor construction](docs/native-disk-init-descriptor-tables.md)
@@ -68,17 +69,17 @@ That owner validates a 64-byte physical request and the original 88-byte ELF
 and stack records before publishing the complete 176-byte GS descriptor and
 user frame. [Native descriptor activation](docs/native-disk-init-activation.md)
 reuses the unchanged HIA IDTR and task-register owners; inline assembly GS/frame
-publication and `LIDT`/`LTR` are removed. The current image has 47 native objects:
-32 ordinary, eight boot and seven separately bound privileged objects, with
-seventeen external assembly call sites.
+publication and `LIDT`/`LTR` are removed. The current image has 48 native objects:
+32 ordinary, eight boot and eight separately bound privileged objects, with
+eighteen external assembly call sites.
 
 The earlier [44-object checkpoint](validation/native-disk-init-boot-owners-20261211/README.md)
 passed 30 PC/Q35 boots over writable and read-only media, including 766 actual
 syscalls and 760 returns. Those retained results compare complete descriptor
 roots, page-coordination state and loaded program bytes for that exact image;
 they do not substitute for the new context and activation integration tests.
-Architecture mode entry, the early supervisor identity map, immediate CR3
-reload, trap transport and callback coordination still contain assembly.
+Architecture mode entry, the early supervisor identity map, trap transport
+and callback coordination still contain assembly.
 Full Linux acceptance remains **HOLD**.
 
 ## Implemented

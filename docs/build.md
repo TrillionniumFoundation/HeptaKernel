@@ -136,9 +136,9 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 47 native objects: the unchanged-capacity
-32-object ordinary graph, an eight-object boot graph under gate24, and seven
-separately bound privileged objects. Seventeen external assembly call sites
+The current composition binds 48 native objects: the unchanged-capacity
+32-object ordinary graph, an eight-object boot graph under gate24, and eight
+separately bound privileged objects. Eighteen external assembly call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
 [IDTR/TR activation owners](native-disk-init-activation.md) reuse their
@@ -221,7 +221,9 @@ bootstrap admission, twelve-entry publication and refusals, with separate
 page walks and observer mutation controls. `DISK_INIT_USER_PAGING_TEST_OUTPUT`
 selects a fresh evidence directory. The runtime and process guest campaigns
 separately inspect all table entries, request and receipt bytes, CR3 and the
-user program after the architecture caller reloads CR3.
+user program after the caller invokes native HIA to reload CR3.
+`make test-native-cr3-reload` independently tests cached-translation refresh
+and native refusals on PC/Q35; `NATIVE_CR3_RELOAD_TEST_OUTPUT` selects its output.
 
 `make test-native-disk-init-descriptors test-native-disk-init-elf-pages`
 executes the descriptor constructor and ELF page coordinator from the actual

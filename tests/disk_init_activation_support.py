@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind unchanged native IDTR/TR owners for the default disk-init runtime.
+"""Bind native IDTR/TR/CR3 owners for the default disk-init runtime.
 
 This helper only compiles, renames ELF symbols, seals and compares bytes.
 It never calls the privileged terminal functions on the host. The final
@@ -23,6 +23,8 @@ ABI = ROOT / 'compatibility/disk-init-activation-abi.json'
 ENTRIES = {
     'idt_activate': ('src/x86_idt_activate.hepta', 'native_disk_init_idt_activate', 'descriptor:u64'),
     'tss_activate': ('src/x86_tss_activate.hepta', 'native_disk_init_tss_activate', 'selector:u16'),
+    'paging_reload': ('src/x86_cr3_switch.hepta', 'native_disk_init_cr3_reload',
+                      'expected:u64,candidate:u64,phys_bits:u64'),
 }
 EXPORTS = {name: row[1] for name, row in ENTRIES.items()}
 PROFILE = b'hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf\nexports(f0)\n'
@@ -48,6 +50,13 @@ def source_binding():
     assert (abi['tss']['descriptor_type_before'], abi['tss']['descriptor_type_after_in_gdt']) == (0x89, 0x8b)
     assert abi['tss']['status'] == dict(success=0, invalid_selector=6, already_active=9,
                                       interrupts_enabled=16)
+    assert abi['cr3']['status'] == dict(success=0, invalid_argument=6, stale_root=9,
+                                      interrupts_enabled=16)
+    assert abi['cr3']['physical_bits'] == 32 and abi['cr3']['same_root_reload']
+    assert abi['cr3']['expected_and_candidate'] == 'actual linked pml4'
+    assert abi['cr3']['root_alignment'] == 4096
+    assert abi['cr3']['root_exclusive_maximum'] == 0x400000
+    assert not abi['cr3']['pcid_or_noflush_flags'] and not abi['cr3']['smp_shootdown']
     assert not abi['privileged_success_executed_on_host']
     assert not abi['mixed_profile_prelink_claimed'] and abi['full_linux_acceptance'] == 'HOLD'
     sources = {}
@@ -65,7 +74,7 @@ def source_binding():
 
 
 def build(output, args, original):
-    """Return two separately bound terminal rows using the existing lock.
+    """Return separately bound terminal rows using the existing lock.
 
     ``original`` is the existing disk-exec build report providing validated
     ``compiler_identities``, ``tools`` and ``toolchains`` dictionaries.
@@ -114,7 +123,7 @@ def build(output, args, original):
                         immutable_memfd_readback_verified=True,
                         lifetime='this verification scope; final linker must seal its full collection')
         report.update(object_paths=list(map(str, paths)), object_sha256=hashes,
-                      standalone_object_count=2, sealed_snapshot=seal)
+                      standalone_object_count=len(ENTRIES), sealed_snapshot=seal)
         report['artifacts'] = {str(path.relative_to(output)): identity(path)
                                for path in sorted(output.rglob('*')) if path.is_file()}
         verify(report, original)
@@ -165,7 +174,7 @@ def verify(built, original):
         assert not row['runtime_qualified']
     assert built['object_paths'] == [built['standalone'][name]['path'] for name in ENTRIES]
     assert built['object_sha256'] == [built['standalone'][name]['object_sha256'] for name in ENTRIES]
-    assert built['standalone_object_count'] == 2
+    assert built['standalone_object_count'] == len(ENTRIES)
     with standalone.sealed_objects(built['object_paths'], built['object_sha256']) as snapshot:
         assert built['sealed_snapshot']['object_sha256'] == snapshot['sha256']
         assert built['sealed_snapshot']['seal_mask'] == snapshot['seals']

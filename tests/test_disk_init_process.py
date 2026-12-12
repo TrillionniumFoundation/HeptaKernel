@@ -149,6 +149,7 @@ def observe(output,built,fixture,machine):
     mapping,paging=support.observe_paging(get,symbols,built['physical_binding'],True,machine['cpu'])
     descriptors=support.observe_descriptors(get,symbols,True)
     activation=support.observe_activation(get,symbols,machine['cpu'])
+    reload=support.observe_cr3_reload(get,symbols,True,machine['cpu'])
     user_context=support.observe_user_context(get,symbols,program,True)
     elf_pages=support.observe_elf_pages(get,program,True)
     boot=Path(built['executable']['image']['path']).read_bytes();parsed=support.elf(boot)
@@ -196,7 +197,7 @@ def observe(output,built,fixture,machine):
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
                 page_tables=mapping,native_user_paging=paging,memory_admission=handoff,
-                descriptor_tables=descriptors,native_descriptor_activation=activation,
+                descriptor_tables=descriptors,native_descriptor_activation=activation,native_cr3_reload=reload,
                 native_user_context=user_context,native_elf_pages=elf_pages)
 
 

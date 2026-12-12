@@ -12,6 +12,22 @@ DISK_INIT_USER_PAGING_TEST_OUTPUT ?= build/disk-init-user-paging-host
 DISK_INIT_DESCRIPTOR_TEST_OUTPUT ?= build/disk-init-descriptor-host
 DISK_INIT_ELF_PAGES_TEST_OUTPUT ?= build/disk-init-elf-pages-host
 DISK_INIT_USER_CONTEXT_TEST_OUTPUT ?= build/disk-init-user-context-host
+NATIVE_CR3_RELOAD_TEST_OUTPUT ?= build/native-cr3-reload
+DISK_INIT_CR3_REFUSAL_TEST_OUTPUT ?= build/disk-init-cr3-refusal
+
+.PHONY: test-disk-init-cr3-refusal
+test-disk-init-cr3-refusal: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_cr3_refusal.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_CR3_REFUSAL_TEST_OUTPUT)"
+
+.PHONY: test-native-cr3-reload
+test-native-cr3-reload:
+	$(PYTHON) -B tests/test_x86_cr3_reload.py \
+	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(NATIVE_CR3_RELOAD_TEST_OUTPUT)"
 
 .PHONY: disk-init-runtime test-disk-init-runtime test-disk-init-runtime-cache
 .PHONY: test-native-vfs-frame-bridge

@@ -31,11 +31,11 @@ does not start an emulator or generate a user program.
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
 | Multiboot/E820/resource, ELF-layout, user-page, descriptor and user-context publication | 8 | Existing gate24 with eight actual objects; complete closed graph |
-| Privileged syscall, storage and descriptor-activation terminals | 7 | Separate profile and full native-text binding |
+| Privileged syscall, storage, descriptor and CR3 terminals | 8 | Separate profile and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 47 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Seventeen assembly call sites resolve to the declared native exports.
+all 48 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Eighteen assembly call sites resolve to the declared native exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
 second gate24 admission adds the independent ELF-layout, user-paging,
@@ -79,7 +79,7 @@ After memory admission, the [native user-paging owner](native-disk-init-user-pag
 checks every entry of the six-page bootstrap table slab and publishes twelve
 entries for the fixed code, data, stack and copy aliases. Its readonly request
 is bound to the actual linked physical roots. The architecture caller checks
-the returned status and immediately reloads CR3; the build verifies the actual
+the returned status and calls the [native CR3 owner](native-disk-init-cr3-reload.md); the build verifies the actual
 argument, status-guard and reload instruction bytes in both executable images.
 Only then does it initialize the first-use 256-byte driver context and begin
 device I/O. Failed memory admission leaves all user tables empty.
@@ -251,7 +251,7 @@ stop while preserving ownership of resources already admitted. A missing
 diagnostic, early crash, timeout or absent observation is not a passing boot.
 
 Architecture assembly still handles the initial 32-bit handoff, mode switch,
-early supervisor identity map, immediate CR3 reload, trap transport, callback
+early supervisor identity map, trap transport, callback
 coordination and call marshalling. Descriptor construction and activation,
 ELF-page coordination, fixed ELF-layout admission, initial-stack request
 construction, initial GS/frame publication and late user page-table

@@ -6,6 +6,16 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native CR3 reload in the default runtime
+
+The late default-boot CR3 refresh now uses the unchanged HIA root owner,
+with exact same-root arguments and a full-width status guard before device
+writes. The current composition has 48 native objects: 32 ordinary, eight
+boot and eight separately bound privileged objects, with eighteen external
+assembly call sites. Both native prelink capacities remain unchanged.
+See the [contract and qualification](native-disk-init-cr3-reload.md). General
+VM, SMP shootdown and every whole-Linux obligation remain open.
+
 ## Native initial user context and descriptor activation
 
 The current default runtime moves GS callback-descriptor and initial-frame
@@ -20,12 +30,12 @@ obligation distinct from numerical bounds checks.
 Default IDTR/TR activation now calls the unchanged HIA bodies in
 `src/x86_idt_activate.hepta` and `src/x86_tss_activate.hepta`; see the
 [activation contract](native-disk-init-activation.md). Inline assembly
-GS/frame publication and `LIDT`/`LTR` are removed. The current composition has
-47 native objects: 32 ordinary, eight boot and seven standalone privileged
-objects, with seventeen external assembly call sites. The ordinary and boot
+GS/frame publication and `LIDT`/`LTR` were removed at this checkpoint. That
+47-object composition comprised 32 ordinary, eight boot and seven standalone
+privileged objects, with seventeen external assembly call sites. The ordinary and boot
 graphs retain their existing gate32/gate24 limits. Early mode transitions,
 the supervisor identity map, immediate CR3 reload, trap transport and callback
-coordination still contain assembly.
+coordination still contained assembly at this checkpoint.
 
 The actual eight-object boot graph passes 1,031 user-context native calls,
 five protected-memory calls and two detected incorrect compiled controls.

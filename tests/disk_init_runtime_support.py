@@ -485,6 +485,26 @@ def observe_paging(get,symbols,binding,admitted,cpu):
         actual_cr3=cpu['cr3'],expected_cr3=symbols['pml4'],exact_cr3_compared=True)
 
 
+def observe_cr3_reload(get,symbols,admitted,cpu):
+    """Check the native-call result separately from page publication.
+
+    The final root alone cannot prove a same-root write happened. Complete
+    native text/call binding and the separate stale-translation guest fixture
+    qualify that operation; this observer checks the actual runtime boundary.
+    """
+    state=get('paging_reload_state',16)
+    compare(state,words(int(admitted),0),'native CR3 reload invocation and full-u64 status')
+    assert cpu['cr3']==symbols['pml4'],('native reload active root',cpu['cr3'],symbols['pml4'])
+    calls,status=struct.unpack('<2Q',state)
+    return dict(status='PASS',native_calls=calls,native_status=status,
+                state_bytes_compared=16,state_sha256=sha(state),
+                expected_root=symbols['pml4'],candidate_root=symbols['pml4'],
+                actual_root=cpu['cr3'],physical_bits=32,same_root=True,
+                call_suppressed_on_memory_refusal=not admitted,
+                runtime_cr3_write_instruction_count_measured=False,
+                general_mapping_update_or_smp_claimed=False)
+
+
 def compare(actual,expected,label):
     assert actual==expected,(label,len(actual),len(expected),next((i for i,(a,b) in enumerate(zip(actual,expected)) if a!=b),None))
 
@@ -631,6 +651,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     compare(get('fill_status',40),bytes(40),'five native fill results')
     compare(get('user_second',4096),bytes(4096),'untouched adjacent user copy page')
     mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'])
+    reload=observe_cr3_reload(get,symbols,admitted,machine['cpu'])
     descriptors=observe_descriptors(get,symbols,positive)
     activation=observe_activation(get,symbols,machine['cpu'])
     user_context=observe_user_context(get,symbols,program,positive,
@@ -757,6 +778,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         complete_runtime_state_bytes_compared=256,complete_native_elf_envelope_bytes_compared=ELF_MAX+40,
         complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,native_user_paging=paging,
         descriptor_tables=descriptors,native_descriptor_activation=activation,native_user_context=user_context,
+        native_cr3_reload=reload,
         native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,
         fault_record_empty=True,native_syscall_call_limit=False,runtime_completion_oracle=False,
