@@ -50,6 +50,14 @@ copying metadata. Six process boots cover 54 fstat requests among 150 actual
 syscalls, with all 4,320 successful stat bytes independently compared. This
 does not establish mounted-filesystem metadata or general faultable usercopy.
 
+The [native paging owner](docs/native-disk-init-user-paging.md) also publishes
+the fixed init address space after memory admission. It validates all 3,072
+bootstrap entries before changing twelve entries, including code/data/stack
+permissions and the copy aliases. The six-object boot graph remains inside
+the unchanged gate24. Assembly retains the early supervisor identity map and
+the immediate CR3 reload; this bounded publication does not implement general
+virtual memory or an atomic live mapping update.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

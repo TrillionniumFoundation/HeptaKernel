@@ -119,7 +119,7 @@ def observe(output,built,fixture,machine):
     diagnostic[23]=symbols['syscall_top']-224
     diagnostic[24]=diagnostic[25]=symbols['syscall_top']-160
     diagnostic[26]=5;diagnostic[27]=wanted['status'];diagnostic[28]=wanted['number']
-    diagnostic[29]=symbols['boot_top']
+    diagnostic[29]=symbols['boot_top'];diagnostic[30]=1
     compare(get('runtime_state',256),words(*diagnostic),'complete terminal diagnostics')
     compare(get('frame_bridge_context',13712),wanted['context'],'complete process/VFS context')
     compare(get('process_state',32),words(1,wanted['status'],wanted['number'],0),'terminal record')
@@ -146,7 +146,7 @@ def observe(output,built,fixture,machine):
     compare(get('user_stack',4096),stack,'complete user stack retained')
     compare(get('stack_request',40),words(support.STACK,program['entry'],support.CODE+64,56,2),'native stack request')
     compare(get('stack_receipt',16),words(support.USER_RSP,192),'native stack receipt')
-    mapping=support.page_tables(get('pml4',24576),symbols,built['physical_binding'],True)
+    mapping,paging=support.observe_paging(get,symbols,built['physical_binding'],True,machine['cpu'])
     support.observe_descriptors(get,symbols,True)
     boot=Path(built['executable']['image']['path']).read_bytes();parsed=support.elf(boot)
     for segment in parsed['segments']:
@@ -192,7 +192,7 @@ def observe(output,built,fixture,machine):
                 fstat_preserved_fd_ofd_inode_and_cursor_state=True,
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
-                page_tables=mapping,memory_admission=handoff)
+                page_tables=mapping,native_user_paging=paging,memory_admission=handoff)
 
 
 def main():

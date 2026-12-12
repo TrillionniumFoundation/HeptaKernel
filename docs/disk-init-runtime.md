@@ -30,16 +30,18 @@ does not start an emulator or generate a user program.
 | Component | Native objects | Admission and binding |
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
-| Multiboot/E820/resource and fixed ELF-layout admission | 5 | Existing gate24 with five actual objects; complete closed graph |
+| Multiboot/E820/resource, fixed ELF-layout and user-page publication | 6 | Existing gate24 with six actual objects; complete closed graph |
 | Privileged syscall and storage terminals | 5 | Separate profile and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 42 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Thirteen assembly call sites resolve to the declared native exports.
+all 43 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Fourteen assembly call sites resolve to the declared native exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
-second gate24 admission adds the independent ELF-layout owner without changing
-any memory object. There is no new unified or general mixed-profile admission gate.
+second gate24 admission adds the independent ELF-layout and user-paging owners
+without changing any memory object. The six-object graph has nine ABI records
+and three external relocations. There is no new unified or general
+mixed-profile admission gate.
 
 The build report says `BUILT`, with `runtime_qualified: false`. Only a
 separate guest campaign can qualify execution. Repeating the Make target
@@ -67,8 +69,21 @@ See [the memory-admission contract](native-disk-boot-memory.md).
 | Driver context and boundary pages | `[0x4ff000, 0x501000)` |
 | Disk snapshot and boundary pages | `[0x7ff000, 0xc01000)` |
 
-Only after successful admission does the bootstrap initialize the first-use
-256-byte driver context, install the user-copy alias and begin device I/O.
+After memory admission, the [native user-paging owner](native-disk-init-user-paging.md)
+checks every entry of the six-page bootstrap table slab and publishes twelve
+entries for the fixed code, data, stack and copy aliases. Its readonly request
+is bound to the actual linked physical roots. The architecture caller checks
+the returned status and immediately reloads CR3; the build verifies the actual
+argument, status-guard and reload instruction bytes in both executable images.
+Only then does it initialize the first-use 256-byte driver context and begin
+device I/O. Failed memory admission leaves all user tables empty.
+
+Publication uses byte stores at this exclusive boot boundary. No actor may
+access the affected low or high aliases during publication or before the CR3
+reload completes. Active code, stacks, request, receipt and table storage use
+unaffected identity mappings below 4 MiB. Device actors and the user program
+have not started; the diagnostic trap path uses those same unaffected kernel
+roots. This does not qualify atomic live mapping updates or SMP shootdown.
 It never starts the old 4–8 MiB foundation allocator exercise. Every fixed
 region remains reserved for the lifetime of this one-processor runtime. On
 storage failure it retains the context and pending DMA resources and stops
@@ -118,7 +133,8 @@ metadata entry and stack receipt. The [native fixed-layout owner](native-disk-in
 binds the returned metadata to the same immutable ELF, checks the fixed
 placement and the complete file-backed program-header table, then constructs
 the entire stack request including virtual `AT_PHDR`. The bootstrap supplies
-buffer addresses and retains page-table installation. This policy excludes dynamic linking and
+buffer addresses; native HIA selects and publishes the user page-table entries.
+This policy excludes dynamic linking and
 arbitrary segment placement; booting init is separate from `execve`.
 
 ## Persistent syscall path
@@ -176,8 +192,9 @@ stop while preserving ownership of resources already admitted. A missing
 diagnostic, early crash, timeout or absent observation is not a passing boot.
 
 Architecture assembly still handles the initial 32-bit handoff, mode switch,
-descriptor/page-table setup, fixed page publication and call marshalling.
-Fixed ELF-layout admission and initial-stack request construction are now HIA. The
+descriptor setup, early supervisor identity map, CR3 reload, fixed page-copy
+coordination and call marshalling. Fixed ELF-layout admission, initial-stack
+request construction and late user page-table publication are now HIA. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI
 behavior. A usable disk-init build target does not close those broader gates.

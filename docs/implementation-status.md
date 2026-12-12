@@ -6,6 +6,34 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 11 HIA publication of the default init address space
+
+The [native paging owner](native-disk-init-user-paging.md) now replaces the
+assembly policy that installed fixed code, data, stack and copy mappings.
+HIA validates all 3,072 bootstrap entries before publishing twelve entries
+and a 32-byte receipt. Refusals preserve the complete native roots. The boot
+graph contains six objects, nine ABI records and three external relocations
+inside the unchanged gate24; the complete runtime binds 43 objects and
+fourteen external assembly call sites. The actual readonly request, six
+argument registers, status guard and immediate CR3 reload are checked in
+both final executable images.
+
+The owner passes 3,422 native calls from that actual boot graph, comparing
+84,427,584 complete root bytes. Separate observer controls accept two legal
+hardware-bit states and reject 113 mutations. Twelve runtime and six process
+boots pass on PC/Q35. Sixteen admitted boots execute one paging call and
+publish the exact receipt and eight user-page mappings; both actual memory
+refusals preserve zero user tables and receipt. Every boot compares the exact
+active CR3 and all table entries, permitting only accessed bits on present
+nonleaves and accessed/dirty bits on present leaves. The 497-call frame host
+regression and unchanged-build cache checks also pass.
+
+The [complete evidence capsule](../validation/native-disk-init-user-paging-20261211/README.md)
+retains the image, native objects, all host calls and guest observations.
+Publication remains an exclusive boot operation: no actor uses affected
+aliases until the bytewise writes and CR3 reload complete. General VM,
+atomic live PTE replacement, SMP shootdown and all whole-Linux gates stay open.
+
 ## December 11 native fstat in the default disk runtime
 
 The [resident fstat owner](native-vfs-fstat.md) now executes inside the default

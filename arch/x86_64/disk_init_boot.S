@@ -47,12 +47,6 @@ protected32:
     movl $kernel_pd,%eax
     orl $7,%eax
     movl %eax,pdpt
-    movl $user_pd,%eax
-    orl $7,%eax
-    movl %eax,pdpt+8
-    movl $user_pt,%eax
-    orl $7,%eax
-    movl %eax,user_pd
     movl $kernel_pd,%edi
     movl $0x83,%eax
     movl $512,%ecx
@@ -60,42 +54,8 @@ protected32:
     addl $0x200000,%eax
     addl $8,%edi
     loop 1b
-    /* Low identity mappings remain intact until native memory admission. */
-    movl $user_first,%eax
-    orl $7,%eax
-    movl %eax,copy_pt
-    movl $0x80000000,copy_pt+4
-    movl $user_second,%eax
-    orl $7,%eax
-    movl %eax,copy_pt+8
-    movl $0x80000000,copy_pt+12
-    /* The snapshot's left guard lies at the end of this otherwise sparse
-     * 6..8MiB page table. Give its page a supervisor-only identity leaf. */
-    movl $0x7ff003,copy_pt+511*8
-    movl $0x80000000,copy_pt+511*8+4
-    movl $user_page,%eax
-    orl $5,%eax
-    movl %eax,user_pt
-    movl $user_stack,%eax
-    orl $7,%eax
-    movl %eax,user_pt+16
-    movl $0x80000000,user_pt+20
-    movl $user_data,%eax
-    orl $7,%eax
-    movl %eax,user_pt+32
-    movl $0x80000000,user_pt+36
-    movl $(user_data+4096),%eax
-    orl $7,%eax
-    movl %eax,user_pt+40
-    movl $0x80000000,user_pt+44
-    movl $(user_data+8192),%eax
-    orl $7,%eax
-    movl %eax,user_pt+48
-    movl $0x80000000,user_pt+52
-    movl $(user_data+12288),%eax
-    orl $7,%eax
-    movl %eax,user_pt+56
-    movl $0x80000000,user_pt+60
+    /* Only the supervisor identity map exists until HIA memory admission
+     * and late user-page publication. The three leaf-table pages are zero. */
     movl %cr4,%eax
     andl $~0x211000,%eax
     orl $0x20,%eax
@@ -168,16 +128,34 @@ memory_call_return:
     testq %rax,%rax
     jne fatal_status
     PHASE 2
+    /* No actor may use the changed low or high aliases until publication
+     * and CR3 reload finish. Active code, stacks and roots remain below4MiB;
+     * the diagnostic trap path uses only those unaffected identity aliases.
+     * Devices and user code have not started. HIA owns all twelve entries. */
+    incq runtime_state+30*8(%rip)
+paging_arguments_site:
+    leaq paging_request(%rip),%rdi
+    movl $64,%esi
+    leaq pml4(%rip),%rdx
+    movl $24576,%ecx
+    leaq paging_receipt(%rip),%r8
+    movl $32,%r9d
+paging_call_site:
+    call native_disk_init_user_paging
+paging_call_return:
+    movl %eax,%eax
+    movq %rax,runtime_state+31*8(%rip)
+    testl %eax,%eax
+    jne fatal_status
+paging_cr3_reload_site:
+    movq %cr3,%rax
+    movq %rax,%cr3
+paging_cr3_reload_return:
     /* Only the admitted boot owns these aliases and fixed device resources. */
     movl $CTX,%edi
     xorl %eax,%eax
     movl $32,%ecx
     rep stosq
-    leaq copy_pt(%rip),%rax
-    orq $7,%rax
-    movq %rax,kernel_pd+3*8(%rip)
-    movq %cr3,%rax
-    movq %rax,%cr3
     movb $0xff,%al
     outb %al,$0x21
     outb %al,$0xa1
@@ -570,6 +548,7 @@ trap_table:
 .endr
 .noaltmacro
 .balign 8
+paging_request: .quad 1,__kernel_start,__kernel_end,pml4,user_page,user_data,user_stack,user_first
 import_request:
     .quad import_first_end-import_first,import_second_end-import_second
 import_first:
@@ -673,6 +652,8 @@ plan_status: .skip 40
 fill_receipts: .skip 80
 fill_status: .skip 40
 stack_receipt: .skip 16
+.balign 16
+paging_receipt: .skip 32
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

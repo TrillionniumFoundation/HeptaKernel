@@ -1,0 +1,403 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_disk_init_user_paging)
+fn native_disk_init_user_paging(request:readbuf,tables:mutbuf,receipt:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,tables:mutbuf,receipt:mutbuf)
+  request_len:usize = buffer.len(request)
+  tables_len:usize = buffer.len(tables)
+  receipt_len:usize = buffer.len(receipt)
+  request_size:usize = const() {"value":64}
+  tables_size:usize = const() {"value":24576}
+  receipt_size:usize = const() {"value":32}
+  request_ok:bool = compare.eq(request_len,request_size)
+  tables_ok:bool = compare.eq(tables_len,tables_size)
+  receipt_ok:bool = compare.eq(receipt_len,receipt_size)
+  input_ok:bool = bool.and(request_ok,tables_ok)
+  shape_ok:bool = bool.and(input_ok,receipt_ok)
+  branch shape_ok values(request,tables,receipt) shape_error()
+block values(values_request:readbuf,values_tables:mutbuf,values_receipt:mutbuf)
+  values_ok:bool = call(values_request) {"function":"paging_request"}
+  branch values_ok empty(values_request,values_tables,values_receipt) request_error()
+block empty(empty_request:readbuf,empty_tables:mutbuf,empty_receipt:mutbuf)
+  empty_ok:bool = call(empty_receipt) {"function":"paging_empty"}
+  branch empty_ok inspect(empty_request,empty_tables,empty_receipt) receipt_error()
+block inspect(inspect_request:readbuf,inspect_tables:mutbuf,inspect_receipt:mutbuf)
+  tables_valid:bool = call(inspect_request,inspect_tables) {"function":"paging_tables"}
+  branch tables_valid publish(inspect_request,inspect_tables,inspect_receipt) tables_error()
+block publish(publish_request:readbuf,publish_tables:mutbuf,publish_receipt:mutbuf)
+  published:u32 = call(publish_request,publish_tables,publish_receipt) {"function":"paging_publish"}
+  ret(published)
+block shape_error()
+  shape_status:u32 = const() {"value":1}
+  ret(shape_status)
+block request_error()
+  request_status:u32 = const() {"value":2}
+  ret(request_status)
+block tables_error()
+  tables_status:u32 = const() {"value":3}
+  ret(tables_status)
+block receipt_error()
+  receipt_status:u32 = const() {"value":4}
+  ret(receipt_status)
+end
+fn paging_request(request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(request:readbuf)
+  version_at:usize = const() {"value":0}
+  version:u64 = call(request,version_at) {"function":"paging_read"}
+  start_at:usize = const() {"value":8}
+  start:u64 = call(request,start_at) {"function":"paging_read"}
+  end_at:usize = const() {"value":16}
+  end:u64 = call(request,end_at) {"function":"paging_read"}
+  tables_at:usize = const() {"value":24}
+  tables:u64 = call(request,tables_at) {"function":"paging_read"}
+  code_at:usize = const() {"value":32}
+  code:u64 = call(request,code_at) {"function":"paging_read"}
+  data_at:usize = const() {"value":40}
+  data:u64 = call(request,data_at) {"function":"paging_read"}
+  stack_at:usize = const() {"value":48}
+  stack:u64 = call(request,stack_at) {"function":"paging_read"}
+  copy_at:usize = const() {"value":56}
+  copy:u64 = call(request,copy_at) {"function":"paging_read"}
+  one:u64 = const() {"value":1}
+  first:u64 = const() {"value":1048576}
+  maximum:u64 = const() {"value":4190208}
+  page_mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  version_ok:bool = compare.eq(version,one)
+  start_ok:bool = compare.eq(start,first)
+  end_low:bool = compare.gt(end,start)
+  end_high:bool = compare.le(end,maximum)
+  end_bits:u64 = bit.and(end,page_mask)
+  end_aligned:bool = compare.eq(end_bits,zero)
+  head0:bool = bool.and(version_ok,start_ok)
+  head1:bool = bool.and(head0,end_low)
+  head2:bool = bool.and(head1,end_high)
+  head3:bool = bool.and(head2,end_aligned)
+  branch head3 extents(start,end,tables,code,data,stack,copy) invalid()
+block extents(extent_start:u64,extent_end:u64,extent_tables:u64,extent_code:u64,extent_data:u64,extent_stack:u64,extent_copy:u64)
+  tables_size:u64 = const() {"value":24576}
+  tables_extent_ok:bool = call(extent_start,extent_end,extent_tables,tables_size) {"function":"paging_extent"}
+  code_size:u64 = const() {"value":4096}
+  code_extent_ok:bool = call(extent_start,extent_end,extent_code,code_size) {"function":"paging_extent"}
+  data_size:u64 = const() {"value":16384}
+  data_extent_ok:bool = call(extent_start,extent_end,extent_data,data_size) {"function":"paging_extent"}
+  stack_size:u64 = const() {"value":4096}
+  stack_extent_ok:bool = call(extent_start,extent_end,extent_stack,stack_size) {"function":"paging_extent"}
+  copy_size:u64 = const() {"value":8192}
+  copy_extent_ok:bool = call(extent_start,extent_end,extent_copy,copy_size) {"function":"paging_extent"}
+  extent0:bool = bool.and(tables_extent_ok,code_extent_ok)
+  extent1:bool = bool.and(extent0,data_extent_ok)
+  extent2:bool = bool.and(extent1,stack_extent_ok)
+  extent3:bool = bool.and(extent2,copy_extent_ok)
+  branch extent3 disjoint(extent_tables,extent_code,extent_data,extent_stack,extent_copy) invalid()
+block disjoint(disjoint_tables:u64,disjoint_code:u64,disjoint_data:u64,disjoint_stack:u64,disjoint_copy:u64)
+  tables_bytes:u64 = const() {"value":24576}
+  code_bytes:u64 = const() {"value":4096}
+  data_bytes:u64 = const() {"value":16384}
+  stack_bytes:u64 = const() {"value":4096}
+  copy_bytes:u64 = const() {"value":8192}
+  tables_code_disjoint:bool = call(disjoint_tables,tables_bytes,disjoint_code,code_bytes) {"function":"paging_disjoint"}
+  tables_data_disjoint:bool = call(disjoint_tables,tables_bytes,disjoint_data,data_bytes) {"function":"paging_disjoint"}
+  tables_stack_disjoint:bool = call(disjoint_tables,tables_bytes,disjoint_stack,stack_bytes) {"function":"paging_disjoint"}
+  tables_copy_disjoint:bool = call(disjoint_tables,tables_bytes,disjoint_copy,copy_bytes) {"function":"paging_disjoint"}
+  code_data_disjoint:bool = call(disjoint_code,code_bytes,disjoint_data,data_bytes) {"function":"paging_disjoint"}
+  code_stack_disjoint:bool = call(disjoint_code,code_bytes,disjoint_stack,stack_bytes) {"function":"paging_disjoint"}
+  code_copy_disjoint:bool = call(disjoint_code,code_bytes,disjoint_copy,copy_bytes) {"function":"paging_disjoint"}
+  data_stack_disjoint:bool = call(disjoint_data,data_bytes,disjoint_stack,stack_bytes) {"function":"paging_disjoint"}
+  data_copy_disjoint:bool = call(disjoint_data,data_bytes,disjoint_copy,copy_bytes) {"function":"paging_disjoint"}
+  stack_copy_disjoint:bool = call(disjoint_stack,stack_bytes,disjoint_copy,copy_bytes) {"function":"paging_disjoint"}
+  combined0:bool = bool.and(tables_code_disjoint,tables_data_disjoint)
+  combined1:bool = bool.and(combined0,tables_stack_disjoint)
+  combined2:bool = bool.and(combined1,tables_copy_disjoint)
+  combined3:bool = bool.and(combined2,code_data_disjoint)
+  combined4:bool = bool.and(combined3,code_stack_disjoint)
+  combined5:bool = bool.and(combined4,code_copy_disjoint)
+  combined6:bool = bool.and(combined5,data_stack_disjoint)
+  combined7:bool = bool.and(combined6,data_copy_disjoint)
+  combined8:bool = bool.and(combined7,stack_copy_disjoint)
+  ret(combined8)
+block invalid()
+  invalid:bool = const() {"value":false}
+  ret(invalid)
+end
+fn paging_extent(first:u64,last:u64,base:u64,bytes:u64) -> (bool) effects() entry(start)
+block start(first:u64,last:u64,base:u64,bytes:u64)
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  low_bits:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(low_bits,zero)
+  lower:bool = compare.ge(base,first)
+  limit:u64 = int.add.wrap(base,bytes)
+  no_wrap:bool = compare.gt(limit,base)
+  upper:bool = compare.le(limit,last)
+  pair0:bool = bool.and(aligned,lower)
+  pair1:bool = bool.and(no_wrap,upper)
+  result:bool = bool.and(pair0,pair1)
+  ret(result)
+end
+fn paging_disjoint(left:u64,left_bytes:u64,right:u64,right_bytes:u64) -> (bool) effects() entry(start)
+block start(left:u64,left_bytes:u64,right:u64,right_bytes:u64)
+  left_end:u64 = int.add.wrap(left,left_bytes)
+  right_end:u64 = int.add.wrap(right,right_bytes)
+  left_before:bool = compare.le(left_end,right)
+  right_before:bool = compare.le(right_end,left)
+  apart:bool = bool.or(left_before,right_before)
+  ret(apart)
+end
+fn paging_empty(receipt:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(receipt:mutbuf)
+  zero:usize = const() {"value":0}
+  jump loop(receipt,zero)
+block loop(loop_receipt:mutbuf,index:usize)
+  size:usize = const() {"value":32}
+  more:bool = compare.lt(index,size)
+  branch more byte(loop_receipt,index) valid()
+block byte(byte_receipt:mutbuf,byte_index:usize)
+  byte_value:u8 = buffer.load(byte_receipt,byte_index)
+  empty_byte:u8 = const() {"value":0}
+  empty:bool = compare.eq(byte_value,empty_byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  branch empty loop(byte_receipt,next) invalid()
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn paging_tables(request:readbuf,tables:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(request:readbuf,tables:mutbuf)
+  base_at:usize = const() {"value":24}
+  base:u64 = call(request,base_at) {"function":"paging_read"}
+  zero:u64 = const() {"value":0}
+  jump loop(tables,base,zero)
+block loop(loop_tables:mutbuf,loop_base:u64,index:u64)
+  count:u64 = const() {"value":3072}
+  more:bool = compare.lt(index,count)
+  branch more inspect(loop_tables,loop_base,index) valid()
+block inspect(inspect_tables:mutbuf,inspect_base:u64,inspect_index:u64)
+  expected:u64 = call(inspect_base,inspect_index) {"function":"paging_expected"}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(inspect_index,eight)
+  at:usize = int.cast(offset) {"mode":"wrap"}
+  actual:u64 = call(inspect_tables,at) {"function":"paging_read_mut"}
+  absent_zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(expected,absent_zero)
+  huge_first:u64 = const() {"value":1024}
+  huge_last:u64 = const() {"value":1536}
+  in_lower:bool = compare.ge(inspect_index,huge_first)
+  in_upper:bool = compare.lt(inspect_index,huge_last)
+  huge:bool = bool.and(in_lower,in_upper)
+  leaf_mask:u64 = const() {"value":18446744073709551519}
+  parent_mask:u64 = const() {"value":18446744073709551583}
+  no_mask:u64 = const() {"value":18446744073709551615}
+  present_mask:u64 = select(huge,leaf_mask,parent_mask)
+  mask:u64 = select(absent,no_mask,present_mask)
+  normalized:u64 = bit.and(actual,mask)
+  matches:bool = compare.eq(normalized,expected)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(inspect_index,one)
+  branch matches loop(inspect_tables,inspect_base,next) invalid()
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn paging_expected(base:u64,index:u64) -> (u64) effects() entry(start)
+block start(base:u64,index:u64)
+  first:u64 = const() {"value":1024}
+  last:u64 = const() {"value":1536}
+  lower:bool = compare.ge(index,first)
+  upper:bool = compare.lt(index,last)
+  huge:bool = bool.and(lower,upper)
+  branch huge identity(index) parents(base,index)
+block identity(identity_index:u64)
+  initial:u64 = const() {"value":1024}
+  ordinal:u64 = int.sub.wrap(identity_index,initial)
+  huge_size:u64 = const() {"value":2097152}
+  address:u64 = int.mul.wrap(ordinal,huge_size)
+  leaf_flags:u64 = const() {"value":131}
+  leaf:u64 = bit.or(address,leaf_flags)
+  ret(leaf)
+block parents(parent_base:u64,parent_index:u64)
+  zero:u64 = const() {"value":0}
+  high:u64 = const() {"value":256}
+  lower_pdpt:u64 = const() {"value":512}
+  is_low:bool = compare.eq(parent_index,zero)
+  is_high:bool = compare.eq(parent_index,high)
+  is_pdpt:bool = compare.eq(parent_index,lower_pdpt)
+  is_pml4:bool = bool.or(is_low,is_high)
+  needed:bool = bool.or(is_pml4,is_pdpt)
+  page:u64 = const() {"value":4096}
+  double_page:u64 = const() {"value":8192}
+  offset:u64 = select(is_pdpt,double_page,page)
+  parent_address:u64 = int.add.wrap(parent_base,offset)
+  supervisor:u64 = const() {"value":3}
+  user:u64 = const() {"value":7}
+  flags:u64 = select(is_high,supervisor,user)
+  pointer:u64 = bit.or(parent_address,flags)
+  entry:u64 = select(needed,pointer,zero)
+  ret(entry)
+end
+fn paging_publish(request:readbuf,tables:mutbuf,receipt:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,tables:mutbuf,receipt:mutbuf)
+  tables_phys_at:usize = const() {"value":24}
+  tables_phys:u64 = call(request,tables_phys_at) {"function":"paging_read"}
+  code_at:usize = const() {"value":32}
+  code:u64 = call(request,code_at) {"function":"paging_read"}
+  data_at:usize = const() {"value":40}
+  data:u64 = call(request,data_at) {"function":"paging_read"}
+  stack_at:usize = const() {"value":48}
+  stack:u64 = call(request,stack_at) {"function":"paging_read"}
+  copy_at:usize = const() {"value":56}
+  copy:u64 = call(request,copy_at) {"function":"paging_read"}
+  nx:u64 = const() {"value":9223372036854775808}
+  read_exec:u64 = const() {"value":5}
+  user_write:u64 = const() {"value":7}
+  supervisor_write:u64 = const() {"value":3}
+  user_nx:u64 = bit.or(nx,user_write)
+  supervisor_nx:u64 = bit.or(nx,supervisor_write)
+  code_zero:u64 = const() {"value":0}
+  code_address:u64 = int.add.wrap(code,code_zero)
+  code_entry:u64 = bit.or(code_address,read_exec)
+  code_offset:usize = const() {"value":20480}
+  code_stored:u32 = call(tables,code_offset,code_entry) {"function":"paging_write"}
+  stack_zero:u64 = const() {"value":0}
+  stack_address:u64 = int.add.wrap(stack,stack_zero)
+  stack_entry:u64 = bit.or(stack_address,user_nx)
+  stack_offset:usize = const() {"value":20496}
+  stack_stored:u32 = call(tables,stack_offset,stack_entry) {"function":"paging_write"}
+  data0_zero:u64 = const() {"value":0}
+  data0_address:u64 = int.add.wrap(data,data0_zero)
+  data0_entry:u64 = bit.or(data0_address,user_nx)
+  data0_offset:usize = const() {"value":20512}
+  data0_stored:u32 = call(tables,data0_offset,data0_entry) {"function":"paging_write"}
+  data1_delta:u64 = const() {"value":4096}
+  data1_address:u64 = int.add.wrap(data,data1_delta)
+  data1_entry:u64 = bit.or(data1_address,user_nx)
+  data1_offset:usize = const() {"value":20520}
+  data1_stored:u32 = call(tables,data1_offset,data1_entry) {"function":"paging_write"}
+  data2_delta:u64 = const() {"value":8192}
+  data2_address:u64 = int.add.wrap(data,data2_delta)
+  data2_entry:u64 = bit.or(data2_address,user_nx)
+  data2_offset:usize = const() {"value":20528}
+  data2_stored:u32 = call(tables,data2_offset,data2_entry) {"function":"paging_write"}
+  data3_delta:u64 = const() {"value":12288}
+  data3_address:u64 = int.add.wrap(data,data3_delta)
+  data3_entry:u64 = bit.or(data3_address,user_nx)
+  data3_offset:usize = const() {"value":20536}
+  data3_stored:u32 = call(tables,data3_offset,data3_entry) {"function":"paging_write"}
+  copy0_zero:u64 = const() {"value":0}
+  copy0_address:u64 = int.add.wrap(copy,copy0_zero)
+  copy0_entry:u64 = bit.or(copy0_address,user_nx)
+  copy0_offset:usize = const() {"value":12288}
+  copy0_stored:u32 = call(tables,copy0_offset,copy0_entry) {"function":"paging_write"}
+  copy1_delta:u64 = const() {"value":4096}
+  copy1_address:u64 = int.add.wrap(copy,copy1_delta)
+  copy1_entry:u64 = bit.or(copy1_address,user_nx)
+  copy1_offset:usize = const() {"value":12296}
+  copy1_stored:u32 = call(tables,copy1_offset,copy1_entry) {"function":"paging_write"}
+  guard_address:u64 = const() {"value":8384512}
+  guard_entry:u64 = bit.or(guard_address,supervisor_nx)
+  guard_offset:usize = const() {"value":16376}
+  guard_stored:u32 = call(tables,guard_offset,guard_entry) {"function":"paging_write"}
+  user_pd_delta:u64 = const() {"value":20480}
+  user_pd_address:u64 = int.add.wrap(tables_phys,user_pd_delta)
+  user_pd_entry:u64 = bit.or(user_pd_address,user_write)
+  user_pd_offset:usize = const() {"value":16384}
+  user_pd_stored:u32 = call(tables,user_pd_offset,user_pd_entry) {"function":"paging_write"}
+  user_pdpt_delta:u64 = const() {"value":16384}
+  user_pdpt_address:u64 = int.add.wrap(tables_phys,user_pdpt_delta)
+  user_pdpt_entry:u64 = bit.or(user_pdpt_address,user_write)
+  user_pdpt_offset:usize = const() {"value":4104}
+  user_pdpt_stored:u32 = call(tables,user_pdpt_offset,user_pdpt_entry) {"function":"paging_write"}
+  copy_pd_delta:u64 = const() {"value":12288}
+  copy_pd_address:u64 = int.add.wrap(tables_phys,copy_pd_delta)
+  copy_pd_entry:u64 = bit.or(copy_pd_address,user_write)
+  copy_pd_offset:usize = const() {"value":8216}
+  copy_pd_stored:u32 = call(tables,copy_pd_offset,copy_pd_entry) {"function":"paging_write"}
+  version_at:usize = const() {"value":0}
+  base_at:usize = const() {"value":8}
+  entries_at:usize = const() {"value":16}
+  flush_at:usize = const() {"value":24}
+  version:u64 = const() {"value":1}
+  entry_count:u64 = const() {"value":12}
+  flush:u64 = const() {"value":1}
+  base_stored:u32 = call(receipt,base_at,tables_phys) {"function":"paging_write"}
+  count_stored:u32 = call(receipt,entries_at,entry_count) {"function":"paging_write"}
+  flush_stored:u32 = call(receipt,flush_at,flush) {"function":"paging_write"}
+  version_stored:u32 = call(receipt,version_at,version) {"function":"paging_write"}
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn paging_read(bytes:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,at:usize)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,zero,zero)
+block loop(loop_bytes:readbuf,base:usize,index:u64,value:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(loop_bytes,base,index,value) done(value)
+block octet(octet_bytes:readbuf,octet_base:usize,octet_index:u64,octet_value:u64)
+  index_size:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_base,index_size)
+  byte:u8 = buffer.load(octet_bytes,position)
+  widened:u64 = int.cast(byte) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  assembled:u64 = bit.or(octet_value,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_base,next,assembled)
+block done(result:u64)
+  ret(result)
+end
+fn paging_read_mut(bytes:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,at:usize)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,zero,zero)
+block loop(loop_bytes:mutbuf,base:usize,index:u64,value:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(loop_bytes,base,index,value) done(value)
+block octet(octet_bytes:mutbuf,octet_base:usize,octet_index:u64,octet_value:u64)
+  index_size:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_base,index_size)
+  byte:u8 = buffer.load(octet_bytes,position)
+  widened:u64 = int.cast(byte) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  assembled:u64 = bit.or(octet_value,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_base,next,assembled)
+block done(result:u64)
+  ret(result)
+end
+fn paging_write(bytes:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,at:usize,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,value,zero)
+block loop(loop_bytes:mutbuf,base:usize,data:u64,index:u64)
+  count:u64 = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more octet(loop_bytes,base,data,index) done()
+block octet(octet_bytes:mutbuf,octet_base:usize,octet_data:u64,octet_index:u64)
+  at_index:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_base,at_index)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shr.checked(octet_data,shift)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(octet_bytes,position,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_base,octet_data,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

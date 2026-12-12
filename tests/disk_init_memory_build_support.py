@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Build a closed native boot-memory graph beside the frozen disk-init graph.
 
-The 32-object disk/VFS graph and five-object boot graph are independently
+The 32-object disk/VFS graph and six-object boot graph are independently
 admitted by existing native gates. Five privilege terminals are separately
 bound. The frame adapter now lives inside the ordinary native frame bridge.
-Final linking binds all 42 objects; it claims no unified mixed-profile gate.
+Final linking binds all 43 objects; it claims no unified mixed-profile gate.
 """
 from __future__ import annotations
 import json
@@ -35,12 +35,16 @@ FSTAT_SOURCE=ROOT/'src/x86_vfs_fstat.hepta'
 LAYOUT_SOURCE=ROOT/'src/disk_init_elf_layout.hepta'
 LAYOUT_ABI=ROOT/'compatibility/disk-init-elf-layout-abi.json'
 LAYOUT_EXPORT='native_disk_init_elf_layout'
+PAGING_SOURCE=ROOT/'src/disk_init_user_paging.hepta'
+PAGING_ABI=ROOT/'compatibility/disk-init-user-paging-abi.json'
+PAGING_EXPORT='native_disk_init_user_paging'
 STACK_SOURCE=ROOT/'src/disk_init_start_stack.hepta'
 STACK_ABI=ROOT/'compatibility/disk-init-start-stack-abi.json'
 STACK_EXPORT='native_disk_exec_stack'
 ORIGINAL_STACK_SOURCE=ROOT/'src/elf64_start_stack.hepta'
 EXPORTS={**{k:v for k,v in baseline.EXPORTS.items() if k!='adapter'},
-         'bridge':FRAME_EXPORT,'memory':MEMORY_EXPORT,'layout':LAYOUT_EXPORT}
+         'bridge':FRAME_EXPORT,'memory':MEMORY_EXPORT,'layout':LAYOUT_EXPORT,
+         'paging':PAGING_EXPORT}
 PROVIDERS={name:ROOT/'src'/(stem+'.hepta') for name,stem in
            (('mmap','multiboot_mmap'),('e820','e820_region'),('reservation','reservation_gate'))}
 PROFILE=b'hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\n'
@@ -63,7 +67,7 @@ def memory_source_paths():
 
 
 def source_paths():
-    return sorted(set(baseline.source_paths())|set(memory_source_paths())|{FRAME_SOURCE,FRAME_ABI,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,STACK_SOURCE,STACK_ABI})
+    return sorted(set(baseline.source_paths())|set(memory_source_paths())|{FRAME_SOURCE,FRAME_ABI,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,STACK_SOURCE,STACK_ABI})
 
 
 def frame_source_binding():
@@ -213,21 +217,75 @@ def layout_source_binding():
     return dict(source=identity(LAYOUT_SOURCE),abi=identity(LAYOUT_ABI),contract=abi)
 
 
+def paging_source_binding():
+    """Bind fixed table policy and the nonconcurrent publication contract."""
+    source=PAGING_SOURCE.read_bytes();abi=json.loads(PAGING_ABI.read_bytes())
+    assert abi['schema']=='heptakernel.disk-init-user-paging-abi.v1'
+    assert abi['source']==str(PAGING_SOURCE.relative_to(ROOT)) and abi['source_sha256']==sha(source)
+    assert source.startswith(PROFILE+b'exports('+PAGING_EXPORT.encode()+b')\n')
+    assert abi['profile']=='hepta.hia.program.link-views.v1'
+    assert abi['export']==PAGING_EXPORT and abi['result']=='u32'
+    assert abi['arguments']==['request:readbuf','tables:mutbuf','receipt:mutbuf']
+    assert abi['exact_root_bytes']==[64,24576,32]
+    assert abi['status']==dict(success=0,bad_shape=1,bad_request=2,
+        bootstrap_table_state=3,receipt_not_empty=4)
+    assert abi['request_fields']==[
+        dict(name=name,offset=offset,type='u64',encoding='little-endian')
+        for name,offset in zip(('version','kernel_start','kernel_end','tables_physical',
+            'code_physical','data_physical','stack_physical','copy_physical'),range(0,64,8))]
+    assert (abi['request_version'],abi['kernel_start'],abi['kernel_end_maximum'],
+        abi['physical_alignment'])==(1,0x100000,0x3ff000,4096)
+    assert abi['physical_extent_bytes']==dict(tables=24576,code=4096,data=16384,stack=4096,copy=8192)
+    assert abi['table_page_order']==['pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt']
+    assert abi['bootstrap_nonleaf_indices']==[0,256,512]
+    assert abi['bootstrap_huge_indices']==[1024,1536]
+    assert abi['admitted_hardware_bits']==dict(absent=0,huge_leaf=96,present_nonleaf=32)
+    assert abi['published_entry_indices']==[513,1027,1536,1537,2047,2048,2560,2562,2564,2565,2566,2567]
+    assert abi['receipt_fields']==['version=1','tables_physical','published_entries=12','cr3_reload_required=1']
+    for name in ('all3072_existing_entries_validated','all_physical_extents_inside_image',
+        'all_physical_extents_pairwise_disjoint','caller_binds_physical_root_provenance',
+        'caller_excludes_other_live_roots_from_user_backings','caller_owns_all_named_physical_extents',
+        'caller_reloads_cr3_before_alias_use','external_mutable_roots_disjoint',
+        'nonpublished_table_bytes_preserved','one_bsp_interrupts_disabled',
+        'page_table_stores_are_bytewise','receipt_initially_zero','refusal_preserves_all_roots'):
+        assert abi[name] is True,name
+    for name in ('atomic_live_pte_update_qualified','smp_qualified','tlb_invalidation_performed'):
+        assert abi[name] is False,name
+    assert abi['full_linux_acceptance']=='HOLD'
+    assert abi['publication_preconditions']==dict(
+        active_roots_use_unaffected_identity_mapping=['code','stack','tables','request','receipt'],
+        active_identity_exclusive_max=0x400000,
+        no_alias_access_from_first_store_through_success_and_completed_cr3_reload=True,
+        no_alias_access_actors=['BSP','interrupt handlers','NMI handlers','exception handlers',
+            'device actors using these virtual translations'],
+        target_virtual_ranges=[['0x600000','0x800000'],['0x40000000','0x40200000']],
+        full_modified_parent_pointer_ranges=[['0x600000','0x800000'],['0x40000000','0x80000000']],
+        shared_supervisor_high_alias_ranges=[['0xffff800000600000','0xffff800000800000'],
+            ['0xffff800040000000','0xffff800080000000']],
+        one_bsp_and_if_off_alone_are_sufficient=False,bounded_boot_publication_only=True)
+    return dict(source=identity(PAGING_SOURCE),abi=identity(PAGING_ABI),contract=abi)
+
+
 def build_boot_graph(output,args,memory):
-    """Re-admit the unchanged memory graph and one independent ELF policy owner."""
+    """Admit unchanged memory owners with independent ELF and paging policy."""
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     binding=layout_source_binding()
+    paging_binding=paging_source_binding()
     compiler=Path(args.views_compiler_dir).resolve()/'compiler-rebuilt-2'
     compiled=output/'objects';compiled.mkdir()
-    row=unified.strict.compile_twice(compiler,compiled,'elf-layout',LAYOUT_SOURCE.read_bytes())
-    row.update(source_identity=identity(compiled/'elf-layout.hepta'),
-        compile_outputs=[identity(compiled/f'elf-layout.compile-{i}.stdout') for i in range(2)])
-    paths=memory['graph']['object_paths']+[row['path']]
-    hashes=memory['graph']['object_sha256']+[row['object_sha256']]
+    policies=[]
+    for name,path in (('elf-layout',LAYOUT_SOURCE),('user-paging',PAGING_SOURCE)):
+        row=unified.strict.compile_twice(compiler,compiled,name,path.read_bytes())
+        row.update(source_identity=identity(compiled/(name+'.hepta')),
+            compile_outputs=[identity(compiled/f'{name}.compile-{i}.stdout') for i in range(2)])
+        policies.append(row)
+    paths=memory['graph']['object_paths']+[row['path'] for row in policies]
+    hashes=memory['graph']['object_sha256']+[row['object_sha256'] for row in policies]
     gate=output/'admission';gate.mkdir()
     admission=unified.admit_and_link(Path(args.core_compiler).resolve(),gate,list(map(Path,paths)),
         exported=LAYOUT_EXPORT,expected_object_sha256=hashes)
-    result=dict(binding=binding,native=row,graph=dict(object_paths=paths,object_sha256=hashes,**admission),
+    result=dict(binding=binding,native=policies[0],paging_binding=paging_binding,paging_native=policies[1],
+        graph=dict(object_paths=paths,object_sha256=hashes,**admission),
         closure=_closure(paths),original_memory_graph_unchanged=True,
         gate_files={name:identity(gate/name) for name in ('bundle.bin','gate-output.bin','gate-workspace.bin')},
         shared_library=identity(admission['linked']['path']))
@@ -238,24 +296,28 @@ def build_boot_graph(output,args,memory):
 
 def verify_boot_graph(boot,memory):
     assert boot['binding']==layout_source_binding()
-    row=boot['native'];source=LAYOUT_SOURCE.read_bytes()
-    assert identity(row['source_identity']['path'])==row['source_identity']
-    assert Path(row['source_identity']['path']).read_bytes()==source and row['source_sha256']==sha(source)
-    assert row['compiler_sha256']==memory['compiler_identities']['views']['sha256']
-    raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
-    for receipt in row['compile_outputs']:
-        assert identity(receipt['path'])==receipt and Path(receipt['path']).read_bytes()==raw
-    text=object_elf(raw)['sections']['.text']['data']
-    assert sha(text)==row['text_sha256'] and len(text)==row['text_bytes']
-    assert unified.strict.abi_records(Path(row['path']))==row['abi']
+    assert boot['paging_binding']==paging_source_binding()
+    policies=[boot['native'],boot['paging_native']]
+    for row,path in zip(policies,(LAYOUT_SOURCE,PAGING_SOURCE),strict=True):
+        source=path.read_bytes()
+        assert identity(row['source_identity']['path'])==row['source_identity']
+        assert Path(row['source_identity']['path']).read_bytes()==source and row['source_sha256']==sha(source)
+        assert row['compiler_sha256']==memory['compiler_identities']['views']['sha256']
+        raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
+        assert len(row['compile_outputs'])==2
+        for receipt in row['compile_outputs']:
+            assert identity(receipt['path'])==receipt and Path(receipt['path']).read_bytes()==raw
+        text=object_elf(raw)['sections']['.text']['data']
+        assert sha(text)==row['text_sha256'] and len(text)==row['text_bytes']
+        assert unified.strict.abi_records(Path(row['path']))==row['abi']
     graph=boot['graph'];prior=memory['graph']
-    assert graph['object_paths']==prior['object_paths']+[row['path']]
-    assert graph['object_sha256']==prior['object_sha256']+[row['object_sha256']]
+    assert graph['object_paths']==prior['object_paths']+[row['path'] for row in policies]
+    assert graph['object_sha256']==prior['object_sha256']+[row['object_sha256'] for row in policies]
     gate=graph['prelink']
-    assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(5,8,3,24,0)
+    assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(6,9,3,24,0)
     assert gate['admitted_object_sha256']==graph['object_sha256']
     closure=_closure(graph['object_paths']);assert closure==boot['closure']
-    assert closure['exports']==sorted(memory['closure']['exports']+[LAYOUT_EXPORT])
+    assert closure['exports']==sorted(memory['closure']['exports']+[LAYOUT_EXPORT,PAGING_EXPORT])
     assert closure['imports']==memory['closure']['imports']
     for name,field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
         receipt=boot['gate_files'][name]
@@ -456,7 +518,7 @@ def verify_memory(built):
 def build(output,args):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-runtime-native-build.v1',status='FAIL',output=str(output),
-        runtime_qualified=False,unified_42_object_gate_claimed=False,mixed_profile_prelink_claimed=False)
+        runtime_qualified=False,unified_43_object_gate_claimed=False,mixed_profile_prelink_claimed=False)
     try:
         original=baseline.build(output/'disk-exec',args)
         memory=build_memory(output/'boot-memory',args)
@@ -466,7 +528,7 @@ def build(output,args):
         sources=dict(original['source_inputs'])
         for path,row in memory['source_inputs'].items():
             assert path not in sources or sources[path]==row;sources[path]=row
-        for path in (FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,STACK_SOURCE,STACK_ABI):sources[str(path)]=identity(path)
+        for path in (FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,STACK_SOURCE,STACK_ABI):sources[str(path)]=identity(path)
         standalone={name:row for name,row in original['standalone'].items() if name!='adapter'}
         adapter_path=original['standalone']['adapter']['path']
         selected=[(path,digest) for path,digest in
@@ -481,7 +543,7 @@ def build(output,args):
             compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
             standalone=standalone,ordinary_graph=stack['graph'],boot_graph=boot['graph'],frame_bridge=frame,boot_policy=boot,init_stack=stack,
             abi=memory['abi'],object_paths=paths,object_sha256=hashes,
-            ordinary_object_count=32,boot_object_count=5,standalone_object_count=5,linked_object_count=42,
+            ordinary_object_count=32,boot_object_count=6,standalone_object_count=5,linked_object_count=43,
             assembly_frame_adapter_calls=0,frame_sequence_owned_by_hia=True,
             closed_graphs=dict(disk_vfs=_closure(stack['graph']['object_paths']),boot_memory=boot['closure']),
             default_init_argc=1,default_init_argv0='/bin/init',default_stack_receipt_bytes=192)
@@ -511,16 +573,16 @@ def verify_build(built):
     assert len(selected)==5
     assert built['object_paths']==built['ordinary_graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
     assert built['object_sha256']==built['ordinary_graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
-    assert len(set(built['object_paths']))==42
+    assert len(set(built['object_paths']))==43
     assert built['exports']==EXPORTS and built['abi']==load_abi()
     assert built['standalone']=={name:row for name,row in original['standalone'].items() if name!='adapter'}
-    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,5,5,42)
+    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,6,5,43)
     assert built['assembly_frame_adapter_calls']==0 and built['frame_sequence_owned_by_hia']
     closures=built['closed_graphs'];left=_closure(built['ordinary_graph']['object_paths']);right=boot['closure']
     assert closures==dict(disk_vfs=left,boot_memory=right)
     assert not set(left['exports'])&set(right['exports'])
     assert not set(left['imports'])&set(right['exports']) and not set(right['imports'])&set(left['exports'])
-    assert not built['unified_42_object_gate_claimed'] and not built['mixed_profile_prelink_claimed']
+    assert not built['unified_43_object_gate_claimed'] and not built['mixed_profile_prelink_claimed']
 
 
 # Preserve all native-text, relocation, sealing and ELF load checks. The
@@ -602,7 +664,7 @@ def linked_binding(built, linked, image):
     assert max(row['address']+row['memory_bytes'] for row in final['segments'] if row['type']==1)<=top
     return dict(images=results, all_native_text_bytes_bound=True,
                 kernel_reserved_interval=[0x100000,top],
-                independently_admitted_boot_objects=5,unified_42_object_gate_claimed=False,
+                independently_admitted_boot_objects=6,unified_43_object_gate_claimed=False,
                 allocated_sections_identical=True, loaded_bytes_checked=True,
                 ordinary_prelink_object_count=len(built['ordinary_graph']['object_paths']), separately_bound_privilege_objects=len(built['standalone']),
                 mixed_profile_prelink_claimed=False)

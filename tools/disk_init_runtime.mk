@@ -8,12 +8,19 @@ DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
 DISK_INIT_START_STACK_TEST_OUTPUT ?= build/disk-init-start-stack-host
 DISK_INIT_PROCESS_TEST_OUTPUT ?= build/disk-init-process-guest
 VFS_FSTAT_TEST_OUTPUT ?= build/vfs-fstat-host
+DISK_INIT_USER_PAGING_TEST_OUTPUT ?= build/disk-init-user-paging-host
 
 .PHONY: disk-init-runtime test-disk-init-runtime test-disk-init-runtime-cache
 .PHONY: test-native-vfs-frame-bridge
 .PHONY: test-disk-init-runtime-readonly
 .PHONY: test-native-disk-init-elf-layout test-native-disk-init-start-stack test-disk-init-process
 .PHONY: test-native-vfs-fstat
+.PHONY: test-native-disk-init-user-paging
+test-native-disk-init-user-paging: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_user_paging.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_USER_PAGING_TEST_OUTPUT)"
+
 test-native-vfs-fstat:
 	$(PYTHON) -B tests/test_x86_vfs_fstat.py \
 	  --compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \

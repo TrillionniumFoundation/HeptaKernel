@@ -388,16 +388,27 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
 
 def page_tables(data,symbols,binding,admitted):
     actual=struct.unpack('<3072Q',data);expected=[0]*3072
+    names=('pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt')
+    assert all(symbols[name]==symbols['pml4']+index*4096 for index,name in enumerate(names))
     expected[0]=symbols['pdpt']|7;expected[256]=symbols['pdpt']|3
-    expected[512]=symbols['kernel_pd']|7;expected[513]=symbols['user_pd']|7
+    expected[512]=symbols['kernel_pd']|7
     for i in range(512):expected[1024+i]=(i<<21)|0x83
-    if admitted:expected[1027]=symbols['copy_pt']|7
-    expected[1536]=symbols['user_first']|NX|7;expected[1537]=symbols['user_second']|NX|7
-    expected[2047]=0x7ff000|NX|3;expected[2048]=symbols['user_pt']|7
-    expected[2560]=symbols['user_page']|5;expected[2562]=symbols['user_stack']|NX|7
-    for i in range(4):expected[2564+i]=(symbols['user_data']+i*4096)|NX|7
-    assert tuple(v&~0x60 for v in actual)==tuple(expected),'all3072 page table entries'
-    tables={symbols[name]:actual[i*512:(i+1)*512] for i,name in enumerate(('pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt'))}
+    if admitted:
+        expected[513]=symbols['user_pd']|7;expected[1027]=symbols['copy_pt']|7
+        expected[1536]=symbols['user_first']|NX|7;expected[1537]=symbols['user_second']|NX|7
+        expected[2047]=0x7ff000|NX|3;expected[2048]=symbols['user_pt']|7
+        expected[2560]=symbols['user_page']|5;expected[2562]=symbols['user_stack']|NX|7
+        for i in range(4):expected[2564+i]=(symbols['user_data']+i*4096)|NX|7
+    # Hardware may set A only in present nonleaves, and A/D in present
+    # huge-page or PTE leaves. In particular, no bits of an absent entry are
+    # ignored: a blanket ~0x60 would hide writes into unpublished tables.
+    masks=[]
+    for index,value in enumerate(expected):
+        leaf=(1024<=index<1536 and bool(value&128)) or 1536<=index<2048 or 2560<=index<3072
+        mask=(0x60 if leaf else 0x20) if value&1 else 0
+        masks.append(mask)
+        assert actual[index]&~mask==value,('page table entry',index,actual[index],value,mask)
+    tables={symbols[name]:actual[i*512:(i+1)*512] for i,name in enumerate(names)}
     def translate(address):
         pointer=symbols['pml4'];user=True;write=True;nx=False
         for level,shift in enumerate((39,30,21,12)):
@@ -409,15 +420,25 @@ def page_tables(data,symbols,binding,admitted):
             pointer=entry&0x000ffffffffff000
         else:physical=pointer+(address&4095)
         return dict(virtual=address,physical=physical,user=user,writable=write,executable=not nx)
-    user_regions=[('code',CODE,symbols['user_page'],False,True),('stack',STACK,symbols['user_stack'],True,False)]
-    user_regions += [('data-'+str(i),DATA+i*4096,symbols['user_data']+i*4096,True,False) for i in range(4)]
-    if admitted:user_regions += [('copy',COPY,symbols['user_first'],True,False),('copy-neighbour',COPY+4096,symbols['user_second'],True,False)]
+    user_regions=[]
+    if admitted:
+        user_regions=[('code',CODE,symbols['user_page'],False,True),('stack',STACK,symbols['user_stack'],True,False)]
+        user_regions += [('data-'+str(i),DATA+i*4096,symbols['user_data']+i*4096,True,False) for i in range(4)]
+        user_regions += [('copy',COPY,symbols['user_first'],True,False),('copy-neighbour',COPY+4096,symbols['user_second'],True,False)]
     mappings={}
     for name,va,pa,write,execute in user_regions:
         value=translate(va);assert value==dict(virtual=va,physical=pa,user=True,writable=write,executable=execute)
+        assert translate(va+4095)==dict(virtual=va+4095,physical=pa+4095,user=True,writable=write,executable=execute)
         mappings[name]=value
     assert len({v['physical'] for v in mappings.values()})==len(mappings)
     assert translate(CODE+4096) is None and translate(STACK+4096) is None
+    if admitted:
+        assert translate(DATA+DATA_BYTES) is None and translate(COPY+8192) is None
+    else:
+        assert not any(actual[1536:]) and actual[513]==0
+        assert translate(CODE) is None and translate(STACK) is None and translate(DATA) is None
+        for address in (COPY,COPY+4096):
+            assert translate(address)==dict(virtual=address,physical=address,user=False,writable=True,executable=True)
     private_pages=[]
     for region in binding['ownership_reservations']:
         for address in range(region['start'],region['end'],4096):
@@ -425,9 +446,37 @@ def page_tables(data,symbols,binding,admitted):
             private_pages.append(value)
     high=translate(0xffff800000000000+symbols['native_syscall_capture'])
     assert high['physical']==symbols['native_syscall_capture'] and not high['user']
+    accessed=[i for i,value in enumerate(actual) if value&0x20]
+    dirty=[i for i,value in enumerate(actual) if value&0x40]
+    assert all(masks[i]&0x20 for i in accessed) and all(masks[i]==0x60 for i in dirty)
     return dict(all3072_entries_compared=True,only_hardware_access_dirty_bits_masked=True,user_mappings=mappings,
+        hardware_ad_masks=dict(present_nonleaf=0x20,present_huge_or_pte_leaf=0x60,absent=0),
+        observed_accessed_entries=accessed,observed_dirty_leaf_entries=dirty,
+        observed_nonleaf_accessed_entries=[i for i in accessed if masks[i]==0x20],
+        absent_entry_bits_compared_exactly=True,nonleaf_dirty_bits_rejected=True,
+        all_user_tables_unpublished_on_memory_refusal=not admitted,
         private_identity_pages=private_pages,high_capture_alias=high,distinct_user_backings=True,
         two_unmapped_user_guard_pages=True,copy_alias_installed_after_admission=bool(admitted),sha256=sha(data))
+
+
+def observe_paging(get,symbols,binding,admitted,cpu):
+    """Compare the actual native publication request, receipt and live CR3."""
+    request=words(1,symbols['__kernel_start'],symbols['__kernel_end'],symbols['pml4'],
+                  symbols['user_page'],symbols['user_data'],symbols['user_stack'],symbols['user_first'])
+    actual_request=get('paging_request',64);actual_receipt=get('paging_receipt',32)
+    compare(actual_request,request,'complete immutable native paging request')
+    receipt=words(1,symbols['pml4'],12,1) if admitted else bytes(32)
+    compare(actual_receipt,receipt,'complete native paging receipt after memory admission')
+    diagnostics=struct.unpack('<32Q',get('runtime_state',256))
+    assert (diagnostics[30],diagnostics[31])==(int(admitted),0),'native paging invocation and status'
+    assert cpu['cr3']==symbols['pml4'],('exact active CR3',cpu['cr3'],symbols['pml4'])
+    mapping=page_tables(get('pml4',24576),symbols,binding,admitted)
+    return mapping,dict(request_sha256=sha(actual_request),receipt_sha256=sha(actual_receipt),
+        request_words=list(struct.unpack('<8Q',actual_request)),receipt_words=list(struct.unpack('<4Q',actual_receipt)),
+        request_bytes_compared=64,receipt_bytes_compared=32,request_unchanged=True,
+        native_calls=diagnostics[30],native_status=diagnostics[31],
+        published_entry_words=12 if admitted else 0,publication_suppressed_on_memory_refusal=not admitted,
+        actual_cr3=cpu['cr3'],expected_cr3=symbols['pml4'],exact_cr3_compared=True)
 
 
 def compare(actual,expected,label):
@@ -476,6 +525,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     expected[3]=0 if positive else ((-2)&MASK if kind=='missing-second' else 2 if kind=='bad-elf' else (-8)&MASK if kind=='bad-layout' else memory_proof['result'])
     expected[15]=int(not positive);expected[16]=1;expected[17]=memory_proof['result'];expected[18]=int(admitted)
     expected[29]=symbols['boot_top']
+    expected[30]=int(admitted)
     if admitted:expected[6]=expected[7]=1
     if admitted and kind!='missing-second':expected[8]=2;expected[9]=1;expected[20]=len(image)
     wanted=expected_calls(fixture) if positive else []
@@ -488,7 +538,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     compare(get('plan_status',40),bytes(40),'five native plan results')
     compare(get('fill_status',40),bytes(40),'five native fill results')
     compare(get('user_second',4096),bytes(4096),'untouched adjacent user copy page')
-    mapping=page_tables(get('pml4',24576),symbols,built['physical_binding'],admitted)
+    mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'])
     descriptors=observe_descriptors(get,symbols,positive)
     boot_bytes=Path(built['executable']['image']['path']).read_bytes();parsed=elf(boot_bytes);readonly=0
     for segment in parsed['segments']:
@@ -609,7 +659,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         full_final_bridge_context_bytes_compared=13536,full_final_canonical_bytes_compared=9024,
         full_final_user_code_data_stack_bytes_compared=6*4096,full_final_copy_window_bytes_compared=8192,
         complete_runtime_state_bytes_compared=256,complete_native_elf_envelope_bytes_compared=ELF_MAX+40,
-        complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,
+        complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,native_user_paging=paging,
         descriptor_tables=descriptors,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,
         fault_record_empty=True,native_syscall_call_limit=False,runtime_completion_oracle=False,

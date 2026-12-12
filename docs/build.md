@@ -207,6 +207,14 @@ original boot and refusal observation remains available. The cache campaign
 separately checks repeat builds, stable image/report links and exact artifact
 reuse without QEMU; its output must also be new.
 
+`make test-native-disk-init-user-paging` exercises the paging owner from the
+actual six-object boot graph. It compares complete guarded roots across
+bootstrap admission, twelve-entry publication and refusals, with separate
+page walks and observer mutation controls. `DISK_INIT_USER_PAGING_TEST_OUTPUT`
+selects a fresh evidence directory. The runtime and process guest campaigns
+separately inspect all table entries, request and receipt bytes, CR3 and the
+user program after the architecture caller reloads CR3.
+
 `make test-native-disk-init-elf-layout` exercises the exact layout object linked
 into the selected runtime. It checks fixed code/data placement, admitted ELF
 metadata, the complete initial-stack request and unchanged inputs/output on
