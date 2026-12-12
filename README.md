@@ -28,7 +28,10 @@ integer frame and rearms the timer without a kernel IRQ quota. A composed HIA
 frame owner now also routes bounded anonymous `mmap`, `mprotect` and `munmap`
 through real PMM ownership and shadow-table publication. New pages are cleared;
 permission changes retain their physical owners and contents. The supported
-protection subset is NONE, read-only and read/write, always non-executable. The historical
+protection subset is NONE, read-only and read/write, always non-executable.
+The ordinary frame also handles bounded pathname `stat` and `lstat`, sharing
+the existing resident metadata policy and fixed user window with `fstat`.
+The historical
 [56-object PMM receipt](validation/native-disk-init-pmm-20261212.json) records
 ten PC/Q35 boots across 8, 16, 32, 64 and 96 MiB of RAM. Eight boots initialize
 the allocator and execute 616 syscall/return pairs with 2,912 actual CPL3 IRQs;
@@ -341,9 +344,21 @@ records 18,671 ordinary native calls, including 18,525 publications and 146
 refusals. Complete-root comparison covers 249,118,914 bytes and 3,584,832
 canary bytes; every refusal preserves all roots. The campaign includes both
 inodes and operations at every size from 0 through 4096 and all 256 FD
-occupancy masks. This one-object component leaves the production route
-unchanged. Actual target syscalls, general path traversal, symbolic links,
-newfstatat/statx and arbitrary user-memory transport remain unqualified.
+occupancy masks. That earlier one-object campaign left the production route
+unchanged; its host results remain separate from the subsequent runtime tests.
+
+The [runtime attachment](docs/native-disk-init-path-stat.md) now routes actual
+syscalls 4/6 through the ordinary HIA frame. The regenerated image retains 64
+native objects and changes only object 26; the VM caller and nine compiler
+identities remain unchanged. Its frame host campaign passes 869 native
+entries with 15,614,192 complete-root bytes compared. Four focused PC/Q35
+boots pass 118 captures and 116 returns, including 54 pathname queries and
+42 complete stat/fstat records. Existing ordinary, process and mprotect
+regressions add 22 fresh boots, giving 26 boots and 716 captures/708 returns
+on this exact image. The [runtime receipt](validation/native-disk-init-path-stat-20261212.json)
+separates these executions and their observation limits. General path
+traversal, symbolic links, newfstatat/statx, original ext2 metadata and
+arbitrary user-memory transport remain unqualified. Full Linux remains **HOLD**.
 
 ## Implemented
 

@@ -498,7 +498,24 @@ both resident inodes at every size 0..4096. It separately records the pure
 reference preflight and the same-oracle saved-trace replay; neither adds
 native calls. The [contract](native-vfs-path-stat.md) defines the exact
 224/4096/9024-byte roots and bounded pathname/metadata policy. The current
-kernel route is unchanged by this standalone component.
+kernel route was unchanged by this standalone component.
+
+`make test-disk-init-path-stat-runtime` now builds or revalidates the default
+runtime and executes the separate four-boot pathname metadata campaign.
+Set `DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT` for a fresh output directory;
+the default is `build/disk-init-path-stat-runtime-guest`. Use the same nine
+compiler locations as `disk-init-runtime`, plus `QEMU` and `QEMU_BINARY`.
+`make test-native-vfs-frame-bridge` includes the 372 new frame-admission and
+metadata cases, alongside its retained 497 cases.
+
+The [runtime receipt](../validation/native-disk-init-path-stat-20261212.json)
+records 869 actual host entries and 26 fresh PC/Q35 boots on the regenerated
+64-object image. The focused four boots are counted separately from the
+12 ordinary, six process and four mprotect regressions. Together they execute
+716 captures and 708 returns; the eight terminal exit calls do not return.
+The [runtime contract](native-disk-init-path-stat.md) states the fixed
+160/4096/13712 frame roots, complete stat records and final-state observation
+limits. No whole-Linux gate is promoted.
 
 ### Other component campaigns
 

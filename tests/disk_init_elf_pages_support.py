@@ -164,7 +164,9 @@ def verify_runtime_replacement(built, original, previous):
     assert (sha(text), len(text)) == (row['text_sha256'], row['text_bytes'])
     assert unified.strict.abi_records(Path(row['path'])) == row['abi']
     gate = graph['prelink']
-    assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (32, 70, 46, 32, 0)
+    # The ordinary frame attachment adds one call to the existing packet owner;
+    # this replacement retains that exact admitted graph and its extra edge.
+    assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (32, 70, 47, 32, 0)
     assert gate['admitted_object_sha256'] == graph['object_sha256']
     for name, field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
         value = built['gate_files'][name]

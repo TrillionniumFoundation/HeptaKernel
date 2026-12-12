@@ -39,13 +39,19 @@ def expected_stack(entry):
     return (bytes(3904)+words(1,STACK+4032,0,0,3,CODE+64,4,56,5,2,6,4096,9,entry,0,0)
             +b'/bin/init\0'+bytes(54))
 
-def user_program(output,frozen,variant,*,bad_magic=False,plan=None,elf_kind=2,observe_fstat=False):
+def user_program(output,frozen,variant,*,bad_magic=False,plan=None,elf_kind=2,observe_fstat=False,observe_stat_numbers=None):
     assert time.monotonic_ns()>frozen
     assert elf_kind in (2,3) and not (bad_magic and elf_kind!=2)
     output=Path(output);output.mkdir()
     rows=stimulus(variant) if plan is None else [dict(row) for row in plan]
     cycle=len(rows);assert cycle>0
     total=(66 if variant=='a' else 88) if plan is None else cycle
+    selected_stat_numbers=(5,)
+    if observe_stat_numbers is not None:
+        selected_stat_numbers=tuple(observe_stat_numbers)
+        assert selected_stat_numbers and selected_stat_numbers==tuple(sorted(set(selected_stat_numbers)))
+        assert all(type(number) is int and number in (4,5,6) for number in selected_stat_numbers)
+        observe_fstat=True
     if observe_fstat:
         assert plan is not None and RESULT_OFFSET+total*160<=8192
         assert 8192+total*144<=SCRATCH_OFFSET
@@ -69,15 +75,18 @@ user_pause_end:
     if observe_fstat:
         # The disk program retains each successful stat in its own data pages.
         # This is observation code; the runtime never reads these records.
+        stat_selection='    cmpl $5,%eax\n    jne .Lstat_observed\n'
+        if selected_stat_numbers!=(5,):
+            stat_selection=''.join(f'    cmpl ${number},%eax\n    je .Lstat_copy\n'
+                                   for number in selected_stat_numbers[:-1])
+            stat_selection+=f'    cmpl ${selected_stat_numbers[-1]},%eax\n    jne .Lstat_observed\n.Lstat_copy:\n'
         marker='    incq USER_COUNTER'
         assert body.count(marker)==1
         body=body.replace(marker,f'''    movq USER_COUNTER,%rdi
     imulq $48,%rdi,%rdi
     leaq user_plan(%rip),%rdx
     movl (%rdx,%rdi),%eax
-    cmpl $5,%eax
-    jne .Lstat_observed
-    cmpq $0,USER_SCRATCH+112
+{stat_selection}    cmpq $0,USER_SCRATCH+112
     jne .Lstat_observed
     movq 16(%rdx,%rdi),%rsi
     movq USER_COUNTER,%rdi
@@ -172,6 +181,7 @@ user_page:
         stat_records_offset=8192 if observe_fstat else None,
         completion=('terminal syscall observed externally' if plan is not None else
             'user-owned pause loop observed externally; no kernel completion service'),commands=commands)
+    if observe_stat_numbers is not None:result['stat_observation_numbers']=list(selected_stat_numbers)
     write_json(output/'program.json',result);return result
 
 def make_disk(output,program,block_size,frozen,*,missing_second=False):
