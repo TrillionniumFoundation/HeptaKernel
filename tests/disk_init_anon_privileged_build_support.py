@@ -78,6 +78,50 @@ def adapted_table():
                 original_body_retained_except_names_two_constants_effects_and_read_transport=True)
 
 
+def zero_reader_binding(source):
+    """Bind the zero owner's capacity-safe readers, distinct from publisher loads."""
+    byte = _function(source, 'av_byte')
+    word = _function(source, 'av_load64')
+    assert byte.count(b'x86.mmio.read32(') == 1
+    assert b'av_byte__aligned_mask:u64 = const() {"value":18446744073709551612}' in byte
+    assert b'av_byte__v6:u64 = bit.and(offset,av_byte__aligned_mask)' in byte
+    assert b'av_byte__v7:u64 = int.add.wrap(base,av_byte__v6)' in byte
+    assert b'av_byte__v10:u64 = int.sub.wrap(offset,av_byte__v6)' in byte
+    assert b'av_byte__v13:u64 = int.shr.checked(av_byte__v9,av_byte__v12)' in byte
+    assert b'compare.lt(offset,' not in byte and b'select(' not in byte
+    assert b'jump octet(base,offset,initial,initial)' in word
+    assert b'byte:u64 = call(bytes,at) {"function":"av_byte"}' in word
+    assert b'eight:u64 = const() {"value":8}' in word
+    assert b'shift:u64 = int.mul.wrap(index,eight)' in word
+    assert b'part:u64 = int.shl.checked(byte,shift)' in word
+    assert b'combined:u64 = bit.or(value,part)' in word
+    assert b'more:bool = compare.lt(next,eight)' in word
+    assert b'branch more octet(bytes,first,next,combined) done(combined)' in word
+    assert b'x86.' not in word
+    assert b'write' not in byte + word and b'store' not in byte + word
+    entry = _function(source, 'f0')
+    geometry = entry.split(b'block geometry(', 1)[1].split(b'block packet(', 1)[0]
+    packet = entry.split(b'block packet(', 1)[1].split(b'block metadata(', 1)[0]
+    assert b'f0__metadata_capacity:u64 = const() {"value":4096}' in geometry
+    assert b'compare.eq(bn1,f0__metadata_capacity)' in geometry
+    assert b'compare.eq(an1,f0__metadata_capacity)' in geometry
+    assert b'call(r1,b1,a1,f0__metadata_capacity) {"function":"az_geometry"}' in geometry
+    assert b'branch f0__v18 packet(r1,b1,a1) invalid()' in geometry
+    assert b'f0__used_at:u64 = const() {"value":32}' in packet
+    assert b'f0__used:u64 = call(r2,f0__used_at) {"function":"av_load64"}' in packet
+    assert b'f0__used_minimum:u64 = const() {"value":105}' in packet
+    assert b'f0__used_capacity:u64 = const() {"value":4096}' in packet
+    assert b'compare.ge(f0__used,f0__used_minimum)' in packet
+    assert b'compare.le(f0__used,f0__used_capacity)' in packet
+    assert b'branch f0__packet_valid metadata(r2,b2,a2,f0__used) invalid()' in packet
+    return dict(byte_function_sha256=sha(byte), word_function_sha256=sha(word),
+                read32_alignment=4, root_capacity_bytes=4096,
+                byte_index_aligned_down=True, word_uses_eight_byte_reads=True,
+                packed_unaligned_word_offsets_supported=True,
+                logical_used_from_request_offset=32, logical_used_range=[105, 4096],
+                explicit_memory_writes=0)
+
+
 def source_binding():
     abi = json.loads(ABI.read_bytes())
     assert abi['schema'] == 'heptakernel.disk-init-anon-privileged-abi.v1'
@@ -134,7 +178,7 @@ def source_binding():
     request_body = _function((ROOT / ENTRIES['publish'][0]).read_bytes(), 'ap_request')
     assert request_body.count(b'\"function\":\"av_extent\"') == 3
     assert b'int.add.wrap(request,' in request_body
-    assert zero['root_bytes'] == [64, 'used', 'used'] and zero['root_alignments'] == [8, 8, 8]
+    assert zero['root_bytes'] == [64, 4096, 4096] and zero['root_alignments'] == [8, 8, 8]
     assert (zero['used_metadata_minimum'], zero['used_metadata_capacity']) == (105, 4096)
     assert zero['request_fields'] == ['magic', 'version', 'physical_page', 'arena_index',
         'used_metadata_bytes', 'pool_low', 'pool_high', 'reserved']
@@ -157,7 +201,14 @@ def source_binding():
         huge_leaf_hardware_ignored_bits=96, selected_physical_page_identity_checked=True,
         cr3_unchanged=True)
     assert zero['byte_read_transport'] == dict(operation='x86.mmio.read32',
-        start='max(0, byte_index - 3)', all_reads_inside_exact_used_view=True)
+        start='byte_index & ~3', word_alignment_bytes=4,
+        all_reads_inside_admitted_capacity=True, logical_prefix_may_share_final_word=True)
+    assert zero['word_read_transport'] == dict(operation='eight av_byte calls',
+        little_endian=True, packed_unaligned_offsets_supported=True)
+    assert zero['logical_metadata_bytes'] == 'request.used_metadata_bytes'
+    assert zero['capacity_tail_is_backing_only']
+    reader_binding = zero_reader_binding((ROOT / ENTRIES['zero'][0]).read_bytes())
+    assert zero['reader_binding'] == reader_binding
     assert abi['admission'] == dict(all_argument_numeric_ranges_before_first_memory_load=True,
         pairwise_disjoint_argument_roots=True, interrupt_flag_clear_required=True,
         cr0_required=0x80010001, cr4_mask=0x21020, cr4_required=0x20, efer_required=0xd00,
@@ -192,14 +243,16 @@ def source_binding():
         original = _function(original_source, old)
         adapted = original.replace(old.encode(), new.encode())
         assert adapted.replace(new.encode(), old.encode()) == original
-        for relative_owner, _, _ in ENTRIES.values():
-            assert _function((ROOT / relative_owner).read_bytes(), new) == adapted
+        owners = ['publish'] if new == 'av_load64' else ['publish', 'zero']
+        for owner in owners:
+            assert _function((ROOT / ENTRIES[owner][0]).read_bytes(), new) == adapted
         retained.append(dict(source=relative, source_sha256=sha(original_source),
             original_function=old, function=new, adaptation='function name only',
-            original_function_sha256=sha(original), adapted_function_sha256=sha(adapted)))
+            original_function_sha256=sha(original), adapted_function_sha256=sha(adapted),
+            owners=owners))
     assert abi['retained_helpers'] == retained
     return dict(abi=identity(ABI), contract=abi, sources=sources, retained_helpers=retained,
-                table_policy=table_binding, source_bodies_unchanged=True,
+                table_policy=table_binding, zero_readers=reader_binding, source_bodies_unchanged=True,
                 adaptation='public ELF symbol name only')
 
 

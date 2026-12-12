@@ -14,20 +14,25 @@ block mode(r0:u64,rn0:u64,b0:u64,bn0:u64,a0:u64,an0:u64)
 block geometry(r1:u64,rn1:u64,b1:u64,bn1:u64,a1:u64,an1:u64)
   f0__v7:u64 = const() {"value":64}
   f0__v8:bool = compare.eq(rn1,f0__v7)
-  f0__v9:bool = compare.eq(bn1,an1)
-  f0__v10:u64 = const() {"value":105}
-  f0__v11:bool = compare.ge(bn1,f0__v10)
-  f0__v12:u64 = const() {"value":4096}
-  f0__v13:bool = compare.le(bn1,f0__v12)
-  f0__v14:bool = bool.and(f0__v8,f0__v9)
-  f0__v15:bool = bool.and(f0__v14,f0__v11)
-  f0__v16:bool = bool.and(f0__v15,f0__v13)
-  f0__v17:bool = call(r1,b1,a1,bn1) {"function":"az_geometry"}
+  f0__metadata_capacity:u64 = const() {"value":4096}
+  f0__before_full:bool = compare.eq(bn1,f0__metadata_capacity)
+  f0__after_full:bool = compare.eq(an1,f0__metadata_capacity)
+  f0__v14:bool = bool.and(f0__v8,f0__before_full)
+  f0__v16:bool = bool.and(f0__v14,f0__after_full)
+  f0__v17:bool = call(r1,b1,a1,f0__metadata_capacity) {"function":"az_geometry"}
   f0__v18:bool = bool.and(f0__v16,f0__v17)
-  branch f0__v18 packet(r1,b1,a1,bn1) invalid()
-block packet(r2:u64,b2:u64,a2:u64,n2:u64)
-  f0__v19:bool = call(r2,n2) {"function":"az_request"}
-  branch f0__v19 metadata(r2,b2,a2,n2) invalid()
+  branch f0__v18 packet(r1,b1,a1) invalid()
+block packet(r2:u64,b2:u64,a2:u64)
+  f0__used_at:u64 = const() {"value":32}
+  f0__used:u64 = call(r2,f0__used_at) {"function":"av_load64"}
+  f0__used_minimum:u64 = const() {"value":105}
+  f0__used_capacity:u64 = const() {"value":4096}
+  f0__used_low:bool = compare.ge(f0__used,f0__used_minimum)
+  f0__used_high:bool = compare.le(f0__used,f0__used_capacity)
+  f0__used_bounds:bool = bool.and(f0__used_low,f0__used_high)
+  f0__v19:bool = call(r2,f0__used) {"function":"az_request"}
+  f0__packet_valid:bool = bool.and(f0__used_bounds,f0__v19)
+  branch f0__packet_valid metadata(r2,b2,a2,f0__used) invalid()
 block metadata(r3:u64,b3:u64,a3:u64,n3:u64)
   f0__v20:u64 = call(b3,n3) {"function":"az_metadata"}
   f0__v21:u64 = call(a3,n3) {"function":"az_metadata"}
@@ -572,12 +577,8 @@ block start(base:u64,size:u64,mask:u64)
 end
 fn av_byte(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
 block start(base:u64,offset:u64)
-  av_byte__v1:u64 = const() {"value":3}
-  av_byte__v2:bool = compare.lt(offset,av_byte__v1)
-  av_byte__v3:u64 = const() {"value":3}
-  av_byte__v4:u64 = int.sub.wrap(offset,av_byte__v3)
-  av_byte__v5:u64 = const() {"value":0}
-  av_byte__v6:u64 = select(av_byte__v2,av_byte__v5,av_byte__v4)
+  av_byte__aligned_mask:u64 = const() {"value":18446744073709551612}
+  av_byte__v6:u64 = bit.and(offset,av_byte__aligned_mask)
   av_byte__v7:u64 = int.add.wrap(base,av_byte__v6)
   av_byte__v8:u32 = x86.mmio.read32(av_byte__v7)
   av_byte__v9:u64 = int.cast(av_byte__v8) {"mode":"wrap"}
@@ -619,16 +620,20 @@ block start()
 end
 fn av_load64(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
 block start(base:u64,offset:u64)
-  address:u64 = int.add.wrap(base,offset)
-  four:u64 = const() {"value":4}
-  high_address:u64 = int.add.wrap(address,four)
-  low32:u32 = x86.mmio.read32(address)
-  high32:u32 = x86.mmio.read32(high_address)
-  low:u64 = int.cast(low32) {"mode":"wrap"}
-  high:u64 = int.cast(high32) {"mode":"wrap"}
-  shift:u64 = const() {"value":32}
-  shifted:u64 = int.shl.checked(high,shift)
-  result:u64 = bit.or(low,shifted)
+  initial:u64 = const() {"value":0}
+  jump octet(base,offset,initial,initial)
+block octet(bytes:u64,first:u64,index:u64,value:u64)
+  at:u64 = int.add.wrap(first,index)
+  byte:u64 = call(bytes,at) {"function":"av_byte"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(index,eight)
+  part:u64 = int.shl.checked(byte,shift)
+  combined:u64 = bit.or(value,part)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index,one)
+  more:bool = compare.lt(next,eight)
+  branch more octet(bytes,first,next,combined) done(combined)
+block done(result:u64)
   ret(result)
 end
 fn av_store64(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)

@@ -48,7 +48,13 @@ those effects. The new profile adds no pointer conversion operation.
 The frozen terminal ABI is separately specified in
 `compatibility/disk-init-anon-privileged-abi.json`. Its publisher consumes a
 128-byte request and two 4096-byte page-table views. Its zeroer consumes a
-64-byte request and two exact metadata prefixes. Length, topology,
+64-byte request and two full 4096-byte metadata-capacity views. The request
+retains a separate logical used length in the range 105–4096. The
+[zero-reader release update](native-hia-vm-views-zero-readers.md) records this
+semantic capacity change and its qualification. Callers of the earlier
+used-length terminal contract must update both metadata views; unchanged
+compiler bytes do not establish compatibility with that earlier contract.
+Length, topology,
 ownership, CPU-state, and physical-memory checks belong to those native
 owners and their callers. An accepted compiler import does not prove them.
 
@@ -126,18 +132,21 @@ and tool identities before success. There is no new external seed, binary
 patch, machine-code generator, or modification of a shared compiler
 directory.
 
-## Local release qualification
+## Original local release qualification
 
-The candidate run and an independent release run both passed on
+The original candidate run and an independent release run both passed on
 2026-12-12. The release run reproduced the candidate lock exactly and
 passed `validate_compiler()` after rereading all 553 retained artifacts and
 48 canonical source inputs. Those are two reproductions of the same
 qualification, not two additions to distinct coverage.
 
-The tracked receipt is
+The immutable historical receipt is
 [`validation/native-vm-views-toolchain-20261212.json`](../validation/native-vm-views-toolchain-20261212.json).
 It binds the release and candidate reports, full refusal and capacity
 cases, old-profile identities, corrected terminal sources, and API handoff.
+Its original zeroer source binding precedes the separate reader repair.
+Current consumption uses the refreshed lock described in the
+[zero-reader release update](native-hia-vm-views-zero-readers.md).
 
 | Release observation | Result |
 | --- | ---: |
@@ -170,7 +179,7 @@ ordinary copy and scalar providers, and a legal old-profile identifier
 named `privilege`. The last case checks that the new effect keyword does
 not change existing identifier behavior.
 
-Release identities:
+Original release identities:
 
 - Compiler: 885,855 bytes,
   `e8f98924d8bef0afab70db03a9dc8db6f729724b64da0606b76dc55f2742290b`.
@@ -185,10 +194,13 @@ Release identities:
 - Release report:
   `17fc7deac1bee6379d045b45e732f938d66486e4f98cfbc25a002be0bb270e81`.
 
-The local release evidence is
+The original local release evidence was recorded at
 `/dev/shm/heptakernel-f6856c2d6dc6/vm-views-compiler-r2/report.json`.
-The compiler is `compiler-rebuilt-2` beside that report. Local paths are
-evidence locations, not portable installation requirements.
+The compiler was `compiler-rebuilt-2` beside that report. That transient
+directory was lost during environment recovery; the tracked historical
+receipt remains unchanged. The new update records independently rebuilt
+evidence. Local paths are evidence locations, not portable installation
+requirements.
 
 ## Reproduce and consume the release
 
@@ -254,8 +266,9 @@ distinct native-call totals.
 
 ## Remaining integration obligations
 
-A coordinator still has to bind its caller-owned context, exact metadata
-prefixes, initial six retained frames, current and candidate tables,
+A coordinator still has to bind its caller-owned context, full metadata
+capacity and separately admitted logical used length, initial six retained
+frames, current and candidate tables,
 transaction order, CPU admission, physical zeroing, and final publication.
 The caller and native terminals must exclude concurrent table users under
 their documented execution contract. This compiler release supplies no
