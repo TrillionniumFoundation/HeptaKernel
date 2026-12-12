@@ -19,17 +19,21 @@ The default `make` target builds the
 Multiboot memory handoff, retains disjoint device and loader resources, reads
 a 4 MiB ext2 snapshot, and enters the disk's `/bin/init` through native HIA ELF
 and user-entry owners. Its resident VFS callback has no fixed test-call quota
-or user completion interrupt. The retained
-[49-object PIC checkpoint](validation/native-disk-init-pic-mask-20261212/README.md)
-passes twelve PC/Q35 runtime boots with one unchanged image:
-four programs complete 308 syscall/return pairs, six file/ELF cases refuse
-at their publication boundaries, and actual low-RAM and conflicting-module
-handoffs refuse before device initialization.
+or user completion interrupt. The default also runs
+[continuous native PIT service](docs/native-disk-init-timer.md): IRQ0 enters
+native HIA directly from CPL3, uses a dedicated stack, preserves the complete
+integer frame and rearms the timer without a kernel IRQ quota. The current
+[53-object receipt](validation/native-disk-init-timer-20261212.json) records
+four timer boots on PC/Q35 with 308 syscall/return pairs and 1,447 actual CPL3
+IRQs. Two external observations per boot show 35 further IRQs after the user
+workload finished. Twelve ordinary runtime boots and six process boots
+separately repeat the existing disk, refusal, syscall and exit behavior on
+that same image.
 
 This remains one process with a fixed ELF layout and resident copy window;
 general process, memory, filesystem, scheduling and Linux ABI completion stay
 open. The [build guide](docs/build.md#build-the-standalone-disk-init-runtime)
-reproduces all seven profiles and explains the verified revision cache.
+reproduces all eight profiles and explains the verified revision cache.
 `make foundation` preserves the original Core allocator-test image.
 
 The default runtime's fixed ELF placement policy and initial stack request are
@@ -67,23 +71,32 @@ HIA constructs all 256 IDT gates, the TSS and the late GDT fields, then owns
 all five ELF plans, page targets and page fills. The ordinary graph stays at
 32 objects. The current boot graph has eight objects inside unchanged gate24,
 including [native initial user-context construction](docs/native-disk-init-user-context.md).
-That owner validates a 64-byte physical request and the original 88-byte ELF
-and stack records before publishing the complete 176-byte GS descriptor and
+That owner validates an 80-byte version-2 physical request and the original
+88-byte ELF and stack records before publishing the complete 192-byte GS descriptor and
 user frame. [Native descriptor activation](docs/native-disk-init-activation.md)
 reuses the unchanged HIA IDTR and task-register owners; inline assembly GS/frame
-publication and `LIDT`/`LTR` are removed. The current composition has 50 native objects:
-32 ordinary, eight boot and ten separately bound privileged objects, with
-twenty external native call sites.
+publication and `LIDT`/`LTR` are removed. The shared GS descriptor is 32 bytes,
+preserving its SYSCALL prefix and adding IRQ callback/state words. The version-2
+descriptor request is 2,128 bytes with an 80-byte header; vector 32 uses the
+native IRQ target and its own TSS.RSP0 stack. The current composition has
+53 native objects: 32 ordinary, eight boot and thirteen separately bound
+privileged objects, with twenty-one external native call sites.
 
 `src/disk_init_stop_report.hepta` now owns the stop-message strings, full-width
 hexadecimal conversion and debug-port output. Assembly retains exception and
-argument transport and the terminal halt. The [50-object checkpoint](validation/native-disk-init-stop-report-20261212/README.md)
+argument transport and the terminal halt. The retained historical
+[50-object checkpoint](validation/native-disk-init-stop-report-20261212/README.md)
 passes 38 actual default-runtime boots, including writable/read-only disks,
 process exits, early CR3 refusals and CPL3 exceptions; it executes 766 syscalls
 with 760 returns. A separate eighteen-boot campaign checks the reporter's
 full-width conversion and IF refusal. `make test-native-stop-report` and
 `make test-disk-init-stop-paths` reproduce its independent and exception tests.
-The retained PIC results above remain evidence for their 49-object checkpoint.
+The earlier [49-object PIC checkpoint](validation/native-disk-init-pic-mask-20261212/README.md)
+retains its own twelve-boot disk/refusal qualification. Neither historical
+image substitutes for current timer integration evidence. The current timer
+scope is one BSP and user GS base zero; scheduling, nested IRQ/NMI, SMP,
+extended CPU state and accurate timekeeping remain open. Dynamic timer
+counter-overflow and stale-state refusals have not been exercised.
 
 The earlier [44-object checkpoint](validation/native-disk-init-boot-owners-20261211/README.md)
 passed 30 PC/Q35 boots over writable and read-only media, including 766 actual

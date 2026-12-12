@@ -93,11 +93,11 @@ test-native-vfs-fstat:
 	  --output "$(VFS_FSTAT_TEST_OUTPUT)"
 
 disk-init-runtime:
-	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) \
+	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_RUNTIME_OUTPUT)"
 
 test-disk-init-runtime-cache: disk-init-runtime
-	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) \
+	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" \
 	  --runtime-cache "$(DISK_INIT_RUNTIME_OUTPUT)" \
 	  --output "$(DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT)"
 
@@ -133,3 +133,8 @@ test-native-disk-init-start-stack: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_start_stack.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_START_STACK_TEST_OUTPUT)"
+
+DISK_INIT_TIMER_TEST_OUTPUT ?= build/disk-init-timer
+.PHONY: test-disk-init-timer
+test-disk-init-timer: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_timer.py --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" --output "$(DISK_INIT_TIMER_TEST_OUTPUT)"

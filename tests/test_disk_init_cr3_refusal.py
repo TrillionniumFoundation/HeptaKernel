@@ -156,11 +156,12 @@ def observe(output, candidate, fixture, machine, case):
     context = support.observe_user_context(get, symbols, fixture['program'], False)
     pages = support.observe_elf_pages(get, fixture['program'], False)
     stop_report = support.observe_stop_report(get, True)
+    timer = support.observe_timer(get, symbols, False, cpu=machine['cpu'])
 
     unchanged = []
     for name, size in (
             ('user_page', 4096), ('user_data', support.DATA_BYTES), ('user_stack', 4096),
-            ('user_first', 8192), ('user_context', 176), ('captured_frame', 8),
+            ('user_first', 8192), ('user_context', 192), ('captured_frame', 8),
             ('syscall_stack', 262144), ('fault_stack', 16384), ('fault_record', 256),
             ('startup', 88), ('file_stat', 48), ('load_scratch', 64),
             ('elf_page_work', 488), ('elf_pages_state', 16),
@@ -211,6 +212,7 @@ def observe(output, candidate, fixture, machine, case):
                 descriptor_tables=descriptors, native_descriptor_activation=activation,
                 native_user_context=context, native_elf_pages=pages,
                 native_stop_report=stop_report,
+                native_timer=timer,
                 actual_cr3=cpu['cr3'], expected_live_cr3=symbols['pml4'], no_cr3_change_observed=True,
                 stale_root_was_not_activated=True, device_initialization_calls=0, snapshot_calls=0,
                 actual_syscalls=0, completed_returns=0, untouched_roots=unchanged,

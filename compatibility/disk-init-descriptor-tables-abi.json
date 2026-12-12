@@ -10,15 +10,15 @@
   "caller_preconditions": [
     "all three external root allocations are stable and pairwise disjoint",
     "the immutable request and trap targets name the exact linked physical objects",
-    "caller owns the GDT, IDT, TSS and fault stack for this synchronous operation",
-    "all trap targets are the linked executable trap labels; numerical range checks do not prove executable provenance",
+    "caller owns the GDT, IDT, TSS, fault stack and IRQ stack for this synchronous operation",
+    "vector 32 names the direct native IRQ entry and every other target is a linked executable trap label; numerical range checks do not prove executable provenance",
     "one BSP, interrupts disabled, no NMI or other observer of partially published descriptors",
     "active CS is selector 0x18 and active SS/DS/ES are selector 0x10; slot 0x08 is not active during its rewrite",
     "IDTR and TR are not activated on these roots until the complete successful return",
     "caller binds all table bytes, arguments, return-status check and later LIDT/LTR in the final image"
   ],
   "exact_root_bytes": [
-    2112,
+    2128,
     4200,
     72
   ],
@@ -30,11 +30,14 @@
     4,
     5
   ],
+  "gdt_tables_fault_stack_irq_stack_pairwise_disjoint": true,
   "gdt_tables_fault_stack_pairwise_disjoint": true,
   "gdt_tss_type_before_ltr": 137,
   "general_idt_tss_manager_qualified": false,
   "idt_gate": {
-    "ist": 1,
+    "irq_target": "direct native_irq_user export, bound by the caller",
+    "irq_vector": 32,
+    "ist": "0 for vector 32; 1 for all other vectors",
     "reserved": 0,
     "selector": 24,
     "type_attributes": 142
@@ -56,13 +59,15 @@
     3
   ],
   "initial_idt_tss_all_zero": true,
+  "irq_stack_bytes": 262144,
   "kernel_end_alignment": 4096,
   "kernel_end_maximum": 4190208,
   "kernel_start": 1048576,
   "physical_alignment": {
     "fault_stack": 16,
     "gdt": 16,
-    "idt": 4096
+    "idt": 4096,
+    "irq_stack": 16
   },
   "privileged_activation_performed": false,
   "profile": "hepta.hia.program.link-views.v1",
@@ -116,14 +121,26 @@
       "name": "fault_stack_top",
       "offset": 56,
       "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "irq_stack_bottom",
+      "offset": 64,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "irq_stack_top",
+      "offset": 72,
+      "type": "u64"
     }
   ],
-  "request_version": 1,
+  "request_version": 2,
   "result": "u32",
-  "schema": "heptakernel.disk-init-descriptor-tables-abi.v1",
+  "schema": "heptakernel.disk-init-descriptor-tables-abi.v2",
   "smp_qualified": false,
   "source": "src/disk_init_descriptor_tables.hepta",
-  "source_sha256": "573e7ff3c2687cc898987eae62926e4b65546317b48667445bcfa89a1ca9108e",
+  "source_sha256": "ecd56cb834f6e90f286bfced01fe4cee38f51584380db504ba478cc82fadded1",
   "status": {
     "bad_request": 2,
     "bad_shape": 1,
@@ -145,13 +162,13 @@
     "count": 256,
     "encoding": "little-endian",
     "entry_bytes": 8,
-    "offset": 64,
+    "offset": 80,
     "range": "[kernel_start,kernel_end)"
   },
   "tss": {
     "iomap_base": 104,
     "ist1": "fault_stack_top",
-    "rsp0": "fault_stack_top"
+    "rsp0": "irq_stack_top"
   },
   "validation_order": [
     "shape",

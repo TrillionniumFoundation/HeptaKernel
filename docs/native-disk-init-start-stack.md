@@ -84,9 +84,10 @@ only the old stack provider at graph index 31, and admits the resulting
 The intermediate frame/stack replacement graph retains 68 ABI records and
 41 external call relocations. The later ELF-page coordinator produces the
 final ordinary graph with 70 ABI records and 46 relocations; its capacity
-remains 32 objects. Together with the eight-object boot graph and ten
-privileged objects, the default runtime links 50 native objects and binds
-20 external native calls. This stack change adds no object, call site or
+remains 32 objects. Together with the eight-object boot graph and thirteen
+privileged objects, the current default runtime links 53 native objects and
+binds 21 external native calls, including the later continuous timer
+integration. This stack change itself adds no object, call site or
 compiler profile.
 
 The assembly adapter now supplies the three views and checks the native

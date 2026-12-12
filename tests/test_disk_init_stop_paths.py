@@ -200,7 +200,7 @@ def observe(output, built, fixture, machine):
     # Validate the active gate policy and IST1 source without the normal-run
     # descriptor observer, which correctly requires an empty fault record.
     tss = bytearray(104)
-    struct.pack_into('<Q', tss, 4, symbols['fault_top'])
+    struct.pack_into('<Q', tss, 4, symbols['irq_top'])
     struct.pack_into('<Q', tss, 36, symbols['fault_top'])
     struct.pack_into('<H', tss, 102, 104)
     support.compare(get('tss', 104), tss, 'complete TSS with private fault IST1')
@@ -214,6 +214,7 @@ def observe(output, built, fixture, machine):
     mappings, paging = support.observe_paging(get, symbols, built['physical_binding'], True, cpu)
     reload = support.observe_cr3_reload(get, symbols, True, cpu)
     pic = support.observe_pic_mask(get, symbols, True, machine)
+    timer = support.observe_timer(get, symbols, True, cpu=cpu)
     context = support.observe_user_context(get, symbols, program, True)
     pages = support.observe_elf_pages(get, program, True)
 
@@ -253,6 +254,7 @@ def observe(output, built, fixture, machine):
                 native_stop_report=stop, hardware_exception=hardware,
                 native_descriptor_activation=activation, physical_mapping=mappings,
                 native_user_paging=paging, native_cr3_reload=reload, native_pic_mask=pic,
+                native_timer=timer,
                 native_user_context=context, native_elf_pages=pages,
                 complete_runtime_state_words=expected_state, runtime_state_bytes_compared=256,
                 complete_immutable_load_bytes_compared=readonly, disk_user_bytes_compared=24576,

@@ -82,7 +82,7 @@ long64:
     incq descriptor_state(%rip)
 descriptor_arguments_site:
     leaq descriptor_request(%rip),%rdi
-    movl $2112,%esi
+    movl $2128,%esi
     leaq idt(%rip),%rdx
     movl $4200,%ecx
     leaq gdt(%rip),%r8
@@ -314,11 +314,11 @@ user_context_count_site:
     incq user_context_state(%rip)
 user_context_arguments_site:
     leaq user_context_request(%rip),%rdi
-    movl $64,%esi
+    movl $80,%esi
     leaq startup(%rip),%rdx
     movl $88,%ecx
     leaq user_context(%rip),%r8
-    movl $176,%r9d
+    movl $192,%r9d
 user_context_call_site:
     call native_disk_init_user_context
 user_context_call_return:
@@ -349,6 +349,20 @@ setup_call_site:
 setup_call_return:
     testq %rax,%rax
     jne fatal_status
+    /* IF remains clear until native user entry restores its admitted frame. */
+timer_start_count_site:
+    incq timer_start_state(%rip)
+timer_start_arguments_site:
+    leaq irq_state(%rip),%rdi
+    leaq gs_descriptor(%rip),%rsi
+    leaq irq_top(%rip),%rdx
+timer_start_call_site:
+    call native_disk_init_timer_start
+timer_start_call_return:
+    movq %rax,timer_start_state+8(%rip)
+    testq %rax,%rax
+    jne fatal_status
+timer_start_guard_return:
     PHASE 11
     incq runtime_state+13*8(%rip)
     leaq initial_frame(%rip),%rdi
@@ -430,8 +444,8 @@ process_exit:
 process_halt:
     hlt
     jmp process_halt
-/* Every interrupt is a kernel-only diagnosed fail-stop. There is no DPL3
- * observation interrupt; bounded process termination uses native SYSCALL. */
+/* IRQ0 uses the direct native gate. Other interrupts/exceptions retain
+ * diagnosed fail-stop; process termination uses native SYSCALL. */
 .altmacro
 .macro TRAP_STUB number
 trap_\number:
@@ -511,11 +525,15 @@ gdt_ptr: .word 71
 idt_ptr: .word 4095
     .quad idt
 .balign 8
-descriptor_request: .quad 1,__kernel_start,__kernel_end,gdt,idt,tss,fault_stack,fault_top
+descriptor_request: .quad 2,__kernel_start,__kernel_end,gdt,idt,tss,fault_stack,fault_top,irq_stack,irq_top
 trap_table:
 .altmacro
 .macro TRAP_POINTER number
+.if \number == 32
+    .quad native_disk_init_irq_user
+.else
     .quad trap_\number
+.endif
 .endm
 .set vector_id,0
 .rept 256
@@ -525,7 +543,7 @@ trap_table:
 .noaltmacro
 .balign 8
 paging_request: .quad 1,__kernel_start,__kernel_end,pml4,user_page,user_data,user_stack,user_first
-user_context_request: .quad 1,__kernel_start,__kernel_end,syscall_callback,syscall_stack,syscall_top,user_context,0
+user_context_request: .quad 2,__kernel_start,__kernel_end,syscall_callback,syscall_stack,syscall_top,user_context,0,native_disk_init_timer_irq,irq_state
 import_request:
     .quad import_first_end-import_first,import_second_end-import_second
 import_first:
@@ -604,16 +622,18 @@ user_first: .skip 4096
 user_second: .skip 4096
 boot_work: .skip 16384
 .balign 16
-.global boot_stack,boot_top,syscall_stack,syscall_top
+.global boot_stack,boot_top,syscall_stack,syscall_top,irq_stack,irq_top
 boot_stack: .skip 262144
 boot_top:
 fault_stack: .skip 16384
 fault_top:
 syscall_stack: .skip 262144
 syscall_top:
+irq_stack: .skip 262144
+irq_top:
 .balign 16
 user_context:
-gs_descriptor: .skip 16
+gs_descriptor: .skip 32
 initial_frame: .skip 160
 user_context_end:
 captured_frame: .skip 8
@@ -648,6 +668,9 @@ descriptor_state: .skip 16
 elf_pages_state: .skip 16
 activation_state: .skip 32
 user_context_state: .skip 16
+.balign 16
+irq_state: .skip 256
+timer_start_state: .skip 16
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

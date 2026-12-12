@@ -136,15 +136,17 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 50 native objects: the unchanged-capacity
-32-object ordinary graph, an eight-object boot graph under gate24, and ten
-separately bound privileged objects. Twenty external native call sites
+The current composition binds 53 native objects: the unchanged-capacity
+32-object ordinary graph, an eight-object boot graph under gate24, and thirteen
+separately bound privileged objects. Twenty-one external native call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
 [IDTR/TR activation owners](native-disk-init-activation.md) reuse their
-existing kernel-profile sources and compiler.
+existing kernel-profile sources and compiler. Three separate native objects
+provide the direct CPL3 IRQ terminal and continuous PIT setup/service; their
+integration is described in [the timer contract](native-disk-init-timer.md).
 
-This target needs seven existing locked compiler profiles. After the Core and
+This target needs eight locked compiler profiles. After the Core and
 kernel bootstraps above, reproduce the remaining profiles with the same two
 pinned source checkouts:
 
@@ -169,6 +171,10 @@ python3 -B tools/bootstrap_hia_user_frame.py \
   --root .toolchain/hepta-kernel \
   --base-compiler-dir .toolchain/kernel-compiler \
   --output .toolchain/user-frame-compiler
+python3 -B tools/bootstrap_hia_irq_user.py \
+  --root .toolchain/hepta-kernel \
+  --base-compiler-dir .toolchain/kernel-compiler \
+  --output .toolchain/irq-user-compiler
 ```
 
 Each compiler bootstrap requires a fresh output directory. Existing validated
@@ -183,7 +189,8 @@ make disk-init-runtime \
   HEPTA_LINK_SUBVIEWS_COMPILER_DIR="$PWD/.toolchain/link-subviews-compiler" \
   HEPTA_LINK_DISJOINT_COMPILER_DIR="$PWD/.toolchain/link-disjoint-compiler" \
   HEPTA_SYSCALL_CAPTURE_COMPILER_DIR="$PWD/.toolchain/syscall-capture-compiler" \
-  HEPTA_USER_FRAME_COMPILER_DIR="$PWD/.toolchain/user-frame-compiler"
+  HEPTA_USER_FRAME_COMPILER_DIR="$PWD/.toolchain/user-frame-compiler" \
+  HEPTA_IRQ_USER_COMPILER_DIR="$PWD/.toolchain/irq-user-compiler"
 ```
 
 | Stable output path | Purpose |
@@ -200,8 +207,9 @@ compiler arguments selects a new revision. The report and both images share
 one atomically updated `current` selector. `DISK_INIT_RUNTIME_OUTPUT` selects
 another cache root, which must be empty or already managed by this wrapper.
 
-The direct builder, `tools/build_disk_init_runtime.py`, takes the same seven
-compiler arguments and `--output` for a fresh single-build directory. Its
+The direct builder, `tools/build_disk_init_runtime.py`, takes the same eight
+compiler selections, including `--irq-compiler-dir`, and `--output` for a
+fresh single-build directory. Its
 `--verify-only REPORT` operation reads back an existing build without QEMU and
 accepts the stable report link above.
 
@@ -251,9 +259,10 @@ actual default image after descriptor activation and disk-program execution.
 
 `make test-native-disk-init-user-context` validates the selected runtime
 report and executes its actual boot-graph owner. It compares the complete
-readonly 64-byte request, readonly 88-byte startup record and 176-byte context,
-including metadata disagreement, each dirty output byte, refusal precedence,
-protected roots and separately compiled incorrect-publication controls.
+readonly 80-byte version-2 request, readonly 88-byte startup record and
+192-byte context, including the 32-byte shared SYSCALL/IRQ descriptor.
+The cases cover metadata disagreement, each dirty output byte, refusal
+precedence, protected roots and separately compiled incorrect-publication controls.
 `DISK_INIT_USER_CONTEXT_TEST_OUTPUT` selects a fresh evidence directory. The
 runtime and process guest campaigns separately inspect the published context,
 original startup records, GS setup and actual user entry. The existing
@@ -266,8 +275,9 @@ metadata, the complete initial-stack request and unchanged inputs/output on
 refusal. `DISK_INIT_ELF_LAYOUT_TEST_OUTPUT` selects a fresh evidence directory.
 
 `make test-native-disk-init-start-stack` checks the exact default stack provider
-linked into that graph. It publishes the fixed `/bin/init` argument, its pointer,
-`argc`, and the auxiliary vector while preserving the caller's stack prefix.
+linked into that graph. It initializes the complete 4,096-byte stack page and
+publishes the fixed `/bin/init` argument, its pointer, `argc` and the auxiliary
+vector after complete admission; refusals preserve the complete output page.
 `DISK_INIT_START_STACK_TEST_OUTPUT` selects a fresh evidence directory. The
 runtime and process guest suites also read `argc`, the argument pointer and
 all ten argument-string bytes from the actual initial user stack. This default
@@ -281,6 +291,28 @@ non-returning `exit`/`exit_group` without a guest completion interrupt.
 arguments and compiler profiles are the same as above. This finite one-process
 terminal contract does not qualify general Linux process lifecycle or reclaim
 the retained memory and device resources.
+
+`make test-disk-init-timer` builds or revalidates the same default image and
+observes actual PIC/PIT IRQ0 service during disk-loaded user workloads and
+SYSCALLs. It stops, resumes and stops each guest externally to verify timer
+progress after the user's workload has finished, without a kernel call or IRQ
+quota. `DISK_INIT_TIMER_TEST_OUTPUT` selects a fresh evidence directory,
+defaulting to `build/disk-init-timer`. It uses the eight compiler selections
+and QEMU arguments above. For an already verified runtime:
+
+```sh
+python3 -B tests/test_disk_init_timer.py \
+  --runtime-report build/disk-init-runtime/report.json \
+  --qemu /path/to/qualified/qemu-launcher \
+  --qemu-binary /path/to/qualified/qemu-system-x86_64 \
+  --output build/disk-init-timer
+```
+
+The [timer qualification](native-disk-init-timer.md#executed-evidence) records
+four boots, 308 syscall/return pairs and 1,447 actual CPL3 IRQs. This campaign
+is separate from `make test-native-irq-user`, which qualifies the reusable IRQ
+terminal with its own small fixture. Continuous one-process service does not
+qualify scheduling, SMP, NMI, extended CPU state or timer accuracy.
 
 See [the memory-admission contract](native-disk-boot-memory.md) and
 [the disk-init runtime contract](disk-init-runtime.md) for supported handoff,

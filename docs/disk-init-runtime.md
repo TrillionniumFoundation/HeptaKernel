@@ -5,6 +5,8 @@ disk. At boot it admits the actual Multiboot handoff, reserves its physical
 resources, reads a disk snapshot through native HIA VirtIO code, loads
 `/bin/init` from ext2, and enters that program at CPL3. A persistent callback
 routes subsequent system calls through the native resident VFS bridge.
+The native IRQ path services the PIT during user execution and rearms it
+continuously, using an IRQ stack separate from the syscall stack.
 
 The image has no expected syscall-result table, fixed test call quota,
 user-visible completion interrupt or debug-exit success path. It keeps
@@ -20,7 +22,7 @@ kernel stop. Whole-Linux acceptance remains **HOLD**.
 
 ## Build and executable identity
 
-The default `make` target selects `disk-init-runtime`. Use the seven existing
+The default `make` target selects `disk-init-runtime`. Use the eight locked
 compiler profiles listed in
 [the build guide](build.md#build-the-standalone-disk-init-runtime). The
 stable executable is `build/disk-init-runtime/kernel-multiboot.elf`; the
@@ -31,11 +33,11 @@ does not start an emulator or generate a user program.
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
 | Multiboot/E820/resource, ELF-layout, user-page, descriptor and user-context publication | 8 | Existing gate24 with eight actual objects; complete closed graph |
-| Privileged syscall, storage, descriptor, CR3, PIC and stop-report terminals | 10 | Separate profile and full native-text binding |
+| Privileged syscall, storage, descriptor, CR3, PIC, stop-report and timer/IRQ owners | 13 | Separate profiles and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 50 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Twenty external native call sites resolve to the declared exports.
+all 53 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Twenty-one external native call sites resolve to the declared exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
 second gate24 admission adds the independent ELF-layout, user-paging,
@@ -104,9 +106,13 @@ the qualified Multiboot path; it does not accept UEFI or arbitrary layouts.
 
 The [descriptor owner](native-disk-init-descriptor-tables.md) executes after
 entry to long mode and before the memory-admission phase. Its readonly
-2,112-byte request names the exact linked GDT, contiguous IDT/TSS, fault stack
-and 256 executable trap labels. HIA validates every target and initial table
-byte before publishing the IDT gates, TSS and late GDT fields. The original
+2,128-byte version-2 request names the exact linked GDT, contiguous IDT/TSS,
+fault stack, dedicated IRQ stack and 256 executable targets. Its ten-word
+header occupies 80 bytes. Vector 32 names the direct native IRQ entry and
+uses IST 0; all other vectors retain the diagnostic trap labels and IST 1.
+TSS.RSP0 names the 262,144-byte IRQ stack, while IST1 names the separate
+16,384-byte fault stack. HIA validates every target and initial table byte
+before publishing the IDT gates, TSS and late GDT fields. The original
 mode-entry GDT fields remain bootstrap data.
 
 The architecture caller checks the constructor status, then invokes the
@@ -178,15 +184,19 @@ arbitrary segment placement; booting init is separate from `execve`.
 
 After successful stack construction, the
 [native user-context owner](native-disk-init-user-context.md) admits three
-disjoint roots: a readonly 64-byte physical request, the readonly 88-byte
-startup record and an initially zero 176-byte context. The startup record is
+disjoint roots: a readonly 80-byte version-2 physical request, the readonly
+88-byte startup record and an initially zero 192-byte context. The startup record is
 the original adjacent `load_reply`, `stack_request` and `stack_receipt`;
 assembly does not reconstruct their metadata. HIA checks their entry, PHDR
-and stack-layout agreement, the linked image bounds, callback placement,
-syscall-stack extent and context geometry before any publication.
+and stack-layout agreement, the linked image bounds, both callback addresses,
+syscall-stack extent, context geometry and the separate 256-byte IRQ-state
+extent before any publication. It validates the IRQ-state address without
+dereferencing that state.
 
-The owner publishes the sixteen-byte GS callback descriptor followed by the
-complete 160-byte initial user frame. All fifteen general-register slots
+The owner publishes the 32-byte GS descriptor followed by the complete
+160-byte initial user frame at context offset 32. The existing SYSCALL
+callback/stack words remain at offsets 0/8; IRQ callback/state use 16/24.
+All fifteen general-register slots
 start at zero; RIP and RSP come from the admitted records, with CS `0x43`,
 SS `0x3b` and RFLAGS `0x202`. The caller checks the result before invoking
 native GS setup, syscall setup and user entry. Inline GS/frame construction
@@ -194,8 +204,8 @@ has been removed from the assembly adapter.
 
 Every ordinary refusal preserves all three roots. The physical values in the
 request do not establish pointer provenance by themselves: final-image
-binding must identify the actual readonly request, executable callback,
-stable startup records, syscall stack and mutable context. Publication remains
+binding must identify the actual readonly request, both executable callbacks,
+stable startup records, separate stacks, IRQ state and mutable context. Publication remains
 an exclusive boot operation, without concurrent readers or live context
 replacement. It does not create a general Linux task or scheduler context.
 
@@ -232,12 +242,43 @@ concurrent callbacks. A 32-byte native process record extends the frame-bridge
 context to 13,712 bytes. Successful exit/exit_group closes all descriptors and
 returns an internal terminal status to the kernel callback; it never returns
 to CPL3. The callback records phase 16 and the low eight-bit exit status, then
-halts. Failed cleanup and attempted re-entry into a terminal process fail closed. After the diagnostic IDT is installed, interrupts and
-exceptions outside the configured native syscall entry cause a diagnosed
-permanent stop. The early CPU, NXE and mode-switch prerequisites remain
+halts. Failed cleanup and attempted re-entry into a terminal process fail closed.
+IRQ0 has the separate native service path below. Other installed interrupt
+and exception entries cause a diagnosed permanent stop. The early CPU, NXE and mode-switch prerequisites remain
 explicit platform assumptions. A user program may
 remain in its own loop. The bounded init exit transition does not implement
 process creation, parent notification, signals or process reaping.
+
+## Native continuous IRQ0 service
+
+The [native timer owners](native-disk-init-timer.md) start after successful GS
+and SYSCALL setup, before native user entry. Kernel IF stays clear; the
+initial user frame enables interrupts. Setup remaps the PIC to vectors 32/40,
+unmasks only IRQ0 and arms a one-shot PIT with divisor 11,932. IDT vector 32
+enters `native_disk_init_irq_user` directly, with hardware selecting the
+dedicated IRQ stack through TSS.RSP0.
+
+The native terminal captures all fifteen GPRs and the hardware return frame,
+switches GS, calls `native_disk_init_timer_irq`, rechecks the original frame
+and returns through native `SWAPGS`/`IRETQ`. The callback verifies PIC ISR 1,
+copies all 160 frame bytes into its state, sends a specific IRQ0 EOI, verifies
+ISR 0 and rearms the PIT. Its 256-byte state records full-width ticks and arms,
+with `arms = ticks + 1`. It preserves the raw return frame and descriptor.
+There is no runtime interrupt quota, test completion token or scheduling
+decision. Service continues while the sole user process remains in its loop;
+process exit or a diagnosed failure still leads to the permanent kernel stop.
+
+The integrated scope is one BSP, user GS base zero, resident exclusive roots,
+no nested IRQ/NMI, no concurrent callback and no FP/SIMD state. The independent
+[53-object receipt](../validation/native-disk-init-timer-20261212.json) records
+four PC/Q35 timer boots over 1 KiB and 4 KiB ext2: 308 syscall/return pairs,
+1,447 actual CPL3 IRQ0 events and 35 additional IRQs between externally stopped,
+resumed and stopped observations after the user workload had finished. Full
+raw-frame, returned-register, GS, descriptor and separate last-SYSCALL state
+comparisons remain distinct from counter observations. The same image also
+passes the ordinary runtime, process and CPL3 exception regressions recorded
+in that receipt; CR3 refusals use separately identified caller variants.
+Dynamic counter-overflow and stale-timer-state refusals have not been exercised.
 
 ## Native stop reporting
 
@@ -250,7 +291,8 @@ terminal halt. The reporter does not deliver signals or recover from faults.
 
 `make test-native-stop-report` checks the reporter independently, including
 the complete output and its call contract. `make test-disk-init-stop-paths`
-exercises actual exceptions in the default runtime. The [50-object checkpoint](../validation/native-disk-init-stop-report-20261212/README.md)
+exercises actual exceptions in the default runtime. The retained historical
+[50-object checkpoint](../validation/native-disk-init-stop-report-20261212/README.md)
 passes 38 runtime boots: twelve ordinary, twelve read-only-media, six process,
 four CR3 refusal and four CPL3 exception boots. The exception observers check
 all original integer registers, the full IST frame and exact restored stack,
@@ -277,7 +319,8 @@ early supervisor identity map, trap transport, callback
 coordination and call marshalling. Descriptor construction and activation,
 ELF-page coordination, fixed ELF-layout admission, initial-stack request
 construction, initial GS/frame publication, late user page-table publication,
-CR3 reload, PIC masking and stop-message formatting/output are now HIA. The
+CR3 reload, PIC masking, PIT setup/rearm, IRQ0 capture/service/return and
+stop-message formatting/output are now HIA. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI
 behavior. A usable disk-init build target does not close those broader gates.

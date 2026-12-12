@@ -84,6 +84,7 @@ jobs:
           python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-disjoint-compiler
           python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-capture-compiler
           python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-irq-compiler
       - name: Qualify native CR3 reload, PIC masking and stop reporting
         run: |
           make test-native-cr3-reload test-native-pic-mask-all test-disk-init-pic-observer test-native-stop-report \
@@ -132,7 +133,7 @@ jobs:
             NATIVE_EXT2_VFS_DISK_EXEC_OUTPUT=build/ext2-vfs-disk-exec-guest
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths \
+          make test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -144,6 +145,7 @@ jobs:
             QEMU=/usr/bin/qemu-system-x86_64 \
             QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
             DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
             VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
             DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
@@ -186,5 +188,6 @@ jobs:
             build/disk-init-cr3-refusal/
             build/native-stop-report/
             build/disk-init-stop-paths/
+            build/disk-init-timer/
           if-no-files-found: error
           retention-days: 7

@@ -1,6 +1,6 @@
 # Native construction of the init user context
 
-`src/disk_init_user_context.hepta` constructs the GS callback descriptor and
+`src/disk_init_user_context.hepta` constructs the shared SYSCALL/IRQ GS descriptor and
 the complete initial 160-byte user frame for the default fixed init process.
 The locked borrowed-view compiler emits the native object directly from HIA.
 The owner has one export, `native_disk_init_user_context`, and no imports.
@@ -26,28 +26,35 @@ read-only for the complete call.
 
 | Root | Bytes | Meaning |
 | --- | --- | --- |
-| `request:readbuf` | 64 | Linked image, callback and physical allocation policy |
+| `request:readbuf` | 80 | Linked image, both callbacks and physical allocation policy |
 | `startup:readbuf` | 88 | Original ELF metadata, stack request and stack receipt |
-| `context:mutbuf` | 176 | GS descriptor followed immediately by the user frame |
+| `context:mutbuf` | 192 | 32-byte GS descriptor followed immediately by the 160-byte user frame |
 
-The request contains eight little-endian `u64` words:
+The version-2 request contains ten little-endian `u64` words:
 
 | Offset | Field | Admission |
 | --- | --- | --- |
-| 0 | Version | Exactly 1 |
+| 0 | Version | Exactly 2 |
 | 8 | Kernel image start | Exactly `0x100000` |
 | 16 | Exclusive image end | Page aligned, above start, at most `0x3ff000` |
-| 24 | Syscall callback | Inside the image, outside the context and syscall stack |
+| 24 | Syscall callback | Inside the image, outside the context, syscall stack and IRQ state |
 | 32 | Syscall stack base | Sixteen-byte aligned and inside the image |
 | 40 | Syscall stack top | Sixteen-byte aligned; exactly 262,144 bytes above base; at most image end |
-| 48 | Context physical base | Sixteen-byte aligned; the entire 176-byte extent is inside the image and disjoint from the syscall stack |
+| 48 | Context physical base | Sixteen-byte aligned; the entire 192-byte extent is inside the image and disjoint from the syscall stack and IRQ state |
 | 56 | Reserved | Exactly zero |
+| 64 | IRQ callback | Inside the image, outside the context, syscall stack and IRQ state |
+| 72 | IRQ-state physical base | Sixteen-byte aligned; the entire 256-byte extent is inside the image and disjoint from the context and syscall stack |
+
+The IRQ-state extent is checked numerically but is not dereferenced by this
+constructor. The [timer owner](native-disk-init-timer.md) initializes that
+separate root. The dedicated IRQ stack is supplied through the descriptor
+constructor's version-2 request and is bound independently by the caller.
 
 These checks constrain numerical geometry. A number read from a buffer does
 not establish the physical identity of the borrowed root or show that a
 callback address contains executable instructions. The architecture caller
-binds request values to actual linked allocations and the callback's text
-symbol. The build and guest observations must retain that separate evidence.
+binds request values to actual linked allocations and both callbacks' text
+symbols. The build and guest observations must retain that separate evidence.
 
 ## Original startup records
 
@@ -66,31 +73,34 @@ are interpreted and remain unchanged. Merely supplying mutually consistent
 records does not prove that the ELF or stack was admitted: actual boot order
 and stable ownership of these original records remain caller obligations.
 
-The output must initially contain 176 zero bytes. This precondition prevents
+The output must initially contain 192 zero bytes. This precondition prevents
 reusing a published context as a fresh output. Shape, request, startup records
 and all output bytes are inspected before the first output store.
 
 ## Published bytes
 
-The owner clears the complete output and then publishes these seven words:
+The owner clears the complete output and then publishes these nine words:
 
 | Context offset | Value | Purpose |
 | --- | --- | --- |
 | 0 | Validated callback | GS descriptor word 0 |
 | 8 | Validated syscall stack top | GS descriptor word 1 |
-| 136 | Validated ELF entry | User frame RIP at frame offset 120 |
-| 144 | `0x43` | User frame CS |
-| 152 | `0x202` | User frame RFLAGS |
-| 160 | Validated RSP | User frame RSP |
-| 168 | `0x3b` | User frame SS |
+| 16 | Validated IRQ callback | GS descriptor word 2 |
+| 24 | Validated IRQ-state base | GS descriptor word 3 |
+| 152 | Validated ELF entry | User frame RIP at frame offset 120 |
+| 160 | `0x43` | User frame CS |
+| 168 | `0x202` | User frame RFLAGS |
+| 176 | Validated RSP | User frame RSP |
+| 184 | `0x3b` | User frame SS |
 
-The frame begins at context offset 16. Its first 120 bytes, covering all
+The frame begins at context offset 32. Its first 120 bytes, covering all
 fifteen general-register slots in the existing entry ABI, are zero. The
 frame's remaining forty bytes contain RIP, CS, RFLAGS, RSP and SS. The GS
-descriptor is exactly sixteen bytes; no pointer or selector is inferred from
-the content of an uninitialized output region.
+descriptor is exactly 32 bytes. Its first sixteen bytes preserve the existing
+SYSCALL callback/stack ABI; no pointer or selector is inferred from the content
+of an uninitialized output region.
 
-The caller can pass `context` to native GS setup and `context + 16` to native
+The caller can pass `context` to native GS setup and `context + 32` to native
 user entry. This operation does not write any MSR, load a selector, change
 privilege level or enter user mode. Publication is bytewise at an exclusive
 boot boundary. No concurrent reader may use a partially written context.
@@ -100,8 +110,8 @@ boot boundary. No concurrent reader may use a partially written context.
 | Status | Meaning |
 | --- | --- |
 | 0 | Complete GS descriptor and initial frame published |
-| 1 | A root length differs from 64, 88 or 176 |
-| 2 | Request version, image geometry, callback, stack or context extent is invalid |
+| 1 | A root length differs from 80, 88 or 192 |
+| 2 | Request version, image geometry, either callback, stack, context or IRQ-state extent is invalid |
 | 3 | Startup records disagree or differ from the admitted fixed layout |
 | 4 | Any output byte was already nonzero |
 
@@ -122,13 +132,17 @@ boundaries, each mutated request/startup byte, each nonzero output byte,
 replay. Separate `mmap` cases protect input roots read-only, put root ends
 against inaccessible guard pages and make refusal outputs read-only.
 
-The development campaign at `build/user-context-host-v1/report.json` passes
-1,031 ordinary native calls: 259 publications and 772 refusals, comparing
-337,843 complete root bytes. Five protected-memory calls also pass. Two
-separately compiled controls—an incorrect CS value and omitted startup
-binding—are both rejected by the independent comparison. All recorded
+The version-2 development campaign passes 1,241 ordinary native calls:
+281 publications and 960 refusals, comparing 446,371 complete root bytes.
+Seven protected-memory calls also pass. Six separately compiled controls
+alter CS, omit startup binding, publish the wrong IRQ callback, retain the old
+frame offset, omit IRQ/context separation or omit the complete IRQ-state
+extent check. The independent comparison rejects all six. All recorded
 before/after bytes, source identities and complete loaded native text are
-reread. Those host observations do not establish privileged CPU entry.
+reread. This campaign uses a separately compiled constructor, not the actual
+runtime graph, and does not establish privileged CPU entry. The
+[timer integration receipt](../validation/native-disk-init-timer-20261212.json)
+retains its exact report identity separately from guest evidence.
 
 To exercise the actual admitted runtime boot graph:
 
@@ -159,13 +173,22 @@ source-bound runtime report and executes the owner from its actual boot
 graph. The default PC/Q35 runtime and process campaigns separately inspect
 the real context, original startup records, GS setup and observed CPL3 entry.
 
-## Integrated runtime evidence
+## Current integration and retained historical evidence
 
-The actual eight-object boot graph repeats the complete 1,031-call campaign
+The current 53-object timer image uses this version-2 constructor in its
+eight-object boot graph. Its PC/Q35 runtime, process and timer observers
+compare the original 80-byte request, 88-byte startup root, complete 192-byte
+context and 16-byte invocation state. The dedicated timer campaign checks the
+same 32-byte descriptor during 1,447 actual CPL3 IRQs and 308 syscall/return
+pairs, including its unchanged SYSCALL prefix. See the
+[current timer evidence](native-disk-init-timer.md#executed-evidence). These
+guest results remain distinct from the standalone constructor host campaign.
+
+The earlier version-1 eight-object boot graph repeated the complete 1,031-call campaign
 with the same five protected-memory cases and two compiled controls. The
 47-object image with SHA-256
 `4ea3eac6e2ee920a8a78c08978fb5be941c6ca993d1659fbdd619fdc52da8101`
-passes thirty fresh PC/Q35 boots, including read-only media and process exit.
+passed thirty fresh PC/Q35 boots, including read-only media and process exit.
 Fourteen loaded programs publish one context; sixteen early refusals leave
 the complete context and invocation state zero. Every boot compares all
 64/88/176/16 bytes of request, startup, context and invocation state against
@@ -173,4 +196,6 @@ the actual ELF entry and linked kernel symbols. The campaigns observe 766
 syscalls, 760 returns and 54 fstat calls. The
 [complete retained evidence](../validation/native-disk-init-activation-context-20261211/README.md)
 also preserves the initial external-observer failures without counting them
-as successful runtime qualification.
+as successful runtime qualification. Its 64/88/176-byte contract and results
+belong to that historical image and do not qualify the current version-2
+constructor or timer integration.

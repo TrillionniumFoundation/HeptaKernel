@@ -3,9 +3,9 @@
 """Build a closed native boot-memory graph beside the frozen disk-init graph.
 
 The 32-object disk/VFS graph and eight-object boot graph are independently
-admitted by existing native gates. Ten privilege terminals are separately
+admitted by existing native gates. Thirteen privilege terminals are separately
 bound. The frame adapter now lives inside the ordinary native frame bridge.
-Final linking binds all 50 objects; it claims no unified mixed-profile gate.
+Final linking binds all 53 objects; it claims no unified mixed-profile gate.
 """
 from __future__ import annotations
 import json
@@ -26,6 +26,7 @@ import vfs_fstat_support as metadata_owner
 import disk_init_elf_pages_support as pages_owner
 import disk_init_user_context_support as context_owner
 import disk_init_activation_support as activation_owner
+import disk_init_timer_build_support as timer_owner
 
 ROOT=baseline.ROOT
 SOURCE=ROOT/'src/disk_boot_memory.hepta'
@@ -51,7 +52,7 @@ ORIGINAL_STACK_SOURCE=ROOT/'src/elf64_start_stack.hepta'
 EXPORTS={**{k:v for k,v in baseline.EXPORTS.items() if k!='adapter'},
          'bridge':FRAME_EXPORT,'memory':MEMORY_EXPORT,'layout':LAYOUT_EXPORT,
          'paging':PAGING_EXPORT,'descriptors':DESCRIPTOR_EXPORT,'pages':pages_owner.EXPORT,
-         'user_context':context_owner.EXPORT,**activation_owner.EXPORTS}
+         'user_context':context_owner.EXPORT,**activation_owner.EXPORTS,**timer_owner.EXPORTS}
 PROVIDERS={name:ROOT/'src'/(stem+'.hepta') for name,stem in
            (('mmap','multiboot_mmap'),('e820','e820_region'),('reservation','reservation_gate'))}
 PROFILE=b'hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\n'
@@ -74,7 +75,7 @@ def memory_source_paths():
 
 
 def source_paths():
-    return sorted(set(baseline.source_paths())|set(memory_source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|{FRAME_SOURCE,FRAME_ABI,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI})
+    return sorted(set(baseline.source_paths())|set(memory_source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|{FRAME_SOURCE,FRAME_ABI,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI})
 
 
 def frame_source_binding():
@@ -276,20 +277,22 @@ def paging_source_binding():
 def descriptor_source_binding():
     """Bind descriptor construction to the resident, exclusive boot contract."""
     source=DESCRIPTOR_SOURCE.read_bytes();abi=json.loads(DESCRIPTOR_ABI.read_bytes())
-    assert abi['schema']=='heptakernel.disk-init-descriptor-tables-abi.v1'
+    assert abi['schema']=='heptakernel.disk-init-descriptor-tables-abi.v2'
     assert abi['source']==str(DESCRIPTOR_SOURCE.relative_to(ROOT)) and abi['source_sha256']==sha(source)
     assert source.startswith(PROFILE+b'exports('+DESCRIPTOR_EXPORT.encode()+b')\n')
     assert abi['profile']=='hepta.hia.program.link-views.v1'
     assert abi['export']==DESCRIPTOR_EXPORT and abi['result']=='u32'
     assert abi['arguments']==['request:readbuf','tables:mutbuf','gdt:mutbuf']
-    assert abi['exact_root_bytes']==[2112,4200,72]
+    assert abi['exact_root_bytes']==[2128,4200,72]
     assert abi['status']==dict(success=0,bad_shape=1,bad_request=2,initial_state=3,bad_target=4)
-    assert (abi['request_version'],abi['kernel_start'],abi['kernel_end_maximum'])==(1,0x100000,0x3ff000)
+    assert (abi['request_version'],abi['kernel_start'],abi['kernel_end_maximum'])==(2,0x100000,0x3ff000)
     assert abi['tables_layout']==dict(idt=dict(offset=0,bytes=4096),tss=dict(offset=4096,bytes=104))
-    assert abi['idt_gate']==dict(selector=0x18,ist=1,type_attributes=0x8e,reserved=0)
+    assert abi['idt_gate']==dict(selector=0x18,ist='0 for vector 32; 1 for all other vectors',irq_vector=32,irq_target='direct native_irq_user export, bound by the caller',type_attributes=0x8e,reserved=0)
+    assert abi['irq_stack_bytes']==262144 and abi['fault_stack_bytes']==16384
+    assert abi['gdt_tables_fault_stack_irq_stack_pairwise_disjoint']
     assert abi['gdt_changed_entries']==[1,4,5] and abi['gdt_tss_type_before_ltr']==0x89
     assert abi['initial_gdt_accessed_allowed_entries']==[1,2,3]
-    assert abi['tss']==dict(rsp0='fault_stack_top',ist1='fault_stack_top',iomap_base=104)
+    assert abi['tss']==dict(rsp0='irq_stack_top',ist1='fault_stack_top',iomap_base=104)
     assert abi['all_targets_validated_before_first_store'] and abi['refusal_preserves_all_roots']
     assert abi['initial_idt_tss_all_zero'] and abi['publication_is_bytewise']
     assert not abi['privileged_activation_performed'] and not abi['atomic_live_descriptor_update_qualified']
@@ -559,6 +562,7 @@ def build(output,args):
     try:
         original=baseline.build(output/'disk-exec',args)
         activation=activation_owner.build(output/'activation',args,original)
+        timer=timer_owner.build(output/'timer',args,original)
         memory=build_memory(output/'boot-memory',args)
         boot=build_boot_graph(output/'boot-policy',args,memory)
         frame=build_frame_bridge(output/'frame-bridge',args,original)
@@ -567,24 +571,26 @@ def build(output,args):
         sources=dict(original['source_inputs'])
         for path,row in memory['source_inputs'].items():
             assert path not in sources or sources[path]==row;sources[path]=row
-        for path in {FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI}|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths():sources[str(path)]=identity(path)
+        for path in {FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI}|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths():sources[str(path)]=identity(path)
         standalone={name:row for name,row in original['standalone'].items() if name!='adapter'}
         standalone.update(activation['standalone'])
+        standalone.update(timer['standalone'])
         adapter_path=original['standalone']['adapter']['path']
         selected=[(path,digest) for path,digest in
             zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
             if path!=adapter_path]
         selected.extend(zip(activation['object_paths'],activation['object_sha256'],strict=True))
-        assert len(selected)==10
+        selected.extend(zip(timer['object_paths'],timer['object_sha256'],strict=True))
+        assert len(selected)==13
         paths=pages['graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
         hashes=pages['graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
         report.update(source_inputs=sources,exports=EXPORTS,
             baseline_report=identity(output/'disk-exec/report.json'),memory_report=identity(output/'boot-memory/report.json'),
             baseline_verifier=identity(Path(baseline.__file__).resolve()),
             compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
-            standalone=standalone,activation=activation,ordinary_graph=pages['graph'],boot_graph=boot['graph'],frame_bridge=frame,boot_policy=boot,init_stack=stack,init_pages=pages,
+            standalone=standalone,activation=activation,timer=timer,ordinary_graph=pages['graph'],boot_graph=boot['graph'],frame_bridge=frame,boot_policy=boot,init_stack=stack,init_pages=pages,
             abi=memory['abi'],object_paths=paths,object_sha256=hashes,
-            ordinary_object_count=32,boot_object_count=8,standalone_object_count=10,linked_object_count=50,
+            ordinary_object_count=32,boot_object_count=8,standalone_object_count=13,linked_object_count=53,
             assembly_frame_adapter_calls=0,frame_sequence_owned_by_hia=True,
             closed_graphs=dict(disk_vfs=_closure(pages['graph']['object_paths']),boot_memory=boot['closure']),
             default_init_argc=1,default_init_argv0='/bin/init',default_stack_receipt_bytes=192)
@@ -603,6 +609,7 @@ def verify_build(built):
     memory=json.loads(Path(built['memory_report']['path']).read_bytes())
     baseline.verify_build(original);verify_memory(memory)
     activation=built['activation'];activation_owner.verify(activation,original)
+    timer=built['timer'];timer_owner.verify(timer,original)
     boot=built['boot_policy'];verify_boot_graph(boot,memory)
     verify_frame_bridge(built['frame_bridge'],original)
     stack=built['init_stack'];verify_init_stack(stack,original,built['frame_bridge'])
@@ -614,13 +621,14 @@ def verify_build(built):
         zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
         if path!=original['standalone']['adapter']['path']]
     selected.extend(zip(activation['object_paths'],activation['object_sha256'],strict=True))
-    assert len(selected)==10
+    selected.extend(zip(timer['object_paths'],timer['object_sha256'],strict=True))
+    assert len(selected)==13
     assert built['object_paths']==built['ordinary_graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
     assert built['object_sha256']==built['ordinary_graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
-    assert len(set(built['object_paths']))==50
+    assert len(set(built['object_paths']))==53
     assert built['exports']==EXPORTS and built['abi']==load_abi()
-    assert built['standalone']=={**{name:row for name,row in original['standalone'].items() if name!='adapter'},**activation['standalone']}
-    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,8,10,50)
+    assert built['standalone']=={**{name:row for name,row in original['standalone'].items() if name!='adapter'},**activation['standalone'],**timer['standalone']}
+    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,8,13,53)
     assert built['assembly_frame_adapter_calls']==0 and built['frame_sequence_owned_by_hia']
     closures=built['closed_graphs'];left=_closure(built['ordinary_graph']['object_paths']);right=boot['closure']
     assert closures==dict(disk_vfs=left,boot_memory=right)

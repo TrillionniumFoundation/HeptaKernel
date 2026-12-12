@@ -14,8 +14,8 @@ BOOT=ROOT/'arch/x86_64/disk_init_boot.S'
 LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
-COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir')
-CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','paging','paging_reload','pic_mask','stop_report','snapshot','load','layout','parser','pages','stack','user_context','gs','setup','enter','bridge')}
+COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir')
+CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','paging','paging_reload','pic_mask','stop_report','snapshot','load','layout','parser','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
@@ -25,16 +25,17 @@ ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'
  ('idt',4200,'descriptor-table'),('user_page',4096,'user-code'),('user_data',16384,'user-data'),
  ('user_stack',4096,'user-stack'),('user_first',8192,'copy-window'),('boot_work',16384,'boot-work'),
  ('boot_stack',262144,'stack'),('fault_stack',16384,'stack'),
- ('syscall_stack',262144,'stack'),('user_context',176,'mutable'),
+ ('syscall_stack',262144,'stack'),('irq_stack',262144,'stack'),('user_context',192,'mutable'),
  ('captured_frame',8,'mutable'),
  ('fault_record',256,'mutable'),('file_stat',48,'mutable'),
  ('load_scratch',64,'mutable'),('elf_page_work',488,'mutable'),
  ('elf_envelope',65576,'mutable'),('exec_stat_request',41,'readonly'),('exec_read_request',41,'readonly'),
- ('descriptor_request',2112,'readonly'),('descriptor_state',16,'mutable'),('elf_pages_state',16,'mutable'),
+ ('descriptor_request',2128,'readonly'),('descriptor_state',16,'mutable'),('elf_pages_state',16,'mutable'),
  ('gdt_ptr',10,'readonly'),('idt_ptr',10,'readonly'),('activation_state',32,'mutable'),
- ('user_context_request',64,'readonly'),('user_context_state',16,'mutable'),
+ ('user_context_request',80,'readonly'),('user_context_state',16,'mutable'),
  ('paging_request',64,'readonly'),('paging_receipt',32,'mutable'),('paging_reload_state',16,'mutable'),
- ('pic_mask_state',16,'mutable'),('stop_report_state',16,'mutable'))
+ ('pic_mask_state',16,'mutable'),('stop_report_state',16,'mutable'),
+ ('irq_state',256,'mutable'),('timer_start_state',16,'mutable'))
 
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
@@ -58,8 +59,8 @@ def physical_binding(path):
     assert symbols['saved']%16==0 and symbols['gs_descriptor']%16==0
     assert symbols['idt_ptr']%16==0
     assert symbols['user_context']==symbols['gs_descriptor']
-    assert symbols['initial_frame']==symbols['user_context']+16
-    assert symbols['user_context_end']==symbols['user_context']+176
+    assert symbols['initial_frame']==symbols['user_context']+32
+    assert symbols['user_context_end']==symbols['user_context']+192
     assert symbols['startup']%16==0 and symbols['startup']==symbols['load_reply']
     assert symbols['stack_request']==symbols['startup']+32
     assert symbols['stack_receipt']==symbols['startup']+72
@@ -70,13 +71,13 @@ def physical_binding(path):
     assert symbols['user_second']==symbols['user_first']+4096
     assert symbols['user_data']==symbols['user_page']+4096
     assert symbols['tss']==symbols['idt']+4096 and symbols['gdt']%16==0
-    assert symbols['trap_table']==symbols['descriptor_request']+64
+    assert symbols['trap_table']==symbols['descriptor_request']+80
     assert symbols['elf_page_work_end']==symbols['elf_page_work']+488
     for name,offset in (('elf_page_selectors',0),('load_plans',80),('plan_status',280),
                         ('fill_receipts',320),('fill_status',400),('elf_pages_summary',440)):
         assert symbols[name]==symbols['elf_page_work']+offset
     assert symbols['elf_file']==symbols['elf_envelope']+40
-    for n,size in (('boot',262144),('fault',16384),('syscall',262144)):
+    for n,size in (('boot',262144),('fault',16384),('syscall',262144),('irq',262144)):
         assert symbols[n+'_top']-symbols[n+'_stack']==size and symbols[n+'_top']%16==0
     for n,offset in (('namespace',0),('packet',96),('arena',320),('state',4512)):
         assert symbols[n]==symbols['bridge_context']+offset
@@ -92,12 +93,12 @@ def physical_binding(path):
       native_boot_views=[dict(name='lowmem',address=0,bytes=1048576),dict(name='extra',address=end,bytes=0x3ff000-end),dict(name='work',address=symbols['boot_work'],bytes=16384)],
       native_paging_views=[dict(name='request',address=symbols['paging_request'],bytes=64),dict(name='tables',address=symbols['pml4'],bytes=24576),dict(name='receipt',address=symbols['paging_receipt'],bytes=32)],
       native_paging_request_words=[1,start,end,symbols['pml4'],symbols['user_page'],symbols['user_data'],symbols['user_stack'],symbols['user_first']],
-      native_descriptor_views=[dict(name='request',address=symbols['descriptor_request'],bytes=2112),
+      native_descriptor_views=[dict(name='request',address=symbols['descriptor_request'],bytes=2128),
         dict(name='tables',address=symbols['idt'],bytes=4200),dict(name='gdt',address=symbols['gdt'],bytes=72)],
       native_elf_page_views=[dict(name='envelope',address=symbols['elf_envelope'],capacity=65576),
         dict(name='pages',address=symbols['user_page'],bytes=20480),dict(name='work',address=symbols['elf_page_work'],bytes=488)],
-      native_user_context_views=[dict(name='request',address=symbols['user_context_request'],bytes=64),
-        dict(name='startup',address=symbols['startup'],bytes=88),dict(name='context',address=symbols['user_context'],bytes=176)],
+      native_user_context_views=[dict(name='request',address=symbols['user_context_request'],bytes=80),
+        dict(name='startup',address=symbols['startup'],bytes=88),dict(name='context',address=symbols['user_context'],bytes=192)],
       publication_roots_use_unaffected_identity_below_4m=True,
       caller_low_info_map_window=[0x1000,0xa0000],extra_metadata_window=[end,0x3ff000],extra_e820_admitted_before_read=True,full_lowmem_view_is_available_ram_claimed=False,
       fixed_user_layout=dict(code=0x40000000,code_bytes=4096,stack=0x40002000,stack_bytes=4096,data=0x40004000,data_bytes=16384,copy=0x600000,copy_bytes=4096,unmapped=[0x40001000,0x40003000]),
@@ -229,12 +230,13 @@ def stop_report_binding(linked,boot,symbols):
 
 def boot_policy_binding(linked,boot,symbols):
     """Bind actual descriptor activation and the one-call ELF page boundary."""
-    descriptor_request=struct.pack('<264Q',1,symbols['__kernel_start'],symbols['__kernel_end'],
+    descriptor_request=struct.pack('<266Q',2,symbols['__kernel_start'],symbols['__kernel_end'],
         symbols['gdt'],symbols['idt'],symbols['tss'],symbols['fault_stack'],symbols['fault_top'],
-        *(symbols['trap_'+str(i)] for i in range(256)))
+        symbols['irq_stack'],symbols['irq_top'],
+        *(symbols['native_disk_init_irq_user'] if i==32 else symbols['trap_'+str(i)] for i in range(256)))
     descriptor_site=symbols['descriptor_arguments_site'];descriptor_args=bytearray()
     for prefix,target,immediate in (
-            (b'\x48\x8d\x3d','descriptor_request',b'\xbe'+struct.pack('<I',2112)),
+            (b'\x48\x8d\x3d','descriptor_request',b'\xbe'+struct.pack('<I',2128)),
             (b'\x48\x8d\x15','idt',b'\xb9'+struct.pack('<I',4200)),
             (b'\x4c\x8d\x05','gdt',b'\x41\xb9'+struct.pack('<I',72))):
         descriptor_args.extend(prefix+struct.pack('<i',symbols[target]-(descriptor_site+len(descriptor_args)+7)))
@@ -285,16 +287,17 @@ def boot_policy_binding(linked,boot,symbols):
     pages_guard.extend(b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(pages_return+len(pages_guard)+8)))
     assert pages_return+len(pages_guard)==symbols['elf_pages_guard_return']
 
-    context_request=struct.pack('<8Q',1,symbols['__kernel_start'],symbols['__kernel_end'],
-        symbols['syscall_callback'],symbols['syscall_stack'],symbols['syscall_top'],symbols['user_context'],0)
+    context_request=struct.pack('<10Q',2,symbols['__kernel_start'],symbols['__kernel_end'],
+        symbols['syscall_callback'],symbols['syscall_stack'],symbols['syscall_top'],symbols['user_context'],0,
+        symbols['native_disk_init_timer_irq'],symbols['irq_state'])
     context_count_site=symbols['user_context_count_site']
     context_count=b'\x48\xff\x05'+struct.pack('<i',symbols['user_context_state']-(context_count_site+7))
     context_site=symbols['user_context_arguments_site'];context_args=bytearray()
     assert context_count_site+len(context_count)==context_site
     for prefix,target,immediate in (
-            (b'\x48\x8d\x3d','user_context_request',b'\xbe'+struct.pack('<I',64)),
+            (b'\x48\x8d\x3d','user_context_request',b'\xbe'+struct.pack('<I',80)),
             (b'\x48\x8d\x15','startup',b'\xb9'+struct.pack('<I',88)),
-            (b'\x4c\x8d\x05','user_context',b'\x41\xb9'+struct.pack('<I',176))):
+            (b'\x4c\x8d\x05','user_context',b'\x41\xb9'+struct.pack('<I',192))):
         rip(context_args,context_site,prefix,target)
         context_args.extend(immediate)
     assert context_site+len(context_args)==symbols['user_context_call_site']
@@ -310,7 +313,7 @@ def boot_policy_binding(linked,boot,symbols):
     for path in (linked,boot):
         parsed=elf(Path(path).read_bytes());text=parsed['sections']['.text']
         for i in range(256):
-            target=symbols['trap_'+str(i)]
+            target=symbols['native_disk_init_irq_user'] if i==32 else symbols['trap_'+str(i)]
             assert text['address']<=target<text['address']+text['size']
         assert text['address']<=symbols['syscall_callback']<text['address']+text['size']
         for section_name,address,wanted in (
@@ -327,7 +330,7 @@ def boot_policy_binding(linked,boot,symbols):
                 ('.text',context_return,context_guard),('.text',gs_site,bytes(gs_args))):
             section=parsed['sections'][section_name];offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,section_name,address)
-    return dict(descriptors=dict(request_sha256=sha(descriptor_request),request_bytes=2112,
+    return dict(descriptors=dict(request_sha256=sha(descriptor_request),request_bytes=2128,
         all256_targets_bound_to_executable_labels=True,argument_bytes_hex=descriptor_args.hex(),
         status_guard_bytes_hex=descriptor_guard.hex(),
         activation_only_after_success=True,activation_owned_by_native_hia=True,
@@ -338,11 +341,43 @@ def boot_policy_binding(linked,boot,symbols):
         elf_pages=dict(argument_bytes_hex=pages_args.hex(),status_guard_bytes_hex=pages_guard.hex(),
             contiguous_page_root_bytes=20480,work_root_bytes=488,envelope_size_from_actual_file=True,
             one_coordinator_call_site=True,assembly_plan_fill_loops=False),
-        user_context=dict(request_sha256=sha(context_request),request_words=list(struct.unpack('<8Q',context_request)),
+        user_context=dict(request_sha256=sha(context_request),request_words=list(struct.unpack('<10Q',context_request)),
             argument_bytes_hex=context_args.hex(),count_bytes_hex=context_count.hex(),status_guard_bytes_hex=context_guard.hex(),
-            startup_root_bytes=88,context_root_bytes=176,callback_bound_to_executable_label=True,
+            startup_root_bytes=88,context_root_bytes=192,callback_bound_to_executable_label=True,
             startup_uses_original_adjacent_native_outputs=True,gs_arguments_reloaded_bytes_hex=gs_args.hex(),
             initial_gs_and_frame_publication_in_assembly=False))
+
+
+def timer_binding(linked,boot,symbols):
+    """Bind the qualified IRQ target, callback, startup arguments and guard."""
+    prior=symbols['setup_call_return']
+    setup_guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(prior+9))
+    site=symbols['timer_start_count_site']
+    assert prior+len(setup_guard)==site
+    count=b'\x48\xff\x05'+struct.pack('<i',symbols['timer_start_state']-(site+7))
+    args_site=symbols['timer_start_arguments_site'];assert site+len(count)==args_site
+    arguments=bytearray()
+    for opcode,target in ((b'\x48\x8d\x3d','irq_state'),(b'\x48\x8d\x35','gs_descriptor'),(b'\x48\x8d\x15','irq_top')):
+        arguments.extend(opcode+struct.pack('<i',symbols[target]-(args_site+len(arguments)+7)))
+    assert args_site+len(arguments)==symbols['timer_start_call_site']
+    returned=symbols['timer_start_call_return']
+    guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['timer_start_state']+8-(returned+7))+
+           b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
+    assert returned+len(guard)==symbols['timer_start_guard_return']
+    for path in (linked,boot):
+        section=elf(Path(path).read_bytes())['sections']['.text']
+        for name in ('native_disk_init_irq_user','native_disk_init_timer_irq'):
+            assert section['address']<=symbols[name]<section['address']+section['size']
+        for address,wanted in ((prior,setup_guard),(site,count),(args_site,bytes(arguments)),(returned,guard)):
+            offset=address-section['address']
+            assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)
+    return dict(start_export=native.EXPORTS['timer_start'],irq_export=native.EXPORTS['irq_entry'],
+                callback_export=native.EXPORTS['timer_irq'],state_bytes=256,descriptor_bytes=32,
+                irq_stack_bytes=262144,raw_frame=symbols['irq_top']-160,
+                count_bytes_hex=count.hex(),argument_bytes_hex=arguments.hex(),
+                status_guard_bytes_hex=guard.hex(),setup_guard_bytes_hex=setup_guard.hex(),
+                separate_irq_and_syscall_stacks=True,irq0_direct_native_idt_target=True,
+                same_frame_return=True,continuous_rearm=True,scheduler_qualified=False)
 
 
 def stack_binding(linked,boot,symbols):
@@ -402,6 +437,7 @@ def verify_runtime(report_or_path):
     assert stop_report_binding(linked,image,report['physical_binding']['symbols'])==report['native_stop_report_binding']
     assert boot_policy_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_policy_binding']
     assert stack_binding(linked,image,report['physical_binding']['symbols'])==report['native_stack_binding']
+    assert timer_binding(linked,image,report['physical_binding']['symbols'])==report['native_timer_binding']
     if 'artifact_manifest' in report:
         manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
         assert sha(raw)==report['artifact_manifest']['sha256']
@@ -429,7 +465,8 @@ def build(output,args):
       stop_report_owned_by_hia=True,stop_formatting_in_assembly=False,
       native_at_phdr_and_stack_request=True,native_entry_and_stack_receipt_used=True,
       stack_page_initialization_owned_by_hia=True,stack_page_initialization_in_assembly=False,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=50,
+      timer_irq_owned_by_hia=True,timer_setup_and_eoi_in_assembly=False,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=53,
       pending_device_resources_retained_forever_on_fail_stop=True,
       preconditions=['trusted readable low Multiboot info/map metadata, disjoint from bootstrap PT_LOAD; native E820 admits separate extra metadata window before reading it',
         'bootloader has loaded the complete ELF image and established exclusive ownership of its PT_LOAD extent',
@@ -451,7 +488,7 @@ def build(output,args):
         command(output,'assemble',['cc','-m64','-c','-nostdlib','-fno-pie',BOOT,'-o',observer],commands)
         dis=command(output,'disassembly',['objdump','-dr',observer],commands).decode()
         undefined=command(output,'undefined',['nm','-u',observer],commands)
-        wanted=set(CALLS.values())|{'native_syscall_capture','__kernel_start','__kernel_end'}
+        wanted=set(CALLS.values())|{'native_syscall_capture','native_disk_init_irq_user','native_disk_init_timer_irq','__kernel_start','__kernel_end'}
         assert {line.split()[-1].decode() for line in undefined.splitlines()}==wanted
         assert not re.search(r'\b(?:swapgs|iretq?|iretl|sysretq?|syscall|lidt|ltr)\b',dis)
         assert not re.search(r'\bint\s+\$0x80|\bout\s+[^\n]*\$0xf4',dis)
@@ -462,7 +499,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==50 and len(calls)==20
+        assert len(built['object_paths'])==53 and len(calls)==21
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
                       native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
@@ -470,6 +507,7 @@ def build(output,args):
                       native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_boot_policy_binding=boot_policy_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_stack_binding=stack_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_timer_binding=timer_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())
         verify_runtime(report)
         report.update(status='BUILT',all_sources_and_tools_reread=True,artifact_manifest=artifact_manifest(output))
@@ -490,7 +528,7 @@ def main():
         print(json.dumps(dict(status='VERIFIED',runtime_qualified=False,image=report['executable']['image'])))
         return
     if not args.output or any(getattr(args,n.replace('-','_')) is None for n in COMPILERS):
-        parser.error('building requires --output and all seven compiler arguments; existing reports use --verify-only')
+        parser.error('building requires --output and all eight compiler arguments; existing reports use --verify-only')
     for name,value in vars(args).items():
         if isinstance(value,Path):setattr(args,name,value.resolve())
     report=build(args.output,args)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import struct
 
-ROOT_BYTES = (2112, 4200, 72)
+ROOT_BYTES = (2128, 4200, 72)
 MASK = (1 << 64) - 1
 BOOT_GDT = (0, 0x00cf9a000000ffff, 0x00cf92000000ffff,
             0x00af9a000000ffff, 0, 0, 0,
@@ -16,12 +16,12 @@ def words(*values):
 
 
 def request(gdt=0x200000, idt=0x210000, stack=0x220000,
-            targets=None, image_end=0x3ff000):
+            targets=None, image_end=0x3ff000, irq_stack=0x280000):
     if targets is None:
         targets = [0x101000 + index * 17 for index in range(256)]
     assert len(targets) == 256
-    return words(1, 0x100000, image_end, gdt, idt, idt + 4096,
-                 stack, stack + 16384, *targets)
+    return words(2, 0x100000, image_end, gdt, idt, idt + 4096,
+                 stack, stack + 16384, irq_stack, irq_stack + 262144, *targets)
 
 
 def bootstrap_gdt(accessed=0):
@@ -34,13 +34,13 @@ def bootstrap_gdt(accessed=0):
 
 def expected_roots(query, initial_gdt):
     """Pack the architectural fields directly; do not emulate native code."""
-    fields = struct.unpack('<264Q', query)
-    tss_address, stack_top = fields[5], fields[7]
-    idt = b''.join(struct.pack('<HHBBHII', address & 0xffff, 0x18, 1, 0x8e,
+    fields = struct.unpack('<266Q', query)
+    tss_address, stack_top, irq_top = fields[5], fields[7], fields[9]
+    idt = b''.join(struct.pack('<HHBBHII', address & 0xffff, 0x18, 0 if index == 32 else 1, 0x8e,
                               (address >> 16) & 0xffff, address >> 32, 0)
-                   for address in fields[8:])
+                   for index, address in enumerate(fields[10:]))
     tss = bytearray(104)
-    struct.pack_into('<Q', tss, 4, stack_top)
+    struct.pack_into('<Q', tss, 4, irq_top)
     struct.pack_into('<Q', tss, 36, stack_top)
     struct.pack_into('<H', tss, 102, 104)
     gdt = bytearray(initial_gdt)
@@ -56,18 +56,19 @@ def expected_roots(query, initial_gdt):
 
 def assert_descriptor_fields(query, tables, gdt):
     """Decode all 256 gates independently of the byte-packing oracle."""
-    fields = struct.unpack('<264Q', query)
-    for index, address in enumerate(fields[8:]):
+    fields = struct.unpack('<266Q', query)
+    for index, address in enumerate(fields[10:]):
         gate = tables[index * 16:(index + 1) * 16]
         observed = int.from_bytes(gate[0:2], 'little')
         observed |= int.from_bytes(gate[6:8], 'little') << 16
         observed |= int.from_bytes(gate[8:12], 'little') << 32
         assert observed == address
         assert int.from_bytes(gate[2:4], 'little') == 0x18
-        assert gate[4] == 1 and gate[5] == 0x8e and gate[12:] == bytes(4)
+        assert gate[4] == (0 if index == 32 else 1)
+        assert gate[5] == 0x8e and gate[12:] == bytes(4)
     tss = tables[4096:]
     assert len(tss) == 104
-    assert int.from_bytes(tss[4:12], 'little') == fields[7]
+    assert int.from_bytes(tss[4:12], 'little') == fields[9]
     assert int.from_bytes(tss[36:44], 'little') == fields[7]
     assert int.from_bytes(tss[102:], 'little') == 104
     descriptor = gdt[32:48]

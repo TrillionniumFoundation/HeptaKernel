@@ -25,14 +25,16 @@ _RECORD = re.compile(
     r'fnm=(?P<fnm>[01])[ \t]*', re.IGNORECASE)
 
 
-def observe_pic(text):
-    """Require exactly one real pic0/pic1 record and both IMRs exactly 255.
+def observe_pic(text, *, timer_started=False):
+    """Require two real PIC records and the exact mask for the boot phase.
 
     ``text`` is the original, unnormalized HMP string. The caller should save
     that string with ``write_bytes(text.encode('utf-8'))`` before invoking this
     function so rejected snapshots also survive. Successful results retain
     the complete raw snapshot and its exact byte identity.
 
+    Before the timer starts, both IMRs must be 255. The active timer profile
+    admits only IRQ0: master IMR 254, slave IMR 255, vector bases 32 and 40.
     Other printed register values are parsed, but are not expected to remain
     constant: masking a line does not drain or freeze pending IRQ state.
     ValueError means missing, duplicate, malformed or incorrectly masked PIC
@@ -40,6 +42,8 @@ def observe_pic(text):
     """
     if not isinstance(text, str):
         raise TypeError('PIC observation requires the raw HMP string')
+    if type(timer_started) is not bool:
+        raise TypeError('PIC timer phase must be an explicit boolean')
     records = {}
     for ordinal, line in enumerate(text.splitlines(), 1):
         if not _CANDIDATE.match(line):
@@ -54,13 +58,20 @@ def observe_pic(text):
         records[name] = dict(values, raw_line=line, line_number=ordinal)
     if set(records) != {'pic0', 'pic1'}:
         raise ValueError('Expected exactly one pic0 and one pic1 hardware record')
-    for name in ('pic0', 'pic1'):
-        if records[name]['imr'] != 255:
-            raise ValueError(f'{name} IMR is {records[name]["imr"]:#04x}, expected 0xff')
+    masks = {'pic0': 254 if timer_started else 255, 'pic1': 255}
+    for name, expected in masks.items():
+        if records[name]['imr'] != expected:
+            raise ValueError(f'{name} IMR is {records[name]["imr"]:#04x}, expected {expected:#04x}')
+    if timer_started:
+        for name, expected in (('pic0', 32), ('pic1', 40)):
+            if records[name]['irq_base'] != expected:
+                raise ValueError(f'{name} vector base is {records[name]["irq_base"]:#04x}, expected {expected:#04x}')
     raw = text.encode('utf-8')
     return dict(status='PASS', hardware_source='QEMU HMP info pic',
                 master_imr=records['pic0']['imr'], slave_imr=records['pic1']['imr'],
-                required_mask=255, exactly_two_legacy_pic_records=True,
+                required_mask=None if timer_started else 255, required_masks=masks,
+                timer_started=timer_started, timer_vector_bases_compared=timer_started,
+                exactly_two_legacy_pic_records=True,
                 records=records, raw_snapshot=text, raw_snapshot_bytes=len(raw),
                 raw_snapshot_sha256=sha256(raw).hexdigest(),
                 native_result_used=False, pending_irq_state_frozen_or_compared=False,

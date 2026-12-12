@@ -162,7 +162,7 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    report = dict(schema='heptakernel.disk-init-descriptor-tables-host.v1', status='FAIL',
+    report = dict(schema='heptakernel.disk-init-descriptor-tables-host.v2', status='FAIL',
                   full_linux_acceptance='HOLD', actual_guest_executions=0,
                   privileged_activation_qualified=False, host_physical_provenance_claimed=False,
                   native_calls=0, accepted_calls=0, refusal_calls=0,
@@ -220,18 +220,26 @@ def main():
                 report['complete_root_bytes_compared'] += sum(map(len, after))
                 return after
 
-            layouts = [(0x200000, 0x210000, 0x220000), (0x100000, 0x101000, 0x103000),
-                       (0x3fefb0, 0x100000, 0x102000), (0x108000, 0x106000, 0x102000)]
-            for ordinal, (gdt, idt, stack) in enumerate(layouts):
+            layouts = [(0x200000, 0x210000, 0x220000, 0x280000),
+                       (0x100000, 0x101000, 0x103000, 0x120000),
+                       (0x3fefb0, 0x100000, 0x102000, 0x300000),
+                       (0x108000, 0x106000, 0x102000, 0x200000),
+                       (0x200000, 0x210000, 0x220000, 0x3bf000),
+                       (0x200000, 0x210000, 0x220000, 0x224000),
+                       (0x100000, 0x101000, 0x220000, 0x1e0000),
+                       (0x180000, 0x190000, 0x1a0000, 0x100000)]
+            for ordinal, (gdt, idt, stack, irq_stack) in enumerate(layouts):
                 targets = [0x100000, 0x3fefff] + [0x101000 + i * 11 for i in range(254)]
                 for accessed in range(8):
                     execute(f'layout-{ordinal}-accessed-{accessed}',
-                            oracle.request(gdt, idt, stack, targets), gdt=oracle.bootstrap_gdt(accessed))
+                            oracle.request(gdt, idt, stack, targets, irq_stack=irq_stack),
+                            gdt=oracle.bootstrap_gdt(accessed))
             for ordinal in range(32):
                 shift = rng.randrange(0, 64) * 4096
                 targets = [rng.randrange(0x100000, 0x3ff000) for _ in range(256)]
                 execute(f'random-layout-{ordinal}',
-                        oracle.request(0x180000 + shift, 0x200000 + shift, 0x300000 + shift, targets),
+                        oracle.request(0x180000 + shift, 0x200000 + shift, 0x300000 + shift,
+                                       targets, irq_stack=0x260000 + shift),
                         gdt=oracle.bootstrap_gdt(rng.randrange(8)))
             query = oracle.request()
             for root, size in enumerate(oracle.ROOT_BYTES):
@@ -239,7 +247,7 @@ def main():
                     lengths = list(oracle.ROOT_BYTES); lengths[root] = length
                     execute(f'shape-{root}-{length}', query, wanted=1, lengths=lengths)
             invalid = (
-                (0, (0, 2, oracle.MASK)),
+                (0, (0, 1, 3, oracle.MASK)),
                 (1, (0, 0x101000, oracle.MASK)),
                 (2, (0, 0x100000, 0x3ff001, 0x400000, oracle.MASK)),
                 (3, (0, 0xffff0, 0x200001, 0x3ff000, oracle.MASK - 71, oracle.MASK)),
@@ -247,6 +255,8 @@ def main():
                 (5, (0, 0x210000, 0x211001, oracle.MASK)),
                 (6, (0, 0xffff0, 0x220001, 0x3fb010, oracle.MASK - 16383)),
                 (7, (0, 0x220000, 0x224001, oracle.MASK)),
+                (8, (0, 0xffff0, 0x280001, 0x3bf010, oracle.MASK - 262143, oracle.MASK)),
+                (9, (0, 0x280000, 0x2c0001, oracle.MASK)),
             )
             for field, values in invalid:
                 for value in values:
@@ -257,11 +267,21 @@ def main():
                     (0x200000, 0x220000, 0x220000), (0x200000, 0x210000, 0x211000),
                     (0x223ff0, 0x210000, 0x220000))):
                 execute(f'physical-overlap-{ordinal}', oracle.request(*layout), wanted=2)
+            for ordinal, layout in enumerate((
+                    dict(gdt=0x280000), dict(gdt=0x2bfff0),
+                    dict(idt=0x280000), dict(idt=0x27f000),
+                    dict(stack=0x280000), dict(stack=0x27c010),
+                    dict(irq_stack=0x1fff00))):
+                execute(f'irq-stack-overlap-{ordinal}', oracle.request(**layout), wanted=2)
+            for address in (0, 0xffff0, 0x280001, 0x3bf010,
+                            oracle.MASK - 262143, oracle.MASK - 15):
+                execute(f'irq-stack-extent-{address}', oracle.request(irq_stack=address), wanted=2)
+            execute('legacy-request-length', query, wanted=1, lengths=[2112, 4200, 72])
             # Each target has independent admission; a bad final target cannot
             # expose any partially published earlier gate.
             for index in range(256):
                 for address in (0, 0x3ff000):
-                    changed = bytearray(query); struct.pack_into('<Q', changed, 64 + index * 8, address)
+                    changed = bytearray(query); struct.pack_into('<Q', changed, 80 + index * 8, address)
                     execute(f'target-{index}-{address}', bytes(changed), wanted=4)
             for address in (0xfffff, 1 << 47, 0xffff800000100000, oracle.MASK):
                 changed = query[:-8] + oracle.words(address)
@@ -280,8 +300,14 @@ def main():
             execute('gdt-replay-after-clearing-tables', query, gdt=after[2], wanted=3)
         report['guards'] = guarded_calls(function)
         controls = [
-            ('idt-ist0', 'gate__constant:u64 = const() {"value":' + str((0x18 << 16) | (1 << 32) | (0x8e << 40)) + '}',
-             'gate__constant:u64 = const() {"value":' + str((0x18 << 16) | (0x8e << 40)) + '}'),
+            ('idt-fault-ist0', 'fault__bits:u64 = const() {"value":156134947684352}',
+             'fault__bits:u64 = const() {"value":156130652717056}'),
+            ('idt-irq-ist1', 'irq__bits:u64 = const() {"value":156130652717056}',
+             'irq__bits:u64 = const() {"value":156134947684352}'),
+            ('idt-wrong-irq-vector', 'start__irq_vector:usize = const() {"value":32}',
+             'start__irq_vector:usize = const() {"value":33}'),
+            ('tss-rsp0-fault-stack', 'state__irq_top_at:usize = const() {"value":72}',
+             'state__irq_top_at:usize = const() {"value":56}'),
             ('tss-stack-bottom', 'state__top_at:usize = const() {"value":56}',
              'state__top_at:usize = const() {"value":48}'),
             ('tss-iomap', 'state__iomap:u64 = const() {"value":104}',
@@ -307,6 +333,9 @@ def main():
             assert sha((output / 'inputs' / name).read_bytes()) == row['sha256']
         report.update(status='PASS', complete_roots_and_canaries_compared=True,
                       all256_targets_controlled=True, all4200_initial_table_bytes_controlled=True,
+                      irq32_ist0_all_other_vectors_ist1=True,
+                      distinct_rsp0_irq_and_ist1_fault_stacks=True,
+                      irq_stack_size_alignment_extent_and_overlap_refusals=True,
                       complete_gdt_bit_controls=True, loaded_native_text_unchanged=True,
                       trace=identity(output / 'calls.jsonl.gz'))
     except BaseException as error:

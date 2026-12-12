@@ -20,6 +20,8 @@ IOAPIC = (b'ioapic0: ver=0x20 id=0x00 sel=0x00\r\n'
           b'  Remote IRR (none)\r\n')
 PC = IOAPIC + PIC1 + PIC0
 Q35 = PIC0 + PIC1 + IOAPIC
+TIMER0 = PIC0.replace(b'imr=ff', b'imr=fe').replace(b'irq_base=08', b'irq_base=20')
+TIMER1 = PIC1.replace(b'irq_base=70', b'irq_base=28')
 
 
 class PICObserverTests(unittest.TestCase):
@@ -93,6 +95,50 @@ class PICObserverTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         observe_pic(candidate.decode('ascii'))
 
+    def test_active_timer_requires_irq0_only_and_both_remapped_vectors(self):
+        for raw in (IOAPIC + TIMER1 + TIMER0, TIMER0 + TIMER1 + IOAPIC):
+            observed = observe_pic(raw.decode('ascii'), timer_started=True)
+            self.assertEqual((observed['master_imr'], observed['slave_imr']), (254, 255))
+            self.assertEqual(observed['required_masks'], {'pic0': 254, 'pic1': 255})
+            self.assertTrue(observed['timer_vector_bases_compared'])
+            self.assertEqual(observed['raw_snapshot_sha256'], sha256(raw).hexdigest())
+            with self.assertRaises(ValueError):
+                observe_pic(raw.decode('ascii'))
+        with self.assertRaises(ValueError):
+            observe_pic(PC.decode('ascii'), timer_started=True)
+        active = TIMER0 + TIMER1
+        for line, correct in ((TIMER0, 254), (TIMER1, 255)):
+            for value in range(256):
+                if value == correct:
+                    continue
+                candidate = active.replace(line, line.replace(f'imr={correct:02x}'.encode(), f'imr={value:02x}'.encode()))
+                with self.subTest(controller=line[:4], imr=value):
+                    with self.assertRaises(ValueError):
+                        observe_pic(candidate.decode('ascii'), timer_started=True)
+        for line, correct in ((TIMER0, 32), (TIMER1, 40)):
+            for value in range(256):
+                if value == correct:
+                    continue
+                candidate = active.replace(line, line.replace(f'irq_base={correct:02x}'.encode(), f'irq_base={value:02x}'.encode()))
+                with self.subTest(controller=line[:4], irq_base=value):
+                    with self.assertRaises(ValueError):
+                        observe_pic(candidate.decode('ascii'), timer_started=True)
+
+    def test_active_profile_preserves_strict_record_and_pending_state_rules(self):
+        active = TIMER0 + TIMER1
+        for candidate in (TIMER0, TIMER1, active + TIMER0,
+                          active + TIMER1.replace(b'pic1:', b'pic2:'),
+                          active.replace(b'imr=fe', b'imr=0xfe')):
+            with self.subTest(candidate=candidate):
+                with self.assertRaises(ValueError):
+                    observe_pic(candidate.decode('ascii'), timer_started=True)
+        pending = active.replace(b'irr=01', b'irr=81').replace(b'isr=00', b'isr=a5')
+        observed = observe_pic(pending.decode('ascii'), timer_started=True)
+        self.assertEqual(observed['records']['pic0']['irr'], 0x81)
+        self.assertEqual(observed['records']['pic1']['isr'], 0xa5)
+        self.assertFalse(observed['pending_irq_state_frozen_or_compared'])
+        self.assertFalse(observed['irq_delivery_qualified'])
+
     def test_other_hardware_state_is_observed_without_frozen_expectations(self):
         candidate = (PIC0 + PIC1).decode('ascii').replace('irr=01', 'irr=a5').replace('isr=00', 'isr=81')
         candidate = candidate.replace('hprio=0', 'hprio=7').replace('rr_sel=0', 'rr_sel=1').replace('fnm=0', 'fnm=1')
@@ -115,6 +161,10 @@ class PICObserverTests(unittest.TestCase):
             with self.subTest(value=invalid):
                 with self.assertRaises(TypeError):
                     observe_pic(invalid)
+        for invalid in (None, 0, 1, 'true', {}):
+            with self.subTest(timer_started=invalid):
+                with self.assertRaises(TypeError):
+                    observe_pic(PC.decode('ascii'), timer_started=invalid)
 
 
 if __name__ == '__main__':

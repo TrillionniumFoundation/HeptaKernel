@@ -3,13 +3,13 @@ exports(native_disk_init_user_context)
 fn native_disk_init_user_context(request:readbuf,startup:readbuf,context:mutbuf) -> (u32) effects(read,write,trap) entry(start)
 block start(request:readbuf,startup:readbuf,context:mutbuf)
   request_length:usize = buffer.len(request)
-  request_size:usize = const() {"value":64}
+  request_size:usize = const() {"value":80}
   request_ok:bool = compare.eq(request_length,request_size)
   startup_length:usize = buffer.len(startup)
   startup_size:usize = const() {"value":88}
   startup_ok:bool = compare.eq(startup_length,startup_size)
   context_length:usize = buffer.len(context)
-  context_size:usize = const() {"value":176}
+  context_size:usize = const() {"value":192}
   context_ok:bool = compare.eq(context_length,context_size)
   inputs_ok:bool = bool.and(request_ok,startup_ok)
   shape_ok:bool = bool.and(inputs_ok,context_ok)
@@ -38,31 +38,39 @@ block busy()
 block publish(r3:readbuf,s3:readbuf,c3:mutbuf)
   callback_at:usize = const() {"value":24}
   top_at:usize = const() {"value":40}
+  irq_callback_at:usize = const() {"value":64}
+  irq_state_at:usize = const() {"value":72}
   entry_at:usize = const() {"value":0}
   rsp_at:usize = const() {"value":72}
   callback:u64 = call(r3,callback_at) {"function":"context_read"}
   top:u64 = call(r3,top_at) {"function":"context_read"}
+  irq_callback:u64 = call(r3,irq_callback_at) {"function":"context_read"}
+  irq_state:u64 = call(r3,irq_state_at) {"function":"context_read"}
   entry:u64 = call(s3,entry_at) {"function":"context_read"}
   rsp:u64 = call(s3,rsp_at) {"function":"context_read"}
   first:usize = const() {"value":0}
-  bytes:usize = const() {"value":176}
+  bytes:usize = const() {"value":192}
   zero:u8 = const() {"value":0}
   _ = buffer.fill_range(c3,first,bytes,zero)
   callback_out:usize = const() {"value":0}
   callback_stored:u32 = call(c3,callback_out,callback) {"function":"context_write"}
   top_out:usize = const() {"value":8}
   top_stored:u32 = call(c3,top_out,top) {"function":"context_write"}
-  entry_out:usize = const() {"value":136}
+  irq_callback_out:usize = const() {"value":16}
+  irq_callback_stored:u32 = call(c3,irq_callback_out,irq_callback) {"function":"context_write"}
+  irq_state_out:usize = const() {"value":24}
+  irq_state_stored:u32 = call(c3,irq_state_out,irq_state) {"function":"context_write"}
+  entry_out:usize = const() {"value":152}
   entry_stored:u32 = call(c3,entry_out,entry) {"function":"context_write"}
-  cs_out:usize = const() {"value":144}
+  cs_out:usize = const() {"value":160}
   cs:u64 = const() {"value":67}
   cs_stored:u32 = call(c3,cs_out,cs) {"function":"context_write"}
-  flags_out:usize = const() {"value":152}
+  flags_out:usize = const() {"value":168}
   flags:u64 = const() {"value":514}
   flags_stored:u32 = call(c3,flags_out,flags) {"function":"context_write"}
-  rsp_out:usize = const() {"value":160}
+  rsp_out:usize = const() {"value":176}
   rsp_stored:u32 = call(c3,rsp_out,rsp) {"function":"context_write"}
-  ss_out:usize = const() {"value":168}
+  ss_out:usize = const() {"value":184}
   ss:u64 = const() {"value":59}
   ss_stored:u32 = call(c3,ss_out,ss) {"function":"context_write"}
   success:u32 = const() {"value":0}
@@ -120,7 +128,7 @@ block start(context:mutbuf)
   index:usize = const() {"value":0}
   jump loop(context,index)
 block loop(c:mutbuf,i:usize)
-  size:usize = const() {"value":176}
+  size:usize = const() {"value":192}
   more:bool = compare.lt(i,size)
   branch more octet(c,i) yes()
 block octet(c1:mutbuf,i1:usize)
@@ -159,16 +167,21 @@ block start(request:readbuf)
   context_base:u64 = call(request,context_base_at) {"function":"context_read"}
   reserved_at:usize = const() {"value":56}
   reserved:u64 = call(request,reserved_at) {"function":"context_read"}
-  one:u64 = const() {"value":1}
+  irq_callback_at:usize = const() {"value":64}
+  irq_callback:u64 = call(request,irq_callback_at) {"function":"context_read"}
+  irq_state_at:usize = const() {"value":72}
+  irq_state:u64 = call(request,irq_state_at) {"function":"context_read"}
+  required_version:u64 = const() {"value":2}
   zero:u64 = const() {"value":0}
   required_start:u64 = const() {"value":1048576}
   maximum_end:u64 = const() {"value":4190208}
   page_mask:u64 = const() {"value":4095}
   align_mask:u64 = const() {"value":15}
   stack_size:u64 = const() {"value":262144}
-  context_size:u64 = const() {"value":176}
+  context_size:u64 = const() {"value":192}
+  irq_state_size:u64 = const() {"value":256}
   end_low:u64 = bit.and(end,page_mask)
-  version_ok:bool = compare.eq(version,one)
+  version_ok:bool = compare.eq(version,required_version)
   reserved_ok:bool = compare.eq(reserved,zero)
   start_ok:bool = compare.eq(start,required_start)
   end_after:bool = compare.gt(end,start)
@@ -215,12 +228,51 @@ block start(request:readbuf)
   callback_before_context:bool = compare.lt(callback,context_base)
   callback_after_context:bool = compare.ge(callback,context_end)
   callback_outside_context:bool = bool.or(callback_before_context,callback_after_context)
+  irq_callback_lower:bool = compare.ge(irq_callback,start)
+  irq_callback_upper:bool = compare.lt(irq_callback,end)
+  irq_callback_ok:bool = bool.and(irq_callback_lower,irq_callback_upper)
+  irq_callback_before_stack:bool = compare.lt(irq_callback,stack_base)
+  irq_callback_after_stack:bool = compare.ge(irq_callback,stack_top)
+  irq_callback_outside_stack:bool = bool.or(irq_callback_before_stack,irq_callback_after_stack)
+  irq_callback_before_context:bool = compare.lt(irq_callback,context_base)
+  irq_callback_after_context:bool = compare.ge(irq_callback,context_end)
+  irq_callback_outside_context:bool = bool.or(irq_callback_before_context,irq_callback_after_context)
+  irq_state_lower:bool = compare.ge(irq_state,start)
+  irq_state_upper:bool = compare.lt(irq_state,end)
+  irq_state_available:u64 = int.sub.wrap(end,irq_state)
+  irq_state_fits:bool = compare.ge(irq_state_available,irq_state_size)
+  irq_state_low:u64 = bit.and(irq_state,align_mask)
+  irq_state_aligned:bool = compare.eq(irq_state_low,zero)
+  irq_state_end:u64 = int.add.wrap(irq_state,irq_state_size)
+  irq_state0:bool = bool.and(irq_state_lower,irq_state_upper)
+  irq_state1:bool = bool.and(irq_state0,irq_state_fits)
+  irq_state_ok:bool = bool.and(irq_state1,irq_state_aligned)
+  irq_state_before_context:bool = compare.le(irq_state_end,context_base)
+  context_before_irq_state:bool = compare.le(context_end,irq_state)
+  irq_context_disjoint:bool = bool.or(irq_state_before_context,context_before_irq_state)
+  irq_state_before_stack:bool = compare.le(irq_state_end,stack_base)
+  stack_before_irq_state:bool = compare.le(stack_top,irq_state)
+  irq_stack_disjoint:bool = bool.or(irq_state_before_stack,stack_before_irq_state)
+  callback_before_irq_state:bool = compare.lt(callback,irq_state)
+  callback_after_irq_state:bool = compare.ge(callback,irq_state_end)
+  callback_outside_irq_state:bool = bool.or(callback_before_irq_state,callback_after_irq_state)
+  irq_callback_before_irq_state:bool = compare.lt(irq_callback,irq_state)
+  irq_callback_after_irq_state:bool = compare.ge(irq_callback,irq_state_end)
+  irq_callback_outside_irq_state:bool = bool.or(irq_callback_before_irq_state,irq_callback_after_irq_state)
   all0:bool = bool.and(header_ok,callback_ok)
   all1:bool = bool.and(all0,stack_ok)
   all2:bool = bool.and(all1,context_ok)
   all3:bool = bool.and(all2,roots_disjoint)
   all4:bool = bool.and(all3,callback_outside_stack)
-  all_ok:bool = bool.and(all4,callback_outside_context)
+  all5:bool = bool.and(all4,callback_outside_context)
+  all6:bool = bool.and(all5,irq_callback_ok)
+  all7:bool = bool.and(all6,irq_callback_outside_stack)
+  all8:bool = bool.and(all7,irq_callback_outside_context)
+  all9:bool = bool.and(all8,irq_state_ok)
+  all10:bool = bool.and(all9,irq_context_disjoint)
+  all11:bool = bool.and(all10,irq_stack_disjoint)
+  all12:bool = bool.and(all11,callback_outside_irq_state)
+  all_ok:bool = bool.and(all12,irq_callback_outside_irq_state)
   ret(all_ok)
 end
 fn context_startup_valid(startup:readbuf) -> (bool) effects(read,trap) entry(start)

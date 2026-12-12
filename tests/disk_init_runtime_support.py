@@ -332,7 +332,7 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
     try:
         process=subprocess.Popen(argv,cwd=ROOT,stdout=stdout,stderr=stderr,pass_fds=(child.fileno(),));child.close()
         monitor=QMP(parent,output/'qmp.jsonl');deadline=time.monotonic()+timeout
-        stopped_reason=None
+        stopped_reason=None;live_user_stop_retries=0
         while time.monotonic()<deadline:
             assert process.poll() is None,('QEMU ended before external observation',process.returncode)
             state=monitor.physical(symbols['runtime_state'],32)
@@ -348,7 +348,9 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
                 snapshot=output/'cpu-registers.txt';snapshot.write_bytes(text.encode('utf-8'))
                 record['cpu_registers_snapshot']=identity(snapshot)
                 registers=cpu_registers(text)
-                if registers['smm'] or (stopped_reason in ('runtime-fail-stop','process-exited') and not registers['hlt']):
+                live_user_in_kernel=stopped_reason=='user-owned-pause-loop' and registers['cpl']!=3
+                if live_user_in_kernel:live_user_stop_retries+=1
+                if registers['smm'] or live_user_in_kernel or (stopped_reason in ('runtime-fail-stop','process-exited') and not registers['hlt']):
                     monitor.command('cont');stopped_reason=None
                 else:break
             time.sleep(0.05)
@@ -357,7 +359,9 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
         pic_snapshot=output/'pic-registers.txt'
         pic_snapshot.write_bytes(monitor.human('info pic').encode('utf-8'))
         record['pic_registers_snapshot']=identity(pic_snapshot)
-        record.update(stopped_reason=stopped_reason,cpu=registers,stopped_monotonic_ns=time.monotonic_ns())
+        record.update(stopped_reason=stopped_reason,cpu=registers,stopped_monotonic_ns=time.monotonic_ns(),
+                      live_user_observed_at_cpl3=stopped_reason=='user-owned-pause-loop',
+                      live_user_stop_retries=live_user_stop_retries)
         ranges=[('low-memory',0,1048576),('kernel-memory',symbols['__kernel_start'],symbols['__kernel_end']-symbols['__kernel_start']),
                 ('extra-metadata',symbols['__kernel_end'],0x3ff000-symbols['__kernel_end']),
                 ('dma-reservation',0x3ff000,0xb000),('context-reservation',0x4ff000,0x2000)]
@@ -516,13 +520,75 @@ def observe_pic_mask(get,symbols,admitted,machine):
     row=machine['pic_registers_snapshot']
     assert identity(row['path'])==row
     snapshot=Path(row['path']).read_bytes().decode('utf-8')
-    hardware=pic_observer.observe_pic(snapshot) if admitted else None
+    timer_start=struct.unpack('<2Q',get('timer_start_state',16))
+    timer_version=struct.unpack('<Q',get('irq_state',8))[0]
+    assert timer_start in ((0,0),(1,0)),'complete timer-start call state at an observation boundary'
+    timer_started=timer_start==(1,0)
+    assert timer_version==int(timer_started),'timer call receipt and initialized IRQ state must agree'
+    assert admitted or not timer_started,'timer cannot precede memory admission'
+    hardware=pic_observer.observe_pic(snapshot,timer_started=timer_started) if admitted else None
     calls,status=struct.unpack('<2Q',state)
     return dict(status='PASS',native_calls=calls,native_status=status,
                 state_bytes_compared=16,state_sha256=sha(state),
                 raw_hardware_snapshot=row,hardware_readback=hardware,
+                timer_started=timer_started,timer_start_state_words=list(timer_start),
+                timer_state_version=timer_version,
                 call_suppressed_on_memory_refusal=not admitted,
                 pending_irq_state_frozen_or_qualified=False)
+
+
+def observe_timer(get,symbols,started,*,cpu=None,require_ticks=False):
+    """Compare timer ownership and its last raw frame at a stable boundary.
+
+    The raw copy is compared with the separate IRQ stack, not with a kernel
+    expectation. A test requiring delivery must additionally compare the
+    complete frame against independent QEMU interrupt records.
+    """
+    assert type(started) is bool and type(require_ticks) is bool
+    assert not require_ticks or started
+    call_state=get('timer_start_state',16)
+    compare(call_state,words(int(started),0),'native timer-start call and full-u64 result')
+    state=get('irq_state',256);observed=struct.unpack('<32Q',state)
+    assert symbols['irq_state']%16==0 and symbols['irq_top']-symbols['irq_stack']==262144
+    assert symbols['fault_top']-symbols['fault_stack']==16384
+    for other,size in (('fault_stack',16384),('syscall_stack',262144),('user_context',192),('irq_state',256)):
+        assert symbols['irq_top']<=symbols[other] or symbols[other]+size<=symbols['irq_stack'],('private IRQ stack',other)
+    raw_frame=state[96:]
+    raw_stack=get('irq_stack',262144)[-160:]
+    if started:
+        ticks=observed[1]
+        assert ticks<MASK,'timer count must not wrap'
+        expected=words(1,ticks,int(ticks>0),0,ticks+1,0,symbols['gs_descriptor'],
+                       symbols['irq_top']-160,11932,0,0,0)+raw_frame
+        compare(state,expected,'complete native timer state including all reserved words')
+        if cpu is not None:
+            assert cpu['cpl']==3 or (cpu['cpl']==0 and cpu['hlt']==1),'timer observation must not stop inside an active IRQ'
+        if ticks:
+            saved=observed[12:]
+            assert (saved[16],saved[19])==(0x43,0x3b),'timer frame came from the admitted user selectors'
+            assert CODE<=saved[15]<CODE+4096,'timer return RIP belongs to the admitted disk code page'
+            assert STACK<=saved[18]<=STACK+4096,'timer return RSP belongs to the admitted user stack'
+            assert saved[17]&0x202==0x202,'timer raw frame retains the enabled user IF and reserved bit'
+        else:compare(raw_frame,bytes(160),'no raw IRQ frame before first delivery')
+    else:
+        ticks=0
+        compare(state,bytes(256),'timer state unpublished before timer start')
+        compare(get('irq_stack',262144),bytes(262144),'private IRQ stack untouched before timer start')
+    compare(raw_stack,raw_frame,'complete retained IRQ frame and native recorded copy')
+    assert not require_ticks or ticks>0,'at least one actual timer callback is required'
+    return dict(status='PASS',timer_started=started,native_start_calls=int(started),native_start_status=0,
+                start_state_bytes_compared=16,start_state_sha256=sha(call_state),
+                state_bytes_compared=256,state_words=list(observed),state_sha256=sha(state),
+                ticks=ticks,arms=observed[4],pit_divisor=11932 if started else None,
+                master_isr_before_eoi=observed[2],master_isr_after_eoi=observed[3],
+                last_user_gs_base=observed[10],all_reserved_words_compared=True,
+                descriptor_pointer=symbols['gs_descriptor'] if started else None,
+                raw_frame_pointer=symbols['irq_top']-160 if started else None,
+                raw_frame_hex=raw_frame.hex(),raw_frame_sha256=sha(raw_frame),
+                retained_raw_frame_bytes_compared=160,irq_stack_bytes=262144,
+                irq_stack_disjoint_from_syscall_fault_context_state=True,
+                independent_hardware_frame_compared=False,irq_stack_observation_is_syscall_evidence=False,
+                full_linux_timer_or_scheduling_qualified=False)
 
 
 def observe_stop_report(get,called):
@@ -539,12 +605,13 @@ def compare(actual,expected,label):
 
 
 def observe_descriptors(get,symbols,entered):
-    request=words(1,symbols['__kernel_start'],symbols['__kernel_end'],symbols['gdt'],
+    targets=[symbols['native_disk_init_irq_user'] if i==32 else symbols['trap_'+str(i)] for i in range(256)]
+    request=words(2,symbols['__kernel_start'],symbols['__kernel_end'],symbols['gdt'],
                   symbols['idt'],symbols['tss'],symbols['fault_stack'],symbols['fault_top'],
-                  *(symbols['trap_'+str(i)] for i in range(256)))
-    compare(get('descriptor_request',2112),request,'complete immutable native descriptor request')
+                  symbols['irq_stack'],symbols['irq_top'],*targets)
+    compare(get('descriptor_request',2128),request,'complete immutable native descriptor request')
     compare(get('descriptor_state',16),words(1,0),'native descriptor invocation and status')
-    tss=bytearray(104);struct.pack_into('<Q',tss,4,symbols['fault_top']);struct.pack_into('<Q',tss,36,symbols['fault_top']);struct.pack_into('<H',tss,102,104)
+    tss=bytearray(104);struct.pack_into('<Q',tss,4,symbols['irq_top']);struct.pack_into('<Q',tss,36,symbols['fault_top']);struct.pack_into('<H',tss,102,104)
     compare(get('tss',104),tss,'complete TSS')
     gdt=[0,0x00af9a000000ffff,0x00cf92000000ffff,0x00af9a000000ffff,0,0,0,0x00cff2000000ffff,0x00affa000000ffff]
     base=symbols['tss'];gdt[4]=103|(base&0xffffff)<<16|0x8b<<40|((base>>24)&255)<<56;gdt[5]=base>>32
@@ -553,12 +620,14 @@ def observe_descriptors(get,symbols,entered):
     compare(words(*observed),words(*gdt),'GDT, hardware accessed bits masked; busy TSS descriptor exact')
     idt=bytearray()
     for index in range(256):
-        address=symbols['trap_'+str(index)]
-        idt+=struct.pack('<HHBBHII',address&65535,0x18,1,0x8e,(address>>16)&65535,address>>32,0)
+        address=targets[index]
+        idt+=struct.pack('<HHBBHII',address&65535,0x18,0 if index==32 else 1,0x8e,(address>>16)&65535,address>>32,0)
     compare(get('idt',4096),idt,'all kernel-only IDT gates')
     compare(get('fault_record',256),bytes(256),'no CPU trap record')
     return dict(all256_gates_checked=True,no_user_completion_gate=True,tss_and_gdt_checked=True,
-                native_calls=1,native_status=0,request_bytes_compared=2112,
+                native_calls=1,native_status=0,request_bytes_compared=2128,
+                irq_vector=32,irq_gate_ist=0,irq_gate_direct_native_target=targets[32],
+                tss_rsp0=symbols['irq_top'],fault_gates_ist=1,tss_ist1=symbols['fault_top'],
                 request_sha256=sha(request),complete_table_bytes_compared=4272)
 
 
@@ -586,16 +655,17 @@ def observe_user_context(get,symbols,program,loaded,*,metadata_admitted=None):
     assert not loaded or metadata_admitted
     assert symbols['user_context']%16==0
     assert symbols['gs_descriptor']==symbols['user_context']
-    assert symbols['initial_frame']==symbols['user_context']+16
-    assert symbols['user_context_end']==symbols['user_context']+176
+    assert symbols['initial_frame']==symbols['user_context']+32
+    assert symbols['user_context_end']==symbols['user_context']+192
     assert symbols['load_reply']==symbols['startup']
     assert symbols['stack_request']==symbols['startup']+32
     assert symbols['stack_receipt']==symbols['startup']+72
     assert symbols['startup_end']==symbols['startup']+88
-    request=get('user_context_request',64)
-    expected_request=words(1,symbols['__kernel_start'],symbols['__kernel_end'],
+    request=get('user_context_request',80)
+    expected_request=words(2,symbols['__kernel_start'],symbols['__kernel_end'],
                            symbols['syscall_callback'],symbols['syscall_stack'],
-                           symbols['syscall_top'],symbols['user_context'],0)
+                           symbols['syscall_top'],symbols['user_context'],0,
+                           symbols['native_disk_init_timer_irq'],symbols['irq_state'])
     compare(request,expected_request,'complete immutable native user-context request')
     # Generic ELF metadata may precede a fixed-layout refusal. Only complete
     # page and stack admission permits the context publisher to be invoked.
@@ -604,25 +674,27 @@ def observe_user_context(get,symbols,program,loaded,*,metadata_admitted=None):
     stack_receipt=words(USER_RSP,192) if loaded else bytes(16)
     startup=get('startup',88)
     compare(startup,metadata+stack_request+stack_receipt,'complete native user-context startup inputs')
-    context=get('user_context',176)
-    expected_context=(words(symbols['syscall_callback'],symbols['syscall_top'])+bytes(120)
-                      +words(program['entry'],0x43,0x202,USER_RSP,0x3b)) if loaded else bytes(176)
+    context=get('user_context',192)
+    expected_context=(words(symbols['syscall_callback'],symbols['syscall_top'],
+                            symbols['native_disk_init_timer_irq'],symbols['irq_state'])+bytes(120)
+                      +words(program['entry'],0x43,0x202,USER_RSP,0x3b)) if loaded else bytes(192)
     compare(context,expected_context,'complete native GS descriptor and initial user frame')
     state=get('user_context_state',16)
     compare(state,words(int(loaded),0),'native user-context invocation and status')
     calls=struct.unpack('<2Q',state)
     return dict(status='PASS',native_calls=calls[0],native_status=calls[1],
-                request_bytes_compared=64,startup_bytes_compared=88,context_bytes_compared=176,
+                request_bytes_compared=80,startup_bytes_compared=88,context_bytes_compared=192,
                 state_bytes_compared=16,initial_general_register_bytes_compared=120,
-                request_words=list(struct.unpack('<8Q',request)),request_hex=request.hex(),
+                request_words=list(struct.unpack('<10Q',request)),request_hex=request.hex(),
                 startup_words=list(struct.unpack('<11Q',startup)),startup_hex=startup.hex(),
-                context_words=list(struct.unpack('<22Q',context)),context_hex=context.hex(),
+                context_words=list(struct.unpack('<24Q',context)),context_hex=context.hex(),
                 state_words=list(calls),state_hex=state.hex(),
                 request_sha256=sha(request),startup_sha256=sha(startup),
                 context_sha256=sha(context),state_sha256=sha(state),
                 complete_context_published=bool(loaded),
                 context_and_call_state_zero_before_publication=not loaded,
                 generic_elf_metadata_admitted=bool(metadata_admitted),
+                syscall_descriptor_prefix_bytes_compared=16,irq_descriptor_suffix_bytes_compared=16,
                 startup_regions_adjacent=True,context_regions_adjacent=True)
 
 
@@ -682,6 +754,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'])
     reload=observe_cr3_reload(get,symbols,admitted,machine['cpu'])
     pic=observe_pic_mask(get,symbols,admitted,machine)
+    timer=observe_timer(get,symbols,positive,cpu=machine['cpu'])
     stop_report=observe_stop_report(get,not positive)
     descriptors=observe_descriptors(get,symbols,positive)
     activation=observe_activation(get,symbols,machine['cpu'])
@@ -707,7 +780,8 @@ def observe(output,built,fixture,machine,kind,module=None):
         compare(get('captured_frame',8),words(symbols['syscall_top']-160),'captured frame ownership')
         compare(at(symbols['syscall_top']-160,160),last['raw_after'],'actual last raw frame after native return')
         compare(get('user_first',4096),last['user'],'complete final copy page')
-        compare(get('gs_descriptor',16),words(symbols['syscall_callback'],symbols['syscall_top']),'GS callback descriptor')
+        compare(get('gs_descriptor',32),words(symbols['syscall_callback'],symbols['syscall_top'],
+                symbols['native_disk_init_timer_irq'],symbols['irq_state']),'complete GS syscall and IRQ callback descriptor')
         compare(get('initial_frame',160),bytes(120)+words(program['entry'],0x43,0x202,USER_RSP,0x3b),'native initial frame')
         compare(get('user_page',4096),image[:4096],'complete loaded immutable executable page')
         data=bytearray(DATA_BYTES);data[:256]=image[4096:4352]
@@ -729,7 +803,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         compare(get('fill_receipts',80),(b'\xa5'+bytes(15))*5,'five native fill receipts')
         envelope=plans[-40:]+image+bytes(ELF_MAX-len(image))
     else:
-        for name,size in (('saved',128),('adapter_request',16),('captured_frame',8),('user_first',4096),('gs_descriptor',16),
+        for name,size in (('saved',128),('adapter_request',16),('captured_frame',8),('user_first',4096),('gs_descriptor',32),
             ('initial_frame',160),('user_page',4096),('user_data',DATA_BYTES),('user_stack',4096),('stack_receipt',16),
             ('load_plans',200),('fill_receipts',80)):
             compare(get(name,size),bytes(size),'no publication before rejection: '+name)
@@ -811,6 +885,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         descriptor_tables=descriptors,native_descriptor_activation=activation,native_user_context=user_context,
         native_cr3_reload=reload,
         native_pic_mask=pic,
+        native_timer=timer,
         native_stop_report=stop_report,
         native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,

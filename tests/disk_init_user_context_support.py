@@ -41,25 +41,27 @@ def binding():
     assert functions == [EXPORT.encode(), b'context_read', b'context_write',
                          b'context_empty', b'context_request_valid', b'context_startup_valid']
     abi = json.loads(ABI.read_bytes())
-    assert abi['schema'] == 'heptakernel.disk-init-user-context-abi.v1'
+    assert abi['schema'] == 'heptakernel.disk-init-user-context-abi.v2'
     assert abi['source'] == str(SOURCE.relative_to(ROOT)) and abi['source_sha256'] == sha(source)
     assert abi['profile'] == 'hepta.hia.program.link-views.v1'
     assert abi['export'] == EXPORT and abi['result'] == 'u32'
     assert abi['arguments'] == ['request:readbuf', 'startup:readbuf', 'context:mutbuf']
-    assert abi['exact_root_bytes'] == [64, 88, 176]
+    assert abi['exact_root_bytes'] == [80, 88, 192]
     assert abi['request_fields'] == ['version', 'start', 'end', 'callback',
-                                     'stack_base', 'stack_top', 'context_base', 'reserved']
-    assert (abi['request_version'], abi['request_reserved']) == (1, 0)
+                                     'stack_base', 'stack_top', 'context_base', 'reserved',
+                                     'irq_callback', 'irq_state']
+    assert (abi['request_version'], abi['request_reserved']) == (2, 0)
     assert (abi['kernel_start'], abi['kernel_end_maximum'], abi['kernel_end_alignment']) == (0x100000, 0x3ff000, 4096)
     assert (abi['context_alignment'], abi['syscall_stack_bytes'], abi['syscall_stack_alignment']) == (16, 262144, 16)
     assert abi['startup_regions'] == dict(load_reply=dict(offset=0, bytes=32),
         stack_request=dict(offset=32, bytes=40), stack_receipt=dict(offset=72, bytes=16))
     assert abi['startup_fields'] == ['entry', 'phoff', 'phentsize', 'phnum',
         'stack_base', 'stack_entry', 'phdr', 'stack_phentsize', 'stack_phnum', 'rsp', 'published']
-    assert abi['context_regions'] == dict(gs_descriptor=dict(offset=0, bytes=16),
-                                         initial_frame=dict(offset=16, bytes=160))
-    assert abi['context_words'] == dict(callback=0, syscall_stack_top=8, entry=136,
-                                        cs=144, rflags=152, rsp=160, ss=168)
+    assert abi['context_regions'] == dict(gs_descriptor=dict(offset=0, bytes=32),
+                                         initial_frame=dict(offset=32, bytes=160))
+    assert abi['context_words'] == dict(callback=0, syscall_stack_top=8,
+        irq_callback=16, irq_state=24, entry=152, cs=160, rflags=168, rsp=176, ss=184)
+    assert (abi['irq_state_bytes'], abi['irq_state_alignment']) == (256, 16)
     assert abi['initial_general_register_bytes'] == 120
     assert abi['code_virtual_range'] == [0x40000000, 0x40001000]
     assert (abi['stack_virtual_base'], abi['stack_rsp'], abi['stack_published_bytes']) == (0x40002000, 0x40002f40, 192)
@@ -71,9 +73,13 @@ def binding():
         'refusal_preserves_all_roots', 'context_initially_zero',
         'context_and_stack_physical_extents_disjoint', 'callback_outside_context_and_stack',
         'caller_authenticates_numerical_pointer_provenance', 'caller_binds_callback_to_executable_text',
-        'caller_complete_elf_and_stack_admission_required', 'one_bsp_exclusive_boot', 'publication_is_bytewise'):
+        'caller_complete_elf_and_stack_admission_required', 'one_bsp_exclusive_boot', 'publication_is_bytewise',
+        'irq_state_extent_validated', 'irq_state_context_and_syscall_stack_disjoint',
+        'both_callbacks_outside_mutable_extents', 'syscall_descriptor_prefix_unchanged',
+        'irq_callback_numeric_extent_checked', 'irq_stack_provenance_bound_by_caller'):
         assert abi[name] is True, name
-    for name in ('privileged_entry_performed', 'atomic_live_context_update_qualified', 'scheduling_qualified'):
+    for name in ('privileged_entry_performed', 'atomic_live_context_update_qualified', 'scheduling_qualified',
+                 'irq_state_dereferenced'):
         assert abi[name] is False, name
     assert abi['full_linux_acceptance'] == 'HOLD'
     return dict(source=identity(SOURCE), abi=identity(ABI), contract=abi)

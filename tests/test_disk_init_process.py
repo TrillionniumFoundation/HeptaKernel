@@ -151,6 +151,7 @@ def observe(output,built,fixture,machine):
     activation=support.observe_activation(get,symbols,machine['cpu'])
     reload=support.observe_cr3_reload(get,symbols,True,machine['cpu'])
     pic=support.observe_pic_mask(get,symbols,True,machine)
+    timer=support.observe_timer(get,symbols,True,cpu=machine['cpu'])
     stop_report=support.observe_stop_report(get,False)
     user_context=support.observe_user_context(get,symbols,program,True)
     elf_pages=support.observe_elf_pages(get,program,True)
@@ -201,6 +202,7 @@ def observe(output,built,fixture,machine):
                 page_tables=mapping,native_user_paging=paging,memory_admission=handoff,
                 descriptor_tables=descriptors,native_descriptor_activation=activation,native_cr3_reload=reload,
                 native_pic_mask=pic,
+                native_timer=timer,
                 native_stop_report=stop_report,
                 native_user_context=user_context,native_elf_pages=elf_pages)
 

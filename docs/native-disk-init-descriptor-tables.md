@@ -20,23 +20,26 @@ buffer interface does not authenticate physical addresses by itself.
 
 | Root | Exact bytes | Contents |
 | --- | ---: | --- |
-| `request`, read-only | 2,112 | Eight little-endian u64 fields and 256 trap targets |
+| `request`, read-only | 2,128 | Ten little-endian u64 fields and 256 interrupt/trap targets |
 | `tables`, mutable | 4,200 | Contiguous IDT (4,096 bytes), then TSS (104 bytes) |
 | `gdt`, mutable | 72 | Existing nine-entry bootstrap GDT |
 
-The request fields, in order, are version 1, kernel start, kernel end,
+The request fields, in order, are version 2, kernel start, kernel end,
 GDT physical address, IDT physical address, TSS physical address, fault-stack
-bottom and fault-stack top. The 256 trap addresses start at offset 64.
+bottom, fault-stack top, IRQ-stack bottom and IRQ-stack top. The header is
+80 bytes; the 256 target addresses start at offset 80.
 
 The kernel starts at `0x100000` and ends on a page boundary at or below
-`0x3ff000`. All GDT, IDT/TSS and 16 KiB fault-stack extents must fit inside
-that image and must be pairwise disjoint. The GDT and stack require 16-byte
-alignment; the IDT requires page alignment. The supplied TSS address must
-be exactly IDT plus 4,096, and stack top must be bottom plus 16,384.
+`0x3ff000`. All GDT, IDT/TSS, 16 KiB fault-stack and 256 KiB IRQ-stack extents
+must fit inside that image and must be pairwise disjoint. The GDT and both
+stacks require 16-byte alignment; the IDT requires page alignment. The supplied
+TSS address must be exactly IDT plus 4,096. Fault-stack top must be bottom
+plus 16,384; IRQ-stack top must be bottom plus 262,144.
 
 Every trap target must fall inside the numerical kernel-image extent.
 The final-image caller must additionally bind each target to its actual
-linked executable `trap_N` label. A numerical range check alone cannot
+linked executable label: `native_disk_init_irq_user` for vector 32 and
+`trap_N` for every other vector. A numerical range check alone cannot
 establish that a supplied address names executable code. The immutable
 request itself must not overlap either mutable root, active stacks or other
 writable kernel roots.
@@ -61,8 +64,10 @@ On success the owner publishes these fields:
 
 | Object | Published policy |
 | --- | --- |
-| Every IDT gate | Actual supplied trap address, selector `0x18`, IST 1, type attributes `0x8e`, all reserved bits zero |
-| TSS RSP0 and IST1 | The supplied fault-stack top |
+| IDT vector 32 | Direct native IRQ target, selector `0x18`, IST 0, type attributes `0x8e`, all reserved bits zero |
+| All other IDT gates | Actual supplied trap address, selector `0x18`, IST 1, type attributes `0x8e`, all reserved bits zero |
+| TSS RSP0 | The supplied dedicated IRQ-stack top |
+| TSS IST1 | The supplied fault-stack top |
 | TSS I/O-map base | 104, immediately after the 104-byte TSS |
 | GDT entry 1 | `0x00af9a000000ffff`, the 64-bit kernel code descriptor used by SYSCALL |
 | GDT entries 4 and 5 | Available 64-bit TSS descriptor, exact supplied base, limit 103, access byte `0x89` |
@@ -112,18 +117,20 @@ python3 -B tests/test_disk_init_descriptor_tables.py \
 
 Each output directory must be new. The two modes are reported separately;
 a standalone source build does not claim execution of the integrated graph.
-The host campaign executes 5,409 calls: 65 accepted publications and 5,344
-refusals. It compares all 34,531,056 root bytes and surrounding canaries,
+The version-2 standalone host campaign executes 5,466 calls: 97 accepted
+publications and 5,369 refusals. It compares all 34,982,400 root bytes and surrounding canaries,
 including every initial table byte, every nonpermitted GDT bit and a bad
 target in each of the 256 positions. Late refusals preserve every earlier
 gate. Accepted cases vary placement, target addresses and the permitted
-hardware Accessed combinations.
+hardware Accessed combinations. IRQ-stack extent, alignment and overlap cases
+exercise the separate RSP0 allocation; complete gate comparisons distinguish
+vector 32's IST 0 from IST 1 on every other vector.
 
 Nine additional native calls use real guard pages and read-only request
 pages. The shape checks are also exercised with completely inaccessible
-payload pointers. Three separately compiled incorrect publishers change
-IST, the TSS stack pointer and the I/O-map field; complete architectural
-output comparison detects each one. The report retains the exact source,
+payload pointers. Six separately compiled incorrect publishers alter IRQ IST,
+an ordinary trap's IST, the RSP0 or IST1 stack, the I/O-map field or IRQ-vector
+selection; complete architectural output comparison detects each one. The report retains the exact source,
 compiler, native object, linked image and compressed full call traces, and
 checks that loaded native text stays unchanged.
 
@@ -131,12 +138,17 @@ Actual `LIDT` / `LTR`, CPU descriptor state and continued disk-init execution
 require the separate PC/Q35 runtime and process campaigns. Those observers
 compare every final IDT gate, TSS byte and GDT field, with only the relevant
 hardware Accessed changes admitted and the busy TSS type checked exactly.
-The host counts above establish neither guest execution nor a whole-Linux
+The [current timer receipt](../validation/native-disk-init-timer-20261212.json)
+retains the standalone constructor report separately from integrated guests.
+Those guests compare the entire 2,128-byte request, all gates, GDT and TSS in
+the actual 53-object image; the timer campaign observes direct native vector-32
+entry using the dedicated RSP0 stack. The host counts above establish neither
+execution of the runtime's boot graph nor a whole-Linux
 acceptance gate. Full Linux acceptance remains **HOLD**.
 
 ## Retained 44-object integration checkpoint
 
-The owner entered the actual seven-object boot graph admitted by unchanged
+The version-1 owner entered the actual seven-object boot graph admitted by unchanged
 gate24 at this checkpoint. Repeating the complete host suite against that graph passed
 the same 5,409 cases and all protected-memory and compiled controls. The
 44-object default image passed thirty PC/Q35 boots: twelve writable-media,
@@ -149,5 +161,7 @@ argument/status/activation instruction bytes in both ELF encodings.
 The [source-bound capsule](../validation/native-disk-init-boot-owners-20261211/README.md)
 retains those executions separately from the development host qualification.
 The current [runtime composition](disk-init-runtime.md#build-and-executable-identity)
-adds the user-context owner and native activation, for eight boot objects and
-47 total objects. The earlier checkpoint does not qualify that later image.
+contains eight boot objects and 53 total objects, including the version-2
+constructor and the later native timer integration. The earlier 2,112-byte
+request and its 5,409 host cases belong to the historical checkpoint; they do
+not qualify the current constructor or runtime image.

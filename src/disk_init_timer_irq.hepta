@@ -1,0 +1,282 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(frame:u64,state:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(frame:u64,state:u64)
+  live_flags:u64 = x86.rflags.read()
+  blocked:u64 = const() {"value":1536}
+  dirty:u64 = bit.and(live_flags,blocked)
+  zero:u64 = const() {"value":0}
+  flags_ok:bool = compare.eq(dirty,zero)
+  branch flags_ok owner(frame,state) bad_flags()
+block owner(o_frame:u64,o_state:u64)
+  gs_index:u32 = const() {"value":3221225729}
+  kgs_index:u32 = const() {"value":3221225730}
+  descriptor:u64 = x86.msr.read(gs_index)
+  user_gs:u64 = x86.msr.read(kgs_index)
+  frame_size:u64 = const() {"value":160}
+  irq_top:u64 = int.add.wrap(o_frame,frame_size)
+  shape_ok:bool = call(o_state,descriptor,irq_top) {"function":"geometry"}
+  empty_gs:u64 = const() {"value":0}
+  user_gs_ok:bool = compare.eq(user_gs,empty_gs)
+  owner_ok:bool = bool.and(shape_ok,user_gs_ok)
+  branch owner_ok descriptor_words(o_frame,o_state,descriptor,irq_top,user_gs) bad_address()
+block descriptor_words(d_frame:u64,d_state:u64,d_descriptor:u64,d_top:u64,d_user_gs:u64)
+  descriptor_ok:bool = call(d_descriptor,d_state,d_top) {"function":"descriptor_valid"}
+  branch descriptor_ok state_words(d_frame,d_state,d_descriptor,d_user_gs) stale()
+block state_words(s_frame:u64,s_state:u64,s_descriptor:u64,s_user_gs:u64)
+  version_at:u64 = const() {"value":0}
+  ticks_at:u64 = const() {"value":8}
+  arms_at:u64 = const() {"value":32}
+  reserved_at:u64 = const() {"value":40}
+  descriptor_at:u64 = const() {"value":48}
+  frame_at:u64 = const() {"value":56}
+  divisor_at:u64 = const() {"value":64}
+  status_at:u64 = const() {"value":72}
+  spare_at:u64 = const() {"value":88}
+  version:u64 = call(s_state,version_at) {"function":"load64"}
+  ticks:u64 = call(s_state,ticks_at) {"function":"load64"}
+  arms:u64 = call(s_state,arms_at) {"function":"load64"}
+  reserved:u64 = call(s_state,reserved_at) {"function":"load64"}
+  bound_descriptor:u64 = call(s_state,descriptor_at) {"function":"load64"}
+  bound_frame:u64 = call(s_state,frame_at) {"function":"load64"}
+  divisor:u64 = call(s_state,divisor_at) {"function":"load64"}
+  status:u64 = call(s_state,status_at) {"function":"load64"}
+  spare:u64 = call(s_state,spare_at) {"function":"load64"}
+  one:u64 = const() {"value":1}
+  nothing:u64 = const() {"value":0}
+  expected_divisor:u64 = const() {"value":11932}
+  expected_arms:u64 = int.add.wrap(ticks,one)
+  version_ok:bool = compare.eq(version,one)
+  descriptor_ok2:bool = compare.eq(bound_descriptor,s_descriptor)
+  frame_ok:bool = compare.eq(bound_frame,s_frame)
+  divisor_ok:bool = compare.eq(divisor,expected_divisor)
+  arms_ok:bool = compare.eq(arms,expected_arms)
+  reserved_ok:bool = compare.eq(reserved,nothing)
+  status_ok:bool = compare.eq(status,nothing)
+  spare_ok:bool = compare.eq(spare,nothing)
+  ok0:bool = bool.and(version_ok,descriptor_ok2)
+  ok1:bool = bool.and(ok0,frame_ok)
+  ok2:bool = bool.and(ok1,divisor_ok)
+  ok3:bool = bool.and(ok2,arms_ok)
+  ok4:bool = bool.and(ok3,reserved_ok)
+  ok5:bool = bool.and(ok4,status_ok)
+  state_ok:bool = bool.and(ok5,spare_ok)
+  branch state_ok capacity(s_frame,s_state,s_user_gs,ticks,arms) stale()
+block capacity(c_frame:u64,c_state:u64,c_user_gs:u64,c_ticks:u64,c_arms:u64)
+  limit:u64 = const() {"value":18446744073709551614}
+  room:bool = compare.lt(c_ticks,limit)
+  branch room masks(c_frame,c_state,c_user_gs,c_ticks,c_arms) overflow()
+block masks(m_frame:u64,m_state:u64,m_user_gs:u64,m_ticks:u64,m_arms:u64)
+  master_data:u16 = const() {"value":33}
+  slave_data:u16 = const() {"value":161}
+  master:u64 = x86.io.in8(master_data)
+  slave:u64 = x86.io.in8(slave_data)
+  master_expected:u64 = const() {"value":254}
+  slave_expected:u64 = const() {"value":255}
+  master_ok:bool = compare.eq(master,master_expected)
+  slave_ok:bool = compare.eq(slave,slave_expected)
+  masks_ok:bool = bool.and(master_ok,slave_ok)
+  branch masks_ok service(m_frame,m_state,m_user_gs,m_ticks,m_arms) hardware()
+block service(i_frame:u64,i_state:u64,i_user_gs:u64,i_ticks:u64,i_arms:u64)
+  master_command:u16 = const() {"value":32}
+  select_isr:u8 = const() {"value":11}
+  _ = x86.io.out8(master_command,select_isr)
+  isr:u64 = x86.io.in8(master_command)
+  irq0:u64 = const() {"value":1}
+  actual_irq:bool = compare.eq(isr,irq0)
+  branch actual_irq copy_frame(i_frame,i_state,i_user_gs,i_ticks,i_arms,isr) hardware()
+block copy_frame(r_frame:u64,r_state:u64,r_user_gs:u64,r_ticks:u64,r_arms:u64,r_isr:u64)
+  _ = call(r_frame,r_state) {"function":"capture_raw"}
+  before_at:u64 = const() {"value":16}
+  _ = call(r_state,before_at,r_isr) {"function":"store64"}
+  command:u16 = const() {"value":32}
+  specific_eoi:u8 = const() {"value":96}
+  read_isr:u8 = const() {"value":11}
+  _ = x86.io.out8(command,specific_eoi)
+  _ = x86.io.out8(command,read_isr)
+  after:u64 = x86.io.in8(command)
+  after_at:u64 = const() {"value":24}
+  _ = call(r_state,after_at,after) {"function":"store64"}
+  no_pending:u64 = const() {"value":0}
+  cleared:bool = compare.eq(after,no_pending)
+  branch cleared rearm(r_state,r_user_gs,r_ticks,r_arms) hardware()
+block rearm(a_state:u64,a_user_gs:u64,a_ticks:u64,a_arms:u64)
+  pit_command:u16 = const() {"value":67}
+  pit_data:u16 = const() {"value":64}
+  mode:u8 = const() {"value":48}
+  low:u8 = const() {"value":156}
+  high:u8 = const() {"value":46}
+  _ = x86.io.out8(pit_command,mode)
+  _ = x86.io.out8(pit_data,low)
+  _ = x86.io.out8(pit_data,high)
+  increment:u64 = const() {"value":1}
+  next_ticks:u64 = int.add.wrap(a_ticks,increment)
+  next_arms:u64 = int.add.wrap(a_arms,increment)
+  counter_at:u64 = const() {"value":8}
+  arm_counter_at:u64 = const() {"value":32}
+  kgs_at:u64 = const() {"value":80}
+  _ = call(a_state,counter_at,next_ticks) {"function":"store64"}
+  _ = call(a_state,arm_counter_at,next_arms) {"function":"store64"}
+  _ = call(a_state,kgs_at,a_user_gs) {"function":"store64"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block bad_flags()
+  flags_error:u64 = const() {"value":16}
+  ret(flags_error)
+block bad_address()
+  address_error:u64 = const() {"value":6}
+  ret(address_error)
+block stale()
+  stale_error:u64 = const() {"value":9}
+  ret(stale_error)
+block hardware()
+  hardware_error:u64 = const() {"value":10}
+  ret(hardware_error)
+block overflow()
+  overflow_error:u64 = const() {"value":75}
+  ret(overflow_error)
+end
+fn load64(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end
+fn store64(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end
+fn geometry(state:u64,descriptor:u64,top:u64) -> (bool) effects(trap) entry(start)
+block start(state:u64,descriptor:u64,top:u64)
+  low:u64 = const() {"value":1048576}
+  state_last:u64 = const() {"value":4189952}
+  descriptor_last:u64 = const() {"value":4190176}
+  top_low:u64 = const() {"value":1310720}
+  top_high:u64 = const() {"value":4190208}
+  alignment:u64 = const() {"value":15}
+  zero:u64 = const() {"value":0}
+  state_bytes:u64 = const() {"value":256}
+  descriptor_bytes:u64 = const() {"value":32}
+  stack_bytes:u64 = const() {"value":262144}
+  state_end:u64 = int.add.wrap(state,state_bytes)
+  descriptor_end:u64 = int.add.wrap(descriptor,descriptor_bytes)
+  stack_base:u64 = int.sub.wrap(top,stack_bytes)
+  pair:u64 = bit.or(state,descriptor)
+  all_addresses:u64 = bit.or(pair,top)
+  residue:u64 = bit.and(all_addresses,alignment)
+  aligned:bool = compare.eq(residue,zero)
+  state_min:bool = compare.ge(state,low)
+  state_max:bool = compare.le(state,state_last)
+  descriptor_min:bool = compare.ge(descriptor,low)
+  descriptor_max:bool = compare.le(descriptor,descriptor_last)
+  top_min:bool = compare.ge(top,top_low)
+  top_max:bool = compare.le(top,top_high)
+  before_descriptor:bool = compare.le(state_end,descriptor)
+  after_descriptor:bool = compare.ge(state,descriptor_end)
+  roots_disjoint:bool = bool.or(before_descriptor,after_descriptor)
+  state_before_stack:bool = compare.le(state_end,stack_base)
+  state_after_stack:bool = compare.ge(state,top)
+  state_stack_disjoint:bool = bool.or(state_before_stack,state_after_stack)
+  descriptor_before_stack:bool = compare.le(descriptor_end,stack_base)
+  descriptor_after_stack:bool = compare.ge(descriptor,top)
+  descriptor_stack_disjoint:bool = bool.or(descriptor_before_stack,descriptor_after_stack)
+  ok0:bool = bool.and(aligned,state_min)
+  ok1:bool = bool.and(ok0,state_max)
+  ok2:bool = bool.and(ok1,descriptor_min)
+  ok3:bool = bool.and(ok2,descriptor_max)
+  ok4:bool = bool.and(ok3,top_min)
+  ok5:bool = bool.and(ok4,top_max)
+  ok6:bool = bool.and(ok5,roots_disjoint)
+  ok7:bool = bool.and(ok6,state_stack_disjoint)
+  valid:bool = bool.and(ok7,descriptor_stack_disjoint)
+  ret(valid)
+end
+fn descriptor_valid(descriptor:u64,state:u64,irq_top:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(descriptor:u64,state:u64,irq_top:u64)
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twenty_four:u64 = const() {"value":24}
+  callback:u64 = call(descriptor,zero) {"function":"load64"}
+  syscall_top:u64 = call(descriptor,eight) {"function":"load64"}
+  irq_callback:u64 = call(descriptor,sixteen) {"function":"load64"}
+  owner:u64 = call(descriptor,twenty_four) {"function":"load64"}
+  low:u64 = const() {"value":1048576}
+  end:u64 = const() {"value":4190208}
+  top_low:u64 = const() {"value":1310720}
+  mask:u64 = const() {"value":15}
+  size:u64 = const() {"value":262144}
+  state_size:u64 = const() {"value":256}
+  descriptor_size:u64 = const() {"value":32}
+  syscall_base:u64 = int.sub.wrap(syscall_top,size)
+  irq_base:u64 = int.sub.wrap(irq_top,size)
+  state_end:u64 = int.add.wrap(state,state_size)
+  descriptor_end:u64 = int.add.wrap(descriptor,descriptor_size)
+  stack_residue:u64 = bit.and(syscall_top,mask)
+  stack_aligned:bool = compare.eq(stack_residue,zero)
+  stack_min:bool = compare.ge(syscall_top,top_low)
+  stack_max:bool = compare.le(syscall_top,end)
+  callback_min:bool = compare.ge(callback,low)
+  callback_max:bool = compare.lt(callback,end)
+  irq_callback_min:bool = compare.ge(irq_callback,low)
+  irq_callback_max:bool = compare.lt(irq_callback,end)
+  owner_equal:bool = compare.eq(owner,state)
+  state_before:bool = compare.le(state_end,syscall_base)
+  state_after:bool = compare.ge(state,syscall_top)
+  state_disjoint:bool = bool.or(state_before,state_after)
+  descriptor_before:bool = compare.le(descriptor_end,syscall_base)
+  descriptor_after:bool = compare.ge(descriptor,syscall_top)
+  descriptor_disjoint:bool = bool.or(descriptor_before,descriptor_after)
+  stacks_before:bool = compare.le(irq_top,syscall_base)
+  stacks_after:bool = compare.ge(irq_base,syscall_top)
+  stacks_disjoint:bool = bool.or(stacks_before,stacks_after)
+  ok0:bool = bool.and(stack_aligned,stack_min)
+  ok1:bool = bool.and(ok0,stack_max)
+  ok2:bool = bool.and(ok1,callback_min)
+  ok3:bool = bool.and(ok2,callback_max)
+  ok4:bool = bool.and(ok3,irq_callback_min)
+  ok5:bool = bool.and(ok4,irq_callback_max)
+  ok6:bool = bool.and(ok5,owner_equal)
+  ok7:bool = bool.and(ok6,state_disjoint)
+  ok8:bool = bool.and(ok7,descriptor_disjoint)
+  valid:bool = bool.and(ok8,stacks_disjoint)
+  ret(valid)
+end
+fn capture_raw(frame:u64,state:u64) -> () effects(privilege,read,write,trap) entry(start)
+block start(frame:u64,state:u64)
+  first:u64 = const() {"value":0}
+  prefix:u64 = const() {"value":96}
+  target:u64 = int.add.wrap(state,prefix)
+  jump loop(frame,target,first)
+block loop(l_frame:u64,l_target:u64,l_offset:u64)
+  extent:u64 = const() {"value":160}
+  more:bool = compare.lt(l_offset,extent)
+  branch more word(l_frame,l_target,l_offset) done()
+block word(w_frame:u64,w_target:u64,w_offset:u64)
+  source:u64 = int.add.wrap(w_frame,w_offset)
+  destination:u64 = int.add.wrap(w_target,w_offset)
+  word:u32 = x86.mmio.read32(source)
+  _ = x86.mmio.write32(destination,word)
+  step:u64 = const() {"value":4}
+  next:u64 = int.add.wrap(w_offset,step)
+  jump loop(w_frame,w_target,next)
+block done()
+  ret()
+end

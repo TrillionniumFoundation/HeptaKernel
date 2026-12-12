@@ -81,7 +81,10 @@ The compact source-bound receipt is `validation/native-irq-user-20261212.json`.
 ## Scope
 
 This qualifies the bounded IRQ component and its tested SYSCALL coexistence.
-Default-runtime adoption requires its own descriptor32, IDT/RSP0, resident
-state and continuous timer-owner integration and guest evidence. Task
+The [default disk-init timer integration](native-disk-init-timer.md) separately
+binds this entry to descriptor32, IDT vector 32, a dedicated RSP0 stack and
+continuous native PIT owners. Its four-boot campaign observes 1,447 actual
+CPL3 IRQs and 308 syscall/return pairs with default user GS base zero. Those
+integrated results are separate from the sixteen fixture boots above. Task
 switching, scheduling, NMI, SMP, nested entry, extended CPU state and general
 device IRQs remain separate obligations. Whole-Linux acceptance is `HOLD`.

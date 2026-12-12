@@ -36,8 +36,9 @@ def words(*values):
 
 
 def request(*, callback=0x101234, base=0x240000, top=0x280000,
-            context=0x2f0000, end=0x300000):
-    return words(1, 0x100000, end, callback, base, top, context, 0)
+            context=0x2f0000, end=0x300000, irq_callback=0x101300, irq_state=0x2e0000):
+    return words(2, 0x100000, end, callback, base, top, context, 0,
+                 irq_callback, irq_state)
 
 
 def startup(entry=0x40000100):
@@ -52,17 +53,22 @@ def altered_word(data, index, value):
 
 def expected(policy, records, context):
     """Specify integer interval relations and architectural frame bytes."""
-    if tuple(map(len, (policy, records, context))) != (64, 88, 176):
+    if tuple(map(len, (policy, records, context))) != (80, 88, 192):
         return 1, policy, records, context
-    version, start, end, callback, base, top, allocation, reserved = struct.unpack('<8Q', policy)
-    if (version != 1 or reserved != 0 or start != 0x100000
+    version, start, end, callback, base, top, allocation, reserved, irq_callback, irq_state = struct.unpack('<10Q', policy)
+    if (version != 2 or reserved != 0 or start != 0x100000
         or not start < end <= 0x3ff000 or end % 4096
         or not start <= callback < end
         or not start <= base < top <= end or top - base != 262144
         or base % 16 or top % 16
-        or not start <= allocation <= end - 176 or allocation % 16
-        or not (allocation + 176 <= base or top <= allocation)
-        or base <= callback < top or allocation <= callback < allocation + 176):
+        or not start <= allocation <= end - 192 or allocation % 16
+        or not (allocation + 192 <= base or top <= allocation)
+        or not start <= irq_callback < end
+        or not start <= irq_state <= end - 256 or irq_state % 16
+        or not (irq_state + 256 <= base or top <= irq_state)
+        or not (irq_state + 256 <= allocation or allocation + 192 <= irq_state)
+        or any(base <= address < top or allocation <= address < allocation + 192
+               or irq_state <= address < irq_state + 256 for address in (callback, irq_callback))):
         return 2, policy, records, context
     values = struct.unpack('<11Q', records)
     entry = values[0]
@@ -70,8 +76,8 @@ def expected(policy, records, context):
         return 3, policy, records, context
     if any(context):
         return 4, policy, records, context
-    result = words(callback, top) + bytes(120) + words(entry, 0x43, 0x202, 0x40002f40, 0x3b)
-    assert len(result) == 176
+    result = words(callback, top, irq_callback, irq_state) + bytes(120) + words(entry, 0x43, 0x202, 0x40002f40, 0x3b)
+    assert len(result) == 192
     return 0, policy, records, result
 
 
@@ -119,12 +125,14 @@ def protected_cases(function):
     libc = C.CDLL(None, use_errno=True)
     libc.mprotect.argtypes = [C.c_void_p, C.c_size_t, C.c_int]
     libc.mprotect.restype = C.c_int
-    dirty = bytearray(176); dirty[-1] = 1
+    dirty = bytearray(192); dirty[-1] = 1
     cases = (
-        ('readonly-inputs-success', request(), startup(), bytes(176)),
-        ('readonly-shape-refusal', request()[:-1], startup(), bytes(176)),
-        ('readonly-request-refusal', altered_word(request(), 0, 2), startup(), bytes(176)),
-        ('readonly-startup-refusal', request(), altered_word(startup(), 5, 0x40000101), bytes(176)),
+        ('readonly-inputs-success', request(), startup(), bytes(192)),
+        ('readonly-shape-refusal', request()[:-1], startup(), bytes(192)),
+        ('readonly-request-refusal', altered_word(request(), 0, 1), startup(), bytes(192)),
+        ('readonly-irq-state-refusal', request(irq_state=0), startup(), bytes(192)),
+        ('readonly-irq-overlap-refusal', request(irq_state=0x2f0000), startup(), bytes(192)),
+        ('readonly-startup-refusal', request(), altered_word(startup(), 5, 0x40000101), bytes(192)),
         ('readonly-output-refusal', request(), startup(), bytes(dirty)),
     )
     results = []
@@ -172,7 +180,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=False)
-    report = dict(schema='heptakernel.disk-init-user-context-host.v1', status='FAIL',
+    report = dict(schema='heptakernel.disk-init-user-context-host.v2', status='FAIL',
         full_linux_acceptance='HOLD', actual_guest_executions=0, native_calls=0,
         accepted_calls=0, refusal_calls=0, complete_root_bytes_compared=0,
         numeric_physical_provenance_claimed=False, privileged_cpu_entry_qualified=False, cases=[])
@@ -205,7 +213,7 @@ def main():
             def check(label, policy=None, records=None, context=None):
                 policy = request() if policy is None else policy
                 records = startup() if records is None else records
-                context = bytes(176) if context is None else context
+                context = bytes(192) if context is None else context
                 desired = expected(policy, records, context)
                 actual, ranges = execute(function, policy, records, context)
                 assert actual == desired, (label, actual[0], desired[0], actual[3].hex(), desired[3].hex())
@@ -223,9 +231,9 @@ def main():
 
             layouts = (
                 request(), request(context=0x110000),
-                request(base=0x100000, top=0x140000, callback=0x1fffff, context=0x290000),
-                request(base=0x2c0000, top=0x300000, context=0x180000),
-                request(context=0x2fff50), request(callback=0x100000),
+                request(base=0x100000, top=0x140000, callback=0x1fffff, context=0x290000, irq_callback=0x1fff00),
+                request(base=0x2c0000, top=0x300000, context=0x180000, irq_state=0x170000),
+                request(context=0x2fff40), request(callback=0x100000),
                 request(callback=0x2fffff, context=0x110000),
                 request(end=0x3ff000, base=0x3bf000, top=0x3ff000, context=0x110000),
             )
@@ -239,10 +247,10 @@ def main():
                 allocation = rng.randrange(0x11000, 0x16000) * 16
                 end = (top + 4095) & ~4095
                 policy = request(end=end, base=base, top=top, context=allocation,
-                                 callback=rng.randrange(0x100000, 0x110000))
+                                 callback=rng.randrange(0x100000, 0x110000), irq_state=0x170000)
                 result = check(f'random-valid-{index}', policy, startup(0x40000000 + rng.randrange(4096)))
                 assert result[0] == 0
-            for index in range(64):
+            for index in range(80):
                 for bit in (1, 128):
                     policy = bytearray(request()); policy[index] ^= bit
                     check(f'policy-byte-{index}-{bit}', bytes(policy))
@@ -250,20 +258,20 @@ def main():
                 records = bytearray(startup()); records[index] ^= 128
                 result = check(f'startup-byte-{index}', records=bytes(records))
                 assert result[0] == 3
-            for index in range(176):
-                context = bytearray(176); context[index] = 1 << (index % 8)
+            for index in range(192):
+                context = bytearray(192); context[index] = 1 << (index % 8)
                 result = check(f'nonempty-context-byte-{index}', context=bytes(context))
                 assert result[0] == 4
-            for root, correct in enumerate((64, 88, 176)):
+            for root, correct in enumerate((80, 88, 192)):
                 for size in (0, 1, correct - 1, correct + 1, correct * 2):
-                    roots = [request(), startup(), bytes(176)]
+                    roots = [request(), startup(), bytes(192)]
                     roots[root] = (roots[root] + bytes(size))[:size]
                     result = check(f'root-shape-{root}-{size}', *roots)
                     assert result[0] == 1
-            boundary = (0, 1, 15, 16, 63, 64, 175, 176, 4095, 4096,
+            boundary = (0, 1, 15, 16, 63, 64, 79, 80, 191, 192, 255, 256, 4095, 4096,
                 0x100000, 0x300000, 0x3ff000, 0x400000, 0x40000000,
                 0x40002f40, 1 << 47, 1 << 63, MASK)
-            for field in range(8):
+            for field in range(10):
                 for value in boundary:
                     check(f'policy-word-{field}-{value}', altered_word(request(), field, value))
             for field in range(11):
@@ -275,14 +283,28 @@ def main():
             for address in (0xfffff, 0x100000, 0x23ffff, 0x240000, 0x27ffff,
                             0x280000, 0x2effff, 0x2f0000, 0x2f00af, 0x2f00b0, 0x2fffff, 0x300000):
                 check(f'callback-boundary-{address}', request(callback=address))
+                check(f'irq-callback-boundary-{address}', request(irq_callback=address))
+            for address in (0, 0xffff0, 0x100000, 0x101200, 0x23fef0, 0x23ff00,
+                            0x23ff10, 0x240000, 0x27fff0, 0x280000, 0x2eff00,
+                            0x2eff10, 0x2effff, 0x2f0000, 0x2f00b0, 0x2f00c0,
+                            0x2fff00, 0x2fff10, 0x2ffff0, 0x300000, MASK - 15):
+                check(f'irq-state-boundary-{address}', request(irq_state=address))
+            for policy in (request(irq_state=0x2eff00), request(irq_state=0x2f00c0),
+                           request(irq_state=0x2fff00),
+                           request(context=0x2e0040, irq_state=0x2dff40)):
+                result = check('irq-state-exact-adjacency', policy)
+                assert result[0] == 0
+            check('old-request-shape-refused', policy=request()[:64])
+            check('old-context-shape-refused', context=bytes(176))
+            check('old-request-version-refused', policy=altered_word(request(), 0, 1))
             for entry in (0, 0x3fffffff, 0x40000000, 0x40000fff, 0x40001000, MASK):
                 check(f'consistent-entry-boundary-{entry}', records=startup(entry))
             for bad_request in (False, True):
                 for bad_metadata in (False, True):
                     for dirty_output in (False, True):
-                        policy = altered_word(request(), 0, 2) if bad_request else request()
+                        policy = altered_word(request(), 0, 1) if bad_request else request()
                         records = altered_word(startup(), 9, 0) if bad_metadata else startup()
-                        context = bytes([int(dirty_output)]) + bytes(175)
+                        context = bytes([int(dirty_output)]) + bytes(191)
                         check(f'error-precedence-{bad_request}-{bad_metadata}-{dirty_output}', policy, records, context)
             first = check('initial-publication')
             replay = check('replay-refused', first[1], first[2], first[3])
@@ -291,18 +313,29 @@ def main():
         report['protected_native_calls'] = len(report['protected_cases'])
         controls = []
         source = support.SOURCE.read_bytes()
-        for name, old, new, records in (
+        for name, old, new, policy, records in (
             ('wrong-user-cs', b'  cs:u64 = const() {"value":67}',
-             b'  cs:u64 = const() {"value":35}', startup()),
+             b'  cs:u64 = const() {"value":35}', request(), startup()),
             ('skip-startup-binding', b'  bound:bool = call(s1) {"function":"context_startup_valid"}',
-             b'  bound:bool = const() {"value":true}', altered_word(startup(), 5, 0x40000101)),
+             b'  bound:bool = const() {"value":true}', request(), altered_word(startup(), 5, 0x40000101)),
+            ('wrong-irq-callback', b'  irq_callback_stored:u32 = call(c3,irq_callback_out,irq_callback)',
+             b'  irq_callback_stored:u32 = call(c3,irq_callback_out,irq_state)', request(), startup()),
+            ('old-frame-offset', b'  entry_out:usize = const() {"value":152}',
+             b'  entry_out:usize = const() {"value":136}', request(), startup()),
+            ('skip-irq-context-disjointness',
+             b'  irq_context_disjoint:bool = bool.or(irq_state_before_context,context_before_irq_state)',
+             b'  irq_context_disjoint:bool = const() {"value":true}',
+             request(irq_state=0x2f0000), startup()),
+            ('skip-irq-state-extent', b'  irq_state_fits:bool = compare.ge(irq_state_available,irq_state_size)',
+             b'  irq_state_fits:bool = const() {"value":true}',
+             request(context=0x110000, irq_state=0x2fff80), startup()),
         ):
             assert source.count(old) == 1
             native = support.build_development(output / ('control-' + name), compiler_dir,
                                                source_override=source.replace(old, new, 1))
             subject = load(native['linked']['path'])
-            wanted = expected(request(), records, bytes(176))
-            actual, _ = execute(subject, request(), records, bytes(176))
+            wanted = expected(policy, records, bytes(192))
+            actual, _ = execute(subject, policy, records, bytes(192))
             assert actual != wanted
             controls.append(dict(name=name, status='REJECTED', expected_status=wanted[0],
                 observed_status=actual[0], expected_context_sha256=sha(wanted[3]),
@@ -328,6 +361,9 @@ def main():
         assert trace_count == report['native_calls']
         report.update(status='PASS', all_context_bytes_compared=True,
             all_readonly_input_bytes_compared=True, all_general_register_bytes_zero=True,
+            descriptor_bytes=32,initial_frame_bytes=160,initial_frame_offset=32,
+            syscall_descriptor_prefix_unchanged=True,irq_state_extent_bytes=256,
+            irq_state_dereferenced=False,irq_hardware_execution_qualified=False,
             all_refusals_preserve_every_root=True, guarded_allocation_bounds_preserved=True,
             compiled_controls_rejected=True, complete_trace_reread=True,
             source_and_loaded_text_reread=True)
