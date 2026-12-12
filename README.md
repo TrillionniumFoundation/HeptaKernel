@@ -43,7 +43,17 @@ the original 256-byte receipt; unchanged native owners initialize the complete
 stack, code and four data frames. Five supervisor writable, non-executable
 aliases provide a contiguous loader destination over potentially noncontiguous
 physical pages. Static code, data and stack backings are absent from the image.
-The [current user-memory receipt](validation/native-disk-init-user-memory-20261212.json)
+After all five ELF fills, the [native retirement owner](docs/native-disk-init-loader-alias-retire.md)
+clears those five temporary leaves and their shared high aliases, reloads the
+same CR3 and publishes its receipt before stack initialization. The frames'
+supervisor identity mappings remain; this does not establish global W^X or
+free physical pages. The [current retirement receipt](validation/native-disk-init-loader-alias-retire-20261212.json)
+records 40 boots, 1,074 syscalls, 1,068 returns and 216 retained allocations
+across 36 claiming boots, with zero frees. The 28 actual retirement calls
+include 24 successes and four documented caller refusals. Its ten-boot PMM
+matrix observes 2,949 CPL3 IRQs, including 74 resumed idle IRQs after retirement.
+
+The historical [six-page user-memory receipt](validation/native-disk-init-user-memory-20261212.json)
 records ten PC/Q35 PMM boots: eight successful claims allocate 48 pages, two
 early memory refusals allocate none, and the programs complete 616 syscall/return
 pairs with 3,072 actual CPL3 IRQs plus 76 further idle IRQs. Across ordinary,
@@ -90,7 +100,9 @@ the fixed init address space after memory admission and the native six-page
 claim. It validates all 3,072 bootstrap entries before changing seventeen
 entries, including code/data/stack permissions, copy aliases and five supervisor
 loader aliases. Its version-3 request includes the actual adjacent claim
-receipt; all three old static backing slots are reserved zero. The boot graph remains inside
+receipt; all three old static backing slots are reserved zero. After successful
+ELF fills, the separate retirement owner validates the complete post-paging
+slab and clears only the five loader leaves. The boot graph remains inside
 the unchanged gate24. Assembly retains the early supervisor identity map.
 The [late CR3 reload](docs/native-disk-init-cr3-reload.md) now calls the native
 HIA root owner; this bounded publication does not implement general
@@ -110,9 +122,9 @@ publication and `LIDT`/`LTR` are removed. The shared GS descriptor is 32 bytes,
 preserving its SYSCALL prefix and adding IRQ callback/state words. The version-2
 descriptor request is 2,128 bytes with an 80-byte header; vector 32 uses the
 native IRQ target and its own TSS.RSP0 stack. The current composition has
-57 native objects: 32 in the ordinary graph, eight in the boot graph, four
-in a separate PMM graph and thirteen separately bound privileged objects,
-with twenty-three external native call sites. The three ordinary graphs have
+58 native objects: 32 in the ordinary graph, eight in the boot graph, four
+in a separate PMM graph and fourteen separately bound privileged objects,
+with twenty-four external native call sites and 183 bound runtime inputs. The three ordinary graphs have
 no cross-graph imports and retain their existing gate32/gate24 admission.
 
 `src/disk_init_stop_report.hepta` now owns the stop-message strings, full-width

@@ -21,6 +21,11 @@ names virtual base `0x40002000`. Paging v3 consumes the same original
 256-byte receipt. No static stack backing remains in the linked image.
 Physical contents are opaque until this owner clears and initializes the
 whole page, and the allocation remains occupied for the entire boot.
+The current caller first completes all five ELF fills and
+[retires their temporary loader aliases](native-disk-init-loader-alias-retire.md).
+Only a successful retirement guard reaches phase 9 and this initializer.
+Retirement refusals retain the stack allocation without assigning meaning to
+its uninitialized bytes. The stack owner, its interface and user RSP are unchanged.
 
 ## Admission and source preservation
 

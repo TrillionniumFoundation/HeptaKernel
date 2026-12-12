@@ -36,13 +36,18 @@ The metadata-only checkpoint contains **56 native objects**: the ordinary
 graph of 32, boot graph of eight, PMM graph of three, and thirteen separately
 bound privileged objects, with 22 external native call sites. The current
 six-page consumer keeps the PMM graph at four objects, seven ABI records and
-three external relocations, yielding **57 native objects and 23 external
-native call sites**. The three ordinary graphs have no cross-graph imports.
-Both compositions use eight locked compiler profiles; neither introduces a
+three external relocations. The subsequent
+[loader-alias retirement owner](native-disk-init-loader-alias-retire.md) adds
+one privileged object, yielding **58 native objects and 24 external native
+call sites**. It retains the six allocations and all PMM bytes. The three
+ordinary graphs have no cross-graph imports.
+These compositions use eight locked compiler profiles; none introduces a
 general mixed-profile gate. The intervening single-stack image also had
 57 objects, but its receipt and execution evidence remain historical. The
-current [six-page evidence](native-disk-init-user-memory-claim.md#executed-evidence)
-is bound to a distinct image.
+historical [six-page evidence](native-disk-init-user-memory-claim.md#executed-evidence)
+is also bound to its own 57-object image. The current
+[retirement evidence](native-disk-init-loader-alias-retire.md#executed-evidence)
+records 216 retained allocations and zero frees across 40 boots.
 
 The assembly caller invokes the coordinator immediately after successful
 `native_disk_boot_memory` and phase 2, before user paging, CR3 reload or device

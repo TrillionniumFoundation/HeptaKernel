@@ -327,6 +327,23 @@ pages_call_return:
     testl %eax,%eax
     jne fatal_status
 elf_pages_guard_return:
+    /* The loader has finished using all five temporary writable aliases.
+     * HIA validates their original ownership, removes them and reloads CR3
+     * before publishing success. User mappings and physical owners remain. */
+loader_alias_retire_count_site:
+    incq loader_alias_retire_state(%rip)
+loader_alias_retire_arguments_site:
+    leaq paging_request(%rip),%rdi
+    leaq pml4(%rip),%rsi
+    leaq loader_alias_retire_receipt(%rip),%rdx
+loader_alias_retire_call_site:
+    call native_disk_init_loader_alias_retire
+loader_alias_retire_call_return:
+    movq %rax,loader_alias_retire_state+8(%rip)
+    testq %rax,%rax
+    jne fatal_status
+loader_alias_retire_guard_return:
+stack_phase_site:
     PHASE 9
     /* The native stack owner validates all inputs before clearing the whole
      * page and publishing argv/auxv. The caller does not prewrite the page. */
@@ -720,6 +737,8 @@ irq_state: .skip 256
 timer_start_state: .skip 16
 pmm_init_state: .skip 16
 user_memory_claim_state: .skip 16
+loader_alias_retire_state: .skip 16
+loader_alias_retire_receipt: .skip 64
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

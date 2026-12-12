@@ -172,10 +172,12 @@ integration. The [current runtime composition](disk-init-runtime.md#build-and-ex
 also adds a separate PMM graph. Its metadata-only
 [integration evidence](native-disk-init-pmm.md#executed-evidence) is the
 historical 56-object image. The intervening
-[single-stack composition](native-disk-init-stack-claim.md) and current
+[single-stack composition](native-disk-init-stack-claim.md) and later
 [six-page composition](native-disk-init-user-memory-claim.md) each have
-57 objects and separate execution receipts. Current
-[executed evidence](native-disk-init-user-memory-claim.md#executed-evidence) includes
-actual CPL3 IRQ delivery and the stop-path regressions. The earlier 2,112-byte
+57 objects and separate historical execution receipts. Current
+[58-object retirement evidence](native-disk-init-loader-alias-retire.md#executed-evidence)
+includes actual CPL3 IRQ delivery and stop-path regressions after the temporary
+loader aliases are removed. Descriptor source, roots and version-2 wire remain
+unchanged. The earlier 2,112-byte
 request and its 5,409 host cases belong to the historical checkpoint; they do
 not qualify the current constructor or runtime image.

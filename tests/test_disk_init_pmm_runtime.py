@@ -167,9 +167,25 @@ def corruption_controls(snapshot,built,observation):
         changed=bytearray(memory);changed[address-symbols['__kernel_start']]^=mask
         _,_,get=timer.kernel_memory(snapshot,symbols,bytes(changed))
         try:support.observe_paging(get,symbols,built['physical_binding'],True,snapshot['cpu'],
-            physical_pages=observation['physical_pages'],claim_receipt=bytes.fromhex(observation['claim_receipt_hex']))
+            physical_pages=observation['physical_pages'],claim_receipt=bytes.fromhex(observation['claim_receipt_hex']),loader_alias_retired=True)
         except AssertionError:results.append(dict(name=name,rejected=True,live_guest_modified=False))
         else:raise AssertionError('Paging observer accepted altered physical mapping evidence: '+name)
+    for name,address in (('retirement-receipt-root',symbols['loader_alias_retire_receipt']+16),
+            ('retirement-receipt-reserved',symbols['loader_alias_retire_receipt']+56),
+            ('retirement-call-status',symbols['loader_alias_retire_state']+8)):
+        changed=bytearray(memory);changed[address-symbols['__kernel_start']]^=1
+        _,_,get=timer.kernel_memory(snapshot,symbols,bytes(changed))
+        try:support.observe_loader_alias_retire(get,symbols,snapshot['cpu'],calls=1,retired=True)
+        except AssertionError:results.append(dict(name=name,rejected=True,live_guest_modified=False))
+        else:raise AssertionError('Retirement observer accepted altered receipt/state evidence: '+name)
+    changed=bytearray(memory)
+    struct.pack_into('<Q',changed,symbols['copy_pt']+16*8-symbols['__kernel_start'],
+        observation['physical_pages'][1]|support.NX|3)
+    _,_,get=timer.kernel_memory(snapshot,symbols,bytes(changed))
+    try:support.observe_paging(get,symbols,built['physical_binding'],True,snapshot['cpu'],
+        physical_pages=observation['physical_pages'],claim_receipt=bytes.fromhex(observation['claim_receipt_hex']),loader_alias_retired=True)
+    except AssertionError:results.append(dict(name='retired-loader-alias-reintroduced',rejected=True,live_guest_modified=False))
+    else:raise AssertionError('Paging observer accepted a reintroduced retired loader alias')
     return results
 
 
@@ -207,6 +223,7 @@ def run_case(output,case,args,built,frozen):
             _,at0,get0=timer.kernel_memory(first,symbols);_,at1,get1=timer.kernel_memory(second,symbols)
             for name,size in (('boot_work',16384),('pmm_work',12288),('pmm_metadata',4096),('pmm_init_state',16),
                 ('user_memory_work',12288),('user_memory_claim_state',16),
+                ('loader_alias_retire_state',16),('loader_alias_retire_receipt',64),('paging_request',320),('paging_receipt',32),
                 ('runtime_state',256),('frame_bridge_context',13712),('user_first',8192),
                 ('gs_descriptor',32),('process_state',32)):
                 support.compare(get1(name,size),get0(name,size),'continued IRQ service preserves '+name)
@@ -236,6 +253,8 @@ def run_case(output,case,args,built,frozen):
             modules_intersecting_allocator_window=observations[-1]['pmm']['modules_intersecting_allocator_window'],
             observer_controls=controls,disk_unchanged=True,live_guest_memory_modified=False,
             post_claim_pmm_unchanged_across_resumed_irqs=bool(wanted),
+            loader_alias_retirement=observations[-1]['runtime']['native_loader_alias_retire'],
+            loader_alias_retirement_retained_across_resumed_irqs=bool(wanted),
             kernel_user_page_allocations_executed=observations[-1]['pmm']['user_memory_claim']['allocations'],
             kernel_stack_page_allocations_executed=int(bool(wanted)),
             kernel_page_frees_executed=0,full_linux_acceptance='HOLD')

@@ -148,7 +148,8 @@ def observe(output,built,fixture,machine):
     compare(get('stack_request',40),words(support.STACK,program['entry'],support.CODE+64,56,2),'native stack request')
     compare(get('stack_receipt',16),words(support.USER_RSP,192),'native stack receipt')
     mapping,paging=support.observe_paging(get,symbols,built['physical_binding'],True,machine['cpu'],
-        physical_pages=pmm['physical_pages'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
+        physical_pages=pmm['physical_pages'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']),loader_alias_retired=True)
+    retirement = support.observe_loader_alias_retire(get,symbols,machine['cpu'],calls=1,retired=True)
     descriptors=support.observe_descriptors(get,symbols,True)
     activation=support.observe_activation(get,symbols,machine['cpu'])
     reload=support.observe_cr3_reload(get,symbols,True,machine['cpu'])
@@ -201,7 +202,7 @@ def observe(output,built,fixture,machine):
                 fstat_preserved_fd_ofd_inode_and_cursor_state=True,
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
-                page_tables=mapping,native_user_paging=paging,memory_admission=handoff,native_pmm=pmm,
+                page_tables=mapping,native_user_paging=paging,native_loader_alias_retire=retirement,memory_admission=handoff,native_pmm=pmm,
                 native_user_memory_claim=pmm['user_memory_claim'],allocated_user_memory=allocated_memory,
                 descriptor_tables=descriptors,native_descriptor_activation=activation,native_cr3_reload=reload,
                 native_pic_mask=pic,

@@ -136,10 +136,10 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 57 native objects: the unchanged-capacity
+The current composition binds 58 native objects: the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object
-PMM graph under gate24, and thirteen separately bound privileged objects.
-Twenty-three external native call sites
+PMM graph under gate24, and fourteen separately bound privileged objects.
+Twenty-four external native call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
 [IDTR/TR activation owners](native-disk-init-activation.md) reuse their
@@ -153,8 +153,11 @@ six independent physical pages for the initial stack, code and four data pages.
 It replaces the earlier single-stack consumer in that closed graph. Paging v3
 consumes the original adjacent 256-byte receipt and publishes five supervisor
 RW+NX loader aliases. The unchanged native stack and ELF owners initialize
-all six frames. This adds no compiler
-profile and has no imports across the three ordinary graphs.
+all six frames. The [native loader-alias retirement owner](native-disk-init-loader-alias-retire.md)
+clears the five temporary low/high aliases after successful ELF fills and
+reloads the same CR3 before stack initialization. The six frame owners and
+supervisor identity aliases remain. This adds no compiler profile and has
+no imports across the three ordinary graphs.
 
 This target needs eight locked compiler profiles. After the Core and
 kernel bootstraps above, reproduce the remaining profiles with the same two
@@ -358,16 +361,29 @@ The historical [56-object PMM qualification](native-disk-init-pmm.md#executed-ev
 actual boots, eight initializations, two early memory refusals, 616
 syscall/return pairs and 2,912 actual CPL3 IRQs, with no guest allocations at
 that checkpoint. The [historical single-stack contract](native-disk-init-stack-claim.md)
-retains its separate one-page qualification. The current
+retains its separate one-page qualification. The historical
 [six-page contract](native-disk-init-user-memory-claim.md) provides host and guest
-reproduction commands for the new 57-object image. Its executed evidence
+reproduction commands for its 57-object image. Its executed evidence
 includes 281 native claim calls, 3,586 native paging calls and 36 guest
-executions; 32 boots retain 192 allocated pages with zero frees. The default
-Make upgrade preserves 2,059 files in the prior revision, binds the same
-179 runtime sources and produces both ELF encodings byte-identical to the
-direct build. Repeat cache verification selects the same revision without a
-new build or QEMU boot. The allocator remains a bounded discovered subset,
+executions; 32 boots retain 192 allocated pages with zero frees.
+
+The current [58-object retirement qualification](native-disk-init-loader-alias-retire.md#executed-evidence)
+records 40 boots, 1,074 syscalls, 1,068 returns, 216 retained allocations and
+zero frees. Its 28 retirement calls comprise 24 successes and four documented
+caller refusals. The default Make upgrade preserves 2,059 prior-revision
+files, binds 183 runtime inputs and produces both ELF encodings byte-identical
+to the direct build. Repeat verification selects the same revision without
+a new build or QEMU boot. The allocator remains a bounded discovered subset
 with one boot-lifetime six-page consumer.
+
+`make test-disk-init-loader-alias-retire-reference` runs the independent pure
+model; `make test-disk-init-loader-alias-retire-refusal` runs four PC/Q35 static
+caller variants against unchanged native objects. Set
+`DISK_INIT_LOADER_ALIAS_RETIRE_REFERENCE_OUTPUT` and
+`DISK_INIT_LOADER_ALIAS_RETIRE_REFUSAL_OUTPUT` to fresh directories. The guest
+target also uses `QEMU` and `QEMU_BINARY`. The reference's 3,273 modeled calls
+are not native executions. See the [retirement contract](native-disk-init-loader-alias-retire.md)
+for direct commands, scalar caller preconditions and local-only evidence.
 
 See [the memory-admission contract](native-disk-boot-memory.md) and
 [the disk-init runtime contract](disk-init-runtime.md) for supported handoff,

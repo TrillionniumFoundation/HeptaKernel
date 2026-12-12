@@ -41,11 +41,16 @@ also includes the later separate PMM graph. Its
 that distinct 56-object image; the counts below remain bound to the historical
 53-object timer checkpoint. The later historical
 [single-stack image](native-disk-init-stack-claim.md#executed-evidence) records
-2,998 CPL3 IRQs and 71 additional idle IRQs. The current
+2,998 CPL3 IRQs and 71 additional idle IRQs. The historical
 [six-page user-memory image](native-disk-init-user-memory-claim.md#executed-evidence)
 also has 57 objects but its own execution receipt: 3,072 CPL3 IRQs and
 76 additional idle IRQs in ten PMM boots, with all six allocated frames held
-across resumed user execution. The counts below remain evidence for the
+across resumed user execution. The current
+[58-object retirement image](native-disk-init-loader-alias-retire.md#executed-evidence)
+observes 2,949 CPL3 IRQs, including 74 resumed idle IRQs in its own ten-boot PMM
+matrix. The five temporary loader aliases stay absent while all six frame
+owners and timer state remain valid across resumed user execution. Timer
+sources are unchanged. The counts below remain evidence for the
 historical timer image.
 
 ## Boot order and resident ownership

@@ -219,7 +219,8 @@ def observe(output, built, fixture, machine):
         support.compare(at(symbols['idt'] + vector * 16, 16), gate, 'actual DPL0 IST1 gate ' + str(vector))
     activation = support.observe_activation(get, symbols, cpu)
     mappings, paging = support.observe_paging(get, symbols, built['physical_binding'], True, cpu,
-        physical_pages=pmm['physical_pages'], claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
+        physical_pages=pmm['physical_pages'], claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']),loader_alias_retired=True)
+    retirement = support.observe_loader_alias_retire(get,symbols,cpu,calls=1,retired=True)
     reload = support.observe_cr3_reload(get, symbols, True, cpu)
     pic = support.observe_pic_mask(get, symbols, True, machine)
     timer = support.observe_timer(get, symbols, True, cpu=cpu)
@@ -260,7 +261,7 @@ def observe(output, built, fixture, machine):
                 unused_low_ist_stack_bytes_compared=8192, untouched_syscall_stack_bytes_compared=262144,
                 native_stop_report=stop, hardware_exception=hardware,
                 native_descriptor_activation=activation, physical_mapping=mappings,
-                native_user_paging=paging, native_cr3_reload=reload, native_pic_mask=pic,
+                native_user_paging=paging,native_loader_alias_retire=retirement, native_cr3_reload=reload, native_pic_mask=pic,
                 native_timer=timer, memory_admission=handoff, native_pmm=pmm,
                 native_user_memory_claim=pmm['user_memory_claim'], allocated_user_memory=allocated_memory,
                 native_user_context=context, native_elf_pages=pages,

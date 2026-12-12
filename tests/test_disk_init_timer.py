@@ -244,6 +244,7 @@ def run_case(output,board,variant,block_size,args,built,frozen):
         symbols=built['physical_binding']['symbols'];_,at0,get0=kernel_memory(first,symbols);_,at1,get1=kernel_memory(second,symbols)
         for name,size in (('runtime_state',256),('frame_bridge_context',13712),('user_first',8192),
                           ('pmm_work',12288),('pmm_metadata',4096),('user_memory_work',12288),('user_memory_claim_state',16),
+                          ('loader_alias_retire_state',16),('loader_alias_retire_receipt',64),('paging_request',320),('paging_receipt',32),
                           ('gs_descriptor',32),('process_state',32)):
             support.compare(get1(name,size),get0(name,size),'Resumed timer preserves '+name)
         for name in support.USER_FRAME_NAMES:

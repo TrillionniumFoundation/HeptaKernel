@@ -196,10 +196,14 @@ retains the version-2 context. The historical metadata-only PMM
 [integration evidence](native-disk-init-pmm.md#executed-evidence) identifies
 its 56-object image separately. The later
 [single-stack image](native-disk-init-stack-claim.md#executed-evidence) and the
-[current six-page image](native-disk-init-user-memory-claim.md#executed-evidence)
-each retain distinct 57-object execution receipts. The current receipt records
-36 guest executions across the PMM, ordinary, process, stop-path and
-CR3-refusal campaigns. The existing version-2 context contract is retained.
+[six-page image](native-disk-init-user-memory-claim.md#executed-evidence)
+each retain distinct historical 57-object execution receipts. The current
+[58-object retirement image](native-disk-init-loader-alias-retire.md#executed-evidence)
+records 40 boots across PMM, ordinary, process, stop-path, CR3 and retirement
+API campaigns. Its five temporary loader leaves are absent before stack and
+context initialization; all six frame owners and the version-2 context
+contract are retained. These guest totals are separate from the host
+constructor campaign.
 
 The earlier version-1 eight-object boot graph repeated the complete 1,031-call campaign
 with the same five protected-memory cases and two compiled controls. The

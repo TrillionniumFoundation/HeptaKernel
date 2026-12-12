@@ -131,6 +131,12 @@ The five loader aliases occupy copy-PT indices 16 through 20. The surrounding
 loader pages and existing code/stack user guards remain absent. The table
 owner performs no frame initialization and no TLB invalidation; the caller
 completes the existing guarded CR3 reload before using any new alias.
+After all five ELF fills, the current runtime invokes the separate
+[native retirement owner](native-disk-init-loader-alias-retire.md). It clears
+those five leaves and their shared high-half aliases, reloads CR3 and publishes
+its receipt before stack initialization. The six allocations and user mappings
+remain; supervisor physical identity aliases are also retained. This closes
+the temporary loader lifetime without qualifying global W^X or physical frees.
 
 The unchanged native stack owner receives the first physical page and
 initializes all 4,096 bytes. The unchanged native ELF page owner initializes
@@ -150,9 +156,10 @@ process exit or permanent halt. There is no runtime free or allocator reset.
 The four-object PMM graph contains the initialization coordinator, unchanged
 multi-arena initializer and allocator, and the new six-page consumer.
 Its existing gate24 admits seven ABI records and three external relocations.
-The complete runtime retains 57 native objects in graphs of 32, eight and
-four objects plus thirteen separately bound privileged objects, with eight
-locked compiler profiles and 23 external native calls. It does not claim a
+The current runtime has 58 native objects in graphs of 32, eight and
+four objects plus fourteen separately bound privileged objects, with eight
+locked compiler profiles and 24 external native calls. The additional
+retirement owner preserves the prior 57 native objects byte for byte. It does not claim a
 general mixed-profile gate.
 
 The independent reference derives the initial allocator from actual firmware
@@ -186,11 +193,16 @@ python3 -B tests/test_disk_init_pmm_runtime.py \
 
 ## Executed evidence
 
-The [2026-12-12 user-memory receipt](../validation/native-disk-init-user-memory-20261212.json)
+The historical [2026-12-12 user-memory receipt](../validation/native-disk-init-user-memory-20261212.json)
 records the 1,533,780-byte ELF32 image with SHA-256
 `ae2b39ec3a6a00b05d202cf8a35aedac2fae2fa7ab400fba00cfafddd8880dbb`.
 Its linked kernel extent ends at `0x352000`. The source, caller, complete native
 text and both executable load images are bound by the runtime build report.
+The host counts and 36-boot matrix below belong to that 57-object checkpoint.
+The current [58-object retirement evidence](native-disk-init-loader-alias-retire.md#executed-evidence)
+has its own image and 40-boot campaign: 216 retained allocations, zero frees,
+24 successful retirement calls and four documented caller refusals. It does
+not add the historical host or guest totals to its own native execution count.
 
 The actual-runtime native claim campaign passes 82 pool initializations and
 281 claim calls: 73 accepted calls and 208 refusals, including nine ordinary

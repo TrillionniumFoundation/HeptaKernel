@@ -1,0 +1,787 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(request:u64,tables:u64,receipt:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:u64,tables:u64,receipt:u64)
+  f0__v1:u64 = x86.rflags.read()
+  f0__v2:u64 = const() {"value":512}
+  f0__v3:u64 = bit.and(f0__v1,f0__v2)
+  f0__v4:u64 = const() {"value":0}
+  f0__v5:bool = compare.eq(f0__v3,f0__v4)
+  branch f0__v5 mode(request,tables,receipt) busy_if()
+block mode(mr:u64,mt:u64,mo:u64)
+  f0__v6:bool = call() {"function":"retire_mode"}
+  branch f0__v6 geometry(mr,mt,mo) invalid()
+block geometry(gr:u64,gt:u64,go:u64)
+  f0__v7:bool = call(gr,gt,go) {"function":"retire_geometry"}
+  branch f0__v7 contract(gr,gt,go) invalid()
+block contract(cr:u64,ct:u64,co:u64)
+  f0__v8:bool = call(cr,ct,co) {"function":"retire_request"}
+  branch f0__v8 empty(cr,ct,co) invalid()
+block empty(er:u64,et:u64,eo:u64)
+  f0__v9:bool = call(eo) {"function":"retire_empty"}
+  branch f0__v9 root(er,et,eo) occupied()
+block root(rr:u64,rt:u64,ro:u64)
+  f0__v10:u64 = x86.cr3.read()
+  f0__v11:bool = compare.eq(f0__v10,rt)
+  branch f0__v11 parents(rr,rt,ro,f0__v10) stale()
+block parents(pr:u64,pt:u64,po:u64,pc:u64)
+  f0__v12:bool = call(pr,pt) {"function":"retire_parents"}
+  branch f0__v12 inspect(pr,pt,po,pc) stale()
+block inspect(ir:u64,it:u64,io:u64,ic:u64)
+  f0__v13:bool = call(ir,it) {"function":"retire_tables"}
+  branch f0__v13 publish(it,io,ic) bad_table()
+block publish(tables_to_commit:u64,out:u64,before:u64)
+  f0__v14:u64 = call(tables_to_commit) {"function":"retire_clear"}
+  _ = x86.cr3.write(tables_to_commit)
+  f0__v15:u64 = x86.cr3.read()
+  f0__v16:u64 = const() {"value":1}
+  f0__v17:u64 = const() {"value":6356992}
+  f0__v18:u64 = const() {"value":5}
+  f0__v19:u64 = const() {"value":0}
+  f0__v20:u64 = const() {"value":3544386036631882568}
+  f0__v21:u64 = const() {"value":8}
+  _ = call(out,f0__v21,f0__v16) {"function":"retire_store64"}
+  f0__v22:u64 = const() {"value":16}
+  _ = call(out,f0__v22,tables_to_commit) {"function":"retire_store64"}
+  f0__v23:u64 = const() {"value":24}
+  _ = call(out,f0__v23,f0__v17) {"function":"retire_store64"}
+  f0__v24:u64 = const() {"value":32}
+  _ = call(out,f0__v24,f0__v18) {"function":"retire_store64"}
+  f0__v25:u64 = const() {"value":40}
+  _ = call(out,f0__v25,before) {"function":"retire_store64"}
+  f0__v26:u64 = const() {"value":48}
+  _ = call(out,f0__v26,f0__v15) {"function":"retire_store64"}
+  f0__v27:u64 = const() {"value":56}
+  _ = call(out,f0__v27,f0__v19) {"function":"retire_store64"}
+  f0__v28:u64 = const() {"value":0}
+  _ = call(out,f0__v28,f0__v20) {"function":"retire_store64"}
+  f0__v29:u64 = const() {"value":0}
+  ret(f0__v29)
+block invalid()
+  f0__v30:u64 = const() {"value":6}
+  ret(f0__v30)
+block stale()
+  f0__v31:u64 = const() {"value":9}
+  ret(f0__v31)
+block bad_table()
+  f0__v32:u64 = const() {"value":10}
+  ret(f0__v32)
+block busy_if()
+  f0__v33:u64 = const() {"value":16}
+  ret(f0__v33)
+block occupied()
+  f0__v34:u64 = const() {"value":17}
+  ret(f0__v34)
+end
+fn retire_numeric_extent(base:u64,size:u64,alignment:u64) -> (bool) effects() entry(start)
+block start(base:u64,size:u64,alignment:u64)
+  retire_numeric_extent__v1:u64 = const() {"value":4190208}
+  retire_numeric_extent__v2:u64 = int.sub.wrap(retire_numeric_extent__v1,size)
+  retire_numeric_extent__v3:u64 = bit.and(base,alignment)
+  retire_numeric_extent__v4:u64 = const() {"value":1048576}
+  retire_numeric_extent__v5:bool = compare.ge(base,retire_numeric_extent__v4)
+  retire_numeric_extent__v6:bool = compare.le(base,retire_numeric_extent__v2)
+  retire_numeric_extent__v7:u64 = const() {"value":0}
+  retire_numeric_extent__v8:bool = compare.eq(retire_numeric_extent__v3,retire_numeric_extent__v7)
+  retire_numeric_extent__v9:bool = bool.and(retire_numeric_extent__v5,retire_numeric_extent__v6)
+  retire_numeric_extent__v10:bool = bool.and(retire_numeric_extent__v9,retire_numeric_extent__v8)
+  ret(retire_numeric_extent__v10)
+end
+fn retire_geometry(request:u64,tables:u64,receipt:u64) -> (bool) effects() entry(start)
+block start(request:u64,tables:u64,receipt:u64)
+  retire_geometry__v1:u64 = const() {"value":320}
+  retire_geometry__v2:u64 = const() {"value":7}
+  retire_geometry__v3:bool = call(request,retire_geometry__v1,retire_geometry__v2) {"function":"retire_numeric_extent"}
+  retire_geometry__v4:u64 = const() {"value":24576}
+  retire_geometry__v5:u64 = const() {"value":4095}
+  retire_geometry__v6:bool = call(tables,retire_geometry__v4,retire_geometry__v5) {"function":"retire_numeric_extent"}
+  retire_geometry__v7:u64 = const() {"value":64}
+  retire_geometry__v8:u64 = const() {"value":7}
+  retire_geometry__v9:bool = call(receipt,retire_geometry__v7,retire_geometry__v8) {"function":"retire_numeric_extent"}
+  retire_geometry__v10:u64 = const() {"value":320}
+  retire_geometry__v11:u64 = const() {"value":24576}
+  retire_geometry__v12:bool = call(request,retire_geometry__v10,tables,retire_geometry__v11) {"function":"retire_disjoint"}
+  retire_geometry__v13:u64 = const() {"value":320}
+  retire_geometry__v14:u64 = const() {"value":64}
+  retire_geometry__v15:bool = call(request,retire_geometry__v13,receipt,retire_geometry__v14) {"function":"retire_disjoint"}
+  retire_geometry__v16:u64 = const() {"value":24576}
+  retire_geometry__v17:u64 = const() {"value":64}
+  retire_geometry__v18:bool = call(tables,retire_geometry__v16,receipt,retire_geometry__v17) {"function":"retire_disjoint"}
+  retire_geometry__v19:bool = bool.and(retire_geometry__v3,retire_geometry__v6)
+  retire_geometry__v20:bool = bool.and(retire_geometry__v19,retire_geometry__v9)
+  retire_geometry__v21:bool = bool.and(retire_geometry__v20,retire_geometry__v12)
+  retire_geometry__v22:bool = bool.and(retire_geometry__v21,retire_geometry__v15)
+  retire_geometry__v23:bool = bool.and(retire_geometry__v22,retire_geometry__v18)
+  ret(retire_geometry__v23)
+end
+fn retire_request(request:u64,tables:u64,receipt:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,tables:u64,receipt:u64)
+  retire_request__v1:u64 = const() {"value":0}
+  retire_request__v2:u64 = call(request,retire_request__v1) {"function":"retire_load64"}
+  retire_request__v3:u64 = const() {"value":8}
+  retire_request__v4:u64 = call(request,retire_request__v3) {"function":"retire_load64"}
+  retire_request__v5:u64 = const() {"value":16}
+  retire_request__v6:u64 = call(request,retire_request__v5) {"function":"retire_load64"}
+  retire_request__v7:u64 = const() {"value":24}
+  retire_request__v8:u64 = call(request,retire_request__v7) {"function":"retire_load64"}
+  retire_request__v9:u64 = const() {"value":56}
+  retire_request__v10:u64 = call(request,retire_request__v9) {"function":"retire_load64"}
+  retire_request__v11:u64 = const() {"value":3}
+  retire_request__v12:bool = compare.eq(retire_request__v2,retire_request__v11)
+  retire_request__v13:u64 = const() {"value":1048576}
+  retire_request__v14:bool = compare.eq(retire_request__v4,retire_request__v13)
+  retire_request__v15:bool = compare.gt(retire_request__v6,retire_request__v4)
+  retire_request__v16:u64 = const() {"value":4190208}
+  retire_request__v17:bool = compare.le(retire_request__v6,retire_request__v16)
+  retire_request__v18:u64 = const() {"value":4095}
+  retire_request__v19:u64 = bit.and(retire_request__v6,retire_request__v18)
+  retire_request__v20:u64 = const() {"value":0}
+  retire_request__v21:bool = compare.eq(retire_request__v19,retire_request__v20)
+  retire_request__v22:bool = compare.eq(retire_request__v8,tables)
+  retire_request__v23:u64 = const() {"value":32}
+  retire_request__v24:u64 = call(request,retire_request__v23) {"function":"retire_load64"}
+  retire_request__v25:u64 = const() {"value":0}
+  retire_request__v26:bool = compare.eq(retire_request__v24,retire_request__v25)
+  retire_request__v27:u64 = const() {"value":40}
+  retire_request__v28:u64 = call(request,retire_request__v27) {"function":"retire_load64"}
+  retire_request__v29:u64 = const() {"value":0}
+  retire_request__v30:bool = compare.eq(retire_request__v28,retire_request__v29)
+  retire_request__v31:u64 = const() {"value":48}
+  retire_request__v32:u64 = call(request,retire_request__v31) {"function":"retire_load64"}
+  retire_request__v33:u64 = const() {"value":0}
+  retire_request__v34:bool = compare.eq(retire_request__v32,retire_request__v33)
+  retire_request__v35:bool = call(request) {"function":"retire_claim_valid"}
+  retire_request__v36:u64 = const() {"value":8192}
+  retire_request__v37:u64 = const() {"value":4095}
+  retire_request__v38:bool = call(retire_request__v10,retire_request__v36,retire_request__v37) {"function":"retire_numeric_extent"}
+  retire_request__v39:bool = bool.and(retire_request__v12,retire_request__v14)
+  retire_request__v40:bool = bool.and(retire_request__v39,retire_request__v15)
+  retire_request__v41:bool = bool.and(retire_request__v40,retire_request__v17)
+  retire_request__v42:bool = bool.and(retire_request__v41,retire_request__v21)
+  retire_request__v43:bool = bool.and(retire_request__v42,retire_request__v22)
+  retire_request__v44:bool = bool.and(retire_request__v43,retire_request__v26)
+  retire_request__v45:bool = bool.and(retire_request__v44,retire_request__v30)
+  retire_request__v46:bool = bool.and(retire_request__v45,retire_request__v34)
+  retire_request__v47:bool = bool.and(retire_request__v46,retire_request__v35)
+  retire_request__v48:bool = bool.and(retire_request__v47,retire_request__v38)
+  branch retire_request__v48 owned(request,tables,receipt,retire_request__v6,retire_request__v10) no()
+block owned(orr:u64,ott:u64,ooo:u64,oe:u64,oc:u64)
+  retire_request__v49:u64 = const() {"value":320}
+  retire_request__v50:u64 = int.add.wrap(orr,retire_request__v49)
+  retire_request__v51:bool = compare.le(retire_request__v50,oe)
+  retire_request__v52:u64 = const() {"value":24576}
+  retire_request__v53:u64 = int.add.wrap(ott,retire_request__v52)
+  retire_request__v54:bool = compare.le(retire_request__v53,oe)
+  retire_request__v55:u64 = const() {"value":64}
+  retire_request__v56:u64 = int.add.wrap(ooo,retire_request__v55)
+  retire_request__v57:bool = compare.le(retire_request__v56,oe)
+  retire_request__v58:u64 = const() {"value":8192}
+  retire_request__v59:u64 = int.add.wrap(oc,retire_request__v58)
+  retire_request__v60:bool = compare.le(retire_request__v59,oe)
+  retire_request__v61:u64 = const() {"value":8192}
+  retire_request__v62:u64 = const() {"value":320}
+  retire_request__v63:bool = call(oc,retire_request__v61,orr,retire_request__v62) {"function":"retire_disjoint"}
+  retire_request__v64:u64 = const() {"value":8192}
+  retire_request__v65:u64 = const() {"value":24576}
+  retire_request__v66:bool = call(oc,retire_request__v64,ott,retire_request__v65) {"function":"retire_disjoint"}
+  retire_request__v67:u64 = const() {"value":8192}
+  retire_request__v68:u64 = const() {"value":64}
+  retire_request__v69:bool = call(oc,retire_request__v67,ooo,retire_request__v68) {"function":"retire_disjoint"}
+  retire_request__v70:bool = bool.and(retire_request__v51,retire_request__v54)
+  retire_request__v71:bool = bool.and(retire_request__v70,retire_request__v57)
+  retire_request__v72:bool = bool.and(retire_request__v71,retire_request__v60)
+  retire_request__v73:bool = bool.and(retire_request__v72,retire_request__v63)
+  retire_request__v74:bool = bool.and(retire_request__v73,retire_request__v66)
+  retire_request__v75:bool = bool.and(retire_request__v74,retire_request__v69)
+  ret(retire_request__v75)
+block no()
+  retire_request__v76:bool = const() {"value":false}
+  ret(retire_request__v76)
+end
+fn retire_empty(receipt:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(receipt:u64)
+  retire_empty__v1:u64 = const() {"value":0}
+  retire_empty__v2:u64 = call(receipt,retire_empty__v1) {"function":"retire_load64"}
+  retire_empty__v3:u64 = const() {"value":0}
+  retire_empty__v4:bool = compare.eq(retire_empty__v2,retire_empty__v3)
+  retire_empty__v5:u64 = const() {"value":8}
+  retire_empty__v6:u64 = call(receipt,retire_empty__v5) {"function":"retire_load64"}
+  retire_empty__v7:u64 = const() {"value":0}
+  retire_empty__v8:bool = compare.eq(retire_empty__v6,retire_empty__v7)
+  retire_empty__v9:u64 = const() {"value":16}
+  retire_empty__v10:u64 = call(receipt,retire_empty__v9) {"function":"retire_load64"}
+  retire_empty__v11:u64 = const() {"value":0}
+  retire_empty__v12:bool = compare.eq(retire_empty__v10,retire_empty__v11)
+  retire_empty__v13:u64 = const() {"value":24}
+  retire_empty__v14:u64 = call(receipt,retire_empty__v13) {"function":"retire_load64"}
+  retire_empty__v15:u64 = const() {"value":0}
+  retire_empty__v16:bool = compare.eq(retire_empty__v14,retire_empty__v15)
+  retire_empty__v17:u64 = const() {"value":32}
+  retire_empty__v18:u64 = call(receipt,retire_empty__v17) {"function":"retire_load64"}
+  retire_empty__v19:u64 = const() {"value":0}
+  retire_empty__v20:bool = compare.eq(retire_empty__v18,retire_empty__v19)
+  retire_empty__v21:u64 = const() {"value":40}
+  retire_empty__v22:u64 = call(receipt,retire_empty__v21) {"function":"retire_load64"}
+  retire_empty__v23:u64 = const() {"value":0}
+  retire_empty__v24:bool = compare.eq(retire_empty__v22,retire_empty__v23)
+  retire_empty__v25:u64 = const() {"value":48}
+  retire_empty__v26:u64 = call(receipt,retire_empty__v25) {"function":"retire_load64"}
+  retire_empty__v27:u64 = const() {"value":0}
+  retire_empty__v28:bool = compare.eq(retire_empty__v26,retire_empty__v27)
+  retire_empty__v29:u64 = const() {"value":56}
+  retire_empty__v30:u64 = call(receipt,retire_empty__v29) {"function":"retire_load64"}
+  retire_empty__v31:u64 = const() {"value":0}
+  retire_empty__v32:bool = compare.eq(retire_empty__v30,retire_empty__v31)
+  retire_empty__v33:bool = bool.and(retire_empty__v4,retire_empty__v8)
+  retire_empty__v34:bool = bool.and(retire_empty__v33,retire_empty__v12)
+  retire_empty__v35:bool = bool.and(retire_empty__v34,retire_empty__v16)
+  retire_empty__v36:bool = bool.and(retire_empty__v35,retire_empty__v20)
+  retire_empty__v37:bool = bool.and(retire_empty__v36,retire_empty__v24)
+  retire_empty__v38:bool = bool.and(retire_empty__v37,retire_empty__v28)
+  retire_empty__v39:bool = bool.and(retire_empty__v38,retire_empty__v32)
+  ret(retire_empty__v39)
+end
+fn retire_parents(request:u64,tables:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,tables:u64)
+  retire_parents__v1:u64 = const() {"value":0}
+  retire_parents__v2:u64 = call(request,tables,retire_parents__v1) {"function":"retire_expected"}
+  retire_parents__v3:u64 = const() {"value":0}
+  retire_parents__v4:u64 = call(tables,retire_parents__v3) {"function":"retire_load64"}
+  retire_parents__v5:u64 = const() {"value":18446744073709551583}
+  retire_parents__v6:u64 = bit.and(retire_parents__v4,retire_parents__v5)
+  retire_parents__v7:bool = compare.eq(retire_parents__v6,retire_parents__v2)
+  retire_parents__v8:u64 = const() {"value":256}
+  retire_parents__v9:u64 = call(request,tables,retire_parents__v8) {"function":"retire_expected"}
+  retire_parents__v10:u64 = const() {"value":2048}
+  retire_parents__v11:u64 = call(tables,retire_parents__v10) {"function":"retire_load64"}
+  retire_parents__v12:u64 = const() {"value":18446744073709551583}
+  retire_parents__v13:u64 = bit.and(retire_parents__v11,retire_parents__v12)
+  retire_parents__v14:bool = compare.eq(retire_parents__v13,retire_parents__v9)
+  retire_parents__v15:u64 = const() {"value":512}
+  retire_parents__v16:u64 = call(request,tables,retire_parents__v15) {"function":"retire_expected"}
+  retire_parents__v17:u64 = const() {"value":4096}
+  retire_parents__v18:u64 = call(tables,retire_parents__v17) {"function":"retire_load64"}
+  retire_parents__v19:u64 = const() {"value":18446744073709551583}
+  retire_parents__v20:u64 = bit.and(retire_parents__v18,retire_parents__v19)
+  retire_parents__v21:bool = compare.eq(retire_parents__v20,retire_parents__v16)
+  retire_parents__v22:u64 = const() {"value":513}
+  retire_parents__v23:u64 = call(request,tables,retire_parents__v22) {"function":"retire_expected"}
+  retire_parents__v24:u64 = const() {"value":4104}
+  retire_parents__v25:u64 = call(tables,retire_parents__v24) {"function":"retire_load64"}
+  retire_parents__v26:u64 = const() {"value":18446744073709551583}
+  retire_parents__v27:u64 = bit.and(retire_parents__v25,retire_parents__v26)
+  retire_parents__v28:bool = compare.eq(retire_parents__v27,retire_parents__v23)
+  retire_parents__v29:u64 = const() {"value":1027}
+  retire_parents__v30:u64 = call(request,tables,retire_parents__v29) {"function":"retire_expected"}
+  retire_parents__v31:u64 = const() {"value":8216}
+  retire_parents__v32:u64 = call(tables,retire_parents__v31) {"function":"retire_load64"}
+  retire_parents__v33:u64 = const() {"value":18446744073709551583}
+  retire_parents__v34:u64 = bit.and(retire_parents__v32,retire_parents__v33)
+  retire_parents__v35:bool = compare.eq(retire_parents__v34,retire_parents__v30)
+  retire_parents__v36:u64 = const() {"value":2048}
+  retire_parents__v37:u64 = call(request,tables,retire_parents__v36) {"function":"retire_expected"}
+  retire_parents__v38:u64 = const() {"value":16384}
+  retire_parents__v39:u64 = call(tables,retire_parents__v38) {"function":"retire_load64"}
+  retire_parents__v40:u64 = const() {"value":18446744073709551583}
+  retire_parents__v41:u64 = bit.and(retire_parents__v39,retire_parents__v40)
+  retire_parents__v42:bool = compare.eq(retire_parents__v41,retire_parents__v37)
+  retire_parents__v43:bool = bool.and(retire_parents__v7,retire_parents__v14)
+  retire_parents__v44:bool = bool.and(retire_parents__v43,retire_parents__v21)
+  retire_parents__v45:bool = bool.and(retire_parents__v44,retire_parents__v28)
+  retire_parents__v46:bool = bool.and(retire_parents__v45,retire_parents__v35)
+  retire_parents__v47:bool = bool.and(retire_parents__v46,retire_parents__v42)
+  ret(retire_parents__v47)
+end
+fn retire_leaf(index:u64) -> (bool) effects() entry(start)
+block start(index:u64)
+  retire_leaf__v1:u64 = const() {"value":1024}
+  retire_leaf__v2:bool = compare.ge(index,retire_leaf__v1)
+  retire_leaf__v3:u64 = const() {"value":1536}
+  retire_leaf__v4:bool = compare.lt(index,retire_leaf__v3)
+  retire_leaf__v5:u64 = const() {"value":1027}
+  retire_leaf__v6:bool = compare.ne(index,retire_leaf__v5)
+  retire_leaf__v7:bool = bool.and(retire_leaf__v2,retire_leaf__v4)
+  retire_leaf__v8:bool = bool.and(retire_leaf__v7,retire_leaf__v6)
+  retire_leaf__v9:u64 = const() {"value":1536}
+  retire_leaf__v10:bool = compare.ge(index,retire_leaf__v9)
+  retire_leaf__v11:u64 = const() {"value":2048}
+  retire_leaf__v12:bool = compare.lt(index,retire_leaf__v11)
+  retire_leaf__v13:bool = bool.and(retire_leaf__v10,retire_leaf__v12)
+  retire_leaf__v14:u64 = const() {"value":2560}
+  retire_leaf__v15:bool = compare.ge(index,retire_leaf__v14)
+  retire_leaf__v16:u64 = const() {"value":3072}
+  retire_leaf__v17:bool = compare.lt(index,retire_leaf__v16)
+  retire_leaf__v18:bool = bool.and(retire_leaf__v15,retire_leaf__v17)
+  retire_leaf__v19:bool = bool.or(retire_leaf__v8,retire_leaf__v13)
+  retire_leaf__v20:bool = bool.or(retire_leaf__v19,retire_leaf__v18)
+  ret(retire_leaf__v20)
+end
+fn retire_tables(request:u64,tables:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,tables:u64)
+  retire_tables__v1:u64 = const() {"value":0}
+  jump loop(request,tables,retire_tables__v1)
+block loop(lr:u64,lt:u64,i:u64)
+  retire_tables__v2:u64 = const() {"value":3072}
+  retire_tables__v3:bool = compare.lt(i,retire_tables__v2)
+  branch retire_tables__v3 inspect(lr,lt,i) yes()
+block inspect(ir:u64,it:u64,ii:u64)
+  retire_tables__v4:u64 = call(ir,it,ii) {"function":"retire_expected"}
+  retire_tables__v5:u64 = const() {"value":8}
+  retire_tables__v6:u64 = int.mul.wrap(ii,retire_tables__v5)
+  retire_tables__v7:u64 = call(it,retire_tables__v6) {"function":"retire_load64"}
+  retire_tables__v8:bool = call(ii) {"function":"retire_leaf"}
+  retire_tables__v9:u64 = const() {"value":18446744073709551519}
+  retire_tables__v10:u64 = const() {"value":18446744073709551583}
+  retire_tables__v11:u64 = select(retire_tables__v8,retire_tables__v9,retire_tables__v10)
+  retire_tables__v12:u64 = const() {"value":0}
+  retire_tables__v13:bool = compare.eq(retire_tables__v4,retire_tables__v12)
+  retire_tables__v14:u64 = const() {"value":18446744073709551615}
+  retire_tables__v15:u64 = select(retire_tables__v13,retire_tables__v14,retire_tables__v11)
+  retire_tables__v16:u64 = bit.and(retire_tables__v7,retire_tables__v15)
+  retire_tables__v17:bool = compare.eq(retire_tables__v16,retire_tables__v4)
+  retire_tables__v18:u64 = const() {"value":1}
+  retire_tables__v19:u64 = int.add.wrap(ii,retire_tables__v18)
+  branch retire_tables__v17 loop(ir,it,retire_tables__v19) no()
+block yes()
+  retire_tables__v20:bool = const() {"value":true}
+  ret(retire_tables__v20)
+block no()
+  retire_tables__v21:bool = const() {"value":false}
+  ret(retire_tables__v21)
+end
+fn retire_expected(request:u64,tables:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(request:u64,tables:u64,index:u64)
+  retire_expected__v1:u64 = const() {"value":2560}
+  retire_expected__v2:bool = compare.eq(index,retire_expected__v1)
+  branch retire_expected__v2 code(request,tables,index) next0(request,tables,index)
+block code(rcode:u64,tcode:u64,icode:u64)
+  retire_expected__v3:u64 = const() {"value":200}
+  retire_expected__v4:u64 = call(rcode,retire_expected__v3) {"function":"retire_load64"}
+  retire_expected__v5:u64 = const() {"value":5}
+  retire_expected__v6:u64 = bit.or(retire_expected__v4,retire_expected__v5)
+  ret(retire_expected__v6)
+block next0(r0:u64,t0:u64,i0:u64)
+  retire_expected__v7:u64 = const() {"value":2562}
+  retire_expected__v8:bool = compare.eq(i0,retire_expected__v7)
+  branch retire_expected__v8 stack(r0,t0,i0) next1(r0,t0,i0)
+block stack(rstack:u64,tstack:u64,istack:u64)
+  retire_expected__v9:u64 = const() {"value":192}
+  retire_expected__v10:u64 = call(rstack,retire_expected__v9) {"function":"retire_load64"}
+  retire_expected__v11:u64 = const() {"value":9223372036854775815}
+  retire_expected__v12:u64 = bit.or(retire_expected__v10,retire_expected__v11)
+  ret(retire_expected__v12)
+block next1(r1:u64,t1:u64,i1:u64)
+  retire_expected__v13:u64 = const() {"value":2564}
+  retire_expected__v14:bool = compare.ge(i1,retire_expected__v13)
+  retire_expected__v15:u64 = const() {"value":2568}
+  retire_expected__v16:bool = compare.lt(i1,retire_expected__v15)
+  retire_expected__v17:bool = bool.and(retire_expected__v14,retire_expected__v16)
+  branch retire_expected__v17 data(r1,t1,i1) next2(r1,t1,i1)
+block data(rdata:u64,tdata:u64,idata:u64)
+  retire_expected__v18:u64 = const() {"value":2564}
+  retire_expected__v19:u64 = int.sub.wrap(idata,retire_expected__v18)
+  retire_expected__v20:u64 = const() {"value":8}
+  retire_expected__v21:u64 = int.mul.wrap(retire_expected__v19,retire_expected__v20)
+  retire_expected__v22:u64 = const() {"value":208}
+  retire_expected__v23:u64 = int.add.wrap(retire_expected__v21,retire_expected__v22)
+  retire_expected__v24:u64 = call(rdata,retire_expected__v23) {"function":"retire_load64"}
+  retire_expected__v25:u64 = const() {"value":9223372036854775815}
+  retire_expected__v26:u64 = bit.or(retire_expected__v24,retire_expected__v25)
+  ret(retire_expected__v26)
+block next2(r2:u64,t2:u64,i2:u64)
+  retire_expected__v27:u64 = const() {"value":1552}
+  retire_expected__v28:bool = compare.ge(i2,retire_expected__v27)
+  retire_expected__v29:u64 = const() {"value":1557}
+  retire_expected__v30:bool = compare.lt(i2,retire_expected__v29)
+  retire_expected__v31:bool = bool.and(retire_expected__v28,retire_expected__v30)
+  branch retire_expected__v31 loader(r2,t2,i2) next3(r2,t2,i2)
+block loader(rloader:u64,tloader:u64,iloader:u64)
+  retire_expected__v32:u64 = const() {"value":1552}
+  retire_expected__v33:u64 = int.sub.wrap(iloader,retire_expected__v32)
+  retire_expected__v34:u64 = const() {"value":8}
+  retire_expected__v35:u64 = int.mul.wrap(retire_expected__v33,retire_expected__v34)
+  retire_expected__v36:u64 = const() {"value":200}
+  retire_expected__v37:u64 = int.add.wrap(retire_expected__v35,retire_expected__v36)
+  retire_expected__v38:u64 = call(rloader,retire_expected__v37) {"function":"retire_load64"}
+  retire_expected__v39:u64 = const() {"value":9223372036854775811}
+  retire_expected__v40:u64 = bit.or(retire_expected__v38,retire_expected__v39)
+  ret(retire_expected__v40)
+block next3(r3:u64,t3:u64,i3:u64)
+  retire_expected__v41:u64 = const() {"value":1536}
+  retire_expected__v42:bool = compare.ge(i3,retire_expected__v41)
+  retire_expected__v43:u64 = const() {"value":1538}
+  retire_expected__v44:bool = compare.lt(i3,retire_expected__v43)
+  retire_expected__v45:bool = bool.and(retire_expected__v42,retire_expected__v44)
+  branch retire_expected__v45 copy(r3,t3,i3) next4(r3,t3,i3)
+block copy(rcopy:u64,tcopy:u64,icopy:u64)
+  retire_expected__v46:u64 = const() {"value":1536}
+  retire_expected__v47:u64 = int.sub.wrap(icopy,retire_expected__v46)
+  retire_expected__v48:u64 = const() {"value":4096}
+  retire_expected__v49:u64 = int.mul.wrap(retire_expected__v47,retire_expected__v48)
+  retire_expected__v50:u64 = const() {"value":56}
+  retire_expected__v51:u64 = call(rcopy,retire_expected__v50) {"function":"retire_load64"}
+  retire_expected__v52:u64 = int.add.wrap(retire_expected__v51,retire_expected__v49)
+  retire_expected__v53:u64 = const() {"value":9223372036854775815}
+  retire_expected__v54:u64 = bit.or(retire_expected__v52,retire_expected__v53)
+  ret(retire_expected__v54)
+block next4(r4:u64,t4:u64,i4:u64)
+  retire_expected__v55:u64 = const() {"value":2047}
+  retire_expected__v56:bool = compare.eq(i4,retire_expected__v55)
+  branch retire_expected__v56 guard(r4,t4,i4) next5(r4,t4,i4)
+block guard(rguard:u64,tguard:u64,iguard:u64)
+  retire_expected__v57:u64 = const() {"value":9223372036863160323}
+  ret(retire_expected__v57)
+block next5(r5:u64,t5:u64,i5:u64)
+  retire_expected__v58:u64 = const() {"value":2048}
+  retire_expected__v59:bool = compare.eq(i5,retire_expected__v58)
+  branch retire_expected__v59 userpd(r5,t5,i5) next6(r5,t5,i5)
+block userpd(ruserpd:u64,tuserpd:u64,iuserpd:u64)
+  retire_expected__v60:u64 = const() {"value":20480}
+  retire_expected__v61:u64 = int.add.wrap(tuserpd,retire_expected__v60)
+  retire_expected__v62:u64 = const() {"value":7}
+  retire_expected__v63:u64 = bit.or(retire_expected__v61,retire_expected__v62)
+  ret(retire_expected__v63)
+block next6(r6:u64,t6:u64,i6:u64)
+  retire_expected__v64:u64 = const() {"value":513}
+  retire_expected__v65:bool = compare.eq(i6,retire_expected__v64)
+  branch retire_expected__v65 userpdpt(r6,t6,i6) next7(r6,t6,i6)
+block userpdpt(ruserpdpt:u64,tuserpdpt:u64,iuserpdpt:u64)
+  retire_expected__v66:u64 = const() {"value":16384}
+  retire_expected__v67:u64 = int.add.wrap(tuserpdpt,retire_expected__v66)
+  retire_expected__v68:u64 = const() {"value":7}
+  retire_expected__v69:u64 = bit.or(retire_expected__v67,retire_expected__v68)
+  ret(retire_expected__v69)
+block next7(r7:u64,t7:u64,i7:u64)
+  retire_expected__v70:u64 = const() {"value":1027}
+  retire_expected__v71:bool = compare.eq(i7,retire_expected__v70)
+  branch retire_expected__v71 copypd(r7,t7,i7) next8(r7,t7,i7)
+block copypd(rcopypd:u64,tcopypd:u64,icopypd:u64)
+  retire_expected__v72:u64 = const() {"value":12288}
+  retire_expected__v73:u64 = int.add.wrap(tcopypd,retire_expected__v72)
+  retire_expected__v74:u64 = const() {"value":7}
+  retire_expected__v75:u64 = bit.or(retire_expected__v73,retire_expected__v74)
+  ret(retire_expected__v75)
+block next8(r8:u64,t8:u64,i8:u64)
+  retire_expected__v76:u64 = call(t8,i8) {"function":"retire_bootstrap"}
+  ret(retire_expected__v76)
+end
+fn retire_clear(tables:u64) -> (u64) effects(privilege,write,trap) entry(start)
+block start(tables:u64)
+  retire_clear__v1:u64 = const() {"value":0}
+  jump loop(tables,retire_clear__v1)
+block loop(lt:u64,i:u64)
+  retire_clear__v2:u64 = const() {"value":5}
+  retire_clear__v3:bool = compare.lt(i,retire_clear__v2)
+  branch retire_clear__v3 clear(lt,i) done()
+block clear(ct:u64,ci:u64)
+  retire_clear__v4:u64 = const() {"value":8}
+  retire_clear__v5:u64 = int.mul.wrap(ci,retire_clear__v4)
+  retire_clear__v6:u64 = const() {"value":12416}
+  retire_clear__v7:u64 = int.add.wrap(retire_clear__v5,retire_clear__v6)
+  retire_clear__v8:u64 = const() {"value":0}
+  _ = call(ct,retire_clear__v7,retire_clear__v8) {"function":"retire_store64"}
+  retire_clear__v9:u64 = const() {"value":1}
+  retire_clear__v10:u64 = int.add.wrap(ci,retire_clear__v9)
+  jump loop(ct,retire_clear__v10)
+block done()
+  retire_clear__v11:u64 = const() {"value":0}
+  ret(retire_clear__v11)
+end
+fn retire_claim_valid(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  magic_at:u64 = const() {"value":64}
+  magic:u64 = call(request,magic_at) {"function":"retire_load64"}
+  version_at:u64 = const() {"value":72}
+  version:u64 = call(request,version_at) {"function":"retire_load64"}
+  page_count_at:u64 = const() {"value":80}
+  page_count:u64 = call(request,page_count_at) {"function":"retire_load64"}
+  page_bytes_at:u64 = const() {"value":88}
+  page_bytes:u64 = call(request,page_bytes_at) {"function":"retire_load64"}
+  used_at:u64 = const() {"value":96}
+  used:u64 = call(request,used_at) {"function":"retire_load64"}
+  arenas_at:u64 = const() {"value":104}
+  arenas:u64 = call(request,arenas_at) {"function":"retire_load64"}
+  before_at:u64 = const() {"value":112}
+  before:u64 = call(request,before_at) {"function":"retire_load64"}
+  after_at:u64 = const() {"value":120}
+  after:u64 = call(request,after_at) {"function":"retire_load64"}
+  alignment_at:u64 = const() {"value":128}
+  alignment:u64 = call(request,alignment_at) {"function":"retire_load64"}
+  purpose_at:u64 = const() {"value":136}
+  purpose:u64 = call(request,purpose_at) {"function":"retire_load64"}
+  pool_start_at:u64 = const() {"value":144}
+  pool_start:u64 = call(request,pool_start_at) {"function":"retire_load64"}
+  pool_end_at:u64 = const() {"value":152}
+  pool_end:u64 = call(request,pool_end_at) {"function":"retire_load64"}
+  stack_virtual_at:u64 = const() {"value":160}
+  stack_virtual:u64 = call(request,stack_virtual_at) {"function":"retire_load64"}
+  code_virtual_at:u64 = const() {"value":168}
+  code_virtual:u64 = call(request,code_virtual_at) {"function":"retire_load64"}
+  data_virtual_at:u64 = const() {"value":176}
+  data_virtual:u64 = call(request,data_virtual_at) {"function":"retire_load64"}
+  loader_alias_at:u64 = const() {"value":184}
+  loader_alias:u64 = call(request,loader_alias_at) {"function":"retire_load64"}
+  stack_at:u64 = const() {"value":192}
+  stack:u64 = call(request,stack_at) {"function":"retire_load64"}
+  code_at:u64 = const() {"value":200}
+  code:u64 = call(request,code_at) {"function":"retire_load64"}
+  data0_at:u64 = const() {"value":208}
+  data0:u64 = call(request,data0_at) {"function":"retire_load64"}
+  data1_at:u64 = const() {"value":216}
+  data1:u64 = call(request,data1_at) {"function":"retire_load64"}
+  data2_at:u64 = const() {"value":224}
+  data2:u64 = call(request,data2_at) {"function":"retire_load64"}
+  data3_at:u64 = const() {"value":232}
+  data3:u64 = call(request,data3_at) {"function":"retire_load64"}
+  stack_arena_at:u64 = const() {"value":240}
+  stack_arena:u64 = call(request,stack_arena_at) {"function":"retire_load64"}
+  code_arena_at:u64 = const() {"value":248}
+  code_arena:u64 = call(request,code_arena_at) {"function":"retire_load64"}
+  data0_arena_at:u64 = const() {"value":256}
+  data0_arena:u64 = call(request,data0_arena_at) {"function":"retire_load64"}
+  data1_arena_at:u64 = const() {"value":264}
+  data1_arena:u64 = call(request,data1_arena_at) {"function":"retire_load64"}
+  data2_arena_at:u64 = const() {"value":272}
+  data2_arena:u64 = call(request,data2_arena_at) {"function":"retire_load64"}
+  data3_arena_at:u64 = const() {"value":280}
+  data3_arena:u64 = call(request,data3_arena_at) {"function":"retire_load64"}
+  reserved0_at:u64 = const() {"value":288}
+  reserved0:u64 = call(request,reserved0_at) {"function":"retire_load64"}
+  reserved1_at:u64 = const() {"value":296}
+  reserved1:u64 = call(request,reserved1_at) {"function":"retire_load64"}
+  reserved2_at:u64 = const() {"value":304}
+  reserved2:u64 = call(request,reserved2_at) {"function":"retire_load64"}
+  reserved3_at:u64 = const() {"value":312}
+  reserved3:u64 = call(request,reserved3_at) {"function":"retire_load64"}
+  expected_magic:u64 = const() {"value":3544386036884130632}
+  magic_ok:bool = compare.eq(magic,expected_magic)
+  expected_version:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,expected_version)
+  expected_page_count:u64 = const() {"value":6}
+  page_count_ok:bool = compare.eq(page_count,expected_page_count)
+  expected_page_bytes:u64 = const() {"value":4096}
+  page_bytes_ok:bool = compare.eq(page_bytes,expected_page_bytes)
+  expected_alignment:u64 = const() {"value":1}
+  alignment_ok:bool = compare.eq(alignment,expected_alignment)
+  expected_purpose:u64 = const() {"value":2}
+  purpose_ok:bool = compare.eq(purpose,expected_purpose)
+  expected_pool_start:u64 = const() {"value":12587008}
+  pool_start_ok:bool = compare.eq(pool_start,expected_pool_start)
+  expected_pool_end:u64 = const() {"value":67108864}
+  pool_end_ok:bool = compare.eq(pool_end,expected_pool_end)
+  expected_stack_virtual:u64 = const() {"value":1073750016}
+  stack_virtual_ok:bool = compare.eq(stack_virtual,expected_stack_virtual)
+  expected_code_virtual:u64 = const() {"value":1073741824}
+  code_virtual_ok:bool = compare.eq(code_virtual,expected_code_virtual)
+  expected_data_virtual:u64 = const() {"value":1073758208}
+  data_virtual_ok:bool = compare.eq(data_virtual,expected_data_virtual)
+  expected_loader_alias:u64 = const() {"value":6356992}
+  loader_alias_ok:bool = compare.eq(loader_alias,expected_loader_alias)
+  expected_reserved0:u64 = const() {"value":0}
+  reserved0_ok:bool = compare.eq(reserved0,expected_reserved0)
+  expected_reserved1:u64 = const() {"value":0}
+  reserved1_ok:bool = compare.eq(reserved1,expected_reserved1)
+  expected_reserved2:u64 = const() {"value":0}
+  reserved2_ok:bool = compare.eq(reserved2,expected_reserved2)
+  expected_reserved3:u64 = const() {"value":0}
+  reserved3_ok:bool = compare.eq(reserved3,expected_reserved3)
+  used_minimum:u64 = const() {"value":105}
+  used_maximum:u64 = const() {"value":4096}
+  used_minimum_ok:bool = compare.ge(used,used_minimum)
+  used_maximum_ok:bool = compare.le(used,used_maximum)
+  arenas_minimum:u64 = const() {"value":1}
+  arenas_maximum:u64 = const() {"value":32}
+  arenas_minimum_ok:bool = compare.ge(arenas,arenas_minimum)
+  arenas_maximum_ok:bool = compare.le(arenas,arenas_maximum)
+  before_minimum:u64 = const() {"value":6}
+  before_maximum:u64 = const() {"value":13311}
+  before_minimum_ok:bool = compare.ge(before,before_minimum)
+  before_maximum_ok:bool = compare.le(before,before_maximum)
+  decrement:u64 = const() {"value":6}
+  expected_after:u64 = int.sub.wrap(before,decrement)
+  after_ok:bool = compare.eq(after,expected_after)
+  stack_physical_ok:bool = call(expected_pool_start,expected_pool_end,stack,expected_page_bytes) {"function":"retire_extent"}
+  stack_arena_ok:bool = compare.lt(stack_arena,arenas)
+  code_physical_ok:bool = call(expected_pool_start,expected_pool_end,code,expected_page_bytes) {"function":"retire_extent"}
+  code_arena_ok:bool = compare.lt(code_arena,arenas)
+  data0_physical_ok:bool = call(expected_pool_start,expected_pool_end,data0,expected_page_bytes) {"function":"retire_extent"}
+  data0_arena_ok:bool = compare.lt(data0_arena,arenas)
+  data1_physical_ok:bool = call(expected_pool_start,expected_pool_end,data1,expected_page_bytes) {"function":"retire_extent"}
+  data1_arena_ok:bool = compare.lt(data1_arena,arenas)
+  data2_physical_ok:bool = call(expected_pool_start,expected_pool_end,data2,expected_page_bytes) {"function":"retire_extent"}
+  data2_arena_ok:bool = compare.lt(data2_arena,arenas)
+  data3_physical_ok:bool = call(expected_pool_start,expected_pool_end,data3,expected_page_bytes) {"function":"retire_extent"}
+  data3_arena_ok:bool = compare.lt(data3_arena,arenas)
+  stack_code_distinct:bool = compare.ne(stack,code)
+  stack_data0_distinct:bool = compare.ne(stack,data0)
+  stack_data1_distinct:bool = compare.ne(stack,data1)
+  stack_data2_distinct:bool = compare.ne(stack,data2)
+  stack_data3_distinct:bool = compare.ne(stack,data3)
+  code_data0_distinct:bool = compare.ne(code,data0)
+  code_data1_distinct:bool = compare.ne(code,data1)
+  code_data2_distinct:bool = compare.ne(code,data2)
+  code_data3_distinct:bool = compare.ne(code,data3)
+  data0_data1_distinct:bool = compare.ne(data0,data1)
+  data0_data2_distinct:bool = compare.ne(data0,data2)
+  data0_data3_distinct:bool = compare.ne(data0,data3)
+  data1_data2_distinct:bool = compare.ne(data1,data2)
+  data1_data3_distinct:bool = compare.ne(data1,data3)
+  data2_data3_distinct:bool = compare.ne(data2,data3)
+  combined0:bool = bool.and(magic_ok,version_ok)
+  combined1:bool = bool.and(combined0,page_count_ok)
+  combined2:bool = bool.and(combined1,page_bytes_ok)
+  combined3:bool = bool.and(combined2,alignment_ok)
+  combined4:bool = bool.and(combined3,purpose_ok)
+  combined5:bool = bool.and(combined4,pool_start_ok)
+  combined6:bool = bool.and(combined5,pool_end_ok)
+  combined7:bool = bool.and(combined6,stack_virtual_ok)
+  combined8:bool = bool.and(combined7,code_virtual_ok)
+  combined9:bool = bool.and(combined8,data_virtual_ok)
+  combined10:bool = bool.and(combined9,loader_alias_ok)
+  combined11:bool = bool.and(combined10,reserved0_ok)
+  combined12:bool = bool.and(combined11,reserved1_ok)
+  combined13:bool = bool.and(combined12,reserved2_ok)
+  combined14:bool = bool.and(combined13,reserved3_ok)
+  combined15:bool = bool.and(combined14,used_minimum_ok)
+  combined16:bool = bool.and(combined15,used_maximum_ok)
+  combined17:bool = bool.and(combined16,arenas_minimum_ok)
+  combined18:bool = bool.and(combined17,arenas_maximum_ok)
+  combined19:bool = bool.and(combined18,before_minimum_ok)
+  combined20:bool = bool.and(combined19,before_maximum_ok)
+  combined21:bool = bool.and(combined20,after_ok)
+  combined22:bool = bool.and(combined21,stack_physical_ok)
+  combined23:bool = bool.and(combined22,stack_arena_ok)
+  combined24:bool = bool.and(combined23,code_physical_ok)
+  combined25:bool = bool.and(combined24,code_arena_ok)
+  combined26:bool = bool.and(combined25,data0_physical_ok)
+  combined27:bool = bool.and(combined26,data0_arena_ok)
+  combined28:bool = bool.and(combined27,data1_physical_ok)
+  combined29:bool = bool.and(combined28,data1_arena_ok)
+  combined30:bool = bool.and(combined29,data2_physical_ok)
+  combined31:bool = bool.and(combined30,data2_arena_ok)
+  combined32:bool = bool.and(combined31,data3_physical_ok)
+  combined33:bool = bool.and(combined32,data3_arena_ok)
+  combined34:bool = bool.and(combined33,stack_code_distinct)
+  combined35:bool = bool.and(combined34,stack_data0_distinct)
+  combined36:bool = bool.and(combined35,stack_data1_distinct)
+  combined37:bool = bool.and(combined36,stack_data2_distinct)
+  combined38:bool = bool.and(combined37,stack_data3_distinct)
+  combined39:bool = bool.and(combined38,code_data0_distinct)
+  combined40:bool = bool.and(combined39,code_data1_distinct)
+  combined41:bool = bool.and(combined40,code_data2_distinct)
+  combined42:bool = bool.and(combined41,code_data3_distinct)
+  combined43:bool = bool.and(combined42,data0_data1_distinct)
+  combined44:bool = bool.and(combined43,data0_data2_distinct)
+  combined45:bool = bool.and(combined44,data0_data3_distinct)
+  combined46:bool = bool.and(combined45,data1_data2_distinct)
+  combined47:bool = bool.and(combined46,data1_data3_distinct)
+  combined48:bool = bool.and(combined47,data2_data3_distinct)
+  ret(combined48)
+end
+fn retire_extent(first:u64,last:u64,base:u64,bytes:u64) -> (bool) effects() entry(start)
+block start(first:u64,last:u64,base:u64,bytes:u64)
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  low_bits:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(low_bits,zero)
+  lower:bool = compare.ge(base,first)
+  limit:u64 = int.add.wrap(base,bytes)
+  no_wrap:bool = compare.gt(limit,base)
+  upper:bool = compare.le(limit,last)
+  pair0:bool = bool.and(aligned,lower)
+  pair1:bool = bool.and(no_wrap,upper)
+  result:bool = bool.and(pair0,pair1)
+  ret(result)
+end
+fn retire_disjoint(left:u64,left_bytes:u64,right:u64,right_bytes:u64) -> (bool) effects() entry(start)
+block start(left:u64,left_bytes:u64,right:u64,right_bytes:u64)
+  left_end:u64 = int.add.wrap(left,left_bytes)
+  right_end:u64 = int.add.wrap(right,right_bytes)
+  left_before:bool = compare.le(left_end,right)
+  right_before:bool = compare.le(right_end,left)
+  apart:bool = bool.or(left_before,right_before)
+  ret(apart)
+end
+fn retire_bootstrap(base:u64,index:u64) -> (u64) effects() entry(start)
+block start(base:u64,index:u64)
+  first:u64 = const() {"value":1024}
+  last:u64 = const() {"value":1536}
+  lower:bool = compare.ge(index,first)
+  upper:bool = compare.lt(index,last)
+  huge:bool = bool.and(lower,upper)
+  branch huge identity(index) parents(base,index)
+block identity(identity_index:u64)
+  initial:u64 = const() {"value":1024}
+  ordinal:u64 = int.sub.wrap(identity_index,initial)
+  huge_size:u64 = const() {"value":2097152}
+  address:u64 = int.mul.wrap(ordinal,huge_size)
+  leaf_flags:u64 = const() {"value":131}
+  leaf:u64 = bit.or(address,leaf_flags)
+  ret(leaf)
+block parents(parent_base:u64,parent_index:u64)
+  zero:u64 = const() {"value":0}
+  high:u64 = const() {"value":256}
+  lower_pdpt:u64 = const() {"value":512}
+  is_low:bool = compare.eq(parent_index,zero)
+  is_high:bool = compare.eq(parent_index,high)
+  is_pdpt:bool = compare.eq(parent_index,lower_pdpt)
+  is_pml4:bool = bool.or(is_low,is_high)
+  needed:bool = bool.or(is_pml4,is_pdpt)
+  page:u64 = const() {"value":4096}
+  double_page:u64 = const() {"value":8192}
+  offset:u64 = select(is_pdpt,double_page,page)
+  parent_address:u64 = int.add.wrap(parent_base,offset)
+  supervisor:u64 = const() {"value":3}
+  user:u64 = const() {"value":7}
+  flags:u64 = select(is_high,supervisor,user)
+  pointer:u64 = bit.or(parent_address,flags)
+  entry:u64 = select(needed,pointer,zero)
+  ret(entry)
+end
+fn retire_mode() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  mode_cr0:u64 = x86.cr0.read()
+  mode_cr4:u64 = x86.cr4.read()
+  mode_efer_index:u32 = const() {"value":3221225600}
+  mode_efer:u64 = x86.msr.read(mode_efer_index)
+  mode_cr0_required:u64 = const() {"value":2147549185}
+  mode_cr4_mask:u64 = const() {"value":135200}
+  mode_pae:u64 = const() {"value":32}
+  mode_efer_required:u64 = const() {"value":3328}
+  mode_cr0_bits:u64 = bit.and(mode_cr0,mode_cr0_required)
+  mode_cr4_bits:u64 = bit.and(mode_cr4,mode_cr4_mask)
+  mode_efer_bits:u64 = bit.and(mode_efer,mode_efer_required)
+  mode_protected:bool = compare.eq(mode_cr0_bits,mode_cr0_required)
+  mode_four_level:bool = compare.eq(mode_cr4_bits,mode_pae)
+  mode_long_nx:bool = compare.eq(mode_efer_bits,mode_efer_required)
+  mode_paging:bool = bool.and(mode_protected,mode_four_level)
+  mode_valid:bool = bool.and(mode_paging,mode_long_nx)
+  ret(mode_valid)
+end
+fn retire_load64(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end
+fn retire_store64(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end

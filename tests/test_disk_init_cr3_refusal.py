@@ -154,6 +154,7 @@ def observe(output, candidate, fixture, machine, case):
     support.compare(get('paging_reload_state', 16), words(1, case['status']), 'native CR3 refusal call and full status')
     mappings, paging = support.observe_paging(get, symbols, candidate['physical_binding'], True, machine['cpu'],
         physical_pages=pmm['physical_pages'], claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
+    retirement = support.observe_loader_alias_retire(get,symbols,machine['cpu'])
     allocated_memory = support.observe_allocated_user_memory(machine, pmm)
     descriptors = support.observe_descriptors(get, symbols, False)
     activation = support.observe_activation(get, symbols, machine['cpu'])
@@ -212,7 +213,7 @@ def observe(output, candidate, fixture, machine, case):
                 exact_runtime_state_words=expected, runtime_diagnostics_bytes_compared=256,
                 reload_state_words=[1, case['status']], memory_admission=handoff, native_pmm=pmm,
                 native_user_memory_claim=pmm['user_memory_claim'], allocated_user_memory=allocated_memory,
-                physical_mapping=mappings, native_user_paging=paging,
+                physical_mapping=mappings, native_user_paging=paging, native_loader_alias_retire=retirement,
                 descriptor_tables=descriptors, native_descriptor_activation=activation,
                 native_user_context=context, native_elf_pages=pages,
                 native_stop_report=stop_report,

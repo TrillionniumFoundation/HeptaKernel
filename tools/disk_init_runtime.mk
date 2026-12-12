@@ -19,6 +19,19 @@ DISK_INIT_STOP_PATHS_TEST_OUTPUT ?= build/disk-init-stop-paths
 DISK_INIT_PMM_TEST_OUTPUT ?= build/disk-init-pmm-host
 DISK_INIT_PMM_RUNTIME_TEST_OUTPUT ?= build/disk-init-pmm-runtime
 DISK_INIT_USER_MEMORY_CLAIM_TEST_OUTPUT ?= build/disk-init-user-memory-claim-host
+DISK_INIT_LOADER_ALIAS_RETIRE_REFERENCE_OUTPUT ?= build/disk-init-loader-alias-retire-reference
+DISK_INIT_LOADER_ALIAS_RETIRE_REFUSAL_OUTPUT ?= build/disk-init-loader-alias-retire-refusal
+
+.PHONY: test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal
+test-disk-init-loader-alias-retire-reference:
+	$(PYTHON) -B tests/test_disk_init_loader_alias_retire_reference.py \
+	  --output "$(DISK_INIT_LOADER_ALIAS_RETIRE_REFERENCE_OUTPUT)"
+
+test-disk-init-loader-alias-retire-refusal: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_loader_alias_retire_refusal.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_LOADER_ALIAS_RETIRE_REFUSAL_OUTPUT)"
 
 .PHONY: test-native-disk-init-user-memory-claim
 test-native-disk-init-user-memory-claim: disk-init-runtime

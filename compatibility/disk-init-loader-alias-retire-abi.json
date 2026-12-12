@@ -1,0 +1,239 @@
+{
+  "admission": {
+    "absent_entries_exact_zero": true,
+    "actual_cr3_equals_tables": true,
+    "all_3072_table_entries_checked": true,
+    "all_ordinary_refusals_before_explicit_memory_stores": true,
+    "all_roots_inside_declared_kernel_image": true,
+    "complete_claim_revalidated": true,
+    "copy_leaf_indices": [
+      1536,
+      2048
+    ],
+    "copy_window_disjoint_from_all_roots": true,
+    "cr0_required": 2147549185,
+    "cr4_mask": 135200,
+    "cr4_required": 32,
+    "efer_required": 3328,
+    "huge_leaf_indices": [
+      1024,
+      1536
+    ],
+    "huge_range_parent_exception": 1027,
+    "leaf_hardware_ignored_bits": 96,
+    "numeric_ranges_checked_before_first_memory_load": true,
+    "pairwise_disjoint_roots": true,
+    "parent_hardware_ignored_bits": 32,
+    "privileged_reads_use_read32_pairs": true,
+    "request_table_base_equals_actual_argument": true,
+    "user_leaf_indices": [
+      2560,
+      3072
+    ]
+  },
+  "argument_convention": "three scalar addresses, each naming a caller-owned resident kernel range",
+  "caller_preconditions": [
+    "The actual image owns and maps all pointed resident ranges; numerical admission alone does not establish provenance.",
+    "One exclusive BSP caller runs with IF clear and no concurrent PTE writer, alias user, reentrant allocator or NMI handler accessing the retired aliases.",
+    "The original native ELF page owner has successfully completed all five fills; the runtime binds this call immediately after its success guard and before initial user entry.",
+    "The request is the immutable original paging-v3 request containing the genuine six-page claim receipt.",
+    "Current code, stack, page tables, request and receipt use unaffected resident kernel mappings.",
+    "All six claimed physical frames and their direct maps remain owned; this operation only ends the temporary loader-alias lifetime."
+  ],
+  "copy_pt_indices": [
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "entries": {
+    "loader_alias_retire": {
+      "argument": "request:u64,tables:u64,receipt:u64",
+      "linked_export": "native_disk_init_loader_alias_retire",
+      "native_export": "f0",
+      "public_symbol_rename_only": true,
+      "result": "u64",
+      "source": "src/disk_init_loader_alias_retire.hepta",
+      "source_sha256": "0f378d9841ce1f0e1e72783f0a07878c32a4cd577d56f55e2ff3a344fe4569e3"
+    }
+  },
+  "full_linux_acceptance": "HOLD",
+  "literal_kernel_range": [
+    1048576,
+    4190208
+  ],
+  "mixed_profile_prelink_claimed": false,
+  "privileged_success_executed_on_host": false,
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "publication": {
+    "all_six_frames_retained": true,
+    "all_user_mappings_preserved": true,
+    "atomic_multiword_publication": false,
+    "clear_value": 0,
+    "cr3_before_and_after_equal_tables": true,
+    "high_mirror": 18446603336227553280,
+    "loader_alias": 6356992,
+    "loader_alias_bytes": 20480,
+    "only_retirement_leaves_and_receipt_written": true,
+    "physical_frame_contents_untouched": true,
+    "pmm_metadata_unchanged": true,
+    "post_store_refusal": false,
+    "retired_leaf_entries": 5,
+    "same_root_cr3_reload": true,
+    "sequential_stores_under_exclusive_bsp": true,
+    "shared_low_and_high_leaf_table": true,
+    "smp_shootdown": false,
+    "tlb_reload_before_receipt": true
+  },
+  "receipt": {
+    "bytes": 64,
+    "encoding": "8 little-endian u64 words",
+    "fields": [
+      "magic",
+      "version",
+      "table_base",
+      "loader_alias",
+      "retired_pages",
+      "cr3_before",
+      "cr3_after",
+      "reserved"
+    ],
+    "initially_zero": true,
+    "magic": 3544386036631882568,
+    "magic_ascii": "HKLDR001",
+    "magic_published_last": true,
+    "reserved_zero": true,
+    "version": 1
+  },
+  "refusal_precedence": [
+    "IF",
+    "paging-mode",
+    "numeric-root-geometry",
+    "request-claim-image-extents",
+    "empty-receipt",
+    "active-CR3",
+    "required-parents",
+    "complete-post-paging-tables"
+  ],
+  "request_abi": "compatibility/disk-init-user-paging-abi.json",
+  "request_claim_bytes": 256,
+  "request_claim_offset": 64,
+  "request_version": 3,
+  "required_parent_indices": [
+    0,
+    256,
+    512,
+    513,
+    1027,
+    2048
+  ],
+  "retained_helpers": [
+    {
+      "adaptation": "scalar-read-adaptation",
+      "adapted_function_sha256": "59227374ccb80f85ee86c4429a4b835d9a61d37260cd616d466c9c6e072ed8f3",
+      "function": "retire_claim_valid",
+      "original_function": "paging_claim_valid",
+      "original_function_sha256": "006b2c240ede7189b98159f7432872130699f4928e483924b9bffd60431ff2b6",
+      "source": "src/disk_init_user_paging.hepta",
+      "source_sha256": "401a73847fe6d7781deb2f976c79a51b48b7e1160a73e39126a1d6fde37df808"
+    },
+    {
+      "adaptation": "rename",
+      "adapted_function_sha256": "cd6ca936d89403c4fde8532f2c4546b0a74f26781639b2f9f6b75eb9e3d14d47",
+      "function": "retire_extent",
+      "original_function": "paging_extent",
+      "original_function_sha256": "50f25883c0dfa74996cce4d01fc418d4a9129eef6410bd526fbff1fa5fe62207",
+      "source": "src/disk_init_user_paging.hepta",
+      "source_sha256": "401a73847fe6d7781deb2f976c79a51b48b7e1160a73e39126a1d6fde37df808"
+    },
+    {
+      "adaptation": "rename",
+      "adapted_function_sha256": "d27b4cc3010bc631236158fbc1db6ae836b5e0393c298bdf56fcddaa36da6362",
+      "function": "retire_disjoint",
+      "original_function": "paging_disjoint",
+      "original_function_sha256": "7a674050c4c4230a25d8c6c2328486f6bb72634af6fbbc45163c2c7717fcb34a",
+      "source": "src/disk_init_user_paging.hepta",
+      "source_sha256": "401a73847fe6d7781deb2f976c79a51b48b7e1160a73e39126a1d6fde37df808"
+    },
+    {
+      "adaptation": "rename",
+      "adapted_function_sha256": "6dabed70afedf2ae1b665b9a78ec84b4b7c9e34422225e97cdb393ac6066d782",
+      "function": "retire_bootstrap",
+      "original_function": "paging_expected",
+      "original_function_sha256": "48195025456fee259b93c660ad2f2677627097577d927ee8665c8edf7a45d24b",
+      "source": "src/disk_init_user_paging.hepta",
+      "source_sha256": "401a73847fe6d7781deb2f976c79a51b48b7e1160a73e39126a1d6fde37df808"
+    },
+    {
+      "adaptation": "rename",
+      "adapted_function_sha256": "1dbaa70977ae346971cb66a04575b6937dda0c60cad0fe97479d5b3d46ac3565",
+      "function": "retire_mode",
+      "original_function": "paging_mode",
+      "original_function_sha256": "8f4c9ce951a558bff54d5ce6838e712e085384653c20cf40abf25334448b0342",
+      "source": "src/x86_guest_anon_publish.hepta",
+      "source_sha256": "e062c252a081ef90124f8c29a075aeb753e62de965fed33b08b4ef4ee6ec98f5"
+    },
+    {
+      "adaptation": "rename",
+      "adapted_function_sha256": "c58f1bbdb149935e069b3b603c32148041c0643b3f8ae911c5ba88bd2ffd0f75",
+      "function": "retire_load64",
+      "original_function": "load64",
+      "original_function_sha256": "ed405e159261a2bb4fa8ba4364e764a3749c413c1ffbaad45ccbca4e787d4560",
+      "source": "src/disk_init_timer_start.hepta",
+      "source_sha256": "bd75661a7e286e34dea084131c023f1f2406d93f59081482cef88450db57239b"
+    },
+    {
+      "adaptation": "rename",
+      "adapted_function_sha256": "e41736db4cd1e503752a1e8129912b9e28a31da0feca7da3c8cd4131d75e07ed",
+      "function": "retire_store64",
+      "original_function": "store64",
+      "original_function_sha256": "0536ca8b1bb5af27833b074c7c8920693648a2dff1f6196ae2c38cb1161a70ba",
+      "source": "src/disk_init_timer_start.hepta",
+      "source_sha256": "bd75661a7e286e34dea084131c023f1f2406d93f59081482cef88450db57239b"
+    }
+  ],
+  "root_alignments": [
+    8,
+    4096,
+    8
+  ],
+  "root_bytes": [
+    320,
+    24576,
+    64
+  ],
+  "schema": "heptakernel.disk-init-loader-alias-retire-abi.v1",
+  "scope": {
+    "dynamic_vm_syscalls": false,
+    "physical_frame_reclamation": false,
+    "scheduler": false,
+    "smp": false,
+    "standalone_contract_qualifies_default_runtime": false
+  },
+  "status": {
+    "interrupts_enabled": 16,
+    "invalid_geometry_request_or_mode": 6,
+    "nonzero_receipt": 17,
+    "stale_cr3_or_required_parent": 9,
+    "success": 0,
+    "unexpected_table": 10
+  },
+  "status_encoding": "u64",
+  "table_byte_offsets": [
+    12416,
+    12424,
+    12432,
+    12440,
+    12448
+  ],
+  "table_entries": 3072,
+  "table_page_order": [
+    "pml4",
+    "pdpt",
+    "kernel_pd",
+    "copy_pt",
+    "user_pd",
+    "user_pt"
+  ]
+}

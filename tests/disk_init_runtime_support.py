@@ -492,7 +492,8 @@ def observe_allocated_user_memory(machine,pmm,*,expected_stack=None,expected_cod
         physical_addresses_predicted_independently=True,claim_retained=True)
 
 
-def page_tables(data,symbols,binding,admitted,*,physical_pages=None):
+def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias_retired=False):
+    assert type(loader_alias_retired) is bool and (admitted or not loader_alias_retired)
     if admitted:
         assert isinstance(physical_pages,(list,tuple)) and len(physical_pages)==6 and len(set(physical_pages))==6
         assert all(type(page) is int and pmm_observer.LOW<=page<pmm_observer.HIGH and page%4096==0 for page in physical_pages)
@@ -509,7 +510,8 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None):
         expected[2047]=0x7ff000|NX|3;expected[2048]=symbols['user_pt']|7
         expected[2560]=physical_pages[1]|5;expected[2562]=physical_pages[0]|NX|7
         for i in range(4):expected[2564+i]=physical_pages[2+i]|NX|7
-        for i in range(5):expected[1552+i]=physical_pages[1+i]|NX|3
+        if not loader_alias_retired:
+            for i in range(5):expected[1552+i]=physical_pages[1+i]|NX|3
     # Hardware may set A only in present nonleaves, and A/D in present
     # huge-page or PTE leaves. In particular, no bits of an absent entry are
     # ignored: a blanket ~0x60 would hide writes into unpublished tables.
@@ -555,14 +557,24 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None):
         for address in range(region['start'],region['end'],4096):
             value=translate(address);assert value and value['physical']==address and not value['user']
             private_pages.append(value)
-    loader_mappings=[];user_identity=[]
+    loader_mappings=[];high_loader_mappings=[];retired_aliases=[];user_identity=[]
     if admitted:
         for index,physical in enumerate(physical_pages[1:]):
             virtual=LOADER_ALIAS+index*4096
-            mapped=dict(virtual=virtual,physical=physical,user=False,writable=True,executable=False)
-            assert translate(virtual)==mapped
-            assert translate(virtual+4095)==dict(mapped,virtual=virtual+4095,physical=physical+4095)
-            loader_mappings.append(mapped)
+            high_virtual=0xffff800000000000+virtual
+            if loader_alias_retired:
+                for address in (virtual,virtual+4095,high_virtual,high_virtual+4095):
+                    assert translate(address) is None,('retired loader alias still present',address)
+                retired_aliases.append(dict(virtual=virtual,high_virtual=high_virtual,physical_owner_retained=physical))
+            else:
+                mapped=dict(virtual=virtual,physical=physical,user=False,writable=True,executable=False)
+                assert translate(virtual)==mapped
+                assert translate(virtual+4095)==dict(mapped,virtual=virtual+4095,physical=physical+4095)
+                loader_mappings.append(mapped)
+                high_mapped=dict(mapped,virtual=high_virtual)
+                assert translate(high_virtual)==high_mapped
+                assert translate(high_virtual+4095)==dict(high_mapped,virtual=high_virtual+4095,physical=physical+4095)
+                high_loader_mappings.append(high_mapped)
         assert translate(LOADER_ALIAS-4096) is None and translate(LOADER_ALIAS+20480) is None
         for physical in physical_pages:
             mapped=dict(virtual=physical,physical=physical,user=False,writable=True,executable=True)
@@ -581,11 +593,15 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None):
         all_user_tables_unpublished_on_memory_refusal=not admitted,
         private_identity_pages=private_pages,high_capture_alias=high,distinct_user_backings=True,
         allocated_user_supervisor_identity_aliases=user_identity,supervisor_loader_mappings=loader_mappings,
-        loader_alias_supervisor_writable_nonexecutable=bool(admitted),loader_alias_bytes=20480 if admitted else 0,
+        high_supervisor_loader_mappings=high_loader_mappings,retired_loader_aliases=retired_aliases,
+        loader_aliases_retired=loader_alias_retired,retired_loader_leaf_words=5 if loader_alias_retired else 0,
+        loader_alias_supervisor_writable_nonexecutable=bool(admitted and not loader_alias_retired),
+        loader_alias_bytes=20480 if admitted and not loader_alias_retired else 0,
+        low_and_high_loader_mirrors_absent=loader_alias_retired,
         two_unmapped_user_guard_pages=True,copy_alias_installed_after_admission=bool(admitted),sha256=sha(data))
 
 
-def observe_paging(get,symbols,binding,admitted,cpu,*,physical_pages=None,claim_receipt=None):
+def observe_paging(get,symbols,binding,admitted,cpu,*,physical_pages=None,claim_receipt=None,loader_alias_retired=False):
     """Compare the actual native publication request, receipt and live CR3."""
     if admitted:
         assert isinstance(physical_pages,(list,tuple)) and len(physical_pages)==6
@@ -605,7 +621,7 @@ def observe_paging(get,symbols,binding,admitted,cpu,*,physical_pages=None,claim_
     diagnostics=struct.unpack('<32Q',get('runtime_state',256))
     assert (diagnostics[30],diagnostics[31])==(int(admitted),0),'native paging invocation and status'
     assert cpu['cr3']==symbols['pml4'],('exact active CR3',cpu['cr3'],symbols['pml4'])
-    mapping=page_tables(get('pml4',24576),symbols,binding,admitted,physical_pages=physical_pages)
+    mapping=page_tables(get('pml4',24576),symbols,binding,admitted,physical_pages=physical_pages,loader_alias_retired=loader_alias_retired)
     return mapping,dict(request_sha256=sha(actual_request),receipt_sha256=sha(actual_receipt),
         request_words=list(struct.unpack('<40Q',actual_request)),receipt_words=list(struct.unpack('<4Q',actual_receipt)),
         request_bytes_compared=320,receipt_bytes_compared=32,static_header_bytes_compared=64,
@@ -613,7 +629,43 @@ def observe_paging(get,symbols,binding,admitted,cpu,*,physical_pages=None,claim_
         physical_pages=physical_pages,user_backings_derived_from_independent_claim=True,
         native_calls=diagnostics[30],native_status=diagnostics[31],
         published_entry_words=17 if admitted else 0,publication_suppressed_on_memory_refusal=not admitted,
+        original_publication_receipt_retained_after_loader_alias_retirement=loader_alias_retired,
         actual_cr3=cpu['cr3'],expected_cr3=symbols['pml4'],exact_cr3_compared=True)
+
+
+
+def observe_loader_alias_retire(get,symbols,cpu,*,calls=0,status=0,retired=False):
+    """Compare an externally specified lifetime stage and the actual receipt.
+
+    Final CR3 equality does not measure a write instruction or cached TLB
+    state. Native text/call binding supplies the same-root reload evidence;
+    the separate page-table observer checks exact low/high alias absence.
+    """
+    assert (calls,status,retired) in ((0,0,False),(1,0,True),(1,6,False),(2,17,True))
+    expected_state=words(calls,status)
+    state=get('loader_alias_retire_state',16)
+    compare(state,expected_state,'complete native loader alias retirement call state')
+    expected_receipt=words(int.from_bytes(b'HKLDR001','little'),1,symbols['pml4'],
+        LOADER_ALIAS,5,symbols['pml4'],symbols['pml4'],0) if retired else bytes(64)
+    receipt=get('loader_alias_retire_receipt',64)
+    compare(receipt,expected_receipt,'complete native loader alias retirement receipt')
+    roots=(('paging_request',320),('pml4',24576),('loader_alias_retire_receipt',64),
+        ('loader_alias_retire_state',16))
+    for index,(name,size) in enumerate(roots):
+        address=symbols[name]
+        assert symbols['__kernel_start']<=address and address+size<=symbols['__kernel_end']
+        for other,extent in roots[index+1:]:
+            assert address+size<=symbols[other] or symbols[other]+extent<=address
+    assert cpu['cr3']==symbols['pml4']
+    return dict(status='PASS',native_calls=calls,native_status=status,retired=retired,
+        native_successes=int(retired),native_refusals=int(status!=0),
+        state_bytes_compared=16,receipt_bytes_compared=64,state_sha256=sha(state),receipt_sha256=sha(receipt),
+        receipt_words=list(struct.unpack('<8Q',receipt)),retired_leaf_indices=list(range(1552,1557)) if retired else [],
+        expected_root=symbols['pml4'],actual_root=cpu['cr3'],same_root=retired,
+        call_suppressed_before_successful_elf_fill=calls==0,
+        occupied_receipt_replay_refused=(calls,status)==(2,17),
+        runtime_cr3_write_instruction_count_measured=False,tlb_cached_state_directly_observed=False,
+        page_free_or_smp_shootdown_qualified=False)
 
 
 def observe_cr3_reload(get,symbols,admitted,cpu):
@@ -876,7 +928,8 @@ def observe(output,built,fixture,machine,kind,module=None):
     compare(get('fill_status',40),bytes(40),'five native fill results')
     compare(get('user_second',4096),bytes(4096),'untouched adjacent user copy page')
     mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'],
-        physical_pages=pmm['physical_pages'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
+        physical_pages=pmm['physical_pages'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']),loader_alias_retired=positive)
+    retirement=observe_loader_alias_retire(get,symbols,machine['cpu'],calls=int(positive),retired=positive)
     reload=observe_cr3_reload(get,symbols,admitted,machine['cpu'])
     pic=observe_pic_mask(get,symbols,admitted,machine)
     timer=observe_timer(get,symbols,positive,cpu=machine['cpu'])
@@ -1008,7 +1061,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         complete_runtime_state_bytes_compared=256,complete_native_elf_envelope_bytes_compared=ELF_MAX+40,
         complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,native_user_paging=paging,
         descriptor_tables=descriptors,native_descriptor_activation=activation,native_user_context=user_context,
-        native_cr3_reload=reload,
+        native_cr3_reload=reload,native_loader_alias_retire=retirement,
         native_pic_mask=pic,
         native_timer=timer,
         native_pmm=pmm,native_user_memory_claim=pmm['user_memory_claim'],allocated_user_memory=allocated_memory,

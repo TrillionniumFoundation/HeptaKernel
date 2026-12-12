@@ -114,6 +114,15 @@ entries are preserved exactly. The old kernel PD[3] is deliberately
 replaced, including its old huge-leaf accessed/dirty bits, by a fresh pointer.
 There are seventeen changed eight-byte words in total. The five loader leaves
 occupy copy-PT indices 16 through 20; adjacent loader pages remain unmapped.
+This describes the initial paging publication. After successful native ELF
+fills, the current default's [retirement owner](native-disk-init-loader-alias-retire.md)
+validates all 3,072 post-paging entries and clears only those five leaves,
+including their shared high-half aliases. Its local CR3 reload completes
+before stack initialization. The original seventeen-entry paging receipt,
+all six user mappings and all six frame owners remain unchanged; supervisor
+identity aliases remain as well. Initial-publication host controls keep the
+pre-retirement topology, while default guest observers explicitly select the
+later retired topology.
 
 The final receipt is `[1, tables_physical, 17, 1]`. Its last word directs the
 caller to reload CR3 before using the changed mappings. The version word is
