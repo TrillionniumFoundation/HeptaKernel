@@ -6,9 +6,37 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-page positional I/O integration
+## Current owned-page pathname metadata output
 
-The default composition now links 76 native objects. Bounded `pread64` and
+The default composition now links 77 native objects. Bounded `stat`, `lstat`
+and `newfstatat` output uses the existing owned-page planner and physical
+terminal. The unchanged packet and newfstatat owners preserve resident
+pathname semantics; the complete legacy page is snapshotted before metadata
+execution, and every temporarily normalized packet word is restored before
+output planning. Metadata errors precede output copying. Complete 144-byte
+output returns zero; an admitted partial or zero prefix returns `-EFAULT`.
+Pathname input remains in the original fixed user window.
+
+The ordinary closure passes the unchanged gate24 with 15 objects, 24 records
+and nine relocations. Four shared providers are checked byte for byte against
+the retained 64-object base. Thirteen added texts and twenty-four added calls
+are bound in both executable encodings. The measured image ends at
+`0x3fa000`, leaving 20,480 bytes before the unchanged DMA reservation.
+
+The actual compiled caller passes 582 invocations and 1,227 instrumented
+imports, comparing 50,154,432 complete-root bytes. A separate provider campaign
+passes 77,171 actual native calls and checks 652,432,864 root bytes, including
+18,645 comparisons with the separately rebuilt original path-stat owner.
+These host campaigns do not execute the privileged transport. Four PC/Q35
+workloads are prepared for 146 returns, 90 metadata calls, 84 owned-output
+calls and 3,900 copied bytes; these are planned counts only. The source-bound
+image is BUILT and independently VERIFIED with `runtime_qualified: false`.
+Actual guest qualification and this revision's CI remain pending.
+See [the metadata output contract](native-disk-init-owned-stat.md).
+
+## Previous owned-page positional I/O native checkpoint
+
+The preceding composition links 76 native objects. Bounded `pread64` and
 `pwrite64` use the existing ownership planner and physical-copy terminal, with
 new ordinary positional staging and commit providers. The full original R10
 offset and RDX count are admitted before copying. Publication revalidates the
@@ -42,7 +70,7 @@ and all seventeen whole-Linux gates remain open.
 
 ## Previous owned-buffer I/O and fstat checkpoint
 
-The default composition now contains 73 native objects. It retains the prior
+That earlier composition contains 73 native objects. It retains the prior
 64 objects and adds seven ordinary providers, a privileged physical-copy
 terminal and a composed I/O and fstat frame owner. The added ordinary closure
 passes the unchanged gate24 with nine objects, fifteen records and six

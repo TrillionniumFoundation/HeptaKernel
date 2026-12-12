@@ -46,7 +46,8 @@
   ],
   "legacy_and_other_syscall_provider": "native_disk_init_vm_frame",
   "limits": [
-    "Sequential and positional read/write plus fstat output only; pathname calls retain their prior paths.",
+    "Sequential and positional read/write plus stat/fstat/lstat/newfstatat output; pathname input retains the bounded legacy window.",
+    "Pathname metadata snapshots the complete resident legacy page before invoking the retained metadata owner.",
     "The legacy fixed-address interval delegates the unchanged VM frame owner.",
     "Stable resident roots and authenticated process backing are required for the entire call.",
     "A source binding and native compilation do not qualify actual privileged transfers."
@@ -56,13 +57,87 @@
   "original_request_count_preserved": true,
   "original_request_register_bytes": 128,
   "owned_metadata_syscalls": [
-    5
+    4,
+    5,
+    6,
+    262
   ],
   "parameters": [
     "mutbuf",
     "mutbuf",
     "mutbuf"
   ],
+  "pathname_metadata": {
+    "canonical_state_readonly": true,
+    "complete_packet_restored_before_planner": true,
+    "fixed_pathname_window": [
+      6291456,
+      6295552
+    ],
+    "full_legacy_page_snapshot_bytes": 4096,
+    "metadata_errors_precede_output_plan_and_copy": true,
+    "newfstatat_only_output_value_normalized": true,
+    "no_vfs_commit": true,
+    "normalized_packet_word_offsets": [
+      0,
+      24,
+      32,
+      40,
+      64
+    ],
+    "original_legacy_user_unchanged": true,
+    "original_private_request_unchanged": true,
+    "original_saved_snapshot_unchanged": true,
+    "output_raw_offsets": {
+      "262": 88,
+      "4": 80,
+      "6": 80
+    },
+    "output_saved_offsets": {
+      "262": 40,
+      "4": 32,
+      "6": 32
+    },
+    "owned_pathname_copy_qualified": false,
+    "packet_error_maps_to": -5,
+    "packet_provider": "native_vfs_open_packet",
+    "packet_root_bytes": [
+      128,
+      96,
+      224
+    ],
+    "provider": "native_vfs_newfstatat",
+    "provider_effect_mask": 14,
+    "provider_parameters": [
+      "readbuf",
+      "mutbuf",
+      "readbuf"
+    ],
+    "provider_result": "u64",
+    "provider_root_bytes": [
+      224,
+      4096,
+      9024
+    ],
+    "record_bytes": 144,
+    "stage_prefix_offset": 0,
+    "stage_tail_equals_legacy_snapshot": true,
+    "stat_lstat_normalization": {
+      "dirfd": 18446744073709551516,
+      "flags": {
+        "4": 0,
+        "6": 256
+      },
+      "number": 262,
+      "output": 6291456,
+      "pathname_saved_offset": 24
+    },
+    "syscalls": [
+      4,
+      6,
+      262
+    ]
+  },
   "physically_disjoint_stable_resident_roots_required": true,
   "planner_errno": [
     -22,
@@ -89,6 +164,14 @@
     "native_vfs_fstat": {
       "source": "src/x86_vfs_fstat.hepta",
       "source_sha256": "35928d4a517706f792e01509f968140a75e22c083f2e431838475e35b7aaaff8"
+    },
+    "native_vfs_newfstatat": {
+      "source": "src/x86_vfs_newfstatat.hepta",
+      "source_sha256": "29888358f277e9fc003a1cb78fb355064d1efbd82358f6a67b5cbbd3bebcad6e"
+    },
+    "native_vfs_open_packet": {
+      "source": "src/x86_vfs_open_packet.hepta",
+      "source_sha256": "a0bb1ddfcb41151281741bbc55fcc5f28f86aca632b7cfe5f650034d5d31448b"
     },
     "native_vfs_write_commit": {
       "source": "src/x86_vfs_write_commit.hepta",
@@ -136,9 +219,17 @@
       "bytes": 16,
       "offset": 79264
     },
+    "namespace": {
+      "bytes": 96,
+      "offset": 65600
+    },
     "owners": {
       "bytes": 65600,
       "offset": 0
+    },
+    "packet": {
+      "bytes": 224,
+      "offset": 65696
     },
     "plan": {
       "bytes": 192,
@@ -196,7 +287,7 @@
   ],
   "shape_status": 1,
   "source": "src/disk_init_usercopy_frame.hepta",
-  "source_sha256": "a18c61d25458a9b337ae8f6830d4c14d76501bba2afd5dd65da16cc05d165037",
+  "source_sha256": "33f916326b045bf8da365b8fb037d39d259787a6d0cc10cbf7b2955b8384df6f",
   "stopped_status": 17,
   "syscall_number_mask": 4294967295,
   "transfer": "native_disk_init_usercopy",
@@ -208,7 +299,7 @@
   "transfer_must_complete_planned_prefix": true,
   "unexpected_planner_result": -5,
   "unexpected_transfer_result": -5,
-  "wrapper_sha256": "cba2dd40d8317d5a353b486bd618ff524a03430fc2af15762978b28037eb9666",
+  "wrapper_sha256": "ab188d44c2ebe6519aa3e5a5f38e73cac423f0f0ae43fa214013e6ab8bd34087",
   "zero_admission_skips_plan_transfer_commit": true,
   "zero_prefix_after_positive_admission_calls_commit": true
 }

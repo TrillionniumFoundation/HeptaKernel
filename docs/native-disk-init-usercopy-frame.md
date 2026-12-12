@@ -1,7 +1,8 @@
-# Native owned-buffer I/O and fstat frame
+# Native owned-buffer I/O and metadata frame
 
 The default disk-init frame now has a composed HIA owner for sequential `read`,
-`write`, positional `pread64`/`pwrite64` and `fstat` output on admitted initial and anonymous user pages. This is
+`write`, positional `pread64`/`pwrite64` and `fstat`, `stat`, `lstat` and
+`newfstatat` output on admitted initial and anonymous user pages. This is
 a bounded extension of the existing one-process runtime. Full Linux acceptance remains
 HOLD; a compiled image is not a guest qualification result.
 
@@ -9,7 +10,7 @@ HOLD; a compiled image is not a guest qualification result.
 
 `native_disk_init_usercopy_frame` receives the original raw160 frame, the legacy
 4096-byte buffer view and the existing81920-byte system context. Syscalls other
-than low-32-bit numbers 0, 1, 5, 17 and 18, and addresses in `[0x600000,0x601000)`,
+than low-32-bit numbers 0, 1, 4, 5, 6, 17, 18 and 262, and addresses in `[0x600000,0x601000)`,
 delegate to the unchanged
 `native_disk_init_vm_frame`. The existing VM caller and its contract-three
 metadata stay linked. The new caller uses the separately qualified
@@ -90,6 +91,15 @@ host evidence identifies Linux 6.18.64 x86-64 and passes 37 raw fstat calls,
 controls. These observations support the selected behavior without proving
 equivalence to all pinned-kernel configurations.
 
+### Pathname metadata output
+
+The [owned metadata output extension](native-disk-init-owned-stat.md) reuses
+the unchanged packet and newfstatat providers for `stat`, `lstat` and
+`newfstatat`. It snapshots the complete legacy pathname page, normalizes only
+private packet words, restores all changed words before planning and applies
+the same fixed 144-byte output policy. The actual pathname remains in the
+legacy input window. Metadata errors skip output planning and transport.
+
 ## Context and transport
 
 | Region | Offset | Bytes |
@@ -115,14 +125,14 @@ claimed.
 
 ## Build evidence boundaries
 
-The provider helper runs the unchanged ordinary gate24 on a thirteen-object,
-twenty-two-record, nine-relocation closed graph. The old sequential and
-positional VFS owners and anonymous ownership provider are shared only after
-complete object-byte equality. The final composition contains76 native objects: the original64, ten new
+The provider helper runs the unchanged ordinary gate24 on a fifteen-object,
+twenty-four-record, nine-relocation closed graph. The old sequential and
+positional VFS owners, packet builder and anonymous ownership provider are shared only after
+complete object-byte equality. The final composition contains77 native objects: the original64, eleven new
 ordinary providers, one contract-four caller and one raw privileged terminal.
 
-The runtime layer reruns the original64-object verification, binds all twelve
-added native texts and their twenty-two declared call relocations, preserves both
+The runtime layer reruns the original64-object verification, binds all thirteen
+added native texts and their twenty-four declared call relocations, preserves both
 metadata sections, seals every linker input, and compares all loaded native
 text in ELF64 and ELF32. Both privileged imports are separately signature-bound;
 no privileged metadata is promoted into the ordinary ABI. No unified mixed
@@ -146,9 +156,9 @@ The earlier 72-object executions are not recounted in these totals.
 ## Caller controls
 
 `tests/test_disk_init_usercopy_frame.py` executes the actual compiled caller
-against instrumented, nonprivileged import doubles. The positional extension
-passes 297 caller invocations and 555 imported calls, comparing 25,594,272
-complete frame, legacy-buffer and composite-context bytes plus 114,048 canary
+against instrumented, nonprivileged import doubles. The metadata extension
+passes 582 caller invocations and 1,227 imported calls, comparing 50,154,432
+complete frame, legacy-buffer and composite-context bytes plus 223,488 canary
 bytes. It checks exact call order, all six flattened argument words, retained
 register requests and full-width results. Zero admission skips planning,
 transport and commit; a valid zero prefix after positive admission still
@@ -166,6 +176,12 @@ Fstat controls also check metadata refusal before pointer planning, private RSI
 restoration after every metadata result, ignored RDX preservation, fixed-size
 planning, exact prefix validation, complete versus partial return semantics,
 unchanged stage tails and canonical state, and the absence of VFS commit calls.
+
+Pathname metadata controls check original RSI/RDX output selection, complete
+packet normalization/restoration, full legacy-page snapshots and metadata
+errors before output planning. Separate actual ordinary-provider differential
+tests execute unchanged metadata owners; their counts and scope are described
+in the [metadata contract](native-disk-init-owned-stat.md).
 
 Every external import is a test double in this host campaign. No privileged
 copy terminal, VM owner or real VFS provider runs on the host. Complete caller

@@ -25,12 +25,15 @@ IMPORTS={
  'native_vfs_write_commit':([7,7,7],1,14,1),
  'vfs_read_commit':([7,7,7],1,14,1),
  'native_vfs_fstat':([6,7,6],1,14,1),
+ 'native_vfs_open_packet':([6,6,7],3,14,1),
+ 'native_vfs_newfstatat':([6,7,6],1,14,1),
  'vfs_pio_preflight':([6,7],1,10,1),
  'vfs_pread_stage':([6,7,7],1,14,1),
  'vfs_pio_commit':([7,7,7],1,14,1),
  'native_disk_init_usercopy':([6,6,7],1,30,2)}
 REGIONS={
- 'owners':dict(offset=0,bytes=65600),'stage':dict(offset=66016,bytes=4096),
+ 'owners':dict(offset=0,bytes=65600),'namespace':dict(offset=65600,bytes=96),
+ 'packet':dict(offset=65696,bytes=224),'stage':dict(offset=66016,bytes=4096),
  'vfs_state':dict(offset=70112,bytes=9024),'saved':dict(offset=79136,bytes=128),
  'adapter_request':dict(offset=79264,bytes=16),'process_state':dict(offset=79280,bytes=32),
  'request':dict(offset=79312,bytes=136),'plan_request':dict(offset=79448,bytes=64),
@@ -79,7 +82,19 @@ def source_binding():
     assert abi['positional']==dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
         explicit_offset_saved_byte=64,original_offset_preserved=True,shared_cursor_unchanged=True,
         original_full_count_admitted_before_copy=True,pread_ignores_append=True,pwrite_append_uses_inode_size=True)
-    assert abi['owned_metadata_syscalls']==[5]
+    assert abi['owned_metadata_syscalls']==[4,5,6,262]
+    assert abi['pathname_metadata']==dict(syscalls=[4,6,262],packet_provider='native_vfs_open_packet',
+        provider='native_vfs_newfstatat',provider_parameters=['readbuf','mutbuf','readbuf'],provider_result='u64',provider_effect_mask=14,
+        packet_root_bytes=[128,96,224],provider_root_bytes=[224,4096,9024],record_bytes=144,
+        output_saved_offsets={'4':32,'6':32,'262':40},output_raw_offsets={'4':80,'6':80,'262':88},
+        full_legacy_page_snapshot_bytes=4096,stage_prefix_offset=0,stage_tail_equals_legacy_snapshot=True,
+        original_legacy_user_unchanged=True,fixed_pathname_window=[0x600000,0x601000],
+        stat_lstat_normalization=dict(number=262,dirfd=(1<<64)-100,pathname_saved_offset=24,output=0x600000,
+            flags={'4':0,'6':0x100}),newfstatat_only_output_value_normalized=True,
+        normalized_packet_word_offsets=[0,24,32,40,64],complete_packet_restored_before_planner=True,
+        original_saved_snapshot_unchanged=True,original_private_request_unchanged=True,
+        packet_error_maps_to=-5,metadata_errors_precede_output_plan_and_copy=True,
+        canonical_state_readonly=True,no_vfs_commit=True,owned_pathname_copy_qualified=False)
     assert abi['fstat']==dict(provider='native_vfs_fstat',saved_bytes=128,record_bytes=144,
         provider_parameters=['readbuf','mutbuf','readbuf'],provider_result='u64',provider_effect_mask=14,
         private_address_normalized_to=0x600000,private_address_offset=32,
@@ -111,9 +126,9 @@ def source_binding():
     assert abi['retained_adapter']['source_sha256']==sha(ADAPTER.read_bytes())
     assert abi['retained_adapter']['body_sha256']==sha(adapter) and source.count(adapter)==1
     functions=re.findall(rb'^fn ([A-Za-z0-9_]+)\(',source,re.M)
-    assert len(functions)==len(set(functions))==7
+    assert len(functions)==len(set(functions))==8
     assert set(functions)=={name.encode() for name in author.PRIVATE_NAMES.values()}|{
-        EXPORT.encode(),b'uc_frame_adapter_apply',b'uc_frame_snapshot'}
+        EXPORT.encode(),b'uc_frame_adapter_apply',b'uc_frame_snapshot',b'uc_frame_copy_legacy'}
     wrapper=author.wrapper_body()
     assert abi['wrapper_sha256']==sha(wrapper) and source.endswith(wrapper)
     for name,row in IMPORTS.items():assert wrapper.count(('"function":"'+name+'"').encode())==row[3],name
@@ -138,7 +153,7 @@ def compile_source(output,compiler):
     assert runs[0]==runs[1]
     path=output/'usercopy-frame.o';path.write_bytes(runs[0])
     observed=contract.inspect_object(runs[0],imports=IMPORTS,exports=EXPORTS)
-    assert len(observed['records'])==12 and len(observed['relocations'])==13
+    assert len(observed['records'])==14 and len(observed['relocations'])==15
     return dict(path=str(path),object_sha256=sha(runs[0]),source=identity(source_path),
         original_source=identity(SOURCE),source_sha256=sha(source),compiler=identity(compiler),
         empty_PATH_identical_compiles=2,contract=observed,text_bytes=observed['text_bytes'],
@@ -190,7 +205,7 @@ def verify(built):
         if name.endswith('.stdout'):assert Path(receipt['path']).read_bytes()==raw
     observed=contract.inspect_object(raw,imports=IMPORTS,exports=EXPORTS);assert observed==row['contract']
     assert (row['text_bytes'],row['text_sha256'])==(observed['text_bytes'],observed['text_sha256'])
-    assert len(observed['records'])==12 and len(observed['relocations'])==13
+    assert len(observed['records'])==14 and len(observed['relocations'])==15
     assert built['exports']==list(EXPORTS) and built['imports']==list(IMPORTS)
     assert not built['runtime_qualified'] and not built['native_prelink_gate']
     assert built['actual_privileged_calls']==built['guest_executions']==0

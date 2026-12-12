@@ -44,10 +44,16 @@ returns `-EFAULT` after an admitted partial copy. The [owned-page positional I/O
 now routes bounded `pread64` and `pwrite64` through the same ownership planner
 and physical terminal. It retains the full explicit offset and original count,
 preserves shared file cursors and revalidates before committing a copied prefix.
-Pathname buffers and arbitrary faultable usercopy remain open. The 76-object
-extension is linked and byte-verified; 297 native caller controls and 9,762
-ordinary provider calls pass. Its four new PC/Q35 workloads are prepared;
-actual guest qualification of this image remains pending.
+The [owned pathname-metadata output extension](docs/native-disk-init-owned-stat.md)
+now also routes `stat`, `lstat` and `newfstatat` output through owned process
+pages, while retaining the original pathname-input window and metadata rules.
+The current 77-object image is linked and byte-verified. Its compiled caller
+passes 582 instrumented invocations; the separate ordinary-provider campaign
+passes 77,171 native calls, including 18,645 direct comparisons with the
+original pathname-stat owner. Actual guest qualification of this image remains
+pending. Pathname capture and arbitrary faultable usercopy remain open.
+The [76-object positional native checkpoint](validation/owned-pio-native-20261212/README.md)
+retains its original native traces and prepared workloads separately.
 The preceding 73-object [fstat checkpoint](validation/owned-fstat-runtime-20261212/README.md) passes eighteen boots on one 73-object image: 414 actual syscalls, 408 returns and six expected process exits. It retains the prior owned read/write behavior and qualifies 144-byte fstat output, partial-copy errors and unchanged cursors.
 The earlier 72-object [owned-buffer checkpoint](validation/owned-usercopy-runtime-20261212/README.md)
 passes nineteen default-runtime boots with 604 actual syscalls and 598 returns,

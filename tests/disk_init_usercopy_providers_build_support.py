@@ -20,11 +20,15 @@ import vfs_fstat_support as fstat_owner
 import vfs_scalar_syscall_support as fstat_body
 import vfs_pio_preflight_support as pio_preflight
 import author_disk_init_pio as pio_author
+import vfs_newfstatat_support as path_metadata_owner
 from hia_link_views_support import abi_records,bundle
 from disk_init_anon_coordinator_build_support import linked_object_bindings
 EXPORT='native_disk_init_usercopy_plan'
 PIO_EXPORTS=('vfs_pio_preflight','vfs_exec_pio_syscalls','vfs_pread_stage','vfs_pio_commit')
-EXPORTS=tuple(vfs.EXPORTS)+('native_disk_init_anon_ownership',EXPORT,'native_vfs_fstat')+PIO_EXPORTS
+PATH_METADATA={'packet':ROOT/'src/x86_vfs_open_packet.hepta',
+               'newfstatat':path_metadata_owner.SOURCE}
+PATH_METADATA_EXPORTS=('native_vfs_open_packet','native_vfs_newfstatat')
+EXPORTS=tuple(vfs.EXPORTS)+('native_disk_init_anon_ownership',EXPORT,'native_vfs_fstat')+PIO_EXPORTS+PATH_METADATA_EXPORTS
 EXPECTED={
  'vfs_write_preflight':([6,7],1,10),'vfs_read_preflight':([6,7],1,10),
  'vfs_read_stage':([6,7,7],1,14),'vfs_read_commit':([7,7,7],1,14),
@@ -32,7 +36,8 @@ EXPECTED={
  'native_disk_init_anon_ownership':([6,6,6],1,10),EXPORT:([6,6,7],1,14),
  'native_vfs_fstat':([6,7,6],1,14),
  'vfs_pio_preflight':([6,7],1,10),'vfs_exec_pio_syscalls':([6,7,7],3,14),
- 'vfs_pread_stage':([6,7,7],1,14),'vfs_pio_commit':([7,7,7],1,14)}
+ 'vfs_pread_stage':([6,7,7],1,14),'vfs_pio_commit':([7,7,7],1,14),
+ 'native_vfs_open_packet':([6,6,7],3,14),'native_vfs_newfstatat':([6,7,6],1,14)}
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 identity=planner.identity
 write_json=planner.write_json
@@ -46,6 +51,8 @@ def source_paths():
         fstat_compiler.LOCK_PATH,fstat_owner.SOURCE,fstat_owner.OWNER,fstat_owner.EXEC}
     paths.update(fstat_compiler.input_paths())
     paths.update(pio_author.source_paths())
+    paths.update(path_metadata_owner.source_paths())
+    paths.update(PATH_METADATA.values())
     paths.add(Path(pio_preflight.__file__).resolve())
     paths.update((pio_preflight.SOURCE,compile_support.positional.SOURCE,compile_support.positional.ADMIT,
                   Path(compile_support.positional.__file__).resolve()))
@@ -73,7 +80,7 @@ def _sources(vfs_report,plan_report):
 def closure(paths):
     records=[row for path in paths for row in abi_records(Path(path))]
     exports=[row for row in records if row['kind']==2];imports=[row for row in records if row['kind']==1]
-    assert len(records)==22 and len(exports)==13 and len(imports)==9
+    assert len(records)==24 and len(exports)==15 and len(imports)==9
     assert {row['name'] for row in exports}==set(EXPORTS)
     for row in records:
         assert row['contract']==1 and row['name'] in EXPECTED
@@ -84,7 +91,7 @@ def closure(paths):
         'vfs_read_preflight','vfs_read_preflight','vfs_exec_io_syscalls','native_disk_init_anon_ownership',
         'vfs_pio_preflight','vfs_pio_preflight','vfs_exec_pio_syscalls'])
     return dict(exports=sorted(EXPORTS),imports=sorted(imported),closed=True,
-        ordinary_contract=1,native_gate_capacity=24,objects=13,records=22,relocations=9)
+        ordinary_contract=1,native_gate_capacity=24,objects=15,records=24,relocations=9)
 
 def _build_fstat(output,args):
     """Compile the existing owner without source adaptation or host execution."""
@@ -214,6 +221,62 @@ def _verify_pio(built):
     assert built['full_linux_acceptance']=='HOLD'
     return built
 
+def _build_path_metadata(output,args):
+    """Preserve the packet constructor and newfstatat owner's complete sources."""
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
+    directory=Path(args.views_compiler_dir).resolve();compiler=directory/'compiler-rebuilt-2'
+    built=dict(schema='heptakernel.disk-init-owned-path-metadata-providers.v1',status='FAIL',
+        output=str(output),objects={},actual_host_executions=0,runtime_qualified=False,
+        full_linux_acceptance='HOLD')
+    try:
+        built.update(compiler=identity(compiler),compiler_qualification=fstat_compiler.validate_compiler(directory),
+            newfstatat_binding=path_metadata_owner.binding(),
+            original_sources={name:identity(path) for name,path in PATH_METADATA.items()})
+        for name,path in PATH_METADATA.items():
+            built['objects'][name]=compile_support.compile_twice(compiler,output,name,path.read_bytes())
+        rows=list(built['objects'].values())
+        built.update(status='COMPILED',object_paths=[row['path'] for row in rows],
+            object_sha256=[row['object_sha256'] for row in rows],
+            compile_outputs={path.name:identity(path) for path in sorted(output.iterdir()) if path.is_file()},
+            complete_original_sources_unchanged=True)
+        _verify_path_metadata(built)
+    except BaseException as error:built.update(status='FAIL',error=repr(error));raise
+    finally:write_json(output/'report.json',built)
+    return built
+
+def _verify_path_metadata(built):
+    assert built['schema']=='heptakernel.disk-init-owned-path-metadata-providers.v1' and built['status']=='COMPILED'
+    assert built['newfstatat_binding']==path_metadata_owner.binding()
+    compiler=built['compiler'];assert identity(compiler['path'])==compiler
+    assert built['compiler_qualification']==fstat_compiler.validate_compiler(Path(compiler['path']).parent)
+    assert built['original_sources']=={name:identity(path) for name,path in PATH_METADATA.items()}
+    assert set(built['objects'])==set(PATH_METADATA)
+    for (name,path),export in zip(PATH_METADATA.items(),PATH_METADATA_EXPORTS,strict=True):
+        row=built['objects'][name];raw=Path(row['path']).read_bytes();source=path.read_bytes()
+        assert sha(raw)==row['object_sha256'] and row['source_sha256']==sha(source)
+        assert row['compiler_sha256']==compiler['sha256'] and row['empty_PATH_identical_compiles']==2
+        assert (Path(built['output'])/(name+'.hepta')).read_bytes()==source
+        records=abi_records(Path(row['path']));assert records==row['abi'] and len(records)==1
+        item=records[0];assert item['name']==export and item['kind']==2 and item['contract']==1
+        assert (item['parameters'],item['result'],item['effects'])==EXPECTED[export]
+        assert item['register_words']==6
+        parsed=compile_support.elf(raw);text=parsed['sections']['.text']['data']
+        assert parsed['sections']['.rela.text']['size']==0
+        assert row['text_bytes']==len(text) and row['text_sha256']==sha(text)
+    rows=[built['objects'][name] for name in PATH_METADATA]
+    assert built['object_paths']==[row['path'] for row in rows]
+    assert built['object_sha256']==[row['object_sha256'] for row in rows]
+    expected_files={name+extension for name in PATH_METADATA for extension in
+        ('.hepta','.o','.compile-0.stdout','.compile-0.stderr','.compile-1.stdout','.compile-1.stderr')}
+    assert set(built['compile_outputs'])==expected_files
+    for name,item in built['compile_outputs'].items():
+        assert identity(item['path'])==item
+        if name.endswith('.stdout'):
+            assert Path(item['path']).read_bytes()==Path(built['objects'][name.split('.',1)[0]]['path']).read_bytes()
+    assert built['complete_original_sources_unchanged'] and built['actual_host_executions']==0
+    assert not built['runtime_qualified'] and built['full_linux_acceptance']=='HOLD'
+    return built
+
 def build(output,args):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-usercopy-providers-build.v1',status='FAIL',
@@ -225,18 +288,21 @@ def build(output,args):
         planned=planner.build(output/'planner',args)
         metadata=_build_fstat(output/'fstat',args)
         positional=_build_pio(output/'positional',args)
+        path_metadata=_build_path_metadata(output/'path-metadata',args)
         assert metadata['compiler_qualification']==original['write']['qualification']['views']
         assert positional['compiler_qualifications']==original['write']['qualification']
-        paths=original['object_paths']+planned['graph']['object_paths']+[metadata['native']['path']]+positional['object_paths']
-        hashes=original['object_sha256']+planned['graph']['object_sha256']+[metadata['native']['object_sha256']]+positional['object_sha256']
-        assert len(paths)==len(set(paths))==13
+        assert path_metadata['compiler_qualification']==original['write']['qualification']['views']
+        paths=original['object_paths']+planned['graph']['object_paths']+[metadata['native']['path']]+positional['object_paths']+path_metadata['object_paths']
+        hashes=original['object_sha256']+planned['graph']['object_sha256']+[metadata['native']['object_sha256']]+positional['object_sha256']+path_metadata['object_sha256']
+        assert len(paths)==len(set(paths))==15
         admission=output/'admission';admission.mkdir()
         graph=gate_support.admit_and_link(Path(args.core_compiler).resolve(),admission,list(map(Path,paths)),
             exported=EXPORT,expected_object_sha256=hashes)
         graph.update(object_paths=paths,object_sha256=hashes);sources=_sources(original,planned)
-        report.update(status='COMPILED',vfs=original,planner=planned,fstat=metadata,positional=positional,
+        report.update(status='COMPILED',vfs=original,planner=planned,fstat=metadata,positional=positional,path_metadata=path_metadata,
             vfs_report=identity(output/'vfs/report.json'),planner_report=identity(output/'planner/report.json'),
             positional_report=identity(output/'positional/report.json'),
+            path_metadata_report=identity(output/'path-metadata/report.json'),
             object_paths=paths,object_sha256=hashes,source_inputs=sources,graph=graph,
             closure=closure(paths),exports=list(EXPORTS),
             gate_files={name:identity(admission/name) for name in ('bundle.bin','gate-output.bin','gate-workspace.bin')},
@@ -283,15 +349,17 @@ def verify(built):
     original,planned=built['vfs'],built['planner'];_verify_vfs(original);planner.verify(planned)
     metadata=built['fstat'];_verify_fstat(metadata)
     positional=built['positional'];_verify_pio(positional)
+    path_metadata=built['path_metadata'];_verify_path_metadata(path_metadata)
     assert metadata['compiler_qualification']==original['write']['qualification']['views']
     assert positional['compiler_qualifications']==original['write']['qualification']
-    for field,content in (('vfs_report',original),('planner_report',planned),('positional_report',positional)):
+    assert path_metadata['compiler_qualification']==original['write']['qualification']['views']
+    for field,content in (('vfs_report',original),('planner_report',planned),('positional_report',positional),('path_metadata_report',path_metadata)):
         assert identity(built[field]['path'])==built[field]
         assert json.loads(Path(built[field]['path']).read_bytes())==content
-    paths=original['object_paths']+planned['graph']['object_paths']+[metadata['native']['path']]+positional['object_paths']
-    hashes=original['object_sha256']+planned['graph']['object_sha256']+[metadata['native']['object_sha256']]+positional['object_sha256']
+    paths=original['object_paths']+planned['graph']['object_paths']+[metadata['native']['path']]+positional['object_paths']+path_metadata['object_paths']
+    hashes=original['object_sha256']+planned['graph']['object_sha256']+[metadata['native']['object_sha256']]+positional['object_sha256']+path_metadata['object_sha256']
     assert built['object_paths']==paths and built['object_sha256']==hashes
-    assert len(paths)==len(set(paths))==13 and built['exports']==list(EXPORTS)
+    assert len(paths)==len(set(paths))==15 and built['exports']==list(EXPORTS)
     assert built['source_inputs']==_sources(original,planned)
     for name,row in built['source_inputs'].items():
         assert identity(name)==row
@@ -299,15 +367,15 @@ def verify(built):
     assert built['closure']==closure(paths)
     graph=built['graph'];gate=graph['prelink']
     assert graph['object_paths']==paths and graph['object_sha256']==hashes
-    assert tuple(gate[name] for name in ('objects','records','relocations','object_capacity','code'))==(13,22,9,24,0)
+    assert tuple(gate[name] for name in ('objects','records','relocations','object_capacity','code'))==(15,24,9,24,0)
     assert gate['admitted_object_sha256']==hashes and gate['immutable_link_inputs']
     payloads=[Path(path).read_bytes() for path in paths];assert list(map(sha,payloads))==hashes
     for name,field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
         item=built['gate_files'][name];assert identity(item['path'])==item and item['sha256']==gate[field]
     assert Path(built['gate_files']['bundle.bin']['path']).read_bytes()==bundle(payloads)
     answer=Path(built['gate_files']['gate-output.bin']['path']).read_bytes()
-    assert len(answer)==256 and answer[:8]==b'HIALVO01' and struct.unpack_from('<3Q',answer,8)==(13,22,9)
-    assert sorted(struct.unpack_from('<13Q',answer,32))==list(range(13)) and answer[136:]==bytes(120)
+    assert len(answer)==256 and answer[:8]==b'HIALVO01' and struct.unpack_from('<3Q',answer,8)==(15,24,9)
+    assert sorted(struct.unpack_from('<15Q',answer,32))==list(range(15)) and answer[152:]==bytes(104)
     assert built['shared_library']==identity(graph['linked']['path'])
     assert built['linked_text_bindings']==linked_object_bindings(payloads,graph['linked']['path'])
     assert built['toolchains']==dict(planned['toolchains'],subviews=original['write']['qualification']['subviews'],views=original['write']['qualification']['views'])
