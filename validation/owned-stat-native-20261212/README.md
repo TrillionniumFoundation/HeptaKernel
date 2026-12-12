@@ -28,3 +28,19 @@ No source validator, compiler lock, graph capacity or layout assertion was
 weakened. The first and second image builds are byte-identical; the second
 binds the final make integration. Every evidence scope remains separate from
 the earlier 76-object positional checkpoint.
+
+## Retained complete native evidence
+
+The seven ordered `native-evidence.tar.xz.part-00` through `part-06` files
+retain 11,345 regular files (359,403,811 expanded bytes), including native
+objects, exact source snapshots, complete traces, failed attempts and logs.
+Every archived file was read back and checked against its byte count and
+SHA-256. The [archive receipt](archive-receipt.json) records each part's hash;
+`native-evidence-manifest.json.gz` retains the complete individual-file index.
+
+Reconstruct the 14,642,212-byte archive by concatenating the seven parts in
+order. Its SHA-256 is
+`c23f5af628101d17535e6c1cebd3b89c1606d02f6b6d58bf29d9fa3d01f8b7b0`.
+The archive also contains its uncompressed manifest. Absolute provenance
+paths in original reports are retained; relocation-independent replay is not
+claimed. This archive contains no new guest execution evidence.
