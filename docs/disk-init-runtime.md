@@ -238,7 +238,17 @@ valid prefix; early refusals preserve official state. All 63 other native
 objects remain byte-identical. The final PMM matrix observes 2,909 CPL3 IRQs
 plus 71 additional idle IRQs. See [the current protection contract](native-disk-init-mprotect.md)
 for complete state/table checks, retained physical contents, arithmetic limits
-and the absence of new permission-fault qualification.
+and that campaign's absence of deliberate permission faults.
+
+The later [permission-fault campaign](native-disk-init-mprotect-faults.md)
+uses the identical image for four actual RO-write/NONE-read faults on PC/Q35.
+It verifies exact fault and stop records while retaining and comparing all
+nine actual owners, including three anonymous pages. Its separate receipt
+records 20 new boots and 456 syscall/return pairs when the two default-observer
+regression suites are included. The previous 60 boots are not recounted.
+This qualifies bounded permission enforcement and live-owner observation;
+the terminal handler still does not recover, deliver a signal or restart a
+syscall.
 
 ## Native descriptor construction and activation
 

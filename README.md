@@ -290,6 +290,25 @@ buffers, process replacement and concurrency remain open. The
 model counts, host evidence and the remaining boundaries. Full Linux
 acceptance remains **HOLD**.
 
+### Permission-fault enforcement and live-owner snapshots
+
+The separate [permission-fault qualification](docs/native-disk-init-mprotect-faults.md)
+now observes four actual faults on that same unchanged image: PC and Q35 each
+reject a write to an anonymous RO page with page-fault error 7 and a read from
+an owned NONE page with error 4. Exact fault addresses, registers, IST frames,
+stop records and all nine retained physical page contents are compared.
+The read-only observer derives and checks the complete six-initial-plus-three-
+anonymous ownership set without replacing the actual allocator metadata.
+
+This new increment records **20 additional boots and 456 syscall/return
+pairs**: four fault boots with eight pairs, plus 16 default-observer regression
+boots with 448 pairs. The preceding 60-boot campaign is not counted again.
+An independent saved-evidence replay checks all 938 fault artifacts without
+another guest execution. The [receipt](validation/native-disk-init-mprotect-faults-20261212.json)
+keeps these measured results separate from modeled allocator event counts.
+The existing fail-stop path remains terminal; fault recovery, signal delivery,
+syscall restart and general faultable usercopy remain open.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

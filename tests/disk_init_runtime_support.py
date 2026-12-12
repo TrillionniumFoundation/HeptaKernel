@@ -311,7 +311,7 @@ def page_digest(data,index):
     return value
 
 
-def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=180,readonly=False):
+def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=180,readonly=False,frame_dumper=None):
     """Host-controlled stop/dump/quit; the kernel never sees observation goals."""
     import subprocess
     output=Path(output);symbols=built['physical_binding']['symbols']
@@ -374,7 +374,7 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
         if ram_mib*1048576>=0xc01000:ranges.append(('snapshot-reservation',0x7ff000,0x402000))
         else:ranges.append(('snapshot-left-page',0x7ff000,4096))
         for name,address,size in ranges:record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))
-        dump_allocated_user_memory(monitor,record,symbols,output)
+        (dump_allocated_user_memory if frame_dumper is None else frame_dumper)(monitor,record,symbols,output)
         low=Path(record['dumps']['low-memory']['file']['path']).read_bytes()
         info=struct.unpack_from('<Q',Path(record['dumps']['kernel-memory']['file']['path']).read_bytes(),symbols['boot_request']-symbols['__kernel_start']+8)[0]
         flags=struct.unpack_from('<I',low,info)[0]

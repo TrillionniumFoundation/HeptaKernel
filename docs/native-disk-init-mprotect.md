@@ -290,6 +290,14 @@ permission bits and the normal content lifecycle, not a fault-recovery
 mechanism. Active-owner QMP snapshot qualification remains false because
 these guest programs are observed after releasing all anonymous owners.
 
+Those limitations describe this lifecycle campaign. The subsequent
+[permission-fault qualification](native-disk-init-mprotect-faults.md) uses
+the same image for four deliberate RO-write/NONE-read faults, with exact
+fault/stop records and nine live-owner snapshots. Its 20 new boots and 456
+syscall/return pairs include 16 default-callback regressions; the 60 boots
+above are not counted again. This adds finite enforcement evidence while
+leaving recovery, signals and general faultable usercopy unqualified.
+
 The runtime still uses one BSP, a fixed 64-page anonymous window, a fixed
 4,096-byte VFS user-copy window and the original six-frame initial image.
 Executable protection, general usercopy, demand paging, shared mappings,

@@ -416,6 +416,7 @@ make test-native-disk-init-anon-zero-readers
 make test-native-disk-init-anon-coordinator
 make test-disk-init-anon-runtime
 make test-disk-init-mprotect-runtime
+make test-disk-init-mprotect-faults
 ```
 
 Supply the compiler variables from the build command when they are outside
@@ -428,6 +429,7 @@ the default `.toolchain` paths. The guest target also needs the qualified
 | `DISK_INIT_ANON_COORDINATOR_TEST_OUTPUT` | `build/disk-init-anon-coordinator-host` |
 | `DISK_INIT_ANON_RUNTIME_TEST_OUTPUT` | `build/disk-init-anon-runtime-guest` |
 | `DISK_INIT_MPROTECT_RUNTIME_TEST_OUTPUT` | `build/disk-init-mprotect-runtime-guest` |
+| `DISK_INIT_MPROTECT_FAULT_TEST_OUTPUT` | `build/disk-init-mprotect-faults` |
 
 The reader target executes only exact byte/word helper bodies on ordinary
 host-owned arrays. The coordinator host target uses the real ordinary HIA
@@ -446,6 +448,16 @@ both executable images and the report byte-identical. See
 results and limits. The earlier [anonymous-runtime checkpoint](native-disk-init-anon-runtime.md)
 retains its distinct image and historical evidence.
 Whole-Linux acceptance remains **HOLD**.
+
+The subsequent [permission-fault target](native-disk-init-mprotect-faults.md)
+uses the same production image and four normal disk programs. PC/Q35 each
+execute a rejected RO write and NONE read, then the existing terminal stop
+path. Its read-only callback checks nine real owners and complete retained
+page contents. The [separate receipt](../validation/native-disk-init-mprotect-faults-20261212.json)
+records four fault boots plus 16 default-callback regression boots: 20 boots
+and 456 syscall/return pairs, without recounting the earlier 60. The CI
+workflow includes this target, but adding the job does not establish a remote
+CI pass. Recovery and general user copying are outside this target.
 
 See [the memory-admission contract](native-disk-boot-memory.md) and
 [the disk-init runtime contract](disk-init-runtime.md) for supported handoff,
