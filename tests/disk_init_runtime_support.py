@@ -8,6 +8,7 @@ import ext2_vfs_disk_exec_guest_support as disk
 import disk_init_activation_support as activation_owner
 import disk_init_pic_observer as pic_observer
 import disk_init_pmm_observer as pmm_observer
+import disk_init_anon_observer as anon_observer
 ROOT=disk.ROOT
 sys.path.insert(0,str(ROOT/'tools'))
 import build_disk_init_runtime as runtime
@@ -492,7 +493,7 @@ def observe_allocated_user_memory(machine,pmm,*,expected_stack=None,expected_cod
         physical_addresses_predicted_independently=True,claim_retained=True)
 
 
-def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias_retired=False):
+def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias_retired=False,anonymous=None):
     assert type(loader_alias_retired) is bool and (admitted or not loader_alias_retired)
     if admitted:
         assert isinstance(physical_pages,(list,tuple)) and len(physical_pages)==6 and len(set(physical_pages))==6
@@ -508,6 +509,7 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias
         expected[513]=symbols['user_pd']|7;expected[1027]=symbols['copy_pt']|7
         expected[1536]=symbols['user_first']|NX|7;expected[1537]=symbols['user_second']|NX|7
         expected[2047]=0x7ff000|NX|3;expected[2048]=symbols['user_pt']|7
+        if anonymous and anonymous['initialized']:expected[2049]=anonymous['active_table_address']|7
         expected[2560]=physical_pages[1]|5;expected[2562]=physical_pages[0]|NX|7
         for i in range(4):expected[2564+i]=physical_pages[2+i]|NX|7
         if not loader_alias_retired:
@@ -522,6 +524,7 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias
         masks.append(mask)
         assert actual[index]&~mask==value,('page table entry',index,actual[index],value,mask)
     tables={symbols[name]:actual[i*512:(i+1)*512] for i,name in enumerate(names)}
+    if anonymous:tables.update(anonymous['actual_table_words'])
     def translate(address):
         pointer=symbols['pml4'];user=True;write=True;nx=False
         for level,shift in enumerate((39,30,21,12)):
@@ -538,6 +541,8 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias
         user_regions=[('code',CODE,physical_pages[1],False,True),('stack',STACK,physical_pages[0],True,False)]
         user_regions += [('data-'+str(i),DATA+i*4096,physical_pages[2+i],True,False) for i in range(4)]
         user_regions += [('copy',COPY,symbols['user_first'],True,False),('copy-neighbour',COPY+4096,symbols['user_second'],True,False)]
+        if anonymous and anonymous['initialized']:
+            user_regions += [('anonymous-'+str(i),0x40200000+i*4096,pa,True,False) for i,pa in enumerate(anonymous['book_frames']) if pa]
     mappings={}
     for name,va,pa,write,execute in user_regions:
         value=translate(va);assert value==dict(virtual=va,physical=pa,user=True,writable=write,executable=execute)
@@ -601,7 +606,7 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias
         two_unmapped_user_guard_pages=True,copy_alias_installed_after_admission=bool(admitted),sha256=sha(data))
 
 
-def observe_paging(get,symbols,binding,admitted,cpu,*,physical_pages=None,claim_receipt=None,loader_alias_retired=False):
+def observe_paging(get,symbols,binding,admitted,cpu,*,physical_pages=None,claim_receipt=None,loader_alias_retired=False,anonymous_initialized=None,anonymous_expected=None):
     """Compare the actual native publication request, receipt and live CR3."""
     if admitted:
         assert isinstance(physical_pages,(list,tuple)) and len(physical_pages)==6
@@ -621,13 +626,18 @@ def observe_paging(get,symbols,binding,admitted,cpu,*,physical_pages=None,claim_
     diagnostics=struct.unpack('<32Q',get('runtime_state',256))
     assert (diagnostics[30],diagnostics[31])==(int(admitted),0),'native paging invocation and status'
     assert cpu['cr3']==symbols['pml4'],('exact active CR3',cpu['cr3'],symbols['pml4'])
-    mapping=page_tables(get('pml4',24576),symbols,binding,admitted,physical_pages=physical_pages,loader_alias_retired=loader_alias_retired)
+    anonymous=None
+    if 'anon_context' in symbols:
+        if anonymous_initialized is None:anonymous_initialized=loader_alias_retired
+        assert not anonymous_initialized or (admitted and loader_alias_retired)
+        anonymous=anon_observer.observe(get,symbols,anonymous_initialized,expected=anonymous_expected)
+    mapping=page_tables(get('pml4',24576),symbols,binding,admitted,physical_pages=physical_pages,loader_alias_retired=loader_alias_retired,anonymous=anonymous)
     return mapping,dict(request_sha256=sha(actual_request),receipt_sha256=sha(actual_receipt),
         request_words=list(struct.unpack('<40Q',actual_request)),receipt_words=list(struct.unpack('<4Q',actual_receipt)),
         request_bytes_compared=320,receipt_bytes_compared=32,static_header_bytes_compared=64,
         appended_claim_bytes_compared=256,static_user_backing_header_slots_zero=True,
         physical_pages=physical_pages,user_backings_derived_from_independent_claim=True,
-        native_calls=diagnostics[30],native_status=diagnostics[31],
+        native_calls=diagnostics[30],native_status=diagnostics[31],anonymous_memory=anonymous,
         published_entry_words=17 if admitted else 0,publication_suppressed_on_memory_refusal=not admitted,
         original_publication_receipt_retained_after_loader_alias_retirement=loader_alias_retired,
         actual_cr3=cpu['cr3'],expected_cr3=symbols['pml4'],exact_cr3_compared=True)

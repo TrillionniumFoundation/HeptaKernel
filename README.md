@@ -24,7 +24,9 @@ and user-entry owners. Its resident VFS callback has no fixed test-call quota
 or user completion interrupt. The default also runs
 [continuous native PIT service](docs/native-disk-init-timer.md): IRQ0 enters
 native HIA directly from CPL3, uses a dedicated stack, preserves the complete
-integer frame and rearms the timer without a kernel IRQ quota. The historical
+integer frame and rearms the timer without a kernel IRQ quota. A composed HIA
+frame owner now also routes bounded anonymous `mmap` and `munmap` through real
+PMM ownership, page clearing and shadow-table publication. The historical
 [56-object PMM receipt](validation/native-disk-init-pmm-20261212.json) records
 ten PC/Q35 boots across 8, 16, 32, 64 and 96 MiB of RAM. Eight boots initialize
 the allocator and execute 616 syscall/return pairs with 2,912 actual CPL3 IRQs;
@@ -47,7 +49,7 @@ After all five ELF fills, the [native retirement owner](docs/native-disk-init-lo
 clears those five temporary leaves and their shared high aliases, reloads the
 same CR3 and publishes its receipt before stack initialization. The frames'
 supervisor identity mappings remain; this does not establish global W^X or
-free physical pages. The [current retirement receipt](validation/native-disk-init-loader-alias-retire-20261212.json)
+free physical pages. The [historical 58-object retirement receipt](validation/native-disk-init-loader-alias-retire-20261212.json)
 records 40 boots, 1,074 syscalls, 1,068 returns and 216 retained allocations
 across 36 claiming boots, with zero frees. The 28 actual retirement calls
 include 24 successes and four documented caller refusals. Its ten-boot PMM
@@ -72,7 +74,7 @@ integration and its own regressions.
 This remains one process with a fixed ELF layout and resident copy window;
 general process, memory, filesystem, scheduling and Linux ABI completion stay
 open. The [build guide](docs/build.md#build-the-standalone-disk-init-runtime)
-reproduces all eight profiles and explains the verified revision cache.
+reproduces all nine profiles and explains the verified revision cache.
 `make foundation` preserves the original Core allocator-test image.
 
 The default runtime's fixed ELF placement policy and initial stack request are
@@ -122,10 +124,13 @@ publication and `LIDT`/`LTR` are removed. The shared GS descriptor is 32 bytes,
 preserving its SYSCALL prefix and adding IRQ callback/state words. The version-2
 descriptor request is 2,128 bytes with an 80-byte header; vector 32 uses the
 native IRQ target and its own TSS.RSP0 stack. The current composition has
-58 native objects: 32 in the ordinary graph, eight in the boot graph, four
-in a separate PMM graph and fourteen separately bound privileged objects,
-with twenty-four external native call sites and 183 bound runtime inputs. The three ordinary graphs have
-no cross-graph imports and retain their existing gate32/gate24 admission.
+64 native objects: 32 in the ordinary graph, eight in the boot graph, four
+in the PMM graph, two anonymous policy objects, one ownership guard, sixteen
+separately bound privileged objects and one composed VM/frame owner.
+Twenty-five direct native call sites and 216 runtime inputs are bound to both
+ELF encodings. The five ordinary graphs retain their existing gate32/gate24
+admission. The VM caller separately binds exact ordinary signatures and the
+two allowed privileged imports; no unified mixed-profile gate is claimed.
 
 `src/disk_init_stop_report.hepta` now owns the stop-message strings, full-width
 hexadecimal conversion and debug-port output. Assembly retains exception and
@@ -161,9 +166,9 @@ now qualify ownership books and shadow tables for VA
 `[0xc01000, 0x4000000)`. Their separate two-object host campaign passes 962
 native calls and 3,331,983 complete-buffer bytes, including six ordinary
 lifetimes. They do not allocate or zero physical pages, authenticate PMM
-ownership or publish live mappings. Default `mmap`/`mprotect`/`munmap`
-integration remains open; this component checkpoint leaves the current
-58-object default runtime unchanged.
+ownership or publish live mappings. That earlier component checkpoint left
+the 58-object default runtime unchanged. The later integrated `mmap`/`munmap`
+qualification is recorded separately below; default `mprotect` remains open.
 
 
 ### Separate anonymous-ownership reconciliation
@@ -174,9 +179,9 @@ plus the unique anonymous-book owners. Its separate one-object host campaign
 passes 924 native calls, comparing 26,937,155 complete-root bytes with all
 three roots unchanged. Four authored ownership lifetimes retain the initial
 six frames and reject inconsistent metadata/book snapshots. This component
-performs no physical allocation, clearing, mapping or syscall operation;
-default anonymous-memory integration remains open and the qualified 58-object
-runtime is unchanged.
+performs no physical allocation, clearing, mapping or syscall operation.
+The guard's component results remain separate from the later default-runtime
+lifecycle qualification below.
 
 ### Exact VM privileged-call compiler profile
 
@@ -187,8 +192,11 @@ preserves ordinary borrowing and transitive effect checks, and keeps all
 earlier toolchain locks unchanged. Qualification covers source refusals,
 capacity boundaries, exact metadata, old-profile byte identity and native
 argument transport with arithmetic-only terminal doubles. The corrected
-terminal sources are statically bound; hardware execution and default
-anonymous syscalls remain separate open integration work.
+terminal sources are statically bound. The
+[reader repair and input refresh](docs/native-hia-vm-views-zero-readers.md)
+qualifies aligned byte reads, packed metadata fields and complete 4096-byte
+readonly capacities while preserving the compiler's executable bytes.
+Hardware execution is covered by the separate default-runtime campaign below.
 
 ### Native anonymous-memory transaction component
 
@@ -199,7 +207,43 @@ including 175 committed transactions, and compares 24,248,326 complete-root
 bytes. Four ownership lifetimes end with only the six initial frame owners.
 The host link uses explicitly arithmetic-only publication and zero terminals;
 it performs no physical allocation, clearing, live mapping or guest syscall.
-Actual default-runtime integration needs its own execution evidence.
+The default-runtime evidence below is separate from these host calls.
+
+### Default anonymous-memory lifecycle
+
+The [64-object default runtime](docs/native-disk-init-anon-runtime.md) now
+implements anonymous private RW/NX `mmap` and `munmap` in the fixed 64-page
+window `[0x40200000,0x40240000)`. HIA privately stages allocation and ownership,
+clears new pages, constructs the inactive table and publishes it before
+committing official metadata. Unmap retires mappings and reloads the same CR3
+before released frames become available in the official allocator state.
+The original six user frames remain retained.
+
+The [current execution receipt](validation/native-disk-init-anon-runtime-20261212.json)
+binds ELF32 SHA-256
+`a4d5842e5baaffa0f3c6e95159a9ea36eb078611d9536cc71550d5a3c54d7498`,
+1,898,384 bytes, with kernel end `0x3a5000`. Four normal disk-loaded programs
+on PC/Q35 complete 132 syscall/return pairs, including 56 mmap and 42 munmap
+calls. Actual user records verify 808 complete zeroed pages, 808 complete
+pattern writes and 1,126 complete pattern checks. An independent ownership
+model binds 808 allocation/release events and predicts 552 dirty-page reuses;
+these are not individually instrumented allocator-call counts. All four boots
+finish with empty anonymous ownership and exactly the original six PMM owners.
+
+The full current regression set passes 56 boots, 1,514 syscalls and 1,508
+returns. Six process exits intentionally do not return. Forty-eight boots use
+the canonical image; eight statically compiled caller-refusal variants retain
+the same 64 native objects. The ten-boot PMM/IRQ matrix records 3,108 CPL3 IRQs
+and 74 further idle IRQs. A separate Make/cache check reuses the selected
+revision and preserves both images and the report byte for byte.
+
+This remains an exclusive single-BSP implementation with IF clear during VM
+transactions. The resident VFS still accepts only its fixed copy window;
+general usercopy, mprotect, brk, file mappings, address-space replacement,
+process creation, concurrent unmap and SMP remain open. The page-table and
+metadata observations cover final states; they do not independently trace
+every internal allocation or compare private transaction scratch. Full Linux
+acceptance remains **HOLD**.
 
 ## Implemented
 

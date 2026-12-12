@@ -49,7 +49,7 @@ def source_paths():
 def bind_variant(original,linked,physical,case):
     symbols=physical['symbols'];segments=[]
     assert linked['sealed_inputs']['object_sha256']==original['native']['object_sha256']
-    assert linked['sealed_inputs']['objects']==58
+    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])
     assert symbols['loader_alias_retire_count_site']==symbols['elf_pages_guard_return']
     for prefix,delta in [('loader_alias_retire',case['request_delta'])]+([('loader_alias_replay',0)] if case['calls']==2 else []):
         count_site=symbols[prefix+'_count_site'];args_site=symbols[prefix+'_arguments_site']
@@ -69,18 +69,18 @@ def bind_variant(original,linked,physical,case):
             segments.append((address,data))
     if case['calls']==2:
         assert symbols['loader_alias_retire_guard_return']==symbols['loader_alias_replay_count_site']
-        assert symbols['loader_alias_replay_guard_return']==symbols['stack_phase_site']
-    else:assert symbols['loader_alias_retire_guard_return']==symbols['stack_phase_site']
+        assert symbols['loader_alias_replay_guard_return']==symbols['anon_init_count_site']
+    else:assert symbols['loader_alias_retire_guard_return']==symbols['anon_init_count_site']
     for key in ('linked','image'):
         section=support.elf(Path(linked[key]['path']).read_bytes())['sections']['.text']
         for address,wanted in segments:
             at=address-section['address'];assert section['data'][at:at+len(wanted)]==wanted,(key,address)
     standard_calls=support.runtime.call_binding(linked['linked']['path'],linked['image']['path'],symbols)
-    assert len(standard_calls)==24
+    assert len(standard_calls)==len(support.runtime.CALLS)
     stack=support.runtime.stack_binding(linked['linked']['path'],linked['image']['path'],symbols)
     policy=support.runtime.boot_policy_binding(linked['linked']['path'],linked['image']['path'],symbols)
     return dict(test_only_caller_variant=True,standard_caller_binding_claimed=False,
-        same58_native_objects=True,unchanged_native_object_sha256=original['native']['object_sha256'],
+        same_native_objects=True,native_object_count=len(original['native']['object_paths']),unchanged_native_object_sha256=original['native']['object_sha256'],
         retirement_calls_bound=case['calls'],request_pointer_delta=case['request_delta'],
         first_call_after_successful_elf_fill=True,all_calls_before_stack_phase=True,
         repeated_call_uses_identical_valid_arguments=case['calls']==2,
@@ -137,7 +137,7 @@ def observe(output,candidate,fixture,machine,case):
     cpu=machine['cpu']
     mappings,paging=support.observe_paging(get,symbols,candidate['physical_binding'],True,cpu,
         physical_pages=pmm['physical_pages'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']),
-        loader_alias_retired=case['retired'])
+        loader_alias_retired=case['retired'],anonymous_initialized=False)
     retirement=support.observe_loader_alias_retire(get,symbols,cpu,
         calls=case['calls'],status=case['status'],retired=case['retired'])
     reload=support.observe_cr3_reload(get,symbols,True,cpu)
@@ -252,7 +252,7 @@ def main():
             assert identity(candidate['caller_source']['path'])==candidate['caller_source']
         assert len(report['results'])==4 and all(row['status']=='PASS' for row in report['results'])
         report.update(status='PASS',actual_guest_executions=4,actual_native_retirement_calls=6,native_successes=2,
-            native_refusals=4,native_statuses_exercised=[0,6,17],unchanged_native_object_count=58,
+            native_refusals=4,native_statuses_exercised=[0,6,17],unchanged_native_object_count=len(original['native']['object_paths']),
             actual_syscalls=0,completed_returns=0,actual_user_page_allocations=24,actual_page_frees=0,
             initialized_code_data_bytes_compared=81920,opaque_stack_pages=4,
             original_runtime_reverified=True,all_sources_tools_and_images_reread=True,artifact_manifest=artifact_manifest(output))

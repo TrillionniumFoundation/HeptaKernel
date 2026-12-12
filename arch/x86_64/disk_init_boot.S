@@ -343,6 +343,22 @@ loader_alias_retire_call_return:
     testq %rax,%rax
     jne fatal_status
 loader_alias_retire_guard_return:
+anon_init_count_site:
+    incq anon_init_state(%rip)
+anon_init_arguments_site:
+    leaq pmm_work(%rip),%rdi
+    movl $12288,%esi
+    leaq user_memory_work(%rip),%rdx
+    movl $12288,%ecx
+    leaq anon_context(%rip),%r8
+    movl $40960,%r9d
+anon_init_call_site:
+    call native_disk_init_anon_init
+anon_init_call_return:
+    movq %rax,anon_init_state+8(%rip)
+    testq %rax,%rax
+    jne fatal_status
+anon_init_guard_return:
 stack_phase_site:
     PHASE 9
     /* The native stack owner validates all inputs before clearing the whole
@@ -458,14 +474,15 @@ syscall_callback:
     movq %rsp,runtime_state+23*8(%rip)
     incq runtime_state+4*8(%rip)
     PHASE 12
+bridge_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi
     movl $COPY_BASE,%edx
     movl $4096,%ecx
-    leaq frame_bridge_context(%rip),%r8
-    movl $13712,%r9d
+    leaq system_context(%rip),%r8
+    movl $81920,%r9d
 bridge_call_site:
-    call native_vfs_frame_bridge
+    call native_disk_init_vm_frame
 bridge_call_return:
     cmpl $16,%eax
     je process_exit
@@ -628,7 +645,39 @@ runtime_state:
     .ascii "HDKINIT1"
     .quad 1
     .fill 30,8,0
-.balign 16
+.balign 4096
+system_context:
+anon_context:
+    .ascii "HKVMC001"
+    .quad 1,__kernel_start,__kernel_end,pml4,pdpt,kernel_pd,user_pd
+    .quad anon_context,40960,anon_pt_a,anon_pt_b,0x40200000,64,0xc01000,0x4000000
+    .quad pmm_work,12288,user_memory_work,12288,4096,544,4096
+    .fill 9,8,0
+anon_state: .fill 128,1,0
+anon_request: .fill 64,1,0
+anon_map_reply: .fill 32,1,0
+anon_pmm_request: .fill 32,1,0
+anon_pmm_reply: .fill 24,1,0
+    .fill 8,1,0
+anon_publish_request: .fill 128,1,0
+anon_zero_request: .fill 64,1,0
+anon_shadow_reply: .fill 16,1,0
+    .fill 4096-(.-anon_context),1,0
+pmm_metadata: .fill 4096,1,0
+anon_book: .fill 544,1,0
+    .fill 9280-(.-anon_context),1,0
+anon_transition_request: .fill 544,1,0
+    .fill 12288-(.-anon_context),1,0
+anon_stage_metadata: .fill 4096,1,0
+anon_stage_book: .fill 544,1,0
+    .fill 20480-(.-anon_context),1,0
+anon_before_metadata: .fill 4096,1,0
+anon_shadow_request: .fill 5216,1,0
+    .fill 32768-(.-anon_context),1,0
+anon_pt_a: .fill 4096,1,0
+anon_pt_b: .fill 4096,1,0
+anon_context_end:
+pmm_work: .fill 12288,1,0
 paging_request: .quad 3,__kernel_start,__kernel_end,pml4,0,0,0,user_first
 user_memory_work: .fill 12288,1,0
 user_memory_work_end:
@@ -639,7 +688,6 @@ paging_request_end:
 .if paging_request_end-paging_request != 12352
 .error "composite paging and user-memory root must remain 12352 bytes"
 .endif
-.balign 16
 frame_bridge_context:
 bridge_context:
 namespace: .quad 1,5
@@ -656,6 +704,32 @@ saved: .fill 128,1,0
 adapter_request: .fill 16,1,0
 process_state: .fill 32,1,0
 frame_bridge_context_end:
+    .fill 81920-(.-system_context),1,0
+system_context_end:
+.if anon_context_end-anon_context != 40960
+.error "anonymous context must remain 40960 bytes"
+.endif
+.if pmm_metadata-anon_context != 4096
+.error "official metadata must directly precede the live anonymous book"
+.endif
+.if anon_book-pmm_metadata != 4096
+.error "ownership guard root requires contiguous metadata and book"
+.endif
+.if pmm_work-system_context != 40960
+.error "retained original PMM root moved"
+.endif
+.if paging_request-system_context != 53248
+.error "paging header must follow the retained PMM root"
+.endif
+.if user_memory_work-system_context != 53312
+.error "retained initial claim root moved"
+.endif
+.if frame_bridge_context-system_context != 65600
+.error "retained VFS frame context moved"
+.endif
+.if system_context_end-system_context != 81920
+.error "system context must remain 81920 bytes"
+.endif
 .if state-bridge_context != 4512
 .error "resident canonical state offset must remain4512"
 .endif
@@ -683,8 +757,6 @@ tss: .skip 104
 user_first: .skip 4096
 user_second: .skip 4096
 boot_work: .skip 16384
-pmm_work: .skip 12288
-pmm_metadata: .skip 4096
 .balign 16
 .global boot_stack,boot_top,syscall_stack,syscall_top,irq_stack,irq_top
 boot_stack: .skip 262144
@@ -739,6 +811,7 @@ pmm_init_state: .skip 16
 user_memory_claim_state: .skip 16
 loader_alias_retire_state: .skip 16
 loader_alias_retire_receipt: .skip 64
+anon_init_state: .skip 16
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

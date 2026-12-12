@@ -5,7 +5,8 @@ disk. At boot it admits the actual Multiboot handoff, reserves its physical
 resources, initializes a bounded physical-page allocator, claims six pages for
 its stack, code and data, reads a disk snapshot through native HIA VirtIO code, loads
 `/bin/init` from ext2, and enters that program at CPL3. A persistent callback
-routes subsequent system calls through the native resident VFS bridge.
+routes file and fixed-process calls through the native resident VFS bridge
+and bounded anonymous `mmap`/`munmap` calls through a native transaction owner.
 The native IRQ path services the PIT during user execution and rearms it
 continuously, using an IRQ stack separate from the syscall stack.
 
@@ -16,14 +17,14 @@ external test process may inspect those records through QMP, but the runtime
 does not consult the observer or wait for an observer completion token.
 
 This is a bounded single-process x86-64 runtime. It does not provide a
-general Linux process environment, scheduler, dynamic address-space manager,
+general Linux process environment, scheduler, general address-space manager,
 `execve`, process creation or reaping. The sole init process has a native
 exit/exit_group transition that closes its descriptors and enters a permanent
 kernel stop. Whole-Linux acceptance remains **HOLD**.
 
 ## Build and executable identity
 
-The default `make` target selects `disk-init-runtime`. Use the eight locked
+The default `make` target selects `disk-init-runtime`. Use the nine locked
 compiler profiles listed in
 [the build guide](build.md#build-the-standalone-disk-init-runtime). The
 stable executable is `build/disk-init-runtime/kernel-multiboot.elf`; the
@@ -35,12 +36,19 @@ does not start an emulator or generate a user program.
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
 | Multiboot/E820/resource, ELF-layout, user-page, descriptor and user-context publication | 8 | Existing gate24 with eight actual objects; complete closed graph |
 | PMM coordinator, six-page user-memory claim, multi-arena initializer and allocator | 4 | Separate existing gate24 admission; seven ABI records and three external relocations |
-| Privileged syscall, storage, descriptor, CR3, PIC, stop-report, timer/IRQ and loader-alias retirement owners | 14 | Separate profiles and full native-text binding |
+| Anonymous mapping and shadow-table policies | 2 | Separate existing gate24 admission |
+| Anonymous PMM/book ownership reconciliation | 1 | Separate existing gate24 admission; read-only roots |
+| Privileged syscall, storage, descriptor, CR3, PIC, stop-report, timer/IRQ, loader-alias retirement, anonymous publication and page clearing | 16 | Separate profiles and full native-text binding |
+| Composed VM transaction and syscall-frame owner | 1 | Exact VM-view metadata, ordinary-provider signatures, complete text and relocation binding |
 
-The three ordinary graphs have no cross-graph imports. The final build binds
-all 58 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Twenty-four external native call sites resolve to the declared exports.
-The native frame bridge incorporates the original frame adapter locally.
+The five ordinary graphs have no imports between those graphs. The final build
+binds all 64 objects, relocation targets, complete native text and ELF64/ELF32
+load bytes. Twenty-five external native call sites resolve to the declared
+exports. The composed VM caller retains the complete transaction body and
+incorporates the original frame adapter through private function renaming.
+Its ordinary imports resolve to the independently admitted providers, including
+the original VFS frame bridge. Only the two exact privileged imports declared
+by the VM-view profile may resolve to the publication and page-clear owners.
 The original four-object memory graph retains its independent admission; a
 second gate24 admission adds the independent ELF-layout, user-paging,
 descriptor and user-context owners without changing any memory object. The
@@ -59,12 +67,15 @@ revalidates the selected immutable revision before reuse. A changed input or
 compiler request creates a new revision; unsuccessful attempts retain their
 evidence and do not replace the selected revision.
 
-The current [retirement receipt](../validation/native-disk-init-loader-alias-retire-20261212.json)
+The historical [58-object retirement receipt](../validation/native-disk-init-loader-alias-retire-20261212.json)
 binds 183 runtime inputs and ELF32 SHA-256
 `75c36e640d818b3e6bba69722a62fc794dd783e22cbc4c885de09dcc4fb5155d`:
 1,558,768 bytes, with the linked image ending at `0x358000`. The Make/cache
 upgrade preserves 2,059 previous-revision files and reproduces both ELF
 encodings byte for byte. Its repeat creates no new revision or QEMU boot.
+The later [anonymous-runtime contract](native-disk-init-anon-runtime.md)
+records the 64-object image and its separate execution qualification. Results
+for the older image are not counted as tests of the anonymous-memory path.
 
 ## Loader handoff and lifetime ownership
 
@@ -86,6 +97,7 @@ See [the memory-admission contract](native-disk-boot-memory.md).
 | Driver context and boundary pages | `[0x4ff000, 0x501000)` |
 | Disk snapshot and boundary pages | `[0x7ff000, 0xc01000)` |
 | Allocated user stack, code and data backings | Six independent admitted 4 KiB PMM pages inside `[0xc01000, 0x4000000)`, retained for the boot |
+| Bounded anonymous user pages | Up to 64 additional PMM pages in the same admitted pool; privately staged allocation and release, with separate ownership reconciliation |
 
 After memory admission, the [native PMM owner](native-disk-init-pmm.md)
 constructs its allocator metadata and final receipt from the original
@@ -123,6 +135,23 @@ become absent. All six physical allocations, user PTEs and supervisor identity
 aliases remain. The operation provides neither frame reclamation nor global
 W^X. Its two 32-bit stores per word require exclusion of all alias users,
 including NMI/reentrant users, throughout retirement and reload.
+
+After loader-alias retirement, the anonymous initializer attaches an empty
+shadow table to user PDE 1. Two resident 4 KiB tables alternate for the
+64-page user window `[0x40200000,0x40240000)`. An 81,920-byte composite context
+contains the 40,960-byte VM context, immutable original pool and claim roots,
+the paging header and the retained VFS/frame context. Its children have exact
+offset and containment checks; unrelated resident roots remain disjoint.
+
+The native VM route captures the original integer frame, normalizes the syscall
+number to 32 bits and maps arguments in `rdi/rsi/rdx/r10/r8/r9` order. It admits
+only anonymous private RW mappings with zero hint and offset. New pages are
+cleared before publication. Unmapping removes the live entries and reloads the
+same CR3 before the official allocator state exposes the released frames for
+reuse. All six initial owners remain retained. This exclusive single-BSP
+transaction does not provide concurrent unmap, SMP shootdown, general VMAs,
+fault handling, file mappings or process-exit address-space reclamation.
+Mapped anonymous pages also do not extend the resident VFS copy window.
 
 The low-memory root has an explicit trusted-loader precondition: the supplied
 metadata must be readable, stable and disjoint from the bootstrap image.
@@ -169,15 +198,16 @@ exclusions. That checkpoint performs no guest allocation/free operation or
 physical-frame access through the allocator. The later
 [single-stack checkpoint](native-disk-init-stack-claim.md#executed-evidence)
 has its own historical 57-object image. The current runtime claims six
-initial user pages; original PMM work remains immutable while official
-metadata records six occupied pages. Every claim remains held after later
+initial user pages; original PMM work remains immutable while the initial
+official metadata records those six occupied pages. Anonymous transactions
+can subsequently add and release their own page owners. Every initial claim remains held after later
 startup refusal or process exit, with no release or allocator reset. The
 [historical six-page evidence](native-disk-init-user-memory-claim.md#executed-evidence)
 records ten PMM boots with 48 actual page allocations, two early memory
 refusals, 616 syscall/return pairs, 3,072 CPL3 IRQs and 76 further idle IRQs.
 Ordinary, process, stop-path and CR3-refusal regressions bring the checkpoint
 to 36 executions and 192 held pages across 32 claiming boots, with zero frees.
-The current [retirement checkpoint](native-disk-init-loader-alias-retire.md#executed-evidence)
+The historical [retirement checkpoint](native-disk-init-loader-alias-retire.md#executed-evidence)
 separately records 40 boots, 1,074 syscalls, 1,068 returns and 216 allocations
 across 36 claiming boots, with zero frees. Its 28 retirement calls contain
 24 successes and four refusals; fourteen boots stop before that call.
@@ -185,6 +215,17 @@ The PMM matrix observes 2,949 CPL3 IRQs, including 74 resumed idle IRQs while
 retired aliases stay absent and all six frame owners remain intact. See the
 [complete PMM contract](native-disk-init-pmm.md) for root layouts, host evidence
 and the remaining memory-management boundary.
+
+The current [anonymous-memory receipt](../validation/native-disk-init-anon-runtime-20261212.json)
+records 56 boots, 1,514 syscall captures and 1,508 returns across its lifecycle
+and regression campaigns. Four anonymous-lifecycle boots complete 132 calls,
+check 808 whole pages for zero contents and end with exactly the initial six
+owners. The independent model reconciles 808 allocation and release events;
+the actual user programs also verify 1,126 whole-page pattern reads. The
+ten-boot PMM matrix for this image retains 48 initial allocations across eight
+successful admissions, observes 3,108 CPL3 IRQs and 74 additional idle IRQs,
+and has two expected early memory-admission refusals. General memory ownership
+and reclamation remain outside this bounded anonymous window.
 
 ## Native descriptor construction and activation
 

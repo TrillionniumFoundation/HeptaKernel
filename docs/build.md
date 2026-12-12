@@ -136,10 +136,12 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 58 native objects: the unchanged-capacity
+The current composition binds 64 native objects: the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object
-PMM graph under gate24, and fourteen separately bound privileged objects.
-Twenty-four external native call sites
+PMM graph, two anonymous-policy objects, one ownership guard, sixteen
+separately bound privileged objects and one composed VM/frame owner.
+The five ordinary graphs retain their existing gate32/gate24 admission.
+Twenty-five external native call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
 [IDTR/TR activation owners](native-disk-init-activation.md) reuse their
@@ -156,10 +158,16 @@ RW+NX loader aliases. The unchanged native stack and ELF owners initialize
 all six frames. The [native loader-alias retirement owner](native-disk-init-loader-alias-retire.md)
 clears the five temporary low/high aliases after successful ELF fills and
 reloads the same CR3 before stack initialization. The six frame owners and
-supervisor identity aliases remain. This adds no compiler profile and has
-no imports across the three ordinary graphs.
+supervisor identity aliases remain. The separate anonymous-memory owner then
+attaches an empty shadow page table before stack initialization. Its native
+frame route handles bounded `mmap` and `munmap` transactions, including
+allocation, clearing before publication and release after TLB retirement.
+The original 58 native objects remain unchanged. The VM caller uses the
+separately locked exact privileged-import profile; the build binds its
+complete native text, metadata and imports without claiming a unified
+mixed-profile gate. See [the anonymous-runtime contract](native-disk-init-anon-runtime.md).
 
-This target needs eight locked compiler profiles. After the Core and
+This target needs nine locked compiler profiles. After the Core and
 kernel bootstraps above, reproduce the remaining profiles with the same two
 pinned source checkouts:
 
@@ -188,6 +196,14 @@ python3 -B tools/bootstrap_hia_irq_user.py \
   --root .toolchain/hepta-kernel \
   --base-compiler-dir .toolchain/kernel-compiler \
   --output .toolchain/irq-user-compiler
+python3 -B tools/bootstrap_hia_vm_views.py \
+  --root .toolchain/hepta \
+  --kernel-compiler-dir .toolchain/kernel-compiler \
+  --views-compiler-dir .toolchain/link-views-compiler \
+  --subviews-compiler-dir .toolchain/link-subviews-compiler \
+  --disjoint-compiler-dir .toolchain/link-disjoint-compiler \
+  --core-compiler .toolchain/compiler/native-compiler \
+  --output .toolchain/vm-views-compiler
 ```
 
 Each compiler bootstrap requires a fresh output directory. Existing validated
@@ -203,7 +219,8 @@ make disk-init-runtime \
   HEPTA_LINK_DISJOINT_COMPILER_DIR="$PWD/.toolchain/link-disjoint-compiler" \
   HEPTA_SYSCALL_CAPTURE_COMPILER_DIR="$PWD/.toolchain/syscall-capture-compiler" \
   HEPTA_USER_FRAME_COMPILER_DIR="$PWD/.toolchain/user-frame-compiler" \
-  HEPTA_IRQ_USER_COMPILER_DIR="$PWD/.toolchain/irq-user-compiler"
+  HEPTA_IRQ_USER_COMPILER_DIR="$PWD/.toolchain/irq-user-compiler" \
+  HEPTA_VM_VIEWS_COMPILER_DIR="$PWD/.toolchain/vm-views-compiler"
 ```
 
 | Stable output path | Purpose |
@@ -220,8 +237,9 @@ compiler arguments selects a new revision. The report and both images share
 one atomically updated `current` selector. `DISK_INIT_RUNTIME_OUTPUT` selects
 another cache root, which must be empty or already managed by this wrapper.
 
-The direct builder, `tools/build_disk_init_runtime.py`, takes the same eight
-compiler selections, including `--irq-compiler-dir`, and `--output` for a
+The direct builder, `tools/build_disk_init_runtime.py`, takes the same nine
+compiler selections, including `--irq-compiler-dir` and
+`--vm-views-compiler-dir`, and `--output` for a
 fresh single-build directory. Its
 `--verify-only REPORT` operation reads back an existing build without QEMU and
 accepts the stable report link above.
@@ -311,7 +329,7 @@ observes actual PIC/PIT IRQ0 service during disk-loaded user workloads and
 SYSCALLs. It stops, resumes and stops each guest externally to verify timer
 progress after the user's workload has finished, without a kernel call or IRQ
 quota. `DISK_INIT_TIMER_TEST_OUTPUT` selects a fresh evidence directory,
-defaulting to `build/disk-init-timer`. It uses the eight compiler selections
+defaulting to `build/disk-init-timer`. It uses the nine compiler selections
 and QEMU arguments above. For an already verified runtime:
 
 ```sh
@@ -342,7 +360,7 @@ addresses and compares separate frame dumps after native initialization.
 
 `DISK_INIT_PMM_TEST_OUTPUT` and `DISK_INIT_PMM_RUNTIME_TEST_OUTPUT` select fresh
 directories, defaulting to `build/disk-init-pmm-host` and
-`build/disk-init-pmm-runtime`. Both targets use the same eight compiler
+`build/disk-init-pmm-runtime`. Both targets use the same nine compiler
 selections above; the guest target also uses `QEMU` and `QEMU_BINARY`. With an
 already verified image:
 
@@ -367,14 +385,14 @@ reproduction commands for its 57-object image. Its executed evidence
 includes 281 native claim calls, 3,586 native paging calls and 36 guest
 executions; 32 boots retain 192 allocated pages with zero frees.
 
-The current [58-object retirement qualification](native-disk-init-loader-alias-retire.md#executed-evidence)
+The historical [58-object retirement qualification](native-disk-init-loader-alias-retire.md#executed-evidence)
 records 40 boots, 1,074 syscalls, 1,068 returns, 216 retained allocations and
 zero frees. Its 28 retirement calls comprise 24 successes and four documented
 caller refusals. The default Make upgrade preserves 2,059 prior-revision
 files, binds 183 runtime inputs and produces both ELF encodings byte-identical
 to the direct build. Repeat verification selects the same revision without
-a new build or QEMU boot. The allocator remains a bounded discovered subset
-with one boot-lifetime six-page consumer.
+a new build or QEMU boot. At that historical checkpoint the allocator had
+one boot-lifetime six-page consumer.
 
 `make test-disk-init-loader-alias-retire-reference` runs the independent pure
 model; `make test-disk-init-loader-alias-retire-refusal` runs four PC/Q35 static
@@ -384,6 +402,44 @@ caller variants against unchanged native objects. Set
 target also uses `QEMU` and `QEMU_BINARY`. The reference's 3,273 modeled calls
 are not native executions. See the [retirement contract](native-disk-init-loader-alias-retire.md)
 for direct commands, scalar caller preconditions and local-only evidence.
+
+### Qualify the current anonymous-memory lifecycle
+
+With the nine compiler selections above, the current Make targets separate
+ordinary-array reader qualification, host transactions and actual guest
+execution:
+
+```sh
+make test-native-disk-init-anon-zero-readers
+make test-native-disk-init-anon-coordinator
+make test-disk-init-anon-runtime
+```
+
+Supply the compiler variables from the build command when they are outside
+the default `.toolchain` paths. The guest target also needs the qualified
+`QEMU` launcher and `QEMU_BINARY`. Output directories must be fresh:
+
+| Variable | Default directory |
+| --- | --- |
+| `DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT` | `build/disk-init-anon-zero-readers` |
+| `DISK_INIT_ANON_COORDINATOR_TEST_OUTPUT` | `build/disk-init-anon-coordinator-host` |
+| `DISK_INIT_ANON_RUNTIME_TEST_OUTPUT` | `build/disk-init-anon-runtime-guest` |
+
+The reader target executes only exact byte/word helper bodies on ordinary
+host-owned arrays. The coordinator host target uses the real ordinary HIA
+providers and explicit arithmetic-only privileged-terminal doubles. The guest
+target uses normal ext2 `/bin/init` inputs and observes their actual syscall
+returns, complete page checks and final public ownership state.
+
+The [current 64-object receipt](../validation/native-disk-init-anon-runtime-20261212.json)
+records four anonymous-lifecycle boots and 52 additional regression boots,
+1,514 syscall captures and 1,508 returns. Eight of those regression boots use
+statically compiled caller variants with the same 64 native objects. The
+Make/cache test revalidates the selected revision without a rebuild and keeps
+both executable images and the report byte-identical. See
+[the complete anonymous-runtime contract](native-disk-init-anon-runtime.md)
+for the fixed 64-page RW/NX scope, source binding, execution results and limits.
+Whole-Linux acceptance remains **HOLD**.
 
 See [the memory-admission contract](native-disk-boot-memory.md) and
 [the disk-init runtime contract](disk-init-runtime.md) for supported handoff,

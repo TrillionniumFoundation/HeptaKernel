@@ -8,20 +8,20 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
-import disk_init_memory_build_support as native
+import disk_init_vm_runtime_build_support as native
 from test_x86_virtio_blk_legacy import artifact_manifest,command,executable
 BOOT=ROOT/'arch/x86_64/disk_init_boot.S'
 LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
-COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir')
-CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','pmm','user_memory_claim','paging','paging_reload','loader_alias_retire','pic_mask','stop_report','snapshot','load','layout','parser','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
+COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir')
+CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','pmm','user_memory_claim','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','load','layout','parser','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
 def source_paths():return sorted(set(native.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tests/test_x86_virtio_blk_legacy.py'})
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'mutable'),
- ('startup',88,'mutable'),('frame_bridge_context',13712,'mutable'),('pml4',24576,'page-tables'),
+ ('startup',88,'mutable'),('system_context',81920,'system-context'),('pml4',24576,'page-tables'),
  ('idt',4200,'descriptor-table'),
  ('user_first',8192,'copy-window'),('boot_work',16384,'boot-work'),
  ('boot_stack',262144,'stack'),('fault_stack',16384,'stack'),
@@ -33,12 +33,23 @@ ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'
  ('descriptor_request',2128,'readonly'),('descriptor_state',16,'mutable'),('elf_pages_state',16,'mutable'),
  ('gdt_ptr',10,'readonly'),('idt_ptr',10,'readonly'),('activation_state',32,'mutable'),
  ('user_context_request',80,'readonly'),('user_context_state',16,'mutable'),
- ('paging_request',12352,'paging-and-user-memory-claim'),('paging_receipt',32,'mutable'),('paging_reload_state',16,'mutable'),
+ ('paging_receipt',32,'mutable'),('paging_reload_state',16,'mutable'),
  ('pic_mask_state',16,'mutable'),('stop_report_state',16,'mutable'),
  ('irq_state',256,'mutable'),('timer_start_state',16,'mutable'),
- ('pmm_work',12288,'pmm-work'),('pmm_metadata',4096,'pmm-metadata'),('pmm_init_state',16,'mutable'),
+ ('pmm_init_state',16,'mutable'),('anon_init_state',16,'mutable'),
  ('user_memory_claim_state',16,'mutable'),('loader_alias_retire_state',16,'mutable'),
  ('loader_alias_retire_receipt',64,'mutable'))
+
+SYSTEM_REGIONS=(('anon_context',0,40960),('pmm_work',40960,12288),
+ ('paging_request',53248,64),('user_memory_work',53312,12288),
+ ('frame_bridge_context',65600,13712))
+ANON_REGIONS=(('anon_state',256,128),('anon_request',384,64),
+ ('anon_map_reply',448,32),('anon_pmm_request',480,32),('anon_pmm_reply',512,24),
+ ('anon_publish_request',544,128),('anon_zero_request',672,64),('anon_shadow_reply',736,16),
+ ('pmm_metadata',4096,4096),('anon_book',8192,544),('anon_transition_request',9280,544),
+ ('anon_stage_metadata',12288,4096),('anon_stage_book',16384,544),
+ ('anon_before_metadata',20480,4096),('anon_shadow_request',24576,5216),
+ ('anon_pt_a',32768,4096),('anon_pt_b',36864,4096))
 
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
@@ -56,7 +67,7 @@ def physical_binding(path):
     for root in roots:
         owners=[s for s in loads if s['physical']<=root['start'] and root['end']<=s['physical']+s['memory_bytes']]
         assert len(owners)==1 and owners[0]['flags']==(5 if root['kind']=='readonly' else 6),(root,owners)
-    for n in ('pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt','idt','user_first','user_second','boot_work','pmm_work','pmm_metadata'):
+    for n in ('pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt','idt','user_first','user_second','boot_work','pmm_work','pmm_metadata','system_context','anon_context','anon_pt_a','anon_pt_b'):
         assert symbols[n]%4096==0,n
     assert symbols['initial_frame']%16==0
     assert symbols['saved']%16==0 and symbols['gs_descriptor']%16==0
@@ -93,10 +104,32 @@ def physical_binding(path):
     assert symbols['adapter_request']==symbols['frame_bridge_context']+13664
     assert symbols['process_state']==symbols['frame_bridge_context']+13680
     assert symbols['frame_bridge_context_end']==symbols['frame_bridge_context']+13712
+    assert symbols['system_context_end']==symbols['system_context']+81920
+    assert symbols['anon_context_end']==symbols['anon_context']+40960
+    system_children=[]
+    for name,offset,size in SYSTEM_REGIONS:
+        assert symbols[name]==symbols['system_context']+offset
+        system_children.append(dict(name=name,offset=offset,bytes=size,address=symbols[name]))
+    assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(system_children,system_children[1:]))
+    anon_children=[]
+    for name,offset,size in ANON_REGIONS:
+        assert symbols[name]==symbols['anon_context']+offset
+        anon_children.append(dict(name=name,offset=offset,bytes=size,address=symbols[name]))
+    assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(anon_children,anon_children[1:]))
     assert '.user' not in image['sections']
     return dict(symbols=symbols,ownership_reservations=ranges,resident_roots=roots,
       allocated_load_segments=[{k:v for k,v in s.items() if k!='data'} for s in loads],
       all_resource_intervals_disjoint=True,all_resident_roots_disjoint=True,
+      composite_system_context=dict(address=symbols['system_context'],bytes=81920,
+        children=system_children,anonymous_children=anon_children,
+        children_contained_and_pairwise_disjoint=True,
+        intentional_parent_child_aliases_only=True),
+      native_anon_init_views=[dict(name='pool',address=symbols['pmm_work'],bytes=12288,readonly=True),
+        dict(name='claim',address=symbols['user_memory_work'],bytes=12288,readonly=True),
+        dict(name='context',address=symbols['anon_context'],bytes=40960)],
+      native_vm_frame_views=[dict(name='raw',address_source='captured_frame',bytes=160),
+        dict(name='user',address=0x600000,bytes=4096),
+        dict(name='context',address=symbols['system_context'],bytes=81920)],
       native_boot_views=[dict(name='lowmem',address=0,bytes=1048576),dict(name='extra',address=end,bytes=0x3ff000-end),dict(name='work',address=symbols['boot_work'],bytes=16384)],
       native_pmm_views=[dict(name='boot_work',address=symbols['boot_work'],bytes=16384,readonly=True),
         dict(name='work',address=symbols['pmm_work'],bytes=12288),dict(name='metadata',address=symbols['pmm_metadata'],bytes=4096)],
@@ -473,7 +506,8 @@ def loader_alias_retire_binding(linked,boot,symbols):
     guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['loader_alias_retire_state']+8-(returned+7))+
            b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
     phase_site=symbols['stack_phase_site']
-    assert returned+len(guard)==symbols['loader_alias_retire_guard_return']==phase_site
+    assert returned+len(guard)==symbols['loader_alias_retire_guard_return']==symbols['anon_init_count_site']
+    assert symbols['anon_init_guard_return']==phase_site
     phase=(b'\x48\xc7\x05'+struct.pack('<i',symbols['runtime_state']+16-(phase_site+11))+
            struct.pack('<I',9))
     assert phase_site+len(phase)==symbols['stack_count_site']
@@ -491,6 +525,58 @@ def loader_alias_retire_binding(linked,boot,symbols):
                 local_same_cr3_reload_owned_by_hia=True,user_mappings_preserved=True,
                 all_six_allocated_frames_retained=True,physical_frames_released=False,
                 smp_or_concurrent_retirement_claimed=False)
+
+
+def anonymous_binding(linked,boot,symbols):
+    """Bind initial resident bytes, post-retirement init and frame-view transport."""
+    header=[int.from_bytes(b'HKVMC001','little'),1,symbols['__kernel_start'],symbols['__kernel_end'],
+        symbols['pml4'],symbols['pdpt'],symbols['kernel_pd'],symbols['user_pd'],
+        symbols['anon_context'],40960,symbols['anon_pt_a'],symbols['anon_pt_b'],
+        0x40200000,64,0xc01000,0x4000000,symbols['pmm_work'],12288,
+        symbols['user_memory_work'],12288,4096,544,4096]+[0]*9
+    assert len(header)==32
+    expected=bytearray(81920);expected[:256]=struct.pack('<32Q',*header)
+    expected[53248:53312]=struct.pack('<8Q',3,symbols['__kernel_start'],symbols['__kernel_end'],
+        symbols['pml4'],0,0,0,symbols['user_first'])
+    namespace=struct.pack('<2Q',1,5)+b'alpha'+bytes(27)+struct.pack('<2Q',2,4)+b'beta'+bytes(28)
+    assert len(namespace)==96;expected[65600:65696]=namespace
+    count_site=symbols['anon_init_count_site']
+    assert count_site==symbols['loader_alias_retire_guard_return']
+    count=b'\x48\xff\x05'+struct.pack('<i',symbols['anon_init_state']-(count_site+7))
+    argument_site=symbols['anon_init_arguments_site'];assert argument_site==count_site+len(count)
+    arguments=bytearray()
+    for opcode,target,length in ((b'\x48\x8d\x3d','pmm_work',b'\xbe'+struct.pack('<I',12288)),
+            (b'\x48\x8d\x15','user_memory_work',b'\xb9'+struct.pack('<I',12288)),
+            (b'\x4c\x8d\x05','anon_context',b'\x41\xb9'+struct.pack('<I',40960))):
+        arguments.extend(opcode+struct.pack('<i',symbols[target]-(argument_site+len(arguments)+7)))
+        arguments.extend(length)
+    assert argument_site+len(arguments)==symbols['anon_init_call_site']
+    returned=symbols['anon_init_call_return']
+    guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['anon_init_state']+8-(returned+7))+
+        b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
+    assert returned+len(guard)==symbols['anon_init_guard_return']==symbols['stack_phase_site']
+    bridge_site=symbols['bridge_arguments_site']
+    bridge=(b'\x48\x8b\x3d'+struct.pack('<i',symbols['captured_frame']-(bridge_site+7))+
+        b'\xbe'+struct.pack('<I',160)+b'\xba'+struct.pack('<I',0x600000)+b'\xb9'+struct.pack('<I',4096))
+    bridge+=b'\x4c\x8d\x05'+struct.pack('<i',symbols['system_context']-(bridge_site+len(bridge)+7))
+    bridge+=b'\x41\xb9'+struct.pack('<I',81920)
+    assert bridge_site+len(bridge)==symbols['bridge_call_site']
+    checked=[]
+    for path in (linked,boot):
+        parsed=elf(Path(path).read_bytes())
+        assert native.disk.block.section_bytes_at(parsed,symbols['system_context'],81920)==expected
+        for address,wanted in ((count_site,count),(argument_site,arguments),(returned,guard),(bridge_site,bridge)):
+            assert native.disk.block.section_bytes_at(parsed,address,len(wanted))==wanted
+        checked.append(identity(path))
+    return dict(initial_header_words=header,initial_complete_context_sha256=sha(expected),
+        initial_complete_context_bytes=81920,initial_mutable_state_zero=True,
+        initializer_export=native.EXPORTS['anon_init'],frame_export=native.EXPORTS['bridge'],
+        after_native_loader_alias_retirement=True,before_stack_and_user_entry=True,
+        initializer_failure_is_terminal=True,assembly_vm_policy_operations=0,
+        frame_root_bytes=[160,4096,81920],initializer_root_bytes=[12288,12288,40960],
+        all_call_arguments_and_initial_bytes_bound=True,images=checked,
+        exclusive_bsp_required=True,other_pde1_writers_excluded=True,
+        ordinary_vfs_provider_retained=True,full_linux_acceptance='HOLD')
 
 
 def timer_binding(linked,boot,symbols):
@@ -589,6 +675,7 @@ def verify_runtime(report_or_path):
     assert pmm_binding(linked,image,report['physical_binding']['symbols'])==report['native_pmm_binding']
     assert user_memory_claim_binding(linked,image,report['physical_binding']['symbols'])==report['native_user_memory_claim_binding']
     assert loader_alias_retire_binding(linked,image,report['physical_binding']['symbols'])==report['native_loader_alias_retire_binding']
+    assert anonymous_binding(linked,image,report['physical_binding']['symbols'])==report['native_anonymous_binding']
     if 'artifact_manifest' in report:
         manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
         assert sha(raw)==report['artifact_manifest']['sha256']
@@ -604,7 +691,7 @@ def build(output,args):
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
-      closed_ordinary_graphs=[32,8,4],unified_mixed_profile_gate_claimed=False,
+      closed_ordinary_graphs=[32,8,4,2,1],unified_mixed_profile_gate_claimed=False,
       fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
       descriptor_table_construction_owned_by_hia=True,descriptor_activation_in_assembly=False,
       descriptor_activation_owned_by_hia=True,user_context_owned_by_hia=True,
@@ -618,11 +705,15 @@ def build(output,args):
       stack_page_initialization_owned_by_hia=True,stack_page_initialization_in_assembly=False,
       timer_irq_owned_by_hia=True,timer_setup_and_eoi_in_assembly=False,
       pmm_initialization_owned_by_hia=True,runtime_objects_allocated_from_pmm=True,
-      pmm_consumers=['initial-user-stack','initial-user-code','initial-user-data0','initial-user-data1','initial-user-data2','initial-user-data3'],pmm_claimed_pages=6,pmm_runtime_reclamation=False,
+      pmm_consumers=['initial-user-stack','initial-user-code','initial-user-data0','initial-user-data1','initial-user-data2','initial-user-data3','bounded-anonymous-book'],pmm_claimed_pages=6,pmm_runtime_reclamation=True,
       user_memory_claim_owned_by_hia=True,static_user_stack_backing=False,static_user_code_or_data_backings=False,
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=58,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=64,
+      anonymous_transactions_owned_by_hia=True,anonymous_syscall_numbers=[9,11],
+      anonymous_virtual_window=[0x40200000,0x40240000],anonymous_slots=64,
+      anonymous_compiler_profile='hepta.hia.program.vmviews.v1',
+      anonymous_zero_before_publication=True,anonymous_release_after_tlb_retirement=True,
       pending_device_resources_retained_forever_on_fail_stop=True,
       preconditions=['trusted readable low Multiboot info/map metadata, disjoint from bootstrap PT_LOAD; native E820 admits separate extra metadata window before reading it',
         'bootloader has loaded the complete ELF image and established exclusive ownership of its PT_LOAD extent',
@@ -655,7 +746,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==58 and len(calls)==24
+        assert len(built['object_paths'])==64 and len(calls)==25
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
                       native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
@@ -667,6 +758,7 @@ def build(output,args):
                       native_pmm_binding=pmm_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_user_memory_claim_binding=user_memory_claim_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_loader_alias_retire_binding=loader_alias_retire_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_anonymous_binding=anonymous_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())
         verify_runtime(report)
         report.update(status='BUILT',all_sources_and_tools_reread=True,artifact_manifest=artifact_manifest(output))
@@ -687,7 +779,7 @@ def main():
         print(json.dumps(dict(status='VERIFIED',runtime_qualified=False,image=report['executable']['image'])))
         return
     if not args.output or any(getattr(args,n.replace('-','_')) is None for n in COMPILERS):
-        parser.error('building requires --output and all eight compiler arguments; existing reports use --verify-only')
+        parser.error('building requires --output and all nine compiler arguments; existing reports use --verify-only')
     for name,value in vars(args).items():
         if isinstance(value,Path):setattr(args,name,value.resolve())
     report=build(args.output,args)

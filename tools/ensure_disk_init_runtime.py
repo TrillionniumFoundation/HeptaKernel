@@ -34,6 +34,7 @@ COMPILER_ARGUMENTS = (
     "capture_compiler_dir",
     "user_frame_compiler_dir",
     "irq_compiler_dir",
+    "vm_views_compiler_dir",
 )
 
 
