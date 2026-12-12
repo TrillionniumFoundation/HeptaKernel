@@ -357,8 +357,32 @@ boots pass 118 captures and 116 returns, including 54 pathname queries and
 regressions add 22 fresh boots, giving 26 boots and 716 captures/708 returns
 on this exact image. The [runtime receipt](validation/native-disk-init-path-stat-20261212.json)
 separates these executions and their observation limits. General path
-traversal, symbolic links, newfstatat/statx, original ext2 metadata and
+traversal, symbolic links, runtime newfstatat/statx, original ext2 metadata and
 arbitrary user-memory transport remain unqualified. Full Linux remains **HOLD**.
+
+### Standalone newfstatat metadata
+
+The [ordinary newfstatat component](docs/native-vfs-newfstatat.md) accepts
+saved syscall-262 requests over the existing 224/4096/9024-byte views. It
+supports bounded named lookup and `AT_EMPTY_PATH` queries through an existing
+resident regular-file FD. Normal requests accept all 32 combinations of the
+documented flags; an empty pathname with a nonnegative FD follows the pinned
+Linux fast path and skips the normal flags mask. The complete 144-byte output
+uses the retained fstat policy without changing descriptors or graph state.
+
+The [standalone receipt](validation/native-vfs-newfstatat-20261212.json) records
+10,640 actual ordinary native calls: 5,722 publications and 4,918 refusals
+preserving all roots. It compares 141,953,250 complete-root bytes and
+2,042,880 canary bytes. Successful calls comprise 4,536 empty-FD queries and
+1,186 named queries. Complete observed roots are retained in a deduplicated
+trace; pure preflight, same-oracle replay and record-consistency review add
+zero native executions. The unchanged compiler admits one object, one ABI
+record and zero external call relocations.
+
+This component does not attach syscall 262 to the default kernel. Its 223
+runtime build inputs, 64 native objects and current image remain unchanged.
+General directory/symlink traversal, arbitrary user buffers and complete
+Linux behavior remain open; full acceptance remains **HOLD**.
 
 ## Implemented
 

@@ -27,6 +27,7 @@ DISK_INIT_MPROTECT_RUNTIME_TEST_OUTPUT ?= build/disk-init-mprotect-runtime-guest
 DISK_INIT_MPROTECT_FAULT_TEST_OUTPUT ?= build/disk-init-mprotect-faults
 DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT ?= build/disk-init-usercopy-plan-host
 VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
+VFS_NEWFSTATAT_TEST_OUTPUT ?= build/vfs-newfstatat-host
 DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-path-stat-runtime-guest
 DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT ?= build/disk-init-anon-zero-readers
 
@@ -79,6 +80,13 @@ test-native-vfs-path-stat:
 	  --core-compiler "$(HEPTA_COMPILER)" \
 	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
 	  --output "$(VFS_PATH_STAT_TEST_OUTPUT)"
+
+.PHONY: test-native-vfs-newfstatat
+test-native-vfs-newfstatat:
+	$(PYTHON) -B tests/test_x86_vfs_newfstatat.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --output "$(VFS_NEWFSTATAT_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-path-stat-runtime
 test-disk-init-path-stat-runtime: disk-init-runtime

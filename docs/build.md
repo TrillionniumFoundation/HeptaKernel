@@ -517,6 +517,34 @@ The [runtime contract](native-disk-init-path-stat.md) states the fixed
 160/4096/13712 frame roots, complete stat records and final-state observation
 limits. No whole-Linux gate is promoted.
 
+### Standalone newfstatat metadata
+
+`make test-native-vfs-newfstatat` builds the separate ordinary syscall-262
+component and executes its complete-root host campaign. Supply
+`HEPTA_COMPILER` and `HEPTA_LINK_VIEWS_COMPILER_DIR` for nondefault compiler
+locations. `VFS_NEWFSTATAT_TEST_OUTPUT` selects a fresh output directory,
+defaulting to `build/vfs-newfstatat-host`. The target has no default-runtime
+or guest dependency and changes no compiler profile or lock.
+
+The [FINAL receipt](../validation/native-vfs-newfstatat-20261212.json) binds
+52 build inputs and 88 host inputs. Two empty-PATH compiles produce the same
+one-object, one-record, zero-relocation ordinary component. The actual host
+campaign passes 10,640 calls, including 5,722 publications and 4,918 refusals,
+with 141,953,250 complete-root bytes and 2,042,880 canary bytes compared. The
+823,968 stat-output bytes are a subset of the root comparison. Complete
+observed roots and all call records remain reconstructible from the compact
+evidence; pure preflight and same-oracle replay add zero native calls.
+
+The [contract](native-vfs-newfstatat.md) documents the exact saved-register
+positions, 224/4096/9024-byte views, 32 normal flags combinations, empty-FD
+flags bypass and error ordering derived from the pinned Linux source. The
+first authoring attempt failed the unchanged compiler before ELF emission;
+renaming new function-local SSA values produced the qualified r2 build.
+No syscall-262 guest or default-runtime attachment is qualified here. The
+existing 223 runtime inputs and 64-object image remain unchanged, and full
+Linux acceptance stays **HOLD**. Adding the target to CI does not claim a
+completed remote CI run.
+
 ### Other component campaigns
 
 After both bootstraps above, default Make paths locate their compilers. Set
