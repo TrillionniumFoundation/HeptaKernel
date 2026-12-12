@@ -309,6 +309,24 @@ keeps these measured results separate from modeled allocator event counts.
 The existing fail-stop path remains terminal; fault recovery, signal delivery,
 syscall restart and general faultable usercopy remain open.
 
+### Ordinary planning for process-owned user buffers
+
+The [native HIA user-copy planner](docs/native-disk-init-usercopy-plan.md)
+now produces a complete 192-byte plan from an admitted request and a stable
+serialized ownership snapshot. It resolves initial code/stack/data pages and
+the 64 anonymous slots, stops at the first hole or denied permission, and
+describes at most two physical owners for a count of at most 4,096 bytes.
+The planner operates on ordinary byte arrays and copies no user data.
+
+The unchanged ordinary native gate admits its two-object graph. The separate
+[host qualification](validation/native-disk-init-usercopy-plan-20261212.json)
+passes 834 native calls with 54,792,195 complete-root bytes and 160,128 canary
+bytes compared. All 205 refusals preserve the complete output; successful
+cases include 108 partial prefixes and 250 two-segment plans. Read-only inputs
+remain unchanged. These results qualify the bounded ordinary component;
+the current production image, fixed VFS copy window and transport behavior
+are unchanged. Actual user-memory copying and runtime integration remain open.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

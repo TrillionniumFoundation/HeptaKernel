@@ -466,6 +466,24 @@ foundation image explicitly with `make foundation`.
 
 ## Current component campaigns
 
+### Ordinary user-copy interval planning
+
+`make test-native-disk-init-usercopy-plan` builds and exercises the separate
+ordinary two-object planner with the locked Core, views and disjoint compilers.
+Use `HEPTA_COMPILER`, `HEPTA_LINK_VIEWS_COMPILER_DIR` and
+`HEPTA_LINK_DISJOINT_COMPILER_DIR` for nondefault compiler locations.
+`DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT` selects a fresh output directory, defaulting
+to `build/disk-init-usercopy-plan-host`. This target has no guest dependency.
+
+The [component receipt](../validation/native-disk-init-usercopy-plan-20261212.json)
+records 834 actual native calls over ordinary byte arrays, including 205
+output-preserving refusals and 250 two-segment plans. The independent interval
+oracle compares all three complete roots. The
+[planner contract](native-disk-init-usercopy-plan.md) describes the exact
+64/65,600/192-byte views, bounded prefix policy, source binding and reproduction
+commands. This component does not copy user data or replace the default
+runtime's existing copy path. Whole-Linux acceptance remains **HOLD**.
+
 After both bootstraps above, default Make paths locate their compilers. Set
 `HEPTA_COMPILER`, `HEPTA_KERNEL_COMPILER_DIR` and `QEMU` explicitly when using
 other locations.

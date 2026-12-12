@@ -25,6 +25,7 @@ DISK_INIT_ANON_COORDINATOR_TEST_OUTPUT ?= build/disk-init-anon-coordinator-host
 DISK_INIT_ANON_RUNTIME_TEST_OUTPUT ?= build/disk-init-anon-runtime-guest
 DISK_INIT_MPROTECT_RUNTIME_TEST_OUTPUT ?= build/disk-init-mprotect-runtime-guest
 DISK_INIT_MPROTECT_FAULT_TEST_OUTPUT ?= build/disk-init-mprotect-faults
+DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT ?= build/disk-init-usercopy-plan-host
 DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT ?= build/disk-init-anon-zero-readers
 
 .PHONY: test-native-disk-init-anon-zero-readers
@@ -61,6 +62,14 @@ test-disk-init-mprotect-faults: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_MPROTECT_FAULT_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-usercopy-plan
+test-native-disk-init-usercopy-plan:
+	$(PYTHON) -B tests/test_disk_init_usercopy_plan.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-anon-ownership
 test-native-disk-init-anon-ownership:
