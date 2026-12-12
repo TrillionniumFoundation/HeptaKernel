@@ -96,14 +96,22 @@ The new external guest campaign runs the frozen image on PC and Q35:
 make test-disk-init-process
 ~~~
 
-Six independently generated ext2 programs each perform fifteen returning
+Six independently generated ext2 programs each perform twenty-four returning
 calls followed by one terminal request. They cover statuses 0, 257 and -1,
 both exit numbers, high syscall bits, shared cursors and separate files.
+Nine calls per program exercise native `fstat`: live and duplicate FDs,
+metadata before and after cursor changes, exact end-of-window output,
+out-of-range output, absent descriptors and FD-before-pointer error order.
+The disk program retains all 144 bytes of every successful stat in its own
+data pages. The observer compares these complete records, including padding
+and timestamps, and the complete unchanged FD/OFD/inode state. The implementation
+and explicit resident metadata policy are described in [native fstat](native-vfs-fstat.md).
 The observer checks every returned integer/segment register record, the last
 raw frame, complete process/VFS context, code/data/stack, page tables, runtime
 readonly bytes, disk snapshot, driver and DMA state.
 
-A successful campaign requires six CPL0 halted endpoints, 96 actual syscall
-captures and 90 completed user returns. Expected results and QMP termination
+A successful campaign requires six CPL0 halted endpoints, 150 actual syscall
+captures and 144 completed user returns, including 54 fstat calls and 4,320
+returned stat bytes. Expected results and QMP termination
 stay outside the runtime image. Kernel failure, timeout or missing observation
 cannot pass. Reports explicitly decline full Linux exit/reaping qualification.

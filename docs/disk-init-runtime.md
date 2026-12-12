@@ -135,6 +135,14 @@ and `dup`, with an unsupported-number `-ENOSYS` case. Qualification remains
 tied to exercised operations and resident state. Linking a broader dispatcher
 does not establish every Linux syscall.
 
+The native frame bridge additionally dispatches `fstat` (5) directly to the
+checked [resident metadata owner](native-vfs-fstat.md). The complete owner body
+is bound inside the existing frame-bridge object, preserving the 32-object
+ordinary graph and its prelink capacity. It reads the canonical FD/OFD/inode
+graph and writes only the admitted 144-byte output span; it does not stage the
+whole copy window or alter shared offsets. The separate process campaign
+checks successful and refused metadata requests through actual CPL3 syscalls.
+
 File calls through the resident VFS stage the complete 4,096-byte copy
 window, which is resident and stable. The separate fixed process identity and
 termination paths preserve that user window without copying it. This path does not claim faultable user-copy recovery, short-copy

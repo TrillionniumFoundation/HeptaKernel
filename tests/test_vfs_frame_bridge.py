@@ -27,6 +27,7 @@ import usercopy_syscall_support as raw
 import vfs_unified_dispatch_support as model_api
 from test_ext2_vfs_bridge import Buffer,sequence
 from disk_init_process_host_support import qualify_process
+from disk_init_fstat_support import qualify_frame_fstat
 
 MASK=(1<<64)-1
 CONTEXT_BYTES=13712
@@ -138,13 +139,14 @@ def main():
             ('rip-low',120,0,4),('rsp-low',144,0,4),('rip-high',120,1<<47,4),
             ('rsp-high',144,1<<47,4),('flags-required',136,2,5),
             ('flags-reserved',136,0x80000202,5),('rcx-binding',96,0,6),('r11-binding',32,0,6))
-        for nr in (39,60,231):
+        for nr in (5,39,60,231):
             for label,offset,value,status in variations:
                 bad=bytearray(frame);struct.pack_into('<Q',bad,112,nr);struct.pack_into('<Q',bad,offset,value)
                 expected_context=context[:13664]+bytes(48)
                 execute(f'frame-{nr}-'+label,bytes(bad),user,context,status,(bytes(bad),user,expected_context))
                 report['frame_refusals']+=1
         qualify_process(execute,rng,report,captured)
+        qualify_frame_fstat(execute,rng,report,captured)
         trace.close()
         assert C.string_at(load+text['address'],text['size'])==text['data']
         runtime.verify_runtime(args.runtime_report.resolve())
@@ -158,7 +160,7 @@ def main():
         report['error']=repr(error);raise
     finally:save()
     print(json.dumps({name:report[name] for name in
-        ('status','ordinary_calls','identity_calls','exit_calls','cleanup_refusals',
+        ('status','ordinary_calls','identity_calls','fstat_calls','exit_calls','cleanup_refusals',
          'stopped_refusals','shape_refusals','frame_refusals','complete_root_bytes_compared')}))
 
 

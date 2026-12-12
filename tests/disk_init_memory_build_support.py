@@ -22,6 +22,7 @@ if sys.flags.optimize:
 import ext2_vfs_disk_exec_build_support as baseline
 import bootstrap_hia_link_disjoint as disjoint
 import bootstrap_hia_link_views as views
+import vfs_fstat_support as metadata_owner
 
 ROOT=baseline.ROOT
 SOURCE=ROOT/'src/disk_boot_memory.hepta'
@@ -30,6 +31,7 @@ MEMORY_EXPORT='native_disk_boot_memory'
 FRAME_SOURCE=ROOT/'src/x86_vfs_frame_bridge.hepta'
 FRAME_ABI=ROOT/'compatibility/x86-vfs-frame-bridge-abi.json'
 FRAME_EXPORT='native_vfs_frame_bridge'
+FSTAT_SOURCE=ROOT/'src/x86_vfs_fstat.hepta'
 LAYOUT_SOURCE=ROOT/'src/disk_init_elf_layout.hepta'
 LAYOUT_ABI=ROOT/'compatibility/disk-init-elf-layout-abi.json'
 LAYOUT_EXPORT='native_disk_init_elf_layout'
@@ -61,7 +63,7 @@ def memory_source_paths():
 
 
 def source_paths():
-    return sorted(set(baseline.source_paths())|set(memory_source_paths())|{FRAME_SOURCE,FRAME_ABI,LAYOUT_SOURCE,LAYOUT_ABI,STACK_SOURCE,STACK_ABI})
+    return sorted(set(baseline.source_paths())|set(memory_source_paths())|{FRAME_SOURCE,FRAME_ABI,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,STACK_SOURCE,STACK_ABI})
 
 
 def frame_source_binding():
@@ -79,7 +81,11 @@ def frame_source_binding():
     prefix=original_bridge.replace(old_export,new_export,1)+adapter
     source=FRAME_SOURCE.read_bytes()
     assert source.startswith(prefix)
-    wrapper=source[len(prefix):]
+    metadata_source=FSTAT_SOURCE.read_bytes()
+    metadata_validation=metadata_owner.binding()
+    metadata_body=metadata_owner.embedded_body()
+    assert source.endswith(metadata_body)
+    wrapper=source[len(prefix):-len(metadata_body)]
     assert wrapper.startswith(b'fn native_vfs_frame_bridge(')
     assert len(re.findall(rb'^fn ',wrapper,re.M))==1
     abi=json.loads(FRAME_ABI.read_bytes())
@@ -95,9 +101,14 @@ def frame_source_binding():
         saved=dict(offset=13536,bytes=128),adapter_request=dict(offset=13664,bytes=16),
         process=dict(offset=13680,bytes=32))
     assert abi['frame_adapter_inside_bridge'] and abi['assembly_frame_adapter_calls']==0
+    assert abi['metadata_owner']==dict(source=str(FSTAT_SOURCE.relative_to(ROOT)),
+        source_sha256=sha(metadata_source),local_function='native_vfs_fstat',
+        syscall_number=5,stat_bytes=144,original_body_unchanged=True)
     return dict(source=identity(FRAME_SOURCE),abi=identity(FRAME_ABI),contract=abi,
         original_bridge=identity(baseline.bridge.BRIDGE_SOURCE),original_adapter=identity(adapter_path),
-        unchanged_original_body_prefix_sha256=sha(prefix),wrapper_sha256=sha(wrapper))
+        unchanged_original_body_prefix_sha256=sha(prefix),wrapper_sha256=sha(wrapper),
+        metadata_owner=identity(FSTAT_SOURCE),metadata_body_sha256=sha(metadata_body),
+        metadata_validation=metadata_validation)
 
 
 def build_frame_bridge(output,args,original):

@@ -6,6 +6,28 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 11 native fstat in the default disk runtime
+
+The [resident fstat owner](native-vfs-fstat.md) now executes inside the default
+native frame bridge. Its whole source body and unchanged graph/pin validation
+predicates are bound into the existing object. The ordinary closed graph stays
+at 32 objects, 68 ABI records and 41 external relocations; no prelink limit was
+raised. The native function publishes the Linux x86-64 144-byte stat layout
+from actual canonical inode sizes, with an explicit resident-filesystem policy
+for identities, allocation and clock fields.
+
+The standalone campaign passes 5,920 native calls, 130 actual host Linux ABI
+observations and 39 guard/read-only-root checks. The actual runtime frame
+campaign adds 200 metadata cases while retaining process, invalid-frame and
+ordinary VFS coverage. Six PC/Q35 process boots execute 150 actual syscalls and
+144 CPL3 returns, including 54 fstat calls; their disk programs retain 4,320
+complete successful stat bytes for independent comparison. The twelve-boot
+default-runtime regression also passes, including all file/ELF and memory
+refusals and 308 returning syscalls.
+
+No general filesystem metadata, timestamp clock, pathname stat/statx,
+faultable copying, process ownership or whole-Linux obligation is qualified.
+
 ## December 11 standalone disk-init default
 
 The default build now selects the [standalone disk-init runtime](disk-init-runtime.md).

@@ -7,11 +7,18 @@ VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
 DISK_INIT_START_STACK_TEST_OUTPUT ?= build/disk-init-start-stack-host
 DISK_INIT_PROCESS_TEST_OUTPUT ?= build/disk-init-process-guest
+VFS_FSTAT_TEST_OUTPUT ?= build/vfs-fstat-host
 
 .PHONY: disk-init-runtime test-disk-init-runtime test-disk-init-runtime-cache
 .PHONY: test-native-vfs-frame-bridge
 .PHONY: test-disk-init-runtime-readonly
 .PHONY: test-native-disk-init-elf-layout test-native-disk-init-start-stack test-disk-init-process
+.PHONY: test-native-vfs-fstat
+test-native-vfs-fstat:
+	$(PYTHON) -B tests/test_x86_vfs_fstat.py \
+	  --compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --output "$(VFS_FSTAT_TEST_OUTPUT)"
+
 disk-init-runtime:
 	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) \
 	  --output "$(DISK_INIT_RUNTIME_OUTPUT)"

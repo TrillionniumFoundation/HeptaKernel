@@ -1,0 +1,483 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_vfs_fstat)
+fn native_vfs_fstat(saved:readbuf,user:mutbuf,state:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(saved:readbuf,user:mutbuf,state:readbuf)
+  saved_length:usize = buffer.len(saved)
+  user_length:usize = buffer.len(user)
+  state_length:usize = buffer.len(state)
+  saved_bytes:usize = const() {"value":128}
+  user_bytes:usize = const() {"value":4096}
+  state_bytes:usize = const() {"value":9024}
+  saved_exact:bool = compare.eq(saved_length,saved_bytes)
+  user_exact:bool = compare.eq(user_length,user_bytes)
+  state_exact:bool = compare.eq(state_length,state_bytes)
+  input_exact:bool = bool.and(saved_exact,user_exact)
+  shape_exact:bool = bool.and(input_exact,state_exact)
+  branch shape_exact number(saved,user,state) invalid()
+block number(number_saved:readbuf,number_user:mutbuf,number_state:readbuf)
+  number_at:u64 = const() {"value":0}
+  number_full:u64 = call(number_saved,number_at) {"function":"fstat_request_at"}
+  number_mask:u64 = const() {"value":4294967295}
+  number_low:u64 = bit.and(number_full,number_mask)
+  number_fstat:u64 = const() {"value":5}
+  number_known:bool = compare.eq(number_low,number_fstat)
+  branch number_known descriptor(number_saved,number_user,number_state) unknown()
+block descriptor(descriptor_saved:readbuf,descriptor_user:mutbuf,descriptor_state:readbuf)
+  descriptor_at:u64 = const() {"value":24}
+  descriptor_full:u64 = call(descriptor_saved,descriptor_at) {"function":"fstat_request_at"}
+  descriptor_mask:u64 = const() {"value":4294967295}
+  descriptor_fd:u64 = bit.and(descriptor_full,descriptor_mask)
+  descriptor_limit:u64 = const() {"value":8}
+  descriptor_covered:bool = compare.lt(descriptor_fd,descriptor_limit)
+  branch descriptor_covered addressed(descriptor_saved,descriptor_user,descriptor_state,descriptor_fd) badfd()
+block addressed(addressed_saved:readbuf,addressed_user:mutbuf,addressed_state:readbuf,addressed_fd:u64)
+  addressed_good:bool = call(addressed_state,addressed_fd) {"function":"fstat_fd_valid"}
+  branch addressed_good live(addressed_saved,addressed_user,addressed_state,addressed_fd) internal()
+block live(live_saved:readbuf,live_user:mutbuf,live_state:readbuf,live_fd:u64)
+  live_stride:u64 = const() {"value":32}
+  live_base:u64 = int.mul.wrap(live_fd,live_stride)
+  live_object_at:u64 = const() {"value":8}
+  live_object:u64 = call(live_state,live_base,live_object_at) {"function":"fstat_field"}
+  live_zero:u64 = const() {"value":0}
+  live_present:bool = compare.ne(live_object,live_zero)
+  branch live_present graph(live_saved,live_user,live_state,live_object) badfd()
+block graph(graph_saved:readbuf,graph_user:mutbuf,graph_state:readbuf,graph_object:u64)
+  graph_good:bool = call(graph_state) {"function":"fstat_state_valid"}
+  branch graph_good pin(graph_saved,graph_user,graph_state,graph_object) internal()
+block pin(pin_saved:readbuf,pin_user:mutbuf,pin_state:readbuf,pin_object:u64)
+  pin_good:bool = call(pin_state) {"function":"fstat_exec_pin_valid"}
+  branch pin_good writers(pin_saved,pin_user,pin_state,pin_object) internal()
+block writers(writers_saved:readbuf,writers_user:mutbuf,writers_state:readbuf,writers_object:u64)
+  writers_at:u64 = const() {"value":9008}
+  writers_inode:u64 = call(writers_state,writers_at) {"function":"fstat_state_at"}
+  writers_busy:bool = call(writers_state,writers_inode) {"function":"fstat_exec_writable"}
+  branch writers_busy internal() address(writers_saved,writers_user,writers_state,writers_object)
+block address(address_saved:readbuf,address_user:mutbuf,address_state:readbuf,address_object:u64)
+  address_at:u64 = const() {"value":32}
+  address_value:u64 = call(address_saved,address_at) {"function":"fstat_request_at"}
+  address_base:u64 = const() {"value":6291456}
+  address_last:u64 = const() {"value":6295408}
+  address_lower:bool = compare.ge(address_value,address_base)
+  address_upper:bool = compare.le(address_value,address_last)
+  address_good:bool = bool.and(address_lower,address_upper)
+  branch address_good selected(address_user,address_state,address_object,address_value,address_base) fault()
+block selected(selected_user:mutbuf,selected_state:readbuf,selected_object:u64,selected_address:u64,selected_base:u64)
+  selected_ofd:u64 = call(selected_object) {"function":"fstat_ofd_base"}
+  selected_inode_at:u64 = const() {"value":8}
+  selected_inode:u64 = call(selected_state,selected_ofd,selected_inode_at) {"function":"fstat_field"}
+  selected_inode_base:u64 = call(selected_inode) {"function":"fstat_inode_base"}
+  selected_size_at:u64 = const() {"value":8}
+  selected_size:u64 = call(selected_state,selected_inode_base,selected_size_at) {"function":"fstat_field"}
+  selected_offset:u64 = int.sub.wrap(selected_address,selected_base)
+  selected_first:u64 = const() {"value":0}
+  jump clear(selected_user,selected_offset,selected_inode,selected_size,selected_first)
+block clear(clear_user:mutbuf,clear_offset:u64,clear_inode:u64,clear_size:u64,clear_index:u64)
+  clear_bytes:u64 = const() {"value":144}
+  clear_more:bool = compare.lt(clear_index,clear_bytes)
+  branch clear_more clear_byte(clear_user,clear_offset,clear_inode,clear_size,clear_index) publish(clear_user,clear_offset,clear_inode,clear_size)
+block clear_byte(byte_user:mutbuf,byte_offset:u64,byte_inode:u64,byte_size:u64,byte_index:u64)
+  byte_address:u64 = int.add.wrap(byte_offset,byte_index)
+  byte_at:usize = int.cast(byte_address) {"mode":"wrap"}
+  byte_zero:u8 = const() {"value":0}
+  _ = buffer.store(byte_user,byte_at,byte_zero)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_index,byte_one)
+  jump clear(byte_user,byte_offset,byte_inode,byte_size,byte_next)
+block publish(publish_user:mutbuf,publish_offset:u64,publish_inode:u64,publish_size:u64)
+  publish_device:u64 = const() {"value":1}
+  publish_inode_at:u64 = const() {"value":8}
+  publish_links_at:u64 = const() {"value":16}
+  publish_mode_at:u64 = const() {"value":24}
+  publish_size_at:u64 = const() {"value":48}
+  publish_blksize_at:u64 = const() {"value":56}
+  publish_blocks_at:u64 = const() {"value":64}
+  publish_mode:u64 = const() {"value":33152}
+  publish_blksize:u64 = const() {"value":4096}
+  publish_blocks:u64 = const() {"value":8}
+  publish_device_written:u32 = call(publish_user,publish_offset,publish_device) {"function":"fstat_write_word"}
+  publish_inode_address:u64 = int.add.wrap(publish_offset,publish_inode_at)
+  publish_inode_written:u32 = call(publish_user,publish_inode_address,publish_inode) {"function":"fstat_write_word"}
+  publish_links_address:u64 = int.add.wrap(publish_offset,publish_links_at)
+  publish_links_written:u32 = call(publish_user,publish_links_address,publish_device) {"function":"fstat_write_word"}
+  publish_mode_address:u64 = int.add.wrap(publish_offset,publish_mode_at)
+  publish_mode_written:u32 = call(publish_user,publish_mode_address,publish_mode) {"function":"fstat_write_word"}
+  publish_size_address:u64 = int.add.wrap(publish_offset,publish_size_at)
+  publish_size_written:u32 = call(publish_user,publish_size_address,publish_size) {"function":"fstat_write_word"}
+  publish_blksize_address:u64 = int.add.wrap(publish_offset,publish_blksize_at)
+  publish_blksize_written:u32 = call(publish_user,publish_blksize_address,publish_blksize) {"function":"fstat_write_word"}
+  publish_blocks_address:u64 = int.add.wrap(publish_offset,publish_blocks_at)
+  publish_blocks_written:u32 = call(publish_user,publish_blocks_address,publish_blocks) {"function":"fstat_write_word"}
+  publish_success:u64 = const() {"value":0}
+  ret(publish_success)
+block badfd()
+  badfd_value:u64 = const() {"value":18446744073709551607}
+  ret(badfd_value)
+block fault()
+  fault_value:u64 = const() {"value":18446744073709551602}
+  ret(fault_value)
+block internal()
+  internal_value:u64 = const() {"value":18446744073709551611}
+  ret(internal_value)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+block unknown()
+  unknown_value:u64 = const() {"value":18446744073709551578}
+  ret(unknown_value)
+end
+fn fstat_write_word(user:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(user:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(user,offset,value,first)
+block loop(loop_user:mutbuf,loop_offset:u64,loop_value:u64,loop_index:u64)
+  loop_bytes:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_bytes)
+  branch loop_more byte(loop_user,loop_offset,loop_value,loop_index) done()
+block byte(byte_user:mutbuf,byte_offset:u64,byte_value:u64,byte_index:u64)
+  byte_address:u64 = int.add.wrap(byte_offset,byte_index)
+  byte_at:usize = int.cast(byte_address) {"mode":"wrap"}
+  byte_bits:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_index,byte_bits)
+  byte_shifted:u64 = int.shr.checked(byte_value,byte_shift)
+  byte_octet:u8 = int.cast(byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_user,byte_at,byte_octet)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_index,byte_one)
+  jump loop(byte_user,byte_offset,byte_value,byte_next)
+block done()
+  done_result:u32 = const() {"value":0}
+  ret(done_result)
+end
+fn fstat_state_valid(start_s:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_s:readbuf)
+  start_zero:u64 = const() {"value":0}
+  jump fds(start_s,start_zero)
+block fds(fds_s:readbuf,fds_i:u64)
+  fds_eight:u64 = const() {"value":8}
+  fds_more:bool = compare.lt(fds_i,fds_eight)
+  branch fds_more fd(fds_s,fds_i) begin_ofds(fds_s)
+block fd(fd_s:readbuf,fd_i:u64)
+  fd_good:bool = call(fd_s,fd_i) {"function":"fstat_fd_valid"}
+  fd_one:u64 = const() {"value":1}
+  fd_next:u64 = int.add.wrap(fd_i,fd_one)
+  branch fd_good fds(fd_s,fd_next) bad()
+block begin_ofds(begin_ofds_s:readbuf)
+  begin_ofds_zero:u64 = const() {"value":0}
+  jump ofds(begin_ofds_s,begin_ofds_zero)
+block ofds(ofds_s:readbuf,ofds_i:u64)
+  ofds_eight:u64 = const() {"value":8}
+  ofds_more:bool = compare.lt(ofds_i,ofds_eight)
+  branch ofds_more ofd(ofds_s,ofds_i) inodes(ofds_s)
+block ofd(ofd_s:readbuf,ofd_i:u64)
+  ofd_good:bool = call(ofd_s,ofd_i) {"function":"fstat_ofd_valid"}
+  ofd_one:u64 = const() {"value":1}
+  ofd_next:u64 = int.add.wrap(ofd_i,ofd_one)
+  branch ofd_good ofds(ofd_s,ofd_next) bad()
+block inodes(inodes_s:readbuf)
+  inodes_ao:u64 = const() {"value":776}
+  inodes_bo:u64 = const() {"value":4888}
+  inodes_cap:u64 = const() {"value":4096}
+  inodes_a:u64 = call(inodes_s,inodes_ao) {"function":"fstat_state_at"}
+  inodes_b:u64 = call(inodes_s,inodes_bo) {"function":"fstat_state_at"}
+  inodes_ar:bool = compare.le(inodes_a,inodes_cap)
+  inodes_br:bool = compare.le(inodes_b,inodes_cap)
+  inodes_result:bool = bool.and(inodes_ar,inodes_br)
+  ret(inodes_result)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn fstat_fd_valid(start_s:readbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:readbuf,start_index:u64)
+  start_w32:u64 = const() {"value":32}
+  start_w16:u64 = const() {"value":16}
+  start_sidebase:u64 = const() {"value":256}
+  start_base:u64 = int.mul.wrap(start_index,start_w32)
+  start_si:u64 = int.mul.wrap(start_index,start_w16)
+  start_side:u64 = int.add.wrap(start_sidebase,start_si)
+  start_zero:u64 = const() {"value":0}
+  start_eight:u64 = const() {"value":8}
+  start_sixteen:u64 = const() {"value":16}
+  start_twentyfour:u64 = const() {"value":24}
+  start_gen:u64 = call(start_s,start_base,start_zero) {"function":"fstat_field"}
+  start_obj:u64 = call(start_s,start_base,start_eight) {"function":"fstat_field"}
+  start_mode:u64 = call(start_s,start_base,start_sixteen) {"function":"fstat_field"}
+  start_reserved:u64 = call(start_s,start_base,start_twentyfour) {"function":"fstat_field"}
+  start_tag:u64 = call(start_s,start_side,start_zero) {"function":"fstat_field"}
+  start_flags:u64 = call(start_s,start_side,start_eight) {"function":"fstat_field"}
+  start_three:u64 = const() {"value":3}
+  start_one:u64 = const() {"value":1}
+  start_a:bool = compare.le(start_obj,start_eight)
+  start_b:bool = compare.le(start_mode,start_three)
+  start_c:bool = compare.eq(start_reserved,start_zero)
+  start_d:bool = compare.eq(start_tag,start_gen)
+  start_e:bool = compare.le(start_flags,start_one)
+  start_oz:bool = compare.eq(start_obj,start_zero)
+  start_mz:bool = compare.eq(start_mode,start_zero)
+  start_f:bool = compare.eq(start_oz,start_mz)
+  start_ab:bool = bool.and(start_a,start_b)
+  start_cd:bool = bool.and(start_c,start_d)
+  start_ef:bool = bool.and(start_e,start_f)
+  start_abcd:bool = bool.and(start_ab,start_cd)
+  start_okay:bool = bool.and(start_abcd,start_ef)
+  branch start_okay split(start_s,start_obj,start_mode,start_flags,start_oz) bad()
+block split(split_s:readbuf,split_obj:u64,split_mode:u64,split_flags:u64,split_closed:bool)
+  branch split_closed free(split_flags) live(split_s,split_obj,split_mode)
+block free(free_flags:u64)
+  free_zero:u64 = const() {"value":0}
+  free_okay:bool = compare.eq(free_flags,free_zero)
+  ret(free_okay)
+block live(live_s:readbuf,live_obj:u64,live_mode:u64)
+  live_base:u64 = call(live_obj) {"function":"fstat_ofd_base"}
+  live_o8:u64 = const() {"value":8}
+  live_o24:u64 = const() {"value":24}
+  live_o40:u64 = const() {"value":40}
+  live_zero:u64 = const() {"value":0}
+  live_inode:u64 = call(live_s,live_base,live_o8) {"function":"fstat_field"}
+  live_access:u64 = call(live_s,live_base,live_o24) {"function":"fstat_field"}
+  live_refs:u64 = call(live_s,live_base,live_o40) {"function":"fstat_field"}
+  live_a:bool = compare.ne(live_inode,live_zero)
+  live_b:bool = compare.eq(live_mode,live_access)
+  live_c:bool = compare.ne(live_refs,live_zero)
+  live_ab:bool = bool.and(live_a,live_b)
+  live_okay:bool = bool.and(live_ab,live_c)
+  ret(live_okay)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn fstat_ofd_valid(start_s:readbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:readbuf,start_index:u64)
+  start_one:u64 = const() {"value":1}
+  start_obj:u64 = int.add.wrap(start_index,start_one)
+  start_base:u64 = call(start_obj) {"function":"fstat_ofd_base"}
+  start_z:u64 = const() {"value":0}
+  start_o8:u64 = const() {"value":8}
+  start_o16:u64 = const() {"value":16}
+  start_o24:u64 = const() {"value":24}
+  start_o32:u64 = const() {"value":32}
+  start_o40:u64 = const() {"value":40}
+  start_gen:u64 = call(start_s,start_base,start_z) {"function":"fstat_field"}
+  start_inode:u64 = call(start_s,start_base,start_o8) {"function":"fstat_field"}
+  start_cursor:u64 = call(start_s,start_base,start_o16) {"function":"fstat_field"}
+  start_access:u64 = call(start_s,start_base,start_o24) {"function":"fstat_field"}
+  start_flags:u64 = call(start_s,start_base,start_o32) {"function":"fstat_field"}
+  start_refs:u64 = call(start_s,start_base,start_o40) {"function":"fstat_field"}
+  start_actual:u64 = call(start_s,start_obj) {"function":"fstat_count_refs"}
+  start_same:bool = compare.eq(start_refs,start_actual)
+  start_closed:bool = compare.eq(start_inode,start_z)
+  branch start_same split(start_gen,start_inode,start_cursor,start_access,start_flags,start_refs,start_closed) bad()
+block split(split_g:u64,split_i:u64,split_c:u64,split_a:u64,split_f:u64,split_r:u64,split_closed:bool)
+  branch split_closed free(split_c,split_a,split_f,split_r) live(split_g,split_i,split_c,split_a,split_f,split_r)
+block free(free_c:u64,free_a:u64,free_f:u64,free_r:u64)
+  free_z:u64 = const() {"value":0}
+  free_x:bool = compare.eq(free_c,free_z)
+  free_y:bool = compare.eq(free_a,free_z)
+  free_v:bool = compare.eq(free_f,free_z)
+  free_w:bool = compare.eq(free_r,free_z)
+  free_xy:bool = bool.and(free_x,free_y)
+  free_vw:bool = bool.and(free_v,free_w)
+  free_okay:bool = bool.and(free_xy,free_vw)
+  ret(free_okay)
+block live(live_g:u64,live_i:u64,live_c:u64,live_a:u64,live_f:u64,live_r:u64)
+  live_z:u64 = const() {"value":0}
+  live_one:u64 = const() {"value":1}
+  live_two:u64 = const() {"value":2}
+  live_three:u64 = const() {"value":3}
+  live_cap:u64 = const() {"value":9223372036854775807}
+  live_app:u64 = const() {"value":1024}
+  live_x:bool = compare.gt(live_g,live_z)
+  live_y:bool = compare.le(live_i,live_two)
+  live_v:bool = compare.le(live_c,live_cap)
+  live_w:bool = compare.ge(live_a,live_one)
+  live_p:bool = compare.le(live_a,live_three)
+  live_fz:bool = compare.eq(live_f,live_z)
+  live_fa:bool = compare.eq(live_f,live_app)
+  live_fb:bool = bool.or(live_fz,live_fa)
+  live_rn:bool = compare.gt(live_r,live_z)
+  live_xy:bool = bool.and(live_x,live_y)
+  live_vw:bool = bool.and(live_v,live_w)
+  live_pf:bool = bool.and(live_p,live_fb)
+  live_xyr:bool = bool.and(live_xy,live_rn)
+  live_vwp:bool = bool.and(live_vw,live_pf)
+  live_okay:bool = bool.and(live_xyr,live_vwp)
+  ret(live_okay)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn fstat_count_refs(start_s:readbuf,start_obj:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:readbuf,start_obj:u64)
+  start_z:u64 = const() {"value":0}
+  jump loop(start_s,start_obj,start_z,start_z)
+block loop(loop_s:readbuf,loop_obj:u64,loop_i:u64,loop_n:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more row(loop_s,loop_obj,loop_i,loop_n) done(loop_n)
+block row(row_s:readbuf,row_obj:u64,row_i:u64,row_n:u64)
+  row_width:u64 = const() {"value":32}
+  row_o8:u64 = const() {"value":8}
+  row_base:u64 = int.mul.wrap(row_i,row_width)
+  row_value:u64 = call(row_s,row_base,row_o8) {"function":"fstat_field"}
+  row_equal:bool = compare.eq(row_value,row_obj)
+  row_zero:u64 = const() {"value":0}
+  row_one:u64 = const() {"value":1}
+  row_step:u64 = select(row_equal,row_one,row_zero)
+  row_count:u64 = int.add.wrap(row_n,row_step)
+  row_next:u64 = int.add.wrap(row_i,row_one)
+  jump loop(row_s,row_obj,row_next,row_count)
+block done(done_n:u64)
+  ret(done_n)
+end
+fn fstat_ofd_base(start_obj:u64) -> (u64) effects() entry(start)
+block start(start_obj:u64)
+  start_one:u64 = const() {"value":1}
+  start_width:u64 = const() {"value":48}
+  start_base:u64 = const() {"value":384}
+  start_index:u64 = int.sub.wrap(start_obj,start_one)
+  start_offset:u64 = int.mul.wrap(start_index,start_width)
+  start_result:u64 = int.add.wrap(start_base,start_offset)
+  ret(start_result)
+end
+fn fstat_inode_base(start_inode:u64) -> (u64) effects() entry(start)
+block start(start_inode:u64)
+  start_one:u64 = const() {"value":1}
+  start_width:u64 = const() {"value":4112}
+  start_base:u64 = const() {"value":768}
+  start_index:u64 = int.sub.wrap(start_inode,start_one)
+  start_offset:u64 = int.mul.wrap(start_index,start_width)
+  start_result:u64 = int.add.wrap(start_base,start_offset)
+  ret(start_result)
+end
+fn fstat_request_at(start_q:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_q:readbuf,start_at:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u64 = call(start_q,start_offset) {"function":"fstat_read_request_u64"}
+  ret(start_result)
+end
+fn fstat_state_at(start_s:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:readbuf,start_at:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u64 = call(start_s,start_offset) {"function":"fstat_read_table_u64"}
+  ret(start_result)
+end
+fn fstat_field(start_s:readbuf,start_base:u64,start_field:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:readbuf,start_base:u64,start_field:u64)
+  start_at:u64 = int.add.wrap(start_base,start_field)
+  start_result:u64 = call(start_s,start_at) {"function":"fstat_state_at"}
+  ret(start_result)
+end
+fn fstat_read_request_u64(start_bytes:readbuf,start_offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_offset:usize)
+  start_first:u64 = const() {"value":0}
+  start_initial:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_first,start_initial)
+block loop(loop_input:readbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)
+block read_byte(read_byte_byte_input:readbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)
+  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {"mode":"wrap"}
+  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)
+  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_eight:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)
+  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn fstat_read_table_u64(start_bytes:readbuf,start_offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_offset:usize)
+  start_first:u64 = const() {"value":0}
+  start_initial:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_first,start_initial)
+block loop(loop_input:readbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)
+block read_byte(read_byte_byte_input:readbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)
+  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {"mode":"wrap"}
+  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)
+  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_eight:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)
+  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn fstat_exec_pin_valid(start_s:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_s:readbuf)
+  start_o8992:u64 = const() {"value":8992}
+  start_o9000:u64 = const() {"value":9000}
+  start_o9008:u64 = const() {"value":9008}
+  start_o9016:u64 = const() {"value":9016}
+  start_magic:u64 = call(start_s,start_o8992) {"function":"fstat_state_at"}
+  start_epoch:u64 = call(start_s,start_o9000) {"function":"fstat_state_at"}
+  start_inode:u64 = call(start_s,start_o9008) {"function":"fstat_state_at"}
+  start_version:u64 = call(start_s,start_o9016) {"function":"fstat_state_at"}
+  start_expected:u64 = const() {"value":3544385981132393288}
+  start_two:u64 = const() {"value":2}
+  start_zero:u64 = const() {"value":0}
+  start_a:bool = compare.eq(start_magic,start_expected)
+  start_b:bool = compare.gt(start_epoch,start_zero)
+  start_c:bool = compare.le(start_inode,start_two)
+  start_ab:bool = bool.and(start_a,start_b)
+  start_good:bool = bool.and(start_ab,start_c)
+  branch start_good identity(start_s,start_inode,start_version) bad()
+block identity(identity_s:readbuf,identity_inode:u64,identity_version:u64)
+  identity_zero:u64 = const() {"value":0}
+  identity_empty:bool = compare.eq(identity_inode,identity_zero)
+  branch identity_empty vacant(identity_version) active(identity_s,identity_inode,identity_version)
+block vacant(vacant_version:u64)
+  vacant_zero:u64 = const() {"value":0}
+  vacant_good:bool = compare.eq(vacant_version,vacant_zero)
+  ret(vacant_good)
+block active(active_s:readbuf,active_inode:u64,active_version:u64)
+  active_base:u64 = call(active_inode) {"function":"fstat_inode_base"}
+  active_epoch:u64 = call(active_s,active_base) {"function":"fstat_state_at"}
+  active_good:bool = compare.eq(active_epoch,active_version)
+  ret(active_good)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn fstat_exec_writable(start_s:readbuf,start_inode:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:readbuf,start_inode:u64)
+  start_one:u64 = const() {"value":1}
+  jump loop(start_s,start_inode,start_one)
+block loop(loop_s:readbuf,loop_inode:u64,loop_obj:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.le(loop_obj,loop_eight)
+  branch loop_more descriptor(loop_s,loop_inode,loop_obj) safe()
+block descriptor(descriptor_s:readbuf,descriptor_inode:u64,descriptor_obj:u64)
+  descriptor_base:u64 = call(descriptor_obj) {"function":"fstat_ofd_base"}
+  descriptor_o8:u64 = const() {"value":8}
+  descriptor_o24:u64 = const() {"value":24}
+  descriptor_inode_value:u64 = call(descriptor_s,descriptor_base,descriptor_o8) {"function":"fstat_field"}
+  descriptor_mode:u64 = call(descriptor_s,descriptor_base,descriptor_o24) {"function":"fstat_field"}
+  descriptor_two:u64 = const() {"value":2}
+  descriptor_zero:u64 = const() {"value":0}
+  descriptor_bits:u64 = bit.and(descriptor_mode,descriptor_two)
+  descriptor_same:bool = compare.eq(descriptor_inode_value,descriptor_inode)
+  descriptor_write:bool = compare.ne(descriptor_bits,descriptor_zero)
+  descriptor_busy:bool = bool.and(descriptor_same,descriptor_write)
+  descriptor_one:u64 = const() {"value":1}
+  descriptor_next:u64 = int.add.wrap(descriptor_obj,descriptor_one)
+  branch descriptor_busy busy() loop(descriptor_s,descriptor_inode,descriptor_next)
+block safe()
+  safe_no:bool = const() {"value":false}
+  ret(safe_no)
+block busy()
+  busy_yes:bool = const() {"value":true}
+  ret(busy_yes)
+end

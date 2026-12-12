@@ -33,13 +33,16 @@ def expected_stack(entry):
     return (bytes(3904)+words(1,STACK+4032,0,0,3,CODE+64,4,56,5,2,6,4096,9,entry,0,0)
             +b'/bin/init\0'+bytes(54))
 
-def user_program(output,frozen,variant,*,bad_magic=False,plan=None,elf_kind=2):
+def user_program(output,frozen,variant,*,bad_magic=False,plan=None,elf_kind=2,observe_fstat=False):
     assert time.monotonic_ns()>frozen
     assert elf_kind in (2,3) and not (bad_magic and elf_kind!=2)
     output=Path(output);output.mkdir()
     rows=stimulus(variant) if plan is None else [dict(row) for row in plan]
     cycle=len(rows);assert cycle>0
     total=(66 if variant=='a' else 88) if plan is None else cycle
+    if observe_fstat:
+        assert plan is not None and RESULT_OFFSET+total*160<=8192
+        assert 8192+total*144<=SCRATCH_OFFSET
     nonce,token=secrets.randbits(64),secrets.randbits(64)|1
     data=secrets.token_bytes(256)
     body=disk.USER_PROGRAM_TEMPLATE.read_text().split('user_page:\n',1)[1].split('    .fill 4096-(.-user_page),1,0xcc',1)[0]
@@ -57,6 +60,27 @@ user_pause:
     jmp user_pause
 user_pause_end:
 '''+table
+    if observe_fstat:
+        # The disk program retains each successful stat in its own data pages.
+        # This is observation code; the runtime never reads these records.
+        marker='    incq USER_COUNTER'
+        assert body.count(marker)==1
+        body=body.replace(marker,f'''    movq USER_COUNTER,%rdi
+    imulq $48,%rdi,%rdi
+    leaq user_plan(%rip),%rdx
+    movl (%rdx,%rdi),%eax
+    cmpl $5,%eax
+    jne .Lstat_observed
+    cmpq $0,USER_SCRATCH+112
+    jne .Lstat_observed
+    movq 16(%rdx,%rdi),%rsi
+    movq USER_COUNTER,%rdi
+    imulq $144,%rdi,%rdi
+    addq ${DATA+8192},%rdi
+    movl $18,%ecx
+    rep movsq
+.Lstat_observed:
+'''+marker)
     body=body.replace('    incq USER_COUNTER',f"""    movq USER_COUNTER,%rax
     movl $COPY_BASE,%esi
     movl $512,%ecx
@@ -138,6 +162,8 @@ user_page:
         code_file_bytes=entry_offset+len(code),source=identity(source_path),object=identity(obj),linked=identity(linked),
         bad_magic=bad_magic,elf_kind=elf_kind,created_monotonic_ns=time.monotonic_ns(),frozen_monotonic_ns=frozen,
         initial_rsp=USER_RSP,initial_argc=1,initial_argv0='/bin/init',initial_argv0_address=STACK+4032,
+        full_stat_records_observed=observe_fstat,stat_record_bytes=144 if observe_fstat else 0,
+        stat_records_offset=8192 if observe_fstat else None,
         completion=('terminal syscall observed externally' if plan is not None else
             'user-owned pause loop observed externally; no kernel completion service'),commands=commands)
     write_json(output/'program.json',result);return result

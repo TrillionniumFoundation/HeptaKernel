@@ -43,6 +43,13 @@ open. See [native ELF placement](docs/native-disk-init-elf-layout.md) and
 [bounded process termination](docs/disk-init-process.md) for the contracts and
 separate host/guest qualification commands.
 
+The default frame bridge also implements [native `fstat`](docs/native-vfs-fstat.md)
+for its resident regular files. It publishes the complete x86-64 stat layout,
+preserves shared file offsets and validates the entire canonical graph before
+copying metadata. Six process boots cover 54 fstat requests among 150 actual
+syscalls, with all 4,320 successful stat bytes independently compared. This
+does not establish mounted-filesystem metadata or general faultable usercopy.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

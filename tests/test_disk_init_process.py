@@ -10,6 +10,7 @@ import disk_init_runtime_support as support
 import test_disk_init_runtime as original
 import ext2_fixture_support as fixture_tools
 from test_x86_virtio_blk_legacy import QEMU_SHA256,artifact_manifest,command,executable
+from disk_init_fstat_support import expected_fstat,STAT_BYTES,STAT_OBSERVATIONS_AT
 ROOT,sha,words=support.ROOT,support.sha,support.words
 IDENTITIES={39:1,186:1,110:0,102:0,104:0,107:0,108:0}
 
@@ -18,15 +19,24 @@ def process_plan(number,status):
     base=support.COPY;high=0x13579bdf00000000
     rows=[
         ('getpid',39,0,0,0,0),
+        ('fstat-before-open',5,0,base+512,0,0),
         ('open-alpha',2,base+32,0,0,0),
+        ('fstat-alpha',5,0,base+512,0,0),
         ('gettid',186,0,0,0,0),
         ('dup-alpha',32,0,0,0,0),
+        ('fstat-alias-high',high|5,high|1,base+3952,0,0),
         ('getuid',102,0,0,0,0),
         ('read-alpha',0,0,base+128,17,0),
+        ('fstat-after-read',5,1,base+1024,0,0),
         ('geteuid-high',high|107,0,0,0,0),
         ('seek-alias-current',8,1,0,1,0),
+        ('fstat-after-seek',5,0,base+17,0,0),
+        ('fstat-overrun',5,0,base+3953,0,0),
+        ('fstat-bad-fd-pointer',5,-1,0,0,0),
         ('getgid',104,0,0,0,0),
         ('open-beta',2,base+64,0,0,0),
+        ('fstat-beta',5,2,base+512,0,0),
+        ('fstat-missing-fd',5,7,base+512,0,0),
         ('getegid',108,0,0,0,0),
         ('read-beta',0,2,base+256,13,0),
         ('getppid',110,0,0,0,0),
@@ -67,13 +77,18 @@ def expected(fixture):
                         state=state,number=nr,status=call['rdi']&255,before_cleanup=before_cleanup)
         if nr in IDENTITIES:
             value=IDENTITIES[nr]
+        elif nr==5:
+            value,user=expected_fstat(model,call['rdi'],call['rsi'],user)
         else:
             value,packet,arena,state=support.unified.model_result(model,saved+namespace,user+arena[4096:],state)
             user=arena[:4096]
         after=dict(regs,rax=value)
         registers=words(*(after[name] for name in support.raw.RAW_ORDER),
                         support.USER_RSP,0x202,0x43,0x3b,0x3b)
-        returned.append(dict(index=index,label=call['label'],result=value,registers=registers,user=user))
+        stat=(user[call['rsi']-support.COPY:call['rsi']-support.COPY+STAT_BYTES]
+              if nr==5 and value==0 else None)
+        returned.append(dict(index=index,label=call['label'],result=value,registers=registers,user=user,
+                             fstat=nr==5,stat_record=stat))
     raise AssertionError('process workload must terminate')
 
 
@@ -119,6 +134,10 @@ def observe(output,built,fixture,machine):
         index=row['index'];begin=support.RESULT_OFFSET+index*160
         data[begin:begin+160]=row['registers'];begin=support.HASH_OFFSET+index*8
         data[begin:begin+8]=words(support.page_digest(row['user'],index))
+        if row['stat_record'] is not None:
+            assert program['full_stat_records_observed']
+            begin=STAT_OBSERVATIONS_AT+index*STAT_BYTES
+            data[begin:begin+STAT_BYTES]=row['stat_record']
     data[support.SCRATCH_OFFSET:support.SCRATCH_OFFSET+160]=returned[-1]['registers']
     data[support.COUNTER_OFFSET:support.COUNTER_OFFSET+8]=words(len(returned))
     compare(get('user_data',support.DATA_BYTES),data,'all return registers, data/BSS and absent exit return')
@@ -159,13 +178,18 @@ def observe(output,built,fixture,machine):
         canonical_sha256=sha(wanted['state']),before_cleanup_sha256=sha(wanted['before_cleanup']),
         raw_frame_sha256=sha(wanted['frame']),context_sha256=sha(wanted['context']),
         returns=[dict(index=row['index'],label=row['label'],result=support.host.signed(row['result']),
-                      registers_hex=row['registers'].hex(),user_sha256=sha(row['user'])) for row in returned]))
+                      registers_hex=row['registers'].hex(),user_sha256=sha(row['user']),
+                      stat_record_hex=row['stat_record'].hex() if row['stat_record'] else None)
+                 for row in returned]))
     return dict(status='PASS',actual_syscalls=len(returned)+1,completed_returns=len(returned),
                 process_exit_returns=0,exit_status=wanted['status'],terminating_syscall=wanted['number'],
                 all_descriptors_and_ofds_closed=True,inode_bytes_and_execution_pin_retained=True,
                 complete_frame_context_user_data_stack_compared=True,
                 initial_argc_argv0_compared=True,initial_argument_observation_bytes_compared=32,
                 native_stack_payload_bytes=192,general_argv_envp_qualified=False,
+                fstat_calls=sum(row['fstat'] for row in returned),
+                complete_stat_bytes_compared=sum(STAT_BYTES for row in returned if row['stat_record'] is not None),
+                fstat_preserved_fd_ofd_inode_and_cursor_state=True,
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
                 page_tables=mapping,memory_admission=handoff)
@@ -207,7 +231,7 @@ def main():
             for number,status in ((60,0),(60,257),(231,-1)):
                 name=f'{board}-{number}-{status}';case=output/name;case.mkdir()
                 variant='a' if number==60 else 'b'
-                program=support.user_program(case/'program',frozen,variant,plan=process_plan(number,status))
+                program=support.user_program(case/'program',frozen,variant,plan=process_plan(number,status),observe_fstat=True)
                 fixture=support.make_disk(case/'disk',program,1024 if variant=='a' else 4096,frozen)
                 initial=Path(fixture['image']).read_bytes()
                 machine=support.run_machine(case,board,64,args.qemu,built,fixture)
@@ -220,13 +244,16 @@ def main():
         report.update(status='PASS',process_runtime_qualified=True,boots=len(report['results']),
             actual_syscalls=sum(row['observations']['actual_syscalls'] for row in report['results']),
             completed_returns=sum(row['observations']['completed_returns'] for row in report['results']),
+            fstat_calls=sum(row['observations']['fstat_calls'] for row in report['results']),
+            complete_stat_bytes_compared=sum(row['observations']['complete_stat_bytes_compared'] for row in report['results']),
             artifact_manifest=artifact_manifest(output))
         original.verify_inputs(report)
     except BaseException as error:
         report['error']=repr(error);raise
     finally:save()
     print(json.dumps({name:report[name] for name in
-                      ('status','process_runtime_qualified','boots','actual_syscalls','completed_returns')}))
+                      ('status','process_runtime_qualified','boots','actual_syscalls','completed_returns',
+                       'fstat_calls','complete_stat_bytes_compared')}))
 
 
 if __name__=='__main__':
