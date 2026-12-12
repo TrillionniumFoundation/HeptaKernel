@@ -1,7 +1,8 @@
-# Native PMM allocation of the default user stack
+# Historical native allocation of one user-stack page
 
-The default disk-init runtime claims one physical page from its initialized
-PMM and uses that page as the backing for the fixed user stack. Native HIA
+The historical single-stack runtime at commit
+`851d6ae93f8ba47addbaf0ab9ef16ae9a4d3f6da` claimed one physical page from its
+initialized PMM and used that page as the backing for the fixed user stack. Native HIA
 owns the allocator transition, the claim receipt, page-table admission and
 complete stack-page initialization. The user virtual page remains
 `0x40002000`, with initial RSP `0x40002f40`.
@@ -10,6 +11,10 @@ This is one allocation held for the entire boot. It does not add release,
 process reclamation, demand paging, multiple address spaces or concurrent
 allocation. The system remains one BSP and one fixed process; full Linux
 acceptance remains **HOLD**.
+
+The current default uses the separate [six-page user-memory claim](native-disk-init-user-memory-claim.md).
+The contract, image and executed evidence below describe the earlier
+single-page consumer; reproduction commands require that historical checkout.
 
 ## Owner, roots and lifetime
 

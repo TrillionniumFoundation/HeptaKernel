@@ -13,10 +13,12 @@ unchanged pinned `hepta.hia.program.link-views.v1` compiler and preserves the
 public `native_disk_exec_stack` signature.
 
 The current runtime obtains this owner's output page from a separate
-[native PMM stack claim](native-disk-init-stack-claim.md). The initialization
+[native PMM six-page claim](native-disk-init-user-memory-claim.md). Its first
+page is the stack; the other five belong to native ELF initialization. The initialization
 algorithm and its 40/4096/16-byte interface remain unchanged. Its page buffer
 is the physical address in the actual held claim receipt; the request still
-names virtual base `0x40002000`. Paging v2 consumes the same receipt.
+names virtual base `0x40002000`. Paging v3 consumes the same original
+256-byte receipt. No static stack backing remains in the linked image.
 Physical contents are opaque until this owner clears and initializes the
 whole page, and the allocation remains occupied for the entire boot.
 

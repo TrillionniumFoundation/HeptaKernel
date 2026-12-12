@@ -39,13 +39,14 @@ The [current runtime composition](disk-init-runtime.md#build-and-executable-iden
 also includes the later separate PMM graph. Its
 [PMM integration evidence](native-disk-init-pmm.md#executed-evidence) qualifies
 that distinct 56-object image; the counts below remain bound to the historical
-53-object timer checkpoint. The current
-[native stack claim](native-disk-init-stack-claim.md) adds one physical-page
-consumer and produces a separate 57-object image. Its own
-[executed evidence](native-disk-init-stack-claim.md#executed-evidence) records
-2,998 actual CPL3 IRQs and 71 additional idle IRQs in the ten-boot PMM campaign,
-with the allocated stack retained across resumed user execution. The counts
-below remain evidence for the historical timer image.
+53-object timer checkpoint. The later historical
+[single-stack image](native-disk-init-stack-claim.md#executed-evidence) records
+2,998 CPL3 IRQs and 71 additional idle IRQs. The current
+[six-page user-memory image](native-disk-init-user-memory-claim.md#executed-evidence)
+also has 57 objects but its own execution receipt: 3,072 CPL3 IRQs and
+76 additional idle IRQs in ten PMM boots, with all six allocated frames held
+across resumed user execution. The counts below remain evidence for the
+historical timer image.
 
 ## Boot order and resident ownership
 

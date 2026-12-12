@@ -18,13 +18,13 @@ NATIVE_STOP_REPORT_TEST_OUTPUT ?= build/native-stop-report
 DISK_INIT_STOP_PATHS_TEST_OUTPUT ?= build/disk-init-stop-paths
 DISK_INIT_PMM_TEST_OUTPUT ?= build/disk-init-pmm-host
 DISK_INIT_PMM_RUNTIME_TEST_OUTPUT ?= build/disk-init-pmm-runtime
-DISK_INIT_STACK_CLAIM_TEST_OUTPUT ?= build/disk-init-stack-claim-host
+DISK_INIT_USER_MEMORY_CLAIM_TEST_OUTPUT ?= build/disk-init-user-memory-claim-host
 
-.PHONY: test-native-disk-init-stack-claim
-test-native-disk-init-stack-claim: disk-init-runtime
-	$(PYTHON) -B tests/test_disk_init_stack_claim.py \
+.PHONY: test-native-disk-init-user-memory-claim
+test-native-disk-init-user-memory-claim: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_user_memory_claim.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
-	  --output "$(DISK_INIT_STACK_CLAIM_TEST_OUTPUT)"
+	  --output "$(DISK_INIT_USER_MEMORY_CLAIM_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-pmm test-disk-init-pmm-runtime
 test-native-disk-init-pmm: disk-init-runtime

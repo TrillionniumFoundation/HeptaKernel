@@ -31,12 +31,12 @@ import disk_init_runtime_support as runtime_observer
 SOURCE = ROOT / 'src/disk_init_user_paging.hepta'
 ABI = ROOT / 'compatibility/disk-init-user-paging-abi.json'
 POOL_START, POOL_END = 0xc01000, 0x4000000
-CLAIM_MAGIC = int.from_bytes(b'HKSTK001', 'little')
+CLAIM_MAGIC = int.from_bytes(b'HKUSR001', 'little')
 SYMBOL = 'native_disk_init_user_paging'
 MASK = (1 << 64) - 1
 NX = 1 << 63
-SIZES = (24576, 4096, 16384, 4096, 8192)
-PUBLISHED = (513, 1027, 1536, 1537, 2047, 2048, 2560, 2562, 2564, 2565, 2566, 2567)
+SIZES = (24576, 8192, 4096, 4096, 4096, 4096, 4096, 4096)
+PUBLISHED = (513, 1027, 1536, 1537, 1552, 1553, 1554, 1555, 1556, 2047, 2048, 2560, 2562, 2564, 2565, 2566, 2567)
 sha, identity = runtime.sha, runtime.identity
 
 
@@ -44,28 +44,35 @@ def words(*values):
     return struct.pack('<' + 'Q' * len(values), *(value & MASK for value in values))
 
 
-def claim_receipt(physical, *, used=None, arena=0, before=None):
-    """Author a plausible first-consumer receipt; native output is never used."""
+def claim_receipt(physical_pages, *, used=None, arena_count=6, arena_indices=None, before=None):
+    """Author an independent six-page receipt; native output is never used."""
+    assert len(physical_pages) == 6
+    if arena_indices is None:
+        arena_indices = [0] * 6 if arena_count == 1 else list(range(6))
+    assert len(arena_indices) == 6 and all(0 <= i < arena_count for i in arena_indices)
     if before is None:
-        before = (POOL_END - physical) // 4096
+        before = max(6, arena_count)
     if used is None:
-        used = 104 + (before + 7) // 8
-    return words(CLAIM_MAGIC, 1, physical, 4096, 0x40002000, used, arena,
-                 before, before - 1, 1, 1, POOL_START, POOL_END, 0, 0, 0)
+        # One arena containing six pages, or one page in each of >=6 arenas.
+        assert arena_count == 1 or before == arena_count
+        used = 104 + (before + 7) // 8 if arena_count == 1 else 32 + 73 * arena_count
+    return words(CLAIM_MAGIC, 1, 6, 4096, used, arena_count, before, before - 6,
+                 1, 2, POOL_START, POOL_END, 0x40002000, 0x40000000, 0x40004000,
+                 0x610000, *physical_pages, *arena_indices, 0, 0, 0, 0)
 
 
-def request_for(layout):
-    tables, code, data, stack, copy = layout
-    return (words(2, 0x100000, 0x3ff000, tables, code, data, 0, copy)
-            + claim_receipt(stack))
+def request_for(layout, **claim_options):
+    tables, copy, *physical_pages = layout
+    return (words(3, 0x100000, 0x3ff000, tables, 0, 0, 0, copy)
+            + claim_receipt(physical_pages, **claim_options))
 
 
 def unpack_request(request):
-    assert len(request) == 192
-    version, first, last, tables, code, data, reserved, copy = struct.unpack_from('<8Q', request)
-    assert reserved == 0
-    physical = struct.unpack_from('<Q', request, 80)[0]
-    return version, first, last, tables, code, data, physical, copy
+    assert len(request) == 320
+    version, first, last, tables, code_zero, data_zero, stack_zero, copy = struct.unpack_from('<8Q', request)
+    assert code_zero == data_zero == stack_zero == 0
+    physical_pages = struct.unpack_from('<6Q', request, 192)
+    return version, first, last, tables, copy, physical_pages
 
 
 class Buffer:
@@ -93,28 +100,31 @@ def bootstrap(base, mode=0, rng=None):
 
 
 def published(request, before):
-    _, _, _, base, code, data, stack, copy = unpack_request(request)
+    _, _, _, base, copy, physical_pages = unpack_request(request)
+    stack, code, *data = physical_pages
     entries = list(struct.unpack('<3072Q', before))
     changes = {
         513: base + 16384 | 7,
         1027: base + 12288 | 7,
         1536: copy | NX | 7,
         1537: copy + 4096 | NX | 7,
+        **{1552 + i: physical | NX | 3 for i, physical in enumerate(physical_pages[1:])},
         2047: 0x7ff000 | NX | 3,
         2048: base + 20480 | 7,
         2560: code | 5,
         2562: stack | NX | 7,
-        **{2564 + i: data + i * 4096 | NX | 7 for i in range(4)},
+        **{2564 + i: physical | NX | 7 for i, physical in enumerate(data)},
     }
     assert sorted(changes) == list(PUBLISHED)
     for index, value in changes.items():
         entries[index] = value
-    return words(*entries), words(1, base, 12, 1)
+    return words(*entries), words(1, base, 17, 1)
 
 
 def assert_translations(request, tables):
     """Walk final x86 page tables separately from the byte publication oracle."""
-    _, _, _, root, code, data, stack, copy = unpack_request(request)
+    _, _, _, root, copy, physical_pages = unpack_request(request)
+    stack, code, *data = physical_pages
     entries = struct.unpack('<3072Q', tables)
     physical_mask = 0x000ffffffffff000
 
@@ -137,32 +147,37 @@ def assert_translations(request, tables):
     for virtual, physical, write, execute in (
             (0x40000000, code, False, True),
             (0x40002000, stack, True, False),
-            *((0x40004000 + i * 4096, data + i * 4096, True, False) for i in range(4)),
+            *((0x40004000 + i * 4096, physical, True, False) for i, physical in enumerate(data)),
             (0x600000, copy, True, False),
             (0x601000, copy + 4096, True, False)):
         assert translate(virtual) == (physical, True, write, execute)
         assert translate(virtual + 4095) == (physical + 4095, True, write, execute)
-    for address in (0x40001000, 0x40003000, 0x40008000, 0x602000, 0x7fe000):
+    for address in (0x40001000, 0x40003000, 0x40008000, 0x602000, 0x60f000, 0x615000, 0x7fe000):
         assert translate(address) is None
+    for index, physical in enumerate(physical_pages[1:]):
+        virtual = 0x610000 + index * 4096
+        for delta in (0, 4095):
+            assert translate(virtual + delta) == (physical + delta, False, True, False)
+            assert translate(0xffff800000000000 + virtual + delta) == (physical + delta, False, True, False)
     assert translate(0x7ff000) == (0x7ff000, False, True, False)
-    for address in (0, 0x100000, root, code, data, stack, copy, 0x800000, 0x3fffffff):
+    for address in (0, 0x100000, root, *physical_pages, copy, 0x800000, 0x3fffffff):
         assert translate(address) == (address, False, True, True)
         assert translate(0xffff800000000000 + address) == (address, False, True, True)
 
 
 def observer_controls():
     """Require the live observer to reject mutations hidden by broad A/D masks."""
-    base, code, data, stack, copy = 0x200000, 0x208000, 0x209000, POOL_START, 0x20e000
+    base, copy = 0x200000, 0x20e000
+    physical_pages = [POOL_START + i * 8192 for i in range(6)]
     symbols = dict(__kernel_start=0x100000, __kernel_end=0x210000,
-                   user_page=code, user_data=data,
                    user_first=copy, user_second=copy + 4096,
                    native_syscall_capture=0x101000)
     symbols.update({name: base + i * 4096 for i, name in
                     enumerate(('pml4', 'pdpt', 'kernel_pd', 'copy_pt', 'user_pd', 'user_pt'))})
     binding = dict(ownership_reservations=[dict(start=0x100000, end=0x110000),
                                             dict(start=base, end=0x210000)])
-    header = words(2, symbols['__kernel_start'], symbols['__kernel_end'], base, code, data, 0, copy)
-    claim = claim_receipt(stack)
+    header = words(3, symbols['__kernel_start'], symbols['__kernel_end'], base, 0, 0, 0, copy)
+    claim = claim_receipt(physical_pages)
     initial = bootstrap(base)
     final, receipt = published(header + claim, initial)
     results = dict(accepted_calls=0, refusal_calls=0, accepted=[], refused=[])
@@ -173,7 +188,7 @@ def observer_controls():
             assert len(value) == size
             return value
         return runtime_observer.observe_paging(get, symbols, binding, admitted, dict(cr3=cr3),
-            stack_physical=stack if admitted else None,
+            physical_pages=physical_pages if admitted else None,
             claim_receipt=claim if admitted else None)
 
     def refuse(label, buffers, cr3=base):
@@ -188,13 +203,13 @@ def observer_controls():
 
     for admitted in (False, True):
         prefix = 'published' if admitted else 'memory-refused'
-        request = header + (claim if admitted else bytes(128))
+        request = header + (claim if admitted else bytes(256))
         entries = list(struct.unpack('<3072Q', final if admitted else initial))
         nonleaves = (0, 256, 512, 513, 1027, 2048) if admitted else (0, 256, 512)
         leaves = list(range(1024, 1536))
         if admitted:
             leaves.remove(1027)
-            leaves += [1536, 1537, 2047, 2560, 2562, 2564, 2565, 2566, 2567]
+            leaves += [1536, 1537, 1552, 1553, 1554, 1555, 1556, 2047, 2560, 2562, 2564, 2565, 2566, 2567]
         for index in nonleaves:
             entries[index] |= 0x20
         for index in leaves:
@@ -219,7 +234,7 @@ def observer_controls():
             refuse(f'{prefix}-nonleaf-dirty-{index}', dict(buffers, pml4=words(*changed)))
         # Include unused slots in each table and positions that differ between
         # the bootstrap-only and published layouts, including both user guards.
-        for index in (1, 255, 257, 511, 513, 514, 1023, 1536, 1537, 1538, 2047,
+        for index in (1, 255, 257, 511, 513, 514, 1023, 1536, 1537, 1538, 1551, 1552, 1556, 1557, 2047,
                       2048, 2049, 2559, 2560, 2561, 2562, 2563, 2564, 2567, 2568, 3071):
             if entries[index]:
                 continue
@@ -228,7 +243,7 @@ def observer_controls():
                 refuse(f'{prefix}-absent-ad-{index}-{bit}', dict(buffers, pml4=words(*changed)))
         refuse(f'{prefix}-wrong-aligned-cr3', buffers, base + 4096)
         refuse(f'{prefix}-cr3-extra-low-bit', buffers, base | 1)
-        for index in range(24):
+        for index in range(40):
             changed = bytearray(request); changed[index * 8] ^= 1
             refuse(f'{prefix}-request-word-{index}', dict(buffers, paging_request=bytes(changed)))
         for index in range(4):
@@ -270,7 +285,7 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    report = dict(schema='heptakernel.disk-init-user-paging-host.v2', status='FAIL',
+    report = dict(schema='heptakernel.disk-init-user-paging-host.v3', status='FAIL',
                   full_linux_acceptance='HOLD', actual_guest_executions=0,
                   hardware_tlb_qualified=False, host_physical_provenance_claimed=False,
                   native_calls=0, accepted_calls=0, refusal_calls=0,
@@ -334,74 +349,90 @@ def main():
                 return after
 
             layouts = [
-                [0x200000, 0x208000, 0x209000, POOL_START, 0x20e000],
-                [0x100000, 0x106000, 0x107000, POOL_START + 4096, 0x10c000],
-                [0x3f9000, 0x100000, 0x101000, POOL_END - 4096, 0x106000],
+                [0x200000, 0x208000, *[POOL_START + 8192 * i for i in range(6)]],
+                [0x100000, 0x106000, *[POOL_START + 0x11000 + 12288 * i for i in range(6)]],
+                [0x3f9000, 0x100000, *[POOL_END - (11 - 2 * i) * 4096 for i in range(6)]],
             ]
             for _ in range(16):
-                order = [0, 1, 2, 4]; rng.shuffle(order)
-                positions = [0] * 5
-                positions[3] = POOL_START + rng.randrange((POOL_END - POOL_START) // 4096) * 4096
+                order = [0, 1]; rng.shuffle(order)
+                positions = [0] * 8
                 base = 0x100000 + rng.randrange(0, 128) * 4096
                 for i in order:
                     positions[i] = base
                     base += SIZES[i] + rng.randrange(0, 4) * 4096
+                while True:
+                    selected = sorted(rng.sample(range((POOL_END - POOL_START) // 4096), 6))
+                    if all(right > left + 1 for left, right in zip(selected, selected[1:])):
+                        break
+                positions[2:] = [POOL_START + index * 4096 for index in selected]
                 layouts.append(positions)
             for ordinal, layout in enumerate(layouts):
                 request = request_for(layout)
                 for mode in (0, 0x20, 0x40, 0x60):
                     execute(f'layout-{ordinal}-ad-{mode}', request, bootstrap(layout[0], mode))
                 execute(f'layout-{ordinal}-independent-ad', request, bootstrap(layout[0], rng=rng))
+            one_arena = [*layouts[0][:2], *[POOL_START + i * 4096 for i in range(6)]]
+            execute('one-arena-six-pages-minimum-metadata', request_for(one_arena, arena_count=1), bootstrap(one_arena[0]))
+            execute('maximum-arena-count', request_for(layouts[0], arena_count=32), bootstrap(layouts[0][0]))
             request = request_for(layouts[0])
             tables = bootstrap(layouts[0][0], rng=rng)
-            for root, values in enumerate(((0, 63, 64, 191, 193), (0, 24575, 24577), (0, 31, 33))):
+            for root, values in enumerate(((0, 63, 64, 191, 192, 255, 256, 319, 321), (0, 24575, 24577), (0, 31, 33))):
                 for length in values:
-                    sizes = [192, 24576, 32]; sizes[root] = length
+                    sizes = [320, 24576, 32]; sizes[root] = length
                     execute(f'shape-{root}-{length}', request, tables, status=1, lengths=sizes)
-            for offset, values in ((0, (0, 1, 3, MASK)), (8, (0, 0x101000, MASK)),
+            for offset, values in ((0, (0, 1, 2, 4, MASK)), (8, (0, 0x101000, MASK)),
                                    (16, (0, 0x100000, 0x3ff001, 0x400000, MASK))):
                 for value in values:
                     changed = bytearray(request); struct.pack_into('<Q', changed, offset, value)
                     execute(f'request-{offset}-{value}', bytes(changed), tables, status=2)
-            for index in (0, 1, 2, 4):
+            for index, offset in ((0, 24), (1, 56)):
                 size = SIZES[index]
                 original = layouts[0][index]
                 for value in (0, 0xff000, original + 1, 0x3ff000, 0x3ff000 - size + 4096,
                               MASK - 4095, MASK):
-                    changed = bytearray(request); struct.pack_into('<Q', changed, 24 + index * 8, value)
+                    changed = bytearray(request); struct.pack_into('<Q', changed, offset, value)
                     execute(f'extent-{index}-{value}', bytes(changed), tables, status=2)
-            for left in (0, 1, 2, 4):
-                for right in (i for i in (0, 1, 2, 4) if i > left):
-                    for delta in (0, SIZES[left] - 4096):
-                        changed = bytearray(request)
-                        struct.pack_into('<Q', changed, 24 + right * 8, layouts[0][left] + delta)
-                        execute(f'overlap-{left}-{right}-{delta}', bytes(changed), tables, status=2)
-            for value in (1, POOL_START, POOL_END, MASK):
-                changed = bytearray(request); struct.pack_into('<Q', changed, 48, value)
-                execute(f'reserved-stack-slot-{value}', bytes(changed), tables, status=2)
-            execute('unpublished-stack-claim', request[:64] + bytes(128), tables, status=2)
+            for delta in (0, SIZES[0] - 4096):
+                changed = bytearray(request); struct.pack_into('<Q', changed, 56, layouts[0][0] + delta)
+                execute(f'overlap-tables-copy-{delta}', bytes(changed), tables, status=2)
+            for offset in (32, 40, 48):
+                for value in (1, POOL_START, POOL_END, MASK):
+                    changed = bytearray(request); struct.pack_into('<Q', changed, offset, value)
+                    execute(f'reserved-backing-slot-{offset}-{value}', bytes(changed), tables, status=2)
+            execute('unpublished-user-memory-claim', request[:64] + bytes(256), tables, status=2)
             claim_bad = {
                 0: (0, CLAIM_MAGIC ^ 1, MASK),
                 1: (0, 2, MASK),
-                2: (0, 0x200000, POOL_START - 4096, POOL_START + 1, POOL_END,
-                    POOL_END + 4096, MASK - 4095, MASK),
+                2: (0, 1, 5, 7, MASK),
                 3: (0, 4095, 4097, MASK),
-                4: (0, 0x40001000, 0x40003000, MASK),
-                5: (0, 104, 4097, MASK),
-                6: (32, MASK),
-                7: (0, 1, 13312, MASK),
-                8: (0, 13311, MASK),
-                9: (0, 2, MASK),
-                10: (0, 2, MASK),
-                11: (0, POOL_START - 4096, POOL_START + 4096, MASK),
-                12: (0, POOL_END - 4096, POOL_END + 4096, MASK),
-                13: (1, MASK), 14: (1, MASK), 15: (1, MASK),
+                4: (0, 104, 4097, MASK),
+                5: (0, 5, 33, MASK),
+                6: (0, 5, 7, 13312, MASK),
+                7: (1, 6, MASK),
+                8: (0, 2, MASK),
+                9: (0, 1, 3, MASK),
+                10: (0, POOL_START - 4096, POOL_START + 4096, MASK),
+                11: (0, POOL_END - 4096, POOL_END + 4096, MASK),
+                12: (0, 0x40001000, 0x40003000, MASK),
+                13: (0, 0x40001000, 0x40002000, MASK),
+                14: (0, 0x40003000, 0x40005000, MASK),
+                15: (0, 0x600000, 0x60f000, 0x611000, MASK),
+                **{i: (0, 0x200000, POOL_START - 4096, POOL_START + 1, POOL_END,
+                       POOL_END + 4096, MASK - 4095, MASK) for i in range(16, 22)},
+                **{i: (6, 32, MASK) for i in range(22, 28)},
+                **{i: (1, MASK) for i in range(28, 32)},
             }
+            assert sorted(claim_bad) == list(range(32))
             for index, values in claim_bad.items():
                 for value in values:
                     changed = bytearray(request)
                     struct.pack_into('<Q', changed, 64 + index * 8, value)
                     execute(f'claim-word-{index}-{value}', bytes(changed), tables, status=2)
+            for left in range(6):
+                for right in range(left + 1, 6):
+                    changed = bytearray(request)
+                    struct.pack_into('<Q', changed, 192 + right * 8, layouts[0][2 + left])
+                    execute(f'duplicate-physical-pages-{left}-{right}', bytes(changed), tables, status=2)
             for index in range(32):
                 receipt = bytearray(32); receipt[index] = 1
                 execute(f'receipt-byte-{index}', request, tables, bytes(receipt), status=4)
@@ -409,7 +440,7 @@ def main():
             for index in range(3072):
                 changed = bytearray(tables); changed[index * 8] ^= 1
                 execute(f'table-slot-{index}', request, bytes(changed), status=3)
-            for index in (0, 256, 512, 513, 1024, 1027, 1535, 1536, 2048, 2560, 3071):
+            for index in (0, 256, 512, 513, 1024, 1027, 1535, 1536, 1552, 1556, 2048, 2560, 3071):
                 for bit in (1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 21, 51, 52, 63):
                     allowed = bit == 5 and index in (0, 256, 512) or bit in (5, 6) and 1024 <= index < 1536
                     if allowed:
@@ -421,7 +452,7 @@ def main():
             _, after_tables, after_receipt = execute('publish-for-replay', request, tables)
             execute('receipt-replay', request, after_tables, after_receipt, status=4)
             execute('table-replay-with-cleared-receipt', request, after_tables, status=3)
-        assert report['accepted_calls'] == 96
+        assert report['accepted_calls'] == 98
         assert C.string_at(load + text['address'], text['size']) == text['data']
         for name, row in inputs.items():
             assert identity(ROOT / name) == row
@@ -429,9 +460,11 @@ def main():
         if args.runtime_report:
             runtime.verify_runtime(args.runtime_report.resolve())
         report.update(status='PASS', all3072_table_slots_controlled=True,
-                      only12_entry_words_published=True, all_unpublished_bytes_preserved=True,
-                      stack_physical_only_from_adjacent_claim=True, fixed_stack_header_slot_zero=True,
-                      claim_request_bytes=192, all16_claim_words_controlled=True,
+                      only17_entry_words_published=True, all_unpublished_bytes_preserved=True,
+                      physical_pages_only_from_adjacent_claim=True, fixed_backing_header_slots_zero=True,
+                      all15_duplicate_page_pairs_controlled=True, noncontiguous_physical_pages_exercised=True,
+                      loader_aliases_supervisor_writable_nonexecutable=True,
+                      claim_request_bytes=320, all32_claim_words_controlled=True,
                       complete_roots_and_canaries_compared=True, loaded_native_text_unchanged=True,
                       trace=identity(output / 'calls.jsonl.gz'))
     except BaseException as error:

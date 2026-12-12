@@ -86,7 +86,7 @@ def snapshot_machine(output,monitor,built,cpu,cpu_text,argv):
         ('snapshot-reservation',0x7ff000,0x402000)]
     for name,address,size in ranges:
         record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))
-    support.dump_allocated_stack(monitor,record,symbols,output)
+    support.dump_allocated_user_memory(monitor,record,symbols,output)
     support.write_json(output/'machine.json',record);return record
 
 
@@ -113,11 +113,14 @@ def run_machine(output,board,qemu,built,fixture,timeout=180):
     try:
         process=subprocess.Popen(argv,cwd=ROOT,stdout=stdout,stderr=stderr,pass_fds=(child.fileno(),));child.close()
         monitor=support.QMP(parent,output/'qmp.jsonl');deadline,target=time.monotonic()+timeout,None
+        predicted_pages=None
         while time.monotonic()<deadline and len(record['snapshots'])<2:
             assert process.poll() is None,('QEMU exited before observation',process.returncode)
             runtime=monitor.physical(symbols['runtime_state'],32)
             assert not runtime[15],('Runtime fail-stop',runtime)
-            if runtime[13] and monitor.physical(symbols['user_data']+support.DONE_OFFSET)[0]==user['token']:
+            if runtime[13] and predicted_pages is None:
+                predicted_pages=support.predict_live_user_pages(monitor,symbols,output)
+            if runtime[13] and monitor.physical(support.data_word_address(predicted_pages,support.DONE_OFFSET))[0]==user['token']:
                 ticks=monitor.physical(state_address+8)[0]
                 if target is None:
                     target=ticks+3;record['idle_detection_ticks']=ticks
@@ -183,7 +186,11 @@ def check_timer(snapshot,built,fixture,events,wanted,supplied=None):
     diagnostics=struct.unpack('<32Q',get('runtime_state',256))
     assert diagnostics[2]==11 and diagnostics[3]==diagnostics[15]==0
     assert diagnostics[4]==diagnostics[5]==user['actual_syscall_goal']
-    data=get('user_data',support.DATA_BYTES)
+    low=Path(snapshot['dumps']['low-memory']['file']['path']).read_bytes()
+    extra=Path(snapshot['dumps']['extra-metadata']['file']['path']).read_bytes()
+    pmm=support.pmm_observer.observe_pmm(get,symbols,low,extra,True)
+    frames=support.read_user_frames(snapshot,pmm)
+    data=b''.join(frames[f'data{i}'] for i in range(4))
     assert struct.unpack_from('<Q',data,support.COUNTER_OFFSET)[0]==len(wanted)
     return dict(status='PASS',ticks=ticks,arms=state[4],divisor=state[8],last_irq_event=event,
         complete_raw160_compared=True,all15_returned_registers_compared=True,
@@ -236,12 +243,14 @@ def run_case(output,board,variant,block_size,args,built,frozen):
         first,second=machine['snapshots'];assert second['ticks']>=first['ticks']+8
         symbols=built['physical_binding']['symbols'];_,at0,get0=kernel_memory(first,symbols);_,at1,get1=kernel_memory(second,symbols)
         for name,size in (('runtime_state',256),('frame_bridge_context',13712),('user_first',8192),
-                          ('pmm_work',12288),('pmm_metadata',4096),('stack_claim_work',8192),('stack_claim_state',16),
-                          ('user_data',support.DATA_BYTES),('user_page',4096),('gs_descriptor',32),('process_state',32)):
+                          ('pmm_work',12288),('pmm_metadata',4096),('user_memory_work',12288),('user_memory_claim_state',16),
+                          ('gs_descriptor',32),('process_state',32)):
             support.compare(get1(name,size),get0(name,size),'Resumed timer preserves '+name)
-        support.compare(Path(second['dumps']['allocated-user-stack']['file']['path']).read_bytes(),
-                        Path(first['dumps']['allocated-user-stack']['file']['path']).read_bytes(),
-                        'Additional IRQ service preserves complete allocated user stack')
+        for name in support.USER_FRAME_NAMES:
+            label='allocated-user-'+name
+            support.compare(Path(second['dumps'][label]['file']['path']).read_bytes(),
+                            Path(first['dumps'][label]['file']['path']).read_bytes(),
+                            'Additional IRQ service preserves complete '+name+' physical frame')
         support.compare(at1(symbols['syscall_top']-160,160),at0(symbols['syscall_top']-160,160),
                         'Last syscall frame unchanged across additional IRQs')
         controls=corruption_controls(second,built,fixture,events,wanted)

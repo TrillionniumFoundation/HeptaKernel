@@ -128,7 +128,6 @@ def observe(output,built,fixture,machine):
     compare(at(symbols['syscall_top']-160,160),wanted['frame'],'exit frame has no published return')
     compare(get('user_first',4096),wanted['user'],'complete unchanged exit user copy window')
     compare(get('user_second',4096),bytes(4096),'adjacent copy page unchanged')
-    compare(get('user_page',4096),image[:4096],'complete loaded executable retained')
     data=bytearray(support.DATA_BYTES);data[:256]=image[4096:4352]
     data[256:304]=words(program['expected_hash'],support.USER_RSP,program['entry'],support.CODE+64,0,program['token'])
     data[304:336]=words(1,support.STACK+4032)+b'/bin/init\0'+bytes(6)
@@ -142,14 +141,14 @@ def observe(output,built,fixture,machine):
             data[begin:begin+STAT_BYTES]=row['stat_record']
     data[support.SCRATCH_OFFSET:support.SCRATCH_OFFSET+160]=returned[-1]['registers']
     data[support.COUNTER_OFFSET:support.COUNTER_OFFSET+8]=words(len(returned))
-    compare(get('user_data',support.DATA_BYTES),data,'all return registers, data/BSS and absent exit return')
     assert data[support.DONE_OFFSET:support.DONE_OFFSET+8]==bytes(8)
     stack=bytearray(support.expected_stack(program['entry']));struct.pack_into('<Q',stack,3896,0x202)
-    allocated_stack=support.observe_allocated_stack(machine,pmm,expected=stack)
+    allocated_memory=support.observe_allocated_user_memory(machine,pmm,
+        expected_stack=stack,expected_code=image[:4096],expected_data=data)
     compare(get('stack_request',40),words(support.STACK,program['entry'],support.CODE+64,56,2),'native stack request')
     compare(get('stack_receipt',16),words(support.USER_RSP,192),'native stack receipt')
     mapping,paging=support.observe_paging(get,symbols,built['physical_binding'],True,machine['cpu'],
-        stack_physical=pmm['stack_physical'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
+        physical_pages=pmm['physical_pages'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
     descriptors=support.observe_descriptors(get,symbols,True)
     activation=support.observe_activation(get,symbols,machine['cpu'])
     reload=support.observe_cr3_reload(get,symbols,True,machine['cpu'])
@@ -203,7 +202,7 @@ def observe(output,built,fixture,machine):
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
                 page_tables=mapping,native_user_paging=paging,memory_admission=handoff,native_pmm=pmm,
-                native_stack_claim=pmm['stack_claim'],allocated_user_stack=allocated_stack,
+                native_user_memory_claim=pmm['user_memory_claim'],allocated_user_memory=allocated_memory,
                 descriptor_tables=descriptors,native_descriptor_activation=activation,native_cr3_reload=reload,
                 native_pic_mask=pic,
                 native_timer=timer,

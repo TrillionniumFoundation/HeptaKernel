@@ -17,7 +17,8 @@ remain unfinished.
 The default `make` target builds the
 [standalone disk-init runtime](docs/disk-init-runtime.md). It admits the actual
 Multiboot memory handoff, retains disjoint device and loader resources,
-initializes a bounded native physical-page allocator, claims one page for the user stack, reads
+initializes a bounded native physical-page allocator, claims six pages for the
+user stack, code and four data pages, reads
 a 4 MiB ext2 snapshot, and enters the disk's `/bin/init` through native HIA ELF
 and user-entry owners. Its resident VFS callback has no fixed test-call quota
 or user completion interrupt. The default also runs
@@ -36,16 +37,21 @@ the complete metadata before publishing its final receipt. Its 16 KiB boot
 input, 12 KiB work root and 4 KiB metadata root are bound to the actual linked
 image. Four real loader modules are preserved in the guest campaign; they
 lie below the allocator window in that historical campaign. The current
-[native stack claim](docs/native-disk-init-stack-claim.md) consumes one page,
-keeps it occupied for the entire boot and supplies the same receipt to paging
-and the unchanged complete-page stack initializer. Its fixed user VA and RSP
-remain unchanged. The [57-object stack-claim receipt](validation/native-disk-init-stack-claim-20261212.json)
-records ten fresh PC/Q35 boots: eight actual stack allocations, two early
-memory refusals, 616 syscall/return pairs and 2,998 actual CPL3 IRQs. Resumed
-user loops receive 71 further IRQs with the allocation held. Separate ordinary,
-process, stop-path and CR3-refusal campaigns bring this checkpoint to 36 guest
-executions, 1,074 syscalls and 1,068 completed returns. General memory
-ownership, reclamation and concurrent allocation remain open.
+[native user-memory claim](docs/native-disk-init-user-memory-claim.md) consumes
+six independent pages and retains them for the entire boot. Paging v3 consumes
+the original 256-byte receipt; unchanged native owners initialize the complete
+stack, code and four data frames. Five supervisor writable, non-executable
+aliases provide a contiguous loader destination over potentially noncontiguous
+physical pages. Static code, data and stack backings are absent from the image.
+The [current user-memory receipt](validation/native-disk-init-user-memory-20261212.json)
+records ten PC/Q35 PMM boots: eight successful claims allocate 48 pages, two
+early memory refusals allocate none, and the programs complete 616 syscall/return
+pairs with 3,072 actual CPL3 IRQs plus 76 further idle IRQs. Across ordinary,
+process, stop-path and CR3-refusal regressions, the checkpoint totals 36 guest
+executions, 1,074 syscalls and 1,068 returns; 32 boots retain 192 allocated pages
+and free none. The [single-stack receipt](validation/native-disk-init-stack-claim-20261212.json)
+retains its earlier one-page result separately. General memory ownership,
+reclamation and concurrent allocation remain open.
 
 The earlier [53-object timer receipt](validation/native-disk-init-timer-20261212.json)
 retains its separate four-boot result: 308 syscall/return pairs, 1,447 IRQs
@@ -80,10 +86,11 @@ syscalls, with all 4,320 successful stat bytes independently compared. This
 does not establish mounted-filesystem metadata or general faultable usercopy.
 
 The [native paging owner](docs/native-disk-init-user-paging.md) also publishes
-the fixed init address space after memory admission and the native stack claim. It validates all 3,072
-bootstrap entries before changing twelve entries, including code/data/stack
-permissions and the copy aliases. Its version-2 request includes the actual
-adjacent claim receipt; the static stack slot is reserved zero. The boot graph remains inside
+the fixed init address space after memory admission and the native six-page
+claim. It validates all 3,072 bootstrap entries before changing seventeen
+entries, including code/data/stack permissions, copy aliases and five supervisor
+loader aliases. Its version-3 request includes the actual adjacent claim
+receipt; all three old static backing slots are reserved zero. The boot graph remains inside
 the unchanged gate24. Assembly retains the early supervisor identity map.
 The [late CR3 reload](docs/native-disk-init-cr3-reload.md) now calls the native
 HIA root owner; this bounded publication does not implement general

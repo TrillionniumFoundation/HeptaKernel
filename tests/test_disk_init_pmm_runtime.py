@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Observe default PMM initialization and stack claim under real loader data.
+"""Observe default PMM initialization and six user frames under real loader data.
 
 Normal QEMU boots only: QMP reads memory and controls stop/resume/quit. No
 guest memory is modified, no live state is injected, and no test quota enters
@@ -36,7 +36,7 @@ def snapshot_machine(output,monitor,built,case,cpu,text,argv,reason):
                   else ('snapshot-left-page',0x7ff000,4096))
     for name,address,size in ranges:
         record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))
-    support.dump_allocated_stack(monitor,record,symbols,output)
+    support.dump_allocated_user_memory(monitor,record,symbols,output)
     low=Path(record['dumps']['low-memory']['file']['path']).read_bytes()
     extra=Path(record['dumps']['extra-metadata']['file']['path']).read_bytes()
     _,_,get=timer.kernel_memory(record,symbols)
@@ -71,18 +71,21 @@ def run_machine(output,case,args,built,fixture,module,timeout=180):
     try:
         process=subprocess.Popen(argv,cwd=ROOT,stdout=stdout,stderr=stderr,pass_fds=(child.fileno(),));child.close()
         monitor=support.QMP(parent,output/'qmp.jsonl');deadline,target=time.monotonic()+timeout,None
+        predicted_pages=None
         while time.monotonic()<deadline and len(record['snapshots'])<expected_snapshots:
             assert process.poll() is None,('QEMU ended before PMM observation',process.returncode)
             runtime=monitor.physical(symbols['runtime_state'],32);reason=None
             if runtime[15]:
                 assert case['kind']=='low-ram',('Unexpected runtime failure',runtime)
                 reason='runtime-fail-stop'
-            elif runtime[13] and monitor.physical(symbols['user_data']+support.DONE_OFFSET)[0]==user['token']:
-                assert case['kind']=='positive'
-                assert monitor.physical(symbols['user_data']+support.COUNTER_OFFSET)[0]==user['actual_syscall_goal']
-                ticks=monitor.physical(symbols['irq_state']+8)[0]
-                if target is None:target=ticks+3;record['idle_detection_ticks']=ticks
-                if ticks>=target:reason='user-owned-pause-loop'
+            elif runtime[13]:
+                if predicted_pages is None:predicted_pages=support.predict_live_user_pages(monitor,symbols,output)
+                if monitor.physical(support.data_word_address(predicted_pages,support.DONE_OFFSET))[0]==user['token']:
+                    assert case['kind']=='positive'
+                    assert monitor.physical(support.data_word_address(predicted_pages,support.COUNTER_OFFSET))[0]==user['actual_syscall_goal']
+                    ticks=monitor.physical(symbols['irq_state']+8)[0]
+                    if target is None:target=ticks+3;record['idle_detection_ticks']=ticks
+                    if ticks>=target:reason='user-owned-pause-loop'
             if reason:
                 monitor.command('stop');text=monitor.human('info registers');cpu=support.cpu_registers(text)
                 stable=(cpu['cpl']==3 and user['symbols']['user_pause']<=cpu['rip']<user['symbols']['user_pause_end']
@@ -130,14 +133,19 @@ def corruption_controls(snapshot,built,observation):
         ('metadata-unused-tail',metadata+4095),('work-private-gap',work+4304),('work-unused-tail',work+12287),
         ('call-status',symbols['pmm_init_state']+8),('boot-canonical-row',symbols['boot_work']+3800),
         ('boot-retained-reservation',symbols['boot_work']+10016)]
-    claim=symbols['stack_claim_work'];details=observation['stack_claim']
-    edits.extend((('claim-magic',claim),('claim-physical-page',claim+16),('claim-reserved',claim+120),
-        ('claim-final-request',claim+128),('claim-final-count-reply',claim+168),
-        ('claim-private-metadata',claim+192+details['bitmap_byte_offset']),
-        ('claim-private-gap',claim+184),('claim-unused-tail',claim+8191),
-        ('claimed-official-bit',metadata+details['bitmap_byte_offset']),
-        ('claimed-arena-free-count',metadata+details['arena_free_count_offset']),
-        ('claim-call-status',symbols['stack_claim_state']+8)))
+    claim=symbols['user_memory_work'];details=observation['user_memory_claim']
+    first,last=details['transitions'][0],details['transitions'][-1]
+    edits.extend((('claim-magic',claim),('claim-page-count',claim+16),('claim-reserved',claim+224),
+        ('claim-final-request',claim+256),('claim-final-count-reply',claim+296),
+        ('claim-current-metadata',claim+320+first['bitmap_byte_offset']),
+        ('claim-before-metadata',claim+4416+last['bitmap_byte_offset']),
+        ('claim-staged-receipt',claim+8512+128),
+        ('claim-private-gap',claim+312),('claim-unused-tail',claim+12287),
+        ('claimed-official-bit',metadata+last['bitmap_byte_offset']),
+        ('claimed-arena-free-count',metadata+first['arena_free_count_offset']),
+        ('claim-call-status',symbols['user_memory_claim_state']+8)))
+    edits.extend(('claim-page-'+name,claim+128+8*i) for i,name in enumerate(support.USER_FRAME_NAMES))
+    edits.extend(('claim-arena-'+name,claim+176+8*i) for i,name in enumerate(support.USER_FRAME_NAMES))
     if observation['module_count']:
         edits.append(('packet-module-reservation',work+128+64+24*observation['canonical_rows']+16))
     results=[]
@@ -147,11 +155,21 @@ def corruption_controls(snapshot,built,observation):
         try:pmm.observe_pmm(get,symbols,low,extra,True)
         except AssertionError:results.append(dict(name=name,rejected=True,live_guest_modified=False))
         else:raise AssertionError('PMM observer accepted altered evidence: '+name)
-    wrong_address=copy.deepcopy(snapshot)
-    wrong_address['dumps']['allocated-user-stack']['address']+=4096
-    try:support.observe_allocated_stack(wrong_address,observation)
-    except AssertionError:results.append(dict(name='allocated-stack-dump-address',rejected=True,live_guest_modified=False))
-    else:raise AssertionError('Stack observer accepted a dump at the wrong physical address')
+    for name in support.USER_FRAME_NAMES:
+        wrong_address=copy.deepcopy(snapshot)
+        wrong_address['dumps']['allocated-user-'+name]['address']+=4096
+        try:support.observe_allocated_user_memory(wrong_address,observation)
+        except AssertionError:results.append(dict(name='allocated-'+name+'-dump-address',rejected=True,live_guest_modified=False))
+        else:raise AssertionError('User memory observer accepted a dump at the wrong physical address')
+    for name,address,mask in (('executable-user-page-write-bit',symbols['user_pt'],2),
+            ('loader-alias-user-bit',symbols['copy_pt']+16*8,4),
+            ('unpublished-loader-neighbour-accessed-bit',symbols['copy_pt']+21*8,32)):
+        changed=bytearray(memory);changed[address-symbols['__kernel_start']]^=mask
+        _,_,get=timer.kernel_memory(snapshot,symbols,bytes(changed))
+        try:support.observe_paging(get,symbols,built['physical_binding'],True,snapshot['cpu'],
+            physical_pages=observation['physical_pages'],claim_receipt=bytes.fromhex(observation['claim_receipt_hex']))
+        except AssertionError:results.append(dict(name=name,rejected=True,live_guest_modified=False))
+        else:raise AssertionError('Paging observer accepted altered physical mapping evidence: '+name)
     return results
 
 
@@ -188,13 +206,15 @@ def run_case(output,case,args,built,frozen):
             symbols=built['physical_binding']['symbols']
             _,at0,get0=timer.kernel_memory(first,symbols);_,at1,get1=timer.kernel_memory(second,symbols)
             for name,size in (('boot_work',16384),('pmm_work',12288),('pmm_metadata',4096),('pmm_init_state',16),
-                ('stack_claim_work',8192),('stack_claim_state',16),
+                ('user_memory_work',12288),('user_memory_claim_state',16),
                 ('runtime_state',256),('frame_bridge_context',13712),('user_first',8192),
-                ('user_data',support.DATA_BYTES),('user_page',4096),('gs_descriptor',32),('process_state',32)):
+                ('gs_descriptor',32),('process_state',32)):
                 support.compare(get1(name,size),get0(name,size),'continued IRQ service preserves '+name)
-            support.compare(Path(second['dumps']['allocated-user-stack']['file']['path']).read_bytes(),
-                            Path(first['dumps']['allocated-user-stack']['file']['path']).read_bytes(),
-                            'continued IRQ service preserves whole allocated user stack')
+            for name in support.USER_FRAME_NAMES:
+                label='allocated-user-'+name
+                support.compare(Path(second['dumps'][label]['file']['path']).read_bytes(),
+                                Path(first['dumps'][label]['file']['path']).read_bytes(),
+                                'continued IRQ service preserves whole '+name+' physical frame')
             support.compare(at1(symbols['syscall_top']-160,160),at0(symbols['syscall_top']-160,160),'retained last SYSCALL frame')
             controls=corruption_controls(second,built,observations[-1]['pmm'])
             additional=second['ticks']-first['ticks']
@@ -209,14 +229,15 @@ def run_case(output,case,args,built,frozen):
             actual_cpl3_irqs=len(events),workload_irq_events=work_irqs,additional_idle_irqs=additional,
             pmminit_calls=observations[-1]['pmm']['native_calls'],initial_free_pages=observations[-1]['pmm']['initial_free_pages'],
             current_free_pages=observations[-1]['pmm']['current_free_pages'],
-            stack_physical=observations[-1]['pmm']['stack_physical'],
-            stack_claim_calls=observations[-1]['pmm']['stack_claim']['native_calls'],
+            physical_pages=observations[-1]['pmm']['physical_pages'],
+            user_memory_claim_calls=observations[-1]['pmm']['user_memory_claim']['native_calls'],
             used_metadata_bytes=observations[-1]['pmm']['used_metadata_bytes'],
             actual_modules=observations[-1]['pmm']['actual_modules'],
             modules_intersecting_allocator_window=observations[-1]['pmm']['modules_intersecting_allocator_window'],
             observer_controls=controls,disk_unchanged=True,live_guest_memory_modified=False,
             post_claim_pmm_unchanged_across_resumed_irqs=bool(wanted),
-            kernel_stack_page_allocations_executed=observations[-1]['pmm']['stack_claim']['allocations'],
+            kernel_user_page_allocations_executed=observations[-1]['pmm']['user_memory_claim']['allocations'],
+            kernel_stack_page_allocations_executed=int(bool(wanted)),
             kernel_page_frees_executed=0,full_linux_acceptance='HOLD')
     except BaseException as error:report['error']=repr(error);raise
     finally:save()
@@ -235,12 +256,12 @@ def main():
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
     assert built['native_pmm_binding'],'PMM graph and call must be bound before guest execution'
     output=args.output;output.mkdir(parents=True,exist_ok=False)
-    report=dict(schema='heptakernel.disk-init-pmm-runtime-qualification.v2',status='FAIL',output=str(output),
+    report=dict(schema='heptakernel.disk-init-pmm-runtime-qualification.v3',status='FAIL',output=str(output),
         runtime_report=support.identity(args.runtime_report),runtime_image=built['executable']['image'],
         source_inputs={},tools={},results=[],development_filtered=args.smoke,
         default_pmm_initialization_qualified=False,one_runtime_image_for_all_cases=True,
         external_qmp_observation_only=True,live_guest_memory_modified=False,
-        default_stack_page_allocation_qualified=False,full_linux_acceptance='HOLD',
+        default_six_user_page_allocation_qualified=False,full_linux_acceptance='HOLD',
         general_memory_management_qualified=False,smp_or_concurrent_allocation_qualified=False,
         scheduler_qualified=False,runtime_test_quota=False)
     def save():support.write_json(output/'report.json',report)
@@ -281,9 +302,10 @@ def main():
                 assert [row['case']['ram_mib'] for row in rows]==[16,32,64,96]
                 assert all(left['initial_free_pages']<right['initial_free_pages'] for left,right in zip(rows,rows[1:]))
         report.update(status='PASS',default_pmm_initialization_qualified=not args.smoke,
-            default_stack_page_allocation_qualified=not args.smoke,
+            default_six_user_page_allocation_qualified=not args.smoke,
             boots=len(report['results']),native_pmm_initializations=sum(row['pmminit_calls'] for row in report['results']),
             actual_stack_page_allocations=sum(row['kernel_stack_page_allocations_executed'] for row in report['results']),
+            actual_user_page_allocations=sum(row['kernel_user_page_allocations_executed'] for row in report['results']),
             actual_page_frees=0,
             early_memory_refusals=sum(row['case']['kind']=='low-ram' for row in report['results']),
             actual_syscalls=sum(row['actual_syscalls'] for row in report['results']),

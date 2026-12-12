@@ -11,6 +11,7 @@
 .set USER_DATA,0x40004000
 .set USER_DATA_BYTES,16384
 .set COPY_BASE,0x600000
+.set USER_LOAD,0x610000
 .set HIGH_ALIAS,0xffff800000000000
 .set DISK,0x800000
 .set DISK_BYTES,4194304
@@ -156,24 +157,24 @@ pmm_call_return:
     testq %rax,%rax
     jne fatal_status
 pmm_guard_return:
-    /* The first allocator consumer owns one physical frame for the user
-     * stack. HIA stages the metadata transition and publishes its receipt. */
-stack_claim_count_site:
-    incq stack_claim_state(%rip)
-stack_claim_arguments_site:
+    /* The first allocator consumer owns stack, code and four data frames.
+     * HIA stages all six allocations before publishing the original receipt. */
+user_memory_claim_count_site:
+    incq user_memory_claim_state(%rip)
+user_memory_claim_arguments_site:
     leaq pmm_work(%rip),%rdi
     movl $12288,%esi
     leaq pmm_metadata(%rip),%rdx
     movl $4096,%ecx
-    leaq stack_claim_work(%rip),%r8
-    movl $8192,%r9d
-stack_claim_call_site:
-    call native_disk_init_stack_claim
-stack_claim_call_return:
-    movq %rax,stack_claim_state+8(%rip)
+    leaq user_memory_work(%rip),%r8
+    movl $12288,%r9d
+user_memory_claim_call_site:
+    call native_disk_init_user_memory_claim
+user_memory_claim_call_return:
+    movq %rax,user_memory_claim_state+8(%rip)
     testq %rax,%rax
     jne fatal_status
-stack_claim_guard_return:
+user_memory_claim_guard_return:
     /* No actor may use the changed low or high aliases until publication
      * and CR3 reload finish. Active code, stacks and roots remain below4MiB;
      * the diagnostic trap path uses only those unaffected identity aliases.
@@ -182,7 +183,7 @@ paging_count_site:
     incq runtime_state+30*8(%rip)
 paging_arguments_site:
     leaq paging_request(%rip),%rdi
-    movl $192,%esi
+    movl $320,%esi
     leaq pml4(%rip),%rdx
     movl $24576,%ecx
     leaq paging_receipt(%rip),%r8
@@ -308,7 +309,7 @@ elf_pages_arguments_site:
     leaq elf_envelope(%rip),%rdi
     movq runtime_state+20*8(%rip),%rsi
     addq $40,%rsi
-    leaq user_page(%rip),%rdx
+    movl $USER_LOAD,%edx
     movl $20480,%ecx
     leaq elf_page_work(%rip),%r8
     movl $488,%r9d
@@ -334,7 +335,7 @@ stack_count_site:
 stack_arguments_site:
     leaq stack_request(%rip),%rdi
     movl $40,%esi
-    movq stack_claim_work+16(%rip),%rdx
+    movq user_memory_work+128(%rip),%rdx
     movl $4096,%ecx
     leaq stack_receipt(%rip),%r8
     movl $16,%r9d
@@ -611,15 +612,15 @@ runtime_state:
     .quad 1
     .fill 30,8,0
 .balign 16
-paging_request: .quad 2,__kernel_start,__kernel_end,pml4,user_page,user_data,0,user_first
-stack_claim_work: .fill 8192,1,0
-stack_claim_work_end:
+paging_request: .quad 3,__kernel_start,__kernel_end,pml4,0,0,0,user_first
+user_memory_work: .fill 12288,1,0
+user_memory_work_end:
 paging_request_end:
-.if stack_claim_work-paging_request != 64
-.error "native stack claim must directly follow the fixed paging header"
+.if user_memory_work-paging_request != 64
+.error "native user-memory claim must directly follow the fixed paging header"
 .endif
-.if paging_request_end-paging_request != 8256
-.error "composite paging and stack-claim root must remain 8256 bytes"
+.if paging_request_end-paging_request != 12352
+.error "composite paging and user-memory root must remain 12352 bytes"
 .endif
 .balign 16
 frame_bridge_context:
@@ -662,8 +663,6 @@ user_pt: .skip 4096
 idt: .skip 4096
 tss: .skip 104
 .balign 4096
-user_page: .skip 4096
-user_data: .skip USER_DATA_BYTES
 user_first: .skip 4096
 user_second: .skip 4096
 boot_work: .skip 16384
@@ -720,7 +719,7 @@ user_context_state: .skip 16
 irq_state: .skip 256
 timer_start_state: .skip 16
 pmm_init_state: .skip 16
-stack_claim_state: .skip 16
+user_memory_claim_state: .skip 16
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

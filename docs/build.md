@@ -148,10 +148,12 @@ provide the direct CPL3 IRQ terminal and continuous PIT setup/service; their
 integration is described in [the timer contract](native-disk-init-timer.md).
 The [PMM coordinator](native-disk-init-pmm.md) uses the existing disjoint-view
 compiler and two preserved allocator-provider bodies. The
-[native stack claim](native-disk-init-stack-claim.md) adds one consumer to
-that closed graph and retains one physical page for the default user stack.
-Paging v2 consumes the actual adjacent claim receipt; the native stack
-initializer still owns all 4,096 page bytes. This adds no compiler
+[native user-memory claim](native-disk-init-user-memory-claim.md) supplies
+six independent physical pages for the initial stack, code and four data pages.
+It replaces the earlier single-stack consumer in that closed graph. Paging v3
+consumes the original adjacent 256-byte receipt and publishes five supervisor
+RW+NX loader aliases. The unchanged native stack and ELF owners initialize
+all six frames. This adds no compiler
 profile and has no imports across the three ordinary graphs.
 
 This target needs eight locked compiler profiles. After the Core and
@@ -233,7 +235,8 @@ reuse without QEMU; its output must also be new.
 
 `make test-native-disk-init-user-paging` exercises the paging owner from the
 actual boot graph. It compares complete guarded roots across
-bootstrap admission, the complete stack-claim contract, twelve-entry publication and refusals, with separate
+bootstrap admission, the complete six-page claim contract, seventeen-entry
+publication and refusals, with separate
 page walks and observer mutation controls. `DISK_INIT_USER_PAGING_TEST_OUTPUT`
 selects a fresh evidence directory. The runtime and process guest campaigns
 separately inspect all table entries, request and receipt bytes, CR3 and the
@@ -330,9 +333,9 @@ metadata. The guest campaign boots PC/Q35 with normal RAM/module variations,
 derives expected allocator state from the actual Multiboot records and checks
 all work, metadata and receipt bytes. Its positive programs also exercise
 the existing SYSCALL and continuous timer paths. The current runtime performs
-one native stack allocation after initialization and retains that page for
-the entire boot. The guest observer independently predicts the page and
-compares its separate physical dump after native stack initialization.
+six native page allocations after initialization and retains every page for
+the entire boot. The guest observer independently predicts all six physical
+addresses and compares separate frame dumps after native initialization.
 
 `DISK_INIT_PMM_TEST_OUTPUT` and `DISK_INIT_PMM_RUNTIME_TEST_OUTPUT` select fresh
 directories, defaulting to `build/disk-init-pmm-host` and
@@ -354,16 +357,17 @@ python3 -B tests/test_disk_init_pmm_runtime.py \
 The historical [56-object PMM qualification](native-disk-init-pmm.md#executed-evidence) records ten
 actual boots, eight initializations, two early memory refusals, 616
 syscall/return pairs and 2,912 actual CPL3 IRQs, with no guest allocations at
-that checkpoint. The [stack-claim contract](native-disk-init-stack-claim.md)
-provides the separate host and guest reproduction commands for the current
-57-object image. Its [executed evidence](native-disk-init-stack-claim.md#executed-evidence)
-includes 272 native claim calls, 3,470 native paging calls, eight actual guest
-stack allocations and 36 guest executions across the five campaigns. The
-default Make upgrade preserves 1,980 files in the prior revision, binds the
-same 179 runtime sources, and produces both ELF encodings byte-identical to
-the direct build. A repeat cache check selects the same revision without a
+that checkpoint. The [historical single-stack contract](native-disk-init-stack-claim.md)
+retains its separate one-page qualification. The current
+[six-page contract](native-disk-init-user-memory-claim.md) provides host and guest
+reproduction commands for the new 57-object image. Its executed evidence
+includes 281 native claim calls, 3,586 native paging calls and 36 guest
+executions; 32 boots retain 192 allocated pages with zero frees. The default
+Make upgrade preserves 2,059 files in the prior revision, binds the same
+179 runtime sources and produces both ELF encodings byte-identical to the
+direct build. Repeat cache verification selects the same revision without a
 new build or QEMU boot. The allocator remains a bounded discovered subset,
-with one boot-lifetime stack consumer.
+with one boot-lifetime six-page consumer.
 
 See [the memory-admission contract](native-disk-boot-memory.md) and
 [the disk-init runtime contract](disk-init-runtime.md) for supported handoff,

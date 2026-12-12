@@ -17,6 +17,8 @@ fixtures=disk.fixtures
 MASK,NX=disk.MASK,disk.NX
 CODE,STACK,DATA,USER_RSP=0x40000000,0x40002000,0x40004000,0x40002f40
 COPY,IMAGE,DMA,CTX=0x600000,0x800000,0x400000,0x500000
+LOADER_ALIAS=0x610000
+USER_FRAME_NAMES=('stack','code','data0','data1','data2','data3')
 IMAGE_BYTES,DATA_BYTES,ELF_MAX=4194304,16384,65536
 RESULT_OFFSET,SCRATCH_OFFSET,COUNTER_OFFSET,DONE_OFFSET,HASH_OFFSET=512,14976,15200,15208,15424
 PHASES={1:'memory-admission',2:'memory-admitted',3:'disk-snapshot',4:'resident-import',5:'elf-stat',
@@ -333,15 +335,17 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
     try:
         process=subprocess.Popen(argv,cwd=ROOT,stdout=stdout,stderr=stderr,pass_fds=(child.fileno(),));child.close()
         monitor=QMP(parent,output/'qmp.jsonl');deadline=time.monotonic()+timeout
-        stopped_reason=None;live_user_stop_retries=0
+        stopped_reason=None;live_user_stop_retries=0;predicted_pages=None
         while time.monotonic()<deadline:
             assert process.poll() is None,('QEMU ended before external observation',process.returncode)
             state=monitor.physical(symbols['runtime_state'],32)
             if state[15]:stopped_reason='runtime-fail-stop'
             elif state[2]==16:stopped_reason='process-exited'
-            elif state[13] and monitor.physical(symbols['user_data']+DONE_OFFSET)[0]==program['token']:
-                assert monitor.physical(symbols['user_data']+COUNTER_OFFSET)[0]==program['actual_syscall_goal']
-                stopped_reason='user-owned-pause-loop'
+            elif state[13]:
+                if predicted_pages is None:predicted_pages=predict_live_user_pages(monitor,symbols,output)
+                if monitor.physical(data_word_address(predicted_pages,DONE_OFFSET))[0]==program['token']:
+                    assert monitor.physical(data_word_address(predicted_pages,COUNTER_OFFSET))[0]==program['actual_syscall_goal']
+                    stopped_reason='user-owned-pause-loop'
             if stopped_reason:
                 monitor.command('stop');text=monitor.human('info registers')
                 # Preserve the exact QMP/HMP string before any parser can fail.
@@ -369,7 +373,7 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
         if ram_mib*1048576>=0xc01000:ranges.append(('snapshot-reservation',0x7ff000,0x402000))
         else:ranges.append(('snapshot-left-page',0x7ff000,4096))
         for name,address,size in ranges:record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))
-        dump_allocated_stack(monitor,record,symbols,output)
+        dump_allocated_user_memory(monitor,record,symbols,output)
         low=Path(record['dumps']['low-memory']['file']['path']).read_bytes()
         info=struct.unpack_from('<Q',Path(record['dumps']['kernel-memory']['file']['path']).read_bytes(),symbols['boot_request']-symbols['__kernel_start']+8)[0]
         flags=struct.unpack_from('<I',low,info)[0]
@@ -402,8 +406,30 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
     return record
 
 
-def dump_allocated_stack(monitor,machine,symbols,output):
-    """Dump a page predicted from actual loader data, never a native pointer."""
+def predict_live_user_pages(monitor,symbols,output):
+    """Read immutable admitted boot inputs before polling dynamic user data."""
+    directory=Path(output)/'user-memory-prediction';directory.mkdir()
+    roots={}
+    for name,address,size in (('low-memory',0,1048576),
+            ('extra-metadata',symbols['__kernel_end'],0x3ff000-symbols['__kernel_end']),
+            ('boot-request',symbols['boot_request'],32),('boot-work',symbols['boot_work'],16384)):
+        roots[name]=monitor.dump(address,size,directory/(name+'.bin'))
+    read=lambda name:Path(roots[name]['file']['path']).read_bytes()
+    pages=pmm_observer.predict_user_pages(read('low-memory'),read('extra-metadata'),
+        read('boot-request'),read('boot-work'),symbols)
+    write_json(directory/'prediction.json',dict(physical_pages=pages,inputs=roots,
+        from_actual_loader_records_and_independent_allocator=True,from_native_claim_receipt=False,
+        physical_frame_contents_used_for_prediction=False))
+    return pages
+
+
+def data_word_address(physical_pages,offset):
+    assert len(physical_pages)==6 and 0<=offset<=DATA_BYTES-8 and offset%4096<=4088
+    return physical_pages[2+offset//4096]+offset%4096
+
+
+def dump_allocated_user_memory(monitor,machine,symbols,output):
+    """Dump six pages predicted from loader data, never native pointers."""
     memory=Path(machine['dumps']['kernel-memory']['file']['path']).read_bytes()
     start=symbols['__kernel_start']
     def get(name,size):
@@ -414,39 +440,63 @@ def dump_allocated_stack(monitor,machine,symbols,output):
     extra=Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()
     proof=handoff(low,extra,get('boot_request',32),get('boot_work',16384))
     pmm=pmm_observer.observe_pmm(get,symbols,low,extra,proof['result']==0)
-    physical=pmm['stack_physical']
-    if physical is not None:
-        machine['dumps']['allocated-user-stack']=monitor.dump(physical,4096,Path(output)/'allocated-user-stack.bin')
-    machine['stack_dump_prediction']=dict(physical=physical,bytes=4096 if physical is not None else 0,
+    pages=pmm['physical_pages']
+    if pages is not None:
+        for name,physical in zip(USER_FRAME_NAMES,pages,strict=True):
+            label='allocated-user-'+name
+            machine['dumps'][label]=monitor.dump(physical,4096,Path(output)/(label+'.bin'))
+    machine['user_memory_dump_prediction']=dict(physical_pages=pages,bytes=24576 if pages is not None else 0,
         from_actual_loader_records_and_independent_allocator=True,from_native_claim_receipt=False)
     return pmm
 
 
-def observe_allocated_stack(machine,pmm,*,expected=None):
-    """Bind a separate physical dump; compare contents only after stack init."""
-    physical=pmm['stack_physical'];row=machine['dumps'].get('allocated-user-stack')
-    if physical is None:
-        assert row is None and expected is None
-        return dict(status='PASS',allocated=False,physical=None,bytes_compared=0,
-            contents_initialized=False,contents_opaque_before_initialization=True)
-    assert row is not None and row['address']==physical and row['bytes']==4096
-    payload=Path(row['file']['path']).read_bytes()
-    assert len(payload)==4096 and sha(payload)==row['file']['sha256']
-    initialized=expected is not None
-    if initialized:
-        assert len(expected)==4096
-        compare(payload,expected,'complete native stack at independently allocated physical page')
-    return dict(status='PASS',allocated=True,physical=physical,virtual=STACK,
-        dump_sha256=sha(payload),bytes_observed=4096,bytes_compared=4096 if initialized else 0,
-        contents_initialized=initialized,contents_opaque_before_initialization=not initialized,
-        physical_address_predicted_independently=True,claim_retained=True)
+def read_user_frames(machine,pmm):
+    """Return explicit observed buffers; the linker symbol table stays intact."""
+    pages=pmm['physical_pages'];frames={}
+    if pages is None:
+        assert all('allocated-user-'+name not in machine['dumps'] for name in USER_FRAME_NAMES)
+        return frames
+    assert len(pages)==6 and len(set(pages))==6
+    for name,physical in zip(USER_FRAME_NAMES,pages,strict=True):
+        row=machine['dumps']['allocated-user-'+name]
+        assert row['address']==physical and row['bytes']==4096
+        payload=Path(row['file']['path']).read_bytes()
+        assert len(payload)==4096 and sha(payload)==row['file']['sha256']
+        frames[name]=payload
+    return frames
 
 
-def page_tables(data,symbols,binding,admitted,*,stack_physical=None):
+def observe_allocated_user_memory(machine,pmm,*,expected_stack=None,expected_code=None,expected_data=None):
+    """Compare each frame only after its native initializer has executed."""
+    frames=read_user_frames(machine,pmm)
+    expected={'stack':expected_stack,'code':expected_code}
+    if expected_data is not None:assert len(expected_data)==DATA_BYTES
+    expected.update({f'data{i}':None if expected_data is None else expected_data[i*4096:(i+1)*4096] for i in range(4)})
+    if not frames:
+        assert all(value is None for value in expected.values())
+        return dict(status='PASS',allocated=False,physical_pages=None,bytes_observed=0,bytes_compared=0,
+            initialized_pages=[],opaque_pages=[],claim_retained=False)
+    observations=[]
+    for name,physical in zip(USER_FRAME_NAMES,pmm['physical_pages'],strict=True):
+        wanted=expected[name]
+        if wanted is not None:
+            assert len(wanted)==4096
+            compare(frames[name],wanted,'complete independently allocated '+name+' frame')
+        observations.append(dict(name=name,physical=physical,sha256=sha(frames[name]),
+            bytes_observed=4096,bytes_compared=4096 if wanted is not None else 0,
+            initialized=wanted is not None,contents_opaque_before_initialization=wanted is None))
+    return dict(status='PASS',allocated=True,physical_pages=pmm['physical_pages'],pages=observations,
+        bytes_observed=24576,bytes_compared=sum(row['bytes_compared'] for row in observations),
+        initialized_pages=[row['name'] for row in observations if row['initialized']],
+        opaque_pages=[row['name'] for row in observations if not row['initialized']],
+        physical_addresses_predicted_independently=True,claim_retained=True)
+
+
+def page_tables(data,symbols,binding,admitted,*,physical_pages=None):
     if admitted:
-        assert type(stack_physical) is int and pmm_observer.LOW<=stack_physical<pmm_observer.HIGH
-        assert stack_physical%4096==0
-    else:assert stack_physical is None
+        assert isinstance(physical_pages,(list,tuple)) and len(physical_pages)==6 and len(set(physical_pages))==6
+        assert all(type(page) is int and pmm_observer.LOW<=page<pmm_observer.HIGH and page%4096==0 for page in physical_pages)
+    else:assert physical_pages is None
     actual=struct.unpack('<3072Q',data);expected=[0]*3072
     names=('pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt')
     assert all(symbols[name]==symbols['pml4']+index*4096 for index,name in enumerate(names))
@@ -457,8 +507,9 @@ def page_tables(data,symbols,binding,admitted,*,stack_physical=None):
         expected[513]=symbols['user_pd']|7;expected[1027]=symbols['copy_pt']|7
         expected[1536]=symbols['user_first']|NX|7;expected[1537]=symbols['user_second']|NX|7
         expected[2047]=0x7ff000|NX|3;expected[2048]=symbols['user_pt']|7
-        expected[2560]=symbols['user_page']|5;expected[2562]=stack_physical|NX|7
-        for i in range(4):expected[2564+i]=(symbols['user_data']+i*4096)|NX|7
+        expected[2560]=physical_pages[1]|5;expected[2562]=physical_pages[0]|NX|7
+        for i in range(4):expected[2564+i]=physical_pages[2+i]|NX|7
+        for i in range(5):expected[1552+i]=physical_pages[1+i]|NX|3
     # Hardware may set A only in present nonleaves, and A/D in present
     # huge-page or PTE leaves. In particular, no bits of an absent entry are
     # ignored: a blanket ~0x60 would hide writes into unpublished tables.
@@ -482,8 +533,8 @@ def page_tables(data,symbols,binding,admitted,*,stack_physical=None):
         return dict(virtual=address,physical=physical,user=user,writable=write,executable=not nx)
     user_regions=[]
     if admitted:
-        user_regions=[('code',CODE,symbols['user_page'],False,True),('stack',STACK,stack_physical,True,False)]
-        user_regions += [('data-'+str(i),DATA+i*4096,symbols['user_data']+i*4096,True,False) for i in range(4)]
+        user_regions=[('code',CODE,physical_pages[1],False,True),('stack',STACK,physical_pages[0],True,False)]
+        user_regions += [('data-'+str(i),DATA+i*4096,physical_pages[2+i],True,False) for i in range(4)]
         user_regions += [('copy',COPY,symbols['user_first'],True,False),('copy-neighbour',COPY+4096,symbols['user_second'],True,False)]
     mappings={}
     for name,va,pa,write,execute in user_regions:
@@ -504,9 +555,19 @@ def page_tables(data,symbols,binding,admitted,*,stack_physical=None):
         for address in range(region['start'],region['end'],4096):
             value=translate(address);assert value and value['physical']==address and not value['user']
             private_pages.append(value)
-    stack_identity=translate(stack_physical) if admitted else None
+    loader_mappings=[];user_identity=[]
     if admitted:
-        assert stack_identity==dict(virtual=stack_physical,physical=stack_physical,user=False,writable=True,executable=True)
+        for index,physical in enumerate(physical_pages[1:]):
+            virtual=LOADER_ALIAS+index*4096
+            mapped=dict(virtual=virtual,physical=physical,user=False,writable=True,executable=False)
+            assert translate(virtual)==mapped
+            assert translate(virtual+4095)==dict(mapped,virtual=virtual+4095,physical=physical+4095)
+            loader_mappings.append(mapped)
+        assert translate(LOADER_ALIAS-4096) is None and translate(LOADER_ALIAS+20480) is None
+        for physical in physical_pages:
+            mapped=dict(virtual=physical,physical=physical,user=False,writable=True,executable=True)
+            assert translate(physical)==mapped
+            user_identity.append(mapped)
     high=translate(0xffff800000000000+symbols['native_syscall_capture'])
     assert high['physical']==symbols['native_syscall_capture'] and not high['user']
     accessed=[i for i,value in enumerate(actual) if value&0x20]
@@ -519,36 +580,39 @@ def page_tables(data,symbols,binding,admitted,*,stack_physical=None):
         absent_entry_bits_compared_exactly=True,nonleaf_dirty_bits_rejected=True,
         all_user_tables_unpublished_on_memory_refusal=not admitted,
         private_identity_pages=private_pages,high_capture_alias=high,distinct_user_backings=True,
-        allocated_stack_supervisor_identity_alias=stack_identity,
+        allocated_user_supervisor_identity_aliases=user_identity,supervisor_loader_mappings=loader_mappings,
+        loader_alias_supervisor_writable_nonexecutable=bool(admitted),loader_alias_bytes=20480 if admitted else 0,
         two_unmapped_user_guard_pages=True,copy_alias_installed_after_admission=bool(admitted),sha256=sha(data))
 
 
-def observe_paging(get,symbols,binding,admitted,cpu,*,stack_physical=None,claim_receipt=None):
+def observe_paging(get,symbols,binding,admitted,cpu,*,physical_pages=None,claim_receipt=None):
     """Compare the actual native publication request, receipt and live CR3."""
     if admitted:
-        assert type(stack_physical) is int and isinstance(claim_receipt,bytes) and len(claim_receipt)==128
-        claimed=struct.unpack('<16Q',claim_receipt)
-        assert claimed[:5]==(int.from_bytes(b'HKSTK001','little'),1,stack_physical,4096,STACK)
+        assert isinstance(physical_pages,(list,tuple)) and len(physical_pages)==6
+        assert isinstance(claim_receipt,bytes) and len(claim_receipt)==256
+        claimed=struct.unpack('<32Q',claim_receipt)
+        assert claimed[:4]==(int.from_bytes(b'HKUSR001','little'),1,6,4096)
+        assert claimed[12:16]==(STACK,CODE,DATA,LOADER_ALIAS) and claimed[16:22]==tuple(physical_pages)
     else:
-        assert stack_physical is None and claim_receipt in (None,bytes(128))
-        claim_receipt=bytes(128)
-    request=words(2,symbols['__kernel_start'],symbols['__kernel_end'],symbols['pml4'],
-                  symbols['user_page'],symbols['user_data'],0,symbols['user_first'])+claim_receipt
-    actual_request=get('paging_request',192);actual_receipt=get('paging_receipt',32)
+        assert physical_pages is None and claim_receipt in (None,bytes(256))
+        claim_receipt=bytes(256)
+    request=words(3,symbols['__kernel_start'],symbols['__kernel_end'],symbols['pml4'],
+                  0,0,0,symbols['user_first'])+claim_receipt
+    actual_request=get('paging_request',320);actual_receipt=get('paging_receipt',32)
     compare(actual_request,request,'complete paging header plus independent real claim receipt')
-    receipt=words(1,symbols['pml4'],12,1) if admitted else bytes(32)
+    receipt=words(1,symbols['pml4'],17,1) if admitted else bytes(32)
     compare(actual_receipt,receipt,'complete native paging receipt after memory admission')
     diagnostics=struct.unpack('<32Q',get('runtime_state',256))
     assert (diagnostics[30],diagnostics[31])==(int(admitted),0),'native paging invocation and status'
     assert cpu['cr3']==symbols['pml4'],('exact active CR3',cpu['cr3'],symbols['pml4'])
-    mapping=page_tables(get('pml4',24576),symbols,binding,admitted,stack_physical=stack_physical)
+    mapping=page_tables(get('pml4',24576),symbols,binding,admitted,physical_pages=physical_pages)
     return mapping,dict(request_sha256=sha(actual_request),receipt_sha256=sha(actual_receipt),
-        request_words=list(struct.unpack('<24Q',actual_request)),receipt_words=list(struct.unpack('<4Q',actual_receipt)),
-        request_bytes_compared=192,receipt_bytes_compared=32,static_header_bytes_compared=64,
-        appended_claim_bytes_compared=128,static_stack_header_slot_zero=True,
-        stack_physical=stack_physical,stack_backing_derived_from_independent_claim=True,
+        request_words=list(struct.unpack('<40Q',actual_request)),receipt_words=list(struct.unpack('<4Q',actual_receipt)),
+        request_bytes_compared=320,receipt_bytes_compared=32,static_header_bytes_compared=64,
+        appended_claim_bytes_compared=256,static_user_backing_header_slots_zero=True,
+        physical_pages=physical_pages,user_backings_derived_from_independent_claim=True,
         native_calls=diagnostics[30],native_status=diagnostics[31],
-        published_entry_words=12 if admitted else 0,publication_suppressed_on_memory_refusal=not admitted,
+        published_entry_words=17 if admitted else 0,publication_suppressed_on_memory_refusal=not admitted,
         actual_cr3=cpu['cr3'],expected_cr3=symbols['pml4'],exact_cr3_compared=True)
 
 
@@ -812,7 +876,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     compare(get('fill_status',40),bytes(40),'five native fill results')
     compare(get('user_second',4096),bytes(4096),'untouched adjacent user copy page')
     mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'],
-        stack_physical=pmm['stack_physical'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
+        physical_pages=pmm['physical_pages'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']))
     reload=observe_cr3_reload(get,symbols,admitted,machine['cpu'])
     pic=observe_pic_mask(get,symbols,admitted,machine)
     timer=observe_timer(get,symbols,positive,cpu=machine['cpu'])
@@ -844,7 +908,6 @@ def observe(output,built,fixture,machine,kind,module=None):
         compare(get('gs_descriptor',32),words(symbols['syscall_callback'],symbols['syscall_top'],
                 symbols['native_disk_init_timer_irq'],symbols['irq_state']),'complete GS syscall and IRQ callback descriptor')
         compare(get('initial_frame',160),bytes(120)+words(program['entry'],0x43,0x202,USER_RSP,0x3b),'native initial frame')
-        compare(get('user_page',4096),image[:4096],'complete loaded immutable executable page')
         data=bytearray(DATA_BYTES);data[:256]=image[4096:4352]
         data[256:304]=words(program['expected_hash'],USER_RSP,program['entry'],CODE+64,0,program['token'])
         data[304:336]=words(1,STACK+4032)+b'/bin/init\0'+bytes(6)
@@ -853,9 +916,9 @@ def observe(output,built,fixture,machine,kind,module=None):
             data[HASH_OFFSET+i*8:HASH_OFFSET+(i+1)*8]=words(page_digest(row['user'],i))
         data[SCRATCH_OFFSET:SCRATCH_OFFSET+160]=last['user_registers']
         data[COUNTER_OFFSET:COUNTER_OFFSET+8]=words(len(wanted));data[DONE_OFFSET:DONE_OFFSET+8]=words(program['token'])
-        compare(get('user_data',DATA_BYTES),data,'all four disk-loaded user data/BSS pages, return registers and page digests')
         stack=bytearray(expected_stack(program['entry']));struct.pack_into('<Q',stack,3896,0x202)
-        allocated_stack=observe_allocated_stack(machine,pmm,expected=stack)
+        allocated_memory=observe_allocated_user_memory(machine,pmm,
+            expected_stack=stack,expected_code=image[:4096],expected_data=data)
         compare(get('stack_request',40),words(STACK,program['entry'],CODE+64,56,2),'native stack request')
         compare(get('stack_receipt',16),words(USER_RSP,192),'native stack receipt')
         plans=words(0,program['code_file_bytes'],4096,0,0)+b''.join(words(4096,256,DATA_BYTES,0,i) for i in range(4))
@@ -865,7 +928,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         envelope=plans[-40:]+image+bytes(ELF_MAX-len(image))
     else:
         for name,size in (('saved',128),('adapter_request',16),('captured_frame',8),('user_first',4096),('gs_descriptor',32),
-            ('initial_frame',160),('user_page',4096),('user_data',DATA_BYTES),('stack_receipt',16),
+            ('initial_frame',160),('stack_receipt',16),
             ('load_plans',200),('fill_receipts',80)):
             compare(get(name,size),bytes(size),'no publication before rejection: '+name)
         # A complete generic ELF admission precedes the fixed-policy refusal.
@@ -873,7 +936,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         rejected_metadata=words(program['entry'],64,56,2) if kind=='bad-layout' else bytes(32)
         compare(get('load_reply',32),rejected_metadata,'ELF admission metadata at refusal boundary')
         compare(get('stack_request',40),bytes(40),'untouched stack request on refusal')
-        allocated_stack=observe_allocated_stack(machine,pmm)
+        allocated_memory=observe_allocated_user_memory(machine,pmm)
         envelope=bytes(40)+(image+bytes(ELF_MAX-len(image)) if kind in ('bad-elf','bad-layout') else bytes(ELF_MAX))
     compare(get('elf_envelope',ELF_MAX+40),envelope,'whole native ELF envelope and unchanged tail')
     stat=words(*fixture['metadata']['/bin/init']) if kind in ('positive','bad-elf','bad-layout') else bytes(48)
@@ -948,7 +1011,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         native_cr3_reload=reload,
         native_pic_mask=pic,
         native_timer=timer,
-        native_pmm=pmm,native_stack_claim=pmm['stack_claim'],allocated_user_stack=allocated_stack,
+        native_pmm=pmm,native_user_memory_claim=pmm['user_memory_claim'],allocated_user_memory=allocated_memory,
         native_stop_report=stop_report,
         native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,

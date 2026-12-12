@@ -7,7 +7,7 @@ import sys
 if sys.flags.optimize or not __debug__:
     raise SystemExit('Native PMM observation requires Python assertions')
 import test_disk_init_pmm_reference as reference
-import test_disk_init_stack_claim_reference as claim_reference
+import test_disk_init_user_memory_claim_reference as claim_reference
 
 LOW,HIGH,PAGE=0xc01000,0x4000000,4096
 BOOT_BYTES,WORK_BYTES,METADATA_BYTES=16384,12288,4096
@@ -83,6 +83,23 @@ def parse_handoff(low,extra,request,boot_work,admitted):
         canonical_sha256=sha(canonical),boot_work_sha256=sha(boot_work))
 
 
+def expected_user_memory(loader,symbols):
+    """Predict six page addresses without consulting any native claim byte."""
+    assert (loader['kernel_start'],loader['kernel_end'])==(symbols['__kernel_start'],symbols['__kernel_end'])
+    initial=reference.reference(loader['rows'],loader['modules'],
+        kernel_start=symbols['__kernel_start'],kernel_end=symbols['__kernel_end'])
+    assert initial['status']==0
+    claimed=claim_reference.reference(initial)
+    assert claimed['status']==0
+    return initial,claimed
+
+
+def predict_user_pages(low,extra,request,boot_work,symbols):
+    loader=parse_handoff(low,extra,request,boot_work,True)
+    _,claimed=expected_user_memory(loader,symbols)
+    return list(claimed['physical_pages'])
+
+
 def observe_pmm(get,symbols,low,extra,admitted):
     """Compare every PMM work/metadata byte at one stable guest boundary."""
     assert type(admitted) is bool
@@ -91,9 +108,9 @@ def observe_pmm(get,symbols,low,extra,admitted):
     assert (loader['kernel_start'],loader['kernel_end'])==(symbols['__kernel_start'],symbols['__kernel_end'])
     roots=[('boot_work',BOOT_BYTES),('pmm_work',WORK_BYTES),
         ('pmm_metadata',METADATA_BYTES),('pmm_init_state',16),
-        ('stack_claim_work',claim_reference.WORK_BYTES),('stack_claim_state',16)]
-    assert symbols['stack_claim_work']==symbols['paging_request']+64
-    assert 'user_stack' not in symbols,'allocated stack must not reuse a static linker backing'
+        ('user_memory_work',claim_reference.WORK_BYTES),('user_memory_claim_state',16)]
+    assert symbols['user_memory_work']==symbols['paging_request']+64
+    assert not {'user_stack','user_page','user_data'}&symbols.keys(),'allocated user memory must not retain static linker backings'
     for index,(name,size) in enumerate(roots):
         base=symbols[name]
         assert symbols['__kernel_start']<=base and base+size<=symbols['__kernel_end'] and base+size<=LOW
@@ -102,18 +119,14 @@ def observe_pmm(get,symbols,low,extra,admitted):
     state=get('pmm_init_state',16)
     compare(state,words(int(admitted),0),'PMM invocation and full-u64 status')
     work,metadata=get('pmm_work',WORK_BYTES),get('pmm_metadata',METADATA_BYTES)
-    claim_work=get('stack_claim_work',claim_reference.WORK_BYTES)
-    claim_state=get('stack_claim_state',16)
-    compare(claim_state,words(int(admitted),0),'stack claim invocation and full-u64 status')
+    claim_work=get('user_memory_work',claim_reference.WORK_BYTES)
+    claim_state=get('user_memory_claim_state',16)
+    compare(claim_state,words(int(admitted),0),'user memory claim invocation and full-u64 status')
     if admitted:
-        expected=reference.reference(loader['rows'],loader['modules'],
-            kernel_start=symbols['__kernel_start'],kernel_end=symbols['__kernel_end'])
-        assert expected['status']==0
+        expected,claimed=expected_user_memory(loader,symbols)
         compare(work,expected['work'],'complete PMM packets, staging, receipt and untouched gaps')
-        claimed=claim_reference.reference(expected)
-        assert claimed['status']==0
-        compare(metadata,claimed['metadata'],'complete PMM metadata after independent one-page claim')
-        compare(claim_work,claimed['work'],'complete stack claim receipt, packets, staging, gaps and tail')
+        compare(metadata,claimed['metadata'],'complete PMM metadata after independent six-page claim')
+        compare(claim_work,claimed['work'],'complete user memory receipt, packets, two metadata stages, gaps and tail')
         compare(work[:128],expected['receipt'],'complete independent PMM receipt')
         regions=[(int(base),int(pages)) for base,pages in expected['regions']]
         used,free=expected['used_metadata_bytes'],expected['free_pages']
@@ -127,25 +140,24 @@ def observe_pmm(get,symbols,low,extra,admitted):
     else:
         compare(work,bytes(WORK_BYTES),'all PMM work untouched before memory admission')
         compare(metadata,bytes(METADATA_BYTES),'all PMM metadata untouched before memory admission')
-        compare(claim_work,bytes(claim_reference.WORK_BYTES),'all stack claim work untouched before memory admission')
+        compare(claim_work,bytes(claim_reference.WORK_BYTES),'all user memory claim work untouched before memory admission')
         regions,used,free,claimed=[],0,0,None
     claim=dict(status='PASS',native_calls=int(admitted),native_status=0,
-        stack_physical=claimed['physical_page'] if admitted else None,
-        stack_virtual=claim_reference.USER_STACK,page_bytes=PAGE,
+        physical_pages=claimed['physical_pages'] if admitted else None,
+        page_names=list(claim_reference.NAMES),page_bytes=PAGE,
+        user_virtual_pages=claimed['user_virtual_pages'] if admitted else [],
         free_before=free,free_after=claimed['free_after'] if admitted else 0,
-        arena_index=claimed['arena_index'] if admitted else None,
-        receipt_hex=claim_work[:128].hex(),receipt_words=list(struct.unpack('<16Q',claim_work[:128])),
+        arena_indices=claimed['arena_indices'] if admitted else [],
+        receipt_hex=claim_work[:256].hex(),receipt_words=list(struct.unpack('<32Q',claim_work[:256])),
         work_sha256=sha(claim_work),state_sha256=sha(claim_state),
-        complete_work_bytes_compared=claim_reference.WORK_BYTES,complete_receipt_bytes_compared=128,
-        complete_call_state_bytes_compared=16,provider_calls=3 if admitted else 0,
-        allocations=int(admitted),frees=0,
+        complete_work_bytes_compared=claim_reference.WORK_BYTES,complete_receipt_bytes_compared=256,
+        complete_call_state_bytes_compared=16,provider_calls=8 if admitted else 0,
+        allocations=6 if admitted else 0,frees=0,
         changed_metadata_offsets=claimed['changed_metadata_offsets'] if admitted else [],
-        arena_free_count_offset=claimed['arena_free_count_offset'] if admitted else None,
-        bitmap_byte_offset=claimed['bitmap_byte_offset'] if admitted else None,
-        bitmap_bit_mask=claimed['bitmap_bit_mask'] if admitted else None,
+        transitions=claimed['transitions'] if admitted else [],
         expected_page_derived_from_actual_loader_records=True,
         expected_page_derived_from_native_receipt=False,
-        only_one_bitmap_bit_and_arena_count_changed=True,
+        six_exact_bitmap_bit_and_arena_count_transitions=True,
         original_pmm_work_unchanged=True,physical_contents_initialized_by_claim=False,
         allocation_retained_at_observed_boundary=admitted)
     return dict(status='PASS',native_calls=int(admitted),native_status=0,allocator_window=[LOW,HIGH],
@@ -154,8 +166,8 @@ def observe_pmm(get,symbols,low,extra,admitted):
         actual_loader_metadata=loader['metadata'],canonical_rows=len(loader['rows']),module_count=len(loader['modules']),
         arena_count=len(regions),arenas=[dict(base=base,pages=pages,end=base+pages*PAGE) for base,pages in regions],
         initial_free_pages=free,current_free_pages=claimed['free_after'] if admitted else 0,
-        used_metadata_bytes=used,allocated_pages=int(admitted),stack_claim=claim,
-        stack_physical=claim['stack_physical'],claim_receipt_hex=claim['receipt_hex'],
+        used_metadata_bytes=used,allocated_pages=6 if admitted else 0,user_memory_claim=claim,
+        physical_pages=claim['physical_pages'],claim_receipt_hex=claim['receipt_hex'],
         receipt_hex=work[:128].hex(),receipt_words=list(struct.unpack('<16Q',work[:128])),
         work_sha256=sha(work),metadata_sha256=sha(metadata),boot_work_sha256=sha(boot),state_sha256=sha(state),
         complete_work_bytes_compared=WORK_BYTES,complete_metadata_bytes_compared=METADATA_BYTES,
@@ -164,5 +176,5 @@ def observe_pmm(get,symbols,low,extra,admitted):
         exact_native_packet_and_staging_compared=True,module_reservations_present_in_init_packet=bool(admitted),
         modules_intersecting_allocator_window=sum(first<HIGH and LOW<last for first,last in loader['modules']),
         all_available_pages_exclude_retained_roots=True,initialization_suppressed_on_memory_refusal=not admitted,
-        one_initial_user_stack_allocation_qualified=admitted,
+        six_initial_user_page_allocations_qualified=admitted,
         general_allocator_lifetime_or_page_release_qualified=False,full_linux_acceptance='HOLD')

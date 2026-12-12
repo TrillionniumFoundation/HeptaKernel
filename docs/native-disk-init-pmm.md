@@ -7,9 +7,9 @@ retains loader-module exclusions, stages allocator metadata privately and
 publishes a final receipt after reconciliation.
 
 This owner initializes a bounded discovered subset. The current runtime then
-uses a separate [native stack claim](native-disk-init-stack-claim.md) to
-allocate one physical page for its user stack and retain it for the entire
-boot. The historical 56-object evidence below predates that consumer and
+uses a separate [native user-memory claim](native-disk-init-user-memory-claim.md)
+to allocate six independent physical pages for its stack, code and four data
+pages, retaining every page for the entire boot. The historical 56-object evidence below predates that consumer and
 performs **zero guest allocation/free operations**. General virtual memory,
 reclamation, scheduling and full Linux acceptance remain open; the overall
 acceptance state is **HOLD**.
@@ -35,11 +35,14 @@ by unchanged gate24 with five ABI records and two external relocations.
 The metadata-only checkpoint contains **56 native objects**: the ordinary
 graph of 32, boot graph of eight, PMM graph of three, and thirteen separately
 bound privileged objects, with 22 external native call sites. The current
-stack consumer expands the PMM graph to four objects, seven ABI records and
+six-page consumer keeps the PMM graph at four objects, seven ABI records and
 three external relocations, yielding **57 native objects and 23 external
 native call sites**. The three ordinary graphs have no cross-graph imports.
 Both compositions use eight locked compiler profiles; neither introduces a
-general mixed-profile gate. Their execution evidence remains separate.
+general mixed-profile gate. The intervening single-stack image also had
+57 objects, but its receipt and execution evidence remain historical. The
+current [six-page evidence](native-disk-init-user-memory-claim.md#executed-evidence)
+is bound to a distinct image.
 
 The assembly caller invokes the coordinator immediately after successful
 `native_disk_boot_memory` and phase 2, before user paging, CR3 reload or device
@@ -313,8 +316,11 @@ independent reference's unit tests.
 ## Remaining boundary
 
 The allocator manages only its bounded discovered subset. The current
-[stack-claim consumer](native-disk-init-stack-claim.md) owns one page for the
-boot and supplies it to paging v2 and the unchanged stack initializer. There
+[user-memory consumer](native-disk-init-user-memory-claim.md) owns six pages
+for the boot and supplies them to paging v3, the unchanged stack initializer
+and the unchanged native ELF page owner. The earlier
+[single-stack consumer](native-disk-init-stack-claim.md) remains a separately
+qualified component. There
 is no demand paging, general mapped-page allocator, runtime reclamation, SMP synchronization, memory
 hotplug or general process/address-space ownership. Initialization requires
 an exclusive single-BSP boundary and an already admitted immutable loader

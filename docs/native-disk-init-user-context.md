@@ -15,12 +15,13 @@ from those owners before constructing the context. It does not independently
 parse the ELF file or re-execute stack construction. There is no assembly
 choice of user selectors, flags or frame contents inside this operation.
 
-The current [PMM stack claim](native-disk-init-stack-claim.md) changes only the
-physical backing supplied to the prior stack initializer and paging v2.
+The current [PMM user-memory claim](native-disk-init-user-memory-claim.md)
+supplies six independent physical frames to paging v3 and the unchanged
+stack/ELF initialization owners.
 This context owner still consumes the original 88-byte startup record and
 publishes user RSP `0x40002f40`. Its syscall/IRQ descriptor, kernel stacks and
-192-byte context remain resident image roots. The separately held user-page
-claim is not a new context field or a scheduling contract.
+192-byte context remain resident image roots. The held six-page claim
+is not a new context field or a scheduling contract.
 
 This remains one BSP and one fixed initial process. It is not a general task
 context, a scheduler transition or Linux process creation. Whole-Linux
@@ -193,9 +194,10 @@ guest results remain distinct from the standalone constructor host campaign.
 The [current runtime composition](disk-init-runtime.md#build-and-executable-identity)
 retains the version-2 context. The historical metadata-only PMM
 [integration evidence](native-disk-init-pmm.md#executed-evidence) identifies
-its 56-object image separately. The current stack consumer produces
-the distinct [57-object composition](native-disk-init-stack-claim.md), whose
-[executed evidence](native-disk-init-stack-claim.md#executed-evidence) records
+its 56-object image separately. The later
+[single-stack image](native-disk-init-stack-claim.md#executed-evidence) and the
+[current six-page image](native-disk-init-user-memory-claim.md#executed-evidence)
+each retain distinct 57-object execution receipts. The current receipt records
 36 guest executions across the PMM, ordinary, process, stop-path and
 CR3-refusal campaigns. The existing version-2 context contract is retained.
 
