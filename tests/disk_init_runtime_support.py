@@ -525,6 +525,15 @@ def observe_pic_mask(get,symbols,admitted,machine):
                 pending_irq_state_frozen_or_qualified=False)
 
 
+def observe_stop_report(get,called):
+    """Observe the native reporting call independently of captured debug bytes."""
+    state=get('stop_report_state',16)
+    compare(state,words(int(called),0),'native stop reporter call and full-u64 result')
+    return dict(status='PASS',native_calls=int(called),native_status=0,
+                state_bytes_compared=16,state_sha256=sha(state),
+                debug_output_compared_separately=True)
+
+
 def compare(actual,expected,label):
     assert actual==expected,(label,len(actual),len(expected),next((i for i,(a,b) in enumerate(zip(actual,expected)) if a!=b),None))
 
@@ -673,6 +682,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'])
     reload=observe_cr3_reload(get,symbols,admitted,machine['cpu'])
     pic=observe_pic_mask(get,symbols,admitted,machine)
+    stop_report=observe_stop_report(get,not positive)
     descriptors=observe_descriptors(get,symbols,positive)
     activation=observe_activation(get,symbols,machine['cpu'])
     user_context=observe_user_context(get,symbols,program,positive,
@@ -801,6 +811,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         descriptor_tables=descriptors,native_descriptor_activation=activation,native_user_context=user_context,
         native_cr3_reload=reload,
         native_pic_mask=pic,
+        native_stop_report=stop_report,
         native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,
         fault_record_empty=True,native_syscall_call_limit=False,runtime_completion_oracle=False,

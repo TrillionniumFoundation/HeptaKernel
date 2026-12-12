@@ -6,14 +6,37 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native stop reporting in the default runtime
+
+The default stop path now calls `src/disk_init_stop_report.hepta` for its fixed
+message, full-width hexadecimal conversion and debug-port output. Assembly
+retains argument and exception transport and the terminal halt. The current
+composition has 50 native objects: 32 ordinary, eight boot and ten separately
+bound privileged objects, with 20 external native calls. Both ordinary prelink
+capacities remain unchanged.
+
+The [50-object checkpoint](../validation/native-disk-init-stop-report-20261212/README.md)
+passes 38 runtime boots: twelve writable-media, twelve read-only-media, six
+process, four CR3 refusal and four actual CPL3 exception cases. It executes
+766 syscalls with 760 returns; every failure observes the native reporting
+record and exact debug line. The exception cases compare the original
+registers and complete IST frame independently of the diagnostic record,
+including exact RSP and callee-saved register restoration. Eighteen standalone
+reporter boots additionally exercise full-width values and IF refusal.
+An initial build rejected an outdated object-count assertion; its failed
+attempt is retained separately from the passing image. The earlier PIC and
+CR3 evidence remains tied to its original images; general fault recovery and
+all whole-Linux obligations remain open.
+
 ## Native PIC masking in the default runtime
 
 The default boot calls the HIA PIC mask owner after successful CR3 reload
 and before initializing device context. It verifies IF is clear, masks both
 8259 controllers, reads back their IMRs and returns a full-width status.
-The two inline assembly port writes are removed. The image now contains
-49 native objects: 32 ordinary, eight boot and nine privileged objects, with
-19 external native calls. The [PIC contract](x86-pic-mask-all.md) records
+The two inline assembly port writes are removed. The retained
+[PIC checkpoint](../validation/native-disk-init-pic-mask-20261212/README.md)
+contained 49 native objects: 32 ordinary, eight boot and nine privileged
+objects, with 19 external native calls. The [PIC contract](x86-pic-mask-all.md) records
 standalone device checks; default guest observers separately retain the raw
 QMP/HMP PIC snapshot and require both actual IMRs to equal 255.
 

@@ -1,0 +1,37 @@
+{
+  "schema": "heptakernel.disk-init-stop-report-abi.v1",
+  "source": "src/disk_init_stop_report.hepta",
+  "source_sha256": "a4f1ab68ee152ccc259927acec70e159a05ea4f470f0e42299a781d24a0e83e4",
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "export": "f0",
+  "arguments": ["phase:u64", "status:u64"],
+  "result": "u64",
+  "effects": ["privilege", "trap"],
+  "debug_port": 233,
+  "format": "disk-init stop phase=0x{phase:016x} status=0x{status:016x}\n",
+  "output_bytes": 66,
+  "hex_digits_per_value": 16,
+  "hexadecimal_case": "lowercase",
+  "status": {"success": 0, "interrupts_enabled": 16},
+  "if_checked_before_output": true,
+  "interrupts_enabled_emits_bytes": 0,
+  "interrupt_enable_state_preserved": true,
+  "debug_exit_used": false,
+  "halts_cpu": false,
+  "caller_preconditions": [
+    "CPL0, a valid SysV stack and exclusive ownership of the debug output port",
+    "IF=0 for successful output",
+    "no concurrent or nested writer to port0xe9 during the complete line",
+    "the caller owns the decision to stop, retain resources or return"
+  ],
+  "postconditions": [
+    "success emits exactly one complete line and returns0",
+    "IF-enabled refusal returns16 before any port write",
+    "phase and status are unsigned64 values without truncation",
+    "six SysV callee-saved integer registers and the caller stack are preserved"
+  ],
+  "hardware_delivery_acknowledged": false,
+  "serial_uart_driver": false,
+  "general_panic_subsystem": false,
+  "full_linux_acceptance": "HOLD"
+}

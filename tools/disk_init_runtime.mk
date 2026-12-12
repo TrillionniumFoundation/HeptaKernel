@@ -14,6 +14,21 @@ DISK_INIT_ELF_PAGES_TEST_OUTPUT ?= build/disk-init-elf-pages-host
 DISK_INIT_USER_CONTEXT_TEST_OUTPUT ?= build/disk-init-user-context-host
 NATIVE_CR3_RELOAD_TEST_OUTPUT ?= build/native-cr3-reload
 NATIVE_PIC_MASK_ALL_TEST_OUTPUT ?= build/native-pic-mask-all
+NATIVE_STOP_REPORT_TEST_OUTPUT ?= build/native-stop-report
+DISK_INIT_STOP_PATHS_TEST_OUTPUT ?= build/disk-init-stop-paths
+
+.PHONY: test-native-stop-report test-disk-init-stop-paths
+test-native-stop-report:
+	$(PYTHON) -B tests/test_disk_init_stop_report.py \
+	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(NATIVE_STOP_REPORT_TEST_OUTPUT)"
+
+test-disk-init-stop-paths: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_stop_paths.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_STOP_PATHS_TEST_OUTPUT)"
 
 .PHONY: test-native-pic-mask-all test-disk-init-pic-observer
 test-native-pic-mask-all:

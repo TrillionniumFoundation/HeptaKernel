@@ -136,9 +136,9 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 49 native objects: the unchanged-capacity
-32-object ordinary graph, an eight-object boot graph under gate24, and nine
-separately bound privileged objects. Nineteen external assembly call sites
+The current composition binds 50 native objects: the unchanged-capacity
+32-object ordinary graph, an eight-object boot graph under gate24, and ten
+separately bound privileged objects. Twenty external native call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
 [IDTR/TR activation owners](native-disk-init-activation.md) reuse their
@@ -224,6 +224,21 @@ separately inspect all table entries, request and receipt bytes, CR3 and the
 user program after the caller invokes native HIA to reload CR3.
 `make test-native-cr3-reload` independently tests cached-translation refresh
 and native refusals on PC/Q35; `NATIVE_CR3_RELOAD_TEST_OUTPUT` selects its output.
+
+`make test-native-stop-report` independently checks the HIA stop reporter's
+complete debug-port lines, hexadecimal conversion and call contract on PC/Q35.
+It uses `HEPTA_KERNEL_COMPILER_DIR`, `QEMU` and `QEMU_BINARY` without building the
+disk-init runtime. `NATIVE_STOP_REPORT_TEST_OUTPUT` selects a fresh evidence
+directory, defaulting to `build/native-stop-report`.
+
+`make test-disk-init-stop-paths` builds or revalidates the selected runtime and
+exercises actual CPU exceptions from disk-loaded programs on PC/Q35. It uses
+the same runtime and emulator arguments as the other disk-init campaigns;
+`DISK_INIT_STOP_PATHS_TEST_OUTPUT` selects a fresh output directory, defaulting
+to `build/disk-init-stop-paths`. The CI workflow runs both separate targets
+and retains both evidence directories. The [50-object checkpoint](../validation/native-disk-init-stop-report-20261212/README.md)
+retains 38 actual runtime boots plus eighteen independent reporter boots.
+Its exact-image result remains separate from any later source revision.
 
 `make test-native-disk-init-descriptors test-native-disk-init-elf-pages`
 executes the descriptor constructor and ELF page coordinator from the actual

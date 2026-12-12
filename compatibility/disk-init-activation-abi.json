@@ -5,7 +5,8 @@
     "TR selector equals0x20, cached base equals linked tss and cached limit equals103",
     "in-memory TSS descriptor is busy0x8b and all other descriptor bytes match their published values",
     "native CR3 owner returns success with the exact same pml4 root active before devices and user aliases are used",
-    "both actual 8259 IMR values equal255 after native mask-all returns0"
+    "both actual 8259 IMR values equal255 after native mask-all returns0",
+    "every fatal stop emits its exact66-byte phase/status line through the native reporter; ordinary exit and continuing execution never call it"
   ],
   "caller_preconditions": [
     "CPL0 and IF=0 on one BSP",
@@ -20,7 +21,8 @@
     "active native code and stack remain in the unaffected supervisor identity mapping below4MiB",
     "all actors exclude changed aliases until the same-root CR3 reload succeeds; its full-u64 status is checked before device initialization",
     "PIC mask-all owner runs only after successful memory admission, page publication and CR3 reload, with IF=0",
-    "PIC mask result is checked before device context initialization"
+    "PIC mask result is checked before device context initialization",
+    "stop reporter follows CLI and preservation of original phase/status, with 16-byte call-stack alignment; original stack is restored before unconditional halt"
   ],
   "cr3": {
     "expected_and_candidate": "actual linked pml4",
@@ -65,6 +67,15 @@
       "source": "src/x86_pic_mask_all.hepta",
       "source_sha256": "c854490f0b0ea654e50718b0507ba34513c43a3499de0ea8a797b12388473998"
     },
+    "stop_report": {
+      "argument": "phase:u64,status:u64",
+      "linked_export": "native_disk_init_stop_report",
+      "native_export": "f0",
+      "public_symbol_rename_only": true,
+      "result": "u64",
+      "source": "src/disk_init_stop_report.hepta",
+      "source_sha256": "a4f1ab68ee152ccc259927acec70e159a05ea4f470f0e42299a781d24a0e83e4"
+    },
     "tss_activate": {
       "argument": "selector:u16",
       "linked_export": "native_disk_init_tss_activate",
@@ -107,6 +118,16 @@
   "privileged_success_executed_on_host": false,
   "profile": "hepta.hia.program.kernel-tlb.v1",
   "schema": "heptakernel.disk-init-activation-abi.v1",
+  "stop_report": {
+    "caller_halts_on_every_result": true,
+    "caller_restores_original_stack": true,
+    "output_bytes": 66,
+    "port": 233,
+    "status": {
+      "interrupts_enabled": 16,
+      "success": 0
+    }
+  },
   "tr_cached_flags_note": "Pinned QEMU reports0x8900 available in the cached TR flags after LTR while the in-memory GDT type is0x8b; these are independently observed fields.",
   "tss": {
     "descriptor_type_after_in_gdt": 139,

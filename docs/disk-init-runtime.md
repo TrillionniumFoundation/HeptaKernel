@@ -31,11 +31,11 @@ does not start an emulator or generate a user program.
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
 | Multiboot/E820/resource, ELF-layout, user-page, descriptor and user-context publication | 8 | Existing gate24 with eight actual objects; complete closed graph |
-| Privileged syscall, storage, descriptor, CR3 and PIC terminals | 9 | Separate profile and full native-text binding |
+| Privileged syscall, storage, descriptor, CR3, PIC and stop-report terminals | 10 | Separate profile and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 49 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Nineteen assembly call sites resolve to the declared native exports.
+all 50 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Twenty external native call sites resolve to the declared exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
 second gate24 admission adds the independent ELF-layout, user-paging,
@@ -236,6 +236,25 @@ explicit platform assumptions. A user program may
 remain in its own loop. The bounded init exit transition does not implement
 process creation, parent notification, signals or process reaping.
 
+## Native stop reporting
+
+`src/disk_init_stop_report.hepta` owns the fixed diagnostic strings, conversion
+of both full-width `u64` values to sixteen lowercase hexadecimal digits, and
+the output bytes on port `0xe9`. Its complete line preserves the existing
+`disk-init stop phase=0x... status=0x...` format. The caller supplies the phase
+and status; assembly retains exception transport, the decision to stop and the
+terminal halt. The reporter does not deliver signals or recover from faults.
+
+`make test-native-stop-report` checks the reporter independently, including
+the complete output and its call contract. `make test-disk-init-stop-paths`
+exercises actual exceptions in the default runtime. The [50-object checkpoint](../validation/native-disk-init-stop-report-20261212/README.md)
+passes 38 runtime boots: twelve ordinary, twelve read-only-media, six process,
+four CR3 refusal and four CPL3 exception boots. The exception observers check
+all original integer registers, the full IST frame and exact restored stack,
+as well as each complete 66-byte output line. The retained
+[49-object PIC checkpoint](../validation/native-disk-init-pic-mask-20261212/README.md)
+remains bound to its own image and cannot qualify the new reporter integration.
+
 ## Qualification boundary
 
 `make test-disk-init-runtime` builds or revalidates the standalone image and
@@ -254,8 +273,8 @@ Architecture assembly still handles the initial 32-bit handoff, mode switch,
 early supervisor identity map, trap transport, callback
 coordination and call marshalling. Descriptor construction and activation,
 ELF-page coordination, fixed ELF-layout admission, initial-stack request
-construction, initial GS/frame publication and late user page-table
-publication are now HIA. The
+construction, initial GS/frame publication, late user page-table publication,
+CR3 reload, PIC masking and stop-message formatting/output are now HIA. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI
 behavior. A usable disk-init build target does not close those broader gates.

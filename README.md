@@ -19,7 +19,9 @@ The default `make` target builds the
 Multiboot memory handoff, retains disjoint device and loader resources, reads
 a 4 MiB ext2 snapshot, and enters the disk's `/bin/init` through native HIA ELF
 and user-entry owners. Its resident VFS callback has no fixed test-call quota
-or user completion interrupt. One unchanged image passes twelve PC/Q35 boots:
+or user completion interrupt. The retained
+[49-object PIC checkpoint](validation/native-disk-init-pic-mask-20261212/README.md)
+passes twelve PC/Q35 runtime boots with one unchanged image:
 four programs complete 308 syscall/return pairs, six file/ELF cases refuse
 at their publication boundaries, and actual low-RAM and conflicting-module
 handoffs refuse before device initialization.
@@ -69,9 +71,19 @@ That owner validates a 64-byte physical request and the original 88-byte ELF
 and stack records before publishing the complete 176-byte GS descriptor and
 user frame. [Native descriptor activation](docs/native-disk-init-activation.md)
 reuses the unchanged HIA IDTR and task-register owners; inline assembly GS/frame
-publication and `LIDT`/`LTR` are removed. The current image has 49 native objects:
-32 ordinary, eight boot and nine separately bound privileged objects, with
-nineteen external assembly call sites.
+publication and `LIDT`/`LTR` are removed. The current composition has 50 native objects:
+32 ordinary, eight boot and ten separately bound privileged objects, with
+twenty external native call sites.
+
+`src/disk_init_stop_report.hepta` now owns the stop-message strings, full-width
+hexadecimal conversion and debug-port output. Assembly retains exception and
+argument transport and the terminal halt. The [50-object checkpoint](validation/native-disk-init-stop-report-20261212/README.md)
+passes 38 actual default-runtime boots, including writable/read-only disks,
+process exits, early CR3 refusals and CPL3 exceptions; it executes 766 syscalls
+with 760 returns. A separate eighteen-boot campaign checks the reporter's
+full-width conversion and IF refusal. `make test-native-stop-report` and
+`make test-disk-init-stop-paths` reproduce its independent and exception tests.
+The retained PIC results above remain evidence for their 49-object checkpoint.
 
 The earlier [44-object checkpoint](validation/native-disk-init-boot-owners-20261211/README.md)
 passed 30 PC/Q35 boots over writable and read-only media, including 766 actual

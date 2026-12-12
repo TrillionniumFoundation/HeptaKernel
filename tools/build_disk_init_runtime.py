@@ -15,7 +15,7 @@ LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir')
-CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','paging','paging_reload','pic_mask','snapshot','load','layout','parser','pages','stack','user_context','gs','setup','enter','bridge')}
+CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','paging','paging_reload','pic_mask','stop_report','snapshot','load','layout','parser','pages','stack','user_context','gs','setup','enter','bridge')}
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
@@ -34,7 +34,7 @@ ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'
  ('gdt_ptr',10,'readonly'),('idt_ptr',10,'readonly'),('activation_state',32,'mutable'),
  ('user_context_request',64,'readonly'),('user_context_state',16,'mutable'),
  ('paging_request',64,'readonly'),('paging_receipt',32,'mutable'),('paging_reload_state',16,'mutable'),
- ('pic_mask_state',16,'mutable'))
+ ('pic_mask_state',16,'mutable'),('stop_report_state',16,'mutable'))
 
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
@@ -192,6 +192,41 @@ def pic_binding(linked,boot,symbols):
                 assembly_pic_port_writes=False)
 
 
+def stop_report_binding(linked,boot,symbols):
+    """Bind original diagnostics, aligned native call and exact stack restore."""
+    fatal=symbols['fatal_status']
+    prefix=(b'\xfa\x48\x89\x05'+struct.pack('<i',symbols['runtime_state']+24-(fatal+8))+
+            b'\x48\xc7\x05'+struct.pack('<i',symbols['runtime_state']+120-(fatal+19))+
+            struct.pack('<I',1))
+    count_site=symbols['stop_report_count_site']
+    assert fatal+len(prefix)==count_site
+    count=b'\x48\xff\x05'+struct.pack('<i',symbols['stop_report_state']-(count_site+7))
+    args_site=symbols['stop_report_arguments_site']
+    assert count_site+len(count)==args_site
+    arguments=bytearray(b'\x41\x54\x49\x89\xe4\x48\x83\xe4\xf0')
+    for opcode,offset in ((b'\x48\x8b\x3d',16),(b'\x48\x8b\x35',24)):
+        arguments.extend(opcode+struct.pack('<i',symbols['runtime_state']+offset-(args_site+len(arguments)+7)))
+    assert args_site+len(arguments)==symbols['stop_report_call_site']
+    returned=symbols['stop_report_call_return']
+    restore=(b'\x48\x89\x05'+struct.pack('<i',symbols['stop_report_state']+8-(returned+7))+
+             b'\x4c\x89\xe4\x41\x5c')
+    assert returned+len(restore)==symbols['stop_report_restore_return']==symbols['halt_forever']
+    halt=b'\xfa\xf4\xeb\xfc'
+    for path in (linked,boot):
+        section=elf(Path(path).read_bytes())['sections']['.text']
+        for address,wanted in ((fatal,prefix),(count_site,count),(args_site,arguments),
+                               (returned,restore),(symbols['halt_forever'],halt)):
+            at=address-section['address']
+            assert at>=0 and section['data'][at:at+len(wanted)]==wanted,(address,bytes(wanted).hex())
+    return dict(native_export=native.EXPORTS['stop_report'],original_diagnostics_bytes_hex=prefix.hex(),
+                count_bytes_hex=count.hex(),arguments_bytes_hex=bytes(arguments).hex(),
+                restore_bytes_hex=restore.hex(),halt_bytes_hex=halt.hex(),
+                phase_bits=64,status_bits=64,native_result_bits=64,
+                original_status_preserved_before_call=True,interrupts_disabled_before_call=True,
+                call_stack_alignment=16,original_rsp_and_r12_restored=True,
+                every_native_result_leads_to_halt=True,assembly_debug_port_writes=False)
+
+
 def boot_policy_binding(linked,boot,symbols):
     """Bind actual descriptor activation and the one-call ELF page boundary."""
     descriptor_request=struct.pack('<264Q',1,symbols['__kernel_start'],symbols['__kernel_end'],
@@ -331,6 +366,7 @@ def verify_runtime(report_or_path):
     assert call_binding(linked,image,report['physical_binding']['symbols'])==report['native_call_binding']
     assert paging_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_binding']
     assert pic_binding(linked,image,report['physical_binding']['symbols'])==report['native_pic_mask_binding']
+    assert stop_report_binding(linked,image,report['physical_binding']['symbols'])==report['native_stop_report_binding']
     assert boot_policy_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_policy_binding']
     if 'artifact_manifest' in report:
         manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
@@ -356,8 +392,9 @@ def build(output,args):
       page_table_policy_owned_by_hia=True,late_user_mapping_installation_in_assembly=False,
       late_cr3_reload_owned_by_hia=True,late_cr3_reload_in_assembly=False,
       pic_mask_owned_by_hia=True,pic_mask_in_assembly=False,
+      stop_report_owned_by_hia=True,stop_formatting_in_assembly=False,
       native_at_phdr_and_stack_request=True,native_entry_and_stack_receipt_used=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=49,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=50,
       pending_device_resources_retained_forever_on_fail_stop=True,
       preconditions=['trusted readable low Multiboot info/map metadata, disjoint from bootstrap PT_LOAD; native E820 admits separate extra metadata window before reading it',
         'bootloader has loaded the complete ELF image and established exclusive ownership of its PT_LOAD extent',
@@ -383,16 +420,17 @@ def build(output,args):
         assert {line.split()[-1].decode() for line in undefined.splitlines()}==wanted
         assert not re.search(r'\b(?:swapgs|iretq?|iretl|sysretq?|syscall|lidt|ltr)\b',dis)
         assert not re.search(r'\bint\s+\$0x80|\bout\s+[^\n]*\$0xf4',dis)
-        assert not re.search(r'\bout\w*\s+[^\n]*\$0x(?:21|a1)\b',dis)
+        assert not re.search(r'\bout\w*\s+[^\n]*\$0x(?:21|a1|e9)\b',dis)
         for target in CALLS.values():
             assert len(re.findall(r'\bR_X86_64_PLT32\s+'+re.escape(target)+r'-',dis))==1,target
         assert all(word not in BOOT.read_text() for word in ('SCENARIO','CALL_COUNT','isa-debug-exit','.incbin'))
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==49 and len(calls)==19
+        assert len(built['object_paths'])==50 and len(calls)==20
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
+                      native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_pic_mask_binding=pic_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_boot_policy_binding=boot_policy_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),

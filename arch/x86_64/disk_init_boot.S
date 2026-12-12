@@ -483,43 +483,26 @@ fatal_status:
     cli
     movq %rax,runtime_state+3*8(%rip)
     movq $1,runtime_state+15*8(%rip)
-    leaq stop_text(%rip),%rsi
-    call print_text
-    movq runtime_state+2*8(%rip),%rax
-    call print_hex
-    leaq status_text(%rip),%rsi
-    call print_text
-    movq runtime_state+3*8(%rip),%rax
-    call print_hex
-    movb $10,%al
-    outb %al,$0xe9
+stop_report_count_site:
+    incq stop_report_state(%rip)
+stop_report_arguments_site:
+    pushq %r12
+    movq %rsp,%r12
+    andq $-16,%rsp
+    movq runtime_state+2*8(%rip),%rdi
+    movq runtime_state+3*8(%rip),%rsi
+stop_report_call_site:
+    call native_disk_init_stop_report
+stop_report_call_return:
+    movq %rax,stop_report_state+8(%rip)
+    movq %r12,%rsp
+    popq %r12
+stop_report_restore_return:
 halt_forever:
     cli
     hlt
     jmp halt_forever
-print_text:
-    lodsb
-    testb %al,%al
-    je 1f
-    outb %al,$0xe9
-    jmp print_text
-1:  ret
-print_hex:
-    movq %rax,%r8
-    leaq hex_digits(%rip),%rdx
-    movl $16,%ecx
-1:  rolq $4,%r8
-    movq %r8,%rax
-    andl $15,%eax
-    movb (%rdx,%rax),%al
-    outb %al,$0xe9
-    loop 1b
-    ret
-
 .section .rodata,"a",@progbits
-stop_text: .asciz "disk-init stop phase=0x"
-status_text: .asciz " status=0x"
-hex_digits: .ascii "0123456789abcdef"
 .balign 8
 gdt_ptr: .word 71
     .quad gdt
@@ -659,6 +642,7 @@ elf_page_work_end:
 paging_receipt: .skip 32
 paging_reload_state: .skip 16
 pic_mask_state: .skip 16
+stop_report_state: .skip 16
 descriptor_state: .skip 16
 elf_pages_state: .skip 16
 activation_state: .skip 32

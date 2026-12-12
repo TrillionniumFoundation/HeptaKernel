@@ -155,6 +155,7 @@ def observe(output, candidate, fixture, machine, case):
     activation = support.observe_activation(get, symbols, machine['cpu'])
     context = support.observe_user_context(get, symbols, fixture['program'], False)
     pages = support.observe_elf_pages(get, fixture['program'], False)
+    stop_report = support.observe_stop_report(get, True)
 
     unchanged = []
     for name, size in (
@@ -209,6 +210,7 @@ def observe(output, candidate, fixture, machine, case):
                 physical_mapping=mappings, native_user_paging=paging,
                 descriptor_tables=descriptors, native_descriptor_activation=activation,
                 native_user_context=context, native_elf_pages=pages,
+                native_stop_report=stop_report,
                 actual_cr3=cpu['cr3'], expected_live_cr3=symbols['pml4'], no_cr3_change_observed=True,
                 stale_root_was_not_activated=True, device_initialization_calls=0, snapshot_calls=0,
                 actual_syscalls=0, completed_returns=0, untouched_roots=unchanged,

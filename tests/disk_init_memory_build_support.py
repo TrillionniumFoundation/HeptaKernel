@@ -3,9 +3,9 @@
 """Build a closed native boot-memory graph beside the frozen disk-init graph.
 
 The 32-object disk/VFS graph and eight-object boot graph are independently
-admitted by existing native gates. Nine privilege terminals are separately
+admitted by existing native gates. Ten privilege terminals are separately
 bound. The frame adapter now lives inside the ordinary native frame bridge.
-Final linking binds all 49 objects; it claims no unified mixed-profile gate.
+Final linking binds all 50 objects; it claims no unified mixed-profile gate.
 """
 from __future__ import annotations
 import json
@@ -574,7 +574,7 @@ def build(output,args):
             zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
             if path!=adapter_path]
         selected.extend(zip(activation['object_paths'],activation['object_sha256'],strict=True))
-        assert len(selected)==9
+        assert len(selected)==10
         paths=pages['graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
         hashes=pages['graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
         report.update(source_inputs=sources,exports=EXPORTS,
@@ -583,7 +583,7 @@ def build(output,args):
             compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
             standalone=standalone,activation=activation,ordinary_graph=pages['graph'],boot_graph=boot['graph'],frame_bridge=frame,boot_policy=boot,init_stack=stack,init_pages=pages,
             abi=memory['abi'],object_paths=paths,object_sha256=hashes,
-            ordinary_object_count=32,boot_object_count=8,standalone_object_count=9,linked_object_count=49,
+            ordinary_object_count=32,boot_object_count=8,standalone_object_count=10,linked_object_count=50,
             assembly_frame_adapter_calls=0,frame_sequence_owned_by_hia=True,
             closed_graphs=dict(disk_vfs=_closure(pages['graph']['object_paths']),boot_memory=boot['closure']),
             default_init_argc=1,default_init_argv0='/bin/init',default_stack_receipt_bytes=192)
@@ -613,13 +613,13 @@ def verify_build(built):
         zip(original['object_paths'][32:],original['object_sha256'][32:],strict=True)
         if path!=original['standalone']['adapter']['path']]
     selected.extend(zip(activation['object_paths'],activation['object_sha256'],strict=True))
-    assert len(selected)==9
+    assert len(selected)==10
     assert built['object_paths']==built['ordinary_graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']
     assert built['object_sha256']==built['ordinary_graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']
-    assert len(set(built['object_paths']))==49
+    assert len(set(built['object_paths']))==50
     assert built['exports']==EXPORTS and built['abi']==load_abi()
     assert built['standalone']=={**{name:row for name,row in original['standalone'].items() if name!='adapter'},**activation['standalone']}
-    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,8,9,49)
+    assert (built['ordinary_object_count'],built['boot_object_count'],built['standalone_object_count'],built['linked_object_count'])==(32,8,10,50)
     assert built['assembly_frame_adapter_calls']==0 and built['frame_sequence_owned_by_hia']
     closures=built['closed_graphs'];left=_closure(built['ordinary_graph']['object_paths']);right=boot['closure']
     assert closures==dict(disk_vfs=left,boot_memory=right)
