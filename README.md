@@ -40,9 +40,15 @@ through the initial process pages or the bounded anonymous window, including
 two independently owned physical frames. The original fixed-window route
 remains available. `fstat` also uses owned pages for its 144-byte output: it
 obtains metadata before pointer planning, preserves descriptor cursors and
-returns `-EFAULT` after an admitted partial copy. Positional I/O and pathname
-buffers retain their previous limits; this does not provide arbitrary faultable usercopy.
-The current [fstat checkpoint](validation/owned-fstat-runtime-20261212/README.md) passes eighteen boots on one 73-object image: 414 actual syscalls, 408 returns and six expected process exits. It retains the prior owned read/write behavior and qualifies 144-byte fstat output, partial-copy errors and unchanged cursors.
+returns `-EFAULT` after an admitted partial copy. The [owned-page positional I/O extension](docs/native-disk-init-owned-pio.md)
+now routes bounded `pread64` and `pwrite64` through the same ownership planner
+and physical terminal. It retains the full explicit offset and original count,
+preserves shared file cursors and revalidates before committing a copied prefix.
+Pathname buffers and arbitrary faultable usercopy remain open. The 76-object
+extension is linked and byte-verified; 297 native caller controls and 9,762
+ordinary provider calls pass. Its four new PC/Q35 workloads are prepared;
+actual guest qualification of this image remains pending.
+The preceding 73-object [fstat checkpoint](validation/owned-fstat-runtime-20261212/README.md) passes eighteen boots on one 73-object image: 414 actual syscalls, 408 returns and six expected process exits. It retains the prior owned read/write behavior and qualifies 144-byte fstat output, partial-copy errors and unchanged cursors.
 The earlier 72-object [owned-buffer checkpoint](validation/owned-usercopy-runtime-20261212/README.md)
 passes nineteen default-runtime boots with 604 actual syscalls and 598 returns,
 including six expected process exits. Its four new PC/Q35 workloads copy

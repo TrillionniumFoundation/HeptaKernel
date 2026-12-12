@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Admit unchanged VFS/fstat providers and the owned-buffer planner in gate24."""
+"""Admit VFS/fstat/positional providers and the owned-buffer planner in gate24."""
 from __future__ import annotations
 import hashlib
 import json
@@ -18,16 +18,21 @@ import build_hia_vfs_linked_io as compile_support
 import bootstrap_hia_link_views as fstat_compiler
 import vfs_fstat_support as fstat_owner
 import vfs_scalar_syscall_support as fstat_body
+import vfs_pio_preflight_support as pio_preflight
+import author_disk_init_pio as pio_author
 from hia_link_views_support import abi_records,bundle
 from disk_init_anon_coordinator_build_support import linked_object_bindings
 EXPORT='native_disk_init_usercopy_plan'
-EXPORTS=tuple(vfs.EXPORTS)+('native_disk_init_anon_ownership',EXPORT,'native_vfs_fstat')
+PIO_EXPORTS=('vfs_pio_preflight','vfs_exec_pio_syscalls','vfs_pread_stage','vfs_pio_commit')
+EXPORTS=tuple(vfs.EXPORTS)+('native_disk_init_anon_ownership',EXPORT,'native_vfs_fstat')+PIO_EXPORTS
 EXPECTED={
  'vfs_write_preflight':([6,7],1,10),'vfs_read_preflight':([6,7],1,10),
  'vfs_read_stage':([6,7,7],1,14),'vfs_read_commit':([7,7,7],1,14),
  'native_vfs_write_commit':([7,7,7],1,14),'vfs_exec_io_syscalls':([6,7,7],3,14),
  'native_disk_init_anon_ownership':([6,6,6],1,10),EXPORT:([6,6,7],1,14),
- 'native_vfs_fstat':([6,7,6],1,14)}
+ 'native_vfs_fstat':([6,7,6],1,14),
+ 'vfs_pio_preflight':([6,7],1,10),'vfs_exec_pio_syscalls':([6,7,7],3,14),
+ 'vfs_pread_stage':([6,7,7],1,14),'vfs_pio_commit':([7,7,7],1,14)}
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 identity=planner.identity
 write_json=planner.write_json
@@ -40,6 +45,10 @@ def source_paths():
         Path(compile_support.__file__).resolve(),Path(fstat_compiler.__file__).resolve(),
         fstat_compiler.LOCK_PATH,fstat_owner.SOURCE,fstat_owner.OWNER,fstat_owner.EXEC}
     paths.update(fstat_compiler.input_paths())
+    paths.update(pio_author.source_paths())
+    paths.add(Path(pio_preflight.__file__).resolve())
+    paths.update((pio_preflight.SOURCE,compile_support.positional.SOURCE,compile_support.positional.ADMIT,
+                  Path(compile_support.positional.__file__).resolve()))
     for module in (vfs.write_build,vfs.read_build,vfs.write_build.owner,vfs.write_build.preflight,
                    vfs.read_build.source,vfs.read_build.source.preflight):
         paths.add(Path(module.__file__).resolve())
@@ -64,7 +73,7 @@ def _sources(vfs_report,plan_report):
 def closure(paths):
     records=[row for path in paths for row in abi_records(Path(path))]
     exports=[row for row in records if row['kind']==2];imports=[row for row in records if row['kind']==1]
-    assert len(records)==15 and len(exports)==9 and len(imports)==6
+    assert len(records)==22 and len(exports)==13 and len(imports)==9
     assert {row['name'] for row in exports}==set(EXPORTS)
     for row in records:
         assert row['contract']==1 and row['name'] in EXPECTED
@@ -72,9 +81,10 @@ def closure(paths):
         assert row['effects']&16==0 and row['register_words']<=6
     imported=[row['name'] for row in imports]
     assert sorted(imported)==sorted(['vfs_write_preflight','vfs_exec_io_syscalls',
-        'vfs_read_preflight','vfs_read_preflight','vfs_exec_io_syscalls','native_disk_init_anon_ownership'])
+        'vfs_read_preflight','vfs_read_preflight','vfs_exec_io_syscalls','native_disk_init_anon_ownership',
+        'vfs_pio_preflight','vfs_pio_preflight','vfs_exec_pio_syscalls'])
     return dict(exports=sorted(EXPORTS),imports=sorted(imported),closed=True,
-        ordinary_contract=1,native_gate_capacity=24,objects=9,records=15,relocations=6)
+        ordinary_contract=1,native_gate_capacity=24,objects=13,records=22,relocations=9)
 
 def _build_fstat(output,args):
     """Compile the existing owner without source adaptation or host execution."""
@@ -116,6 +126,94 @@ def _verify_fstat(built):
     assert built['source_unchanged'] and built['actual_host_executions']==0
     return built
 
+def _pio_sources():
+    """Bind new staging/commit source and preserve both existing PIO providers."""
+    stage,commit,declared=pio_author.compose()
+    assert pio_author.STAGE.read_bytes()==stage and pio_author.COMMIT.read_bytes()==commit
+    original=compile_support.positional.SOURCE.read_bytes()
+    adapted=compile_support.provider_source(original,'vfs_exec_pio_syscalls')
+    assert adapted.split(b'\n',2)[2]==original.split(b'\n',1)[1]
+    sources=dict(preflight=pio_preflight.SOURCE.read_bytes(),owner=adapted,
+                 stage=stage,commit=commit)
+    binding=dict(authored=declared,preflight=pio_preflight.binding(),
+        owner=compile_support.positional.binding(),
+        source_files={name:identity(path) for name,path in (
+            ('preflight',pio_preflight.SOURCE),('owner',compile_support.positional.SOURCE),
+            ('stage',pio_author.STAGE),('commit',pio_author.COMMIT))},
+        preflight_source_unchanged=True,owner_profile_and_export_only=True,
+        owner_body_sha256=sha(original.split(b'\n',1)[1]),complete_recomposition_byte_identical=True)
+    return sources,binding
+
+def _build_pio(output,args):
+    """Compile four ordinary objects; admission occurs in the complete gate24 graph."""
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
+    built=dict(schema='heptakernel.disk-init-owned-pio-providers-build.v1',status='FAIL',
+        output=str(output),objects={},actual_host_executions=0,runtime_qualified=False,
+        full_linux_acceptance='HOLD')
+    try:
+        sources,binding=_pio_sources()
+        compilers=dict(views=Path(args.views_compiler_dir).resolve()/'compiler-rebuilt-2',
+                       subviews=Path(args.subviews_compiler_dir).resolve()/'compiler-rebuilt-2')
+        qualifications=dict(views=fstat_compiler.validate_compiler(compilers['views'].parent),
+            subviews=vfs.write_build.subviews.validate_compiler(compilers['subviews'].parent))
+        built.update(source_binding=binding,compilers={name:identity(path) for name,path in compilers.items()},
+            compiler_qualifications=qualifications)
+        for name in ('preflight','owner','stage','commit'):
+            compiler=compilers['subviews' if name=='commit' else 'views']
+            built['objects'][name]=compile_support.compile_twice(compiler,output,name,sources[name])
+        rows=list(built['objects'].values())
+        built.update(status='COMPILED',object_paths=[row['path'] for row in rows],
+            object_sha256=[row['object_sha256'] for row in rows],
+            compile_outputs={path.name:identity(path) for path in sorted(output.iterdir()) if path.is_file()})
+        _verify_pio(built)
+    except BaseException as error:built.update(status='FAIL',error=repr(error));raise
+    finally:write_json(output/'report.json',built)
+    return built
+
+def _verify_pio(built):
+    assert built['schema']=='heptakernel.disk-init-owned-pio-providers-build.v1' and built['status']=='COMPILED'
+    sources,binding=_pio_sources();assert built['source_binding']==binding
+    assert set(built['compilers'])=={'views','subviews'}
+    for compiler in built['compilers'].values():assert identity(compiler['path'])==compiler
+    qualification=dict(views=fstat_compiler.validate_compiler(Path(built['compilers']['views']['path']).parent),
+        subviews=vfs.write_build.subviews.validate_compiler(Path(built['compilers']['subviews']['path']).parent))
+    assert built['compiler_qualifications']==qualification
+    names=('preflight','owner','stage','commit');assert set(built['objects'])==set(names)
+    expected_imports=dict(preflight=[],owner=[],stage=['vfs_pio_preflight'],
+                         commit=['vfs_pio_preflight','vfs_exec_pio_syscalls'])
+    for name,export in zip(names,PIO_EXPORTS,strict=True):
+        row=built['objects'][name];raw=Path(row['path']).read_bytes()
+        compiler=built['compilers']['subviews' if name=='commit' else 'views']
+        assert sha(raw)==row['object_sha256'] and row['source_sha256']==sha(sources[name])
+        assert row['compiler_sha256']==compiler['sha256'] and row['empty_PATH_identical_compiles']==2
+        assert (Path(built['output'])/(name+'.hepta')).read_bytes()==sources[name]
+        records=abi_records(Path(row['path']));assert records==row['abi']
+        exports=[item for item in records if item['kind']==2]
+        imports=[item for item in records if item['kind']==1]
+        assert len(records)==len(exports)+len(imports) and len(exports)==1 and exports[0]['name']==export
+        assert sorted(item['name'] for item in imports)==sorted(expected_imports[name])
+        for item in records:
+            assert item['contract']==1 and item['name'] in EXPECTED
+            assert (item['parameters'],item['result'],item['effects'])==EXPECTED[item['name']]
+            assert item['effects']&16==0 and item['register_words']<=6
+        assert all(item['calls']==1 for item in imports)
+        parsed=compile_support.elf(raw);text=parsed['sections']['.text']['data']
+        assert parsed['sections']['.rela.text']['size']==24*len(expected_imports[name])
+        assert row['text_bytes']==len(text) and row['text_sha256']==sha(text)
+    rows=[built['objects'][name] for name in names]
+    assert built['object_paths']==[row['path'] for row in rows]
+    assert built['object_sha256']==[row['object_sha256'] for row in rows]
+    expected_files={name+extension for name in names for extension in
+        ('.hepta','.o','.compile-0.stdout','.compile-0.stderr','.compile-1.stdout','.compile-1.stderr')}
+    assert set(built['compile_outputs'])==expected_files
+    for name,item in built['compile_outputs'].items():
+        assert identity(item['path'])==item
+        if name.endswith('.stdout'):
+            assert Path(item['path']).read_bytes()==Path(built['objects'][name.split('.',1)[0]]['path']).read_bytes()
+    assert built['actual_host_executions']==0 and not built['runtime_qualified']
+    assert built['full_linux_acceptance']=='HOLD'
+    return built
+
 def build(output,args):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-usercopy-providers-build.v1',status='FAIL',
@@ -126,20 +224,25 @@ def build(output,args):
             Path(args.views_compiler_dir)/'compiler-rebuilt-2',args.core_compiler,output/'vfs')
         planned=planner.build(output/'planner',args)
         metadata=_build_fstat(output/'fstat',args)
+        positional=_build_pio(output/'positional',args)
         assert metadata['compiler_qualification']==original['write']['qualification']['views']
-        paths=original['object_paths']+planned['graph']['object_paths']+[metadata['native']['path']]
-        hashes=original['object_sha256']+planned['graph']['object_sha256']+[metadata['native']['object_sha256']]
-        assert len(paths)==len(set(paths))==9
+        assert positional['compiler_qualifications']==original['write']['qualification']
+        paths=original['object_paths']+planned['graph']['object_paths']+[metadata['native']['path']]+positional['object_paths']
+        hashes=original['object_sha256']+planned['graph']['object_sha256']+[metadata['native']['object_sha256']]+positional['object_sha256']
+        assert len(paths)==len(set(paths))==13
         admission=output/'admission';admission.mkdir()
         graph=gate_support.admit_and_link(Path(args.core_compiler).resolve(),admission,list(map(Path,paths)),
             exported=EXPORT,expected_object_sha256=hashes)
         graph.update(object_paths=paths,object_sha256=hashes);sources=_sources(original,planned)
-        report.update(status='COMPILED',vfs=original,planner=planned,fstat=metadata,
+        report.update(status='COMPILED',vfs=original,planner=planned,fstat=metadata,positional=positional,
             vfs_report=identity(output/'vfs/report.json'),planner_report=identity(output/'planner/report.json'),
+            positional_report=identity(output/'positional/report.json'),
             object_paths=paths,object_sha256=hashes,source_inputs=sources,graph=graph,
             closure=closure(paths),exports=list(EXPORTS),
             gate_files={name:identity(admission/name) for name in ('bundle.bin','gate-output.bin','gate-workspace.bin')},
-            ordinary_providers_unchanged=True,shared_library=identity(graph['linked']['path']),
+            ordinary_providers_unchanged=True,positional_preflight_source_unchanged=True,
+            positional_owner_body_unchanged=True,owned_pio_stage_and_commit_authored_in_hia=True,
+            shared_library=identity(graph['linked']['path']),
             linked_text_bindings=linked_object_bindings([Path(path).read_bytes() for path in paths],graph['linked']['path']),
             toolchains=dict(planned['toolchains'],subviews=original['write']['qualification']['subviews'],
                             views=original['write']['qualification']['views']),
@@ -179,14 +282,16 @@ def verify(built):
     assert built['schema']=='heptakernel.disk-init-usercopy-providers-build.v1' and built['status']=='COMPILED'
     original,planned=built['vfs'],built['planner'];_verify_vfs(original);planner.verify(planned)
     metadata=built['fstat'];_verify_fstat(metadata)
+    positional=built['positional'];_verify_pio(positional)
     assert metadata['compiler_qualification']==original['write']['qualification']['views']
-    for field,content in (('vfs_report',original),('planner_report',planned)):
+    assert positional['compiler_qualifications']==original['write']['qualification']
+    for field,content in (('vfs_report',original),('planner_report',planned),('positional_report',positional)):
         assert identity(built[field]['path'])==built[field]
         assert json.loads(Path(built[field]['path']).read_bytes())==content
-    paths=original['object_paths']+planned['graph']['object_paths']+[metadata['native']['path']]
-    hashes=original['object_sha256']+planned['graph']['object_sha256']+[metadata['native']['object_sha256']]
+    paths=original['object_paths']+planned['graph']['object_paths']+[metadata['native']['path']]+positional['object_paths']
+    hashes=original['object_sha256']+planned['graph']['object_sha256']+[metadata['native']['object_sha256']]+positional['object_sha256']
     assert built['object_paths']==paths and built['object_sha256']==hashes
-    assert len(paths)==len(set(paths))==9 and built['exports']==list(EXPORTS)
+    assert len(paths)==len(set(paths))==13 and built['exports']==list(EXPORTS)
     assert built['source_inputs']==_sources(original,planned)
     for name,row in built['source_inputs'].items():
         assert identity(name)==row
@@ -194,19 +299,21 @@ def verify(built):
     assert built['closure']==closure(paths)
     graph=built['graph'];gate=graph['prelink']
     assert graph['object_paths']==paths and graph['object_sha256']==hashes
-    assert tuple(gate[name] for name in ('objects','records','relocations','object_capacity','code'))==(9,15,6,24,0)
+    assert tuple(gate[name] for name in ('objects','records','relocations','object_capacity','code'))==(13,22,9,24,0)
     assert gate['admitted_object_sha256']==hashes and gate['immutable_link_inputs']
     payloads=[Path(path).read_bytes() for path in paths];assert list(map(sha,payloads))==hashes
     for name,field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
         item=built['gate_files'][name];assert identity(item['path'])==item and item['sha256']==gate[field]
     assert Path(built['gate_files']['bundle.bin']['path']).read_bytes()==bundle(payloads)
     answer=Path(built['gate_files']['gate-output.bin']['path']).read_bytes()
-    assert len(answer)==256 and answer[:8]==b'HIALVO01' and struct.unpack_from('<3Q',answer,8)==(9,15,6)
-    assert sorted(struct.unpack_from('<9Q',answer,32))==list(range(9)) and answer[104:]==bytes(152)
+    assert len(answer)==256 and answer[:8]==b'HIALVO01' and struct.unpack_from('<3Q',answer,8)==(13,22,9)
+    assert sorted(struct.unpack_from('<13Q',answer,32))==list(range(13)) and answer[136:]==bytes(120)
     assert built['shared_library']==identity(graph['linked']['path'])
     assert built['linked_text_bindings']==linked_object_bindings(payloads,graph['linked']['path'])
     assert built['toolchains']==dict(planned['toolchains'],subviews=original['write']['qualification']['subviews'],views=original['write']['qualification']['views'])
     assert built['ordinary_providers_unchanged'] and built['no_privileged_object_promoted_to_ordinary']
+    assert built['positional_preflight_source_unchanged'] and built['positional_owner_body_unchanged']
+    assert built['owned_pio_stage_and_commit_authored_in_hia']
     assert not built['runtime_qualified'] and built['actual_privileged_calls']==built['guest_executions']==0
     assert built['full_linux_acceptance']=='HOLD'
     return built

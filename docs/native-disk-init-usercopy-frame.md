@@ -1,7 +1,7 @@
 # Native owned-buffer I/O and fstat frame
 
 The default disk-init frame now has a composed HIA owner for sequential `read`,
-`write` and `fstat` output on admitted initial and anonymous user pages. This is
+`write`, positional `pread64`/`pwrite64` and `fstat` output on admitted initial and anonymous user pages. This is
 a bounded extension of the existing one-process runtime. Full Linux acceptance remains
 HOLD; a compiled image is not a guest qualification result.
 
@@ -9,7 +9,7 @@ HOLD; a compiled image is not a guest qualification result.
 
 `native_disk_init_usercopy_frame` receives the original raw160 frame, the legacy
 4096-byte buffer view and the existing81920-byte system context. Syscalls other
-than low-32-bit numbers 0, 1 and 5, and addresses in `[0x600000,0x601000)`,
+than low-32-bit numbers 0, 1, 5, 17 and 18, and addresses in `[0x600000,0x601000)`,
 delegate to the unchanged
 `native_disk_init_vm_frame`. The existing VM caller and its contract-three
 metadata stay linked. The new caller uses the separately qualified
@@ -20,7 +20,7 @@ It captures all128 saved-register bytes, copies them to a separate136-byte
 request, and initializes only the request's copied-prefix field to zero. The
 original user address and full64-bit count survive preflight, planning and
 commit. Descriptor validation, count validation and EOF run through the
-unchanged native VFS preflight/staging providers before address planning.
+retained native VFS admission policies before address planning.
 Admission errors, zero count and EOF bypass planning, transfer and commit.
 
 Positive admission creates a request for the existing native usercopy planner.
@@ -31,7 +31,7 @@ current PTEs and required identity mappings before its first data store.
 Its successful result must equal the planned prefix and must not exceed the
 admitted count. The physical terminal has no recoverable short-copy branch.
 
-Positive admission with an in-window zero prefix still calls the unchanged
+Positive admission with an in-window zero prefix still calls the selected
 commit owner. A sparse write can therefore publish its zero-filled hole under
 the existing commit semantics. A planner `-EFAULT` for an address outside the
 owned windows bypasses commit. These distinct bounded-admission cases are
@@ -42,6 +42,17 @@ The terminal's are `-EINVAL`, `-EIO` and `-EBUSY`. Unexpected results or a
 terminal prefix inconsistent with the admitted plan publish `-EIO` without
 calling commit. Publication uses the retained adapter and changes only the
 returned raw RAX field, preserving the other original registers.
+
+### Positional I/O
+
+The [positional extension](native-disk-init-owned-pio.md) preserves the original
+64-bit R10 offset and count throughout admission, planning and transport.
+`vfs_pread_stage` stages an admitted prefix from the explicit offset;
+`vfs_pio_preflight` admits writes before copying. Both routes publish through
+`vfs_pio_commit`, which revalidates the original request and uses the unchanged
+positional owner with a temporary normalized staging request. Shared file
+cursors and OFD generations remain unchanged. O_APPEND affects writes only;
+the original signed-offset and overflow checks still run before publication.
 
 ### Fixed-size fstat output
 
@@ -104,14 +115,14 @@ claimed.
 
 ## Build evidence boundaries
 
-The provider helper runs the unchanged ordinary gate24 on a nine-object,
-fifteen-record, six-relocation closed graph. The old VFS I/O owner and anonymous
-ownership provider are shared only after complete object-byte equality. The
-final image therefore contains73 native objects: the original64, seven new
+The provider helper runs the unchanged ordinary gate24 on a thirteen-object,
+twenty-two-record, nine-relocation closed graph. The old sequential and
+positional VFS owners and anonymous ownership provider are shared only after
+complete object-byte equality. The final composition contains76 native objects: the original64, ten new
 ordinary providers, one contract-four caller and one raw privileged terminal.
 
-The runtime layer reruns the original64-object verification, binds all nine
-added native texts and their sixteen declared call relocations, preserves both
+The runtime layer reruns the original64-object verification, binds all twelve
+added native texts and their twenty-two declared call relocations, preserves both
 metadata sections, seals every linker input, and compares all loaded native
 text in ELF64 and ELF32. Both privileged imports are separately signature-bound;
 no privileged metadata is promoted into the ordinary ABI. No unified mixed
@@ -126,7 +137,7 @@ Fifteen additional legacy boots pass 488 syscalls, including six expected
 process exits. All nineteen default-runtime boots use one image. The separate
 terminal campaign and host caller controls retain their own scopes and counts.
 
-The current 73-object [fstat checkpoint](../validation/owned-fstat-runtime-20261212/README.md)
+The earlier 73-object [fstat checkpoint](../validation/owned-fstat-runtime-20261212/README.md)
 passes eighteen boots, 414 calls and 408 returns on one image, including six
 expected process exits. Focused fstat and read/write workloads copy 29,414 bytes;
 process and actual permission-fault regressions retain their separate counts.
@@ -135,9 +146,9 @@ The earlier 72-object executions are not recounted in these totals.
 ## Caller controls
 
 `tests/test_disk_init_usercopy_frame.py` executes the actual compiled caller
-against instrumented, nonprivileged import doubles. The current fstat extension
-passes 194 caller invocations and 320 imported calls, comparing 16,718,144
-complete frame, legacy-buffer and composite-context bytes plus 74,496 canary
+against instrumented, nonprivileged import doubles. The positional extension
+passes 297 caller invocations and 555 imported calls, comparing 25,594,272
+complete frame, legacy-buffer and composite-context bytes plus 114,048 canary
 bytes. It checks exact call order, all six flattened argument words, retained
 register requests and full-width results. Zero admission skips planning,
 transport and commit; a valid zero prefix after positive admission still
@@ -145,6 +156,11 @@ reaches commit. Unexpected errors, inconsistent positive transfer results and
 an oversized plan cannot produce a successful commit. Legacy-window endpoints,
 low-32-bit syscall selection, invalid frames and stopped-process records are
 covered separately.
+
+Positional controls retain the original full-width R10, request count and
+register bytes at every imported boundary. They check both operation numbers,
+wide syscall registers, the distinct pread staging and pwrite admission calls,
+the common positional commit, and the unchanged legacy-window delegation.
 
 Fstat controls also check metadata refusal before pointer planning, private RSI
 restoration after every metadata result, ignored RDX preservation, fixed-size

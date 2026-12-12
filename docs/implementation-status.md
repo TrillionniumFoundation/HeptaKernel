@@ -6,7 +6,41 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-buffer I/O and fstat integration
+## Current owned-page positional I/O integration
+
+The default composition now links 76 native objects. Bounded `pread64` and
+`pwrite64` use the existing ownership planner and physical-copy terminal, with
+new ordinary positional staging and commit providers. The full original R10
+offset and RDX count are admitted before copying. Publication revalidates the
+original request, commits only the copied prefix, restores private request
+fields and leaves shared OFD cursors unchanged. The original positional
+executor is reused only after complete object-byte equality.
+
+The ordinary closure passes unchanged gate24 with thirteen objects, twenty-two
+ABI records and nine relocations. Three providers are shared with the retained
+64-object base. Both final ELF encodings bind all twelve added objects and
+twenty-two added external-call relocations. The image ends at `0x3f0000`, leaving
+61,440 bytes before the fixed DMA reservation; the original reservation and
+layout assertions remain enforced.
+
+Native caller controls pass 297 calls and 555 instrumented imports, comparing
+25,594,272 complete-root bytes. Independent ordinary staging/commit controls
+pass 9,762 native calls and compare 129,334,438 complete-root bytes. A separate
+Linux 6.18.64 x86-64 observer passes 23 raw positional calls and checks sparse
+zero-prefix publication, partial copies, append behavior and cursor retention.
+These are different campaigns with different scopes; host execution does not
+qualify the privileged terminal or guest integration.
+
+Four PC/Q35 disk workloads are prepared for 150 actual syscall returns,
+including 82 positional calls and 26,408 planned copied bytes. Those are
+planned guest counts, not completed observations. The 76-object runtime is
+currently BUILT with `runtime_qualified: false`; guest qualification and the
+new revision's CI result remain pending. See [the positional contract](native-disk-init-owned-pio.md).
+
+Pathname capture, general fault recovery, process creation, scheduling, SMP
+and all seventeen whole-Linux gates remain open.
+
+## Previous owned-buffer I/O and fstat checkpoint
 
 The default composition now contains 73 native objects. It retains the prior
 64 objects and adds seven ordinary providers, a privileged physical-copy

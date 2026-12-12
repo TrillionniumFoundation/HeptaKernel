@@ -25,6 +25,9 @@ IMPORTS={
  'native_vfs_write_commit':([7,7,7],1,14,1),
  'vfs_read_commit':([7,7,7],1,14,1),
  'native_vfs_fstat':([6,7,6],1,14,1),
+ 'vfs_pio_preflight':([6,7],1,10,1),
+ 'vfs_pread_stage':([6,7,7],1,14,1),
+ 'vfs_pio_commit':([7,7,7],1,14,1),
  'native_disk_init_usercopy':([6,6,7],1,30,2)}
 REGIONS={
  'owners':dict(offset=0,bytes=65600),'stage':dict(offset=66016,bytes=4096),
@@ -72,6 +75,10 @@ def source_binding():
     assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(ordered,ordered[1:]))
     assert ordered[-1]['offset']+ordered[-1]['bytes']<=81920
     assert abi['sequential_syscalls']==[0,1] and abi['syscall_number_mask']==0xffffffff
+    assert abi['positional_syscalls']==[17,18]
+    assert abi['positional']==dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
+        explicit_offset_saved_byte=64,original_offset_preserved=True,shared_cursor_unchanged=True,
+        original_full_count_admitted_before_copy=True,pread_ignores_append=True,pwrite_append_uses_inode_size=True)
     assert abi['owned_metadata_syscalls']==[5]
     assert abi['fstat']==dict(provider='native_vfs_fstat',saved_bytes=128,record_bytes=144,
         provider_parameters=['readbuf','mutbuf','readbuf'],provider_result='u64',provider_effect_mask=14,
@@ -131,7 +138,7 @@ def compile_source(output,compiler):
     assert runs[0]==runs[1]
     path=output/'usercopy-frame.o';path.write_bytes(runs[0])
     observed=contract.inspect_object(runs[0],imports=IMPORTS,exports=EXPORTS)
-    assert len(observed['records'])==9 and len(observed['relocations'])==10
+    assert len(observed['records'])==12 and len(observed['relocations'])==13
     return dict(path=str(path),object_sha256=sha(runs[0]),source=identity(source_path),
         original_source=identity(SOURCE),source_sha256=sha(source),compiler=identity(compiler),
         empty_PATH_identical_compiles=2,contract=observed,text_bytes=observed['text_bytes'],
@@ -183,7 +190,7 @@ def verify(built):
         if name.endswith('.stdout'):assert Path(receipt['path']).read_bytes()==raw
     observed=contract.inspect_object(raw,imports=IMPORTS,exports=EXPORTS);assert observed==row['contract']
     assert (row['text_bytes'],row['text_sha256'])==(observed['text_bytes'],observed['text_sha256'])
-    assert len(observed['records'])==9 and len(observed['relocations'])==10
+    assert len(observed['records'])==12 and len(observed['relocations'])==13
     assert built['exports']==list(EXPORTS) and built['imports']==list(IMPORTS)
     assert not built['runtime_qualified'] and not built['native_prelink_gate']
     assert built['actual_privileged_calls']==built['guest_executions']==0

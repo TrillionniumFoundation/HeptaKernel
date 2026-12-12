@@ -29,6 +29,7 @@ DISK_INIT_MPROTECT_FAULT_TEST_OUTPUT ?= build/disk-init-mprotect-faults
 DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT ?= build/disk-init-usercopy-plan-host
 DISK_INIT_USERCOPY_RUNTIME_TEST_OUTPUT ?= build/disk-init-usercopy-runtime-guest
 DISK_INIT_OWNED_FSTAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-fstat-runtime-guest
+DISK_INIT_OWNED_PIO_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-pio-runtime-guest
 VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
 VFS_NEWFSTATAT_TEST_OUTPUT ?= build/vfs-newfstatat-host
 DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-path-stat-runtime-guest
@@ -93,6 +94,13 @@ test-disk-init-owned-fstat-runtime: disk-init-runtime
 	  --output "$(DISK_INIT_OWNED_FSTAT_RUNTIME_TEST_OUTPUT)"
 
 .PHONY: test-native-vfs-path-stat
+.PHONY: test-disk-init-owned-pio-runtime
+test-disk-init-owned-pio-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_owned_pio_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_OWNED_PIO_RUNTIME_TEST_OUTPUT)"
+
 test-native-vfs-path-stat:
 	$(PYTHON) -B tests/test_x86_vfs_path_stat.py \
 	  --core-compiler "$(HEPTA_COMPILER)" \

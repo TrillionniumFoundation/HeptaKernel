@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Author owned-buffer read/write and fstat coordination as HIA source text."""
+"""Author owned-buffer sequential/positional I/O and fstat HIA coordination."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -35,6 +35,9 @@ IMPORTS={
  'native_vfs_write_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'vfs_read_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'native_vfs_fstat':('readbuf,mutbuf,readbuf','u64','read,write,trap'),
+ 'vfs_pio_preflight':('readbuf,mutbuf','u64','read,trap'),
+ 'vfs_pread_stage':('readbuf,mutbuf,mutbuf','u64','read,write,trap'),
+ 'vfs_pio_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'native_disk_init_usercopy':('readbuf,readbuf,mutbuf','u64','privilege,read,write,trap')}
 PROVIDERS={
  'vfs_write_preflight':'src/x86_vfs_write_preflight.hepta',
@@ -43,7 +46,11 @@ PROVIDERS={
  'native_vfs_write_commit':'src/x86_vfs_write_commit.hepta',
  'vfs_read_commit':'src/x86_vfs_read_commit.hepta',
  'vfs_exec_io_syscalls':'src/x86_vfs_exec_io_syscalls.hepta',
- 'native_vfs_fstat':'src/x86_vfs_fstat.hepta'}
+ 'native_vfs_fstat':'src/x86_vfs_fstat.hepta',
+ 'vfs_pio_preflight':'src/x86_vfs_pio_preflight.hepta',
+ 'vfs_pread_stage':'src/x86_vfs_pread_stage.hepta',
+ 'vfs_pio_commit':'src/x86_vfs_pio_commit.hepta',
+ 'vfs_exec_pio_syscalls':'src/x86_vfs_exec_pio_syscalls.hepta'}
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 
 class Text(BaseText):
@@ -87,7 +94,8 @@ def wrapper_body():
  t.line('  branch '+valid+' select(raw,user,context) invalid()')
  t.line('block select(sraw:mutbuf,suser:mutbuf,scontext:mutbuf)')
  nr=t.op('u64','bit.and',t.read('sraw',112),t.c(0xffffffff,'u64'))
- reading=t.op('bool','compare.eq',nr,t.c(0,'u64'));writing=t.op('bool','compare.eq',nr,t.c(1,'u64'))
+ reading=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(0,'u64')),t.op('bool','compare.eq',nr,t.c(17,'u64')))
+ writing=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(1,'u64')),t.op('bool','compare.eq',nr,t.c(18,'u64')))
  sequential=t.op('bool','bool.or',reading,writing);address=t.read('sraw',80)
  legacy=t.op('bool','bool.and',t.op('bool','compare.ge',address,t.c(LEGACY_START,'u64')),t.op('bool','compare.lt',address,t.c(LEGACY_END,'u64')))
  owned=t.op('bool','bool.and',sequential,t.op('bool','bool.not',legacy))
@@ -108,10 +116,26 @@ def wrapper_body():
  t.line('block snapshot(nraw:mutbuf,ncontext:mutbuf,reading:bool)')
  t.call('u32','uc_frame_snapshot','ncontext');t.line('  branch reading read_stage(nraw,ncontext) write_admit(nraw,ncontext)')
  t.line('block read_stage(rraw:mutbuf,rcontext:mutbuf)')
+ nr=t.op('u64','bit.and',t.read('rcontext',REQUEST_AT),t.c(0xffffffff,'u64'))
+ positional=t.op('bool','compare.eq',nr,t.c(17,'u64'))
+ t.line('  branch '+positional+' pread_stage(rraw,rcontext) sequential_read_stage(rraw,rcontext)')
+ t.line('block pread_stage(rraw:mutbuf,rcontext:mutbuf)')
+ request=t.borrow('readbuf','rcontext',REQUEST_AT,REQUEST_BYTES);stage=t.borrow('mutbuf','rcontext',STAGE_AT,STAGE_BYTES);state=t.borrow('mutbuf','rcontext',STATE_AT,STATE_BYTES)
+ admitted=t.call('u64','vfs_pread_stage',request,stage,state);t.end(request,stage,state)
+ t.line('  jump admitted(rraw,rcontext,'+t.c(True,'bool')+','+admitted+')')
+ t.line('block sequential_read_stage(rraw:mutbuf,rcontext:mutbuf)')
  request=t.borrow('readbuf','rcontext',REQUEST_AT,REQUEST_BYTES);stage=t.borrow('mutbuf','rcontext',STAGE_AT,STAGE_BYTES);state=t.borrow('mutbuf','rcontext',STATE_AT,STATE_BYTES)
  admitted=t.call('u64','vfs_read_stage',request,stage,state);t.end(request,stage,state)
  t.line('  jump admitted(rraw,rcontext,'+t.c(True,'bool')+','+admitted+')')
  t.line('block write_admit(wraw:mutbuf,wcontext:mutbuf)')
+ nr=t.op('u64','bit.and',t.read('wcontext',REQUEST_AT),t.c(0xffffffff,'u64'))
+ positional=t.op('bool','compare.eq',nr,t.c(18,'u64'))
+ t.line('  branch '+positional+' pwrite_admit(wraw,wcontext) sequential_write_admit(wraw,wcontext)')
+ t.line('block pwrite_admit(wraw:mutbuf,wcontext:mutbuf)')
+ request=t.borrow('readbuf','wcontext',REQUEST_AT,REQUEST_BYTES);state=t.borrow('mutbuf','wcontext',STATE_AT,STATE_BYTES)
+ admitted=t.call('u64','vfs_pio_preflight',request,state);t.end(request,state)
+ t.line('  jump admitted(wraw,wcontext,'+t.c(False,'bool')+','+admitted+')')
+ t.line('block sequential_write_admit(wraw:mutbuf,wcontext:mutbuf)')
  request=t.borrow('readbuf','wcontext',REQUEST_AT,REQUEST_BYTES);state=t.borrow('mutbuf','wcontext',STATE_AT,STATE_BYTES)
  admitted=t.call('u64','vfs_write_preflight',request,state);t.end(request,state)
  t.line('  jump admitted(wraw,wcontext,'+t.c(False,'bool')+','+admitted+')')
@@ -146,8 +170,13 @@ def wrapper_body():
  known=t.op('bool','bool.or',t.op('bool','bool.or',failures[0],failures[1]),failures[2])
  error=t.op('u64','select',known,'error',t.c((-5)&U64,'u64'));t.line('  jump result(fraw,fcontext,'+error+')')
  t.line('block prefix(craw:mutbuf,ccontext:mutbuf,reading:bool,copied:u64)')
- t.write('ccontext',REQUEST_AT+128,'copied');t.line('  branch reading read_commit(craw,ccontext) write_commit(craw,ccontext)')
- for label,provider in (('read_commit','vfs_read_commit'),('write_commit','native_vfs_write_commit')):
+ t.write('ccontext',REQUEST_AT+128,'copied')
+ nr=t.op('u64','bit.and',t.read('ccontext',REQUEST_AT),t.c(0xffffffff,'u64'))
+ positional=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(17,'u64')),t.op('bool','compare.eq',nr,t.c(18,'u64')))
+ t.line('  branch '+positional+' pio_commit(craw,ccontext) sequential_commit(craw,ccontext,reading)')
+ t.line('block sequential_commit(craw:mutbuf,ccontext:mutbuf,reading:bool)')
+ t.line('  branch reading read_commit(craw,ccontext) write_commit(craw,ccontext)')
+ for label,provider in (('read_commit','vfs_read_commit'),('write_commit','native_vfs_write_commit'),('pio_commit','vfs_pio_commit')):
   t.line('block '+label+'(craw:mutbuf,ccontext:mutbuf)')
   request=t.borrow('mutbuf','ccontext',REQUEST_AT,REQUEST_BYTES);stage=t.borrow('mutbuf','ccontext',STAGE_AT,STAGE_BYTES);state=t.borrow('mutbuf','ccontext',STATE_AT,STATE_BYTES)
   result=t.call('u64',provider,request,stage,state);t.end(request,stage,state);t.line('  jump result(craw,ccontext,'+result+')')
@@ -218,7 +247,10 @@ def compose():
   retained_adapter=dict(source=str(ADAPTER.relative_to(ROOT)),source_sha256=sha(ADAPTER.read_bytes()),
    private_function_renames=PRIVATE_NAMES,body_sha256=sha(adapter),body_unchanged_except_private_names=True),
   wrapper_sha256=sha(wrapper),providers={name:dict(source=path,source_sha256=sha((ROOT/path).read_bytes())) for name,path in PROVIDERS.items()},
-  sequential_syscalls=[0,1],syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
+  sequential_syscalls=[0,1],positional_syscalls=[17,18],syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
+  positional=dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
+   explicit_offset_saved_byte=64,original_offset_preserved=True,shared_cursor_unchanged=True,
+   original_full_count_admitted_before_copy=True,pread_ignores_append=True,pwrite_append_uses_inode_size=True),
   owned_metadata_syscalls=[5],
   fstat=dict(provider='native_vfs_fstat',saved_bytes=128,record_bytes=144,
    provider_parameters=['readbuf','mutbuf','readbuf'],provider_result='u64',provider_effect_mask=14,
@@ -239,7 +271,7 @@ def compose():
   full_original_frame_adapter_retained=True,physically_disjoint_stable_resident_roots_required=True,
   exclusive_single_bsp_without_mapping_changes_required=True,ordinary_providers_unchanged=True,
   native_prelink_gate=False,runtime_qualified=False,full_linux_acceptance='HOLD',
-  limits=['Sequential read/write and fstat output only; positional and pathname calls retain their prior paths.',
+  limits=['Sequential and positional read/write plus fstat output only; pathname calls retain their prior paths.',
    'The legacy fixed-address interval delegates the unchanged VM frame owner.',
    'Stable resident roots and authenticated process backing are required for the entire call.',
    'A source binding and native compilation do not qualify actual privileged transfers.'])

@@ -62,6 +62,15 @@ uint64_t vfs_read_commit(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) 
 uint64_t native_vfs_fstat(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
     return observer(8,a,an,b,bn,c,cn);
 }
+uint64_t vfs_pio_preflight(void *a,size_t an,void *b,size_t bn) {
+    return observer(9,a,an,b,bn,0,0);
+}
+uint64_t vfs_pread_stage(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
+    return observer(10,a,an,b,bn,c,cn);
+}
+uint64_t vfs_pio_commit(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
+    return observer(11,a,an,b,bn,c,cn);
+}
 '''
 
 def words(*values):
@@ -129,8 +138,8 @@ def fstat_cases():
 
 def cases():
     # Explicit expected sequences never use observed calls or generated HIA.
-    for nr in (0,1):
-        admit,commit=(3,7) if nr==0 else (2,6); path=[admit,4,5,commit]
+    for nr in (0,1,17,18):
+        admit,commit={0:(3,7),1:(2,6),17:(10,11),18:(9,11)}[nr]; path=[admit,4,5,commit]
         for amount,prefix in ((1,1),(17,17),(17,9),(17,0),(4096,4096)):
             yield dict(label=f'{nr}-success-{amount}-{prefix}',nr=nr,
                        settings=[amount,0,prefix,prefix,prefix,77],calls=path,result=prefix)
@@ -160,7 +169,11 @@ def cases():
         for address in (0x600000,0x600fff):
             yield dict(label=f'{nr}-legacy-inside-{address:x}',nr=nr,address=address,
                        settings=[17,0,9,9,9,0xa1234567],calls=[1],status=0xa1234567)
-    for nr in (2,5,9,10,11,17,18,39,60,231,262,0x100000009):
+        if nr in (17,18):
+            for offset in (0,4095,1<<32,(1<<63)-1,1<<63,MASK):
+                yield dict(label=f'{nr}-preserved-r10-{offset}',nr=nr,frame_word=['r10',offset],
+                           settings=[17,0,9,9,9,77],calls=path,result=9)
+    for nr in (2,5,9,10,11,19,39,60,231,262,0x100000009):
         yield dict(label=f'delegate-syscall-{nr}',nr=nr,
                    address=0x600000 if nr==5 else 0x40200ff9,
                    settings=[17,0,9,9,9,77],calls=[1],status=77)
@@ -176,7 +189,7 @@ def cases():
     refusals=[('cs',0x18,3),('ss',0x10,3),('rip',0,4),('rsp',0,4),
               ('rip',1<<47,4),('rsp',1<<47,4),('flags',2,5),
               ('flags',0x80000202,5),('rcx',0,6),('r11',0,6)]
-    for nr in (0,1,5):
+    for nr in (0,1,5,17,18):
         for name,value,status in refusals:
             yield dict(label=f'frame-{nr}-{name}-{value}',nr=nr,
                        frame_word=[name,value],settings=[17,0,9,9,9,77],
@@ -214,7 +227,7 @@ def run_case(case,function,library,trace):
             if identifier==8 and settings[0]==0:
                 assert arguments[2:4]==[context_ptr+STAGE,4096]
                 C.memmove(arguments[2],metadata,144)
-            return settings[{1:5,2:0,3:0,4:1,5:3,6:4,7:4,8:0}[identifier]]
+            return settings[{1:5,2:0,3:0,4:1,5:3,6:4,7:4,8:0,9:0,10:0,11:4}[identifier]]
         except BaseException as error:
             errors.append(repr(error)); return (-5)&MASK
     library.install_observer(callback)
@@ -244,7 +257,7 @@ def run_case(case,function,library,trace):
         expected_context[ADAPTER:ADAPTER+16]=bytes(16)
         expected_context[SAVED_AT:SAVED_AT+128]=saved
         expected_context[REQUEST:REQUEST+136]=saved+bytes(8)
-        reading=(case['nr']&0xffffffff)==0
+        reading=(case['nr']&0xffffffff) in (0,17)
         statting=(case['nr']&0xffffffff)==5
         if statting: expected_context[REQUEST+32:REQUEST+40]=words(0x600000)
         admission=[view(REQUEST,128 if statting else 136)]
@@ -260,7 +273,7 @@ def run_case(case,function,library,trace):
             expected_call(4,[view(PLAN_REQUEST,64),view(0,65600),view(PLAN,192)])
             if settings[1]==0: expected_context[PLAN:PLAN+192]=plan
         if 5 in calls: expected_call(5,[view(PLAN,192),view(0,65600),view(STAGE,4096)])
-        if calls[-1] in (6,7):
+        if calls[-1] in (6,7,11):
             expected_context[REQUEST+128:REQUEST+136]=words(settings[3])
             expected_call(calls[-1],[view(REQUEST,136),view(STAGE,4096),view(STATE,9024)])
         expected_context[ADAPTER:ADAPTER+16]=words(1,case['result'])
@@ -330,6 +343,8 @@ def main():
             assert sha((output/'inputs'/name).read_bytes())==receipt['sha256']
         for receipt in report['tools'].values(): assert identity(receipt['path'])==receipt
         report.update(status='PASS',native_caller_calls=len(rows),
+                      owned_positional_caller_calls=sum(any(value in row['calls'] for value in (9,10)) for row in rows),
+                      positional_original_r10_and_full_count_preserved=True,
                       owned_fstat_caller_calls=sum(8 in row['calls'] for row in rows),
                       fstat_metadata_error_restores_original_private_pointer=True,
                       fstat_plans_fixed_144_bytes_and_preserves_ignored_rdx=True,

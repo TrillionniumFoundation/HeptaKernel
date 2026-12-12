@@ -136,16 +136,19 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 73 native objects, retaining the prior 64:
+The current composition binds 76 native objects, retaining the prior 64:
 the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object
 PMM graph, two anonymous-policy objects, one ownership guard, sixteen
 separately bound privileged objects and one composed VM/frame owner. It adds
-seven unique ordinary providers, a physical-copy terminal and an owned-buffer
-frame caller. The nine-object ordinary usercopy closure includes the unchanged
-fstat metadata provider and shares two providers
+ten unique ordinary providers, a physical-copy terminal and an owned-buffer
+frame caller. The thirteen-object ordinary usercopy closure includes the unchanged
+fstat metadata and positional providers and shares three providers
 with the retained graphs only after complete object-byte equality. All
 ordinary graphs retain their existing gate32/gate24 admission.
+Bounded owned-page `pread64`/`pwrite64` are described in the
+[positional I/O contract](native-disk-init-owned-pio.md). The source-bound build
+continues to report `BUILT`, not guest qualification.
 Twenty-five external native call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
