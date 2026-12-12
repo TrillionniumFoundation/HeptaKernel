@@ -1,0 +1,401 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_disk_init_descriptor_tables)
+fn native_disk_init_descriptor_tables(start__request:readbuf,start__tables:mutbuf,start__gdt:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start__request:readbuf,start__tables:mutbuf,start__gdt:mutbuf)
+  start__request_len:usize = buffer.len(start__request)
+  start__tables_len:usize = buffer.len(start__tables)
+  start__gdt_len:usize = buffer.len(start__gdt)
+  start__request_size:usize = const() {"value":2112}
+  start__tables_size:usize = const() {"value":4200}
+  start__gdt_size:usize = const() {"value":72}
+  start__request_ok:bool = compare.eq(start__request_len,start__request_size)
+  start__tables_ok:bool = compare.eq(start__tables_len,start__tables_size)
+  start__gdt_ok:bool = compare.eq(start__gdt_len,start__gdt_size)
+  start__first:bool = bool.and(start__request_ok,start__tables_ok)
+  start__shape_ok:bool = bool.and(start__first,start__gdt_ok)
+  branch start__shape_ok request_values(start__request,start__tables,start__gdt) shape_error()
+block request_values(request_values__q:readbuf,request_values__t:mutbuf,request_values__g:mutbuf)
+  request_values__admitted:bool = call(request_values__q) {"function":"descriptor_request"}
+  branch request_values__admitted target_values(request_values__q,request_values__t,request_values__g) request_error()
+block target_values(target_values__q:readbuf,target_values__t:mutbuf,target_values__g:mutbuf)
+  target_values__admitted:bool = call(target_values__q) {"function":"descriptor_targets"}
+  branch target_values__admitted initial_tables(target_values__q,target_values__t,target_values__g) target_error()
+block initial_tables(initial_tables__q:readbuf,initial_tables__t:mutbuf,initial_tables__g:mutbuf)
+  initial_tables__empty:bool = call(initial_tables__t) {"function":"descriptor_zero"}
+  branch initial_tables__empty initial_gdt(initial_tables__q,initial_tables__t,initial_tables__g) state_error()
+block initial_gdt(initial_gdt__q:readbuf,initial_gdt__t:mutbuf,initial_gdt__g:mutbuf)
+  initial_gdt__correct:bool = call(initial_gdt__g) {"function":"descriptor_gdt"}
+  branch initial_gdt__correct publish(initial_gdt__q,initial_gdt__t,initial_gdt__g) state_error()
+block publish(publish__q:readbuf,publish__t:mutbuf,publish__g:mutbuf)
+  publish__installed:u32 = call(publish__q,publish__t,publish__g) {"function":"descriptor_publish"}
+  ret(publish__installed)
+block shape_error()
+  shape_error__code:u32 = const() {"value":1}
+  ret(shape_error__code)
+block request_error()
+  request_error__code:u32 = const() {"value":2}
+  ret(request_error__code)
+block state_error()
+  state_error__code:u32 = const() {"value":3}
+  ret(state_error__code)
+block target_error()
+  target_error__code:u32 = const() {"value":4}
+  ret(target_error__code)
+end
+fn descriptor_request(start__request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start__request:readbuf)
+  start__version_at:usize = const() {"value":0}
+  start__version:u64 = call(start__request,start__version_at) {"function":"descriptor_read"}
+  start__first_at:usize = const() {"value":8}
+  start__first:u64 = call(start__request,start__first_at) {"function":"descriptor_read"}
+  start__last_at:usize = const() {"value":16}
+  start__last:u64 = call(start__request,start__last_at) {"function":"descriptor_read"}
+  start__gdt_at:usize = const() {"value":24}
+  start__gdt:u64 = call(start__request,start__gdt_at) {"function":"descriptor_read"}
+  start__idt_at:usize = const() {"value":32}
+  start__idt:u64 = call(start__request,start__idt_at) {"function":"descriptor_read"}
+  start__tss_at:usize = const() {"value":40}
+  start__tss:u64 = call(start__request,start__tss_at) {"function":"descriptor_read"}
+  start__stack_at:usize = const() {"value":48}
+  start__stack:u64 = call(start__request,start__stack_at) {"function":"descriptor_read"}
+  start__top_at:usize = const() {"value":56}
+  start__top:u64 = call(start__request,start__top_at) {"function":"descriptor_read"}
+  start__one:u64 = const() {"value":1}
+  start__zero:u64 = const() {"value":0}
+  start__minimum:u64 = const() {"value":1048576}
+  start__maximum:u64 = const() {"value":4190208}
+  start__page_mask:u64 = const() {"value":4095}
+  start__valid_version:bool = compare.eq(start__version,start__one)
+  start__valid_first:bool = compare.eq(start__first,start__minimum)
+  start__last_min:bool = compare.gt(start__last,start__first)
+  start__last_max:bool = compare.le(start__last,start__maximum)
+  start__last_bits:u64 = bit.and(start__last,start__page_mask)
+  start__last_aligned:bool = compare.eq(start__last_bits,start__zero)
+  start__head0:bool = bool.and(start__valid_version,start__valid_first)
+  start__head1:bool = bool.and(start__head0,start__last_min)
+  start__head2:bool = bool.and(start__head1,start__last_max)
+  start__head3:bool = bool.and(start__head2,start__last_aligned)
+  branch start__head3 extents(start__last,start__gdt,start__idt,start__tss,start__stack,start__top) invalid()
+block extents(extents__end:u64,extents__gdt:u64,extents__idt:u64,extents__tss:u64,extents__stack:u64,extents__top:u64)
+  extents__align16:u64 = const() {"value":15}
+  extents__align4096:u64 = const() {"value":4095}
+  extents__gdt_bytes:u64 = const() {"value":72}
+  extents__table_bytes:u64 = const() {"value":4200}
+  extents__stack_bytes:u64 = const() {"value":16384}
+  extents__idt_bytes:u64 = const() {"value":4096}
+  extents__gdt_ok:bool = call(extents__end,extents__gdt,extents__gdt_bytes,extents__align16) {"function":"descriptor_extent"}
+  extents__idt_ok:bool = call(extents__end,extents__idt,extents__table_bytes,extents__align4096) {"function":"descriptor_extent"}
+  extents__stack_ok:bool = call(extents__end,extents__stack,extents__stack_bytes,extents__align16) {"function":"descriptor_extent"}
+  extents__tss_expected:u64 = int.add.wrap(extents__idt,extents__idt_bytes)
+  extents__tss_ok:bool = compare.eq(extents__tss,extents__tss_expected)
+  extents__top_expected:u64 = int.add.wrap(extents__stack,extents__stack_bytes)
+  extents__top_ok:bool = compare.eq(extents__top,extents__top_expected)
+  extents__gt:bool = call(extents__gdt,extents__gdt_bytes,extents__idt,extents__table_bytes) {"function":"descriptor_disjoint"}
+  extents__gs:bool = call(extents__gdt,extents__gdt_bytes,extents__stack,extents__stack_bytes) {"function":"descriptor_disjoint"}
+  extents__ts:bool = call(extents__idt,extents__table_bytes,extents__stack,extents__stack_bytes) {"function":"descriptor_disjoint"}
+  extents__pair0:bool = bool.and(extents__gdt_ok,extents__idt_ok)
+  extents__pair1:bool = bool.and(extents__pair0,extents__stack_ok)
+  extents__pair2:bool = bool.and(extents__pair1,extents__tss_ok)
+  extents__pair3:bool = bool.and(extents__pair2,extents__top_ok)
+  extents__pair4:bool = bool.and(extents__pair3,extents__gt)
+  extents__pair5:bool = bool.and(extents__pair4,extents__gs)
+  extents__pair6:bool = bool.and(extents__pair5,extents__ts)
+  ret(extents__pair6)
+block invalid()
+  invalid__no:bool = const() {"value":false}
+  ret(invalid__no)
+end
+fn descriptor_extent(start__end:u64,start__base:u64,start__size:u64,start__mask:u64) -> (bool) effects() entry(start)
+block start(start__end:u64,start__base:u64,start__size:u64,start__mask:u64)
+  start__minimum:u64 = const() {"value":1048576}
+  start__zero:u64 = const() {"value":0}
+  start__bits:u64 = bit.and(start__base,start__mask)
+  start__aligned:bool = compare.eq(start__bits,start__zero)
+  start__lower:bool = compare.ge(start__base,start__minimum)
+  start__limit:u64 = int.add.wrap(start__base,start__size)
+  start__no_wrap:bool = compare.gt(start__limit,start__base)
+  start__upper:bool = compare.le(start__limit,start__end)
+  start__pair0:bool = bool.and(start__aligned,start__lower)
+  start__pair1:bool = bool.and(start__no_wrap,start__upper)
+  start__okay:bool = bool.and(start__pair0,start__pair1)
+  ret(start__okay)
+end
+fn descriptor_disjoint(start__left:u64,start__left_bytes:u64,start__right:u64,start__right_bytes:u64) -> (bool) effects() entry(start)
+block start(start__left:u64,start__left_bytes:u64,start__right:u64,start__right_bytes:u64)
+  start__left_end:u64 = int.add.wrap(start__left,start__left_bytes)
+  start__right_end:u64 = int.add.wrap(start__right,start__right_bytes)
+  start__left_before:bool = compare.le(start__left_end,start__right)
+  start__right_before:bool = compare.le(start__right_end,start__left)
+  start__apart:bool = bool.or(start__left_before,start__right_before)
+  ret(start__apart)
+end
+fn descriptor_targets(start__request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start__request:readbuf)
+  start__end_at:usize = const() {"value":16}
+  start__end:u64 = call(start__request,start__end_at) {"function":"descriptor_read"}
+  start__zero:usize = const() {"value":0}
+  jump loop(start__request,start__end,start__zero)
+block loop(loop__q:readbuf,loop__end:u64,loop__index:usize)
+  loop__count:usize = const() {"value":256}
+  loop__more:bool = compare.lt(loop__index,loop__count)
+  branch loop__more inspect(loop__q,loop__end,loop__index) valid()
+block inspect(inspect__q:readbuf,inspect__end:u64,inspect__index:usize)
+  inspect__prefix:usize = const() {"value":64}
+  inspect__word:usize = const() {"value":8}
+  inspect__displacement:usize = int.mul.wrap(inspect__index,inspect__word)
+  inspect__position:usize = int.add.wrap(inspect__prefix,inspect__displacement)
+  inspect__address:u64 = call(inspect__q,inspect__position) {"function":"descriptor_read"}
+  inspect__minimum:u64 = const() {"value":1048576}
+  inspect__lower:bool = compare.ge(inspect__address,inspect__minimum)
+  inspect__upper:bool = compare.lt(inspect__address,inspect__end)
+  inspect__okay:bool = bool.and(inspect__lower,inspect__upper)
+  inspect__one:usize = const() {"value":1}
+  inspect__next:usize = int.add.wrap(inspect__index,inspect__one)
+  branch inspect__okay loop(inspect__q,inspect__end,inspect__next) invalid()
+block valid()
+  valid__yes:bool = const() {"value":true}
+  ret(valid__yes)
+block invalid()
+  invalid__no:bool = const() {"value":false}
+  ret(invalid__no)
+end
+fn descriptor_zero(start__tables:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start__tables:mutbuf)
+  start__zero:usize = const() {"value":0}
+  jump loop(start__tables,start__zero)
+block loop(loop__t:mutbuf,loop__index:usize)
+  loop__size:usize = const() {"value":4200}
+  loop__more:bool = compare.lt(loop__index,loop__size)
+  branch loop__more inspect(loop__t,loop__index) valid()
+block inspect(inspect__t:mutbuf,inspect__index:usize)
+  inspect__value:u8 = buffer.load(inspect__t,inspect__index)
+  inspect__zero:u8 = const() {"value":0}
+  inspect__empty:bool = compare.eq(inspect__value,inspect__zero)
+  inspect__one:usize = const() {"value":1}
+  inspect__next:usize = int.add.wrap(inspect__index,inspect__one)
+  branch inspect__empty loop(inspect__t,inspect__next) invalid()
+block valid()
+  valid__yes:bool = const() {"value":true}
+  ret(valid__yes)
+block invalid()
+  invalid__no:bool = const() {"value":false}
+  ret(invalid__no)
+end
+fn descriptor_gdt(start__gdt:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start__gdt:mutbuf)
+  start__zero:usize = const() {"value":0}
+  jump loop(start__gdt,start__zero)
+block loop(loop__g:mutbuf,loop__index:usize)
+  loop__size:usize = const() {"value":9}
+  loop__more:bool = compare.lt(loop__index,loop__size)
+  branch loop__more inspect(loop__g,loop__index) valid()
+block inspect(inspect__g:mutbuf,inspect__index:usize)
+  inspect__word:usize = const() {"value":8}
+  inspect__offset:usize = int.mul.wrap(inspect__index,inspect__word)
+  inspect__observed:u64 = call(inspect__g,inspect__offset) {"function":"descriptor_read_mut"}
+  inspect__first:usize = const() {"value":1}
+  inspect__last:usize = const() {"value":3}
+  inspect__lower:bool = compare.ge(inspect__index,inspect__first)
+  inspect__upper:bool = compare.le(inspect__index,inspect__last)
+  inspect__may_access:bool = bool.and(inspect__lower,inspect__upper)
+  branch inspect__may_access normalize(inspect__g,inspect__index,inspect__observed) compare(inspect__g,inspect__index,inspect__observed)
+block normalize(normalize__g:mutbuf,normalize__index:usize,normalize__value:u64)
+  normalize__mask:u64 = const() {"value":18446742974197923839}
+  normalize__clean:u64 = bit.and(normalize__value,normalize__mask)
+  jump compare(normalize__g,normalize__index,normalize__clean)
+block compare(compare__g:mutbuf,compare__index:usize,compare__value:u64)
+  compare__expected:u64 = call(compare__index) {"function":"descriptor_initial_gdt"}
+  compare__okay:bool = compare.eq(compare__value,compare__expected)
+  compare__one:usize = const() {"value":1}
+  compare__next:usize = int.add.wrap(compare__index,compare__one)
+  branch compare__okay loop(compare__g,compare__next) invalid()
+block valid()
+  valid__yes:bool = const() {"value":true}
+  ret(valid__yes)
+block invalid()
+  invalid__no:bool = const() {"value":false}
+  ret(invalid__no)
+end
+fn descriptor_initial_gdt(start__index:usize) -> (u64) effects() entry(start)
+block start(start__index:usize)
+  start__slot:usize = const() {"value":1}
+  start__same:bool = compare.eq(start__index,start__slot)
+  branch start__same value1() next2(start__index)
+block value1()
+  value1__value:u64 = const() {"value":58434644969848831}
+  ret(value1__value)
+block next2(next2__index:usize)
+  next2__slot:usize = const() {"value":2}
+  next2__same:bool = compare.eq(next2__index,next2__slot)
+  branch next2__same value2() next3(next2__index)
+block value2()
+  value2__value:u64 = const() {"value":58425848876826623}
+  ret(value2__value)
+block next3(next3__index:usize)
+  next3__slot:usize = const() {"value":3}
+  next3__same:bool = compare.eq(next3__index,next3__slot)
+  branch next3__same value3() next7(next3__index)
+block value3()
+  value3__value:u64 = const() {"value":49427445715107839}
+  ret(value3__value)
+block next7(next7__index:usize)
+  next7__slot:usize = const() {"value":7}
+  next7__same:bool = compare.eq(next7__index,next7__slot)
+  branch next7__same value7() next8(next7__index)
+block value7()
+  value7__value:u64 = const() {"value":58531401993093119}
+  ret(value7__value)
+block next8(next8__index:usize)
+  next8__slot:usize = const() {"value":8}
+  next8__same:bool = compare.eq(next8__index,next8__slot)
+  branch next8__same value8() zero()
+block value8()
+  value8__value:u64 = const() {"value":49532998831374335}
+  ret(value8__value)
+block zero()
+  zero__zero_value:u64 = const() {"value":0}
+  ret(zero__zero_value)
+end
+fn descriptor_publish(start__request:readbuf,start__tables:mutbuf,start__gdt:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start__request:readbuf,start__tables:mutbuf,start__gdt:mutbuf)
+  start__zero:usize = const() {"value":0}
+  jump gates(start__request,start__tables,start__gdt,start__zero)
+block gates(gates__q:readbuf,gates__t:mutbuf,gates__g:mutbuf,gates__index:usize)
+  gates__count:usize = const() {"value":256}
+  gates__more:bool = compare.lt(gates__index,gates__count)
+  branch gates__more gate(gates__q,gates__t,gates__g,gates__index) state(gates__q,gates__t,gates__g)
+block gate(gate__q:readbuf,gate__t:mutbuf,gate__g:mutbuf,gate__index:usize)
+  gate__prefix:usize = const() {"value":64}
+  gate__word:usize = const() {"value":8}
+  gate__descriptor_size:usize = const() {"value":16}
+  gate__displacement:usize = int.mul.wrap(gate__index,gate__word)
+  gate__source:usize = int.add.wrap(gate__prefix,gate__displacement)
+  gate__address:u64 = call(gate__q,gate__source) {"function":"descriptor_read"}
+  gate__mask16:u64 = const() {"value":65535}
+  gate__shift16:u64 = const() {"value":16}
+  gate__shift32:u64 = const() {"value":32}
+  gate__shift48:u64 = const() {"value":48}
+  gate__low:u64 = bit.and(gate__address,gate__mask16)
+  gate__middle:u64 = int.shr.checked(gate__address,gate__shift16)
+  gate__middle16:u64 = bit.and(gate__middle,gate__mask16)
+  gate__middle_shifted:u64 = int.shl.checked(gate__middle16,gate__shift48)
+  gate__constant:u64 = const() {"value":156134947684352}
+  gate__code0:u64 = bit.or(gate__low,gate__constant)
+  gate__code1:u64 = bit.or(gate__code0,gate__middle_shifted)
+  gate__high:u64 = int.shr.checked(gate__address,gate__shift32)
+  gate__target:usize = int.mul.wrap(gate__index,gate__descriptor_size)
+  gate__target_high:usize = int.add.wrap(gate__target,gate__word)
+  gate__written0:u32 = call(gate__t,gate__target,gate__word,gate__code1) {"function":"descriptor_write"}
+  gate__written1:u32 = call(gate__t,gate__target_high,gate__word,gate__high) {"function":"descriptor_write"}
+  gate__one:usize = const() {"value":1}
+  gate__next:usize = int.add.wrap(gate__index,gate__one)
+  jump gates(gate__q,gate__t,gate__g,gate__next)
+block state(state__q:readbuf,state__t:mutbuf,state__g:mutbuf)
+  state__tss_at:usize = const() {"value":40}
+  state__tss:u64 = call(state__q,state__tss_at) {"function":"descriptor_read"}
+  state__top_at:usize = const() {"value":56}
+  state__top:u64 = call(state__q,state__top_at) {"function":"descriptor_read"}
+  state__word:usize = const() {"value":8}
+  state__half:usize = const() {"value":2}
+  state__rsp_at:usize = const() {"value":4100}
+  state__ist_at:usize = const() {"value":4132}
+  state__io_at:usize = const() {"value":4198}
+  state__iomap:u64 = const() {"value":104}
+  state__rsp_done:u32 = call(state__t,state__rsp_at,state__word,state__top) {"function":"descriptor_write"}
+  state__ist_done:u32 = call(state__t,state__ist_at,state__word,state__top) {"function":"descriptor_write"}
+  state__io_done:u32 = call(state__t,state__io_at,state__half,state__iomap) {"function":"descriptor_write"}
+  state__code_at:usize = const() {"value":8}
+  state__kernel_code:u64 = const() {"value":49427445715107839}
+  state__code_done:u32 = call(state__g,state__code_at,state__word,state__kernel_code) {"function":"descriptor_write"}
+  state__mask24:u64 = const() {"value":16777215}
+  state__mask8:u64 = const() {"value":255}
+  state__shift16:u64 = const() {"value":16}
+  state__shift24:u64 = const() {"value":24}
+  state__shift32:u64 = const() {"value":32}
+  state__shift56:u64 = const() {"value":56}
+  state__constant:u64 = const() {"value":150633093005415}
+  state__base_low:u64 = bit.and(state__tss,state__mask24)
+  state__low_shifted:u64 = int.shl.checked(state__base_low,state__shift16)
+  state__middle:u64 = int.shr.checked(state__tss,state__shift24)
+  state__base_middle:u64 = bit.and(state__middle,state__mask8)
+  state__middle_shifted:u64 = int.shl.checked(state__base_middle,state__shift56)
+  state__code0:u64 = bit.or(state__constant,state__low_shifted)
+  state__code1:u64 = bit.or(state__code0,state__middle_shifted)
+  state__high:u64 = int.shr.checked(state__tss,state__shift32)
+  state__descriptor_at:usize = const() {"value":32}
+  state__descriptor_high:usize = const() {"value":40}
+  state__tss_low_done:u32 = call(state__g,state__descriptor_at,state__word,state__code1) {"function":"descriptor_write"}
+  state__tss_high_done:u32 = call(state__g,state__descriptor_high,state__word,state__high) {"function":"descriptor_write"}
+  state__success:u32 = const() {"value":0}
+  ret(state__success)
+end
+fn descriptor_read(start__bytes:readbuf,start__at:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__bytes:readbuf,start__at:usize)
+  start__zero:usize = const() {"value":0}
+  start__empty:u64 = const() {"value":0}
+  jump loop(start__bytes,start__at,start__zero,start__empty)
+block loop(loop__b:readbuf,loop__base:usize,loop__index:usize,loop__value:u64)
+  loop__count:usize = const() {"value":8}
+  loop__more:bool = compare.lt(loop__index,loop__count)
+  branch loop__more byte(loop__b,loop__base,loop__index,loop__value) done(loop__value)
+block byte(byte__b:readbuf,byte__base:usize,byte__index:usize,byte__value:u64)
+  byte__position:usize = int.add.wrap(byte__base,byte__index)
+  byte__raw:u8 = buffer.load(byte__b,byte__position)
+  byte__octet:u64 = int.cast(byte__raw) {"mode":"wrap"}
+  byte__number:u64 = int.cast(byte__index) {"mode":"wrap"}
+  byte__eight:u64 = const() {"value":8}
+  byte__shift:u64 = int.mul.wrap(byte__number,byte__eight)
+  byte__shifted:u64 = int.shl.checked(byte__octet,byte__shift)
+  byte__merged:u64 = bit.or(byte__value,byte__shifted)
+  byte__one:usize = const() {"value":1}
+  byte__next:usize = int.add.wrap(byte__index,byte__one)
+  jump loop(byte__b,byte__base,byte__next,byte__merged)
+block done(done__result:u64)
+  ret(done__result)
+end
+fn descriptor_read_mut(start__bytes:mutbuf,start__at:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__bytes:mutbuf,start__at:usize)
+  start__zero:usize = const() {"value":0}
+  start__empty:u64 = const() {"value":0}
+  jump loop(start__bytes,start__at,start__zero,start__empty)
+block loop(loop__b:mutbuf,loop__base:usize,loop__index:usize,loop__value:u64)
+  loop__count:usize = const() {"value":8}
+  loop__more:bool = compare.lt(loop__index,loop__count)
+  branch loop__more byte(loop__b,loop__base,loop__index,loop__value) done(loop__value)
+block byte(byte__b:mutbuf,byte__base:usize,byte__index:usize,byte__value:u64)
+  byte__position:usize = int.add.wrap(byte__base,byte__index)
+  byte__raw:u8 = buffer.load(byte__b,byte__position)
+  byte__octet:u64 = int.cast(byte__raw) {"mode":"wrap"}
+  byte__number:u64 = int.cast(byte__index) {"mode":"wrap"}
+  byte__eight:u64 = const() {"value":8}
+  byte__shift:u64 = int.mul.wrap(byte__number,byte__eight)
+  byte__shifted:u64 = int.shl.checked(byte__octet,byte__shift)
+  byte__merged:u64 = bit.or(byte__value,byte__shifted)
+  byte__one:usize = const() {"value":1}
+  byte__next:usize = int.add.wrap(byte__index,byte__one)
+  jump loop(byte__b,byte__base,byte__next,byte__merged)
+block done(done__result:u64)
+  ret(done__result)
+end
+fn descriptor_write(start__bytes:mutbuf,start__at:usize,start__width:usize,start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start__bytes:mutbuf,start__at:usize,start__width:usize,start__value:u64)
+  start__zero:usize = const() {"value":0}
+  jump loop(start__bytes,start__at,start__width,start__value,start__zero)
+block loop(loop__b:mutbuf,loop__base:usize,loop__width:usize,loop__value:u64,loop__index:usize)
+  loop__more:bool = compare.lt(loop__index,loop__width)
+  branch loop__more byte(loop__b,loop__base,loop__width,loop__value,loop__index) done()
+block byte(byte__b:mutbuf,byte__base:usize,byte__width:usize,byte__value:u64,byte__index:usize)
+  byte__position:usize = int.add.wrap(byte__base,byte__index)
+  byte__number:u64 = int.cast(byte__index) {"mode":"wrap"}
+  byte__eight:u64 = const() {"value":8}
+  byte__shift:u64 = int.mul.wrap(byte__number,byte__eight)
+  byte__shifted:u64 = int.shr.checked(byte__value,byte__shift)
+  byte__octet:u8 = int.cast(byte__shifted) {"mode":"wrap"}
+  _ = buffer.store(byte__b,byte__position,byte__octet)
+  byte__one:usize = const() {"value":1}
+  byte__next:usize = int.add.wrap(byte__index,byte__one)
+  jump loop(byte__b,byte__base,byte__width,byte__value,byte__next)
+block done()
+  done__success:u32 = const() {"value":0}
+  ret(done__success)
+end

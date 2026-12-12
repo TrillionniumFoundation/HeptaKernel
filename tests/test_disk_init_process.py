@@ -147,7 +147,8 @@ def observe(output,built,fixture,machine):
     compare(get('stack_request',40),words(support.STACK,program['entry'],support.CODE+64,56,2),'native stack request')
     compare(get('stack_receipt',16),words(support.USER_RSP,192),'native stack receipt')
     mapping,paging=support.observe_paging(get,symbols,built['physical_binding'],True,machine['cpu'])
-    support.observe_descriptors(get,symbols,True)
+    descriptors=support.observe_descriptors(get,symbols,True)
+    elf_pages=support.observe_elf_pages(get,program,True)
     boot=Path(built['executable']['image']['path']).read_bytes();parsed=support.elf(boot)
     for segment in parsed['segments']:
         if segment['type']==1 and segment['flags']==5:
@@ -192,7 +193,8 @@ def observe(output,built,fixture,machine):
                 fstat_preserved_fd_ofd_inode_and_cursor_state=True,
                 full_return_register_bytes_compared=160*len(returned),
                 native_terminal_halt_observed=True,device_and_address_space_resources_retained=True,
-                page_tables=mapping,native_user_paging=paging,memory_admission=handoff)
+                page_tables=mapping,native_user_paging=paging,memory_admission=handoff,
+                descriptor_tables=descriptors,native_elf_pages=elf_pages)
 
 
 def main():

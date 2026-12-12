@@ -6,6 +6,41 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## December 11 native descriptor construction and ELF page coordination
+
+The default disk-init image now replaces two more assembly policy regions
+with native HIA. `disk_init_descriptor_tables.hepta` validates the readonly
+physical request, all 256 trap targets and every initial IDT/TSS/GDT byte
+before constructing the late tables. `disk_init_elf_pages.hepta` owns the
+five selectors, complete planning pass, envelope staging and page filling.
+Its original public plan body and unchanged fill provider remain bound.
+
+The ordinary graph keeps 32 objects and has 70 ABI records and 46 external
+relocations. The boot graph has seven objects, ten records and three external
+relocations. Both use their unchanged gate32/gate24 limits. Five privileged
+terminals bind separately, giving 44 actual linked objects and fourteen
+external assembly call sites. Both final ELF encodings bind the exact
+arguments, refusal checks, descriptor request and LIDT/LTR activation bytes.
+
+The actual integrated graphs pass 5,409 descriptor calls, nine protected-root
+calls and three detected incorrect-publisher controls; 831 ELF-coordinator
+calls, four protected-root calls, eighteen preserved public-plan calls and
+five controlled fill-refusal positions; and the existing 3,422-call paging
+campaign. The runtime image
+`7a2275a81d89aa3634ec1eb3384f4a87f86067b84242f9243fcc4625fb166ecd`
+passes twelve writable-media boots, twelve read-only-media boots and six
+process boots. These include 766 syscalls, 760 returns, 54 fstat requests and
+all prior file/ELF/memory refusal boundaries. Every boot compares complete
+descriptor state and the ELF coordinator state. Repeated cache publication
+preserves the exact selected revision and both executable images.
+
+The [retained evidence](../validation/native-disk-init-boot-owners-20261211/README.md)
+binds this checkpoint separately from the earlier paging-only image. These
+are exclusive one-BSP boot publications. General process/VM/filesystem
+support, atomic live descriptor updates, SMP and all whole-Linux gates remain
+open. Early mode switching, LIDT/LTR activation, trap transport and callback
+coordination still contain assembly.
+
 ## December 11 HIA publication of the default init address space
 
 The [native paging owner](native-disk-init-user-paging.md) now replaces the

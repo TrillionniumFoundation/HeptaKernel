@@ -15,23 +15,22 @@ LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir')
-CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('memory','paging','snapshot','load','layout','parser','plan','fill','stack','gs','setup','enter','bridge')}
+CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','memory','paging','snapshot','load','layout','parser','pages','stack','gs','setup','enter','bridge')}
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
 def source_paths():return sorted(set(native.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tests/test_x86_virtio_blk_legacy.py'})
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'mutable'),
  ('stack_request',40,'request'),('frame_bridge_context',13712,'mutable'),('pml4',24576,'page-tables'),
- ('idt',4096,'descriptor-table'),('user_page',4096,'user-code'),('user_data',16384,'user-data'),
+ ('idt',4200,'descriptor-table'),('user_page',4096,'user-code'),('user_data',16384,'user-data'),
  ('user_stack',4096,'user-stack'),('user_first',8192,'copy-window'),('boot_work',16384,'boot-work'),
- ('tss',104,'descriptor-table'),('boot_stack',262144,'stack'),('fault_stack',16384,'stack'),
+ ('boot_stack',262144,'stack'),('fault_stack',16384,'stack'),
  ('syscall_stack',262144,'stack'),('gs_descriptor',16,'mutable'),
  ('captured_frame',8,'mutable'),('initial_frame',160,'request'),
  ('fault_record',256,'mutable'),('file_stat',48,'mutable'),('load_reply',32,'mutable'),
- ('load_scratch',64,'mutable'),('load_plans',200,'mutable'),('plan_status',40,'mutable'),
- ('fill_receipts',80,'mutable'),('fill_status',40,'mutable'),('stack_receipt',16,'mutable'),
+ ('load_scratch',64,'mutable'),('elf_page_work',488,'mutable'),('stack_receipt',16,'mutable'),
  ('elf_envelope',65576,'mutable'),('exec_stat_request',41,'readonly'),('exec_read_request',41,'readonly'),
- ('load_selectors',80,'readonly'),('page_targets',40,'readonly'),('trap_table',2048,'readonly'),
+ ('descriptor_request',2112,'readonly'),('descriptor_state',16,'mutable'),('elf_pages_state',16,'mutable'),
  ('paging_request',64,'readonly'),('paging_receipt',32,'mutable'))
 
 def physical_binding(path):
@@ -58,6 +57,13 @@ def physical_binding(path):
         assert symbols[name]==symbols['pml4']+index*4096
     assert all(start<=root['start']<root['end']<=end<0x400000 for root in roots)
     assert symbols['user_second']==symbols['user_first']+4096
+    assert symbols['user_data']==symbols['user_page']+4096
+    assert symbols['tss']==symbols['idt']+4096 and symbols['gdt']%16==0
+    assert symbols['trap_table']==symbols['descriptor_request']+64
+    assert symbols['elf_page_work_end']==symbols['elf_page_work']+488
+    for name,offset in (('elf_page_selectors',0),('load_plans',80),('plan_status',280),
+                        ('fill_receipts',320),('fill_status',400),('elf_pages_summary',440)):
+        assert symbols[name]==symbols['elf_page_work']+offset
     assert symbols['elf_file']==symbols['elf_envelope']+40
     for n,size in (('boot',262144),('fault',16384),('syscall',262144)):
         assert symbols[n+'_top']-symbols[n+'_stack']==size and symbols[n+'_top']%16==0
@@ -75,6 +81,10 @@ def physical_binding(path):
       native_boot_views=[dict(name='lowmem',address=0,bytes=1048576),dict(name='extra',address=end,bytes=0x3ff000-end),dict(name='work',address=symbols['boot_work'],bytes=16384)],
       native_paging_views=[dict(name='request',address=symbols['paging_request'],bytes=64),dict(name='tables',address=symbols['pml4'],bytes=24576),dict(name='receipt',address=symbols['paging_receipt'],bytes=32)],
       native_paging_request_words=[1,start,end,symbols['pml4'],symbols['user_page'],symbols['user_data'],symbols['user_stack'],symbols['user_first']],
+      native_descriptor_views=[dict(name='request',address=symbols['descriptor_request'],bytes=2112),
+        dict(name='tables',address=symbols['idt'],bytes=4200),dict(name='gdt',address=symbols['gdt'],bytes=72)],
+      native_elf_page_views=[dict(name='envelope',address=symbols['elf_envelope'],capacity=65576),
+        dict(name='pages',address=symbols['user_page'],bytes=20480),dict(name='work',address=symbols['elf_page_work'],bytes=488)],
       publication_roots_use_unaffected_identity_below_4m=True,
       caller_low_info_map_window=[0x1000,0xa0000],extra_metadata_window=[end,0x3ff000],extra_e820_admitted_before_read=True,full_lowmem_view_is_available_ram_claimed=False,
       fixed_user_layout=dict(code=0x40000000,code_bytes=4096,stack=0x40002000,stack_bytes=4096,data=0x40004000,data_bytes=16384,copy=0x600000,copy_bytes=4096,unmapped=[0x40001000,0x40003000]),
@@ -134,6 +144,71 @@ def paging_binding(linked,boot,symbols):
                 readonly_request_matches_actual_physical_roots=True,
                 atomic_live_mapping_update_claimed=False,smp_tlb_shootdown_claimed=False)
 
+def boot_policy_binding(linked,boot,symbols):
+    """Bind actual descriptor activation and the one-call ELF page boundary."""
+    descriptor_request=struct.pack('<264Q',1,symbols['__kernel_start'],symbols['__kernel_end'],
+        symbols['gdt'],symbols['idt'],symbols['tss'],symbols['fault_stack'],symbols['fault_top'],
+        *(symbols['trap_'+str(i)] for i in range(256)))
+    descriptor_site=symbols['descriptor_arguments_site'];descriptor_args=bytearray()
+    for prefix,target,immediate in (
+            (b'\x48\x8d\x3d','descriptor_request',b'\xbe'+struct.pack('<I',2112)),
+            (b'\x48\x8d\x15','idt',b'\xb9'+struct.pack('<I',4200)),
+            (b'\x4c\x8d\x05','gdt',b'\x41\xb9'+struct.pack('<I',72))):
+        descriptor_args.extend(prefix+struct.pack('<i',symbols[target]-(descriptor_site+len(descriptor_args)+7)))
+        descriptor_args.extend(immediate)
+    assert descriptor_site+len(descriptor_args)==symbols['descriptors_call_site']
+    returned=symbols['descriptors_call_return']
+    descriptor_guard=(b'\x89\xc0\x48\x89\x05'+struct.pack('<i',symbols['descriptor_state']+8-(returned+9))+
+        b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+17)))
+    activation_site=symbols['descriptor_activate_site']
+    assert returned+len(descriptor_guard)==activation_site
+    activation=(b'\x0f\x01\x1d'+struct.pack('<i',symbols['idt_ptr']-(activation_site+7))+
+                b'\x66\xb8\x20\x00\x0f\x00\xd8')
+    assert activation_site+len(activation)==symbols['descriptor_activate_return']
+
+    pages_site=symbols['elf_pages_arguments_site'];pages_args=bytearray()
+    def rip(code,base,opcode,target,offset=0):
+        assert len(opcode)==3
+        code.extend(opcode+struct.pack('<i',symbols[target]+offset-(base+len(code)+7)))
+    rip(pages_args,pages_site,b'\x48\x8d\x3d','elf_envelope')
+    rip(pages_args,pages_site,b'\x48\x8b\x35','runtime_state',20*8)
+    pages_args.extend(b'\x48\x83\xc6\x28')
+    rip(pages_args,pages_site,b'\x48\x8d\x15','user_page')
+    pages_args.extend(b'\xb9'+struct.pack('<I',20480))
+    rip(pages_args,pages_site,b'\x4c\x8d\x05','elf_page_work')
+    pages_args.extend(b'\x41\xb9'+struct.pack('<I',488))
+    assert pages_site+len(pages_args)==symbols['pages_call_site']
+    pages_return=symbols['pages_call_return'];pages_guard=bytearray(b'\x89\xc0')
+    rip(pages_guard,pages_return,b'\x48\x89\x05','elf_pages_state',8)
+    for source_offset,target_offset in ((24,10*8),(32,11*8),(16,26*8)):
+        rip(pages_guard,pages_return,b'\x48\x8b\x0d','elf_pages_summary',source_offset)
+        rip(pages_guard,pages_return,b'\x48\x89\x0d','runtime_state',target_offset)
+    pages_guard.extend(b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(pages_return+len(pages_guard)+8)))
+    assert pages_return+len(pages_guard)==symbols['elf_pages_guard_return']
+
+    for path in (linked,boot):
+        parsed=elf(Path(path).read_bytes());text=parsed['sections']['.text']
+        for i in range(256):
+            target=symbols['trap_'+str(i)]
+            assert text['address']<=target<text['address']+text['size']
+        for section_name,address,wanted in (
+                ('.rodata',symbols['descriptor_request'],descriptor_request),
+                ('.rodata',symbols['idt_ptr'],struct.pack('<HQ',4095,symbols['idt'])),
+                ('.text',descriptor_site,bytes(descriptor_args)),
+                ('.text',returned,descriptor_guard),('.text',activation_site,activation),
+                ('.text',pages_site,bytes(pages_args)),('.text',pages_return,bytes(pages_guard))):
+            section=parsed['sections'][section_name];offset=address-section['address']
+            assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,section_name,address)
+    return dict(descriptors=dict(request_sha256=sha(descriptor_request),request_bytes=2112,
+        all256_targets_bound_to_executable_labels=True,argument_bytes_hex=descriptor_args.hex(),
+        status_guard_bytes_hex=descriptor_guard.hex(),activation_bytes_hex=activation.hex(),
+        activation_only_after_success=True,activation_instructions=['lidt','ltr'],
+        atomic_live_update_claimed=False),
+        elf_pages=dict(argument_bytes_hex=pages_args.hex(),status_guard_bytes_hex=pages_guard.hex(),
+            contiguous_page_root_bytes=20480,work_root_bytes=488,envelope_size_from_actual_file=True,
+            one_coordinator_call_site=True,assembly_plan_fill_loops=False))
+
+
 def verify_runtime(report_or_path):
     """Read-only exact verification; stable report symlinks resolve to a revision."""
     if isinstance(report_or_path,(str,Path)):
@@ -154,6 +229,7 @@ def verify_runtime(report_or_path):
     assert physical_binding(linked)==report['physical_binding']
     assert call_binding(linked,image,report['physical_binding']['symbols'])==report['native_call_binding']
     assert paging_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_binding']
+    assert boot_policy_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_policy_binding']
     if 'artifact_manifest' in report:
         manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
         assert sha(raw)==report['artifact_manifest']['sha256']
@@ -169,11 +245,13 @@ def build(output,args):
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
-      closed_ordinary_graphs=[32,6],unified_43_object_gate_claimed=False,
-      fixed_page_placement_in_assembly=True,elf_layout_policy_owned_by_hia=True,
+      closed_ordinary_graphs=[32,7],unified_44_object_gate_claimed=False,
+      fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
+      descriptor_table_construction_owned_by_hia=True,descriptor_activation_in_assembly=True,
+      elf_page_coordination_owned_by_hia=True,assembly_plan_fill_calls=0,
       page_table_policy_owned_by_hia=True,late_user_mapping_installation_in_assembly=False,
       native_at_phdr_and_stack_request=True,native_entry_and_stack_receipt_used=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=43,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=44,
       pending_device_resources_retained_forever_on_fail_stop=True,
       preconditions=['trusted readable low Multiboot info/map metadata, disjoint from bootstrap PT_LOAD; native E820 admits separate extra metadata window before reading it',
         'bootloader has loaded the complete ELF image and established exclusive ownership of its PT_LOAD extent',
@@ -205,10 +283,11 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==43 and len(calls)==14
+        assert len(built['object_paths'])==44 and len(calls)==14
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
                       native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_boot_policy_binding=boot_policy_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())
         verify_runtime(report)
         report.update(status='BUILT',all_sources_and_tools_reread=True,artifact_manifest=artifact_manifest(output))

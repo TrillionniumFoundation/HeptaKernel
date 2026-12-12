@@ -77,34 +77,28 @@ long64:
     movw %ax,%es
     movw %ax,%ss
     leaq boot_top(%rip),%rsp
-    movabsq $0x00af9a000000ffff,%rax
-    movq %rax,gdt+8(%rip)
-    leaq trap_table(%rip),%r8
-    leaq idt(%rip),%rdi
-    movl $256,%ecx
-1:  movq (%r8),%rax
-    call write_gate
-    addq $8,%r8
-    addq $16,%rdi
-    loop 1b
+    /* HIA validates and constructs all late descriptor-table bytes. The
+     * already loaded bootstrap GDT remains usable throughout publication. */
+    incq descriptor_state(%rip)
+descriptor_arguments_site:
+    leaq descriptor_request(%rip),%rdi
+    movl $2112,%esi
+    leaq idt(%rip),%rdx
+    movl $4200,%ecx
+    leaq gdt(%rip),%r8
+    movl $72,%r9d
+descriptors_call_site:
+    call native_disk_init_descriptor_tables
+descriptors_call_return:
+    movl %eax,%eax
+    movq %rax,descriptor_state+8(%rip)
+    testl %eax,%eax
+    jne fatal_status
+descriptor_activate_site:
     lidt idt_ptr(%rip)
-    leaq tss(%rip),%rax
-    movw $103,gdt+32(%rip)
-    movw %ax,gdt+34(%rip)
-    shrq $16,%rax
-    movb %al,gdt+36(%rip)
-    movb $0x89,gdt+37(%rip)
-    movb $0,gdt+38(%rip)
-    movb %ah,gdt+39(%rip)
-    shrq $16,%rax
-    movl %eax,gdt+40(%rip)
-    movl $0,gdt+44(%rip)
-    leaq fault_top(%rip),%rax
-    movq %rax,tss+4(%rip)
-    movq %rax,tss+36(%rip)
-    movw $104,tss+102(%rip)
     movw $0x20,%ax
     ltr %ax
+descriptor_activate_return:
 
 /* Fixed device/DMA resources remain untouched until admission returns zero. */
     PHASE 1
@@ -238,64 +232,30 @@ layout_call_return:
     movq load_reply(%rip),%rax
     movq %rax,runtime_state+21*8(%rip)
     PHASE 8
-plan_pages:
-    movq runtime_state+26*8(%rip),%rax
-    shlq $4,%rax
-    leaq load_selectors(%rip),%rdx
-    addq %rax,%rdx
-    movq runtime_state+26*8(%rip),%rax
-    imulq $40,%rax,%rax
-    leaq load_plans(%rip),%r8
-    addq %rax,%r8
-    leaq elf_file(%rip),%rdi
-    movq runtime_state+20*8(%rip),%rsi
-    movl $16,%ecx
-    movl $40,%r9d
-    incq runtime_state+10*8(%rip)
-plan_call_site:
-    call native_disk_exec_plan
-plan_call_return:
-    movq runtime_state+26*8(%rip),%rcx
-    leaq plan_status(%rip),%rdx
-    movq %rax,(%rdx,%rcx,8)
-    testl %eax,%eax
-    jne fatal_status
-    incq runtime_state+26*8(%rip)
-    cmpq $5,runtime_state+26*8(%rip)
-    jb plan_pages
-    movq $0,runtime_state+26*8(%rip)
-fill_pages:
-    movq runtime_state+26*8(%rip),%rax
-    imulq $40,%rax,%rax
-    leaq load_plans(%rip),%rsi
-    addq %rax,%rsi
-    leaq elf_envelope(%rip),%rdi
-    movl $5,%ecx
-    rep movsq
-    movq runtime_state+26*8(%rip),%rax
-    shlq $4,%rax
-    leaq fill_receipts(%rip),%rdx
-    addq %rax,%rdx
-    movq runtime_state+26*8(%rip),%rax
-    leaq page_targets(%rip),%r8
-    movq (%r8,%rax,8),%r8
+    /* HIA owns selectors, all five plans, staging and all five page fills. */
+    incq elf_pages_state(%rip)
+elf_pages_arguments_site:
     leaq elf_envelope(%rip),%rdi
     movq runtime_state+20*8(%rip),%rsi
     addq $40,%rsi
-    movl $16,%ecx
-    movl $4096,%r9d
-    incq runtime_state+11*8(%rip)
-fill_call_site:
-    call native_disk_exec_fill
-fill_call_return:
-    movq runtime_state+26*8(%rip),%rcx
-    leaq fill_status(%rip),%rdx
-    movq %rax,(%rdx,%rcx,8)
+    leaq user_page(%rip),%rdx
+    movl $20480,%ecx
+    leaq elf_page_work(%rip),%r8
+    movl $488,%r9d
+pages_call_site:
+    call native_disk_init_elf_pages
+pages_call_return:
+    movl %eax,%eax
+    movq %rax,elf_pages_state+8(%rip)
+    movq elf_pages_summary+24(%rip),%rcx
+    movq %rcx,runtime_state+10*8(%rip)
+    movq elf_pages_summary+32(%rip),%rcx
+    movq %rcx,runtime_state+11*8(%rip)
+    movq elf_pages_summary+16(%rip),%rcx
+    movq %rcx,runtime_state+26*8(%rip)
     testl %eax,%eax
     jne fatal_status
-    incq runtime_state+26*8(%rip)
-    cmpq $5,runtime_state+26*8(%rip)
-    jb fill_pages
+elf_pages_guard_return:
     PHASE 9
     leaq user_stack(%rip),%rdi
     xorl %eax,%eax
@@ -427,19 +387,6 @@ process_exit:
 process_halt:
     hlt
     jmp process_halt
-write_gate:
-    movw %ax,(%rdi)
-    movw $0x18,2(%rdi)
-    movb $1,4(%rdi)
-    movb $0x8e,5(%rdi)
-    movq %rax,%rdx
-    shrq $16,%rdx
-    movw %dx,6(%rdi)
-    shrq $16,%rdx
-    movl %edx,8(%rdi)
-    movl $0,12(%rdi)
-    ret
-
 /* Every interrupt is a kernel-only diagnosed fail-stop. There is no DPL3
  * observation interrupt; bounded process termination uses native SYSCALL. */
 .altmacro
@@ -536,6 +483,8 @@ gdt_ptr: .word 71
     .quad gdt
 idt_ptr: .word 4095
     .quad idt
+.balign 8
+descriptor_request: .quad 1,__kernel_start,__kernel_end,gdt,idt,tss,fault_stack,fault_top
 trap_table:
 .altmacro
 .macro TRAP_POINTER number
@@ -567,9 +516,6 @@ exec_stat_request: .quad 0,0,0,9
     .ascii "/bin/init"
 exec_read_request: .quad 1,0,ELF_MAX,9
     .ascii "/bin/init"
-.balign 8
-load_selectors: .quad 0,0,1,0,1,1,1,2,1,3
-page_targets: .quad user_page,user_data,user_data+4096,user_data+8192,user_data+12288
 
 .section .data,"aw",@progbits
 .balign 16
@@ -622,14 +568,14 @@ copy_pt: .skip 4096
 user_pd: .skip 4096
 user_pt: .skip 4096
 idt: .skip 4096
+tss: .skip 104
+.balign 4096
 user_page: .skip 4096
 user_data: .skip USER_DATA_BYTES
 user_stack: .skip 4096
 user_first: .skip 4096
 user_second: .skip 4096
 boot_work: .skip 16384
-.balign 16
-tss: .skip 104
 .balign 16
 .global boot_stack,boot_top,syscall_stack,syscall_top
 boot_stack: .skip 262144
@@ -647,13 +593,23 @@ fault_record: .skip 256
 file_stat: .skip 48
 load_reply: .skip 32
 load_scratch: .skip 64
+.balign 16
+elf_page_work:
+elf_page_selectors: .skip 80
 load_plans: .skip 200
 plan_status: .skip 40
 fill_receipts: .skip 80
 fill_status: .skip 40
+elf_pages_summary: .skip 48
+elf_page_work_end:
+.if elf_page_work_end-elf_page_work != 488
+.error "native ELF page coordinator work root must remain 488 bytes"
+.endif
 stack_receipt: .skip 16
 .balign 16
 paging_receipt: .skip 32
+descriptor_state: .skip 16
+elf_pages_state: .skip 16
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX

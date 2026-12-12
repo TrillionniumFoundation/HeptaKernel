@@ -484,12 +484,17 @@ def compare(actual,expected,label):
 
 
 def observe_descriptors(get,symbols,entered):
+    request=words(1,symbols['__kernel_start'],symbols['__kernel_end'],symbols['gdt'],
+                  symbols['idt'],symbols['tss'],symbols['fault_stack'],symbols['fault_top'],
+                  *(symbols['trap_'+str(i)] for i in range(256)))
+    compare(get('descriptor_request',2112),request,'complete immutable native descriptor request')
+    compare(get('descriptor_state',16),words(1,0),'native descriptor invocation and status')
     tss=bytearray(104);struct.pack_into('<Q',tss,4,symbols['fault_top']);struct.pack_into('<Q',tss,36,symbols['fault_top']);struct.pack_into('<H',tss,102,104)
     compare(get('tss',104),tss,'complete TSS')
     gdt=[0,0x00af9a000000ffff,0x00cf92000000ffff,0x00af9a000000ffff,0,0,0,0x00cff2000000ffff,0x00affa000000ffff]
     base=symbols['tss'];gdt[4]=103|(base&0xffffff)<<16|0x8b<<40|((base>>24)&255)<<56;gdt[5]=base>>32
     observed=list(struct.unpack('<9Q',get('gdt',72)))
-    for i in (1,2,3,7,8):observed[i]&=~(1<<40)
+    for i in ((1,2,3,7,8) if entered else (1,2,3)):observed[i]&=~(1<<40)
     compare(words(*observed),words(*gdt),'GDT, hardware accessed bits masked; busy TSS descriptor exact')
     idt=bytearray()
     for index in range(256):
@@ -497,7 +502,24 @@ def observe_descriptors(get,symbols,entered):
         idt+=struct.pack('<HHBBHII',address&65535,0x18,1,0x8e,(address>>16)&65535,address>>32,0)
     compare(get('idt',4096),idt,'all kernel-only IDT gates')
     compare(get('fault_record',256),bytes(256),'no CPU trap record')
-    return dict(all256_gates_checked=True,no_user_completion_gate=True,tss_and_gdt_checked=True)
+    return dict(all256_gates_checked=True,no_user_completion_gate=True,tss_and_gdt_checked=True,
+                native_calls=1,native_status=0,request_bytes_compared=2112,
+                request_sha256=sha(request),complete_table_bytes_compared=4272)
+
+
+def observe_elf_pages(get,program,loaded):
+    """Compare complete coordinator state independently from its HIA code."""
+    expected=bytes(488)
+    if loaded:
+        selectors=words(0,0,1,0,1,1,1,2,1,3)
+        plans=words(0,program['code_file_bytes'],4096,0,0)+b''.join(
+            words(4096,256,DATA_BYTES,0,i) for i in range(4))
+        expected=selectors+plans+bytes(40)+(b'\xa5'+bytes(15))*5+bytes(40)+words(1,3,5,5,5,0)
+    compare(get('elf_page_work',488),expected,'complete native ELF page coordinator work')
+    compare(get('elf_pages_state',16),words(int(loaded),0),'native ELF page call and result')
+    return dict(native_calls=int(loaded),native_status=0,complete_work_bytes_compared=488,
+                work_sha256=sha(expected),plans_reported=5 if loaded else 0,
+                fills_reported=5 if loaded else 0,internal_calls_directly_observed=False)
 
 
 def observe(output,built,fixture,machine,kind,module=None):
@@ -540,6 +562,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     compare(get('user_second',4096),bytes(4096),'untouched adjacent user copy page')
     mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'])
     descriptors=observe_descriptors(get,symbols,positive)
+    elf_pages=observe_elf_pages(get,program,positive)
     boot_bytes=Path(built['executable']['image']['path']).read_bytes();parsed=elf(boot_bytes);readonly=0
     for segment in parsed['segments']:
         if segment['type']==1 and segment['flags']==5:
@@ -660,7 +683,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         full_final_user_code_data_stack_bytes_compared=6*4096,full_final_copy_window_bytes_compared=8192,
         complete_runtime_state_bytes_compared=256,complete_native_elf_envelope_bytes_compared=ELF_MAX+40,
         complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,native_user_paging=paging,
-        descriptor_tables=descriptors,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
+        descriptor_tables=descriptors,native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,
         fault_record_empty=True,native_syscall_call_limit=False,runtime_completion_oracle=False,
         unavailable_snapshot_padding_retained_opaque=(kind=='low-ram'),

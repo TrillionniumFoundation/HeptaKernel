@@ -1,0 +1,858 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_exec_plan,native_disk_init_elf_pages)
+import native_disk_exec_fill(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_exec_plan(image:readbuf,selector:mutbuf,plan:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(image:readbuf,selector:mutbuf,plan:mutbuf)
+  image_size:usize = buffer.len(image)
+  min_header:usize = const() {"value":64}
+  enough:bool = compare.ge(image_size,min_header)
+  branch enough buffers(image,selector,plan,image_size) short()
+block short()
+  code_short:u32 = const() {"value":1}
+  ret(code_short)
+block buffers(im1:readbuf,sel1:mutbuf,out1:mutbuf,size1:usize)
+  sel_size:usize = buffer.len(sel1)
+  expect_sel:usize = const() {"value":16}
+  sel_ok:bool = compare.eq(sel_size,expect_sel)
+  branch sel_ok output_shape(im1,sel1,out1,size1) bad_buffer()
+block output_shape(im2:readbuf,sel2:mutbuf,out2:mutbuf,size2:usize)
+  out_size:usize = buffer.len(out2)
+  expect_out:usize = const() {"value":40}
+  out_ok:bool = compare.eq(out_size,expect_out)
+  branch out_ok ident(im2,sel2,out2,size2) bad_buffer()
+block bad_buffer()
+  code_buffer:u32 = const() {"value":2}
+  ret(code_buffer)
+block ident(im3:readbuf,sel3:mutbuf,out3:mutbuf,size3:usize)
+  off0:usize = const() {"value":0}
+  off4:usize = const() {"value":4}
+  off5:usize = const() {"value":5}
+  off6:usize = const() {"value":6}
+  off7:usize = const() {"value":7}
+  off8:usize = const() {"value":8}
+  magic:u64 = call(im3,off0) {"function":"read32"}
+  class:u8 = buffer.load(im3,off4)
+  endian:u8 = buffer.load(im3,off5)
+  identver:u8 = buffer.load(im3,off6)
+  osabi:u8 = buffer.load(im3,off7)
+  padding:u64 = call(im3,off8) {"function":"read64"}
+  magic_elf:u64 = const() {"value":1179403647}
+  required_class:u8 = const() {"value":2}
+  required_one:u8 = const() {"value":1}
+  abi_linux:u8 = const() {"value":3}
+  zero8:u8 = const() {"value":0}
+  zero64:u64 = const() {"value":0}
+  is_magic:bool = compare.eq(magic,magic_elf)
+  is_class:bool = compare.eq(class,required_class)
+  is_endian:bool = compare.eq(endian,required_one)
+  is_version:bool = compare.eq(identver,required_one)
+  is_sysv:bool = compare.eq(osabi,zero8)
+  is_linux:bool = compare.eq(osabi,abi_linux)
+  is_abi:bool = bool.or(is_sysv,is_linux)
+  is_padding:bool = compare.eq(padding,zero64)
+  pair_a:bool = bool.and(is_magic,is_class)
+  pair_b:bool = bool.and(is_endian,is_version)
+  pair_c:bool = bool.and(pair_a,pair_b)
+  pair_d:bool = bool.and(is_abi,is_padding)
+  valid_ident:bool = bool.and(pair_c,pair_d)
+  branch valid_ident machine(im3,sel3,out3,size3) bad_ident()
+block bad_ident()
+  code_ident:u32 = const() {"value":3}
+  ret(code_ident)
+block machine(im4:readbuf,sel4:mutbuf,out4:mutbuf,size4:usize)
+  type_off:usize = const() {"value":16}
+  machine_off:usize = const() {"value":18}
+  version_off:usize = const() {"value":20}
+  etype:u64 = call(im4,type_off) {"function":"read16"}
+  emachine:u64 = call(im4,machine_off) {"function":"read16"}
+  version:u64 = call(im4,version_off) {"function":"read32"}
+  type_exec:u64 = const() {"value":2}
+  type_dyn:u64 = const() {"value":3}
+  x86_64:u64 = const() {"value":62}
+  ver1:u64 = const() {"value":1}
+  match_exec:bool = compare.eq(etype,type_exec)
+  match_dyn:bool = compare.eq(etype,type_dyn)
+  good_type:bool = bool.or(match_exec,match_dyn)
+  good_machine:bool = compare.eq(emachine,x86_64)
+  good_version:bool = compare.eq(version,ver1)
+  a_ok:bool = bool.and(good_type,good_machine)
+  all_ok:bool = bool.and(a_ok,good_version)
+  branch all_ok layout(im4,sel4,out4,size4) bad_ident()
+block layout(im5:readbuf,sel5:mutbuf,out5:mutbuf,size5:usize)
+  eh_off:usize = const() {"value":52}
+  ent_off:usize = const() {"value":54}
+  num_off:usize = const() {"value":56}
+  ph_off:usize = const() {"value":32}
+  eh:u64 = call(im5,eh_off) {"function":"read16"}
+  ent:u64 = call(im5,ent_off) {"function":"read16"}
+  num:u64 = call(im5,num_off) {"function":"read16"}
+  phoff:u64 = call(im5,ph_off) {"function":"read64"}
+  eh_expected:u64 = const() {"value":64}
+  ent_expected:u64 = const() {"value":56}
+  max_num:u64 = const() {"value":128}
+  z5:u64 = const() {"value":0}
+  mask7:u64 = const() {"value":7}
+  size64:u64 = int.cast(size5) {"mode":"wrap"}
+  good_eh:bool = compare.eq(eh,eh_expected)
+  good_ent:bool = compare.eq(ent,ent_expected)
+  nonzero:bool = compare.gt(num,z5)
+  bounded:bool = compare.le(num,max_num)
+  ph_min:bool = compare.ge(phoff,eh_expected)
+  ph_max:bool = compare.le(phoff,size64)
+  ph_mod:u64 = bit.and(phoff,mask7)
+  ph_align:bool = compare.eq(ph_mod,z5)
+  a5:bool = bool.and(good_eh,good_ent)
+  b5:bool = bool.and(nonzero,bounded)
+  c5:bool = bool.and(ph_min,ph_max)
+  d5:bool = bool.and(ph_align,b5)
+  e5:bool = bool.and(a5,c5)
+  ok5:bool = bool.and(d5,e5)
+  branch ok5 table_span(im5,sel5,out5,size64,phoff,num) bad_layout()
+block bad_layout()
+  code_layout:u32 = const() {"value":4}
+  ret(code_layout)
+block table_span(im6:readbuf,sel6:mutbuf,out6:mutbuf,size6:u64,ph6:u64,num6:u64)
+  remaining:u64 = int.sub.wrap(size6,ph6)
+  ent_size:u64 = const() {"value":56}
+  all_bytes:u64 = int.mul.wrap(num6,ent_size)
+  fits:bool = compare.le(all_bytes,remaining)
+  branch fits choose(im6,sel6,out6,size6,ph6,num6) bad_layout()
+block choose(im7:readbuf,sel7:mutbuf,out7:mutbuf,size7:u64,ph7:u64,num7:u64)
+  zero7:usize = const() {"value":0}
+  eight7:usize = const() {"value":8}
+  selview:readbuf = borrow.read(sel7)
+  ph_index:u64 = call(selview,zero7) {"function":"read64"}
+  page_index:u64 = call(selview,eight7) {"function":"read64"}
+  _ = loan.end(selview)
+  in_table:bool = compare.lt(ph_index,num7)
+  index_max:u64 = const() {"value":1048575}
+  in_page:bool = compare.le(page_index,index_max)
+  good_index:bool = bool.and(in_table,in_page)
+  branch good_index phdr(im7,out7,size7,ph7,ph_index,page_index) bad_selector()
+block bad_selector()
+  code_selector:u32 = const() {"value":5}
+  ret(code_selector)
+block phdr(im8:readbuf,out8:mutbuf,size8:u64,ph8:u64,ix8:u64,pg8:u64)
+  ent8:u64 = const() {"value":56}
+  step8:u64 = int.mul.wrap(ix8,ent8)
+  base8:u64 = int.add.wrap(ph8,step8)
+  baseidx:usize = int.cast(base8) {"mode":"wrap"}
+  type8:u64 = call(im8,baseidx) {"function":"read32"}
+  required8:u64 = const() {"value":1}
+  load8:bool = compare.eq(type8,required8)
+  branch load8 fields(im8,out8,size8,base8,pg8) bad_selector()
+block fields(im9:readbuf,out9:mutbuf,size9:u64,base9:u64,pg9:u64)
+  f4:u64 = const() {"value":4}
+  f8:u64 = const() {"value":8}
+  f16:u64 = const() {"value":16}
+  f32:u64 = const() {"value":32}
+  f40:u64 = const() {"value":40}
+  f48:u64 = const() {"value":48}
+  flags_at:u64 = int.add.wrap(base9,f4)
+  offset_at:u64 = int.add.wrap(base9,f8)
+  va_at:u64 = int.add.wrap(base9,f16)
+  fs_at:u64 = int.add.wrap(base9,f32)
+  ms_at:u64 = int.add.wrap(base9,f40)
+  align_at:u64 = int.add.wrap(base9,f48)
+  ia:usize = int.cast(flags_at) {"mode":"wrap"}
+  ib:usize = int.cast(offset_at) {"mode":"wrap"}
+  ic:usize = int.cast(va_at) {"mode":"wrap"}
+  id:usize = int.cast(fs_at) {"mode":"wrap"}
+  ie:usize = int.cast(ms_at) {"mode":"wrap"}
+  iff:usize = int.cast(align_at) {"mode":"wrap"}
+  flags9:u64 = call(im9,ia) {"function":"read32"}
+  file9:u64 = call(im9,ib) {"function":"read64"}
+  va9:u64 = call(im9,ic) {"function":"read64"}
+  fs9:u64 = call(im9,id) {"function":"read64"}
+  ms9:u64 = call(im9,ie) {"function":"read64"}
+  align9:u64 = call(im9,iff) {"function":"read64"}
+  clean9:u64 = const() {"value":7}
+  write9:u64 = const() {"value":2}
+  exec9:u64 = const() {"value":1}
+  clean_flags:u64 = bit.and(flags9,clean9)
+  no_other:bool = compare.eq(flags9,clean_flags)
+  wb:u64 = bit.and(flags9,write9)
+  xb:u64 = bit.and(flags9,exec9)
+  wz:u64 = const() {"value":0}
+  w:bool = compare.ne(wb,wz)
+  x:bool = compare.ne(xb,wz)
+  wx:bool = bool.and(w,x)
+  no_wx:bool = bool.not(wx)
+  flags_ok:bool = bool.and(no_other,no_wx)
+  branch flags_ok bounds(im9,out9,size9,pg9,file9,va9,fs9,ms9,align9) bad_segment()
+block bad_segment()
+  code_segment:u32 = const() {"value":6}
+  ret(code_segment)
+block bounds(im10:readbuf,out10:mutbuf,size10:u64,pg10:u64,off10:u64,va10:u64,fs10:u64,ms10:u64,align10:u64)
+  z10:u64 = const() {"value":0}
+  minva:u64 = const() {"value":4096}
+  maxva:u64 = const() {"value":140737488355328}
+  maxmem:u64 = const() {"value":4294967296}
+  ms_nonzero:bool = compare.gt(ms10,z10)
+  fs_le_ms:bool = compare.le(fs10,ms10)
+  size_bound:bool = compare.le(ms10,maxmem)
+  va_lower:bool = compare.ge(va10,minva)
+  va_upper:bool = compare.lt(va10,maxva)
+  file_start:bool = compare.le(off10,size10)
+  q1:bool = bool.and(ms_nonzero,fs_le_ms)
+  q2:bool = bool.and(size_bound,va_lower)
+  q3:bool = bool.and(va_upper,file_start)
+  q4:bool = bool.and(q1,q2)
+  q5:bool = bool.and(q3,q4)
+  branch q5 remain(im10,out10,size10,pg10,off10,va10,fs10,ms10,align10,maxva) bad_segment()
+block remain(im11:readbuf,out11:mutbuf,size11:u64,pg11:u64,off11:u64,va11:u64,fs11:u64,ms11:u64,align11:u64,max11:u64)
+  addr_rem:u64 = int.sub.wrap(max11,va11)
+  file_rem:u64 = int.sub.wrap(size11,off11)
+  ms_ok:bool = compare.le(ms11,addr_rem)
+  fs_ok:bool = compare.le(fs11,file_rem)
+  x_ok:bool = bool.and(ms_ok,fs_ok)
+  branch x_ok alignment(im11,out11,pg11,off11,va11,fs11,ms11,align11) bad_segment()
+block alignment(im12:readbuf,out12:mutbuf,pg12:u64,off12:u64,va12:u64,fs12:u64,ms12:u64,align12:u64)
+  mask12:u64 = const() {"value":4095}
+  offlow:u64 = bit.and(off12,mask12)
+  valow:u64 = bit.and(va12,mask12)
+  page_aligned:bool = compare.eq(offlow,valow)
+  branch page_aligned align_optional(im12,out12,pg12,off12,va12,fs12,ms12,align12,valow) bad_segment()
+block align_optional(im13:readbuf,out13:mutbuf,pg13:u64,off13:u64,va13:u64,fs13:u64,ms13:u64,align13:u64,lead13:u64)
+  one13:u64 = const() {"value":1}
+  required:bool = compare.gt(align13,one13)
+  branch required align_power(im13,out13,pg13,off13,va13,fs13,ms13,align13,lead13) page_range(out13,pg13,off13,fs13,ms13,lead13)
+block align_power(im14:readbuf,out14:mutbuf,pg14:u64,off14:u64,va14:u64,fs14:u64,ms14:u64,align14:u64,lead14:u64)
+  minus14:u64 = const() {"value":1}
+  mask14:u64 = int.sub.wrap(align14,minus14)
+  powbits:u64 = bit.and(align14,mask14)
+  zero14:u64 = const() {"value":0}
+  power:bool = compare.eq(powbits,zero14)
+  offmask:u64 = bit.and(off14,mask14)
+  targetmask:u64 = bit.and(va14,mask14)
+  aligned_value:bool = compare.eq(offmask,targetmask)
+  both14:bool = bool.and(power,aligned_value)
+  branch both14 page_range(out14,pg14,off14,fs14,ms14,lead14) bad_segment()
+block page_range(out15:mutbuf,pg15:u64,off15:u64,fs15:u64,ms15:u64,lead15:u64)
+  page_bytes:u64 = const() {"value":4096}
+  start15:u64 = int.mul.wrap(pg15,page_bytes)
+  end15:u64 = int.add.wrap(lead15,ms15)
+  included:bool = compare.lt(start15,end15)
+  branch included emit(out15,off15,fs15,ms15,lead15,pg15) bad_page()
+block bad_page()
+  code_page:u32 = const() {"value":7}
+  ret(code_page)
+block emit(out16:mutbuf,off16:u64,fs16:u64,ms16:u64,lead16:u64,pg16:u64)
+  p0:usize = const() {"value":0}
+  p8:usize = const() {"value":8}
+  p16:usize = const() {"value":16}
+  p24:usize = const() {"value":24}
+  p32:usize = const() {"value":32}
+  wrote0:u32 = call(out16,p0,off16) {"function":"write64"}
+  wrote1:u32 = call(out16,p8,fs16) {"function":"write64"}
+  wrote2:u32 = call(out16,p16,ms16) {"function":"write64"}
+  wrote3:u32 = call(out16,p24,lead16) {"function":"write64"}
+  wrote4:u32 = call(out16,p32,pg16) {"function":"write64"}
+  ok16:u32 = const() {"value":0}
+  ret(ok16)
+end
+fn read16(image:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(image:readbuf,offset:usize)
+  a:u8 = buffer.load(image,offset)
+  step:usize = const() {"value":1}
+  next:usize = int.add.wrap(offset,step)
+  b:u8 = buffer.load(image,next)
+  lo:u64 = int.cast(a) {"mode":"wrap"}
+  hi:u64 = int.cast(b) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shifted:u64 = int.shl.checked(hi,eight)
+  value:u64 = bit.or(lo,shifted)
+  ret(value)
+end
+fn read32(image:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(image:readbuf,offset:usize)
+  lo:u64 = call(image,offset) {"function":"read16"}
+  step:usize = const() {"value":2}
+  next:usize = int.add.wrap(offset,step)
+  hi:u64 = call(image,next) {"function":"read16"}
+  bits:u64 = const() {"value":16}
+  upper:u64 = int.shl.checked(hi,bits)
+  result:u64 = bit.or(lo,upper)
+  ret(result)
+end
+fn read64(image:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(image:readbuf,offset:usize)
+  lo:u64 = call(image,offset) {"function":"read32"}
+  step:usize = const() {"value":4}
+  next:usize = int.add.wrap(offset,step)
+  hi:u64 = call(image,next) {"function":"read32"}
+  bits:u64 = const() {"value":32}
+  upper:u64 = int.shl.checked(hi,bits)
+  result:u64 = bit.or(lo,upper)
+  ret(result)
+end
+fn write64(target:mutbuf,offset:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(target:mutbuf,offset:usize,value:u64)
+  z:u64 = const() {"value":0}
+  jump loop(target,offset,value,z)
+block loop(mem:mutbuf,base:usize,word:u64,index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more byte(mem,base,word,index) done()
+block byte(out:mutbuf,where:usize,raw:u64,n:u64)
+  ni:usize = int.cast(n) {"mode":"wrap"}
+  dest:usize = int.add.wrap(where,ni)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(n,eight)
+  shifted:u64 = int.shr.checked(raw,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(out,dest,octet)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(n,one)
+  jump loop(out,where,raw,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn native_disk_init_elf_pages(envelope:mutbuf,pages:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,pages:mutbuf,work:mutbuf)
+  env_size:usize = buffer.len(envelope)
+  env_min:usize = const() {"value":216}
+  env_max:usize = const() {"value":65576}
+  env_low:bool = compare.ge(env_size,env_min)
+  env_high:bool = compare.le(env_size,env_max)
+  env_ok:bool = bool.and(env_low,env_high)
+  page_size:usize = buffer.len(pages)
+  page_expect:usize = const() {"value":20480}
+  page_ok:bool = compare.eq(page_size,page_expect)
+  work_size:usize = buffer.len(work)
+  work_expect:usize = const() {"value":488}
+  work_ok:bool = compare.eq(work_size,work_expect)
+  first:bool = bool.and(env_ok,page_ok)
+  shape_ok:bool = bool.and(first,work_ok)
+  branch shape_ok empty(envelope,pages,work) bad_shape()
+block bad_shape()
+  shape_error:u32 = const() {"value":64}
+  ret(shape_error)
+block empty(e:mutbuf,p:mutbuf,w:mutbuf)
+  vacant:bool = call(w) {"function":"pages_empty"}
+  branch vacant prepare(e,p,w) busy()
+block busy()
+  busy_error:u32 = const() {"value":65}
+  ret(busy_error)
+block prepare(e1:mutbuf,p1:mutbuf,w1:mutbuf)
+  initialized:u32 = call(w1) {"function":"pages_prepare"}
+  jump plan0(e1,p1,w1)
+block plan0(eplan0:mutbuf,pplan0:mutbuf,wplan0:mutbuf)
+  result_plan0:u32 = call(eplan0,wplan0) {"function":"pages_plan0"}
+  zero_plan0:u32 = const() {"value":0}
+  ok_plan0:bool = compare.eq(result_plan0,zero_plan0)
+  branch ok_plan0 plan1(eplan0,pplan0,wplan0) refused(result_plan0)
+block plan1(eplan1:mutbuf,pplan1:mutbuf,wplan1:mutbuf)
+  result_plan1:u32 = call(eplan1,wplan1) {"function":"pages_plan1"}
+  zero_plan1:u32 = const() {"value":0}
+  ok_plan1:bool = compare.eq(result_plan1,zero_plan1)
+  branch ok_plan1 plan2(eplan1,pplan1,wplan1) refused(result_plan1)
+block plan2(eplan2:mutbuf,pplan2:mutbuf,wplan2:mutbuf)
+  result_plan2:u32 = call(eplan2,wplan2) {"function":"pages_plan2"}
+  zero_plan2:u32 = const() {"value":0}
+  ok_plan2:bool = compare.eq(result_plan2,zero_plan2)
+  branch ok_plan2 plan3(eplan2,pplan2,wplan2) refused(result_plan2)
+block plan3(eplan3:mutbuf,pplan3:mutbuf,wplan3:mutbuf)
+  result_plan3:u32 = call(eplan3,wplan3) {"function":"pages_plan3"}
+  zero_plan3:u32 = const() {"value":0}
+  ok_plan3:bool = compare.eq(result_plan3,zero_plan3)
+  branch ok_plan3 plan4(eplan3,pplan3,wplan3) refused(result_plan3)
+block plan4(eplan4:mutbuf,pplan4:mutbuf,wplan4:mutbuf)
+  result_plan4:u32 = call(eplan4,wplan4) {"function":"pages_plan4"}
+  zero_plan4:u32 = const() {"value":0}
+  ok_plan4:bool = compare.eq(result_plan4,zero_plan4)
+  branch ok_plan4 fill0(eplan4,pplan4,wplan4) refused(result_plan4)
+block fill0(efill0:mutbuf,pfill0:mutbuf,wfill0:mutbuf)
+  result_fill0:u32 = call(efill0,pfill0,wfill0) {"function":"pages_fill0"}
+  zero_fill0:u32 = const() {"value":0}
+  ok_fill0:bool = compare.eq(result_fill0,zero_fill0)
+  branch ok_fill0 fill1(efill0,pfill0,wfill0) refused(result_fill0)
+block fill1(efill1:mutbuf,pfill1:mutbuf,wfill1:mutbuf)
+  result_fill1:u32 = call(efill1,pfill1,wfill1) {"function":"pages_fill1"}
+  zero_fill1:u32 = const() {"value":0}
+  ok_fill1:bool = compare.eq(result_fill1,zero_fill1)
+  branch ok_fill1 fill2(efill1,pfill1,wfill1) refused(result_fill1)
+block fill2(efill2:mutbuf,pfill2:mutbuf,wfill2:mutbuf)
+  result_fill2:u32 = call(efill2,pfill2,wfill2) {"function":"pages_fill2"}
+  zero_fill2:u32 = const() {"value":0}
+  ok_fill2:bool = compare.eq(result_fill2,zero_fill2)
+  branch ok_fill2 fill3(efill2,pfill2,wfill2) refused(result_fill2)
+block fill3(efill3:mutbuf,pfill3:mutbuf,wfill3:mutbuf)
+  result_fill3:u32 = call(efill3,pfill3,wfill3) {"function":"pages_fill3"}
+  zero_fill3:u32 = const() {"value":0}
+  ok_fill3:bool = compare.eq(result_fill3,zero_fill3)
+  branch ok_fill3 fill4(efill3,pfill3,wfill3) refused(result_fill3)
+block fill4(efill4:mutbuf,pfill4:mutbuf,wfill4:mutbuf)
+  result_fill4:u32 = call(efill4,pfill4,wfill4) {"function":"pages_fill4"}
+  zero_fill4:u32 = const() {"value":0}
+  ok_fill4:bool = compare.eq(result_fill4,zero_fill4)
+  branch ok_fill4 complete(efill4,pfill4,wfill4) refused(result_fill4)
+block complete(ec:mutbuf,pc:mutbuf,wc:mutbuf)
+  phase_at:usize = const() {"value":448}
+  done_phase:u64 = const() {"value":3}
+  phase_stored:u32 = call(wc,phase_at,done_phase) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  done_index:u64 = const() {"value":5}
+  index_stored:u32 = call(wc,index_at,done_index) {"function":"pages_write"}
+  success:u32 = const() {"value":0}
+  ret(success)
+block refused(code:u32)
+  ret(code)
+end
+fn pages_empty(work:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  zero:usize = const() {"value":0}
+  jump loop(work,zero)
+block loop(w:mutbuf,index:usize)
+  size:usize = const() {"value":488}
+  more:bool = compare.lt(index,size)
+  branch more octet(w,index) yes()
+block octet(w1:mutbuf,index1:usize)
+  view:readbuf = borrow.read(w1)
+  value:u8 = buffer.load(view,index1)
+  _ = loan.end(view)
+  empty:u8 = const() {"value":0}
+  is_empty:bool = compare.eq(value,empty)
+  branch is_empty next(w1,index1) no()
+block next(w2:mutbuf,index2:usize)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(index2,one)
+  jump loop(w2,following)
+block yes()
+  yes_value:bool = const() {"value":true}
+  ret(yes_value)
+block no()
+  no_value:bool = const() {"value":false}
+  ret(no_value)
+end
+fn pages_write(work:mutbuf,offset:usize,value:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf,offset:usize,value:u64)
+  zero:usize = const() {"value":0}
+  jump loop(work,offset,value,zero)
+block loop(w:mutbuf,at:usize,v:u64,index:usize)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(w,at,v,index) done()
+block octet(w1:mutbuf,at1:usize,v1:u64,index1:usize)
+  width1:usize = const() {"value":8}
+  shift_usize:usize = int.mul.wrap(index1,width1)
+  shift:u64 = int.cast(shift_usize) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(v1,shift)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  target:usize = int.add.wrap(at1,index1)
+  _ = buffer.store(w1,target,byte)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(index1,one)
+  jump loop(w1,at1,v1,following)
+block done()
+  written:u32 = const() {"value":0}
+  ret(written)
+end
+fn pages_prepare(work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  at0:usize = const() {"value":16}
+  val0:u64 = const() {"value":1}
+  stored0:u32 = call(work,at0,val0) {"function":"pages_write"}
+  at1:usize = const() {"value":32}
+  val1:u64 = const() {"value":1}
+  stored1:u32 = call(work,at1,val1) {"function":"pages_write"}
+  at2:usize = const() {"value":40}
+  val2:u64 = const() {"value":1}
+  stored2:u32 = call(work,at2,val2) {"function":"pages_write"}
+  at3:usize = const() {"value":48}
+  val3:u64 = const() {"value":1}
+  stored3:u32 = call(work,at3,val3) {"function":"pages_write"}
+  at4:usize = const() {"value":56}
+  val4:u64 = const() {"value":2}
+  stored4:u32 = call(work,at4,val4) {"function":"pages_write"}
+  at5:usize = const() {"value":64}
+  val5:u64 = const() {"value":1}
+  stored5:u32 = call(work,at5,val5) {"function":"pages_write"}
+  at6:usize = const() {"value":72}
+  val6:u64 = const() {"value":3}
+  stored6:u32 = call(work,at6,val6) {"function":"pages_write"}
+  at7:usize = const() {"value":440}
+  val7:u64 = const() {"value":1}
+  stored7:u32 = call(work,at7,val7) {"function":"pages_write"}
+  at8:usize = const() {"value":448}
+  val8:u64 = const() {"value":1}
+  stored8:u32 = call(work,at8,val8) {"function":"pages_write"}
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn pages_plan0(envelope:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,work:mutbuf)
+  header:usize = const() {"value":40}
+  full:usize = buffer.len(envelope)
+  payload_size:usize = int.sub.wrap(full,header)
+  image:readbuf = borrow.read_range(envelope,header,payload_size)
+  selector_at:usize = const() {"value":0}
+  selector_size:usize = const() {"value":16}
+  selector:mutbuf = borrow.mut_range(work,selector_at,selector_size)
+  plan_at:usize = const() {"value":80}
+  plan_size:usize = const() {"value":40}
+  plan:mutbuf = borrow.mut_range(work,plan_at,plan_size)
+  result:u32 = call(image,selector,plan) {"function":"native_disk_exec_plan"}
+  _ = loan.end(plan)
+  _ = loan.end(selector)
+  _ = loan.end(image)
+  status_at:usize = const() {"value":280}
+  result_word:u64 = int.cast(result) {"mode":"wrap"}
+  status_stored:u32 = call(work,status_at,result_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":464}
+  count:u64 = const() {"value":1}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":0}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  result_at:usize = const() {"value":480}
+  result_stored:u32 = call(work,result_at,result_word) {"function":"pages_write"}
+  ret(result)
+end
+fn pages_plan1(envelope:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,work:mutbuf)
+  header:usize = const() {"value":40}
+  full:usize = buffer.len(envelope)
+  payload_size:usize = int.sub.wrap(full,header)
+  image:readbuf = borrow.read_range(envelope,header,payload_size)
+  selector_at:usize = const() {"value":16}
+  selector_size:usize = const() {"value":16}
+  selector:mutbuf = borrow.mut_range(work,selector_at,selector_size)
+  plan_at:usize = const() {"value":120}
+  plan_size:usize = const() {"value":40}
+  plan:mutbuf = borrow.mut_range(work,plan_at,plan_size)
+  result:u32 = call(image,selector,plan) {"function":"native_disk_exec_plan"}
+  _ = loan.end(plan)
+  _ = loan.end(selector)
+  _ = loan.end(image)
+  status_at:usize = const() {"value":288}
+  result_word:u64 = int.cast(result) {"mode":"wrap"}
+  status_stored:u32 = call(work,status_at,result_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":464}
+  count:u64 = const() {"value":2}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":1}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  result_at:usize = const() {"value":480}
+  result_stored:u32 = call(work,result_at,result_word) {"function":"pages_write"}
+  ret(result)
+end
+fn pages_plan2(envelope:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,work:mutbuf)
+  header:usize = const() {"value":40}
+  full:usize = buffer.len(envelope)
+  payload_size:usize = int.sub.wrap(full,header)
+  image:readbuf = borrow.read_range(envelope,header,payload_size)
+  selector_at:usize = const() {"value":32}
+  selector_size:usize = const() {"value":16}
+  selector:mutbuf = borrow.mut_range(work,selector_at,selector_size)
+  plan_at:usize = const() {"value":160}
+  plan_size:usize = const() {"value":40}
+  plan:mutbuf = borrow.mut_range(work,plan_at,plan_size)
+  result:u32 = call(image,selector,plan) {"function":"native_disk_exec_plan"}
+  _ = loan.end(plan)
+  _ = loan.end(selector)
+  _ = loan.end(image)
+  status_at:usize = const() {"value":296}
+  result_word:u64 = int.cast(result) {"mode":"wrap"}
+  status_stored:u32 = call(work,status_at,result_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":464}
+  count:u64 = const() {"value":3}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":2}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  result_at:usize = const() {"value":480}
+  result_stored:u32 = call(work,result_at,result_word) {"function":"pages_write"}
+  ret(result)
+end
+fn pages_plan3(envelope:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,work:mutbuf)
+  header:usize = const() {"value":40}
+  full:usize = buffer.len(envelope)
+  payload_size:usize = int.sub.wrap(full,header)
+  image:readbuf = borrow.read_range(envelope,header,payload_size)
+  selector_at:usize = const() {"value":48}
+  selector_size:usize = const() {"value":16}
+  selector:mutbuf = borrow.mut_range(work,selector_at,selector_size)
+  plan_at:usize = const() {"value":200}
+  plan_size:usize = const() {"value":40}
+  plan:mutbuf = borrow.mut_range(work,plan_at,plan_size)
+  result:u32 = call(image,selector,plan) {"function":"native_disk_exec_plan"}
+  _ = loan.end(plan)
+  _ = loan.end(selector)
+  _ = loan.end(image)
+  status_at:usize = const() {"value":304}
+  result_word:u64 = int.cast(result) {"mode":"wrap"}
+  status_stored:u32 = call(work,status_at,result_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":464}
+  count:u64 = const() {"value":4}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":3}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  result_at:usize = const() {"value":480}
+  result_stored:u32 = call(work,result_at,result_word) {"function":"pages_write"}
+  ret(result)
+end
+fn pages_plan4(envelope:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,work:mutbuf)
+  header:usize = const() {"value":40}
+  full:usize = buffer.len(envelope)
+  payload_size:usize = int.sub.wrap(full,header)
+  image:readbuf = borrow.read_range(envelope,header,payload_size)
+  selector_at:usize = const() {"value":64}
+  selector_size:usize = const() {"value":16}
+  selector:mutbuf = borrow.mut_range(work,selector_at,selector_size)
+  plan_at:usize = const() {"value":240}
+  plan_size:usize = const() {"value":40}
+  plan:mutbuf = borrow.mut_range(work,plan_at,plan_size)
+  result:u32 = call(image,selector,plan) {"function":"native_disk_exec_plan"}
+  _ = loan.end(plan)
+  _ = loan.end(selector)
+  _ = loan.end(image)
+  status_at:usize = const() {"value":312}
+  result_word:u64 = int.cast(result) {"mode":"wrap"}
+  status_stored:u32 = call(work,status_at,result_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":464}
+  count:u64 = const() {"value":5}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":4}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  result_at:usize = const() {"value":480}
+  result_stored:u32 = call(work,result_at,result_word) {"function":"pages_write"}
+  ret(result)
+end
+fn pages_fill0(envelope:mutbuf,pages:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,pages:mutbuf,work:mutbuf)
+  phase_at:usize = const() {"value":448}
+  phase:u64 = const() {"value":2}
+  phase_stored:u32 = call(work,phase_at,phase) {"function":"pages_write"}
+  plan_at:usize = const() {"value":80}
+  plan_size:usize = const() {"value":40}
+  plan:readbuf = borrow.read_range(work,plan_at,plan_size)
+  prefix_at:usize = const() {"value":0}
+  plan_zero:usize = const() {"value":0}
+  _ = buffer.copy_range(envelope,plan,prefix_at,plan_zero,plan_size)
+  _ = loan.end(plan)
+  image:readbuf = borrow.read(envelope)
+  receipt_at:usize = const() {"value":320}
+  receipt_size:usize = const() {"value":16}
+  receipt:mutbuf = borrow.mut_range(work,receipt_at,receipt_size)
+  page_at:usize = const() {"value":0}
+  page_size:usize = const() {"value":4096}
+  page:mutbuf = borrow.mut_range(pages,page_at,page_size)
+  result:u32 = call(image,receipt,page) {"function":"native_disk_exec_fill"}
+  _ = loan.end(page)
+  _ = loan.end(receipt)
+  _ = loan.end(image)
+  raw_at:usize = const() {"value":400}
+  raw_word:u64 = int.cast(result) {"mode":"wrap"}
+  raw_stored:u32 = call(work,raw_at,raw_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":472}
+  count:u64 = const() {"value":1}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":0}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  zero:u32 = const() {"value":0}
+  success:bool = compare.eq(result,zero)
+  branch success done() fail(work,result)
+block done()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+block fail(w:mutbuf,raw:u32)
+  bias:u32 = const() {"value":16}
+  status:u32 = int.add.wrap(raw,bias)
+  value:u64 = int.cast(status) {"mode":"wrap"}
+  at:usize = const() {"value":480}
+  stored:u32 = call(w,at,value) {"function":"pages_write"}
+  ret(status)
+end
+fn pages_fill1(envelope:mutbuf,pages:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,pages:mutbuf,work:mutbuf)
+  phase_at:usize = const() {"value":448}
+  phase:u64 = const() {"value":2}
+  phase_stored:u32 = call(work,phase_at,phase) {"function":"pages_write"}
+  plan_at:usize = const() {"value":120}
+  plan_size:usize = const() {"value":40}
+  plan:readbuf = borrow.read_range(work,plan_at,plan_size)
+  prefix_at:usize = const() {"value":0}
+  plan_zero:usize = const() {"value":0}
+  _ = buffer.copy_range(envelope,plan,prefix_at,plan_zero,plan_size)
+  _ = loan.end(plan)
+  image:readbuf = borrow.read(envelope)
+  receipt_at:usize = const() {"value":336}
+  receipt_size:usize = const() {"value":16}
+  receipt:mutbuf = borrow.mut_range(work,receipt_at,receipt_size)
+  page_at:usize = const() {"value":4096}
+  page_size:usize = const() {"value":4096}
+  page:mutbuf = borrow.mut_range(pages,page_at,page_size)
+  result:u32 = call(image,receipt,page) {"function":"native_disk_exec_fill"}
+  _ = loan.end(page)
+  _ = loan.end(receipt)
+  _ = loan.end(image)
+  raw_at:usize = const() {"value":408}
+  raw_word:u64 = int.cast(result) {"mode":"wrap"}
+  raw_stored:u32 = call(work,raw_at,raw_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":472}
+  count:u64 = const() {"value":2}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":1}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  zero:u32 = const() {"value":0}
+  success:bool = compare.eq(result,zero)
+  branch success done() fail(work,result)
+block done()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+block fail(w:mutbuf,raw:u32)
+  bias:u32 = const() {"value":16}
+  status:u32 = int.add.wrap(raw,bias)
+  value:u64 = int.cast(status) {"mode":"wrap"}
+  at:usize = const() {"value":480}
+  stored:u32 = call(w,at,value) {"function":"pages_write"}
+  ret(status)
+end
+fn pages_fill2(envelope:mutbuf,pages:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,pages:mutbuf,work:mutbuf)
+  phase_at:usize = const() {"value":448}
+  phase:u64 = const() {"value":2}
+  phase_stored:u32 = call(work,phase_at,phase) {"function":"pages_write"}
+  plan_at:usize = const() {"value":160}
+  plan_size:usize = const() {"value":40}
+  plan:readbuf = borrow.read_range(work,plan_at,plan_size)
+  prefix_at:usize = const() {"value":0}
+  plan_zero:usize = const() {"value":0}
+  _ = buffer.copy_range(envelope,plan,prefix_at,plan_zero,plan_size)
+  _ = loan.end(plan)
+  image:readbuf = borrow.read(envelope)
+  receipt_at:usize = const() {"value":352}
+  receipt_size:usize = const() {"value":16}
+  receipt:mutbuf = borrow.mut_range(work,receipt_at,receipt_size)
+  page_at:usize = const() {"value":8192}
+  page_size:usize = const() {"value":4096}
+  page:mutbuf = borrow.mut_range(pages,page_at,page_size)
+  result:u32 = call(image,receipt,page) {"function":"native_disk_exec_fill"}
+  _ = loan.end(page)
+  _ = loan.end(receipt)
+  _ = loan.end(image)
+  raw_at:usize = const() {"value":416}
+  raw_word:u64 = int.cast(result) {"mode":"wrap"}
+  raw_stored:u32 = call(work,raw_at,raw_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":472}
+  count:u64 = const() {"value":3}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":2}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  zero:u32 = const() {"value":0}
+  success:bool = compare.eq(result,zero)
+  branch success done() fail(work,result)
+block done()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+block fail(w:mutbuf,raw:u32)
+  bias:u32 = const() {"value":16}
+  status:u32 = int.add.wrap(raw,bias)
+  value:u64 = int.cast(status) {"mode":"wrap"}
+  at:usize = const() {"value":480}
+  stored:u32 = call(w,at,value) {"function":"pages_write"}
+  ret(status)
+end
+fn pages_fill3(envelope:mutbuf,pages:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,pages:mutbuf,work:mutbuf)
+  phase_at:usize = const() {"value":448}
+  phase:u64 = const() {"value":2}
+  phase_stored:u32 = call(work,phase_at,phase) {"function":"pages_write"}
+  plan_at:usize = const() {"value":200}
+  plan_size:usize = const() {"value":40}
+  plan:readbuf = borrow.read_range(work,plan_at,plan_size)
+  prefix_at:usize = const() {"value":0}
+  plan_zero:usize = const() {"value":0}
+  _ = buffer.copy_range(envelope,plan,prefix_at,plan_zero,plan_size)
+  _ = loan.end(plan)
+  image:readbuf = borrow.read(envelope)
+  receipt_at:usize = const() {"value":368}
+  receipt_size:usize = const() {"value":16}
+  receipt:mutbuf = borrow.mut_range(work,receipt_at,receipt_size)
+  page_at:usize = const() {"value":12288}
+  page_size:usize = const() {"value":4096}
+  page:mutbuf = borrow.mut_range(pages,page_at,page_size)
+  result:u32 = call(image,receipt,page) {"function":"native_disk_exec_fill"}
+  _ = loan.end(page)
+  _ = loan.end(receipt)
+  _ = loan.end(image)
+  raw_at:usize = const() {"value":424}
+  raw_word:u64 = int.cast(result) {"mode":"wrap"}
+  raw_stored:u32 = call(work,raw_at,raw_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":472}
+  count:u64 = const() {"value":4}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":3}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  zero:u32 = const() {"value":0}
+  success:bool = compare.eq(result,zero)
+  branch success done() fail(work,result)
+block done()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+block fail(w:mutbuf,raw:u32)
+  bias:u32 = const() {"value":16}
+  status:u32 = int.add.wrap(raw,bias)
+  value:u64 = int.cast(status) {"mode":"wrap"}
+  at:usize = const() {"value":480}
+  stored:u32 = call(w,at,value) {"function":"pages_write"}
+  ret(status)
+end
+fn pages_fill4(envelope:mutbuf,pages:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(envelope:mutbuf,pages:mutbuf,work:mutbuf)
+  phase_at:usize = const() {"value":448}
+  phase:u64 = const() {"value":2}
+  phase_stored:u32 = call(work,phase_at,phase) {"function":"pages_write"}
+  plan_at:usize = const() {"value":240}
+  plan_size:usize = const() {"value":40}
+  plan:readbuf = borrow.read_range(work,plan_at,plan_size)
+  prefix_at:usize = const() {"value":0}
+  plan_zero:usize = const() {"value":0}
+  _ = buffer.copy_range(envelope,plan,prefix_at,plan_zero,plan_size)
+  _ = loan.end(plan)
+  image:readbuf = borrow.read(envelope)
+  receipt_at:usize = const() {"value":384}
+  receipt_size:usize = const() {"value":16}
+  receipt:mutbuf = borrow.mut_range(work,receipt_at,receipt_size)
+  page_at:usize = const() {"value":16384}
+  page_size:usize = const() {"value":4096}
+  page:mutbuf = borrow.mut_range(pages,page_at,page_size)
+  result:u32 = call(image,receipt,page) {"function":"native_disk_exec_fill"}
+  _ = loan.end(page)
+  _ = loan.end(receipt)
+  _ = loan.end(image)
+  raw_at:usize = const() {"value":432}
+  raw_word:u64 = int.cast(result) {"mode":"wrap"}
+  raw_stored:u32 = call(work,raw_at,raw_word) {"function":"pages_write"}
+  count_at:usize = const() {"value":472}
+  count:u64 = const() {"value":5}
+  count_stored:u32 = call(work,count_at,count) {"function":"pages_write"}
+  index_at:usize = const() {"value":456}
+  index:u64 = const() {"value":4}
+  index_stored:u32 = call(work,index_at,index) {"function":"pages_write"}
+  zero:u32 = const() {"value":0}
+  success:bool = compare.eq(result,zero)
+  branch success done() fail(work,result)
+block done()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+block fail(w:mutbuf,raw:u32)
+  bias:u32 = const() {"value":16}
+  status:u32 = int.add.wrap(raw,bias)
+  value:u64 = int.cast(status) {"mode":"wrap"}
+  at:usize = const() {"value":480}
+  stored:u32 = call(w,at,value) {"function":"pages_write"}
+  ret(status)
+end

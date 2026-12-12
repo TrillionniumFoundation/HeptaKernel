@@ -1,0 +1,163 @@
+{
+  "all_named_extents_inside_image": true,
+  "all_targets_validated_before_first_store": true,
+  "arguments": [
+    "request:readbuf",
+    "tables:mutbuf",
+    "gdt:mutbuf"
+  ],
+  "atomic_live_descriptor_update_qualified": false,
+  "caller_preconditions": [
+    "all three external root allocations are stable and pairwise disjoint",
+    "the immutable request and trap targets name the exact linked physical objects",
+    "caller owns the GDT, IDT, TSS and fault stack for this synchronous operation",
+    "all trap targets are the linked executable trap labels; numerical range checks do not prove executable provenance",
+    "one BSP, interrupts disabled, no NMI or other observer of partially published descriptors",
+    "active CS is selector 0x18 and active SS/DS/ES are selector 0x10; slot 0x08 is not active during its rewrite",
+    "IDTR and TR are not activated on these roots until the complete successful return",
+    "caller binds all table bytes, arguments, return-status check and later LIDT/LTR in the final image"
+  ],
+  "exact_root_bytes": [
+    2112,
+    4200,
+    72
+  ],
+  "export": "native_disk_init_descriptor_tables",
+  "fault_stack_bytes": 16384,
+  "full_linux_acceptance": "HOLD",
+  "gdt_changed_entries": [
+    1,
+    4,
+    5
+  ],
+  "gdt_tables_fault_stack_pairwise_disjoint": true,
+  "gdt_tss_type_before_ltr": 137,
+  "general_idt_tss_manager_qualified": false,
+  "idt_gate": {
+    "ist": 1,
+    "reserved": 0,
+    "selector": 24,
+    "type_attributes": 142
+  },
+  "initial_gdt": [
+    0,
+    58434644969848831,
+    58425848876826623,
+    49427445715107839,
+    0,
+    0,
+    0,
+    58531401993093119,
+    49532998831374335
+  ],
+  "initial_gdt_accessed_allowed_entries": [
+    1,
+    2,
+    3
+  ],
+  "initial_idt_tss_all_zero": true,
+  "kernel_end_alignment": 4096,
+  "kernel_end_maximum": 4190208,
+  "kernel_start": 1048576,
+  "physical_alignment": {
+    "fault_stack": 16,
+    "gdt": 16,
+    "idt": 4096
+  },
+  "privileged_activation_performed": false,
+  "profile": "hepta.hia.program.link-views.v1",
+  "publication_is_bytewise": true,
+  "refusal_preserves_all_roots": true,
+  "request_fields": [
+    {
+      "encoding": "little-endian",
+      "name": "version",
+      "offset": 0,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "kernel_start",
+      "offset": 8,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "kernel_end",
+      "offset": 16,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "gdt_physical",
+      "offset": 24,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "idt_physical",
+      "offset": 32,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "tss_physical",
+      "offset": 40,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "fault_stack_bottom",
+      "offset": 48,
+      "type": "u64"
+    },
+    {
+      "encoding": "little-endian",
+      "name": "fault_stack_top",
+      "offset": 56,
+      "type": "u64"
+    }
+  ],
+  "request_version": 1,
+  "result": "u32",
+  "schema": "heptakernel.disk-init-descriptor-tables-abi.v1",
+  "smp_qualified": false,
+  "source": "src/disk_init_descriptor_tables.hepta",
+  "source_sha256": "573e7ff3c2687cc898987eae62926e4b65546317b48667445bcfa89a1ca9108e",
+  "status": {
+    "bad_request": 2,
+    "bad_shape": 1,
+    "bad_target": 4,
+    "initial_state": 3,
+    "success": 0
+  },
+  "tables_layout": {
+    "idt": {
+      "bytes": 4096,
+      "offset": 0
+    },
+    "tss": {
+      "bytes": 104,
+      "offset": 4096
+    }
+  },
+  "trap_targets": {
+    "count": 256,
+    "encoding": "little-endian",
+    "entry_bytes": 8,
+    "offset": 64,
+    "range": "[kernel_start,kernel_end)"
+  },
+  "tss": {
+    "iomap_base": 104,
+    "ist1": "fault_stack_top",
+    "rsp0": "fault_stack_top"
+  },
+  "validation_order": [
+    "shape",
+    "request",
+    "all_targets",
+    "all_idt_and_tss_bytes",
+    "complete_gdt"
+  ]
+}

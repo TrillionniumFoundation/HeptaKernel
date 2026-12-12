@@ -30,18 +30,23 @@ does not start an emulator or generate a user program.
 | Component | Native objects | Admission and binding |
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
-| Multiboot/E820/resource, fixed ELF-layout and user-page publication | 6 | Existing gate24 with six actual objects; complete closed graph |
+| Multiboot/E820/resource, ELF-layout, user-page and descriptor publication | 7 | Existing gate24 with seven actual objects; complete closed graph |
 | Privileged syscall and storage terminals | 5 | Separate profile and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 43 objects, relocation targets, complete native text and ELF64/ELF32 load
+all 44 objects, relocation targets, complete native text and ELF64/ELF32 load
 bytes. Fourteen assembly call sites resolve to the declared native exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
-second gate24 admission adds the independent ELF-layout and user-paging owners
-without changing any memory object. The six-object graph has nine ABI records
+second gate24 admission adds the independent ELF-layout, user-paging and
+descriptor owners without changing any memory object. The seven-object graph has ten ABI records
 and three external relocations. There is no new unified or general
 mixed-profile admission gate.
+
+The ELF page coordinator replaces the original plan object while preserving
+its entire public plan body and the unchanged fill object. The final ordinary
+graph contains 70 ABI records and 46 external relocations. One call now owns
+the five planning/filling operations and their 488-byte private work root.
 
 The build report says `BUILT`, with `runtime_qualified: false`. Only a
 separate guest campaign can qualify execution. Repeating the Make target
@@ -94,6 +99,23 @@ metadata must be readable, stable and disjoint from the bootstrap image.
 Range checks alone do not prove physical provenance. This contract supports
 the qualified Multiboot path; it does not accept UEFI or arbitrary layouts.
 
+## Native descriptor construction
+
+The [descriptor owner](native-disk-init-descriptor-tables.md) executes after
+entry to long mode and before the memory-admission phase. Its readonly
+2,112-byte request names the exact linked GDT, contiguous IDT/TSS, fault stack
+and 256 executable trap labels. HIA validates every target and initial table
+byte before publishing the IDT gates, TSS and late GDT fields. The original
+mode-entry GDT fields remain bootstrap data.
+
+The architecture caller checks the native status before loading IDTR and TR.
+Both final images bind the exact six argument registers, status guard,
+descriptor pointer and LIDT/LTR sequence. Guest observers compare the full
+request, 4,272 table bytes and invocation record, permitting only eligible
+hardware Accessed-bit changes and checking the busy TSS descriptor exactly.
+This is an exclusive startup operation; it does not provide atomic updates
+of tables used by concurrent CPUs, NMIs or running processes.
+
 ## Disk and ELF contract
 
 The storage path reads a fixed 4 MiB snapshot through the qualified legacy
@@ -122,8 +144,13 @@ and program headers in its file-backed bytes.
 | VFS copy window | `0x600000` | 4 KiB | Read/write, non-executable; separate resident backing |
 
 Native metadata admission supplies the entry and program-header values.
-Five native page plans and five native page-fill calls materialize the code
-page and four data pages, including zero-filled portions. The default
+The [native page coordinator](native-disk-init-elf-pages.md) creates all five
+selectors, completes five native page plans and invokes the unchanged fill
+provider for the code page and four data pages, including zero-filled
+portions. Its three disjoint roots are the ELF envelope, the contiguous
+20,480-byte destination and 488 bytes of private work. It reports counts and
+the final phase in that work root. Provider refusal retains any earlier
+publication; whole-loader atomic rollback is not claimed. The default
 [native stack owner](native-disk-init-start-stack.md) publishes `argc = 1`,
 `argv[0] = "/bin/init"`, a null argv terminator, an empty environment and the
 existing auxiliary vector. Its initial RSP is `0x40002f40`; the argument lives
@@ -192,9 +219,10 @@ stop while preserving ownership of resources already admitted. A missing
 diagnostic, early crash, timeout or absent observation is not a passing boot.
 
 Architecture assembly still handles the initial 32-bit handoff, mode switch,
-descriptor setup, early supervisor identity map, CR3 reload, fixed page-copy
-coordination and call marshalling. Fixed ELF-layout admission, initial-stack
-request construction and late user page-table publication are now HIA. The
+descriptor activation, early supervisor identity map, CR3 reload, trap
+transport and call marshalling. Descriptor construction, ELF-page
+coordination, fixed ELF-layout admission, initial-stack request construction
+and late user page-table publication are now HIA. The
 complete kernel rewrite requires removing these implementation islands and
 integrating general memory, process, filesystem, driver and Linux ABI
 behavior. A usable disk-init build target does not close those broader gates.

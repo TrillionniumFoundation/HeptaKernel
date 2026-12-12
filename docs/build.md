@@ -208,12 +208,21 @@ separately checks repeat builds, stable image/report links and exact artifact
 reuse without QEMU; its output must also be new.
 
 `make test-native-disk-init-user-paging` exercises the paging owner from the
-actual six-object boot graph. It compares complete guarded roots across
+actual boot graph. It compares complete guarded roots across
 bootstrap admission, twelve-entry publication and refusals, with separate
 page walks and observer mutation controls. `DISK_INIT_USER_PAGING_TEST_OUTPUT`
 selects a fresh evidence directory. The runtime and process guest campaigns
 separately inspect all table entries, request and receipt bytes, CR3 and the
 user program after the architecture caller reloads CR3.
+
+`make test-native-disk-init-descriptors test-native-disk-init-elf-pages`
+executes the descriptor constructor and ELF page coordinator from the actual
+runtime graphs. Their output directories are selected by
+`DISK_INIT_DESCRIPTOR_TEST_OUTPUT` and `DISK_INIT_ELF_PAGES_TEST_OUTPUT`.
+Both must be fresh. These host campaigns compare complete guarded roots,
+refusal behavior and independently reconstructed architectural/file bytes.
+The runtime, read-only-media and process campaigns separately observe the
+actual default image after descriptor activation and disk-program execution.
 
 `make test-native-disk-init-elf-layout` exercises the exact layout object linked
 into the selected runtime. It checks fixed code/data placement, admitted ELF

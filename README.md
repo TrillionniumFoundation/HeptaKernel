@@ -53,10 +53,21 @@ does not establish mounted-filesystem metadata or general faultable usercopy.
 The [native paging owner](docs/native-disk-init-user-paging.md) also publishes
 the fixed init address space after memory admission. It validates all 3,072
 bootstrap entries before changing twelve entries, including code/data/stack
-permissions and the copy aliases. The six-object boot graph remains inside
+permissions and the copy aliases. The boot graph remains inside
 the unchanged gate24. Assembly retains the early supervisor identity map and
 the immediate CR3 reload; this bounded publication does not implement general
 virtual memory or an atomic live mapping update.
+
+Default boot now also uses [native descriptor construction](docs/native-disk-init-descriptor-tables.md)
+and [native ELF page coordination](docs/native-disk-init-elf-pages.md).
+HIA constructs all 256 IDT gates, the TSS and the late GDT fields, then owns
+all five ELF plans, page targets and page fills. The ordinary graph stays at
+32 objects; the boot graph has seven objects inside unchanged gate24.
+The integrated 44-object image passes 30 PC/Q35 boots over writable and
+read-only media, including 766 actual syscalls and 760 returns. Complete
+descriptor roots, page-coordination state and loaded program bytes are
+compared. Architecture mode entry, descriptor activation, trap transport and
+other bootstrap work remain explicit non-HIA components.
 
 ## Implemented
 
