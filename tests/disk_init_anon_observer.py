@@ -3,7 +3,9 @@
 """Compare bounded VM publication roots with independently supplied expectations.
 
 Inputs are copied read-only guest observations. Only hardware A/D bits of
-present PTEs are masked. Later states need an explicit independent caller model.
+present PTEs are masked. Owned nonpresent leaves compare every bit, including
+any A/D retained from the caller model's prior normal accesses. Unowned leaves
+remain exact zero. Later states need an explicit independent caller model.
 """
 from __future__ import annotations
 import hashlib,struct
@@ -49,14 +51,19 @@ def observe(get,symbols,initialized,*,expected=None):
   raw=get(name,4096);actual=list(struct.unpack('<512Q',raw));wanted=expected['tables'][i];assert len(wanted)==512
   for index,(value,target) in enumerate(zip(actual,wanted,strict=True)):
    mask=0x60 if target&1 else 0
-   assert value&~mask==target,('anonymous PTE',name,index,value,target)
+   assert value&~mask==target&~mask,('anonymous PTE',name,index,value,target)
   tables.append(dict(name=name,address=symbols[name],bytes=4096,sha256=sha(raw),all_512_entries_compared=True,
-   expected_sha256=sha(words(wanted)),hardware_ad_bits_only_for_present_leaves=True))
+   expected_sha256=sha(words(wanted)),hardware_ad_bits_only_for_present_leaves=True,
+   owned_nonpresent_ad_bits_compared_exactly=True))
   actual_tables[symbols[name]]=actual
  if initialized:
   active=symbols['anon_pt_a'] if state[3]==0 else symbols['anon_pt_b']
   active_expected=expected['tables'][state[3]]
-  assert active_expected==[(pa|(1<<63)|7) if pa else 0 for pa in book[4:]]+[0]*448
+  for index,(pa,target) in enumerate(zip(book[4:]+[0]*448,active_expected,strict=True)):
+   if pa:
+    assert target&~0x63==pa|(1<<63)|4,('owned anonymous PA/NX/user binding',index,pa,target)
+    assert target&3 in (0,1,3),('owned anonymous permission pair',index,target)
+   else:assert target==0,('unowned anonymous slot',index,target)
  else:active=None
  metadata=None
  if 'metadata' in expected:

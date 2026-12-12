@@ -1,4 +1,13 @@
-# Bounded anonymous memory in the default disk-init runtime
+# Bounded anonymous memory (r5 runtime checkpoint)
+
+This document retains the runtime r5 qualification at published commit
+`2aabe53fd0878abe0168f89abcfe1d18ad98bdfc`. Its counts, image/source identities
+and unsupported-policy statements describe that checkpoint. The current source
+adds bounded non-executable `mprotect`; see the [current contract](native-disk-init-mprotect.md)
+and [current validation receipt](../validation/native-disk-init-mprotect-20261212.json).
+The context geometry and underlying providers are retained, while the
+coordinator and frame source bindings have explicit version-2 lineage.
+
 
 The implemented integration connects the native HIA physical-page allocator,
 anonymous ownership book, shadow-page-table builder, page-zero terminal and

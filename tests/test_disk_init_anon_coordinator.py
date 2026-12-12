@@ -67,14 +67,18 @@ def valid_state(pool,claim,ctx):
     if live!=sum(bool(pa) for pa in frames) or live>get(claim,56) or free!=get(claim,56)-live:return False
     if transitions!=generation-1 or active!=(transitions&1):return False
     if generation==1:return (live,result,kind,first,pages)==(0,0,0,0,0)
-    return kind in (9,11) and first<64 and 1<=pages<=64-first and result==(VA+first*PAGE if kind==9 else 0)
+    if first>=64 or not 1<=pages<=64-first:return False
+    if kind==9:return result==VA+first*PAGE
+    if kind==10:return result in (0,(-12)&U64)
+    return kind==11 and result==0
 
 def valid_active(ctx):
     _,frames=policy.decode_book(ctx[8192:8736])
     active=get(ctx,280);table=struct.unpack_from('<512Q',ctx,32768+active*PAGE)
     for i,seen in enumerate(table):
-        expected=(frames[i]|NX|7) if i<64 and frames[i] else 0
-        if (seen&~0x60 if expected else seen)!=expected:return False
+        expected=(frames[i]|NX|4) if i<64 and frames[i] else 0
+        if (seen&~0x63 if expected else seen)!=expected:return False
+        if seen&3==2:return False
     return True
 
 def publish_packet(ctx,operation):
@@ -102,9 +106,12 @@ def model(pool,claim,context,entry,*,publish_status=0,zero_status=0):
     ctx=bytearray(context);events=[];publications=allocations=frees=zeros=0
     def result(value):
         value&=U64
+        committed=any(event['provider']=='commit' for event in events)
         return dict(status=value,signed_status=signed(value),pool=pool,claim=claim,context=bytes(ctx),
                     predicted_provider_sequence=events,metadata_allocations=allocations,
-                    metadata_frees=frees,zero_double_successes=zeros,publication_double_successes=publications)
+                    metadata_frees=frees,zero_double_successes=zeros,publication_double_successes=publications,
+                    transaction_committed=committed,
+                    committed_partial_protect_errno=committed and value==((-12)&U64))
     def own(offset):
         events.append(dict(provider='ownership',offset=offset))
         return ownership.model(pool,claim,bytes(ctx[offset:offset+4640]))['status']==0
@@ -140,13 +147,16 @@ def model(pool,claim,context,entry,*,publish_status=0,zero_status=0):
     if phase!=0:return result(-22)
     if number==9:
         if protection!=3 or flags!=0x22:return result(-95)
+    elif number==10:
+        if protection>3:return result(-95)
     elif number!=11:return result(-38)
     put(ctx,12288,ctx[4096:8736])
     status,reply,unchanged=policy.map_model(request,bytes(ctx[448:480]),bytes(ctx[16384:16928]))
     assert status==0 and unchanged==bytes(ctx[16384:16928])
     put(ctx,448,reply);events.append(dict(provider='map_admission',number=number))
     _,value,first,count=struct.unpack('<4Q',reply)
-    if value>>63 or count==0:return result(value)
+    partial_protect=number==10 and value==((-12)&U64) and count>0
+    if (value>>63 and not partial_protect) or count==0:return result(value)
     generation=get(ctx,272)
     if generation==U64:return result(-75)
     assert 0<=first<64 and 1<=count<=64-first
@@ -162,22 +172,29 @@ def model(pool,claim,context,entry,*,publish_status=0,zero_status=0):
             if zero_status:return result(-5)
             zeros+=1;store(ctx,9312+ordinal*8,pa)
         after_free=before_free-count;op=1
-    else:
+    elif number==11:
         _,frames=policy.decode_book(bytes(ctx[8192:8736]));released=[pa for pa in frames[first:first+count] if pa]
         for pa in released:pmm(1,pa)
         after_free=before_free+len(released);op=2
+    else:
+        assert number==10 and value in (0,(-12)&U64)
+        after_free=before_free;op={0:5,1:3,2:4,3:4}[protection]
     store(ctx,9280,op,first,count,generation);size=32+8*count if op==1 else 32
     status,reply,book=policy.map_model(bytes(ctx[9280:9280+size]),bytes(ctx[448:480]),bytes(ctx[16384:16928]))
     assert status==0 and reply==words(0,generation+1,first,count)
     put(ctx,448,reply);put(ctx,16384,book)
     events.append(dict(provider='map_transition',operation=op,first=first,pages=count))
     if not own(12288):return result(-5)
+    if number==10:
+        assert ctx[4096:8192]==ctx[12288:16384]
+        assert ctx[8192:8208]==ctx[16384:16400] and ctx[8216:8736]==ctx[16408:16928]
     final_reply,_=pmm(2);assert get(final_reply,8)==after_free
     active=get(ctx,280);current_at=32768+active*PAGE;candidate_at=32768+(1-active)*PAGE
     shadow=policy.shadow_request(op,first,count,bytes(ctx[8192:8736]),book,bytes(ctx[current_at:current_at+PAGE]))
     put(ctx,24576,shadow)
     status,reply,table=policy.shadow_model(shadow,bytes(ctx[736:752]),bytes(ctx[candidate_at:candidate_at+PAGE]))
-    assert status==0 and get(reply,8)==abs(after_free-before_free)>0
+    changed=count if number==10 else abs(after_free-before_free)
+    assert status==0 and get(reply,8)==changed>0
     put(ctx,736,reply);put(ctx,candidate_at,table)
     events.append(dict(provider='shadow',changed_entries=get(reply,8),candidate_index=1-active))
     if not publish(1):return result(-5)
@@ -252,23 +269,38 @@ class Campaign:
         self.counts['complete_root_bytes_compared']+=count;self.counts['canary_bytes_compared']+=192
         self.counts[phase+'_calls']+=1;self.results[str(signed(actual))]+=1
         errno=bool(actual>>63)
+        committed=expected['transaction_committed']
+        if errno and committed:
+            assert expected['committed_partial_protect_errno'] and signed(actual)==-12
+            self.counts['committed_partial_protect_errno']+=1
+        elif errno:self.counts['uncommitted_errno_returns']+=1
         self.counts['errno_returns' if errno else 'accepted_entry_returns']+=1
         old,new=before[2],after[2]
         if len(old)==len(new)==CONTEXT_BYTES:
             assert old[:256]==new[:256]
-            if errno:
+            assert committed==(entry=='syscall' and get(old,272)!=get(new,272))
+            if errno and not committed:
                 assert old[256:384]==new[256:384] and old[4096:8736]==new[4096:8736]
-                self.counts['official_preservation_on_errno_checks']+=1
+                self.counts['official_preservation_on_uncommitted_errno_checks']+=1
                 if get(old,256)==STATE_MAGIC and get(old,280)<=1:
                     active=get(old,280);start=32768+active*PAGE
                     assert old[start:start+PAGE]==new[start:start+PAGE]
-                    self.counts['active_table_preservation_on_errno_checks']+=1
-            if not errno:
+                    self.counts['active_table_preservation_on_uncommitted_errno_checks']+=1
+            if not errno or committed:
                 assert ownership.model(after[0],after[1],new[4096:8736])['status']==0
                 assert valid_state(after[0],after[1],new) and valid_active(new)
                 if entry=='init':self.counts['accepted_initializations']+=1
-                elif get(old,272)!=get(new,272):self.counts['committed_transactions']+=1
+                elif committed:self.counts['committed_transactions']+=1
                 else:self.counts['accepted_no_publication_calls']+=1
+            if committed and get(old,392)==10:
+                assert old[4096:8192]==new[4096:8192]
+                assert old[8192:8208]==new[8192:8208] and old[8216:8736]==new[8216:8736]
+                assert old[304:320]==new[304:320] and get(new,328)==10
+                assert get(new,320)==actual and get(new,272)==get(old,272)+1
+                assert get(new,280)==1-get(old,280)
+                assert not expected['metadata_allocations'] and not expected['metadata_frees']
+                assert not expected['zero_double_successes']
+                self.counts['protect_owner_and_free_preservation_checks']+=1
         for key in ('metadata_allocations','metadata_frees','zero_double_successes','publication_double_successes'):
             self.predictions[key]+=expected[key]
         record=dict(index=self.counts['native_entry_calls'],name=name,entry=entry,variant=variant,phase=phase,
@@ -279,6 +311,8 @@ class Campaign:
             canaries_observed=[(b.storage.raw[:32]+b.storage.raw[-32:]).hex() for b in machine.buffers],
             predicted_provider_sequence=expected['predicted_provider_sequence'],
             predicted_metadata_allocations=expected['metadata_allocations'],predicted_metadata_frees=expected['metadata_frees'],
+            transaction_committed=committed,
+            committed_partial_protect_errno=expected['committed_partial_protect_errno'],
             actual_privileged_calls=0,physical_pages_allocated=0,physical_pages_freed=0)
         self.trace.write(json.dumps(record,sort_keys=True,separators=(',',':'))+'\n')
         return expected
@@ -337,7 +371,7 @@ def errno_cases(c):
     m,_=initialized(c,'errno')
     m.request('errno-baseline-three',policy.admit(length=3*PAGE),wanted=VA)
     requests=[('phase',words(1,9,0,PAGE,3,0x22,U64,0),-22),
-        ('mprotect',policy.admit(10,VA,PAGE),-38),('unsupported',policy.admit(12),-38),
+        ('mprotect',policy.admit(10,VA,PAGE),0),('unsupported',policy.admit(12),-38),
         ('unknown-max',policy.admit(U64),-38),('map-zero',policy.admit(length=0),-22),
         ('map-window-over',policy.admit(length=64*PAGE+1),-12),('map-overflow',policy.admit(length=U64),-12),
         ('map-hint',policy.admit(address=VA),-95),('map-unaligned-offset',policy.admit(offset=1),-22),
@@ -439,6 +473,167 @@ def lifetime_cases(c):
             errno_before_cleanup=refused,reused_metadata_frame_values=reused,final_live_pages=0,
             six_initial_frames_retained=True,final_metadata_equals_initial_six_claims=True,
             physical_page_operations=0,privileged_execution=False))
+
+def protect_request(machine,name,*,address=VA,length=PAGE,protection=1,wanted=0,
+                    first=0,count=1,variant='success',flags=0x22,fd=U64,offset=0):
+    """Explicit case expectations supplement the complete independent model."""
+    before=tuple(machine.expected);old=before[2]
+    result=machine.request(name,policy.admit(10,address,length,protection,flags,fd,offset),
+        variant=variant,wanted=wanted,phase='protect')
+    new=machine.expected[2];published=count>0 and variant!='publish_refusal'
+    assert result['transaction_committed']==published
+    assert before[:2]==tuple(machine.expected[:2]) and old[4096:8192]==new[4096:8192]
+    assert old[8192:8208]==new[8192:8208] and old[8216:8736]==new[8216:8736]
+    assert old[304:320]==new[304:320]
+    assert not result['metadata_allocations'] and not result['metadata_frees']
+    assert not result['zero_double_successes']
+    events=result['predicted_provider_sequence']
+    assert not any(row['provider']=='zero_double' for row in events)
+    queries=[row['operation'] for row in events if row['provider']=='pmm']
+    assert queries==([2,2] if count else [])
+    active=get(old,280);current=32768+active*PAGE;candidate=32768+(1-active)*PAGE
+    assert old[current:current+PAGE]==new[current:current+PAGE]
+    assert old[672:736]==new[672:736] and old[20480:24576]==new[20480:24576]
+    if count:
+        expected=list(struct.unpack_from('<512Q',old,current))
+        bits={0:NX,1:NX|1,2:NX|3,3:NX|3}[protection]
+        for index in range(first,first+count):expected[index]=(expected[index]&~(NX|3))|bits
+        assert new[candidate:candidate+PAGE]==words(*expected)
+        assert new[480:512]==words(2,0,0,0)
+        assert new[512:536]==words(0,get(old,312),U64)
+        assert get(new,744)==count
+    if published:
+        assert get(new,272)==get(old,272)+1 and get(new,280)==1-active
+        assert new[320:352]==words(wanted,10,first,count)
+        assert result['committed_partial_protect_errno']==(wanted==-12)
+    else:
+        assert old[256:384]==new[256:384] and old[8192:8736]==new[8192:8736]
+    return result
+
+
+def protect_cases(c):
+    fixtures=[('ordinary',fixture()),
+        ('disjoint-arenas',fixture([(LOW+i*8*PAGE,4*PAGE,1,1) for i in range(12)])),
+        ('module-holes',fixture([(LOW,100*PAGE,1,1)],
+            ((LOW+3*PAGE,LOW+7*PAGE),(LOW+30*PAGE,LOW+37*PAGE))))]
+    for label,f in fixtures:
+        prefix='protect-'+label;m,_=initialized(c,prefix,f)
+        m.request(prefix+'-map-four',policy.admit(length=4*PAGE),wanted=VA)
+        # A/D are ordinary host inputs; no hardware-bit observation is claimed.
+        active=get(m.expected[2],280);at=32768+active*PAGE
+        for index,ad in enumerate((0,0x20,0x40,0x60)):
+            m.input(at+index*8,words(get(m.expected[2],at+index*8)|ad))
+        for index,prot in enumerate((1,0,2,3,3)):
+            protect_request(m,prefix+'-cycle-'+str(index),length=4*PAGE,
+                protection=prot,count=4,variant='zero_refusal')
+        protect_request(m,prefix+'-middle-ro',address=VA+PAGE,length=2*PAGE,
+            first=1,count=2,protection=1)
+        protect_request(m,prefix+'-all-none',length=4*PAGE,count=4,protection=0)
+        m.request(prefix+'-none-still-owned-first-fit',policy.admit(),wanted=VA+4*PAGE)
+        protect_request(m,prefix+'-none-to-rw',length=4*PAGE,count=4,protection=2)
+        protect_request(m,prefix+'-publish-refused',length=4*PAGE,count=4,
+            protection=1,variant='publish_refusal',wanted=-5)
+        protect_request(m,prefix+'-none-before-release',length=4*PAGE,count=4,protection=0)
+        m.request(prefix+'-unmap-none-independent-owners',policy.admit(11,VA,64*PAGE),wanted=0)
+        assert m.expected[2][4096:8192]==f['claim']['metadata']
+
+    m,f=initialized(c,'protect-prefix')
+    m.request('protect-prefix-map-four',policy.admit(length=4*PAGE),wanted=VA)
+    m.request('protect-prefix-create-middle-hole',policy.admit(11,VA+2*PAGE,PAGE),wanted=0)
+    protect_request(m,'protect-prefix-ro-enomem',length=4*PAGE,protection=1,count=2,wanted=-12)
+    protect_request(m,'protect-prefix-none-enomem',length=4*PAGE,protection=0,count=2,wanted=-12)
+    protect_request(m,'protect-prefix-first-hole',address=VA+2*PAGE,count=0,wanted=-12)
+    protect_request(m,'protect-prefix-publisher-refuses',length=4*PAGE,protection=3,
+        count=2,variant='publish_refusal',wanted=-5)
+    protect_request(m,'protect-prefix-rw-with-zero-refusal',length=4*PAGE,protection=2,
+        count=2,variant='zero_refusal',wanted=-12)
+    m.request('protect-prefix-release-none-owned',policy.admit(11,VA,64*PAGE),wanted=0)
+    assert m.expected[2][4096:8192]==f['claim']['metadata']
+
+    m,f=initialized(c,'protect-edge')
+    m.request('protect-edge-full-window',policy.admit(length=64*PAGE),wanted=VA)
+    protect_request(m,'protect-edge-last-slot-partial',address=VA+63*PAGE,length=PAGE+1,
+        protection=0,first=63,count=1,wanted=-12)
+    protect_request(m,'protect-edge-full-range-ro',length=64*PAGE,protection=1,count=64)
+    protect_request(m,'protect-edge-last-byte-rw',address=VA+63*PAGE,length=1,
+        protection=2,first=63,count=1)
+    m.request('protect-edge-release-first',policy.admit(11,VA,PAGE),wanted=0)
+    protect_request(m,'protect-edge-zero-prefix',length=64*PAGE,protection=3,count=0,wanted=-12)
+    m.request('protect-edge-finish',policy.admit(11,VA,64*PAGE),wanted=0)
+    assert m.expected[2][4096:8192]==f['claim']['metadata']
+
+    m,_=initialized(c,'protect-admission')
+    m.request('protect-admission-map',policy.admit(),wanted=VA)
+    for label,address,length,prot,wanted in (
+        ('empty-outside',0,0,1,0),('empty-end',VA+64*PAGE,0,0,0),
+        ('empty-unaligned',VA+1,0,1,-22),('unaligned',VA+1,PAGE,3,-22),
+        ('nonempty-below',VA-PAGE,PAGE,1,-95),('nonempty-end',VA+64*PAGE,PAGE,0,-95),
+        ('overflow',VA,U64,1,-12),('rounded-end-overflow',VA,U64-PAGE+1,1,-12),
+        ('unsupported-empty-first',VA+1,0,4,-95)):
+        protect_request(m,'protect-admission-'+label,address=address,length=length,
+            protection=prot,count=0,wanted=wanted)
+    for prot in (4,5,6,7,U64):
+        protect_request(m,'protect-admission-prot-'+str(prot),protection=prot,count=0,wanted=-95)
+    protect_request(m,'protect-admission-unused-arguments',length=1,protection=1,
+        flags=U64,fd=37,offset=3)
+    protect_request(m,'protect-admission-repeated-ro',protection=1)
+    # Independent host input establishes the already-admitted maximum epoch.
+    ctx=bytearray(m.expected[2]);active=get(ctx,280)
+    put(ctx,32768,bytes(ctx[32768+active*PAGE:32768+(active+1)*PAGE]))
+    store(ctx,272,U64);store(ctx,280,0);store(ctx,352,U64-1);store(ctx,8208,U64)
+    maximum=Machine(c,m.expected[0],m.expected[1],bytes(ctx))
+    for label,length,wanted in (('full',PAGE,-75),('partial',2*PAGE,-75),('empty',0,0)):
+        result=maximum.request('protect-generation-'+label,policy.admit(10,VA,length,0),
+            wanted=wanted,phase='protect')
+        assert not result['transaction_committed']
+        assert not any(row['provider']=='pmm' for row in result['predicted_provider_sequence'])
+
+    # NX/owner admission remains strict when more permission pairs are accepted.
+    before=tuple(m.expected);at=32768+get(before[2],280)*PAGE;value=get(before[2],at)
+    for label,offset,replacement in (
+        ('executable',at,value&~NX),('rw-without-present',at,(value&~3)|2),
+        ('reserved-bit',at,value|0x100),('wrong-frame',at,value+PAGE),
+        ('unowned-leaf',at+8,NX|4),('tail-leaf',at+511*8,NX|4)):
+        Machine(c,*changed(before,2,offset,replacement)).request(
+            'protect-table-refusal-'+label,policy.admit(10,VA,PAGE,1),wanted=-5,phase='protect')
+    Machine(c,*changed(before,2,320,(-22)&U64)).request(
+        'protect-history-reject-other-errno',policy.admit(10,VA,PAGE,1),wanted=-5,phase='protect')
+    m.request('protect-admission-finish',policy.admit(11,VA,64*PAGE),wanted=0)
+
+
+def protect_lifetime_cases(c):
+    for number in range(2):
+        rng=random.Random(SEED+100+number)
+        f=fixture([(LOW+i*20*PAGE,(12,9,11,15)[i]*PAGE,1,1) for i in range(4)],seed=10+number)
+        m,_=initialized(c,'protect-lifetime-'+str(number),f)
+        m.request('protect-lifetime-'+str(number)+'-initial-map',policy.admit(length=8*PAGE),
+            wanted=VA,phase='protect_lifetime')
+        committed=partial=errors=0
+        for step in range(32):
+            first=rng.randrange(16);length=rng.randrange(1,8*PAGE+1)
+            if step%4==0:q=policy.admit(length=length)
+            elif step%4==1:q=policy.admit(11,VA+first*PAGE,length)
+            else:q=policy.admit(10,VA+first*PAGE,length,rng.randrange(4))
+            variant='publish_refusal' if step%13==7 else 'success'
+            before=m.expected[2]
+            result=m.request(f'protect-lifetime-{number}-{step}',q,variant=variant,phase='protect_lifetime')
+            committed+=result['transaction_committed'];partial+=result['committed_partial_protect_errno']
+            errors+=result['signed_status']<0
+            if get(q,8)==10:
+                assert before[4096:8192]==m.expected[2][4096:8192]
+                assert before[8224:8736]==m.expected[2][8224:8736]
+                assert before[304:320]==m.expected[2][304:320]
+        m.request(f'protect-lifetime-{number}-finish',policy.admit(11,VA,64*PAGE),
+            wanted=0,phase='protect_lifetime')
+        assert m.expected[2][4096:8192]==f['claim']['metadata']
+        assert not any(policy.decode_book(m.expected[2][8192:8736])[1])
+        assert valid_active(m.expected[2])
+        c.lifetimes.append(dict(kind='allocate-protect-unmap',seed=SEED+100+number,
+            request_steps=32,committed_before_cleanup=committed,errno_before_cleanup=errors,
+            committed_partial_protect_errno_before_cleanup=partial,final_live_pages=0,
+            six_initial_frames_retained=True,final_metadata_equals_initial_six_claims=True,
+            physical_page_operations=0,privileged_execution=False))
+
 
 def double_source(kind,status):
     """Raw six-word ABI; arithmetic only, no borrowed-view metadata or loads."""
@@ -625,18 +820,21 @@ def main():
         runtime=json.loads(args.runtime_report.read_bytes())
         pmm=support.pmm_support.build(output/'base-pmm',args)
         built=support.build(output/'native',args,runtime['native'],base_pmm=pmm)
-    report=dict(schema='heptakernel.disk-init-anon-coordinator-host-qualification.v1',status='FAIL',
+    report=dict(schema='heptakernel.disk-init-anon-coordinator-host-qualification.v2',status='FAIL',
         output=str(output),native_build_report=support.identity(args.build_report or output/'native/report.json'),
         native_build=built,root_bytes=[12288,12288,CONTEXT_BYTES],
         virtual_policy_window=[VA,VA+64*PAGE],physical_policy_window=[LOW,HIGH],
         zero_terminal_view_bytes=[64,PAGE,PAGE],zero_request_logical_used_offset=32,
-        default_mmap_integrated=False,component_graph_only=True,actual_runtime_graph=False,
+        default_mmap_integrated=False,default_mprotect_integrated=False,
+        component_graph_only=True,actual_runtime_graph=False,
+        mprotect_protections=[0,1,2,3],anonymous_tables_always_nx=True,
+        mprotect_unsupported_protection_precedes_empty_length=True,
         guest_boots=0,syscalls_executed=0,real_privileged_terminal_calls=0,
         physical_pages_allocated=0,physical_pages_freed=0,physical_pages_zeroed=0,
         live_page_tables_modified=0,cr3_or_tlb_operations=0,full_linux_acceptance='HOLD',
         terminal_scope='arithmetic-only length checks and chosen statuses; no input loads or hardware effects',
         host_geometry_scope='header addresses are authored numeric geometry, not actual host pointer identity',
-        transaction_order_scope='source commit edges plus whole-root errno preservation under exclusive sequential host calls; no SMP or instruction-time observer')
+        transaction_order_scope='source commit edges plus complete roots under exclusive sequential host calls; early errno preserves official state, positive-prefix protect ENOMEM commits; no SMP or instruction-time observer')
     try:
         dependencies=[Path(__file__).resolve(),Path(policy.__file__).resolve(),Path(ownership.__file__).resolve(),
             Path(ownership.pmm_reference.__file__).resolve(),Path(ownership.claim_reference.__file__).resolve()]
@@ -652,6 +850,7 @@ def main():
             campaign=Campaign(host,stream);first_text=loaded_text(campaign.libraries,host)
             normal_cases(campaign);errno_cases(campaign);refusal_cases(campaign)
             terminal_cases(campaign);lifetime_cases(campaign)
+            protect_cases(campaign);protect_lifetime_cases(campaign)
             final_text=loaded_text(campaign.libraries,host);assert first_text==final_text
         assert campaign.counts['native_entry_calls']==len(campaign.names)
         assert {-5,-12,-16,-22,-38,-75,-95}<=set(map(int,campaign.results))
@@ -666,7 +865,9 @@ def main():
             transaction_lifetimes=campaign.lifetimes,trace=support.identity(trace),loaded_text=final_text,
             all_source_tool_object_identities_reread=True,all_three_complete_roots_compared=True,
             all_canaries_retained=True,expected_metadata_from_independent_owner_sets=True,
-            errno_preserves_official_metadata_book_state_and_active_table=True,
+            uncommitted_errno_preserves_official_metadata_book_state_and_active_table=True,
+            committed_partial_protect_errno_preserves_owners_counts_and_changes_only_requested_permissions=True,
+            mprotect_physical_page_content_retention_qualified=False,
             initial_six_owners_retained=True,ordinary_providers_native=True,
             actual_privileged_terminals_native=False)
     except BaseException as error:

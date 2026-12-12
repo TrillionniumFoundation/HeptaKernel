@@ -4,14 +4,19 @@
     "claim:readbuf",
     "context:mutbuf"
   ],
-  "capacity_adaptation": {
-    "after": "const() {\"value\":4096}",
-    "all_other_transaction_source_bytes_unchanged": true,
-    "before": "int.cast(n) {\"mode\":\"wrap\"}",
-    "both_metadata_subviews_share_capacity_constant": true,
-    "function": "ac_zero_exact",
-    "instruction": "ac_zero_exact__v9",
-    "prior_source_sha256": "d3f77d7a18c1dc2097fce05aa1f7e6d17c9b873b72d03cd0036828e9c9fc70ec"
+  "committed_partial_protect_error": {
+    "active_table_toggles": true,
+    "all_physical_owners_unchanged": true,
+    "bounded_prefix_only": true,
+    "generation_advances_once": true,
+    "initial_six_frames_retained": true,
+    "linux_result": -12,
+    "metadata4096_unchanged": true,
+    "minimum_published_pages": 1,
+    "original_errno_published": true,
+    "physical_contents_unchanged": true,
+    "publisher_refusal_is_early_refusal_with_result_minus5": true,
+    "syscall_number": 10
   },
   "configuration": {
     "actual_pointer_identity_bound_by_caller_and_terminal": true,
@@ -192,6 +197,15 @@
     "ownership": "compatibility/disk-init-anon-ownership-abi.json",
     "privileged": "compatibility/disk-init-anon-privileged-abi.json"
   },
+  "early_refusal": {
+    "already_zeroed_unpublished_free_frames_may_change": true,
+    "configuration_256_unchanged": true,
+    "current_table_unchanged_under_exclusive_initialized_state": true,
+    "official_owner_4640_unchanged": true,
+    "original_roots_unchanged": true,
+    "private_scratch_and_inactive_table_may_change": true,
+    "publication_128_unchanged": true
+  },
   "effect_mask": 30,
   "effects": [
     "privilege",
@@ -311,12 +325,64 @@
     "records": 8,
     "section": ".hia.vabi"
   },
+  "mprotect": {
+    "all_owned_pages_require_nx": true,
+    "allocation_calls": 0,
+    "allowed_present_write_pairs": [
+      0,
+      1,
+      3
+    ],
+    "free_and_live_counts_unchanged": true,
+    "free_calls": 0,
+    "hardware_ad_history_preserved": true,
+    "nonpresent_ad_is_preserved_history_not_new_hardware_update": true,
+    "number": 10,
+    "official_metadata_capacity_unchanged": true,
+    "operation_by_protection": {
+      "0": 5,
+      "1": 3,
+      "2": 4,
+      "3": 4
+    },
+    "partial_error": -12,
+    "partial_error_is_committed_transaction": true,
+    "partial_error_requires_positive_prefix": true,
+    "physical_contents_unchanged": true,
+    "physical_owners_unchanged": true,
+    "pmm_count_queries": 2,
+    "preservation_comparison_bytes": 4640,
+    "preservation_skipped_relative_range": [
+      4112,
+      4120
+    ],
+    "protection_values": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "same_permissions_still_advance_generation": true,
+    "shadow_count_equals_protected_prefix": true,
+    "supported_empty_request_uses_planner_alignment_then_zero_length_order": true,
+    "unsupported_protection_rejected_before_planner": true,
+    "unused_flags_fd_offset_ignored": true,
+    "zero_calls": 0,
+    "zero_count_has_no_publication": true
+  },
   "original_claim_metadata_offset": 320,
   "original_pool_and_claim_unchanged": true,
   "profile": "hepta.hia.program.vmviews.v1",
   "publication": {
     "active_index_equals_transitions_modulo_two": true,
     "bytes": 128,
+    "committed_errno_syscall_numbers": [
+      10
+    ],
+    "committed_errno_values": [
+      -12
+    ],
+    "committed_transaction_only": true,
     "fields": [
       "magic",
       "version",
@@ -341,22 +407,18 @@
     "initial_generation": 1,
     "initial_last_fields_zero": true,
     "initial_live_pages": 0,
+    "last_kind_values": [
+      9,
+      10,
+      11
+    ],
     "magic_ascii": "HKVMR001",
     "magic_written_last": true,
+    "nonnegative_linux_result_required": false,
     "published_transitions_equals_generation_minus_one": true,
     "reserved_zero": true,
-    "successful_transaction_only": true,
     "version": 1,
     "words": 16
-  },
-  "refusal": {
-    "already_zeroed_unpublished_free_frames_may_change": true,
-    "configuration_256_unchanged": true,
-    "current_table_unchanged_under_exclusive_initialized_state": true,
-    "official_owner_4640_unchanged": true,
-    "original_roots_unchanged": true,
-    "private_scratch_and_inactive_table_may_change": true,
-    "publication_128_unchanged": true
   },
   "request": {
     "bytes": 64,
@@ -435,7 +497,7 @@
     40960
   ],
   "scalar_register_words": 6,
-  "schema": "heptakernel.disk-init-anon-coordinator-abi.v1",
+  "schema": "heptakernel.disk-init-anon-coordinator-abi.v2",
   "scope": {
     "brk": false,
     "exclusive_single_bsp": true,
@@ -446,7 +508,9 @@
     "initial_six_frames_retained": true,
     "kernel_interrupts_disabled": true,
     "mixed_profile_native_gate": false,
-    "mprotect": false,
+    "mprotect": true,
+    "mprotect_executable": false,
+    "mprotect_nonexecutable_only": true,
     "no_nmi_or_other_owned_state_writer": true,
     "physical_access_only_via_exact_privileged_terminals": true,
     "privileged_host_execution": false,
@@ -456,9 +520,156 @@
     "standalone_contract_qualifies_default_runtime": false
   },
   "source": "src/disk_init_anon_coordinator.hepta",
-  "source_sha256": "06f5fe3f46b3d417631e869d0cb145809fbaf985c54d8a93fbd4dbdc584e368d",
+  "source_lineage": {
+    "added_functions": {
+      "ac_protect_preserved": "07f716009b8227f275d73a1066f7558506fe52d1def762a727b24e128daa8c65"
+    },
+    "approved_diff_sha256": "61a8b2c78e2a293661e91628dfb98ec6abd25b701cbe46ecd590c6999fce3681",
+    "baseline_abi_sha256": "81d9b5018f784aeb4dcd7a1f448ced45c18d645a90ec070a696a9aab1513dd3c",
+    "baseline_commit": "2aabe53fd0878abe0168f89abcfe1d18ad98bdfc",
+    "baseline_function_sha256": {
+      "ac_admit": "27e9d911ee288a1b70f75925f1d3b38f02377015ddc111fbb9b1329a961345b8",
+      "ac_allocate": "918b1f693a8807043e502addd8657d3bbe4ee1f56b66bf6b6c13aeb9d42bd3a6",
+      "ac_commit": "1f0b277c3631e8f819dc10f8c7e5ddb9bb3eab3e160fb94b2ca04a6a43e36be3",
+      "ac_config": "ac65b5cfc9bf4aaa184267134da3c9e84b5636263cac88f340741e92d54def7e",
+      "ac_copy": "359b6b5f30092854c1de7c8c2f684f24011944716b958935b955f9c60f737fe7",
+      "ac_count": "3d10fb9ef58544d1dd62cd7162db07ae083dffced79c2dbf7e92874040a65ff8",
+      "ac_disjoint": "609ffc41aa54298b2108ece50482d65ce9a6f04f9cd52c1e94a87a934e01e8aa",
+      "ac_empty": "c1a2011a25d1448736273274ff7015ac05884016f8b27ec9687d87bd61331759",
+      "ac_initial_commit": "a52967d4a9951055363bee036dfca9fcfecf29fdb305fb9fec1ff21438533529",
+      "ac_initial_empty": "ed37dcc69cab8b22858526863f67187008682fc58fd3b80bcd5b594ae9b867de",
+      "ac_initial_stage": "5d4a5902105677eb8513bc40279117d49a09598c68e37591aa306bbbb2f18e9a",
+      "ac_live_official": "3b4378207f2db83c2b388973b313fd00f33e03535f7bd0de98a73ef66aa0800e",
+      "ac_live_stage": "42dee92255dff05116d90997d2be502f3daedb69109383cc855225f8e118875d",
+      "ac_live_table": "9f7431ca3cf74c7fafcd2403e1d40ee2dc2498b067ee87c12de182e2fb8cbfa4",
+      "ac_numeric": "b13fcaba2bf35e408e1866ad4a21a85a48e148013ade46e04ede5be2c0dc0b14",
+      "ac_owner_live": "81e156ccc9d0bfde2ae377e6fc964478ba1560f220e41c81924f2de7bfa55e9c",
+      "ac_owner_stage": "077b91fa6abea3087156b450039b856edac24df6d550e3dcead6d887674b2808",
+      "ac_pmm": "fea3ecaf01fc9488b413afb5f7d13ffcfcc3b534f458074fbb5be17e6136be1c",
+      "ac_pmm_exact": "3c39cbbcb0284cb1559eab6e285812cdf695b5db87f0cf9befac939dd5900ed0",
+      "ac_pmm_request": "6ab9e7b00fd53fc16bc1f8bd8d4d556896f48b75c901f0d6193516229f80464a",
+      "ac_publish": "8423e696c7b2e9917b8f2fd845a3b78ce223f62f56151e1326e160efa330371e",
+      "ac_read": "5837a817286bcbb6cb482c21fbe196883266e2bc63fe6b9d8cb5f6038e80af6c",
+      "ac_release": "5513313634834baeafa47d0862c53ad518820c39af38e1927fd4a40ac4decc1a",
+      "ac_shadow": "c4147344d8279bb222e4d82104a5b7430e7ad2f8da1c7dd0b626409486edc7cc",
+      "ac_state": "9970d1594373723e890425d4fe9ec5213c539249e55709dd608e13efbbc33e8b",
+      "ac_table_matches": "8196f8180273a9f5732d1a2c922bf4dd8e849406d2742acb49497cf034517f3c",
+      "ac_transition": "9af6dc9d1cfac73f9f7aad45a95b056df3c0341c41a1f286abe5bfe5940c0800",
+      "ac_transition_exact": "c68245413b388575bd6c38eb8967ffe3cf3cd5047383fab533133893615f9c08",
+      "ac_work_read": "8edb3bf6cb290b3c2cebc45e84a3d5e72148aca215c178ad0d47bcc6f79292b9",
+      "ac_write": "fde62507b6bf015b33adfcd710d6db46525f48040d814779cc4a740b4f9fdce9",
+      "ac_zero": "04767b3e49ca319274874696d743658de84e559a896cf131ba02734c2dcc8f96",
+      "ac_zero_exact": "cac0bd6c6fc7c6082193a4b71ab580c0cdfbf098b63c78df3b02fc45265b61ce",
+      "native_disk_init_anon_init": "a8735272829052d77f5bb22fdbdcbbc7851fe9b41b8873a4d45679e010af84ad",
+      "native_disk_init_anon_syscall": "5295fcb089be9f3cbb687ac81d25ba0c5675baad5ff667ba3a6f3c8b2e63bea2"
+    },
+    "baseline_source_bytes": 106014,
+    "baseline_source_sha256": "06f5fe3f46b3d417631e869d0cb145809fbaf985c54d8a93fbd4dbdc584e368d",
+    "changed_functions": {
+      "ac_state": {
+        "after": "855229186bcc664c9cbc51ec0ea45d7449a96b5379a10b1c24e1914cb21d86fd",
+        "before": "9970d1594373723e890425d4fe9ec5213c539249e55709dd608e13efbbc33e8b"
+      },
+      "ac_table_matches": {
+        "after": "c45d39cc2ca095e6953efc0cbdbf73cfb0ee8882726d7e04020d8c3f20ea732e",
+        "before": "8196f8180273a9f5732d1a2c922bf4dd8e849406d2742acb49497cf034517f3c"
+      },
+      "ac_transition_exact": {
+        "after": "b79f7dfb055b14baa211344d008152d76ffa768ec6da246f5110d25e08bf7fd9",
+        "before": "c68245413b388575bd6c38eb8967ffe3cf3cd5047383fab533133893615f9c08"
+      },
+      "native_disk_init_anon_syscall": {
+        "after": "a660e89361913ee1a85c6931a592e87bf7c9141ab6a614a85f214dd9f2b1d503",
+        "before": "5295fcb089be9f3cbb687ac81d25ba0c5675baad5ff667ba3a6f3c8b2e63bea2"
+      }
+    },
+    "current_function_order": [
+      "native_disk_init_anon_init",
+      "native_disk_init_anon_syscall",
+      "ac_numeric",
+      "ac_disjoint",
+      "ac_config",
+      "ac_owner_live",
+      "ac_owner_stage",
+      "ac_initial_empty",
+      "ac_initial_stage",
+      "ac_live_stage",
+      "ac_live_official",
+      "ac_state",
+      "ac_live_table",
+      "ac_table_matches",
+      "ac_admit",
+      "ac_transition",
+      "ac_transition_exact",
+      "ac_pmm_request",
+      "ac_pmm",
+      "ac_pmm_exact",
+      "ac_count",
+      "ac_zero",
+      "ac_zero_exact",
+      "ac_allocate",
+      "ac_release",
+      "ac_shadow",
+      "ac_publish",
+      "ac_initial_commit",
+      "ac_commit",
+      "ac_protect_preserved",
+      "ac_read",
+      "ac_write",
+      "ac_work_read",
+      "ac_empty",
+      "ac_copy"
+    ],
+    "full4096_zero_helper_retained_byte_for_byte": true,
+    "historical_capacity_adaptation": {
+      "after": "const() {\"value\":4096}",
+      "all_other_transaction_source_bytes_unchanged": true,
+      "before": "int.cast(n) {\"mode\":\"wrap\"}",
+      "both_metadata_subviews_share_capacity_constant": true,
+      "function": "ac_zero_exact",
+      "instruction": "ac_zero_exact__v9",
+      "prior_source_sha256": "d3f77d7a18c1dc2097fce05aa1f7e6d17c9b873b72d03cd0036828e9c9fc70ec"
+    },
+    "historical_capacity_adaptation_applies_to": "published baseline only",
+    "retained_function_sha256": {
+      "ac_admit": "27e9d911ee288a1b70f75925f1d3b38f02377015ddc111fbb9b1329a961345b8",
+      "ac_allocate": "918b1f693a8807043e502addd8657d3bbe4ee1f56b66bf6b6c13aeb9d42bd3a6",
+      "ac_commit": "1f0b277c3631e8f819dc10f8c7e5ddb9bb3eab3e160fb94b2ca04a6a43e36be3",
+      "ac_config": "ac65b5cfc9bf4aaa184267134da3c9e84b5636263cac88f340741e92d54def7e",
+      "ac_copy": "359b6b5f30092854c1de7c8c2f684f24011944716b958935b955f9c60f737fe7",
+      "ac_count": "3d10fb9ef58544d1dd62cd7162db07ae083dffced79c2dbf7e92874040a65ff8",
+      "ac_disjoint": "609ffc41aa54298b2108ece50482d65ce9a6f04f9cd52c1e94a87a934e01e8aa",
+      "ac_empty": "c1a2011a25d1448736273274ff7015ac05884016f8b27ec9687d87bd61331759",
+      "ac_initial_commit": "a52967d4a9951055363bee036dfca9fcfecf29fdb305fb9fec1ff21438533529",
+      "ac_initial_empty": "ed37dcc69cab8b22858526863f67187008682fc58fd3b80bcd5b594ae9b867de",
+      "ac_initial_stage": "5d4a5902105677eb8513bc40279117d49a09598c68e37591aa306bbbb2f18e9a",
+      "ac_live_official": "3b4378207f2db83c2b388973b313fd00f33e03535f7bd0de98a73ef66aa0800e",
+      "ac_live_stage": "42dee92255dff05116d90997d2be502f3daedb69109383cc855225f8e118875d",
+      "ac_live_table": "9f7431ca3cf74c7fafcd2403e1d40ee2dc2498b067ee87c12de182e2fb8cbfa4",
+      "ac_numeric": "b13fcaba2bf35e408e1866ad4a21a85a48e148013ade46e04ede5be2c0dc0b14",
+      "ac_owner_live": "81e156ccc9d0bfde2ae377e6fc964478ba1560f220e41c81924f2de7bfa55e9c",
+      "ac_owner_stage": "077b91fa6abea3087156b450039b856edac24df6d550e3dcead6d887674b2808",
+      "ac_pmm": "fea3ecaf01fc9488b413afb5f7d13ffcfcc3b534f458074fbb5be17e6136be1c",
+      "ac_pmm_exact": "3c39cbbcb0284cb1559eab6e285812cdf695b5db87f0cf9befac939dd5900ed0",
+      "ac_pmm_request": "6ab9e7b00fd53fc16bc1f8bd8d4d556896f48b75c901f0d6193516229f80464a",
+      "ac_publish": "8423e696c7b2e9917b8f2fd845a3b78ce223f62f56151e1326e160efa330371e",
+      "ac_read": "5837a817286bcbb6cb482c21fbe196883266e2bc63fe6b9d8cb5f6038e80af6c",
+      "ac_release": "5513313634834baeafa47d0862c53ad518820c39af38e1927fd4a40ac4decc1a",
+      "ac_shadow": "c4147344d8279bb222e4d82104a5b7430e7ad2f8da1c7dd0b626409486edc7cc",
+      "ac_transition": "9af6dc9d1cfac73f9f7aad45a95b056df3c0341c41a1f286abe5bfe5940c0800",
+      "ac_work_read": "8edb3bf6cb290b3c2cebc45e84a3d5e72148aca215c178ad0d47bcc6f79292b9",
+      "ac_write": "fde62507b6bf015b33adfcd710d6db46525f48040d814779cc4a740b4f9fdce9",
+      "ac_zero": "04767b3e49ca319274874696d743658de84e559a896cf131ba02734c2dcc8f96",
+      "ac_zero_exact": "cac0bd6c6fc7c6082193a4b71ab580c0cdfbf098b63c78df3b02fc45265b61ce",
+      "native_disk_init_anon_init": "a8735272829052d77f5bb22fdbdcbbc7851fe9b41b8873a4d45679e010af84ad"
+    },
+    "schema": "heptakernel.disk-init-anon-coordinator-source-lineage.v1",
+    "source_header_sha256": "03c5d16b3a387228840ad79035133f993fdc8a16fde2c15397482ceb9f37c3d9"
+  },
+  "source_sha256": "08acd1e2d07f82b5c0512dee834b3d6fa1fee5bdd45f427a6d739de8d14419b2",
   "syscalls": {
     "caller_publishes_frame_rax": true,
+    "empty_supported_protect_returns_zero_without_publication": true,
     "empty_unmap_returns_zero_without_publication": true,
     "errno": {
       "generation_overflow": 75,
@@ -474,8 +685,16 @@
     "mmap_number": 9,
     "mmap_offset": 0,
     "mmap_protection": 3,
+    "mprotect_number": 10,
+    "mprotect_protection_values": [
+      0,
+      1,
+      2,
+      3
+    ],
     "munmap_number": 11,
     "page_bytes": 4096,
+    "partial_mprotect_prefix_retained_on_enomem": true,
     "partial_unmap": true,
     "physical_contiguity_required": false,
     "return_encoding": "full-width Linux result in u64",
@@ -490,15 +709,15 @@
   "transaction": [
     "validate root extents and immutable configuration",
     "authenticate live metadata plus book against pool and original six-frame claim",
-    "validate public state and current RW NX table",
+    "validate public state and current owned NX table with NONE or RO or RW permissions",
     "copy complete metadata and book into private stage",
-    "admit bounded mmap or munmap and count private free pages",
-    "allocate and zero each page or release ledger-owned pages in private metadata",
+    "admit bounded mmap or munmap or protect positive prefix, then count private free pages",
+    "allocate and zero pages or release owners or retain all protect owners",
     "apply private book transition",
-    "authenticate staged metadata plus book and final free count",
+    "authenticate staged ownership, verify exact protect preservation except generation, and final free count",
     "build and verify inactive shadow table",
     "publish fixed parent and reload same CR3 through exact privileged terminal",
-    "copy admitted metadata and book then publish state with no further fallible call"
+    "copy admitted metadata and book then publish state and original result, including committed prefix ENOMEM, without a fallible call"
   ],
   "zero_terminal": {
     "before_and_after_view_capacity": 4096,

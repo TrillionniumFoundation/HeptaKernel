@@ -6,7 +6,9 @@ resources, initializes a bounded physical-page allocator, claims six pages for
 its stack, code and data, reads a disk snapshot through native HIA VirtIO code, loads
 `/bin/init` from ext2, and enters that program at CPL3. A persistent callback
 routes file and fixed-process calls through the native resident VFS bridge
-and bounded anonymous `mmap`/`munmap` calls through a native transaction owner.
+and bounded anonymous `mmap`/`mprotect`/`munmap` calls through a native transaction owner.
+The protection subset is NONE, read-only and read/write, always NX; physical
+ownership and contents are retained during permission changes.
 The native IRQ path services the PIT during user execution and rearms it
 continuously, using an IRQ stack separate from the syscall stack.
 
@@ -216,7 +218,7 @@ retired aliases stay absent and all six frame owners remain intact. See the
 [complete PMM contract](native-disk-init-pmm.md) for root layouts, host evidence
 and the remaining memory-management boundary.
 
-The current [anonymous-memory receipt](../validation/native-disk-init-anon-runtime-20261212.json)
+The preceding r5 [anonymous-memory receipt](../validation/native-disk-init-anon-runtime-20261212.json)
 records 56 boots, 1,514 syscall captures and 1,508 returns across its lifecycle
 and regression campaigns. Four anonymous-lifecycle boots complete 132 calls,
 check 808 whole pages for zero contents and end with exactly the initial six
@@ -226,6 +228,17 @@ ten-boot PMM matrix for this image retains 48 initial allocations across eight
 successful admissions, observes 3,108 CPL3 IRQs and 74 additional idle IRQs,
 and has two expected early memory-admission refusals. General memory ownership
 and reclamation remain outside this bounded anonymous window.
+
+The current [permission-lifecycle receipt](../validation/native-disk-init-mprotect-20261212.json)
+qualifies the 64-object image with bounded `mprotect` and repeats the preceding
+regression set. It records 60 boots, 1,654 syscall captures and 1,648 returns,
+including four protection boots with 84 protection requests. Fourteen of the
+independently modeled protection commits return `ENOMEM` after publishing a
+valid prefix; early refusals preserve official state. All 63 other native
+objects remain byte-identical. The final PMM matrix observes 2,909 CPL3 IRQs
+plus 71 additional idle IRQs. See [the current protection contract](native-disk-init-mprotect.md)
+for complete state/table checks, retained physical contents, arithmetic limits
+and the absence of new permission-fault qualification.
 
 ## Native descriptor construction and activation
 

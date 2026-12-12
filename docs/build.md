@@ -160,8 +160,10 @@ clears the five temporary low/high aliases after successful ELF fills and
 reloads the same CR3 before stack initialization. The six frame owners and
 supervisor identity aliases remain. The separate anonymous-memory owner then
 attaches an empty shadow page table before stack initialization. Its native
-frame route handles bounded `mmap` and `munmap` transactions, including
+frame route handles bounded `mmap`, non-executable `mprotect` and `munmap`, including
 allocation, clearing before publication and release after TLB retirement.
+Protection changes preserve owners and contents; positive-prefix `ENOMEM`
+may follow publication. See [the protection contract](native-disk-init-mprotect.md).
 The original 58 native objects remain unchanged. The VM caller uses the
 separately locked exact privileged-import profile; the build binds its
 complete native text, metadata and imports without claiming a unified
@@ -413,6 +415,7 @@ execution:
 make test-native-disk-init-anon-zero-readers
 make test-native-disk-init-anon-coordinator
 make test-disk-init-anon-runtime
+make test-disk-init-mprotect-runtime
 ```
 
 Supply the compiler variables from the build command when they are outside
@@ -424,6 +427,7 @@ the default `.toolchain` paths. The guest target also needs the qualified
 | `DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT` | `build/disk-init-anon-zero-readers` |
 | `DISK_INIT_ANON_COORDINATOR_TEST_OUTPUT` | `build/disk-init-anon-coordinator-host` |
 | `DISK_INIT_ANON_RUNTIME_TEST_OUTPUT` | `build/disk-init-anon-runtime-guest` |
+| `DISK_INIT_MPROTECT_RUNTIME_TEST_OUTPUT` | `build/disk-init-mprotect-runtime-guest` |
 
 The reader target executes only exact byte/word helper bodies on ordinary
 host-owned arrays. The coordinator host target uses the real ordinary HIA
@@ -431,14 +435,16 @@ providers and explicit arithmetic-only privileged-terminal doubles. The guest
 target uses normal ext2 `/bin/init` inputs and observes their actual syscall
 returns, complete page checks and final public ownership state.
 
-The [current 64-object receipt](../validation/native-disk-init-anon-runtime-20261212.json)
-records four anonymous-lifecycle boots and 52 additional regression boots,
-1,514 syscall captures and 1,508 returns. Eight of those regression boots use
+The [current 64-object receipt](../validation/native-disk-init-mprotect-20261212.json)
+records four protection boots, four anonymous-lifecycle boots and 52 additional
+regression boots, 1,654 syscall captures and 1,648 returns. Eight of those regression boots use
 statically compiled caller variants with the same 64 native objects. The
 Make/cache test revalidates the selected revision without a rebuild and keeps
 both executable images and the report byte-identical. See
-[the complete anonymous-runtime contract](native-disk-init-anon-runtime.md)
-for the fixed 64-page RW/NX scope, source binding, execution results and limits.
+[the current protection contract](native-disk-init-mprotect.md) for the fixed
+64-page NONE/RO/RW NX scope, positive-prefix errors, source binding, execution
+results and limits. The earlier [anonymous-runtime checkpoint](native-disk-init-anon-runtime.md)
+retains its distinct image and historical evidence.
 Whole-Linux acceptance remains **HOLD**.
 
 See [the memory-admission contract](native-disk-boot-memory.md) and

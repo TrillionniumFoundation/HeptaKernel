@@ -108,7 +108,7 @@ def source_binding():
     assert route.count(b'"function":"vf_adapter"') == 1
     assert not any(token in route for token in (b'x86.', b'import ', b'fn f0('))
     abi = json.loads(ABI.read_bytes())
-    assert abi['schema'] == 'heptakernel.disk-init-vm-frame-abi.v1'
+    assert abi['schema'] == 'heptakernel.disk-init-vm-frame-abi.v2'
     assert abi['source'] == str(SOURCE.relative_to(ROOT)) and abi['source_sha256'] == sha(source)
     assert abi['profile'] == contract.PROFILE and abi['export'] == EXPORT
     assert abi['parameters'] == ['mutbuf', 'mutbuf', 'mutbuf'] and abi['result'] == 'u32'
@@ -123,7 +123,9 @@ def source_binding():
     assert abi['route_body_sha256'] == sha(route)
     assert (abi['saved_frame_offset'], abi['adapter_request_offset'], abi['process_state_offset']) == (79136, 79264, 79280)
     assert (abi['vm_admission_request_offset'], abi['frame_result_byte_offset']) == (384, 112)
-    assert abi['vm_numbers'] == [9, 11] and abi['syscall_number_mask'] == 0xffffffff
+    assert abi['vm_numbers'] == [9, 10, 11] and abi['syscall_number_mask'] == 0xffffffff
+    assert abi['mprotect_policy'] == dict(protections=[0, 1, 2, 3], all_nx=True,
+        positive_prefix_enomem_may_commit=True, physical_owners_and_contents_retained=True)
     assert abi['ordinary_provider'] == 'native_vfs_frame_bridge' and abi['ordinary_provider_call_sites'] == 1
     assert (abi['shape_error_status'], abi['process_stopped_status']) == (1, 17)
     assert abi['assembly_frame_adapter_calls'] == 0 and abi['coordinator_internal_same_object']

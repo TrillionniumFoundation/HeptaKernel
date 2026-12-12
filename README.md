@@ -25,8 +25,10 @@ or user completion interrupt. The default also runs
 [continuous native PIT service](docs/native-disk-init-timer.md): IRQ0 enters
 native HIA directly from CPL3, uses a dedicated stack, preserves the complete
 integer frame and rearms the timer without a kernel IRQ quota. A composed HIA
-frame owner now also routes bounded anonymous `mmap` and `munmap` through real
-PMM ownership, page clearing and shadow-table publication. The historical
+frame owner now also routes bounded anonymous `mmap`, `mprotect` and `munmap`
+through real PMM ownership and shadow-table publication. New pages are cleared;
+permission changes retain their physical owners and contents. The supported
+protection subset is NONE, read-only and read/write, always non-executable. The historical
 [56-object PMM receipt](validation/native-disk-init-pmm-20261212.json) records
 ten PC/Q35 boots across 8, 16, 32, 64 and 96 MiB of RAM. Eight boots initialize
 the allocator and execute 616 syscall/return pairs with 2,912 actual CPL3 IRQs;
@@ -168,7 +170,8 @@ native calls and 3,331,983 complete-buffer bytes, including six ordinary
 lifetimes. They do not allocate or zero physical pages, authenticate PMM
 ownership or publish live mappings. That earlier component checkpoint left
 the 58-object default runtime unchanged. The later integrated `mmap`/`munmap`
-qualification is recorded separately below; default `mprotect` remains open.
+qualification is recorded separately below, followed by the current bounded
+non-executable `mprotect` integration.
 
 
 ### Separate anonymous-ownership reconciliation
@@ -200,16 +203,18 @@ Hardware execution is covered by the separate default-runtime campaign below.
 
 ### Native anonymous-memory transaction component
 
-The [native transaction coordinator](docs/native-disk-init-anon-coordinator.md)
-now composes the real PMM allocator, mapping policy, shadow builder and
-ownership guard. Its independent host campaign passes 374 native entry calls,
-including 175 committed transactions, and compares 24,248,326 complete-root
-bytes. Four ownership lifetimes end with only the six initial frame owners.
+The [current native transaction coordinator](docs/native-disk-init-mprotect.md)
+composes the real PMM allocator, mapping policy, shadow builder and
+ownership guard. Its current independent host campaign passes 532 native entry
+calls, including 273 committed transactions, and compares 34,603,014 complete-root
+bytes plus 102,144 canary bytes. Eight committed protection transactions return
+`-ENOMEM` after publishing a valid prefix. Six ownership lifetimes end with
+only the six initial frame owners.
 The host link uses explicitly arithmetic-only publication and zero terminals;
 it performs no physical allocation, clearing, live mapping or guest syscall.
 The default-runtime evidence below is separate from these host calls.
 
-### Default anonymous-memory lifecycle
+### Preceding anonymous-memory lifecycle checkpoint
 
 The [64-object default runtime](docs/native-disk-init-anon-runtime.md) now
 implements anonymous private RW/NX `mmap` and `munmap` in the fixed 64-page
@@ -219,7 +224,7 @@ committing official metadata. Unmap retires mappings and reloads the same CR3
 before released frames become available in the official allocator state.
 The original six user frames remain retained.
 
-The [current execution receipt](validation/native-disk-init-anon-runtime-20261212.json)
+The [preceding r5 execution receipt](validation/native-disk-init-anon-runtime-20261212.json)
 binds ELF32 SHA-256
 `a4d5842e5baaffa0f3c6e95159a9ea36eb078611d9536cc71550d5a3c54d7498`,
 1,898,384 bytes, with kernel end `0x3a5000`. Four normal disk-loaded programs
@@ -230,7 +235,7 @@ model binds 808 allocation/release events and predicts 552 dirty-page reuses;
 these are not individually instrumented allocator-call counts. All four boots
 finish with empty anonymous ownership and exactly the original six PMM owners.
 
-The full current regression set passes 56 boots, 1,514 syscalls and 1,508
+That checkpoint's regression set passes 56 boots, 1,514 syscalls and 1,508
 returns. Six process exits intentionally do not return. Forty-eight boots use
 the canonical image; eight statically compiled caller-refusal variants retain
 the same 64 native objects. The ten-boot PMM/IRQ matrix records 3,108 CPL3 IRQs
@@ -239,10 +244,50 @@ revision and preserves both images and the report byte for byte.
 
 This remains an exclusive single-BSP implementation with IF clear during VM
 transactions. The resident VFS still accepts only its fixed copy window;
-general usercopy, mprotect, brk, file mappings, address-space replacement,
+general usercopy, executable or general mprotect, brk, file mappings, address-space replacement,
 process creation, concurrent unmap and SMP remain open. The page-table and
 metadata observations cover final states; they do not independently trace
 every internal allocation or compare private transaction scratch. Full Linux
+acceptance remains **HOLD**.
+
+### Current default permission changes
+
+The [current mprotect receipt](validation/native-disk-init-mprotect-20261212.json)
+binds the default image to ELF32 SHA-256
+`7b4e68daa40e211c6c485810123499ffbff305a5824ff4d00bcb4c7f52c1d7a5`,
+1,902,480 bytes, with kernel end `0x3a6000`. The image still has 64 native
+objects and nine compiler profiles. All 63 preceding provider objects remain
+byte-identical; the composed HIA frame routes syscall numbers 9, 10 and 11.
+
+`mprotect` accepts protections 0, 1, 2 and 3 within the existing 64-page
+anonymous window. NONE retains an owned nonpresent leaf; read-only and
+read/write remain NX. Protection 2 uses the same x86 permissions as 3.
+The transaction compares complete ownership metadata, retains every physical
+owner, and performs no allocation, release or zero operation. A positive
+owned prefix is published before returning `-ENOMEM` for a following hole or
+window end. An empty prefix or an admission error publishes nothing.
+
+Four actual PC/Q35 boots complete 140 syscall/return pairs, including 84
+protection requests. Independent request-history models bind 56 protection
+commits over 316 selected pages, including 14 committed-prefix errors.
+Actual user records check 426 whole zero pages, 494 full-page pattern writes
+and 680 pattern comparisons. The programs end with no anonymous owners;
+complete final state and both page tables are compared, including exact
+retained A/D history on owned NONE leaves.
+
+The final same-image campaign totals **60 boots, 1,654 syscall captures and
+1,648 returns**. Six process exits intentionally do not return. Fifty-two
+boots use the canonical image; eight caller-refusal variants retain its
+64 native objects. The PMM regression records 2,909 CPL3 IRQs and 71 additional
+idle IRQs. The selected Make build is reused with byte-identical images and
+report, without another build or guest execution.
+
+This qualifies the finite non-executable protection lifecycle. These four
+protection boots do not execute a deliberate permission fault or trace every
+intermediate kernel root. Executable mappings, general VMAs, arbitrary user
+buffers, process replacement and concurrency remain open. The
+[complete contract](docs/native-disk-init-mprotect.md) separates actual records,
+model counts, host evidence and the remaining boundaries. Full Linux
 acceptance remains **HOLD**.
 
 ## Implemented

@@ -1,4 +1,13 @@
-# Native anonymous-memory transaction coordinator
+# Native anonymous-memory transaction coordinator (v1 checkpoint)
+
+This document retains the coordinator v1 qualification at published commit
+`2aabe53fd0878abe0168f89abcfe1d18ad98bdfc`. Its counts, image/source identities
+and unsupported-policy statements describe that checkpoint. The current source
+adds bounded non-executable `mprotect`; see the [current contract](native-disk-init-mprotect.md)
+and [current validation receipt](../validation/native-disk-init-mprotect-20261212.json).
+The context geometry and underlying providers are retained, while the
+coordinator and frame source bindings have explicit version-2 lineage.
+
 
 This checkpoint qualifies ordinary host-buffer transactions in
 `native_disk_init_anon_init` and `native_disk_init_anon_syscall`. The frozen

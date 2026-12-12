@@ -51,6 +51,9 @@ RENAMES = dict(um_invoke='ac_pmm_exact', um_read='ac_read', um_write='ac_write',
     um_work_read='ac_work_read', um_empty='ac_empty', um_copy='ac_copy')
 ZERO_TERMINAL = {'root_bytes': [64, 4096, 4096], 'request_logical_used_offset': 32, 'logical_used_minimum': 105, 'logical_used_capacity': 4096, 'before_and_after_view_capacity': 4096, 'logical_used_is_not_view_extent': True, 'capacity_tails_are_not_logical_metadata': True}
 CAPACITY_ADAPTATION = {'prior_source_sha256': 'd3f77d7a18c1dc2097fce05aa1f7e6d17c9b873b72d03cd0036828e9c9fc70ec', 'function': 'ac_zero_exact', 'instruction': 'ac_zero_exact__v9', 'before': 'int.cast(n) {"mode":"wrap"}', 'after': 'const() {"value":4096}', 'both_metadata_subviews_share_capacity_constant': True, 'all_other_transaction_source_bytes_unchanged': True}
+LINEAGE_SHA256 = '5ad41f8733baa66b5d15c734dfbeff1a6f56f463dcdee62de13cbeb8ead3a476'
+MPROTECT_POLICY = {'all_owned_pages_require_nx': True, 'allocation_calls': 0, 'allowed_present_write_pairs': [0, 1, 3], 'free_and_live_counts_unchanged': True, 'free_calls': 0, 'hardware_ad_history_preserved': True, 'nonpresent_ad_is_preserved_history_not_new_hardware_update': True, 'number': 10, 'official_metadata_capacity_unchanged': True, 'operation_by_protection': {'0': 5, '1': 3, '2': 4, '3': 4}, 'partial_error': -12, 'partial_error_is_committed_transaction': True, 'partial_error_requires_positive_prefix': True, 'physical_contents_unchanged': True, 'physical_owners_unchanged': True, 'pmm_count_queries': 2, 'preservation_comparison_bytes': 4640, 'preservation_skipped_relative_range': [4112, 4120], 'protection_values': [0, 1, 2, 3], 'same_permissions_still_advance_generation': True, 'shadow_count_equals_protected_prefix': True, 'supported_empty_request_uses_planner_alignment_then_zero_length_order': True, 'unsupported_protection_rejected_before_planner': True, 'unused_flags_fd_offset_ignored': True, 'zero_calls': 0, 'zero_count_has_no_publication': True}
+PARTIAL_PROTECT_ERROR = {'active_table_toggles': True, 'all_physical_owners_unchanged': True, 'bounded_prefix_only': True, 'generation_advances_once': True, 'initial_six_frames_retained': True, 'linux_result': -12, 'metadata4096_unchanged': True, 'minimum_published_pages': 1, 'original_errno_published': True, 'physical_contents_unchanged': True, 'publisher_refusal_is_early_refusal_with_result_minus5': True, 'syscall_number': 10}
 identity, sha, write_json = model_support.identity, model_support.sha, model_support.write_json
 
 
@@ -69,20 +72,56 @@ def _function(raw, name):
     return rows[0]
 
 
+def source_lineage(source, lineage):
+    """Bind all current functions to the explicit published predecessor/diff."""
+    assert sha(json.dumps(lineage,sort_keys=True,separators=(',',':')).encode()) == LINEAGE_SHA256
+    assert lineage['schema'] == 'heptakernel.disk-init-anon-coordinator-source-lineage.v1'
+    assert lineage['baseline_commit'] == '2aabe53fd0878abe0168f89abcfe1d18ad98bdfc'
+    assert lineage['baseline_source_sha256'] == '06f5fe3f46b3d417631e869d0cb145809fbaf985c54d8a93fbd4dbdc584e368d'
+    assert lineage['baseline_abi_sha256'] == '81d9b5018f784aeb4dcd7a1f448ced45c18d645a90ec070a696a9aab1513dd3c'
+    assert lineage['historical_capacity_adaptation'] == CAPACITY_ADAPTATION
+    assert lineage['historical_capacity_adaptation_applies_to'] == 'published baseline only'
+    assert lineage['full4096_zero_helper_retained_byte_for_byte']
+    names = [x.decode() for x in re.findall(rb'^fn ([A-Za-z0-9_]+)\(',source,re.M)]
+    assert names == lineage['current_function_order'] and len(names) == len(set(names)) == 35
+    bodies = {name:_function(source,name) for name in names}
+    header = source.split(b'fn ',1)[0]
+    assert header + b''.join(bodies.values()) == source
+    assert sha(header) == lineage['source_header_sha256']
+    baseline = lineage['baseline_function_sha256']
+    changed = lineage['changed_functions']; added = lineage['added_functions']
+    assert set(changed) == {'native_disk_init_anon_syscall','ac_state','ac_table_matches','ac_transition_exact'}
+    assert set(added) == {'ac_protect_preserved'} and len(baseline) == 34
+    assert set(names) == set(baseline) | set(added)
+    retained = {name:digest for name,digest in baseline.items() if name not in changed}
+    assert len(retained) == 30 and retained == lineage['retained_function_sha256']
+    for name,digest in retained.items(): assert sha(bodies[name]) == digest
+    for name,row in changed.items():
+        assert row['before'] == baseline[name] and sha(bodies[name]) == row['after']
+    for name,digest in added.items(): assert sha(bodies[name]) == digest
+    capacity = b'  ac_zero_exact__v9:usize = const() {"value":4096}\n'
+    assert source.count(capacity) == 1 and capacity in bodies['ac_zero_exact']
+    assert sha(bodies['ac_zero_exact']) == baseline['ac_zero_exact']
+    return dict(baseline_commit=lineage['baseline_commit'],baseline_source_sha256=lineage['baseline_source_sha256'],
+        approved_diff_sha256=lineage['approved_diff_sha256'],lineage_sha256=LINEAGE_SHA256,
+        changed_functions=sorted(changed),added_functions=sorted(added),retained_functions=30,
+        complete_function_and_header_coverage=True,all_retained_function_bytes_bound=True,
+        original_capacity_proof_retained_in_published_baseline=True,full4096_zero_helper_retained=True)
+
+
 def binding():
     abi = json.loads(ABI.read_bytes()); source = SOURCE.read_bytes()
-    assert abi['schema'] == 'heptakernel.disk-init-anon-coordinator-abi.v1'
+    assert abi['schema'] == 'heptakernel.disk-init-anon-coordinator-abi.v2'
     assert abi['profile'] == vm_contract.PROFILE
     assert abi['source'] == str(SOURCE.relative_to(ROOT)) and abi['source_sha256'] == sha(source)
     assert abi['exports'] == EXPORTS
     assert abi['arguments'] == ['pool:readbuf','claim:readbuf','context:mutbuf']
     assert abi['root_bytes'] == [12288,12288,40960]
     assert abi['result'] == 'u64' and abi['effect_mask'] == 30 and abi['scalar_register_words'] == 6
-    assert abi['zero_terminal'] == ZERO_TERMINAL and abi['capacity_adaptation'] == CAPACITY_ADAPTATION
-    old_capacity = b'  ac_zero_exact__v9:usize = int.cast(n) {"mode":"wrap"}\n'
-    new_capacity = b'  ac_zero_exact__v9:usize = const() {"value":4096}\n'
-    assert source.count(new_capacity) == 1 and old_capacity not in source
-    assert sha(source.replace(new_capacity, old_capacity, 1)) == CAPACITY_ADAPTATION['prior_source_sha256']
+    assert abi['zero_terminal'] == ZERO_TERMINAL
+    lineage = source_lineage(source,abi['source_lineage'])
+    assert abi['mprotect'] == MPROTECT_POLICY
+    assert abi['committed_partial_protect_error'] == PARTIAL_PROTECT_ERROR
     assert abi['effects'] == ['privilege','read','write','trap']
     assert source.startswith(b'hia-asm.v1 hepta.hia.program.vmviews.v1 selfhost_elf\n'
         b'exports(native_disk_init_anon_init,native_disk_init_anon_syscall)\n')
@@ -115,20 +154,28 @@ def binding():
     assert (state['initial_generation'],state['initial_active_index'],state['initial_live_pages']) == (1,0,0)
     assert all(state[key] for key in ('initial_last_fields_zero','free_pages_equals_claim_free_minus_live',
         'active_index_equals_transitions_modulo_two','published_transitions_equals_generation_minus_one',
-        'reserved_zero','magic_written_last','successful_transaction_only','generation_wrap_refused'))
+        'reserved_zero','magic_written_last','committed_transaction_only','generation_wrap_refused'))
+    assert not state['nonnegative_linux_result_required']
+    assert state['committed_errno_values'] == [-12] and state['committed_errno_syscall_numbers'] == [10]
+    assert state['last_kind_values'] == [9,10,11]
     assert abi['request'] == dict(bytes=64,offset=384,fields=('operation0 normalized_syscall_number '
         'address length protection flags fd offset').split())
     assert abi['syscalls']['virtual_window'] == [0x40200000,0x40240000]
     assert (abi['syscalls']['mmap_number'],abi['syscalls']['munmap_number'],abi['syscalls']['mmap_protection'],
             abi['syscalls']['mmap_flags']) == (9,11,3,34)
+    assert abi['syscalls']['mprotect_number'] == 10 and abi['syscalls']['mprotect_protection_values'] == [0,1,2,3]
+    assert abi['syscalls']['empty_supported_protect_returns_zero_without_publication']
+    assert abi['syscalls']['partial_mprotect_prefix_retained_on_enomem']
     assert abi['syscalls']['errno'] == dict(invalid_shape_or_request=22,internal_ownership_or_primitive_failure=5,
         unsupported_policy=95,unsupported_number=38,generation_overflow=75,insufficient_window_or_frames=12)
     assert abi['init']['errno'] == dict(invalid_roots_or_configuration=22,busy_state_or_book=16,
                                       ownership_or_primitive_failure=5)
     assert abi['original_pool_and_claim_unchanged'] and abi['original_claim_metadata_offset'] == 320
-    assert all(abi['refusal'].values())
+    assert all(abi['early_refusal'].values())
+    assert abi['scope']['mprotect'] and abi['scope']['mprotect_nonexecutable_only']
+    assert not abi['scope']['mprotect_executable']
     assert not any(abi['scope'][key] for key in ('standalone_contract_qualifies_default_runtime',
-        'privileged_host_execution','full_dynamic_vm','mprotect','brk','fork','scheduler','smp',
+        'privileged_host_execution','full_dynamic_vm','brk','fork','scheduler','smp',
         'mixed_profile_native_gate'))
     assert abi['full_linux_acceptance'] == 'HOLD'
     original = (ROOT/'src/disk_init_user_memory_claim.hepta').read_bytes(); retained=[]
@@ -144,6 +191,7 @@ def binding():
         commit = _function(source,name)
         assert b'branch ' not in commit and b'native_disk_init_' not in commit
     return dict(abi=identity(ABI),source=identity(SOURCE),contract=abi,retained_helpers=retained,
+                qualified_source_lineage=lineage,
                 publication_success_continuations_have_only_bounded_local_commits=True)
 
 
@@ -211,7 +259,7 @@ def _kernel_context(original):
 
 def build(output, args, original, *, base_pmm, models=None, ownership=None, privileged=None):
     output=Path(output).resolve(); output.mkdir(parents=True,exist_ok=False)
-    report=dict(schema='heptakernel.disk-init-anon-coordinator-build.v1',status='COMPILING',
+    report=dict(schema='heptakernel.disk-init-anon-coordinator-build.v2',status='COMPILING',
         output=str(output),exports=EXPORTS,runtime_qualified=False,actual_privileged_executions=0,
         unified_mixed_profile_native_gate=False,full_linux_acceptance='HOLD')
     try:
@@ -276,7 +324,7 @@ def build(output, args, original, *, base_pmm, models=None, ownership=None, priv
 
 
 def verify(built, original=None, base_pmm=None):
-    assert built['schema']=='heptakernel.disk-init-anon-coordinator-build.v1'
+    assert built['schema']=='heptakernel.disk-init-anon-coordinator-build.v2'
     assert built['status'] in ('COMPILING','COMPILED') and built['binding']==binding()
     assert built['exports']==EXPORTS and built['new_object_count']==6
     if original is not None: assert _kernel_context(original)==built['kernel_build_context']
