@@ -178,6 +178,18 @@ performs no physical allocation, clearing, mapping or syscall operation;
 default anonymous-memory integration remains open and the qualified 58-object
 runtime is unchanged.
 
+### Exact VM privileged-call compiler profile
+
+The [isolated VM-view profile](docs/native-hia-vm-views.md) now has a
+reproducible native compiler and separate `.hia.vabi` contract. It admits
+only the named page-publication and page-clearing privileged imports,
+preserves ordinary borrowing and transitive effect checks, and keeps all
+earlier toolchain locks unchanged. Qualification covers source refusals,
+capacity boundaries, exact metadata, old-profile byte identity and native
+argument transport with arithmetic-only terminal doubles. The corrected
+terminal sources are statically bound; hardware execution and default
+anonymous syscalls remain separate open integration work.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

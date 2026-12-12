@@ -1,0 +1,670 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(request:u64,request_bytes:u64,before:u64,before_bytes:u64,after:u64,after_bytes:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:u64,request_bytes:u64,before:u64,before_bytes:u64,after:u64,after_bytes:u64)
+  f0__v1:u64 = x86.rflags.read()
+  f0__v2:u64 = const() {"value":512}
+  f0__v3:u64 = bit.and(f0__v1,f0__v2)
+  f0__v4:u64 = const() {"value":0}
+  f0__v5:bool = compare.eq(f0__v3,f0__v4)
+  branch f0__v5 mode(request,request_bytes,before,before_bytes,after,after_bytes) busy()
+block mode(r0:u64,rn0:u64,b0:u64,bn0:u64,a0:u64,an0:u64)
+  f0__v6:bool = call() {"function":"av_mode"}
+  branch f0__v6 geometry(r0,rn0,b0,bn0,a0,an0) invalid()
+block geometry(r1:u64,rn1:u64,b1:u64,bn1:u64,a1:u64,an1:u64)
+  f0__v7:u64 = const() {"value":64}
+  f0__v8:bool = compare.eq(rn1,f0__v7)
+  f0__v9:bool = compare.eq(bn1,an1)
+  f0__v10:u64 = const() {"value":105}
+  f0__v11:bool = compare.ge(bn1,f0__v10)
+  f0__v12:u64 = const() {"value":4096}
+  f0__v13:bool = compare.le(bn1,f0__v12)
+  f0__v14:bool = bool.and(f0__v8,f0__v9)
+  f0__v15:bool = bool.and(f0__v14,f0__v11)
+  f0__v16:bool = bool.and(f0__v15,f0__v13)
+  f0__v17:bool = call(r1,b1,a1,bn1) {"function":"az_geometry"}
+  f0__v18:bool = bool.and(f0__v16,f0__v17)
+  branch f0__v18 packet(r1,b1,a1,bn1) invalid()
+block packet(r2:u64,b2:u64,a2:u64,n2:u64)
+  f0__v19:bool = call(r2,n2) {"function":"az_request"}
+  branch f0__v19 metadata(r2,b2,a2,n2) invalid()
+block metadata(r3:u64,b3:u64,a3:u64,n3:u64)
+  f0__v20:u64 = call(b3,n3) {"function":"az_metadata"}
+  f0__v21:u64 = call(a3,n3) {"function":"az_metadata"}
+  f0__v22:u64 = const() {"value":18446744073709551615}
+  f0__v23:bool = compare.ne(f0__v20,f0__v22)
+  f0__v24:u64 = const() {"value":18446744073709551615}
+  f0__v25:bool = compare.ne(f0__v21,f0__v24)
+  f0__v26:u64 = const() {"value":0}
+  f0__v27:bool = compare.gt(f0__v20,f0__v26)
+  f0__v28:u64 = const() {"value":1}
+  f0__v29:u64 = int.add.wrap(f0__v21,f0__v28)
+  f0__v30:bool = compare.eq(f0__v29,f0__v20)
+  f0__v31:bool = bool.and(f0__v23,f0__v25)
+  f0__v32:bool = bool.and(f0__v31,f0__v27)
+  f0__v33:bool = bool.and(f0__v32,f0__v30)
+  branch f0__v33 transition(r3,b3,a3,n3) bad_state()
+block transition(r4:u64,b4:u64,a4:u64,n4:u64)
+  f0__v34:bool = call(r4,b4,a4,n4) {"function":"az_transition"}
+  branch f0__v34 transport(r4) bad_state()
+block transport(r5:u64)
+  f0__v35:u64 = const() {"value":16}
+  f0__v36:u64 = call(r5,f0__v35) {"function":"av_load64"}
+  f0__v37:bool = call(f0__v36) {"function":"az_identity"}
+  f0__v38:u64 = const() {"value":0}
+  branch f0__v37 zero(f0__v36,f0__v38) stale()
+block zero(page:u64,offset:u64)
+  f0__v39:u64 = const() {"value":4096}
+  f0__v40:bool = compare.lt(offset,f0__v39)
+  branch f0__v40 write(page,offset) done()
+block write(wp:u64,wi:u64)
+  f0__v41:u64 = int.add.wrap(wp,wi)
+  f0__v42:u32 = const() {"value":0}
+  _ = x86.mmio.write32(f0__v41,f0__v42)
+  f0__v43:u64 = const() {"value":4}
+  f0__v44:u64 = int.add.wrap(wi,f0__v43)
+  jump zero(wp,f0__v44)
+block done()
+  f0__v45:u64 = const() {"value":0}
+  ret(f0__v45)
+block invalid()
+  f0__v46:u64 = const() {"value":6}
+  ret(f0__v46)
+block stale()
+  f0__v47:u64 = const() {"value":9}
+  ret(f0__v47)
+block bad_state()
+  f0__v48:u64 = const() {"value":10}
+  ret(f0__v48)
+block busy()
+  f0__v49:u64 = const() {"value":16}
+  ret(f0__v49)
+end
+fn az_geometry(request:u64,before:u64,after:u64,size:u64) -> (bool) effects() entry(start)
+block start(request:u64,before:u64,after:u64,size:u64)
+  az_geometry__v1:u64 = const() {"value":64}
+  az_geometry__v2:u64 = const() {"value":7}
+  az_geometry__v3:bool = call(request,az_geometry__v1,az_geometry__v2) {"function":"av_numeric"}
+  az_geometry__v4:u64 = const() {"value":7}
+  az_geometry__v5:bool = call(before,size,az_geometry__v4) {"function":"av_numeric"}
+  az_geometry__v6:u64 = const() {"value":7}
+  az_geometry__v7:bool = call(after,size,az_geometry__v6) {"function":"av_numeric"}
+  az_geometry__v8:u64 = const() {"value":64}
+  az_geometry__v9:bool = call(request,az_geometry__v8,before,size) {"function":"av_disjoint"}
+  az_geometry__v10:u64 = const() {"value":64}
+  az_geometry__v11:bool = call(request,az_geometry__v10,after,size) {"function":"av_disjoint"}
+  az_geometry__v12:bool = call(before,size,after,size) {"function":"av_disjoint"}
+  az_geometry__v13:bool = bool.and(az_geometry__v3,az_geometry__v5)
+  az_geometry__v14:bool = bool.and(az_geometry__v13,az_geometry__v7)
+  az_geometry__v15:bool = bool.and(az_geometry__v14,az_geometry__v9)
+  az_geometry__v16:bool = bool.and(az_geometry__v15,az_geometry__v11)
+  az_geometry__v17:bool = bool.and(az_geometry__v16,az_geometry__v12)
+  ret(az_geometry__v17)
+end
+fn az_request(request:u64,size:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,size:u64)
+  az_request__v1:u64 = const() {"value":16}
+  az_request__v2:u64 = call(request,az_request__v1) {"function":"av_load64"}
+  az_request__v3:u64 = const() {"value":0}
+  az_request__v4:u64 = call(request,az_request__v3) {"function":"av_load64"}
+  az_request__v5:u64 = const() {"value":3544386071143271240}
+  az_request__v6:bool = compare.eq(az_request__v4,az_request__v5)
+  az_request__v7:u64 = const() {"value":8}
+  az_request__v8:u64 = call(request,az_request__v7) {"function":"av_load64"}
+  az_request__v9:u64 = const() {"value":1}
+  az_request__v10:bool = compare.eq(az_request__v8,az_request__v9)
+  az_request__v11:u64 = const() {"value":24}
+  az_request__v12:u64 = call(request,az_request__v11) {"function":"av_load64"}
+  az_request__v13:u64 = const() {"value":32}
+  az_request__v14:bool = compare.lt(az_request__v12,az_request__v13)
+  az_request__v15:u64 = const() {"value":32}
+  az_request__v16:u64 = call(request,az_request__v15) {"function":"av_load64"}
+  az_request__v17:bool = compare.eq(az_request__v16,size)
+  az_request__v18:u64 = const() {"value":40}
+  az_request__v19:u64 = call(request,az_request__v18) {"function":"av_load64"}
+  az_request__v20:u64 = const() {"value":12587008}
+  az_request__v21:bool = compare.eq(az_request__v19,az_request__v20)
+  az_request__v22:u64 = const() {"value":48}
+  az_request__v23:u64 = call(request,az_request__v22) {"function":"av_load64"}
+  az_request__v24:u64 = const() {"value":67108864}
+  az_request__v25:bool = compare.eq(az_request__v23,az_request__v24)
+  az_request__v26:u64 = const() {"value":56}
+  az_request__v27:u64 = call(request,az_request__v26) {"function":"av_load64"}
+  az_request__v28:u64 = const() {"value":0}
+  az_request__v29:bool = compare.eq(az_request__v27,az_request__v28)
+  az_request__v30:u64 = const() {"value":12587008}
+  az_request__v31:bool = compare.ge(az_request__v2,az_request__v30)
+  az_request__v32:u64 = const() {"value":67108864}
+  az_request__v33:bool = compare.lt(az_request__v2,az_request__v32)
+  az_request__v34:u64 = const() {"value":4095}
+  az_request__v35:u64 = bit.and(az_request__v2,az_request__v34)
+  az_request__v36:u64 = const() {"value":0}
+  az_request__v37:bool = compare.eq(az_request__v35,az_request__v36)
+  az_request__v38:bool = bool.and(az_request__v6,az_request__v10)
+  az_request__v39:bool = bool.and(az_request__v38,az_request__v14)
+  az_request__v40:bool = bool.and(az_request__v39,az_request__v17)
+  az_request__v41:bool = bool.and(az_request__v40,az_request__v21)
+  az_request__v42:bool = bool.and(az_request__v41,az_request__v25)
+  az_request__v43:bool = bool.and(az_request__v42,az_request__v29)
+  az_request__v44:bool = bool.and(az_request__v43,az_request__v31)
+  az_request__v45:bool = bool.and(az_request__v44,az_request__v33)
+  az_request__v46:bool = bool.and(az_request__v45,az_request__v37)
+  ret(az_request__v46)
+end
+fn az_offset(state:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(state:u64,index:u64)
+  az_offset__v1:u64 = const() {"value":8}
+  az_offset__v2:u64 = int.mul.wrap(index,az_offset__v1)
+  az_offset__v3:u64 = const() {"value":24}
+  az_offset__v4:u64 = int.add.wrap(az_offset__v2,az_offset__v3)
+  az_offset__v5:u64 = call(state,az_offset__v4) {"function":"av_load64"}
+  ret(az_offset__v5)
+end
+fn az_used(state:u64,bitmap:u64,index:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(state:u64,bitmap:u64,index:u64)
+  az_used__v1:u64 = const() {"value":3}
+  az_used__v2:u64 = int.shr.checked(index,az_used__v1)
+  az_used__v3:u64 = int.add.wrap(bitmap,az_used__v2)
+  az_used__v4:u64 = call(state,az_used__v3) {"function":"av_byte"}
+  az_used__v5:u64 = const() {"value":7}
+  az_used__v6:u64 = bit.and(index,az_used__v5)
+  az_used__v7:u64 = const() {"value":1}
+  az_used__v8:u64 = int.shl.checked(az_used__v7,az_used__v6)
+  az_used__v9:u64 = bit.and(az_used__v4,az_used__v8)
+  az_used__v10:u64 = const() {"value":0}
+  az_used__v11:bool = compare.ne(az_used__v9,az_used__v10)
+  ret(az_used__v11)
+end
+fn az_bitmap(state:u64,bitmap:u64,pages:u64,reserved:u64,expected:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(state:u64,bitmap:u64,pages:u64,reserved:u64,expected:u64)
+  az_bitmap__v1:u64 = const() {"value":7}
+  az_bitmap__v2:u64 = int.add.wrap(pages,az_bitmap__v1)
+  az_bitmap__v3:u64 = const() {"value":18446744073709551608}
+  az_bitmap__v4:u64 = bit.and(az_bitmap__v2,az_bitmap__v3)
+  az_bitmap__v5:u64 = const() {"value":0}
+  az_bitmap__v6:u64 = const() {"value":0}
+  jump loop(state,bitmap,pages,reserved,expected,az_bitmap__v4,az_bitmap__v5,az_bitmap__v6)
+block loop(ls:u64,lb:u64,lp:u64,lr:u64,le:u64,ln:u64,li:u64,lf:u64)
+  az_bitmap__v7:bool = compare.lt(li,ln)
+  branch az_bitmap__v7 inspect(ls,lb,lp,lr,le,ln,li,lf) finish(le,lf)
+block inspect(s:u64,b:u64,p:u64,r:u64,e:u64,n:u64,i:u64,free:u64)
+  az_bitmap__v8:bool = call(s,b,i) {"function":"az_used"}
+  az_bitmap__v9:bool = bool.not(az_bitmap__v8)
+  az_bitmap__v10:bool = compare.lt(i,r)
+  az_bitmap__v11:bool = compare.lt(i,p)
+  az_bitmap__v12:bool = bool.not(az_bitmap__v11)
+  az_bitmap__v13:bool = bool.and(az_bitmap__v10,az_bitmap__v9)
+  az_bitmap__v14:bool = bool.and(az_bitmap__v12,az_bitmap__v8)
+  az_bitmap__v15:bool = bool.or(az_bitmap__v13,az_bitmap__v14)
+  az_bitmap__v16:bool = bool.and(az_bitmap__v9,az_bitmap__v11)
+  az_bitmap__v17:u64 = const() {"value":1}
+  az_bitmap__v18:u64 = const() {"value":0}
+  az_bitmap__v19:u64 = select(az_bitmap__v16,az_bitmap__v17,az_bitmap__v18)
+  az_bitmap__v20:u64 = int.add.wrap(free,az_bitmap__v19)
+  az_bitmap__v21:u64 = const() {"value":1}
+  az_bitmap__v22:u64 = int.add.wrap(i,az_bitmap__v21)
+  branch az_bitmap__v15 no() loop(s,b,p,r,e,n,az_bitmap__v22,az_bitmap__v20)
+block finish(wanted:u64,actual:u64)
+  az_bitmap__v23:bool = compare.eq(wanted,actual)
+  ret(az_bitmap__v23)
+block no()
+  az_bitmap__v24:bool = const() {"value":false}
+  ret(az_bitmap__v24)
+end
+fn az_arena(state:u64,size:u64,lo:u64,hi:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(state:u64,size:u64,lo:u64,hi:u64)
+  az_arena__v1:u64 = int.sub.wrap(hi,lo)
+  az_arena__v2:bool = compare.le(lo,hi)
+  az_arena__v3:bool = compare.le(hi,size)
+  az_arena__v4:u64 = const() {"value":64}
+  az_arena__v5:bool = compare.ge(az_arena__v1,az_arena__v4)
+  az_arena__v6:bool = bool.and(az_arena__v2,az_arena__v3)
+  az_arena__v7:bool = bool.and(az_arena__v6,az_arena__v5)
+  branch az_arena__v7 header(state,lo,az_arena__v1) no()
+block header(s:u64,o:u64,bytes:u64)
+  az_arena__v8:u64 = call(s,o) {"function":"av_load64"}
+  az_arena__v9:u64 = const() {"value":8}
+  az_arena__v10:u64 = int.add.wrap(o,az_arena__v9)
+  az_arena__v11:u64 = call(s,az_arena__v10) {"function":"av_load64"}
+  az_arena__v12:u64 = const() {"value":16}
+  az_arena__v13:u64 = int.add.wrap(o,az_arena__v12)
+  az_arena__v14:u64 = call(s,az_arena__v13) {"function":"av_load64"}
+  az_arena__v15:u64 = const() {"value":24}
+  az_arena__v16:u64 = int.add.wrap(o,az_arena__v15)
+  az_arena__v17:u64 = call(s,az_arena__v16) {"function":"av_load64"}
+  az_arena__v18:u64 = const() {"value":32}
+  az_arena__v19:u64 = int.add.wrap(o,az_arena__v18)
+  az_arena__v20:u64 = call(s,az_arena__v19) {"function":"av_load64"}
+  az_arena__v21:u64 = const() {"value":40}
+  az_arena__v22:u64 = int.add.wrap(o,az_arena__v21)
+  az_arena__v23:u64 = call(s,az_arena__v22) {"function":"av_load64"}
+  az_arena__v24:u64 = const() {"value":0}
+  az_arena__v25:bool = compare.eq(az_arena__v23,az_arena__v24)
+  az_arena__v26:u64 = const() {"value":48}
+  az_arena__v27:u64 = int.add.wrap(o,az_arena__v26)
+  az_arena__v28:u64 = call(s,az_arena__v27) {"function":"av_load64"}
+  az_arena__v29:u64 = const() {"value":0}
+  az_arena__v30:bool = compare.eq(az_arena__v28,az_arena__v29)
+  az_arena__v31:u64 = const() {"value":56}
+  az_arena__v32:u64 = int.add.wrap(o,az_arena__v31)
+  az_arena__v33:u64 = call(s,az_arena__v32) {"function":"av_load64"}
+  az_arena__v34:u64 = const() {"value":0}
+  az_arena__v35:bool = compare.eq(az_arena__v33,az_arena__v34)
+  az_arena__v36:u64 = const() {"value":7}
+  az_arena__v37:u64 = int.add.wrap(az_arena__v11,az_arena__v36)
+  az_arena__v38:u64 = const() {"value":3}
+  az_arena__v39:u64 = int.shr.checked(az_arena__v37,az_arena__v38)
+  az_arena__v40:u64 = const() {"value":64}
+  az_arena__v41:u64 = int.add.wrap(az_arena__v39,az_arena__v40)
+  az_arena__v42:u64 = const() {"value":4096}
+  az_arena__v43:u64 = int.mul.wrap(az_arena__v11,az_arena__v42)
+  az_arena__v44:u64 = const() {"value":67108864}
+  az_arena__v45:u64 = int.sub.wrap(az_arena__v44,az_arena__v14)
+  az_arena__v46:u64 = const() {"value":3552580688320940353}
+  az_arena__v47:bool = compare.eq(az_arena__v8,az_arena__v46)
+  az_arena__v48:u64 = const() {"value":0}
+  az_arena__v49:bool = compare.gt(az_arena__v11,az_arena__v48)
+  az_arena__v50:u64 = const() {"value":65536}
+  az_arena__v51:bool = compare.le(az_arena__v11,az_arena__v50)
+  az_arena__v52:bool = compare.le(az_arena__v17,az_arena__v11)
+  az_arena__v53:u64 = int.sub.wrap(az_arena__v11,az_arena__v17)
+  az_arena__v54:bool = compare.le(az_arena__v20,az_arena__v53)
+  az_arena__v55:u64 = const() {"value":4095}
+  az_arena__v56:u64 = bit.and(az_arena__v14,az_arena__v55)
+  az_arena__v57:u64 = const() {"value":0}
+  az_arena__v58:bool = compare.eq(az_arena__v56,az_arena__v57)
+  az_arena__v59:u64 = const() {"value":12587008}
+  az_arena__v60:bool = compare.ge(az_arena__v14,az_arena__v59)
+  az_arena__v61:u64 = const() {"value":67108864}
+  az_arena__v62:bool = compare.lt(az_arena__v14,az_arena__v61)
+  az_arena__v63:bool = compare.le(az_arena__v43,az_arena__v45)
+  az_arena__v64:bool = compare.eq(bytes,az_arena__v41)
+  az_arena__v65:bool = bool.and(az_arena__v47,az_arena__v49)
+  az_arena__v66:bool = bool.and(az_arena__v65,az_arena__v51)
+  az_arena__v67:bool = bool.and(az_arena__v66,az_arena__v52)
+  az_arena__v68:bool = bool.and(az_arena__v67,az_arena__v54)
+  az_arena__v69:bool = bool.and(az_arena__v68,az_arena__v58)
+  az_arena__v70:bool = bool.and(az_arena__v69,az_arena__v60)
+  az_arena__v71:bool = bool.and(az_arena__v70,az_arena__v62)
+  az_arena__v72:bool = bool.and(az_arena__v71,az_arena__v63)
+  az_arena__v73:bool = bool.and(az_arena__v72,az_arena__v64)
+  az_arena__v74:bool = bool.and(az_arena__v73,az_arena__v25)
+  az_arena__v75:bool = bool.and(az_arena__v74,az_arena__v30)
+  az_arena__v76:bool = bool.and(az_arena__v75,az_arena__v35)
+  az_arena__v77:u64 = const() {"value":64}
+  az_arena__v78:u64 = int.add.wrap(o,az_arena__v77)
+  branch az_arena__v76 bitmap(s,az_arena__v78,az_arena__v11,az_arena__v17,az_arena__v20) no()
+block bitmap(bs:u64,bb:u64,bp:u64,br:u64,bf:u64)
+  az_arena__v79:bool = call(bs,bb,bp,br,bf) {"function":"az_bitmap"}
+  ret(az_arena__v79)
+block no()
+  az_arena__v80:bool = const() {"value":false}
+  ret(az_arena__v80)
+end
+fn az_disjoint_prior(state:u64,offset:u64,index:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(state:u64,offset:u64,index:u64)
+  az_disjoint_prior__v1:u64 = const() {"value":16}
+  az_disjoint_prior__v2:u64 = int.add.wrap(offset,az_disjoint_prior__v1)
+  az_disjoint_prior__v3:u64 = call(state,az_disjoint_prior__v2) {"function":"av_load64"}
+  az_disjoint_prior__v4:u64 = const() {"value":8}
+  az_disjoint_prior__v5:u64 = int.add.wrap(offset,az_disjoint_prior__v4)
+  az_disjoint_prior__v6:u64 = call(state,az_disjoint_prior__v5) {"function":"av_load64"}
+  az_disjoint_prior__v7:u64 = const() {"value":4096}
+  az_disjoint_prior__v8:u64 = int.mul.wrap(az_disjoint_prior__v6,az_disjoint_prior__v7)
+  az_disjoint_prior__v9:u64 = int.add.wrap(az_disjoint_prior__v3,az_disjoint_prior__v8)
+  az_disjoint_prior__v10:u64 = const() {"value":0}
+  jump loop(state,index,az_disjoint_prior__v3,az_disjoint_prior__v9,az_disjoint_prior__v10)
+block loop(ls:u64,ln:u64,lo:u64,hi:u64,li:u64)
+  az_disjoint_prior__v11:bool = compare.lt(li,ln)
+  branch az_disjoint_prior__v11 inspect(ls,ln,lo,hi,li) yes()
+block inspect(s:u64,n:u64,a:u64,b:u64,i:u64)
+  az_disjoint_prior__v12:u64 = call(s,i) {"function":"az_offset"}
+  az_disjoint_prior__v13:u64 = const() {"value":16}
+  az_disjoint_prior__v14:u64 = int.add.wrap(az_disjoint_prior__v12,az_disjoint_prior__v13)
+  az_disjoint_prior__v15:u64 = call(s,az_disjoint_prior__v14) {"function":"av_load64"}
+  az_disjoint_prior__v16:u64 = const() {"value":8}
+  az_disjoint_prior__v17:u64 = int.add.wrap(az_disjoint_prior__v12,az_disjoint_prior__v16)
+  az_disjoint_prior__v18:u64 = call(s,az_disjoint_prior__v17) {"function":"av_load64"}
+  az_disjoint_prior__v19:u64 = const() {"value":4096}
+  az_disjoint_prior__v20:u64 = int.mul.wrap(az_disjoint_prior__v18,az_disjoint_prior__v19)
+  az_disjoint_prior__v21:u64 = int.add.wrap(az_disjoint_prior__v15,az_disjoint_prior__v20)
+  az_disjoint_prior__v22:bool = compare.le(b,az_disjoint_prior__v15)
+  az_disjoint_prior__v23:bool = compare.le(az_disjoint_prior__v21,a)
+  az_disjoint_prior__v24:bool = bool.or(az_disjoint_prior__v22,az_disjoint_prior__v23)
+  az_disjoint_prior__v25:u64 = const() {"value":1}
+  az_disjoint_prior__v26:u64 = int.add.wrap(i,az_disjoint_prior__v25)
+  branch az_disjoint_prior__v24 loop(s,n,a,b,az_disjoint_prior__v26) no()
+block yes()
+  az_disjoint_prior__v27:bool = const() {"value":true}
+  ret(az_disjoint_prior__v27)
+block no()
+  az_disjoint_prior__v28:bool = const() {"value":false}
+  ret(az_disjoint_prior__v28)
+end
+fn az_metadata(state:u64,size:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(state:u64,size:u64)
+  az_metadata__v1:u64 = const() {"value":105}
+  az_metadata__v2:bool = compare.ge(size,az_metadata__v1)
+  az_metadata__v3:u64 = const() {"value":4096}
+  az_metadata__v4:bool = compare.le(size,az_metadata__v3)
+  az_metadata__v5:bool = bool.and(az_metadata__v2,az_metadata__v4)
+  branch az_metadata__v5 header(state,size) bad()
+block header(s:u64,bytes:u64)
+  az_metadata__v6:u64 = const() {"value":16}
+  az_metadata__v7:u64 = call(s,az_metadata__v6) {"function":"av_load64"}
+  az_metadata__v8:u64 = const() {"value":0}
+  az_metadata__v9:u64 = call(s,az_metadata__v8) {"function":"av_load64"}
+  az_metadata__v10:u64 = const() {"value":3544385890552728392}
+  az_metadata__v11:bool = compare.eq(az_metadata__v9,az_metadata__v10)
+  az_metadata__v12:u64 = const() {"value":8}
+  az_metadata__v13:u64 = call(s,az_metadata__v12) {"function":"av_load64"}
+  az_metadata__v14:u64 = const() {"value":1}
+  az_metadata__v15:bool = compare.eq(az_metadata__v13,az_metadata__v14)
+  az_metadata__v16:u64 = const() {"value":1}
+  az_metadata__v17:bool = compare.ge(az_metadata__v7,az_metadata__v16)
+  az_metadata__v18:u64 = const() {"value":32}
+  az_metadata__v19:bool = compare.le(az_metadata__v7,az_metadata__v18)
+  az_metadata__v20:bool = bool.and(az_metadata__v11,az_metadata__v15)
+  az_metadata__v21:bool = bool.and(az_metadata__v20,az_metadata__v17)
+  az_metadata__v22:bool = bool.and(az_metadata__v21,az_metadata__v19)
+  branch az_metadata__v22 extent(s,bytes,az_metadata__v7) bad()
+block extent(es:u64,en:u64,ec:u64)
+  az_metadata__v23:u64 = const() {"value":8}
+  az_metadata__v24:u64 = int.mul.wrap(ec,az_metadata__v23)
+  az_metadata__v25:u64 = const() {"value":32}
+  az_metadata__v26:u64 = int.add.wrap(az_metadata__v24,az_metadata__v25)
+  az_metadata__v27:bool = compare.le(az_metadata__v26,en)
+  branch az_metadata__v27 edges(es,en,ec,az_metadata__v26) bad()
+block edges(ds:u64,dn:u64,dc:u64,de:u64)
+  az_metadata__v28:u64 = const() {"value":0}
+  az_metadata__v29:u64 = call(ds,az_metadata__v28) {"function":"az_offset"}
+  az_metadata__v30:u64 = call(ds,dc) {"function":"az_offset"}
+  az_metadata__v31:bool = compare.eq(az_metadata__v29,de)
+  az_metadata__v32:bool = compare.eq(az_metadata__v30,dn)
+  az_metadata__v33:bool = bool.and(az_metadata__v31,az_metadata__v32)
+  az_metadata__v34:u64 = const() {"value":0}
+  az_metadata__v35:u64 = const() {"value":0}
+  branch az_metadata__v33 loop(ds,dn,dc,az_metadata__v34,az_metadata__v35) bad()
+block loop(ls:u64,ln:u64,lc:u64,li:u64,lf:u64)
+  az_metadata__v36:bool = compare.lt(li,lc)
+  branch az_metadata__v36 inspect(ls,ln,lc,li,lf) done(lf)
+block inspect(is:u64,inn:u64,ic:u64,ii:u64,iff:u64)
+  az_metadata__v37:u64 = call(is,ii) {"function":"az_offset"}
+  az_metadata__v38:u64 = const() {"value":1}
+  az_metadata__v39:u64 = int.add.wrap(ii,az_metadata__v38)
+  az_metadata__v40:u64 = call(is,az_metadata__v39) {"function":"az_offset"}
+  az_metadata__v41:bool = call(is,inn,az_metadata__v37,az_metadata__v40) {"function":"az_arena"}
+  branch az_metadata__v41 disjoint(is,inn,ic,ii,iff,az_metadata__v37) bad()
+block disjoint(ps:u64,pn:u64,pc:u64,pi:u64,pf:u64,po:u64)
+  az_metadata__v42:bool = call(ps,po,pi) {"function":"az_disjoint_prior"}
+  branch az_metadata__v42 accumulate(ps,pn,pc,pi,pf,po) bad()
+block accumulate(as:u64,an:u64,ac:u64,ai:u64,af:u64,ao:u64)
+  az_metadata__v43:u64 = const() {"value":32}
+  az_metadata__v44:u64 = int.add.wrap(ao,az_metadata__v43)
+  az_metadata__v45:u64 = call(as,az_metadata__v44) {"function":"av_load64"}
+  az_metadata__v46:u64 = int.add.wrap(af,az_metadata__v45)
+  az_metadata__v47:u64 = const() {"value":1}
+  az_metadata__v48:u64 = int.add.wrap(ai,az_metadata__v47)
+  jump loop(as,an,ac,az_metadata__v48,az_metadata__v46)
+block done(total:u64)
+  ret(total)
+block bad()
+  az_metadata__v49:u64 = const() {"value":18446744073709551615}
+  ret(az_metadata__v49)
+end
+fn az_transition(request:u64,before:u64,after:u64,size:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,before:u64,after:u64,size:u64)
+  az_transition__v1:u64 = const() {"value":24}
+  az_transition__v2:u64 = call(request,az_transition__v1) {"function":"av_load64"}
+  az_transition__v3:u64 = const() {"value":16}
+  az_transition__v4:u64 = call(before,az_transition__v3) {"function":"av_load64"}
+  az_transition__v5:bool = compare.lt(az_transition__v2,az_transition__v4)
+  branch az_transition__v5 arena(request,before,after,size,az_transition__v2) no()
+block arena(r:u64,b:u64,a:u64,n:u64,i:u64)
+  az_transition__v6:u64 = call(b,i) {"function":"az_offset"}
+  az_transition__v7:u64 = const() {"value":16}
+  az_transition__v8:u64 = int.add.wrap(az_transition__v6,az_transition__v7)
+  az_transition__v9:u64 = call(b,az_transition__v8) {"function":"av_load64"}
+  az_transition__v10:u64 = const() {"value":8}
+  az_transition__v11:u64 = int.add.wrap(az_transition__v6,az_transition__v10)
+  az_transition__v12:u64 = call(b,az_transition__v11) {"function":"av_load64"}
+  az_transition__v13:u64 = const() {"value":4096}
+  az_transition__v14:u64 = int.mul.wrap(az_transition__v12,az_transition__v13)
+  az_transition__v15:u64 = int.add.wrap(az_transition__v9,az_transition__v14)
+  az_transition__v16:u64 = const() {"value":16}
+  az_transition__v17:u64 = call(r,az_transition__v16) {"function":"av_load64"}
+  az_transition__v18:bool = compare.ge(az_transition__v17,az_transition__v9)
+  az_transition__v19:bool = compare.lt(az_transition__v17,az_transition__v15)
+  az_transition__v20:bool = bool.and(az_transition__v18,az_transition__v19)
+  branch az_transition__v20 bit(b,a,n,az_transition__v6,az_transition__v9,az_transition__v17) no()
+block bit(bb:u64,ba:u64,bn:u64,bo:u64,base0:u64,pa0:u64)
+  az_transition__v21:u64 = int.sub.wrap(pa0,base0)
+  az_transition__v22:u64 = const() {"value":12}
+  az_transition__v23:u64 = int.shr.checked(az_transition__v21,az_transition__v22)
+  az_transition__v24:u64 = const() {"value":3}
+  az_transition__v25:u64 = int.shr.checked(az_transition__v23,az_transition__v24)
+  az_transition__v26:u64 = int.add.wrap(bo,az_transition__v25)
+  az_transition__v27:u64 = const() {"value":64}
+  az_transition__v28:u64 = int.add.wrap(az_transition__v26,az_transition__v27)
+  az_transition__v29:u64 = const() {"value":7}
+  az_transition__v30:u64 = bit.and(az_transition__v23,az_transition__v29)
+  az_transition__v31:u64 = const() {"value":1}
+  az_transition__v32:u64 = int.shl.checked(az_transition__v31,az_transition__v30)
+  az_transition__v33:u64 = call(bb,az_transition__v28) {"function":"av_byte"}
+  az_transition__v34:u64 = call(ba,az_transition__v28) {"function":"av_byte"}
+  az_transition__v35:u64 = const() {"value":32}
+  az_transition__v36:u64 = int.add.wrap(bo,az_transition__v35)
+  az_transition__v37:u64 = call(bb,az_transition__v36) {"function":"av_load64"}
+  az_transition__v38:u64 = call(ba,az_transition__v36) {"function":"av_load64"}
+  az_transition__v39:u64 = bit.and(az_transition__v33,az_transition__v32)
+  az_transition__v40:u64 = const() {"value":0}
+  az_transition__v41:bool = compare.eq(az_transition__v39,az_transition__v40)
+  az_transition__v42:u64 = bit.or(az_transition__v33,az_transition__v32)
+  az_transition__v43:bool = compare.eq(az_transition__v34,az_transition__v42)
+  az_transition__v44:u64 = const() {"value":0}
+  az_transition__v45:bool = compare.gt(az_transition__v37,az_transition__v44)
+  az_transition__v46:u64 = const() {"value":1}
+  az_transition__v47:u64 = int.add.wrap(az_transition__v38,az_transition__v46)
+  az_transition__v48:bool = compare.eq(az_transition__v47,az_transition__v37)
+  az_transition__v49:bool = bool.and(az_transition__v41,az_transition__v43)
+  az_transition__v50:bool = bool.and(az_transition__v49,az_transition__v45)
+  az_transition__v51:bool = bool.and(az_transition__v50,az_transition__v48)
+  az_transition__v52:u64 = const() {"value":0}
+  branch az_transition__v51 compare(bb,ba,bn,az_transition__v28,az_transition__v36,az_transition__v32,az_transition__v38,az_transition__v52) no()
+block compare(cb:u64,ca:u64,cn:u64,bitat:u64,countat0:u64,mask0:u64,free0:u64,ci:u64)
+  az_transition__v53:bool = compare.lt(ci,cn)
+  branch az_transition__v53 inspect(cb,ca,cn,bitat,countat0,mask0,free0,ci) yes()
+block inspect(ib:u64,ia:u64,inn:u64,bitat1:u64,countat1:u64,mask1:u64,free1:u64,ii:u64)
+  az_transition__v54:u64 = call(ib,ii) {"function":"av_byte"}
+  az_transition__v55:u64 = call(ia,ii) {"function":"av_byte"}
+  az_transition__v56:bool = compare.ge(ii,countat1)
+  az_transition__v57:u64 = const() {"value":8}
+  az_transition__v58:u64 = int.add.wrap(countat1,az_transition__v57)
+  az_transition__v59:bool = compare.lt(ii,az_transition__v58)
+  az_transition__v60:bool = bool.and(az_transition__v56,az_transition__v59)
+  branch az_transition__v60 counter(ib,ia,inn,bitat1,countat1,mask1,free1,ii,az_transition__v55) ordinary(ib,ia,inn,bitat1,countat1,mask1,free1,ii,az_transition__v54,az_transition__v55)
+block counter(xb:u64,xa:u64,xn:u64,xbp:u64,xcp:u64,xm:u64,xf:u64,xi:u64,actual0:u64)
+  az_transition__v61:u64 = int.sub.wrap(xi,xcp)
+  az_transition__v62:u64 = const() {"value":8}
+  az_transition__v63:u64 = int.mul.wrap(az_transition__v61,az_transition__v62)
+  az_transition__v64:u64 = int.shr.checked(xf,az_transition__v63)
+  az_transition__v65:u64 = const() {"value":255}
+  az_transition__v66:u64 = bit.and(az_transition__v64,az_transition__v65)
+  az_transition__v67:bool = compare.eq(actual0,az_transition__v66)
+  az_transition__v68:u64 = const() {"value":1}
+  az_transition__v69:u64 = int.add.wrap(xi,az_transition__v68)
+  branch az_transition__v67 compare(xb,xa,xn,xbp,xcp,xm,xf,az_transition__v69) no()
+block ordinary(ob:u64,oa:u64,on:u64,obp:u64,ocp:u64,om:u64,of:u64,oi:u64,old0:u64,actual1:u64)
+  az_transition__v70:u64 = bit.or(old0,om)
+  az_transition__v71:bool = compare.eq(oi,obp)
+  az_transition__v72:u64 = select(az_transition__v71,az_transition__v70,old0)
+  az_transition__v73:bool = compare.eq(actual1,az_transition__v72)
+  az_transition__v74:u64 = const() {"value":1}
+  az_transition__v75:u64 = int.add.wrap(oi,az_transition__v74)
+  branch az_transition__v73 compare(ob,oa,on,obp,ocp,om,of,az_transition__v75) no()
+block yes()
+  az_transition__v76:bool = const() {"value":true}
+  ret(az_transition__v76)
+block no()
+  az_transition__v77:bool = const() {"value":false}
+  ret(az_transition__v77)
+end
+fn az_identity(physical:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(physical:u64)
+  az_identity__v1:u64 = x86.cr3.read()
+  az_identity__v2:u64 = const() {"value":24576}
+  az_identity__v3:u64 = const() {"value":4095}
+  az_identity__v4:bool = call(az_identity__v1,az_identity__v2,az_identity__v3) {"function":"av_numeric"}
+  branch az_identity__v4 parents(physical,az_identity__v1) no()
+block parents(pa:u64,root:u64)
+  az_identity__v5:u64 = const() {"value":4096}
+  az_identity__v6:u64 = int.add.wrap(root,az_identity__v5)
+  az_identity__v7:u64 = const() {"value":8192}
+  az_identity__v8:u64 = int.add.wrap(root,az_identity__v7)
+  az_identity__v9:u64 = const() {"value":0}
+  az_identity__v10:u64 = const() {"value":7}
+  az_identity__v11:u64 = bit.or(az_identity__v6,az_identity__v10)
+  az_identity__v12:bool = call(root,az_identity__v9,az_identity__v11) {"function":"av_parent"}
+  az_identity__v13:u64 = const() {"value":2048}
+  az_identity__v14:u64 = const() {"value":3}
+  az_identity__v15:u64 = bit.or(az_identity__v6,az_identity__v14)
+  az_identity__v16:bool = call(root,az_identity__v13,az_identity__v15) {"function":"av_parent"}
+  az_identity__v17:u64 = const() {"value":0}
+  az_identity__v18:u64 = const() {"value":7}
+  az_identity__v19:u64 = bit.or(az_identity__v8,az_identity__v18)
+  az_identity__v20:bool = call(az_identity__v6,az_identity__v17,az_identity__v19) {"function":"av_parent"}
+  az_identity__v21:u64 = const() {"value":21}
+  az_identity__v22:u64 = int.shr.checked(pa,az_identity__v21)
+  az_identity__v23:u64 = const() {"value":8}
+  az_identity__v24:u64 = int.mul.wrap(az_identity__v22,az_identity__v23)
+  az_identity__v25:u64 = call(az_identity__v8,az_identity__v24) {"function":"av_load64"}
+  az_identity__v26:u64 = const() {"value":18446744073707454464}
+  az_identity__v27:u64 = bit.and(pa,az_identity__v26)
+  az_identity__v28:u64 = const() {"value":131}
+  az_identity__v29:u64 = bit.or(az_identity__v27,az_identity__v28)
+  az_identity__v30:u64 = const() {"value":18446744073709551519}
+  az_identity__v31:u64 = bit.and(az_identity__v25,az_identity__v30)
+  az_identity__v32:bool = compare.eq(az_identity__v31,az_identity__v29)
+  az_identity__v33:bool = bool.and(az_identity__v12,az_identity__v16)
+  az_identity__v34:bool = bool.and(az_identity__v33,az_identity__v20)
+  az_identity__v35:bool = bool.and(az_identity__v34,az_identity__v32)
+  ret(az_identity__v35)
+block no()
+  az_identity__v36:bool = const() {"value":false}
+  ret(az_identity__v36)
+end
+fn av_numeric(base:u64,size:u64,mask:u64) -> (bool) effects() entry(start)
+block start(base:u64,size:u64,mask:u64)
+  av_numeric__v1:u64 = const() {"value":4190208}
+  av_numeric__v2:u64 = int.sub.wrap(av_numeric__v1,size)
+  av_numeric__v3:u64 = const() {"value":3141632}
+  av_numeric__v4:bool = compare.le(size,av_numeric__v3)
+  av_numeric__v5:u64 = const() {"value":1048576}
+  av_numeric__v6:bool = compare.ge(base,av_numeric__v5)
+  av_numeric__v7:bool = compare.le(base,av_numeric__v2)
+  av_numeric__v8:u64 = bit.and(base,mask)
+  av_numeric__v9:u64 = const() {"value":0}
+  av_numeric__v10:bool = compare.eq(av_numeric__v8,av_numeric__v9)
+  av_numeric__v11:bool = bool.and(av_numeric__v4,av_numeric__v6)
+  av_numeric__v12:bool = bool.and(av_numeric__v11,av_numeric__v7)
+  av_numeric__v13:bool = bool.and(av_numeric__v12,av_numeric__v10)
+  ret(av_numeric__v13)
+end
+fn av_byte(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  av_byte__v1:u64 = const() {"value":3}
+  av_byte__v2:bool = compare.lt(offset,av_byte__v1)
+  av_byte__v3:u64 = const() {"value":3}
+  av_byte__v4:u64 = int.sub.wrap(offset,av_byte__v3)
+  av_byte__v5:u64 = const() {"value":0}
+  av_byte__v6:u64 = select(av_byte__v2,av_byte__v5,av_byte__v4)
+  av_byte__v7:u64 = int.add.wrap(base,av_byte__v6)
+  av_byte__v8:u32 = x86.mmio.read32(av_byte__v7)
+  av_byte__v9:u64 = int.cast(av_byte__v8) {"mode":"wrap"}
+  av_byte__v10:u64 = int.sub.wrap(offset,av_byte__v6)
+  av_byte__v11:u64 = const() {"value":8}
+  av_byte__v12:u64 = int.mul.wrap(av_byte__v10,av_byte__v11)
+  av_byte__v13:u64 = int.shr.checked(av_byte__v9,av_byte__v12)
+  av_byte__v14:u64 = const() {"value":255}
+  av_byte__v15:u64 = bit.and(av_byte__v13,av_byte__v14)
+  ret(av_byte__v15)
+end
+fn av_parent(base:u64,offset:u64,expected:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64,expected:u64)
+  av_parent__v1:u64 = call(base,offset) {"function":"av_load64"}
+  av_parent__v2:u64 = const() {"value":18446744073709551583}
+  av_parent__v3:u64 = bit.and(av_parent__v1,av_parent__v2)
+  av_parent__v4:bool = compare.eq(av_parent__v3,expected)
+  ret(av_parent__v4)
+end
+fn av_mode() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  mode_cr0:u64 = x86.cr0.read()
+  mode_cr4:u64 = x86.cr4.read()
+  mode_efer_index:u32 = const() {"value":3221225600}
+  mode_efer:u64 = x86.msr.read(mode_efer_index)
+  mode_cr0_required:u64 = const() {"value":2147549185}
+  mode_cr4_mask:u64 = const() {"value":135200}
+  mode_pae:u64 = const() {"value":32}
+  mode_efer_required:u64 = const() {"value":3328}
+  mode_cr0_bits:u64 = bit.and(mode_cr0,mode_cr0_required)
+  mode_cr4_bits:u64 = bit.and(mode_cr4,mode_cr4_mask)
+  mode_efer_bits:u64 = bit.and(mode_efer,mode_efer_required)
+  mode_protected:bool = compare.eq(mode_cr0_bits,mode_cr0_required)
+  mode_four_level:bool = compare.eq(mode_cr4_bits,mode_pae)
+  mode_long_nx:bool = compare.eq(mode_efer_bits,mode_efer_required)
+  mode_paging:bool = bool.and(mode_protected,mode_four_level)
+  mode_valid:bool = bool.and(mode_paging,mode_long_nx)
+  ret(mode_valid)
+end
+fn av_load64(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end
+fn av_store64(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end
+fn av_extent(first:u64,last:u64,base:u64,bytes:u64) -> (bool) effects() entry(start)
+block start(first:u64,last:u64,base:u64,bytes:u64)
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  low_bits:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(low_bits,zero)
+  lower:bool = compare.ge(base,first)
+  limit:u64 = int.add.wrap(base,bytes)
+  no_wrap:bool = compare.gt(limit,base)
+  upper:bool = compare.le(limit,last)
+  pair0:bool = bool.and(aligned,lower)
+  pair1:bool = bool.and(no_wrap,upper)
+  result:bool = bool.and(pair0,pair1)
+  ret(result)
+end
+fn av_disjoint(left:u64,left_bytes:u64,right:u64,right_bytes:u64) -> (bool) effects() entry(start)
+block start(left:u64,left_bytes:u64,right:u64,right_bytes:u64)
+  left_end:u64 = int.add.wrap(left,left_bytes)
+  right_end:u64 = int.add.wrap(right,right_bytes)
+  left_before:bool = compare.le(left_end,right)
+  right_before:bool = compare.le(right_end,left)
+  apart:bool = bool.or(left_before,right_before)
+  ret(apart)
+end
