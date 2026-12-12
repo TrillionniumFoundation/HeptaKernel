@@ -29,6 +29,7 @@ from test_ext2_vfs_bridge import Buffer,sequence
 from disk_init_process_host_support import qualify_process
 from disk_init_fstat_support import qualify_frame_fstat
 from disk_init_path_stat_support import qualify_frame_path_stat
+from disk_init_newfstatat_support import qualify_frame_newfstatat
 
 MASK=(1<<64)-1
 CONTEXT_BYTES=13712
@@ -149,6 +150,7 @@ def main():
         qualify_process(execute,rng,report,captured)
         qualify_frame_fstat(execute,rng,report,captured)
         qualify_frame_path_stat(execute,rng,report,captured)
+        qualify_frame_newfstatat(execute,rng,report,captured)
         trace.close()
         assert C.string_at(load+text['address'],text['size'])==text['data']
         runtime.verify_runtime(args.runtime_report.resolve())
@@ -162,7 +164,7 @@ def main():
         report['error']=repr(error);raise
     finally:save()
     print(json.dumps({name:report[name] for name in
-        ('status','ordinary_calls','identity_calls','fstat_calls','path_stat_calls','exit_calls','cleanup_refusals',
+        ('status','ordinary_calls','identity_calls','fstat_calls','path_stat_calls','newfstatat_calls','exit_calls','cleanup_refusals',
          'stopped_refusals','shape_refusals','frame_refusals','complete_root_bytes_compared')}))
 
 

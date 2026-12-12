@@ -1,0 +1,310 @@
+# Native newfstatat in the disk runtime
+
+## Scope and result
+
+The ordinary HIA frame bridge now routes actual syscall 262 to the bounded
+`newfstatat` owner. It uses the existing two-file resident namespace, descriptor
+graph and fixed 4096-byte VFS user window. Named queries and `AT_EMPTY_PATH`
+queries through an existing regular-file descriptor publish the retained
+144-byte stat format without opening or closing a descriptor.
+
+**This bounded runtime attachment passes its native frame and guest campaigns.**
+The final current-input matrix contains **30 boots, 890 syscall captures and
+880 returns**. The separate frame host campaign contains **2,182 native
+entries and 39,206,176 complete-root bytes compared**. The
+[runtime receipt](../validation/native-disk-init-newfstatat-20261212.json)
+binds these results, the frozen image and the retained earlier attempts.
+Whole-Linux acceptance remains **HOLD**.
+
+The [standalone component contract](native-vfs-newfstatat.md) and its
+[earlier receipt](../validation/native-vfs-newfstatat-20261212.json) describe
+the preceding one-object qualification. That component-only checkpoint did
+not attach syscall 262. Its 10,640 host calls remain a separate historical
+campaign. The [stat/lstat runtime document](native-disk-init-path-stat.md)
+likewise records the earlier image and its own execution counts.
+
+## Frame routing and register contract
+
+The entry retains the same three roots: raw frame160, user4096 and
+context13712. Existing process admission and register capture precede the
+low32 syscall selector. Syscall 262 follows the metadata packet path alongside
+stat(4) and lstat(6); fstat(5) retains its descriptor route. The VM frame delegates
+ordinary requests to this same entry.
+
+| Context interval | Bytes | Role |
+| --- | ---: | --- |
+| 0..96 | 96 | Two resident namespace rows |
+| 96..320 | 224 | Captured request128 and namespace96 |
+| 320..4512 | 4192 | Retained ordinary I/O arena |
+| 4512..13536 | 9024 | Canonical descriptor/inode graph and execution pin |
+| 13536..13664 | 128 | Captured register record |
+| 13664..13680 | 16 | Result tag and full-width result |
+| 13680..13712 | 32 | Single-process state |
+
+The route borrows the saved registers and namespace read-only and the packet
+mutably, calls the existing `native_vfs_open_packet` import, and ends those
+loans. It then invokes the complete embedded `native_vfs_newfstatat` body
+with packet224 read-only, user4096 mutable and state9024 read-only. Result
+publication uses the existing full-width frame adapter. The
+[frame ABI](../compatibility/x86-vfs-frame-bridge-abi.json) and
+[source author](../tools/author_vfs_frame_newfstatat.py) bind the retained
+bridge, adapter, fstat and pathname-stat bodies and the complete added owner.
+No new public entry, external import or privileged compiler capability is
+introduced by this attachment.
+
+| Value | x86-64 register | Raw frame byte offset | Saved request byte offset | Interpretation |
+| --- | --- | ---: | ---: | --- |
+| Syscall number | RAX | 112 | 0 | Low32 equals 262 |
+| Directory descriptor | RDI | 72 | 24 | Signed low32 |
+| Pathname pointer | RSI | 80 | 32 | Full64 |
+| Stat output pointer | RDX | 88 | 40 | Full64 |
+| Flags | R10 | 40 | 64 | Low32 |
+
+This output register differs from stat(4)/lstat(6)/fstat(5), which use RSI. The
+optional guest snapshot selector therefore reads the program plan's output
+word at offset 24 for syscall 262 and offset 16 for 4/5/6. The complete
+160-byte return record is saved before the snapshot logic changes flags.
+
+For an admitted metadata request, the frame publishes the packet, captured
+registers and `(1, result)` adapter request even when the component returns
+an errno. Only raw-frame RAX changes. The namespace, I/O arena, canonical
+graph, execution pin and process state remain unchanged. A successful query
+writes exactly its 144-byte output interval; a metadata errno preserves the
+complete user window. Outer shape and stopped-process refusals preserve all
+three roots. The retained capture-refusal rule clears only adapter16.
+
+## Bounded metadata policy
+
+The component's [source-bound ABI](../compatibility/native-vfs-newfstatat-abi.json)
+specifies error precedence as well as successful lookup. Exact root shapes
+are checked first, followed by the low32 syscall number, a bounded pathname
+capture attempt and the complete canonical graph guard. Graph corruption
+therefore returns `EIO` before consuming a retained capture error.
+
+An `AT_EMPTY_PATH` request with a NULL or first-NUL empty pathname and a
+nonnegative signed-low32 descriptor takes the FD path before the normal
+flags mask or namespace checks. An invalid or missing descriptor returns
+`EBADF`; a live descriptor then passes the execution-pin and active-writer
+checks before output admission. This path ignores every flags bit after
+the empty-path condition is selected.
+
+Other requests first check the normal allowed mask `0x7900`, then the
+retained capture result, complete namespace, directory descriptor/path form,
+lookup, pin, active writer and complete output interval. All 32 combinations
+of the five admitted flag bits are accepted. The no-follow and no-automount
+bits have no additional effect in this regular-file namespace; the sync bits
+do not provide remote-filesystem or timestamp semantics.
+
+An optional single leading slash ignores `dirfd`. Relative lookup accepts
+`AT_FDCWD`; another invalid or missing descriptor returns `EBADF`, while any
+live regular-file descriptor returns `ENOTDIR` before the relative path-form
+check. With `AT_EMPTY_PATH` and a negative descriptor, an empty path reaches
+the normal checks: `AT_FDCWD` returns `EOPNOTSUPP`, and another negative
+descriptor returns `EBADF`. Root, nested, trailing-slash, multiple-slash,
+dot and dot-dot forms remain bounded `EOPNOTSUPP` cases. A missing name or
+empty path without the empty-path flag returns `ENOENT`; NULL without that
+flag returns `EFAULT`. The scan stops at 64 bytes: no NUL within that bound
+returns `ENAMETOOLONG`, while reaching the fixed user-window boundary first
+returns `EFAULT`.
+
+All pathname reads and metadata selection finish before the first output
+store, so pathname/output overlap is supported. Queries preserve descriptor
+occupancy, cursor positions, reference counts, generations and file contents,
+including when all eight descriptor slots are occupied. They observe current
+resident sizes after earlier writes and truncations.
+
+The output retains device1, inode1 or2, link count1, regular-file mode0100600,
+size0..4096, block size4096 and block count8. IDs, special-device fields,
+timestamps, padding and reserved fields are zero. Namespace aliases do not
+change the fixed link count. These values describe the bounded resident
+objects; they do not expose the original ext2 inode identity or metadata.
+
+## Frozen image and native composition
+
+The image still has 64 native objects. Relative to the preceding pathname
+runtime, only **unlinked object 26**, the ordinary frame bridge, changes.
+Unlinked VM object 63, the boot object and all nine compiler identities remain
+equal. The new frame has 72 functions and 109,190 text bytes. The final
+ordinary graph retains 32 objects, 70 ABI records and 47 call relocations;
+the intermediate frame graph retains 68 records and 42 relocations. The
+ordinary and privileged admission rules are unchanged.
+
+This object comparison must be distinguished from linked-image comparison:
+native spans 26 **and 63** have different hashes in both executable images.
+The saved opaque-byte review checks 256 native text spans, 100 recorded
+call-byte spans and 12 graph records without interpreting implementation
+source or executing a target. It does not establish that linked VM text is
+unchanged or independently qualify guest semantics.
+
+| Artifact | Bytes or count | SHA-256 |
+| --- | ---: | --- |
+| ELF32 | 1,972,112 | `779427f5d9410e0d9094cd2349ab67b3b38c894720551f2dde873add6e0f207d` |
+| ELF64 | 1,976,856 | `e8e5dc4632c52958197892aaee14e2793df45059260c6231afb05a6b982fefcb` |
+| Unlinked frame object | 1 object | `5cdeeccecf8e5b362627099898e5e8df11a6ac3b62a061e747b1c017febe6a02` |
+| Complete runtime report | 229 inputs | `5199def145d935ef2b8258d34ac9b4d8ca4a1cd04b08cf0dc6d4b7fa9024a97e` |
+| Native frame host report | 127 inputs | `05f01a1504a45e1675e0a446a35aad142495eb66bd2a483a8e3ed09f9c3a0c37` |
+| Focused guest report, r2 | 288 inputs | `66a87fef64e240f8b1ddf9d18d9515e2dcf060aa45bec6c8129e25eea423151f` |
+| Pathname regression report, r2 | 285 inputs | `c14c7a6730341847f745e98a92199accb18d82fb7ddc05e4c1ca4e334e6cb7a3` |
+
+The runtime manifest changes from 223 to 229 inputs: 220 unchanged, three
+changed, six added and none removed. Both ELF files grow 36,864 bytes. The
+kernel ends at `0x3b7000`; the 294,912-byte difference to the existing
+`0x3ff000` ceiling is arithmetic, not qualification for later image growth.
+The default builder continues to report `BUILT` with
+`runtime_qualified: false`; the execution receipts provide the separate
+runtime qualification.
+
+## Native frame and guest evidence
+
+The actual native frame campaign passes 2,182 calls against the current
+ordinary graph, retaining all 869 earlier frame cases. Its new group adds
+1,313 calls: 1,249 metadata requests, comprising 598 publications and 651
+metadata errors, plus 64 outer refusals. This added group compares
+23,591,984 full frame/user/context bytes; the full campaign compares
+39,206,176. Complete roots and canaries are checked, loaded native text is
+reread, and all 127 input identities are retained. The
+[frame expectations](../tests/disk_init_newfstatat_support.py) specify raw
+capture and context publication independently and explicitly reuse the
+earlier independent component semantics. This host campaign has zero guest
+entries and does not execute privileged code.
+
+The final guest matrix is:
+
+| Campaign | Boots | Syscall captures | Completed returns |
+| --- | ---: | ---: | ---: |
+| Existing ordinary disk cases, r1 | 12 | 308 | 308 |
+| Existing process/fstat cases, r1 | 6 | 150 | 144 |
+| Existing mprotect lifetimes, r1 | 4 | 140 | 140 |
+| Corrected pathname metadata cases, r2 | 4 | 118 | 116 |
+| New newfstatat lifetimes, r2 | 4 | 174 | 172 |
+| **Final current-input total** | **30** | **890** | **880** |
+
+Every campaign uses the same ELF32 identity above. The ten nonreturning
+calls are terminal exits: six process cases, two pathname cases and two
+newfstatat cases. Final reports retain their campaign-specific input sets;
+the two affected four-boot campaigns were rerun after the test-only change
+described below.
+
+The [new focused test](../tests/test_disk_init_newfstatat_runtime.py) runs
+two normal disk-loaded `/bin/init` lifetimes on PC and Q35. Its four boots
+record 92 newfstatat requests: 48 successes and 44 expected errors. Sixteen
+stat/lstat and ten fstat requests give 118 total metadata queries and 74
+complete successful stat records, or 10,656 directly compared metadata
+bytes. All 172 complete return records are retained, covering 27,520 bytes.
+
+The first lifetime truncates a file to zero, writes through a duplicate
+descriptor after a seek, grows it to 513 bytes, and compares newfstatat,
+stat, lstat and fstat results. It exercises named and empty-FD lookup,
+low32 number/descriptor/flags rules, full-width pointers, normal flags
+rejection, empty-FD flags bypass, errors and pathname/output overlap. The
+second fills all eight descriptor slots, checks metadata without moving
+read cursors or reserving another slot, tests NULL and first-NUL empty
+paths and boundary outputs, then terminates through exit_group status66.
+Both terminal cases verify descriptor cleanup.
+
+Expected results derive from disk inputs and request history. Final checks
+compare complete frame/VFS/process context, canonical state, copy window,
+all six initially allocated user frames and existing runtime-owner records.
+Return and stat records are saved by the user program; per-call copy-window
+digests are also checked. Intermediate complete kernel-state and user-page
+bytes are model expectations rather than direct snapshots. QMP observes and
+controls execution without writing guest memory or registers. These limits
+are part of the claim, not additional unperformed checks.
+
+## Retained failed probe and affected reruns
+
+The first newfstatat campaign passed four boots and 174 captures/172 returns.
+A separate old pathname regression then failed its first PC boot after
+30 captures and 30 returns. Its old plan used syscall 262 as an unsupported
+number and expected `-ENOSYS`. The newly attached kernel correctly returned
+zero for that valid named query and wrote inode1/size513 metadata.
+
+The first differing byte was offset48 of allocated data1: the saved RAX
+word for plan row22. Read-only diagnosis using the independent component
+oracle identified exactly two differing qwords in the complete 16,384-byte
+data result: that return and the corresponding user-page digest. Replacing
+only those independently derived expectations reconciled every byte. The
+failed report and original test source are retained; the failure is not
+counted as four boots merely because four had been planned.
+
+The repair changed only the old unsupported-number probe from 262 to 9999
+and its label/status key. It retained the expected `-ENOSYS`, every existing
+assertion, all case counts and the shared initial-model body. No production
+source, native object, compiler, runtime input or image changed. Because
+the focused test imports that old test module, both affected campaigns were
+rerun against the corrected input identity. Their final **eight boots,
+292 captures and 288 returns pass**.
+
+| Retained attempt | Outcome | Actual boots | Captures / returns |
+| --- | --- | ---: | ---: |
+| First focused newfstatat campaign, r1 | PASS with earlier test dependency | 4 | 174 / 172 |
+| First pathname regression, r1 | FAIL: obsolete unsupported-262 expectation | 1 | 30 / 30 |
+| Final current-input matrix | PASS | 30 | 890 / 880 |
+| **All actual attempts, including history** | **One retained failure** | **35** | **1,094 / 1,082** |
+
+The failed pathname report has SHA-256
+`eeda08a288bcd3d769b46b6aa0c2d7bd44b50236fd257bd78ae567443525c79d`;
+its data-only diagnosis is
+`11827aa49bbe4e37a11d63673d6a3d42a3fea0dcfe689817112b14682753685b`.
+The first focused PASS report is
+`cbd800d3c4110d6683698dcef0269ed406992447d4e3d5493be8a194b3886827`.
+The receipt retains these separately from the final reports. There is no
+claim that every first attempt passed.
+
+## Observer preservation and reproduction
+
+The metadata observation option now admits 262 alongside 4/5/6; its default
+remains fstat5-only. A separate inverse-edit check reconstructs the previous
+support and frame-host hook. Six old generation modes, covering ordinary,
+fstat and explicit4/5/6 for both programs, retain identical assembly,
+syscall plans, objects and both program ELF forms: 30 equal artifacts.
+The existing `frame_dumper` hook is unchanged. Fifteen generated programs
+were assembled in that preservation check, including three new selection
+examples; none was executed. Its report
+`a9833142f61021ea393f69bd992c86f6e000f525f0972854e83723725e685390`
+describes the earlier frozen plans and adds zero native entries or boots.
+The later unsupported-probe correction remains a distinct test change.
+
+The Make entry points are:
+
+```sh
+make disk-init-runtime
+make test-native-vfs-frame-bridge
+make test-disk-init-newfstatat-runtime
+make test-disk-init-runtime test-disk-init-process \
+  test-disk-init-mprotect-runtime test-disk-init-path-stat-runtime
+```
+
+Use the nine compiler-location variables in [build.md](build.md), plus
+`QEMU` and `QEMU_BINARY` when the launcher and actual executable differ.
+`DISK_INIT_RUNTIME_OUTPUT` selects the runtime cache.
+`DISK_INIT_NEWFSTATAT_RUNTIME_TEST_OUTPUT` selects a fresh focused output
+directory, defaulting to `build/disk-init-newfstatat-runtime-guest`.
+`VFS_FRAME_BRIDGE_TEST_OUTPUT` selects the host output. Each execution
+requires a fresh campaign directory so previous attempts remain available.
+The focused Python entry can also consume an already verified build:
+
+```sh
+python3 -B tests/test_disk_init_newfstatat_runtime.py \
+  --runtime-report build/disk-init-runtime/report.json \
+  --qemu /path/to/qemu-launcher \
+  --qemu-binary /path/to/qemu-system-x86_64 \
+  --output build/disk-init-newfstatat-runtime-fresh
+```
+
+`test-native-vfs-newfstatat` reproduces the separate component campaign; it
+has no guest dependency. The CI workflow includes the runtime target and
+its evidence directory. This wiring does not claim a completed remote CI
+run. Pure preflight, saved-record replay, image comparison and evidence
+readback add no native or guest executions to the counts above.
+
+## Remaining boundary
+
+The component remains limited to two resident regular files, eight
+descriptors, the fixed user window and one init process on one BSP. General
+directory objects and traversal, symbolic links, mounts, statx, original
+ext2 metadata, arbitrary or faultable usercopy, concurrent mutation,
+scheduling, execve and complete Linux process/filesystem behavior remain
+outside this qualification. The existing boot, VM and compiler contracts
+are retained; bounded syscall 262 support does not close the whole-Linux
+acceptance gate.

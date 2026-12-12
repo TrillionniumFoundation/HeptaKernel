@@ -164,8 +164,10 @@ frame route handles bounded `mmap`, non-executable `mprotect` and `munmap`, incl
 allocation, clearing before publication and release after TLB retirement.
 Protection changes preserve owners and contents; positive-prefix `ENOMEM`
 may follow publication. See [the protection contract](native-disk-init-mprotect.md).
-The original 58 native objects remain unchanged. The VM caller uses the
-separately locked exact privileged-import profile; the build binds its
+The later metadata attachments replace only the ordinary frame object within
+that composition. The current newfstatat build binds 229 inputs and retains
+the final ordinary graph's 32 objects, 70 records and 47 calls. The VM caller
+uses the separately locked exact privileged-import profile; the build binds its
 complete native text, metadata and imports without claiming a unified
 mixed-profile gate. See [the anonymous-runtime contract](native-disk-init-anon-runtime.md).
 
@@ -505,10 +507,11 @@ runtime and executes the separate four-boot pathname metadata campaign.
 Set `DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT` for a fresh output directory;
 the default is `build/disk-init-path-stat-runtime-guest`. Use the same nine
 compiler locations as `disk-init-runtime`, plus `QEMU` and `QEMU_BINARY`.
-`make test-native-vfs-frame-bridge` includes the 372 new frame-admission and
-metadata cases, alongside its retained 497 cases.
+The pathname attachment added 372 frame-admission and metadata cases to the
+497 earlier `test-native-vfs-frame-bridge` cases. The later newfstatat
+attachment extends that same target again, as described below.
 
-The [runtime receipt](../validation/native-disk-init-path-stat-20261212.json)
+The [historical runtime receipt](../validation/native-disk-init-path-stat-20261212.json)
 records 869 actual host entries and 26 fresh PC/Q35 boots on the regenerated
 64-object image. The focused four boots are counted separately from the
 12 ordinary, six process and four mprotect regressions. Together they execute
@@ -540,10 +543,60 @@ positions, 224/4096/9024-byte views, 32 normal flags combinations, empty-FD
 flags bypass and error ordering derived from the pinned Linux source. The
 first authoring attempt failed the unchanged compiler before ELF emission;
 renaming new function-local SSA values produced the qualified r2 build.
-No syscall-262 guest or default-runtime attachment is qualified here. The
-existing 223 runtime inputs and 64-object image remain unchanged, and full
-Linux acceptance stays **HOLD**. Adding the target to CI does not claim a
-completed remote CI run.
+That standalone checkpoint did not qualify syscall-262 guest execution or
+default-runtime attachment. It left the preceding 223 runtime inputs and
+64-object image unchanged. Its component counts remain separate from the
+subsequent runtime campaign. Adding a target to CI does not claim a completed
+remote CI run.
+
+### Newfstatat in the default disk runtime
+
+`make test-disk-init-newfstatat-runtime` builds or revalidates the default
+runtime and runs four focused boots: two normal disk-loaded metadata
+lifetimes on both PC and Q35. Set
+`DISK_INIT_NEWFSTATAT_RUNTIME_TEST_OUTPUT` to a fresh result directory; the
+default is `build/disk-init-newfstatat-runtime-guest`. Supply the same nine
+compiler locations as `disk-init-runtime`, plus `QEMU` and `QEMU_BINARY`.
+The build itself still reports `runtime_qualified: false`; only a completed
+execution campaign supplies runtime evidence.
+
+`make test-native-vfs-frame-bridge` now executes 2,182 actual native entries:
+869 retained cases plus 1,313 new frame-admission and newfstatat cases. It
+compares 39,206,176 complete-root bytes and binds 127 host inputs. The new
+group includes 1,249 metadata requests, with 598 publications and 651 errno
+results, plus 64 outer refusals. This host target executes no guest code.
+
+The [runtime receipt](../validation/native-disk-init-newfstatat-20261212.json)
+binds 229 runtime inputs and the 64-object image. Relative to the preceding
+pathname image, only unlinked object 26 changes; unlinked VM object 63, the boot
+object and all nine compiler identities remain equal. Linked native spans 26
+and 63 change in both ELFs. The ordinary graph remains 32 objects, 70 ABI
+records and 47 calls, without changing its gate capacity or compiler profile.
+
+The final current-input matrix passes 30 boots and 890 captures/880 returns:
+12 ordinary, six process, four mprotect, four pathname and four newfstatat
+boots. The focused newfstatat group has 174 captures/172 returns, including
+92 newfstatat queries and 74 complete stat-family records. The ten total
+nonreturning calls are terminal exits. The
+[runtime contract](native-disk-init-newfstatat.md) gives exact register
+positions, retained frame/context roots, bounded error ordering, image hashes
+and observation limits.
+
+The record separately retains a prior four-boot newfstatat PASS and one
+failed pathname boot: an old unsupported-number test used newly implemented
+262. Changing only that probe to 9999 and its label preserved every assertion
+and the production image. Both affected four-boot campaigns were then rerun
+and passed. All actual attempts in this increment total 35 boots, 1,094 captures
+and 1,082 returns; the failed attempt is separate from the final 30-boot matrix.
+
+The optional stat observer selects RDX/plan offset 24 for 262, retaining
+RSI/offset 16 for 4/5/6 and the previous fstat-only default. An inverse-edit
+preservation check compares 30 old generated artifacts byte-for-byte and
+executes no program. Pure models, saved-record replay and byte-identity
+checks add no execution counts. The workflow includes the focused target
+and output upload; no completed remote CI run is claimed. General directory
+or symlink traversal, arbitrary usercopy and full Linux behavior remain
+outside this bounded integration. Whole-Linux acceptance stays **HOLD**.
 
 ### Other component campaigns
 

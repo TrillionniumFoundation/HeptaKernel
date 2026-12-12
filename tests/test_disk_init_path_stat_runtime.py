@@ -58,7 +58,7 @@ def plan(variant):
             ('lstat-full-width-pointer', 6, HIGH | (base + 32), base + 512, 0, 0),
             ('stat-absolute', 4, base + 31, base + 512, 0, 0),
             ('lstat-double-leading', 6, base + 30, base + 512, 0, 0),
-            ('newfstatat-unsupported', 262, -100, base + 32, base + 512, 0),
+            ('unsupported-number', 9999, -100, base + 32, base + 512, 0),
             ('getpid-high', HIGH | 39, 0, 0, 0, 0),
             ('close-alias', 3, 1, 0, 0, 0),
             ('close-original', 3, 0, 0, 0, 0),
@@ -208,7 +208,7 @@ def pure_preflight():
         by_label = {row['label']: row for row in rows}
         known = ({'lstat-missing': -2, 'stat-empty-name': -2, 'stat-unterminated': -36,
                   'lstat-page-edge': -14, 'stat-output-overrun': -14, 'lstat-full-width-pointer': -14,
-                  'lstat-double-leading': -95, 'newfstatat-unsupported': -38, 'fstat-closed': -9}
+                  'lstat-double-leading': -95, 'unsupported-number': -38, 'fstat-closed': -9}
                  if variant == 'a' else
                  {'open-ninth-emfile': -24, 'lstat-missing': -2, 'stat-invalid-output': -14,
                   'unsupported': -38, 'seek-first-current': 17, 'seek-second-current': 13})

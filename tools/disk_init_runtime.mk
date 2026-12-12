@@ -29,6 +29,7 @@ DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT ?= build/disk-init-usercopy-plan-host
 VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
 VFS_NEWFSTATAT_TEST_OUTPUT ?= build/vfs-newfstatat-host
 DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-path-stat-runtime-guest
+DISK_INIT_NEWFSTATAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-newfstatat-runtime-guest
 DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT ?= build/disk-init-anon-zero-readers
 
 .PHONY: test-native-disk-init-anon-zero-readers
@@ -94,6 +95,13 @@ test-disk-init-path-stat-runtime: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-newfstatat-runtime
+test-disk-init-newfstatat-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_newfstatat_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_NEWFSTATAT_RUNTIME_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-anon-ownership
 test-native-disk-init-anon-ownership:

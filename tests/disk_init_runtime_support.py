@@ -50,7 +50,7 @@ def user_program(output,frozen,variant,*,bad_magic=False,plan=None,elf_kind=2,ob
     if observe_stat_numbers is not None:
         selected_stat_numbers=tuple(observe_stat_numbers)
         assert selected_stat_numbers and selected_stat_numbers==tuple(sorted(set(selected_stat_numbers)))
-        assert all(type(number) is int and number in (4,5,6) for number in selected_stat_numbers)
+        assert all(type(number) is int and number in (4,5,6,262) for number in selected_stat_numbers)
         observe_fstat=True
     if observe_fstat:
         assert plan is not None and RESULT_OFFSET+total*160<=8192
@@ -80,6 +80,11 @@ user_pause_end:
             stat_selection=''.join(f'    cmpl ${number},%eax\n    je .Lstat_copy\n'
                                    for number in selected_stat_numbers[:-1])
             stat_selection+=f'    cmpl ${selected_stat_numbers[-1]},%eax\n    jne .Lstat_observed\n.Lstat_copy:\n'
+        stat_pointer='    movq 16(%rdx,%rdi),%rsi\n'
+        if 262 in selected_stat_numbers:
+            stat_pointer=('    cmpl $262,%eax\n    jne .Lstat_pointer_rsi\n'
+                          '    movq 24(%rdx,%rdi),%rsi\n    jmp .Lstat_pointer_ready\n'
+                          '.Lstat_pointer_rsi:\n    movq 16(%rdx,%rdi),%rsi\n.Lstat_pointer_ready:\n')
         marker='    incq USER_COUNTER'
         assert body.count(marker)==1
         body=body.replace(marker,f'''    movq USER_COUNTER,%rdi
@@ -88,8 +93,7 @@ user_pause_end:
     movl (%rdx,%rdi),%eax
 {stat_selection}    cmpq $0,USER_SCRATCH+112
     jne .Lstat_observed
-    movq 16(%rdx,%rdi),%rsi
-    movq USER_COUNTER,%rdi
+{stat_pointer}    movq USER_COUNTER,%rdi
     imulq $144,%rdi,%rdi
     addq ${DATA+8192},%rdi
     movl $18,%ecx

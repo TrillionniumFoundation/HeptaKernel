@@ -29,8 +29,10 @@ frame owner now also routes bounded anonymous `mmap`, `mprotect` and `munmap`
 through real PMM ownership and shadow-table publication. New pages are cleared;
 permission changes retain their physical owners and contents. The supported
 protection subset is NONE, read-only and read/write, always non-executable.
-The ordinary frame also handles bounded pathname `stat` and `lstat`, sharing
-the existing resident metadata policy and fixed user window with `fstat`.
+The ordinary frame also handles bounded pathname `stat`, `lstat` and
+[newfstatat](docs/native-disk-init-newfstatat.md), including empty-path queries
+through an existing descriptor. They share the resident metadata policy and
+fixed user window with `fstat`.
 The historical
 [56-object PMM receipt](validation/native-disk-init-pmm-20261212.json) records
 ten PC/Q35 boots across 8, 16, 32, 64 and 96 MiB of RAM. Eight boots initialize
@@ -132,7 +134,7 @@ native IRQ target and its own TSS.RSP0 stack. The current composition has
 64 native objects: 32 in the ordinary graph, eight in the boot graph, four
 in the PMM graph, two anonymous policy objects, one ownership guard, sixteen
 separately bound privileged objects and one composed VM/frame owner.
-Twenty-five direct native call sites and 216 runtime inputs are bound to both
+Twenty-five direct native call sites and 229 runtime inputs are bound to both
 ELF encodings. The five ordinary graphs retain their existing gate32/gate24
 admission. The VM caller separately binds exact ordinary signatures and the
 two allowed privileged imports; no unified mixed-profile gate is claimed.
@@ -347,18 +349,20 @@ inodes and operations at every size from 0 through 4096 and all 256 FD
 occupancy masks. That earlier one-object campaign left the production route
 unchanged; its host results remain separate from the subsequent runtime tests.
 
-The [runtime attachment](docs/native-disk-init-path-stat.md) now routes actual
-syscalls 4/6 through the ordinary HIA frame. The regenerated image retains 64
-native objects and changes only object 26; the VM caller and nine compiler
-identities remain unchanged. Its frame host campaign passes 869 native
-entries with 15,614,192 complete-root bytes compared. Four focused PC/Q35
-boots pass 118 captures and 116 returns, including 54 pathname queries and
+The [earlier runtime attachment](docs/native-disk-init-path-stat.md) connected
+actual syscalls 4/6 through the ordinary HIA frame. That image retained 64
+native objects and changed only unlinked object 26; the unlinked VM caller
+and nine compiler identities remained unchanged. Its frame host campaign
+passed 869 native entries with 15,614,192 complete-root bytes compared.
+Four focused PC/Q35 boots passed 118 captures and 116 returns, including
+54 pathname queries and
 42 complete stat/fstat records. Existing ordinary, process and mprotect
 regressions add 22 fresh boots, giving 26 boots and 716 captures/708 returns
 on this exact image. The [runtime receipt](validation/native-disk-init-path-stat-20261212.json)
 separates these executions and their observation limits. General path
-traversal, symbolic links, runtime newfstatat/statx, original ext2 metadata and
-arbitrary user-memory transport remain unqualified. Full Linux remains **HOLD**.
+traversal, symbolic links, statx, original ext2 metadata and arbitrary
+user-memory transport remain unqualified. The subsequent newfstatat attachment
+is recorded below. Full Linux remains **HOLD**.
 
 ### Standalone newfstatat metadata
 
@@ -379,10 +383,37 @@ trace; pure preflight, same-oracle replay and record-consistency review add
 zero native executions. The unchanged compiler admits one object, one ABI
 record and zero external call relocations.
 
-This component does not attach syscall 262 to the default kernel. Its 223
-runtime build inputs, 64 native objects and current image remain unchanged.
-General directory/symlink traversal, arbitrary user buffers and complete
-Linux behavior remain open; full acceptance remains **HOLD**.
+That standalone checkpoint did not attach syscall 262: it left the preceding
+223 runtime inputs and 64-object image unchanged. Its component evidence
+remains separate from the runtime qualification below.
+
+### Native newfstatat in the disk runtime
+
+The [new runtime attachment](docs/native-disk-init-newfstatat.md) routes actual
+syscall 262 through the existing ordinary frame and fixed user window. It
+preserves all existing metadata routes and uses the complete qualified
+newfstatat body without a new privileged capability or user-copy path.
+The 64-object composition changes only unlinked object 26; unlinked VM object 63,
+the boot object and all nine compilers remain equal. Linked spans 26 and 63
+do change. The final ordinary graph remains 32 objects/70 records/47 calls,
+with 229 runtime inputs and a 72-function, 109,190-byte frame text section.
+
+The [runtime receipt](validation/native-disk-init-newfstatat-20261212.json)
+records 2,182 native frame calls and 39,206,176 complete-root bytes compared.
+The final current-input guest matrix passes **30 boots, 890 captures and
+880 returns**. Four focused PC/Q35 boots contribute 92 newfstatat requests
+and 74 complete successful metadata records across newfstatat/stat/lstat/fstat.
+The other 26 boots retain ordinary, process, mprotect and pathname coverage.
+
+The history retains an earlier four-boot focused PASS and one failed pathname
+boot whose old unsupported-number probe still used 262. The kernel's valid
+success made that expectation obsolete. A test-only change to unsupported
+number 9999 preserved every assertion; both affected four-boot campaigns then
+passed with current inputs and the same image. All attempts in this increment
+total 35 boots, 1,094 captures and 1,082 returns, including that retained failure.
+No remote CI completion or whole-Linux completion is claimed. General
+directory/symlink traversal, arbitrary user buffers and full Linux behavior
+remain open; full acceptance remains **HOLD**.
 
 ## Implemented
 

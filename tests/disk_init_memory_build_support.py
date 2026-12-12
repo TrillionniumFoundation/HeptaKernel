@@ -24,7 +24,8 @@ import bootstrap_hia_link_disjoint as disjoint
 import bootstrap_hia_link_views as views
 import vfs_fstat_support as metadata_owner
 import vfs_path_stat_support as path_metadata_owner
-import author_vfs_frame_path_stat as frame_author
+import vfs_newfstatat_support as at_metadata_owner
+import author_vfs_frame_newfstatat as frame_author
 import disk_init_elf_pages_support as pages_owner
 import disk_init_user_context_support as context_owner
 import disk_init_activation_support as activation_owner
@@ -43,7 +44,10 @@ FRAME_EXPORT='native_vfs_frame_bridge'
 FSTAT_SOURCE=ROOT/'src/x86_vfs_fstat.hepta'
 PATH_STAT_SOURCE=path_metadata_owner.SOURCE
 PATH_STAT_ABI=path_metadata_owner.ABI
+NEWFSTATAT_SOURCE=at_metadata_owner.SOURCE
+NEWFSTATAT_ABI=at_metadata_owner.ABI
 FRAME_AUTHOR=Path(frame_author.__file__).resolve()
+PREVIOUS_FRAME_AUTHOR=frame_author.PREVIOUS_AUTHOR
 LAYOUT_SOURCE=ROOT/'src/disk_init_elf_layout.hepta'
 LAYOUT_ABI=ROOT/'compatibility/disk-init-elf-layout-abi.json'
 LAYOUT_EXPORT='native_disk_init_elf_layout'
@@ -84,11 +88,11 @@ def memory_source_paths():
 
 
 def source_paths():
-    return sorted(set(baseline.source_paths())|set(memory_source_paths())|set(path_metadata_owner.source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths())|set(user_memory_owner.source_paths())|set(loader_retire_owner.source_paths())|{FRAME_SOURCE,FRAME_ABI,FRAME_AUTHOR,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI})
+    return sorted(set(baseline.source_paths())|set(memory_source_paths())|set(path_metadata_owner.source_paths())|set(at_metadata_owner.source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths())|set(user_memory_owner.source_paths())|set(loader_retire_owner.source_paths())|{FRAME_SOURCE,FRAME_ABI,FRAME_AUTHOR,PREVIOUS_FRAME_AUTHOR,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI})
 
 
 def frame_source_binding():
-    """Retain old owners and invert only the declared ordinary path-stat route."""
+    """Invert the exact metadata selector and retain both complete path owners."""
     original_bridge=baseline.bridge.BRIDGE_SOURCE.read_bytes()
     adapter_path=ROOT/'src/x86_vfs_syscall_frame.hepta'
     original_adapter=adapter_path.read_bytes()
@@ -112,12 +116,17 @@ def frame_source_binding():
     path_source=PATH_STAT_SOURCE.read_bytes()
     assert path_source.startswith(path_header)
     path_body=path_source[len(path_header):]
-    assert source.endswith(metadata_body+path_body)
-    wrapper=source[len(prefix):-len(metadata_body+path_body)]
+    at_metadata_validation=at_metadata_owner.binding()
+    at_source=NEWFSTATAT_SOURCE.read_bytes()
+    at_body=frame_author.component_body()
+    assert at_source.endswith(at_body)
+    appended=metadata_body+path_body+frame_author.SELECTOR+at_body
+    assert source.endswith(appended)
+    wrapper=source[len(prefix):-len(appended)]
     assert wrapper.startswith(b'fn native_vfs_frame_bridge(')
     assert len(re.findall(rb'^fn ',wrapper,re.M))==1
     abi=json.loads(FRAME_ABI.read_bytes())
-    assert abi['schema']=='heptakernel.x86-vfs-frame-bridge-abi.v2'
+    assert abi['schema']=='heptakernel.x86-vfs-frame-bridge-abi.v3'
     assert abi['source']==str(FRAME_SOURCE.relative_to(ROOT)) and abi['source_sha256']==sha(source)
     assert abi['original_bridge_source_sha256']==sha(original_bridge)
     assert abi['original_adapter_source_sha256']==sha(original_adapter)
@@ -145,6 +154,25 @@ def frame_source_binding():
     assert path_contract['context_views']==dict(namespace=dict(offset=0,bytes=96),
         packet=dict(offset=96,bytes=224),canonical_state=dict(offset=4512,bytes=9024),
         saved=dict(offset=13536,bytes=128))
+    at_contract=abi['newfstatat_owner']
+    assert at_contract['source']==str(NEWFSTATAT_SOURCE.relative_to(ROOT))
+    assert at_contract['source_sha256']==sha(at_source)
+    assert at_contract['abi']==str(NEWFSTATAT_ABI.relative_to(ROOT))
+    assert at_contract['abi_sha256']==sha(NEWFSTATAT_ABI.read_bytes())
+    assert at_contract['syscall_number']==262 and at_contract['syscall_number_low32']
+    assert at_contract['exact_root_bytes']==[224,4096,9024] and at_contract['result']=='u64'
+    assert at_contract['local_function']=='native_vfs_newfstatat'
+    assert at_contract['original_body_unchanged'] and at_contract['complete_body_sha256']==sha(at_body)
+    assert at_contract['complete_functions']==26 and at_contract['provider_calls_in_object']==2
+    assert at_contract['context_views']==path_contract['context_views']
+    assert at_contract['register_offsets']==dict(number=0,dirfd=24,pathname=32,output=40,flags=64)
+    assert at_contract['dirfd_signed_low32'] and at_contract['flags_low32'] and at_contract['pathname_and_output_full64']
+    assert abi['metadata_dispatch']==dict(syscall_numbers=[4,6,262],syscall_number_low32=True,
+        local_selector='frame_path_metadata_select',selector_body_sha256=sha(frame_author.SELECTOR),
+        existing_path_stat_numbers=[4,6],newfstatat_number=262,
+        packet_provider='native_vfs_open_packet',provider_calls_in_object=2,
+        existing_packet_branch_byte_identical=True,all_packet_loans_end_before_selector=True,
+        full64_component_result_retained=True,no_additional_external_imports=True)
     assert (abi['ordinary_graph_objects'],abi['ordinary_abi_records'],
         abi['ordinary_rel32_calls'],abi['ordinary_prelink_capacity'])==(32,68,42,32)
     return dict(source=identity(FRAME_SOURCE),abi=identity(FRAME_ABI),contract=abi,
@@ -152,6 +180,8 @@ def frame_source_binding():
         unchanged_original_body_prefix_sha256=sha(prefix),wrapper_sha256=sha(wrapper),
         metadata_owner=identity(FSTAT_SOURCE),metadata_body_sha256=sha(metadata_body),
         metadata_validation=metadata_validation,path_metadata_validation=path_metadata_validation,
+        newfstatat_validation=at_metadata_validation,newfstatat_body_sha256=sha(at_body),
+        metadata_selector_body_sha256=sha(frame_author.SELECTOR),previous_author=identity(PREVIOUS_FRAME_AUTHOR),
         path_metadata_body_sha256=sha(path_body),author=identity(FRAME_AUTHOR),
         source_lineage=abi['source_lineage'])
 
@@ -640,7 +670,7 @@ def build(output,args):
         sources=dict(original['source_inputs'])
         for path,row in memory['source_inputs'].items():
             assert path not in sources or sources[path]==row;sources[path]=row
-        for path in {FRAME_SOURCE,FRAME_ABI,FRAME_AUTHOR,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI}|set(path_metadata_owner.source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths())|set(user_memory_owner.source_paths())|set(loader_retire_owner.source_paths()):sources[str(path)]=identity(path)
+        for path in {FRAME_SOURCE,FRAME_ABI,FRAME_AUTHOR,PREVIOUS_FRAME_AUTHOR,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI}|set(path_metadata_owner.source_paths())|set(at_metadata_owner.source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths())|set(user_memory_owner.source_paths())|set(loader_retire_owner.source_paths()):sources[str(path)]=identity(path)
         standalone={name:row for name,row in original['standalone'].items() if name!='adapter'}
         standalone.update(activation['standalone'])
         standalone.update(timer['standalone'])
