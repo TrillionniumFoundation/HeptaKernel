@@ -152,6 +152,19 @@ Architecture mode entry, the early supervisor identity map, trap transport
 and callback coordination still contain assembly.
 Full Linux acceptance remains **HOLD**.
 
+
+### Separate anonymous-VM component qualification
+
+Two [native anonymous-VM policy components](docs/native-disk-init-anon-model.md)
+now qualify ownership books and shadow tables for VA
+`[0x40200000, 0x40240000)` and physical frame numbers
+`[0xc01000, 0x4000000)`. Their separate two-object host campaign passes 962
+native calls and 3,331,983 complete-buffer bytes, including six ordinary
+lifetimes. They do not allocate or zero physical pages, authenticate PMM
+ownership or publish live mappings. Default `mmap`/`mprotect`/`munmap`
+integration remains open; this component checkpoint leaves the current
+58-object default runtime unchanged.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the

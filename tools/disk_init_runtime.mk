@@ -19,6 +19,15 @@ DISK_INIT_STOP_PATHS_TEST_OUTPUT ?= build/disk-init-stop-paths
 DISK_INIT_PMM_TEST_OUTPUT ?= build/disk-init-pmm-host
 DISK_INIT_PMM_RUNTIME_TEST_OUTPUT ?= build/disk-init-pmm-runtime
 DISK_INIT_USER_MEMORY_CLAIM_TEST_OUTPUT ?= build/disk-init-user-memory-claim-host
+DISK_INIT_ANON_MODEL_TEST_OUTPUT ?= build/disk-init-anon-model-host
+
+.PHONY: test-native-disk-init-anon-model
+test-native-disk-init-anon-model:
+	$(PYTHON) -B tests/test_disk_init_anon_model.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --output "$(DISK_INIT_ANON_MODEL_TEST_OUTPUT)"
+
 DISK_INIT_LOADER_ALIAS_RETIRE_REFERENCE_OUTPUT ?= build/disk-init-loader-alias-retire-reference
 DISK_INIT_LOADER_ALIAS_RETIRE_REFUSAL_OUTPUT ?= build/disk-init-loader-alias-retire-refusal
 
