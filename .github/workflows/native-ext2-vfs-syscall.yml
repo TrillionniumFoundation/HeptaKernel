@@ -95,6 +95,35 @@ jobs:
             --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
             --core-compiler build/ext2-syscall-core-compiler/native-compiler \
             --output build/ext2-syscall-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-user-views-compiler
+      - name: Qualify owned-buffer caller ordering and physical transport
+        run: |
+          python3 -B tests/disk_init_usercopy_frame_build_support.py \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --output build/disk-init-usercopy-frame-native
+          python3 -B tests/test_disk_init_usercopy_frame.py \
+            --native-report build/disk-init-usercopy-frame-native/report.json \
+            --output build/disk-init-usercopy-frame-ordering
+          python3 -B tests/disk_init_usercopy_transfer_build_support.py \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --output build/disk-init-usercopy-transfer-native
+          python3 -B tests/test_disk_init_usercopy_transfer.py \
+            --transfer-report build/disk-init-usercopy-transfer-native/report.json \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --qemu /usr/bin/qemu-system-x86_64 \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/disk-init-usercopy-transfer-guest
       - name: Qualify native CR3 reload, PIC masking and stop reporting
         run: |
           make test-native-cr3-reload test-native-pic-mask-all test-disk-init-pic-observer test-native-stop-report \
@@ -143,7 +172,7 @@ jobs:
             NATIVE_EXT2_VFS_DISK_EXEC_OUTPUT=build/ext2-vfs-disk-exec-guest
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime \
+          make test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -157,6 +186,7 @@ jobs:
             NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
             HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
             HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
             DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
             VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
             DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
@@ -174,6 +204,7 @@ jobs:
           include-hidden-files: true
           path: |
             build/ext2-syscall-environment/
+            build/disk-init-usercopy-*/
             build/ext2-syscall-*-compiler/
             build/ext2-vfs-syscall-guest/
             build/ext2-vfs-bridge-host/

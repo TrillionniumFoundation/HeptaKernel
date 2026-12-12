@@ -1,4 +1,5 @@
 # Standalone fixed single-process disk boot, built independently of test disks.
+HEPTA_USER_VIEWS_COMPILER_DIR ?= .toolchain/user-views-compiler
 DISK_INIT_RUNTIME_OUTPUT ?= build/disk-init-runtime
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
@@ -26,6 +27,7 @@ DISK_INIT_ANON_RUNTIME_TEST_OUTPUT ?= build/disk-init-anon-runtime-guest
 DISK_INIT_MPROTECT_RUNTIME_TEST_OUTPUT ?= build/disk-init-mprotect-runtime-guest
 DISK_INIT_MPROTECT_FAULT_TEST_OUTPUT ?= build/disk-init-mprotect-faults
 DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT ?= build/disk-init-usercopy-plan-host
+DISK_INIT_USERCOPY_RUNTIME_TEST_OUTPUT ?= build/disk-init-usercopy-runtime-guest
 VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
 VFS_NEWFSTATAT_TEST_OUTPUT ?= build/vfs-newfstatat-host
 DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-path-stat-runtime-guest
@@ -74,6 +76,13 @@ test-native-disk-init-usercopy-plan:
 	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
 	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_USERCOPY_PLAN_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-usercopy-runtime
+test-disk-init-usercopy-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_usercopy_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_USERCOPY_RUNTIME_TEST_OUTPUT)"
 
 .PHONY: test-native-vfs-path-stat
 test-native-vfs-path-stat:
@@ -225,11 +234,11 @@ test-native-vfs-fstat:
 	  --output "$(VFS_FSTAT_TEST_OUTPUT)"
 
 disk-init-runtime:
-	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" \
+	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_RUNTIME_OUTPUT)"
 
 test-disk-init-runtime-cache: disk-init-runtime
-	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" \
+	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" \
 	  --runtime-cache "$(DISK_INIT_RUNTIME_OUTPUT)" \
 	  --output "$(DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT)"
 

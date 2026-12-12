@@ -136,11 +136,15 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 64 native objects: the unchanged-capacity
+The current composition binds 72 native objects, retaining the prior 64:
+the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object
 PMM graph, two anonymous-policy objects, one ownership guard, sixteen
-separately bound privileged objects and one composed VM/frame owner.
-The five ordinary graphs retain their existing gate32/gate24 admission.
+separately bound privileged objects and one composed VM/frame owner. It adds
+six unique ordinary providers, a physical-copy terminal and an owned-buffer
+frame caller. The eight-object ordinary usercopy closure shares two providers
+with the retained graphs only after complete object-byte equality. All
+ordinary graphs retain their existing gate32/gate24 admission.
 Twenty-five external native call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
@@ -165,13 +169,13 @@ allocation, clearing before publication and release after TLB retirement.
 Protection changes preserve owners and contents; positive-prefix `ENOMEM`
 may follow publication. See [the protection contract](native-disk-init-mprotect.md).
 The later metadata attachments replace only the ordinary frame object within
-that composition. The current newfstatat build binds 229 inputs and retains
+that composition. The earlier newfstatat build bound 229 inputs and retained
 the final ordinary graph's 32 objects, 70 records and 47 calls. The VM caller
 uses the separately locked exact privileged-import profile; the build binds its
 complete native text, metadata and imports without claiming a unified
 mixed-profile gate. See [the anonymous-runtime contract](native-disk-init-anon-runtime.md).
 
-This target needs nine locked compiler profiles. After the Core and
+This target needs ten locked compiler profiles. After the Core and
 kernel bootstraps above, reproduce the remaining profiles with the same two
 pinned source checkouts:
 
@@ -208,6 +212,14 @@ python3 -B tools/bootstrap_hia_vm_views.py \
   --disjoint-compiler-dir .toolchain/link-disjoint-compiler \
   --core-compiler .toolchain/compiler/native-compiler \
   --output .toolchain/vm-views-compiler
+python3 -B tools/bootstrap_hia_user_views.py \
+  --root .toolchain/hepta \
+  --kernel-compiler-dir .toolchain/kernel-compiler \
+  --views-compiler-dir .toolchain/link-views-compiler \
+  --subviews-compiler-dir .toolchain/link-subviews-compiler \
+  --disjoint-compiler-dir .toolchain/link-disjoint-compiler \
+  --core-compiler .toolchain/compiler/native-compiler \
+  --output .toolchain/user-views-compiler
 ```
 
 Each compiler bootstrap requires a fresh output directory. Existing validated
@@ -224,7 +236,8 @@ make disk-init-runtime \
   HEPTA_SYSCALL_CAPTURE_COMPILER_DIR="$PWD/.toolchain/syscall-capture-compiler" \
   HEPTA_USER_FRAME_COMPILER_DIR="$PWD/.toolchain/user-frame-compiler" \
   HEPTA_IRQ_USER_COMPILER_DIR="$PWD/.toolchain/irq-user-compiler" \
-  HEPTA_VM_VIEWS_COMPILER_DIR="$PWD/.toolchain/vm-views-compiler"
+  HEPTA_VM_VIEWS_COMPILER_DIR="$PWD/.toolchain/vm-views-compiler" \
+  HEPTA_USER_VIEWS_COMPILER_DIR="$PWD/.toolchain/user-views-compiler"
 ```
 
 | Stable output path | Purpose |
@@ -241,9 +254,9 @@ compiler arguments selects a new revision. The report and both images share
 one atomically updated `current` selector. `DISK_INIT_RUNTIME_OUTPUT` selects
 another cache root, which must be empty or already managed by this wrapper.
 
-The direct builder, `tools/build_disk_init_runtime.py`, takes the same nine
+The direct builder, `tools/build_disk_init_runtime.py`, takes the same ten
 compiler selections, including `--irq-compiler-dir` and
-`--vm-views-compiler-dir`, and `--output` for a
+`--vm-views-compiler-dir`, `--user-views-compiler-dir`, and `--output` for a
 fresh single-build directory. Its
 `--verify-only REPORT` operation reads back an existing build without QEMU and
 accepts the stable report link above.
@@ -333,7 +346,7 @@ observes actual PIC/PIT IRQ0 service during disk-loaded user workloads and
 SYSCALLs. It stops, resumes and stops each guest externally to verify timer
 progress after the user's workload has finished, without a kernel call or IRQ
 quota. `DISK_INIT_TIMER_TEST_OUTPUT` selects a fresh evidence directory,
-defaulting to `build/disk-init-timer`. It uses the nine compiler selections
+defaulting to `build/disk-init-timer`. It uses the ten compiler selections
 and QEMU arguments above. For an already verified runtime:
 
 ```sh
@@ -364,7 +377,7 @@ addresses and compares separate frame dumps after native initialization.
 
 `DISK_INIT_PMM_TEST_OUTPUT` and `DISK_INIT_PMM_RUNTIME_TEST_OUTPUT` select fresh
 directories, defaulting to `build/disk-init-pmm-host` and
-`build/disk-init-pmm-runtime`. Both targets use the same nine compiler
+`build/disk-init-pmm-runtime`. Both targets use the same ten compiler
 selections above; the guest target also uses `QEMU` and `QEMU_BINARY`. With an
 already verified image:
 
@@ -409,7 +422,7 @@ for direct commands, scalar caller preconditions and local-only evidence.
 
 ### Qualify the current anonymous-memory lifecycle
 
-With the nine compiler selections above, the current Make targets separate
+With the ten compiler selections above, the current Make targets separate
 ordinary-array reader qualification, host transactions and actual guest
 execution:
 

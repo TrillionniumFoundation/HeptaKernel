@@ -482,7 +482,7 @@ bridge_arguments_site:
     leaq system_context(%rip),%r8
     movl $81920,%r9d
 bridge_call_site:
-    call native_disk_init_vm_frame
+    call native_disk_init_usercopy_frame
 bridge_call_return:
     cmpl $16,%eax
     je process_exit

@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Bind the native owned-buffer frame caller without executing privileges."""
+from __future__ import annotations
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+if sys.flags.optimize or not __debug__:
+    raise SystemExit('Owned-buffer frame binding requires Python assertions')
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
+import author_disk_init_usercopy_frame as author
+SOURCE,ABI,ADAPTER=author.SOURCE,author.ABI,author.ADAPTER
+AUTHOR=ROOT/'tools/author_disk_init_usercopy_frame.py'
+EXPORT='native_disk_init_usercopy_frame'
+EXPORTS={EXPORT:([7,7,7],3,30,0)}
+IMPORTS={
+ 'native_disk_init_vm_frame':([7,7,7],3,30,1),
+ 'native_disk_init_usercopy_plan':([6,6,7],1,14,1),
+ 'vfs_write_preflight':([6,7],1,10,1),
+ 'vfs_read_stage':([6,7,7],1,14,1),
+ 'native_vfs_write_commit':([7,7,7],1,14,1),
+ 'vfs_read_commit':([7,7,7],1,14,1),
+ 'native_disk_init_usercopy':([6,6,7],1,30,1)}
+REGIONS={
+ 'owners':dict(offset=0,bytes=65600),'stage':dict(offset=66016,bytes=4096),
+ 'vfs_state':dict(offset=70112,bytes=9024),'saved':dict(offset=79136,bytes=128),
+ 'adapter_request':dict(offset=79264,bytes=16),'process_state':dict(offset=79280,bytes=32),
+ 'request':dict(offset=79312,bytes=136),'plan_request':dict(offset=79448,bytes=64),
+ 'plan':dict(offset=79512,bytes=192)}
+sha=lambda raw:hashlib.sha256(raw).hexdigest()
+
+def identity(path):
+    path=Path(path).resolve();raw=path.read_bytes()
+    return dict(path=str(path),bytes=len(raw),sha256=sha(raw))
+
+def write_json(path,value):
+    path=Path(path);temporary=path.with_suffix(path.suffix+'.new')
+    temporary.write_text(json.dumps(value,indent=2,sort_keys=True)+'\n');temporary.replace(path)
+
+def _compiler_modules():
+    import bootstrap_hia_user_views as compiler_support
+    import userviews_contract as contract
+    return compiler_support,contract
+
+def source_paths():
+    compiler_support,contract=_compiler_modules()
+    paths={SOURCE,ABI,ADAPTER,AUTHOR,Path(__file__).resolve(),
+           ROOT/'tools/author_disk_init_vm_frame.py',Path(contract.__file__).resolve(),
+           Path(compiler_support.__file__).resolve(),compiler_support.LOCK,
+           ROOT/'src/disk_init_vm_frame.hepta',ROOT/'compatibility/disk-init-vm-frame-abi.json',
+           ROOT/'src/disk_init_usercopy_plan.hepta',ROOT/'compatibility/disk-init-usercopy-plan-abi.json'}
+    paths.update(ROOT/path for path in author.PROVIDERS.values())
+    paths.update(compiler_support.input_paths())
+    return sorted(paths)
+
+def source_binding():
+    source=SOURCE.read_bytes();abi=json.loads(ABI.read_bytes());authored,declared=author.compose()
+    assert source==authored and abi==declared
+    assert source.startswith(b'hia-asm.v1 hepta.hia.program.userviews.v1 selfhost_elf\n')
+    assert abi['schema']=='heptakernel.disk-init-usercopy-frame-abi.v1'
+    assert abi['profile']=='hepta.hia.program.userviews.v1' and abi['export']==EXPORT
+    assert abi['source']==str(SOURCE.relative_to(ROOT)) and abi['source_sha256']==sha(source)
+    assert abi['parameters']==['mutbuf','mutbuf','mutbuf'] and abi['result']=='u32'
+    assert abi['effects']==['privilege','read','write','trap'] and abi['root_bytes']==[160,4096,81920]
+    assert abi['regions']==REGIONS
+    ordered=sorted(REGIONS.values(),key=lambda row:row['offset'])
+    assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(ordered,ordered[1:]))
+    assert ordered[-1]['offset']+ordered[-1]['bytes']<=81920
+    assert abi['sequential_syscalls']==[0,1] and abi['syscall_number_mask']==0xffffffff
+    assert abi['legacy_address_interval']==[0x600000,0x601000]
+    assert abi['legacy_and_other_syscall_provider']=='native_disk_init_vm_frame'
+    assert (abi['original_request_register_bytes'],abi['copied_prefix_offset'])==(128,128)
+    assert (abi['full_result_bits'],abi['result_frame_offset'])==(64,112)
+    assert abi['transfer']=='native_disk_init_usercopy' and abi['transfer_errno']==[-22,-5,-16]
+    assert abi['planner_errno']==[-22,-5,-14] and abi['unexpected_planner_result']==-5
+    assert abi['transfer_must_complete_planned_prefix']
+    assert (abi['unexpected_transfer_result'],abi['shape_status'],abi['stopped_status'])==(-5,1,17)
+    for key in ('zero_admission_skips_plan_transfer_commit','eof_admission_skips_plan_transfer_commit',
+                'zero_prefix_after_positive_admission_calls_commit','original_request_count_preserved',
+                'full_original_frame_adapter_retained','physically_disjoint_stable_resident_roots_required',
+                'exclusive_single_bsp_without_mapping_changes_required','ordinary_providers_unchanged'):
+        assert abi[key]
+    assert not abi['runtime_qualified'] and not abi['native_prelink_gate'] and abi['full_linux_acceptance']=='HOLD'
+    adapter=author.adapter_body();restored=adapter
+    for old,new in author.PRIVATE_NAMES.items():
+        restored=restored.replace(('fn '+new+'(').encode(),('fn '+old+'(').encode())
+        restored=restored.replace(('"function":"'+new+'"').encode(),('"function":"'+old+'"').encode())
+    assert restored==ADAPTER.read_bytes().split(b'\n',1)[1]
+    assert abi['retained_adapter']['source_sha256']==sha(ADAPTER.read_bytes())
+    assert abi['retained_adapter']['body_sha256']==sha(adapter) and source.count(adapter)==1
+    functions=re.findall(rb'^fn ([A-Za-z0-9_]+)\(',source,re.M)
+    assert len(functions)==len(set(functions))==7
+    assert set(functions)=={name.encode() for name in author.PRIVATE_NAMES.values()}|{
+        EXPORT.encode(),b'uc_frame_adapter_apply',b'uc_frame_snapshot'}
+    wrapper=author.wrapper_body()
+    assert abi['wrapper_sha256']==sha(wrapper) and source.endswith(wrapper)
+    for name in IMPORTS:assert wrapper.count(('"function":"'+name+'"').encode())==1,name
+    assert not any(token in source for token in (b'x86.',b'buffer.address',b'borrow.address'))
+    return dict(source=identity(SOURCE),abi=identity(ABI),contract=abi,
+                original_adapter=identity(ADAPTER),inverse_adapter_byte_identical=True,
+                ordinary_provider_sources={name:identity(ROOT/path) for name,path in author.PROVIDERS.items()},
+                complete_recomposition_byte_identical=True)
+
+def compile_source(output,compiler):
+    _,contract=_compiler_modules()
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
+    compiler=Path(compiler).resolve();source=SOURCE.read_bytes()
+    source_path=output/'usercopy-frame.hepta';source_path.write_bytes(source)
+    runs=[];outputs={}
+    for index in range(2):
+        process=subprocess.run([str(compiler)],input=source,capture_output=True,env={'PATH':''},timeout=90)
+        for stream in ('stdout','stderr'):
+            path=output/f'compile-{index}.{stream}';path.write_bytes(getattr(process,stream));outputs[path.name]=identity(path)
+        assert process.returncode==0 and process.stdout.startswith(b'\x7fELF'),(process.returncode,process.stderr)
+        runs.append(process.stdout)
+    assert runs[0]==runs[1]
+    path=output/'usercopy-frame.o';path.write_bytes(runs[0])
+    observed=contract.inspect_object(runs[0],imports=IMPORTS,exports=EXPORTS)
+    assert len(observed['records'])==8 and len(observed['relocations'])==7
+    return dict(path=str(path),object_sha256=sha(runs[0]),source=identity(source_path),
+        original_source=identity(SOURCE),source_sha256=sha(source),compiler=identity(compiler),
+        empty_PATH_identical_compiles=2,contract=observed,text_bytes=observed['text_bytes'],
+        text_sha256=observed['text_sha256'],actual_privileged_executions=0,compile_outputs=outputs)
+
+def build(output,args):
+    compiler_support,_=_compiler_modules()
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
+    directory=Path(args.user_views_compiler_dir).resolve();compiler=directory/'compiler-rebuilt-2'
+    report=dict(schema='heptakernel.disk-init-usercopy-frame-native-build.v1',status='FAIL',
+        output=str(output),runtime_qualified=False,actual_privileged_calls=0,guest_executions=0,
+        native_prelink_gate=False,unified_mixed_profile_gate_claimed=False,full_linux_acceptance='HOLD')
+    try:
+        report['binding']=source_binding()
+        report['compiler_qualification']=compiler_support.validate_compiler(directory)
+        report['compiler']=identity(compiler)
+        report['source_inputs']={str(path):identity(path) for path in source_paths()}
+        for name,row in report['source_inputs'].items():
+            target=output/'inputs'/Path(name).relative_to(ROOT);target.parent.mkdir(parents=True,exist_ok=True)
+            raw=Path(name).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
+        report['native']=compile_source(output/'objects',compiler)
+        report.update(status='COMPILED',exports=list(EXPORTS),imports=list(IMPORTS),identical_native_compiles=2)
+        verify(report);report['every_source_tool_and_object_reread']=True
+    except BaseException as error:report.update(status='FAIL',error=repr(error));raise
+    finally:write_json(output/'report.json',report)
+    return report
+
+def verify(built):
+    compiler_support,contract=_compiler_modules()
+    assert built['schema']=='heptakernel.disk-init-usercopy-frame-native-build.v1'
+    assert built['status']=='COMPILED' and built['binding']==source_binding()
+    assert built['compiler_qualification']==compiler_support.validate_compiler(Path(built['compiler']['path']).parent)
+    assert identity(built['compiler']['path'])==built['compiler']
+    assert set(built['source_inputs'])=={str(path) for path in source_paths()}
+    for name,row in built['source_inputs'].items():
+        assert identity(name)==row
+        snapshot=Path(built['output'])/'inputs'/Path(name).relative_to(ROOT)
+        assert sha(snapshot.read_bytes())==row['sha256']
+    row=built['native'];raw=Path(row['path']).read_bytes()
+    assert sha(raw)==row['object_sha256'] and row['original_source']==identity(SOURCE)
+    assert identity(row['source']['path'])==row['source']
+    assert Path(row['source']['path']).read_bytes()==SOURCE.read_bytes()
+    assert row['source_sha256']==sha(SOURCE.read_bytes()) and row['compiler']==built['compiler']
+    assert row['empty_PATH_identical_compiles']==built['identical_native_compiles']==2
+    assert row['actual_privileged_executions']==0
+    assert set(row['compile_outputs'])=={f'compile-{index}.{stream}' for index in range(2) for stream in ('stdout','stderr')}
+    for name,receipt in row['compile_outputs'].items():
+        assert identity(receipt['path'])==receipt
+        if name.endswith('.stdout'):assert Path(receipt['path']).read_bytes()==raw
+    observed=contract.inspect_object(raw,imports=IMPORTS,exports=EXPORTS);assert observed==row['contract']
+    assert (row['text_bytes'],row['text_sha256'])==(observed['text_bytes'],observed['text_sha256'])
+    assert len(observed['records'])==8 and len(observed['relocations'])==7
+    assert built['exports']==list(EXPORTS) and built['imports']==list(IMPORTS)
+    assert not built['runtime_qualified'] and not built['native_prelink_gate']
+    assert built['actual_privileged_calls']==built['guest_executions']==0
+    assert not built['unified_mixed_profile_gate_claimed'] and built['full_linux_acceptance']=='HOLD'
+    return built
+
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--user-views-compiler-dir',type=Path,required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args();result=build(args.output,args)
+    print(json.dumps(dict(status=result['status'],report=str(args.output/'report.json'),
+        object=result['native']['path'],runtime_qualified=False)))

@@ -6,6 +6,38 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Current owned-buffer I/O integration
+
+The default composition now contains 72 native objects. It retains the prior
+64 objects and adds six ordinary providers, a privileged physical-copy
+terminal and a composed sequential-I/O frame owner. The added ordinary
+closure passes the unchanged gate24; two shared providers are reused only
+after complete object-byte equality. The final-image verifier binds all
+165,721 added native text bytes and thirteen added external-call relocations
+in both executable encodings. The image ends at `0x3e0000`, leaving 126,976
+bytes before the DMA reservation.
+
+The [owned-buffer frame](native-disk-init-usercopy-frame.md) admits sequential
+`read`/`write` buffers in the original process pages and bounded anonymous
+window. It plans an owned prefix, checks every selected mapping before any
+data store, transfers at most 4 KiB across up to two physical frames, then
+calls the unchanged VFS commit provider. The prior resident window and other
+syscalls delegate to the original VM/frame owner. Its `.hia.vabi` contract 3
+remains distinct from the new `.hia.uabi` contract 4.
+
+The separate host caller controls pass 117 native invocations and 200
+instrumented imports, comparing 10,082,592 complete root bytes. They use
+nonprivileged doubles and do not qualify real transport or VFS execution.
+Standalone terminal and integrated default-runtime guest evidence are recorded
+separately in the [accepted checkpoint](../validation/owned-usercopy-runtime-20261212/README.md).
+Four new PC/Q35 boots pass 116 syscall returns and copy 26,090 bytes. Fifteen
+legacy boots add 488 syscalls, including six expected exits. The same image
+therefore passes nineteen default-runtime boots and 604 actual syscalls.
+Positional I/O and pathname/metadata buffers retain their earlier
+limits. General fault recovery, process creation, scheduling, SMP and every
+whole-Linux acceptance gate remain open. The older checkpoint sections below
+retain the scope and object counts of their original images.
+
 ## Native stop reporting in the default runtime
 
 The default stop path now calls `src/disk_init_stop_report.hepta` for its fixed

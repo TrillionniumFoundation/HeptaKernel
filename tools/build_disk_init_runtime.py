@@ -8,18 +8,18 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
-import disk_init_vm_runtime_build_support as native
+import disk_init_usercopy_runtime_build_support as native
 from test_x86_virtio_blk_legacy import artifact_manifest,command,executable
 BOOT=ROOT/'arch/x86_64/disk_init_boot.S'
 LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
-COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir')
+COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir','user-views-compiler-dir')
 CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','pmm','user_memory_claim','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','load','layout','parser','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
-def source_paths():return sorted(set(native.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tests/test_x86_virtio_blk_legacy.py'})
+def source_paths():return sorted(set(native.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_x86_virtio_blk_legacy.py'})
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'mutable'),
  ('startup',88,'mutable'),('system_context',81920,'system-context'),('pml4',24576,'page-tables'),
  ('idt',4200,'descriptor-table'),
@@ -116,6 +116,15 @@ def physical_binding(path):
         assert symbols[name]==symbols['anon_context']+offset
         anon_children.append(dict(name=name,offset=offset,bytes=size,address=symbols[name]))
     assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(anon_children,anon_children[1:]))
+    usercopy_regions=[dict(name=name,address=symbols['system_context']+row['offset'],**row)
+        for name,row in native.frame_owner.REGIONS.items()]
+    assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(usercopy_regions,usercopy_regions[1:]))
+    assert usercopy_regions[-1]['offset']+usercopy_regions[-1]['bytes']<=81920
+    regions={row['name']:row for row in usercopy_regions}
+    assert regions['stage']['address']==symbols['arena']+96 and regions['stage']['address']%4==0
+    assert regions['request']['address']==symbols['frame_bridge_context_end']
+    assert regions['plan']['address']%8==0 and regions['owners']['address']%4096==0
+    assert all(start<=row['address']<row['address']+row['bytes']<=end for row in usercopy_regions)
     assert '.user' not in image['sections']
     return dict(symbols=symbols,ownership_reservations=ranges,resident_roots=roots,
       allocated_load_segments=[{k:v for k,v in s.items() if k!='data'} for s in loads],
@@ -130,6 +139,13 @@ def physical_binding(path):
       native_vm_frame_views=[dict(name='raw',address_source='captured_frame',bytes=160),
         dict(name='user',address=0x600000,bytes=4096),
         dict(name='context',address=symbols['system_context'],bytes=81920)],
+      native_usercopy_frame_views=[dict(name='raw',address_source='captured_frame',bytes=160),
+        dict(name='user',address=0x600000,bytes=4096),
+        dict(name='context',address=symbols['system_context'],bytes=81920)],
+      native_usercopy_regions=usercopy_regions,
+      native_usercopy_transport_views=[dict(regions[name],readonly=name!='stage')
+        for name in ('plan','owners','stage')],
+      native_usercopy_transport_roots_contained_aligned_disjoint=True,
       native_boot_views=[dict(name='lowmem',address=0,bytes=1048576),dict(name='extra',address=end,bytes=0x3ff000-end),dict(name='work',address=symbols['boot_work'],bytes=16384)],
       native_pmm_views=[dict(name='boot_work',address=symbols['boot_work'],bytes=16384,readonly=True),
         dict(name='work',address=symbols['pmm_work'],bytes=12288),dict(name='metadata',address=symbols['pmm_metadata'],bytes=4096)],
@@ -656,6 +672,11 @@ def verify_runtime(report_or_path):
     assert report['schema']=='heptakernel.disk-init-runtime-build.v1'
     assert report['status'] in ('BUILDING','BUILT') and report['runtime_qualified'] is False
     native.verify_build(report['native'])
+    assert report['native_linked_object_count']==report['native']['linked_object_count']==72
+    assert report['closed_ordinary_graphs']==[32,8,4,2,1,8]
+    assert report['owned_usercopy_syscalls']==[0,1] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
+    assert report['owned_usercopy_frame_owned_by_hia'] and report['original_vm_frame_retained']
+    assert not report['owned_usercopy_general_linux_semantics_qualified']
     for name,row in report['source_inputs'].items():
         assert identity(ROOT/name)==row
         assert sha((Path(report['output'])/'inputs'/name).read_bytes())==row['sha256']
@@ -691,7 +712,7 @@ def build(output,args):
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
-      closed_ordinary_graphs=[32,8,4,2,1],unified_mixed_profile_gate_claimed=False,
+      closed_ordinary_graphs=[32,8,4,2,1,8],unified_mixed_profile_gate_claimed=False,
       fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
       descriptor_table_construction_owned_by_hia=True,descriptor_activation_in_assembly=False,
       descriptor_activation_owned_by_hia=True,user_context_owned_by_hia=True,
@@ -709,7 +730,13 @@ def build(output,args):
       user_memory_claim_owned_by_hia=True,static_user_stack_backing=False,static_user_code_or_data_backings=False,
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=64,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=72,
+      owned_usercopy_syscalls=[0,1],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
+      owned_usercopy_frame_owned_by_hia=True,original_vm_frame_retained=True,
+      owned_usercopy_legacy_window=[0x600000,0x601000],
+      owned_usercopy_initial_window=[0x40000000,0x40008000],
+      owned_usercopy_anonymous_window=[0x40200000,0x40240000],
+      owned_usercopy_general_linux_semantics_qualified=False,
       anonymous_transactions_owned_by_hia=True,anonymous_syscall_numbers=[9,10,11],
       anonymous_virtual_window=[0x40200000,0x40240000],anonymous_slots=64,
       anonymous_compiler_profile='hepta.hia.program.vmviews.v1',
@@ -722,6 +749,7 @@ def build(output,args):
       preconditions=['trusted readable low Multiboot info/map metadata, disjoint from bootstrap PT_LOAD; native E820 admits separate extra metadata window before reading it',
         'bootloader has loaded the complete ELF image and established exclusive ownership of its PT_LOAD extent',
         'one BSP; no scheduling, nested callbacks or concurrent mutation of resident roots',
+        'owned-usercopy transfer requires IF/DF clear, stable original owner generation, selected mappings and complete admitted plan; physical identity aliases retain surrounding word byte values',
         'all actors exclude modified low/high aliases throughout bytewise page publication and successful CR3 reload; active code, stack and roots use unaffected identity mappings below4MiB',
         'fixed two-segment ET_EXEC code4KiB/data16KiB and stack virtual addresses; six independently allocated physical frames remain owned for this boot and a supervisor-only contiguous loader alias exists before ELF fill',
         'native Multiboot/E820/reservation admission must succeed before all fixed device or DMA writes'])
@@ -750,7 +778,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==64 and len(calls)==25
+        assert len(built['object_paths'])==72 and len(calls)==25
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
                       native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
@@ -783,7 +811,7 @@ def main():
         print(json.dumps(dict(status='VERIFIED',runtime_qualified=False,image=report['executable']['image'])))
         return
     if not args.output or any(getattr(args,n.replace('-','_')) is None for n in COMPILERS):
-        parser.error('building requires --output and all nine compiler arguments; existing reports use --verify-only')
+        parser.error('building requires --output and all ten compiler arguments; existing reports use --verify-only')
     for name,value in vars(args).items():
         if isinstance(value,Path):setattr(args,name,value.resolve())
     report=build(args.output,args)

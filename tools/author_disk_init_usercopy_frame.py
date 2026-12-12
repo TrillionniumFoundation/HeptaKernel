@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Author the owned-buffer read/write frame coordinator as HIA source text."""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+from author_disk_init_vm_frame import Text as BaseText
+
+ROOT=Path(__file__).resolve().parents[1]
+SOURCE=ROOT/'src/disk_init_usercopy_frame.hepta'
+ABI=ROOT/'compatibility/disk-init-usercopy-frame-abi.json'
+ADAPTER=ROOT/'src/x86_vfs_syscall_frame.hepta'
+PROFILE='hepta.hia.program.userviews.v1'
+EXPORT='native_disk_init_usercopy_frame'
+CONTEXT_BYTES,OWNER_BYTES=81920,65600
+STAGE_AT,STAGE_BYTES=66016,4096
+STATE_AT,STATE_BYTES=70112,9024
+SAVED_AT,ADAPTER_AT,PROCESS_AT=79136,79264,79280
+REQUEST_AT,REQUEST_BYTES=79312,136
+PLAN_REQUEST_AT,PLAN_REQUEST_BYTES=79448,64
+PLAN_AT,PLAN_BYTES=79512,192
+LEGACY_START,LEGACY_END=0x600000,0x601000
+REQUEST_MAGIC=int.from_bytes(b'HKUCQ001','little')
+U64=(1<<64)-1
+PRIVATE_NAMES={'f0':'uc_frame_adapter','read_req':'uc_frame_read_req',
+               'read_frame':'uc_frame_read_frame','write_word':'uc_frame_write_word'}
+IMPORTS={
+ 'native_disk_init_vm_frame':('mutbuf,mutbuf,mutbuf','u32','privilege,read,write,trap'),
+ 'native_disk_init_usercopy_plan':('readbuf,readbuf,mutbuf','u64','read,write,trap'),
+ 'vfs_write_preflight':('readbuf,mutbuf','u64','read,trap'),
+ 'vfs_read_stage':('readbuf,mutbuf,mutbuf','u64','read,write,trap'),
+ 'native_vfs_write_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
+ 'vfs_read_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
+ 'native_disk_init_usercopy':('readbuf,readbuf,mutbuf','u64','privilege,read,write,trap')}
+PROVIDERS={
+ 'vfs_write_preflight':'src/x86_vfs_write_preflight.hepta',
+ 'vfs_read_preflight':'src/x86_vfs_read_preflight.hepta',
+ 'vfs_read_stage':'src/x86_vfs_read_stage.hepta',
+ 'native_vfs_write_commit':'src/x86_vfs_write_commit.hepta',
+ 'vfs_read_commit':'src/x86_vfs_read_commit.hepta',
+ 'vfs_exec_io_syscalls':'src/x86_vfs_exec_io_syscalls.hepta'}
+sha=lambda raw:hashlib.sha256(raw).hexdigest()
+
+class Text(BaseText):
+ def read(self,root,offset):return self.call('u64','uc_frame_read_frame',root,self.c(offset))
+ def write(self,root,offset,value):return self.call('u32','uc_frame_write_word',root,self.c(offset),value)
+ def end(self,*loans):
+  for loan in reversed(loans):self.endloan(loan)
+
+def unique_block_parameters(text):
+ """Keep parameter identities distinct in the compiler's function-wide SSA."""
+ result=[];mapping={}
+ for line in text.splitlines():
+  if line.startswith(('fn ','end')):mapping={}
+  if line.startswith('block '):
+   match=re.fullmatch(r'block ([A-Za-z0-9_]+)\((.*)\)',line);assert match
+   label,parameters=match.groups()
+   mapping={} if label=='start' else {name:'ucb_'+label+'_'+name for name in re.findall(r'([A-Za-z0-9_]+):',parameters)}
+   for old,new in mapping.items():parameters=re.sub(r'\b'+old+r'\b',new,parameters)
+   result.append('block '+label+'('+parameters+')');continue
+  if mapping:
+   pattern=r'\b('+'|'.join(map(re.escape,mapping))+r')\b'
+   line=re.sub(pattern,lambda match:mapping[match.group()],line)
+  result.append(line)
+ return '\n'.join(result)+'\n'
+
+def adapter_body():
+ header,body=ADAPTER.read_bytes().split(b'\n',1)
+ assert header==b'hia-asm.v1 hepta.hia.program.v8 selfhost_elf'
+ assert set(re.findall(rb'^fn ([A-Za-z0-9_]+)\(',body,re.M))=={name.encode() for name in PRIVATE_NAMES}
+ for old,new in PRIVATE_NAMES.items():
+  body=body.replace(('fn '+old+'(').encode(),('fn '+new+'(').encode())
+  body=body.replace(('"function":"'+old+'"').encode(),('"function":"'+new+'"').encode())
+ return body
+
+def wrapper_body():
+ t=Text()
+ t.line('fn '+EXPORT+'(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u32) effects(privilege,read,write,trap) entry(start)')
+ t.line('block start(raw:mutbuf,user:mutbuf,context:mutbuf)')
+ checks=[t.op('bool','compare.eq',t.op('usize','buffer.len',root),t.c(size)) for root,size in (('raw',160),('user',4096),('context',CONTEXT_BYTES))]
+ valid=t.op('bool','bool.and',t.op('bool','bool.and',checks[0],checks[1]),checks[2])
+ t.line('  branch '+valid+' select(raw,user,context) invalid()')
+ t.line('block select(sraw:mutbuf,suser:mutbuf,scontext:mutbuf)')
+ nr=t.op('u64','bit.and',t.read('sraw',112),t.c(0xffffffff,'u64'))
+ reading=t.op('bool','compare.eq',nr,t.c(0,'u64'));writing=t.op('bool','compare.eq',nr,t.c(1,'u64'))
+ sequential=t.op('bool','bool.or',reading,writing);address=t.read('sraw',80)
+ legacy=t.op('bool','bool.and',t.op('bool','compare.ge',address,t.c(LEGACY_START,'u64')),t.op('bool','compare.lt',address,t.c(LEGACY_END,'u64')))
+ owned=t.op('bool','bool.and',sequential,t.op('bool','bool.not',legacy))
+ t.line('  branch '+owned+' process(sraw,scontext,'+reading+') legacy(sraw,suser,scontext)')
+ t.line('block legacy(lraw:mutbuf,luser:mutbuf,lcontext:mutbuf)')
+ result=t.call('u32','native_disk_init_vm_frame','lraw','luser','lcontext');t.line('  ret('+result+')')
+ t.line('block process(praw:mutbuf,pcontext:mutbuf,reading:bool)')
+ checks=[t.op('bool','compare.eq',t.read('pcontext',PROCESS_AT+offset),t.c(0,'u64')) for offset in (0,8,16,24)]
+ valid=t.op('bool','bool.and',t.op('bool','bool.and',checks[0],checks[1]),t.op('bool','bool.and',checks[2],checks[3]))
+ t.line('  branch '+valid+' initialize(praw,pcontext,reading) stopped()')
+ t.line('block initialize(iraw:mutbuf,icontext:mutbuf,reading:bool)')
+ zero=t.c(0,'u64');t.write('icontext',ADAPTER_AT,zero);t.write('icontext',ADAPTER_AT+8,zero)
+ status=t.call('u32','uc_frame_adapter_apply','iraw','icontext');valid=t.op('bool','compare.eq',status,t.c(0,'u32'))
+ t.line('  branch '+valid+' snapshot(iraw,icontext,reading) returned('+status+')')
+ t.line('block snapshot(nraw:mutbuf,ncontext:mutbuf,reading:bool)')
+ t.call('u32','uc_frame_snapshot','ncontext');t.line('  branch reading read_stage(nraw,ncontext) write_admit(nraw,ncontext)')
+ t.line('block read_stage(rraw:mutbuf,rcontext:mutbuf)')
+ request=t.borrow('readbuf','rcontext',REQUEST_AT,REQUEST_BYTES);stage=t.borrow('mutbuf','rcontext',STAGE_AT,STAGE_BYTES);state=t.borrow('mutbuf','rcontext',STATE_AT,STATE_BYTES)
+ admitted=t.call('u64','vfs_read_stage',request,stage,state);t.end(request,stage,state)
+ t.line('  jump admitted(rraw,rcontext,'+t.c(True,'bool')+','+admitted+')')
+ t.line('block write_admit(wraw:mutbuf,wcontext:mutbuf)')
+ request=t.borrow('readbuf','wcontext',REQUEST_AT,REQUEST_BYTES);state=t.borrow('mutbuf','wcontext',STATE_AT,STATE_BYTES)
+ admitted=t.call('u64','vfs_write_preflight',request,state);t.end(request,state)
+ t.line('  jump admitted(wraw,wcontext,'+t.c(False,'bool')+','+admitted+')')
+ t.line('block admitted(araw:mutbuf,acontext:mutbuf,reading:bool,amount:u64)')
+ bounded=t.op('bool','compare.le','amount',t.c(STAGE_BYTES,'u64'))
+ t.line('  branch '+bounded+' empty(araw,acontext,reading,amount) result(araw,acontext,amount)')
+ t.line('block empty(eraw:mutbuf,econtext:mutbuf,reading:bool,amount:u64)')
+ nonempty=t.op('bool','compare.ne','amount',t.c(0,'u64'))
+ t.line('  branch '+nonempty+' plan_request(eraw,econtext,reading,amount) result(eraw,econtext,amount)')
+ t.line('block plan_request(qraw:mutbuf,qcontext:mutbuf,reading:bool,amount:u64)')
+ direction=t.op('u64','select','reading',t.c(1,'u64'),t.c(0,'u64'));address=t.read('qcontext',REQUEST_AT+32)
+ fields=[t.c(REQUEST_MAGIC,'u64'),t.c(1,'u64'),direction,address,'amount',t.c(0,'u64'),t.c(0,'u64'),t.c(0,'u64')]
+ for offset,value in enumerate(fields):t.write('qcontext',PLAN_REQUEST_AT+offset*8,value)
+ t.line('  jump plan(qraw,qcontext,reading,amount)')
+ t.line('block plan(plan_raw:mutbuf,plan_context:mutbuf,reading:bool,amount:u64)')
+ request=t.borrow('readbuf','plan_context',PLAN_REQUEST_AT,PLAN_REQUEST_BYTES);owners=t.borrow('readbuf','plan_context',0,OWNER_BYTES);plan=t.borrow('mutbuf','plan_context',PLAN_AT,PLAN_BYTES)
+ result=t.call('u64','native_disk_init_usercopy_plan',request,owners,plan);t.end(request,owners,plan)
+ valid=t.op('bool','compare.eq',result,t.c(0,'u64'))
+ t.line('  branch '+valid+' transfer(plan_raw,plan_context,reading,amount) plan_error(plan_raw,plan_context,'+result+')')
+ t.line('block plan_error(fraw:mutbuf,fcontext:mutbuf,error:u64)')
+ failures=[t.op('bool','compare.eq','error',t.c((-code)&U64,'u64')) for code in (22,5,14)]
+ known=t.op('bool','bool.or',t.op('bool','bool.or',failures[0],failures[1]),failures[2])
+ error=t.op('u64','select',known,'error',t.c((-5)&U64,'u64'));t.line('  jump result(fraw,fcontext,'+error+')')
+ t.line('block transfer(traw:mutbuf,tcontext:mutbuf,reading:bool,amount:u64)')
+ plan=t.borrow('readbuf','tcontext',PLAN_AT,PLAN_BYTES);owners=t.borrow('readbuf','tcontext',0,OWNER_BYTES);stage=t.borrow('mutbuf','tcontext',STAGE_AT,STAGE_BYTES)
+ copied=t.call('u64','native_disk_init_usercopy',plan,owners,stage);t.end(plan,owners,stage)
+ planned=t.read('tcontext',PLAN_AT+40)
+ valid=t.op('bool','bool.and',t.op('bool','compare.eq',copied,planned),t.op('bool','compare.le',planned,'amount'))
+ t.line('  branch '+valid+' prefix(traw,tcontext,reading,'+copied+') transfer_error(traw,tcontext,'+copied+')')
+ t.line('block transfer_error(fraw:mutbuf,fcontext:mutbuf,error:u64)')
+ failures=[t.op('bool','compare.eq','error',t.c((-code)&U64,'u64')) for code in (22,5,16)]
+ known=t.op('bool','bool.or',t.op('bool','bool.or',failures[0],failures[1]),failures[2])
+ error=t.op('u64','select',known,'error',t.c((-5)&U64,'u64'));t.line('  jump result(fraw,fcontext,'+error+')')
+ t.line('block prefix(craw:mutbuf,ccontext:mutbuf,reading:bool,copied:u64)')
+ t.write('ccontext',REQUEST_AT+128,'copied');t.line('  branch reading read_commit(craw,ccontext) write_commit(craw,ccontext)')
+ for label,provider in (('read_commit','vfs_read_commit'),('write_commit','native_vfs_write_commit')):
+  t.line('block '+label+'(craw:mutbuf,ccontext:mutbuf)')
+  request=t.borrow('mutbuf','ccontext',REQUEST_AT,REQUEST_BYTES);stage=t.borrow('mutbuf','ccontext',STAGE_AT,STAGE_BYTES);state=t.borrow('mutbuf','ccontext',STATE_AT,STATE_BYTES)
+  result=t.call('u64',provider,request,stage,state);t.end(request,stage,state);t.line('  jump result(craw,ccontext,'+result+')')
+ t.line('block result(result_raw:mutbuf,result_context:mutbuf,result:u64)')
+ t.write('result_context',ADAPTER_AT,t.c(1,'u64'));t.write('result_context',ADAPTER_AT+8,'result')
+ status=t.call('u32','uc_frame_adapter_apply','result_raw','result_context');t.line('  ret('+status+')')
+ t.line('block returned(status:u32)');t.line('  ret(status)')
+ t.line('block stopped()');t.line('  ret('+t.c(17,'u32')+')')
+ t.line('block invalid()');t.line('  ret('+t.c(1,'u32')+')');t.line('end')
+ t.line('fn uc_frame_adapter_apply(raw:mutbuf,context:mutbuf) -> (u32) effects(read,write,trap) entry(start)')
+ t.line('block start(raw:mutbuf,context:mutbuf)')
+ request=t.borrow('readbuf','context',ADAPTER_AT,16);saved=t.borrow('mutbuf','context',SAVED_AT,128)
+ status=t.call('u32','uc_frame_adapter',request,saved,'raw');t.end(request,saved);t.line('  ret('+status+')');t.line('end')
+ t.line('fn uc_frame_snapshot(context:mutbuf) -> (u32) effects(read,write,trap) entry(start)')
+ t.line('block start(context:mutbuf)')
+ for offset in range(0,128,8):t.write('context',REQUEST_AT+offset,t.read('context',SAVED_AT+offset))
+ t.write('context',REQUEST_AT+128,t.c(0,'u64'));t.line('  ret('+t.c(0,'u32')+')');t.line('end')
+ return unique_block_parameters(t.text()).encode()
+
+def compose():
+ header=('hia-asm.v1 '+PROFILE+' selfhost_elf\nexports('+EXPORT+')\n').encode()
+ imports=''.join('import '+name+'('+args+') -> ('+result+') effects('+effects+')\n' for name,(args,result,effects) in IMPORTS.items()).encode()
+ adapter=adapter_body();wrapper=wrapper_body();source=header+imports+adapter+wrapper
+ abi=dict(schema='heptakernel.disk-init-usercopy-frame-abi.v1',profile=PROFILE,
+  source=str(SOURCE.relative_to(ROOT)),source_sha256=sha(source),export=EXPORT,
+  parameters=['mutbuf','mutbuf','mutbuf'],result='u32',effects=['privilege','read','write','trap'],root_bytes=[160,4096,CONTEXT_BYTES],
+  regions=dict(owners=dict(offset=0,bytes=OWNER_BYTES),stage=dict(offset=STAGE_AT,bytes=STAGE_BYTES),
+   vfs_state=dict(offset=STATE_AT,bytes=STATE_BYTES),saved=dict(offset=SAVED_AT,bytes=128),
+   adapter_request=dict(offset=ADAPTER_AT,bytes=16),process_state=dict(offset=PROCESS_AT,bytes=32),
+   request=dict(offset=REQUEST_AT,bytes=REQUEST_BYTES),plan_request=dict(offset=PLAN_REQUEST_AT,bytes=PLAN_REQUEST_BYTES),plan=dict(offset=PLAN_AT,bytes=PLAN_BYTES)),
+  retained_adapter=dict(source=str(ADAPTER.relative_to(ROOT)),source_sha256=sha(ADAPTER.read_bytes()),
+   private_function_renames=PRIVATE_NAMES,body_sha256=sha(adapter),body_unchanged_except_private_names=True),
+  wrapper_sha256=sha(wrapper),providers={name:dict(source=path,source_sha256=sha((ROOT/path).read_bytes())) for name,path in PROVIDERS.items()},
+  sequential_syscalls=[0,1],syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
+  legacy_and_other_syscall_provider='native_disk_init_vm_frame',original_request_register_bytes=128,copied_prefix_offset=128,
+  transfer='native_disk_init_usercopy',transfer_errno=[-22,-5,-16],unexpected_transfer_result=-5,
+  planner_errno=[-22,-5,-14],unexpected_planner_result=-5,
+  transfer_must_complete_planned_prefix=True,
+  shape_status=1,stopped_status=17,full_result_bits=64,result_frame_offset=112,
+  zero_admission_skips_plan_transfer_commit=True,eof_admission_skips_plan_transfer_commit=True,
+  zero_prefix_after_positive_admission_calls_commit=True,original_request_count_preserved=True,
+  full_original_frame_adapter_retained=True,physically_disjoint_stable_resident_roots_required=True,
+  exclusive_single_bsp_without_mapping_changes_required=True,ordinary_providers_unchanged=True,
+  native_prelink_gate=False,runtime_qualified=False,full_linux_acceptance='HOLD',
+  limits=['Sequential read/write only; positional and pathname calls retain their prior paths.',
+   'The legacy fixed-address interval delegates the unchanged VM frame owner.',
+   'Stable resident roots and authenticated process backing are required for the entire call.',
+   'A source binding and native compilation do not qualify actual privileged transfers.'])
+ return source,abi
+
+def main():
+ parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--check',action='store_true');args=parser.parse_args()
+ source,abi=compose();encoded=(json.dumps(abi,indent=2,sort_keys=True)+'\n').encode()
+ if args.check:assert SOURCE.read_bytes()==source and ABI.read_bytes()==encoded
+ else:SOURCE.write_bytes(source);ABI.write_bytes(encoded)
+ print(json.dumps(dict(status='PASS',source_bytes=len(source),source_sha256=sha(source),abi_sha256=sha(encoded))))
+
+if __name__=='__main__':main()

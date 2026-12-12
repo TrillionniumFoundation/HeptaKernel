@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 COMPILERS = ("core-compiler", "kernel-compiler-dir", "views-compiler-dir",
              "subviews-compiler-dir", "disjoint-compiler-dir",
              "capture-compiler-dir", "user-frame-compiler-dir", "irq-compiler-dir",
-             "vm-views-compiler-dir")
+             "vm-views-compiler-dir", "user-views-compiler-dir")
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()

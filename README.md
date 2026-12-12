@@ -33,6 +33,18 @@ The ordinary frame also handles bounded pathname `stat`, `lstat` and
 [newfstatat](docs/native-disk-init-newfstatat.md), including empty-path queries
 through an existing descriptor. They share the resident metadata policy and
 fixed user window with `fstat`.
+Sequential `read` and `write` now have an
+[owned-buffer frame route](docs/native-disk-init-usercopy-frame.md): an ordinary
+ownership planner and a separately bound native terminal transfer up to 4 KiB
+through the initial process pages or the bounded anonymous window, including
+two independently owned physical frames. The original fixed-window route
+remains available. Positional I/O and pathname/metadata buffers retain their
+previous limits; this does not provide arbitrary faultable usercopy.
+The [owned-buffer checkpoint](validation/owned-usercopy-runtime-20261212/README.md)
+passes nineteen default-runtime boots with 604 actual syscalls and 598 returns,
+including six expected process exits. Its four new PC/Q35 workloads copy
+26,090 bytes through the owned-buffer path; separate terminal and host caller
+controls are recorded independently.
 The historical
 [56-object PMM receipt](validation/native-disk-init-pmm-20261212.json) records
 ten PC/Q35 boots across 8, 16, 32, 64 and 96 MiB of RAM. Eight boots initialize
@@ -78,10 +90,10 @@ and 35 additional idle IRQs. Its accompanying ordinary and process results
 remain evidence for that historical image; the PMM receipt records the later
 integration and its own regressions.
 
-This remains one process with a fixed ELF layout and resident copy window;
+This remains one process with a fixed ELF layout and bounded buffer windows;
 general process, memory, filesystem, scheduling and Linux ABI completion stay
 open. The [build guide](docs/build.md#build-the-standalone-disk-init-runtime)
-reproduces all nine profiles and explains the verified revision cache.
+reproduces all ten profiles and explains the verified revision cache.
 `make foundation` preserves the original Core allocator-test image.
 
 The default runtime's fixed ELF placement policy and initial stack request are
@@ -131,13 +143,14 @@ publication and `LIDT`/`LTR` are removed. The shared GS descriptor is 32 bytes,
 preserving its SYSCALL prefix and adding IRQ callback/state words. The version-2
 descriptor request is 2,128 bytes with an 80-byte header; vector 32 uses the
 native IRQ target and its own TSS.RSP0 stack. The current composition has
-64 native objects: 32 in the ordinary graph, eight in the boot graph, four
-in the PMM graph, two anonymous policy objects, one ownership guard, sixteen
-separately bound privileged objects and one composed VM/frame owner.
-Twenty-five direct native call sites and 229 runtime inputs are bound to both
-ELF encodings. The five ordinary graphs retain their existing gate32/gate24
-admission. The VM caller separately binds exact ordinary signatures and the
-two allowed privileged imports; no unified mixed-profile gate is claimed.
+72 native objects. It retains all 64 previous objects and adds six unique
+ordinary usercopy providers, one privileged copy terminal and one composed
+owned-buffer caller. The added eight-object ordinary closure shares two
+providers only after complete object-byte equality and retains gate24.
+Twenty-five direct architecture call sites, every added native text byte and
+all declared runtime inputs are bound to both ELF encodings. The VM and
+owned-buffer callers keep their distinct metadata contracts and exact
+privileged-import lists; no unified mixed-profile gate is claimed.
 
 `src/disk_init_stop_report.hepta` now owns the stop-message strings, full-width
 hexadecimal conversion and debug-port output. Assembly retains exception and
