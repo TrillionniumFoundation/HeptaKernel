@@ -37,3 +37,18 @@ the successful native build. Their causes were missing restored baseline
 inputs, an extra restored newline, and a generated function/entry parameter
 name mismatch. No source validator, compiler lock, object gate or layout bound
 was weakened to obtain the successful build.
+
+## Retained native evidence
+
+The five `native-evidence.tar.xz.part-*` files concatenate in filename order to
+`native-evidence.tar.xz`. The [archive receipt](archive-receipt.json) binds every
+part and the complete archive. Its 10,007 regular files were read back against
+the complete manifest after compression. The archive retains original native
+objects, source snapshots, full state-comparison traces, reports and failed
+attempts. It contains no guest execution of the new image.
+
+The compiler artifact reference in the receipt records where the ten unchanged
+compiler directories were obtained. They can also be rebuilt from the pinned
+source locks using the [build guide](../../docs/build.md). Absolute paths inside
+raw reports are original provenance paths, not claims of relocation-independent
+execution.
