@@ -1,0 +1,33 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0() -> (u64) effects(privilege) entry(start)
+block start()
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  enabled:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiescent:bool = compare.eq(enabled,zero)
+  branch quiescent mask() interrupts_enabled()
+block mask()
+  master_data:u16 = const() {"value":33}
+  slave_data:u16 = const() {"value":161}
+  disabled:u8 = const() {"value":255}
+  _ = x86.io.out8(master_data,disabled)
+  _ = x86.io.out8(slave_data,disabled)
+  master:u64 = x86.io.in8(master_data)
+  slave:u64 = x86.io.in8(slave_data)
+  expected:u64 = const() {"value":255}
+  master_ok:bool = compare.eq(master,expected)
+  slave_ok:bool = compare.eq(slave,expected)
+  both:bool = bool.and(master_ok,slave_ok)
+  branch both success() readback_mismatch()
+block success()
+  okay:u64 = const() {"value":0}
+  ret(okay)
+block readback_mismatch()
+  mismatch:u64 = const() {"value":9}
+  ret(mismatch)
+block interrupts_enabled()
+  busy:u64 = const() {"value":16}
+  ret(busy)
+end

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind native IDTR/TR/CR3 owners for the default disk-init runtime.
+"""Bind native descriptor, CR3 and PIC owners for the default runtime.
 
 This helper only compiles, renames ELF symbols, seals and compares bytes.
 It never calls the privileged terminal functions on the host. The final
@@ -25,6 +25,7 @@ ENTRIES = {
     'tss_activate': ('src/x86_tss_activate.hepta', 'native_disk_init_tss_activate', 'selector:u16'),
     'paging_reload': ('src/x86_cr3_switch.hepta', 'native_disk_init_cr3_reload',
                       'expected:u64,candidate:u64,phys_bits:u64'),
+    'pic_mask': ('src/x86_pic_mask_all.hepta', 'native_disk_init_pic_mask_all', ''),
 }
 EXPORTS = {name: row[1] for name, row in ENTRIES.items()}
 PROFILE = b'hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf\nexports(f0)\n'
@@ -57,6 +58,9 @@ def source_binding():
     assert abi['cr3']['root_alignment'] == 4096
     assert abi['cr3']['root_exclusive_maximum'] == 0x400000
     assert not abi['cr3']['pcid_or_noflush_flags'] and not abi['cr3']['smp_shootdown']
+    assert abi['pic']['status'] == dict(success=0, readback_mismatch=9, interrupts_enabled=16)
+    assert abi['pic']['ports'] == [0x21, 0xa1] and abi['pic']['mask'] == 255
+    assert abi['pic']['readback_required'] and not abi['pic']['remap_or_eoi']
     assert not abi['privileged_success_executed_on_host']
     assert not abi['mixed_profile_prelink_claimed'] and abi['full_linux_acceptance'] == 'HOLD'
     sources = {}

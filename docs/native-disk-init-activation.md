@@ -120,7 +120,7 @@ behavior. Historical component campaigns and successful compile reports
 cannot substitute for those new boots. Full Linux acceptance remains
 **HOLD**.
 
-## Current default-runtime qualification
+## Retained 47-object default-runtime qualification
 
 The integrated 47-object image
 `4ea3eac6e2ee920a8a78c08978fb5be941c6ca993d1659fbdd619fdc52da8101`

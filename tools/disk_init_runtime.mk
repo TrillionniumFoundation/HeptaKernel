@@ -13,6 +13,17 @@ DISK_INIT_DESCRIPTOR_TEST_OUTPUT ?= build/disk-init-descriptor-host
 DISK_INIT_ELF_PAGES_TEST_OUTPUT ?= build/disk-init-elf-pages-host
 DISK_INIT_USER_CONTEXT_TEST_OUTPUT ?= build/disk-init-user-context-host
 NATIVE_CR3_RELOAD_TEST_OUTPUT ?= build/native-cr3-reload
+NATIVE_PIC_MASK_ALL_TEST_OUTPUT ?= build/native-pic-mask-all
+
+.PHONY: test-native-pic-mask-all test-disk-init-pic-observer
+test-native-pic-mask-all:
+	$(PYTHON) -B tests/test_x86_pic_mask_all.py \
+	  --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" \
+	  --qemu "$(QEMU)" --qemu-elf "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(NATIVE_PIC_MASK_ALL_TEST_OUTPUT)"
+
+test-disk-init-pic-observer:
+	$(PYTHON) -B tests/test_disk_init_pic_observer.py
 DISK_INIT_CR3_REFUSAL_TEST_OUTPUT ?= build/disk-init-cr3-refusal
 
 .PHONY: test-disk-init-cr3-refusal

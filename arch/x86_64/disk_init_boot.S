@@ -172,14 +172,20 @@ paging_reload_call_return:
     testq %rax,%rax
     jne fatal_status
 paging_cr3_reload_return:
+pic_mask_count_site:
+    incq pic_mask_state(%rip)
+pic_mask_call_site:
+    call native_disk_init_pic_mask_all
+pic_mask_call_return:
+    movq %rax,pic_mask_state+8(%rip)
+    testq %rax,%rax
+    jne fatal_status
+pic_mask_guard_return:
     /* Only the admitted boot owns these aliases and fixed device resources. */
     movl $CTX,%edi
     xorl %eax,%eax
     movl $32,%ecx
     rep stosq
-    movb $0xff,%al
-    outb %al,$0x21
-    outb %al,$0xa1
     movq $1,runtime_state+18*8(%rip)
     PHASE 3
     incq runtime_state+6*8(%rip)
@@ -652,6 +658,7 @@ elf_page_work_end:
 .balign 16
 paging_receipt: .skip 32
 paging_reload_state: .skip 16
+pic_mask_state: .skip 16
 descriptor_state: .skip 16
 elf_pages_state: .skip 16
 activation_state: .skip 32

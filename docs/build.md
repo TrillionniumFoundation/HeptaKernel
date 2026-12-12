@@ -136,9 +136,9 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The current composition binds 48 native objects: the unchanged-capacity
-32-object ordinary graph, an eight-object boot graph under gate24, and eight
-separately bound privileged objects. Eighteen external assembly call sites
+The current composition binds 49 native objects: the unchanged-capacity
+32-object ordinary graph, an eight-object boot graph under gate24, and nine
+separately bound privileged objects. Nineteen external assembly call sites
 are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
 [IDTR/TR activation owners](native-disk-init-activation.md) reuse their

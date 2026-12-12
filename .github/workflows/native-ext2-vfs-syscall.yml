@@ -84,9 +84,9 @@ jobs:
           python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-disjoint-compiler
           python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-capture-compiler
           python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-frame-compiler
-      - name: Qualify native same-root CR3 reload and safe refusals
+      - name: Qualify native CR3 reload and PIC masking
         run: |
-          make test-native-cr3-reload \
+          make test-native-cr3-reload test-native-pic-mask-all test-disk-init-pic-observer \
             PYTHON=python3 \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
             QEMU=/usr/bin/qemu-system-x86_64 \
@@ -180,6 +180,7 @@ jobs:
             build/disk-init-start-stack-host/
             build/disk-init-process-guest/
             build/native-cr3-reload/
+            build/native-pic-mask-all/
             build/disk-init-cr3-refusal/
           if-no-files-found: error
           retention-days: 7

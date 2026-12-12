@@ -1,0 +1,27 @@
+{
+  "schema": "heptakernel.x86-pic-mask-all-abi.v1",
+  "source": "src/x86_pic_mask_all.hepta",
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "export": "f0",
+  "arguments": [],
+  "result": "u64",
+  "effects": ["privilege"],
+  "required_if": 0,
+  "interrupt_flag_changed": false,
+  "ports": {"master_imr": 33, "slave_imr": 161},
+  "mask_value": 255,
+  "write_order": ["master_imr", "slave_imr"],
+  "readback_order": ["master_imr", "slave_imr"],
+  "status": {"success": 0, "readback_mismatch": 9, "interrupts_enabled": 16},
+  "enabled_if_policy": "Return 16 before any port read or write.",
+  "readback_mismatch_policy": "Return 9 after both writes; no rollback or safe interrupt delivery is claimed.",
+  "preconditions": [
+    "CPL0 with access to the legacy dual-8259 PIC data ports.",
+    "Exclusive BSP ownership with no concurrent PIC programming.",
+    "Both PICs are already in ordinary initialized IMR mode; initialization, remapping and OCW3 modes are outside this operation."
+  ],
+  "no_commands_issued_for": ["vector offsets", "EOI", "PIT programming", "APIC programming"],
+  "asynchronous_pic_status": "Pending and in-service state is not frozen, inspected or independently compared.",
+  "does_not_claim": ["PIC initialization", "EOI", "pending interrupt drain", "NMI masking", "SMP ownership", "physical hardware qualification"],
+  "full_linux_acceptance": "HOLD"
+}

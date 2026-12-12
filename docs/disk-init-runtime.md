@@ -31,11 +31,11 @@ does not start an emulator or generate a user program.
 | --- | ---: | --- |
 | Disk, resident VFS and ELF providers | 32 | Existing gate32; complete closed graph |
 | Multiboot/E820/resource, ELF-layout, user-page, descriptor and user-context publication | 8 | Existing gate24 with eight actual objects; complete closed graph |
-| Privileged syscall, storage, descriptor and CR3 terminals | 8 | Separate profile and full native-text binding |
+| Privileged syscall, storage, descriptor, CR3 and PIC terminals | 9 | Separate profile and full native-text binding |
 
 The two ordinary graphs have no cross-graph imports. The final build binds
-all 48 objects, relocation targets, complete native text and ELF64/ELF32 load
-bytes. Eighteen assembly call sites resolve to the declared native exports.
+all 49 objects, relocation targets, complete native text and ELF64/ELF32 load
+bytes. Nineteen assembly call sites resolve to the declared native exports.
 The native frame bridge incorporates the original frame adapter locally.
 The original four-object memory graph retains its independent admission; a
 second gate24 admission adds the independent ELF-layout, user-paging,

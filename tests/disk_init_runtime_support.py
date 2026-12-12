@@ -6,6 +6,7 @@ import json,re,secrets,socket,struct,sys,time
 from pathlib import Path
 import ext2_vfs_disk_exec_guest_support as disk
 import disk_init_activation_support as activation_owner
+import disk_init_pic_observer as pic_observer
 ROOT=disk.ROOT
 sys.path.insert(0,str(ROOT/'tools'))
 import build_disk_init_runtime as runtime
@@ -353,6 +354,9 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
             time.sleep(0.05)
         assert stopped_reason,'external observation timeout'
         assert monitor.command('query-status')['running'] is False
+        pic_snapshot=output/'pic-registers.txt'
+        pic_snapshot.write_bytes(monitor.human('info pic').encode('utf-8'))
+        record['pic_registers_snapshot']=identity(pic_snapshot)
         record.update(stopped_reason=stopped_reason,cpu=registers,stopped_monotonic_ns=time.monotonic_ns())
         ranges=[('low-memory',0,1048576),('kernel-memory',symbols['__kernel_start'],symbols['__kernel_end']-symbols['__kernel_start']),
                 ('extra-metadata',symbols['__kernel_end'],0x3ff000-symbols['__kernel_end']),
@@ -505,6 +509,22 @@ def observe_cr3_reload(get,symbols,admitted,cpu):
                 general_mapping_update_or_smp_claimed=False)
 
 
+def observe_pic_mask(get,symbols,admitted,machine):
+    """Join actual native-call state with independent hardware IMR readback."""
+    state=get('pic_mask_state',16)
+    compare(state,words(int(admitted),0),'native PIC mask invocation and full-u64 result')
+    row=machine['pic_registers_snapshot']
+    assert identity(row['path'])==row
+    snapshot=Path(row['path']).read_bytes().decode('utf-8')
+    hardware=pic_observer.observe_pic(snapshot) if admitted else None
+    calls,status=struct.unpack('<2Q',state)
+    return dict(status='PASS',native_calls=calls,native_status=status,
+                state_bytes_compared=16,state_sha256=sha(state),
+                raw_hardware_snapshot=row,hardware_readback=hardware,
+                call_suppressed_on_memory_refusal=not admitted,
+                pending_irq_state_frozen_or_qualified=False)
+
+
 def compare(actual,expected,label):
     assert actual==expected,(label,len(actual),len(expected),next((i for i,(a,b) in enumerate(zip(actual,expected)) if a!=b),None))
 
@@ -652,6 +672,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     compare(get('user_second',4096),bytes(4096),'untouched adjacent user copy page')
     mapping,paging=observe_paging(get,symbols,built['physical_binding'],admitted,machine['cpu'])
     reload=observe_cr3_reload(get,symbols,admitted,machine['cpu'])
+    pic=observe_pic_mask(get,symbols,admitted,machine)
     descriptors=observe_descriptors(get,symbols,positive)
     activation=observe_activation(get,symbols,machine['cpu'])
     user_context=observe_user_context(get,symbols,program,positive,
@@ -779,6 +800,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,native_user_paging=paging,
         descriptor_tables=descriptors,native_descriptor_activation=activation,native_user_context=user_context,
         native_cr3_reload=reload,
+        native_pic_mask=pic,
         native_elf_pages=elf_pages,device_context=device,snapshot_calls=int(admitted),sector_reads=8192 if admitted else 0,
         full_device_snapshot_bytes_compared=IMAGE_BYTES if admitted else 0,full_dma_bytes_compared=0x9000,
         fault_record_empty=True,native_syscall_call_limit=False,runtime_completion_oracle=False,

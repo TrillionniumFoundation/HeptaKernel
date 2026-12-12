@@ -27,6 +27,7 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools import bootstrap_hia_kernel as kernel
+from test_x86_virtio_blk_legacy import QEMU_SHA256
 
 SOURCE = ROOT / 'src/x86_cr3_switch.hepta'
 FIXTURE = ROOT / 'tests/fixtures/x86_cr3_reload.S'
@@ -203,7 +204,8 @@ def main():
                   fixed_root_below_2m=True, full_linux_acceptance='HOLD')
     try:
         source_paths = (SOURCE, FIXTURE, LINKER, Path(__file__).resolve(),
-                        Path(kernel.__file__).resolve(), kernel.LOCK)
+                        Path(kernel.__file__).resolve(), kernel.LOCK,
+                        ROOT / 'tests/test_x86_virtio_blk_legacy.py')
         originals = {str(path.relative_to(ROOT)): identity(path) for path in source_paths}
         report['source_inputs'] = originals
         for path in source_paths:
@@ -217,6 +219,8 @@ def main():
         report['tools'].update(compiler=identity(compiler), qemu=identity(args.qemu),
                                qemu_binary=identity(args.qemu_binary), python=identity(sys.executable))
         report['qemu_version'] = command(args.output, 'qemu-version', [args.qemu, '--version'], commands).decode()
+        assert report['tools']['qemu_binary']['sha256'] == QEMU_SHA256
+        assert '10.0.13' in report['qemu_version']
         source = SOURCE.read_bytes()
         instruction = b'  _ = x86.cr3.write(accepted)\n'
         assert source.count(instruction) == 1

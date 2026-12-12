@@ -6,11 +6,22 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native PIC masking in the default runtime
+
+The default boot calls the HIA PIC mask owner after successful CR3 reload
+and before initializing device context. It verifies IF is clear, masks both
+8259 controllers, reads back their IMRs and returns a full-width status.
+The two inline assembly port writes are removed. The image now contains
+49 native objects: 32 ordinary, eight boot and nine privileged objects, with
+19 external native calls. The [PIC contract](x86-pic-mask-all.md) records
+standalone device checks; default guest observers separately retain the raw
+QMP/HMP PIC snapshot and require both actual IMRs to equal 255.
+
 ## Native CR3 reload in the default runtime
 
 The late default-boot CR3 refresh now uses the unchanged HIA root owner,
 with exact same-root arguments and a full-width status guard before device
-writes. The current composition has 48 native objects: 32 ordinary, eight
+writes. The CR3 checkpoint had 48 native objects: 32 ordinary, eight
 boot and eight separately bound privileged objects, with eighteen external
 assembly call sites. Both native prelink capacities remain unchanged.
 See the [contract and qualification](native-disk-init-cr3-reload.md). General

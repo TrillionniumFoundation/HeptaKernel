@@ -69,9 +69,9 @@ That owner validates a 64-byte physical request and the original 88-byte ELF
 and stack records before publishing the complete 176-byte GS descriptor and
 user frame. [Native descriptor activation](docs/native-disk-init-activation.md)
 reuses the unchanged HIA IDTR and task-register owners; inline assembly GS/frame
-publication and `LIDT`/`LTR` are removed. The current image has 48 native objects:
-32 ordinary, eight boot and eight separately bound privileged objects, with
-eighteen external assembly call sites.
+publication and `LIDT`/`LTR` are removed. The current image has 49 native objects:
+32 ordinary, eight boot and nine separately bound privileged objects, with
+nineteen external assembly call sites.
 
 The earlier [44-object checkpoint](validation/native-disk-init-boot-owners-20261211/README.md)
 passed 30 PC/Q35 boots over writable and read-only media, including 766 actual
