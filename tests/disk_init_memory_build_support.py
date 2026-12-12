@@ -380,7 +380,7 @@ def stack_source_binding():
     assert publication.startswith(marker) and publication.endswith(b'\nend\n')
     assert source.count(b'\nfn ')==3
     abi=json.loads(STACK_ABI.read_bytes())
-    assert abi['schema']=='heptakernel.disk-init-start-stack-abi.v1'
+    assert abi['schema']=='heptakernel.disk-init-start-stack-abi.v2'
     assert abi['source']==str(STACK_SOURCE.relative_to(ROOT)) and abi['source_sha256']==sha(source)
     assert abi['profile']=='hepta.hia.program.link-views.v1'
     assert abi['export']==STACK_EXPORT and abi['result']=='u32'
@@ -390,7 +390,8 @@ def stack_source_binding():
     assert (abi['argc'],abi['envc'],abi['argv0'])==(1,0,'/bin/init')
     assert (abi['stack_offset'],abi['vector_bytes'],abi['string_offset'],
             abi['string_capacity'],abi['published_bytes'])==(3904,128,4032,64,192)
-    assert abi['initial_rsp_alignment']==16 and abi['untouched_prefix_bytes']==3904
+    assert abi['initial_rsp_alignment']==16 and abi['untouched_prefix_bytes']==0
+    assert abi['initialized_page_bytes']==4096 and abi['initialization_after_admission']
     assert abi['argv0_nul_terminated'] and abi['refusal_preserves_all_roots']
     assert abi['external_mutable_roots_disjoint'] and not abi['arbitrary_argv']
     assert abi['retained_admission']==dict(source=str(ORIGINAL_STACK_SOURCE.relative_to(ROOT)),

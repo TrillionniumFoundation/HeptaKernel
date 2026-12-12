@@ -31,7 +31,7 @@ def words(*values):
 
 def expected_page(request,page):
     base,entry,phdr,phent,phnum=struct.unpack('<5Q',request)
-    result=bytearray(page)
+    result=bytearray(4096)
     vector=[1,base+4032,0,0,3,phdr,4,phent,5,phnum,6,4096,9,entry,0,0]
     result[3904:4032]=words(*vector)
     result[4032:]=b'/bin/init\0'+bytes(54)
@@ -62,7 +62,7 @@ def main():
     args=parser.parse_args()
     built=runtime.verify_runtime(args.runtime_report.resolve())
     output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
-    report=dict(schema='heptakernel.disk-init-start-stack-host.v1',status='FAIL',
+    report=dict(schema='heptakernel.disk-init-start-stack-host.v2',status='FAIL',
         runtime_report=identity(args.runtime_report.resolve()),full_linux_acceptance='HOLD',
         runtime_qualified=False,actual_cpl3_entries=0,native_calls=0,accepted_calls=0,
         value_refusals=0,shape_refusals=0,compiled_controls=0,complete_root_bytes_compared=0,cases=[])
@@ -87,7 +87,7 @@ def main():
         text=parsed['sections']['.text']
         assert C.string_at(load+text['address'],text['size'])==text['data']
         rng=random.Random(0x4152475630)
-        page=rng.randbytes(4096);receipt=rng.randbytes(16)
+        page=bytes(rng.randrange(1,256) for _ in range(4096));receipt=rng.randbytes(16)
         with gzip.open(output/'calls.jsonl.gz','wt',encoding='utf-8') as trace:
             def execute(label,request,expected_status,lengths=None):
                 before=(request,page,receipt)
@@ -121,7 +121,7 @@ def main():
             legacy_request=words(0x601000,0x4000b0,0x400040,56,2)
             legacy=execute('existing-single-short-argv-model',legacy_request,0)
             legacy_rsp,legacy_page=legacy_stack_model([b'/bin/init'],[])
-            assert legacy[1]==page[:3904]+legacy_page[3904:]
+            assert legacy[1]==legacy_page
             assert legacy[2]==words(legacy_rsp,192)
             report['legacy_vector_model_compared']=True
             invalid=(
@@ -153,6 +153,9 @@ def main():
         # Compile well-typed wrong publishers and require semantic detection.
         source=runtime.native.STACK_SOURCE.read_bytes()
         controls=[
+            ('missing-initialization',b'  clear_end:usize = const() {"value":4096}',b'  clear_end:usize = const() {"value":0}'),
+            ('short-initialization',b'  clear_end:usize = const() {"value":4096}',b'  clear_end:usize = const() {"value":3903}'),
+            ('nonzero-initialization',b'  clear_zero:u8 = const() {"value":0}',b'  clear_zero:u8 = const() {"value":1}'),
             ('argc',b'  w_one:u64 = const() {"value":1}',b'  w_one:u64 = const() {"value":0}'),
             ('argv-pointer',b'  w_strings:u64 = const() {"value":4032}',b'  w_strings:u64 = const() {"value":4024}'),
             ('nul-terminator',b'  w_path_tail:u64 = const() {"value":116}',b'  w_path_tail:u64 = const() {"value":372}'),
@@ -176,7 +179,7 @@ def main():
                 expected_sha256=[sha(value) for value in desired],
                 observed_sha256=[sha(value) for value in observed]))
             report['compiled_controls']+=1
-        assert report['compiled_controls']==3
+        assert report['compiled_controls']==6
         assert C.string_at(load+text['address'],text['size'])==text['data']
         runtime.verify_runtime(args.runtime_report.resolve())
         for name,row in sources.items():
@@ -185,6 +188,9 @@ def main():
         report.update(status='PASS',native_init_stack=built['native']['init_stack']['native'],
             native_graph=graph['linked'],trace=identity(output/'calls.jsonl.gz'),
             complete_request_page_receipt_and_canaries_compared=True,
+            initialized_page_bytes=4096,zeroed_prefix_bytes=3904,
+            initialization_after_admission=True,
+            refused_dirty_page_and_receipt_unchanged=True,
             original_admission_and_legacy_layout_retained=True,
             loaded_native_text_unchanged=True,all_inputs_reread=True)
     except BaseException as error:report['error']=repr(error);raise

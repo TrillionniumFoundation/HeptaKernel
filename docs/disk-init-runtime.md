@@ -162,7 +162,10 @@ publication; whole-loader atomic rollback is not claimed. The default
 `argv[0] = "/bin/init"`, a null argv terminator, an empty environment and the
 existing auxiliary vector. Its initial RSP is `0x40002f40`; the argument lives
 at `0x40002fc0` in a zero-padded 64-byte tail. The complete published tail is
-192 bytes and RSP is 16-byte aligned. Native user entry takes the actual
+192 bytes and RSP is 16-byte aligned. After full admission, the same native
+owner initializes the complete 4,096-byte stack page; the architecture
+adapter no longer clears the page in assembly. Refusals preserve the whole
+page and receipt. Native user entry takes the actual
 metadata entry and stack receipt. The [native fixed-layout owner](native-disk-init-elf-layout.md)
 binds the returned metadata to the same immutable ELF, checks the fixed
 placement and the complete file-backed program-header table, then constructs

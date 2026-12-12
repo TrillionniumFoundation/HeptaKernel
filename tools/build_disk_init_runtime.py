@@ -345,6 +345,39 @@ def boot_policy_binding(linked,boot,symbols):
             initial_gs_and_frame_publication_in_assembly=False))
 
 
+def stack_binding(linked,boot,symbols):
+    """Bind the complete native stack call without an assembly pre-clear."""
+    phase=symbols['elf_pages_guard_return']
+    phase_bytes=(b'\x48\xc7\x05'+struct.pack('<i',symbols['runtime_state']+16-(phase+11))+
+                 struct.pack('<I',9))
+    site=symbols['stack_count_site']
+    assert site==phase+len(phase_bytes)
+    count=b'\x48\xff\x05'+struct.pack('<i',symbols['runtime_state']+12*8-(site+7))
+    args_site=symbols['stack_arguments_site']
+    assert args_site==site+len(count)
+    arguments=bytearray()
+    for prefix,target,immediate in (
+            (b'\x48\x8d\x3d','stack_request',b'\xbe'+struct.pack('<I',40)),
+            (b'\x48\x8d\x15','user_stack',b'\xb9'+struct.pack('<I',4096)),
+            (b'\x4c\x8d\x05','stack_receipt',b'\x41\xb9'+struct.pack('<I',16))):
+        arguments.extend(prefix+struct.pack('<i',symbols[target]-(args_site+len(arguments)+7)))
+        arguments.extend(immediate)
+    assert args_site+len(arguments)==symbols['stack_call_site']
+    returned=symbols['stack_call_return']
+    guard=b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+8))
+    assert returned+len(guard)==symbols['stack_guard_return']
+    for path in (linked,boot):
+        section=elf(Path(path).read_bytes())['sections']['.text']
+        for address,wanted in ((phase,phase_bytes),(site,count),(args_site,bytes(arguments)),(returned,guard)):
+            offset=address-section['address']
+            assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)
+    return dict(native_export=native.EXPORTS['stack'],phase_bytes_hex=phase_bytes.hex(),
+                count_bytes_hex=count.hex(),argument_bytes_hex=arguments.hex(),
+                status_guard_bytes_hex=guard.hex(),root_bytes=[40,4096,16],
+                initialized_page_bytes=4096,initialization_after_admission=True,
+                assembly_preclear=False,receipt_payload_bytes=192)
+
+
 def verify_runtime(report_or_path):
     """Read-only exact verification; stable report symlinks resolve to a revision."""
     if isinstance(report_or_path,(str,Path)):
@@ -368,6 +401,7 @@ def verify_runtime(report_or_path):
     assert pic_binding(linked,image,report['physical_binding']['symbols'])==report['native_pic_mask_binding']
     assert stop_report_binding(linked,image,report['physical_binding']['symbols'])==report['native_stop_report_binding']
     assert boot_policy_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_policy_binding']
+    assert stack_binding(linked,image,report['physical_binding']['symbols'])==report['native_stack_binding']
     if 'artifact_manifest' in report:
         manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
         assert sha(raw)==report['artifact_manifest']['sha256']
@@ -394,6 +428,7 @@ def build(output,args):
       pic_mask_owned_by_hia=True,pic_mask_in_assembly=False,
       stop_report_owned_by_hia=True,stop_formatting_in_assembly=False,
       native_at_phdr_and_stack_request=True,native_entry_and_stack_receipt_used=True,
+      stack_page_initialization_owned_by_hia=True,stack_page_initialization_in_assembly=False,
       frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=50,
       pending_device_resources_retained_forever_on_fail_stop=True,
       preconditions=['trusted readable low Multiboot info/map metadata, disjoint from bootstrap PT_LOAD; native E820 admits separate extra metadata window before reading it',
@@ -434,6 +469,7 @@ def build(output,args):
                       native_pic_mask_binding=pic_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_boot_policy_binding=boot_policy_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_stack_binding=stack_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())
         verify_runtime(report)
         report.update(status='BUILT',all_sources_and_tools_reread=True,artifact_manifest=artifact_manifest(output))

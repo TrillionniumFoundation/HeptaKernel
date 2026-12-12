@@ -82,6 +82,19 @@ block bad_values()
   error_values:u32 = const() {"value":3}
   ret(error_values)
 block store_stack(p4:mutbuf,m4:mutbuf,base4:u64,entry4:u64,phdr4:u64,phnum4:u64)
+  clear_start:usize = const() {"value":0}
+  jump clear_page(p4,m4,base4,entry4,phdr4,phnum4,clear_start)
+block clear_page(clear_p:mutbuf,clear_m:mutbuf,clear_base:u64,clear_entry:u64,clear_phdr:u64,clear_phnum:u64,clear_at:usize)
+  clear_end:usize = const() {"value":4096}
+  clear_more:bool = compare.lt(clear_at,clear_end)
+  branch clear_more clear_octet(clear_p,clear_m,clear_base,clear_entry,clear_phdr,clear_phnum,clear_at) publish_stack(clear_p,clear_m,clear_base,clear_entry,clear_phdr,clear_phnum)
+block clear_octet(zero_p:mutbuf,zero_m:mutbuf,zero_base:u64,zero_entry:u64,zero_phdr:u64,zero_phnum:u64,zero_at:usize)
+  clear_zero:u8 = const() {"value":0}
+  _ = buffer.store(zero_p,zero_at,clear_zero)
+  clear_one:usize = const() {"value":1}
+  clear_next:usize = int.add.wrap(zero_at,clear_one)
+  jump clear_page(zero_p,zero_m,zero_base,zero_entry,zero_phdr,zero_phnum,clear_next)
+block publish_stack(p5:mutbuf,m5:mutbuf,base5:u64,entry5:u64,phdr5:u64,phnum5:u64)
   w_zero:u64 = const() {"value":0}
   w_one:u64 = const() {"value":1}
   w_three:u64 = const() {"value":3}
@@ -94,62 +107,62 @@ block store_stack(p4:mutbuf,m4:mutbuf,base4:u64,entry4:u64,phdr4:u64,phnum4:u64)
   w_tail:u64 = const() {"value":3904}
   w_written:u64 = const() {"value":192}
   w_strings:u64 = const() {"value":4032}
-  w_argv:u64 = int.add.wrap(base4,w_strings)
+  w_argv:u64 = int.add.wrap(base5,w_strings)
   w_path_head:u64 = const() {"value":7597125273857385007}
   w_path_tail:u64 = const() {"value":116}
   slot0:usize = const() {"value":3904}
-  stored0:u32 = call(p4,slot0,w_one) {"function":"write_word"}
+  stored0:u32 = call(p5,slot0,w_one) {"function":"write_word"}
   slot1:usize = const() {"value":3912}
-  stored1:u32 = call(p4,slot1,w_argv) {"function":"write_word"}
+  stored1:u32 = call(p5,slot1,w_argv) {"function":"write_word"}
   slot2:usize = const() {"value":3920}
-  stored2:u32 = call(p4,slot2,w_zero) {"function":"write_word"}
+  stored2:u32 = call(p5,slot2,w_zero) {"function":"write_word"}
   slot3:usize = const() {"value":3928}
-  stored3:u32 = call(p4,slot3,w_zero) {"function":"write_word"}
+  stored3:u32 = call(p5,slot3,w_zero) {"function":"write_word"}
   slot4:usize = const() {"value":3936}
-  stored4:u32 = call(p4,slot4,w_three) {"function":"write_word"}
+  stored4:u32 = call(p5,slot4,w_three) {"function":"write_word"}
   slot5:usize = const() {"value":3944}
-  stored5:u32 = call(p4,slot5,phdr4) {"function":"write_word"}
+  stored5:u32 = call(p5,slot5,phdr5) {"function":"write_word"}
   slot6:usize = const() {"value":3952}
-  stored6:u32 = call(p4,slot6,w_four) {"function":"write_word"}
+  stored6:u32 = call(p5,slot6,w_four) {"function":"write_word"}
   slot7:usize = const() {"value":3960}
-  stored7:u32 = call(p4,slot7,w_fiftysix) {"function":"write_word"}
+  stored7:u32 = call(p5,slot7,w_fiftysix) {"function":"write_word"}
   slot8:usize = const() {"value":3968}
-  stored8:u32 = call(p4,slot8,w_five) {"function":"write_word"}
+  stored8:u32 = call(p5,slot8,w_five) {"function":"write_word"}
   slot9:usize = const() {"value":3976}
-  stored9:u32 = call(p4,slot9,phnum4) {"function":"write_word"}
+  stored9:u32 = call(p5,slot9,phnum5) {"function":"write_word"}
   slot10:usize = const() {"value":3984}
-  stored10:u32 = call(p4,slot10,w_six) {"function":"write_word"}
+  stored10:u32 = call(p5,slot10,w_six) {"function":"write_word"}
   slot11:usize = const() {"value":3992}
-  stored11:u32 = call(p4,slot11,w_pagesize) {"function":"write_word"}
+  stored11:u32 = call(p5,slot11,w_pagesize) {"function":"write_word"}
   slot12:usize = const() {"value":4000}
-  stored12:u32 = call(p4,slot12,w_nine) {"function":"write_word"}
+  stored12:u32 = call(p5,slot12,w_nine) {"function":"write_word"}
   slot13:usize = const() {"value":4008}
-  stored13:u32 = call(p4,slot13,entry4) {"function":"write_word"}
+  stored13:u32 = call(p5,slot13,entry5) {"function":"write_word"}
   slot14:usize = const() {"value":4016}
-  stored14:u32 = call(p4,slot14,w_zero) {"function":"write_word"}
+  stored14:u32 = call(p5,slot14,w_zero) {"function":"write_word"}
   slot15:usize = const() {"value":4024}
-  stored15:u32 = call(p4,slot15,w_zero) {"function":"write_word"}
+  stored15:u32 = call(p5,slot15,w_zero) {"function":"write_word"}
   slot16:usize = const() {"value":4032}
-  stored16:u32 = call(p4,slot16,w_path_head) {"function":"write_word"}
+  stored16:u32 = call(p5,slot16,w_path_head) {"function":"write_word"}
   slot17:usize = const() {"value":4040}
-  stored17:u32 = call(p4,slot17,w_path_tail) {"function":"write_word"}
+  stored17:u32 = call(p5,slot17,w_path_tail) {"function":"write_word"}
   slot18:usize = const() {"value":4048}
-  stored18:u32 = call(p4,slot18,w_zero) {"function":"write_word"}
+  stored18:u32 = call(p5,slot18,w_zero) {"function":"write_word"}
   slot19:usize = const() {"value":4056}
-  stored19:u32 = call(p4,slot19,w_zero) {"function":"write_word"}
+  stored19:u32 = call(p5,slot19,w_zero) {"function":"write_word"}
   slot20:usize = const() {"value":4064}
-  stored20:u32 = call(p4,slot20,w_zero) {"function":"write_word"}
+  stored20:u32 = call(p5,slot20,w_zero) {"function":"write_word"}
   slot21:usize = const() {"value":4072}
-  stored21:u32 = call(p4,slot21,w_zero) {"function":"write_word"}
+  stored21:u32 = call(p5,slot21,w_zero) {"function":"write_word"}
   slot22:usize = const() {"value":4080}
-  stored22:u32 = call(p4,slot22,w_zero) {"function":"write_word"}
+  stored22:u32 = call(p5,slot22,w_zero) {"function":"write_word"}
   slot23:usize = const() {"value":4088}
-  stored23:u32 = call(p4,slot23,w_zero) {"function":"write_word"}
-  user_sp:u64 = int.add.wrap(base4,w_tail)
+  stored23:u32 = call(p5,slot23,w_zero) {"function":"write_word"}
+  user_sp:u64 = int.add.wrap(base5,w_tail)
   receiptoff0:usize = const() {"value":0}
   receiptoff8:usize = const() {"value":8}
-  receipta:u32 = call(m4,receiptoff0,user_sp) {"function":"write_word"}
-  receiptb:u32 = call(m4,receiptoff8,w_written) {"function":"write_word"}
+  receipta:u32 = call(m5,receiptoff0,user_sp) {"function":"write_word"}
+  receiptb:u32 = call(m5,receiptoff8,w_written) {"function":"write_word"}
   success:u32 = const() {"value":0}
   ret(success)
 end

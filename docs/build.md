@@ -441,10 +441,12 @@ make full-acceptance
 
 That target must remain failing while its tracked obligations are open. It
 cannot be inferred from the foundation workflow, native test count, HIA source
-extension, or a successful boot marker. The current architecture bridge is
-still GNU assembly, and the pinned HIA language does not yet expose the
-privileged CPU, port-I/O, interrupt, MMIO, and atomic operations needed to
-replace it.
+extension, or a successful boot marker. The initial mode-entry and remaining
+architecture transport still contain GNU assembly. The original Core-only
+compiler remains unprivileged; separate locked HIA profiles now implement
+qualified privileged CPU, port-I/O, interrupt, MMIO and atomic operations.
+Those profiles do not close the remaining boot, nested-entry, context
+ownership, scheduling or whole-Linux compatibility obligations.
 
 ## Main-branch integration coverage
 

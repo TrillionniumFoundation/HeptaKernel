@@ -4,7 +4,8 @@ The standalone disk-init runtime gives its first process one argument:
 `argc = 1` and `argv[0] = "/bin/init"`. Environment pointers remain empty.
 The existing native ELF-layout owner still constructs the same 40-byte
 metadata request. The selected stack provider turns that request into
-the argument vector, existing auxiliary vector and a terminated pathname.
+a fully initialized stack page, the argument vector, existing auxiliary vector
+and a terminated pathname.
 
 The implementation is `src/disk_init_start_stack.hepta`, with its source-bound
 contract in `compatibility/disk-init-start-stack-abi.json`. It uses the
@@ -39,7 +40,7 @@ case in `tests/test_vfs_exec_vectors_native.py:stack_model`.
 
 | Region within the 4 KiB page | Bytes | Content |
 | --- | ---: | --- |
-| 0 through 3903 | 3,904 | Preserved caller bytes |
+| 0 through 3903 | 3,904 | Cleared to zero by the native owner |
 | 3904 through 4031 | 128 | Argument pointers and auxiliary vector |
 | 4032 through 4095 | 64 | `/bin/init`, NUL terminator and zero padding |
 
@@ -61,9 +62,16 @@ pointer is `page_base + 4032`. For the default runtime these are
 | 112, 120 | `AT_NULL`, zero |
 
 The pathname occupies ten bytes including its terminator; its remaining
-54 bytes are zero. HIA publishes all 192 bytes in the page tail before
-writing the receipt `(initial_rsp, 192)`. It performs no allocation or
-privileged operation.
+54 bytes are zero. After every request and geometry check has succeeded,
+HIA clears the complete 4,096-byte page and publishes the 192-byte argument
+and auxiliary-vector payload in its tail. Only then does it write the receipt
+`(initial_rsp, 192)`. The receipt length describes that payload; the owner
+initializes all 4,096 page bytes. No caller-side clear is required. It performs
+no allocation or privileged operation.
+
+The source-bound ABI is version 2 because successful requests now initialize
+the former caller-owned prefix. All refusal paths still preserve the complete
+page and receipt, including when they contain nonzero data.
 
 ## Default graph integration
 
@@ -73,13 +81,20 @@ compiles the new stack owner twice with the pinned views compiler, replaces
 only the old stack provider at graph index 31, and admits the resulting
 32-object graph with the unchanged prelink gate.
 
-The active ordinary graph still has 68 ABI records and 41 external call
-relocations. Its capacity remains 32 objects. With five separately admitted
-boot objects and five separately bound privilege objects, the runtime still
-links 42 native objects and uses 13 assembly call sites. The native export,
-the assembly caller and the 40-byte ELF-layout request do not change.
-The earlier graph and provider receipts remain available for verification;
-the new stack graph is the graph selected for the default runtime link.
+The intermediate frame/stack replacement graph retains 68 ABI records and
+41 external call relocations. The later ELF-page coordinator produces the
+final ordinary graph with 70 ABI records and 46 relocations; its capacity
+remains 32 objects. Together with the eight-object boot graph and ten
+privileged objects, the default runtime links 50 native objects and binds
+20 external native calls. This stack change adds no object, call site or
+compiler profile.
+
+The assembly adapter now supplies the three views and checks the native
+result. Its old `rep stosq` page-clear sequence has been removed. The runtime
+builder binds the exact phase, call-count update, three argument views and
+status guard in both executable images, so a caller-side clear cannot be
+silently inserted at this boundary. The native export and 40-byte ELF-layout
+request retain their existing calling convention.
 
 ## Verification
 
@@ -95,14 +110,17 @@ The output directory must be fresh. The campaign calls the linked native
 owner 58 times: 24 accepted requests, 23 value refusals and 11 shape
 refusals. It compares all request, page and receipt bytes, checks guarded
 allocation boundaries, and starts the output page with nonzero bytes so
-prefix preservation and zero padding are observable. Cases include lower
+complete page initialization and zero padding are observable. Refused
+requests must preserve every original dirty page and receipt byte. Cases include lower
 and upper address boundaries, header counts, page alignment, overlaps,
 buffer lengths and refusal precedence. The accepted legacy request is also
-checked against the existing independent vector-stack model.
+checked against the existing independent vector-stack layout model with an
+independently zeroed initial page.
 
-Three separately compiled, well-typed controls alter the argument count,
-pathname pointer and NUL terminator. Each must still compile and return
-success; the byte oracle must detect its wrong publication. The campaign
+Six separately compiled, well-typed controls omit page initialization, leave
+one stale prefix byte, initialize with nonzero bytes, or alter the argument
+count, pathname pointer and NUL terminator. Each must still compile and
+return success; the independent byte oracle must detect its wrong publication. The campaign
 also binds compiler and source identities, checks loaded native text, and
 rereads inputs after execution.
 

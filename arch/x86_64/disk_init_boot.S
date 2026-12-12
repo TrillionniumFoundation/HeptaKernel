@@ -290,11 +290,11 @@ pages_call_return:
     jne fatal_status
 elf_pages_guard_return:
     PHASE 9
-    leaq user_stack(%rip),%rdi
-    xorl %eax,%eax
-    movl $512,%ecx
-    rep stosq
+    /* The native stack owner validates all inputs before clearing the whole
+     * page and publishing argv/auxv. The caller does not prewrite the page. */
+stack_count_site:
     incq runtime_state+12*8(%rip)
+stack_arguments_site:
     leaq stack_request(%rip),%rdi
     movl $40,%esi
     leaq user_stack(%rip),%rdx
@@ -306,6 +306,7 @@ stack_call_site:
 stack_call_return:
     testl %eax,%eax
     jne fatal_status
+stack_guard_return:
     movq stack_receipt(%rip),%rax
     movq %rax,runtime_state+22*8(%rip)
     PHASE 10
