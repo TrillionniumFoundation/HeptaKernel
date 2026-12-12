@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-coverage.v1",
-  "snapshot": "native-disk-init-usercopy-plan-20261212",
+  "snapshot": "coverage-fstat-metadata-20261212",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "full_rewrite_complete": false,
   "baseline": {
@@ -4785,10 +4785,18 @@
       "name": "fstat",
       "entry": "sys_newfstat",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/x86_vfs_fstat.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-disk-init-mprotect-20261212.json",
+          "sha256": "bcb07febecebeea8c641aa924cf59706234f9bbfad4c886c234f9f39141936a2"
+        }
+      ],
+      "verified_subset": "Bounded native x86-64 syscall 5 for the two private resident regular files in the fixed disk-init namespace. The documented saved128/user4096/state9024 owner resolves an FD through its OFD to a canonical inode and writes the 144-byte Linux x86-64 struct stat only when the complete output interval lies in [0x600000,0x601000). It preserves the request, canonical state and shared file position; failures preserve every root byte. Metadata follows the documented deterministic resident-copy policy; the original ext2 inode metadata is not preserved. The FINAL December 12 mprotect qualification receipt includes a six-boot process regression with 54 fstat calls and 4320 complete stat bytes compared; these are retained existing results, not new executions. General mounted filesystems, original ext2 metadata, timestamp/permission/ownership changes, pathname stat/statx, faultable or arbitrary user buffers, other ABI qualification and full Linux fstat semantics remain open. Full Linux acceptance remains HOLD."
     },
     {
       "number": 6,
@@ -10620,6 +10628,16 @@
         {
           "path": "validation/native-disk-init-usercopy-plan-20261212.json",
           "sha256": "3b0ea7668f4222e730017f23dbed7e7bcae7bcdd0115f07b8359ac5b189a95f0"
+        }
+      ]
+    },
+    {
+      "base_commit": "c2f14054e9c509d112b9eead54bc3edfa5c4b50b",
+      "scope": "December 12 metadata-only reconciliation corrects syscall5 fstat from NOT_IMPLEMENTED to IN_PROGRESS. Existing FINAL default-runtime evidence retains six process boots,54 fstat requests and4320 compared stat bytes; not all requests are claimed successful. No kernel code, new native entry, guest boot or raw-trace replay is added. The422-row table now has35 IN_PROGRESS and387 NOT_IMPLEMENTED entries; all17 gates, incomplete inventory and full-Linux HOLD remain unchanged.",
+      "evidence": [
+        {
+          "path": "validation/coverage-fstat-metadata-20261212.json",
+          "sha256": "8c63b77dae084f3840c6f48589c0360088422570bcddd4efff493a930238fa13"
         }
       ]
     }

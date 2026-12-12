@@ -80,6 +80,15 @@ positions or flags.
 
 ## Verification
 
+The [December 12 default-runtime receipt](../validation/native-disk-init-mprotect-20261212.json)
+retains a six-boot process regression with 54 actual `fstat` requests and
+4,320 complete stat-result bytes compared. Those counts include successful
+and refused requests; they do not mean all 54 calls succeeded. The
+[coverage reconciliation](../validation/coverage-fstat-metadata-20261212.json)
+corrects syscall 5 from `NOT_IMPLEMENTED` to `IN_PROGRESS` using that existing
+evidence. It introduces no kernel change, new execution or wider syscall
+qualification. The resident-filesystem limits above still apply.
+
 Run the standalone native campaign with the existing locked views compiler:
 
 ~~~sh
