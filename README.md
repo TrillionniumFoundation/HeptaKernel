@@ -190,6 +190,17 @@ argument transport with arithmetic-only terminal doubles. The corrected
 terminal sources are statically bound; hardware execution and default
 anonymous syscalls remain separate open integration work.
 
+### Native anonymous-memory transaction component
+
+The [native transaction coordinator](docs/native-disk-init-anon-coordinator.md)
+now composes the real PMM allocator, mapping policy, shadow builder and
+ownership guard. Its independent host campaign passes 374 native entry calls,
+including 175 committed transactions, and compares 24,248,326 complete-root
+bytes. Four ownership lifetimes end with only the six initial frame owners.
+The host link uses explicitly arithmetic-only publication and zero terminals;
+it performs no physical allocation, clearing, live mapping or guest syscall.
+Actual default-runtime integration needs its own execution evidence.
+
 ## Implemented
 
 - `src/kernel.hepta`: typed HIA Core v8 source, compiled directly to x86-64 by the
