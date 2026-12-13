@@ -14,7 +14,23 @@ remain unfinished.
 
 ## Current default boot
 
-The latest [HIA init-file acquisition checkpoint](validation/exec-fetch-runtime/README.md)
+The current [owned-page FIONREAD checkpoint](validation/owned-fionread-runtime-summary/README.md)
+adds complete four-byte output admission to the native HIA syscall caller.
+One frozen 78-object image passes **56 PC/Q35 boots and 1,692 completed syscall
+returns**, alongside **3,317 native caller cases**. The focused cases include
+output across noncontiguous pages and unchanged output on mapping/permission
+refusal. All 77 other complete native objects remain byte-identical.
+The [contract](docs/native-disk-init-owned-fionread.md) records the bounded
+regular-file scope and the remaining unknown-command errno difference.
+
+The preceding init-file image has also passed the seven formerly outstanding
+regression entry points: **28 fresh boots and 936 completed returns**.
+The [retained-entry summary](validation/exec-fetch-retained-summary/README.md)
+binds these executions to their original image and source commit. The two
+campaigns use different images and retain separate counts and identities.
+Full Linux acceptance remains **HOLD**.
+
+The preceding [HIA init-file acquisition checkpoint](validation/exec-fetch-runtime/README.md)
 moves `/bin/init` stat/read sequencing, request construction, file-size admission
 and full-width result checks into `native_disk_init_exec_fetch`. The retained
 native parser, ELF admission and user-entry owners keep their existing roles.
@@ -39,11 +55,11 @@ remain unchanged. See the [acquisition contract](docs/native-disk-init-exec-fetc
 for the 65,536-byte file bound, failure publication and remaining assembly.
 General `execve`, scheduling and full Linux compatibility remain pending.
 
-The current checkpoint records completed local executions. Publication of the
-complete original archives and portable replay remains pending after an
-execution-service outage. Seven older regression entry points now require
-exactly 78 objects; their other guards are unchanged, and those seven entry
-points have not yet been rerun. The checkpoint states this publication scope.
+The acquisition checkpoint retains its historical publication status. Its
+complete original capsule has since been recovered and verified locally;
+public disclosure of its raw snapshots remains pending separate approval.
+The seven corrected entry points now have the separately identified fresh
+executions above. The historical checkpoint is not rewritten to claim them.
 
 The preceding [owned positional-vector-v2 checkpoint](validation/owned-piov2-runtime/README.md)
 adds `preadv2` and `pwritev2` with per-call flags and full-width current-position

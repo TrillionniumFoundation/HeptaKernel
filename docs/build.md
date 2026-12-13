@@ -166,16 +166,16 @@ PMM graph, two anonymous-policy objects, one ownership guard, sixteen
 separately bound privileged objects and one composed VM/frame owner. It adds
 eleven unique ordinary providers, a physical-copy terminal and an owned-buffer
 frame caller. A further init-file acquisition caller shares the existing
-parser through a separate two-object disjoint-view graph. The nineteen-object
+parser through a separate two-object disjoint-view graph. The twenty-object
 ordinary usercopy closure includes the unchanged
-fstat, pathname-metadata, open, positional and RWF providers and shares eight providers
+fstat, pathname-metadata, open, positional, RWF and FIONREAD providers and shares nine providers
 with the retained graphs only after complete object-byte equality. All
 ordinary graphs retain their existing gate32/gate24 admission.
 The staged 58/64-object preservation checks compare immediate compositions
 under that same profile. The arena checkpoint's comparison with its preceding
 positional-vector layout separately preserved 61 full objects and changed
 sixteen same-length objects. The preceding v2 checkpoint preserves 76 complete
-objects from the arena image and changes only the frame caller. The current
+objects from the arena image and changes only the frame caller. The preceding
 acquisition checkpoint preserves all 77 complete objects from that v2 image
 and adds one object; these are separate predecessor comparisons.
 
@@ -185,18 +185,28 @@ native caller. Run `make test-native-disk-init-exec-fetch` for the 319-call host
 campaign and `make test-disk-init-exec-fetch-runtime` for the ten additional
 PC/Q35 refusal cases. Default runtime and owned-v2 guest targets provide the
 remaining twenty boots. The [runtime checkpoint](../validation/exec-fetch-runtime/README.md)
-records thirty boots and 554 returns on the exact current image, with the
+records thirty boots and 554 returns on its exact acquisition image, with the
 22 real-parser host cases distinguished from 297 controlled-parser cases.
 The new 355-input build declaration includes the previously omitted original
 binding, IRQ qualification and read-stage files. Retained usercopy frame and
 provider reports are nested below `current/native/usercopy-runtime/`; the Make
 targets and workflow pass those current paths to existing host campaigns.
 
-This checkpoint currently publishes local execution and component identities;
-its full original archive upload and portable replay remain pending after an
-execution-service outage. Seven existing regression entry points have strict
-object-count assertions corrected to 78. Those entry points still require
-execution after this edit; the 30-boot matrix does not supply that credit.
+The complete original acquisition capsule has been recovered and verified
+locally; public raw-snapshot disclosure remains pending separate approval.
+Seven retained entry points with exact 78-object assertions have now been
+rerun on the acquisition image: 28 fresh boots and 936 completed returns. Their
+[separate summary](../validation/exec-fetch-retained-summary/README.md) preserves
+source and image bindings without adding them to the historical 30-boot report.
+
+The current [owned FIONREAD contract](native-disk-init-owned-fionread.md) adds
+complete four-byte output admission to the frame caller, retaining the other
+77 objects. Run `make test-disk-init-owned-fionread-caller` and
+`make test-disk-init-owned-fionread-runtime`. Its
+[qualification summary](../validation/owned-fionread-runtime-summary/README.md)
+records 3,317 native calls and 56 actual boots with 1,692 completed returns,
+including retained regressions on the changed image. These finite campaigns
+leave the global Linux gate at HOLD.
 
 Bounded owned-page `pread64`/`pwrite64` are described in the
 [positional I/O contract](native-disk-init-owned-pio.md). The source-bound build

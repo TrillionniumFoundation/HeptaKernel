@@ -6,7 +6,35 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current HIA init-file acquisition
+## Current owned-page FIONREAD transport
+
+The default HIA frame caller now supports regular-file FIONREAD output to
+owned initial and anonymous pages. It stages the four-byte result with the
+unchanged native owner, restores the full original request, requires complete
+output admission and only then invokes the physical-copy terminal. Incomplete
+plans return EFAULT without publishing a partial integer. Descriptor and owner
+errors retain their ordering ahead of user-pointer admission.
+
+The [completed campaign](../validation/owned-fionread-runtime-summary/README.md)
+passes **3,317 native caller cases, 56 actual PC/Q35 boots and 1,692 completed
+syscall returns** on one exact 78-object image. The focused cases contribute
+279 native calls and eight boots with 212 returns; the other entries are
+retained regressions rerun on this image. All 77 other complete objects remain
+unchanged, totaling 2,167,480 bytes. The ordinary usercopy graph has 20 objects,
+with nine shared providers, 18 imports and 34 external call sites. Static
+boot-stack analysis retains a 20,032-byte maximum and a 64,192-byte requirement
+inside the 65,536-byte reservation; these are not measured runtime high-water
+marks. [The contract](native-disk-init-owned-fionread.md) records remaining
+single-BSP, mapping and unknown-command errno limitations.
+
+Separately, seven formerly outstanding entry points on the preceding init-file
+image now pass 28 fresh boots and 936 returns. Their
+[summary](../validation/exec-fetch-retained-summary/README.md) binds all 388
+source inputs to the original commit and identifies each report. Recovery and
+portable replay add no execution credit. Complete originals remain locally
+preserved; the public summaries contain counts and hashes only.
+
+## Previous HIA init-file acquisition
 
 The default boot now calls `native_disk_init_exec_fetch` for `/bin/init`
 acquisition. Ordinary HIA constructs both parser requests, checks the complete

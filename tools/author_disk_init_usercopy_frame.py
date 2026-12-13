@@ -45,6 +45,7 @@ IMPORTS={
  'native_vfs_newfstatat':('readbuf,mutbuf,readbuf','u64','read,write,trap'),
  'vfs_open_syscalls':('readbuf,mutbuf,mutbuf','u32','read,write,trap'),
  'native_vfs_legacy_open':('mutbuf,mutbuf,mutbuf','u32','read,write,trap'),
+ 'vfs_fionread_syscalls':('readbuf,mutbuf,mutbuf','u32','read,write,trap'),
  'vfs_pio_preflight':('readbuf,mutbuf','u64','read,trap'),
  'vfs_pread_stage':('readbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'vfs_pio_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
@@ -63,6 +64,7 @@ PROVIDERS={
  'native_vfs_newfstatat':'src/x86_vfs_newfstatat.hepta',
  'vfs_open_syscalls':'src/x86_vfs_open_syscalls.hepta',
  'native_vfs_legacy_open':'src/x86_vfs_legacy_open.hepta',
+ 'vfs_fionread_syscalls':'src/x86_vfs_fionread_syscalls.hepta',
  'vfs_pio_preflight':'src/x86_vfs_pio_preflight.hepta',
  'vfs_pread_stage':'src/x86_vfs_pread_stage.hepta',
  'vfs_pio_commit':'src/x86_vfs_pio_commit.hepta',
@@ -139,7 +141,11 @@ def wrapper_body():
  t.line('block scalar_select(sraw:mutbuf,suser:mutbuf,scontext:mutbuf,owned:bool,reading:bool,metadata:bool)')
  t.line('  branch owned process(sraw,scontext,reading) stat_select(sraw,suser,scontext,metadata)')
  t.line('block stat_select(stat_raw:mutbuf,stat_user:mutbuf,stat_context:mutbuf,metadata:bool)')
- t.line('  branch metadata stat_process(stat_raw,stat_user,stat_context) legacy(stat_raw,stat_user,stat_context)')
+ t.line('  branch metadata stat_process(stat_raw,stat_user,stat_context) ioctl_select(stat_raw,stat_user,stat_context)')
+ t.line('block ioctl_select(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf)')
+ nr=t.op('u64','bit.and',t.read('io_raw',112),t.c(0xffffffff,'u64'))
+ ioctl=t.op('bool','compare.eq',nr,t.c(16,'u64'))
+ t.line('  branch '+ioctl+' ioctl_process(io_raw,io_user,io_context) legacy(io_raw,io_user,io_context)')
  t.line('block legacy(lraw:mutbuf,luser:mutbuf,lcontext:mutbuf)')
  prefix=t.borrow('mutbuf','lcontext',0,iovec.VM_CONTEXT_BYTES)
  result=t.call('u32','native_disk_init_vm_frame','lraw','luser',prefix);t.end(prefix);t.line('  ret('+result+')')
@@ -359,6 +365,68 @@ def wrapper_body():
  complete=t.op('bool','compare.eq','copied',t.c(144,'u64'))
  result=t.op('u64','select',complete,t.c(0,'u64'),t.c((-14)&U64,'u64'))
  t.line('  jump result(stat_raw,stat_context,'+result+')')
+ t.line('block ioctl_process(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf)')
+ checks=[t.op('bool','compare.eq',t.read('io_context',PROCESS_AT+offset),t.c(0,'u64')) for offset in (0,8,16,24)]
+ valid=t.op('bool','bool.and',t.op('bool','bool.and',checks[0],checks[1]),t.op('bool','bool.and',checks[2],checks[3]))
+ t.line('  branch '+valid+' ioctl_initialize(io_raw,io_user,io_context) stopped()')
+ t.line('block ioctl_initialize(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf)')
+ zero=t.c(0,'u64');t.write('io_context',ADAPTER_AT,zero);t.write('io_context',ADAPTER_AT+8,zero)
+ status=t.call('u32','uc_frame_adapter_apply','io_raw','io_context')
+ valid=t.op('bool','compare.eq',status,t.c(0,'u32'))
+ t.line('  branch '+valid+' ioctl_stage(io_raw,io_user,io_context) returned('+status+')')
+ t.line('block ioctl_stage(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf)')
+ t.call('u32','uc_frame_snapshot','io_context')
+ number=t.read('io_context',REQUEST_AT);address=t.read('io_context',REQUEST_AT+40)
+ t.write('io_context',REQUEST_AT,t.c(16,'u64'))
+ t.write('io_context',REQUEST_AT+40,t.c(LEGACY_START,'u64'))
+ request=t.borrow('readbuf','io_context',REQUEST_AT,128)
+ stage=t.borrow('mutbuf','io_context',STAGE_AT,STAGE_BYTES)
+ state=t.borrow('mutbuf','io_context',STATE_AT,8992)
+ code=t.call('u32','vfs_fionread_syscalls',request,stage,state);t.end(request,stage,state)
+ t.write('io_context',REQUEST_AT,number);t.write('io_context',REQUEST_AT+40,address)
+ wide=t.value('u64','int.cast('+code+') {"mode":"wrap"}')
+ negative=t.op('bool','compare.ge',code,t.c(0x80000000,'u32'))
+ result=t.op('u64','select',negative,t.op('u64','bit.or',wide,t.c(0xffffffff00000000,'u64')),wide)
+ valid=t.op('bool','compare.eq',code,t.c(0,'u32'))
+ t.line('  branch '+valid+' ioctl_output(io_raw,io_user,io_context,'+address+') result(io_raw,io_context,'+result+')')
+ t.line('block ioctl_output(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf,address:u64)')
+ legacy=t.op('bool','bool.and',t.op('bool','compare.ge','address',t.c(LEGACY_START,'u64')),t.op('bool','compare.lt','address',t.c(LEGACY_END,'u64')))
+ t.line('  branch '+legacy+' ioctl_legacy_bound(io_raw,io_user,io_context,address) ioctl_plan_request(io_raw,io_context,address)')
+ t.line('block ioctl_legacy_bound(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf,address:u64)')
+ valid=t.op('bool','compare.le','address',t.c(LEGACY_END-4,'u64'))
+ t.line('  branch '+valid+' ioctl_legacy_store(io_raw,io_user,io_context,address) result(io_raw,io_context,'+t.c((-14)&U64,'u64')+')')
+ t.line('block ioctl_legacy_store(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf,address:u64)')
+ offset=t.op('u64','int.sub.wrap','address',t.c(LEGACY_START,'u64'))
+ index=t.value('usize','int.cast('+offset+') {"mode":"wrap"}')
+ for byte in range(4):
+  value=t.op('u8','buffer.load','io_context',t.c(STAGE_AT+byte))
+  destination=t.op('usize','int.add.wrap',index,t.c(byte))
+  t.line('  _ = buffer.store(io_user,'+destination+','+value+')')
+ t.line('  jump result(io_raw,io_context,'+t.c(0,'u64')+')')
+ t.line('block ioctl_plan_request(io_raw:mutbuf,io_context:mutbuf,address:u64)')
+ fields=[t.c(REQUEST_MAGIC,'u64'),t.c(1,'u64'),t.c(1,'u64'),'address',t.c(4,'u64'),t.c(0,'u64'),t.c(0,'u64'),t.c(0,'u64')]
+ for offset,value in enumerate(fields):t.write('io_context',PLAN_REQUEST_AT+offset*8,value)
+ request=t.borrow('readbuf','io_context',PLAN_REQUEST_AT,PLAN_REQUEST_BYTES)
+ owners=t.borrow('readbuf','io_context',0,OWNER_BYTES)
+ plan=t.borrow('mutbuf','io_context',PLAN_AT,PLAN_BYTES)
+ result=t.call('u64','native_disk_init_usercopy_plan',request,owners,plan);t.end(request,owners,plan)
+ valid=t.op('bool','compare.eq',result,t.c(0,'u64'))
+ t.line('  branch '+valid+' ioctl_complete_plan(io_raw,io_context) plan_error(io_raw,io_context,'+result+')')
+ t.line('block ioctl_complete_plan(io_raw:mutbuf,io_context:mutbuf)')
+ planned=t.read('io_context',PLAN_AT+40)
+ bounded=t.op('bool','compare.le',planned,t.c(4,'u64'))
+ t.line('  branch '+bounded+' ioctl_admitted(io_raw,io_context,'+planned+') result(io_raw,io_context,'+t.c((-5)&U64,'u64')+')')
+ t.line('block ioctl_admitted(io_raw:mutbuf,io_context:mutbuf,planned:u64)')
+ complete=t.op('bool','compare.eq','planned',t.c(4,'u64'))
+ t.line('  branch '+complete+' ioctl_transfer(io_raw,io_context) result(io_raw,io_context,'+t.c((-14)&U64,'u64')+')')
+ t.line('block ioctl_transfer(io_raw:mutbuf,io_context:mutbuf)')
+ plan=t.borrow('readbuf','io_context',PLAN_AT,PLAN_BYTES)
+ owners=t.borrow('readbuf','io_context',0,OWNER_BYTES)
+ stage=t.borrow('mutbuf','io_context',STAGE_AT,STAGE_BYTES)
+ copied=t.call('u64','native_disk_init_usercopy',plan,owners,stage);t.end(plan,owners,stage)
+ complete=t.op('bool','compare.eq',copied,t.c(4,'u64'))
+ result=t.op('u64','select',complete,t.c(0,'u64'),t.c((-5)&U64,'u64'))
+ t.line('  jump result(io_raw,io_context,'+result+')')
  t.line('block result(result_raw:mutbuf,result_context:mutbuf,result:u64)')
  t.write('result_context',ADAPTER_AT,t.c(1,'u64'));t.write('result_context',ADAPTER_AT+8,'result')
  status=t.call('u32','uc_frame_adapter_apply','result_raw','result_context');t.line('  ret('+status+')')
@@ -444,6 +512,22 @@ def compose():
    private_function_renames=PRIVATE_NAMES,body_sha256=sha(adapter),body_unchanged_except_private_names=True),
   wrapper_sha256=sha(wrapper),providers={name:dict(source=path,source_sha256=sha((ROOT/path).read_bytes())) for name,path in PROVIDERS.items()},
   sequential_syscalls=[0,1],positional_syscalls=[17,18],vectored_syscalls=[19,20,295,296,327,328],
+  owned_ioctl_syscalls=[16],
+  fionread=dict(syscall=16,command=21531,provider='vfs_fionread_syscalls',
+   provider_root_bytes=[128,4096,8992],provider_parameters=['readbuf','mutbuf','mutbuf'],
+   provider_result='u32',provider_effect_mask=14,output_bytes=4,direction=1,
+   pointer_saved_offset=40,pointer_raw_offset=88,pointer_full_width=True,
+   private_number_normalized_to=16,private_pointer_normalized_to=LEGACY_START,
+   private_number_and_pointer_restored_before_output=True,original_saved_and_private_request_unchanged=True,
+   full_u32_errno_sign_extension=True,owner_fd_graph_and_command_errors_before_output_admission=True,
+   signed32_remaining_modulo=True,canonical_state_unchanged=True,ofd_cursor_and_flags_unchanged=True,
+   no_read_mode_precondition=True,pin_tail_not_borrowed_or_validated=True,
+   unsupported_command_errno=-95,linux_regular_unknown_command_errno=-25,
+   legacy_full_interval=[LEGACY_START,LEGACY_END-4],legacy_partial_or_outside_no_write=True,
+   incomplete_owned_plan_errno=-14,incomplete_owned_plan_skips_transfer=True,
+   oversized_owned_plan_errno=-5,complete_admission_before_any_user_write=True,
+   terminal_must_return=4,unexpected_transfer_result=-5,stage_tail_unchanged=True,
+   provider_body_unchanged=True,additional_unique_runtime_objects=0),
   sequential_vectored_syscalls=[19,20],positional_vectored_syscalls=[295,296],rwf_vectored_syscalls=[327,328],
   syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
   vectored=dict(iov_max=1024,table_bytes=16384,import_chunk_bytes=4096,maximum_logical_count=iovec.RW_MAX,
@@ -546,6 +630,7 @@ def compose():
   exclusive_single_bsp_without_mapping_changes_required=True,ordinary_providers_unchanged=True,
   native_prelink_gate=False,runtime_qualified=False,full_linux_acceptance='HOLD',
   limits=['Sequential, positional and vectored read/write plus metadata output and bounded owned pathname input for open/openat/stat/lstat/newfstatat.',
+   'FIONREAD uses the retained signed32 remaining-count owner with complete four-byte output admission; other ioctl commands retain the existing -95 profile result.',
    'readv/writev imports up to 1024 vectors; the retained resident files have at most 4096 bytes each.',
    'Owned pathname capture is limited to 64 bytes and the retained two-file, single-component namespace.',
    'Pathname metadata snapshots the complete resident legacy page before packet construction and owned input capture.',

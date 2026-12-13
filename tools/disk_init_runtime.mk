@@ -46,6 +46,8 @@ DISK_INIT_OWNED_PIOV_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-piov-runtime-g
 DISK_INIT_OWNED_PIOV_CALLER_TEST_OUTPUT ?= build/disk-init-owned-piov-caller-host
 DISK_INIT_OWNED_PIOV2_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-piov2-runtime-guest
 DISK_INIT_OWNED_PIOV2_CALLER_TEST_OUTPUT ?= build/disk-init-owned-piov2-caller-host
+DISK_INIT_OWNED_FIONREAD_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-fionread-runtime-guest
+DISK_INIT_OWNED_FIONREAD_CALLER_TEST_OUTPUT ?= build/disk-init-owned-fionread-caller-host
 VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
 VFS_NEWFSTATAT_TEST_OUTPUT ?= build/vfs-newfstatat-host
 DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-path-stat-runtime-guest
@@ -136,6 +138,19 @@ test-disk-init-owned-pio-runtime: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_OWNED_PIO_RUNTIME_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-owned-fionread-runtime test-disk-init-owned-fionread-caller
+test-disk-init-owned-fionread-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_owned_fionread_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_OWNED_FIONREAD_RUNTIME_TEST_OUTPUT)"
+
+test-disk-init-owned-fionread-caller: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_owned_fionread_frame.py \
+	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-frame/report.json" \
+	  --owner-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-providers/fionread/report.json" \
+	  --output "$(DISK_INIT_OWNED_FIONREAD_CALLER_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-owned-piov2-runtime test-disk-init-owned-piov2-caller
 test-disk-init-owned-piov2-runtime: disk-init-runtime

@@ -378,12 +378,15 @@ def expected(fixture,initial,claimed):
         path_request=path_request,path_plan=path_plan,anonymous=memory.vm.official())
 
 
-def user_program(output,frozen,variant,*,rows=None,before_path=''):
+def user_program(output,frozen,variant,*,rows=None,before_path='',rdx_output_numbers=(262,)):
     assert time.monotonic_ns()>frozen
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
     rows=plan(variant) if rows is None else [dict(row) for row in rows]
     nonce,token=secrets.randbits(64),secrets.randbits(64)|1;data=secrets.token_bytes(256)
     fields=('nr','rdi','rsi','rdx','r10','r8','r9','action')
+    assert rdx_output_numbers and all(0<=n<=0xffffffff for n in rdx_output_numbers)
+    fill_select=''.join(f'    cmpl ${n},(%rbx)\n    je .Lfill_from_rdx\n' for n in rdx_output_numbers)
+    snapshot_select=''.join(f'    cmpl ${n},(%rbx)\n    je .Lsnapshot_from_rdx\n' for n in rdx_output_numbers)
     names=[]
     for row in rows:
         value=bytes.fromhex(row.get('path_hex',''))
@@ -458,8 +461,8 @@ user_loop:
     andq $65535,%rcx
     jz .Lfilled
     movq 16(%rbx),%rdi
-    cmpl $262,(%rbx)
-    jne .Lfill_output_selected
+{fill_select}    jmp .Lfill_output_selected
+.Lfill_from_rdx:
     movq 24(%rbx),%rdi
 .Lfill_output_selected:
     subq $16,%rdi
@@ -541,8 +544,8 @@ user_return:
     andq $255,%rcx
     jz .Lsnapshot_done
     movq 16(%rbx),%rsi
-    cmpl $262,(%rbx)
-    jne .Lsnapshot_output_selected
+{snapshot_select}    jmp .Lsnapshot_output_selected
+.Lsnapshot_from_rdx:
     movq 24(%rbx),%rsi
 .Lsnapshot_output_selected:
     subq $16,%rsi

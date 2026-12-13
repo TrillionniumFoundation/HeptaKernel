@@ -184,6 +184,15 @@ def physical_binding(path):
       native_usercopy_open=dict(syscalls=[2,257],providers=['native_vfs_legacy_open','vfs_open_syscalls'],
         original_provider_bodies_unchanged=True,private_number_and_path_restored=True,
         full_u32_errno_sign_extension=True,owned_start_required=True),
+      native_usercopy_fionread_views=[
+        dict(name='request',address=regions['request']['address'],bytes=128,readonly=True),
+        dict(name='stage',address=regions['stage']['address'],bytes=4096,readonly=False),
+        dict(name='state',address=regions['vfs_state']['address'],bytes=8992,readonly=False)],
+      native_usercopy_fionread=dict(syscall=16,command=21531,provider='vfs_fionread_syscalls',
+        bytes=4,stage_offset=0,provider_virtual_address=0x600000,copy_direction=1,
+        complete_admission_before_user_write=True,incomplete_plan_skips_terminal=True,
+        full_private_number_and_pointer_restored=True,pin_tail_not_borrowed=True,
+        canonical_state_unchanged=True,no_read_mode_precondition=True),
       native_usercopy_transport_roots_contained_aligned_disjoint=True,
       native_usercopy_fstat_views=[
         dict(name='saved',address=regions['request']['address'],bytes=128,readonly=True),
@@ -765,9 +774,9 @@ def verify_runtime(report_or_path):
     assert report['resource_layout']==resource_layout.binding()
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
     assert report['native_linked_object_count']==report['native']['linked_object_count']==78
-    assert report['closed_ordinary_graphs']==[32,8,4,2,1,19,2]
+    assert report['closed_ordinary_graphs']==[32,8,4,2,1,20,2]
     assert report['init_acquisition_owned_by_hia'] is True and report['assembly_parser_adapter_calls']==0
-    assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,17,18,19,20,257,262,295,296,327,328] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
+    assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
     assert report['owned_usercopy_sequential_syscalls']==[0,1] and report['owned_usercopy_metadata_syscalls']==[4,5,6,262]
     contract=report['native']['usercopy_frame']['binding']['contract']
     assert report['owned_usercopy_vectored_syscalls']==contract['vectored_syscalls']==[19,20,295,296,327,328]
@@ -781,6 +790,8 @@ def verify_runtime(report_or_path):
     assert report['owned_usercopy_outer_context_bytes']==contract['root_bytes'][2]==122880
     assert report['owned_usercopy_legacy_vm_prefix_bytes']==contract['vectored']['legacy_vm_prefix_bytes']==81920
     assert report['owned_usercopy_vectored_transport_qualified'] is False
+    assert report['owned_ioctl_syscalls']==contract['owned_ioctl_syscalls']==[16]
+    assert report['owned_fionread_contract']==contract['fionread']
     assert report['owned_usercopy_metadata_syscalls']==contract['owned_metadata_syscalls']
     pathname=contract['pathname_metadata']
     assert report['owned_usercopy_path_metadata_syscalls']==pathname['syscalls']==[4,6,262]
@@ -861,7 +872,7 @@ def build(output,args):
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
-      closed_ordinary_graphs=[32,8,4,2,1,19,2],unified_mixed_profile_gate_claimed=False,
+      closed_ordinary_graphs=[32,8,4,2,1,20,2],unified_mixed_profile_gate_claimed=False,
       init_acquisition_owned_by_hia=True,assembly_parser_adapter_calls=0,
       fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
       descriptor_table_construction_owned_by_hia=True,descriptor_activation_in_assembly=False,
@@ -881,7 +892,7 @@ def build(output,args):
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
       frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=78,
-      owned_usercopy_syscalls=[0,1,2,4,5,6,17,18,19,20,257,262,295,296,327,328],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
+      owned_usercopy_syscalls=[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
       owned_usercopy_vectored_syscalls=[19,20,295,296,327,328],
       owned_usercopy_sequential_vectored_syscalls=[19,20],owned_usercopy_positional_vectored_syscalls=[295,296],
       owned_usercopy_vectored_contract=native.frame_owner.source_binding()['contract']['vectored'],
@@ -891,6 +902,7 @@ def build(output,args):
       owned_usercopy_vectored_regions=native.frame_owner.author.iovec.REGIONS,
       owned_usercopy_outer_context_bytes=122880,owned_usercopy_legacy_vm_prefix_bytes=81920,
       owned_usercopy_vectored_transport_qualified=False,
+      owned_ioctl_syscalls=[16],owned_fionread_contract=native.frame_owner.source_binding()['contract']['fionread'],
       owned_usercopy_sequential_syscalls=[0,1],owned_usercopy_metadata_syscalls=[4,5,6,262],
       owned_usercopy_path_metadata_syscalls=[4,6,262],owned_usercopy_path_metadata_legacy_snapshot_bytes=4096,
       owned_usercopy_path_metadata_packet_restored=True,owned_usercopy_pathname_transport_qualified=False,

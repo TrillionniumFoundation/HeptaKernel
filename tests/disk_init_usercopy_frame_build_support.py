@@ -19,7 +19,7 @@ EXPORT='native_disk_init_usercopy_frame'
 EXPORTS={EXPORT:([7,7,7],3,30,0)}
 IMPORTS={
  'native_disk_init_vm_frame':([7,7,7],3,30,1),
- 'native_disk_init_usercopy_plan':([6,6,7],1,14,4),
+ 'native_disk_init_usercopy_plan':([6,6,7],1,14,5),
  'vfs_write_preflight':([6,7],1,10,2),
  'vfs_read_stage':([6,7,7],1,14,2),
  'native_vfs_write_commit':([7,7,7],1,14,2),
@@ -29,12 +29,13 @@ IMPORTS={
  'native_vfs_newfstatat':([6,7,6],1,14,1),
  'vfs_open_syscalls':([6,7,7],3,14,1),
  'native_vfs_legacy_open':([7,7,7],3,14,1),
+ 'vfs_fionread_syscalls':([6,7,7],3,14,1),
  'vfs_pio_preflight':([6,7],1,10,2),
  'vfs_pread_stage':([6,7,7],1,14,2),
  'vfs_pio_commit':([7,7,7],1,14,2),
  'open_owner_rwf':([6,7,7],3,14,2),
  'ram_file_positional':([6,7,7],3,14,1),
- 'native_disk_init_usercopy':([6,6,7],1,30,4)}
+ 'native_disk_init_usercopy':([6,6,7],1,30,5)}
 REGIONS={
  'owners':dict(offset=0,bytes=65600),'namespace':dict(offset=65600,bytes=96),
  'packet':dict(offset=65696,bytes=224),'stage':dict(offset=66016,bytes=4096),
@@ -125,6 +126,22 @@ def source_binding():
         original_saved_and_private_request_unchanged=True,retained_provider_bodies_unchanged=True,
         legacy_vm_prefix_bytes=81920,additional_unique_runtime_objects=0)
     assert abi['sequential_syscalls']==[0,1] and abi['syscall_number_mask']==0xffffffff
+    assert abi['owned_ioctl_syscalls']==[16]
+    assert abi['fionread']==dict(syscall=16,command=21531,provider='vfs_fionread_syscalls',
+        provider_root_bytes=[128,4096,8992],provider_parameters=['readbuf','mutbuf','mutbuf'],
+        provider_result='u32',provider_effect_mask=14,output_bytes=4,direction=1,
+        pointer_saved_offset=40,pointer_raw_offset=88,pointer_full_width=True,
+        private_number_normalized_to=16,private_pointer_normalized_to=0x600000,
+        private_number_and_pointer_restored_before_output=True,original_saved_and_private_request_unchanged=True,
+        full_u32_errno_sign_extension=True,owner_fd_graph_and_command_errors_before_output_admission=True,
+        signed32_remaining_modulo=True,canonical_state_unchanged=True,ofd_cursor_and_flags_unchanged=True,
+        no_read_mode_precondition=True,pin_tail_not_borrowed_or_validated=True,
+        unsupported_command_errno=-95,linux_regular_unknown_command_errno=-25,
+        legacy_full_interval=[0x600000,0x600ffc],legacy_partial_or_outside_no_write=True,
+        incomplete_owned_plan_errno=-14,incomplete_owned_plan_skips_transfer=True,
+        oversized_owned_plan_errno=-5,complete_admission_before_any_user_write=True,
+        terminal_must_return=4,unexpected_transfer_result=-5,stage_tail_unchanged=True,
+        provider_body_unchanged=True,additional_unique_runtime_objects=0)
     assert abi['positional_syscalls']==[17,18]
     assert abi['positional']==dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
         explicit_offset_saved_byte=64,original_offset_preserved=True,shared_cursor_unchanged=True,
@@ -227,7 +244,7 @@ def compile_source(output,compiler):
     assert runs[0]==runs[1]
     path=output/'usercopy-frame.o';path.write_bytes(runs[0])
     observed=contract.inspect_object(runs[0],imports=IMPORTS,exports=EXPORTS)
-    assert len(observed['records'])==18 and len(observed['relocations'])==31
+    assert len(observed['records'])==19 and len(observed['relocations'])==34
     return dict(path=str(path),object_sha256=sha(runs[0]),source=identity(source_path),
         original_source=identity(SOURCE),source_sha256=sha(source),compiler=identity(compiler),
         empty_PATH_identical_compiles=2,contract=observed,text_bytes=observed['text_bytes'],
@@ -279,7 +296,7 @@ def verify(built):
         if name.endswith('.stdout'):assert Path(receipt['path']).read_bytes()==raw
     observed=contract.inspect_object(raw,imports=IMPORTS,exports=EXPORTS);assert observed==row['contract']
     assert (row['text_bytes'],row['text_sha256'])==(observed['text_bytes'],observed['text_sha256'])
-    assert len(observed['records'])==18 and len(observed['relocations'])==31
+    assert len(observed['records'])==19 and len(observed['relocations'])==34
     assert built['exports']==list(EXPORTS) and built['imports']==list(IMPORTS)
     assert not built['runtime_qualified'] and not built['native_prelink_gate']
     assert built['actual_privileged_calls']==built['guest_executions']==0
