@@ -64,7 +64,7 @@ def cases():
     for megabytes in (16, 24, 32, 48, 64, 128):
         boot = reference.boot_fixture([(0,0xa0000,1,1),(0x100000,megabytes*1024*1024-0x100000,1,1)])
         yield f'ram-{megabytes}m', boot, scratch(0xa5), bytes(4096)
-    for end in (0x120000,0x334000,0x3ff000):
+    for end in (0x120000,0x334000,0x5df000):
         yield f'kernel-end-{end:x}', reference.boot_fixture(kernel_end=end), scratch(0x83), bytes(4096)
     maps = {
         'one-page': [(LOW,PAGE,1,1)],
@@ -90,7 +90,7 @@ def cases():
         'overlapping-modules': [(LOW+PAGE-1,LOW+3*PAGE),(LOW+2*PAGE,LOW+4*PAGE+1)],
         'module-crosses-lower-window': [(LOW-PAGE,LOW+1)],
         'module-crosses-upper-window': [(HIGH-1,HIGH+PAGE)],
-        'outside-window-modules': [(0x40a000,0x40b000),(HIGH+PAGE,HIGH+2*PAGE)],
+        'outside-window-modules': [(0x5ea000,0x5eb000),(HIGH+PAGE,HIGH+2*PAGE)],
         'maximum-64-module-records': [(LOW+4*PAGE+i,LOW+5*PAGE+i) for i in range(64)],
         'all-pages-held-by-module': [(LOW,HIGH)],
         'invalid-empty-module': [(HIGH+PAGE,HIGH+PAGE)],

@@ -14,7 +14,23 @@ remain unfinished.
 
 ## Current default boot
 
-The latest [owned positional-vector checkpoint](validation/owned-piov-runtime/README.md)
+The latest [disk-init arena checkpoint](validation/disk-init-arena/README.md)
+moves writable kernel roots to `0x400000` and admits the final image only below
+`0x5df000`, with separate DMA and device-context reservations above that guard.
+The [resource profile](docs/disk-init-arena.md) derives eighteen HIA owners through
+seventy exact integer-literal edits. Original compiler qualification inputs and
+legacy terminal sources remain unchanged; every derivation reverses to its
+complete pinned predecessor bytes.
+
+One frozen 77-object production image passes **54 PC/Q35 executions and 1,844
+complete syscall returns**, covering writable and read-only media, physical
+memory sizes and low-memory refusal, anonymous memory, protection, owned
+usercopy and positional vectors. Four separate entry-fixture boots pass 196
+native calls. Those fixture calls are not added to the syscall count. Direct
+object comparison retains 61 complete objects and changes sixteen without
+changing their lengths; the owned-vector caller is byte-for-byte unchanged.
+
+The preceding [owned positional-vector checkpoint](validation/owned-piov-runtime/README.md)
 adds `preadv` and `pwritev` on owned vector tables and buffers. The HIA caller
 preserves the complete explicit offset, validates it before table access,
 retains the shared file cursor and reuses the original positional file owners.
@@ -22,7 +38,7 @@ Its complete import and alias rules are shared with `readv` and `writev`.
 The resident-file transfer remains bounded to 4,096 bytes. See the
 [positional-vector contract](docs/native-disk-init-owned-piov.md).
 
-One frozen 77-object image passes **40 PC/Q35 boots and 1,234 syscall returns**:
+Its earlier frozen 77-object image passes **40 PC/Q35 boots and 1,234 syscall returns**:
 eight new positional-vector boots and 32 retained vector, scalar and metadata
 regression boots. Five native host campaigns pass 1,666 caller invocations;
 their planning/copy doubles are distinct from actual guest transport. The
@@ -70,8 +86,8 @@ traversal and fault recovery remain open.
 The default build and every cache readback also enforce the
 [exact-image synchronous boot-stack proof](docs/native-disk-init-boot-stack.md).
 The 64 KiB boot reservation retains the proved 20,032-byte bound and the fixed
-margin policy. The current positional-vector image ends at `0x3dc000`, leaving 143,360
-bytes before the DMA reservation. Earlier receipts below retain their original
+margin policy. The current arena image ends at `0x4ce000`, leaving 1,118,208
+bytes before the DMA guard. Earlier receipts below retain their original
 image identities and do not supply execution credit for this newer image.
 
 The default `make` target builds the

@@ -29,6 +29,7 @@ import bootstrap_hia_syscall_capture as capture
 import bootstrap_hia_user_frame as frame
 import build_hia_linux_vfs_dispatch as unified
 import build_hia_virtio_snapshot as snapshot
+import disk_init_resource_layout as resource_layout
 from hia_object_snapshot import sealed_objects, verify_originals
 from hia_link_scalar_support import elf as object_elf
 
@@ -58,7 +59,7 @@ def write_json(path, value):
     Path(path).write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
 
 
-def source_paths():
+def source_paths(profile=resource_layout.LEGACY_PROFILE):
     """Inputs can be frozen before any post-build filesystem is authored."""
     paths = {Path(__file__).resolve(), snapshot.SOURCE, snapshot.DRIVER,
              frame.OVERLAY, capture.OVERLAY,
@@ -70,6 +71,7 @@ def source_paths():
              *(ROOT / row[0] for row in ORDINARY.values()),
              *unified.prelink_input_paths(),
              *ROOT.glob('compatibility/*toolchain-lock.json')}
+    paths.update(resource_layout.terminal_source_paths(profile))
     paths.update(path for path, _ in unified.ADAPTERS.values())
     paths.update(module.SOURCE for module, _ in unified.PROVIDERS.values())
     paths.update(path for path, _ in unified.strict.PROVIDERS.values())
@@ -124,6 +126,9 @@ def build(output, args):
     """
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
+    profile = getattr(args, 'disk_init_resource_profile', resource_layout.LEGACY_PROFILE)
+    resource_binding = resource_layout.terminal_binding(profile)
+    assert resource_binding['profile'] == profile
     directories = {name: Path(getattr(args, field)).resolve() for name, field in (
         ('kernel', 'kernel_compiler_dir'), ('views', 'views_compiler_dir'),
         ('subviews', 'subviews_compiler_dir'), ('disjoint', 'disjoint_compiler_dir'),
@@ -137,15 +142,15 @@ def build(output, args):
     core_lock = json.loads((ROOT / 'compatibility/hia-toolchain-lock.json').read_bytes())
     assert sha(compilers['core'].read_bytes()) == core_lock['compiler_sha256']
     tools = {name: Path(shutil.which(name)).resolve() for name in ('ld', 'nm', 'objcopy')}
-    source_ids = {str(path): identity(path) for path in source_paths()}
-    for path in source_paths():
+    source_ids = {str(path): identity(path) for path in source_paths(profile)}
+    for path in source_paths(profile):
         relative = path.relative_to(ROOT) if path.is_relative_to(ROOT) else Path('external') / path.name
         retained = output / 'inputs' / relative
         retained.parent.mkdir(parents=True, exist_ok=True)
         retained.write_bytes(path.read_bytes())
     report = dict(schema='heptakernel.ext2-vfs-syscall-native-build.v1', status='FAIL',
                   runtime_qualified=False, output=str(output), exports=EXPORTS,
-                  source_inputs=source_ids, toolchains=qualification,
+                  source_inputs=source_ids, resource_profile=resource_binding, toolchains=qualification,
                   compiler_identities={name: identity(path) for name, path in compilers.items()},
                   tools={name: identity(path) for name, path in tools.items()},
                   ordinary={}, standalone={}, mixed_profile_prelink_claimed=False)
@@ -164,9 +169,9 @@ def build(output, args):
         assert len(paths) == len(hashes) == 23
         extra = output / 'ordinary-extra'
         extra.mkdir()
-        for name, (relative, profile) in ORDINARY.items():
+        for name, (relative, compiler_profile) in ORDINARY.items():
             source = (ROOT / relative).read_bytes()
-            row = unified.strict.compile_twice(compilers[profile], extra, name, source)
+            row = unified.strict.compile_twice(compilers[compiler_profile], extra, name, source)
             row.update(original_source=relative, complete_source_unchanged=True)
             report['ordinary'][name] = row
             paths.append(row['path'])
@@ -178,13 +183,17 @@ def build(output, args):
         assert admission['prelink']['objects'] == 26
         report['ordinary_graph'] = dict(object_paths=paths, object_sha256=hashes,
                                         **admission)
-        for name, (relative, symbol, profile) in ENTRY.items():
+        for name, (relative, symbol, compiler_profile) in ENTRY.items():
+            source = (resource_layout.terminal_source(name, profile) if name in ('gs', 'setup')
+                      else (ROOT / relative).read_bytes())
             report['standalone'][name] = _compile_standalone(output / name,
-                (ROOT / relative).read_bytes(), compilers[profile], symbol, tools)
+                source, compilers[compiler_profile], symbol, tools)
         report['standalone']['enter'] = _compile_standalone(output / 'enter',
             frame.load_overlay().program(), compilers['frame'], EXPORTS['enter'], tools)
         report['standalone']['snapshot'] = _compile_standalone(output / 'snapshot',
-            snapshot.compose_source(), compilers['kernel'], EXPORTS['snapshot'], tools)
+            snapshot.compose_source(resource_layout.terminal_source('snapshot', profile),
+                                    resource_layout.terminal_source('snapshot_driver', profile)),
+            compilers['kernel'], EXPORTS['snapshot'], tools)
         for name, lock in (('capture', capture.LOCK), ('enter', frame.LOCK)):
             assert report['standalone'][name]['native_binding']['text_sha256'] == \
                 json.loads(lock.read_bytes())['terminal_text_sha256']
@@ -205,6 +214,10 @@ def build(output, args):
 
 
 def verify_build(built):
+    profile = built['resource_profile']['profile']
+    required = {str(path) for path in resource_layout.terminal_source_paths(profile)}
+    assert required <= set(built['source_inputs']), 'resource profile inputs omitted'
+    resource_layout.verify_terminals(built['resource_profile'], built['standalone'])
     for value in built['source_inputs'].values():
         assert identity(value['path']) == value
     for collection in ('compiler_identities', 'tools'):

@@ -25,7 +25,7 @@ import disk_init_memory_build_support as build
 
 MASK=(1<<64)-1
 WINDOW=(0x1000,0xa0000)
-FIXED=((0x3ff000,0x40a000),(0x4ff000,0x501000),(0x7ff000,0xc01000))
+FIXED=((0x5df000,0x5ea000),(0x5ef000,0x5f1000),(0x7ff000,0xc01000))
 MAGIC=int.from_bytes(b'HBMI0002','little')
 
 
@@ -43,10 +43,10 @@ def reference(low,extra,work):
         require(len(low)==1048576 and len(work)==16384,-22)
         require(not any(work[32:160]),-16)
         magic,info,base,end=struct.unpack('<4Q',work[:32])
-        require(magic==0x2badb002 and base==0x100000 and base<end<=0x3ff000 and end%4096==0,-22)
-        require(len(extra)==0x3ff000-end,-22)
+        require(magic==0x2badb002 and base==0x100000 and base<end<=0x5df000 and end%4096==0,-22)
+        require(len(extra)==0x5df000-end,-22)
         def low_span(at,size):return WINDOW[0]<=at<=WINDOW[1] and 0<size<=WINDOW[1]-at
-        def high_span(at,size):return end<=at<=0x3ff000 and 0<size<=0x3ff000-at
+        def high_span(at,size):return end<=at<=0x5df000 and 0<size<=0x5df000-at
         def selected(at,size):
             if low_span(at,size):return low,at
             require(high_span(at,size),-95);return extra,at-end
@@ -77,7 +77,7 @@ def reference(low,extra,work):
                 cursor=max(cursor,right)
                 if cursor>=last:break
             require(cursor>=last,-12)
-        if end<0x3ff000:admit(end,0x3ff000)
+        if end<0x5df000:admit(end,0x5df000)
         def string(at):
             data,offset=selected(at,1)
             boundary=WINDOW[1] if low_span(at,1) else len(extra)
@@ -140,9 +140,9 @@ def legacy_cases():
     add('disabled-exclusion',extended=True,rows=[(0,0x8000000,1,1),(0x400000,4096,2,0)])
     add('metadata-at-window-end',info=0xa0000-116)
     add('minimum-kernel-pages',kernel_end=0x101000)
-    add('kernel-at-dma-boundary',kernel_end=0x3ff000)
+    add('kernel-at-dma-boundary',kernel_end=0x5df000)
     add('one-safe-module',modules=[(0x1000000,0x1000100,b'initrd=ordinary')])
-    add('safe-module-boundary',modules=[(0x40a000,0x4ff000,None)])
+    add('safe-module-boundary',modules=[(0x5ea000,0x5ef000,None)])
     add('overlapping-protected-modules',modules=[(0x1000000,0x1001000,b'one'),(0x1000800,0x1002000,b'two')])
     add('maximum-module-table',modules=[(0x1000000+i*4096,0x1000000+i*4096+128,str(i).encode()) for i in range(64)])
     add('optional-loader-strings',command=b'disk-init=1 '+secrets.token_hex(16).encode(),loader=b'host fixture')
@@ -160,7 +160,7 @@ def legacy_cases():
     word('wrong-magic',0,0,0,'<Q')
     word('wrong-kernel-start',0,16,0x101000,'<Q')
     word('kernel-not-aligned',0,24,0x300001,'<Q')
-    word('kernel-over-dma-reservation',0,24,0x400000,'<Q')
+    word('kernel-over-dma-reservation',0,24,0x5e0000,'<Q')
     word('empty-kernel',0,24,0x100000,'<Q')
     word('info-below-supported-window',0,8,0xffc,'<Q')
     word('info-crosses-window-end',0,8,0xa0000-112,'<Q')
@@ -182,7 +182,7 @@ def legacy_cases():
         for side,at in [('left',first),('right',last-1)]:
             add(f'{name}-{side}-guard-reserved',extended=True,rows=[(0,0x8000000,1,1),(at,1,2,1)])
     add('nonvolatile-memory-excluded',extended=True,rows=[(0,0x8000000,1,1),(0x800000,4096,1,3)])
-    for name,at in [('kernel',0x200000),('dma-guard',0x3fffff),('context-guard',0x4fffff),('snapshot-guard',0xc00000)]:
+    for name,at in [('kernel',0x200000),('dma-guard',0x5dffff),('context-guard',0x5effff),('snapshot-guard',0xc00000)]:
         add('module-collision-'+name,modules=[(at,at+1,b'retained')])
     add('zero-length-map-record',rows=[(0,0x8000000,1,1),(0xf0000000,0,2,1)])
     add('overflow-map-record',rows=[(0,0x8000000,1,1),(MASK,2,2,1)])
@@ -191,7 +191,7 @@ def legacy_cases():
 
 def convert(request,low,work):
     end=struct.unpack_from('<Q',request,24)[0]
-    extra=bytes(max(0,0x3ff000-end))
+    extra=bytes(max(0,0x5df000-end))
     return low,extra,request+work+b'\x57'*4064
 
 
@@ -231,14 +231,14 @@ def cases():
         if payload is not None:
             offset=address-end;extra[offset:offset+len(payload)]=payload
         result.append((name,bytes(low),bytes(extra),work))
-    command_at('high-last-byte-nul',0x3fefff,b'\0')
-    command_at('high-maximum-string-at-window-end',0x3fe000,b'x'*4095+b'\0')
-    command_at('high-unterminated-at-window-end',0x3fefff,b'x')
+    command_at('high-last-byte-nul',0x5defff,b'\0')
+    command_at('high-maximum-string-at-window-end',0x5de000,b'x'*4095+b'\0')
+    command_at('high-unterminated-at-window-end',0x5defff,b'x')
     command_at('high-unterminated-4096-bytes',0x300000,b'x'*4096)
     command_at('string-in-kernel-owned-image',0x2fffff,None)
-    command_at('string-beyond-extra-window',0x3ff000,None)
+    command_at('string-beyond-extra-window',0x5df000,None)
     low,extra,work=convert(*legacy_fixture(modules=[(0x1000000,0x1001000,None)]))
-    for label,address,payload in [('high-module-table-at-window-end',0x3feff0,struct.pack('<4I',0x1000000,0x1001000,0,0)),('high-module-table-crosses-window',0x3feff8,None)]:
+    for label,address,payload in [('high-module-table-at-window-end',0x5deff0,struct.pack('<4I',0x1000000,0x1001000,0,0)),('high-module-table-crosses-window',0x5deff8,None)]:
         lo=bytearray(low);hi=bytearray(extra);struct.pack_into('<I',lo,0x1018,address)
         if payload is not None:hi[-16:]=payload
         result.append((label,bytes(lo),bytes(hi),work))
@@ -292,7 +292,7 @@ def invoke(function,label,low,extra,work):
     if len(low)!=1048576 or len(work)!=16384 or any(work[32:160]):assert changed==work
     if len(work)==16384:
         end=struct.unpack_from('<Q',work,24)[0]
-        if end<=0x3ff000 and len(extra)!=0x3ff000-end:assert changed==work
+        if end<=0x5df000 and len(extra)!=0x5df000-end:assert changed==work
     return dict(label=label,expected=expected,actual=actual,abi_arguments=args,
         request_prefix_hex=changed[:32].hex(),receipt_hex=changed[32:160].hex(),roots=[root.record() for root in roots],
         canonical_bytes=0 if canonical is None else len(canonical)),changed

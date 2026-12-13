@@ -173,7 +173,7 @@ def observe(output,built,fixture,machine):
     assert device['failure_code']==0 and device['last_result']==1
     assert device['request_sector']==8191 and device['device_status']==7
     support.disk.block.dma_expected(external('dma-reservation',support.DMA,0x9000),
-        dict(ordinal=8192,operation=1,sector=8191,payload=disk[-512:]),[513]*1024)
+        dict(ordinal=8192,operation=1,sector=8191,payload=disk[-512:]),[513]*1024, dma_base=support.DMA)
     cpu=machine['cpu']
     assert machine['stopped_reason']=='process-exited'
     assert cpu['cpl']==0 and cpu['hlt']==1 and not cpu['smm']

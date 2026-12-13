@@ -51,7 +51,7 @@ def binding():
                                      'stack_base', 'stack_top', 'context_base', 'reserved',
                                      'irq_callback', 'irq_state']
     assert (abi['request_version'], abi['request_reserved']) == (2, 0)
-    assert (abi['kernel_start'], abi['kernel_end_maximum'], abi['kernel_end_alignment']) == (0x100000, 0x3ff000, 4096)
+    assert (abi['kernel_start'], abi['kernel_end_maximum'], abi['kernel_end_alignment']) == (0x100000, 0x5df000, 4096)
     assert (abi['context_alignment'], abi['syscall_stack_bytes'], abi['syscall_stack_alignment']) == (16, 262144, 16)
     assert abi['startup_regions'] == dict(load_reply=dict(offset=0, bytes=32),
         stack_request=dict(offset=32, bytes=40), stack_receipt=dict(offset=72, bytes=16))

@@ -81,8 +81,8 @@ def snapshot_machine(output,monitor,built,cpu,cpu_text,argv):
         stopped_monotonic_ns=time.monotonic_ns(),dumps={})
     ranges=[('low-memory',0,1048576),
         ('kernel-memory',symbols['__kernel_start'],symbols['__kernel_end']-symbols['__kernel_start']),
-        ('extra-metadata',symbols['__kernel_end'],0x3ff000-symbols['__kernel_end']),
-        ('dma-reservation',0x3ff000,0xb000),('context-reservation',0x4ff000,0x2000),
+        ('extra-metadata',symbols['__kernel_end'],0x5df000-symbols['__kernel_end']),
+        ('dma-reservation',0x5df000,0xb000),('context-reservation',0x5ef000,0x2000),
         ('snapshot-reservation',0x7ff000,0x402000)]
     for name,address,size in ranges:
         record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))

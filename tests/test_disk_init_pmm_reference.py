@@ -32,7 +32,7 @@ RECEIPT_MAGIC = int.from_bytes(b'HKPMM001', 'little')
 LAYOUT_MAGIC = int.from_bytes(b'HKMA0001', 'little')
 ARENA_MAGIC = 3552580688320940353
 REQUEST_AT, INIT_REPLY_AT, COUNT_REQUEST_AT, COUNT_REPLY_AT, STAGE_AT = 128, 4320, 4352, 4384, 4416
-FIXED = ((0x3ff000, 0x40a000), (0x4ff000, 0x501000), (0x7ff000, 0xc01000))
+FIXED = ((0x5df000, 0x5ea000), (0x5ef000, 0x5f1000), (0x7ff000, 0xc01000))
 
 
 def words(*values):
@@ -189,7 +189,7 @@ def reference(rows, modules=(), *, initial_work=None, initial_metadata=None,
     rows, modules = [tuple(row) for row in rows], [tuple(row) for row in modules]
     try:
         _empty_roots(work, metadata)
-        require(kernel_start == 0x100000 and kernel_start < kernel_end <= 0x3ff000 and kernel_end % PAGE == 0)
+        require(kernel_start == 0x100000 and kernel_start < kernel_end <= 0x5df000 and kernel_end % PAGE == 0)
         require(1 <= len(rows) <= 128 and len(modules) <= 64)
         require(all(len(row) == 4 for row in rows) and all(len(row) == 2 for row in modules))
     except Refusal as error:
@@ -214,7 +214,7 @@ def decode_boot(boot):
         require(get(left) == get(right))
     count, modules, end, info, address, size, flags = (get(at) for at in (48, 56, 24, 64, 72, 80, 88))
     require(1 <= count <= 128 and modules <= 64)
-    require(0x100000 < end <= 0x3ff000 and end % PAGE == 0)
+    require(0x100000 < end <= 0x5df000 and end % PAGE == 0)
     require(0x1000 <= info <= 0xa0000 - 116 and info % 4 == 0)
     require(0x1000 <= address <= 0xa0000 and 1 <= size <= 3584 and address + size <= 0xa0000)
     require(flags & 64 and not flags & ~0x24f)

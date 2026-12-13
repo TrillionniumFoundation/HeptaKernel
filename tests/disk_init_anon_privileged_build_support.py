@@ -18,13 +18,14 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native anonymous VM binding requires Python assertions')
 
 import ext2_vfs_syscall_build_support as standalone
+import disk_init_resource_layout as resource_layout
 
 ROOT = standalone.ROOT
-ABI = ROOT / 'compatibility/disk-init-anon-privileged-abi.json'
+ABI = ROOT / 'compatibility/disk-init-arena-anon-privileged-abi.json'
 ENTRIES = {
-    'publish': ('src/disk_init_anon_publish.hepta', 'native_disk_init_anon_publish',
+    'publish': ('src/disk_init_arena_anon_publish.hepta', 'native_disk_init_anon_publish',
         'request:u64,request_bytes:u64,current:u64,current_bytes:u64,candidate:u64,candidate_bytes:u64'),
-    'zero': ('src/disk_init_anon_zero.hepta', 'native_disk_init_anon_zero',
+    'zero': ('src/disk_init_arena_anon_zero.hepta', 'native_disk_init_anon_zero',
         'request:u64,request_bytes:u64,before:u64,before_bytes:u64,after:u64,after_bytes:u64'),
 }
 EXPORTS = {name: row[1] for name, row in ENTRIES.items()}
@@ -41,6 +42,7 @@ sha, identity = standalone.sha, standalone.identity
 
 def source_paths():
     return {Path(__file__).resolve(), ABI,
+            *resource_layout.source_paths(),
             *(ROOT / row[0] for row in ENTRIES.values()),
             *(ROOT / row[0] for row in RETAINED),
             ROOT / 'src/pmm_multi_arena.hepta',
@@ -123,11 +125,12 @@ def zero_reader_binding(source):
 
 
 def source_binding():
+    resource_layout.privileged_abi_binding()
     abi = json.loads(ABI.read_bytes())
     assert abi['schema'] == 'heptakernel.disk-init-anon-privileged-abi.v1'
     assert abi['profile'] == 'hepta.hia.program.kernel-tlb.v1'
     assert set(abi['entries']) == set(ENTRIES)
-    assert abi['literal_kernel_range'] == [0x100000, 0x3ff000]
+    assert abi['literal_kernel_range'] == [0x100000, 0x5df000]
     assert abi['physical_window'] == [0xc01000, 0x4000000]
     assert abi['virtual_window'] == [0x40200000, 0x40240000]
     assert (abi['page_bytes'], abi['window_pages']) == (4096, 64)

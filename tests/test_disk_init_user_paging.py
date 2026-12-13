@@ -63,7 +63,7 @@ def claim_receipt(physical_pages, *, used=None, arena_count=6, arena_indices=Non
 
 def request_for(layout, **claim_options):
     tables, copy, *physical_pages = layout
-    return (words(3, 0x100000, 0x3ff000, tables, 0, 0, 0, copy)
+    return (words(3, 0x100000, 0x5df000, tables, 0, 0, 0, copy)
             + claim_receipt(physical_pages, **claim_options))
 
 
@@ -352,6 +352,8 @@ def main():
                 [0x200000, 0x208000, *[POOL_START + 8192 * i for i in range(6)]],
                 [0x100000, 0x106000, *[POOL_START + 0x11000 + 12288 * i for i in range(6)]],
                 [0x3f9000, 0x100000, *[POOL_END - (11 - 2 * i) * 4096 for i in range(6)]],
+                [0x400000, 0x420000, *[POOL_START + 8192 * i for i in range(6)]],
+                [0x5d9000, 0x4e0000, *[POOL_START + 12288 * i for i in range(6)]],
             ]
             for _ in range(16):
                 order = [0, 1]; rng.shuffle(order)
@@ -381,14 +383,14 @@ def main():
                     sizes = [320, 24576, 32]; sizes[root] = length
                     execute(f'shape-{root}-{length}', request, tables, status=1, lengths=sizes)
             for offset, values in ((0, (0, 1, 2, 4, MASK)), (8, (0, 0x101000, MASK)),
-                                   (16, (0, 0x100000, 0x3ff001, 0x400000, MASK))):
+                                   (16, (0, 0x100000, 0x5df001, 0x5e0000, MASK))):
                 for value in values:
                     changed = bytearray(request); struct.pack_into('<Q', changed, offset, value)
                     execute(f'request-{offset}-{value}', bytes(changed), tables, status=2)
             for index, offset in ((0, 24), (1, 56)):
                 size = SIZES[index]
                 original = layouts[0][index]
-                for value in (0, 0xff000, original + 1, 0x3ff000, 0x3ff000 - size + 4096,
+                for value in (0, 0xff000, original + 1, 0x5df000, 0x5df000 - size + 4096,
                               MASK - 4095, MASK):
                     changed = bytearray(request); struct.pack_into('<Q', changed, offset, value)
                     execute(f'extent-{index}-{value}', bytes(changed), tables, status=2)
@@ -452,7 +454,7 @@ def main():
             _, after_tables, after_receipt = execute('publish-for-replay', request, tables)
             execute('receipt-replay', request, after_tables, after_receipt, status=4)
             execute('table-replay-with-cleared-receipt', request, after_tables, status=3)
-        assert report['accepted_calls'] == 98
+        assert report['accepted_calls'] == 108  # 21 layouts x 5 A/D variants + 3 controls
         assert C.string_at(load + text['address'], text['size']) == text['data']
         for name, row in inputs.items():
             assert identity(ROOT / name) == row

@@ -372,10 +372,10 @@ def observe(output, built, fixture, machine):
     assert {name: device[name] for name in controlled} == controlled
     assert device['polls'] >= 8192 and device['last_isr'] in (0, 1)
     support.disk.block.dma_expected(external('dma-reservation', support.DMA, 0x9000),
-        dict(ordinal=8192, operation=1, sector=8191, payload=disk[-512:]), [513] * 1024)
+        dict(ordinal=8192, operation=1, sector=8191, payload=disk[-512:]), [513] * 1024, dma_base=support.DMA)
     for name, address, size in (
-            ('dma-reservation', 0x3ff000, 4096), ('dma-reservation', 0x409000, 4096),
-            ('context-reservation', 0x4ff000, 4096), ('context-reservation', support.CTX + 256, 4096 - 256),
+            ('dma-reservation', 0x5df000, 4096), ('dma-reservation', 0x5e9000, 4096),
+            ('context-reservation', 0x5ef000, 4096), ('context-reservation', support.CTX + 256, 4096 - 256),
             ('snapshot-reservation', 0x7ff000, 4096), ('snapshot-reservation', 0xc00000, 4096)):
         compare(external(name, address, size), bytes(size), 'retained reservation padding ' + hex(address))
 

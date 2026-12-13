@@ -13,7 +13,7 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'src/disk_init_usercopy_transfer.hepta'
 ABI = ROOT / 'compatibility/disk-init-usercopy-transfer-abi.json'
-ORIGINAL = ROOT / 'src/disk_init_anon_zero.hepta'
+ORIGINAL = ROOT / 'src/disk_init_arena_anon_zero.hepta'
 PLANNER = ROOT / 'src/disk_init_usercopy_plan.hepta'
 EXPORT = 'native_disk_init_usercopy'
 PROFILE = 'hepta.hia.program.kernel-tlb.v1'
@@ -159,7 +159,7 @@ def context_validation(t):
     root=t.read('owners',32);end=t.read('owners',24);generation=t.read('owners',272);active=t.read('owners',280)
     checks=[t.eq(t.read('owners',0),CONFIG_MAGIC),t.eq(t.read('owners',8),1),
         t.eq(t.read('owners',16),0x100000),t.eq(t.op('u64','bit.and',end,t.c(4095)),0),
-        t.op('bool','compare.le',end,t.c(0x3ff000)),t.op('bool','compare.gt',end,t.c(0x100000)),
+        t.op('bool','compare.le',end,t.c(0x5df000)),t.op('bool','compare.gt',end,t.c(0x100000)),
         t.eq(t.read('owners',64),'owners'),t.eq(t.read('owners',72),40960),
         t.eq(t.read('owners',40),t.add(root,4096)),t.eq(t.read('owners',48),t.add(root,8192)),
         t.eq(t.read('owners',56),t.add(root,16384)),
@@ -317,7 +317,7 @@ def compose():
         native_export='f0',linked_export=EXPORT,argument=ARGUMENTS,
         view_parameters=['readbuf','readbuf','mutbuf'],result='u64',effect_mask=30,
         effects=['privilege','read','write','trap'],root_bytes=ROOT_BYTES,root_alignments=[8,4096,4],
-        public_symbol_rename_only=True,literal_kernel_range=[0x100000,0x3ff000],
+        public_symbol_rename_only=True,literal_kernel_range=[0x100000,0x5df000],
         physical_pool=[0xc01000,0x4000000],initial_window=[0x40000000,0x40008000],
         anonymous_window=[0x40200000,0x40240000],plan_magic=PLAN_MAGIC,plan_version=1,
         plan_source=dict(path=str(PLANNER.relative_to(ROOT)),sha256=sha(PLANNER.read_bytes())),

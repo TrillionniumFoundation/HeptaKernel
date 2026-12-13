@@ -15,8 +15,8 @@
 .set HIGH_ALIAS,0xffff800000000000
 .set DISK,0x800000
 .set DISK_BYTES,4194304
-.set CTX,0x500000
-.set DMA,0x400000
+.set CTX,0x5f0000
+.set DMA,0x5e0000
 .set ELF_MAX,65536
 .macro PHASE value
     movq $\value,runtime_state+16(%rip)
@@ -128,7 +128,7 @@ descriptor_activate_return:
     xorl %edi,%edi
     movl $1048576,%esi
     leaq __kernel_end(%rip),%rdx
-    movl $0x3ff000,%ecx
+    movl $0x5df000,%ecx
     subq %rdx,%rcx
     leaq boot_work(%rip),%r8
     movl $16384,%r9d
@@ -176,7 +176,7 @@ user_memory_claim_call_return:
     jne fatal_status
 user_memory_claim_guard_return:
     /* No actor may use the changed low or high aliases until publication
-     * and CR3 reload finish. Active code, stacks and roots remain below4MiB;
+     * and CR3 reload finish. Active code, stacks and roots remain below6MiB;
      * the diagnostic trap path uses only those unaffected identity aliases.
      * Devices and user code have not started. HIA owns all twelve entries. */
 paging_count_site:
@@ -196,7 +196,7 @@ paging_call_return:
     testl %eax,%eax
     jne fatal_status
 paging_cr3_reload_site:
-    /* The fixed bootstrap owns the exact root below4MiB without PCID or
+    /* The fixed bootstrap owns the exact root below6MiB without PCID or
      * no-flush flags. The qualified native owner checks IF and live CR3. */
     incq paging_reload_state(%rip)
 paging_reload_arguments_site:

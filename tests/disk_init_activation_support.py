@@ -58,7 +58,7 @@ def source_binding():
     assert abi['cr3']['physical_bits'] == 32 and abi['cr3']['same_root_reload']
     assert abi['cr3']['expected_and_candidate'] == 'actual linked pml4'
     assert abi['cr3']['root_alignment'] == 4096
-    assert abi['cr3']['root_exclusive_maximum'] == 0x400000
+    assert abi['cr3']['root_exclusive_maximum'] == 0x5df000
     assert not abi['cr3']['pcid_or_noflush_flags'] and not abi['cr3']['smp_shootdown']
     assert abi['pic']['status'] == dict(success=0, readback_mismatch=9, interrupts_enabled=16)
     assert abi['pic']['ports'] == [0x21, 0xa1] and abi['pic']['mask'] == 255

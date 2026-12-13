@@ -181,7 +181,7 @@ def observe(output,candidate,fixture,machine,case):
         last_status_byte=0,last_result=1,device_status=7,pci_identity=0x10011af4,failure_code=0)
     assert {k:device[k] for k in controlled}==controlled and device['polls']>=8192 and device['last_isr'] in (0,1)
     block.dma_expected(external('dma-reservation',support.DMA,0x9000),
-        dict(ordinal=8192,operation=1,sector=8191,payload=disk[-512:]),[513]*1024)
+        dict(ordinal=8192,operation=1,sector=8191,payload=disk[-512:]),[513]*1024, dma_base=support.DMA)
     assert (cpu['cpl'],cpu['cs'],cpu['ss'],cpu['hlt'],cpu['efer'])==(0,0x18,0x10,1,0xd00)
     assert cpu['cr3']==symbols['pml4'] and cpu['cr2']==0 and not cpu['smm'] and not cpu['rfl']&0x600
     assert cpu['cr0']&0x80010001==0x80010001 and cpu['cr4']&0x20 and not cpu['cr4']&0x211000

@@ -57,7 +57,7 @@ def expected(policy, records, context):
         return 1, policy, records, context
     version, start, end, callback, base, top, allocation, reserved, irq_callback, irq_state = struct.unpack('<10Q', policy)
     if (version != 2 or reserved != 0 or start != 0x100000
-        or not start < end <= 0x3ff000 or end % 4096
+        or not start < end <= 0x5df000 or end % 4096
         or not start <= callback < end
         or not start <= base < top <= end or top - base != 262144
         or base % 16 or top % 16
@@ -235,7 +235,11 @@ def main():
                 request(base=0x2c0000, top=0x300000, context=0x180000, irq_state=0x170000),
                 request(context=0x2fff40), request(callback=0x100000),
                 request(callback=0x2fffff, context=0x110000),
-                request(end=0x3ff000, base=0x3bf000, top=0x3ff000, context=0x110000),
+                request(end=0x5df000, base=0x59f000, top=0x5df000, context=0x110000),
+                request(end=0x5df000,callback=0x400100,base=0x480000,top=0x4c0000,
+                        context=0x4f0000,irq_callback=0x400200,irq_state=0x4e0000),
+                request(end=0x5df000,base=0x440000,top=0x480000,context=0x5def40,
+                        irq_callback=0x400200,irq_state=0x4e0000),
             )
             for index, policy in enumerate(layouts):
                 for offset in (0, 1, 15, 176, 255, 512, 2048, 4095):
@@ -269,7 +273,7 @@ def main():
                     result = check(f'root-shape-{root}-{size}', *roots)
                     assert result[0] == 1
             boundary = (0, 1, 15, 16, 63, 64, 79, 80, 191, 192, 255, 256, 4095, 4096,
-                0x100000, 0x300000, 0x3ff000, 0x400000, 0x40000000,
+                0x100000, 0x300000, 0x5df000, 0x400000, 0x40000000,
                 0x40002f40, 1 << 47, 1 << 63, MASK)
             for field in range(10):
                 for value in boundary:

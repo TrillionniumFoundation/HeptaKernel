@@ -23,6 +23,7 @@ import ext2_vfs_bridge_build_support as bridge
 import ext2_exec_support as elf_providers
 
 ROOT = bridge.ROOT
+resource_layout = bridge.resource_layout
 EXPORTS = {**bridge.EXPORTS,
     'parser': 'native_disk_exec_parser', 'load': 'native_disk_exec_load',
     'plan': 'native_disk_exec_plan', 'fill': 'native_disk_exec_fill',
@@ -40,9 +41,9 @@ _run, write_json = bridge._run, bridge.write_json
 unified = bridge.baseline.unified
 
 
-def source_paths():
+def source_paths(profile=resource_layout.LEGACY_PROFILE):
     """Freeze all providers, adaptation code and existing native-link inputs."""
-    return sorted(set(bridge.source_paths()) | {
+    return sorted(set(bridge.source_paths(profile)) | {
         Path(__file__).resolve(), Path(elf_providers.__file__).resolve(),
         Path(elf_providers.elf_oracle.__file__).resolve(),
         METADATA_ABI, ADMISSION_SOURCE, *PROVIDERS.values()})
@@ -97,7 +98,8 @@ def adapted_source(name, raw):
 def build(output,args):
     """Use the same seven compiler arguments as the resident bridge builder."""
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
-    sources={str(path):identity(path) for path in source_paths()}
+    profile=getattr(args,'disk_init_resource_profile',resource_layout.LEGACY_PROFILE)
+    sources={str(path):identity(path) for path in source_paths(profile)}
     report=dict(schema='heptakernel.ext2-vfs-disk-exec-native-build.v1',status='FAIL',
         output=str(output),runtime_qualified=False,full_linux_acceptance='HOLD',
         mixed_profile_prelink_claimed=False,exports=EXPORTS,
@@ -107,6 +109,7 @@ def build(output,args):
     try:
         abi=load_abi()
         original=bridge.build(output/'bridge-baseline',args)
+        assert original['resource_profile']['profile']==profile
         for path,row in original['source_inputs'].items():
             assert path not in sources or sources[path]==row
             sources[path]=row
@@ -116,6 +119,7 @@ def build(output,args):
             legacy_elf_adapter=identity(Path(elf_providers.__file__).resolve()),
             compiler_identities=original['compiler_identities'],tools=original['tools'],
             toolchains=original['toolchains'],common_vfs=original['common_vfs'],
+            resource_profile=original['resource_profile'],
             standalone=original['standalone'],ordinary=dict(original['ordinary']),
             bridge_abi=original['abi'],bridge_source_identity=original['bridge_source_identity'],
             ordinary_provider_adaptations={})
@@ -177,6 +181,7 @@ def verify_build(built):
     bridge.baseline.verify_build(built)
     assert built['exports']==EXPORTS and built['metadata_abi']==load_abi()
     assert built['standalone']==original['standalone'] and built['bridge_abi']==original['abi']
+    assert built['resource_profile']==original['resource_profile']
     assert built['bridge_source_identity']==original['bridge_source_identity']
     graph=built['ordinary_graph']
     assert len(graph['object_paths'])==len(graph['object_sha256'])==32

@@ -390,8 +390,9 @@ def pci_fields(initial, current, registers):
                 bar0_raw=bar, header_word=header, capability_count=len(seen))
 
 
-def dma_expected(raw, request, previous_lengths):
+def dma_expected(raw, request, previous_lengths, *, dma_base=DMA):
     """Compare every byte; used flags/length remain bounded, recorded device advice."""
+    assert dma_base in (0x400000, 0x5e0000)
     assert len(raw) == DMA_BYTES and len(previous_lengths) == QUEUE_SIZE
     expected, lengths = bytearray(DMA_BYTES), list(previous_lengths)
     ordinal = 0 if request is None else request['ordinal']
@@ -404,9 +405,9 @@ def dma_expected(raw, request, previous_lengths):
     else:
         operation, sector = request['operation'], request['sector']
         for slot, address, length, flags, next_ in (
-            (0, DMA + HEADER, 16, 1, 1),
-            (1, DMA + PAYLOAD, 512, 3 if operation == 1 else 1, 2),
-            (2, DMA + STATUS, 1, 2, 0),
+            (0, dma_base + HEADER, 16, 1, 1),
+            (1, dma_base + PAYLOAD, 512, 3 if operation == 1 else 1, 2),
+            (2, dma_base + STATUS, 1, 2, 0),
         ):
             struct.pack_into('<QIHH', expected, slot * 16, address, length, flags, next_)
         struct.pack_into('<IIQ', expected, HEADER, operation - 1, 0, sector)

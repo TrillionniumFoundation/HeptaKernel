@@ -48,7 +48,7 @@ def valid_config(ctx):
     fixed={0:HEADER_MAGIC,1:1,2:0x100000,9:CONTEXT_BYTES,12:VA,13:64,14:LOW,15:HIGH,
            17:12288,19:12288,20:4096,21:544,22:4096,**{i:0 for i in range(23,32)}}
     if any(h[index]!=value for index,value in fixed.items()):return False
-    if not h[2]<h[3]<=0x3ff000 or h[3]%PAGE:return False
+    if not h[2]<h[3]<=0x5df000 or h[3]%PAGE:return False
     if (h[5],h[6],h[7])!=(h[4]+PAGE,h[4]+2*PAGE,h[4]+4*PAGE):return False
     if (h[10],h[11])!=(h[8]+32768,h[8]+36864):return False
     regions=[(h[4],24576,PAGE),(h[8],40960,PAGE),(h[16],12288,8),(h[18],12288,8)]

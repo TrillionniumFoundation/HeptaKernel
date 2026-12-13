@@ -16,7 +16,7 @@ def words(*values):
 
 
 def request(gdt=0x200000, idt=0x210000, stack=0x220000,
-            targets=None, image_end=0x3ff000, irq_stack=0x280000):
+            targets=None, image_end=0x5df000, irq_stack=0x280000):
     if targets is None:
         targets = [0x101000 + index * 17 for index in range(256)]
     assert len(targets) == 256

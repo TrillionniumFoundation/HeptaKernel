@@ -173,7 +173,7 @@ def verify_build(built):
     assert built['compiler_identities']=={**original['compiler_identities'],'user_views':frame['compiler']}
     assert built['toolchains']=={**original['toolchains'],'user_views':frame['compiler_qualification']}
     assert all(value==original['toolchains'][name] for name,value in providers['toolchains'].items())
-    for name in ('ordinary_graph','boot_graph','pmm_graph','closed_graphs','tools','ordinary_object_count',
+    for name in ('resource_profile','ordinary_graph','boot_graph','pmm_graph','closed_graphs','tools','ordinary_object_count',
                  'boot_object_count','pmm_object_count','base_runtime_native','anon_coordinator','vm_frame','ordinary_vm_import_bindings'):
         assert built[name]==original[name]
     assert built['ordinary_usercopy_import_bindings']==_ordinary_bindings(frame,selected)

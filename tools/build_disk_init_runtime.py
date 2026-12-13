@@ -10,6 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
 import disk_init_usercopy_runtime_build_support as native
 import check_disk_init_boot_stack as boot_stack
+import disk_init_resource_layout as resource_layout
 from test_x86_virtio_blk_legacy import artifact_manifest,command,executable
 BOOT=ROOT/'arch/x86_64/disk_init_boot.S'
 LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
@@ -18,9 +19,9 @@ sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir','user-views-compiler-dir')
 CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','pmm','user_memory_claim','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','load','layout','parser','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
 CALLS['import']='ext2_vfs_import'
-RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
+RESERVATIONS=(('kernel-image',None,None),('dma',0x5df000,0x5ea000),('device-context',0x5ef000,0x5f1000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
-def runtime_source_paths():return set(boot_stack.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
+def runtime_source_paths():return set(boot_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
 def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'mutable'),
  ('startup',88,'mutable'),('system_context',106496,'system-context'),('pml4',24576,'page-tables'),
@@ -56,13 +57,18 @@ ANON_REGIONS=(('anon_state',256,128),('anon_request',384,64),
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
     start,end=symbols['__kernel_start'],symbols['__kernel_end']
-    assert start==0x100000 and end%4096==0 and end<=0x3ff000
+    assert start==0x100000 and end%4096==0 and end<=0x5df000
     ranges=[dict(name=n,start=start if a is None else a,end=end if b is None else b) for n,a,b in RESERVATIONS]
-    assert end<0x3ff000
-    ranges.insert(1,dict(name='loader-extra-metadata',start=end,end=0x3ff000))
+    assert end<0x5df000
+    ranges.insert(1,dict(name='loader-extra-metadata',start=end,end=0x5df000))
     assert all(a['end']<=b['start'] for a,b in zip(ranges,ranges[1:]))
     loads=[s for s in image['segments'] if s['type']==1]
     assert loads and all(start<=s['physical']<s['physical']+s['memory_bytes']<=end for s in loads)
+    writable=[s for s in loads if s['flags']&2]
+    assert len(writable)==1 and writable[0]['flags']==6
+    assert writable[0]['physical']==symbols['__writable_start']>=resource_layout.WRITABLE_FLOOR
+    assert all(resource_layout.WRITABLE_FLOOR<=symbols[name]<end for name in
+               ('system_context','pml4','boot_stack','fault_stack','syscall_stack','irq_stack','user_context'))
     roots=[dict(name=n,start=symbols[n],end=symbols[n]+b,bytes=b,kind=k) for n,b,k in ROOTS]
     roots.append(dict(name='import_request',start=symbols['import_request'],end=symbols['import_request_end'],bytes=symbols['import_request_end']-symbols['import_request'],kind='readonly'))
     roots.sort(key=lambda r:r['start']);assert all(a['end']<=b['start'] for a,b in zip(roots,roots[1:])),roots
@@ -88,7 +94,7 @@ def physical_binding(path):
     assert symbols['paging_request_end']==symbols['user_memory_work_end']
     for index,name in enumerate(('pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt')):
         assert symbols[name]==symbols['pml4']+index*4096
-    assert all(start<=root['start']<root['end']<=end<0x400000 for root in roots)
+    assert all(start<=root['start']<root['end']<=end<resource_layout.IDENTITY_LIMIT for root in roots)
     assert symbols['user_second']==symbols['user_first']+4096
     assert symbols['tss']==symbols['idt']+4096 and symbols['gdt']%16==0
     assert symbols['trap_table']==symbols['descriptor_request']+80
@@ -183,7 +189,7 @@ def physical_binding(path):
         provider_virtual_address=0x600000,copy_direction=1,
         complete_result=0,partial_or_zero_result=-14,inconsistent_transfer_result=-5,
         metadata_errors_precede_copy=True,canonical_state_readonly=True,no_vfs_commit=True),
-      native_boot_views=[dict(name='lowmem',address=0,bytes=1048576),dict(name='extra',address=end,bytes=0x3ff000-end),dict(name='work',address=symbols['boot_work'],bytes=16384)],
+      native_boot_views=[dict(name='lowmem',address=0,bytes=1048576),dict(name='extra',address=end,bytes=0x5df000-end),dict(name='work',address=symbols['boot_work'],bytes=16384)],
       native_pmm_views=[dict(name='boot_work',address=symbols['boot_work'],bytes=16384,readonly=True),
         dict(name='work',address=symbols['pmm_work'],bytes=12288),dict(name='metadata',address=symbols['pmm_metadata'],bytes=4096)],
       native_user_memory_claim_views=[dict(name='pmm_work',address=symbols['pmm_work'],bytes=12288,readonly=True),
@@ -205,8 +211,11 @@ def physical_binding(path):
         dict(name='pages',address=0x610000,bytes=20480,supervisor_virtual_alias=True),dict(name='work',address=symbols['elf_page_work'],bytes=488)],
       native_user_context_views=[dict(name='request',address=symbols['user_context_request'],bytes=80),
         dict(name='startup',address=symbols['startup'],bytes=88),dict(name='context',address=symbols['user_context'],bytes=192)],
-      publication_roots_use_unaffected_identity_below_4m=True,
-      caller_low_info_map_window=[0x1000,0xa0000],extra_metadata_window=[end,0x3ff000],extra_e820_admitted_before_read=True,full_lowmem_view_is_available_ram_claimed=False,
+      publication_roots_use_unaffected_identity_below_6m=True,
+      active_writable_roots_above_previous_4m_boundary=True,
+      resource_layout_profile=resource_layout.ARENA_PROFILE,
+      writable_load_start=symbols['__writable_start'],
+      caller_low_info_map_window=[0x1000,0xa0000],extra_metadata_window=[end,0x5df000],extra_e820_admitted_before_read=True,full_lowmem_view_is_available_ram_claimed=False,
       fixed_user_layout=dict(code=0x40000000,code_bytes=4096,stack=0x40002000,stack_bytes=4096,data=0x40004000,data_bytes=16384,copy=0x600000,copy_bytes=4096,unmapped=[0x40001000,0x40003000]),
       actual_multiboot_resource_admission_required_before_device_writes=True)
 
@@ -491,7 +500,7 @@ def pmm_binding(linked,boot,symbols):
                                (args_site,bytes(arguments)),(returned,guard)):
             offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)
-    assert symbols['__kernel_end']<0x3ff000<0xc01000<0x4000000
+    assert symbols['__kernel_end']<0x5df000<0xc01000<0x4000000
     return dict(native_export=native.EXPORTS['pmm'],root_bytes=[16384,12288,4096],
                 memory_guard_bytes_hex=memory_guard.hex(),phase_bytes_hex=phase_bytes.hex(),
                 count_bytes_hex=count.hex(),argument_bytes_hex=arguments.hex(),
@@ -709,6 +718,8 @@ def verify_runtime(report_or_path):
     assert report['schema']=='heptakernel.disk-init-runtime-build.v1'
     assert report['status'] in ('BUILDING','BUILT') and report['runtime_qualified'] is False
     native.verify_build(report['native'])
+    assert report['resource_layout']==resource_layout.binding()
+    assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
     assert report['native_linked_object_count']==report['native']['linked_object_count']==77
     assert report['closed_ordinary_graphs']==[32,8,4,2,1,17]
     assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,17,18,19,20,257,262,295,296] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
@@ -859,7 +870,7 @@ def build(output,args):
         'bootloader has loaded the complete ELF image and established exclusive ownership of its PT_LOAD extent',
         'one BSP; no scheduling, nested callbacks or concurrent mutation of resident roots',
         'owned-usercopy transfer requires IF/DF clear, stable original owner generation, selected mappings and complete admitted plan; physical identity aliases retain surrounding word byte values',
-        'all actors exclude modified low/high aliases throughout bytewise page publication and successful CR3 reload; active code, stack and roots use unaffected identity mappings below4MiB',
+        'all actors exclude modified low/high aliases throughout bytewise page publication and successful CR3 reload; active code, stack and roots use unaffected identity mappings below6MiB',
         'fixed two-segment ET_EXEC code4KiB/data16KiB and stack virtual addresses; six independently allocated physical frames remain owned for this boot and a supervisor-only contiguous loader alias exists before ELF fill',
         'native Multiboot/E820/reservation admission must succeed before all fixed device or DMA writes'])
     def save():write_json(output/'report.json',report)
@@ -890,6 +901,7 @@ def build(output,args):
         assert len(built['object_paths'])==77 and len(calls)==25
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
+                      resource_layout=resource_layout.binding(),
                       native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_pic_mask_binding=pic_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),

@@ -227,7 +227,9 @@ def main():
                        (0x200000, 0x210000, 0x220000, 0x3bf000),
                        (0x200000, 0x210000, 0x220000, 0x224000),
                        (0x100000, 0x101000, 0x220000, 0x1e0000),
-                       (0x180000, 0x190000, 0x1a0000, 0x100000)]
+                       (0x180000, 0x190000, 0x1a0000, 0x100000),
+                       (0x400000, 0x410000, 0x420000, 0x480000),
+                       (0x5defb0, 0x510000, 0x520000, 0x540000)]
             for ordinal, (gdt, idt, stack, irq_stack) in enumerate(layouts):
                 targets = [0x100000, 0x3fefff] + [0x101000 + i * 11 for i in range(254)]
                 for accessed in range(8):
@@ -236,7 +238,7 @@ def main():
                             gdt=oracle.bootstrap_gdt(accessed))
             for ordinal in range(32):
                 shift = rng.randrange(0, 64) * 4096
-                targets = [rng.randrange(0x100000, 0x3ff000) for _ in range(256)]
+                targets = [rng.randrange(0x100000, 0x5df000) for _ in range(256)]
                 execute(f'random-layout-{ordinal}',
                         oracle.request(0x180000 + shift, 0x200000 + shift, 0x300000 + shift,
                                        targets, irq_stack=0x260000 + shift),
@@ -249,13 +251,13 @@ def main():
             invalid = (
                 (0, (0, 1, 3, oracle.MASK)),
                 (1, (0, 0x101000, oracle.MASK)),
-                (2, (0, 0x100000, 0x3ff001, 0x400000, oracle.MASK)),
-                (3, (0, 0xffff0, 0x200001, 0x3ff000, oracle.MASK - 71, oracle.MASK)),
-                (4, (0, 0xff000, 0x210001, 0x3fe000, oracle.MASK - 4095)),
+                (2, (0, 0x100000, 0x5df001, 0x5e0000, oracle.MASK)),
+                (3, (0, 0xffff0, 0x200001, 0x5df000, oracle.MASK - 71, oracle.MASK)),
+                (4, (0, 0xff000, 0x210001, 0x5de000, oracle.MASK - 4095)),
                 (5, (0, 0x210000, 0x211001, oracle.MASK)),
-                (6, (0, 0xffff0, 0x220001, 0x3fb010, oracle.MASK - 16383)),
+                (6, (0, 0xffff0, 0x220001, 0x5db010, oracle.MASK - 16383)),
                 (7, (0, 0x220000, 0x224001, oracle.MASK)),
-                (8, (0, 0xffff0, 0x280001, 0x3bf010, oracle.MASK - 262143, oracle.MASK)),
+                (8, (0, 0xffff0, 0x280001, 0x59f010, oracle.MASK - 262143, oracle.MASK)),
                 (9, (0, 0x280000, 0x2c0001, oracle.MASK)),
             )
             for field, values in invalid:
@@ -273,14 +275,14 @@ def main():
                     dict(stack=0x280000), dict(stack=0x27c010),
                     dict(irq_stack=0x1fff00))):
                 execute(f'irq-stack-overlap-{ordinal}', oracle.request(**layout), wanted=2)
-            for address in (0, 0xffff0, 0x280001, 0x3bf010,
+            for address in (0, 0xffff0, 0x280001, 0x59f010,
                             oracle.MASK - 262143, oracle.MASK - 15):
                 execute(f'irq-stack-extent-{address}', oracle.request(irq_stack=address), wanted=2)
             execute('legacy-request-length', query, wanted=1, lengths=[2112, 4200, 72])
             # Each target has independent admission; a bad final target cannot
             # expose any partially published earlier gate.
             for index in range(256):
-                for address in (0, 0x3ff000):
+                for address in (0, 0x5df000):
                     changed = bytearray(query); struct.pack_into('<Q', changed, 80 + index * 8, address)
                     execute(f'target-{index}-{address}', bytes(changed), wanted=4)
             for address in (0xfffff, 1 << 47, 0xffff800000100000, oracle.MASK):

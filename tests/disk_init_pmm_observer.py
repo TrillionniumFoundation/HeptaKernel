@@ -11,7 +11,7 @@ import test_disk_init_user_memory_claim_reference as claim_reference
 
 LOW,HIGH,PAGE=0xc01000,0x4000000,4096
 BOOT_BYTES,WORK_BYTES,METADATA_BYTES=16384,12288,4096
-FIXED=((0x3ff000,0x40a000),(0x4ff000,0x501000),(0x7ff000,0xc01000))
+FIXED=((0x5df000,0x5ea000),(0x5ef000,0x5f1000),(0x7ff000,0xc01000))
 U64=(1<<64)-1
 
 def words(*values):return struct.pack('<'+'Q'*len(values),*values)
@@ -27,12 +27,12 @@ def parse_handoff(low,extra,request,boot_work,admitted):
     compare(boot_work[:32],request,'unchanged actual boot request prefix')
     magic,info,start,end=struct.unpack('<4Q',request)
     assert magic==0x2badb002 and start==0x100000
-    assert start<end<=0x3ff000 and end%PAGE==0 and len(extra)==0x3ff000-end
+    assert start<end<=0x5df000 and end%PAGE==0 and len(extra)==0x5df000-end
     assert 0x1000<=info and info+116<=0xa0000 and info%4==0
     def read(address,size):
         assert size>0
         if 0x1000<=address and address+size<=0xa0000:return low[address:address+size]
-        assert end<=address and address+size<=0x3ff000,('loader immutable windows',address,size)
+        assert end<=address and address+size<=0x5df000,('loader immutable windows',address,size)
         return extra[address-end:address-end+size]
     header=read(info,116);flags=struct.unpack_from('<I',header)[0]
     assert flags&64 and not flags&~0x24f
@@ -52,7 +52,7 @@ def parse_handoff(low,extra,request,boot_work,admitted):
     metadata=[dict(name='info',address=info,bytes=116,sha256=sha(header)),
         dict(name='map',address=map_address,bytes=map_bytes,sha256=sha(raw_map))]
     def string(address,name):
-        boundary=0xa0000 if 0x1000<=address<0xa0000 else 0x3ff000
+        boundary=0xa0000 if 0x1000<=address<0xa0000 else 0x5df000
         payload=read(address,min(4096,boundary-address));assert b'\0' in payload
         size=payload.index(0)+1
         metadata.append(dict(name=name,address=address,bytes=size,sha256=sha(payload[:size])))

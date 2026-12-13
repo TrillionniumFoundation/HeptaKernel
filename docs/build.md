@@ -136,6 +136,20 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
+The default selects the fixed `disk-init-arena-v1` resource profile before
+source derivation and compilation. Writable roots start at `0x400000` and
+the final kernel must end below `0x5df000`; DMA and the device context use
+separate guarded reservations at `0x5e0000` and `0x5f0000`. Shared builders
+keep the legacy profile unless explicitly passed the disk-init profile.
+Profile identity, exact source derivations, compiler qualification and final
+linked intervals are bound into build and cache verification. Run
+`make test-disk-init-resource-layout` and `make test-disk-init-arena-entry`
+for the layout controls and separate entry fixtures. The
+[arena contract](disk-init-arena.md) explains the reservations and unchanged
+qualification gates; its [runtime checkpoint](../validation/disk-init-arena/README.md)
+records 54 production-image PC/Q35 executions and 1,844 syscall returns,
+plus four separate fixture boots with 196 native calls.
+
 The [synchronous boot-stack proof](native-disk-init-boot-stack.md) is mandatory
 for every build and cache reuse. The configured 64 KiB boot stack is admitted
 only when the exact loaded machine code fits the `3 × bound + 4096` margin;
@@ -144,7 +158,8 @@ stores the complete proof and rereads it by recomputation. Run
 `make test-disk-init-boot-stack` for independent analyzer controls and
 `make test-disk-init-runtime-cache` for stable-cache and proof-readback checks.
 
-The current composition binds 77 native objects, retaining the prior 64:
+The current composition binds 77 native objects over a 64-object base
+built under the same selected resource profile:
 the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object
 PMM graph, two anonymous-policy objects, one ownership guard, sixteen
@@ -154,6 +169,10 @@ frame caller. The seventeen-object ordinary usercopy closure includes the unchan
 fstat, pathname-metadata, open and positional providers and shares six providers
 with the retained graphs only after complete object-byte equality. All
 ordinary graphs retain their existing gate32/gate24 admission.
+The staged 58/64-object preservation checks compare immediate compositions
+under that same profile. Direct comparison with the preceding published
+layout separately preserves 61 full objects and changes sixteen same-length
+objects; the arena checkpoint records that cross-profile comparison.
 Bounded owned-page `pread64`/`pwrite64` are described in the
 [positional I/O contract](native-disk-init-owned-pio.md). The source-bound build
 continues to report `BUILT`, not guest qualification. Owned `stat`, `lstat` and

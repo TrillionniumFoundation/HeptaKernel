@@ -17,8 +17,9 @@ import bootstrap_hia_link_views as views
 import build_hia_linux_vfs_dispatch as unified
 import hia_link_scalar_support as object_support
 import hia_link_views_support as view_support
+import disk_init_resource_layout as resource_layout
 
-SOURCE = ROOT / 'src/disk_init_pmm.hepta'
+SOURCE = ROOT / 'src/disk_init_arena_pmm.hepta'
 ABI = ROOT / 'compatibility/disk-init-pmm-abi.json'
 EXPORT = 'native_disk_init_pmm'
 PROVIDERS = {
@@ -37,6 +38,7 @@ def identity(path):
 
 def source_paths():
     paths = {SOURCE, ABI, Path(__file__).resolve(),
+        *resource_layout.source_paths(),
         ROOT / 'src/disk_boot_memory.hepta',
         ROOT / 'compatibility/disk-boot-memory-abi.json',
         ROOT / 'compatibility/hia-toolchain-lock.json',
@@ -69,10 +71,11 @@ def adapted_source(name):
 
 
 def binding():
+    resource_layout.restore_source(str(SOURCE.relative_to(ROOT)))
     contract = json.loads(ABI.read_bytes())
     source = SOURCE.read_bytes()
     assert contract['schema'] == 'heptakernel.disk-init-pmm-abi.v1'
-    assert contract['source'] == 'src/disk_init_pmm.hepta'
+    assert contract['source'] == 'src/disk_init_arena_pmm.hepta'
     assert contract['source_sha256'] == sha(source)
     assert contract['profile'] == 'hepta.hia.program.disjoint.v1'
     assert contract['export'] == EXPORT and contract['result'] == 'u64'

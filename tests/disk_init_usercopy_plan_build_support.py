@@ -34,7 +34,8 @@ identity, sha, write_json = common.identity, common.sha, common.write_json
 
 def source_paths():
     return sorted(set(ownership.source_paths()) | set(disjoint.input_paths()) |
-                  {SOURCE, ABI, AUTHOR, Path(__file__).resolve(), *author.ORIGINALS.values()})
+                  {SOURCE, ABI, AUTHOR, Path(__file__).resolve(), *author.ORIGINALS.values()} |
+                  author.resource_layout.source_paths())
 
 
 def binding():

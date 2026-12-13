@@ -17,7 +17,7 @@ words,host,raw,unified=disk.words,disk.host,disk.raw,disk.unified
 fixtures=disk.fixtures
 MASK,NX=disk.MASK,disk.NX
 CODE,STACK,DATA,USER_RSP=0x40000000,0x40002000,0x40004000,0x40002f40
-COPY,IMAGE,DMA,CTX=0x600000,0x800000,0x400000,0x500000
+COPY,IMAGE,DMA,CTX=0x600000,0x800000,0x5e0000,0x5f0000
 LOADER_ALIAS=0x610000
 USER_FRAME_NAMES=('stack','code','data0','data1','data2','data3')
 IMAGE_BYTES,DATA_BYTES,ELF_MAX=4194304,16384,65536
@@ -278,11 +278,11 @@ def handoff(raw_low,raw_extra,request,work):
     initial_work=request+bytes(16384-32)
     result,receipt,canonical=independent.reference(raw_low,raw_extra,initial_work)
     magic,info,start,end=struct.unpack('<4Q',request)
-    assert magic==0x2badb002 and len(raw_extra)==0x3ff000-end
+    assert magic==0x2badb002 and len(raw_extra)==0x5df000-end
     def read(address,size):
         assert size>0
         if 0<=address and address+size<=len(raw_low):return raw_low[address:address+size]
-        assert end<=address and address+size<=0x3ff000,('metadata outside admitted read roots',address,size)
+        assert end<=address and address+size<=0x5df000,('metadata outside admitted read roots',address,size)
         return raw_extra[address-end:address-end+size]
     header=read(info,116);flags=struct.unpack_from('<I',header)[0]
     map_size,map_address=struct.unpack_from('<II',header,44)
@@ -290,7 +290,7 @@ def handoff(raw_low,raw_extra,request,work):
         dict(name='map',address=map_address,bytes=map_size,hex=read(map_address,map_size).hex())]
     modules=[]
     def string(address,name):
-        bound=0xa0000 if 0x1000<=address<0xa0000 else 0x3ff000
+        bound=0xa0000 if 0x1000<=address<0xa0000 else 0x5df000
         raw_string=read(address,min(4096,bound-address));length=raw_string.index(b'\0')+1
         metadata.append(dict(name=name,address=address,bytes=length,hex=raw_string[:length].hex()))
     if flags&4:string(struct.unpack_from('<I',header,16)[0],'command-line')
@@ -313,7 +313,7 @@ def handoff(raw_low,raw_extra,request,work):
       request_prefix_sha256=sha(work[:32]),request_prefix_unchanged=True,
       canonical_rows=len(canonical)//24 if canonical is not None else None,
       complete_work_bytes_retained=len(work),private_scratch_whole_contents_compared=False,
-      extra_window=[end,0x3ff000],extra_raw_bytes_retained=len(raw_extra),
+      extra_window=[end,0x5df000],extra_raw_bytes_retained=len(raw_extra),
       real_loader_provenance=True,loader_authentication_claimed=False)
 
 
@@ -383,8 +383,8 @@ def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=18
                       live_user_observed_at_cpl3=stopped_reason=='user-owned-pause-loop',
                       live_user_stop_retries=live_user_stop_retries)
         ranges=[('low-memory',0,1048576),('kernel-memory',symbols['__kernel_start'],symbols['__kernel_end']-symbols['__kernel_start']),
-                ('extra-metadata',symbols['__kernel_end'],0x3ff000-symbols['__kernel_end']),
-                ('dma-reservation',0x3ff000,0xb000),('context-reservation',0x4ff000,0x2000)]
+                ('extra-metadata',symbols['__kernel_end'],0x5df000-symbols['__kernel_end']),
+                ('dma-reservation',0x5df000,0xb000),('context-reservation',0x5ef000,0x2000)]
         if ram_mib*1048576>=0xc01000:ranges.append(('snapshot-reservation',0x7ff000,0x402000))
         else:ranges.append(('snapshot-left-page',0x7ff000,4096))
         for name,address,size in ranges:record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))
@@ -426,7 +426,7 @@ def predict_live_user_pages(monitor,symbols,output):
     directory=Path(output)/'user-memory-prediction';directory.mkdir()
     roots={}
     for name,address,size in (('low-memory',0,1048576),
-            ('extra-metadata',symbols['__kernel_end'],0x3ff000-symbols['__kernel_end']),
+            ('extra-metadata',symbols['__kernel_end'],0x5df000-symbols['__kernel_end']),
             ('boot-request',symbols['boot_request'],32),('boot-work',symbols['boot_work'],16384)):
         roots[name]=monitor.dump(address,size,directory/(name+'.bin'))
     read=lambda name:Path(roots[name]['file']['path']).read_bytes()
@@ -1044,10 +1044,10 @@ def observe(output,built,fixture,machine,kind,module=None):
             last_status_byte=0,last_result=1,device_status=7,pci_identity=0x10011af4,failure_code=0)
         assert {n:device[n] for n in controlled}==controlled and device['polls']>=8192 and device['last_isr'] in (0,1)
         assert bool(device['host_features']&32)==machine['readonly_media']
-        block.dma_expected(external('dma-reservation',DMA,0x9000),dict(ordinal=8192,operation=1,sector=8191,payload=disk_image[-512:]),[513]*1024)
+        block.dma_expected(external('dma-reservation',DMA,0x9000),dict(ordinal=8192,operation=1,sector=8191,payload=disk_image[-512:]),[513]*1024, dma_base=DMA)
         compare(external('snapshot-reservation',IMAGE,IMAGE_BYTES),disk_image,'entire immutable device snapshot')
-        for name,address,size in (('dma-reservation',0x3ff000,4096),('dma-reservation',0x409000,4096),
-            ('context-reservation',0x4ff000,4096),('context-reservation',CTX+256,4096-256),
+        for name,address,size in (('dma-reservation',0x5df000,4096),('dma-reservation',0x5e9000,4096),
+            ('context-reservation',0x5ef000,4096),('context-reservation',CTX+256,4096-256),
             ('snapshot-reservation',0x7ff000,4096),('snapshot-reservation',0xc00000,4096)):
             compare(external(name,address,size),bytes(size),'untouched reservation padding: '+hex(address))
     module_proof=[]

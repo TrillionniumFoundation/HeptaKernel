@@ -140,7 +140,7 @@ def verify_build(built):
     assert built['exports'] == EXPORTS
     assert built['compiler_identities'] == {**original['compiler_identities'], 'vm_views': frame['compiler']}
     assert built['toolchains'] == {**original['toolchains'], 'vm_views': frame['compiler_qualification']}
-    for name in ('ordinary_graph', 'boot_graph', 'pmm_graph', 'closed_graphs', 'tools',
+    for name in ('resource_profile', 'ordinary_graph', 'boot_graph', 'pmm_graph', 'closed_graphs', 'tools',
                  'ordinary_object_count', 'boot_object_count', 'pmm_object_count'):
         assert built[name] == original[name]
     assert built['ordinary_vm_import_bindings'] == _ordinary_bindings(original, anonymous, frame)

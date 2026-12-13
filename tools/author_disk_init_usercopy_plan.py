@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import disk_init_resource_layout as resource_layout
 
 if sys.flags.optimize or not __debug__:
     raise SystemExit('User-copy planner authoring requires Python assertions')
@@ -344,13 +345,20 @@ def compose():
     retained, lineage = [], {}
     for label, path in ORIGINALS.items():
         original = path.read_bytes()
-        assert sha(original) == ORIGINAL_SHA256[label], ('published source changed', label)
+        predecessor = resource_layout.restore_source(str(path.relative_to(ROOT)), original)
+        assert sha(predecessor) == ORIGINAL_SHA256[label], ('published predecessor source changed', label)
         bodies = functions(original)
         names = RETAINED[label]
         retained.extend(bodies[name] for name in names)
         lineage[label] = dict(source=str(path.relative_to(ROOT)), source_sha256=sha(original),
             functions={name: dict(bytes=len(bodies[name]), sha256=sha(bodies[name])) for name in names},
-            whole_function_bodies_byte_identical=True, renames={})
+            whole_function_bodies_byte_identical=True, renames={},
+            published_predecessor_sha256=sha(predecessor),
+            resource_layout_adaptation=dict(profile=resource_layout.ARENA_PROFILE,
+                source=str(path.relative_to(ROOT)),source_sha256=sha(original),
+                predecessor_sha256=sha(predecessor),
+                declared_literal_sites=resource_layout.adaptation_binding(str(path.relative_to(ROOT)))['declared_literal_sites'],
+                complete_source_reverse_binding=True,all_other_source_bytes_unchanged=True))
     text = Text()
     entry(text)
     owner_admission(text)

@@ -19,6 +19,7 @@ if sys.flags.optimize:
 import ext2_vfs_syscall_build_support as baseline
 
 ROOT = baseline.ROOT
+resource_layout = baseline.resource_layout
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 BRIDGE_SOURCE = PACKAGE_ROOT/'src/x86_vfs_resident_bridge.hepta'
 BRIDGE_ABI = PACKAGE_ROOT/'compatibility/x86-vfs-resident-bridge-abi.json'
@@ -29,8 +30,8 @@ sealed_objects, verify_originals = baseline.sealed_objects, baseline.verify_orig
 _run, write_json = baseline._run, baseline.write_json
 
 
-def source_paths():
-    return sorted(set(baseline.source_paths()) | {
+def source_paths(profile=resource_layout.LEGACY_PROFILE):
+    return sorted(set(baseline.source_paths(profile)) | {
         Path(__file__).resolve(), BRIDGE_SOURCE, BRIDGE_ABI})
 
 
@@ -55,12 +56,14 @@ def load_abi():
 def build(output,args):
     """Same compiler arguments as the frozen syscall build; no guest execution."""
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
-    sources={str(path):identity(path) for path in source_paths()}
+    profile=getattr(args,'disk_init_resource_profile',resource_layout.LEGACY_PROFILE)
+    sources={str(path):identity(path) for path in source_paths(profile)}
     report=dict(schema='heptakernel.ext2-vfs-bridge-native-build.v1',status='FAIL',
                 output=str(output),runtime_qualified=False,mixed_profile_prelink_claimed=False)
     try:
         abi=load_abi()
         original=baseline.build(output/'baseline',args)
+        assert original['resource_profile']['profile']==profile
         for path,row in original['source_inputs'].items():
             assert path not in sources or sources[path]==row
             sources[path]=row
@@ -110,6 +113,9 @@ def build(output,args):
 def verify_build(built):
     baseline.verify_build(built)
     assert identity(built['baseline_build_report']['path'])==built['baseline_build_report']
+    original=json.loads(Path(built['baseline_build_report']['path']).read_bytes())
+    assert built['resource_profile']==original['resource_profile']
+    assert built['standalone']==original['standalone']
     assert identity(built['baseline_verifier_source']['path'])==built['baseline_verifier_source']
     assert identity(built['abi_identity']['path'])==built['abi_identity']
     assert identity(built['bridge_source_identity']['path'])==built['bridge_source_identity']

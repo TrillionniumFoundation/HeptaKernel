@@ -631,7 +631,7 @@ def observe(output, built, fixture, machine):
     assert device['failure_code'] == 0 and device['last_result'] == 1
     assert device['request_sector'] == 8191 and device['device_status'] == 7
     support.disk.block.dma_expected(external('dma-reservation', support.DMA, 0x9000),
-        dict(ordinal=8192, operation=1, sector=8191, payload=disk[-512:]), [513] * 1024)
+        dict(ordinal=8192, operation=1, sector=8191, payload=disk[-512:]), [513] * 1024, dma_base=support.DMA)
     message = f'disk-init stop phase=0x{15:016x} status=0x{packed_status:016x}\n'
     assert (output / 'debug.log').read_bytes() == message.encode('ascii') and len(message) == 66
 

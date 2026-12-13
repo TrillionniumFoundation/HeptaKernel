@@ -6,7 +6,49 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-page preadv and pwritev
+## Current bounded disk-init resource layout
+
+The default runtime selects `disk-init-arena-v1` before source derivation,
+compilation and sealing. Shared builders retain `legacy-fixed-v1` by default.
+Writable kernel roots begin at `0x400000`; the final image must end below
+`0x5df000`. DMA occupies `[0x5e0000, 0x5e9000)` inside its separate guard,
+and the 256-byte device context begins at `0x5f0000`. Legacy user pages,
+temporary loader aliases, the ext2 snapshot and the physical allocator keep
+their existing disjoint reservations. The resource contract makes no new NX
+claim for kernel identity mappings.
+
+The [arena contract](disk-init-arena.md) records eighteen derived HIA owners
+and seventy exact full-line integer edits. Each edited source reverses to
+its complete predecessor SHA-256 and Git object identity. The thirteen
+preserved qualification, lock and legacy files remain byte-for-byte equal;
+the original 48-input VM and 53-input user qualification validators still
+pass. Separate arena terminal and fixture variants preserve the original
+compiler profiles and privileged qualification gates. An independent finite
+scan rechecks the constants and source/object identities of the actual
+77-object composition; it is not a proof of every computed address.
+
+The final [runtime checkpoint](../validation/disk-init-arena/README.md)
+records **54 actual PC/Q35 executions and 1,844 complete syscall returns**
+on one production image, including the two expected low-memory refusals.
+Writable-media and read-only-media boots, physical-memory-size coverage,
+anonymous allocation and release, protection, owned usercopy and owned
+positional vectors all use that exact image. Four separate legacy/arena
+entry-fixture boots pass 196 native calls. Native host tests and independent
+receipt checks retain their own counts and do not add guest execution credit.
+
+Direct predecessor comparison preserves 61 complete native objects
+(1,831,696 bytes), changes sixteen objects without changing their lengths,
+and preserves the owned-vector caller. The 58/64-object preservation claims
+inside the staged builder compare stages under the same selected resource
+profile; they do not assert that all those objects equal the old layout.
+The final image ends at `0x4ce000`, leaving 1,118,208 bytes before the DMA
+guard. Its synchronous boot-stack bound remains 20,032 bytes, with the fixed
+64,192-byte margin requirement inside the 65,536-byte reservation. Actual
+cache reuse and four mandatory-proof tamper controls pass without a new
+revision or changed image. Build qualification remains separate from these
+completed guest campaigns; all seventeen whole-Linux gates remain **HOLD**.
+
+## Previous owned-page preadv and pwritev
 
 The default HIA frame now routes `preadv` (295) and `pwritev` (296) through
 the complete owned-vector importer and the retained native positional file

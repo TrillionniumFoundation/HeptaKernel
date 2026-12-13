@@ -14,12 +14,14 @@ import re
 import shutil
 import struct
 import sys
+from types import SimpleNamespace
 import time
 
 if sys.flags.optimize:
     raise SystemExit('Native qualification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 
 import ext2_vfs_disk_exec_build_support as baseline
+import disk_init_resource_layout as resource_layout
 import bootstrap_hia_link_disjoint as disjoint
 import bootstrap_hia_link_views as views
 import vfs_fstat_support as metadata_owner
@@ -88,7 +90,7 @@ def memory_source_paths():
 
 
 def source_paths():
-    return sorted(set(baseline.source_paths())|set(memory_source_paths())|set(path_metadata_owner.source_paths())|set(at_metadata_owner.source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths())|set(user_memory_owner.source_paths())|set(loader_retire_owner.source_paths())|{FRAME_SOURCE,FRAME_ABI,FRAME_AUTHOR,PREVIOUS_FRAME_AUTHOR,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI})
+    return sorted(set(baseline.source_paths(resource_layout.ARENA_PROFILE))|resource_layout.source_paths()|set(memory_source_paths())|set(path_metadata_owner.source_paths())|set(at_metadata_owner.source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths())|set(user_memory_owner.source_paths())|set(loader_retire_owner.source_paths())|{FRAME_SOURCE,FRAME_ABI,FRAME_AUTHOR,PREVIOUS_FRAME_AUTHOR,FSTAT_SOURCE,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI})
 
 
 def frame_source_binding():
@@ -256,7 +258,7 @@ def load_abi():
     assert result['export']==MEMORY_EXPORT and result['result']=='u64'
     assert result['arguments']==['lowmem:readbuf','extra:readbuf','work:mutbuf']
     assert result['exact_root_bytes']==[1048576,None,16384]
-    assert result['extra_root_bytes_expression']=='0x3ff000 - kernel_end'
+    assert result['extra_root_bytes_expression']=='0x5df000 - kernel_end'
     assert result['receipt_offset']==32 and result['receipt_version']==2
     assert result['request_location']==dict(root='work',offset=0,bytes=32,immutable=True)
     assert result['receipt_bytes']==128 and result['metadata_window']==[4096,655360]
@@ -311,7 +313,7 @@ def paging_source_binding():
             'reserved_code_zero','reserved_data_zero','reserved_stack_zero','copy_physical'),range(0,64,8))]+[
         dict(name='published_user_memory_claim',offset=64,type='256-byte receipt',encoding='32 little-endian u64 words')]
     assert (abi['request_version'],abi['kernel_start'],abi['kernel_end_maximum'],
-        abi['physical_alignment'])==(3,0x100000,0x3ff000,4096)
+        abi['physical_alignment'])==(3,0x100000,0x5df000,4096)
     assert abi['physical_extent_bytes']==dict(tables=24576,copy=8192,stack=4096,
         code=4096,data0=4096,data1=4096,data2=4096,data3=4096)
     assert abi['table_page_order']==['pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt']
@@ -356,7 +358,7 @@ def paging_source_binding():
     assert abi['full_linux_acceptance']=='HOLD'
     assert abi['publication_preconditions']==dict(
         active_roots_use_unaffected_identity_mapping=['code','stack','tables','request','receipt'],
-        active_identity_exclusive_max=0x400000,
+        active_identity_exclusive_max=0x600000,
         no_alias_access_from_first_store_through_success_and_completed_cr3_reload=True,
         no_alias_access_actors=['BSP','interrupt handlers','NMI handlers','exception handlers',
             'device actors using these virtual translations'],
@@ -381,7 +383,7 @@ def descriptor_source_binding():
     assert abi['arguments']==['request:readbuf','tables:mutbuf','gdt:mutbuf']
     assert abi['exact_root_bytes']==[2128,4200,72]
     assert abi['status']==dict(success=0,bad_shape=1,bad_request=2,initial_state=3,bad_target=4)
-    assert (abi['request_version'],abi['kernel_start'],abi['kernel_end_maximum'])==(2,0x100000,0x3ff000)
+    assert (abi['request_version'],abi['kernel_start'],abi['kernel_end_maximum'])==(2,0x100000,0x5df000)
     assert abi['tables_layout']==dict(idt=dict(offset=0,bytes=4096),tss=dict(offset=4096,bytes=104))
     assert abi['idt_gate']==dict(selector=0x18,ist='0 for vector 32; 1 for all other vectors',irq_vector=32,irq_target='direct native_irq_user export, bound by the caller',type_attributes=0x8e,reserved=0)
     assert abi['irq_stack_bytes']==262144 and abi['fault_stack_bytes']==16384
@@ -652,6 +654,10 @@ def verify_memory(built):
 
 
 def build(output,args):
+    assert getattr(args,'disk_init_resource_profile',resource_layout.ARENA_PROFILE)==resource_layout.ARENA_PROFILE
+    selected_args=dict(vars(args));selected_args['disk_init_resource_profile']=resource_layout.ARENA_PROFILE
+    args=SimpleNamespace(**selected_args)
+    resource_layout.binding()
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-runtime-native-build.v1',status='FAIL',output=str(output),
         runtime_qualified=False,unified_mixed_profile_gate_claimed=False,mixed_profile_prelink_claimed=False)
@@ -668,6 +674,7 @@ def build(output,args):
         stack=build_init_stack(output/'init-stack',args,original,frame)
         pages=pages_owner.build_runtime_replacement(output/'init-pages',args,original,stack)
         sources=dict(original['source_inputs'])
+        for path in resource_layout.source_paths():sources[str(path)]=identity(path)
         for path,row in memory['source_inputs'].items():
             assert path not in sources or sources[path]==row;sources[path]=row
         for path in {FRAME_SOURCE,FRAME_ABI,FRAME_AUTHOR,PREVIOUS_FRAME_AUTHOR,LAYOUT_SOURCE,LAYOUT_ABI,PAGING_SOURCE,PAGING_ABI,DESCRIPTOR_SOURCE,DESCRIPTOR_ABI,STACK_SOURCE,STACK_ABI}|set(path_metadata_owner.source_paths())|set(at_metadata_owner.source_paths())|pages_owner.source_paths()|context_owner.source_paths()|activation_owner.source_paths()|timer_owner.source_paths()|set(pmm_owner.source_paths())|set(user_memory_owner.source_paths())|set(loader_retire_owner.source_paths()):sources[str(path)]=identity(path)
@@ -684,7 +691,7 @@ def build(output,args):
         assert len(selected)==13
         paths=pages['graph']['object_paths']+[path for path,_ in selected]+boot['graph']['object_paths']+user_memory_claim['graph']['object_paths']+loader_retire['object_paths']
         hashes=pages['graph']['object_sha256']+[digest for _,digest in selected]+boot['graph']['object_sha256']+user_memory_claim['graph']['object_sha256']+loader_retire['object_sha256']
-        report.update(source_inputs=sources,exports=EXPORTS,
+        report.update(source_inputs=sources,exports=EXPORTS,resource_profile=original['resource_profile'],
             baseline_report=identity(output/'disk-exec/report.json'),memory_report=identity(output/'boot-memory/report.json'),
             baseline_verifier=identity(Path(baseline.__file__).resolve()),
             compiler_identities=original['compiler_identities'],tools=original['tools'],toolchains=original['toolchains'],
@@ -704,11 +711,14 @@ def build(output,args):
 
 
 def verify_build(built):
+    assert {str(path) for path in resource_layout.source_paths()}<=set(built['source_inputs'])
+    resource_layout.binding()
     for name in ('baseline_report','memory_report','baseline_verifier'):
         assert identity(built[name]['path'])==built[name]
     original=json.loads(Path(built['baseline_report']['path']).read_bytes())
     memory=json.loads(Path(built['memory_report']['path']).read_bytes())
     baseline.verify_build(original);verify_memory(memory)
+    assert built['resource_profile']==original['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
     activation=built['activation'];activation_owner.verify(activation,original)
     timer=built['timer'];timer_owner.verify(timer,original)
     loader_retire=built['loader_alias_retire'];loader_retire_owner.verify(loader_retire,original)
@@ -765,7 +775,7 @@ def linked_binding(built, linked, image):
         loads = [row for row in final['segments'] if row['type'] == 1]
         assert loads and all(row['address'] == row['physical'] for row in loads)
         ordered = sorted(loads, key=lambda row: row['address'])
-        assert all(0x100000 <= row['address'] < row['address'] + row['memory_bytes'] <= 0x3ff000
+        assert all(0x100000 <= row['address'] < row['address'] + row['memory_bytes'] <= 0x5df000
                    and row['flags'] in (5, 6) for row in ordered)
         assert all(a['address'] + a['memory_bytes'] <= b['address'] for a, b in zip(ordered, ordered[1:]))
         for name, section in final['sections'].items():
@@ -821,7 +831,7 @@ def linked_binding(built, linked, image):
     final=parsed[0]
     assert final['symbols']['__kernel_start']['value']==0x100000
     top=final['symbols']['__kernel_end']['value']
-    assert top%4096==0 and 0x100000<top<=0x3ff000
+    assert top%4096==0 and 0x100000<top<=0x5df000
     assert max(row['address']+row['memory_bytes'] for row in final['segments'] if row['type']==1)<=top
     return dict(images=results, all_native_text_bytes_bound=True,
                 kernel_reserved_interval=[0x100000,top],

@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'tests')]
 import bootstrap_hia_vm_views as vm_compiler
 import vm_views_contract as vm_contract
+import disk_init_resource_layout as resource_layout
 import disk_init_pmm_build_support as pmm_support
 import disk_init_anon_model_build_support as model_support
 import disk_init_anon_ownership_build_support as ownership_support
@@ -61,6 +62,7 @@ def source_paths():
     paths = {SOURCE, ABI, Path(__file__).resolve(), ROOT/'src/disk_init_user_memory_claim.hepta',
              Path(vm_contract.__file__).resolve(), vm_compiler.LOCK}
     paths.update(vm_compiler.input_paths())
+    paths.update(resource_layout.source_paths())
     for component in (pmm_support, model_support, ownership_support, privileged_support):
         paths.update(component.source_paths())
     return sorted(paths)
@@ -74,6 +76,8 @@ def _function(raw, name):
 
 def source_lineage(source, lineage):
     """Bind all current functions to the explicit published predecessor/diff."""
+    arena_adaptation = resource_layout.adaptation_binding('src/disk_init_anon_coordinator.hepta')
+    source = resource_layout.restore_source('src/disk_init_anon_coordinator.hepta', source)
     assert sha(json.dumps(lineage,sort_keys=True,separators=(',',':')).encode()) == LINEAGE_SHA256
     assert lineage['schema'] == 'heptakernel.disk-init-anon-coordinator-source-lineage.v1'
     assert lineage['baseline_commit'] == '2aabe53fd0878abe0168f89abcfe1d18ad98bdfc'
@@ -106,7 +110,8 @@ def source_lineage(source, lineage):
         approved_diff_sha256=lineage['approved_diff_sha256'],lineage_sha256=LINEAGE_SHA256,
         changed_functions=sorted(changed),added_functions=sorted(added),retained_functions=30,
         complete_function_and_header_coverage=True,all_retained_function_bytes_bound=True,
-        original_capacity_proof_retained_in_published_baseline=True,full4096_zero_helper_retained=True)
+        original_capacity_proof_retained_in_published_baseline=True,full4096_zero_helper_retained=True,
+        resource_layout_adaptation=arena_adaptation,source_lineage_checked_before_declared_layout_literals=True)
 
 
 def binding():
@@ -145,7 +150,7 @@ def binding():
     assert config['fixed_words'] == {str(k):v for k,v in [(0,int.from_bytes(b'HKVMC001','little')),
         (8,1),(16,0x100000),(72,40960),(96,0x40200000),(104,64),(112,0xc01000),(120,0x4000000),
         (136,12288),(152,12288),(160,4096),(168,544),(176,4096),*[(i,0) for i in range(184,256,8)]]}
-    assert config['literal_image_limit'] == 0x3ff000 and config['immutable']
+    assert config['literal_image_limit'] == 0x5df000 and config['immutable']
     assert config['declared_roots_disjoint_inside_image'] and config['actual_pointer_identity_bound_by_caller_and_terminal']
     assert (state['bytes'],state['words'],state['magic_ascii'],state['version']) == (128,16,'HKVMR001',1)
     assert state['fields'] == ('magic version generation active_index used_metadata_bytes arena_count '

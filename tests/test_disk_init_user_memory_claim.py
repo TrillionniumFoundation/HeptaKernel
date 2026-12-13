@@ -105,7 +105,7 @@ def pool_cases():
         'overlapping-modules': [(LOW + PAGE - 1, LOW + 3 * PAGE), (LOW + 2 * PAGE, LOW + 4 * PAGE + 1)],
         'module-crosses-lower-window': [(LOW - PAGE, LOW + 1)],
         'module-crosses-upper-window': [(HIGH - 1, HIGH + PAGE)],
-        'outside-window-modules': [(0x40a000, 0x40b000), (HIGH + PAGE, HIGH + 2 * PAGE)],
+        'outside-window-modules': [(0x5ea000, 0x5eb000), (HIGH + PAGE, HIGH + 2 * PAGE)],
         'maximum-64-module-records': [(LOW + 4 * PAGE + i, LOW + 5 * PAGE + i) for i in range(64)],
     }
     for name, ranges in modules.items():

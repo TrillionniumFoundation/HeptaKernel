@@ -9,13 +9,16 @@ SECTIONS {
     .multiboot ALIGN(4) : { KEEP(*(.multiboot)) } :text
     .text ALIGN(16) : { *(.text.boot) *(.text .text.*) } :text
     .rodata ALIGN(16) : { *(.rodata .rodata.*) } :text
+    . = MAX(ALIGN(4096), 0x400000);
+    __writable_start = .;
     .data ALIGN(4096) : { *(.data .data.*) } :data
     .bss ALIGN(4096) (NOLOAD) : {
         *(.bss .bss.*) *(COMMON)
         . = ALIGN(4096);
         __kernel_end = .;
     } :data
-    ASSERT(__kernel_end <= 0x3ff000, "runtime image overlaps DMA reservation")
+    ASSERT(__writable_start >= 0x400000, "active writable roots must exercise the expanded arena")
+    ASSERT(__kernel_end <= 0x5df000, "runtime image overlaps DMA reservation")
     ASSERT(boot_top - boot_stack == 65536, "boot stack extent changed")
     ASSERT(fault_top - fault_stack == 16384, "fault stack extent changed")
     ASSERT(syscall_top - syscall_stack == 262144, "syscall stack extent changed")

@@ -64,7 +64,7 @@ def source_binding():
     assert set(abi['entries']) == set(ENTRIES)
     assert abi['root_bytes'] == [320, 24576, 64]
     assert abi['root_alignments'] == [8, 4096, 8]
-    assert abi['literal_kernel_range'] == [0x100000, 0x3ff000]
+    assert abi['literal_kernel_range'] == [0x100000, 0x5df000]
     assert abi['request_abi'] == str(REQUEST_ABI.relative_to(ROOT))
     assert abi['request_version'] == 3
     assert (abi['request_claim_offset'], abi['request_claim_bytes']) == (64, 256)
