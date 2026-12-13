@@ -125,7 +125,10 @@ def physical_binding(path):
     regions={row['name']:row for row in usercopy_regions}
     assert regions['stage']['address']==symbols['arena']+96 and regions['stage']['address']%4==0
     assert regions['request']['address']==symbols['frame_bridge_context_end']
-    assert regions['plan']['address']%8==0 and regions['owners']['address']%4096==0
+    assert regions['owners']['address']%4096==0
+    assert all(regions[name]['address']%8==0 for name in ('plan','path_request','path_plan'))
+    assert (regions['path_request']['offset'],regions['path_request']['bytes'])==(79704,64)
+    assert (regions['path_plan']['offset'],regions['path_plan']['bytes'])==(79768,192)
     assert all(start<=row['address']<row['address']+row['bytes']<=end for row in usercopy_regions)
     assert '.user' not in image['sections']
     return dict(symbols=symbols,ownership_reservations=ranges,resident_roots=roots,
@@ -147,6 +150,14 @@ def physical_binding(path):
       native_usercopy_regions=usercopy_regions,
       native_usercopy_transport_views=[dict(regions[name],readonly=name!='stage')
         for name in ('plan','owners','stage')],
+      native_usercopy_path_input_plan_views=[dict(regions[name],readonly=name!='path_plan')
+        for name in ('path_request','owners','path_plan')],
+      native_usercopy_path_input_transport_views=[dict(regions[name],readonly=name!='stage')
+        for name in ('path_plan','owners','stage')],
+      native_usercopy_path_input=dict(syscalls=[4,6,262],copy_direction=0,maximum_capture_bytes=64,
+        request_offset=79704,plan_offset=79768,independent_output_plan_offset=79512,
+        complete_legacy_snapshot_bytes=4096,private_packet_restored=True,
+        legacy_output_bytes=144,legacy_output_full_interval_required=True),
       native_usercopy_transport_roots_contained_aligned_disjoint=True,
       native_usercopy_fstat_views=[
         dict(name='saved',address=regions['request']['address'],bytes=128,readonly=True),
@@ -694,6 +705,19 @@ def verify_runtime(report_or_path):
     assert report['owned_usercopy_path_metadata_legacy_snapshot_bytes']==pathname['full_legacy_page_snapshot_bytes']==4096
     assert report['owned_usercopy_path_metadata_packet_restored']==pathname['complete_packet_restored_before_planner'] is True
     assert report['owned_usercopy_pathname_transport_qualified']==pathname['owned_pathname_copy_qualified'] is False
+    path_input=contract['pathname_input']
+    assert report['owned_usercopy_pathname_input_implemented'] is True
+    assert report['owned_usercopy_pathname_input_syscalls']==path_input['syscalls']==[4,6,262]
+    assert report['owned_usercopy_pathname_capture_bytes']==path_input['maximum_capture_bytes']==64
+    assert report['owned_usercopy_pathname_owned_windows']==path_input['owned_start_windows']==[[0x40000000,0x40008000],[0x40200000,0x40240000]]
+    assert path_input['direction']==0 and path_input['full_width_start_admission'] is True
+    assert path_input['independent_input_request_and_plan'] and path_input['metadata_errors_retain_prior_output_plan']
+    assert path_input['capture_before_packet_normalization'] and path_input['nul_scan_only_copied_prefix']
+    assert path_input['planned_prefix_bound_checked_before_terminal'] and path_input['terminal_must_equal_planned_prefix']
+    assert path_input['normalize_on_nul_in_prefix_or_full_64'] and path_input['incomplete_unterminated_prefix_retains_original_pathname']
+    assert path_input['legacy_output_only_complete_record_copied'] and path_input['legacy_output_other_bytes_preserved']
+    assert path_input['legacy_output_bounds_checked_after_metadata'] and path_input['source_output_alias_captured_before_metadata']
+    assert path_input['additional_providers']==0
     assert report['owned_usercopy_positional_syscalls']==contract['positional_syscalls']==[17,18]
     assert report['owned_usercopy_positional_cursor_unchanged']==contract['positional']['shared_cursor_unchanged'] is True
     assert report['owned_usercopy_positional_offset_preserved']==contract['positional']['original_offset_preserved'] is True
@@ -770,6 +794,9 @@ def build(output,args):
       owned_usercopy_sequential_syscalls=[0,1],owned_usercopy_metadata_syscalls=[4,5,6,262],
       owned_usercopy_path_metadata_syscalls=[4,6,262],owned_usercopy_path_metadata_legacy_snapshot_bytes=4096,
       owned_usercopy_path_metadata_packet_restored=True,owned_usercopy_pathname_transport_qualified=False,
+      owned_usercopy_pathname_input_implemented=True,owned_usercopy_pathname_input_syscalls=[4,6,262],
+      owned_usercopy_pathname_capture_bytes=64,
+      owned_usercopy_pathname_owned_windows=[[0x40000000,0x40008000],[0x40200000,0x40240000]],
       owned_usercopy_positional_syscalls=[17,18],owned_usercopy_positional_cursor_unchanged=True,
       owned_usercopy_positional_offset_preserved=True,
       owned_usercopy_fstat_record_bytes=144,owned_usercopy_fstat_complete_result=0,

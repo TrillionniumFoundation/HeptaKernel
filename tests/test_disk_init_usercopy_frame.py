@@ -328,12 +328,12 @@ def run_case(case,function,library,trace):
         statting=nr in (4,5,6,262)
         output=registers['rdx'] if nr==262 else registers['rsi']
         if nr in (4,6,262):
+            expected_context[STAGE:STAGE+4096]=original_user
             expected_call(12,[view(SAVED_AT,128),view(NAMESPACE,96),view(PACKET,224)])
             if case.get('packet_status',0)==0:
                 original_packet=saved+original_context[NAMESPACE:NAMESPACE+96]
                 expected_context[PACKET:PACKET+224]=original_packet
             if 13 in calls:
-                expected_context[STAGE:STAGE+4096]=original_user
                 if nr in (4,6):
                     for offset,value in ((0,262),(24,-100),(32,registers['rdi']),(64,0x100 if nr==6 else 0)):
                         expected_context[PACKET+offset:PACKET+offset+8]=words(value)
@@ -435,7 +435,7 @@ def main():
                       fstat_copy_suffix_and_canonical_state_unchanged=True,
                       owned_path_metadata_caller_calls=sum(13 in row['calls'] for row in rows),
                       metadata_packet_provider_calls=sum(12 in row['calls'] for row in rows),
-                      metadata_packet_errors_skip_stage_owner_plan_and_transfer=True,
+                      metadata_packet_errors_skip_owner_plan_transfer_after_snapshot=True,
                       metadata_normalization_and_complete_packet_restoration_checked=True,
                       newfstatat_output_selected_from_rdx=True,
                       metadata_stage_tail_equals_complete_legacy_page_snapshot=True,

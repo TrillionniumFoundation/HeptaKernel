@@ -133,7 +133,7 @@ def build(output,args):
             base_native_object_count=64,new_native_object_count=13,linked_object_count=77,
             usercopy_ordinary_provider_object_count=11,usercopy_closed_graph_object_count=15,
             usercopy_shared_provider_object_count=4,usercopy_caller_object_count=1,
-            usercopy_caller_import_count=13,usercopy_caller_external_call_sites=15,
+            usercopy_caller_import_count=13,usercopy_caller_external_call_sites=17,
             usercopy_privileged_terminal_object_count=1,standalone_object_count=17,
             standalone={**original['standalone'],**transfer['standalone']},
             selected_usercopy_ordinary_providers=selected,shared_usercopy_providers=shared,
@@ -184,7 +184,7 @@ def verify_build(built):
         built['usercopy_shared_provider_object_count'],built['usercopy_caller_object_count'],built['usercopy_privileged_terminal_object_count'])==(11,15,4,1,1)
     imports=[row for row in frame['native']['contract']['records'] if row['kind']==1]
     assert built['usercopy_caller_import_count']==len(imports)==13
-    assert built['usercopy_caller_external_call_sites']==sum(row['calls'] for row in imports)==15
+    assert built['usercopy_caller_external_call_sites']==sum(row['calls'] for row in imports)==17
     assert built['ordinary_graph_sizes']==[32,8,4,2,1,15]
     assert built['existing_64_objects_unchanged'] and built['original_vm_frame_retained']
     assert built['usercopy_contract_metadata_preserved'] and built['vm_contract_metadata_preserved'] and built['frame_sequence_owned_by_hia']
@@ -220,7 +220,7 @@ def _added_text_binding(built,final):
         rows.append(dict(path=path,object_sha256=digest,text_base=address,text_bytes=len(wanted),
             original_text_sha256=sha(text['data']),loaded_text_sha256=sha(wanted),
             exports={name:final['symbols'][name]['value'] for name in exports},relocations=relocations))
-    assert len(rows)==13 and sum(len(row['relocations']) for row in rows)==24
+    assert len(rows)==13 and sum(len(row['relocations']) for row in rows)==26
     return rows
 
 def linked_binding(built,linked,image):
@@ -251,7 +251,7 @@ def linked_binding(built,linked,image):
         privileged_usercopy_import_bindings=built['privileged_usercopy_import_bindings'],
         shared_usercopy_providers=built['shared_usercopy_providers'],
         independently_admitted_usercopy_provider_objects=15,new_usercopy_provider_objects=11,
-        usercopy_caller_import_count=13,usercopy_caller_external_call_sites=15,
+        usercopy_caller_import_count=13,usercopy_caller_external_call_sites=17,
         separately_bound_privilege_objects=17,separately_bound_vm_callers=1,separately_bound_usercopy_callers=1,
         unified_mixed_profile_gate_claimed=False,mixed_profile_prelink_claimed=False)
     return result

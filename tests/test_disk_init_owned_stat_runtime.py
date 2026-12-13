@@ -87,7 +87,9 @@ def observe(output,built,fixture,machine,module=None):
     compare(context[oracle.PRIVATE_REQUEST:oracle.PRIVATE_REQUEST+136],expected['private_request'],'complete original private request and retained zero suffix')
     compare(context[oracle.PLANNER_REQUEST:oracle.PLANNER_REQUEST+64],expected['planner_request'],'last complete ordinary planner request')
     compare(context[oracle.PLAN:oracle.PLAN+192],expected['plan'],'last complete owner-derived copy plan')
-    compare(context[oracle.PLAN+192:],bytes(81920-oracle.PLAN-192),'unused composite-context tail retained')
+    compare(context[oracle.PATH_REQUEST:oracle.PATH_REQUEST+64],expected['path_request'],'independent pathname request retained')
+    compare(context[oracle.PATH_PLAN:oracle.PATH_PLAN+192],expected['path_plan'],'independent pathname plan retained')
+    compare(context[oracle.PATH_PLAN+192:],bytes(81920-oracle.PATH_PLAN-192),'unused composite-context tail retained')
     compare(get('saved',128),last['saved'],'full original saved syscall registers')
     compare(get('adapter_request',16),words(1,last['result']),'full-width return request')
     compare(get('process_state',32),bytes(32),'original live process ownership')
@@ -134,7 +136,9 @@ def observe(output,built,fixture,machine,module=None):
         stage_before_sha256=sha(r['stage_before']),stage_after_sha256=sha(r['stage_after']),
         private_request_hex=r['private_request'].hex(),plan_before_hex=r['plan_before'].hex(),plan_after_hex=r['plan_after'].hex(),
         packet_before_hex=r['packet_before'].hex(),packet_after_hex=r['packet_after'].hex(),output_address=r['output_address'],
-        legacy_before_sha256=sha(r['legacy_before']),legacy_after_sha256=sha(r['legacy_after'])) for r in rows]
+        legacy_before_sha256=sha(r['legacy_before']),legacy_after_sha256=sha(r['legacy_after']),
+        path_owned=r['path_owned'],path_address=r['path_address'],path_copied=r['path_copied'],path_segments=r['path_segments'],
+        path_request_hex=r['path_request'].hex(),path_plan_hex=r['path_plan_after'].hex()) for r in rows]
     support.write_json(output/'expected-calls.json',summaries)
     support.write_json(output/'expected-memory.json',dict(actual_loader_rows=loader['rows'],actual_loader_modules=loader['modules'],
         initial_physical_frames=claimed['physical_pages'],anonymous_frames=anonymous_records,transactions=vm.history,
@@ -142,10 +146,17 @@ def observe(output,built,fixture,machine,module=None):
     stat_rows=[r for r in rows if r['metadata']];owned=[r for r in stat_rows if r['owned_stat']]
     copied_rows=[r for r in owned if r['copied'] is not None and r['copied']>0]
     successful=[r for r in stat_rows if r['result']==0]
+    path_rows=[r for r in stat_rows if r['path_owned']]
     result=dict(status='PASS',actual_syscalls=len(rows),completed_returns=len(rows),
         metadata_calls=len(stat_rows),owned_stat_calls=len(owned),legacy_metadata_calls=len(stat_rows)-len(owned),
         stat_calls=sum(r['number']==4 for r in stat_rows),lstat_calls=sum(r['number']==6 for r in stat_rows),
         newfstatat_calls=sum(r['number']==262 for r in stat_rows),
+        owned_pathname_calls=len(path_rows),pathname_copied_bytes=sum(r['path_copied'] or 0 for r in path_rows),
+        pathname_two_segment_transfers=sum(len(r['path_segments'])==2 for r in path_rows),
+        pathname_noncontiguous_transfers=sum(len(r['path_segments'])==2 and r['path_segments'][1][1]!=r['path_segments'][0][1]+4096 for r in path_rows),
+        pathname_short_captures=sum(r['path_copied'] is not None and r['path_copied']<64 for r in path_rows),
+        owned_pathname_successes=sum(r['result']==0 for r in path_rows),
+        owned_pathname_legacy_outputs=sum(support.COPY<=r['output_address']<support.COPY+4096 for r in path_rows),
         successful_metadata_calls=len(successful),native_copied_bytes=sum(r['copied'] for r in copied_rows),
         actual_positive_transfers=len(copied_rows),partial_metadata_transfers=sum(r['copied']<oracle.STAT_BYTES for r in copied_rows),
         zero_prefix_refusals=sum(r['copied']==0 for r in owned),metadata_refusals=sum(r['metadata_result']<0 for r in owned),
@@ -165,9 +176,10 @@ def observe(output,built,fixture,machine,module=None):
         stat_abi_from_independent_specification=True,canonical_state_compared_at_final_observation=True,
         file_cursor_checked_via_seek_returns=True,complete_per_call_kernel_state_observed=False,
         full_stat_required_for_zero_return=True,partial_prefix_retained_with_efault=True,
-        complete_metadata_packet_restore_checked=True,original_legacy_page_preserved_on_owned_route=True,
+        complete_metadata_packet_restore_checked=True,only_selected_legacy_output_record_changes=True,
         complete_stage_snapshot_and_metadata_tail_checked=True,
-        fault_recovery_qualified=False,path_metadata_output_usercopy_qualified=True,path_input_owned_usercopy_qualified=False,general_usercopy_or_linux_compatibility_qualified=False,
+        fault_recovery_qualified=False,path_metadata_output_usercopy_qualified=True,
+        path_input_owned_usercopy_qualified=program['variant'] in ('c','d'),general_usercopy_or_linux_compatibility_qualified=False,
         native_pmm=pmm,native_user_paging=paging,physical_mapping=mapping,allocated_user_memory=allocated,native_loader_alias_retire=retirement,
         native_user_context=user_context,descriptor_tables=descriptors,native_descriptor_activation=activation,native_timer=timer,full_linux_acceptance='HOLD')
     support.write_json(output/'observations.json',result);return result
@@ -193,7 +205,7 @@ def run_case(output,case,args,built,frozen):
         after=Path(fixture['image']).read_bytes();assert after==before
         image=Path(program['path']).read_bytes()
         assert len(image)==program['bytes'] and sha(image)==program['sha256']
-        for name in ('source','object','linked','syscall_plan'):
+        for name in ('source','object','linked','syscall_plan','pathname_inputs'):
             assert support.identity(program[name]['path'])==program[name]
         if module is not None:assert support.identity(module)==report['module']
         report.update(status='PASS',observations=observations,disk_unchanged=True,
@@ -205,7 +217,7 @@ def run_case(output,case,args,built,frozen):
     return report
 
 
-def prepare(output):
+def prepare(output,variants=('a','b')):
     """Assemble normal user programs and check pure models; execute no guest."""
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-owned-stat-preparation.v1',status='FAIL',
@@ -222,7 +234,7 @@ def prepare(output):
         claimed=pmm_observer.claim_reference.reference(initial)
         report['synthetic_loader_input']=dict(ram_mib=64,kernel_start=0x100000,kernel_end=0x300000,
             from_guest_results=False,initial_physical_pages=claimed['physical_pages'])
-        for variant in ('a','b'):
+        for variant in variants:
             case=output/variant;case.mkdir()
             program=oracle.user_program(case/'program',frozen,variant);files={}
             for name,size,stride in (('alpha',2399,37),('beta',3073,43)):
@@ -232,7 +244,7 @@ def prepare(output):
             rows=wanted['rows'];memory=wanted['memory'];vm=wanted['vm']
             (case/'expected-initial-pages.bin').write_bytes(bytes(memory.initial[support.STACK])+bytes(memory.initial[support.CODE])+memory.data())
             for physical,data in sorted(vm.contents.items()):(case/f'expected-anonymous-{physical:08x}.bin').write_bytes(data)
-            for key in ('context','state','private_request','planner_request','plan'):(case/('expected-'+key.replace('_','-')+'.bin')).write_bytes(wanted[key])
+            for key in ('context','state','private_request','planner_request','plan','path_request','path_plan'):(case/('expected-'+key.replace('_','-')+'.bin')).write_bytes(wanted[key])
             summaries=[dict(index=r['index'],label=r['label'],result=r['signed_result'],metadata_result=r['metadata_result'],
                 planner_result=r['planner_result'],copied=r['copied'],segments=r['segments'],registers_hex=r['registers'].hex(),
                 snapshot_hex=r['snapshot'].hex(),stat_record_hex=None if r['stat_record'] is None else r['stat_record'].hex(),
@@ -268,13 +280,15 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--smoke',action='store_true',help='Development-only PC first workload')
     parser.add_argument('--prepare-only',action='store_true',help='Assemble and run pure independent models; no native or guest execution')
+    parser.add_argument('--owned-paths',action='store_true',help='Qualify the two owned pathname input workloads instead of output-only regression workloads')
     args=parser.parse_args()
+    variants=('c','d') if args.owned_paths else ('a','b')
     for name,value in vars(args).items():
         if isinstance(value,Path):setattr(args,name,value.resolve())
     if args.prepare_only:
         if args.smoke or any(getattr(args,name) is not None for name in ('runtime_report','qemu','qemu_binary')):
             parser.error('--prepare-only takes only --output')
-        prepare(args.output);return
+        prepare(args.output,variants);return
     if any(getattr(args,name) is None for name in ('runtime_report','qemu','qemu_binary')):
         parser.error('runtime execution requires --runtime-report, --qemu and --qemu-binary')
     for path in (Path(__file__).resolve(),Path(oracle.__file__).resolve()):
@@ -296,6 +310,7 @@ def main():
         output=str(output),runtime_report=support.identity(args.runtime_report),
         runtime_image=built['executable']['image'],runtime_qualified=False,
         bounded_owned_stat_qualified=False,development_filtered=args.smoke,
+        bounded_owned_pathname_qualified=False,owned_pathname_workloads=args.owned_paths,
         one_runtime_image_for_all_cases=True,source_inputs={},tools={},results=[],
         user_program_is_normal_disk_input=True,live_guest_memory_modified=False,
         external_readonly_qmp_observation=True,privileged_host_executions=0,
@@ -328,9 +343,9 @@ def main():
             manifest=built['artifact_manifest'],external_native_artifacts_must_accompany_capsule=True))
         save()
         cases=[dict(name=board+'-'+variant,board=board,variant=variant,kind='positive',
-            ram_mib=64 if variant=='a' else 32,block_size=1024 if variant=='a' else 4096,
-            module_bytes=0 if variant=='a' else 1024)
-            for board in ('pc','q35') for variant in ('a','b')]
+            ram_mib=64 if variant in ('a','c') else 32,block_size=1024 if variant in ('a','c') else 4096,
+            module_bytes=0 if variant in ('a','c') else 1024)
+            for board in ('pc','q35') for variant in variants]
         if args.smoke:cases=cases[:1]
         for case in cases:
             report['results'].append(run_case(output/case['name'],case,args,built,frozen));save()
@@ -339,10 +354,12 @@ def main():
         assert len({row['runtime_image']['sha256'] for row in report['results']})==1
         if not args.smoke:
             assert {(row['case']['board'],row['case']['variant']) for row in report['results']}=={
-                (board,variant) for board in ('pc','q35') for variant in ('a','b')}
+                (board,variant) for board in ('pc','q35') for variant in variants}
         totals={name:sum(row[name] for row in observations) for name in (
             'actual_syscalls','completed_returns','metadata_calls','owned_stat_calls','legacy_metadata_calls','successful_metadata_calls',
             'stat_calls','lstat_calls','newfstatat_calls',
+            'owned_pathname_calls','pathname_copied_bytes','pathname_two_segment_transfers','pathname_noncontiguous_transfers',
+            'pathname_short_captures','owned_pathname_successes','owned_pathname_legacy_outputs',
             'native_copied_bytes','actual_positive_transfers','partial_metadata_transfers','zero_prefix_refusals',
             'metadata_refusals','planner_refusals','two_segment_transfers','noncontiguous_two_segment_transfers',
             'errno_returns','complete_stat_record_bytes_compared','complete_return_register_bytes_compared','exact_intermediate_snapshot_bytes',
@@ -351,11 +368,16 @@ def main():
             'complete_plan_bytes_compared','whole_vm_publication_bytes_compared')}
         if not args.smoke:
             assert len(observations)==4
-            assert totals['actual_syscalls']==totals['completed_returns']==2*sum(len(oracle.plan(v)) for v in ('a','b'))
+            assert totals['actual_syscalls']==totals['completed_returns']==2*sum(len(oracle.plan(v)) for v in variants)
             assert all(totals[name]>0 for name in ('stat_calls','lstat_calls','newfstatat_calls',
                 'partial_metadata_transfers','zero_prefix_refusals','metadata_refusals','planner_refusals',
                 'noncontiguous_two_segment_transfers'))
+            if args.owned_paths:
+                assert all(totals[name]>0 for name in ('owned_pathname_calls','pathname_copied_bytes','pathname_two_segment_transfers',
+                    'pathname_noncontiguous_transfers','pathname_short_captures','owned_pathname_successes','owned_pathname_legacy_outputs'))
         report.update(status='PASS',runtime_qualified=not args.smoke,
+            bounded_owned_pathname_qualified=args.owned_paths and not args.smoke,
+            path_input_owned_usercopy_qualified=args.owned_paths and not args.smoke,
             bounded_owned_stat_qualified=not args.smoke,path_metadata_output_usercopy_qualified=not args.smoke,
             boots=len(observations),
             **totals,all_anonymous_pages_released=True,initial_six_frames_retained=True,

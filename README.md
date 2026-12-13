@@ -14,6 +14,23 @@ remain unfinished.
 
 ## Current default boot
 
+The latest [owned-pathname checkpoint](validation/owned-path-runtime-20261212/README.md)
+qualifies `stat`, `lstat` and `newfstatat` input in the initial process pages
+and bounded anonymous mappings, with either owned-page or legacy metadata
+output. Its one 77-object image passes 20 PC/Q35 boots and 674 actual syscall
+returns, including retained read/write, positional I/O and fstat regressions.
+The [pathname contract](docs/native-disk-init-owned-path.md) defines the 64-byte
+capture bound, NUL and incomplete-prefix handling, full-width pointers and
+unchanged descriptor/cursor behavior. General pathname traversal and fault
+recovery remain open.
+
+The default build and every cache readback also enforce the
+[exact-image synchronous boot-stack proof](docs/native-disk-init-boot-stack.md).
+The 64 KiB boot reservation retains the proved 20,032-byte bound and the fixed
+margin policy. The current pathname image ends at `0x3cc000`, leaving 208,896
+bytes before the DMA reservation. Earlier receipts below retain their original
+image identities and do not supply execution credit for this newer image.
+
 The default `make` target builds the
 [standalone disk-init runtime](docs/disk-init-runtime.md). It admits the actual
 Multiboot memory handoff, retains disjoint device and loader resources,
@@ -32,7 +49,7 @@ protection subset is NONE, read-only and read/write, always non-executable.
 The ordinary frame also handles bounded pathname `stat`, `lstat` and
 [newfstatat](docs/native-disk-init-newfstatat.md), including empty-path queries
 through an existing descriptor. They share the resident metadata policy;
-pathname buffers still use the fixed user window.
+owned pathname input follows the bounded contract linked above.
 Sequential `read` and `write` now have an
 [owned-buffer frame route](docs/native-disk-init-usercopy-frame.md): an ordinary
 ownership planner and a separately bound native terminal transfer up to 4 KiB
@@ -44,10 +61,10 @@ returns `-EFAULT` after an admitted partial copy. The [owned-page positional I/O
 now routes bounded `pread64` and `pwrite64` through the same ownership planner
 and physical terminal. It retains the full explicit offset and original count,
 preserves shared file cursors and revalidates before committing a copied prefix.
-The [owned pathname-metadata output extension](docs/native-disk-init-owned-stat.md)
-now also routes `stat`, `lstat` and `newfstatat` output through owned process
-pages, while retaining the original pathname-input window and metadata rules.
-The 77-object owned-output image is linked and byte-verified. Its compiled caller
+The earlier [owned pathname-metadata output extension](docs/native-disk-init-owned-stat.md)
+introduced `stat`, `lstat` and `newfstatat` output through owned process pages
+with the original pathname-input window and metadata rules.
+That 77-object owned-output image is linked and byte-verified. Its compiled caller
 passes 582 instrumented invocations; the separate ordinary-provider campaign
 passes 77,171 native calls, including 18,645 direct comparisons with the
 original pathname-stat owner. The [remote CI receipt for this commit](validation/owned-memory-ci-d6badbd4/README.md)
@@ -59,8 +76,8 @@ also pass. This evidence belongs to ELF32 SHA-256
 `0ea0e18e3b963e1cfb1b06210197686560097331dbe3eb9e0f089fccc95de298`
 with its original 256 KiB boot stack. It does not qualify a later image.
 The source-bound build report remains `BUILT` with `runtime_qualified: false`;
-the remote job provides separate runtime evidence. Pathname capture and
-arbitrary faultable usercopy remain open.
+the remote job provides separate runtime evidence. The newer bounded pathname
+input is qualified above; arbitrary faultable usercopy remains open.
 The [76-object positional native checkpoint](validation/owned-pio-native-20261212/README.md)
 retains its original native traces and prepared workloads separately.
 The preceding 73-object [fstat checkpoint](validation/owned-fstat-runtime-20261212/README.md) passes eighteen boots on one 73-object image: 414 actual syscalls, 408 returns and six expected process exits. It retains the prior owned read/write behavior and qualifies 144-byte fstat output, partial-copy errors and unchanged cursors.

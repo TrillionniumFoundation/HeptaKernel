@@ -6,7 +6,7 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-page pathname metadata output
+## Current owned-page pathname metadata input and output
 
 The default composition now links 77 native objects. Bounded `stat`, `lstat`
 and `newfstatat` output uses the existing owned-page planner and physical
@@ -15,24 +15,44 @@ pathname semantics; the complete legacy page is snapshotted before metadata
 execution, and every temporarily normalized packet word is restored before
 output planning. Metadata errors precede output copying. Complete 144-byte
 output returns zero; an admitted partial or zero prefix returns `-EFAULT`.
-Pathname input remains in the original fixed user window.
+Pathname input now also uses owned initial process pages and bounded anonymous
+memory. A separate request and plan capture at most 64 bytes before metadata
+publication; a terminating NUL in a short readable prefix is accepted without
+requiring the following page. The retained parser reports `ENAMETOOLONG` for a
+complete nonterminated capture. Incomplete prefixes preserve the original
+pointer for the existing error-order policy. Both legacy and owned metadata
+outputs retain their separate bounds and publication rules.
 
 The ordinary closure passes the unchanged gate24 with 15 objects, 24 records
 and nine relocations. Four shared providers are checked byte for byte against
-the retained 64-object base. Thirteen added texts and twenty-four added calls
-are bound in both executable encodings. The measured image ends at
-`0x3fa000`, leaving 20,480 bytes before the unchanged DMA reservation.
+the retained 64-object base. Every added text and declared external call is
+bound in both executable encodings. The mandatory synchronous boot-stack
+proof admits a 64 KiB reservation with a 20,032-byte bound. The pathname image
+ends at `0x3cc000`, leaving 208,896 bytes before the unchanged DMA reservation.
+All 76 other complete native objects match the preceding small-stack image.
 
 The actual compiled caller passes 582 invocations and 1,227 instrumented
 imports, comparing 50,154,432 complete-root bytes. A separate provider campaign
 passes 77,171 actual native calls and checks 652,432,864 root bytes, including
 18,645 comparisons with the separately rebuilt original path-stat owner.
-These host campaigns do not execute the privileged transport. Four PC/Q35
-workloads are prepared for 146 returns, 90 metadata calls, 84 owned-output
-calls and 3,900 copied bytes; these are planned counts only. The source-bound
-image is BUILT and independently VERIFIED with `runtime_qualified: false`.
-Actual guest qualification and this revision's CI remain pending.
-See [the metadata output contract](native-disk-init-owned-stat.md).
+These host campaigns do not execute the privileged transport. The added
+pathname caller campaign passes 102 further native entries and checks 408
+instrumented import calls and 8,789,952 complete-root bytes.
+
+The [owned-pathname checkpoint](../validation/owned-path-runtime-20261212/README.md)
+records 20 actual PC/Q35 boots and 674 syscall/return pairs on one frozen
+77-object image. Four new pathname boots complete 122 calls; four retained
+metadata-output boots complete 146 calls; sequential I/O, positional I/O and
+fstat each retain four separate regression boots. Together they copy 63,800
+I/O or metadata bytes and 3,510 pathname bytes. Guest evidence combines
+per-call user snapshots/register returns with complete final physical-page
+and kernel-state comparisons; intermediate complete kernel states are not
+observed. The build report remains `BUILT` with `runtime_qualified: false`;
+the actual guest reports establish their specific behavior separately.
+The [earlier remote CI receipt](../validation/owned-memory-ci-d6badbd4/README.md)
+belongs to the original 256 KiB stack image. See the
+[current pathname contract](native-disk-init-owned-path.md) and the
+[metadata output contract](native-disk-init-owned-stat.md).
 
 ## Previous owned-page positional I/O native checkpoint
 

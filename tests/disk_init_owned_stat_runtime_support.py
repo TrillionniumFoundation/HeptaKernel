@@ -16,12 +16,14 @@ import test_x86_vfs_newfstatat as at_reference
 import ext2_fixture_support as fixture_tools
 PAGE,ANON,MASK,HIGH=rw.PAGE,rw.ANON,rw.MASK,rw.HIGH
 PRIVATE_REQUEST,PLANNER_REQUEST,PLAN=rw.PRIVATE_REQUEST,rw.PLANNER_REQUEST,rw.PLAN
+PATH_REQUEST,PATH_PLAN,PATH_BYTES=79704,79768,64
 ROOT,words,sha=support.ROOT,support.words,support.sha
 STAT_BYTES,GUARD,SNAPSHOT_BYTES=144,16,192
 STACK_BUFFER=support.STACK+3664
 
 
 def plan(variant):
+    if variant in ('c','d'):return owned_path_plan(variant)
     rows=[];snapshot_slot=0
     def add(label,nr,rdi=0,rsi=0,rdx=0,r10=0,r8=0,r9=0,*,fill=0,snapshot=0):
         nonlocal snapshot_slot
@@ -117,7 +119,7 @@ def plan(variant):
         metadata('new-full-width-path',262,HIGH|(base+32),initial,flags=0x1000)
         metadata('stat-long-path',4,base+128,initial)
         metadata('lstat-path-page-edge',6,base+PAGE-1,initial)
-        metadata('new-owned-path-still-unsupported',262,support.DATA+8192,initial)
+        metadata('new-owned-path-missing-name',262,support.DATA+8192,initial)
         metadata('lstat-null-path',6,0,initial)
         metadata('stat-double-leading-slash',4,base+30,initial)
         metadata('new-absolute-bad-fd-valid',262,base+31,initial,fd=MASK,fill=192,snapshot=192)
@@ -132,11 +134,105 @@ def plan(variant):
     return rows
 
 
+def owned_path_plan(variant):
+    """Normal process workloads: bounded strings, independent pages and metadata."""
+    rows=[];slot=0
+    def add(label,nr,rdi=0,rsi=0,rdx=0,r10=0,*,fill=0,snapshot=0,path=b'',expect=None):
+        nonlocal slot
+        row=dict(label=label,nr=nr&MASK,rdi=rdi&MASK,rsi=rsi&MASK,rdx=rdx&MASK,
+            r10=r10&MASK,r8=0,r9=0,
+            action=fill|(snapshot<<16)|(slot<<24),fill_count=fill,
+            snapshot_count=snapshot,snapshot_slot=slot if snapshot else 0,guard_bytes=GUARD,
+            path_hex=path.hex())
+        if snapshot:slot+=1
+        if expect is not None:row['expected_errno']=expect
+        rows.append(row)
+    def meta(label,nr,path,out,*,name=b'',fd=-100,flags=0,expect=0,fill=0,snapshot=0,high=False):
+        if expect==0 and not snapshot:snapshot=192
+        if nr in (4,6):add(label,(HIGH if high else 0)|nr,path,out,0x1728394a5b6c7d8e,MASK,
+            fill=fill,snapshot=snapshot,path=name,expect=expect)
+        else:add(label,(HIGH if high else 0)|nr,fd,path,out,flags,
+            fill=fill,snapshot=snapshot,path=name,expect=expect)
+        rows[-1].update(r8=0xa1b2c3d4e5f60718,r9=0xfedcba9876543210)
+    def mmap(n):add('map-'+str(n),9,0,n*PAGE,3,0x22);rows[-1]['r8']=MASK
+    def unmap(first,n):add('unmap-'+str(first)+'-'+str(n),11,ANON+first*PAGE,n*PAGE)
+    def protect(first,n,rights):add('protect-'+str(first)+'-'+str(rights),10,ANON+first*PAGE,n*PAGE,rights)
+    base=support.COPY;out=support.DATA+8192+192;source=support.DATA+12288+96
+    add('open-alpha-rw',2,base+32,2)
+    add('dup-alpha',32,0)
+    add('set-shared-cursor',8,0,37)
+    if variant=='c':
+        meta('owned-initial-stat',4,source,out,name=b'alpha\0',fill=192)
+        meta('owned-stack-lstat-legacy-output',6,STACK_BUFFER,base+256,name=b'beta\0')
+        meta('initial-page-cross-newfstatat',262,support.DATA+12288-3,out,name=b'alpha\0',fill=192,high=True)
+        meta('absolute-ignores-negative-dirfd',262,source,out,name=b'/alpha\0',fd=-1,flags=0x100,fill=192)
+        mmap(3);unmap(1,1);mmap(2)
+        edge=ANON+4*PAGE
+        meta('owned-path-noncontiguous-output',4,source,edge-23,name=b'alpha\0',fill=192)
+        meta('noncontiguous-path-two-frames',4,edge-3,out,name=b'alpha\0',fill=192)
+        protect(3,2,1)
+        meta('readonly-noncontiguous-path',6,edge-3,out,fill=192)
+        meta('owned-path-last-legacy-record',262,edge-3,base+PAGE-STAT_BYTES,snapshot=160)
+        meta('owned-path-short-legacy-output',4,edge-3,base+PAGE-143,expect=-14,snapshot=159)
+        protect(3,2,3)
+        meta('seed-nul-before-page-end',4,edge-6,out,name=b'alpha\0',fill=192)
+        protect(4,1,0)
+        meta('nul-before-inaccessible-next-page',262,edge-6,out,fill=192)
+        meta('owned-path-partial-output',4,source,edge-23,expect=-14,fill=39,snapshot=39)
+        meta('unterminated-accessible-prefix',4,edge-5,out,name=b'alpha',expect=-14,fill=192,snapshot=192)
+        meta('invalid-flags-before-path-error',262,edge-5,out,flags=1,expect=-22,fill=192,snapshot=192)
+        meta('none-source-first-byte',6,edge+16,out,expect=-14,fill=192,snapshot=192)
+        protect(4,1,3)
+        meta('complete-sixty-four-no-nul',4,source,out,name=b'x'*64,expect=-36,fill=192,snapshot=192)
+        meta('missing-owned-name',6,source,out,name=b'missing\0',expect=-2,fill=192,snapshot=192)
+        meta('overlapping-owned-path-output',262,source,source,name=b'alpha\0',fill=192)
+        add('shared-cursor-unchanged',8,1,0,1,expect=37)
+        add('close-alias',3,1);add('close-original',3,0);unmap(0,5)
+    elif variant=='d':
+        mmap(2)
+        meta('owned-empty-path-valid-descriptor',262,ANON+32,out,name=b'\0',fd=1,flags=MASK,fill=192)
+        meta('empty-path-without-flag',262,ANON+32,out,fd=1,expect=-2,fill=192,snapshot=192)
+        meta('empty-owned-bad-descriptor',262,ANON+32,out,fd=7,flags=MASK,expect=-9,fill=192,snapshot=192)
+        meta('empty-owned-fdcwd-unimplemented',262,ANON+32,out,flags=0x1000,expect=-95,fill=192,snapshot=192)
+        meta('relative-owned-regular-dirfd',262,source,out,name=b'alpha\0',fd=0,expect=-20,fill=192,snapshot=192)
+        meta('relative-owned-bad-dirfd',262,source,out,fd=7,expect=-9,fill=192,snapshot=192)
+        meta('null-empty-fd-retained',262,0,out,fd=0,flags=MASK,fill=192)
+        meta('first-owned-page-hole',4,support.CODE+PAGE+32,out,expect=-14,fill=192,snapshot=192)
+        meta('code-path-is-readable',6,support.CODE,out,expect=-2,fill=192,snapshot=192)
+        meta('initial-window-last-nul',4,support.DATA+4*PAGE-6,out,name=b'alpha\0',fill=192)
+        meta('initial-window-short-prefix',262,support.DATA+4*PAGE-5,out,name=b'alpha',expect=-14,fill=192,snapshot=192)
+        meta('path-name-before-invalid-output',4,source,0xdead,name=b'missing\0',expect=-2)
+        meta('owned-valid-path-invalid-output',6,source,0xdead,name=b'alpha\0',expect=-14)
+        meta('full-width-path-address-refused',262,HIGH|source,out,expect=-14,fill=192,snapshot=192)
+        meta('new-high-number-low32-flags',262,source,out,name=b'beta\0',fd=HIGH|0xffffff9c,flags=HIGH|0x7900,high=True,fill=192)
+        meta('path-output-independent-plans',4,ANON+PAGE-3,ANON+128,name=b'alpha\0',fill=192)
+        protect(0,2,1)
+        meta('path-readable-output-readonly',262,ANON+PAGE-3,ANON+128,expect=-14,snapshot=192)
+        protect(0,2,3)
+        add('shared-cursor-unchanged',8,1,0,1,expect=37)
+        add('close-alias',3,1);add('close-original',3,0);unmap(0,2)
+    else:raise ValueError(variant)
+    add('last-full-width-identity',HIGH|39)
+    assert len(rows)<=42 and support.RESULT_OFFSET+len(rows)*160<8192
+    assert slot*SNAPSHOT_BYTES<STACK_BUFFER-support.STACK-GUARD
+    return rows
+
+
 class Memory(rw.Memory):
     def read(self,address,count,*,access=True):
         if count and support.COPY<=address and address+count<=support.COPY+PAGE:
             return bytes(self.legacy[address-support.COPY:address-support.COPY+count])
         return super().read(address,count,access=access)
+
+    def write(self,address,data,*,access=True):
+        if data and support.COPY<=address and address+len(data)<=support.COPY+PAGE:
+            self.legacy[address-support.COPY:address-support.COPY+len(data)]=data
+            return
+        return super().write(address,data,access=access)
+
+
+def owned_path_start(address):
+    return support.CODE<=address<support.CODE+8*PAGE or ANON<=address<ANON+64*PAGE
 
 
 def expected(fixture,initial,claimed):
@@ -145,12 +241,15 @@ def expected(fixture,initial,claimed):
     state=support.host.canonical(support.host.imported_model(*payloads))
     namespace,packet,arena=support.host.namespace(),bytes(224),bytes(4192)
     private_request,planner_request,retained_plan=bytes(136),bytes(64),bytes(192);rows=[]
+    path_request,path_plan=bytes(64),bytes(192)
     for index,call in enumerate(program['plan']):
         memory.legacy[:PAGE]=bytes([0x31+index])*PAGE
         memory.legacy[32:40]=b'alpha\0\0\0';memory.legacy[64:72]=b'beta\0\0\0\0'
         memory.legacy[30:32]=b'//'
         number=call['nr']&0xffffffff;output=call['rdx'] if number==262 else call['rsi']
         if call['fill_count']:memory.write(output-GUARD,rw.patterned(call['fill_count'],index))
+        pathname=call['rsi'] if number==262 else call['rdi']
+        if call.get('path_hex'):memory.write(pathname,bytes.fromhex(call['path_hex']))
         registers=dict(support.raw.SEEDS,**{k:call[k] for k in ('rdi','rsi','rdx','r10','r8','r9')},
             rax=call['nr'],rcx=program['symbols']['user_return'],r11=0x202,rsp=support.USER_RSP)
         frame=words(*(registers[n] for n in support.raw.RAW_ORDER),program['symbols']['user_return'],0x43,0x202,support.USER_RSP,0x3b)
@@ -158,7 +257,10 @@ def expected(fixture,initial,claimed):
         before_state=state;before_plan=retained_plan;before_stage=arena[96:];before_packet=packet
         legacy_before=bytes(memory.legacy[:PAGE])
         metadata_result=planner_result=admitted=copied=None;segments=[];stat_record=None
-        metadata=number in (4,6,262);owned=metadata and not support.COPY<=output<support.COPY+PAGE
+        path_copied=None;path_segments=[];path_before=path_plan
+        metadata=number in (4,6,262)
+        path_owned=metadata and owned_path_start(pathname)
+        owned=metadata and (path_owned or not support.COPY<=output<support.COPY+PAGE)
         if number in (9,10,11):value=memory.vm.call(call)
         elif number==39:value=1
         elif owned:
@@ -166,6 +268,15 @@ def expected(fixture,initial,claimed):
             stage=legacy_before
             output_at=40 if number==262 else 32
             reference=bytearray(packet);struct.pack_into('<Q',reference,output_at,support.COPY)
+            if path_owned:
+                path_request=words(int.from_bytes(b'HKUCQ001','little'),1,0,pathname,PATH_BYTES,0,0,0)
+                path_copied,new_path_plan,path_segments=memory.copy_plan(0,pathname,PATH_BYTES)
+                assert path_copied>=0
+                path_plan=new_path_plan
+                captured=memory.read(pathname,path_copied,access=False)
+                stage=captured+stage[path_copied:]
+                if len(captured)==PATH_BYTES or b'\0' in captured:
+                    struct.pack_into('<Q',reference,32 if number==262 else 24,support.COPY)
             model=at_reference if number==262 else path_reference
             prediction=model.expected(bytes(reference),stage,state)
             metadata_result=prediction['signed_status'];value=prediction['status'];stage=prediction['after'][1]
@@ -173,19 +284,23 @@ def expected(fixture,initial,claimed):
             if metadata_result==0:
                 admitted=STAT_BYTES;stat_record=model.stat_bytes(prediction['inode'],prediction['size'])
                 assert stage==stat_record+legacy_before[STAT_BYTES:]
-                planner_request=words(int.from_bytes(b'HKUCQ001','little'),1,1,output,STAT_BYTES,0,0,0)
-                copied,new_plan,segments=memory.copy_plan(1,output,STAT_BYTES)
-                planner_result=-14 if copied<0 else 0
-                if copied<0:value=copied&MASK;copied=None
+                if support.COPY<=output<support.COPY+PAGE:
+                    if output+STAT_BYTES>support.COPY+PAGE:value=(-14)&MASK
+                    else:memory.write(output,stage[:STAT_BYTES],access=False);value=0
                 else:
-                    retained_plan=new_plan
-                    if copied:memory.write(output,stage[:copied],access=False)
-                    value=0 if copied==STAT_BYTES else (-14)&MASK
+                    planner_request=words(int.from_bytes(b'HKUCQ001','little'),1,1,output,STAT_BYTES,0,0,0)
+                    copied,new_plan,segments=memory.copy_plan(1,output,STAT_BYTES)
+                    planner_result=-14 if copied<0 else 0
+                    if copied<0:value=copied&MASK;copied=None
+                    else:
+                        retained_plan=new_plan
+                        if copied:memory.write(output,stage[:copied],access=False)
+                        value=0 if copied==STAT_BYTES else (-14)&MASK
             else:
-                assert stage==legacy_before and retained_plan==before_plan
+                assert stage[PATH_BYTES:]==legacy_before[PATH_BYTES:] and retained_plan==before_plan
             arena=arena[:96]+stage
             assert private_request==saved+bytes(8) and packet==saved+namespace and state==before_state
-            assert bytes(memory.legacy[:PAGE])==legacy_before
+            if not support.COPY<=output<support.COPY+PAGE:assert bytes(memory.legacy[:PAGE])==legacy_before
         elif metadata:
             packet=saved+namespace;model=at_reference if number==262 else path_reference
             prediction=model.expected(packet,legacy_before,state)
@@ -215,6 +330,8 @@ def expected(fixture,initial,claimed):
             stage_before=before_stage,stage_after=arena[96:],plan_before=before_plan,plan_after=retained_plan,
             stat_record=stat_record,private_request=private_request,packet_before=before_packet,packet_after=packet,
             legacy_before=legacy_before,legacy_after=bytes(memory.legacy[:PAGE])))
+        rows[-1].update(path_owned=path_owned,path_address=pathname,path_copied=path_copied,
+            path_segments=path_segments,path_request=path_request,path_plan_before=path_before,path_plan_after=path_plan)
     memory.write(support.DATA+support.DONE_OFFSET,words(program['token']))
     assert not any(memory.vm.frames) and memory.vm.metadata()==claimed['metadata']
     last=rows[-1];context=namespace+packet+arena+state+last['saved']+words(1,last['result'])+bytes(32)
@@ -225,7 +342,8 @@ def expected(fixture,initial,claimed):
             assert row['snapshot'][GUARD:GUARD+STAT_BYTES]==row['stat_record']
         if row['owned_stat']:
             assert row['private_request']==row['saved']+bytes(8)
-            assert row['packet_after']==row['saved']+namespace and row['legacy_before']==row['legacy_after']
+            assert row['packet_after']==row['saved']+namespace
+            if not support.COPY<=row['output_address']<support.COPY+PAGE:assert row['legacy_before']==row['legacy_after']
             assert row['stage_after'][STAT_BYTES:]==row['legacy_before'][STAT_BYTES:]
     if program['variant']=='a':
         for label in ('stat-noncontiguous','lstat-noncontiguous-beta','new-null-fd-all-flags'):
@@ -239,7 +357,7 @@ def expected(fixture,initial,claimed):
                            ('new-bad-empty-fd-before-flags',-9),('new-relative-regular-dirfd',-20),
                            ('lstat-none-first-byte',-14),('final-missing-retains-plan',-2)):
             assert by_label[label]['signed_result']==value,label
-    else:
+    elif program['variant']=='b':
         for label,prefix in (('new-stack-prefix-before-hole',31),('stat-initial-envelope-prefix',17),
                              ('new-empty-fd-prefix-before-hole',7)):
             assert by_label[label]['copied']==prefix and by_label[label]['signed_result']==-14
@@ -249,11 +367,15 @@ def expected(fixture,initial,claimed):
         assert struct.unpack_from('<Q',refusal['stat_record'],8)[0]==1
         for label,value in (('new-invalid-flags-before-output',-22),('new-empty-at-fdcwd',-95),
             ('new-empty-negative-fd',-9),('new-relative-invalid-fd',-9),('new-full-width-path',-14),
-            ('stat-long-path',-36),('lstat-path-page-edge',-14),('new-owned-path-still-unsupported',-14),
+            ('stat-long-path',-36),('lstat-path-page-edge',-14),('new-owned-path-missing-name',-2),
             ('lstat-null-path',-14),('stat-double-leading-slash',-95),('closed-empty-fd-retains-plan',-9)):
             assert by_label[label]['signed_result']==value,label
+    else:
+        for call,row in zip(program['plan'],rows,strict=True):
+            if 'expected_errno' in call:assert row['signed_result']==call['expected_errno'],(row['label'],row['signed_result'])
     return dict(rows=rows,memory=memory,vm=memory.vm,state=state,context=context,
-        private_request=private_request,planner_request=planner_request,plan=retained_plan,anonymous=memory.vm.official())
+        private_request=private_request,planner_request=planner_request,plan=retained_plan,
+        path_request=path_request,path_plan=path_plan,anonymous=memory.vm.official())
 
 
 def user_program(output,frozen,variant):
@@ -261,6 +383,14 @@ def user_program(output,frozen,variant):
     output=Path(output);output.mkdir(parents=True,exist_ok=False);rows=plan(variant)
     nonce,token=secrets.randbits(64),secrets.randbits(64)|1;data=secrets.token_bytes(256)
     fields=('nr','rdi','rsi','rdx','r10','r8','r9','action')
+    names=[]
+    for row in rows:
+        value=bytes.fromhex(row.get('path_hex',''))
+        if value:
+            assert len(value)<=PATH_BYTES
+            if value not in names:names.append(value)
+            row['action']|=(len(value)<<40)|(names.index(value)<<48)
+    (output/'path-inputs.bin').write_bytes(b''.join(name.ljust(PATH_BYTES,b'\0') for name in names))
     (output/'syscall-plan.bin').write_bytes(b''.join(words(*(row[n] for n in fields)) for row in rows))
     source=f'''/* Independent stat/lstat/newfstatat disk program; observations never control the kernel. */
 .set USER_DATA,{support.DATA}
@@ -341,6 +471,23 @@ user_loop:
     incq %rdi
     loop .Lfill
 .Lfilled:
+    movq 56(%rbx),%rcx
+    shrq $40,%rcx
+    andq $255,%rcx
+    jz .Lpath_filled
+    movq 8(%rbx),%rdi
+    cmpl $262,(%rbx)
+    jne .Lpath_address_selected
+    movq 16(%rbx),%rdi
+.Lpath_address_selected:
+    movq 56(%rbx),%rax
+    shrq $48,%rax
+    andq $255,%rax
+    shlq $6,%rax
+    leaq path_inputs(%rip),%rsi
+    addq %rax,%rsi
+    rep movsb
+.Lpath_filled:
     movq 8(%rbx),%rdi
     movq 16(%rbx),%rsi
     movq 24(%rbx),%rdx
@@ -427,11 +574,13 @@ user_plan_end:
 .if user_plan_end-user_plan != CALL_COUNT*64
 .error "owned fstat plan row size"
 .endif
+path_inputs:
+    .incbin "path-inputs.bin"
 .section .note.GNU-stack,"",@progbits
 '''
     source_path,obj,linked=output/'user.S',output/'user.o',output/'user-linked.elf';source_path.write_text(source);commands=[]
     fixture_tools.command(output,'assemble-user',['as','--64','-I',output,'-o',obj,source_path],commands)
-    entry_offset=0x100 if variant=='a' else 0x180;entry=support.CODE+entry_offset
+    entry_offset=0x100 if variant in ('a','c') else 0x180;entry=support.CODE+entry_offset
     fixture_tools.command(output,'link-user',['ld','-nostdlib','-z','noexecstack','-Ttext='+hex(entry),'--entry=_start','-o',linked,obj],commands)
     fixture_tools.command(output,'disassemble-user',['objdump','-dr',linked],commands)
     parsed=support.elf(linked.read_bytes());code=parsed['sections']['.text']['data']
@@ -452,6 +601,7 @@ user_plan_end:
         data_sha256=sha(data),code_sha256=sha(code),code_bytes=len(code),code_file_bytes=entry_offset+len(code),
         source=support.identity(source_path),object=support.identity(obj),linked=support.identity(linked),
         syscall_plan=support.identity(output/'syscall-plan.bin'),commands=commands,
+        pathname_inputs=support.identity(output/'path-inputs.bin'),
         created_monotonic_ns=time.monotonic_ns(),frozen_monotonic_ns=frozen,bad_magic=False,elf_kind=2,
         initial_rsp=support.USER_RSP,initial_argc=1,initial_argv0='/bin/init',initial_argv0_address=support.STACK+4032,
         snapshot_record_bytes=SNAPSHOT_BYTES,completion='user-owned pause loop; external read-only QMP observation')
