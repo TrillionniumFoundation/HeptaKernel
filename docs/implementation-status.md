@@ -6,6 +6,23 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native exec-start component, integration pending
+
+The [init-file coordinator](disk-init-exec-start-component.md) now passes a fresh
+168-call host campaign: 54 calls through real providers and 114 through controlled
+providers. Its six-object graph contains eleven ABI records and six external
+calls; all five original objects and 103,496 bytes remain identical. Independent
+replay verifies every complete-root and guard observation, including separate
+ext2 decoding of 46 non-busy real-disk cases.
+
+The accepted campaign records 658 guarded-root blobs and 23 model ELF payloads.
+The earlier recording failure has zero calls; the earlier complete campaign with
+an inaccurate blob-category label is retained separately and is not added to the
+accepted 168-call count. No guest execution is credited. The standalone stack
+projection requires 65,056 of 65,536 bytes, with 480 bytes of remaining margin;
+the linked-runtime proof and guest campaign remain required. Full acceptance
+remains HOLD.
+
 ## Independent shared-OFD Linux reference
 
 The [new reference](native-ofd-flags-linux-reference.md) passes 604 fixtures per

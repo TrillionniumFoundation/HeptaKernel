@@ -1,0 +1,145 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exec_start)
+import native_disk_init_exec_fetch(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_disk_init_exec_prepare(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_exec_start(disk:readbuf,runtime:mutbuf,late:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(disk:readbuf,runtime:mutbuf,late:mutbuf)
+  valid:bool = call(disk,runtime,late) {"function":"exec_start_shape"}
+  branch valid fetch(disk,runtime,late) bad_shape()
+block fetch(fetch_disk:readbuf,fetch_runtime:mutbuf,fetch_late:mutbuf)
+  image_at:usize = const() {"value":1256}
+  image_bytes:usize = const() {"value":65536}
+  image:mutbuf = borrow.mut_range(fetch_late,image_at,image_bytes)
+  fetched:u32 = call(fetch_disk,fetch_runtime,image) {"function":"native_disk_init_exec_fetch"}
+  _ = loan.end(image)
+  zero:u32 = const() {"value":0}
+  okay:bool = compare.eq(fetched,zero)
+  branch okay prepare(fetch_runtime,fetch_late) fetch_failed(fetch_runtime)
+block prepare(prepare_runtime:mutbuf,prepare_late:mutbuf)
+  prepared:u32 = call(prepare_runtime,prepare_late) {"function":"exec_start_prepare"}
+  ret(prepared)
+block fetch_failed(failed_runtime:mutbuf)
+  refused:u32 = call(failed_runtime) {"function":"exec_start_fetch_failure"}
+  ret(refused)
+block bad_shape()
+  invalid:u32 = const() {"value":1}
+  ret(invalid)
+end
+fn exec_start_shape(disk:readbuf,runtime:mutbuf,late:mutbuf) -> (bool) effects() entry(start)
+block start(disk:readbuf,runtime:mutbuf,late:mutbuf)
+  disk_bytes:usize = buffer.len(disk)
+  disk_wanted:usize = const() {"value":4194304}
+  disk_ok:bool = compare.eq(disk_bytes,disk_wanted)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_wanted:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  late_bytes:usize = buffer.len(late)
+  late_wanted:usize = const() {"value":66792}
+  late_ok:bool = compare.eq(late_bytes,late_wanted)
+  buffers_ok:bool = bool.and(disk_ok,runtime_ok)
+  all_ok:bool = bool.and(buffers_ok,late_ok)
+  ret(all_ok)
+end
+fn exec_start_fetch_failure(runtime:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(runtime:mutbuf)
+  diagnostic_at:usize = const() {"value":304}
+  status:u64 = call(runtime,diagnostic_at) {"function":"exec_start_read_word"}
+  failure_at:usize = const() {"value":24}
+  stored:u32 = call(runtime,failure_at,status) {"function":"exec_start_write_word"}
+  refused:u32 = const() {"value":2}
+  ret(refused)
+end
+fn exec_start_prepare(runtime:mutbuf,late:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(runtime:mutbuf,late:mutbuf)
+  size_at:usize = const() {"value":160}
+  size:u64 = call(runtime,size_at) {"function":"exec_start_read_word"}
+  maximum:u64 = const() {"value":65536}
+  bounded:bool = compare.le(size,maximum)
+  branch bounded borrow(runtime,late,size) invalid_size(runtime)
+block borrow(borrow_runtime:mutbuf,borrow_late:mutbuf,borrow_size:u64)
+  image_at:usize = const() {"value":1256}
+  image_bytes:usize = const() {"value":65536}
+  startup_at:usize = const() {"value":0}
+  startup_bytes:usize = const() {"value":152}
+  image:readbuf = borrow.read_range(borrow_late,image_at,image_bytes)
+  startup:mutbuf = borrow.mut_range(borrow_late,startup_at,startup_bytes)
+  result:u64 = call(image,borrow_runtime,startup,borrow_size) {"function":"exec_start_prepare_prefix"}
+  _ = loan.end(startup)
+  _ = loan.end(image)
+  finished:u32 = call(borrow_runtime,result) {"function":"exec_start_finish"}
+  ret(finished)
+block invalid_size(invalid_runtime:mutbuf)
+  status:u64 = const() {"value":18446744073709551594}
+  invalid:u32 = call(invalid_runtime,status) {"function":"exec_start_finish"}
+  ret(invalid)
+end
+fn exec_start_prepare_prefix(image:readbuf,runtime:mutbuf,startup:mutbuf,size:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(image:readbuf,runtime:mutbuf,startup:mutbuf,size:u64)
+  first:usize = const() {"value":0}
+  bytes:usize = int.cast(size) {"mode":"wrap"}
+  prefix:readbuf = borrow.read_range(image,first,bytes)
+  result:u64 = call(prefix,runtime,startup) {"function":"native_disk_init_exec_prepare"}
+  _ = loan.end(prefix)
+  ret(result)
+end
+fn exec_start_finish(runtime:mutbuf,status:u64) -> (u32) effects(write,trap) entry(start)
+block start(runtime:mutbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  okay:bool = compare.eq(status,zero)
+  branch okay success() failed(runtime,status)
+block failed(failed_runtime:mutbuf,failed_status:u64)
+  failure_at:usize = const() {"value":24}
+  stored:u32 = call(failed_runtime,failure_at,failed_status) {"function":"exec_start_write_word"}
+  refused:u32 = const() {"value":3}
+  ret(refused)
+block success()
+  done:u32 = const() {"value":0}
+  ret(done)
+end
+fn exec_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  exec_start_v147:usize = const() {"value":0}
+  exec_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,exec_start_v147,exec_start_v148)
+block loop(exec_start_loop_work:mutbuf,exec_start_loop_at:usize,exec_start_loop_index:usize,exec_start_loop_word:u64)
+  exec_start_v149:usize = const() {"value":8}
+  exec_start_v150:bool = compare.lt(exec_start_loop_index,exec_start_v149)
+  branch exec_start_v150 byte(exec_start_loop_work,exec_start_loop_at,exec_start_loop_index,exec_start_loop_word) done(exec_start_loop_word)
+block byte(exec_start_byte_work:mutbuf,exec_start_byte_at:usize,exec_start_byte_index:usize,exec_start_byte_word:u64)
+  exec_start_v151:usize = int.add.wrap(exec_start_byte_at,exec_start_byte_index)
+  exec_start_v152:usize = const() {"value":8}
+  exec_start_v153:usize = int.mul.wrap(exec_start_byte_index,exec_start_v152)
+  exec_start_v154:u64 = int.cast(exec_start_v153) {"mode":"wrap"}
+  exec_start_v155:u8 = buffer.load(exec_start_byte_work,exec_start_v151)
+  exec_start_v156:u64 = int.cast(exec_start_v155) {"mode":"wrap"}
+  exec_start_v157:u64 = int.shl.checked(exec_start_v156,exec_start_v154)
+  exec_start_v158:u64 = bit.or(exec_start_byte_word,exec_start_v157)
+  exec_start_v159:usize = const() {"value":1}
+  exec_start_v160:usize = int.add.wrap(exec_start_byte_index,exec_start_v159)
+  jump loop(exec_start_byte_work,exec_start_byte_at,exec_start_v160,exec_start_v158)
+block done(exec_start_done_word:u64)
+  ret(exec_start_done_word)
+end
+fn exec_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  exec_start_v161:usize = const() {"value":0}
+  jump loop(work,at,exec_start_v161,value)
+block loop(exec_start_loop_work:mutbuf,exec_start_loop_at:usize,exec_start_loop_index:usize,exec_start_loop_word:u64)
+  exec_start_v162:usize = const() {"value":8}
+  exec_start_v163:bool = compare.lt(exec_start_loop_index,exec_start_v162)
+  branch exec_start_v163 byte(exec_start_loop_work,exec_start_loop_at,exec_start_loop_index,exec_start_loop_word) done(exec_start_loop_word)
+block byte(exec_start_byte_work:mutbuf,exec_start_byte_at:usize,exec_start_byte_index:usize,exec_start_byte_word:u64)
+  exec_start_v164:usize = int.add.wrap(exec_start_byte_at,exec_start_byte_index)
+  exec_start_v165:usize = const() {"value":8}
+  exec_start_v166:usize = int.mul.wrap(exec_start_byte_index,exec_start_v165)
+  exec_start_v167:u64 = int.cast(exec_start_v166) {"mode":"wrap"}
+  exec_start_v168:u64 = int.shr.checked(exec_start_byte_word,exec_start_v167)
+  exec_start_v169:u8 = int.cast(exec_start_v168) {"mode":"wrap"}
+  _ = buffer.store(exec_start_byte_work,exec_start_v164,exec_start_v169)
+  exec_start_v170:usize = const() {"value":1}
+  exec_start_v171:usize = int.add.wrap(exec_start_byte_index,exec_start_v170)
+  jump loop(exec_start_byte_work,exec_start_byte_at,exec_start_v171,exec_start_byte_word)
+block done(exec_start_done_word:u64)
+  exec_start_v172:u32 = const() {"value":0}
+  ret(exec_start_v172)
+end

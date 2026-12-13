@@ -17,6 +17,21 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
+## Standalone native init-file startup coordinator
+
+The [new native component](docs/disk-init-exec-start-component.md) coordinates
+file acquisition and ELF preparation through the existing HIA providers.
+Its accepted fresh host campaign passes **168 coordinator calls**: 54 with
+real providers and 114 with controlled providers. All five original complete
+objects remain identical inside the six-object graph. Independent replay
+checks 715,950,144 complete-root bytes and 32,256 retained guard bytes.
+
+The standalone export uses 20,312 bytes of stack. Including one boot call gives
+a projected 20,320-byte bound and a 65,056-byte requirement under the existing
+65,536-byte reservation. This is component evidence; the exact integrated
+runtime stack proof and actual guest qualification remain pending. The default
+runtime is unchanged by this standalone publication.
+
 ## Current default boot: native memory admission and startup
 
 The [memory-admission coordinator](docs/native-disk-init-memory-admit-runtime.md)
