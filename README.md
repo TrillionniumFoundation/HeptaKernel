@@ -12,6 +12,15 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Standalone memory-admission coordinator
+
+The [memory-admission component](docs/native-disk-init-memory-admit.md) has fresh
+native qualification: **191 coordinator calls**, plus **51 separately counted
+direct calls to the original provider**. HIA owns phase/count publication,
+the request copy and complete u64 status forwarding. Its five-object graph
+preserves all four original provider objects. This component is awaiting
+default-runtime integration and contributes no guest execution credit.
+
 ## Current default boot
 
 The latest [native ELF preparation checkpoint](validation/native-disk-init-exec-prepare-20261213/README.md)

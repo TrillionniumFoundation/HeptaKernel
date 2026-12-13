@@ -1,0 +1,102 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_memory_admit)
+import native_disk_boot_memory(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_memory_admit(low:readbuf,extra:readbuf,startup:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(low:readbuf,extra:readbuf,startup:mutbuf)
+  low_bytes:usize = buffer.len(low)
+  expected_low:usize = const() {"value":1048576}
+  low_ok:bool = compare.eq(low_bytes,expected_low)
+  startup_bytes:usize = buffer.len(startup)
+  expected_startup:usize = const() {"value":184240}
+  startup_ok:bool = compare.eq(startup_bytes,expected_startup)
+  shapes_ok:bool = bool.and(low_ok,startup_ok)
+  branch shapes_ok admit(low,extra,startup) bad_shape()
+block admit(admit_low:readbuf,admit_extra:readbuf,admit_startup:mutbuf)
+  phase_at:usize = const() {"value":48}
+  phase:u64 = const() {"value":1}
+  phase_stored:u32 = call(admit_startup,phase_at,phase) {"function":"memory_admit_write_word"}
+  count_at:usize = const() {"value":160}
+  count_before:u64 = call(admit_startup,count_at) {"function":"memory_admit_read_word"}
+  one:u64 = const() {"value":1}
+  count_after:u64 = int.add.wrap(count_before,one)
+  count_stored:u32 = call(admit_startup,count_at,count_after) {"function":"memory_admit_write_word"}
+  request_copied:u32 = call(admit_startup) {"function":"memory_admit_copy_request"}
+  work_at:usize = const() {"value":167856}
+  work_bytes:usize = const() {"value":16384}
+  work:mutbuf = borrow.mut_range(admit_startup,work_at,work_bytes)
+  status:u64 = call(admit_low,admit_extra,work) {"function":"native_disk_boot_memory"}
+  _ = loan.end(work)
+  status_at:usize = const() {"value":168}
+  status_stored:u32 = call(admit_startup,status_at,status) {"function":"memory_admit_write_word"}
+  ret(status)
+block bad_shape()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn memory_admit_copy_request(bytes:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(bytes:mutbuf)
+  first:usize = const() {"value":0}
+  jump loop(bytes,first)
+block loop(copy_bytes:mutbuf,index:usize)
+  width:usize = const() {"value":32}
+  has_byte:bool = compare.lt(index,width)
+  branch has_byte byte(copy_bytes,index) done()
+block byte(octets:mutbuf,offset:usize)
+  octet:u8 = buffer.load(octets,offset)
+  work_at:usize = const() {"value":167856}
+  destination:usize = int.add.wrap(work_at,offset)
+  _ = buffer.store(octets,destination,octet)
+  step:usize = const() {"value":1}
+  next_offset:usize = int.add.wrap(offset,step)
+  jump loop(octets,next_offset)
+block done()
+  result:u32 = const() {"value":0}
+  ret(result)
+end
+fn memory_admit_read_word(bytes:mutbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,offset:usize)
+  index_zero:usize = const() {"value":0}
+  value_zero:u64 = const() {"value":0}
+  jump loop(bytes,offset,index_zero,value_zero)
+block loop(read_bytes:mutbuf,read_offset:usize,read_index:usize,read_value:u64)
+  width:usize = const() {"value":8}
+  has_byte:bool = compare.lt(read_index,width)
+  branch has_byte byte(read_bytes,read_offset,read_index,read_value) done(read_value)
+block byte(octets:mutbuf,start_offset:usize,index:usize,value:u64)
+  byte_offset:usize = int.add.wrap(start_offset,index)
+  octet:u8 = buffer.load(octets,byte_offset)
+  octet_word:u64 = int.cast(octet) {"mode":"wrap"}
+  byte_bits:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(index,byte_bits)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(octet_word,shift)
+  accumulated:u64 = bit.or(value,shifted)
+  step:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(index,step)
+  jump loop(octets,start_offset,next_index,accumulated)
+block done(completed:u64)
+  ret(completed)
+end
+fn memory_admit_write_word(bytes:mutbuf,offset:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,offset:usize,value:u64)
+  index_zero:usize = const() {"value":0}
+  jump loop(bytes,offset,value,index_zero)
+block loop(write_bytes:mutbuf,write_offset:usize,write_value:u64,write_index:usize)
+  width:usize = const() {"value":8}
+  has_byte:bool = compare.lt(write_index,width)
+  branch has_byte byte(write_bytes,write_offset,write_value,write_index) done()
+block byte(octets:mutbuf,start_offset:usize,word:u64,index:usize)
+  byte_offset:usize = int.add.wrap(start_offset,index)
+  byte_bits:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(index,byte_bits)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(word,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(octets,byte_offset,octet)
+  step:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(index,step)
+  jump loop(octets,start_offset,word,next_index)
+block done()
+  result:u32 = const() {"value":0}
+  ret(result)
+end

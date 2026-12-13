@@ -6,6 +6,24 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Standalone memory admission, integration pending
+
+`native_disk_init_memory_admit` now has fresh component qualification after
+reconstruction: 61 real-provider coordinator calls and 130 controlled-provider
+calls, with 51 additional direct original-provider comparisons. All 191 caller
+observations, complete guarded roots and source identities were retained and
+read back. The caller contributes 3,650 native text bytes; its five-object,
+nine-ABI-record graph preserves all four original provider objects.
+
+The [contract](native-disk-init-memory-admit.md) specifies exact low/startup
+shapes, the existing 184,240-byte startup aggregate, request copying before
+provider admission, u64 counter wrap and complete status forwarding. The
+[summary](../validation/memory-admit-component/result-summary.json) keeps real,
+controlled and direct-provider calls separate. Default-runtime integration
+and guest qualification are pending; the current boot below remains the
+79-object ELF preparation image. Earlier host work lost during reset remains
+UNKNOWN and contributes no pass credit. No whole-system gate is promoted.
+
 ## Current native ELF preparation
 
 The boot assembly now delegates metadata-load/layout sequencing, phase and
