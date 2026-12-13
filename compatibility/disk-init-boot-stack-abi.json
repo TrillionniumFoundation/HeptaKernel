@@ -1,0 +1,26 @@
+{
+  "additional_reserve_bytes": 4096,
+  "full_linux_acceptance": "HOLD",
+  "limitations": [
+    "This proves synchronous boot allocation and stack-pointer depth in the exact loaded images, not arbitrary memory safety or compiler correctness.",
+    "Admitted HIA memory/loan contracts continue to govern local-root contents and pointer uses; object/source/relocation admission is reverified by the runtime builder.",
+    "Early bootstrap exception recovery is not qualified. Before complete successful IDT/TR activation, a UD2 or other exception violates the admitted-input/no-exception entry precondition; it is not claimed to use IST1. No nested fault, NMI, SMI, machine-check, SMP, arbitrary bootloader-entry, scheduling or general Linux qualification is claimed.",
+    "Fault-stack reporter capacity and post-handoff IRQ/syscall stack capacity are separate obligations; their extents are unchanged."
+  ],
+  "minimum_capacity_multiple": 3,
+  "preconditions": [
+    "The bootloader enters the exact 32-bit _start on one BSP after loading and exclusively owning the complete fixed ET_EXEC image.",
+    "Initial control/segment state, admitted input roots and readable loader metadata satisfy the existing fixed disk-init entry contract. No UD2, other exception, NMI or observer occurs before complete successful GDT/IDT/TSS publication and IDT/TR activation; IF=0 alone does not establish this condition.",
+    "The exact CLI entry and admitted synchronous instruction subset keep IF clear until the separately byte-bound native IRET user handoff.",
+    "After successful descriptor activation, synchronous traps leave the boot stack through unchanged IST1 on the distinct 16384-byte fault stack; the existing fail-stop/no-nesting contract remains required.",
+    "The native handoff changes RSP to the admitted immutable 160-byte user frame; subsequent syscall/IRQ use belongs to the unchanged separate stacks.",
+    "All admitted native source/ABI/loan contracts, stable disjoint root ownership, code integrity and exclusive fixed stack ownership continue to hold."
+  ],
+  "schema": "heptakernel.disk-init-boot-stack-abi.v1",
+  "separate_stack_bytes": {
+    "fault": 16384,
+    "irq": 262144,
+    "syscall": 262144
+  },
+  "synchronous_only": true
+}
