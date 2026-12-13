@@ -6,6 +6,15 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Independent shared-OFD Linux reference
+
+The [new reference](native-ofd-flags-linux-reference.md) passes 604 fixtures per
+execution: 1,208 tested host calls and 2,416 tested calls in pinned Linux 7.3.4
+PC/Q35 guests. All complete buffer/file effects and selected three-phase
+descriptor/OFD/cursor observations agree; sixteen corruption controls reject
+altered records. This establishes a comparison target for O_NONBLOCK/O_APPEND
+work, with zero HIA calls and no change to whole-system acceptance.
+
 ## Current native memory admission
 
 The default boot now calls `native_disk_init_memory_admit` to publish phase 1,

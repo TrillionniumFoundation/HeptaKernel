@@ -12,6 +12,11 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+The separate [shared OFD flag reference](docs/native-ofd-flags-linux-reference.md)
+passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
+3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
+descriptor flags and full buffer/file effects; it earns no HIA execution credit.
+
 ## Current default boot: native memory admission and startup
 
 The [memory-admission coordinator](docs/native-disk-init-memory-admit-runtime.md)
