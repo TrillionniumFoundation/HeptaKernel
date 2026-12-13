@@ -127,7 +127,9 @@ def wrapper_body():
  metadata=t.op('bool','bool.and',metadata_number,t.op('bool','bool.or',t.op('bool','bool.not',metadata_legacy),pathname_route))
  opening=t.op('bool','bool.and',open_number,pathname_owned)
  metadata=t.op('bool','bool.or',metadata,opening)
- vectored=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(19,'u64')),t.op('bool','compare.eq',nr,t.c(20,'u64')))
+ sequential_vector=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(19,'u64')),t.op('bool','compare.eq',nr,t.c(20,'u64')))
+ positional_vector=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(295,'u64')),t.op('bool','compare.eq',nr,t.c(296,'u64')))
+ vectored=t.op('bool','bool.or',sequential_vector,positional_vector)
  t.line('  branch '+vectored+' iovec_process(sraw,suser,scontext) scalar_select(sraw,suser,scontext,'+owned+','+reading+','+metadata+')')
  t.line('block scalar_select(sraw:mutbuf,suser:mutbuf,scontext:mutbuf,owned:bool,reading:bool,metadata:bool)')
  t.line('  branch owned process(sraw,scontext,reading) stat_select(sraw,suser,scontext,metadata)')
@@ -436,19 +438,29 @@ def compose():
   retained_adapter=dict(source=str(ADAPTER.relative_to(ROOT)),source_sha256=sha(ADAPTER.read_bytes()),
    private_function_renames=PRIVATE_NAMES,body_sha256=sha(adapter),body_unchanged_except_private_names=True),
   wrapper_sha256=sha(wrapper),providers={name:dict(source=path,source_sha256=sha((ROOT/path).read_bytes())) for name,path in PROVIDERS.items()},
-  sequential_syscalls=[0,1],positional_syscalls=[17,18],vectored_syscalls=[19,20],syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
+  sequential_syscalls=[0,1],positional_syscalls=[17,18],vectored_syscalls=[19,20,295,296],
+  sequential_vectored_syscalls=[19,20],positional_vectored_syscalls=[295,296],
+  syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
   vectored=dict(iov_max=1024,table_bytes=16384,import_chunk_bytes=4096,maximum_logical_count=iovec.RW_MAX,
    low32_count_and_fd=True,fd_and_mode_before_import=True,zero_count_never_reads_table=True,
    complete_import_before_payload=True,negative_lengths_before_data_range_pass=True,
    earlier_negative_length_before_later_mapping_fault=True,missing_base_before_same_entry_negative=True,
    single_length_clamped_before_range=True,multi_original_ranges_checked_before_total_cap=True,
-   zero_length_data_ranges_checked=True,zero_total_before_cursor_check=True,
-   logical_total_checked_against_original_shared_cursor=True,scalar_request_count_at_most=4096,
+   zero_length_data_ranges_checked=True,zero_total_before_position_plus_count_check=True,
+   sequential_total_checked_against_original_shared_cursor=True,positional_total_checked_against_explicit_offset=True,
+   logical_total_checked_before_scalar_bound=True,scalar_request_count_at_most=4096,
    stable_table_during_output_alias=True,one_scalar_commit_per_syscall=True,partial_prefix_returned=True,
    sparse_zero_prefix_write_uses_retained_scalar_commit=True,legacy_and_owned_tables_and_buffers=True,
    independent_scalar_request=True,original_saved_and_private_request_unchanged=True,
    copy_plan_prefix_checked_before_terminal=True,terminal_must_complete_planned_prefix=True,
    legacy_vm_prefix_bytes=iovec.VM_CONTEXT_BYTES,additional_unique_runtime_objects=0),
+  positional_vectored=dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
+   explicit_offset_saved_byte=64,full_width_r10_preserved=True,raw_r8_high_argument_ignored_on_x86_64=True,
+   negative_offset_before_fd_mode_and_import=True,negative_offset_rejected_for_zero_count=True,
+   full_logical_total_checked_against_explicit_offset=True,shared_cursor_unchanged=True,
+   preadv_ignores_append=True,pwritev_append_uses_inode_size_after_offset_validation=True,
+   complete_import_and_alias_rules_shared_with_sequential_vectors=True,
+   original_saved_and_private_request_unchanged=True,additional_unique_runtime_objects=0),
   positional=dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
    explicit_offset_saved_byte=64,original_offset_preserved=True,shared_cursor_unchanged=True,
    original_full_count_admitted_before_copy=True,pread_ignores_append=True,pwrite_append_uses_inode_size=True),

@@ -711,11 +711,14 @@ def verify_runtime(report_or_path):
     native.verify_build(report['native'])
     assert report['native_linked_object_count']==report['native']['linked_object_count']==77
     assert report['closed_ordinary_graphs']==[32,8,4,2,1,17]
-    assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,17,18,19,20,257,262] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
+    assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,17,18,19,20,257,262,295,296] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
     assert report['owned_usercopy_sequential_syscalls']==[0,1] and report['owned_usercopy_metadata_syscalls']==[4,5,6,262]
     contract=report['native']['usercopy_frame']['binding']['contract']
-    assert report['owned_usercopy_vectored_syscalls']==contract['vectored_syscalls']==[19,20]
+    assert report['owned_usercopy_vectored_syscalls']==contract['vectored_syscalls']==[19,20,295,296]
+    assert report['owned_usercopy_sequential_vectored_syscalls']==contract['sequential_vectored_syscalls']==[19,20]
+    assert report['owned_usercopy_positional_vectored_syscalls']==contract['positional_vectored_syscalls']==[295,296]
     assert report['owned_usercopy_vectored_contract']==contract['vectored']
+    assert report['owned_usercopy_positional_vectored_contract']==contract['positional_vectored']
     assert report['owned_usercopy_vectored_regions']=={name:row for name,row in contract['regions'].items() if name.startswith('iovec_')}
     assert report['owned_usercopy_outer_context_bytes']==contract['root_bytes'][2]==106496
     assert report['owned_usercopy_legacy_vm_prefix_bytes']==contract['vectored']['legacy_vm_prefix_bytes']==81920
@@ -818,9 +821,11 @@ def build(output,args):
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
       frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=77,
-      owned_usercopy_syscalls=[0,1,2,4,5,6,17,18,19,20,257,262],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
-      owned_usercopy_vectored_syscalls=[19,20],
+      owned_usercopy_syscalls=[0,1,2,4,5,6,17,18,19,20,257,262,295,296],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
+      owned_usercopy_vectored_syscalls=[19,20,295,296],
+      owned_usercopy_sequential_vectored_syscalls=[19,20],owned_usercopy_positional_vectored_syscalls=[295,296],
       owned_usercopy_vectored_contract=native.frame_owner.source_binding()['contract']['vectored'],
+      owned_usercopy_positional_vectored_contract=native.frame_owner.source_binding()['contract']['positional_vectored'],
       owned_usercopy_vectored_regions=native.frame_owner.author.iovec.REGIONS,
       owned_usercopy_outer_context_bytes=106496,owned_usercopy_legacy_vm_prefix_bytes=81920,
       owned_usercopy_vectored_transport_qualified=False,

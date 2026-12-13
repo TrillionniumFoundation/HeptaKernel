@@ -39,6 +39,8 @@ DISK_INIT_OWNED_OPEN_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-open-runtime-g
 DISK_INIT_OWNED_OPEN_CALLER_TEST_OUTPUT ?= build/disk-init-owned-open-caller-host
 DISK_INIT_OWNED_IOVEC_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-iovec-runtime-guest
 DISK_INIT_OWNED_IOVEC_CALLER_TEST_OUTPUT ?= build/disk-init-owned-iovec-caller-host
+DISK_INIT_OWNED_PIOV_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-piov-runtime-guest
+DISK_INIT_OWNED_PIOV_CALLER_TEST_OUTPUT ?= build/disk-init-owned-piov-caller-host
 VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
 VFS_NEWFSTATAT_TEST_OUTPUT ?= build/vfs-newfstatat-host
 DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-path-stat-runtime-guest
@@ -115,6 +117,19 @@ test-disk-init-owned-pio-runtime: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_OWNED_PIO_RUNTIME_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-owned-piov-runtime test-disk-init-owned-piov-caller
+test-disk-init-owned-piov-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_owned_piov_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_OWNED_PIOV_RUNTIME_TEST_OUTPUT)"
+
+test-disk-init-owned-piov-caller: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_owned_piov_frame.py \
+	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-frame/report.json" \
+	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-providers/report.json" \
+	  --output "$(DISK_INIT_OWNED_PIOV_CALLER_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-owned-iovec-runtime test-disk-init-owned-iovec-caller
 test-disk-init-owned-iovec-runtime: disk-init-runtime

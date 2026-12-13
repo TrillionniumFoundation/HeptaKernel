@@ -178,6 +178,18 @@ syscall list, private regions and both extents explicitly. Run
 regression groups. The [separate Linux reference](../validation/owned-iovec-linux-reference/README.md)
 documents exact-image execution of 114 selected probes on the fixed Linux
 7.3.4 kernel; those probes are not HIA execution.
+The [owned positional-vector contract](native-disk-init-owned-piov.md) extends
+that caller to `preadv` and `pwritev`, retaining the same context and native
+object set. The build separately binds sequential and positional vector
+syscalls, the complete explicit offset and unchanged shared cursor policy.
+Run `make test-disk-init-owned-piov-caller` and
+`make test-disk-init-owned-piov-runtime` for the focused campaigns. Its
+[complete checkpoint](../validation/owned-piov-runtime/README.md) records
+40 boots and 1,234 syscall returns on one image, including all seven retained
+guest groups, plus 1,666 native host calls across five campaigns. The
+[separate positional Linux reference](../validation/owned-positional-iovec-linux-reference/README.md)
+retains 278 probes on the fixed PC/Q35 kernel and 139 host observations;
+its explicit capacity counterexample is not HIA runtime qualification.
 The historical 77-object image at `d6badbd4` now has a separate
 [remote CI receipt](../validation/owned-memory-ci-d6badbd4/README.md) for actual
 owned-buffer, positional-I/O and metadata guest execution, alongside retained

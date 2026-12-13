@@ -14,7 +14,24 @@ remain unfinished.
 
 ## Current default boot
 
-The latest [owned-vector checkpoint](validation/owned-iovec-runtime/README.md)
+The latest [owned positional-vector checkpoint](validation/owned-piov-runtime/README.md)
+adds `preadv` and `pwritev` on owned vector tables and buffers. The HIA caller
+preserves the complete explicit offset, validates it before table access,
+retains the shared file cursor and reuses the original positional file owners.
+Its complete import and alias rules are shared with `readv` and `writev`.
+The resident-file transfer remains bounded to 4,096 bytes. See the
+[positional-vector contract](docs/native-disk-init-owned-piov.md).
+
+One frozen 77-object image passes **40 PC/Q35 boots and 1,234 syscall returns**:
+eight new positional-vector boots and 32 retained vector, scalar and metadata
+regression boots. Five native host campaigns pass 1,666 caller invocations;
+their planning/copy doubles are distinct from actual guest transport. The
+[independent positional Linux reference](validation/owned-positional-iovec-linux-reference/README.md)
+passes 139 raw controls on Linux 6.18.64 and 278 probes on the fixed Linux
+7.3.4 PC/Q35 guests. Those reference probes do not execute HIA; the documented
+Linux-only file-capacity counterexample remains outside the resident profile.
+
+The preceding [owned-vector checkpoint](validation/owned-iovec-runtime/README.md)
 adds `readv` and `writev` with up to 1,024 descriptors. Both the table and its
 buffers may use legacy, initial process or admitted anonymous pages. The HIA
 caller imports the complete table before payload effects, preserves aliasing
@@ -22,7 +39,7 @@ and Linux error order, and commits a completed prefix through the existing
 native scalar file owners. The resident-file transfer remains bounded to
 4,096 bytes. See the [vector contract](docs/native-disk-init-owned-iovec.md).
 
-One frozen 77-object image passes **32 PC/Q35 boots and 1,010 syscall returns**:
+Its earlier frozen 77-object image passes **32 PC/Q35 boots and 1,010 syscall returns**:
 eight new vector boots and 24 retained sequential, positional, fstat, stat,
 pathname and open regression boots. Four native host campaigns pass 1,279
 caller invocations; their bounded planning/copy doubles are separate from the
@@ -53,7 +70,7 @@ traversal and fault recovery remain open.
 The default build and every cache readback also enforce the
 [exact-image synchronous boot-stack proof](docs/native-disk-init-boot-stack.md).
 The 64 KiB boot reservation retains the proved 20,032-byte bound and the fixed
-margin policy. The current owned-vector image ends at `0x3db000`, leaving 147,456
+margin policy. The current positional-vector image ends at `0x3dc000`, leaving 143,360
 bytes before the DMA reservation. Earlier receipts below retain their original
 image identities and do not supply execution credit for this newer image.
 

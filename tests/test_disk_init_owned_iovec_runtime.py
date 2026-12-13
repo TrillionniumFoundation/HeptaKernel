@@ -133,8 +133,8 @@ def main():
         parser.error('runtime execution requires --runtime-report, --qemu and --qemu-binary')
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==77 and built['native']['usercopy_frame']['binding']['contract']['vectored_syscalls']==[19,20]
-    assert built['owned_usercopy_vectored_syscalls']==[19,20] and built['owned_usercopy_outer_context_bytes']==106496
+    assert built['native']['linked_object_count']==77 and built['native']['usercopy_frame']['binding']['contract']['vectored_syscalls']==[19,20,295,296]
+    assert built['owned_usercopy_sequential_vectored_syscalls']==[19,20] and built['owned_usercopy_outer_context_bytes']==106496
     records=built['native']['usercopy_frame']['native']['contract']['records']
     for name,parameters in (('vfs_read_stage',[6,7,7]),('native_vfs_write_commit',[7,7,7])):
         imported=[r for r in records if r['kind']==1 and r['name']==name];assert len(imported)==1

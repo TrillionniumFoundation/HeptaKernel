@@ -80,19 +80,22 @@ def materialize(case):
     return spec,memory,model,pointer,count
 
 
-def run_case(case,function,library):
+def run_case(case,function,library,*,reference=oracle.operate,syscall_numbers=(19,20),
+             extra_registers=None,require_descriptor_graph_unchanged=False):
     spec, memory, model, pointer, count = materialize(case)
     expected_memory, expected_model = copy.deepcopy(memory),copy.deepcopy(model)
-    result,facts=oracle.operate(expected_model,bool(spec['op']),spec.get('fd',0),expected_memory,pointer,count)
+    result,facts=reference(expected_model,bool(spec['op']),spec.get('fd',0),expected_memory,pointer,count)
     if case.get('original'):
         original=copy.deepcopy(model)
         value,page=old.operate(original,spec['op'],spec.get('fd',0),bytes(memory.pages[case['base']]),pointer,count,case['base'])
         assert value==result and original.encode()==expected_model.encode()
         assert page==bytes(expected_memory.pages[case['base']])
     state=scalar.state_of(model)
-    registers=dict(zip(prior.RAW,struct.unpack('<20Q',prior.frame(20 if spec['op'] else 19,pointer)),strict=True))
-    registers.update(rax=(0x1234567800000000|(20 if spec['op'] else 19)),
+    number=syscall_numbers[int(bool(spec['op']))]
+    registers=dict(zip(prior.RAW,struct.unpack('<20Q',prior.frame(number,pointer)),strict=True))
+    registers.update(rax=(0x1234567800000000|number),
                      rdi=spec.get('fd',0)&M,rsi=pointer&M,rdx=count&M)
+    if extra_registers is not None:registers.update(extra_registers)
     raw=words(*(registers[name] for name in prior.RAW));saved=words(*(registers[name] for name in prior.SAVED))
     user=bytes(memory.pages[LEGACY]);context=bytearray((i*43+37)&255 for i in range(layout.CONTEXT_BYTES))
     context[prior.PROCESS:prior.PROCESS+32]=bytes(32)
@@ -148,6 +151,8 @@ def run_case(case,function,library):
         if base!=LEGACY:assert data==expected_memory.pages[base],(spec['name'],hex(base),'whole virtual page')
     wanted_state=scalar.state_of(expected_model)
     assert actual[2][prior.STATE:prior.STATE+9024]==wanted_state,(spec['name'],'whole canonical state')
+    if require_descriptor_graph_unchanged:
+        assert actual[2][prior.STATE:prior.STATE+768]==state[:768],(spec['name'],'descriptor and OFD graph changed')
     assert actual[2][prior.SAVED_AT:prior.SAVED_AT+128]==saved
     assert actual[2][prior.REQUEST:prior.REQUEST+136]==saved+bytes(8)
     assert actual[2][prior.ADAPTER:prior.ADAPTER+16]==words(1,result)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Author private HIA readv/writev coordination inside the owned frame object.
+"""Author private HIA vectored I/O coordination inside the owned frame object.
 
 No machine code is emitted here. The retained native compiler and unchanged
 ownership, transfer, and scalar file providers implement every runtime step.
@@ -52,6 +52,16 @@ def body(Text, frame):
     def move(root, source, destination, count):
         return t.call('u32', 'uc_iovec_memcpy', root, source, destination, count)
 
+    def is_reading(root):
+        number = t.read(root, SCALAR_AT)
+        return t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(0, 'u64')),
+                    t.op('bool', 'compare.eq', number, t.c(17, 'u64')))
+
+    def is_positional(root):
+        number = t.read(root, SCALAR_AT)
+        return t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(17, 'u64')),
+                    t.op('bool', 'compare.eq', number, t.c(18, 'u64')))
+
     def copy_request(root, address, count, direction):
         fields = [t.c(request_magic, 'u64'), t.c(1, 'u64'), direction,
                   address, count, t.c(0, 'u64'), t.c(0, 'u64'), t.c(0, 'u64')]
@@ -69,8 +79,13 @@ def body(Text, frame):
     for offset in range(0, 128, 8):
         t.write('context', SCALAR_AT + offset, t.read('context', request_at + offset))
     number = t.op('u64', 'bit.and', t.read('context', request_at), t.c(0xffffffff, 'u64'))
-    writing = t.op('bool', 'compare.eq', number, t.c(20, 'u64'))
-    t.write('context', SCALAR_AT, t.op('u64', 'select', writing, t.c(1, 'u64'), t.c(0, 'u64')))
+    writing = t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(20, 'u64')),
+                   t.op('bool', 'compare.eq', number, t.c(296, 'u64')))
+    positioned = t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(295, 'u64')),
+                      t.op('bool', 'compare.eq', number, t.c(296, 'u64')))
+    sequential_number = t.op('u64', 'select', writing, t.c(1, 'u64'), t.c(0, 'u64'))
+    positioned_number = t.op('u64', 'select', writing, t.c(18, 'u64'), t.c(17, 'u64'))
+    t.write('context', SCALAR_AT, t.op('u64', 'select', positioned, positioned_number, sequential_number))
     t.write('context', SCALAR_AT + 32, t.c(legacy_start, 'u64'))
     for offset in (40, 128): t.write('context', SCALAR_AT + offset, t.c(0, 'u64'))
     admitted = t.call('u64', 'uc_iovec_admit', 'context')
@@ -90,8 +105,9 @@ def body(Text, frame):
     ofd_at = t.op('usize', 'int.add.wrap', t.c(state_at + 384 + 16), cast(t.op('u64', 'int.mul.wrap',
         t.op('u64', 'int.sub.wrap', obj, t.c(1, 'u64')), t.c(48, 'u64'))))
     cursor = read_at('context', ofd_at)
-    room = t.op('u64', 'int.sub.wrap', t.c(SIGNED_MAX, 'u64'), cursor)
-    valid = t.op('bool', 'bool.and', t.op('bool', 'compare.le', cursor, t.c(SIGNED_MAX, 'u64')),
+    position = t.op('u64', 'select', is_positional('context'), t.read('context', SCALAR_AT + 64), cursor)
+    room = t.op('u64', 'int.sub.wrap', t.c(SIGNED_MAX, 'u64'), position)
+    valid = t.op('bool', 'bool.and', t.op('bool', 'compare.le', position, t.c(SIGNED_MAX, 'u64')),
                  t.op('bool', 'compare.le', 'total', room))
     t.line('  branch ' + valid + ' bound(user,context,total) invalid()')
     t.line('block bound(user:mutbuf,context:mutbuf,total:u64)')
@@ -106,8 +122,7 @@ def body(Text, frame):
     t.line('  branch ' + nonempty + ' payload(user,context,amount) returned(amount)')
     t.line('block payload(user:mutbuf,context:mutbuf,amount:u64)')
     t.write('context', CONTROL_AT + 16, 'amount')
-    reading = t.op('bool', 'compare.eq', t.read('context', SCALAR_AT), t.c(0, 'u64'))
-    t.line('  branch ' + reading + ' retain_read(user,context,amount) transfer(user,context)')
+    t.line('  branch ' + is_reading('context') + ' retain_read(user,context,amount) transfer(user,context)')
     t.line('block retain_read(user:mutbuf,context:mutbuf,amount:u64)')
     move('context', t.c(stage_at), t.c(PAYLOAD_AT), cast('amount'))
     t.line('  jump transfer(user,context)')
@@ -125,14 +140,18 @@ def body(Text, frame):
 
     t.line('fn uc_iovec_admit(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)')
     t.line('block start(context:mutbuf)')
-    reading = t.op('bool', 'compare.eq', t.read('context', SCALAR_AT), t.c(0, 'u64'))
-    t.line('  branch ' + reading + ' read(context) write(context)')
-    for label, provider in (('read', 'vfs_read_stage'), ('write', 'vfs_write_preflight')):
+    t.line('  branch ' + is_positional('context') + ' positioned(context) sequential(context)')
+    t.line('block positioned(context:mutbuf)')
+    t.line('  branch ' + is_reading('context') + ' pread(context) pwrite(context)')
+    t.line('block sequential(context:mutbuf)')
+    t.line('  branch ' + is_reading('context') + ' read(context) write(context)')
+    for label, provider in (('read', 'vfs_read_stage'), ('write', 'vfs_write_preflight'),
+                            ('pread', 'vfs_pread_stage'), ('pwrite', 'vfs_pio_preflight')):
         t.line('block ' + label + '(context:mutbuf)')
         request = t.borrow('readbuf', 'context', SCALAR_AT, SCALAR_BYTES)
-        if label == 'read': stage = t.borrow('mutbuf', 'context', stage_at, 4096)
+        if label in ('read', 'pread'): stage = t.borrow('mutbuf', 'context', stage_at, 4096)
         state = t.borrow('mutbuf', 'context', state_at, 9024)
-        args = (request, stage, state) if label == 'read' else (request, state)
+        args = (request, stage, state) if label in ('read', 'pread') else (request, state)
         result = t.call('u64', provider, *args); t.end(*args)
         t.line('  ret(' + result + ')')
     t.line('end')
@@ -282,7 +301,7 @@ def body(Text, frame):
     following = t.op('usize', 'int.add.wrap', 'index', t.c(1))
     t.line('  branch ' + nonempty + ' request(user,context,index,done,' + address + ',' + needed + ') loop(user,context,' + following + ',done)')
     t.line('block request(user:mutbuf,context:mutbuf,index:usize,done:u64,address:u64,needed:u64)')
-    reading = t.op('bool', 'compare.eq', t.read('context', SCALAR_AT), t.c(0, 'u64'))
+    reading = is_reading('context')
     copy_request('context', 'address', 'needed', t.op('u64', 'select', reading, t.c(1, 'u64'), t.c(0, 'u64')))
     t.line('  branch ' + reading + ' read(user,context,index,done,needed) transfer(user,context,index,done,needed)')
     t.line('block read(user:mutbuf,context:mutbuf,index:usize,done:u64,needed:u64)')
@@ -296,7 +315,7 @@ def body(Text, frame):
     fault = t.op('bool', 'compare.eq', 'error', t.c((-14) & U64, 'u64'))
     t.line('  branch ' + fault + ' returned(done) returned(error)')
     t.line('block captured(user:mutbuf,context:mutbuf,index:usize,done:u64,needed:u64,copied:u64)')
-    writing = t.op('bool', 'compare.eq', t.read('context', SCALAR_AT), t.c(1, 'u64'))
+    writing = t.op('bool', 'compare.eq', is_reading('context'), t.c(False, 'bool'))
     t.line('  branch ' + writing + ' retain(user,context,index,done,needed,copied) advance(user,context,index,done,needed,copied)')
     t.line('block retain(user:mutbuf,context:mutbuf,index:usize,done:u64,needed:u64,copied:u64)')
     move('context', t.c(stage_at), t.op('usize', 'int.add.wrap', t.c(PAYLOAD_AT), cast('done')), cast('copied'))
@@ -311,9 +330,11 @@ def body(Text, frame):
 
     t.line('fn uc_iovec_commit(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)')
     t.line('block start(context:mutbuf)')
-    reading = t.op('bool', 'compare.eq', t.read('context', SCALAR_AT), t.c(0, 'u64'))
-    t.line('  branch ' + reading + ' read(context) write(context)')
-    for label, provider in (('read', 'vfs_read_commit'), ('write', 'native_vfs_write_commit')):
+    t.line('  branch ' + is_positional('context') + ' positioned(context) sequential(context)')
+    t.line('block sequential(context:mutbuf)')
+    t.line('  branch ' + is_reading('context') + ' read(context) write(context)')
+    for label, provider in (('read', 'vfs_read_commit'), ('write', 'native_vfs_write_commit'),
+                            ('positioned', 'vfs_pio_commit')):
         t.line('block ' + label + '(context:mutbuf)')
         request = t.borrow('mutbuf', 'context', SCALAR_AT, SCALAR_BYTES)
         stage = t.borrow('mutbuf', 'context', stage_at, 4096)

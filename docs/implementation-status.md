@@ -6,7 +6,50 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-page readv and writev
+## Current owned-page preadv and pwritev
+
+The default HIA frame now routes `preadv` (295) and `pwritev` (296) through
+the complete owned-vector importer and the retained native positional file
+owners. The full original R10 value is checked before descriptor and table
+access; the x86-64 R8 high argument is ignored. A positive imported total is
+checked against the original explicit offset before the resident transfer
+bound or append EOF selection. Both operations preserve the shared cursor,
+including partial transfers and zero-prefix sparse writes. The private table
+remains stable when a read destination aliases its original user array.
+
+The outer context remains 106,496 bytes with the original 81,920-byte VM
+prefix. All 15 imports and 77 native objects are retained. Only the frame
+caller changes; the other 76 complete objects, totaling 2,156,648 bytes, are
+byte-identical to the preceding owned-vector image. The three reused
+positional imports increase caller call sites from 25 to 28. This image ends
+at `0x3dc000`, leaving 143,360 bytes before the DMA reservation. Its mandatory
+synchronous boot-stack proof retains the 20,032-byte bound, 64,192-byte margin
+requirement and 65,536-byte reservation.
+
+The [positional-vector checkpoint](../validation/owned-piov-runtime/README.md)
+retains five native host campaigns totaling **1,666 caller invocations** and
+eight actual guest campaigns totaling **40 PC/Q35 boots and 1,234 syscall
+returns**, all using one frozen image. The new eight guest boots include 104
+positional vector calls, 24 actual lseek cursor observations and eight
+negative-offset controls. The host tests use real native scalar/positional
+owners with planning/copy doubles; the guests execute the privileged copy
+terminal. Each vector boot compares full user/anonymous pages and all 24,576
+added scratch bytes, plus final canonical state and allocator publication.
+Complete per-call kernel states are not observed. The immutable build report
+remains `BUILT` with `runtime_qualified: false`; separate guest reports qualify
+their executed workloads.
+
+The independent [positional Linux reference](../validation/owned-positional-iovec-linux-reference/README.md)
+passes 139 raw controls on host Linux 6.18.64 and the same controls on each of
+the fixed Linux 7.3.4 PC/Q35 guests, giving 278 target probes. Complete
+table/payload comparison covers 15,372,288 bytes across the three executions,
+alongside complete file contents, sizes, cursors and return values. A
+Linux-only capacity control extends a file beyond 4,096 bytes; this behavior
+is explicitly outside the resident profile and is not counted as HIA parity.
+General filesystems, arbitrary addresses, scheduling, SMP and all whole-Linux
+obligations remain pending. See the [contract](native-disk-init-owned-piov.md).
+
+## Previous owned-page readv and writev
 
 The default 77-object image admits up to 1,024 vector descriptors for `readv`
 and `writev`. It captures the complete table before any payload effects, with

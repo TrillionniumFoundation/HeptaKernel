@@ -238,7 +238,7 @@ def cases():
             for offset in (0,4095,1<<32,(1<<63)-1,1<<63,MASK):
                 yield dict(label=f'{nr}-preserved-r10-{offset}',nr=nr,frame_word=['r10',offset],
                            settings=[17,0,9,9,9,77],calls=path,result=9)
-    for nr in (2,5,9,10,11,295,39,60,231,262,0x100000009):
+    for nr in (2,5,9,10,11,9999,39,60,231,262,0x100000009):
         yield dict(label=f'delegate-syscall-{nr}',nr=nr,
                    address=0x600000 if nr in (5,262) else 0x40200ff9,
                    settings=[17,0,9,9,9,77],calls=[1],status=77)

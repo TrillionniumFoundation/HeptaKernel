@@ -29,9 +29,9 @@ IMPORTS={
  'native_vfs_newfstatat':([6,7,6],1,14,1),
  'vfs_open_syscalls':([6,7,7],3,14,1),
  'native_vfs_legacy_open':([7,7,7],3,14,1),
- 'vfs_pio_preflight':([6,7],1,10,1),
- 'vfs_pread_stage':([6,7,7],1,14,1),
- 'vfs_pio_commit':([7,7,7],1,14,1),
+ 'vfs_pio_preflight':([6,7],1,10,2),
+ 'vfs_pread_stage':([6,7,7],1,14,2),
+ 'vfs_pio_commit':([7,7,7],1,14,2),
  'native_disk_init_usercopy':([6,6,7],1,30,4)}
 REGIONS={
  'owners':dict(offset=0,bytes=65600),'namespace':dict(offset=65600,bytes=96),
@@ -80,19 +80,28 @@ def source_binding():
     ordered=sorted(REGIONS.values(),key=lambda row:row['offset'])
     assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(ordered,ordered[1:]))
     assert ordered[-1]['offset']+ordered[-1]['bytes']<=106496
-    assert abi['vectored_syscalls']==[19,20]
+    assert abi['vectored_syscalls']==[19,20,295,296]
+    assert abi['sequential_vectored_syscalls']==[19,20] and abi['positional_vectored_syscalls']==[295,296]
     assert abi['vectored']==dict(iov_max=1024,table_bytes=16384,import_chunk_bytes=4096,maximum_logical_count=0x7ffff000,
         low32_count_and_fd=True,fd_and_mode_before_import=True,zero_count_never_reads_table=True,
         complete_import_before_payload=True,negative_lengths_before_data_range_pass=True,
         earlier_negative_length_before_later_mapping_fault=True,missing_base_before_same_entry_negative=True,
         single_length_clamped_before_range=True,multi_original_ranges_checked_before_total_cap=True,
-        zero_length_data_ranges_checked=True,zero_total_before_cursor_check=True,
-        logical_total_checked_against_original_shared_cursor=True,scalar_request_count_at_most=4096,
+        zero_length_data_ranges_checked=True,zero_total_before_position_plus_count_check=True,
+        sequential_total_checked_against_original_shared_cursor=True,positional_total_checked_against_explicit_offset=True,
+        logical_total_checked_before_scalar_bound=True,scalar_request_count_at_most=4096,
         stable_table_during_output_alias=True,one_scalar_commit_per_syscall=True,partial_prefix_returned=True,
         sparse_zero_prefix_write_uses_retained_scalar_commit=True,legacy_and_owned_tables_and_buffers=True,
         independent_scalar_request=True,original_saved_and_private_request_unchanged=True,
         copy_plan_prefix_checked_before_terminal=True,terminal_must_complete_planned_prefix=True,
         legacy_vm_prefix_bytes=81920,additional_unique_runtime_objects=0)
+    assert abi['positional_vectored']==dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
+        explicit_offset_saved_byte=64,full_width_r10_preserved=True,raw_r8_high_argument_ignored_on_x86_64=True,
+        negative_offset_before_fd_mode_and_import=True,negative_offset_rejected_for_zero_count=True,
+        full_logical_total_checked_against_explicit_offset=True,shared_cursor_unchanged=True,
+        preadv_ignores_append=True,pwritev_append_uses_inode_size_after_offset_validation=True,
+        complete_import_and_alias_rules_shared_with_sequential_vectors=True,
+        original_saved_and_private_request_unchanged=True,additional_unique_runtime_objects=0)
     assert abi['sequential_syscalls']==[0,1] and abi['syscall_number_mask']==0xffffffff
     assert abi['positional_syscalls']==[17,18]
     assert abi['positional']==dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
@@ -196,7 +205,7 @@ def compile_source(output,compiler):
     assert runs[0]==runs[1]
     path=output/'usercopy-frame.o';path.write_bytes(runs[0])
     observed=contract.inspect_object(runs[0],imports=IMPORTS,exports=EXPORTS)
-    assert len(observed['records'])==16 and len(observed['relocations'])==25
+    assert len(observed['records'])==16 and len(observed['relocations'])==28
     return dict(path=str(path),object_sha256=sha(runs[0]),source=identity(source_path),
         original_source=identity(SOURCE),source_sha256=sha(source),compiler=identity(compiler),
         empty_PATH_identical_compiles=2,contract=observed,text_bytes=observed['text_bytes'],
@@ -248,7 +257,7 @@ def verify(built):
         if name.endswith('.stdout'):assert Path(receipt['path']).read_bytes()==raw
     observed=contract.inspect_object(raw,imports=IMPORTS,exports=EXPORTS);assert observed==row['contract']
     assert (row['text_bytes'],row['text_sha256'])==(observed['text_bytes'],observed['text_sha256'])
-    assert len(observed['records'])==16 and len(observed['relocations'])==25
+    assert len(observed['records'])==16 and len(observed['relocations'])==28
     assert built['exports']==list(EXPORTS) and built['imports']==list(IMPORTS)
     assert not built['runtime_qualified'] and not built['native_prelink_gate']
     assert built['actual_privileged_calls']==built['guest_executions']==0
