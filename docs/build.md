@@ -158,7 +158,7 @@ stores the complete proof and rereads it by recomputation. Run
 `make test-disk-init-boot-stack` for independent analyzer controls and
 `make test-disk-init-runtime-cache` for stable-cache and proof-readback checks.
 
-The current composition binds 78 native objects over a 64-object base
+The current composition binds 79 native objects over a 64-object base
 built under the same selected resource profile:
 the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object
@@ -166,7 +166,9 @@ PMM graph, two anonymous-policy objects, one ownership guard, sixteen
 separately bound privileged objects and one composed VM/frame owner. It adds
 eleven unique ordinary providers, a physical-copy terminal and an owned-buffer
 frame caller. A further init-file acquisition caller shares the existing
-parser through a separate two-object disjoint-view graph. The twenty-object
+parser through a separate two-object disjoint-view graph. The ELF preparation
+coordinator adds one more object and shares the original loader/layout providers
+through a separate three-object graph. The twenty-object
 ordinary usercopy closure includes the unchanged
 fstat, pathname-metadata, open, positional, RWF and FIONREAD providers and shares nine providers
 with the retained graphs only after complete object-byte equality. All
@@ -187,8 +189,9 @@ PC/Q35 refusal cases. Default runtime and owned-v2 guest targets provide the
 remaining twenty boots. The [runtime checkpoint](../validation/exec-fetch-runtime/README.md)
 records thirty boots and 554 returns on its exact acquisition image, with the
 22 real-parser host cases distinguished from 297 controlled-parser cases.
-The new 355-input build declaration includes the previously omitted original
-binding, IRQ qualification and read-stage files. Retained usercopy frame and
+The acquisition build declared 355 inputs, including the previously omitted
+original binding, IRQ qualification and read-stage files. ELF preparation adds
+four source declarations, bringing the current total to 359. Retained usercopy frame and
 provider reports are nested below `current/native/usercopy-runtime/`; the Make
 targets and workflow pass those current paths to existing host campaigns.
 
@@ -199,7 +202,7 @@ rerun on the acquisition image: 28 fresh boots and 936 completed returns. Their
 [separate summary](../validation/exec-fetch-retained-summary/README.md) preserves
 source and image bindings without adding them to the historical 30-boot report.
 
-The current [owned FIONREAD contract](native-disk-init-owned-fionread.md) adds
+The [owned FIONREAD contract](native-disk-init-owned-fionread.md) adds
 complete four-byte output admission to the frame caller, retaining the other
 77 objects. Run `make test-disk-init-owned-fionread-caller` and
 `make test-disk-init-owned-fionread-runtime`. Its
@@ -207,6 +210,16 @@ complete four-byte output admission to the frame caller, retaining the other
 records 3,317 native calls and 56 actual boots with 1,692 completed returns,
 including retained regressions on the changed image. These finite campaigns
 leave the global Linux gate at HOLD.
+
+The current [ELF preparation contract](native-disk-init-exec-prepare.md) moves
+loader/layout ordering and entry publication into an ordinary HIA coordinator.
+Run `make test-native-disk-init-exec-prepare` and `make test-disk-init-runtime`.
+The [79-object checkpoint](../validation/native-disk-init-exec-prepare-20261213/README.md)
+records 208 native calls and 20 actual boots with 520 completed returns,
+including the retained FIONREAD runtime. All 78 predecessor object bytes remain
+identical. The nested predecessor verifier still requires exactly 78 objects;
+the outer composition and current entry points require exactly 79. The stack
+analyzer keeps its existing 64,192-byte reservation requirement.
 
 Bounded owned-page `pread64`/`pwrite64` are described in the
 [positional I/O contract](native-disk-init-owned-pio.md). The source-bound build

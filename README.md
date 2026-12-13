@@ -14,7 +14,17 @@ remain unfinished.
 
 ## Current default boot
 
-The current [owned-page FIONREAD checkpoint](validation/owned-fionread-runtime-summary/README.md)
+The latest [native ELF preparation checkpoint](validation/native-disk-init-exec-prepare-20261213/README.md)
+moves metadata-load/layout sequencing, diagnostic mapping and admitted-entry
+publication from boot assembly into HIA. One frozen **79-object image passes
+20 PC/Q35 boots and 520 completed syscall returns**, with 208 native
+coordinator calls. All 78 complete predecessor objects remain byte-identical;
+the new hand-written HIA coordinator contributes 4,475 bytes of native text.
+The build declares 359 source inputs. Its unchanged static stack policy requires
+64,192 bytes within the existing 65,536-byte reservation. See the
+[contract](docs/native-disk-init-exec-prepare.md) for exact views and boundaries.
+
+The preceding [owned-page FIONREAD checkpoint](validation/owned-fionread-runtime-summary/README.md)
 adds complete four-byte output admission to the native HIA syscall caller.
 One frozen 78-object image passes **56 PC/Q35 boots and 1,692 completed syscall
 returns**, alongside **3,317 native caller cases**. The focused cases include
@@ -47,7 +57,7 @@ object bytes, remain unchanged. The added object contains 9,308 native text
 bytes; assembly boot text decreases from 4,790 to 4,666 bytes. These measurements
 describe this bounded migration, not a Linux completion percentage.
 
-The build now declares 355 repository inputs, including previously omitted
+The acquisition build declares 355 repository inputs, including previously omitted
 binding predecessors and original qualification/read-stage inputs. Independent
 readback finds all 347 repository input identities recorded by 41 build reports
 inside that declaration, with matching hashes. Compiler qualification gates

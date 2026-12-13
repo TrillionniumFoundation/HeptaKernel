@@ -6,7 +6,33 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-page FIONREAD transport
+## Current native ELF preparation
+
+The boot assembly now delegates metadata-load/layout sequencing, phase and
+counter publication, failure mapping and admitted-entry publication to
+`native_disk_init_exec_prepare`. Its three roots reuse the original image,
+512-byte runtime context and 152-byte adjacent startup/scratch aggregate.
+The later user-context provider retains its exact 88-byte startup prefix;
+no underlying storage is relocated. The ordinary gate retains capacity 24
+and admits three objects, five ABI records and two external relocations.
+
+The [completed checkpoint](../validation/native-disk-init-exec-prepare-20261213/README.md)
+passes **208 native coordinator calls and 20 actual PC/Q35 boots with 520
+completed returns**. The host cases distinguish 118 calls using real providers
+from 90 controlled-provider cases. The guests include real load/layout refusals
+and the eight-boot FIONREAD regression. All 78 predecessor objects remain
+byte-identical; one new object produces a 79-object image. The exact-image
+static stack proof and its margin rule are unchanged. All 359 declared
+functional source inputs were re-read after the campaigns.
+
+The first independent readback process ended with signal 9 and earns zero
+guest credit. A separate process passed the unchanged verifier before boot
+qualification. The source and numeric/hash summaries are published; complete
+raw observations remain locally preserved. The
+[contract](native-disk-init-exec-prepare.md) records the bounded one-BSP scope;
+general execve, scheduling, SMP and remaining assembly are still open.
+
+## Previous owned-page FIONREAD transport
 
 The default HIA frame caller now supports regular-file FIONREAD output to
 owned initial and anonymous pages. It stages the four-byte result with the

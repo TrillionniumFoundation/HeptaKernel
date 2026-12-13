@@ -111,7 +111,7 @@ def main():
         prepare(args.output);return
     if any(getattr(args,n) is None for n in ('runtime_report','qemu','qemu_binary')):parser.error('runtime execution requires --runtime-report, --qemu and --qemu-binary')
     built=support.runtime.verify_runtime(args.runtime_report)
-    assert built['status']=='BUILT' and built['runtime_qualified'] is False and built['native']['linked_object_count']==78
+    assert built['status']=='BUILT' and built['runtime_qualified'] is False and built['native']['linked_object_count']==79
     assert built['owned_ioctl_syscalls']==[16] and built['owned_fionread_contract']['complete_admission_before_any_user_write'] is True
     records=built['native']['usercopy_frame']['native']['contract']['records']
     imported=[r for r in records if r['kind']==1 and r['name']=='vfs_fionread_syscalls'];assert len(imported)==1

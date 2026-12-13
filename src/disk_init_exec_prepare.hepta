@@ -1,0 +1,123 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exec_prepare)
+import native_disk_exec_load(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_disk_init_elf_layout(readbuf,readbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_exec_prepare(image:readbuf,runtime:mutbuf,startup:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(image:readbuf,runtime:mutbuf,startup:mutbuf)
+  image_bytes:usize = buffer.len(image)
+  image_limit:usize = const() {"value":65536}
+  image_ok:bool = compare.le(image_bytes,image_limit)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_expected:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_expected)
+  startup_bytes:usize = buffer.len(startup)
+  startup_expected:usize = const() {"value":152}
+  startup_ok:bool = compare.eq(startup_bytes,startup_expected)
+  roots_ok:bool = bool.and(runtime_ok,startup_ok)
+  shape_ok:bool = bool.and(image_ok,roots_ok)
+  branch shape_ok bind_image(image,runtime,startup) bad_shape()
+block bind_image(bind_source:readbuf,bind_runtime:mutbuf,bind_startup:mutbuf)
+  length_at:usize = const() {"value":160}
+  declared_size:u64 = call(bind_runtime,length_at) {"function":"prepare_read_word"}
+  actual_size:usize = buffer.len(bind_source)
+  actual_size_word:u64 = int.cast(actual_size) {"mode":"wrap"}
+  size_matches:bool = compare.eq(declared_size,actual_size_word)
+  branch size_matches load(bind_source,bind_runtime,bind_startup) bad_shape()
+block load(load_image:readbuf,load_runtime:mutbuf,load_startup:mutbuf)
+  phase_at:usize = const() {"value":16}
+  phase_value:u64 = const() {"value":7}
+  phase_stored:u32 = call(load_runtime,phase_at,phase_value) {"function":"prepare_write_word"}
+  counter_at:usize = const() {"value":72}
+  count_before:u64 = call(load_runtime,counter_at) {"function":"prepare_read_word"}
+  one:u64 = const() {"value":1}
+  count_after:u64 = int.add.wrap(count_before,one)
+  count_stored:u32 = call(load_runtime,counter_at,count_after) {"function":"prepare_write_word"}
+  metadata_at:usize = const() {"value":0}
+  metadata_bytes:usize = const() {"value":32}
+  scratch_at:usize = const() {"value":88}
+  scratch_bytes:usize = const() {"value":64}
+  metadata:mutbuf = borrow.mut_range(load_startup,metadata_at,metadata_bytes)
+  scratch:mutbuf = borrow.mut_range(load_startup,scratch_at,scratch_bytes)
+  load_status:u32 = call(load_image,metadata,scratch) {"function":"native_disk_exec_load"}
+  _ = loan.end(scratch)
+  _ = loan.end(metadata)
+  success_code:u32 = const() {"value":0}
+  load_succeeded:bool = compare.eq(load_status,success_code)
+  branch load_succeeded layout(load_image,load_runtime,load_startup) load_refusal(load_status)
+block load_refusal(refused_load_status:u32)
+  preserved_load_status:u64 = int.cast(refused_load_status) {"mode":"wrap"}
+  ret(preserved_load_status)
+block layout(layout_image:readbuf,layout_runtime:mutbuf,layout_startup:mutbuf)
+  admitted_metadata_at:usize = const() {"value":0}
+  admitted_metadata_bytes:usize = const() {"value":32}
+  stack_request_at:usize = const() {"value":32}
+  stack_request_bytes:usize = const() {"value":40}
+  admitted_metadata:readbuf = borrow.read_range(layout_startup,admitted_metadata_at,admitted_metadata_bytes)
+  stack_request:mutbuf = borrow.mut_range(layout_startup,stack_request_at,stack_request_bytes)
+  layout_status:u32 = call(layout_image,admitted_metadata,stack_request) {"function":"native_disk_init_elf_layout"}
+  _ = loan.end(stack_request)
+  _ = loan.end(admitted_metadata)
+  layout_success:u32 = const() {"value":0}
+  layout_succeeded:bool = compare.eq(layout_status,layout_success)
+  branch layout_succeeded publish(layout_runtime,layout_startup) layout_refusal()
+block publish(publish_runtime:mutbuf,publish_startup:mutbuf)
+  entry_at:usize = const() {"value":0}
+  entry_value:u64 = call(publish_startup,entry_at) {"function":"prepare_read_word"}
+  runtime_entry_at:usize = const() {"value":168}
+  entry_stored:u32 = call(publish_runtime,runtime_entry_at,entry_value) {"function":"prepare_write_word"}
+  done:u64 = const() {"value":0}
+  ret(done)
+block layout_refusal()
+  enoexec:u64 = const() {"value":18446744073709551608}
+  ret(enoexec)
+block bad_shape()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn prepare_read_word(bytes:mutbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,offset:usize)
+  index_zero:usize = const() {"value":0}
+  value_zero:u64 = const() {"value":0}
+  jump loop(bytes,offset,index_zero,value_zero)
+block loop(read_bytes:mutbuf,read_offset:usize,read_index:usize,read_value:u64)
+  width:usize = const() {"value":8}
+  has_byte:bool = compare.lt(read_index,width)
+  branch has_byte byte(read_bytes,read_offset,read_index,read_value) done(read_value)
+block byte(octets:mutbuf,start_offset:usize,index:usize,value:u64)
+  byte_offset:usize = int.add.wrap(start_offset,index)
+  octet:u8 = buffer.load(octets,byte_offset)
+  octet_word:u64 = int.cast(octet) {"mode":"wrap"}
+  byte_bits:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(index,byte_bits)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(octet_word,shift)
+  accumulated:u64 = bit.or(value,shifted)
+  step:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(index,step)
+  jump loop(octets,start_offset,next_index,accumulated)
+block done(completed:u64)
+  ret(completed)
+end
+fn prepare_write_word(bytes:mutbuf,offset:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,offset:usize,value:u64)
+  index_zero:usize = const() {"value":0}
+  jump loop(bytes,offset,value,index_zero)
+block loop(write_bytes:mutbuf,write_offset:usize,write_value:u64,write_index:usize)
+  width:usize = const() {"value":8}
+  has_byte:bool = compare.lt(write_index,width)
+  branch has_byte byte(write_bytes,write_offset,write_value,write_index) done()
+block byte(octets:mutbuf,start_offset:usize,word:u64,index:usize)
+  byte_offset:usize = int.add.wrap(start_offset,index)
+  byte_bits:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(index,byte_bits)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(word,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(octets,byte_offset,octet)
+  step:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(index,step)
+  jump loop(octets,start_offset,word,next_index)
+block done()
+  result:u32 = const() {"value":0}
+  ret(result)
+end

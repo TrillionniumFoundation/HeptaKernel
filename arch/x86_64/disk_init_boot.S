@@ -265,34 +265,21 @@ exec_fetch_call_return:
     testl %eax,%eax
     jne exec_fetch_refusal
 exec_fetch_guard_return:
-    PHASE 7
-    incq runtime_state+9*8(%rip)
+    /* HIA owns load/layout order, failure mapping and entry publication over
+     * the original adjacent metadata, stack request and scratch storage. */
+exec_prepare_arguments_site:
     leaq elf_file(%rip),%rdi
     movq runtime_state+20*8(%rip),%rsi
-    leaq load_reply(%rip),%rdx
-    movl $32,%ecx
-    leaq load_scratch(%rip),%r8
-    movl $64,%r9d
-load_call_site:
-    call native_disk_exec_load
-load_call_return:
-    testl %eax,%eax
+    leaq runtime_state(%rip),%rdx
+    movl $512,%ecx
+    leaq startup(%rip),%r8
+    movl $152,%r9d
+exec_prepare_call_site:
+    call native_disk_init_exec_prepare
+exec_prepare_call_return:
+    testq %rax,%rax
     jne fatal_status
-    /* Native HIA checks the fixed mapping policy over the same admitted
-     * immutable image and publishes the complete initial-stack request. */
-    leaq elf_file(%rip),%rdi
-    movq runtime_state+20*8(%rip),%rsi
-    leaq load_reply(%rip),%rdx
-    movl $32,%ecx
-    leaq stack_request(%rip),%r8
-    movl $40,%r9d
-layout_call_site:
-    call native_disk_init_elf_layout
-layout_call_return:
-    testl %eax,%eax
-    jne layout_refusal
-    movq load_reply(%rip),%rax
-    movq %rax,runtime_state+21*8(%rip)
+exec_prepare_guard_return:
     PHASE 8
     /* HIA owns selectors, all five plans, staging and all five page fills. */
     incq elf_pages_state(%rip)
@@ -436,9 +423,6 @@ enter_call_return:
     jmp fatal_status
 exec_fetch_refusal:
     movq exec_fetch_context+304(%rip),%rax
-    jmp fatal_status
-layout_refusal:
-    movq $-8,%rax
     jmp fatal_status
 boot_flow_end:
 
@@ -775,6 +759,13 @@ stack_request: .skip 40
 stack_receipt: .skip 16
 startup_end:
 load_scratch: .skip 64
+exec_prepare_startup_end:
+.if load_scratch-startup != 88
+.error "ELF preparation must preserve the original 88-byte startup prefix"
+.endif
+.if exec_prepare_startup_end-startup != 152
+.error "ELF preparation aggregate must remain 152 bytes"
+.endif
 .balign 16
 elf_page_work:
 elf_page_selectors: .skip 80
