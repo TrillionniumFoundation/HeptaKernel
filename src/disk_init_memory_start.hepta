@@ -1,0 +1,113 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_memory_start)
+import native_disk_init_pmm(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_user_memory_claim(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_memory_start(boot:readbuf,memory:mutbuf,counters:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,memory:mutbuf,counters:mutbuf)
+  boot_len:usize = buffer.len(boot)
+  boot_expected:usize = const() {"value":16384}
+  boot_ok:bool = compare.eq(boot_len,boot_expected)
+  memory_len:usize = buffer.len(memory)
+  memory_expected:usize = const() {"value":61504}
+  memory_ok:bool = compare.eq(memory_len,memory_expected)
+  counters_len:usize = buffer.len(counters)
+  counters_expected:usize = const() {"value":32}
+  counters_ok:bool = compare.eq(counters_len,counters_expected)
+  data_ok:bool = bool.and(boot_ok,memory_ok)
+  shape_ok:bool = bool.and(data_ok,counters_ok)
+  branch shape_ok pmm(boot,memory,counters) invalid()
+block pmm(pmm_boot:readbuf,pmm_memory:mutbuf,pmm_counters:mutbuf)
+  pmm_count_at:usize = const() {"value":0}
+  pmm_count:u64 = call(pmm_counters,pmm_count_at) {"function":"memory_start_read_word"}
+  pmm_one:u64 = const() {"value":1}
+  pmm_next:u64 = int.add.wrap(pmm_count,pmm_one)
+  pmm_count_written:u32 = call(pmm_counters,pmm_count_at,pmm_next) {"function":"memory_start_write_word"}
+  pmm_work_at:usize = const() {"value":36864}
+  pmm_work_len:usize = const() {"value":12288}
+  pmm_metadata_at:usize = const() {"value":0}
+  pmm_metadata_len:usize = const() {"value":4096}
+  pmm_work:mutbuf = borrow.mut_range(pmm_memory,pmm_work_at,pmm_work_len)
+  pmm_metadata:mutbuf = borrow.mut_range(pmm_memory,pmm_metadata_at,pmm_metadata_len)
+  pmm_status:u64 = call(pmm_boot,pmm_work,pmm_metadata) {"function":"native_disk_init_pmm"}
+  _ = loan.end(pmm_metadata)
+  _ = loan.end(pmm_work)
+  pmm_status_at:usize = const() {"value":8}
+  pmm_status_written:u32 = call(pmm_counters,pmm_status_at,pmm_status) {"function":"memory_start_write_word"}
+  pmm_zero:u64 = const() {"value":0}
+  pmm_success:bool = compare.eq(pmm_status,pmm_zero)
+  branch pmm_success claim(pmm_memory,pmm_counters) failed(pmm_status)
+block claim(claim_memory:mutbuf,claim_counters:mutbuf)
+  claim_count_at:usize = const() {"value":16}
+  claim_count:u64 = call(claim_counters,claim_count_at) {"function":"memory_start_read_word"}
+  claim_one:u64 = const() {"value":1}
+  claim_next:u64 = int.add.wrap(claim_count,claim_one)
+  claim_count_written:u32 = call(claim_counters,claim_count_at,claim_next) {"function":"memory_start_write_word"}
+  claim_pool_at:usize = const() {"value":36864}
+  claim_pool_len:usize = const() {"value":12288}
+  claim_metadata_at:usize = const() {"value":0}
+  claim_metadata_len:usize = const() {"value":4096}
+  claim_work_at:usize = const() {"value":49216}
+  claim_work_len:usize = const() {"value":12288}
+  claim_pool:readbuf = borrow.read_range(claim_memory,claim_pool_at,claim_pool_len)
+  claim_metadata:mutbuf = borrow.mut_range(claim_memory,claim_metadata_at,claim_metadata_len)
+  claim_work:mutbuf = borrow.mut_range(claim_memory,claim_work_at,claim_work_len)
+  claim_status:u64 = call(claim_pool,claim_metadata,claim_work) {"function":"native_disk_init_user_memory_claim"}
+  _ = loan.end(claim_work)
+  _ = loan.end(claim_metadata)
+  _ = loan.end(claim_pool)
+  claim_status_at:usize = const() {"value":24}
+  claim_status_written:u32 = call(claim_counters,claim_status_at,claim_status) {"function":"memory_start_write_word"}
+  ret(claim_status)
+block failed(failed_status:u64)
+  ret(failed_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn memory_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  memory_start_v147:usize = const() {"value":0}
+  memory_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,memory_start_v147,memory_start_v148)
+block loop(memory_start_loop_work:mutbuf,memory_start_loop_at:usize,memory_start_loop_index:usize,memory_start_loop_word:u64)
+  memory_start_v149:usize = const() {"value":8}
+  memory_start_v150:bool = compare.lt(memory_start_loop_index,memory_start_v149)
+  branch memory_start_v150 byte(memory_start_loop_work,memory_start_loop_at,memory_start_loop_index,memory_start_loop_word) done(memory_start_loop_word)
+block byte(memory_start_byte_work:mutbuf,memory_start_byte_at:usize,memory_start_byte_index:usize,memory_start_byte_word:u64)
+  memory_start_v151:usize = int.add.wrap(memory_start_byte_at,memory_start_byte_index)
+  memory_start_v152:usize = const() {"value":8}
+  memory_start_v153:usize = int.mul.wrap(memory_start_byte_index,memory_start_v152)
+  memory_start_v154:u64 = int.cast(memory_start_v153) {"mode":"wrap"}
+  memory_start_v155:u8 = buffer.load(memory_start_byte_work,memory_start_v151)
+  memory_start_v156:u64 = int.cast(memory_start_v155) {"mode":"wrap"}
+  memory_start_v157:u64 = int.shl.checked(memory_start_v156,memory_start_v154)
+  memory_start_v158:u64 = bit.or(memory_start_byte_word,memory_start_v157)
+  memory_start_v159:usize = const() {"value":1}
+  memory_start_v160:usize = int.add.wrap(memory_start_byte_index,memory_start_v159)
+  jump loop(memory_start_byte_work,memory_start_byte_at,memory_start_v160,memory_start_v158)
+block done(memory_start_done_word:u64)
+  ret(memory_start_done_word)
+end
+fn memory_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  memory_start_v161:usize = const() {"value":0}
+  jump loop(work,at,memory_start_v161,value)
+block loop(memory_start_loop_work:mutbuf,memory_start_loop_at:usize,memory_start_loop_index:usize,memory_start_loop_word:u64)
+  memory_start_v162:usize = const() {"value":8}
+  memory_start_v163:bool = compare.lt(memory_start_loop_index,memory_start_v162)
+  branch memory_start_v163 byte(memory_start_loop_work,memory_start_loop_at,memory_start_loop_index,memory_start_loop_word) done(memory_start_loop_word)
+block byte(memory_start_byte_work:mutbuf,memory_start_byte_at:usize,memory_start_byte_index:usize,memory_start_byte_word:u64)
+  memory_start_v164:usize = int.add.wrap(memory_start_byte_at,memory_start_byte_index)
+  memory_start_v165:usize = const() {"value":8}
+  memory_start_v166:usize = int.mul.wrap(memory_start_byte_index,memory_start_v165)
+  memory_start_v167:u64 = int.cast(memory_start_v166) {"mode":"wrap"}
+  memory_start_v168:u64 = int.shr.checked(memory_start_byte_word,memory_start_v167)
+  memory_start_v169:u8 = int.cast(memory_start_v168) {"mode":"wrap"}
+  _ = buffer.store(memory_start_byte_work,memory_start_v164,memory_start_v169)
+  memory_start_v170:usize = const() {"value":1}
+  memory_start_v171:usize = int.add.wrap(memory_start_byte_index,memory_start_v170)
+  jump loop(memory_start_byte_work,memory_start_byte_at,memory_start_v171,memory_start_byte_word)
+block done(memory_start_done_word:u64)
+  memory_start_v172:u32 = const() {"value":0}
+  ret(memory_start_v172)
+end

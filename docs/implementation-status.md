@@ -6,6 +6,23 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Standalone PMM coordination, integration pending
+
+`native_disk_init_memory_start` coordinates the retained PMM initializer and
+first user-page claim. Fresh qualification passes 225 real-provider and 400
+controlled-provider configurations. All four provider objects are unchanged;
+the new caller contributes 4,070 native text bytes in a five-object graph.
+The source was reconstructed after reset and qualified again; historical
+lost execution outputs contribute no current pass credit.
+
+The [component summary](../validation/native-disk-init-memory-start-20261213/standalone.json)
+separates 48,592,360 exactly compared root bytes from 58,520 permitted private
+scratch bytes in seven late PMM refusals. Preserved gaps and counters were
+independently replayed. The 120,000 guard-byte checks belong to the original
+execution harness; the payload trace does not retain those guard bytes.
+Runtime adoption, a new image stack proof and guest execution remain pending.
+See the [contract](native-disk-init-memory-start.md) for refusal ordering.
+
 ## Standalone memory admission, integration pending
 
 `native_disk_init_memory_admit` now has fresh component qualification after

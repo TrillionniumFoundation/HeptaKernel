@@ -12,6 +12,15 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Standalone PMM and user-memory startup
+
+The [memory-start coordinator](docs/native-disk-init-memory-start.md) has fresh
+qualification across **625 native calls**: 225 real-provider configurations
+and 400 controlled-provider configurations. It preserves all four original
+provider objects, full-width status checks and wrapped diagnostic counters.
+Its new five-object component is awaiting default-runtime integration; the
+current default below remains the 79-object image.
+
 ## Standalone memory-admission coordinator
 
 The [memory-admission component](docs/native-disk-init-memory-admit.md) has fresh
