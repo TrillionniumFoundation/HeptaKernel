@@ -30,6 +30,7 @@ IMPORTS={
  'vfs_open_syscalls':([6,7,7],3,14,1),
  'native_vfs_legacy_open':([7,7,7],3,14,1),
  'vfs_fionread_syscalls':([6,7,7],3,14,1),
+ 'vfs_dupfd_syscalls':([6,7,7],3,14,1),
  'vfs_pio_preflight':([6,7],1,10,2),
  'vfs_pread_stage':([6,7,7],1,14,2),
  'vfs_pio_commit':([7,7,7],1,14,2),
@@ -127,6 +128,18 @@ def source_binding():
         legacy_vm_prefix_bytes=81920,additional_unique_runtime_objects=0)
     assert abi['sequential_syscalls']==[0,1] and abi['syscall_number_mask']==0xffffffff
     assert abi['owned_ioctl_syscalls']==[16]
+    assert abi['owned_ioctl_commands']==[21531,21584,21585]
+    assert abi['descriptor_cloexec']==dict(syscall=16,commands={'FIONCLEX':21584,'FIOCLEX':21585},provider='vfs_dupfd_syscalls',
+        provider_root_bytes=[128,96,8992],provider_parameters=['readbuf','mutbuf','mutbuf'],
+        provider_result='u32',provider_effect_mask=14,structural_success_status=0,structural_failure_errno=-5,
+        reply_result_offset=0,reply_result_bytes=8,reply_result_preserved_full_width=True,
+        low32_fd_and_command=True,argument_pointer_ignored=True,planner_calls=0,transfer_calls=0,
+        private_number_normalized_to=72,private_command_normalized_to=2,private_argument_by_command={'21584':0,'21585':1},
+        normalized_private_offsets=[0,32,40],private_words_restored_before_result=True,
+        original_saved_and_private_request_unchanged=True,selected_descriptor_flag_offset_base=264,descriptor_flag_stride=16,
+        target_cloexec_only=True,alias_descriptor_flags_unchanged=True,ofd_cursor_and_flags_unchanged=True,
+        file_bytes_unchanged=True,pin_tail_not_borrowed_or_validated=True,user_bytes_unchanged=True,
+        reply_bytes=96,stage_tail_unchanged=True,provider_body_unchanged=True,additional_unique_runtime_objects=0)
     assert abi['fionread']==dict(syscall=16,command=21531,provider='vfs_fionread_syscalls',
         provider_root_bytes=[128,4096,8992],provider_parameters=['readbuf','mutbuf','mutbuf'],
         provider_result='u32',provider_effect_mask=14,output_bytes=4,direction=1,
@@ -245,7 +258,7 @@ def compile_source(output,compiler):
     assert runs[0]==runs[1]
     path=output/'usercopy-frame.o';path.write_bytes(runs[0])
     observed=contract.inspect_object(runs[0],imports=IMPORTS,exports=EXPORTS)
-    assert len(observed['records'])==19 and len(observed['relocations'])==34
+    assert len(observed['records'])==20 and len(observed['relocations'])==35
     return dict(path=str(path),object_sha256=sha(runs[0]),source=identity(source_path),
         original_source=identity(SOURCE),source_sha256=sha(source),compiler=identity(compiler),
         empty_PATH_identical_compiles=2,contract=observed,text_bytes=observed['text_bytes'],
@@ -297,7 +310,7 @@ def verify(built):
         if name.endswith('.stdout'):assert Path(receipt['path']).read_bytes()==raw
     observed=contract.inspect_object(raw,imports=IMPORTS,exports=EXPORTS);assert observed==row['contract']
     assert (row['text_bytes'],row['text_sha256'])==(observed['text_bytes'],observed['text_sha256'])
-    assert len(observed['records'])==19 and len(observed['relocations'])==34
+    assert len(observed['records'])==20 and len(observed['relocations'])==35
     assert built['exports']==list(EXPORTS) and built['imports']==list(IMPORTS)
     assert not built['runtime_qualified'] and not built['native_prelink_gate']
     assert built['actual_privileged_calls']==built['guest_executions']==0

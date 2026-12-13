@@ -6,6 +6,32 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Current owned descriptor CLOEXEC ioctl
+
+The [owned caller](ioctl-cloexec.md) now routes `FIOCLEX` and `FIONCLEX` to the
+existing native HIA descriptor owner. It restores the three private request
+words and preserves the complete result. The selected descriptor flag changes;
+alias flags, shared OFD state and file contents retain their independent roles.
+The argument pointer is ignored, as required by these two ioctl commands.
+
+The [fresh checkpoint](../validation/owned-ioctl-cloexec/summary.json) passes
+eight PC/Q35 boots with 344 complete syscall returns, 96 ioctl returns,
+64 CLOEXEC commands and 48 successful flag changes. It observes 128 explicit
+`F_GETFD` results and 144 actual Linux comparisons. Independent saved-record
+replay checks all eight boots and all 396 guest input snapshots; it adds zero
+execution credit and does not claim a complete kernel-state dump after every
+guest call.
+
+The complete 81-object build preserves all 80 predecessor objects and
+2,184,968 bytes against the saved accepted `9483689` originals. Only the
+120,136-byte usercopy caller changes. All 369 native source inputs and
+snapshots match the baseline plus reviewed edits. The synchronous stack bound
+is 20,032 bytes, requiring 64,192 of 65,536 reserved bytes. The ordinary graph
+inventory is `[32,8,4,2,1,21,2,3,5,5]`; two actual stale-inventory controls are
+rejected. Earlier temporary-host raw outputs were lost and are excluded from
+this fresh desktop execution total. General ioctl, O_NONBLOCK runtime adoption,
+exec-after-CLOEXEC, scheduling and SMP remain unqualified.
+
 ## Native exec-start component, integration pending
 
 The [init-file coordinator](disk-init-exec-start-component.md) now passes a fresh
@@ -32,7 +58,7 @@ descriptor/OFD/cursor observations agree; sixteen corruption controls reject
 altered records. This establishes a comparison target for O_NONBLOCK/O_APPEND
 work, with zero HIA calls and no change to whole-system acceptance.
 
-## Current native memory admission
+## Retained native memory-admission checkpoint
 
 The default boot now calls `native_disk_init_memory_admit` to publish phase 1,
 increment the wrapping memory-call counter, copy the 32-byte boot request,
@@ -41,8 +67,8 @@ Assembly retains RSP capture, the three root arguments and the existing
 nonzero-result refusal branch. The startup view excludes the active stack.
 
 The [runtime checkpoint](../validation/native-disk-init-memory-admit-20261213/runtime.json)
-passes 22 fresh PC/Q35 boots and 924 completed syscall returns on one
-81-object image. All 80 predecessor objects and 2,296,960 complete object
+at commit `9483689` passed 22 PC/Q35 boots and 924 completed syscall returns
+on its 81-object image. All 80 predecessor objects and 2,296,960 complete object
 bytes remain identical. All 369 frozen inputs and their snapshots match the
 reviewed source; the added caller matches its qualified standalone object.
 The 10-boot memory campaign produces 616 returns, and the 12-boot baseline

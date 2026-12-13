@@ -93,6 +93,9 @@ uint32_t ram_file_positional(void *a,size_t an,void *b,size_t bn,void *c,size_t 
 uint32_t vfs_fionread_syscalls(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
     return (uint32_t)observer(18,a,an,b,bn,c,cn);
 }
+uint32_t vfs_dupfd_syscalls(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
+    return (uint32_t)observer(19,a,an,b,bn,c,cn);
+}
 '''
 
 def words(*values):

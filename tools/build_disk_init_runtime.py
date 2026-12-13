@@ -229,6 +229,19 @@ def physical_binding(path):
         complete_admission_before_user_write=True,incomplete_plan_skips_terminal=True,
         full_private_number_and_pointer_restored=True,pin_tail_not_borrowed=True,
         canonical_state_unchanged=True,no_read_mode_precondition=True),
+      native_usercopy_cloexec_views=[
+        dict(name='request',address=regions['request']['address'],bytes=128,readonly=True),
+        dict(name='reply',address=regions['stage']['address'],bytes=96,readonly=False),
+        dict(name='state',address=regions['vfs_state']['address'],bytes=8992,readonly=False)],
+      native_usercopy_cloexec=dict(syscall=16,commands=[21584,21585],provider='vfs_dupfd_syscalls',
+        effect_mask=14,private_number=72,private_command=2,
+        private_arguments_by_command={'21584':0,'21585':1},
+        full_private_number_command_argument_restored=True,pin_tail_not_borrowed=True,
+        reply_result_offset=0,reply_result_bytes=8,reply_preserved_full_width=True,
+        structural_success=0,structural_failure_errno=-5,
+        argument_pointer_ignored=True,planner_calls=0,transfer_calls=0,
+        selected_descriptor_flag_only=True,alias_descriptor_flags_unchanged=True,
+        ofd_cursor_and_flags_unchanged=True,file_and_user_bytes_unchanged=True),
       native_usercopy_transport_roots_contained_aligned_disjoint=True,
       native_usercopy_fstat_views=[
         dict(name='saved',address=regions['request']['address'],bytes=128,readonly=True),
@@ -891,7 +904,8 @@ def verify_runtime(report_or_path):
     assert report['resource_layout']==resource_layout.binding()
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
     assert report['native_linked_object_count']==report['native']['linked_object_count']==81
-    assert report['closed_ordinary_graphs']==[32,8,4,2,1,20,2,3,5]
+    assert report['closed_ordinary_graphs']==report['native']['ordinary_graph_sizes'], \
+        'ordinary closed-graph inventory differs from verified native closures'
     assert report['init_acquisition_owned_by_hia'] is True and report['assembly_parser_adapter_calls']==0
     assert report['elf_preparation_owned_by_hia'] is True and report['assembly_load_layout_calls']==0
     assert report['pmm_first_claim_coordination_owned_by_hia'] is True and report['assembly_pmm_claim_calls']==0
@@ -910,7 +924,9 @@ def verify_runtime(report_or_path):
     assert report['owned_usercopy_legacy_vm_prefix_bytes']==contract['vectored']['legacy_vm_prefix_bytes']==81920
     assert report['owned_usercopy_vectored_transport_qualified'] is False
     assert report['owned_ioctl_syscalls']==contract['owned_ioctl_syscalls']==[16]
+    assert report['owned_ioctl_commands']==contract['owned_ioctl_commands']==[21531,21584,21585]
     assert report['owned_fionread_contract']==contract['fionread']
+    assert report['owned_ioctl_cloexec_contract']==contract['descriptor_cloexec']
     assert report['owned_usercopy_metadata_syscalls']==contract['owned_metadata_syscalls']
     pathname=contract['pathname_metadata']
     assert report['owned_usercopy_path_metadata_syscalls']==pathname['syscalls']==[4,6,262]
@@ -994,7 +1010,7 @@ def build(output,args):
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
-      closed_ordinary_graphs=[32,8,4,2,1,20,2,3,5],unified_mixed_profile_gate_claimed=False,
+      unified_mixed_profile_gate_claimed=False,
       init_acquisition_owned_by_hia=True,assembly_parser_adapter_calls=0,
       elf_preparation_owned_by_hia=True,assembly_load_layout_calls=0,
       fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
@@ -1026,7 +1042,9 @@ def build(output,args):
       owned_usercopy_vectored_regions=native.frame_owner.author.iovec.REGIONS,
       owned_usercopy_outer_context_bytes=122880,owned_usercopy_legacy_vm_prefix_bytes=81920,
       owned_usercopy_vectored_transport_qualified=False,
-      owned_ioctl_syscalls=[16],owned_fionread_contract=native.frame_owner.source_binding()['contract']['fionread'],
+      owned_ioctl_syscalls=[16],owned_ioctl_commands=[21531,21584,21585],
+      owned_fionread_contract=native.frame_owner.source_binding()['contract']['fionread'],
+      owned_ioctl_cloexec_contract=native.frame_owner.source_binding()['contract']['descriptor_cloexec'],
       owned_usercopy_sequential_syscalls=[0,1],owned_usercopy_metadata_syscalls=[4,5,6,262],
       owned_usercopy_path_metadata_syscalls=[4,6,262],owned_usercopy_path_metadata_legacy_snapshot_bytes=4096,
       owned_usercopy_path_metadata_packet_restored=True,owned_usercopy_pathname_transport_qualified=False,
@@ -1087,7 +1105,8 @@ def build(output,args):
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
         assert len(built['object_paths'])==81 and len(calls)==23
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
-        report.update(native=built,executable=linked,physical_binding=physical,native_call_binding=calls,
+        report.update(native=built,closed_ordinary_graphs=list(built['ordinary_graph_sizes']),
+                      executable=linked,physical_binding=physical,native_call_binding=calls,
                       native_exec_fetch_binding=exec_fetch_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_exec_prepare_binding=exec_prepare_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       resource_layout=resource_layout.binding(),

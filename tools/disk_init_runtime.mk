@@ -53,6 +53,10 @@ DISK_INIT_OWNED_PIOV2_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-piov2-runtime
 DISK_INIT_OWNED_PIOV2_CALLER_TEST_OUTPUT ?= build/disk-init-owned-piov2-caller-host
 DISK_INIT_OWNED_FIONREAD_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-fionread-runtime-guest
 DISK_INIT_OWNED_FIONREAD_CALLER_TEST_OUTPUT ?= build/disk-init-owned-fionread-caller-host
+DISK_INIT_IOCTL_CLOEXEC_RUNTIME_TEST_OUTPUT ?= build/disk-init-ioctl-cloexec-runtime-guest
+DISK_INIT_IOCTL_CLOEXEC_CALLER_TEST_OUTPUT ?= build/disk-init-ioctl-cloexec-caller-host
+DISK_INIT_IOCTL_CLOEXEC_PREPARE_OUTPUT ?= build/disk-init-ioctl-cloexec-programs
+DISK_INIT_CLOEXEC_REFERENCE_REPORT ?= build/linux-owned-cloexec-reference/report.json
 VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
 VFS_NEWFSTATAT_TEST_OUTPUT ?= build/vfs-newfstatat-host
 DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-path-stat-runtime-guest
@@ -149,6 +153,26 @@ test-disk-init-owned-pio-runtime: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_OWNED_PIO_RUNTIME_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-ioctl-cloexec-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-prepare
+test-disk-init-ioctl-cloexec-prepare:
+	$(PYTHON) -B tests/test_disk_init_ioctl_cloexec_runtime.py --prepare-only \
+	  --output "$(DISK_INIT_IOCTL_CLOEXEC_PREPARE_OUTPUT)"
+
+test-disk-init-ioctl-cloexec-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_ioctl_cloexec_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --linux-reference-report "$(DISK_INIT_CLOEXEC_REFERENCE_REPORT)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_IOCTL_CLOEXEC_RUNTIME_TEST_OUTPUT)"
+
+test-disk-init-ioctl-cloexec-caller: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_ioctl_cloexec_frame.py \
+	  --native-report $(call disk_init_component_report,usercopy_frame_report) \
+	  --owner-report $(call disk_init_component_report,usercopy_providers.cloexec_report) \
+	  --fionread-report $(call disk_init_component_report,usercopy_providers.fionread_report) \
+	  --linux-reference-report "$(DISK_INIT_CLOEXEC_REFERENCE_REPORT)" \
+	  --output "$(DISK_INIT_IOCTL_CLOEXEC_CALLER_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-owned-fionread-runtime test-disk-init-owned-fionread-caller
 test-disk-init-owned-fionread-runtime: disk-init-runtime

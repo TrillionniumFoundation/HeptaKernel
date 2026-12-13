@@ -17,6 +17,26 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
+## Current native runtime: descriptor CLOEXEC ioctl
+
+The [owned ioctl caller](docs/ioctl-cloexec.md) now handles `FIOCLEX` and
+`FIONCLEX` through the existing native HIA descriptor owner. The fresh
+[runtime checkpoint](validation/owned-ioctl-cloexec/summary.json) passes
+**8 PC/Q35 boots and 344 completed syscall returns**, including 96 ioctl
+returns, 64 CLOEXEC commands and 128 explicit descriptor-flag queries.
+An independent reader replays every return and 144 actual Linux comparisons.
+
+Only the caller object changes in the 81-object image. All 80 other complete
+objects and 2,184,968 bytes match the saved predecessor originals; all 369
+runtime source inputs and their snapshots are rehashed. The exact-image stack
+requirement remains 64,192 of 65,536 reserved bytes. The closed-graph inventory
+is derived from the verified native graph and rejects both stale variants.
+
+Earlier temporary-host runs are historical observations whose unsaved raw
+outputs were lost; they are excluded from the accepted fresh desktop count.
+Prior standalone qualification is retained separately. General ioctl coverage,
+O_NONBLOCK runtime adoption and exec-after-CLOEXEC qualification remain open.
+
 ## Standalone native init-file startup coordinator
 
 The [new native component](docs/disk-init-exec-start-component.md) coordinates
@@ -32,21 +52,21 @@ a projected 20,320-byte bound and a 65,056-byte requirement under the existing
 runtime stack proof and actual guest qualification remain pending. The default
 runtime is unchanged by this standalone publication.
 
-## Current default boot: native memory admission and startup
+## Retained native memory-admission and startup checkpoint
 
 The [memory-admission coordinator](docs/native-disk-init-memory-admit-runtime.md)
 now owns phase publication, the wrapping call counter, the boot-request copy
 and complete 64-bit status forwarding in the default boot. Its
 [runtime checkpoint](validation/native-disk-init-memory-admit-20261213/runtime.json)
-passes **22 fresh PC/Q35 boots and 924 completed syscall returns** on one
-81-object image. All 80 complete predecessor objects and 2,296,960 object
+at commit `9483689` passed **22 PC/Q35 boots and 924 completed syscall returns**
+on its 81-object image. All 80 complete predecessor objects and 2,296,960 object
 bytes remain identical; the new caller matches the previously qualified
 standalone component. All 369 frozen functional inputs match the published
 source. The exact-image stack proof still requires 64,192 of the reserved
 65,536 bytes, and 32 new binding controls, seven predecessor-receipt controls
 and 48 unchanged stack controls reject their altered inputs.
 
-The new campaign includes 10 memory boots with 616 returns and 12 baseline
+That checkpoint includes 10 memory boots with 616 returns and 12 baseline
 boots with 308 returns. Failed setup and rebuild attempts contribute zero
 guest credit. General memory management, reclamation, scheduling and SMP
 remain open.

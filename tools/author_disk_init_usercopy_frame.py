@@ -46,6 +46,7 @@ IMPORTS={
  'vfs_open_syscalls':('readbuf,mutbuf,mutbuf','u32','read,write,trap'),
  'native_vfs_legacy_open':('mutbuf,mutbuf,mutbuf','u32','read,write,trap'),
  'vfs_fionread_syscalls':('readbuf,mutbuf,mutbuf','u32','read,write,trap'),
+ 'vfs_dupfd_syscalls':('readbuf,mutbuf,mutbuf','u32','read,write,trap'),
  'vfs_pio_preflight':('readbuf,mutbuf','u64','read,trap'),
  'vfs_pread_stage':('readbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'vfs_pio_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
@@ -65,6 +66,7 @@ PROVIDERS={
  'vfs_open_syscalls':'src/x86_vfs_open_syscalls.hepta',
  'native_vfs_legacy_open':'src/x86_vfs_legacy_open.hepta',
  'vfs_fionread_syscalls':'src/x86_vfs_fionread_syscalls.hepta',
+ 'vfs_dupfd_syscalls':'src/x86_vfs_dupfd_syscalls.hepta',
  'vfs_pio_preflight':'src/x86_vfs_pio_preflight.hepta',
  'vfs_pread_stage':'src/x86_vfs_pread_stage.hepta',
  'vfs_pio_commit':'src/x86_vfs_pio_commit.hepta',
@@ -373,9 +375,29 @@ def wrapper_body():
  zero=t.c(0,'u64');t.write('io_context',ADAPTER_AT,zero);t.write('io_context',ADAPTER_AT+8,zero)
  status=t.call('u32','uc_frame_adapter_apply','io_raw','io_context')
  valid=t.op('bool','compare.eq',status,t.c(0,'u32'))
- t.line('  branch '+valid+' ioctl_stage(io_raw,io_user,io_context) returned('+status+')')
- t.line('block ioctl_stage(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf)')
+ t.line('  branch '+valid+' ioctl_command(io_raw,io_user,io_context) returned('+status+')')
+ t.line('block ioctl_command(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf)')
  t.call('u32','uc_frame_snapshot','io_context')
+ command=t.op('u64','bit.and',t.read('io_context',REQUEST_AT+32),t.c(0xffffffff,'u64'))
+ setting=t.op('bool','compare.eq',command,t.c(21585,'u64'))
+ clearing=t.op('bool','compare.eq',command,t.c(21584,'u64'))
+ cloexec=t.op('bool','bool.or',setting,clearing)
+ t.line('  branch '+cloexec+' ioctl_cloexec(io_raw,io_context,'+setting+') ioctl_stage(io_raw,io_user,io_context)')
+ t.line('block ioctl_cloexec(io_raw:mutbuf,io_context:mutbuf,setting:bool)')
+ number=t.read('io_context',REQUEST_AT);command=t.read('io_context',REQUEST_AT+32);argument=t.read('io_context',REQUEST_AT+40)
+ t.write('io_context',REQUEST_AT,t.c(72,'u64'));t.write('io_context',REQUEST_AT+32,t.c(2,'u64'))
+ t.write('io_context',REQUEST_AT+40,t.op('u64','select','setting',t.c(1,'u64'),t.c(0,'u64')))
+ request=t.borrow('readbuf','io_context',REQUEST_AT,128)
+ reply=t.borrow('mutbuf','io_context',STAGE_AT,96)
+ state=t.borrow('mutbuf','io_context',STATE_AT,8992)
+ status=t.call('u32','vfs_dupfd_syscalls',request,reply,state);t.end(request,reply,state)
+ t.write('io_context',REQUEST_AT,number);t.write('io_context',REQUEST_AT+32,command);t.write('io_context',REQUEST_AT+40,argument)
+ valid=t.op('bool','compare.eq',status,t.c(0,'u32'))
+ t.line('  branch '+valid+' ioctl_cloexec_reply(io_raw,io_context) result(io_raw,io_context,'+t.c((-5)&U64,'u64')+')')
+ t.line('block ioctl_cloexec_reply(io_raw:mutbuf,io_context:mutbuf)')
+ result=t.read('io_context',STAGE_AT)
+ t.line('  jump result(io_raw,io_context,'+result+')')
+ t.line('block ioctl_stage(io_raw:mutbuf,io_user:mutbuf,io_context:mutbuf)')
  number=t.read('io_context',REQUEST_AT);address=t.read('io_context',REQUEST_AT+40)
  t.write('io_context',REQUEST_AT,t.c(16,'u64'))
  t.write('io_context',REQUEST_AT+40,t.c(LEGACY_START,'u64'))
@@ -515,6 +537,18 @@ def compose():
   wrapper_sha256=sha(wrapper),providers={name:dict(source=path,source_sha256=sha((ROOT/path).read_bytes())) for name,path in PROVIDERS.items()},
   sequential_syscalls=[0,1],positional_syscalls=[17,18],vectored_syscalls=[19,20,295,296,327,328],
   owned_ioctl_syscalls=[16],
+  owned_ioctl_commands=[21531,21584,21585],
+  descriptor_cloexec=dict(syscall=16,commands={'FIONCLEX':21584,'FIOCLEX':21585},provider='vfs_dupfd_syscalls',
+   provider_root_bytes=[128,96,8992],provider_parameters=['readbuf','mutbuf','mutbuf'],
+   provider_result='u32',provider_effect_mask=14,structural_success_status=0,structural_failure_errno=-5,
+   reply_result_offset=0,reply_result_bytes=8,reply_result_preserved_full_width=True,
+   low32_fd_and_command=True,argument_pointer_ignored=True,planner_calls=0,transfer_calls=0,
+   private_number_normalized_to=72,private_command_normalized_to=2,private_argument_by_command={'21584':0,'21585':1},
+   normalized_private_offsets=[0,32,40],private_words_restored_before_result=True,
+   original_saved_and_private_request_unchanged=True,selected_descriptor_flag_offset_base=264,descriptor_flag_stride=16,
+   target_cloexec_only=True,alias_descriptor_flags_unchanged=True,ofd_cursor_and_flags_unchanged=True,
+   file_bytes_unchanged=True,pin_tail_not_borrowed_or_validated=True,user_bytes_unchanged=True,
+   reply_bytes=96,stage_tail_unchanged=True,provider_body_unchanged=True,additional_unique_runtime_objects=0),
   fionread=dict(syscall=16,command=21531,provider='vfs_fionread_syscalls',
    provider_root_bytes=[128,4096,8992],provider_parameters=['readbuf','mutbuf','mutbuf'],
    provider_result='u32',provider_effect_mask=14,output_bytes=4,direction=1,
