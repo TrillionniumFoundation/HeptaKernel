@@ -8,7 +8,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
-import disk_init_memory_admit_runtime_build_support as native
+import disk_init_exec_start_runtime_build_support as native
 import check_disk_init_boot_stack as boot_stack
 import disk_init_resource_layout as resource_layout
 from test_x86_virtio_blk_legacy import artifact_manifest,command,executable
@@ -17,12 +17,12 @@ LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir','user-views-compiler-dir')
-CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','memory_start','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','exec_fetch','exec_prepare','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
+CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','memory_start','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','exec_start','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
 CALLS['memory']=native.EXPORTS['memory_admit']
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x5df000,0x5ea000),('device-context',0x5ef000,0x5f1000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
-def runtime_source_paths():return set(boot_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
+def runtime_source_paths():return set(boot_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
 def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('exec_fetch_context',512,'mutable'),
  ('startup',152,'mutable'),('system_context',122880,'system-context'),('pml4',24576,'page-tables'),
@@ -54,6 +54,39 @@ ANON_REGIONS=(('anon_state',256,128),('anon_request',384,64),
  ('anon_stage_metadata',12288,4096),('anon_stage_book',16384,544),
  ('anon_before_metadata',20480,4096),('anon_shadow_request',24576,5216),
  ('anon_pt_a',32768,4096),('anon_pt_b',36864,4096))
+
+def exec_start_physical_views(symbols,loads,resident_roots):
+    """Prove the late aggregate over existing storage without adding a root."""
+    late=symbols['startup'];late_end=symbols['exec_start_late_end']
+    assert late==0x4c11d0 and symbols['elf_file']==late+1256
+    assert symbols['exec_prepare_startup_end']==late+152
+    assert late_end==symbols['elf_file']+65536==late+66792
+    assert symbols['exec_fetch_context']==symbols['runtime_state']
+    assert symbols['exec_fetch_context_end']==symbols['runtime_state']+512
+    views=[dict(name='disk',address=0x800000,bytes=4194304,readonly=True),
+        dict(name='runtime',address=symbols['runtime_state'],bytes=512,readonly=False),
+        dict(name='late',address=late,bytes=66792,readonly=False)]
+    intervals=sorted((v['address'],v['address']+v['bytes']) for v in views)
+    assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
+    for name,size in (('boot',65536),('fault',16384),('syscall',262144),('irq',262144)):
+        first,last=symbols[name+'_stack'],symbols[name+'_top'];assert last-first==size
+        assert all(end<=first or last<=start for start,end in intervals)
+    for view in views[1:]:
+        first,last=view['address'],view['address']+view['bytes']
+        owners=[s for s in loads if s['physical']<=first<last<=s['physical']+s['memory_bytes']]
+        assert len(owners)==1 and owners[0]['flags']==6
+    contained=[]
+    for root in resident_roots:
+        if root['start']<late_end and late<root['end']:
+            assert late<=root['start']<root['end']<=late_end and root['kind']!='stack'
+            contained.append(dict(name=root['name'],offset=root['start']-late,bytes=root['bytes']))
+    assert {'startup','elf_page_work','elf_envelope'}<=set(row['name'] for row in contained)
+    assert not any(root['name']=='exec_start_late' for root in resident_roots)
+    return dict(views=views,late_regions=dict(startup=[0,152],preserved_gap=[152,1104],image=[1256,65536]),
+        contained_resident_roots=contained,three_views_pairwise_disjoint=True,
+        all_four_active_stacks_excluded=True,existing_resident_inventory_unchanged=True,
+        late_pt_load_flags=6,runtime_pt_load_flags=6,request_relocation=False,
+        readonly_disk_borrow_is_not_hardware_write_protection=True)
 
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
@@ -107,6 +140,9 @@ def physical_binding(path):
     assert symbols['startup_end']==symbols['startup']+88
     assert symbols['load_scratch']==symbols['startup_end']
     assert symbols['exec_prepare_startup_end']==symbols['startup']+152
+    assert not {name+suffix for name in ('exec_fetch','exec_prepare') for suffix in
+        ('_arguments_site','_call_site','_call_return','_guard_return')} & set(symbols)
+    assert 'exec_fetch_refusal' not in symbols
     assert not {'load_call_site','load_call_return','layout_call_site','layout_call_return','layout_refusal'} & set(symbols)
     assert all(name not in symbols for name in ('user_stack','user_page','user_data'))
     assert symbols['user_memory_work']==symbols['paging_request']+64
@@ -180,7 +216,9 @@ def physical_binding(path):
     assert all(regions[name]['address']%8==0 for name in native.frame_owner.author.iovec.REGIONS)
     assert all(start<=row['address']<row['address']+row['bytes']<=end for row in usercopy_regions)
     assert '.user' not in image['sections']
+    exec_start_views=exec_start_physical_views(symbols,loads,roots)
     return dict(symbols=symbols,ownership_reservations=ranges,resident_roots=roots,
+      native_exec_start_views=exec_start_views['views'],native_exec_start_containment=exec_start_views,
       allocated_load_segments=[{k:v for k,v in s.items() if k!='data'} for s in loads],
       all_resource_intervals_disjoint=True,all_resident_roots_disjoint=True,
       composite_system_context=dict(address=symbols['system_context'],bytes=122880,
@@ -318,67 +356,43 @@ def call_binding(linked,boot,symbols):
         rows[name]=dict(call_site=site,return_site=end,target=symbols[target],target_symbol=target,bytes_hex=actual[0].hex(),sha256=sha(actual[0]))
     return rows
 
-def exec_fetch_binding(linked,boot,symbols):
-    """Bind views and the refusal diagnostic; file acquisition policy is HIA."""
-    site=symbols['exec_fetch_arguments_site']
+def exec_start_binding(linked,boot,symbols):
+    """Bind the ordinary owner, its three views, and the common fatal sink."""
+    site=symbols['exec_start_arguments_site']
     arguments=bytearray(b'\xbf'+struct.pack('<I',0x800000)+b'\xbe'+struct.pack('<I',4194304))
     for prefix,target,immediate in ((b'\x48\x8d\x15','exec_fetch_context',b'\xb9'+struct.pack('<I',512)),
-            (b'\x4c\x8d\x05','elf_file',b'\x41\xb9'+struct.pack('<I',65536))):
+            (b'\x4c\x8d\x05','startup',b'\x41\xb9'+struct.pack('<I',66792))):
         arguments.extend(prefix+struct.pack('<i',symbols[target]-(site+len(arguments)+7)))
         arguments.extend(immediate)
-    assert site+len(arguments)==symbols['exec_fetch_call_site']
-    returned=symbols['exec_fetch_call_return']
-    guard=b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['exec_fetch_refusal']-(returned+8))
-    assert returned+len(guard)==symbols['exec_fetch_guard_return']
-    refusal_site=symbols['exec_fetch_refusal']
-    refusal=(b'\x48\x8b\x05'+struct.pack('<i',symbols['exec_fetch_context']+304-(refusal_site+7))+
+    call_site=symbols['exec_start_call_site'];returned=symbols['exec_start_call_return']
+    assert site+len(arguments)==call_site and returned==call_site+5
+    call=b'\xe8'+struct.pack('<i',symbols[native.EXPORTS['exec_start']]-returned)
+    guard=b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['exec_start_refusal']-(returned+8))
+    assert returned+len(guard)==symbols['exec_start_guard_return']
+    phase_site=returned+len(guard)
+    phase8=b'\x48\xc7\x05'+struct.pack('<i',symbols['runtime_state']+16-(phase_site+11))+struct.pack('<I',8)
+    refusal_site=symbols['exec_start_refusal']
+    refusal=(b'\x48\x8b\x05'+struct.pack('<i',symbols['runtime_state']+24-(refusal_site+7))+
         b'\xe9'+struct.pack('<i',symbols['fatal_status']-(refusal_site+12)))
     assert symbols['boot_flow_end']==refusal_site+len(refusal)
     initial=b'HDKINIT1'+struct.pack('<Q',1)+bytes(496)
     for path in (linked,boot):
         parsed=elf(Path(path).read_bytes())
-        for address,wanted in ((site,arguments),(returned,guard),(refusal_site,refusal),
-                              (symbols['exec_fetch_context'],initial)):
+        for address,wanted in ((site,arguments),(call_site,call),(returned,guard),
+                (phase_site,phase8),(refusal_site,refusal),(symbols['exec_fetch_context'],initial)):
             assert native.disk.block.section_bytes_at(parsed,address,len(wanted))==wanted
-    return dict(native_export=native.EXPORTS['exec_fetch'],root_bytes=[4194304,512,65536],
-        argument_bytes_hex=arguments.hex(),status_guard_bytes_hex=guard.hex(),
-        refusal_bytes_hex=refusal.hex(),initial_context_sha256=sha(initial),
-        status_bits=32,diagnostic_bits=64,diagnostic_offset=304,
-        runtime_observation_offsets=dict(phase=16,parser_calls=64,file_size=160),
-        phase_and_counter_published_before_each_provider=True,
-        stat_reply_alias_offset=416,private_work_offset=256,private_work_bytes=256,
-        readonly_requests_constructed_by_hia=True,stat_read_order_owned_by_hia=True,
-        file_size_limit_owned_by_hia=True,read_length_validation_owned_by_hia=True,
-        assembly_parser_adapter_calls=0,parser_body_unchanged=True,
-        success_is_file_acquisition_only=True,execve_qualified=False)
-
-def exec_prepare_binding(linked,boot,symbols):
-    """Bind the single native coordinator call and its complete u64 status."""
-    site=symbols['exec_prepare_arguments_site'];arguments=bytearray()
-    for prefix,target in ((b'\x48\x8d\x3d','elf_file'),(b'\x48\x8b\x35','runtime_state')):
-        address=symbols[target]+(160 if target=='runtime_state' else 0)
-        arguments.extend(prefix+struct.pack('<i',address-(site+len(arguments)+7)))
-    for prefix,target,immediate in ((b'\x48\x8d\x15','runtime_state',b'\xb9'+struct.pack('<I',512)),
-            (b'\x4c\x8d\x05','startup',b'\x41\xb9'+struct.pack('<I',152))):
-        arguments.extend(prefix+struct.pack('<i',symbols[target]-(site+len(arguments)+7)))
-        arguments.extend(immediate)
-    assert site==symbols['exec_fetch_guard_return'] and site+len(arguments)==symbols['exec_prepare_call_site']
-    returned=symbols['exec_prepare_call_return']
-    guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+9))
-    assert returned+len(guard)==symbols['exec_prepare_guard_return']
-    phase8=b'\x48\xc7\x05'+struct.pack('<i',symbols['runtime_state']+16-(returned+len(guard)+11))+struct.pack('<I',8)
-    for path in (linked,boot):
-        parsed=elf(Path(path).read_bytes())
-        for address,wanted in ((site,arguments),(returned,guard),(returned+len(guard),phase8)):
-            assert native.disk.block.section_bytes_at(parsed,address,len(wanted))==wanted
-    return dict(native_export=native.EXPORTS['exec_prepare'],root_capacity_bytes=[65536,512,152],
-        image_length_from_runtime_offset=160,argument_bytes_hex=arguments.hex(),status_bits=64,
-        status_guard_bytes_hex=guard.hex(),phase8_after_success_bytes_hex=phase8.hex(),
-        runtime_observation_offsets=dict(phase=16,load_calls=72,file_size=160,entry=168),
-        startup_regions=dict(metadata=[0,32],stack_request=[32,40],stack_receipt=[72,16],load_scratch=[88,64]),
-        assembly_load_layout_calls=0,phase_count_order_and_entry_publication_owned_by_hia=True,
-        original_provider_objects_unchanged=True,load_refusal_zero_extended_u32=True,
-        layout_refusal_full_u64_minus8=True,shape_or_size_binding_full_u64_minus22=True,
+    return dict(native_export=native.EXPORTS['exec_start'],root_bytes=[4194304,512,66792],
+        argument_bytes_hex=arguments.hex(),call_bytes_hex=call.hex(),status_guard_bytes_hex=guard.hex(),
+        phase8_after_success_bytes_hex=phase8.hex(),refusal_bytes_hex=refusal.hex(),
+        initial_context_sha256=sha(initial),status_bits=32,published_diagnostic_bits=64,
+        published_diagnostic_offset=24,provider_fetch_diagnostic_offset=304,
+        late_regions=dict(startup=[0,152],preserved_gap=[152,1104],image=[1256,65536]),
+        runtime_observation_offsets=dict(phase=16,parser_calls=64,load_calls=72,file_size=160,entry=168),
+        status_classes=dict(success=0,shape_refusal=1,fetch_refusal=2,prepare_refusal=3),
+        original_provider_objects_unchanged=True,shape_checks_precede_calls_and_writes=True,
+        full_width_diagnostic_copy_owned_by_hia=True,zero_diagnostic_refusals_preserved=True,
+        common_fatal_sink_consumes_already_published_diagnostic=True,phase8_requires_owner_success=True,
+        assembly_direct_fetch_prepare_calls=0,request_relocation=False,pt_load_permission_change=False,
         execve_qualified=False)
 
 def paging_binding(linked,boot,symbols):
@@ -903,9 +917,10 @@ def verify_runtime(report_or_path):
     native.verify_build(report['native'])
     assert report['resource_layout']==resource_layout.binding()
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
-    assert report['native_linked_object_count']==report['native']['linked_object_count']==81
+    assert report['native_linked_object_count']==report['native']['linked_object_count']==82
     assert report['closed_ordinary_graphs']==report['native']['ordinary_graph_sizes'], \
         'ordinary closed-graph inventory differs from verified native closures'
+    assert report['init_fetch_and_elf_preparation_coordination_owned_by_hia'] is True and report['assembly_direct_fetch_prepare_calls']==0
     assert report['init_acquisition_owned_by_hia'] is True and report['assembly_parser_adapter_calls']==0
     assert report['elf_preparation_owned_by_hia'] is True and report['assembly_load_layout_calls']==0
     assert report['pmm_first_claim_coordination_owned_by_hia'] is True and report['assembly_pmm_claim_calls']==0
@@ -977,8 +992,7 @@ def verify_runtime(report_or_path):
     assert native.linked_binding(report['native'],linked,image)==report['executable']['executable_binding']
     assert physical_binding(linked)==report['physical_binding']
     assert call_binding(linked,image,report['physical_binding']['symbols'])==report['native_call_binding']
-    assert exec_fetch_binding(linked,image,report['physical_binding']['symbols'])==report['native_exec_fetch_binding']
-    assert exec_prepare_binding(linked,image,report['physical_binding']['symbols'])==report['native_exec_prepare_binding']
+    assert exec_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_exec_start_binding']
     assert paging_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_binding']
     assert pic_binding(linked,image,report['physical_binding']['symbols'])==report['native_pic_mask_binding']
     assert stop_report_binding(linked,image,report['physical_binding']['symbols'])==report['native_stop_report_binding']
@@ -1012,6 +1026,7 @@ def build(output,args):
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
       unified_mixed_profile_gate_claimed=False,
       init_acquisition_owned_by_hia=True,assembly_parser_adapter_calls=0,
+      init_fetch_and_elf_preparation_coordination_owned_by_hia=True,assembly_direct_fetch_prepare_calls=0,
       elf_preparation_owned_by_hia=True,assembly_load_layout_calls=0,
       fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
       descriptor_table_construction_owned_by_hia=True,descriptor_activation_in_assembly=False,
@@ -1031,7 +1046,7 @@ def build(output,args):
       user_memory_claim_owned_by_hia=True,static_user_stack_backing=False,static_user_code_or_data_backings=False,
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=81,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=82,
       owned_usercopy_syscalls=[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
       owned_usercopy_vectored_syscalls=[19,20,295,296,327,328],
       owned_usercopy_sequential_vectored_syscalls=[19,20],owned_usercopy_positional_vectored_syscalls=[295,296],
@@ -1103,12 +1118,11 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==81 and len(calls)==23
+        assert len(built['object_paths'])==82 and len(calls)==22
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,closed_ordinary_graphs=list(built['ordinary_graph_sizes']),
                       executable=linked,physical_binding=physical,native_call_binding=calls,
-                      native_exec_fetch_binding=exec_fetch_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_exec_prepare_binding=exec_prepare_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_exec_start_binding=exec_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       resource_layout=resource_layout.binding(),
                       native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_pic_mask_binding=pic_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),

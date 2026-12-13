@@ -17,11 +17,28 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
-## Current native runtime: descriptor CLOEXEC ioctl
+## Current native boot: init-file acquisition and ELF preparation
 
-The [owned ioctl caller](docs/ioctl-cloexec.md) now handles `FIOCLEX` and
-`FIONCLEX` through the existing native HIA descriptor owner. The fresh
-[runtime checkpoint](validation/owned-ioctl-cloexec/summary.json) passes
+The [integrated exec-start coordinator](docs/disk-init-exec-start-runtime.md)
+now sequences init-file acquisition and ELF preparation in HIA. Its
+[runtime checkpoint](validation/disk-init-exec-start-runtime-summary.json)
+passes **22 PC/Q35 boots on one 82-object image**: 12 default boots with
+308 complete syscall returns and 10 init-file refusal boots with no user
+returns. All 81 complete predecessor objects and 2,305,104 bytes remain
+identical; the previously qualified coordinator is the only added object.
+
+The frozen inventory contains 374 source/snapshot pairs. The actual image
+passes 53 new binding controls, 32 and 7 retained predecessor controls, and
+48 stack controls. Its synchronous stack bound is 20,320 bytes; the unchanged
+policy requires 65,056 of 65,536 reserved bytes, leaving 480 bytes of margin.
+Assembly retains argument transport, the success guard and the later boot
+stages. General execve, scheduling and full Linux acceptance remain open.
+
+## Retained descriptor CLOEXEC ioctl checkpoint
+
+The [owned ioctl caller](docs/ioctl-cloexec.md) handles `FIOCLEX` and
+`FIONCLEX` through the existing native HIA descriptor owner. Its
+[runtime checkpoint](validation/owned-ioctl-cloexec/summary.json) at `853eedef` passed
 **8 PC/Q35 boots and 344 completed syscall returns**, including 96 ioctl
 returns, 64 CLOEXEC commands and 128 explicit descriptor-flag queries.
 An independent reader replays every return and 144 actual Linux comparisons.
@@ -37,7 +54,7 @@ outputs were lost; they are excluded from the accepted fresh desktop count.
 Prior standalone qualification is retained separately. General ioctl coverage,
 O_NONBLOCK runtime adoption and exec-after-CLOEXEC qualification remain open.
 
-## Standalone native init-file startup coordinator
+## Retained standalone init-file startup coordinator
 
 The [new native component](docs/disk-init-exec-start-component.md) coordinates
 file acquisition and ELF preparation through the existing HIA providers.
@@ -46,11 +63,10 @@ real providers and 114 with controlled providers. All five original complete
 objects remain identical inside the six-object graph. Independent replay
 checks 715,950,144 complete-root bytes and 32,256 retained guard bytes.
 
-The standalone export uses 20,312 bytes of stack. Including one boot call gives
-a projected 20,320-byte bound and a 65,056-byte requirement under the existing
-65,536-byte reservation. This is component evidence; the exact integrated
-runtime stack proof and actual guest qualification remain pending. The default
-runtime is unchanged by this standalone publication.
+The standalone export uses 20,312 bytes of stack. Its projected 20,320-byte
+boot bound and 65,056-byte requirement are now checked against the integrated
+image above. The 168 standalone calls remain separate retained evidence;
+they add no new host execution credit to the runtime campaign.
 
 ## Retained native memory-admission and startup checkpoint
 

@@ -226,36 +226,21 @@ import_call_site:
 import_call_return:
     testq %rax,%rax
     jne fatal_status
-    /* HIA owns stat/read ordering, the bounded file-size policy and the
-     * existing phase/count/size observations, including before each call. */
-exec_fetch_arguments_site:
+    /* One ordinary HIA owner sequences fetch and ELF preparation. It keeps
+     * the existing providers, observations and full-width fatal diagnostic. */
+exec_start_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     leaq exec_fetch_context(%rip),%rdx
     movl $512,%ecx
-    leaq elf_file(%rip),%r8
-    movl $ELF_MAX,%r9d
-exec_fetch_call_site:
-    call native_disk_init_exec_fetch
-exec_fetch_call_return:
-    testl %eax,%eax
-    jne exec_fetch_refusal
-exec_fetch_guard_return:
-    /* HIA owns load/layout order, failure mapping and entry publication over
-     * the original adjacent metadata, stack request and scratch storage. */
-exec_prepare_arguments_site:
-    leaq elf_file(%rip),%rdi
-    movq runtime_state+20*8(%rip),%rsi
-    leaq runtime_state(%rip),%rdx
-    movl $512,%ecx
     leaq startup(%rip),%r8
-    movl $152,%r9d
-exec_prepare_call_site:
-    call native_disk_init_exec_prepare
-exec_prepare_call_return:
-    testq %rax,%rax
-    jne fatal_status
-exec_prepare_guard_return:
+    movl $66792,%r9d
+exec_start_call_site:
+    call native_disk_init_exec_start
+exec_start_call_return:
+    testl %eax,%eax
+    jne exec_start_refusal
+exec_start_guard_return:
     PHASE 8
     /* HIA owns selectors, all five plans, staging and all five page fills. */
     incq elf_pages_state(%rip)
@@ -397,8 +382,8 @@ enter_call_return:
     PHASE 14
     movq $1,%rax
     jmp fatal_status
-exec_fetch_refusal:
-    movq exec_fetch_context+304(%rip),%rax
+exec_start_refusal:
+    movq runtime_state+24(%rip),%rax
     jmp fatal_status
 boot_flow_end:
 
@@ -781,4 +766,7 @@ anon_init_state: .skip 16
 .balign 16
 elf_envelope: .skip 40
 elf_file: .skip ELF_MAX
+exec_start_late_end:
+/* Cross-alignment offsets are proved from actual final ELF symbols by
+ * exec_start_physical_views in the mandatory runtime build verifier. */
 .section .note.GNU-stack,"",@progbits

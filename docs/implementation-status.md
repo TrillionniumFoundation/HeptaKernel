@@ -6,7 +6,32 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned descriptor CLOEXEC ioctl
+## Current native init-file and ELF startup coordination
+
+The default boot now invokes the [HIA exec-start coordinator](disk-init-exec-start-runtime.md)
+to sequence the original fetch and preparation providers. The assembly caller
+passes three disjoint roots, tests the returned class, consumes the complete
+published failure diagnostic and advances to phase 8 only after success.
+The existing request locations, resident roots and hardware permissions remain
+bound by the linked-image verifier.
+
+The [runtime checkpoint](../validation/disk-init-exec-start-runtime-summary.json)
+passes 22 actual PC/Q35 boots on one 82-object image: 12 default boots with
+308 complete returns and ten init-file refusal boots with zero user returns.
+The new caller preserves the complete 81-object prefix and 2,305,104 bytes.
+All 374 frozen source/snapshot pairs were reread. The six-object component
+retains its five original providers and binds all six native text regions in
+both ELF formats.
+
+The actual gates reject 53 new binding corruptions, 32 memory-admission receipt
+changes, seven memory-start receipt changes and 48 stack-control changes.
+The exact-image synchronous stack bound is 20,320 bytes; the unchanged policy
+requires 65,056 within 65,536 bytes, leaving 480 bytes. The 168 prior standalone
+calls are retained with zero new host credit. General execve, remaining
+privileged boot coordination, scheduling, SMP and full Linux acceptance stay
+open.
+
+## Retained owned descriptor CLOEXEC ioctl checkpoint
 
 The [owned caller](ioctl-cloexec.md) now routes `FIOCLEX` and `FIONCLEX` to the
 existing native HIA descriptor owner. It restores the three private request
@@ -14,7 +39,7 @@ words and preserves the complete result. The selected descriptor flag changes;
 alias flags, shared OFD state and file contents retain their independent roles.
 The argument pointer is ignored, as required by these two ioctl commands.
 
-The [fresh checkpoint](../validation/owned-ioctl-cloexec/summary.json) passes
+The [checkpoint](../validation/owned-ioctl-cloexec/summary.json) at `853eedef` passed
 eight PC/Q35 boots with 344 complete syscall returns, 96 ioctl returns,
 64 CLOEXEC commands and 48 successful flag changes. It observes 128 explicit
 `F_GETFD` results and 144 actual Linux comparisons. Independent saved-record
@@ -32,7 +57,7 @@ rejected. Earlier temporary-host raw outputs were lost and are excluded from
 this fresh desktop execution total. General ioctl, O_NONBLOCK runtime adoption,
 exec-after-CLOEXEC, scheduling and SMP remain unqualified.
 
-## Native exec-start component, integration pending
+## Retained standalone exec-start component
 
 The [init-file coordinator](disk-init-exec-start-component.md) now passes a fresh
 168-call host campaign: 54 calls through real providers and 114 through controlled
@@ -44,10 +69,10 @@ ext2 decoding of 46 non-busy real-disk cases.
 The accepted campaign records 658 guarded-root blobs and 23 model ELF payloads.
 The earlier recording failure has zero calls; the earlier complete campaign with
 an inaccurate blob-category label is retained separately and is not added to the
-accepted 168-call count. No guest execution is credited. The standalone stack
-projection requires 65,056 of 65,536 bytes, with 480 bytes of remaining margin;
-the linked-runtime proof and guest campaign remain required. Full acceptance
-remains HOLD.
+accepted 168-call count. That standalone campaign adds no guest credit.
+Its stack projection requires 65,056 of 65,536 bytes, with 480 bytes of margin;
+the actual linked-runtime proof and 22-boot campaign are recorded above.
+Full acceptance remains HOLD.
 
 ## Independent shared-OFD Linux reference
 
@@ -152,7 +177,7 @@ The [contract](native-disk-init-memory-admit.md) specifies exact low/startup
 shapes, the existing 184,240-byte startup aggregate, request copying before
 provider admission, u64 counter wrap and complete status forwarding. The
 [summary](../validation/memory-admit-component/result-summary.json) keeps real,
-controlled and direct-provider calls separate. The current 81-object
+controlled and direct-provider calls separate. The retained 81-object
 runtime checkpoint above qualifies default-boot adoption while preserving
 the memory-start and ENOTTY providers. Earlier host work lost during reset
 remains UNKNOWN and contributes no pass credit. No whole-system gate is

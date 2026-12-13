@@ -39,8 +39,9 @@ requires full byte identity for the five retained objects, seals the
 actual link inputs, and compares every linked text byte after only the
 declared call relocations. It measures the actual completed graph under
 the unchanged stack policy: three times the measured boot call depth plus
-4,096 bytes must fit the fixed 65,536-byte stack. An integrated candidate
-still needs the complete loaded-image stack proof and guest qualification.
+4,096 bytes must fit the fixed 65,536-byte stack. The separate
+[runtime qualification](disk-init-exec-start-runtime.md) supplies the complete
+loaded-image stack proof and guest campaign for default-boot adoption.
 
 ## Recovery provenance and scope
 
@@ -78,9 +79,10 @@ return records separately.
 The completed machine-code graph measured 20,312 bytes from the exported
 entry. One surrounding boot call yields 20,320 bytes; the existing
 three-times-depth plus 4,096-byte reserve policy requires 65,056 bytes of
-the fixed 65,536-byte stack, leaving 480 bytes. This measured component
-result still requires an exact integrated image proof. There have been
-zero guest boots of this new caller.
+the fixed 65,536-byte stack, leaving 480 bytes. That standalone campaign has
+zero guest boots. The later 82-object runtime separately qualifies the exact
+integrated image and 22 PC/Q35 boots; its counts are recorded in the runtime
+checkpoint and are not added to the 168 standalone calls.
 
 One earlier host driver attempt stopped before any coordinator call because
 its command metadata contained an unserializable path object. Its original
