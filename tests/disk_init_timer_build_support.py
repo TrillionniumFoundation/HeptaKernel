@@ -36,7 +36,14 @@ def source_paths():
             Path(standalone.__file__).resolve(), Path(standalone.disk.__file__).resolve(),
             Path(standalone.kernel.__file__).resolve(), standalone.kernel.LOCK,
             Path(irq_bootstrap.__file__).resolve(), irq_bootstrap.LOCK, irq_bootstrap.OVERLAY,
-            ROOT / 'compatibility/x86-irq-user-abi.json', ROOT / 'tools/hia_object_snapshot.py'}
+            ROOT / 'compatibility/x86-irq-user-abi.json', ROOT / 'tools/hia_object_snapshot.py',
+            # The unchanged IRQ compiler validator rereads these frozen
+            # predecessor overlays and original-profile qualification fixtures.
+            ROOT / 'tools/hia_kernel_rf_overlay.py', ROOT / 'tools/hia_pf_user_overlay.py',
+            *(ROOT / 'src' / (name+'.hepta') for name in (
+                'x86_iret_user', 'x86_native_bound_irq_entry', 'x86_native_frame_slab_entry',
+                'x86_native_generation_irq_entry', 'x86_native_irq_entry',
+                'x86_native_kernel_frame', 'x86_native_percpu_irq', 'x86_native_slab_irq_entry'))}
 
 
 def source_binding():

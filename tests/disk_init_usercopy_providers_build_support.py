@@ -55,6 +55,16 @@ def source_paths():
         Path(fstat_owner.__file__).resolve(),Path(fstat_body.__file__).resolve(),
         Path(compile_support.__file__).resolve(),Path(fstat_compiler.__file__).resolve(),
         fstat_compiler.LOCK_PATH,fstat_owner.SOURCE,fstat_owner.OWNER,fstat_owner.EXEC}
+    # The read-stage builder freezes these imported control inputs as well as
+    # its explicit makefile.  Include them before any native compilation so a
+    # source-only reconstruction does not depend on incidental checkout files.
+    paths.update(ROOT/name for name in (
+        'tools/vfs_read_stage.mk','compatibility/linux-shmem-reference-lock.json',
+        'src/x86_vfs_write_user.hepta','src/x86_virtio_blk_legacy.hepta',
+        'tests/fixtures/x86_ext2_exec.S','tests/fixtures/x86_ext2_readonly.S',
+        'tests/fixtures/x86_virtio_blk_legacy.S','tests/fixtures/x86_virtio_blk_legacy.ld',
+        'tests/linux_reference/io_matrix_init.c','tests/linux_reference/shmem_exec.config',
+        'tests/linux_reference/shmem_exec_init.c'))
     paths.update(fstat_compiler.input_paths())
     paths.update(pio_author.source_paths())
     paths.update(path_metadata_owner.source_paths())

@@ -64,6 +64,14 @@ def source_paths(profile=resource_layout.LEGACY_PROFILE):
     paths = {Path(__file__).resolve(), snapshot.SOURCE, snapshot.DRIVER,
              frame.OVERLAY, capture.OVERLAY,
              ROOT / 'src/ext2_readonly.hepta', unified.SOURCE,
+             # The dupfd binding checks these complete retained predecessors
+             # even though they are not separately compiled provider slots.
+             ROOT / 'src/x86_vfs_fcntl_syscalls.hepta',
+             ROOT / 'src/x86_vfs_scalar_syscalls.hepta',
+             ROOT / 'src/vfs_fd_flags_sidecar.hepta',
+             ROOT / 'src/x86_vfs_io_syscalls.hepta',
+             ROOT / 'src/vfs_fd_route.hepta',
+             ROOT / 'src/x86_guest_io_admit.hepta',
              ROOT / 'compatibility/ext2-readonly-abi.json',
              ROOT / 'compatibility/ext2-vfs-import-abi.json',
              ROOT / 'compatibility/x86-virtio-blk-legacy-abi.json',

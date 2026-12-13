@@ -912,6 +912,30 @@ def observe_elf_pages(get,program,loaded):
                 fills_reported=5 if loaded else 0,internal_calls_directly_observed=False)
 
 
+def observe_exec_fetch(get,fixture,kind,attempted):
+    """Compare all private acquisition bytes, independently of the HIA author."""
+    wanted=bytearray(256)
+    if attempted:
+        missing=kind=='missing-init'
+        phase=5 if missing or kind=='oversize-init' else 6
+        calls=1 if phase==5 else 2
+        stat_result=(-2)&MASK if missing else 48
+        size=0 if missing else fixture['metadata']['/bin/init'][2]
+        read_result=0 if calls==1 else ((-21)&MASK if kind=='directory-init' else (-5)&MASK if kind=='bad-read-block' else size)
+        diagnostic=(((-2)&MASK) if missing else ((-27)&MASK) if kind=='oversize-init' else
+            ((-21)&MASK) if kind=='directory-init' else ((-5)&MASK) if kind=='bad-read-block' else 0)
+        wanted[:64]=words(1,phase,calls,size,stat_result,read_result,diagnostic,0)
+        wanted[64:105]=words(0,0,0,9)+b'/bin/init'
+        wanted[112:153]=words(1,0,65536,9)+b'/bin/init'
+        if not missing:wanted[160:208]=words(*fixture['metadata']['/bin/init'])
+    actual=get('exec_fetch_work',256)
+    compare(actual,wanted,'complete native init-file acquisition work')
+    return dict(attempted=attempted,private_bytes_compared=256,private_sha256=sha(actual),
+        parser_calls=struct.unpack_from('<Q',actual,16)[0],last_parser_phase=struct.unpack_from('<Q',actual,8)[0],
+        complete_stat_reply_bytes_compared=48,original_parser_object_preserved=True,
+        assembly_parser_adapter_calls=0)
+
+
 def observe(output,built,fixture,machine,kind,module=None):
     output=Path(output);symbols=built['physical_binding']['symbols'];start=symbols['__kernel_start']
     memory=Path(machine['dumps']['kernel-memory']['file']['path']).read_bytes()
@@ -934,19 +958,27 @@ def observe(output,built,fixture,machine,kind,module=None):
         assert memory_proof['signed_result']==(-12 if kind=='low-ram' else -16)
     else:assert admitted
     expected=[0]*32;expected[0]=int.from_bytes(b'HDKINIT1','little');expected[1]=1
-    expected[2]=11 if positive else {'missing-second':4,'bad-elf':7,'bad-layout':7,'low-ram':1,'module-overlap':1}[kind]
-    expected[3]=0 if positive else ((-2)&MASK if kind=='missing-second' else 2 if kind=='bad-elf' else (-8)&MASK if kind=='bad-layout' else memory_proof['result'])
+    expected[2]=11 if positive else {'missing-second':4,'bad-elf':7,'bad-layout':7,'low-ram':1,'module-overlap':1,
+        'missing-init':5,'directory-init':6,'oversize-init':5,'empty-init':7,'bad-read-block':6}[kind]
+    statuses={'missing-second':(-2)&MASK,'bad-elf':2,'bad-layout':(-8)&MASK,'missing-init':(-2)&MASK,
+        'directory-init':(-21)&MASK,'oversize-init':(-27)&MASK,'empty-init':1,'bad-read-block':(-5)&MASK}
+    expected[3]=0 if positive else statuses.get(kind,memory_proof['result'])
     expected[15]=int(not positive);expected[16]=1;expected[17]=memory_proof['result'];expected[18]=int(admitted)
     expected[29]=symbols['boot_top']
     expected[30]=int(admitted)
     if admitted:expected[6]=expected[7]=1
-    if admitted and kind!='missing-second':expected[8]=2;expected[9]=1;expected[20]=len(image)
+    acquisition_called=admitted and kind!='missing-second'
+    if acquisition_called:
+        expected[8]=1 if kind in ('missing-init','oversize-init') else 2
+        expected[9]=int(kind in ('positive','bad-elf','bad-layout','empty-init'))
+        expected[20]=0 if kind=='missing-init' else fixture['metadata']['/bin/init'][2]
     wanted=expected_calls(fixture) if positive else []
     if positive:
         count=len(wanted);expected[4]=expected[5]=count;expected[10]=expected[11]=5
         expected[12]=expected[13]=1;expected[14]=wanted[-1]['result'];expected[21]=program['entry'];expected[22]=USER_RSP
         expected[23]=symbols['syscall_top']-224;expected[24]=expected[25]=symbols['syscall_top']-160;expected[26]=5
     compare(get('runtime_state',256),words(*expected),'complete runtime diagnostic state')
+    exec_fetch=observe_exec_fetch(get,fixture,kind,acquisition_called)
     compare(get('load_scratch',64),bytes(64),'untouched native ELF scratch')
     compare(get('plan_status',40),bytes(40),'five native plan results')
     compare(get('fill_status',40),bytes(40),'five native fill results')
@@ -969,7 +1001,7 @@ def observe(output,built,fixture,machine,kind,module=None):
             compare(at(segment['physical'],segment['file_bytes']),boot_bytes[segment['offset']:segment['offset']+segment['file_bytes']],'complete immutable boot/native/readonly PT_LOAD');readonly+=segment['file_bytes']
     initial_context=host.namespace()+bytes(224+4192+9024)
     if positive:context=host.namespace()+wanted[-1]['packet']+wanted[-1]['arena']+wanted[-1]['state']
-    elif admitted and kind in ('bad-elf','bad-layout'):
+    elif acquisition_called:
         contents=[Path(fixture['files'][name]['payload_path']).read_bytes() for name in ('/vfs/alpha.bin','/vfs/beta.bin')]
         context=host.namespace()+bytes(224+4192)+host.canonical(host.imported_model(*contents))
     else:context=initial_context
@@ -1016,7 +1048,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         allocated_memory=observe_allocated_user_memory(machine,pmm)
         envelope=bytes(40)+(image+bytes(ELF_MAX-len(image)) if kind in ('bad-elf','bad-layout') else bytes(ELF_MAX))
     compare(get('elf_envelope',ELF_MAX+40),envelope,'whole native ELF envelope and unchanged tail')
-    stat=words(*fixture['metadata']['/bin/init']) if kind in ('positive','bad-elf','bad-layout') else bytes(48)
+    stat=words(*fixture['metadata']['/bin/init']) if acquisition_called and kind!='missing-init' else bytes(48)
     compare(get('file_stat',48),stat,'whole native disk-file stat')
     cpu=machine['cpu'];assert cpu['cr3']==symbols['pml4'] and cpu['cr2']==0
     assert cpu['cr0']&0x80010001==0x80010001 and cpu['cr4']&0x20 and not cpu['cr4']&0x211000
@@ -1086,7 +1118,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,native_user_paging=paging,
         descriptor_tables=descriptors,native_descriptor_activation=activation,native_user_context=user_context,
         native_cr3_reload=reload,native_loader_alias_retire=retirement,
-        native_pic_mask=pic,
+        native_pic_mask=pic,native_exec_fetch=exec_fetch,
         native_timer=timer,
         native_pmm=pmm,native_user_memory_claim=pmm['user_memory_claim'],allocated_user_memory=allocated_memory,
         native_stop_report=stop_report,

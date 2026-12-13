@@ -203,6 +203,11 @@ reporter:
         manual_parser = assembled(output, 'positive-manual-parser-depth',
             manual_source.replace('sub $256,%rsp', 'sub $32,%rsp'), assembler, objdump, boot=True)
         assert manual_parser['status'] == 'PASS' and manual_parser['bound'] == 128
+        native_flow_source=manual_source.replace(' call invoke_parser\n',' call native_start\n',1).replace(
+            'invoke_parser:\n sub $8,%rsp\n call native_start\n add $8,%rsp\n ret\n','boot_flow_end:\n',1)
+        native_flow=assembled(output,'positive-native-fetch-boot-flow',
+            native_flow_source.replace('sub $256,%rsp','sub $32,%rsp'),assembler,objdump,boot=True)
+        assert native_flow['status']=='PASS' and native_flow['bound']==8+8+96==112
         controls = [
             ('unknown-rsp-write', 'mov %rax,%rsp', 'unmodeled stack pointer mutation'),
             ('unknown-esp-write', 'mov %eax,%esp', 'unmodeled stack pointer mutation'),
@@ -260,7 +265,8 @@ reporter:
         enter_export = next(row['exports']['native_enter_user'] for row in native_rows if 'native_enter_user' in row['exports'])
         early_call = symbols['descriptors_call_site']
         start = symbols['long64']
-        boot_text = section['data'][start-section['address']:symbols['invoke_parser']-section['address']]
+        boot_end = symbols['boot_flow_end'] if 'boot_flow_end' in symbols else symbols['invoke_parser']
+        boot_text = section['data'][start-section['address']:boot_end-section['address']]
         decoded = stack.decode(boot_text, start, objdump)
         guard = next(ins for ins in decoded.values() if ins.operation == 'jne' and
                      stack.direct_target(ins) == symbols['fatal_status'] and len(ins.raw) == 6)
@@ -287,7 +293,17 @@ reporter:
         ]
         assert Path(runtime_report).read_bytes() == report_raw
         assert all(stack.identity(path) == before for path, before in identities.items())
-        result.update(status='PASS', positive_controls=[positive, balanced, manual, manual_parser],
+        if 'boot_flow_end' in symbols:
+            for label,mutation,reason in (
+                ('boundary-past-callback',{'boot_flow_end':symbols['syscall_callback']+1},'end exactly'),
+                ('ambiguous-parser-boundary',{'invoke_parser':symbols['boot_flow_end']},'ambiguous')):
+                altered={**symbols,**mutation}
+                try:stack.prove(executable,altered,candidate_bytes=65536)
+                except stack.ProofError as error:
+                    assert reason in str(error)
+                    changed.append(dict(name=label,status='REJECT',reason=str(error),actual_images_unchanged=True))
+                else:raise AssertionError(('changed boot boundary accepted',label))
+        result.update(status='PASS', positive_controls=[positive, balanced, manual, manual_parser,native_flow],
             assembled_rejection_controls=rejected, changed_image_controls=changed,
             rejection_controls=len(rejected)+len(changed),
             maximum_stack_bytes=baseline['maximum_stack_bytes'],

@@ -242,7 +242,9 @@ class Analyzer:
         elif mode == 'parser':
             regions = ((self.symbols['invoke_parser'], self.symbols['syscall_callback']),)
         elif mode == 'boot':
-            regions = ((start, self.symbols['invoke_parser']),
+            boundary = self.symbols.get('boot_flow_end', self.symbols.get('invoke_parser'))
+            require(boundary is not None, 'missing explicit boot-flow boundary')
+            regions = ((start, boundary),
                        (self.symbols['fatal_status'], self.symbols['halt_forever'] + 4))
         else:
             raise ProofError('unknown assembly entry mode')
@@ -272,7 +274,7 @@ class Analyzer:
             if op in ('call', 'jmp', *CONDITIONAL):
                 target = direct_target(instruction)
                 if op == 'call':
-                    child_mode = 'parser' if mode == 'boot' and target == self.symbols['invoke_parser'] else 'native'
+                    child_mode = 'parser' if mode == 'boot' and target == self.symbols.get('invoke_parser') else 'native'
                     child = self.function(target, child_mode)
                     require((origin_modulo-debt) % 16 == 0, f'unaligned native call at {address:#x}')
                     bound = debt + 8 + child['bytes']
@@ -417,11 +419,25 @@ def prove(executable, symbols, *, candidate_bytes=None):
     require(all(parsed['entry'] == symbols['_start'] for parsed in parsed_images), 'unexpected loader entry')
     symbol_names = ('_start', 'protected32', 'long64', 'boot_request', 'gdt_ptr', 'pdpt',
         'pml4', 'kernel_pd', 'boot_stack', 'boot_top', 'fault_stack', 'fault_top',
-        'syscall_stack', 'syscall_top', 'irq_stack', 'irq_top', 'invoke_parser',
+        'syscall_stack', 'syscall_top', 'irq_stack', 'irq_top',
         'syscall_callback', 'fatal_status', 'halt_forever', 'stop_report_arguments_site',
         'stop_report_restore_return', 'enter_call_site', 'initial_frame', 'user_context',
         '__kernel_start', '__kernel_end')
+    if 'boot_flow_end' in symbols:
+        require('invoke_parser' not in symbols, 'ambiguous assembly parser boundary')
+        require(symbols['boot_flow_end'] == symbols['syscall_callback'],
+                'native-fetch boot flow must end exactly at the syscall callback')
+        symbol_names += ('boot_flow_end',)
+        assembly_flow = 'native-exec-fetch-v1'
+    else:
+        require('invoke_parser' in symbols and symbols['long64'] < symbols['invoke_parser'] < symbols['syscall_callback'],
+                'missing legacy parser-shim boundary')
+        symbol_names += ('invoke_parser',)
+        assembly_flow = 'legacy-parser-shim-v1'
     for parsed in parsed_images:
+        require({name for name in ('boot_flow_end','invoke_parser') if name in parsed['symbols']} ==
+                {name for name in ('boot_flow_end','invoke_parser') if name in symbols},
+                'boot-flow boundary symbols differ from linked image')
         require(all(parsed['symbols'][name]['value'] == symbols[name] for name in symbol_names),
                 'stack/control symbol differs from linked image')
     def take(address, size):
@@ -503,6 +519,7 @@ def prove(executable, symbols, *, candidate_bytes=None):
         runtime_qualified=False, full_linux_acceptance='HOLD',
         configured_stack_bytes=configured, evaluated_stack_bytes=wanted,
         candidate_only=candidate_bytes is not None, boot_stack_address=symbols['boot_stack'],
+        assembly_boot_flow=assembly_flow,
         boot_top_address=symbols['boot_top'], maximum_stack_bytes=root['bytes'],
         evaluated_stack_base=symbols['boot_top']-wanted,
         unused_stack_bytes=wanted-root['bytes'],

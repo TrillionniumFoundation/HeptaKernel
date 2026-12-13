@@ -6,7 +6,61 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-page preadv2 and pwritev2
+## Current HIA init-file acquisition
+
+The default boot now calls `native_disk_init_exec_fetch` for `/bin/init`
+acquisition. Ordinary HIA constructs both parser requests, checks the complete
+48-byte stat result, enforces the unsigned 65,536-byte size limit and compares
+the full read result with the stat size. It publishes phase, parser count and
+file size at their original boundaries. Its 512-byte context retains the first
+256 runtime-observation bytes and adds 256 private bytes. Failure diagnostics
+remain 64 bits; an empty file still reaches the separate ELF short-image check.
+
+The [acquisition contract](native-disk-init-exec-fetch.md) describes the new
+two-object disjoint-view graph and its shared original parser. The final
+composition contains 78 unique native objects. All 77 complete predecessor
+objects, totaling 2,264,744 bytes, are byte-identical. The added object is
+10,832 bytes with 9,308 bytes of text. Assembly boot text decreases by 124 bytes
+and static requests by 82 bytes; the remaining bootstrap, transport and
+observation assembly still prevents a claim of complete target-language purity.
+
+The [canonical checkpoint](../validation/exec-fetch-runtime/README.md) records
+**30 actual PC/Q35 boots and 554 complete syscall returns** on one frozen image:
+twelve default cases with 308 returns, ten acquisition refusals with no user
+calls, and eight retained positional-vector-v2 cases with 246 returns. Missing
+init, a directory, an oversized file, an empty file and a corrupt first data
+block are exercised on both boards. Complete private state, stat replies,
+ELF buffers, disk snapshots and existing CPU/memory observations are checked.
+The separate 319-call host campaign includes 22 real ext2 parser cases and 297
+controlled-parser cases. Its recorded full-root comparisons total
+1,359,052,288 bytes; this count does not add guest executions.
+
+The current exact-image boot-stack proof keeps the 20,032-byte bound and the
+64,192-byte requirement inside the 65,536-byte reservation. Forty-eight
+negative controls and five positive controls pass. Kernel end remains
+`0x4d2000`, leaving 1,101,824 bytes before the DMA guard.
+
+The source inventory now includes 355 declared inputs. Six predecessor-binding
+files, ten original IRQ qualification inputs and eleven read-stage inputs
+omitted by the previous aggregate declaration are included before compilation.
+All original compiler validators and fixtures remain unchanged. A root review
+of 41 build reports finds all 347 recorded repository input identities in the
+new declaration without missing or conflicting hashes. This is a check of
+recorded identities, not instrumentation of arbitrary file reads or a proof of
+compiler correctness. The actual build still reports `BUILT` with
+`runtime_qualified: false`; its separate guest reports qualify the executed
+workloads. General process replacement, scheduling and all full-Linux gates
+remain pending.
+
+The six closed local component archives retain 12,627 original members and
+806,586,198 bytes. Their complete payload upload and final portable replay are
+pending after an execution-service outage; the published checkpoint currently
+contains execution and recovery metadata. Seven older runtime entry points
+now assert exactly 78 objects without changing their remaining guards. These
+seven entries are outside the kernel's 355 build inputs and have not yet been
+rerun after their assertion edits. They add no execution credit above.
+
+## Previous owned-page preadv2 and pwritev2
 
 The default HIA frame now routes `preadv2` (327) and `pwritev2` (328) through
 the complete owned-vector importer, physical-copy terminal and retained RWF
@@ -26,9 +80,9 @@ The outer context is 122,880 bytes; the original 81,920-byte VM prefix and
 65,600-byte ownership prefix remain unchanged. The ordinary usercopy closure
 contains nineteen objects, seventeen imported providers, thirty-one external
 call sites and eight providers shared byte-for-byte with earlier compositions.
-The final image remains 77 objects: 76 complete objects and 2,156,648 bytes
-match the arena predecessor, while the frame caller grows from 92,984 to
-108,096 native text bytes.
+That checkpoint's image contains 77 objects: 76 complete objects and
+2,156,648 bytes match the arena predecessor, while the complete frame-caller
+object grows from 92,984 to 108,096 bytes. Its text section is 100,055 bytes.
 
 The [canonical v2 checkpoint](../validation/owned-piov2-runtime/README.md)
 passes six native host campaigns with 3,038 caller invocations, including
@@ -50,8 +104,9 @@ recorded its complete-file SHA-256. The release preserves the original
 reports unchanged and supplies explicit predecessor bytes from the fixed
 published revision, matching that original hash and the derived source
 bodies. The supplement records when those bytes were added and retains the
-input-list omission receipt. The next startup-coordinator build repairs the
-aggregate dependency declaration.
+input-list omission receipt. The subsequent startup-coordinator build repairs
+the aggregate declaration and also includes the original IRQ and read-stage
+dependencies described above.
 
 The independent [Linux reference](../validation/owned-iovec-v2-linux-reference/README.md)
 passes 212 controls on host Linux 6.18.64 and 424 probes on the pinned Linux

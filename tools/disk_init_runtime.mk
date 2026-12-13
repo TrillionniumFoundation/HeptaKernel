@@ -5,6 +5,8 @@ DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
 DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT ?= build/disk-init-runtime-cache-test
 DISK_INIT_BOOT_STACK_TEST_OUTPUT ?= build/disk-init-boot-stack-host
+DISK_INIT_EXEC_FETCH_TEST_OUTPUT ?= build/disk-init-exec-fetch-host
+DISK_INIT_EXEC_FETCH_RUNTIME_TEST_OUTPUT ?= build/disk-init-exec-fetch-guest
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
@@ -144,8 +146,8 @@ test-disk-init-owned-piov2-runtime: disk-init-runtime
 
 test-disk-init-owned-piov2-caller: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_owned_piov2_frame.py \
-	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-frame/report.json" \
-	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-providers/report.json" \
+	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-frame/report.json" \
+	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-providers/report.json" \
 	  --output "$(DISK_INIT_OWNED_PIOV2_CALLER_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-owned-piov-runtime test-disk-init-owned-piov-caller
@@ -157,8 +159,8 @@ test-disk-init-owned-piov-runtime: disk-init-runtime
 
 test-disk-init-owned-piov-caller: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_owned_piov_frame.py \
-	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-frame/report.json" \
-	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-providers/report.json" \
+	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-frame/report.json" \
+	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-providers/report.json" \
 	  --output "$(DISK_INIT_OWNED_PIOV_CALLER_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-owned-iovec-runtime test-disk-init-owned-iovec-caller
@@ -170,8 +172,8 @@ test-disk-init-owned-iovec-runtime: disk-init-runtime
 
 test-disk-init-owned-iovec-caller: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_owned_iovec_frame.py \
-	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-frame/report.json" \
-	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-providers/report.json" \
+	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-frame/report.json" \
+	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-providers/report.json" \
 	  --output "$(DISK_INIT_OWNED_IOVEC_CALLER_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-owned-open-runtime test-disk-init-owned-open-caller
@@ -183,8 +185,8 @@ test-disk-init-owned-open-runtime: disk-init-runtime
 
 test-disk-init-owned-open-caller: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_owned_open_frame.py \
-	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-frame/report.json" \
-	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-providers/report.json" \
+	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-frame/report.json" \
+	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-providers/report.json" \
 	  --output "$(DISK_INIT_OWNED_OPEN_CALLER_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata
@@ -197,7 +199,7 @@ test-disk-init-owned-path-runtime: disk-init-runtime
 
 test-disk-init-owned-path-caller: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_owned_path_frame.py \
-	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-frame/report.json" \
+	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-frame/report.json" \
 	  --output "$(DISK_INIT_OWNED_PATH_CALLER_TEST_OUTPUT)"
 
 test-disk-init-owned-stat-runtime: disk-init-runtime
@@ -212,7 +214,7 @@ test-disk-init-owned-stat-metadata: disk-init-runtime
 	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_OWNED_STAT_METADATA_TEST_OUTPUT)-original-path"
 	$(PYTHON) -B tests/test_disk_init_owned_stat_metadata.py \
-	  --provider-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-providers/report.json" \
+	  --provider-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-runtime/usercopy-providers/report.json" \
 	  --original-path-report "$(DISK_INIT_OWNED_STAT_METADATA_TEST_OUTPUT)-original-path/report.json" \
 	  --output "$(DISK_INIT_OWNED_STAT_METADATA_TEST_OUTPUT)"
 
@@ -410,3 +412,17 @@ DISK_INIT_TIMER_TEST_OUTPUT ?= build/disk-init-timer
 .PHONY: test-disk-init-timer
 test-disk-init-timer: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_timer.py --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" --output "$(DISK_INIT_TIMER_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-exec-fetch test-disk-init-exec-fetch-runtime
+test-native-disk-init-exec-fetch: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_exec_fetch.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DISK_INIT_EXEC_FETCH_TEST_OUTPUT)"
+
+test-disk-init-exec-fetch-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_exec_fetch_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_EXEC_FETCH_RUNTIME_TEST_OUTPUT)"

@@ -1,0 +1,256 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exec_fetch)
+import native_disk_exec_parser(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_exec_fetch(disk:readbuf,work:mutbuf,image:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(disk:readbuf,work:mutbuf,image:mutbuf)
+  fetch_v1:usize = buffer.len(disk)
+  fetch_v2:usize = const() {"value":4194304}
+  fetch_v3:bool = compare.eq(fetch_v1,fetch_v2)
+  fetch_v4:usize = buffer.len(work)
+  fetch_v5:usize = const() {"value":512}
+  fetch_v6:bool = compare.eq(fetch_v4,fetch_v5)
+  fetch_v7:usize = buffer.len(image)
+  fetch_v8:usize = const() {"value":65536}
+  fetch_v9:bool = compare.eq(fetch_v7,fetch_v8)
+  fetch_v10:bool = bool.and(fetch_v6,fetch_v9)
+  fetch_v11:bool = bool.and(fetch_v3,fetch_v10)
+  branch fetch_v11 empty(disk,work,image) bad_shape()
+block empty(fetch_empty_disk:readbuf,fetch_empty_work:mutbuf,fetch_empty_image:mutbuf)
+  fetch_v12:bool = call(fetch_empty_work) {"function":"fetch_empty"}
+  branch fetch_v12 initialize(fetch_empty_disk,fetch_empty_work,fetch_empty_image) busy()
+block initialize(fetch_initialize_disk:readbuf,fetch_initialize_work:mutbuf,fetch_initialize_image:mutbuf)
+  fetch_v13:u64 = const() {"value":1}
+  fetch_v14:usize = const() {"value":256}
+  fetch_v15:u32 = call(fetch_initialize_work,fetch_v14,fetch_v13) {"function":"fetch_put_word"}
+  fetch_v16:u64 = const() {"value":5}
+  fetch_v17:usize = const() {"value":264}
+  fetch_v18:u32 = call(fetch_initialize_work,fetch_v17,fetch_v16) {"function":"fetch_put_word"}
+  fetch_v19:u64 = const() {"value":1}
+  fetch_v20:usize = const() {"value":272}
+  fetch_v21:u32 = call(fetch_initialize_work,fetch_v20,fetch_v19) {"function":"fetch_put_word"}
+  fetch_v22:u64 = const() {"value":5}
+  fetch_v23:usize = const() {"value":16}
+  fetch_v24:u32 = call(fetch_initialize_work,fetch_v23,fetch_v22) {"function":"fetch_put_word"}
+  fetch_v25:usize = const() {"value":64}
+  fetch_v26:u64 = call(fetch_initialize_work,fetch_v25) {"function":"fetch_word"}
+  fetch_v27:u64 = const() {"value":1}
+  fetch_v28:u64 = int.add.wrap(fetch_v26,fetch_v27)
+  fetch_v29:usize = const() {"value":64}
+  fetch_v30:u32 = call(fetch_initialize_work,fetch_v29,fetch_v28) {"function":"fetch_put_word"}
+  fetch_v31:usize = const() {"value":320}
+  fetch_v32:u64 = const() {"value":0}
+  fetch_v33:u64 = const() {"value":0}
+  fetch_v34:u32 = call(fetch_initialize_work,fetch_v31,fetch_v32,fetch_v33) {"function":"fetch_request"}
+  fetch_v35:usize = const() {"value":368}
+  fetch_v36:u64 = const() {"value":1}
+  fetch_v37:u64 = const() {"value":65536}
+  fetch_v38:u32 = call(fetch_initialize_work,fetch_v35,fetch_v36,fetch_v37) {"function":"fetch_request"}
+  fetch_v39:u64 = call(fetch_initialize_disk,fetch_initialize_work) {"function":"fetch_stat"}
+  fetch_v40:usize = const() {"value":288}
+  fetch_v41:u32 = call(fetch_initialize_work,fetch_v40,fetch_v39) {"function":"fetch_put_word"}
+  fetch_v42:u64 = const() {"value":48}
+  fetch_v43:bool = compare.eq(fetch_v39,fetch_v42)
+  branch fetch_v43 size(fetch_initialize_disk,fetch_initialize_work,fetch_initialize_image) stat_refusal(fetch_initialize_work,fetch_v39)
+block size(fetch_size_disk:readbuf,fetch_size_work:mutbuf,fetch_size_image:mutbuf)
+  fetch_v44:usize = const() {"value":432}
+  fetch_v45:u64 = call(fetch_size_work,fetch_v44) {"function":"fetch_word"}
+  fetch_v46:usize = const() {"value":280}
+  fetch_v47:u32 = call(fetch_size_work,fetch_v46,fetch_v45) {"function":"fetch_put_word"}
+  fetch_v48:usize = const() {"value":160}
+  fetch_v49:u32 = call(fetch_size_work,fetch_v48,fetch_v45) {"function":"fetch_put_word"}
+  fetch_v50:u64 = const() {"value":65536}
+  fetch_v51:bool = compare.le(fetch_v45,fetch_v50)
+  branch fetch_v51 read(fetch_size_disk,fetch_size_work,fetch_size_image,fetch_v45) too_large(fetch_size_work)
+block read(fetch_read_disk:readbuf,fetch_read_work:mutbuf,fetch_read_image:mutbuf,fetch_read_size:u64)
+  fetch_v52:u64 = const() {"value":6}
+  fetch_v53:usize = const() {"value":264}
+  fetch_v54:u32 = call(fetch_read_work,fetch_v53,fetch_v52) {"function":"fetch_put_word"}
+  fetch_v55:u64 = const() {"value":2}
+  fetch_v56:usize = const() {"value":272}
+  fetch_v57:u32 = call(fetch_read_work,fetch_v56,fetch_v55) {"function":"fetch_put_word"}
+  fetch_v58:u64 = const() {"value":6}
+  fetch_v59:usize = const() {"value":16}
+  fetch_v60:u32 = call(fetch_read_work,fetch_v59,fetch_v58) {"function":"fetch_put_word"}
+  fetch_v61:usize = const() {"value":64}
+  fetch_v62:u64 = call(fetch_read_work,fetch_v61) {"function":"fetch_word"}
+  fetch_v63:u64 = const() {"value":1}
+  fetch_v64:u64 = int.add.wrap(fetch_v62,fetch_v63)
+  fetch_v65:usize = const() {"value":64}
+  fetch_v66:u32 = call(fetch_read_work,fetch_v65,fetch_v64) {"function":"fetch_put_word"}
+  fetch_v67:u64 = call(fetch_read_disk,fetch_read_work,fetch_read_image) {"function":"fetch_read"}
+  fetch_v68:usize = const() {"value":296}
+  fetch_v69:u32 = call(fetch_read_work,fetch_v68,fetch_v67) {"function":"fetch_put_word"}
+  fetch_v70:bool = compare.eq(fetch_v67,fetch_read_size)
+  branch fetch_v70 success() read_refusal(fetch_read_work,fetch_v67)
+block success()
+  fetch_v71:u32 = const() {"value":0}
+  ret(fetch_v71)
+block bad_shape()
+  fetch_v72:u32 = const() {"value":1}
+  ret(fetch_v72)
+block busy()
+  fetch_v73:u32 = const() {"value":2}
+  ret(fetch_v73)
+block stat_refusal(fetch_stat_refusal_work:mutbuf,fetch_stat_refusal_result:u64)
+  fetch_v74:usize = const() {"value":304}
+  fetch_v75:u32 = call(fetch_stat_refusal_work,fetch_v74,fetch_stat_refusal_result) {"function":"fetch_put_word"}
+  fetch_v76:u32 = const() {"value":3}
+  ret(fetch_v76)
+block read_refusal(fetch_read_refusal_work:mutbuf,fetch_read_refusal_result:u64)
+  fetch_v77:usize = const() {"value":304}
+  fetch_v78:u32 = call(fetch_read_refusal_work,fetch_v77,fetch_read_refusal_result) {"function":"fetch_put_word"}
+  fetch_v79:u32 = const() {"value":5}
+  ret(fetch_v79)
+block too_large(fetch_too_large_work:mutbuf)
+  fetch_v80:u64 = const() {"value":18446744073709551589}
+  fetch_v81:usize = const() {"value":304}
+  fetch_v82:u32 = call(fetch_too_large_work,fetch_v81,fetch_v80) {"function":"fetch_put_word"}
+  fetch_v83:u32 = const() {"value":4}
+  ret(fetch_v83)
+end
+fn fetch_stat(disk:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(disk:readbuf,work:mutbuf)
+  fetch_v84:usize = const() {"value":320}
+  fetch_v85:usize = const() {"value":41}
+  fetch_v86:readbuf = borrow.read_range(work,fetch_v84,fetch_v85)
+  fetch_v87:usize = const() {"value":416}
+  fetch_v88:usize = const() {"value":48}
+  fetch_v89:mutbuf = borrow.mut_range(work,fetch_v87,fetch_v88)
+  fetch_v90:u64 = call(disk,fetch_v86,fetch_v89) {"function":"native_disk_exec_parser"}
+  _ = loan.end(fetch_v89)
+  _ = loan.end(fetch_v86)
+  ret(fetch_v90)
+end
+fn fetch_read(disk:readbuf,work:mutbuf,image:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(disk:readbuf,work:mutbuf,image:mutbuf)
+  fetch_v91:usize = const() {"value":368}
+  fetch_v92:usize = const() {"value":41}
+  fetch_v93:readbuf = borrow.read_range(work,fetch_v91,fetch_v92)
+  fetch_v94:u64 = call(disk,fetch_v93,image) {"function":"native_disk_exec_parser"}
+  _ = loan.end(fetch_v93)
+  ret(fetch_v94)
+end
+fn fetch_request(work:mutbuf,at:usize,operation:u64,count:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,operation:u64,count:u64)
+  fetch_v95:u64 = const() {"value":0}
+  fetch_v96:u64 = const() {"value":9}
+  fetch_v97:usize = const() {"value":0}
+  fetch_v98:usize = int.add.wrap(at,fetch_v97)
+  fetch_v99:u32 = call(work,fetch_v98,operation) {"function":"fetch_put_word"}
+  fetch_v100:usize = const() {"value":8}
+  fetch_v101:usize = int.add.wrap(at,fetch_v100)
+  fetch_v102:u32 = call(work,fetch_v101,fetch_v95) {"function":"fetch_put_word"}
+  fetch_v103:usize = const() {"value":16}
+  fetch_v104:usize = int.add.wrap(at,fetch_v103)
+  fetch_v105:u32 = call(work,fetch_v104,count) {"function":"fetch_put_word"}
+  fetch_v106:usize = const() {"value":24}
+  fetch_v107:usize = int.add.wrap(at,fetch_v106)
+  fetch_v108:u32 = call(work,fetch_v107,fetch_v96) {"function":"fetch_put_word"}
+  fetch_v109:usize = const() {"value":32}
+  fetch_v110:usize = int.add.wrap(at,fetch_v109)
+  fetch_v111:u8 = const() {"value":47}
+  _ = buffer.store(work,fetch_v110,fetch_v111)
+  fetch_v112:usize = const() {"value":33}
+  fetch_v113:usize = int.add.wrap(at,fetch_v112)
+  fetch_v114:u8 = const() {"value":98}
+  _ = buffer.store(work,fetch_v113,fetch_v114)
+  fetch_v115:usize = const() {"value":34}
+  fetch_v116:usize = int.add.wrap(at,fetch_v115)
+  fetch_v117:u8 = const() {"value":105}
+  _ = buffer.store(work,fetch_v116,fetch_v117)
+  fetch_v118:usize = const() {"value":35}
+  fetch_v119:usize = int.add.wrap(at,fetch_v118)
+  fetch_v120:u8 = const() {"value":110}
+  _ = buffer.store(work,fetch_v119,fetch_v120)
+  fetch_v121:usize = const() {"value":36}
+  fetch_v122:usize = int.add.wrap(at,fetch_v121)
+  fetch_v123:u8 = const() {"value":47}
+  _ = buffer.store(work,fetch_v122,fetch_v123)
+  fetch_v124:usize = const() {"value":37}
+  fetch_v125:usize = int.add.wrap(at,fetch_v124)
+  fetch_v126:u8 = const() {"value":105}
+  _ = buffer.store(work,fetch_v125,fetch_v126)
+  fetch_v127:usize = const() {"value":38}
+  fetch_v128:usize = int.add.wrap(at,fetch_v127)
+  fetch_v129:u8 = const() {"value":110}
+  _ = buffer.store(work,fetch_v128,fetch_v129)
+  fetch_v130:usize = const() {"value":39}
+  fetch_v131:usize = int.add.wrap(at,fetch_v130)
+  fetch_v132:u8 = const() {"value":105}
+  _ = buffer.store(work,fetch_v131,fetch_v132)
+  fetch_v133:usize = const() {"value":40}
+  fetch_v134:usize = int.add.wrap(at,fetch_v133)
+  fetch_v135:u8 = const() {"value":116}
+  _ = buffer.store(work,fetch_v134,fetch_v135)
+  fetch_v136:u32 = const() {"value":0}
+  ret(fetch_v136)
+end
+fn fetch_empty(work:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(work:mutbuf)
+  fetch_v137:usize = const() {"value":256}
+  jump loop(work,fetch_v137)
+block loop(fetch_loop_work:mutbuf,fetch_loop_index:usize)
+  fetch_v138:usize = const() {"value":512}
+  fetch_v139:bool = compare.lt(fetch_loop_index,fetch_v138)
+  branch fetch_v139 byte(fetch_loop_work,fetch_loop_index) yes()
+block byte(fetch_byte_work:mutbuf,fetch_byte_index:usize)
+  fetch_v140:u8 = buffer.load(fetch_byte_work,fetch_byte_index)
+  fetch_v141:u8 = const() {"value":0}
+  fetch_v142:bool = compare.eq(fetch_v140,fetch_v141)
+  fetch_v143:usize = const() {"value":1}
+  fetch_v144:usize = int.add.wrap(fetch_byte_index,fetch_v143)
+  branch fetch_v142 loop(fetch_byte_work,fetch_v144) no()
+block yes()
+  fetch_v145:bool = const() {"value":true}
+  ret(fetch_v145)
+block no()
+  fetch_v146:bool = const() {"value":false}
+  ret(fetch_v146)
+end
+fn fetch_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  fetch_v147:usize = const() {"value":0}
+  fetch_v148:u64 = const() {"value":0}
+  jump loop(work,at,fetch_v147,fetch_v148)
+block loop(fetch_loop_work:mutbuf,fetch_loop_at:usize,fetch_loop_index:usize,fetch_loop_word:u64)
+  fetch_v149:usize = const() {"value":8}
+  fetch_v150:bool = compare.lt(fetch_loop_index,fetch_v149)
+  branch fetch_v150 byte(fetch_loop_work,fetch_loop_at,fetch_loop_index,fetch_loop_word) done(fetch_loop_word)
+block byte(fetch_byte_work:mutbuf,fetch_byte_at:usize,fetch_byte_index:usize,fetch_byte_word:u64)
+  fetch_v151:usize = int.add.wrap(fetch_byte_at,fetch_byte_index)
+  fetch_v152:usize = const() {"value":8}
+  fetch_v153:usize = int.mul.wrap(fetch_byte_index,fetch_v152)
+  fetch_v154:u64 = int.cast(fetch_v153) {"mode":"wrap"}
+  fetch_v155:u8 = buffer.load(fetch_byte_work,fetch_v151)
+  fetch_v156:u64 = int.cast(fetch_v155) {"mode":"wrap"}
+  fetch_v157:u64 = int.shl.checked(fetch_v156,fetch_v154)
+  fetch_v158:u64 = bit.or(fetch_byte_word,fetch_v157)
+  fetch_v159:usize = const() {"value":1}
+  fetch_v160:usize = int.add.wrap(fetch_byte_index,fetch_v159)
+  jump loop(fetch_byte_work,fetch_byte_at,fetch_v160,fetch_v158)
+block done(fetch_done_word:u64)
+  ret(fetch_done_word)
+end
+fn fetch_put_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  fetch_v161:usize = const() {"value":0}
+  jump loop(work,at,fetch_v161,value)
+block loop(fetch_loop_work:mutbuf,fetch_loop_at:usize,fetch_loop_index:usize,fetch_loop_word:u64)
+  fetch_v162:usize = const() {"value":8}
+  fetch_v163:bool = compare.lt(fetch_loop_index,fetch_v162)
+  branch fetch_v163 byte(fetch_loop_work,fetch_loop_at,fetch_loop_index,fetch_loop_word) done(fetch_loop_word)
+block byte(fetch_byte_work:mutbuf,fetch_byte_at:usize,fetch_byte_index:usize,fetch_byte_word:u64)
+  fetch_v164:usize = int.add.wrap(fetch_byte_at,fetch_byte_index)
+  fetch_v165:usize = const() {"value":8}
+  fetch_v166:usize = int.mul.wrap(fetch_byte_index,fetch_v165)
+  fetch_v167:u64 = int.cast(fetch_v166) {"mode":"wrap"}
+  fetch_v168:u64 = int.shr.checked(fetch_byte_word,fetch_v167)
+  fetch_v169:u8 = int.cast(fetch_v168) {"mode":"wrap"}
+  _ = buffer.store(fetch_byte_work,fetch_v164,fetch_v169)
+  fetch_v170:usize = const() {"value":1}
+  fetch_v171:usize = int.add.wrap(fetch_byte_index,fetch_v170)
+  jump loop(fetch_byte_work,fetch_byte_at,fetch_v171,fetch_byte_word)
+block done(fetch_done_word:u64)
+  fetch_v172:u32 = const() {"value":0}
+  ret(fetch_v172)
+end

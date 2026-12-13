@@ -14,7 +14,38 @@ remain unfinished.
 
 ## Current default boot
 
-The latest [owned positional-vector-v2 checkpoint](validation/owned-piov2-runtime/README.md)
+The latest [HIA init-file acquisition checkpoint](validation/exec-fetch-runtime/README.md)
+moves `/bin/init` stat/read sequencing, request construction, file-size admission
+and full-width result checks into `native_disk_init_exec_fetch`. The retained
+native parser, ELF admission and user-entry owners keep their existing roles.
+The new owner uses a 512-byte context: the original runtime observations plus
+256 private bytes. It preserves the original phase and counter publication
+boundaries, including failures before user entry.
+
+One frozen **78-object image passes 30 PC/Q35 boots and 554 complete syscall
+returns**: twelve default cases with 308 returns, ten acquisition-refusal cases,
+and eight retained positional-vector-v2 cases with 246 returns. The native
+host campaign passes 319 calls, separating 22 real-parser cases from 297
+controlled-parser cases. All 77 predecessor objects, totaling 2,264,744 complete
+object bytes, remain unchanged. The added object contains 9,308 native text
+bytes; assembly boot text decreases from 4,790 to 4,666 bytes. These measurements
+describe this bounded migration, not a Linux completion percentage.
+
+The build now declares 355 repository inputs, including previously omitted
+binding predecessors and original qualification/read-stage inputs. Independent
+readback finds all 347 repository input identities recorded by 41 build reports
+inside that declaration, with matching hashes. Compiler qualification gates
+remain unchanged. See the [acquisition contract](docs/native-disk-init-exec-fetch.md)
+for the 65,536-byte file bound, failure publication and remaining assembly.
+General `execve`, scheduling and full Linux compatibility remain pending.
+
+The current checkpoint records completed local executions. Publication of the
+complete original archives and portable replay remains pending after an
+execution-service outage. Seven older regression entry points now require
+exactly 78 objects; their other guards are unchanged, and those seven entry
+points have not yet been rerun. The checkpoint states this publication scope.
+
+The preceding [owned positional-vector-v2 checkpoint](validation/owned-piov2-runtime/README.md)
 adds `preadv2` and `pwritev2` with per-call flags and full-width current-position
 selection. The HIA caller retains the complete 1,024-entry vector import,
 checks logical position overflow before flags, and reuses the original native
@@ -23,7 +54,7 @@ explicit positions preserve the shared cursor. See the
 [v2 contract](docs/native-disk-init-owned-piov2.md) for error order, sparse
 fault effects and the retained 4,096-byte resident-file limit.
 
-One frozen 77-object image passes **48 PC/Q35 boots and 1,480 complete syscall
+Its earlier frozen 77-object image passes **48 PC/Q35 boots and 1,480 complete syscall
 returns**, including eight new v2 boots and all forty retained vector,
 scalar, metadata, pathname and open regression boots. Six native host
 campaigns pass 3,038 caller invocations with their documented planning/copy
@@ -104,9 +135,15 @@ traversal and fault recovery remain open.
 The default build and every cache readback also enforce the
 [exact-image synchronous boot-stack proof](docs/native-disk-init-boot-stack.md).
 The 64 KiB boot reservation retains the proved 20,032-byte bound and the fixed
-margin policy. The current positional-vector-v2 image ends at `0x4d2000`, leaving 1,101,824
+margin policy. The current HIA acquisition image ends at `0x4d2000`, leaving 1,101,824
 bytes before the DMA guard. Earlier receipts below retain their original
 image identities and do not supply execution credit for this newer image.
+
+The separate [FIONREAD Linux reference](validation/owned-fionread-linux-reference/README.md)
+records 269 host calls, 538 pinned PC/Q35 Linux calls and 33 calls into the
+retained HIA arithmetic owner. Each Linux execution contains 137 fault controls
+with zero observed output-byte changes. It establishes the measured four-byte
+output contract; it does not yet qualify the owned-pointer adapter.
 
 The default `make` target builds the
 [standalone disk-init runtime](docs/disk-init-runtime.md). It admits the actual

@@ -158,22 +158,46 @@ stores the complete proof and rereads it by recomputation. Run
 `make test-disk-init-boot-stack` for independent analyzer controls and
 `make test-disk-init-runtime-cache` for stable-cache and proof-readback checks.
 
-The current composition binds 77 native objects over a 64-object base
+The current composition binds 78 native objects over a 64-object base
 built under the same selected resource profile:
 the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object
 PMM graph, two anonymous-policy objects, one ownership guard, sixteen
 separately bound privileged objects and one composed VM/frame owner. It adds
 eleven unique ordinary providers, a physical-copy terminal and an owned-buffer
-frame caller. The nineteen-object ordinary usercopy closure includes the unchanged
+frame caller. A further init-file acquisition caller shares the existing
+parser through a separate two-object disjoint-view graph. The nineteen-object
+ordinary usercopy closure includes the unchanged
 fstat, pathname-metadata, open, positional and RWF providers and shares eight providers
 with the retained graphs only after complete object-byte equality. All
 ordinary graphs retain their existing gate32/gate24 admission.
 The staged 58/64-object preservation checks compare immediate compositions
 under that same profile. The arena checkpoint's comparison with its preceding
 positional-vector layout separately preserved 61 full objects and changed
-sixteen same-length objects. The current v2 checkpoint instead preserves
-76 complete objects from the arena image and changes only the frame caller.
+sixteen same-length objects. The preceding v2 checkpoint preserves 76 complete
+objects from the arena image and changes only the frame caller. The current
+acquisition checkpoint preserves all 77 complete objects from that v2 image
+and adds one object; these are separate predecessor comparisons.
+
+The [HIA acquisition contract](native-disk-init-exec-fetch.md) moves stat/read
+request construction, file-size checks and full-width result checks into the
+native caller. Run `make test-native-disk-init-exec-fetch` for the 319-call host
+campaign and `make test-disk-init-exec-fetch-runtime` for the ten additional
+PC/Q35 refusal cases. Default runtime and owned-v2 guest targets provide the
+remaining twenty boots. The [runtime checkpoint](../validation/exec-fetch-runtime/README.md)
+records thirty boots and 554 returns on the exact current image, with the
+22 real-parser host cases distinguished from 297 controlled-parser cases.
+The new 355-input build declaration includes the previously omitted original
+binding, IRQ qualification and read-stage files. Retained usercopy frame and
+provider reports are nested below `current/native/usercopy-runtime/`; the Make
+targets and workflow pass those current paths to existing host campaigns.
+
+This checkpoint currently publishes local execution and component identities;
+its full original archive upload and portable replay remain pending after an
+execution-service outage. Seven existing regression entry points have strict
+object-count assertions corrected to 78. Those entry points still require
+execution after this edit; the 30-boot matrix does not supply that credit.
+
 Bounded owned-page `pread64`/`pwrite64` are described in the
 [positional I/O contract](native-disk-init-owned-pio.md). The source-bound build
 continues to report `BUILT`, not guest qualification. Owned `stat`, `lstat` and

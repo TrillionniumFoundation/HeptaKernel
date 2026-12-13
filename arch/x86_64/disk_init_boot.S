@@ -250,30 +250,21 @@ import_call_site:
 import_call_return:
     testq %rax,%rax
     jne fatal_status
-    PHASE 5
+    /* HIA owns stat/read ordering, the bounded file-size policy and the
+     * existing phase/count/size observations, including before each call. */
+exec_fetch_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
-    leaq exec_stat_request(%rip),%rdx
-    movl $41,%ecx
-    leaq file_stat(%rip),%r8
-    movl $48,%r9d
-    call invoke_parser
-    cmpq $48,%rax
-    jne fatal_status
-    movq file_stat+16(%rip),%rax
-    movq %rax,runtime_state+20*8(%rip)
-    cmpq $ELF_MAX,%rax
-    ja file_too_large
-    PHASE 6
-    movl $DISK,%edi
-    movl $DISK_BYTES,%esi
-    leaq exec_read_request(%rip),%rdx
-    movl $41,%ecx
+    leaq exec_fetch_context(%rip),%rdx
+    movl $512,%ecx
     leaq elf_file(%rip),%r8
     movl $ELF_MAX,%r9d
-    call invoke_parser
-    cmpq runtime_state+20*8(%rip),%rax
-    jne fatal_status
+exec_fetch_call_site:
+    call native_disk_init_exec_fetch
+exec_fetch_call_return:
+    testl %eax,%eax
+    jne exec_fetch_refusal
+exec_fetch_guard_return:
     PHASE 7
     incq runtime_state+9*8(%rip)
     leaq elf_file(%rip),%rdi
@@ -443,20 +434,13 @@ enter_call_return:
     PHASE 14
     movq $1,%rax
     jmp fatal_status
-file_too_large:
-    movq $-27,%rax
+exec_fetch_refusal:
+    movq exec_fetch_context+304(%rip),%rax
     jmp fatal_status
 layout_refusal:
     movq $-8,%rax
     jmp fatal_status
-invoke_parser:
-    subq $8,%rsp
-    incq runtime_state+8*8(%rip)
-parser_call_site:
-    call native_disk_exec_parser
-parser_call_return:
-    addq $8,%rsp
-    ret
+boot_flow_end:
 
 /* One synchronous native frame bridge owns snapshot, VFS sequencing and
  * full-width result publication. Assembly supplies views and observations. */
@@ -629,10 +613,6 @@ import_second_path_end:
 import_second_end:
 import_request_end:
 .balign 8
-exec_stat_request: .quad 0,0,0,9
-    .ascii "/bin/init"
-exec_read_request: .quad 1,0,ELF_MAX,9
-    .ascii "/bin/init"
 
 .section .data,"aw",@progbits
 .balign 16
@@ -641,10 +621,20 @@ gdt:
     .quad 0,0,0,0x00cff2000000ffff,0x00affa000000ffff
 .balign 16
 boot_request: .quad 0,0,__kernel_start,__kernel_end
+exec_fetch_context:
 runtime_state:
     .ascii "HDKINIT1"
     .quad 1
     .fill 30,8,0
+exec_fetch_work: .fill 256,1,0
+exec_fetch_context_end:
+.set file_stat,exec_fetch_context+416
+.if exec_fetch_work-exec_fetch_context != 256
+.error "runtime observations must precede private exec-fetch work"
+.endif
+.if exec_fetch_context_end-exec_fetch_context != 512
+.error "exec-fetch composite must remain 512 bytes"
+.endif
 .balign 4096
 system_context:
 anon_context:
@@ -778,7 +768,6 @@ user_context_end:
 captured_frame: .skip 8
 .balign 16
 fault_record: .skip 256
-file_stat: .skip 48
 .balign 16
 startup:
 load_reply: .skip 32
