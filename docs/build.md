@@ -136,6 +136,14 @@ initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
+The [synchronous boot-stack proof](native-disk-init-boot-stack.md) is mandatory
+for every build and cache reuse. The configured 64 KiB boot stack is admitted
+only when the exact loaded machine code fits the `3 × bound + 4096` margin;
+fault, syscall and IRQ stacks keep their existing separate extents. The build
+stores the complete proof and rereads it by recomputation. Run
+`make test-disk-init-boot-stack` for independent analyzer controls and
+`make test-disk-init-runtime-cache` for stable-cache and proof-readback checks.
+
 The current composition binds 77 native objects, retaining the prior 64:
 the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object

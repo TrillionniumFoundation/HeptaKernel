@@ -4,6 +4,7 @@ DISK_INIT_RUNTIME_OUTPUT ?= build/disk-init-runtime
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
 DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT ?= build/disk-init-runtime-cache-test
+DISK_INIT_BOOT_STACK_TEST_OUTPUT ?= build/disk-init-boot-stack-host
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
 DISK_INIT_START_STACK_TEST_OUTPUT ?= build/disk-init-start-stack-host
@@ -43,6 +44,12 @@ test-native-disk-init-anon-zero-readers:
 	$(PYTHON) -B tests/test_disk_init_anon_zero_readers.py \
 	  --kernel-compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-boot-stack
+test-disk-init-boot-stack: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_stack.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_BOOT_STACK_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-anon-coordinator test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults
 test-native-disk-init-anon-coordinator: disk-init-runtime

@@ -1,9 +1,12 @@
 # Synchronous disk-init boot stack proof
 
-The standalone checker proves stack-pointer and allocation depth in the exact
-ELF64 and ELF32 images under the existing fixed one-BSP boot contract. It does
-not qualify guest execution, arbitrary memory safety, native compiler
-correctness, early exception recovery, or complete Linux semantics.
+The default runtime builder now requires a stack-pointer and allocation-depth
+proof for its exact ELF64 and ELF32 images under the existing fixed one-BSP
+boot contract. The synchronous boot stack is 65,536 bytes. The builder and
+every cache reuse recompute the complete proof before admitting that image;
+the report cannot substitute a candidate-only proof or omit its policy input.
+This proof does not qualify guest execution, arbitrary memory safety, native
+compiler correctness, early exception recovery, or complete Linux semantics.
 
 | Observed property of the 77-object image | Result |
 |---|---:|
@@ -12,8 +15,8 @@ correctness, early exception recovery, or complete Linux semantics.
 | Reachable entries, including assembly helpers | 347 |
 | Reachable decoded instructions | 99,351 |
 | Capacity required by `3 × bound + 4096` policy | 64,192 bytes |
-| Candidate boot reservation | 65,536 bytes |
-| Candidate unused stack bytes | 45,504 bytes |
+| Default boot reservation | 65,536 bytes |
+| Unused synchronous stack bytes | 45,504 bytes |
 | Separate fault/syscall/IRQ extents | 16,384 / 262,144 / 262,144 bytes |
 
 Both ELF entry addresses, symbols, complete loaded text and native regions are
@@ -54,15 +57,24 @@ their native fixture code.
 ```sh
 python3 -B tools/check_disk_init_boot_stack.py \
   --runtime-report build/disk-init-runtime/report.json \
-  --candidate-bytes 65536 --output build/boot-stack-proof.json
+  --output build/boot-stack-proof.json
 python3 -B tests/test_disk_init_boot_stack.py \
   --runtime-report build/disk-init-runtime/report.json \
   --output build/disk-init-boot-stack-host
 ```
 
-A passing candidate proof alone does not change the default image. A reduced
-reservation additionally needs mandatory builder/verification integration and
-actual guest regressions. Reducing 262,144 to 65,536 boot-stack bytes would save
-196,608 bytes without changing the `0x3ff000` DMA boundary or other stack sizes.
-The earlier inferred-boundary survey is retained separately as exploratory
-evidence, with its original limitations. Full-rewrite acceptance remains HOLD.
+`make test-disk-init-boot-stack` runs the independent proof controls against
+the default image. `make test-disk-init-runtime-cache` verifies stable cache
+reuse and rejects four changed report cases: a missing proof, an altered bound,
+a candidate-only proof, and a missing policy source input. Every required
+runtime/proof source and every saved input byte is checked before the loaded
+image proof is recomputed. Observer modules imported by a later guest test do
+not change the original build-input set. The linker independently fixes all
+four stack extents.
+
+Reducing 262,144 to 65,536 boot-stack bytes frees 196,608 bytes below the
+unchanged `0x3ff000` DMA boundary. This is kernel image memory, not a reduction
+in ELF file size: the reserved stacks reside in BSS. Actual guest qualification
+is recorded separately from build and proof qualification. The earlier
+inferred-boundary survey is retained separately as exploratory evidence, with
+its original limitations. Full-rewrite acceptance remains HOLD.

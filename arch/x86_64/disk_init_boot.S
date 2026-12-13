@@ -758,8 +758,11 @@ user_first: .skip 4096
 user_second: .skip 4096
 boot_work: .skip 16384
 .balign 16
-.global boot_stack,boot_top,syscall_stack,syscall_top,irq_stack,irq_top
-boot_stack: .skip 262144
+.global boot_stack,boot_top,fault_stack,fault_top,syscall_stack,syscall_top,irq_stack,irq_top
+/* Exact linked-image proof is mandatory in build_disk_init_runtime.py.
+ * The synchronous boot bound includes manual frames and return addresses;
+ * fault, IRQ and syscall stacks retain their separate entry contracts. */
+boot_stack: .skip 65536
 boot_top:
 fault_stack: .skip 16384
 fault_top:

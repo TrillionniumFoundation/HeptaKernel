@@ -9,6 +9,7 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
 import disk_init_usercopy_runtime_build_support as native
+import check_disk_init_boot_stack as boot_stack
 from test_x86_virtio_blk_legacy import artifact_manifest,command,executable
 BOOT=ROOT/'arch/x86_64/disk_init_boot.S'
 LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
@@ -19,12 +20,13 @@ CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descri
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x3ff000,0x40a000),('device-context',0x4ff000,0x501000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
-def source_paths():return sorted(set(native.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_x86_virtio_blk_legacy.py'})
+def runtime_source_paths():return set(boot_stack.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
+def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'mutable'),
  ('startup',88,'mutable'),('system_context',81920,'system-context'),('pml4',24576,'page-tables'),
  ('idt',4200,'descriptor-table'),
  ('user_first',8192,'copy-window'),('boot_work',16384,'boot-work'),
- ('boot_stack',262144,'stack'),('fault_stack',16384,'stack'),
+ ('boot_stack',65536,'stack'),('fault_stack',16384,'stack'),
  ('syscall_stack',262144,'stack'),('irq_stack',262144,'stack'),('user_context',192,'mutable'),
  ('captured_frame',8,'mutable'),
  ('fault_record',256,'mutable'),('file_stat',48,'mutable'),
@@ -95,7 +97,7 @@ def physical_binding(path):
                         ('fill_receipts',320),('fill_status',400),('elf_pages_summary',440)):
         assert symbols[name]==symbols['elf_page_work']+offset
     assert symbols['elf_file']==symbols['elf_envelope']+40
-    for n,size in (('boot',262144),('fault',16384),('syscall',262144),('irq',262144)):
+    for n,size in (('boot',65536),('fault',16384),('syscall',262144),('irq',262144)):
         assert symbols[n+'_top']-symbols[n+'_stack']==size and symbols[n+'_top']%16==0
     for n,offset in (('namespace',0),('packet',96),('arena',320),('state',4512)):
         assert symbols[n]==symbols['bridge_context']+offset
@@ -702,6 +704,10 @@ def verify_runtime(report_or_path):
     assert report['owned_usercopy_fstat_no_vfs_commit']==metadata['no_vfs_commit'] is True
     assert report['owned_usercopy_frame_owned_by_hia'] and report['original_vm_frame_retained']
     assert not report['owned_usercopy_general_linux_semantics_qualified']
+    # Native helpers also discover imported observer modules. A guest verifier
+    # may import more observers than the build process; require this fixed
+    # runtime/proof set without mistaking those later imports for build inputs.
+    assert {str(path.relative_to(ROOT)) for path in runtime_source_paths()}<=set(report['source_inputs'])
     for name,row in report['source_inputs'].items():
         assert identity(ROOT/name)==row
         assert sha((Path(report['output'])/'inputs'/name).read_bytes())==row['sha256']
@@ -722,6 +728,9 @@ def verify_runtime(report_or_path):
     assert user_memory_claim_binding(linked,image,report['physical_binding']['symbols'])==report['native_user_memory_claim_binding']
     assert loader_alias_retire_binding(linked,image,report['physical_binding']['symbols'])==report['native_loader_alias_retire_binding']
     assert anonymous_binding(linked,image,report['physical_binding']['symbols'])==report['native_anonymous_binding']
+    assert report['boot_stack_bytes']==65536 and report['boot_stack_synchronous_bound_required'] is True
+    assert boot_stack.prove(report['executable'],report['physical_binding']['symbols'])==report['boot_stack_proof']
+    assert report['boot_stack_proof']['candidate_only'] is False
     if 'artifact_manifest' in report:
         manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
         assert sha(raw)==report['artifact_manifest']['sha256']
@@ -734,6 +743,7 @@ def build(output,args):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-runtime-build.v1',status='BUILDING',output=str(output),
       runtime_qualified=False,full_linux_acceptance='HOLD',one_bsp_fixed_process=True,
+      boot_stack_bytes=65536,boot_stack_synchronous_bound_required=True,
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
@@ -823,6 +833,7 @@ def build(output,args):
                       native_user_memory_claim_binding=user_memory_claim_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_loader_alias_retire_binding=loader_alias_retire_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_anonymous_binding=anonymous_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      boot_stack_proof=boot_stack.prove(linked,physical['symbols']),
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())
         verify_runtime(report)
         report.update(status='BUILT',all_sources_and_tools_reread=True,artifact_manifest=artifact_manifest(output))

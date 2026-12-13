@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Qualify repeat builds and stable executable/report publication without QEMU."""
 from __future__ import annotations
-import argparse, hashlib, json, os, subprocess, sys
+import argparse, copy, hashlib, json, os, subprocess, sys
 from pathlib import Path
 
 if sys.flags.optimize or not __debug__:
     raise SystemExit("Build-cache qualification requires assertions; disable optimization")
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import build_disk_init_runtime as runtime
 COMPILERS = ("core-compiler", "kernel-compiler-dir", "views-compiler-dir",
              "subviews-compiler-dir", "disjoint-compiler-dir",
              "capture-compiler-dir", "user-frame-compiler-dir", "irq-compiler-dir",
@@ -27,6 +29,31 @@ def invoke(command: list[str], output: Path, name: str) -> None:
                                 stdout=stdout, stderr=stderr, timeout=1800)
     write_json(output / (name + ".status.json"), {"exit_code": result.returncode})
     assert result.returncode == 0, (name, result.returncode)
+
+def proof_readback_controls(build: dict) -> list[dict]:
+    """The cache may reuse only a report whose mandatory proof is recomputed."""
+    runtime.verify_runtime(build)
+    assert build["boot_stack_bytes"] == 65536
+    assert build["boot_stack_synchronous_bound_required"] is True
+    assert build["boot_stack_proof"]["candidate_only"] is False
+    controls = []
+    for name in ("missing-proof", "altered-proof-bound", "candidate-proof", "missing-policy-input"):
+        changed = copy.deepcopy(build)
+        if name == "missing-proof":
+            del changed["boot_stack_proof"]
+        elif name == "altered-proof-bound":
+            changed["boot_stack_proof"]["maximum_stack_bytes"] += 8
+        elif name == "candidate-proof":
+            changed["boot_stack_proof"]["candidate_only"] = True
+        else:
+            del changed["source_inputs"]["compatibility/disk-init-boot-stack-abi.json"]
+        try:
+            runtime.verify_runtime(changed)
+        except (AssertionError, KeyError) as error:
+            controls.append(dict(name=name, status="REJECT", exception_type=type(error).__name__))
+        else:
+            raise AssertionError(("modified mandatory proof was accepted", name))
+    return controls
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -74,12 +101,15 @@ def main() -> None:
         invoke([sys.executable, "-B", str(ROOT / "tools/build_disk_init_runtime.py"),
                 "--verify-only", str(cache / "report.json")], output, "stable-report")
         build = json.loads(before["report.json"])
+        proof_controls = proof_readback_controls(build)
         assert (cache / "kernel-multiboot.elf").resolve() == Path(build["executable"]["image"]["path"])
         assert (cache / "kernel.elf").resolve() == Path(build["executable"]["linked"]["path"])
         assert all(sha(path.read_bytes()) == digest for path, digest in sources.items())
         report.update(status="PASS", selected_build_report=str(selected / "report.json"),
                       selected_revision_unchanged=True, no_new_build_revision=True,
                       complete_reports_and_images_unchanged=True, stable_symlinks=links,
+                      boot_stack_proof_recomputed=True, same_process_positive_readback=True,
+                      proof_readback_controls=proof_controls,
                       revisions=revisions, image=build["executable"]["image"],
                       identities={name: dict(bytes=len(data), sha256=sha(data))
                                   for name, data in before.items()},

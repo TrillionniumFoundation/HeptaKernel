@@ -16,6 +16,8 @@ SECTIONS {
         __kernel_end = .;
     } :data
     ASSERT(__kernel_end <= 0x3ff000, "runtime image overlaps DMA reservation")
-    ASSERT(boot_top - boot_stack == 262144, "boot stack extent changed")
+    ASSERT(boot_top - boot_stack == 65536, "boot stack extent changed")
+    ASSERT(fault_top - fault_stack == 16384, "fault stack extent changed")
     ASSERT(syscall_top - syscall_stack == 262144, "syscall stack extent changed")
+    ASSERT(irq_top - irq_stack == 262144, "IRQ stack extent changed")
 }
