@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 from author_disk_init_vm_frame import Text as BaseText
+import author_disk_init_owned_iovec as iovec
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'src/disk_init_usercopy_frame.hepta'
@@ -15,7 +16,7 @@ ABI=ROOT/'compatibility/disk-init-usercopy-frame-abi.json'
 ADAPTER=ROOT/'src/x86_vfs_syscall_frame.hepta'
 PROFILE='hepta.hia.program.userviews.v1'
 EXPORT='native_disk_init_usercopy_frame'
-CONTEXT_BYTES,OWNER_BYTES=81920,65600
+CONTEXT_BYTES,OWNER_BYTES=iovec.CONTEXT_BYTES,65600
 NAMESPACE_AT,NAMESPACE_BYTES,PACKET_AT,PACKET_BYTES=65600,96,65696,224
 STAGE_AT,STAGE_BYTES=66016,4096
 STATE_AT,STATE_BYTES=70112,9024
@@ -126,11 +127,27 @@ def wrapper_body():
  metadata=t.op('bool','bool.and',metadata_number,t.op('bool','bool.or',t.op('bool','bool.not',metadata_legacy),pathname_route))
  opening=t.op('bool','bool.and',open_number,pathname_owned)
  metadata=t.op('bool','bool.or',metadata,opening)
- t.line('  branch '+owned+' process(sraw,scontext,'+reading+') stat_select(sraw,suser,scontext,'+metadata+')')
+ vectored=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(19,'u64')),t.op('bool','compare.eq',nr,t.c(20,'u64')))
+ t.line('  branch '+vectored+' iovec_process(sraw,suser,scontext) scalar_select(sraw,suser,scontext,'+owned+','+reading+','+metadata+')')
+ t.line('block scalar_select(sraw:mutbuf,suser:mutbuf,scontext:mutbuf,owned:bool,reading:bool,metadata:bool)')
+ t.line('  branch owned process(sraw,scontext,reading) stat_select(sraw,suser,scontext,metadata)')
  t.line('block stat_select(stat_raw:mutbuf,stat_user:mutbuf,stat_context:mutbuf,metadata:bool)')
  t.line('  branch metadata stat_process(stat_raw,stat_user,stat_context) legacy(stat_raw,stat_user,stat_context)')
  t.line('block legacy(lraw:mutbuf,luser:mutbuf,lcontext:mutbuf)')
- result=t.call('u32','native_disk_init_vm_frame','lraw','luser','lcontext');t.line('  ret('+result+')')
+ prefix=t.borrow('mutbuf','lcontext',0,iovec.VM_CONTEXT_BYTES)
+ result=t.call('u32','native_disk_init_vm_frame','lraw','luser',prefix);t.end(prefix);t.line('  ret('+result+')')
+ t.line('block iovec_process(iov_raw:mutbuf,iov_user:mutbuf,iov_context:mutbuf)')
+ checks=[t.op('bool','compare.eq',t.read('iov_context',PROCESS_AT+offset),t.c(0,'u64')) for offset in (0,8,16,24)]
+ valid=t.op('bool','bool.and',t.op('bool','bool.and',checks[0],checks[1]),t.op('bool','bool.and',checks[2],checks[3]))
+ t.line('  branch '+valid+' iovec_initialize(iov_raw,iov_user,iov_context) stopped()')
+ t.line('block iovec_initialize(iov_raw:mutbuf,iov_user:mutbuf,iov_context:mutbuf)')
+ zero=t.c(0,'u64');t.write('iov_context',ADAPTER_AT,zero);t.write('iov_context',ADAPTER_AT+8,zero)
+ status=t.call('u32','uc_frame_adapter_apply','iov_raw','iov_context');valid=t.op('bool','compare.eq',status,t.c(0,'u32'))
+ t.line('  branch '+valid+' iovec_run(iov_raw,iov_user,iov_context) returned('+status+')')
+ t.line('block iovec_run(iov_raw:mutbuf,iov_user:mutbuf,iov_context:mutbuf)')
+ t.call('u32','uc_frame_snapshot','iov_context')
+ result=t.call('u64','uc_iovec_run','iov_user','iov_context')
+ t.line('  jump result(iov_raw,iov_context,'+result+')')
  t.line('block process(praw:mutbuf,pcontext:mutbuf,reading:bool)')
  checks=[t.op('bool','compare.eq',t.read('pcontext',PROCESS_AT+offset),t.c(0,'u64')) for offset in (0,8,16,24)]
  valid=t.op('bool','bool.and',t.op('bool','bool.and',checks[0],checks[1]),t.op('bool','bool.and',checks[2],checks[3]))
@@ -397,7 +414,9 @@ def wrapper_body():
  destination=t.op('usize','int.add.wrap','offset','index');t.line('  _ = buffer.store(user,'+destination+','+value+')')
  following=t.op('usize','int.add.wrap','index',t.c(1));t.line('  jump copy(user,context,offset,'+following+')')
  t.line('block done()');t.line('  ret('+t.c(0,'u32')+')');t.line('end')
- return unique_block_parameters(t.text()).encode()
+ extra=iovec.body(Text,dict(stage=STAGE_AT,request=REQUEST_AT,state=STATE_AT,owners=OWNER_BYTES,
+  legacy_start=LEGACY_START,legacy_end=LEGACY_END,request_magic=REQUEST_MAGIC))
+ return unique_block_parameters(t.text()+extra).encode()
 
 def compose():
  planner=json.loads((ROOT/'compatibility/disk-init-usercopy-plan-abi.json').read_bytes())
@@ -413,11 +432,23 @@ def compose():
    vfs_state=dict(offset=STATE_AT,bytes=STATE_BYTES),saved=dict(offset=SAVED_AT,bytes=128),
    adapter_request=dict(offset=ADAPTER_AT,bytes=16),process_state=dict(offset=PROCESS_AT,bytes=32),
    request=dict(offset=REQUEST_AT,bytes=REQUEST_BYTES),plan_request=dict(offset=PLAN_REQUEST_AT,bytes=PLAN_REQUEST_BYTES),plan=dict(offset=PLAN_AT,bytes=PLAN_BYTES),
-   path_request=dict(offset=PATH_REQUEST_AT,bytes=PATH_REQUEST_BYTES),path_plan=dict(offset=PATH_PLAN_AT,bytes=PATH_PLAN_BYTES)),
+   path_request=dict(offset=PATH_REQUEST_AT,bytes=PATH_REQUEST_BYTES),path_plan=dict(offset=PATH_PLAN_AT,bytes=PATH_PLAN_BYTES),**iovec.REGIONS),
   retained_adapter=dict(source=str(ADAPTER.relative_to(ROOT)),source_sha256=sha(ADAPTER.read_bytes()),
    private_function_renames=PRIVATE_NAMES,body_sha256=sha(adapter),body_unchanged_except_private_names=True),
   wrapper_sha256=sha(wrapper),providers={name:dict(source=path,source_sha256=sha((ROOT/path).read_bytes())) for name,path in PROVIDERS.items()},
-  sequential_syscalls=[0,1],positional_syscalls=[17,18],syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
+  sequential_syscalls=[0,1],positional_syscalls=[17,18],vectored_syscalls=[19,20],syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
+  vectored=dict(iov_max=1024,table_bytes=16384,import_chunk_bytes=4096,maximum_logical_count=iovec.RW_MAX,
+   low32_count_and_fd=True,fd_and_mode_before_import=True,zero_count_never_reads_table=True,
+   complete_import_before_payload=True,negative_lengths_before_data_range_pass=True,
+   earlier_negative_length_before_later_mapping_fault=True,missing_base_before_same_entry_negative=True,
+   single_length_clamped_before_range=True,multi_original_ranges_checked_before_total_cap=True,
+   zero_length_data_ranges_checked=True,zero_total_before_cursor_check=True,
+   logical_total_checked_against_original_shared_cursor=True,scalar_request_count_at_most=4096,
+   stable_table_during_output_alias=True,one_scalar_commit_per_syscall=True,partial_prefix_returned=True,
+   sparse_zero_prefix_write_uses_retained_scalar_commit=True,legacy_and_owned_tables_and_buffers=True,
+   independent_scalar_request=True,original_saved_and_private_request_unchanged=True,
+   copy_plan_prefix_checked_before_terminal=True,terminal_must_complete_planned_prefix=True,
+   legacy_vm_prefix_bytes=iovec.VM_CONTEXT_BYTES,additional_unique_runtime_objects=0),
   positional=dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
    explicit_offset_saved_byte=64,original_offset_preserved=True,shared_cursor_unchanged=True,
    original_full_count_admitted_before_copy=True,pread_ignores_append=True,pwrite_append_uses_inode_size=True),
@@ -479,7 +510,8 @@ def compose():
   full_original_frame_adapter_retained=True,physically_disjoint_stable_resident_roots_required=True,
   exclusive_single_bsp_without_mapping_changes_required=True,ordinary_providers_unchanged=True,
   native_prelink_gate=False,runtime_qualified=False,full_linux_acceptance='HOLD',
-  limits=['Sequential and positional read/write plus metadata output and bounded owned pathname input for open/openat/stat/lstat/newfstatat.',
+  limits=['Sequential, positional and vectored read/write plus metadata output and bounded owned pathname input for open/openat/stat/lstat/newfstatat.',
+   'readv/writev imports up to 1024 vectors; the retained resident files have at most 4096 bytes each.',
    'Owned pathname capture is limited to 64 bytes and the retained two-file, single-component namespace.',
    'Pathname metadata snapshots the complete resident legacy page before packet construction and owned input capture.',
    'Both-legacy pathname/output requests delegate the unchanged VM frame owner.',

@@ -6,7 +6,47 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-page open and openat input
+## Current owned-page readv and writev
+
+The default 77-object image admits up to 1,024 vector descriptors for `readv`
+and `writev`. It captures the complete table before any payload effects, with
+the specified length/base access order and a separate full data-range pass.
+Tables and payloads can mix legacy and owned pages. The existing six native
+scalar providers retain descriptor admission, file state and one final prefix
+commit. Read destinations may alias the original user table. Partial copies,
+append, shared cursors and zero-prefix sparse writes retain the bounded Linux
+reference behavior.
+
+The outer context grows to 106,496 bytes, including a private 16,384-byte table
+and a separate 4,096-byte payload. The original 81,920-byte VM prefix and
+65,600-byte ownership prefix keep their layouts. Legacy delegation receives
+only its original prefix. The other 76 complete native objects remain
+byte-identical to the owned-open image. The exact boot-stack bound remains
+20,032 bytes, requiring 64,192 bytes under the unchanged policy and admitted
+by the 65,536-byte reservation. This image ends at `0x3db000`, leaving 147,456
+bytes before the DMA reservation.
+
+The [owned-vector checkpoint](../validation/owned-iovec-runtime/README.md)
+retains a clean canonical build and all four host and seven guest campaigns.
+The host campaigns total 1,279 actual native caller invocations; their
+instrumented planning/copy imports retain their explicit limits. Eight vector
+guest boots execute 224 syscall returns and 96 vector calls. Six other
+campaigns contribute 24 boots and 786 returns. All **32 boots and 1,010 returns**
+use the same frozen image. Full user pages, file state, allocator publication
+and the complete added scratch region are observed; complete per-call kernel
+states are not. The build remains `BUILT` with `runtime_qualified: false`.
+
+The separate [fixed Linux reference](../validation/owned-iovec-linux-reference/README.md)
+executes the same 57 authored raw-syscall controls on host Linux 6.18.64 and
+each of the fixed Linux 7.3.4 PC/Q35 guests. The 114 target probes exclude
+setup and observation syscalls and compare 6,303,744 complete table/payload
+bytes across all three executions, plus file contents, size, cursor and
+returns. It provides reference observations, not HIA runtime qualification.
+General VFS, arbitrary userspace addresses, process creation, scheduling, SMP
+and all whole-Linux obligations remain pending. See the
+[vector contract](native-disk-init-owned-iovec.md).
+
+## Previous owned-page open and openat input
 
 The default 77-object image now captures bounded owned-page pathname inputs
 for `open` and `openat`. The unchanged original native open providers retain

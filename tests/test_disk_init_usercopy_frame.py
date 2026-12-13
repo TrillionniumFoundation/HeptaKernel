@@ -30,7 +30,7 @@ SAVED = ('rax','rbx','rbp','rdi','rsi','rdx','r8','r9','r10','r12','r13','r14',
          'r15','rcx','r11','rsp')
 STAGE, STATE, SAVED_AT, ADAPTER, PROCESS = 66016, 70112, 79136, 79264, 79280
 NAMESPACE, PACKET = 65600, 65696
-REQUEST, PLAN_REQUEST, PLAN, CONTEXT_BYTES = 79312, 79448, 79512, 81920
+REQUEST, PLAN_REQUEST, PLAN, CONTEXT_BYTES = 79312, 79448, 79512, 106496
 sha, identity = native.sha, native.identity
 CALLBACK = C.CFUNCTYPE(C.c_uint64, C.c_uint64, *([C.c_void_p, C.c_size_t] * 3))
 DOUBLES = r'''
@@ -238,7 +238,7 @@ def cases():
             for offset in (0,4095,1<<32,(1<<63)-1,1<<63,MASK):
                 yield dict(label=f'{nr}-preserved-r10-{offset}',nr=nr,frame_word=['r10',offset],
                            settings=[17,0,9,9,9,77],calls=path,result=9)
-    for nr in (2,5,9,10,11,19,39,60,231,262,0x100000009):
+    for nr in (2,5,9,10,11,295,39,60,231,262,0x100000009):
         yield dict(label=f'delegate-syscall-{nr}',nr=nr,
                    address=0x600000 if nr in (5,262) else 0x40200ff9,
                    settings=[17,0,9,9,9,77],calls=[1],status=77)
@@ -322,7 +322,7 @@ def run_case(case,function,library,trace):
     calls=case['calls']
     if calls==[1]:
         expected_call(1,[(frame_ptr,160,original_frame),(user_ptr,4096,original_user),
-                         (context_ptr,CONTEXT_BYTES,original_context)])
+                         (context_ptr,81920,original_context[:81920])])
     elif calls:
         registers=dict(zip(RAW,struct.unpack('<20Q',original_frame),strict=True))
         saved=words(*(registers[name] for name in SAVED))

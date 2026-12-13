@@ -23,7 +23,7 @@ def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_
 def runtime_source_paths():return set(boot_stack.source_paths())|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
 def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('runtime_state',256,'mutable'),
- ('startup',88,'mutable'),('system_context',81920,'system-context'),('pml4',24576,'page-tables'),
+ ('startup',88,'mutable'),('system_context',106496,'system-context'),('pml4',24576,'page-tables'),
  ('idt',4200,'descriptor-table'),
  ('user_first',8192,'copy-window'),('boot_work',16384,'boot-work'),
  ('boot_stack',65536,'stack'),('fault_stack',16384,'stack'),
@@ -106,7 +106,7 @@ def physical_binding(path):
     assert symbols['adapter_request']==symbols['frame_bridge_context']+13664
     assert symbols['process_state']==symbols['frame_bridge_context']+13680
     assert symbols['frame_bridge_context_end']==symbols['frame_bridge_context']+13712
-    assert symbols['system_context_end']==symbols['system_context']+81920
+    assert symbols['system_context_end']==symbols['system_context']+106496
     assert symbols['anon_context_end']==symbols['anon_context']+40960
     system_children=[]
     for name,offset,size in SYSTEM_REGIONS:
@@ -121,7 +121,7 @@ def physical_binding(path):
     usercopy_regions=[dict(name=name,address=symbols['system_context']+row['offset'],**row)
         for name,row in native.frame_owner.REGIONS.items()]
     assert all(a['offset']+a['bytes']<=b['offset'] for a,b in zip(usercopy_regions,usercopy_regions[1:]))
-    assert usercopy_regions[-1]['offset']+usercopy_regions[-1]['bytes']<=81920
+    assert usercopy_regions[-1]['offset']+usercopy_regions[-1]['bytes']<=106496
     regions={row['name']:row for row in usercopy_regions}
     assert regions['stage']['address']==symbols['arena']+96 and regions['stage']['address']%4==0
     assert regions['request']['address']==symbols['frame_bridge_context_end']
@@ -129,12 +129,14 @@ def physical_binding(path):
     assert all(regions[name]['address']%8==0 for name in ('plan','path_request','path_plan'))
     assert (regions['path_request']['offset'],regions['path_request']['bytes'])==(79704,64)
     assert (regions['path_plan']['offset'],regions['path_plan']['bytes'])==(79768,192)
+    assert {name:{key:row[key] for key in ('offset','bytes')} for name,row in regions.items() if name.startswith('iovec_')}==native.frame_owner.author.iovec.REGIONS
+    assert all(regions[name]['address']%8==0 for name in native.frame_owner.author.iovec.REGIONS)
     assert all(start<=row['address']<row['address']+row['bytes']<=end for row in usercopy_regions)
     assert '.user' not in image['sections']
     return dict(symbols=symbols,ownership_reservations=ranges,resident_roots=roots,
       allocated_load_segments=[{k:v for k,v in s.items() if k!='data'} for s in loads],
       all_resource_intervals_disjoint=True,all_resident_roots_disjoint=True,
-      composite_system_context=dict(address=symbols['system_context'],bytes=81920,
+      composite_system_context=dict(address=symbols['system_context'],bytes=106496,
         children=system_children,anonymous_children=anon_children,
         children_contained_and_pairwise_disjoint=True,
         intentional_parent_child_aliases_only=True),
@@ -146,7 +148,7 @@ def physical_binding(path):
         dict(name='context',address=symbols['system_context'],bytes=81920)],
       native_usercopy_frame_views=[dict(name='raw',address_source='captured_frame',bytes=160),
         dict(name='user',address=0x600000,bytes=4096),
-        dict(name='context',address=symbols['system_context'],bytes=81920)],
+        dict(name='context',address=symbols['system_context'],bytes=106496)],
       native_usercopy_regions=usercopy_regions,
       native_usercopy_transport_views=[dict(regions[name],readonly=name!='stage')
         for name in ('plan','owners','stage')],
@@ -154,6 +156,12 @@ def physical_binding(path):
         for name in ('path_request','owners','path_plan')],
       native_usercopy_path_input_transport_views=[dict(regions[name],readonly=name!='stage')
         for name in ('path_plan','owners','stage')],
+      native_usercopy_iovec_plan_views=[dict(regions[name],readonly=name!='iovec_copy_plan')
+        for name in ('iovec_copy_request','owners','iovec_copy_plan')],
+      native_usercopy_iovec_transport_views=[dict(regions[name],readonly=name!='stage')
+        for name in ('iovec_copy_plan','owners','stage')],
+      native_usercopy_iovec_scratch_regions=[dict(regions[name]) for name in native.frame_owner.author.iovec.REGIONS],
+      native_usercopy_iovec_legacy_vm_prefix_bytes=81920,
       native_usercopy_path_input=dict(syscalls=[2,4,6,257,262],copy_direction=0,maximum_capture_bytes=64,
         request_offset=79704,plan_offset=79768,independent_output_plan_offset=79512,
         complete_legacy_snapshot_bytes=4096,private_packet_restored=True,
@@ -580,7 +588,7 @@ def anonymous_binding(linked,boot,symbols):
         0x40200000,64,0xc01000,0x4000000,symbols['pmm_work'],12288,
         symbols['user_memory_work'],12288,4096,544,4096]+[0]*9
     assert len(header)==32
-    expected=bytearray(81920);expected[:256]=struct.pack('<32Q',*header)
+    expected=bytearray(106496);expected[:256]=struct.pack('<32Q',*header)
     expected[53248:53312]=struct.pack('<8Q',3,symbols['__kernel_start'],symbols['__kernel_end'],
         symbols['pml4'],0,0,0,symbols['user_first'])
     namespace=struct.pack('<2Q',1,5)+b'alpha'+bytes(27)+struct.pack('<2Q',2,4)+b'beta'+bytes(28)
@@ -604,21 +612,21 @@ def anonymous_binding(linked,boot,symbols):
     bridge=(b'\x48\x8b\x3d'+struct.pack('<i',symbols['captured_frame']-(bridge_site+7))+
         b'\xbe'+struct.pack('<I',160)+b'\xba'+struct.pack('<I',0x600000)+b'\xb9'+struct.pack('<I',4096))
     bridge+=b'\x4c\x8d\x05'+struct.pack('<i',symbols['system_context']-(bridge_site+len(bridge)+7))
-    bridge+=b'\x41\xb9'+struct.pack('<I',81920)
+    bridge+=b'\x41\xb9'+struct.pack('<I',106496)
     assert bridge_site+len(bridge)==symbols['bridge_call_site']
     checked=[]
     for path in (linked,boot):
         parsed=elf(Path(path).read_bytes())
-        assert native.disk.block.section_bytes_at(parsed,symbols['system_context'],81920)==expected
+        assert native.disk.block.section_bytes_at(parsed,symbols['system_context'],106496)==expected
         for address,wanted in ((count_site,count),(argument_site,arguments),(returned,guard),(bridge_site,bridge)):
             assert native.disk.block.section_bytes_at(parsed,address,len(wanted))==wanted
         checked.append(identity(path))
     return dict(initial_header_words=header,initial_complete_context_sha256=sha(expected),
-        initial_complete_context_bytes=81920,initial_mutable_state_zero=True,
+        initial_complete_context_bytes=106496,initial_mutable_state_zero=True,
         initializer_export=native.EXPORTS['anon_init'],frame_export=native.EXPORTS['bridge'],
         after_native_loader_alias_retirement=True,before_stack_and_user_entry=True,
         initializer_failure_is_terminal=True,assembly_vm_policy_operations=0,
-        frame_root_bytes=[160,4096,81920],initializer_root_bytes=[12288,12288,40960],
+        frame_root_bytes=[160,4096,106496],initializer_root_bytes=[12288,12288,40960],
         all_call_arguments_and_initial_bytes_bound=True,images=checked,
         exclusive_bsp_required=True,other_pde1_writers_excluded=True,
         ordinary_vfs_provider_retained=True,full_linux_acceptance='HOLD')
@@ -703,9 +711,15 @@ def verify_runtime(report_or_path):
     native.verify_build(report['native'])
     assert report['native_linked_object_count']==report['native']['linked_object_count']==77
     assert report['closed_ordinary_graphs']==[32,8,4,2,1,17]
-    assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,17,18,257,262] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
+    assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,17,18,19,20,257,262] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
     assert report['owned_usercopy_sequential_syscalls']==[0,1] and report['owned_usercopy_metadata_syscalls']==[4,5,6,262]
     contract=report['native']['usercopy_frame']['binding']['contract']
+    assert report['owned_usercopy_vectored_syscalls']==contract['vectored_syscalls']==[19,20]
+    assert report['owned_usercopy_vectored_contract']==contract['vectored']
+    assert report['owned_usercopy_vectored_regions']=={name:row for name,row in contract['regions'].items() if name.startswith('iovec_')}
+    assert report['owned_usercopy_outer_context_bytes']==contract['root_bytes'][2]==106496
+    assert report['owned_usercopy_legacy_vm_prefix_bytes']==contract['vectored']['legacy_vm_prefix_bytes']==81920
+    assert report['owned_usercopy_vectored_transport_qualified'] is False
     assert report['owned_usercopy_metadata_syscalls']==contract['owned_metadata_syscalls']
     pathname=contract['pathname_metadata']
     assert report['owned_usercopy_path_metadata_syscalls']==pathname['syscalls']==[4,6,262]
@@ -804,7 +818,12 @@ def build(output,args):
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
       frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=77,
-      owned_usercopy_syscalls=[0,1,2,4,5,6,17,18,257,262],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
+      owned_usercopy_syscalls=[0,1,2,4,5,6,17,18,19,20,257,262],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
+      owned_usercopy_vectored_syscalls=[19,20],
+      owned_usercopy_vectored_contract=native.frame_owner.source_binding()['contract']['vectored'],
+      owned_usercopy_vectored_regions=native.frame_owner.author.iovec.REGIONS,
+      owned_usercopy_outer_context_bytes=106496,owned_usercopy_legacy_vm_prefix_bytes=81920,
+      owned_usercopy_vectored_transport_qualified=False,
       owned_usercopy_sequential_syscalls=[0,1],owned_usercopy_metadata_syscalls=[4,5,6,262],
       owned_usercopy_path_metadata_syscalls=[4,6,262],owned_usercopy_path_metadata_legacy_snapshot_bytes=4096,
       owned_usercopy_path_metadata_packet_restored=True,owned_usercopy_pathname_transport_qualified=False,

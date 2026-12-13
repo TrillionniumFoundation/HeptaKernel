@@ -46,7 +46,8 @@
   ],
   "legacy_and_other_syscall_provider": "native_disk_init_vm_frame",
   "limits": [
-    "Sequential and positional read/write plus metadata output and bounded owned pathname input for open/openat/stat/lstat/newfstatat.",
+    "Sequential, positional and vectored read/write plus metadata output and bounded owned pathname input for open/openat/stat/lstat/newfstatat.",
+    "readv/writev imports up to 1024 vectors; the retained resident files have at most 4096 bytes each.",
     "Owned pathname capture is limited to 64 bytes and the retained two-file, single-component namespace.",
     "Pathname metadata snapshots the complete resident legacy page before packet construction and owned input capture.",
     "Both-legacy pathname/output requests delegate the unchanged VM frame owner.",
@@ -343,6 +344,30 @@
       "bytes": 16,
       "offset": 79264
     },
+    "iovec_control": {
+      "bytes": 32,
+      "offset": 102792
+    },
+    "iovec_copy_plan": {
+      "bytes": 192,
+      "offset": 102600
+    },
+    "iovec_copy_request": {
+      "bytes": 64,
+      "offset": 102536
+    },
+    "iovec_payload": {
+      "bytes": 4096,
+      "offset": 98304
+    },
+    "iovec_scalar_request": {
+      "bytes": 136,
+      "offset": 102400
+    },
+    "iovec_table": {
+      "bytes": 16384,
+      "offset": 81920
+    },
     "namespace": {
       "bytes": 96,
       "offset": 65600
@@ -409,7 +434,7 @@
   "root_bytes": [
     160,
     4096,
-    81920
+    106496
   ],
   "runtime_qualified": false,
   "schema": "heptakernel.disk-init-usercopy-frame-abi.v1",
@@ -419,7 +444,7 @@
   ],
   "shape_status": 1,
   "source": "src/disk_init_usercopy_frame.hepta",
-  "source_sha256": "52909fe84c040a370ab0d1cb90f320a83d13718d032e95cd330e42c20c35f2fc",
+  "source_sha256": "909975cc5bd9c4c54d70d4e4980fc475cc523daabf54e0fd0994b86dc52f0d44",
   "stopped_status": 17,
   "syscall_number_mask": 4294967295,
   "transfer": "native_disk_init_usercopy",
@@ -431,7 +456,41 @@
   "transfer_must_complete_planned_prefix": true,
   "unexpected_planner_result": -5,
   "unexpected_transfer_result": -5,
-  "wrapper_sha256": "ff02b5fc13de78f87a22ee6ada601435b2e7e2d04694cfd5dbda165b49e0ab1a",
+  "vectored": {
+    "additional_unique_runtime_objects": 0,
+    "complete_import_before_payload": true,
+    "copy_plan_prefix_checked_before_terminal": true,
+    "earlier_negative_length_before_later_mapping_fault": true,
+    "fd_and_mode_before_import": true,
+    "import_chunk_bytes": 4096,
+    "independent_scalar_request": true,
+    "iov_max": 1024,
+    "legacy_and_owned_tables_and_buffers": true,
+    "legacy_vm_prefix_bytes": 81920,
+    "logical_total_checked_against_original_shared_cursor": true,
+    "low32_count_and_fd": true,
+    "maximum_logical_count": 2147479552,
+    "missing_base_before_same_entry_negative": true,
+    "multi_original_ranges_checked_before_total_cap": true,
+    "negative_lengths_before_data_range_pass": true,
+    "one_scalar_commit_per_syscall": true,
+    "original_saved_and_private_request_unchanged": true,
+    "partial_prefix_returned": true,
+    "scalar_request_count_at_most": 4096,
+    "single_length_clamped_before_range": true,
+    "sparse_zero_prefix_write_uses_retained_scalar_commit": true,
+    "stable_table_during_output_alias": true,
+    "table_bytes": 16384,
+    "terminal_must_complete_planned_prefix": true,
+    "zero_count_never_reads_table": true,
+    "zero_length_data_ranges_checked": true,
+    "zero_total_before_cursor_check": true
+  },
+  "vectored_syscalls": [
+    19,
+    20
+  ],
+  "wrapper_sha256": "dbbf618441a40a536db61d6bf69c731fb0f3574275f41910b815a5ebebc97a81",
   "zero_admission_skips_plan_transfer_commit": true,
   "zero_prefix_after_positive_admission_calls_commit": true
 }

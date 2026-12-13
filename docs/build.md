@@ -164,8 +164,20 @@ reuse the original native owners under the [open contract](native-disk-init-owne
 Run `make test-disk-init-owned-open-caller` for the native caller/owner campaign
 and `make test-disk-init-owned-open-runtime` for the actual PC/Q35 guests.
 The [owned-open receipt](../validation/owned-open-runtime/README.md) records
-eight boots and 234 syscall returns on one current image, including the
+eight boots and 234 syscall returns on its image, including the
 pathname-metadata regression. Prior receipts retain their own image identities.
+The subsequent [owned-vector contract](native-disk-init-owned-iovec.md) adds
+`readv` and `writev` inside the same caller object, keeping the other 76 objects
+unchanged. The outer context is 106,496 bytes and delegates the original
+81,920-byte prefix to the retained VM owner. The build binds the vector
+syscall list, private regions and both extents explicitly. Run
+`make test-disk-init-owned-iovec-caller` and
+`make test-disk-init-owned-iovec-runtime` for the new campaigns. Its
+[complete checkpoint](../validation/owned-iovec-runtime/README.md) records
+32 boots and 1,010 syscall returns on one image, including six retained guest
+regression groups. The [separate Linux reference](../validation/owned-iovec-linux-reference/README.md)
+documents exact-image execution of 114 selected probes on the fixed Linux
+7.3.4 kernel; those probes are not HIA execution.
 The historical 77-object image at `d6badbd4` now has a separate
 [remote CI receipt](../validation/owned-memory-ci-d6badbd4/README.md) for actual
 owned-buffer, positional-I/O and metadata guest execution, alongside retained
