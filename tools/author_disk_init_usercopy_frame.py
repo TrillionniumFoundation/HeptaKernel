@@ -42,6 +42,8 @@ IMPORTS={
  'native_vfs_fstat':('readbuf,mutbuf,readbuf','u64','read,write,trap'),
  'native_vfs_open_packet':('readbuf,readbuf,mutbuf','u32','read,write,trap'),
  'native_vfs_newfstatat':('readbuf,mutbuf,readbuf','u64','read,write,trap'),
+ 'vfs_open_syscalls':('readbuf,mutbuf,mutbuf','u32','read,write,trap'),
+ 'native_vfs_legacy_open':('mutbuf,mutbuf,mutbuf','u32','read,write,trap'),
  'vfs_pio_preflight':('readbuf,mutbuf','u64','read,trap'),
  'vfs_pread_stage':('readbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'vfs_pio_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
@@ -56,6 +58,8 @@ PROVIDERS={
  'native_vfs_fstat':'src/x86_vfs_fstat.hepta',
  'native_vfs_open_packet':'src/x86_vfs_open_packet.hepta',
  'native_vfs_newfstatat':'src/x86_vfs_newfstatat.hepta',
+ 'vfs_open_syscalls':'src/x86_vfs_open_syscalls.hepta',
+ 'native_vfs_legacy_open':'src/x86_vfs_legacy_open.hepta',
  'vfs_pio_preflight':'src/x86_vfs_pio_preflight.hepta',
  'vfs_pread_stage':'src/x86_vfs_pread_stage.hepta',
  'vfs_pio_commit':'src/x86_vfs_pio_commit.hepta',
@@ -112,11 +116,16 @@ def wrapper_body():
  metadata_number=t.op('bool','bool.or',t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(4,'u64')),t.op('bool','compare.eq',nr,t.c(5,'u64'))),t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(6,'u64')),at_stat))
  metadata_address=t.op('u64','select',at_stat,t.read('sraw',88),address)
  metadata_legacy=t.op('bool','bool.and',t.op('bool','compare.ge',metadata_address,t.c(LEGACY_START,'u64')),t.op('bool','compare.lt',metadata_address,t.c(LEGACY_END,'u64')))
- pathname=t.op('u64','select',at_stat,address,t.read('sraw',72))
+ at_open=t.op('bool','compare.eq',nr,t.c(257,'u64'))
+ open_number=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(2,'u64')),at_open)
+ at_path=t.op('bool','bool.or',at_stat,at_open)
+ pathname=t.op('u64','select',at_path,address,t.read('sraw',72))
  pathname_owned=t.call('bool','uc_frame_owned_path',pathname)
  pathname_number=t.op('bool','compare.ne',nr,t.c(5,'u64'))
  pathname_route=t.op('bool','bool.and',pathname_number,pathname_owned)
  metadata=t.op('bool','bool.and',metadata_number,t.op('bool','bool.or',t.op('bool','bool.not',metadata_legacy),pathname_route))
+ opening=t.op('bool','bool.and',open_number,pathname_owned)
+ metadata=t.op('bool','bool.or',metadata,opening)
  t.line('  branch '+owned+' process(sraw,scontext,'+reading+') stat_select(sraw,suser,scontext,'+metadata+')')
  t.line('block stat_select(stat_raw:mutbuf,stat_user:mutbuf,stat_context:mutbuf,metadata:bool)')
  t.line('  branch metadata stat_process(stat_raw,stat_user,stat_context) legacy(stat_raw,stat_user,stat_context)')
@@ -227,7 +236,9 @@ def wrapper_body():
  t.line('block path_input_select(path_raw:mutbuf,path_user:mutbuf,path_context:mutbuf)')
  nr=t.op('u64','bit.and',t.read('path_context',PACKET_AT),t.c(0xffffffff,'u64'))
  at_stat=t.op('bool','compare.eq',nr,t.c(262,'u64'))
- pathname=t.op('u64','select',at_stat,t.read('path_context',PACKET_AT+32),t.read('path_context',PACKET_AT+24))
+ at_open=t.op('bool','compare.eq',nr,t.c(257,'u64'))
+ at_path=t.op('bool','bool.or',at_stat,at_open)
+ pathname=t.op('u64','select',at_path,t.read('path_context',PACKET_AT+32),t.read('path_context',PACKET_AT+24))
  owned=t.call('bool','uc_frame_owned_path',pathname)
  t.line('  branch '+owned+' path_input_request(path_raw,path_user,path_context,'+pathname+') path_stage(path_raw,path_user,path_context,'+pathname+')')
  t.line('block path_input_request(path_raw:mutbuf,path_user:mutbuf,path_context:mutbuf,pathname:u64)')
@@ -256,6 +267,31 @@ def wrapper_body():
  selected=t.op('u64','select',complete,t.c(LEGACY_START,'u64'),'pathname')
  t.line('  jump path_stage(path_raw,path_user,path_context,'+selected+')')
  t.line('block path_stage(path_raw:mutbuf,path_user:mutbuf,path_context:mutbuf,pathname:u64)')
+ nr=t.op('u64','bit.and',t.read('path_context',PACKET_AT),t.c(0xffffffff,'u64'))
+ at_open=t.op('bool','compare.eq',nr,t.c(257,'u64'))
+ opening=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(2,'u64')),at_open)
+ t.line('  branch '+opening+' path_open_select(path_raw,path_context,pathname,'+at_open+') path_metadata(path_raw,path_user,path_context,pathname)')
+ t.line('block path_open_select(open_raw:mutbuf,open_context:mutbuf,pathname:u64,at_open:bool)')
+ t.line('  branch at_open path_openat(open_raw,open_context,pathname) path_legacy_open(open_raw,open_context,pathname)')
+ for label,provider,number,offset,kind in (
+  ('path_openat','vfs_open_syscalls',257,32,'readbuf'),
+  ('path_legacy_open','native_vfs_legacy_open',2,24,'mutbuf')):
+  t.line('block '+label+'(open_raw:mutbuf,open_context:mutbuf,pathname:u64)')
+  original_number=t.read('open_context',PACKET_AT)
+  original_path=t.read('open_context',PACKET_AT+offset)
+  t.write('open_context',PACKET_AT,t.c(number,'u64'))
+  t.write('open_context',PACKET_AT+offset,'pathname')
+  packet=t.borrow(kind,'open_context',PACKET_AT,PACKET_BYTES)
+  stage=t.borrow('mutbuf','open_context',STAGE_AT,STAGE_BYTES)
+  state=t.borrow('mutbuf','open_context',STATE_AT,STATE_BYTES)
+  code=t.call('u32',provider,packet,stage,state);t.end(packet,stage,state)
+  t.write('open_context',PACKET_AT,original_number)
+  t.write('open_context',PACKET_AT+offset,original_path)
+  wide=t.value('u64','int.cast('+code+') {"mode":"wrap"}')
+  negative=t.op('bool','compare.ge',code,t.c(0x80000000,'u32'))
+  result=t.op('u64','select',negative,t.op('u64','bit.or',wide,t.c(0xffffffff00000000,'u64')),wide)
+  t.line('  jump result(open_raw,open_context,'+result+')')
+ t.line('block path_metadata(path_raw:mutbuf,path_user:mutbuf,path_context:mutbuf,pathname:u64)')
  original={offset:t.read('path_context',PACKET_AT+offset) for offset in (0,24,32,40,64)}
  nr=t.op('u64','bit.and',original[0],t.c(0xffffffff,'u64'))
  at_stat=t.op('bool','compare.eq',nr,t.c(262,'u64'))
@@ -398,8 +434,18 @@ def compose():
    original_saved_snapshot_unchanged=True,original_private_request_unchanged=True,
    packet_error_maps_to=-5,metadata_errors_precede_output_plan_and_copy=True,
    canonical_state_readonly=True,no_vfs_commit=True,owned_pathname_copy_qualified=False),
-  pathname_input=dict(syscalls=[4,6,262],direction=0,maximum_capture_bytes=PATH_BYTES,
-   saved_offsets={'4':24,'6':24,'262':32},raw_offsets={'4':72,'6':72,'262':80},
+  owned_open_syscalls=[2,257],
+  owned_open=dict(syscalls=[2,257],providers={'2':'native_vfs_legacy_open','257':'vfs_open_syscalls'},
+   provider_parameters={'2':['mutbuf','mutbuf','mutbuf'],'257':['readbuf','mutbuf','mutbuf']},
+   provider_result='u32',provider_effect_mask=14,provider_root_bytes=[224,4096,9024],
+   original_provider_bodies_unchanged=True,owned_start_required=True,other_pathnames_delegate=True,
+   path_saved_offsets={'2':24,'257':32},path_raw_offsets={'2':72,'257':80},
+   private_number_normalized_to_low32=True,private_number_and_path_restored=True,
+   complete_saved_snapshot_and_private_request_unchanged=True,full_u32_errno_sign_extension=True,
+   owner_controls_descriptor_allocation_and_error_order=True,
+   capture_fault_preserves_original_pathname_for_owner=True,additional_unique_runtime_objects=0),
+  pathname_input=dict(syscalls=[2,4,6,257,262],direction=0,maximum_capture_bytes=PATH_BYTES,
+   saved_offsets={'2':24,'4':24,'6':24,'257':32,'262':32},raw_offsets={'2':72,'4':72,'6':72,'257':80,'262':80},
    owned_start_windows=[list(row) for row in PATH_WINDOWS],full_width_start_admission=True,
    metadata_intercept_if_output_owned_or_pathname_start_owned=True,both_legacy_delegate=True,
    full_legacy_snapshot_before_packet_provider=True,capture_before_packet_normalization=True,
@@ -413,7 +459,7 @@ def compose():
    legacy_output_bytes=144,legacy_output_address_inclusive=[LEGACY_START,LEGACY_END-144],
    legacy_output_bounds_checked_after_metadata=True,legacy_output_no_partial_write=True,
    legacy_output_only_complete_record_copied=True,legacy_output_other_bytes_preserved=True,
-   source_output_alias_captured_before_metadata=True,additional_providers=0),
+   source_output_alias_captured_before_metadata=True,additional_providers=2),
   fstat=dict(provider='native_vfs_fstat',saved_bytes=128,record_bytes=144,
    provider_parameters=['readbuf','mutbuf','readbuf'],provider_result='u64',provider_effect_mask=14,
    private_address_normalized_to=LEGACY_START,private_address_offset=32,
@@ -433,7 +479,7 @@ def compose():
   full_original_frame_adapter_retained=True,physically_disjoint_stable_resident_roots_required=True,
   exclusive_single_bsp_without_mapping_changes_required=True,ordinary_providers_unchanged=True,
   native_prelink_gate=False,runtime_qualified=False,full_linux_acceptance='HOLD',
-  limits=['Sequential and positional read/write plus metadata output and bounded owned pathname input for stat/lstat/newfstatat.',
+  limits=['Sequential and positional read/write plus metadata output and bounded owned pathname input for open/openat/stat/lstat/newfstatat.',
    'Owned pathname capture is limited to 64 bytes and the retained two-file, single-component namespace.',
    'Pathname metadata snapshots the complete resident legacy page before packet construction and owned input capture.',
    'Both-legacy pathname/output requests delegate the unchanged VM frame owner.',

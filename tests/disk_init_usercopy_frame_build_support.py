@@ -27,6 +27,8 @@ IMPORTS={
  'native_vfs_fstat':([6,7,6],1,14,1),
  'native_vfs_open_packet':([6,6,7],3,14,1),
  'native_vfs_newfstatat':([6,7,6],1,14,1),
+ 'vfs_open_syscalls':([6,7,7],3,14,1),
+ 'native_vfs_legacy_open':([7,7,7],3,14,1),
  'vfs_pio_preflight':([6,7],1,10,1),
  'vfs_pread_stage':([6,7,7],1,14,1),
  'vfs_pio_commit':([7,7,7],1,14,1),
@@ -96,8 +98,18 @@ def source_binding():
         original_saved_snapshot_unchanged=True,original_private_request_unchanged=True,
         packet_error_maps_to=-5,metadata_errors_precede_output_plan_and_copy=True,
         canonical_state_readonly=True,no_vfs_commit=True,owned_pathname_copy_qualified=False)
-    assert abi['pathname_input']==dict(syscalls=[4,6,262],direction=0,maximum_capture_bytes=64,
-        saved_offsets={'4':24,'6':24,'262':32},raw_offsets={'4':72,'6':72,'262':80},
+    assert abi['owned_open_syscalls']==[2,257]
+    assert abi['owned_open']==dict(syscalls=[2,257],providers={'2':'native_vfs_legacy_open','257':'vfs_open_syscalls'},
+        provider_parameters={'2':['mutbuf','mutbuf','mutbuf'],'257':['readbuf','mutbuf','mutbuf']},
+        provider_result='u32',provider_effect_mask=14,provider_root_bytes=[224,4096,9024],
+        original_provider_bodies_unchanged=True,owned_start_required=True,other_pathnames_delegate=True,
+        path_saved_offsets={'2':24,'257':32},path_raw_offsets={'2':72,'257':80},
+        private_number_normalized_to_low32=True,private_number_and_path_restored=True,
+        complete_saved_snapshot_and_private_request_unchanged=True,full_u32_errno_sign_extension=True,
+        owner_controls_descriptor_allocation_and_error_order=True,
+        capture_fault_preserves_original_pathname_for_owner=True,additional_unique_runtime_objects=0)
+    assert abi['pathname_input']==dict(syscalls=[2,4,6,257,262],direction=0,maximum_capture_bytes=64,
+        saved_offsets={'2':24,'4':24,'6':24,'257':32,'262':32},raw_offsets={'2':72,'4':72,'6':72,'257':80,'262':80},
         owned_start_windows=[[0x40000000,0x40008000],[0x40200000,0x40240000]],full_width_start_admission=True,
         metadata_intercept_if_output_owned_or_pathname_start_owned=True,both_legacy_delegate=True,
         full_legacy_snapshot_before_packet_provider=True,capture_before_packet_normalization=True,
@@ -111,7 +123,7 @@ def source_binding():
         legacy_output_bytes=144,legacy_output_address_inclusive=[0x600000,0x600f70],
         legacy_output_bounds_checked_after_metadata=True,legacy_output_no_partial_write=True,
         legacy_output_only_complete_record_copied=True,legacy_output_other_bytes_preserved=True,
-        source_output_alias_captured_before_metadata=True,additional_providers=0)
+        source_output_alias_captured_before_metadata=True,additional_providers=2)
     assert abi['fstat']==dict(provider='native_vfs_fstat',saved_bytes=128,record_bytes=144,
         provider_parameters=['readbuf','mutbuf','readbuf'],provider_result='u64',provider_effect_mask=14,
         private_address_normalized_to=0x600000,private_address_offset=32,
@@ -171,7 +183,7 @@ def compile_source(output,compiler):
     assert runs[0]==runs[1]
     path=output/'usercopy-frame.o';path.write_bytes(runs[0])
     observed=contract.inspect_object(runs[0],imports=IMPORTS,exports=EXPORTS)
-    assert len(observed['records'])==14 and len(observed['relocations'])==17
+    assert len(observed['records'])==16 and len(observed['relocations'])==19
     return dict(path=str(path),object_sha256=sha(runs[0]),source=identity(source_path),
         original_source=identity(SOURCE),source_sha256=sha(source),compiler=identity(compiler),
         empty_PATH_identical_compiles=2,contract=observed,text_bytes=observed['text_bytes'],
@@ -223,7 +235,7 @@ def verify(built):
         if name.endswith('.stdout'):assert Path(receipt['path']).read_bytes()==raw
     observed=contract.inspect_object(raw,imports=IMPORTS,exports=EXPORTS);assert observed==row['contract']
     assert (row['text_bytes'],row['text_sha256'])==(observed['text_bytes'],observed['text_sha256'])
-    assert len(observed['records'])==14 and len(observed['relocations'])==17
+    assert len(observed['records'])==16 and len(observed['relocations'])==19
     assert built['exports']==list(EXPORTS) and built['imports']==list(IMPORTS)
     assert not built['runtime_qualified'] and not built['native_prelink_gate']
     assert built['actual_privileged_calls']==built['guest_executions']==0

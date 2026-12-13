@@ -6,7 +6,40 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-page pathname metadata input and output
+## Current owned-page open and openat input
+
+The default 77-object image now captures bounded owned-page pathname inputs
+for `open` and `openat`. The unchanged original native open providers retain
+descriptor admission, flags, truncation, append, generation and cursor
+publication. A separate 64-byte path capture accepts a terminating NUL in a
+readable prefix, preserves the original pointer for incomplete captures and
+restores every temporarily normalized private packet word. Descriptor
+exhaustion keeps its existing precedence over an inaccessible pathname. The
+provider's signed 32-bit result is explicitly extended to the syscall's
+64-bit return value.
+
+The ordinary usercopy graph has 17 objects, 27 ABI records and ten import
+relocations. All six shared providers are byte-identical to the retained
+runtime, including both open providers. Compared with the preceding pathname
+image, 76 of 77 complete native objects are unchanged; only the HIA frame
+caller changes. The exact-image boot-stack proof retains its 20,032-byte bound
+and 64 KiB reservation. The image ends at `0x3cd000`, leaving 204,800 bytes
+before the DMA reservation.
+
+The [owned-open checkpoint](../validation/owned-open-runtime/README.md)
+retains 270 native host calls, of which 254 enter the original open owners;
+the host physical-copy imports remain doubles. The final image separately
+passes four actual open guest boots with 112 syscall returns, including 50
+owned-path open calls, and four pathname-metadata regression boots with 122
+returns. All eight PC/Q35 boots bind the same image. Per-call user snapshots
+and saved return registers are combined with complete final physical-page
+and kernel-state comparisons; complete intermediate kernel states are not
+observed. Source, compiler, executable and disk identities are frozen and
+reread. The build report remains `BUILT` with `runtime_qualified: false`;
+the separate guest reports qualify only their executed bounded workloads.
+See the [open contract](native-disk-init-owned-open.md).
+
+## Previous owned-page pathname metadata input and output
 
 The default composition now links 77 native objects. Bounded `stat`, `lstat`
 and `newfstatat` output uses the existing owned-page planner and physical
@@ -85,7 +118,7 @@ planned guest counts, not completed observations. The 76-object runtime is
 currently BUILT with `runtime_qualified: false`; guest qualification and the
 new revision's CI result remain pending. See [the positional contract](native-disk-init-owned-pio.md).
 
-Pathname capture, general fault recovery, process creation, scheduling, SMP
+General pathname traversal, fault recovery, process creation, scheduling, SMP
 and all seventeen whole-Linux gates remain open.
 
 ## Previous owned-buffer I/O and fstat checkpoint

@@ -35,6 +35,8 @@ DISK_INIT_OWNED_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-stat-runtime-g
 DISK_INIT_OWNED_STAT_METADATA_TEST_OUTPUT ?= build/disk-init-owned-stat-metadata-host
 DISK_INIT_OWNED_PATH_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-path-runtime-guest
 DISK_INIT_OWNED_PATH_CALLER_TEST_OUTPUT ?= build/disk-init-owned-path-caller-host
+DISK_INIT_OWNED_OPEN_RUNTIME_TEST_OUTPUT ?= build/disk-init-owned-open-runtime-guest
+DISK_INIT_OWNED_OPEN_CALLER_TEST_OUTPUT ?= build/disk-init-owned-open-caller-host
 VFS_PATH_STAT_TEST_OUTPUT ?= build/vfs-path-stat-host
 VFS_NEWFSTATAT_TEST_OUTPUT ?= build/vfs-newfstatat-host
 DISK_INIT_PATH_STAT_RUNTIME_TEST_OUTPUT ?= build/disk-init-path-stat-runtime-guest
@@ -111,6 +113,19 @@ test-disk-init-owned-pio-runtime: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_OWNED_PIO_RUNTIME_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-owned-open-runtime test-disk-init-owned-open-caller
+test-disk-init-owned-open-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_owned_open_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_OWNED_OPEN_RUNTIME_TEST_OUTPUT)"
+
+test-disk-init-owned-open-caller: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_owned_open_frame.py \
+	  --native-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-frame/report.json" \
+	  --providers-report "$(DISK_INIT_RUNTIME_OUTPUT)/current/native/usercopy-providers/report.json" \
+	  --output "$(DISK_INIT_OWNED_OPEN_CALLER_TEST_OUTPUT)"
 
 .PHONY: test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata
 .PHONY: test-disk-init-owned-path-runtime test-disk-init-owned-path-caller

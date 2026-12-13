@@ -378,9 +378,10 @@ def expected(fixture,initial,claimed):
         path_request=path_request,path_plan=path_plan,anonymous=memory.vm.official())
 
 
-def user_program(output,frozen,variant):
+def user_program(output,frozen,variant,*,rows=None):
     assert time.monotonic_ns()>frozen
-    output=Path(output);output.mkdir(parents=True,exist_ok=False);rows=plan(variant)
+    output=Path(output);output.mkdir(parents=True,exist_ok=False)
+    rows=plan(variant) if rows is None else [dict(row) for row in rows]
     nonce,token=secrets.randbits(64),secrets.randbits(64)|1;data=secrets.token_bytes(256)
     fields=('nr','rdi','rsi','rdx','r10','r8','r9','action')
     names=[]
@@ -477,7 +478,10 @@ user_loop:
     jz .Lpath_filled
     movq 8(%rbx),%rdi
     cmpl $262,(%rbx)
+    je .Lpath_from_rsi
+    cmpl $257,(%rbx)
     jne .Lpath_address_selected
+.Lpath_from_rsi:
     movq 16(%rbx),%rdi
 .Lpath_address_selected:
     movq 56(%rbx),%rax

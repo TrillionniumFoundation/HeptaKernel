@@ -78,6 +78,12 @@ uint32_t native_vfs_open_packet(void *a,size_t an,void *b,size_t bn,void *c,size
 uint64_t native_vfs_newfstatat(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
     return observer(13,a,an,b,bn,c,cn);
 }
+uint32_t vfs_open_syscalls(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
+    return (uint32_t)observer(14,a,an,b,bn,c,cn);
+}
+uint32_t native_vfs_legacy_open(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
+    return (uint32_t)observer(15,a,an,b,bn,c,cn);
+}
 '''
 
 def words(*values):

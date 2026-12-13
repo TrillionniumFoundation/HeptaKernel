@@ -150,14 +150,22 @@ the unchanged-capacity
 PMM graph, two anonymous-policy objects, one ownership guard, sixteen
 separately bound privileged objects and one composed VM/frame owner. It adds
 eleven unique ordinary providers, a physical-copy terminal and an owned-buffer
-frame caller. The fifteen-object ordinary usercopy closure includes the unchanged
-fstat, pathname-metadata and positional providers and shares four providers
+frame caller. The seventeen-object ordinary usercopy closure includes the unchanged
+fstat, pathname-metadata, open and positional providers and shares six providers
 with the retained graphs only after complete object-byte equality. All
 ordinary graphs retain their existing gate32/gate24 admission.
 Bounded owned-page `pread64`/`pwrite64` are described in the
 [positional I/O contract](native-disk-init-owned-pio.md). The source-bound build
 continues to report `BUILT`, not guest qualification. Owned `stat`, `lstat` and
 `newfstatat` output is described in the [metadata contract](native-disk-init-owned-stat.md).
+Owned pathname input for those metadata calls follows the
+[pathname contract](native-disk-init-owned-path.md). Owned `open` and `openat`
+reuse the original native owners under the [open contract](native-disk-init-owned-open.md).
+Run `make test-disk-init-owned-open-caller` for the native caller/owner campaign
+and `make test-disk-init-owned-open-runtime` for the actual PC/Q35 guests.
+The [owned-open receipt](../validation/owned-open-runtime/README.md) records
+eight boots and 234 syscall returns on one current image, including the
+pathname-metadata regression. Prior receipts retain their own image identities.
 The historical 77-object image at `d6badbd4` now has a separate
 [remote CI receipt](../validation/owned-memory-ci-d6badbd4/README.md) for actual
 owned-buffer, positional-I/O and metadata guest execution, alongside retained
@@ -165,8 +173,8 @@ process and permission tests. That receipt binds the original 256 KiB boot
 stack and exact ELF32 digest; it does not qualify subsequent source or layout
 changes. Keep the immutable build report's `runtime_qualified: false` value:
 building and executing the separate guest campaigns are distinct operations.
-All declared external native call sites, including twenty-four added by the
-owned-buffer composition, are checked in both executable images. The boot graph includes the
+All declared external native call sites in the owned-buffer composition are
+checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate
 [IDTR/TR activation owners](native-disk-init-activation.md) reuse their
 existing kernel-profile sources and compiler. Three separate native objects

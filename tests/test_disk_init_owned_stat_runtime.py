@@ -30,18 +30,18 @@ def memory_reader(machine,symbols):
     return at,get
 
 
-def predictions(machine,symbols,fixture):
+def predictions(machine,symbols,fixture,*,memory_oracle=oracle):
     _,get=memory_reader(machine,symbols)
     low=Path(machine['dumps']['low-memory']['file']['path']).read_bytes()
     extra=Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()
     loader=pmm_observer.parse_handoff(low,extra,get('boot_request',32),get('boot_work',16384),True)
     initial,claimed=pmm_observer.expected_user_memory(loader,symbols)
-    return loader,initial,claimed,oracle.expected(fixture,initial,claimed)
+    return loader,initial,claimed,memory_oracle.expected(fixture,initial,claimed)
 
 
-def frame_dumper(fixture):
+def frame_dumper(fixture,*,memory_oracle=oracle):
     def dump(monitor,machine,symbols,output):
-        loader,initial,claimed,expected=predictions(machine,symbols,fixture)
+        loader,initial,claimed,expected=predictions(machine,symbols,fixture,memory_oracle=memory_oracle)
         # Capture before asserting final allocator state, preserving failure evidence.
         for name,physical in zip(support.USER_FRAME_NAMES,claimed['physical_pages'],strict=True):
             label='allocated-user-'+name
@@ -58,11 +58,11 @@ def frame_dumper(fixture):
     return dump
 
 
-def observe(output,built,fixture,machine,module=None):
+def observe(output,built,fixture,machine,module=None,*,memory_oracle=oracle,qualify_metadata=True):
     output=Path(output);symbols=built['physical_binding']['symbols'];at,get=memory_reader(machine,symbols)
     for row in machine['dumps'].values():
         raw=Path(row['file']['path']).read_bytes();assert len(raw)==row['bytes'] and sha(raw)==row['file']['sha256']
-    loader,initial,claimed,expected=predictions(machine,symbols,fixture)
+    loader,initial,claimed,expected=predictions(machine,symbols,fixture,memory_oracle=memory_oracle)
     memory,vm,rows=expected['memory'],expected['vm'],expected['rows'];last=rows[-1]
     compare=support.compare;program=fixture['program']
     low=Path(machine['dumps']['low-memory']['file']['path']).read_bytes()
@@ -173,13 +173,13 @@ def observe(output,built,fixture,machine,module=None):
         original_integer_registers_preserved=True,legacy_copy_window_retained=True,expected_physical_addresses_from_loader_and_requests=True,
         native_allocation_results_or_pte_bytes_used_as_expected=False,all_anonymous_pages_released=True,initial_six_frames_retained=True,
         all_transferred_physical_pages_observed_in_full=True,actual_supervisor_page_faults=0,permission_failures_checked_before_data_access=True,
-        stat_abi_from_independent_specification=True,canonical_state_compared_at_final_observation=True,
+        stat_abi_from_independent_specification=qualify_metadata,canonical_state_compared_at_final_observation=True,
         file_cursor_checked_via_seek_returns=True,complete_per_call_kernel_state_observed=False,
-        full_stat_required_for_zero_return=True,partial_prefix_retained_with_efault=True,
-        complete_metadata_packet_restore_checked=True,only_selected_legacy_output_record_changes=True,
-        complete_stage_snapshot_and_metadata_tail_checked=True,
-        fault_recovery_qualified=False,path_metadata_output_usercopy_qualified=True,
-        path_input_owned_usercopy_qualified=program['variant'] in ('c','d'),general_usercopy_or_linux_compatibility_qualified=False,
+        full_stat_required_for_zero_return=qualify_metadata,partial_prefix_retained_with_efault=qualify_metadata,
+        complete_metadata_packet_restore_checked=qualify_metadata,only_selected_legacy_output_record_changes=qualify_metadata,
+        complete_stage_snapshot_and_metadata_tail_checked=qualify_metadata,
+        fault_recovery_qualified=False,path_metadata_output_usercopy_qualified=qualify_metadata,
+        path_input_owned_usercopy_qualified=qualify_metadata and program['variant'] in ('c','d'),general_usercopy_or_linux_compatibility_qualified=False,
         native_pmm=pmm,native_user_paging=paging,physical_mapping=mapping,allocated_user_memory=allocated,native_loader_alias_retire=retirement,
         native_user_context=user_context,descriptor_tables=descriptors,native_descriptor_activation=activation,native_timer=timer,full_linux_acceptance='HOLD')
     support.write_json(output/'observations.json',result);return result

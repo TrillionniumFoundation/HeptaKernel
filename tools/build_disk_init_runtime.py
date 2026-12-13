@@ -154,10 +154,17 @@ def physical_binding(path):
         for name in ('path_request','owners','path_plan')],
       native_usercopy_path_input_transport_views=[dict(regions[name],readonly=name!='stage')
         for name in ('path_plan','owners','stage')],
-      native_usercopy_path_input=dict(syscalls=[4,6,262],copy_direction=0,maximum_capture_bytes=64,
+      native_usercopy_path_input=dict(syscalls=[2,4,6,257,262],copy_direction=0,maximum_capture_bytes=64,
         request_offset=79704,plan_offset=79768,independent_output_plan_offset=79512,
         complete_legacy_snapshot_bytes=4096,private_packet_restored=True,
         legacy_output_bytes=144,legacy_output_full_interval_required=True),
+      native_usercopy_open_views=[
+        dict(name='packet',address=regions['packet']['address'],bytes=224,readonly=False),
+        dict(name='stage',address=regions['stage']['address'],bytes=4096,readonly=False),
+        dict(name='state',address=regions['vfs_state']['address'],bytes=9024,readonly=False)],
+      native_usercopy_open=dict(syscalls=[2,257],providers=['native_vfs_legacy_open','vfs_open_syscalls'],
+        original_provider_bodies_unchanged=True,private_number_and_path_restored=True,
+        full_u32_errno_sign_extension=True,owned_start_required=True),
       native_usercopy_transport_roots_contained_aligned_disjoint=True,
       native_usercopy_fstat_views=[
         dict(name='saved',address=regions['request']['address'],bytes=128,readonly=True),
@@ -695,8 +702,8 @@ def verify_runtime(report_or_path):
     assert report['status'] in ('BUILDING','BUILT') and report['runtime_qualified'] is False
     native.verify_build(report['native'])
     assert report['native_linked_object_count']==report['native']['linked_object_count']==77
-    assert report['closed_ordinary_graphs']==[32,8,4,2,1,15]
-    assert report['owned_usercopy_syscalls']==[0,1,4,5,6,17,18,262] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
+    assert report['closed_ordinary_graphs']==[32,8,4,2,1,17]
+    assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,17,18,257,262] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
     assert report['owned_usercopy_sequential_syscalls']==[0,1] and report['owned_usercopy_metadata_syscalls']==[4,5,6,262]
     contract=report['native']['usercopy_frame']['binding']['contract']
     assert report['owned_usercopy_metadata_syscalls']==contract['owned_metadata_syscalls']
@@ -707,7 +714,7 @@ def verify_runtime(report_or_path):
     assert report['owned_usercopy_pathname_transport_qualified']==pathname['owned_pathname_copy_qualified'] is False
     path_input=contract['pathname_input']
     assert report['owned_usercopy_pathname_input_implemented'] is True
-    assert report['owned_usercopy_pathname_input_syscalls']==path_input['syscalls']==[4,6,262]
+    assert report['owned_usercopy_pathname_input_syscalls']==path_input['syscalls']==[2,4,6,257,262]
     assert report['owned_usercopy_pathname_capture_bytes']==path_input['maximum_capture_bytes']==64
     assert report['owned_usercopy_pathname_owned_windows']==path_input['owned_start_windows']==[[0x40000000,0x40008000],[0x40200000,0x40240000]]
     assert path_input['direction']==0 and path_input['full_width_start_admission'] is True
@@ -717,7 +724,14 @@ def verify_runtime(report_or_path):
     assert path_input['normalize_on_nul_in_prefix_or_full_64'] and path_input['incomplete_unterminated_prefix_retains_original_pathname']
     assert path_input['legacy_output_only_complete_record_copied'] and path_input['legacy_output_other_bytes_preserved']
     assert path_input['legacy_output_bounds_checked_after_metadata'] and path_input['source_output_alias_captured_before_metadata']
-    assert path_input['additional_providers']==0
+    assert path_input['additional_providers']==2
+    opening=contract['owned_open']
+    assert report['owned_usercopy_open_syscalls']==contract['owned_open_syscalls']==opening['syscalls']==[2,257]
+    assert report['owned_usercopy_open_original_providers_unchanged']==opening['original_provider_bodies_unchanged'] is True
+    assert report['owned_usercopy_open_packet_restored']==opening['private_number_and_path_restored'] is True
+    assert report['owned_usercopy_open_errno_sign_extended']==opening['full_u32_errno_sign_extension'] is True
+    assert opening['owned_start_required'] and opening['other_pathnames_delegate']
+    assert opening['owner_controls_descriptor_allocation_and_error_order'] and opening['additional_unique_runtime_objects']==0
     assert report['owned_usercopy_positional_syscalls']==contract['positional_syscalls']==[17,18]
     assert report['owned_usercopy_positional_cursor_unchanged']==contract['positional']['shared_cursor_unchanged'] is True
     assert report['owned_usercopy_positional_offset_preserved']==contract['positional']['original_offset_preserved'] is True
@@ -771,7 +785,7 @@ def build(output,args):
       default_kernel_replacement=False,user_program_embedded=False,syscall_call_limit=False,
       runtime_test_result_oracle=False,user_completion_gate=False,debug_exit_port=False,
       linux_exit_qualified=False,native_single_process_exit=True,execve_qualified=False,scheduling_qualified=False,
-      closed_ordinary_graphs=[32,8,4,2,1,15],unified_mixed_profile_gate_claimed=False,
+      closed_ordinary_graphs=[32,8,4,2,1,17],unified_mixed_profile_gate_claimed=False,
       fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
       descriptor_table_construction_owned_by_hia=True,descriptor_activation_in_assembly=False,
       descriptor_activation_owned_by_hia=True,user_context_owned_by_hia=True,
@@ -790,11 +804,13 @@ def build(output,args):
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
       frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=77,
-      owned_usercopy_syscalls=[0,1,4,5,6,17,18,262],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
+      owned_usercopy_syscalls=[0,1,2,4,5,6,17,18,257,262],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
       owned_usercopy_sequential_syscalls=[0,1],owned_usercopy_metadata_syscalls=[4,5,6,262],
       owned_usercopy_path_metadata_syscalls=[4,6,262],owned_usercopy_path_metadata_legacy_snapshot_bytes=4096,
       owned_usercopy_path_metadata_packet_restored=True,owned_usercopy_pathname_transport_qualified=False,
-      owned_usercopy_pathname_input_implemented=True,owned_usercopy_pathname_input_syscalls=[4,6,262],
+      owned_usercopy_pathname_input_implemented=True,owned_usercopy_pathname_input_syscalls=[2,4,6,257,262],
+      owned_usercopy_open_syscalls=[2,257],owned_usercopy_open_original_providers_unchanged=True,
+      owned_usercopy_open_packet_restored=True,owned_usercopy_open_errno_sign_extended=True,
       owned_usercopy_pathname_capture_bytes=64,
       owned_usercopy_pathname_owned_windows=[[0x40000000,0x40008000],[0x40200000,0x40240000]],
       owned_usercopy_positional_syscalls=[17,18],owned_usercopy_positional_cursor_unchanged=True,

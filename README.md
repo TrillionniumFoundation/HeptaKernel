@@ -14,20 +14,30 @@ remain unfinished.
 
 ## Current default boot
 
-The latest [owned-pathname checkpoint](validation/owned-path-runtime-20261212/README.md)
-qualifies `stat`, `lstat` and `newfstatat` input in the initial process pages
-and bounded anonymous mappings, with either owned-page or legacy metadata
-output. Its one 77-object image passes 20 PC/Q35 boots and 674 actual syscall
-returns, including retained read/write, positional I/O and fstat regressions.
-The [pathname contract](docs/native-disk-init-owned-path.md) defines the 64-byte
-capture bound, NUL and incomplete-prefix handling, full-width pointers and
-unchanged descriptor/cursor behavior. General pathname traversal and fault
-recovery remain open.
+The latest [owned-open checkpoint](validation/owned-open-runtime/README.md)
+qualifies `open` and `openat` pathname input in the initial process pages and
+bounded anonymous mappings. It reuses both original native open owners and
+their descriptor, truncation, append and cursor policies. Its one 77-object
+image passes eight PC/Q35 boots and 234 actual syscall returns: four new open
+workloads and four pathname-metadata regression workloads. The native host
+campaign also passes 270 calls, including 254 entries into the original open
+owners. Physical copy in that host campaign uses doubles; the separate guest
+campaigns execute the privileged transfer. See the
+[open contract](docs/native-disk-init-owned-open.md) for its 64-byte capture
+bound, restored private packet and preserved error order.
+
+The preceding [owned-pathname checkpoint](validation/owned-path-runtime-20261212/README.md)
+qualifies `stat`, `lstat` and `newfstatat` input and metadata output on its own
+earlier 77-object image. Its 20 PC/Q35 boots complete 674 syscall returns,
+including read/write, positional I/O and fstat regressions. The
+[pathname contract](docs/native-disk-init-owned-path.md) defines NUL and
+incomplete-prefix handling and full-width pointer checks. General pathname
+traversal and fault recovery remain open.
 
 The default build and every cache readback also enforce the
 [exact-image synchronous boot-stack proof](docs/native-disk-init-boot-stack.md).
 The 64 KiB boot reservation retains the proved 20,032-byte bound and the fixed
-margin policy. The current pathname image ends at `0x3cc000`, leaving 208,896
+margin policy. The current owned-open image ends at `0x3cd000`, leaving 204,800
 bytes before the DMA reservation. Earlier receipts below retain their original
 image identities and do not supply execution credit for this newer image.
 
