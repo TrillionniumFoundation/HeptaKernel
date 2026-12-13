@@ -139,42 +139,21 @@ memory_call_return:
     testq %rax,%rax
     jne fatal_status
     PHASE 2
-    /* Publish bounded PMM metadata from the admitted immutable handoff.
-     * The allocation window excludes all fixed runtime resources. */
-pmm_count_site:
-    incq pmm_init_state(%rip)
-pmm_arguments_site:
+    /* HIA owns PMM publication, first claim, and both observation records.
+     * The original physically adjacent storage and provider roots remain. */
+memory_start_arguments_site:
     leaq boot_work(%rip),%rdi
     movl $16384,%esi
-    leaq pmm_work(%rip),%rdx
-    movl $12288,%ecx
-    leaq pmm_metadata(%rip),%r8
-    movl $4096,%r9d
-pmm_call_site:
-    call native_disk_init_pmm
-pmm_call_return:
-    movq %rax,pmm_init_state+8(%rip)
-    testq %rax,%rax
-    jne fatal_status
-pmm_guard_return:
-    /* The first allocator consumer owns stack, code and four data frames.
-     * HIA stages all six allocations before publishing the original receipt. */
-user_memory_claim_count_site:
-    incq user_memory_claim_state(%rip)
-user_memory_claim_arguments_site:
-    leaq pmm_work(%rip),%rdi
-    movl $12288,%esi
     leaq pmm_metadata(%rip),%rdx
-    movl $4096,%ecx
-    leaq user_memory_work(%rip),%r8
-    movl $12288,%r9d
-user_memory_claim_call_site:
-    call native_disk_init_user_memory_claim
-user_memory_claim_call_return:
-    movq %rax,user_memory_claim_state+8(%rip)
+    movl $61504,%ecx
+    leaq pmm_init_state(%rip),%r8
+    movl $32,%r9d
+memory_start_call_site:
+    call native_disk_init_memory_start
+memory_start_call_return:
     testq %rax,%rax
     jne fatal_status
-user_memory_claim_guard_return:
+memory_start_guard_return:
     /* No actor may use the changed low or high aliases until publication
      * and CR3 reload finish. Active code, stacks and roots remain below6MiB;
      * the diagnostic trap path uses only those unaffected identity aliases.
@@ -792,6 +771,13 @@ irq_state: .skip 256
 timer_start_state: .skip 16
 pmm_init_state: .skip 16
 user_memory_claim_state: .skip 16
+memory_start_counters_end:
+.if user_memory_claim_state - pmm_init_state != 16
+.error "memory-start observation records must remain adjacent"
+.endif
+.if memory_start_counters_end - pmm_init_state != 32
+.error "memory-start observation root must remain 32 bytes"
+.endif
 loader_alias_retire_state: .skip 16
 loader_alias_retire_receipt: .skip 64
 anon_init_state: .skip 16

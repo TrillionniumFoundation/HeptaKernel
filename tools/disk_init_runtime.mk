@@ -22,6 +22,8 @@ NATIVE_CR3_RELOAD_TEST_OUTPUT ?= build/native-cr3-reload
 NATIVE_PIC_MASK_ALL_TEST_OUTPUT ?= build/native-pic-mask-all
 NATIVE_STOP_REPORT_TEST_OUTPUT ?= build/native-stop-report
 DISK_INIT_STOP_PATHS_TEST_OUTPUT ?= build/disk-init-stop-paths
+DISK_INIT_MEMORY_START_TEST_OUTPUT ?= build/disk-init-memory-start-host
+DISK_INIT_MEMORY_START_BINDING_TEST_OUTPUT ?= build/disk-init-memory-start-binding
 DISK_INIT_PMM_TEST_OUTPUT ?= build/disk-init-pmm-host
 DISK_INIT_PMM_RUNTIME_TEST_OUTPUT ?= build/disk-init-pmm-runtime
 DISK_INIT_USER_MEMORY_CLAIM_TEST_OUTPUT ?= build/disk-init-user-memory-claim-host
@@ -300,6 +302,23 @@ test-native-disk-init-user-memory-claim: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_user_memory_claim.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_USER_MEMORY_CLAIM_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-memory-start test-disk-init-memory-start-binding
+test-native-disk-init-memory-start: disk-init-runtime
+	$(PYTHON) -B tests/disk_init_memory_start_build_support.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DISK_INIT_MEMORY_START_TEST_OUTPUT)/native"
+	$(PYTHON) -B tests/test_disk_init_memory_start.py \
+	  --native-report "$(DISK_INIT_MEMORY_START_TEST_OUTPUT)/native/report.json" \
+	  --output "$(DISK_INIT_MEMORY_START_TEST_OUTPUT)/host"
+
+test-disk-init-memory-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_memory_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_MEMORY_START_BINDING_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-pmm test-disk-init-pmm-runtime
 test-native-disk-init-pmm: disk-init-runtime

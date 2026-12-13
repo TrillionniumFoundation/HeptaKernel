@@ -12,14 +12,24 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Standalone PMM and user-memory startup
+## Current default boot: native memory startup
 
-The [memory-start coordinator](docs/native-disk-init-memory-start.md) has fresh
-qualification across **625 native calls**: 225 real-provider configurations
-and 400 controlled-provider configurations. It preserves all four original
-provider objects, full-width status checks and wrapped diagnostic counters.
-Its new five-object component is awaiting default-runtime integration; the
-current default below remains the 79-object image.
+The [memory-start coordinator](docs/native-disk-init-memory-start.md) now owns
+PMM initialization, the first six user-page allocations, provider ordering,
+full-width status publication and wrapped diagnostic counters in the default
+boot. The [runtime checkpoint](validation/native-disk-init-memory-start-20261213/runtime.json)
+passes **22 fresh PC/Q35 boots and 924 completed syscall returns** on one
+80-object image. All 79 complete predecessor objects remain byte-identical.
+The exact-image stack proof still requires 64,192 of the reserved 65,536 bytes;
+all 364 frozen runtime source inputs match the published source.
+
+The 10-boot memory campaign covers 16/32/64/96 MiB success and 8 MiB refusal on
+both PC and Q35. The 12-boot baseline adds loader/layout refusals and retained
+file operations. Seven predecessor-receipt controls and 48 stack controls
+reject their changed inputs. The prior **625 native coordinator calls** are
+retained component evidence, with no extra host execution credit in this
+runtime campaign. General memory management, reclamation and scheduling
+remain open.
 
 ## Standalone memory-admission coordinator
 
@@ -30,9 +40,9 @@ the request copy and complete u64 status forwarding. Its five-object graph
 preserves all four original provider objects. This component is awaiting
 default-runtime integration and contributes no guest execution credit.
 
-## Current default boot
+## Retained ioctl and ELF checkpoints
 
-The latest [owned-ioctl checkpoint](validation/owned-ioctl-enotty-runtime-summary/README.md)
+The preceding [owned-ioctl checkpoint](validation/owned-ioctl-enotty-runtime-summary/README.md)
 returns Linux ENOTTY for the selected unsupported ioctl controls while preserving
 the original provider result and other EOPNOTSUPP uses. Its frozen 79-object
 image passes **963 native caller cases and 16 PC/Q35 boots with 520 completed

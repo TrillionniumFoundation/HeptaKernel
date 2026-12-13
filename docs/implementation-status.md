@@ -6,9 +6,27 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current owned-ioctl ENOTTY boundary
+## Current native PMM and first user-memory claim
 
-The current 79-object image translates only the retained FIONREAD owner's
+The default boot now calls `native_disk_init_memory_start` for PMM publication,
+the first user-memory claim and both complete status/counter records. Its
+80-object image preserves all 79 predecessor objects and 2,290,992 complete
+object bytes. All 364 frozen runtime source inputs and their snapshots were
+re-read; the caller object matches the previously qualified standalone caller.
+
+The [runtime checkpoint](../validation/native-disk-init-memory-start-20261213/runtime.json)
+passes 22 fresh PC/Q35 boots and 924 completed returns: 10 memory boots with
+616 returns, plus 12 baseline boots with 308 returns. Eight memory boots
+allocate six pages each; two 8 MiB boots refuse before PMM execution. Seven
+predecessor-receipt controls and 48 unchanged stack controls pass. The exact
+80-object image retains the 20,032-byte synchronous stack bound and requires
+64,192 of 65,536 reserved bytes. Previous standalone host calls are not counted
+again. General memory management, runtime reclamation, SMP and scheduling
+remain unqualified.
+
+## Retained owned-ioctl ENOTTY boundary
+
+The preceding 79-object image translates only the retained FIONREAD owner's
 unsupported-command sentinel to full-width ENOTTY in the outer ioctl stage.
 The owner object and independent owner oracle retain their original result;
 other EOPNOTSUPP paths are unchanged. Error precedence and complete four-byte
@@ -25,7 +43,7 @@ remain unchanged. The full campaign was rerun after reset; the lost earlier
 campaign is historical and contributes no fresh execution credit. General
 ioctl coverage and full Linux acceptance remain open.
 
-## Standalone PMM coordination, integration pending
+## Retained standalone PMM qualification
 
 `native_disk_init_memory_start` coordinates the retained PMM initializer and
 first user-page claim. Fresh qualification passes 225 real-provider and 400
@@ -39,7 +57,8 @@ separates 48,592,360 exactly compared root bytes from 58,520 permitted private
 scratch bytes in seven late PMM refusals. Preserved gaps and counters were
 independently replayed. The 120,000 guard-byte checks belong to the original
 execution harness; the payload trace does not retain those guard bytes.
-Runtime adoption, a new image stack proof and guest execution remain pending.
+Default-runtime adoption, the new exact-image stack proof and guest execution
+are recorded in the current checkpoint above.
 See the [contract](native-disk-init-memory-start.md) for refusal ordering.
 
 ## Standalone memory admission, integration pending
@@ -56,8 +75,8 @@ shapes, the existing 184,240-byte startup aggregate, request copying before
 provider admission, u64 counter wrap and complete status forwarding. The
 [summary](../validation/memory-admit-component/result-summary.json) keeps real,
 controlled and direct-provider calls separate. Default-runtime integration
-and guest qualification are pending; the current boot below remains the
-79-object image with the qualified ENOTTY boundary. Earlier host work lost during reset remains
+and guest qualification are pending; the current default boot is the
+80-object memory-start image retaining the qualified ENOTTY boundary. Earlier host work lost during reset remains
 UNKNOWN and contributes no pass credit. No whole-system gate is promoted.
 
 ## Previous native ELF preparation

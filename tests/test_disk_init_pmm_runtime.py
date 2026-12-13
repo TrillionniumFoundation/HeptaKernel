@@ -274,6 +274,11 @@ def main():
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
     assert built['native_pmm_binding'],'PMM graph and call must be bound before guest execution'
+    assert built['native_linked_object_count']==built['native']['linked_object_count']==80
+    coordinator=built['native_memory_start_binding']
+    assert coordinator['native_export']=='native_disk_init_memory_start'
+    assert coordinator['root_bytes']==[16384,61504,32] and coordinator['status_bits']==64
+    assert coordinator['native_closed_graph_objects']==5 and coordinator['assembly_pmm_claim_calls']==0
     output=args.output;output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-pmm-runtime-qualification.v3',status='FAIL',output=str(output),
         runtime_report=support.identity(args.runtime_report),runtime_image=built['executable']['image'],

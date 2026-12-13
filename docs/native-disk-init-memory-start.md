@@ -1,14 +1,14 @@
 # Native PMM initialization and first user-memory claim
 
 `native_disk_init_memory_start` coordinates the original arena PMM initializer
-and six-page initial user-memory claim. The standalone component owns their
+and six-page initial user-memory claim. The default disk runtime uses this coordinator for their
 order, wrapping counters, and complete 64-bit status records. All four
 original provider objects remain byte-identical. The active PMM source is
 `src/disk_init_arena_pmm.hepta`.
 
-Disk-runtime integration is a separate step. This standalone qualification
-does not claim guest boots or full Linux compatibility. Whole-Linux acceptance
-remains **HOLD**.
+The boot shim supplies the three resident views and checks the complete
+64-bit return before paging. Component execution and guest qualification are
+recorded separately. Whole-Linux acceptance remains **HOLD**.
 
 ## Three resident views
 
@@ -25,9 +25,10 @@ boot work (16,384 bytes), memory (61,504 bytes), and counters (32 bytes).
 | Claim work | `[49216,61504)` | Original claim work and receipt |
 
 Counter words are PMM count at byte 0, PMM status at byte 8, claim count at byte
-16, and claim status at byte 24. Previous contents are not reset. Proposed
-aggregate views reuse existing storage; exact linked-image address and
-call-site checks are required during runtime integration.
+16, and claim status at byte 24. Previous contents are not reset. These
+aggregate views reuse existing storage. Exact linked-image address and
+call-site checks bind the arguments, memory-admission guard, phase 2, complete
+return status, and following paging counter in both ELF encodings.
 
 ## Ordering and refusal behavior
 
@@ -75,3 +76,42 @@ execution of the original provider graph.
 Guard preservation is asserted during execution. The root trace retains
 complete payload bytes but not guard bytes; independent payload replay does
 not receive additional guard-replay credit.
+
+## Runtime receipt storage
+
+The 80-object native layer retains the preceding 79-object report by exact
+path, size, and SHA-256. It hashes the same immutable byte buffer that it
+parses, then runs the unchanged predecessor verifier. Every inherited field,
+source binding, and object-prefix identity remains checked. The new layer
+does not embed a second copy of the complete predecessor report or linked
+binding. This bounds report growth without changing compiler or native-gate
+limits. Seven refusal controls cover altered hashes, sizes, paths, counts,
+object prefixes, inherited fields, and accidental duplicate embedding.
+## Qualified default-runtime integration
+
+The 80-object image retains all 79 complete ENOTTY predecessor objects and
+adds the exact 4,070-byte caller already covered by the fresh 625-call host
+qualification. That earlier host campaign is referenced, not counted again.
+The runtime inventory binds 364 source inputs and snapshots. All 13 checked
+existing physical symbols remain unchanged.
+
+The same frozen image passed 22 new PC/Q35 boots and 924 completed syscall
+returns: the 10-boot PMM matrix contributes 616 returns, and the 12-boot
+default matrix contributes 308. The PMM matrix covers 16, 32, 64, and 96 MiB
+on both boards, plus two 8 MiB admission refusals. Eight successful PMM
+initializations publish 48 user-page allocations, including eight stack
+pages. The two early refusals leave both provider counters and work zero.
+The default matrix retains normal, missing-file, malformed-ELF, layout,
+low-memory, and module-overlap coverage.
+
+The complete linked-image stack proof covers all 80 native regions and keeps
+the 20,032-byte synchronous maximum, 64,192-byte required capacity, and
+65,536-byte configured stack. All 48 existing stack refusal controls and
+seven new predecessor-receipt controls pass. These checks add no guest boots
+or host coordinator-call credit.
+
+The compact [runtime checkpoint](../validation/native-disk-init-memory-start-20261213/runtime.json)
+records report and image hashes, bounded counts, source identity, and scope.
+Original guest observations and complete build artifacts are retained in
+verified private evidence capsules. General Linux acceptance, scheduling,
+SMP, reclamation, and general memory-management equivalence remain unqualified.
