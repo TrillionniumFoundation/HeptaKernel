@@ -210,8 +210,9 @@ jobs:
             DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/disk-init-stop-paths
       - name: Qualify positional provider state and original request restoration
         run: |
+          disk_init_provider_report="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["native"]["usercopy_providers_report"]["path"])' build/disk-init-runtime/report.json)"
           python3 -B tests/test_disk_init_pio_providers.py \
-            --provider-report build/disk-init-runtime/current/native/usercopy-runtime/usercopy-providers/report.json \
+            --provider-report "$disk_init_provider_report" \
             --output build/disk-init-pio-providers-host
       - uses: actions/upload-artifact@v4
         if: always()

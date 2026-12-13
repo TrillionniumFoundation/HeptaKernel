@@ -37,6 +37,23 @@ def cases():
     for fd in (0,1,2,7,8,0xffffffff,0x1234567800000001):
         for cmd in (21531,0xaabbccdd0000541b,0,0x541a,M):
             yield dict(label=f'order-{fd:x}-{cmd:x}',fd=fd,command=cmd,address=0,planner_error=-14)
+    for high in (1<<32,1<<63,0xffffffff00000000):
+        for name,value in (('fd',high),('command',high|21531),('nr',high|16)):
+            registers=dict(fd=0,command=21531,nr=16);registers[name]=value
+            yield dict(label=f'independent-{name}-alias-{high:x}',address=0x40200ffe,**registers)
+    for cmd in (0,0x1234,0xffffffff):
+        for address in (0x600080,0x40200040,0,1<<63,0x140200080):
+            yield dict(label=f'unknown-command-{cmd:x}-pointer-{address:x}',command=cmd,address=address,planner_error=-14)
+    for high in (1<<32,1<<63,0xffffffff00000000):
+        for cmd in (0,0x1234,0xffffffff):
+            for address in (0,0x40200040):
+                yield dict(label=f'unknown-high-command-{high|cmd:x}-{address:x}',command=high|cmd,address=address,planner_error=-14)
+    for fd in (2,7,8,0xffffffff,(1<<32)|7,(1<<63)|7,0xffffffff00000007,
+               (1<<32)|8,(1<<63)|8,0xffffffff00000008):
+        for cmd in (0,0x1234,0xffffffff):
+            for address in (0,1<<63):
+                yield dict(label=f'bad-fd-before-unknown-{fd:x}-{cmd:x}-{address:x}',
+                    fd=fd,command=cmd,address=address,planner_error=-14)
     changes=[('selected-reserved',24,1),('selected-tag',256,99),('unrelated-reserved',3*32+24,1),
         ('ofd-count',384+40,99),('ofd-flags',384+32,1),('negative-cursor',384+16,1<<63),
         ('too-large-size',776,4097),('ofd-generation-max',384,M),('inode-generation-max',768,M),
@@ -58,7 +75,7 @@ def cases():
 def run_case(case,function,library):
     address=case.get('address',0x40200040);prefix=case.get('prefix',4)
     registers=dict(zip(prior.RAW,struct.unpack('<20Q',prior.frame(16,address)),strict=True))
-    registers.update(rax=0x1234567800000010,rdi=case.get('fd',0),rsi=case.get('command',0xaabbccdd0000541b),rdx=address)
+    registers.update(rax=case.get('nr',0x1234567800000010),rdi=case.get('fd',0),rsi=case.get('command',0xaabbccdd0000541b),rdx=address)
     if 'frame_word' in case:registers[case['frame_word'][0]]=case['frame_word'][1]
     raw=words(*(registers[n] for n in prior.RAW));saved=words(*(registers[n] for n in prior.SAVED))
     user=bytes((29*i+71)&255 for i in range(4096))
@@ -75,10 +92,11 @@ def run_case(case,function,library):
     plan=bytearray((13*i+19)&255 for i in range(192));plan[40:48]=words(prefix)
     request=words(int.from_bytes(b'HKUCQ001','little'),1,1,address,4,0,0,0)
     planner_error=case.get('planner_error',0);transferred=case.get('transferred',4)
-    result=None;metadata=None;order=[];entered='status' not in case;published=False
+    result=owner_result=outer_owner_result=None;metadata=None;order=[];entered='status' not in case;published=False
     if entered:
         after[2][prior.SAVED_AT:prior.SAVED_AT+128]=saved;after[2][prior.REQUEST:prior.REQUEST+136]=saved+bytes(8)
-        result,metadata=oracle.remaining(saved,state)
+        owner_result,metadata=oracle.remaining(saved,state)
+        result=outer_owner_result=oracle.ioctl_result(owner_result)
         if result==0:
             after[2][prior.STAGE:prior.STAGE+4]=metadata
             if 0x600000<=address<0x601000:
@@ -122,7 +140,12 @@ def run_case(case,function,library):
         assert got==wanted,(case,'whole-root',i,next((j for j,(a,b) in enumerate(zip(got,wanted)) if a!=b),None),result)
     assert actual_output==wanted_destination,(case,'complete-owned-output')
     if entered and result==-14:assert actual[1]==user and actual_output==destination
-    return dict(case=case,status='PASS',result=result,calls=calls,native_owner_entered=entered,output_published=published,
+    if entered and owner_result==-95:
+        assert result==-25 and actual[0][112:120]==words(-25) and calls==[]
+        assert actual[1]==user and actual_output==destination
+        assert actual[2][prior.STAGE:prior.STAGE+4096]==before[2][prior.STAGE:prior.STAGE+4096]
+    return dict(case=case,status='PASS',result=result,owner_result=owner_result,outer_owner_result=outer_owner_result,
+        actual_return_u64=struct.unpack_from('<Q',actual[0],112)[0],calls=calls,native_owner_entered=entered,output_published=published,
         complete_root_bytes_compared=sum(map(len,actual))+len(actual_output),before_sha256=list(map(sha,before+[destination])),
         after_sha256=list(map(sha,actual+[actual_output])),saved_hex=saved.hex(),output_before_hex=destination.hex(),
         output_after_hex=actual_output.hex(),remaining_hex=None if metadata is None else metadata.hex())
@@ -170,6 +193,10 @@ def main():
         report.update(status='PASS',native_caller_calls=len(rows),native_owner_entries=sum(r['native_owner_entered'] for r in rows),
             instrumented_import_calls=sum(len(r['calls']) for r in rows),complete_root_bytes_compared=sum(r['complete_root_bytes_compared'] for r in rows),
             whole_user_outputs_unchanged_on_efault=True,trace=identity(out/'calls.jsonl.gz'),library=identity(shared),
+            retained_owner_unsupported_errno=-95,outer_unknown_command_errno=-25,
+            unsupported_owner_sentinels=sum(r['owner_result']==-95 for r in rows),
+            full_width_enotty_returns=sum(r['actual_return_u64']==((-25)&M) for r in rows),
+            unsupported_owner_refusals_skip_transport_and_preserve_user_bytes=True,
             complete_loaded_text_unchanged=True,all_source_tool_report_identities_reread=True)
     except BaseException as error:report.update(status='FAIL',error=repr(error));raise
     finally:native.write_json(out/'report.json',report)

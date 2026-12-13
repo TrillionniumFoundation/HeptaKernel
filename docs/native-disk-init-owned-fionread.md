@@ -29,6 +29,18 @@ Unsupported commands retain this owner's `-95` result. The separately published
 pinned Linux 7.3.4 regular-file reference observes `-25` for unknown ioctl
 commands. This is an explicit existing profile difference, not a parity claim.
 
+The provider retains its internal unsupported-command sentinel `-95`. After
+restoring the private request, the outer ioctl caller translates only that
+sentinel to `-25` (ENOTTY), then applies the existing full-width errno sign
+extension. Other provider errors and all RWF error paths remain unchanged.
+Descriptor and graph validation still precede command rejection, and an
+unsupported command reaches neither output planning nor transfer.
+
+The pinned Linux regular-file reference observes `-25` for the selected unknown
+commands. Linux maps its own ENOIOCTLCMD sentinel to ENOTTY; it does not generally
+translate EOPNOTSUPP. This adapter's translation is specific to the retained
+FIONREAD provider. Other Linux-supported ioctls remain unimplemented.
+
 ## Complete four-byte output admission
 
 The caller captures the original register packet, normalizes only the private
@@ -102,3 +114,24 @@ returns. The [qualification summary](../validation/owned-fionread-runtime-summar
 records the exact image, per-suite counts and report hashes, preserved provider
 objects, static stack proof, observation limits, and remaining Linux gaps.
 These finite results leave the full Linux replacement gate at **HOLD**.
+
+## ENOTTY reconstruction and qualification
+
+The ENOTTY source was reconstructed from the published ELF79 predecessor after
+an execution-environment reset. The generated HIA and strict ABI binding are
+compared with the retained historical source hashes. Newly reconstructed
+controls and orchestration require a fresh build and execution campaign; prior
+lost-runtime results are not credited to the reconstructed files. The Make and
+workflow entry points now resolve authoritative component-report roles after
+the runtime dependency completes, so coordinator nesting does not invalidate
+host-test paths. These orchestration files are included before the fresh build.
+
+Fresh reconstruction qualification completed: 963 native caller executions,
+16 PC/Q35 boots and 520 completed returns. The focused eight boots observe 52
+full-width ENOTTY and 60 EFAULT returns; the retained RWF eight boots preserve
+ten `-95` results. All 359 published runtime inputs, including the repaired
+Make entry points, match this freshly tested candidate. The
+[ENOTTY qualification summary](../validation/owned-ioctl-enotty-runtime-summary/README.md)
+records exact image/report identities, preserved objects, independent review
+scope and separate raw evidence preservation. Full Linux acceptance remains
+**HOLD**.

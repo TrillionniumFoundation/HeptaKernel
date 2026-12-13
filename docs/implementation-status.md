@@ -6,6 +6,25 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Current owned-ioctl ENOTTY boundary
+
+The current 79-object image translates only the retained FIONREAD owner's
+unsupported-command sentinel to full-width ENOTTY in the outer ioctl stage.
+The owner object and independent owner oracle retain their original result;
+other EOPNOTSUPP paths are unchanged. Error precedence and complete four-byte
+output admission remain in place. The [checkpoint](../validation/owned-ioctl-enotty-runtime-summary/README.md)
+records 381 focused and 582 retained native caller cases, eight focused boots
+with 274 returns and eight retained RWF boots with 246 returns. Focused guests
+observe 52 ENOTTY and 60 EFAULT returns; RWF guests retain ten -95 returns.
+
+All 78 other native objects and 2,173,848 complete object bytes are unchanged.
+All 359 published runtime inputs match the frozen candidate; Make and CI now
+resolve component report paths from their authoritative roles. The image's
+20,032-byte synchronous stack bound and 64,192-byte budget within 65,536 bytes
+remain unchanged. The full campaign was rerun after reset; the lost earlier
+campaign is historical and contributes no fresh execution credit. General
+ioctl coverage and full Linux acceptance remain open.
+
 ## Standalone PMM coordination, integration pending
 
 `native_disk_init_memory_start` coordinates the retained PMM initializer and
@@ -38,10 +57,10 @@ provider admission, u64 counter wrap and complete status forwarding. The
 [summary](../validation/memory-admit-component/result-summary.json) keeps real,
 controlled and direct-provider calls separate. Default-runtime integration
 and guest qualification are pending; the current boot below remains the
-79-object ELF preparation image. Earlier host work lost during reset remains
+79-object image with the qualified ENOTTY boundary. Earlier host work lost during reset remains
 UNKNOWN and contributes no pass credit. No whole-system gate is promoted.
 
-## Current native ELF preparation
+## Previous native ELF preparation
 
 The boot assembly now delegates metadata-load/layout sequencing, phase and
 counter publication, failure mapping and admitted-entry publication to

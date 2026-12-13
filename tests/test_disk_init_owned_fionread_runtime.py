@@ -27,8 +27,13 @@ def observe(output,built,fixture,machine,module):
     rows=expected['rows'];io=[r for r in rows if r['fionread']]
     owned=[r for r in io if not support.COPY<=r['output_address']<support.COPY+4096]
     fault=[r for r in io if r['signed_result']==-14]
+    unsupported=[r for r in io if r['owner_result']==-95]
+    assert all(r['signed_result']==-25 and r['outer_owner_result']==-25 for r in unsupported)
+    assert all(r['registers'][112:120]==support.words((-25)&oracle.MASK) and r['copied'] is None
+        and r['segments']==[] and r['plan_after']==r['plan_before']
+        and r['stage_after']==r['stage_before'] and r['state_after']==r['state_before'] for r in unsupported)
     summaries=[dict(index=r['index'],label=r['label'],number=r['number'],full_number=r['full_number'],result=r['signed_result'],
-        fionread=r['fionread'],owner_result=r['owner_result'],output_address=r['output_address'],
+        fionread=r['fionread'],owner_result=r['owner_result'],outer_owner_result=r['outer_owner_result'],output_address=r['output_address'],
         remaining_hex=None if r['remaining'] is None else r['remaining'].hex(),permitted_prefix=r['permitted_prefix'],
         copied=r['copied'],segments=r['segments'],saved_hex=r['saved'].hex(),registers_hex=r['registers'].hex(),
         snapshot_hex=r['snapshot'].hex(),private_request_hex=r['private_request'].hex(),
@@ -48,7 +53,9 @@ def observe(output,built,fixture,machine,module):
         outer_context_bytes_observed=122880,additional_vector_scratch_bytes_compared=40960,
         incomplete_output_plans_write_no_user_bytes=True,canonical_state_cursor_and_flags_preserved=True,
         complete_original_registers_and_private_packet_preserved=True,retained_owner_object_unchanged=True,
-        no_read_mode_or_pin_tail_preconditions_added=True,unknown_command_profile_errno=-95,
+        no_read_mode_or_pin_tail_preconditions_added=True,retained_owner_unsupported_errno=-95,unknown_command_profile_errno=-25,
+        unsupported_owner_sentinels=len(unsupported),full_width_enotty_returns=len(unsupported),
+        bounded_unknown_ioctl_enotty_qualified=True,
         linux_regular_unknown_command_errno=-25,legacy_owned_window_boundary_qualified=True,
         no_cross_class_four_byte_interval_exists=True,bounded_owned_fionread_qualified=True,
         path_input_owned_usercopy_qualified=False,general_usercopy_or_linux_compatibility_qualified=False)
@@ -92,6 +99,8 @@ def prepare(output):
         expected=oracle.expected(dict(program=program,files=files),initial,claimed);rows=expected['rows']
         result=dict(variant=variant,status='PASS',calls=len(rows),code_bytes=program['code_bytes'],
             fionread_calls=sum(r['fionread'] for r in rows),errno_returns=sum(r['signed_result']<0 for r in rows),
+            unsupported_owner_sentinels=sum(r['owner_result']==-95 for r in rows),
+            expected_full_width_enotty_returns=sum(r['signed_result']==-25 for r in rows),
             expected=[dict(label=r['label'],result=r['signed_result']) for r in rows])
         support.write_json(case/'report.json',result);results.append(result)
     report=dict(status='PASS',runtime_qualified=False,guest_executions=0,results=results,full_linux_acceptance='HOLD')
@@ -113,13 +122,15 @@ def main():
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False and built['native']['linked_object_count']==79
     assert built['owned_ioctl_syscalls']==[16] and built['owned_fionread_contract']['complete_admission_before_any_user_write'] is True
+    assert built['owned_fionread_contract']['provider_unsupported_command_errno']==-95
+    assert built['owned_fionread_contract']['unsupported_command_errno']==-25
     records=built['native']['usercopy_frame']['native']['contract']['records']
     imported=[r for r in records if r['kind']==1 and r['name']=='vfs_fionread_syscalls'];assert len(imported)==1
     assert (imported[0]['parameters'],imported[0]['result'],imported[0]['effects'])==([6,7,7],3,14)
     output=args.output;output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-owned-fionread-runtime-qualification.v1',status='FAIL',output=str(output),
         runtime_report=support.identity(args.runtime_report),runtime_image=built['executable']['image'],runtime_qualified=False,
-        bounded_owned_fionread_qualified=False,development_filtered=args.smoke,results=[],source_inputs={},tools={},
+        bounded_owned_fionread_qualified=False,bounded_unknown_ioctl_enotty_qualified=False,development_filtered=args.smoke,results=[],source_inputs={},tools={},
         one_runtime_image_for_all_cases=True,user_program_is_normal_disk_input=True,live_guest_memory_modified=False,
         external_readonly_qmp_observation=True,privileged_host_executions=0,runtime_test_oracle=False,runtime_syscall_quota=False,
         full_linux_acceptance='HOLD',general_usercopy_or_linux_compatibility_qualified=False,
@@ -148,7 +159,7 @@ def main():
         ordinary.verify_inputs(report);observations=[r['observations'] for r in report['results']]
         totals={n:sum(r[n] for r in observations) for n in ('actual_syscalls','completed_returns','fionread_calls','owned_fionread_calls',
             'legacy_fionread_calls','successful_fionread_calls','fionread_faults','complete_four_byte_outputs','faulting_partial_plans',
-            'zero_prefix_plans','actual_positive_transfers','native_copied_bytes','owner_refusals','two_segment_transfers',
+            'zero_prefix_plans','actual_positive_transfers','native_copied_bytes','owner_refusals','unsupported_owner_sentinels','full_width_enotty_returns','two_segment_transfers',
             'noncontiguous_two_segment_transfers','cursor_queries','flag_queries','errno_returns','complete_return_register_bytes_compared',
             'exact_intermediate_snapshot_bytes','complete_initial_user_frame_bytes_compared','complete_anonymous_physical_bytes_compared',
             'complete_vfs_context_bytes_compared','whole_vm_publication_bytes_compared','outer_context_bytes_observed','additional_vector_scratch_bytes_compared')}
@@ -156,7 +167,9 @@ def main():
             assert len(observations)==8 and totals['actual_syscalls']==totals['completed_returns']==2*sum(len(oracle.plan(v)) for v in 'abcd')
             assert all(totals[n]>0 for n in ('legacy_fionread_calls','successful_fionread_calls','fionread_faults','faulting_partial_plans',
                 'zero_prefix_plans','owner_refusals','noncontiguous_two_segment_transfers','cursor_queries','flag_queries'))
+            assert totals['full_width_enotty_returns']==totals['unsupported_owner_sentinels']==52
         report.update(status='PASS',runtime_qualified=not args.smoke,bounded_owned_fionread_qualified=not args.smoke,
+            bounded_unknown_ioctl_enotty_qualified=not args.smoke,
             boots=len(observations),**totals,all_anonymous_pages_released=True,initial_six_frames_retained=True,
             all_transferred_physical_pages_observed_in_full=True,all_sources_tools_runtime_and_disk_inputs_reread=True,
             artifact_manifest=artifact_manifest(output));ordinary.verify_inputs(report)

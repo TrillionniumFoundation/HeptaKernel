@@ -37,6 +37,11 @@ def remaining(request,state):
     return 0,struct.pack('<I',(size-cursor)&0xffffffff)
 
 
+def ioctl_result(owner_result):
+    """Translate only this retained owner's private unsupported sentinel."""
+    return -25 if owner_result==-95 else owner_result
+
+
 def plan(variant):
     rows=[];slot=0
     def add(label,nr,rdi=0,rsi=0,rdx=0,r10=0,r8=0,r9=0,*,fill=0,snapshot=0):
@@ -46,8 +51,8 @@ def plan(variant):
             r10=r10&MASK,r8=r8&MASK,r9=r9&MASK,fill_count=fill,snapshot_count=snapshot,
             snapshot_slot=slot if snapshot else 0,guard_bytes=16,action=fill|(snapshot<<16)|((slot if snapshot else 0)<<24)))
         if snapshot:slot+=1
-    def io(label,address,*,fd=0,cmd=COMMAND,fill=0,snapshot=0):
-        add(label,HIGH|16,fd,cmd,address,0x1827364554637281,0xfedcba9876543210,0x89abcdef01234567,fill=fill,snapshot=snapshot)
+    def io(label,address,*,fd=0,cmd=COMMAND,nr=HIGH|16,fill=0,snapshot=0):
+        add(label,nr,fd,cmd,address,0x1827364554637281,0xfedcba9876543210,0x89abcdef01234567,fill=fill,snapshot=snapshot)
     def mmap(label,count):add(label,9,0,count*PAGE,3,0x22,MASK)
     def unmap(label,start,count):add(label,11,ANON+start*PAGE,count*PAGE)
     def protect(label,start,count,rights):add(label,10,ANON+start*PAGE,count*PAGE,rights)
@@ -67,6 +72,11 @@ def plan(variant):
         for prefix in (1,2,3):io(f'legacy-incomplete-{prefix}',support.COPY+PAGE-prefix,snapshot=16+prefix)
         seek('cursor-after-output',0,fd=1,whence=1)
         io('unsupported-before-null',0,cmd=0);io('bad-fd-before-unsupported',0,fd=7,cmd=0)
+        for cmd in (0x1234,0xffffffff,HIGH|0x1234):
+            io(f'unknown-writable-{cmd:x}',initial,cmd=cmd,snapshot=20)
+            io(f'unknown-null-{cmd:x}',0,cmd=cmd)
+            io(f'unknown-closed-fd-{cmd:x}',1<<63,fd=7,cmd=cmd)
+        io('unknown-zero-writable',initial,cmd=0,snapshot=20)
         add('close-alias',3,1);add('close-original',3,0);unmap('release-anonymous',0,5)
     elif variant=='b':
         add('open-alpha-writeonly',2,support.COPY+32,1);add('duplicate-writeonly',32,0)
@@ -77,6 +87,10 @@ def plan(variant):
         protect('both-readonly',0,1,1);io('readonly-both-pages',ANON+PAGE-2,snapshot=20)
         protect('both-inaccessible',0,2,0);io('none-first-byte',ANON+64)
         io('unsupported-before-none',ANON+64,cmd=0);io('bad-fd-before-none',ANON+64,fd=7)
+        for cmd in (0x1234,0xffffffff,HIGH|0x1234):
+            io(f'unknown-protected-{cmd:x}',ANON+64,cmd=cmd)
+            io(f'unknown-noncanonical-{cmd:x}',1<<63,cmd=cmd)
+        io('unknown-invalid-high-fd',1<<63,fd=(1<<63)|8,cmd=HIGH|0x1234)
         protect('restore-pair',0,2,3);io('restored-complete',ANON+PAGE-1,fill=20,snapshot=20)
         unmap('unmap-second',1,1)
         for prefix in (1,2,3):io(f'unmapped-second-prefix-{prefix}',ANON+PAGE-prefix,fill=16+prefix,snapshot=16+prefix)
@@ -94,6 +108,13 @@ def plan(variant):
             io(label,address)
         io('high-fd-command-number-alias',initial,fd=HIGH,cmd=HIGH|COMMAND,fill=20,snapshot=20)
         io('unknown-low-command',initial,cmd=HIGH|0x541a,snapshot=20)
+        io('independent-high-fd',initial,fd=(1<<63),nr=16,fill=20,snapshot=20)
+        io('independent-high-command',initial,cmd=(1<<63)|COMMAND,nr=16,fill=20,snapshot=20)
+        io('independent-high-number',initial,nr=(1<<63)|16,fill=20,snapshot=20)
+        for cmd in (0,0x1234,0xffffffff,HIGH|0x1234):
+            io(f'unknown-initial-{cmd:x}',initial,cmd=cmd,snapshot=20)
+        for cmd in (0x1234,0xffffffff,HIGH|0x1234):
+            io(f'unknown-high-pointer-{cmd:x}',0x140200080,cmd=cmd)
         seek('cursor-after-signed-boundaries',0,whence=1);add('close-original',3,0)
     elif variant=='d':
         add('open-beta-rw',2,support.COPY+64,2);add('duplicate-beta',32,0);mmap('map-entire-window',64)
@@ -105,8 +126,11 @@ def plan(variant):
         for prefix in (1,2,3):io(f'initial-envelope-prefix-{prefix}',support.DATA+4*PAGE-prefix,fill=16+prefix,snapshot=16+prefix)
         io('closed-fd-before-code-output',support.CODE+192,fd=7,snapshot=20)
         io('unsupported-before-code-output',support.CODE+192,cmd=0,snapshot=20)
+        for cmd in (0x1234,0xffffffff):io(f'unknown-readonly-code-{cmd:x}',support.CODE+192,cmd=cmd,snapshot=20)
         seek('beta-cursor-unchanged',0,fd=1,whence=1);add('beta-flags-unchanged',72,1,3)
         unmap('release-entire-window',0,64);add('close-alias',3,1);add('close-original',3,0)
+        io('closed-alias-unknown-after-close',1<<63,fd=1,cmd=0x1234)
+        io('high-closed-alias-unknown-after-close',0,fd=(1<<63)|1,cmd=HIGH|0xffffffff)
     else:raise ValueError(variant)
     add('last-full-width-identity',HIGH|39)
     assert slot*stat.SNAPSHOT_BYTES<3744 and support.RESULT_OFFSET+len(rows)*160<8192
@@ -134,11 +158,12 @@ def expected(fixture,initial,claimed):
         frame=words(*(registers[n] for n in support.raw.RAW_ORDER),program['symbols']['user_return'],0x43,0x202,support.USER_RSP,0x3b)
         saved=words(*(registers[n] for n in support.raw.SAVED_ORDER))
         before_state=state;before_plan=retained_plan;before_stage=arena[96:];before_packet=packet
-        legacy_before=bytes(memory.legacy[:PAGE]);admitted=copied=planner_result=owner_result=permitted=None;segments=[];value_bytes=None
+        legacy_before=bytes(memory.legacy[:PAGE]);admitted=copied=planner_result=owner_result=outer_owner_result=permitted=None;segments=[];value_bytes=None
         if nr in (9,10,11):value=memory.vm.call(call)
         elif nr==39:value=1
         elif nr==16:
-            private_request=saved+bytes(8);owner_result,value_bytes=remaining(saved,state);value=owner_result&MASK;stage=arena[96:]
+            private_request=saved+bytes(8);owner_result,value_bytes=remaining(saved,state)
+            outer_owner_result=ioctl_result(owner_result);value=outer_owner_result&MASK;stage=arena[96:]
             if owner_result==0:
                 admitted=4;stage=value_bytes+stage[4:];copied=0
                 if support.COPY<=output<support.COPY+PAGE:
@@ -155,6 +180,8 @@ def expected(fixture,initial,claimed):
             arena=arena[:96]+stage
             assert state==before_state and packet==before_packet and private_request==saved+bytes(8)
             assert stage[4:]==before_stage[4:]
+            if owner_result:
+                assert retained_plan==before_plan and stage==before_stage and segments==[] and copied is None
             if value:assert bytes(memory.legacy[:PAGE])==legacy_before
         else:
             model=rw.decode_file_state(state)
@@ -169,7 +196,7 @@ def expected(fixture,initial,claimed):
         rows.append(dict(index=index,label=call['label'],number=nr,full_number=call['nr'],result=value,signed_result=support.host.signed(value),
             saved=saved,registers=returned,frame=frame[:112]+words(value)+frame[120:],snapshot=snapshot,
             snapshot_slot=call['snapshot_slot'],snapshot_address=(output-16)&MASK,output_address=output,
-            fionread=nr==16,owner_result=owner_result,remaining=value_bytes,permitted_prefix=permitted,
+            fionread=nr==16,owner_result=owner_result,outer_owner_result=outer_owner_result,remaining=value_bytes,permitted_prefix=permitted,
             metadata=False,owned_stat=False,metadata_result=owner_result,planner_result=planner_result,
             admitted=admitted,copied=copied,segments=segments,copy_hash=digest,state_before=before_state,state_after=state,
             stage_before=before_stage,stage_after=arena[96:],plan_before=before_plan,plan_after=retained_plan,

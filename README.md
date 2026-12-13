@@ -32,7 +32,16 @@ default-runtime integration and contributes no guest execution credit.
 
 ## Current default boot
 
-The latest [native ELF preparation checkpoint](validation/native-disk-init-exec-prepare-20261213/README.md)
+The latest [owned-ioctl checkpoint](validation/owned-ioctl-enotty-runtime-summary/README.md)
+returns Linux ENOTTY for the selected unsupported ioctl controls while preserving
+the original provider result and other EOPNOTSUPP uses. Its frozen 79-object
+image passes **963 native caller cases and 16 PC/Q35 boots with 520 completed
+returns**. Focused guests observe 52 ENOTTY returns; the retained positional
+vector guests preserve 10 EOPNOTSUPP returns. All 78 other complete objects
+are byte-identical. All 359 published runtime inputs, including the repaired
+Make report lookup, match the freshly tested candidate.
+
+The preceding [native ELF preparation checkpoint](validation/native-disk-init-exec-prepare-20261213/README.md)
 moves metadata-load/layout sequencing, diagnostic mapping and admitted-entry
 publication from boot assembly into HIA. One frozen **79-object image passes
 20 PC/Q35 boots and 520 completed syscall returns**, with 208 native
@@ -49,7 +58,7 @@ returns**, alongside **3,317 native caller cases**. The focused cases include
 output across noncontiguous pages and unchanged output on mapping/permission
 refusal. All 77 other complete native objects remain byte-identical.
 The [contract](docs/native-disk-init-owned-fionread.md) records the bounded
-regular-file scope and the remaining unknown-command errno difference.
+regular-file scope; the latest ioctl checkpoint closes the selected unknown-command errno difference.
 
 The preceding init-file image has also passed the seven formerly outstanding
 regression entry points: **28 fresh boots and 936 completed returns**.

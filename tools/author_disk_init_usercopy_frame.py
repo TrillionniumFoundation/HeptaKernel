@@ -384,6 +384,8 @@ def wrapper_body():
  state=t.borrow('mutbuf','io_context',STATE_AT,8992)
  code=t.call('u32','vfs_fionread_syscalls',request,stage,state);t.end(request,stage,state)
  t.write('io_context',REQUEST_AT,number);t.write('io_context',REQUEST_AT+40,address)
+ unsupported=t.op('bool','compare.eq',code,t.c((-95)&0xffffffff,'u32'))
+ code=t.op('u32','select',unsupported,t.c((-25)&0xffffffff,'u32'),code)
  wide=t.value('u64','int.cast('+code+') {"mode":"wrap"}')
  negative=t.op('bool','compare.ge',code,t.c(0x80000000,'u32'))
  result=t.op('u64','select',negative,t.op('u64','bit.or',wide,t.c(0xffffffff00000000,'u64')),wide)
@@ -522,7 +524,8 @@ def compose():
    full_u32_errno_sign_extension=True,owner_fd_graph_and_command_errors_before_output_admission=True,
    signed32_remaining_modulo=True,canonical_state_unchanged=True,ofd_cursor_and_flags_unchanged=True,
    no_read_mode_precondition=True,pin_tail_not_borrowed_or_validated=True,
-   unsupported_command_errno=-95,linux_regular_unknown_command_errno=-25,
+   provider_unsupported_command_errno=-95,unsupported_command_errno=-25,linux_regular_unknown_command_errno=-25,
+   unsupported_owner_result_mapped_before_sign_extension=True,other_owner_results_unchanged=True,
    legacy_full_interval=[LEGACY_START,LEGACY_END-4],legacy_partial_or_outside_no_write=True,
    incomplete_owned_plan_errno=-14,incomplete_owned_plan_skips_transfer=True,
    oversized_owned_plan_errno=-5,complete_admission_before_any_user_write=True,
@@ -630,7 +633,7 @@ def compose():
   exclusive_single_bsp_without_mapping_changes_required=True,ordinary_providers_unchanged=True,
   native_prelink_gate=False,runtime_qualified=False,full_linux_acceptance='HOLD',
   limits=['Sequential, positional and vectored read/write plus metadata output and bounded owned pathname input for open/openat/stat/lstat/newfstatat.',
-   'FIONREAD uses the retained signed32 remaining-count owner with complete four-byte output admission; other ioctl commands retain the existing -95 profile result.',
+   'FIONREAD retains complete four-byte output admission; only this owner\'s unsupported-command sentinel -95 maps to outer ENOTTY -25; other ioctl commands remain unimplemented.',
    'readv/writev imports up to 1024 vectors; the retained resident files have at most 4096 bytes each.',
    'Owned pathname capture is limited to 64 bytes and the retained two-file, single-component namespace.',
    'Pathname metadata snapshots the complete resident legacy page before packet construction and owned input capture.',
