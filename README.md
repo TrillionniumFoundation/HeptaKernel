@@ -47,11 +47,20 @@ preserves shared file cursors and revalidates before committing a copied prefix.
 The [owned pathname-metadata output extension](docs/native-disk-init-owned-stat.md)
 now also routes `stat`, `lstat` and `newfstatat` output through owned process
 pages, while retaining the original pathname-input window and metadata rules.
-The current 77-object image is linked and byte-verified. Its compiled caller
+The 77-object owned-output image is linked and byte-verified. Its compiled caller
 passes 582 instrumented invocations; the separate ordinary-provider campaign
 passes 77,171 native calls, including 18,645 direct comparisons with the
-original pathname-stat owner. Actual guest qualification of this image remains
-pending. Pathname capture and arbitrary faultable usercopy remain open.
+original pathname-stat owner. The [remote CI receipt for this commit](validation/owned-memory-ci-d6badbd4/README.md)
+now records actual guest qualification at `d6badbd4`: four positional-I/O boots
+execute 150 syscalls and copy 26,408 bytes; four pathname-metadata-output boots
+execute 146 syscalls, including 90 metadata calls, and copy 3,900 bytes.
+Retained owned read/write, fstat, process and permission-enforcement suites
+also pass. This evidence belongs to ELF32 SHA-256
+`0ea0e18e3b963e1cfb1b06210197686560097331dbe3eb9e0f089fccc95de298`
+with its original 256 KiB boot stack. It does not qualify a later image.
+The source-bound build report remains `BUILT` with `runtime_qualified: false`;
+the remote job provides separate runtime evidence. Pathname capture and
+arbitrary faultable usercopy remain open.
 The [76-object positional native checkpoint](validation/owned-pio-native-20261212/README.md)
 retains its original native traces and prepared workloads separately.
 The preceding 73-object [fstat checkpoint](validation/owned-fstat-runtime-20261212/README.md) passes eighteen boots on one 73-object image: 414 actual syscalls, 408 returns and six expected process exits. It retains the prior owned read/write behavior and qualifies 144-byte fstat output, partial-copy errors and unchanged cursors.

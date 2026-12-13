@@ -83,11 +83,22 @@ path queries, descriptor precedence and original path-owner equivalence.
 The normalization in this particular campaign is authored by the host; it
 does not establish execution of the composed caller or privileged terminal.
 
-Two actual disk ELF programs and independent complete-state predictions have
-been prepared for four PC/Q35 boots: 146 planned syscall returns, 90 metadata
-calls, 84 owned-output calls and 3,900 copied bytes. Preparation executes no
-guest. Actual guest qualification and remote CI results are still pending
-for this checkpoint; prepared counts must not be reported as observations.
+The separate guest campaign now passes in
+[remote CI run 49044008046](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49044008046)
+at `d6badbd4`: four actual guest boots execute 146 syscalls, including 90
+metadata calls, and copy 3,900 bytes. The same job passes retained owned
+read/write, fstat, positional-I/O, process and permission-enforcement campaigns.
+The [CI receipt](../validation/owned-memory-ci-d6badbd4/README.md) retains the
+complete job log, exact workflow, source-bound test inputs and API run/job/
+artifact identities. It records observed log summaries separately from the
+earlier prepared counts. The artifact payloads have not been downloaded or
+independently rehashed for this receipt.
+
+This qualification belongs only to the exact 77-object image above, including
+its original 256 KiB boot stack. It supplies separate runtime evidence without
+rewriting the immutable build result and does not establish qualification of
+a later source or layout change. The enforced user faults retain their
+fail-stop contract; fault recovery remains unqualified.
 
 ## Reproduction
 

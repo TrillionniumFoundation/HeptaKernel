@@ -150,6 +150,13 @@ Bounded owned-page `pread64`/`pwrite64` are described in the
 [positional I/O contract](native-disk-init-owned-pio.md). The source-bound build
 continues to report `BUILT`, not guest qualification. Owned `stat`, `lstat` and
 `newfstatat` output is described in the [metadata contract](native-disk-init-owned-stat.md).
+The historical 77-object image at `d6badbd4` now has a separate
+[remote CI receipt](../validation/owned-memory-ci-d6badbd4/README.md) for actual
+owned-buffer, positional-I/O and metadata guest execution, alongside retained
+process and permission tests. That receipt binds the original 256 KiB boot
+stack and exact ELF32 digest; it does not qualify subsequent source or layout
+changes. Keep the immutable build report's `runtime_qualified: false` value:
+building and executing the separate guest campaigns are distinct operations.
 All declared external native call sites, including twenty-four added by the
 owned-buffer composition, are checked in both executable images. The boot graph includes the
 [user-context constructor](native-disk-init-user-context.md); the separate

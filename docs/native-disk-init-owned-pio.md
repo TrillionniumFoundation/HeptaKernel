@@ -99,7 +99,19 @@ boot of the pinned Linux source.
 Guest execution evidence belongs to the separate
 `tests/test_disk_init_owned_pio_runtime.py` campaign. Source authoring, native
 compilation, host controls and Linux reference observations are not substitutes
-for that campaign. Full Linux acceptance remains **HOLD**.
+for that campaign.
+
+The later 77-object owned-metadata image at `d6badbd4` now passes this campaign
+in [remote CI run 49044008046](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49044008046):
+four guest boots execute 150 syscalls and copy 26,408 bytes. The retained
+[receipt and complete job log](../validation/owned-memory-ci-d6badbd4/README.md)
+bind that run to ELF32 SHA-256
+`0ea0e18e3b963e1cfb1b06210197686560097331dbe3eb9e0f089fccc95de298`
+and the original 256 KiB boot stack. This is actual execution of the later
+77-object composition; it does not retroactively qualify the earlier
+76-object native checkpoint or a subsequent changed image. Its original build
+report remains `BUILT` with `runtime_qualified: false`. Full Linux acceptance
+remains **HOLD**.
 
 ## Reproduce the focused controls
 

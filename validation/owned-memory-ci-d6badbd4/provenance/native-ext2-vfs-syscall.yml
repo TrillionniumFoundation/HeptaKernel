@@ -1,0 +1,272 @@
+name: Native ext2 disk files through actual VFS syscalls
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-ext2-*"]
+    paths:
+      - .github/workflows/native-ext2-vfs-syscall.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+  pull_request:
+    paths:
+      - .github/workflows/native-ext2-vfs-syscall.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-ext2-vfs-syscall:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/ext2-syscall-environment
+          git rev-parse HEAD > build/ext2-syscall-environment/source-commit.txt
+          qemu-system-x86_64 --version > build/ext2-syscall-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-syscall-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-syscall-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reject malformed descriptor observations and accept raw QMP line endings
+        run: python3 -B tests/test_disk_init_activation_observer.py
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ext2-syscall-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ext2-syscall-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-user-views-compiler
+      - name: Qualify owned-buffer caller ordering and physical transport
+        run: |
+          python3 -B tests/disk_init_usercopy_frame_build_support.py \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --output build/disk-init-usercopy-frame-native
+          python3 -B tests/test_disk_init_usercopy_frame.py \
+            --native-report build/disk-init-usercopy-frame-native/report.json \
+            --output build/disk-init-usercopy-frame-ordering
+          python3 -B tests/disk_init_usercopy_transfer_build_support.py \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --output build/disk-init-usercopy-transfer-native
+          python3 -B tests/test_disk_init_usercopy_transfer.py \
+            --transfer-report build/disk-init-usercopy-transfer-native/report.json \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --qemu /usr/bin/qemu-system-x86_64 \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/disk-init-usercopy-transfer-guest
+      - name: Qualify native CR3 reload, PIC masking and stop reporting
+        run: |
+          make test-native-cr3-reload test-native-pic-mask-all test-disk-init-pic-observer test-native-stop-report \
+            PYTHON=python3 \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_CR3_RELOAD_TEST_OUTPUT=build/native-cr3-reload \
+            NATIVE_STOP_REPORT_TEST_OUTPUT=build/native-stop-report
+      - name: Read actual ext2 files through CPL3 syscalls
+        run: |
+          make test-native-ext2-vfs-syscall \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_EXT2_VFS_SYSCALL_OUTPUT=build/ext2-vfs-syscall-guest
+      - name: Qualify native ELF metadata publication
+        run: |
+          make test-native-elf64-load-metadata \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            NATIVE_ELF64_LOAD_METADATA_OUTPUT=build/elf64-load-metadata-host
+      - name: Qualify the HIA VFS bridge and disk-loaded programs
+        run: |
+          make test-native-ext2-vfs-bridge-host test-native-ext2-vfs-bridge test-native-ext2-vfs-disk-exec \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_EXT2_VFS_BRIDGE_HOST_OUTPUT=build/ext2-vfs-bridge-host \
+            NATIVE_EXT2_VFS_BRIDGE_OUTPUT=build/ext2-vfs-bridge-guest \
+            NATIVE_EXT2_VFS_DISK_EXEC_OUTPUT=build/ext2-vfs-disk-exec-guest
+      - name: Qualify actual boot memory admission and the standalone disk runtime
+        run: |
+          make test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
+            DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
+            VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
+            DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/disk-init-runtime-readonly-guest \
+            DISK_INIT_USER_CONTEXT_TEST_OUTPUT=build/disk-init-user-context-host \
+            DISK_INIT_ELF_LAYOUT_TEST_OUTPUT=build/disk-init-elf-layout-host \
+            DISK_INIT_START_STACK_TEST_OUTPUT=build/disk-init-start-stack-host \
+            DISK_INIT_PROCESS_TEST_OUTPUT=build/disk-init-process-guest \
+            DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/disk-init-stop-paths
+      - name: Qualify positional provider state and original request restoration
+        run: |
+          python3 -B tests/test_disk_init_pio_providers.py \
+            --provider-report build/disk-init-runtime/current/native/usercopy-providers/report.json \
+            --output build/disk-init-pio-providers-host
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ext2-vfs-syscall-${{ github.sha }}
+          include-hidden-files: true
+          path: |
+            build/ext2-syscall-environment/
+            build/disk-init-usercopy-*/
+            build/disk-init-owned-fstat-*/
+            build/disk-init-owned-pio-*/
+            build/disk-init-owned-stat-*/
+            build/disk-init-pio-providers-*/
+            build/ext2-syscall-*-compiler/
+            build/ext2-vfs-syscall-guest/
+            build/ext2-vfs-bridge-host/
+            build/ext2-vfs-bridge-guest/
+            build/elf64-load-metadata-host/
+            build/ext2-vfs-disk-exec-guest/
+            build/disk-boot-memory-host/
+            build/disk-init-runtime/
+            build/vfs-frame-bridge-host/
+            build/vfs-fstat-host/
+            build/disk-init-user-paging-host/
+            build/disk-init-descriptor-host/
+            build/disk-init-elf-pages-host/
+            build/disk-init-user-context-host/
+            build/disk-init-runtime-cache-test/
+            build/disk-init-runtime-guest/
+            build/disk-init-runtime-readonly-guest/
+            build/disk-init-elf-layout-host/
+            build/disk-init-start-stack-host/
+            build/disk-init-process-guest/
+            build/native-cr3-reload/
+            build/native-pic-mask-all/
+            build/disk-init-cr3-refusal/
+            build/native-stop-report/
+            build/disk-init-stop-paths/
+            build/disk-init-timer/
+            build/disk-init-pmm-host/
+            build/disk-init-user-memory-claim-host/
+            build/disk-init-pmm-runtime/
+            build/disk-init-loader-alias-retire-reference/
+            build/disk-init-loader-alias-retire-refusal/
+            build/disk-init-anon-model-host/
+            build/disk-init-anon-ownership-host/
+            build/disk-init-anon-coordinator-host/
+            build/disk-init-anon-zero-readers/
+            build/disk-init-anon-runtime-guest/
+            build/disk-init-mprotect-runtime-guest/
+            build/disk-init-mprotect-faults/
+            build/disk-init-usercopy-plan-host/
+            build/vfs-path-stat-host/
+            build/vfs-newfstatat-host/
+            build/disk-init-path-stat-runtime-guest/
+            build/disk-init-newfstatat-runtime-guest/
+          if-no-files-found: error
+          retention-days: 7
