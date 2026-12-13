@@ -165,14 +165,15 @@ the unchanged-capacity
 PMM graph, two anonymous-policy objects, one ownership guard, sixteen
 separately bound privileged objects and one composed VM/frame owner. It adds
 eleven unique ordinary providers, a physical-copy terminal and an owned-buffer
-frame caller. The seventeen-object ordinary usercopy closure includes the unchanged
-fstat, pathname-metadata, open and positional providers and shares six providers
+frame caller. The nineteen-object ordinary usercopy closure includes the unchanged
+fstat, pathname-metadata, open, positional and RWF providers and shares eight providers
 with the retained graphs only after complete object-byte equality. All
 ordinary graphs retain their existing gate32/gate24 admission.
 The staged 58/64-object preservation checks compare immediate compositions
-under that same profile. Direct comparison with the preceding published
-layout separately preserves 61 full objects and changes sixteen same-length
-objects; the arena checkpoint records that cross-profile comparison.
+under that same profile. The arena checkpoint's comparison with its preceding
+positional-vector layout separately preserved 61 full objects and changed
+sixteen same-length objects. The current v2 checkpoint instead preserves
+76 complete objects from the arena image and changes only the frame caller.
 Bounded owned-page `pread64`/`pwrite64` are described in the
 [positional I/O contract](native-disk-init-owned-pio.md). The source-bound build
 continues to report `BUILT`, not guest qualification. Owned `stat`, `lstat` and
@@ -209,6 +210,20 @@ guest groups, plus 1,666 native host calls across five campaigns. The
 [separate positional Linux reference](../validation/owned-positional-iovec-linux-reference/README.md)
 retains 278 probes on the fixed PC/Q35 kernel and 139 host observations;
 its explicit capacity counterexample is not HIA runtime qualification.
+The current [positional-vector-v2 contract](native-disk-init-owned-piov2.md)
+adds `preadv2` and `pwritev2` through the retained RWF owners without adding
+unique native objects. The outer context is 122,880 bytes and keeps the
+original 81,920-byte VM prefix; the ABI and build report bind both extents,
+all seventeen imports and thirty-one external calls. Run
+`make test-disk-init-owned-piov2-caller` and
+`make test-disk-init-owned-piov2-runtime` for the focused campaigns. The
+[canonical v2 checkpoint](../validation/owned-piov2-runtime/README.md)
+records 3,038 native host invocations and 48 actual PC/Q35 boots with 1,480
+complete syscall returns on one image, including all retained guest groups.
+Its [independent Linux reference](../validation/owned-iovec-v2-linux-reference/README.md)
+records 212 host controls and 424 pinned-kernel probes separately. The fixed
+resident-file capacity and general filesystem, scheduling and SMP limits
+remain in force. Source-bound build reports still do not claim guest execution.
 The historical 77-object image at `d6badbd4` now has a separate
 [remote CI receipt](../validation/owned-memory-ci-d6badbd4/README.md) for actual
 owned-buffer, positional-I/O and metadata guest execution, alongside retained

@@ -14,7 +14,25 @@ remain unfinished.
 
 ## Current default boot
 
-The latest [disk-init arena checkpoint](validation/disk-init-arena/README.md)
+The latest [owned positional-vector-v2 checkpoint](validation/owned-piov2-runtime/README.md)
+adds `preadv2` and `pwritev2` with per-call flags and full-width current-position
+selection. The HIA caller retains the complete 1,024-entry vector import,
+checks logical position overflow before flags, and reuses the original native
+RWF file owners. Per-call APPEND/NOAPPEND preserve persistent descriptor flags;
+explicit positions preserve the shared cursor. See the
+[v2 contract](docs/native-disk-init-owned-piov2.md) for error order, sparse
+fault effects and the retained 4,096-byte resident-file limit.
+
+One frozen 77-object image passes **48 PC/Q35 boots and 1,480 complete syscall
+returns**, including eight new v2 boots and all forty retained vector,
+scalar, metadata, pathname and open regression boots. Six native host
+campaigns pass 3,038 caller invocations with their documented planning/copy
+doubles. The other 76 complete native objects remain byte-identical to the
+arena predecessor. A [separate Linux reference](validation/owned-iovec-v2-linux-reference/README.md)
+passes 212 host controls and 424 probes on the pinned PC/Q35 Linux kernel;
+those reference executions do not execute HIA or remove resident capacity limits.
+
+The preceding [disk-init arena checkpoint](validation/disk-init-arena/README.md)
 moves writable kernel roots to `0x400000` and admits the final image only below
 `0x5df000`, with separate DMA and device-context reservations above that guard.
 The [resource profile](docs/disk-init-arena.md) derives eighteen HIA owners through
@@ -22,7 +40,7 @@ seventy exact integer-literal edits. Original compiler qualification inputs and
 legacy terminal sources remain unchanged; every derivation reverses to its
 complete pinned predecessor bytes.
 
-One frozen 77-object production image passes **54 PC/Q35 executions and 1,844
+Its frozen 77-object production image passes **54 PC/Q35 executions and 1,844
 complete syscall returns**, covering writable and read-only media, physical
 memory sizes and low-memory refusal, anonymous memory, protection, owned
 usercopy and positional vectors. Four separate entry-fixture boots pass 196
@@ -86,7 +104,7 @@ traversal and fault recovery remain open.
 The default build and every cache readback also enforce the
 [exact-image synchronous boot-stack proof](docs/native-disk-init-boot-stack.md).
 The 64 KiB boot reservation retains the proved 20,032-byte bound and the fixed
-margin policy. The current arena image ends at `0x4ce000`, leaving 1,118,208
+margin policy. The current positional-vector-v2 image ends at `0x4d2000`, leaving 1,101,824
 bytes before the DMA guard. Earlier receipts below retain their original
 image identities and do not supply execution credit for this newer image.
 

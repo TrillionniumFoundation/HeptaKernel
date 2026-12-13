@@ -30,7 +30,7 @@ SAVED = ('rax','rbx','rbp','rdi','rsi','rdx','r8','r9','r10','r12','r13','r14',
          'r15','rcx','r11','rsp')
 STAGE, STATE, SAVED_AT, ADAPTER, PROCESS = 66016, 70112, 79136, 79264, 79280
 NAMESPACE, PACKET = 65600, 65696
-REQUEST, PLAN_REQUEST, PLAN, CONTEXT_BYTES = 79312, 79448, 79512, 106496
+REQUEST, PLAN_REQUEST, PLAN, CONTEXT_BYTES = 79312, 79448, 79512, 122880
 sha, identity = native.sha, native.identity
 CALLBACK = C.CFUNCTYPE(C.c_uint64, C.c_uint64, *([C.c_void_p, C.c_size_t] * 3))
 DOUBLES = r'''
@@ -83,6 +83,12 @@ uint32_t vfs_open_syscalls(void *a,size_t an,void *b,size_t bn,void *c,size_t cn
 }
 uint32_t native_vfs_legacy_open(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
     return (uint32_t)observer(15,a,an,b,bn,c,cn);
+}
+uint32_t open_owner_rwf(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
+    return (uint32_t)observer(16,a,an,b,bn,c,cn);
+}
+uint32_t ram_file_positional(void *a,size_t an,void *b,size_t bn,void *c,size_t cn) {
+    return (uint32_t)observer(17,a,an,b,bn,c,cn);
 }
 '''
 

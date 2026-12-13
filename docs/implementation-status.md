@@ -6,7 +6,65 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current bounded disk-init resource layout
+## Current owned-page preadv2 and pwritev2
+
+The default HIA frame now routes `preadv2` (327) and `pwritev2` (328) through
+the complete owned-vector importer, physical-copy terminal and retained RWF
+file owners. Exactly the full 64-bit R10 value `0xffffffffffffffff` selects
+the shared cursor; other negative values fail before descriptor or vector
+access. R8 is ignored for position construction and R9 flags use their low
+32 bits. Full import and selected-position overflow checks precede flags,
+while zero-total requests bypass flags. APPEND and NOAPPEND act per call
+without changing persistent OFD flags. Explicit positions retain the shared
+cursor, and current-position calls advance only their completed prefix.
+
+The [v2 contract](native-disk-init-owned-piov2.md) retains the two-file,
+4,096-byte resident policy and its generation and execution-pin constraints.
+It specifies sparse first-byte-fault effects and the distinction between
+accepted RAM-owner flags and general durable or asynchronous storage.
+The outer context is 122,880 bytes; the original 81,920-byte VM prefix and
+65,600-byte ownership prefix remain unchanged. The ordinary usercopy closure
+contains nineteen objects, seventeen imported providers, thirty-one external
+call sites and eight providers shared byte-for-byte with earlier compositions.
+The final image remains 77 objects: 76 complete objects and 2,156,648 bytes
+match the arena predecessor, while the frame caller grows from 92,984 to
+108,096 native text bytes.
+
+The [canonical v2 checkpoint](../validation/owned-piov2-runtime/README.md)
+passes six native host campaigns with 3,038 caller invocations, including
+1,372 focused v2 cases with ordinary-memory planning/copy doubles. Its actual
+PC/Q35 matrix passes **48 boots and 1,480 complete syscall returns** on one
+frozen image. Eight new boots contain 112 v2 calls, thirty cursor observations,
+ten F_GETFL observations and twelve complete 1,024-vector calls. Forty
+retained boots cover positional and sequential vectors, scalar I/O, fstat,
+pathname metadata and open. Complete added scratch comparisons cover 40,960
+bytes per guest. These observations do not capture every intermediate kernel
+state. The declared top-level manifest records 324 source inputs, all bound
+and reread; it is not a complete transitive build-input inventory.
+
+Independent reconstruction found six additional build-time binding
+predecessors omitted from that top-level list. Five complete files already
+appear in the native artifact snapshots. The descriptor-flags sidecar's full
+bytes were absent, but a separately archived common-VFS build report already
+recorded its complete-file SHA-256. The release preserves the original
+reports unchanged and supplies explicit predecessor bytes from the fixed
+published revision, matching that original hash and the derived source
+bodies. The supplement records when those bytes were added and retains the
+input-list omission receipt. The next startup-coordinator build repairs the
+aggregate dependency declaration.
+
+The independent [Linux reference](../validation/owned-iovec-v2-linux-reference/README.md)
+passes 212 controls on host Linux 6.18.64 and 424 probes on the pinned Linux
+7.3.4 PC/Q35 guests. Its complete table/payload comparisons cover 23,445,504
+bytes, alongside file contents, sizes, cursors and flags. The explicit
+Linux-only capacity counterexample remains outside HIA resident parity.
+Reference execution supplies no HIA guest credit. The image ends at
+`0x4d2000`, with 1,101,824 bytes before the DMA guard; its mandatory synchronous
+boot-stack bound remains 20,032 bytes. Strict resource-literal restoration
+now rejects extra or duplicate JSON keys and invalid suffix shapes. All
+seventeen whole-Linux gates remain **HOLD**.
+
+## Previous bounded disk-init resource layout
 
 The default runtime selects `disk-init-arena-v1` before source derivation,
 compilation and sealing. Shared builders retain `legacy-fixed-v1` by default.

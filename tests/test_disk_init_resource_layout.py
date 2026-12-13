@@ -28,6 +28,36 @@ def identity(path):
     return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
 
 
+def literal_controls():
+    prefix = '  geometry:u64 = const() '
+    assert layout.literal_edit_value(prefix + '{"value":4190208}') == (prefix, 4190208)
+    rejected = []
+    for label, text in (
+        ('extra-key-after', '{"value":4190208,"other":1}'),
+        ('extra-key-before', '{"other":1,"value":4190208}'),
+        ('duplicate-same-value', '{"value":4190208,"value":4190208}'),
+        ('duplicate-different-value', '{"value":1,"value":4190208}'),
+        ('duplicate-escaped-key', '{"value":1,"\\u0076alue":4190208}'),
+        ('trailing-comment', '{"value":4190208} # suffix'),
+        ('trailing-object', '{"value":4190208}{"value":4190208}'),
+        ('embedded-newline', '{"value":4190208}\n'),
+        ('wrong-key', '{"other":4190208}'),
+        ('missing-key', '{}'),
+        ('boolean-value', '{"value":true}'),
+        ('float-value', '{"value":4190208.0}'),
+        ('nested-value', '{"value":{"value":4190208}}'),
+        ('array-value', '{"value":[4190208]}'),
+        ('null-value', '{"value":null}'),
+    ):
+        try:
+            layout.literal_edit_value(prefix + text)
+        except (AssertionError, ValueError, TypeError) as error:
+            rejected.append(dict(name=label, result='REJECTED', exception=type(error).__name__))
+        else:
+            raise AssertionError('Malformed literal edit was accepted: ' + label)
+    return rejected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-report', type=Path, required=True)
@@ -52,6 +82,7 @@ def main():
         # Positive verification in the same importing process attributes every
         # following rejection to the single changed receipt field.
         runtime.verify_runtime(original)
+        result['literal_shape_controls'] = literal_controls()
         controls = [
             ('legacy-profile-in-arena', ('native', 'resource_profile', 'profile'), layout.LEGACY_PROFILE),
             ('old-dma-in-arena', ('native', 'resource_profile', 'dma'), 0x400000),

@@ -9,6 +9,7 @@ Every owner adaptation is reversed to a fixed predecessor source digest.
 from __future__ import annotations
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -108,6 +109,18 @@ def load_abi():
     return abi
 
 
+def literal_edit_value(line):
+    """Accept one complete integer constant line with exactly one JSON key."""
+    assert isinstance(line, str) and '\n' not in line and '\r' not in line
+    match = re.fullmatch(r'([ \t]+[A-Za-z_][A-Za-z0-9_]*:(?:u8|u16|u32|u64|usize) = const\(\) )(\{.*\})', line)
+    assert match is not None, ('not a complete constant line', line)
+    pairs = json.loads(match[2], object_pairs_hook=lambda entries: entries)
+    assert type(pairs) is list and len(pairs) == 1 and pairs[0][0] == 'value', ('not one value key', line)
+    value = pairs[0][1]
+    assert type(value) is int, ('not an integer literal', line)
+    return match[1], value
+
+
 def restore_source(relative, raw=None):
     """Reverse only the declared complete constant lines, then verify all bytes."""
     row = load_abi()['source_adaptations'][relative]
@@ -117,12 +130,9 @@ def restore_source(relative, raw=None):
     assert row['before_sha256'] == BASELINE_SHA256[relative]
     assert row['literal_edits'] and row['all_other_source_bytes_unchanged']
     for edit in row['literal_edits']:
-        before_prefix, before_value = edit['before'].rsplit('{"value":', 1)
-        after_prefix, after_value = edit['after'].rsplit('{"value":', 1)
+        before_prefix, old = literal_edit_value(edit['before'])
+        after_prefix, new = literal_edit_value(edit['after'])
         assert before_prefix == after_prefix
-        old = json.loads('{"value":' + before_value)['value']
-        new = json.loads('{"value":' + after_value)['value']
-        assert type(old) is type(new) is int
         changes = {0x3ff000: KERNEL_LIMIT}
         if relative in ('src/disk_boot_memory.hepta', 'src/disk_init_arena_pmm.hepta'):
             changes.update({0x40a000: DMA + DMA_BYTES + 4096,

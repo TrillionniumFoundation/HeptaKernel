@@ -6,9 +6,10 @@ No machine code is emitted here. The retained native compiler and unchanged
 ownership, transfer, and scalar file providers implement every runtime step.
 """
 from __future__ import annotations
+import author_disk_init_owned_piov2 as piov2
 
 VM_CONTEXT_BYTES = 81920
-CONTEXT_BYTES = 106496
+CONTEXT_BYTES = piov2.CONTEXT_BYTES
 TABLE_AT, TABLE_BYTES = 81920, 16384
 PAYLOAD_AT, PAYLOAD_BYTES = 98304, 4096
 SCALAR_AT, SCALAR_BYTES = 102400, 136
@@ -22,11 +23,12 @@ REGIONS = {
     'iovec_copy_request': dict(offset=COPY_REQUEST_AT, bytes=COPY_REQUEST_BYTES),
     'iovec_copy_plan': dict(offset=COPY_PLAN_AT, bytes=COPY_PLAN_BYTES),
     'iovec_control': dict(offset=CONTROL_AT, bytes=CONTROL_BYTES),
+    **piov2.REGIONS,
 }
 FUNCTIONS = {
     'uc_iovec_run', 'uc_iovec_admit', 'uc_iovec_import', 'uc_iovec_range',
     'uc_iovec_copy', 'uc_iovec_memcpy', 'uc_iovec_data', 'uc_iovec_commit',
-}
+} | piov2.FUNCTIONS
 U64 = (1 << 64) - 1
 SIGNED_MAX = (1 << 63) - 1
 USER_MAX = (1 << 47) - 4096
@@ -62,6 +64,11 @@ def body(Text, frame):
         return t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(17, 'u64')),
                     t.op('bool', 'compare.eq', number, t.c(18, 'u64')))
 
+    def is_v2(root):
+        number = t.op('u64', 'bit.and', t.read(root, request_at), t.c(0xffffffff, 'u64'))
+        return t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(327, 'u64')),
+                    t.op('bool', 'compare.eq', number, t.c(328, 'u64')))
+
     def copy_request(root, address, count, direction):
         fields = [t.c(request_magic, 'u64'), t.c(1, 'u64'), direction,
                   address, count, t.c(0, 'u64'), t.c(0, 'u64'), t.c(0, 'u64')]
@@ -80,9 +87,13 @@ def body(Text, frame):
         t.write('context', SCALAR_AT + offset, t.read('context', request_at + offset))
     number = t.op('u64', 'bit.and', t.read('context', request_at), t.c(0xffffffff, 'u64'))
     writing = t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(20, 'u64')),
-                   t.op('bool', 'compare.eq', number, t.c(296, 'u64')))
+                   t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(296, 'u64')),
+                        t.op('bool', 'compare.eq', number, t.c(328, 'u64'))))
     positioned = t.op('bool', 'bool.or', t.op('bool', 'compare.eq', number, t.c(295, 'u64')),
                       t.op('bool', 'compare.eq', number, t.c(296, 'u64')))
+    explicit_v2 = t.op('bool', 'bool.and', is_v2('context'),
+                       t.op('bool', 'compare.ne', t.read('context', request_at + 64), t.c(U64, 'u64')))
+    positioned = t.op('bool', 'bool.or', positioned, explicit_v2)
     sequential_number = t.op('u64', 'select', writing, t.c(1, 'u64'), t.c(0, 'u64'))
     positioned_number = t.op('u64', 'select', writing, t.c(18, 'u64'), t.c(17, 'u64'))
     t.write('context', SCALAR_AT, t.op('u64', 'select', positioned, positioned_number, sequential_number))
@@ -140,6 +151,12 @@ def body(Text, frame):
 
     t.line('fn uc_iovec_admit(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)')
     t.line('block start(context:mutbuf)')
+    rwf = t.op('bool', 'bool.and', is_v2('context'),
+               t.op('bool', 'compare.ne', t.read('context', SCALAR_AT + 40), t.c(0, 'u64')))
+    t.line('  branch ' + rwf + ' rwf(context) scalar(context)')
+    t.line('block rwf(context:mutbuf)')
+    t.line('  ret(' + t.call('u64', 'uc_rwf_admit', 'context') + ')')
+    t.line('block scalar(context:mutbuf)')
     t.line('  branch ' + is_positional('context') + ' positioned(context) sequential(context)')
     t.line('block positioned(context:mutbuf)')
     t.line('  branch ' + is_reading('context') + ' pread(context) pwrite(context)')
@@ -330,6 +347,10 @@ def body(Text, frame):
 
     t.line('fn uc_iovec_commit(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)')
     t.line('block start(context:mutbuf)')
+    t.line('  branch ' + is_v2('context') + ' rwf(context) scalar(context)')
+    t.line('block rwf(context:mutbuf)')
+    t.line('  ret(' + t.call('u64', 'uc_rwf_commit', 'context') + ')')
+    t.line('block scalar(context:mutbuf)')
     t.line('  branch ' + is_positional('context') + ' positioned(context) sequential(context)')
     t.line('block sequential(context:mutbuf)')
     t.line('  branch ' + is_reading('context') + ' read(context) write(context)')
@@ -342,4 +363,4 @@ def body(Text, frame):
         result = t.call('u64', provider, request, stage, state); t.end(request, stage, state)
         t.line('  ret(' + result + ')')
     t.line('end')
-    return t.text()
+    return t.text() + piov2.body(Text, frame, dict(scalar=SCALAR_AT))

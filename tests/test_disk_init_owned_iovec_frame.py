@@ -81,8 +81,10 @@ def materialize(case):
 
 
 def run_case(case,function,library,*,reference=oracle.operate,syscall_numbers=(19,20),
-             extra_registers=None,require_descriptor_graph_unchanged=False):
+             extra_registers=None,require_descriptor_graph_unchanged=False,
+             prepare_model=None,encode_state=scalar.state_of):
     spec, memory, model, pointer, count = materialize(case)
+    if prepare_model is not None:prepare_model(model)
     expected_memory, expected_model = copy.deepcopy(memory),copy.deepcopy(model)
     result,facts=reference(expected_model,bool(spec['op']),spec.get('fd',0),expected_memory,pointer,count)
     if case.get('original'):
@@ -90,7 +92,7 @@ def run_case(case,function,library,*,reference=oracle.operate,syscall_numbers=(1
         value,page=old.operate(original,spec['op'],spec.get('fd',0),bytes(memory.pages[case['base']]),pointer,count,case['base'])
         assert value==result and original.encode()==expected_model.encode()
         assert page==bytes(expected_memory.pages[case['base']])
-    state=scalar.state_of(model)
+    state=encode_state(model)
     number=syscall_numbers[int(bool(spec['op']))]
     registers=dict(zip(prior.RAW,struct.unpack('<20Q',prior.frame(number,pointer)),strict=True))
     registers.update(rax=(0x1234567800000000|number),
@@ -149,8 +151,9 @@ def run_case(case,function,library,*,reference=oracle.operate,syscall_numbers=(1
     assert actual[1]==bytes(expected_memory.pages[LEGACY]),(spec['name'],'legacy bytes')
     for base,data in memory.pages.items():
         if base!=LEGACY:assert data==expected_memory.pages[base],(spec['name'],hex(base),'whole virtual page')
-    wanted_state=scalar.state_of(expected_model)
+    wanted_state=encode_state(expected_model)
     assert actual[2][prior.STATE:prior.STATE+9024]==wanted_state,(spec['name'],'whole canonical state')
+    assert actual[2][prior.STATE+8992:prior.STATE+9024]==state[8992:],(spec['name'],'execution pin tail changed')
     if require_descriptor_graph_unchanged:
         assert actual[2][prior.STATE:prior.STATE+768]==state[:768],(spec['name'],'descriptor and OFD graph changed')
     assert actual[2][prior.SAVED_AT:prior.SAVED_AT+128]==saved

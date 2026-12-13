@@ -48,6 +48,8 @@ IMPORTS={
  'vfs_pio_preflight':('readbuf,mutbuf','u64','read,trap'),
  'vfs_pread_stage':('readbuf,mutbuf,mutbuf','u64','read,write,trap'),
  'vfs_pio_commit':('mutbuf,mutbuf,mutbuf','u64','read,write,trap'),
+ 'open_owner_rwf':('readbuf,mutbuf,mutbuf','u32','read,write,trap'),
+ 'ram_file_positional':('readbuf,mutbuf,mutbuf','u32','read,write,trap'),
  'native_disk_init_usercopy':('readbuf,readbuf,mutbuf','u64','privilege,read,write,trap')}
 PROVIDERS={
  'vfs_write_preflight':'src/x86_vfs_write_preflight.hepta',
@@ -64,7 +66,9 @@ PROVIDERS={
  'vfs_pio_preflight':'src/x86_vfs_pio_preflight.hepta',
  'vfs_pread_stage':'src/x86_vfs_pread_stage.hepta',
  'vfs_pio_commit':'src/x86_vfs_pio_commit.hepta',
- 'vfs_exec_pio_syscalls':'src/x86_vfs_exec_pio_syscalls.hepta'}
+ 'vfs_exec_pio_syscalls':'src/x86_vfs_exec_pio_syscalls.hepta',
+ 'open_owner_rwf':'src/vfs_open_owner_rwf.hepta',
+ 'ram_file_positional':'src/vfs_ram_file_pwrite.hepta'}
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 
 class Text(BaseText):
@@ -129,7 +133,8 @@ def wrapper_body():
  metadata=t.op('bool','bool.or',metadata,opening)
  sequential_vector=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(19,'u64')),t.op('bool','compare.eq',nr,t.c(20,'u64')))
  positional_vector=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(295,'u64')),t.op('bool','compare.eq',nr,t.c(296,'u64')))
- vectored=t.op('bool','bool.or',sequential_vector,positional_vector)
+ rwf_vector=t.op('bool','bool.or',t.op('bool','compare.eq',nr,t.c(327,'u64')),t.op('bool','compare.eq',nr,t.c(328,'u64')))
+ vectored=t.op('bool','bool.or',sequential_vector,t.op('bool','bool.or',positional_vector,rwf_vector))
  t.line('  branch '+vectored+' iovec_process(sraw,suser,scontext) scalar_select(sraw,suser,scontext,'+owned+','+reading+','+metadata+')')
  t.line('block scalar_select(sraw:mutbuf,suser:mutbuf,scontext:mutbuf,owned:bool,reading:bool,metadata:bool)')
  t.line('  branch owned process(sraw,scontext,reading) stat_select(sraw,suser,scontext,metadata)')
@@ -438,8 +443,8 @@ def compose():
   retained_adapter=dict(source=str(ADAPTER.relative_to(ROOT)),source_sha256=sha(ADAPTER.read_bytes()),
    private_function_renames=PRIVATE_NAMES,body_sha256=sha(adapter),body_unchanged_except_private_names=True),
   wrapper_sha256=sha(wrapper),providers={name:dict(source=path,source_sha256=sha((ROOT/path).read_bytes())) for name,path in PROVIDERS.items()},
-  sequential_syscalls=[0,1],positional_syscalls=[17,18],vectored_syscalls=[19,20,295,296],
-  sequential_vectored_syscalls=[19,20],positional_vectored_syscalls=[295,296],
+  sequential_syscalls=[0,1],positional_syscalls=[17,18],vectored_syscalls=[19,20,295,296,327,328],
+  sequential_vectored_syscalls=[19,20],positional_vectored_syscalls=[295,296],rwf_vectored_syscalls=[327,328],
   syscall_number_mask=0xffffffff,legacy_address_interval=[LEGACY_START,LEGACY_END],
   vectored=dict(iov_max=1024,table_bytes=16384,import_chunk_bytes=4096,maximum_logical_count=iovec.RW_MAX,
    low32_count_and_fd=True,fd_and_mode_before_import=True,zero_count_never_reads_table=True,
@@ -449,8 +454,9 @@ def compose():
    zero_length_data_ranges_checked=True,zero_total_before_position_plus_count_check=True,
    sequential_total_checked_against_original_shared_cursor=True,positional_total_checked_against_explicit_offset=True,
    logical_total_checked_before_scalar_bound=True,scalar_request_count_at_most=4096,
-   stable_table_during_output_alias=True,one_scalar_commit_per_syscall=True,partial_prefix_returned=True,
-   sparse_zero_prefix_write_uses_retained_scalar_commit=True,legacy_and_owned_tables_and_buffers=True,
+   stable_table_during_output_alias=True,one_file_commit_per_syscall=True,partial_prefix_returned=True,
+   sequential_and_positional_sparse_zero_prefix_use_retained_scalar_commit=True,
+   rwf_sparse_zero_prefix_publishes_only_admitted_gap=True,legacy_and_owned_tables_and_buffers=True,
    independent_scalar_request=True,original_saved_and_private_request_unchanged=True,
    copy_plan_prefix_checked_before_terminal=True,terminal_must_complete_planned_prefix=True,
    legacy_vm_prefix_bytes=iovec.VM_CONTEXT_BYTES,additional_unique_runtime_objects=0),
@@ -461,6 +467,23 @@ def compose():
    preadv_ignores_append=True,pwritev_append_uses_inode_size_after_offset_validation=True,
    complete_import_and_alias_rules_shared_with_sequential_vectors=True,
    original_saved_and_private_request_unchanged=True,additional_unique_runtime_objects=0),
+  rwf_vectored=dict(owner='open_owner_rwf',ram='ram_file_positional',
+   owner_request_bytes=48,owner_plan_bytes=4232,transaction_bytes=8408,
+   ram_request_bytes=4128,ram_reply_bytes=4128,ram_work_bytes=4120,
+   offset_saved_byte=64,flags_saved_byte=56,full_width_r10_preserved=True,
+   raw_r8_high_argument_ignored_on_x86_64=True,flags_low32=True,
+   current_position_value=U64,other_negative_offsets_before_fd_mode_and_import=True,
+   zero_total_bypasses_flags=True,complete_import_and_logical_total_check_before_flags=True,
+   supported_flag_mask=0x137,known_flag_mask=0x1ff,unavailable_ram_flag_mask=0xc8,
+   unknown_flags_errno=-95,append_noappend_conflict_errno=-22,unavailable_ram_flags_errno=-95,
+   unknown_flags_before_conflict_before_capabilities=True,
+   positive_total_flags_checked_before_eof_and_capacity=True,
+   per_call_append_and_noappend=True,ofd_flags_never_stored=True,
+   explicit_position_preserves_shared_cursor=True,current_position_advances_successful_prefix=True,
+   sparse_zero_prefix_effect_uses_admitted_effective_position=True,
+   zero_prefix_fault_preserves_shared_cursor=True,one_owner_commit_for_positive_prefix=True,
+   original_saved_and_private_request_unchanged=True,retained_provider_bodies_unchanged=True,
+   legacy_vm_prefix_bytes=iovec.VM_CONTEXT_BYTES,additional_unique_runtime_objects=0),
   positional=dict(preflight='vfs_pio_preflight',read_stage='vfs_pread_stage',commit='vfs_pio_commit',
    explicit_offset_saved_byte=64,original_offset_preserved=True,shared_cursor_unchanged=True,
    original_full_count_admitted_before_copy=True,pread_ignores_append=True,pwrite_append_uses_inode_size=True),

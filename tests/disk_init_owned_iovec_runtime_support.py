@@ -9,6 +9,8 @@ import disk_init_usercopy_runtime_support as rw
 import disk_init_owned_stat_runtime_support as common
 import disk_init_owned_iovec_model as vectors
 import disk_init_owned_piov_model as positioned_vectors
+import disk_init_owned_piov2_model as rwf_vectors
+from disk_init_owned_piov2_scratch import RwfScratch
 import test_disk_init_pio_providers as pio_reference
 import author_disk_init_owned_iovec as layout
 PAGE, ANON, MASK, HIGH = rw.PAGE, rw.ANON, rw.MASK, rw.HIGH
@@ -246,21 +248,30 @@ def vector_call(memory,saved,state,stage,extra):
     """Model private scratch bytes, checked against the separate semantic oracle."""
     expected_memory=copy.deepcopy(memory);model=rw.decode_file_state(state)
     number,fd,table,count=(struct.unpack_from('<Q',saved,at)[0] for at in (0,24,32,40))
-    writing=(number&0xffffffff) in (20,296)
-    positioned=(number&0xffffffff) in (295,296)
+    writing=(number&0xffffffff) in (20,296,328)
+    per_call=(number&0xffffffff) in (327,328)
     file_offset=struct.unpack_from('<Q',saved,64)[0]
+    rwf_flags=struct.unpack_from('<Q',saved,56)[0]
+    positioned=(number&0xffffffff) in (295,296) or per_call and file_offset!=MASK
     before_state=state
-    answer,facts=(positioned_vectors.operate(model,writing,fd,expected_memory,table,count,file_offset)
+    model.owned_pin=struct.unpack_from('<4Q',state,8992)
+    answer,facts=(rwf_vectors.operate(model,writing,fd,expected_memory,table,count,file_offset,rwf_flags) if per_call else
+        positioned_vectors.operate(model,writing,fd,expected_memory,table,count,file_offset)
         if positioned else vectors.operate(model,writing,fd,expected_memory,table,count))
     extra=bytearray(extra);stage=bytearray(stage);events=[]
     def put(at,*values):extra[at-layout.VM_CONTEXT_BYTES:at-layout.VM_CONTEXT_BYTES+8*len(values)]=words(*values)
     def store(at,data):extra[at-layout.VM_CONTEXT_BYTES:at-layout.VM_CONTEXT_BYTES+len(data)]=data
     def get(at):return struct.unpack_from('<Q',extra,at-layout.VM_CONTEXT_BYTES)[0]
+    def read(at,n):return bytes(extra[at-layout.VM_CONTEXT_BYTES:at-layout.VM_CONTEXT_BYTES+n])
+    rwf=RwfScratch(writing,fd,file_offset,rwf_flags,store,get,read)
     scalar=bytearray(saved+bytes(8));struct.pack_into('<Q',scalar,0,(17 if positioned else 0)+int(writing))
     struct.pack_into('<Q',scalar,32,support.COPY);struct.pack_into('<Q',scalar,40,0)
     store(layout.SCALAR_AT,scalar)
     def admission():
         nonlocal stage
+        if per_call and struct.unpack_from('<Q',scalar,40)[0]:
+            result,updated=rwf.admission(bytes(scalar),state,bytes(stage))
+            stage=bytearray(updated);return result
         if positioned:
             if writing:return pio_reference.admission.expected(bytes(scalar),state)
             row=pio_reference.expected('stage',bytes(scalar),bytes(stage),state)
@@ -331,7 +342,10 @@ def vector_call(memory,saved,state,stage,extra):
                                             if copied!=needed or done==admitted:break
                                         struct.pack_into('<Q',scalar,128,done);store(layout.SCALAR_AT,scalar)
                                         at=layout.PAYLOAD_AT-layout.VM_CONTEXT_BYTES;stage[:done]=extra[at:at+done]
-                                        if positioned:row=pio_reference.expected('commit',bytes(scalar),bytes(stage),state)
+                                        if per_call:
+                                            value,state,updated=rwf.commit(bytes(scalar),state,bytes(stage))
+                                            row=(value,bytes(scalar),updated,state)
+                                        elif positioned:row=pio_reference.expected('commit',bytes(scalar),bytes(stage),state)
                                         else:row=(rw.write_reference.expected(bytes(scalar),bytes(stage),state) if writing else
                                                   rw.read_reference.expected('commit',bytes(scalar),bytes(stage),state))
                                         value=support.host.signed(row[0]);assert row[1]==bytes(scalar);stage=bytearray(row[2]);state=row[3]
@@ -363,7 +377,7 @@ def expected(fixture,initial,claimed):
         facts=None;events=[];before_extra=extra
         if number in (9,10,11):value=memory.vm.call(call)
         elif number==39:value=1
-        elif number in (19,20,295,296):
+        elif number in (19,20,295,296,327,328):
             private_request=saved+bytes(8)
             value,state,stage,extra,facts,events=vector_call(memory,saved,state,arena[96:],extra)
             arena=arena[:96]+stage
@@ -388,8 +402,8 @@ def expected(fixture,initial,claimed):
             plan_before=retained_plan,plan_after=retained_plan,stat_record=None,private_request=private_request,
             packet_before=before_packet,packet_after=packet,legacy_before=legacy_before,legacy_after=bytes(memory.legacy[:PAGE]),
             path_owned=False,path_address=0,path_copied=None,path_segments=[],path_request=path_request,
-            path_plan_before=path_plan,path_plan_after=path_plan,vector=number in (19,20,295,296),
-            positioned_vector=number in (295,296),vector_facts=facts,
+            path_plan_before=path_plan,path_plan_after=path_plan,vector=number in (19,20,295,296,327,328),
+            positioned_vector=number in (295,296) or number in (327,328) and call['r10']!=MASK,vector_facts=facts,
             vector_events=events,vector_scratch_before=before_extra,vector_scratch_after=extra))
     memory.write(support.DATA+support.DONE_OFFSET,words(program['token']))
     assert not any(memory.vm.frames) and memory.vm.metadata()==claimed['metadata']

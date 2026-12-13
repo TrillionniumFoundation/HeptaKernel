@@ -480,7 +480,7 @@ bridge_arguments_site:
     movl $COPY_BASE,%edx
     movl $4096,%ecx
     leaq system_context(%rip),%r8
-    movl $106496,%r9d
+    movl $122880,%r9d
 bridge_call_site:
     call native_disk_init_usercopy_frame
 bridge_call_return:
@@ -704,7 +704,7 @@ saved: .fill 128,1,0
 adapter_request: .fill 16,1,0
 process_state: .fill 32,1,0
 frame_bridge_context_end:
-    .fill 106496-(.-system_context),1,0
+    .fill 122880-(.-system_context),1,0
 system_context_end:
 .if anon_context_end-anon_context != 40960
 .error "anonymous context must remain 40960 bytes"
@@ -727,8 +727,8 @@ system_context_end:
 .if frame_bridge_context-system_context != 65600
 .error "retained VFS frame context moved"
 .endif
-.if system_context_end-system_context != 106496
-.error "owned iovec system context must be 106496 bytes"
+.if system_context_end-system_context != 122880
+.error "owned RWF iovec system context must be 122880 bytes"
 .endif
 .if state-bridge_context != 4512
 .error "resident canonical state offset must remain4512"
