@@ -117,25 +117,22 @@ tss_activate_call_return:
     jne fatal_status
 descriptor_activate_return:
 
-/* Fixed device/DMA resources remain untouched until admission returns zero. */
-    PHASE 1
+/* Fixed device/DMA resources remain untouched until admission returns zero.
+ * Capture the machine RSP immediately before HIA publishes phase 1. IF is
+ * clear and this is the sole BSP; provider-visible order and records remain. */
+memory_rsp_capture_site:
     movq %rsp,runtime_state+29*8(%rip)
-    incq runtime_state+16*8(%rip)
-    leaq boot_request(%rip),%rsi
-    leaq boot_work(%rip),%rdi
-    movl $4,%ecx
-    rep movsq
+memory_arguments_site:
     xorl %edi,%edi
     movl $1048576,%esi
     leaq __kernel_end(%rip),%rdx
     movl $0x5df000,%ecx
     subq %rdx,%rcx
-    leaq boot_work(%rip),%r8
-    movl $16384,%r9d
+    leaq boot_request(%rip),%r8
+    movl $184240,%r9d
 memory_call_site:
-    call native_disk_boot_memory
+    call native_disk_init_memory_admit
 memory_call_return:
-    movq %rax,runtime_state+17*8(%rip)
     testq %rax,%rax
     jne fatal_status
     PHASE 2

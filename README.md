@@ -12,9 +12,28 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Current default boot: native memory startup
+## Current default boot: native memory admission and startup
 
-The [memory-start coordinator](docs/native-disk-init-memory-start.md) now owns
+The [memory-admission coordinator](docs/native-disk-init-memory-admit-runtime.md)
+now owns phase publication, the wrapping call counter, the boot-request copy
+and complete 64-bit status forwarding in the default boot. Its
+[runtime checkpoint](validation/native-disk-init-memory-admit-20261213/runtime.json)
+passes **22 fresh PC/Q35 boots and 924 completed syscall returns** on one
+81-object image. All 80 complete predecessor objects and 2,296,960 object
+bytes remain identical; the new caller matches the previously qualified
+standalone component. All 369 frozen functional inputs match the published
+source. The exact-image stack proof still requires 64,192 of the reserved
+65,536 bytes, and 32 new binding controls, seven predecessor-receipt controls
+and 48 unchanged stack controls reject their altered inputs.
+
+The new campaign includes 10 memory boots with 616 returns and 12 baseline
+boots with 308 returns. Failed setup and rebuild attempts contribute zero
+guest credit. General memory management, reclamation, scheduling and SMP
+remain open.
+
+## Retained native memory-start checkpoint
+
+The [memory-start coordinator](docs/native-disk-init-memory-start.md) owns
 PMM initialization, the first six user-page allocations, provider ordering,
 full-width status publication and wrapped diagnostic counters in the default
 boot. The [runtime checkpoint](validation/native-disk-init-memory-start-20261213/runtime.json)
@@ -31,14 +50,15 @@ retained component evidence, with no extra host execution credit in this
 runtime campaign. General memory management, reclamation and scheduling
 remain open.
 
-## Standalone memory-admission coordinator
+## Retained standalone memory-admission qualification
 
 The [memory-admission component](docs/native-disk-init-memory-admit.md) has fresh
 native qualification: **191 coordinator calls**, plus **51 separately counted
 direct calls to the original provider**. HIA owns phase/count publication,
 the request copy and complete u64 status forwarding. Its five-object graph
-preserves all four original provider objects. This component is awaiting
-default-runtime integration and contributes no guest execution credit.
+preserves all four original provider objects. Default-runtime integration
+is qualified above. These prior host calls are retained component evidence;
+the new runtime campaign adds no host execution credit.
 
 ## Retained ioctl and ELF checkpoints
 

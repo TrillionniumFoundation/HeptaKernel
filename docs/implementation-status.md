@@ -6,10 +6,36 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current native PMM and first user-memory claim
+## Current native memory admission
 
-The default boot now calls `native_disk_init_memory_start` for PMM publication,
-the first user-memory claim and both complete status/counter records. Its
+The default boot now calls `native_disk_init_memory_admit` to publish phase 1,
+increment the wrapping memory-call counter, copy the 32-byte boot request,
+invoke the original admission provider and publish its full 64-bit status.
+Assembly retains RSP capture, the three root arguments and the existing
+nonzero-result refusal branch. The startup view excludes the active stack.
+
+The [runtime checkpoint](../validation/native-disk-init-memory-admit-20261213/runtime.json)
+passes 22 fresh PC/Q35 boots and 924 completed syscall returns on one
+81-object image. All 80 predecessor objects and 2,296,960 complete object
+bytes remain identical. All 369 frozen inputs and their snapshots match the
+reviewed source; the added caller matches its qualified standalone object.
+The 10-boot memory campaign produces 616 returns, and the 12-boot baseline
+produces 308. The suites retain both successful admission and low-memory,
+module, loader and layout refusals.
+
+The 32 new binding controls, seven preserved memory-start receipt controls
+and 48 unchanged stack controls pass. The exact-image synchronous stack
+bound remains 20,032 bytes, requiring 64,192 of 65,536 reserved bytes. Prior
+191 standalone caller executions and 51 separate provider comparisons are
+retained without new host credit. The ELF32 metadata-selection failure,
+incomplete ENOSPC rebuild and missing fixture-tool environment each retain
+zero guest credit. General memory management and whole-Linux acceptance
+remain unqualified.
+
+## Retained native PMM and first user-memory claim
+
+The preceding checkpoint adopted `native_disk_init_memory_start` for PMM
+publication, the first user-memory claim and both complete status/counter records. Its
 80-object image preserves all 79 predecessor objects and 2,290,992 complete
 object bytes. All 364 frozen runtime source inputs and their snapshots were
 re-read; the caller object matches the previously qualified standalone caller.
@@ -61,7 +87,7 @@ Default-runtime adoption, the new exact-image stack proof and guest execution
 are recorded in the current checkpoint above.
 See the [contract](native-disk-init-memory-start.md) for refusal ordering.
 
-## Standalone memory admission, integration pending
+## Retained standalone memory admission
 
 `native_disk_init_memory_admit` now has fresh component qualification after
 reconstruction: 61 real-provider coordinator calls and 130 controlled-provider
@@ -74,10 +100,11 @@ The [contract](native-disk-init-memory-admit.md) specifies exact low/startup
 shapes, the existing 184,240-byte startup aggregate, request copying before
 provider admission, u64 counter wrap and complete status forwarding. The
 [summary](../validation/memory-admit-component/result-summary.json) keeps real,
-controlled and direct-provider calls separate. Default-runtime integration
-and guest qualification are pending; the current default boot is the
-80-object memory-start image retaining the qualified ENOTTY boundary. Earlier host work lost during reset remains
-UNKNOWN and contributes no pass credit. No whole-system gate is promoted.
+controlled and direct-provider calls separate. The current 81-object
+runtime checkpoint above qualifies default-boot adoption while preserving
+the memory-start and ENOTTY providers. Earlier host work lost during reset
+remains UNKNOWN and contributes no pass credit. No whole-system gate is
+promoted.
 
 ## Previous native ELF preparation
 
