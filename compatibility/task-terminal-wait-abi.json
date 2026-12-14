@@ -1,0 +1,270 @@
+{
+  "schema": "heptakernel.task-terminal-wait-abi.v1",
+  "version": 1,
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/task_terminal_wait.hepta",
+  "inventory": {
+    "parent_processes": 1,
+    "child_slots": 1,
+    "threads_per_process": 1,
+    "pid_max": 2147483647,
+    "leaders_independent": true
+  },
+  "exports": [
+    {
+      "name": "native_task_normal_terminal_publish",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_task_wait_plan",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        288
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_task_wait_plan_validate",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "readbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        288
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_task_wait_consume",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        288,
+        128,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "imports": [],
+  "ledger": {
+    "bytes": 128,
+    "magic_hex": "0x3130304c54414948",
+    "words": [
+      "magic",
+      "version_1",
+      "registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "parent_tgid",
+      "child_pid",
+      "child_incarnation",
+      "child_parent_pid",
+      "child_parent_incarnation",
+      "child_state",
+      "normal_wait_status",
+      "event_epoch",
+      "consumption_epoch",
+      "child_tgid",
+      "terminal_syscall_kind"
+    ],
+    "states": {
+      "empty": 0,
+      "live": 1,
+      "waitable": 2,
+      "consumed": 3
+    }
+  },
+  "publish_request": {
+    "bytes": 64,
+    "words": [
+      "version_1",
+      "terminal_kind_60_or_231",
+      "expected_registry_epoch",
+      "child_pid",
+      "child_incarnation",
+      "parent_pid",
+      "parent_incarnation",
+      "raw_normal_exit_code"
+    ]
+  },
+  "publish_reply": {
+    "bytes": 32,
+    "words": [
+      "child_pid",
+      "normal_wait_status",
+      "event_epoch",
+      "terminal_kind"
+    ]
+  },
+  "wait_request": {
+    "bytes": 64,
+    "words": [
+      "version_1",
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "selector_kind",
+      "selector_pid",
+      "options",
+      "reserved_0"
+    ],
+    "selectors": {
+      "any": 0,
+      "exact_positive_pid": 1
+    },
+    "options": {
+      "blocking": 0,
+      "WNOHANG": 1
+    }
+  },
+  "plan": {
+    "bytes": 288,
+    "magic_hex": "0x3130505754414948",
+    "header_words": [
+      "ready",
+      "version_1",
+      "request_bytes_64",
+      "ledger_bytes_128",
+      "plan_bytes_288",
+      "disposition",
+      "linux_result",
+      "wait_status"
+    ],
+    "request": [
+      64,
+      64
+    ],
+    "ledger": [
+      128,
+      128
+    ],
+    "tail_words": [
+      "consume_event",
+      "return_result_present",
+      "wait_status_present",
+      "reserved_0"
+    ],
+    "dispositions": {
+      "block_pending": 0,
+      "nohang_no_event": 1,
+      "no_eligible_child": 2,
+      "normal_child_result": 3
+    }
+  },
+  "wait_reply": {
+    "bytes": 32,
+    "words": [
+      "disposition",
+      "linux_result",
+      "wait_status",
+      "wait_status_present"
+    ]
+  },
+  "graph": {
+    "objects": 1,
+    "abi_records": 4,
+    "external_relocations": 0,
+    "object_capacity": 24
+  },
+  "normal_status": "(raw_normal_exit_code & 255) << 8",
+  "protocol": {
+    "authority": "The publish request represents a normal terminal event already authenticated externally. A zero/nonzero scalar is not physical resource completion. All ledger access requires exclusive serialized kernel ownership; real frame/current-task authentication is not supplied here.",
+    "publish": "All shape, canonical, handle, expected-epoch and headroom checks precede writes. Only LIVE becomes WAITABLE. Low8<<8 is stored; identity and parent linkage are retained. Registry epoch increments without wrapping.",
+    "prepare": "Validate the complete readonly request/ledger before replacing the private plan. READY is written last but is not an atomic publication certificate.",
+    "validate": "Compare all header, request64, current ledger128 and tail bytes; read-only and repeatable only while current state still matches.",
+    "consume": "Fully validate the stored request, complete private plan and current ledger before any write. A normal-result plan changes WAITABLE to CONSUMED once and increments registry epoch; preserve identity and original event. Other dispositions leave the ledger unchanged but still require fresh complete validation.",
+    "replay": "An old consuming plan becomes stale and cannot consume twice. Revalidation does not consume. Nonconsuming duplicate calls never bypass current-state validation.",
+    "copyout": "Wait reply is kernel-owned data. No user output is copied; no rollback of a consumed event due to a future output error is promised."
+  },
+  "component_status": {
+    "success": 0,
+    "bad_shape_or_format": -22,
+    "bad_canonical_ledger": -5,
+    "stale_epoch_or_handle": -11,
+    "unsupported_profile": -95,
+    "nonlive_event_subject": -114,
+    "registry_epoch_exhausted": -75,
+    "invalid_plan": -5
+  },
+  "linux_primary": {
+    "version": "7.3.4",
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "path": "kernel/exit.c",
+        "git_blob_sha": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399"
+      },
+      {
+        "path": "include/uapi/linux/wait.h",
+        "git_blob_sha": "85b809fc9f118414a33eb730c21b62c35a91dd12"
+      },
+      {
+        "path": "arch/x86/entry/syscalls/syscall_64.tbl",
+        "git_blob_sha": "d5b6045b0090cce8f4fe91d113b53d6b814fde45"
+      }
+    ]
+  },
+  "scope": {
+    "default_runtime": false,
+    "actual_task_creation": false,
+    "actual_current_frame_authentication": false,
+    "actual_exit_resource_teardown": false,
+    "ready_queue_or_block_wake": false,
+    "actual_user_copyout": false,
+    "concurrent_atomic_ownership": false,
+    "slot_or_PID_reuse": false,
+    "thread_groups": false,
+    "waitid_WNOWAIT": false,
+    "process_groups_signals_ptrace_namespaces_reparenting": false,
+    "raw_wait4_argument_normalization": false,
+    "normal_terminal_events_only": true,
+    "default_waitable_child_policy_required_externally": true,
+    "standalone_stack_reservation": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096
+  },
+  "source_sha256": "83aac80e7acce103259cf61b81e13f45b9a43a64070877dbdecafcb537d7b2d1"
+}
