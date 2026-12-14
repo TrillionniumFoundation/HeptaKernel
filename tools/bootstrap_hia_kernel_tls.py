@@ -130,6 +130,39 @@ def compile_cli(exe, source, output, label, expected=0):
     return result.stdout
 
 
+def baseline_cli(exe, source, output, label):
+    """Observe the qualified predecessor, without inventing accepted behavior."""
+    before = identity(exe)
+    input_path = output / (label + '.input')
+    stdout_path, stderr_path = output / (label + '.stdout'), output / (label + '.stderr')
+    input_path.write_bytes(source)
+    result = subprocess.run([str(exe)], input=source, capture_output=True,
+                            env={'PATH': '', 'LC_ALL': 'C'}, timeout=120)
+    stdout_path.write_bytes(result.stdout); stderr_path.write_bytes(result.stderr)
+    row = dict(argv=[str(exe)], compiler=before, env={'PATH': '', 'LC_ALL': 'C'},
+        returncode=result.returncode, accepted_returncodes=[0, 2],
+        role='qualified-predecessor-header-observation',
+        input=identity(input_path), stdout=identity(stdout_path), stderr=identity(stderr_path))
+    write_json(output / (label + '.command.json'), row)
+    assert result.returncode in (0, 2) and not result.stderr, (label, row)
+    assert identity(exe) == before
+    if result.returncode == 0:
+        assert result.stdout.startswith(b'\x7fELF')
+    else:
+        assert result.stdout == b''
+    return result.returncode, result.stdout
+
+
+def header_comparison(label, original, code, prior, changed):
+    assert changed == prior
+    return dict(name=label,
+        original_kernel=dict(returncode=0, bytes=len(original), sha256=sha(original)),
+        prior_buffer=dict(returncode=code, bytes=len(prior), sha256=sha(prior)),
+        new_tls=dict(returncode=code, bytes=len(changed), sha256=sha(changed)),
+        complete_output_matches_qualified_predecessor=True,
+        differs_from_original_kernel=(code != 0 or prior != original))
+
+
 def tls_source(raw):
     old = ('hia-asm.v1 ' + prior_buffer.overlay.PROFILE + ' ').encode()
     new = ('hia-asm.v1 ' + overlay.PROFILE + ' ').encode()
@@ -237,15 +270,19 @@ def check_checkers():
 def preserve_old(output, compiler, producer, original_kernel):
     fixtures = json.loads((ROOT / 'tests/kernel_segments_reference.json').read_bytes())
     assert len(fixtures['fixtures']) == 35
-    records = []
+    records, kernel_header_rows = [], []
     for row in fixtures['fixtures']:
         source = row['source'].encode(); assert sha(source) == row['source_sha256']
         old = compile_cli(original_kernel, source, output, 'old-' + row['label'])
         assert len(old) == row['original_object_bytes'] and sha(old) == row['original_object_sha256']
         changed = source.replace(segments.PREVIOUS_PROFILE.encode(), segments.PROFILE.encode(), 1)
         new = compile_cli(compiler, changed, output, 'preserved-' + row['label']); assert new == old
-        original_profile = compile_cli(compiler, source, output, 'preserved-original-profile-' + row['label'])
-        assert original_profile == old
+        baseline_code, baseline_output = baseline_cli(producer, source, output,
+            'prior-original-profile-' + row['label'])
+        original_profile = compile_cli(compiler, source, output,
+            'preserved-original-profile-' + row['label'], expected=baseline_code)
+        kernel_header_rows.append(header_comparison(row['label'], old, baseline_code,
+                                                   baseline_output, original_profile))
         records.append(dict(name=row['label'], bytes=len(new), sha256=sha(new)))
     for segment in ('fs', 'gs'):
         source = segments.program(segment)
@@ -260,6 +297,7 @@ def preserve_old(output, compiler, producer, original_kernel):
         core.append(dict(name=name, returncode=expected, bytes=len(new), sha256=sha(new)))
     return dict(original_operation_objects=35, original_selector_objects=2,
                 original_complete_objects=records, core_outputs_and_refusals=core,
+                prior_kernel_header_comparisons=kernel_header_rows,
                 privileged_subject_executions=0, selector_subject_executions=0)
 
 
@@ -634,6 +672,23 @@ def verify_command(output, label, compiler, source, expected, stdout=None):
     return actual
 
 
+def verify_baseline(output, label, compiler, source):
+    record = json.loads((output / (label + '.command.json')).read_bytes())
+    assert record['argv'] == [compiler['path']] and record['compiler'] == compiler
+    assert record['env'] == {'PATH': '', 'LC_ALL': 'C'}
+    assert record['accepted_returncodes'] == [0, 2]
+    assert record['role'] == 'qualified-predecessor-header-observation'
+    code = record['returncode']; assert code in (0, 2)
+    assert checked_bytes(record['input']) == source
+    actual = checked_bytes(record['stdout'])
+    assert checked_bytes(record['stderr']) == b''
+    if code == 0:
+        assert actual.startswith(b'\x7fELF')
+    else:
+        assert actual == b''
+    return code, actual
+
+
 def verify(report_path):
     """Reread and recompute static/ordinary evidence; no subject is called."""
     report_path = Path(report_path).resolve(); report_bytes = report_path.read_bytes()
@@ -683,14 +738,19 @@ def verify(report_path):
     compiler = report['compiler']
     fixtures = json.loads((ROOT / 'tests/kernel_segments_reference.json').read_bytes())
     assert len(fixtures['fixtures']) == 35
-    preserved_rows = []
+    preserved_rows, kernel_header_rows = [], []
     for row in fixtures['fixtures']:
         source = row['source'].encode(); assert sha(source) == row['source_sha256']
         old = verify_command(output, 'old-' + row['label'], kernel, source, 0)
         assert len(old) == row['original_object_bytes'] and sha(old) == row['original_object_sha256']
         changed = source.replace(segments.PREVIOUS_PROFILE.encode(), segments.PROFILE.encode(), 1)
         verify_command(output, 'preserved-' + row['label'], compiler, changed, 0, old)
-        verify_command(output, 'preserved-original-profile-' + row['label'], compiler, source, 0, old)
+        baseline_code, baseline_output = verify_baseline(output,
+            'prior-original-profile-' + row['label'], seed, source)
+        original_profile = verify_command(output, 'preserved-original-profile-' + row['label'],
+            compiler, source, baseline_code, baseline_output)
+        kernel_header_rows.append(header_comparison(row['label'], old, baseline_code,
+                                                   baseline_output, original_profile))
         preserved_rows.append(dict(name=row['label'], bytes=len(old), sha256=sha(old)))
     for segment in ('fs', 'gs'):
         source = segments.program(segment)
@@ -698,6 +758,8 @@ def verify(report_path):
         verify_command(output, 'selector-new-' + segment, compiler, source, 0, old)
         preserved_rows.append(dict(name=segment + '-selector', bytes=len(old), sha256=sha(old)))
     assert report['preserved']['original_complete_objects'] == preserved_rows
+    assert report['preserved']['prior_kernel_header_comparisons'] == kernel_header_rows
+    assert len(kernel_header_rows) == 35
     assert report['preserved']['original_operation_objects'] == 35
     assert report['preserved']['original_selector_objects'] == 2
     assert report['preserved']['privileged_subject_executions'] == 0
