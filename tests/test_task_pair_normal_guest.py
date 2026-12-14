@@ -239,8 +239,10 @@ def validate_attempt(image,directory,objdump):
         assert (d['address'],d['bytes'],d['file']['path'])==(address,size,str(target))
         expected_commands.append(f'pmemsave 0x{address:x} {size} "{target}"')
     assert dumps_seen==expected_commands and set(record['dumps'])==set(regions)
-    responses={row['value']['id']:row['value'] for row in log
-        if row['kind']=='response' and 'id' in row['value']}
+    response_rows=[row['value'] for row in log
+        if row['kind']=='response' and 'id' in row['value']]
+    assert len(response_rows)==len(requests)
+    responses={row['id']:row for row in response_rows}
     assert [q['id'] for q in requests]==list(range(1,len(requests)+1))
     assert set(responses)==set(range(1,len(requests)+1))
     assert all('return' in v and 'error' not in v for v in responses.values())
@@ -275,14 +277,16 @@ def sum_results(rows):
     result['bounded_children_terminated']=len(rows)
     return result
 
+def modeled_image(image,objdump):
+    answer=oracle.history(parsed_image(image),image['case'],objdump)
+    return dict(case=image['case'],rows=answer['rows'],imports=answer['imports'],
+        owner_entries=answer['owner_entries'],authority_hex=answer['authority'].hex(),
+        parent_hex=answer['parent'].hex(),child_hex=answer['child'].hex())
 def prepare(output,built,source_rows,image_report):
     models=[]
     objdump=built['tools']['objdump']['path']
     for image in built['images']:
-        answer=oracle.history(parsed_image(image),image['case'],objdump)
-        model=dict(case=image['case'],rows=answer['rows'],imports=answer['imports'],
-            owner_entries=answer['owner_entries'],authority_hex=answer['authority'].hex(),
-            parent_hex=answer['parent'].hex(),child_hex=answer['child'].hex())
+        model=modeled_image(image,objdump)
         target=output/(image['case']['name']+'.model.json');write_json(target,model);models.append(identity(target))
     result=dict(schema=PREPARED_SCHEMA,status='PREPARED',image_report=identity(image_report),
         source_inputs=source_rows,models=models,model_cases=8,modeled_owner_entries=60,
@@ -291,7 +295,32 @@ def prepare(output,built,source_rows,image_report):
         runtime_qualified=False,bounded_task_pair_runtime_qualified=False,default_wait4_qualified=False)
     reread_sources(output,source_rows)
     result['output_files']=output_inventory(output);write_json(output/'report.json',result)
+    verify_prepared_observation(output)
     return result
+def verify_prepared_observation(output):
+    output=Path(output).resolve();report=json.loads((output/'report.json').read_bytes())
+    assert report['schema']==PREPARED_SCHEMA and report['status']=='PREPARED'
+    reread_sources(output,report['source_inputs'])
+    assert identity(report['image_report']['path'])==report['image_report']
+    assert output_inventory(output)==report['output_files']
+    with tempfile.TemporaryDirectory(prefix='hepta-task-pair-model-readback-') as temp:
+        built=verify_images(report['image_report']['path'],Path(temp))
+    assert len(report['models'])==report['model_cases']==8
+    entries=0
+    for image,saved in zip(built['images'],report['models'],strict=True):
+        target=output/(image['case']['name']+'.model.json')
+        assert identity(target)==saved
+        actual=json.loads(target.read_bytes())
+        assert actual==modeled_image(image,built['tools']['objdump']['path'])
+        entries+=actual['owner_entries']
+    assert entries==report['modeled_owner_entries']==60
+    assert report['planned_guest_matrix']==dict(boards=['pc','q35'],cases=8,boots=16,owner_entries=120)
+    for name in ('actual_owner_entry_calls','guest_executions','privileged_host_executions'):
+        assert report[name]==0
+    assert report['runtime_qualified'] is report['bounded_task_pair_runtime_qualified'] is False
+    assert report['default_wait4_qualified'] is False
+    assert output_inventory(output)==report['output_files']
+    return dict(status='PASS',model_cases=8,modeled_owner_entries=60,new_owner_entries=0,new_guest_executions=0)
 def qualify(output,built,source_rows,image_report,qemu,boards,case_name):
     chosen=[i for i in built['images'] if case_name in (None,i['case']['name'])]
     filtered=boards!=['pc','q35'] or len(chosen)!=8
@@ -335,8 +364,18 @@ def qualify(output,built,source_rows,image_report,qemu,boards,case_name):
         replay(output)
         return result
     except BaseException as error:
-        result.update(status='FAIL',error=repr(error),completed_results=results,
-                      bounded_task_pair_runtime_qualified=False)
+        attempts=[]
+        for path in sorted((output/'guests').rglob('attempt.json')):
+            row=json.loads(path.read_bytes())
+            assert row['guest_executions'] in (0,1)
+            attempts.append(dict(file=identity(path),guest_executions=row['guest_executions'],
+                status=row['status'],owner_entries_observed=row['owner_entries_observed']))
+        completed=[json.loads(Path(row['observation']['path']).read_bytes()) for row in results]
+        result.update(status='FAIL',error=repr(error),completed_results=results,attempts=attempts,
+            guest_executions=sum(row['guest_executions'] for row in attempts),
+            completed_owner_entry_calls=sum(row['owner_entry_calls'] for row in completed),
+            actual_owner_entry_calls=None,partial_owner_entry_count_unknown=True,
+            bounded_task_pair_runtime_qualified=False)
         write_json(output/'report.json',result);raise
 def replay(output):
     output=Path(output).resolve();report=json.loads((output/'report.json').read_bytes())
@@ -383,13 +422,16 @@ def main():
     parser.add_argument('--qemu-binary',type=Path)
     parser.add_argument('--prepare-only',action='store_true')
     parser.add_argument('--verify-existing',type=Path)
+    parser.add_argument('--verify-prepared',type=Path)
     parser.add_argument('--board',action='append',choices=('pc','q35'))
     parser.add_argument('--case',choices=[x['name'] for x in images.cases()])
     args=parser.parse_args()
-    if args.verify_existing:
+    if args.verify_existing or args.verify_prepared:
+        assert not (args.verify_existing and args.verify_prepared)
         assert args.image_report is args.output is args.qemu_binary is None
         assert not args.prepare_only and args.board is args.case is None
-        print(json.dumps(replay(args.verify_existing),sort_keys=True));return
+        answer=replay(args.verify_existing) if args.verify_existing else verify_prepared_observation(args.verify_prepared)
+        print(json.dumps(answer,sort_keys=True));return
     assert args.image_report is not None and args.output is not None
     output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
     source_rows=snapshot_sources(output)
