@@ -28,6 +28,9 @@ MASK = (1 << 64) - 1
 SIZES = (4194304, 107, 83120)
 STATE_AT, STATE_BYTES = 74096, 9024
 DOUBLE = ROOT / 'tests/fixtures/disk_init_import_start_double.c'
+ERRNO_BASIS = tuple(ROOT / name for name in (
+    'compatibility/ext2-readonly-abi.json', 'compatibility/ext2-vfs-import-abi.json',
+    'tests/test_ext2_readonly.py', 'tests/test_ext2_vfs_import.py'))
 sha, identity = native.sha, native.identity
 SCHEMA = 'heptakernel.disk-init-import-start-host.v1'
 
@@ -120,7 +123,7 @@ def load_function(path, controlled=False):
 
 
 def source_paths():
-    paths = {Path(__file__).resolve(), DOUBLE, *native.source_paths()}
+    paths = {Path(__file__).resolve(), DOUBLE, *ERRNO_BASIS, *native.source_paths()}
     for module in tuple(sys.modules.values()):
         filename = getattr(module, '__file__', None)
         if filename:
@@ -227,6 +230,15 @@ def main():
     try:
         built = native.verify(json.loads(args.native_report.read_bytes()))
         report['native_report'] = identity(args.native_report)
+        parser_abi = json.loads(ERRNO_BASIS[0].read_bytes())
+        importer_abi = json.loads(ERRNO_BASIS[1].read_bytes())
+        assert {'EIO_5', 'ENOENT_2', 'EINVAL_22'} <= set(parser_abi['errors'])
+        assert importer_abi['result']['filesystem_failures'] == 'unchanged ext2 parser errno'
+        assert importer_abi['result']['invalid'] == -22 and importer_abi['result']['busy_destination'] == -16
+        report['errno_expectation_basis'] = dict(
+            sources=[identity(path) for path in ERRNO_BASIS],
+            invalid_filesystem_image=-5, malformed_request=-22, missing_directory_entry=-2,
+            busy_destination=-16, expected_values_not_learned_from_native_results=True)
         inputs = {str(path.relative_to(ROOT)): identity(path) for path in source_paths()}
         for name, row in inputs.items():
             target = output / 'inputs' / name
@@ -373,8 +385,10 @@ def main():
             for count in (0, 1, MASK - 1, MASK):
                 name = f'controlled-status-{status}-count-{count}'
                 invoke(name, initial(name, disk, request, count), dict(kind='controlled', status=status))
+        # The existing ext2 ABI assigns EIO to invalid image metadata, including
+        # an absent superblock magic. Malformed request shape remains EINVAL.
         invoke('original-zero-image', initial('original-zero-image', bytes(SIZES[0]), request, state=bytes(STATE_BYTES)),
-               dict(kind='original', status=-22))
+               dict(kind='original', status=-5))
 
         fixture_rows = []
         for block_size, inode_size in ((1024, 128), (2048, 256), (4096, 128)):
@@ -401,7 +415,7 @@ def main():
             corrupted = bytearray(raw)
             corrupted[1080:1082] = bytes(2)
             name = f'original-bad-magic-{block_size}'
-            invoke(name, initial(name, corrupted, request, state=bytes(STATE_BYTES)), dict(kind='original', status=-22))
+            invoke(name, initial(name, corrupted, request, state=bytes(STATE_BYTES)), dict(kind='original', status=-5))
             corrupted_request = bytearray(request)
             put(corrupted_request, 16, 2)
             name = f'original-bad-request-{block_size}'
