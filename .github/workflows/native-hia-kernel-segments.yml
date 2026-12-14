@@ -1,0 +1,133 @@
+name: Validate native HIA visible segment reads
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-kernel-segments-*"]
+    paths:
+      - .github/workflows/native-hia-kernel-segments.yml
+      - src/hia_kernel_segments_compiler.hepta
+      - tools/**
+      - compatibility/**
+      - tests/kernel_segments_reference.json
+      - docs/native-hia-kernel-segments.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-kernel-segments.yml
+      - src/hia_kernel_segments_compiler.hepta
+      - tools/**
+      - compatibility/**
+      - tests/kernel_segments_reference.json
+      - docs/native-hia-kernel-segments.md
+permissions:
+  contents: read
+concurrency:
+  group: native-kernel-segments-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-hia-kernel-segments:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Bind source checkouts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          root = Path('.toolchain/hepta-kernel')
+          tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+          rows = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                  and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+          assert len(rows) == 1
+          files = ast.literal_eval(rows[0])
+          assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+          subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                         input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce unchanged native producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+          python3 -I -S -B tools/bootstrap_hia_syscall_capture.py --root .toolchain/hepta-kernel --output build/capture-compiler
+      - name: Reproduce HIA selector compiler and ordinary reads
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel_segments.py --upstream .toolchain/hepta-kernel --producer build/capture-compiler/compiler-rebuilt-2 --kernel-compiler build/kernel-compiler/compiler-rebuilt-2 --output build/kernel-segments
+      - name: Bind exact source and complete qualification receipt
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          root = Path.cwd()
+          report_path = root / 'build/kernel-segments/report.json'
+          report_bytes = report_path.read_bytes()
+          r = json.loads(report_bytes)
+          assert r['status'] == 'PASS' and r['all_four_native_compilers_byte_identical']
+          assert (r['native_selector_calls'], r['independent_oracle_calls'], r['original_object_count'], r['refusal_count']) == (128, 256, 35, 20)
+          assert r['runtime_qualified'] is False and r['full_linux_acceptance'] == 'HOLD'
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          assert head == os.environ['GITHUB_SHA']
+          status = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=normal', '-z'])
+          assert status == b'', repr(status)
+          for key, meta in r['source_inputs'].items():
+              base = root if key.startswith('project/') else root / '.toolchain/hepta-kernel'
+              relative = key.split('/', 1)[1]
+              data = (base / relative).read_bytes()
+              assert len(data) == meta['bytes'] and hashlib.sha256(data).hexdigest() == meta['sha256']
+              blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+              assert subprocess.check_output(['git', '-C', str(base), 'rev-parse', 'HEAD:' + relative], text=True).strip() == blob
+          manifest = json.loads(Path(r['artifacts']['path']).read_text())
+          assert len(manifest) == r['artifact_files_reread']
+          for meta in manifest.values():
+              data = Path(meta['path']).read_bytes()
+              assert len(data) == meta['bytes'] and hashlib.sha256(data).hexdigest() == meta['sha256']
+          receipt = dict(schema='heptakernel.kernel-segments-ci.v1', status='PASS', source_commit=head,
+                         report_sha256=hashlib.sha256(report_bytes).hexdigest(), report_bytes=len(report_bytes),
+                         compiler=r['compiler'], source_inputs_reread=len(r['source_inputs']),
+                         artifact_files_reread=len(manifest), strict_git_status_empty=True,
+                         native_selector_calls=128, independent_oracle_calls=256, original_objects_preserved=35,
+                         compiler_refusals=20, selector_writes=0, msr_accesses=0, privileged_subject_executions=0,
+                         guest_executions=0, tls_hardware_snapshot_qualified=False, tls_hardware_commit_qualified=False,
+                         runtime_qualified=False, full_hia_rewrite_complete=False, full_linux_acceptance='HOLD')
+          (root / 'build/kernel-segments/ci-receipt.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(receipt, sort_keys=True))
+          PYCODE
+      - name: Retain complete compiler and read-only evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-kernel-segments-${{ github.sha }}
+          path: |
+            build/kernel-compiler
+            build/capture-compiler
+            build/kernel-segments
+            tools/hia_kernel_segments_overlay.py
+            tools/bootstrap_hia_kernel_segments.py
+            src/hia_kernel_segments_compiler.hepta
+            compatibility/hia-kernel-segments-experiment.json
+            tests/kernel_segments_reference.json
+            docs/native-hia-kernel-segments.md
+            .github/workflows/native-hia-kernel-segments.yml
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
