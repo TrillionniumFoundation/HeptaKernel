@@ -123,3 +123,15 @@ Source custody includes caller source/ABI, unchanged compression source/ABI, bot
 File-backed Python modules are bound to their files and import specifications. Modules without files must be explicitly identified as built-in by both the module registry and import specification; their binding records the interpreter identity. Math and hashlib-backend bindings are reread after execution.
 
 The host schema is `heptakernel.sha256-digest-host.v1`, with required primary counters `actual_digest_calls=628`, `compiled_normal_return_controls=36` and `total_native_caller_calls=664`. Reports retain `runtime_qualified=false`, `guest_executions=0` and `full_linux_acceptance=HOLD`; the host also records `kernel_integration_qualified=false`. Neither cryptographic certification nor complete Linux replacement is inferred from this component.
+
+## Observed host component qualification: 2026-12-14
+
+The isolated workflow at commit `352df88559d0770b0de112276ca815c4ab6c51a0` passed [run 49218565978](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49218565978), [job 151414635126](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49218565978/job/151414635126), on 2026-12-14 UTC. The [retained evidence directory](../validation/sha256-digest-20261214/README.md) contains the original complete log, exact CI receipt, API metadata and artifact identity.
+
+The observed result is **628 original caller invocations plus 36 compiled normal-return controls, totaling 664 native caller invocations**. Original-provider and controlled-provider graphs account for 206 and 422 original caller invocations respectively. The run observed 919 C imports from the original caller, 180 complete-message hashlib matches and twelve actual returned-root replays. Its independent saved-trace readback passed with 317,879 root bytes and 115,584 guard bytes compared; replay added no native calls.
+
+The original closed graph contains two native objects, three ABI records and one external rel32 relocation at unchanged native-gate capacity 24. The caller text has 10,081 bytes and the unchanged compression-provider text has 20,942 bytes. The complete standalone graph requires 37,216 stack bytes under the unchanged three-times-bound plus 4,096-byte reserve policy, within 65,536 configured bytes.
+
+Artifact `16721349750` contains 16,886,357 bytes and has ZIP SHA-256 `da51a1ccfcfd306c65e966d9be7d0ac055195eca26e2496d311921a86f20ce7a`. The retained complete CI receipt is 15,888 bytes with SHA-256 `f83b3395dc4f1c50962d35268557dd1a2b7d05ecad00147afebd6e589b949884`, exactly matching the identity printed by CI.
+
+This PASS covers the native one-shot digest host component with HIA-owned padding and the unchanged provider. It does not qualify a streaming API or kernel integration. `runtime_qualified=false`, `kernel_integration_qualified=false`, `guest_executions=0`, `full_linux_acceptance=HOLD`, `security_certification_claimed=false` and `constant_time_verified=false` remain unchanged. This evidence update introduces or executes no new tests.
