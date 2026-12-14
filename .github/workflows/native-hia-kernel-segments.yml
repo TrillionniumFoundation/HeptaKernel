@@ -69,7 +69,7 @@ jobs:
       - name: Reproduce unchanged native producer locks
         run: |
           python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
-          python3 -I -S -B tools/bootstrap_hia_syscall_capture.py --root .toolchain/hepta-kernel --output build/capture-compiler
+          python3 -I -S -B tools/bootstrap_hia_syscall_capture.py --root .toolchain/hepta-kernel --base-compiler-dir build/kernel-compiler --output build/capture-compiler
       - name: Reproduce HIA selector compiler and ordinary reads
         run: |
           python3 -I -S -B tools/bootstrap_hia_kernel_segments.py --upstream .toolchain/hepta-kernel --producer build/capture-compiler/compiler-rebuilt-2 --kernel-compiler build/kernel-compiler/compiler-rebuilt-2 --output build/kernel-segments
@@ -89,6 +89,8 @@ jobs:
           assert head == os.environ['GITHUB_SHA']
           status = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=normal', '-z'])
           assert status == b'', repr(status)
+          upstream_head = subprocess.check_output(['git', '-C', '.toolchain/hepta-kernel', 'rev-parse', 'HEAD'], text=True).strip()
+          assert upstream_head == r['upstream_commit'] == '565ee9bb13c06e6aaf748611747617379b76c4c2'
           for key, meta in r['source_inputs'].items():
               base = root if key.startswith('project/') else root / '.toolchain/hepta-kernel'
               relative = key.split('/', 1)[1]
@@ -96,7 +98,10 @@ jobs:
               assert len(data) == meta['bytes'] and hashlib.sha256(data).hexdigest() == meta['sha256']
               blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
               assert subprocess.check_output(['git', '-C', str(base), 'rev-parse', 'HEAD:' + relative], text=True).strip() == blob
-          manifest = json.loads(Path(r['artifacts']['path']).read_text())
+          manifest_bytes = Path(r['artifacts']['path']).read_bytes()
+          assert len(manifest_bytes) == r['artifacts']['bytes']
+          assert hashlib.sha256(manifest_bytes).hexdigest() == r['artifacts']['sha256']
+          manifest = json.loads(manifest_bytes)
           assert len(manifest) == r['artifact_files_reread']
           for meta in manifest.values():
               data = Path(meta['path']).read_bytes()
