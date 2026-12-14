@@ -682,7 +682,7 @@ def transport(directory, paths, caller_raw, provider_raw):
             root_bytes=len(state) + len(output), guard_bytes=128,
             before_guards_hex=[a.guard.hex(), b.guard.hex()],
             after_guarded_hex=[a.storage.raw.hex(), b.storage.raw.hex()],
-            allocation_ranges=ranges)
+            allocation_ranges=[list(interval) for interval in ranges])
         rows.append(row)
         return row
     for index, vector in enumerate(vectors):
