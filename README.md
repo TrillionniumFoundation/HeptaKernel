@@ -32,6 +32,20 @@ owned-buffer syscall regressions pass. The checkpoint includes the 137
 structured observations, complete job log, archive identities and expiry.
 Full Linux acceptance remains **HOLD**.
 
+## Qualified first-entry exception-stack capacity
+
+The [independent IST1 proof](docs/native-disk-init-fault-stack.md) at
+`660bfe4` rebuilt the 86-object image and passed all 32 static rejection
+controls. The measured fatal path adds 2,608 bytes to the 176-byte entry frame.
+The unchanged threefold margin plus 4,096-byte reserve requires **12,448 of
+16,384 bytes**, leaving 3,936 bytes.
+
+This is a conditional capacity proof for the first nonreentrant fault after
+successful IDT/TR activation, with the documented traditional-delivery and
+FRED/CET preconditions. Its campaign runs zero guests and does not establish
+nested-fault recovery or later changed call graphs. Exact evidence and the full
+job log are retained in the linked checkpoint.
+
 ## Retained 85-object coordination checkpoint
 
 The [qualified checkpoint](docs/native-boot-coordination-20261213.md) at

@@ -25,6 +25,20 @@ remains 20,320 bytes and required capacity 65,056 of 65,536 bytes. No separate
 exception-stack or Linux-wide qualification is inferred from this result.
 No whole-system gate or syscall-table obligation is promoted.
 
+## Qualified first-entry exception-stack capacity
+
+The [independent IST1 proof](native-disk-init-fault-stack.md) at
+`660bfe4` rebuilt the 86-object image and passed all 32 static rejection
+controls. The measured fatal path adds 2,608 bytes to the 176-byte entry frame.
+The unchanged threefold margin plus 4,096-byte reserve requires **12,448 of
+16,384 bytes**, leaving 3,936 bytes.
+
+This is a conditional capacity proof for the first nonreentrant fault after
+successful IDT/TR activation, with the documented traditional-delivery and
+FRED/CET preconditions. Its campaign runs zero guests and does not establish
+nested-fault recovery or later changed call graphs. Exact evidence and the full
+job log are retained in the linked checkpoint.
+
 ## Retained qualified 85-object boot coordination
 
 The [completed checkpoint](native-boot-coordination-20261213.md) at `72b5abe`
