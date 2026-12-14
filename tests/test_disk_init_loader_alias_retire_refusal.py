@@ -69,8 +69,8 @@ def bind_variant(original,linked,physical,case):
             segments.append((address,data))
     if case['calls']==2:
         assert symbols['loader_alias_retire_guard_return']==symbols['loader_alias_replay_count_site']
-        assert symbols['loader_alias_replay_guard_return']==symbols['anon_init_count_site']
-    else:assert symbols['loader_alias_retire_guard_return']==symbols['anon_init_count_site']
+        assert symbols['loader_alias_replay_guard_return']==symbols['anon_init_arguments_site']
+    else:assert symbols['loader_alias_retire_guard_return']==symbols['anon_init_arguments_site']
     for key in ('linked','image'):
         section=support.elf(Path(linked[key]['path']).read_bytes())['sections']['.text']
         for address,wanted in segments:
