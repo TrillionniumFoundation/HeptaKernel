@@ -46,25 +46,23 @@ def source(gen, byte_author, control=None):
     begin = text.index('        put(w, 736, 0)\n')
     end = text.index('        if get(w, 32) != 0:\n', begin)
     previous = text[begin:end]
-    header = f'''        put(w, {FLAG}, 0)
-        if get(w, 8) == @{PROFILE}@:
-            put(w, {FLAG}, 1)
-            put(w, 736, 1)
-            put(w, 200, 5)
-            expect(s, w, @{PROFILE}@)
-        else:
-            if get(w, 8) == @{COMPILER_PROFILE}@:
-                put(w, 736, 0)
-                put(w, 200, 6)
-                put(w, 704, 192)
-                put(w, 712, 2048)
-                put(w, 720, {COMPILER_INSTRUCTIONS})
-                put(w, 728, 16000)
-                expect(s, w, @{COMPILER_PROFILE}@)
-            else:
-'''
-    text = text[:begin] + header + ''.join('        ' + line if line.strip() else line
-        for line in previous.splitlines(keepends=True)) + text[end:]
+    # Share only header dispatch bodies, keeping their exact old capacities.
+    # Every pass resets the new mode; only the exact payload token selects it.
+    # Both compiler headers therefore retain the predecessor frame layout.
+    header = once(previous, '        put(w, 736, 0)\n',
+        f'        put(w, {FLAG}, 0)\n'
+        '        put(w, 736, 0)\n'
+        f'        if get(w, 8) == @{PROFILE}@:\n'
+        f'            put(w, {FLAG}, 1)\n')
+    header = once(header, f'if get(w, 8) == @{parent.PROFILE}@:\n',
+        f'if get(w, 8) == @{parent.PROFILE}@ or get(w, {FLAG}) == 1:\n')
+    header = once(header, f'expect(s, w, @{parent.PROFILE}@)\n',
+        'expect(s, w, get(w, 8))\n')
+    header = once(header, f'if get(w, 8) == @{parent.COMPILER_PROFILE}@:\n',
+        f'if get(w, 8) == @{parent.COMPILER_PROFILE}@ or get(w, 8) == @{COMPILER_PROFILE}@:\n')
+    header = once(header, f'expect(s, w, @{parent.COMPILER_PROFILE}@)\n',
+        'expect(s, w, get(w, 8))\n')
+    text = text[:begin] + header + text[end:]
     # Both function signatures and every block signature stage at most four
     # values. A view occupies its complete two-word, sixteen-byte slot.
     text = segment(text, 'parse_params', lambda body: once(body,
@@ -90,9 +88,11 @@ def source(gen, byte_author, control=None):
         '        if count >= 3:\n',
         '        if count >= 3 or (get(w, 744) == 1 and count >= 1):\n'))
     original_frame = '    return (get(w, FBASE + get(w, 72) * FSTRIDE + 40) + 2) * 16 + 576\n'
-    compact_frame = '    if get(w, 744) == 1:\n' \
-        '        return (get(w, FBASE + get(w, 72) * FSTRIDE + 40) + 2) * 16 + 80\n'
-    text = segment(text, 'frame', lambda body: once(body, original_frame, compact_frame + original_frame))
+    compact_frame = '    scratch = 576\n' \
+        '    if get(w, 744) == 1:\n' \
+        '        scratch = 80\n' \
+        '    return (get(w, FBASE + get(w, 72) * FSTRIDE + 40) + 2) * 16 + scratch\n'
+    text = segment(text, 'frame', lambda body: once(body, original_frame, compact_frame))
     assert text.count('0 - frame(w) + 512') == 3
     text = text.replace('0 - frame(w) + 512', '0 - frame(w) + compact_result_offset(w)')
     text += '''
@@ -123,7 +123,7 @@ def compact_result_offset(w:mutbuf) -> u64:
         assert text.count('get(w, 744) == 1 and count >= 1') == 2
         text = text.replace('get(w, 744) == 1 and count >= 1', 'get(w, 744) == 1 and count >= 2')
     if control == 'old-private-frame':
-        text = once(text, compact_frame, compact_frame.replace('+ 80', '+ 576'))
+        text = once(text, compact_frame, compact_frame.replace('scratch = 80', 'scratch = 576'))
     if control == 'old-export-frame':
         text = once(text, '        frame_size = (count + 1) * 16\n',
                     '        frame_size = (count + 4) * 16\n')
@@ -176,7 +176,8 @@ def main():
     (args.output / 'authoring-report.json').write_text(json.dumps(shape, indent=2, sort_keys=True) + '\n')
     print(json.dumps(shape, sort_keys=True), flush=True)
     assert shape['functions'] <= 192 and shape['blocks'] <= 2048
-    assert shape['instructions'] <= COMPILER_INSTRUCTIONS and len(successor) <= 1048576
+    assert shape['instructions'] <= COMPILER_INSTRUCTIONS, (shape['instructions'], COMPILER_INSTRUCTIONS)
+    assert len(successor) <= 1048576, (len(successor), 1048576)
 
 
 if __name__ == '__main__':

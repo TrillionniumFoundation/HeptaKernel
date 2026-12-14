@@ -232,3 +232,32 @@ every report assertion succeed. It preserves the host/fixture/binding/guest
 distinctions above. Its full-Linux status remains **HOLD** and
 `full_hia_rewrite_complete=false`, including after this bounded runtime
 campaign eventually passes.
+
+## Assembled full-matrix candidate
+
+The candidate on `codex/hia-ext2-nonblock-20261214` combines the existing
+96-object source with the exact compact source/lock files, released boot-call
+lock, original execution-pin fixture initializer and narrow objdump header
+repair. The [preparation evidence](../validation/nonblock-preparation-20261214/README.md)
+still earns zero native-owner or guest execution credit.
+
+The compact lock was emitted by the successful four-generation candidate
+`653f795dbb7bd92d63b6f3c0d4271bd4956b2d17` and frozen at
+`58a796fcc9a5b62eabc6abe0ed2f32f5c135ca07`. This workflow still runs the
+default released-only bootstrap, complete lock comparison, 53-input source
+closure and compiler validation before building the runtime. An independently
+queued release run is not counted as passed.
+
+The NONBLOCK fixture now uses the original `state_of` initializer for its
+9,024-byte state and original 32-byte execution-pin header. Production HIA,
+router, independent behavior oracle and required campaign counts are unchanged.
+The new pure-text preflight tests four accepted and forty rejected inputs;
+only the unique exact file header is excluded from the three unchanged
+instruction scans. Raw logs, relocations and image checks remain intact.
+
+The exact source inventory is in
+`validation/nonblock-runtime-candidate-20261214/integration.json`.
+All 93 runtime targets, compiler arguments, fixed stack policies, 58 syscall
+stack controls, 14 cache controls and final receipt assertions remain required.
+The assembled candidate is **UNQUALIFIED** until its own complete run succeeds.
+Full Linux acceptance remains **HOLD**.

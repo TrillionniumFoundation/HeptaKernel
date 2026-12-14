@@ -443,7 +443,8 @@ def native_gate(directory, gate, name, raws, *, accepted):
     (directory / (name + '.gate-output')).write_bytes(output)
     (directory / (name + '.gate-workspace')).write_bytes(scratch)
     if accepted:
-        assert code == 0 and output[:8] == b'HIALOK01'
+        assert code == 0, (name, code, output.hex())
+        assert output[:8] == b'HIALVO01', (name, output[:8].hex())
         parsed = [elf(raw) for raw in raws]
         records = sum(struct.unpack_from('<Q', row['sections']['.hia.abi']['data'], 16)[0] for row in parsed)
         relocations = sum(row['sections']['.rela.text']['size'] // 24 for row in parsed)

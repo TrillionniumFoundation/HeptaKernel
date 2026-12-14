@@ -171,3 +171,13 @@ asynchronous I/O, readiness, device, socket, pipe, terminal, scheduler, or SMP
 implementation. These programs do not execute execve or exit and do not add an
 exec-lifetime, process-exit, fault-recovery, or nested-entry qualification.
 Full Linux acceptance remains **HOLD**.
+
+## Observed preparation on 2026-12-14
+
+The independent [preparation run 49236345532](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49236345532), [job 151472029308](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49236345532/job/151472029308), completed successfully at source [91528cc6e9475bdde6d987ec01cfcd3b2405763e](https://github.com/TrillionniumFoundation/HeptaKernel/commit/91528cc6e9475bdde6d987ec01cfcd3b2405763e). Its final receipt is **PREPARED**, with **zero native owner calls, zero privileged host executions and zero guest executions**. The four boots and 146 syscall returns above remain planned counts; runtime_qualified is **false**.
+
+The prepared A/B code sizes were **3,280 / 3,344 bytes**. Their user-ELF SHA-256 values were **19865903b4b4409be0852100e0cef6cad9f36d095bf638f9b47ef0ac7aacc8d9** and **133bb6fb6a60ee841ee403da2b0bfa9fcee16d05f2f530cfec4af81f30eedf16**. The preparation report contains **95,501 bytes**, SHA-256 **f09f65b20259e47e566d97e3b62075e0150dd67e7d83bfa6939d02c16e0599f4**. It passed the independent model checks without executing either user ELF in a guest or calling the HIA owner.
+
+The [retained preparation evidence](../validation/nonblock-preparation-20261214/README.md) preserves the raw log, exact printed receipt and API identities. Artifact **16730717343** contains **1,160,588 bytes**, SHA-256 **0616b80b5c271579a47cf96f6c4a41a831dec2a7d688ac4ac4e06953316ccafc**. The collector did not download its ZIP, modify a native test or add execution credit.
+
+This result does not qualify the separate ordinary owner host campaign, the 96-object runtime, syscall-stack mode or hardware mappings. Full Linux acceptance remains **HOLD**.

@@ -196,7 +196,9 @@ def decode_model(state):
 def fresh_context(*, seed=13, model=None, flags=None):
     model = original.Model() if model is None else model
     context = bytearray(pattern(ROOT_BYTES[1],seed))
-    context[STATE:STATE+STATE_BYTES] = model.encode() + bytes(32)
+    # The complete router requires the original executable-pin extension,
+    # including its magic and nonzero epoch even when no inode is pinned.
+    context[STATE:STATE+STATE_BYTES] = original.state_of(model)
     context[65600:65696] = NAMESPACE
     context[SIDE:SIDE+160] = bytes(160)
     if flags is not None:
@@ -795,7 +797,7 @@ def control_inventory():
     errno_raw = bytearray(completed);put(errno_raw,112,(-95)&U64)
     negative_get = bytearray(get_completed);put(negative_get,112,U64)
     released = bytearray(active)
-    released[STATE:STATE+STATE_BYTES] = original.Model().encode()+bytes(32)
+    released[STATE:STATE+STATE_BYTES] = original.state_of(original.Model())
     put(released,SIDE+24,NONBLOCK)
     reserved = bytearray(active);put(reserved,SIDE+136,1)
     rows = []
