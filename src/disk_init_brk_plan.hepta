@@ -1,0 +1,409 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_brk_plan,native_disk_init_brk_finish)
+fn native_disk_init_brk_plan(state:readbuf,plan:mutbuf,requested:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(state:readbuf,plan:mutbuf,requested:u64)
+  plan_state_length:usize = buffer.len(state)
+  plan_output_length:usize = buffer.len(plan)
+  plan_state_bytes:usize = const() {"value":64}
+  plan_output_bytes:usize = const() {"value":128}
+  plan_state_shape:bool = compare.eq(plan_state_length,plan_state_bytes)
+  plan_output_shape:bool = compare.eq(plan_output_length,plan_output_bytes)
+  plan_shape:bool = bool.and(plan_state_shape,plan_output_shape)
+  branch plan_shape shaped(state,plan,requested) shape_refused()
+block shaped(shaped_state:readbuf,shaped_plan:mutbuf,shaped_requested:u64)
+  plan_valid_state:bool = call(shaped_state) {"function":"brk_valid_state"}
+  branch plan_valid_state admitted(shaped_state,shaped_plan,shaped_requested) integrity_refused()
+block admitted(admitted_state:readbuf,admitted_plan:mutbuf,admitted_requested:u64)
+  plan_status:u64 = call(admitted_state,admitted_plan,admitted_requested) {"function":"brk_emit_plan"}
+  ret(plan_status)
+block shape_refused()
+  plan_shape_error:u64 = const() {"value":18446744073709551594}
+  ret(plan_shape_error)
+block integrity_refused()
+  plan_integrity_error:u64 = const() {"value":18446744073709551611}
+  ret(plan_integrity_error)
+end
+fn native_disk_init_brk_finish(state:mutbuf,plan:readbuf,outcome:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(state:mutbuf,plan:readbuf,outcome:u64)
+  finish_state_length:usize = buffer.len(state)
+  finish_plan_length:usize = buffer.len(plan)
+  finish_state_bytes:usize = const() {"value":64}
+  finish_plan_bytes:usize = const() {"value":128}
+  finish_state_shape:bool = compare.eq(finish_state_length,finish_state_bytes)
+  finish_plan_shape:bool = compare.eq(finish_plan_length,finish_plan_bytes)
+  finish_shape:bool = bool.and(finish_state_shape,finish_plan_shape)
+  branch finish_shape shaped(state,plan,outcome) shape_refused()
+block shaped(shaped_state:mutbuf,shaped_plan:readbuf,shaped_outcome:u64)
+  finish_state_zero:usize = const() {"value":0}
+  finish_state_extent:usize = const() {"value":64}
+  finish_state_view:readbuf = borrow.read_range(shaped_state,finish_state_zero,finish_state_extent)
+  finish_valid_state:bool = call(finish_state_view) {"function":"brk_valid_state"}
+  finish_requested_at:usize = const() {"value":16}
+  finish_requested:u64 = call(shaped_plan,finish_requested_at) {"function":"brk_read_word"}
+  finish_exact_plan:bool = call(finish_state_view,shaped_plan,finish_requested) {"function":"brk_match_plan"}
+  finish_admitted:bool = bool.and(finish_valid_state,finish_exact_plan)
+  finish_target_at:usize = const() {"value":32}
+  finish_target:u64 = call(shaped_plan,finish_target_at) {"function":"brk_read_word"}
+  _ = loan.end(finish_state_view)
+  branch finish_admitted admitted(shaped_state,finish_target,shaped_outcome) integrity_refused()
+block admitted(admitted_state:mutbuf,admitted_target:u64,admitted_outcome:u64)
+  finish_result:u64 = call(admitted_state,admitted_target,admitted_outcome) {"function":"brk_commit"}
+  ret(finish_result)
+block shape_refused()
+  finish_shape_error:u64 = const() {"value":18446744073709551594}
+  ret(finish_shape_error)
+block integrity_refused()
+  finish_integrity_error:u64 = const() {"value":18446744073709551611}
+  ret(finish_integrity_error)
+end
+fn brk_valid_state(state:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf)
+  state_magic_at:usize = const() {"value":0}
+  state_magic:u64 = call(state,state_magic_at) {"function":"brk_read_word"}
+  state_version_at:usize = const() {"value":8}
+  state_version:u64 = call(state,state_version_at) {"function":"brk_read_word"}
+  state_epoch_at:usize = const() {"value":16}
+  state_epoch:u64 = call(state,state_epoch_at) {"function":"brk_read_word"}
+  state_minimum_at:usize = const() {"value":24}
+  state_minimum:u64 = call(state,state_minimum_at) {"function":"brk_read_word"}
+  state_current_at:usize = const() {"value":32}
+  state_current:u64 = call(state,state_current_at) {"function":"brk_read_word"}
+  state_limit_at:usize = const() {"value":40}
+  state_limit:u64 = call(state,state_limit_at) {"function":"brk_read_word"}
+  state_arena_start_at:usize = const() {"value":48}
+  state_arena_start:u64 = call(state,state_arena_start_at) {"function":"brk_read_word"}
+  state_arena_end_at:usize = const() {"value":56}
+  state_arena_end:u64 = call(state,state_arena_end_at) {"function":"brk_read_word"}
+  expected_state_magic:u64 = const() {"value":3544415723411556680}
+  expected_state_version:u64 = const() {"value":1}
+  state_zero:u64 = const() {"value":0}
+  state_page_bytes:u64 = const() {"value":4096}
+  state_page_mask:u64 = const() {"value":4095}
+  state_task_limit:u64 = const() {"value":140737488351232}
+  state_arena_capacity:u64 = const() {"value":262144}
+  state_start_bits:u64 = bit.and(state_arena_start,state_page_mask)
+  state_end_bits:u64 = bit.and(state_arena_end,state_page_mask)
+  state_span:u64 = int.sub.wrap(state_arena_end,state_arena_start)
+  valid_magic:bool = compare.eq(state_magic,expected_state_magic)
+  valid_version:bool = compare.eq(state_version,expected_state_version)
+  valid_epoch:bool = compare.ne(state_epoch,state_zero)
+  valid_start_alignment:bool = compare.eq(state_start_bits,state_zero)
+  valid_end_alignment:bool = compare.eq(state_end_bits,state_zero)
+  valid_low_page:bool = compare.ge(state_arena_start,state_page_bytes)
+  valid_arena_order:bool = compare.gt(state_arena_end,state_arena_start)
+  valid_task_end:bool = compare.le(state_arena_end,state_task_limit)
+  valid_arena_capacity:bool = compare.le(state_span,state_arena_capacity)
+  valid_minimum_in_arena:bool = compare.ge(state_minimum,state_arena_start)
+  valid_current_minimum:bool = compare.ge(state_current,state_minimum)
+  valid_current_limit:bool = compare.le(state_current,state_limit)
+  valid_limit_in_arena:bool = compare.le(state_limit,state_arena_end)
+  state_valid:bool = bool.and(valid_magic,valid_version)
+  state_valid_1:bool = bool.and(state_valid,valid_epoch)
+  state_valid_2:bool = bool.and(state_valid_1,valid_start_alignment)
+  state_valid_3:bool = bool.and(state_valid_2,valid_end_alignment)
+  state_valid_4:bool = bool.and(state_valid_3,valid_low_page)
+  state_valid_5:bool = bool.and(state_valid_4,valid_arena_order)
+  state_valid_6:bool = bool.and(state_valid_5,valid_task_end)
+  state_valid_7:bool = bool.and(state_valid_6,valid_arena_capacity)
+  state_valid_8:bool = bool.and(state_valid_7,valid_minimum_in_arena)
+  state_valid_9:bool = bool.and(state_valid_8,valid_current_minimum)
+  state_valid_10:bool = bool.and(state_valid_9,valid_current_limit)
+  state_valid_11:bool = bool.and(state_valid_10,valid_limit_in_arena)
+  ret(state_valid_11)
+end
+fn brk_decision(state:readbuf,requested:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,requested:u64)
+  decision_zero:u64 = const() {"value":0}
+  decision_query:bool = compare.eq(requested,decision_zero)
+  branch decision_query query() bounds(state,requested)
+block query()
+  decision_query_code:u64 = const() {"value":0}
+  ret(decision_query_code)
+block bounds(bounds_state:readbuf,bounds_requested:u64)
+  decision_minimum_at:usize = const() {"value":24}
+  decision_minimum:u64 = call(bounds_state,decision_minimum_at) {"function":"brk_read_word"}
+  decision_limit_at:usize = const() {"value":40}
+  decision_limit:u64 = call(bounds_state,decision_limit_at) {"function":"brk_read_word"}
+  decision_lower_ok:bool = compare.ge(bounds_requested,decision_minimum)
+  decision_upper_ok:bool = compare.le(bounds_requested,decision_limit)
+  decision_range:bool = bool.and(decision_lower_ok,decision_upper_ok)
+  branch decision_range epoch(bounds_state,bounds_requested) refuse()
+block epoch(epoch_state:readbuf,epoch_requested:u64)
+  decision_current_at:usize = const() {"value":32}
+  decision_current:u64 = call(epoch_state,decision_current_at) {"function":"brk_read_word"}
+  decision_epoch_at:usize = const() {"value":16}
+  decision_epoch:u64 = call(epoch_state,decision_epoch_at) {"function":"brk_read_word"}
+  decision_epoch_max:u64 = const() {"value":18446744073709551615}
+  decision_changes:bool = compare.ne(epoch_requested,decision_current)
+  decision_exhausted:bool = compare.eq(decision_epoch,decision_epoch_max)
+  decision_epoch_blocked:bool = bool.and(decision_changes,decision_exhausted)
+  branch decision_epoch_blocked refuse() geometry(decision_current,epoch_requested)
+block geometry(geometry_current:u64,geometry_requested:u64)
+  decision_old_end:u64 = call(geometry_current) {"function":"brk_page_end"}
+  decision_new_end:u64 = call(geometry_requested) {"function":"brk_page_end"}
+  decision_same_page:bool = compare.eq(decision_old_end,decision_new_end)
+  branch decision_same_page same() different(decision_old_end,decision_new_end)
+block different(different_old_end:u64,different_new_end:u64)
+  decision_grows:bool = compare.gt(different_new_end,different_old_end)
+  branch decision_grows grow() shrink()
+block same()
+  decision_same_code:u64 = const() {"value":1}
+  ret(decision_same_code)
+block grow()
+  decision_grow_code:u64 = const() {"value":2}
+  ret(decision_grow_code)
+block shrink()
+  decision_shrink_code:u64 = const() {"value":3}
+  ret(decision_shrink_code)
+block refuse()
+  decision_refuse_code:u64 = const() {"value":4}
+  ret(decision_refuse_code)
+end
+fn brk_target(state:readbuf,requested:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,requested:u64)
+  target_decision:u64 = call(state,requested) {"function":"brk_decision"}
+  target_query_code:u64 = const() {"value":0}
+  target_refuse_code:u64 = const() {"value":4}
+  target_query:bool = compare.eq(target_decision,target_query_code)
+  target_refused:bool = compare.eq(target_decision,target_refuse_code)
+  target_keep:bool = bool.or(target_query,target_refused)
+  branch target_keep keep(state) requested(requested)
+block keep(keep_state:readbuf)
+  target_current_at:usize = const() {"value":32}
+  target_current:u64 = call(keep_state,target_current_at) {"function":"brk_read_word"}
+  ret(target_current)
+block requested(requested_value:u64)
+  ret(requested_value)
+end
+fn brk_page_end(address:u64) -> (u64) effects() entry(start)
+block start(address:u64)
+  page_round_add:u64 = const() {"value":4095}
+  page_round_mask:u64 = const() {"value":18446744073709547520}
+  page_rounded:u64 = int.add.wrap(address,page_round_add)
+  page_end:u64 = bit.and(page_rounded,page_round_mask)
+  ret(page_end)
+end
+fn brk_span(state:readbuf,requested:u64,part:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,requested:u64,part:u64)
+  span_current_at:usize = const() {"value":32}
+  span_current:u64 = call(state,span_current_at) {"function":"brk_read_word"}
+  span_target:u64 = call(state,requested) {"function":"brk_target"}
+  span_old_end:u64 = call(span_current) {"function":"brk_page_end"}
+  span_new_end:u64 = call(span_target) {"function":"brk_page_end"}
+  span_empty:bool = compare.eq(span_old_end,span_new_end)
+  branch span_empty empty() order(span_old_end,span_new_end,part)
+block order(order_old_end:u64,order_new_end:u64,order_part:u64)
+  span_grow:bool = compare.gt(order_new_end,order_old_end)
+  branch span_grow growing(order_old_end,order_new_end,order_part) shrinking(order_old_end,order_new_end,order_part)
+block growing(growing_old_end:u64,growing_new_end:u64,growing_part:u64)
+  jump measure(growing_old_end,growing_new_end,growing_part)
+block shrinking(shrinking_old_end:u64,shrinking_new_end:u64,shrinking_part:u64)
+  jump measure(shrinking_new_end,shrinking_old_end,shrinking_part)
+block measure(measure_start:u64,measure_end:u64,measure_part:u64)
+  span_start_part:u64 = const() {"value":7}
+  span_wants_start:bool = compare.eq(measure_part,span_start_part)
+  branch span_wants_start start_value(measure_start) length(measure_start,measure_end,measure_part)
+block start_value(start_value_value:u64)
+  ret(start_value_value)
+block length(length_start:u64,length_end:u64,length_part:u64)
+  span_length:u64 = int.sub.wrap(length_end,length_start)
+  span_bytes_part:u64 = const() {"value":8}
+  span_wants_bytes:bool = compare.eq(length_part,span_bytes_part)
+  branch span_wants_bytes bytes(span_length) pages(span_length)
+block bytes(bytes_value:u64)
+  ret(bytes_value)
+block pages(pages_value:u64)
+  span_page_shift:u64 = const() {"value":12}
+  span_pages:u64 = int.shr.checked(pages_value,span_page_shift)
+  ret(span_pages)
+block empty()
+  span_zero:u64 = const() {"value":0}
+  ret(span_zero)
+end
+fn brk_plan_word(state:readbuf,requested:u64,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,requested:u64,index:u64)
+  word_index_0:u64 = const() {"value":0}
+  word_is_0:bool = compare.eq(index,word_index_0)
+  branch word_is_0 word_0(state,requested) check_1(state,requested,index)
+block check_1(check_1_state:readbuf,check_1_requested:u64,check_1_index:u64)
+  word_index_1:u64 = const() {"value":1}
+  word_is_1:bool = compare.eq(check_1_index,word_index_1)
+  branch word_is_1 word_1(check_1_state,check_1_requested) check_2(check_1_state,check_1_requested,check_1_index)
+block check_2(check_2_state:readbuf,check_2_requested:u64,check_2_index:u64)
+  word_index_2:u64 = const() {"value":2}
+  word_is_2:bool = compare.eq(check_2_index,word_index_2)
+  branch word_is_2 word_2(check_2_state,check_2_requested) check_3(check_2_state,check_2_requested,check_2_index)
+block check_3(check_3_state:readbuf,check_3_requested:u64,check_3_index:u64)
+  word_index_3:u64 = const() {"value":3}
+  word_is_3:bool = compare.eq(check_3_index,word_index_3)
+  branch word_is_3 word_3(check_3_state,check_3_requested) check_4(check_3_state,check_3_requested,check_3_index)
+block check_4(check_4_state:readbuf,check_4_requested:u64,check_4_index:u64)
+  word_index_4:u64 = const() {"value":4}
+  word_is_4:bool = compare.eq(check_4_index,word_index_4)
+  branch word_is_4 word_4(check_4_state,check_4_requested) check_5(check_4_state,check_4_requested,check_4_index)
+block check_5(check_5_state:readbuf,check_5_requested:u64,check_5_index:u64)
+  word_index_5:u64 = const() {"value":5}
+  word_is_5:bool = compare.eq(check_5_index,word_index_5)
+  branch word_is_5 word_5(check_5_state,check_5_requested) check_6(check_5_state,check_5_requested,check_5_index)
+block check_6(check_6_state:readbuf,check_6_requested:u64,check_6_index:u64)
+  word_index_6:u64 = const() {"value":6}
+  word_is_6:bool = compare.eq(check_6_index,word_index_6)
+  branch word_is_6 word_6(check_6_state,check_6_requested) check_7(check_6_state,check_6_requested,check_6_index)
+block check_7(check_7_state:readbuf,check_7_requested:u64,check_7_index:u64)
+  word_state_begin:u64 = const() {"value":10}
+  word_from_state:bool = compare.ge(check_7_index,word_state_begin)
+  branch word_from_state state_word(check_7_state,check_7_index) span_word(check_7_state,check_7_requested,check_7_index)
+block word_0(word_0_state:readbuf,word_0_requested:u64)
+  expected_plan_magic:u64 = const() {"value":3544421220969695560}
+  ret(expected_plan_magic)
+block word_1(word_1_state:readbuf,word_1_requested:u64)
+  expected_plan_version:u64 = const() {"value":1}
+  ret(expected_plan_version)
+block word_2(word_2_state:readbuf,word_2_requested:u64)
+  ret(word_2_requested)
+block word_3(word_3_state:readbuf,word_3_requested:u64)
+  word_decision:u64 = call(word_3_state,word_3_requested) {"function":"brk_decision"}
+  ret(word_decision)
+block word_4(word_4_state:readbuf,word_4_requested:u64)
+  word_target:u64 = call(word_4_state,word_4_requested) {"function":"brk_target"}
+  ret(word_target)
+block word_5(word_5_state:readbuf,word_5_requested:u64)
+  word_old_at:usize = const() {"value":32}
+  word_old:u64 = call(word_5_state,word_old_at) {"function":"brk_read_word"}
+  word_old_page:u64 = call(word_old) {"function":"brk_page_end"}
+  ret(word_old_page)
+block word_6(word_6_state:readbuf,word_6_requested:u64)
+  word_new:u64 = call(word_6_state,word_6_requested) {"function":"brk_target"}
+  word_new_page:u64 = call(word_new) {"function":"brk_page_end"}
+  ret(word_new_page)
+block state_word(state_word_state:readbuf,state_word_index:u64)
+  word_state_bias:u64 = const() {"value":8}
+  word_state_index:u64 = int.sub.wrap(state_word_index,word_state_bias)
+  word_width:u64 = const() {"value":8}
+  word_state_offset:u64 = int.mul.wrap(word_state_index,word_width)
+  word_state_at:usize = int.cast(word_state_offset) {"mode":"wrap"}
+  word_state_value:u64 = call(state_word_state,word_state_at) {"function":"brk_read_word"}
+  ret(word_state_value)
+block span_word(span_word_state:readbuf,span_word_requested:u64,span_word_index:u64)
+  word_span_value:u64 = call(span_word_state,span_word_requested,span_word_index) {"function":"brk_span"}
+  ret(word_span_value)
+end
+fn brk_emit_plan(state:readbuf,plan:mutbuf,requested:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(state:readbuf,plan:mutbuf,requested:u64)
+  emit_first:u64 = const() {"value":0}
+  jump loop(state,plan,requested,emit_first)
+block loop(loop_state:readbuf,loop_plan:mutbuf,loop_requested:u64,loop_index:u64)
+  emit_words:u64 = const() {"value":16}
+  emit_more:bool = compare.lt(loop_index,emit_words)
+  branch emit_more word(loop_state,loop_plan,loop_requested,loop_index) done()
+block word(word_state:readbuf,word_plan:mutbuf,word_requested:u64,word_index:u64)
+  emit_value:u64 = call(word_state,word_requested,word_index) {"function":"brk_plan_word"}
+  emit_width:u64 = const() {"value":8}
+  emit_offset:u64 = int.mul.wrap(word_index,emit_width)
+  emit_at:usize = int.cast(emit_offset) {"mode":"wrap"}
+  emit_store:u32 = call(word_plan,emit_at,emit_value) {"function":"brk_write_word"}
+  emit_one:u64 = const() {"value":1}
+  emit_next:u64 = int.add.wrap(word_index,emit_one)
+  jump loop(word_state,word_plan,word_requested,emit_next)
+block done()
+  emit_success:u64 = const() {"value":0}
+  ret(emit_success)
+end
+fn brk_match_plan(state:readbuf,plan:readbuf,requested:u64) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf,plan:readbuf,requested:u64)
+  match_first:u64 = const() {"value":0}
+  jump loop(state,plan,requested,match_first)
+block loop(loop_state:readbuf,loop_plan:readbuf,loop_requested:u64,loop_index:u64)
+  match_words:u64 = const() {"value":16}
+  match_more:bool = compare.lt(loop_index,match_words)
+  branch match_more word(loop_state,loop_plan,loop_requested,loop_index) accept()
+block word(word_state:readbuf,word_plan:readbuf,word_requested:u64,word_index:u64)
+  match_expected:u64 = call(word_state,word_requested,word_index) {"function":"brk_plan_word"}
+  match_width:u64 = const() {"value":8}
+  match_offset:u64 = int.mul.wrap(word_index,match_width)
+  match_at:usize = int.cast(match_offset) {"mode":"wrap"}
+  match_actual:u64 = call(word_plan,match_at) {"function":"brk_read_word"}
+  match_equal:bool = compare.eq(match_actual,match_expected)
+  match_one:u64 = const() {"value":1}
+  match_next:u64 = int.add.wrap(word_index,match_one)
+  branch match_equal loop(word_state,word_plan,word_requested,match_next) refuse()
+block accept()
+  match_true:bool = const() {"value":true}
+  ret(match_true)
+block refuse()
+  match_false:bool = const() {"value":false}
+  ret(match_false)
+end
+fn brk_commit(state:mutbuf,target:u64,outcome:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(state:mutbuf,target:u64,outcome:u64)
+  commit_zero_at:usize = const() {"value":0}
+  commit_state_extent:usize = const() {"value":64}
+  commit_state_view:readbuf = borrow.read_range(state,commit_zero_at,commit_state_extent)
+  commit_current_at:usize = const() {"value":32}
+  commit_current:u64 = call(commit_state_view,commit_current_at) {"function":"brk_read_word"}
+  commit_epoch_at:usize = const() {"value":16}
+  commit_epoch:u64 = call(commit_state_view,commit_epoch_at) {"function":"brk_read_word"}
+  _ = loan.end(commit_state_view)
+  commit_success_outcome:u64 = const() {"value":0}
+  commit_succeeded:bool = compare.eq(outcome,commit_success_outcome)
+  commit_changes:bool = compare.ne(target,commit_current)
+  commit_publish:bool = bool.and(commit_succeeded,commit_changes)
+  branch commit_publish publish(state,target,commit_epoch) keep(commit_current)
+block publish(publish_state:mutbuf,publish_target:u64,publish_epoch:u64)
+  commit_break_at:usize = const() {"value":32}
+  commit_epoch_at_1:usize = const() {"value":16}
+  commit_epoch_increment:u64 = const() {"value":1}
+  commit_next_epoch:u64 = int.add.wrap(publish_epoch,commit_epoch_increment)
+  commit_break_store:u32 = call(publish_state,commit_break_at,publish_target) {"function":"brk_write_word"}
+  commit_epoch_store:u32 = call(publish_state,commit_epoch_at_1,commit_next_epoch) {"function":"brk_write_word"}
+  ret(publish_target)
+block keep(keep_current:u64)
+  ret(keep_current)
+end
+fn brk_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn brk_write_word(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  write_first:usize = const() {"value":0}
+  jump loop(buffer,at,value,write_first)
+block loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)
+  write_bytes:usize = const() {"value":8}
+  write_more:bool = compare.lt(loop_index,write_bytes)
+  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()
+block byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  write_pos:usize = int.add.wrap(byte_at,byte_index)
+  write_byte_bits:usize = const() {"value":8}
+  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)
+  write_shift:u64 = int.cast(write_shift_size) {"mode":"wrap"}
+  write_moved:u64 = int.shr.checked(byte_value,write_shift)
+  write_byte:u8 = int.cast(write_moved) {"mode":"wrap"}
+  _ = buffer.store(byte_buffer,write_pos,write_byte)
+  write_one:usize = const() {"value":1}
+  write_next:usize = int.add.wrap(byte_index,write_one)
+  jump loop(byte_buffer,byte_at,byte_value,write_next)
+block done()
+  write_success:u32 = const() {"value":0}
+  ret(write_success)
+end

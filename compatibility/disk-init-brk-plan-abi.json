@@ -1,0 +1,265 @@
+{
+  "schema": "heptakernel.disk-init-brk-plan-abi.v1",
+  "source": "src/disk_init_brk_plan.hepta",
+  "source_sha256": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": {
+    "native_disk_init_brk_plan": {
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "u64"
+      ],
+      "result": "u64",
+      "machine_argument_words": 5
+    },
+    "native_disk_init_brk_finish": {
+      "parameters": [
+        "mutbuf",
+        "readbuf",
+        "u64"
+      ],
+      "result": "u64",
+      "machine_argument_words": 5
+    }
+  },
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "exact_root_bytes": [
+    64,
+    128
+  ],
+  "page_bytes": 4096,
+  "maximum_arena_pages": 64,
+  "maximum_arena_bytes": 262144,
+  "x86_64_four_level_task_size_max": 140737488351232,
+  "state": {
+    "bytes": 64,
+    "magic": 3544415723411556680,
+    "magic_bytes": "HIABRK01",
+    "version": 1,
+    "fields": {
+      "magic": 0,
+      "version": 8,
+      "epoch": 16,
+      "minimum_break": 24,
+      "current_break": 32,
+      "resource_byte_limit": 40,
+      "heap_arena_start": 48,
+      "heap_arena_end": 56
+    },
+    "mutable_on_changed_success": [
+      [
+        16,
+        8
+      ],
+      [
+        32,
+        8
+      ]
+    ],
+    "preserved_on_changed_success": [
+      [
+        0,
+        16
+      ],
+      [
+        24,
+        8
+      ],
+      [
+        40,
+        24
+      ]
+    ],
+    "epoch_minimum": 1,
+    "epoch_wrap_allowed": false,
+    "exhausted_epoch_refuses_changes": true,
+    "epoch_exhaustion_value": "18446744073709551615",
+    "arena_end_is_exclusive": true,
+    "arena_bounds_page_aligned": true,
+    "start_at_least_one_page": true,
+    "strict_nonempty_arena": true,
+    "required_order": "arena_start <= minimum_break <= current_break <= resource_byte_limit <= arena_end",
+    "caller_authenticates_reserved_arena_and_resource_ceiling": true,
+    "raw_geometry_is_not_physical_ownership_evidence": true
+  },
+  "plan": {
+    "bytes": 128,
+    "magic": 3544421220969695560,
+    "magic_bytes": "HIABRP01",
+    "version": 1,
+    "fields": {
+      "magic": 0,
+      "version": 8,
+      "requested_break": 16,
+      "decision": 24,
+      "result_break": 32,
+      "old_page_end": 40,
+      "new_page_end": 48,
+      "span_start": 56,
+      "span_bytes": 64,
+      "span_pages": 72,
+      "expected_epoch": 80,
+      "expected_minimum_break": 88,
+      "expected_current_break": 96,
+      "expected_resource_byte_limit": 104,
+      "expected_heap_arena_start": 112,
+      "expected_heap_arena_end": 120
+    },
+    "decisions": {
+      "query": 0,
+      "same_page": 1,
+      "grow": 2,
+      "shrink": 3,
+      "refused": 4
+    },
+    "query_request": 0,
+    "refused_result": "current_break",
+    "no_page_change_span": [
+      0,
+      0,
+      0
+    ],
+    "growth_span": "[PAGE_ALIGN(current_break), PAGE_ALIGN(requested_break))",
+    "shrink_span": "[PAGE_ALIGN(requested_break), PAGE_ALIGN(current_break))",
+    "bounds_before_page_alignment": true,
+    "complete_recomputation_before_finish": true,
+    "matched_words": 16,
+    "complete_input_state_snapshot": true,
+    "plan_immutable_during_finish": true
+  },
+  "results": {
+    "plan_admitted": 0,
+    "shape_error_u64": "18446744073709551594",
+    "integrity_error_u64": "18446744073709551611",
+    "finish_admitted_success": "requested break, or old break for query/refused/no change",
+    "finish_nonzero_backend_outcome": "old break with all 64 state bytes unchanged",
+    "backend_success_value": 0,
+    "backend_outcome_bits": 64,
+    "input_contract_errors_are_private_statuses": true,
+    "error_or_refusal_does_not_become_linux_errno": true
+  },
+  "transaction": {
+    "plan_never_mutates_state": true,
+    "shape_checks_before_payload_access": true,
+    "invalid_state_or_invalid_plan_no_root_writes": true,
+    "changed_success_writes_break_then_epoch": true,
+    "all_plan_fields_recomputed_before_any_state_write": true,
+    "stale_epoch_plan_rejected": true,
+    "same_break_does_not_advance_epoch": true,
+    "no_fallible_external_calls_after_publication": true,
+    "whole_state_atomicity_or_intermediate_observation_qualified": false,
+    "trusted_coordinator_must_commit_matching_backend_before_outcome_zero": true,
+    "nonzero_outcome_is_failure_for_every_full_u64_value": true,
+    "outcome_scalar_is_not_a_commit_receipt": true,
+    "concurrent_or_reentrant_commit": false,
+    "plan_integrity_check_is_not_cryptographic_authentication": true
+  },
+  "closed_graph": {
+    "objects": 1,
+    "abi_records": 2,
+    "rel32_calls": 0,
+    "native_gate_capacity": 24
+  },
+  "source_functions": [
+    "native_disk_init_brk_plan",
+    "native_disk_init_brk_finish",
+    "brk_valid_state",
+    "brk_decision",
+    "brk_target",
+    "brk_page_end",
+    "brk_span",
+    "brk_plan_word",
+    "brk_emit_plan",
+    "brk_match_plan",
+    "brk_commit",
+    "brk_read_word",
+    "brk_write_word"
+  ],
+  "baseline": {
+    "lock": "compatibility/linux-source-lock.json",
+    "version": "7.3.4",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "repository": "gregkh/linux",
+    "files": {
+      "mm/mmap.c": {
+        "git_blob": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77",
+        "bytes": 51299,
+        "sha256": "8e51fb1c10fee6943c9edc26b72952137b4098b00cc050ea1e6ade6e27197feb"
+      },
+      "arch/x86/include/asm/page_64.h": {
+        "git_blob": "1895c207f629a1b49e07df2b7022102f4e946ff6",
+        "bytes": 4916,
+        "sha256": "0d0d8b7e1c8701be6e3492dbd9e9df8ad9e6b064c8dc45353f29142d29b9df20"
+      }
+    },
+    "semantic_subset": [
+      "byte-granular break",
+      "limit checked before page alignment",
+      "same-page adjustment",
+      "page-aligned growth and shrink spans",
+      "old break on bounded request or backend refusal"
+    ],
+    "excluded": [
+      "killable mmap lock EINTR",
+      "CONFIG_COMPAT_BRK initialization",
+      "ASLR and ELF break selection",
+      "actual RLIMIT_DATA computation",
+      "VMA and stack-guard conflict checks",
+      "mlock and userfaultfd",
+      "physical allocation and zeroing",
+      "page-table publication and CR3 reload",
+      "syscall routing and architectural return",
+      "LA57"
+    ]
+  },
+  "reuse": {
+    "existing_vm_numbers": [
+      9,
+      10,
+      11
+    ],
+    "new_syscall_12_route_installed": false,
+    "original_anonymous_window": [
+      1075838976,
+      1076101120
+    ],
+    "original_mmap_admission_requires_zero_address": true,
+    "original_mmap_admission_is_first_fit": true,
+    "initial_elf_heap_not_relocated_to_anonymous_window": true,
+    "existing_provider_paths": [
+      "src/disk_init_anon_map.hepta",
+      "src/disk_init_anon_shadow.hepta",
+      "src/disk_init_arena_pmm.hepta",
+      "src/disk_init_anon_ownership.hepta",
+      "src/disk_init_anon_zero.hepta",
+      "src/disk_init_anon_publish.hepta",
+      "src/disk_init_vm_frame.hepta"
+    ],
+    "existing_provider_sources_or_objects_modified": false,
+    "physical_backend_imports_in_this_component": 0
+  },
+  "caller_preconditions": [
+    "Both complete roots are stable resident allocations; the mutable root is disjoint from the other root and from active native frames.",
+    "A trusted exclusive coordinator authenticates the reserved virtual heap arena, byte resource ceiling, and initial break from the actual process/ELF and ownership state.",
+    "The generic bounded arena in this standalone contract is not a new physical allocation, is not an assertion that the existing fixed anonymous provider supports it, and does not move the ELF heap.",
+    "The same trusted coordinator retains exclusive ownership from planning through finish and binds a zero outcome to successful completion of the exact planned backend transaction before calling finish.",
+    "A nonzero backend outcome requires that the backend itself retained or restored its old physical state; this component only preserves its own logical state.",
+    "No asynchronous writer or observer is admitted during the byte stores; whole-state atomic visibility, reentrancy, and rollback of external page tables are outside this component."
+  ],
+  "scope": {
+    "ordinary_allocated_buffer_host_only": true,
+    "native_physical_mapping": false,
+    "privileged_operations": false,
+    "syscall_12": false,
+    "heap_backend": false,
+    "linux_reference_execution": false,
+    "guest_execution": false,
+    "full_runtime_stack": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
