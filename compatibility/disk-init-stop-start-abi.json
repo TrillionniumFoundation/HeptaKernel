@@ -1,0 +1,108 @@
+{
+  "schema": "heptakernel.disk-init-stop-start-abi.v1",
+  "source": "src/disk_init_stop_start.hepta",
+  "source_sha256": "4739d39e0e54bb90c9179f19180eaf910c423f3b4d0a7cc49a308391ed5311fe",
+  "profile": "hepta.hia.program.bootcall.v1",
+  "export": "native_disk_init_stop_start",
+  "parameters": [
+    "mutbuf",
+    "mutbuf",
+    "u64"
+  ],
+  "result": "u64",
+  "effects": [
+    "privilege",
+    "read",
+    "write",
+    "trap"
+  ],
+  "public_register_words": 5,
+  "root_bytes": [
+    512,
+    16
+  ],
+  "roots_pairwise_disjoint_required": true,
+  "runtime_fields": {
+    "phase_preserved": 16,
+    "fatal_status": 24,
+    "stopped": 120
+  },
+  "observation_fields": {
+    "report_calls": 0,
+    "report_status": 8
+  },
+  "runtime_preserved_regions": [
+    [
+      0,
+      24
+    ],
+    [
+      32,
+      88
+    ],
+    [
+      128,
+      384
+    ]
+  ],
+  "preserved_runtime_bytes": 496,
+  "shape_refusal": -22,
+  "shape_refusal_before_any_write_or_import": true,
+  "publication_order": [
+    "publish_original_fatal_status",
+    "publish_stopped_one",
+    "increment_report_count",
+    "read_original_phase",
+    "call_original_stop_report",
+    "publish_full_report_status"
+  ],
+  "counter_increment": "u64 wrap",
+  "original_fatal_status_and_phase_bits": 64,
+  "report_result_bits": 64,
+  "provider_status_never_overwrites_original_fatal_status": true,
+  "no_phase_publication": true,
+  "no_counter_reset": true,
+  "no_raw_privileged_operations": true,
+  "no_address_extraction": true,
+  "terminal_order": [
+    "native_disk_init_stop_report"
+  ],
+  "terminals": {
+    "native_disk_init_stop_report": {
+      "source": "src/disk_init_stop_report.hepta",
+      "source_sha256": "a4f1ab68ee152ccc259927acec70e159a05ea4f470f0e42299a781d24a0e83e4",
+      "source_export": "f0",
+      "parameters": [
+        "u64",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "privilege",
+        "trap"
+      ],
+      "effect_mask": 24,
+      "argument": "preserved runtime phase and original fatal status scalars unchanged"
+    }
+  },
+  "compiler_lock": "compatibility/hia-bootcall/toolchain-lock.json",
+  "compiler_release_required": true,
+  "caller_metadata": {
+    "section": ".hia.babi",
+    "magic": "HIABCW01",
+    "contract": 6
+  },
+  "original_terminal_profile": "hepta.hia.program.kernel-tlb.v1",
+  "original_terminal_bodies_unchanged": true,
+  "public_symbol_rename_only": true,
+  "ordinary_native_prelink": false,
+  "ordinary_graphs_added": 0,
+  "structural_contract_binding": "exact caller ABI, original terminal source and complete native text",
+  "physical_authority_proved_by_compiler": false,
+  "runtime_interrupt_disable_stack_alignment_restore_and_unconditional_halt_required": true,
+  "boot_and_fault_stack_bounds_require_independent_runtime_proof": true,
+  "host_privileged_terminal_executions": 0,
+  "guest_executions": 0,
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD"
+}

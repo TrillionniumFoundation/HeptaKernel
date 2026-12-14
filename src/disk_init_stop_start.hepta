@@ -1,0 +1,81 @@
+hia-asm.v1 hepta.hia.program.bootcall.v1 selfhost_elf
+exports(native_disk_init_stop_start)
+import native_disk_init_stop_report(u64,u64) -> (u64) effects(privilege,trap)
+fn native_disk_init_stop_start(runtime:mutbuf,observation:mutbuf,status:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(runtime:mutbuf,observation:mutbuf,status:u64)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_wanted:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  observation_bytes:usize = buffer.len(observation)
+  observation_wanted:usize = const() {"value":16}
+  observation_ok:bool = compare.eq(observation_bytes,observation_wanted)
+  shapes_ok:bool = bool.and(runtime_ok,observation_ok)
+  branch shapes_ok publish(runtime,observation,status) invalid()
+block publish(publish_runtime:mutbuf,publish_observation:mutbuf,publish_status:u64)
+  status_at:usize = const() {"value":24}
+  status_saved:u32 = call(publish_runtime,status_at,publish_status) {"function":"stop_start_write_word"}
+  stopped_at:usize = const() {"value":120}
+  stopped:u64 = const() {"value":1}
+  stopped_saved:u32 = call(publish_runtime,stopped_at,stopped) {"function":"stop_start_write_word"}
+  count_at:usize = const() {"value":0}
+  count:u64 = call(publish_observation,count_at) {"function":"stop_start_read_word"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(count,one)
+  counted:u32 = call(publish_observation,count_at,next) {"function":"stop_start_write_word"}
+  phase_at:usize = const() {"value":16}
+  phase:u64 = call(publish_runtime,phase_at) {"function":"stop_start_read_word"}
+  result:u64 = call(phase,publish_status) {"function":"native_disk_init_stop_report"}
+  result_at:usize = const() {"value":8}
+  result_saved:u32 = call(publish_observation,result_at,result) {"function":"stop_start_write_word"}
+  ret(result)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn stop_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  stop_start_v147:usize = const() {"value":0}
+  stop_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,stop_start_v147,stop_start_v148)
+block loop(stop_start_loop_work:mutbuf,stop_start_loop_at:usize,stop_start_loop_index:usize,stop_start_loop_word:u64)
+  stop_start_v149:usize = const() {"value":8}
+  stop_start_v150:bool = compare.lt(stop_start_loop_index,stop_start_v149)
+  branch stop_start_v150 byte(stop_start_loop_work,stop_start_loop_at,stop_start_loop_index,stop_start_loop_word) done(stop_start_loop_word)
+block byte(stop_start_byte_work:mutbuf,stop_start_byte_at:usize,stop_start_byte_index:usize,stop_start_byte_word:u64)
+  stop_start_v151:usize = int.add.wrap(stop_start_byte_at,stop_start_byte_index)
+  stop_start_v152:usize = const() {"value":8}
+  stop_start_v153:usize = int.mul.wrap(stop_start_byte_index,stop_start_v152)
+  stop_start_v154:u64 = int.cast(stop_start_v153) {"mode":"wrap"}
+  stop_start_v155:u8 = buffer.load(stop_start_byte_work,stop_start_v151)
+  stop_start_v156:u64 = int.cast(stop_start_v155) {"mode":"wrap"}
+  stop_start_v157:u64 = int.shl.checked(stop_start_v156,stop_start_v154)
+  stop_start_v158:u64 = bit.or(stop_start_byte_word,stop_start_v157)
+  stop_start_v159:usize = const() {"value":1}
+  stop_start_v160:usize = int.add.wrap(stop_start_byte_index,stop_start_v159)
+  jump loop(stop_start_byte_work,stop_start_byte_at,stop_start_v160,stop_start_v158)
+block done(stop_start_done_word:u64)
+  ret(stop_start_done_word)
+end
+fn stop_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  stop_start_v161:usize = const() {"value":0}
+  jump loop(work,at,stop_start_v161,value)
+block loop(stop_start_loop_work:mutbuf,stop_start_loop_at:usize,stop_start_loop_index:usize,stop_start_loop_word:u64)
+  stop_start_v162:usize = const() {"value":8}
+  stop_start_v163:bool = compare.lt(stop_start_loop_index,stop_start_v162)
+  branch stop_start_v163 byte(stop_start_loop_work,stop_start_loop_at,stop_start_loop_index,stop_start_loop_word) done(stop_start_loop_word)
+block byte(stop_start_byte_work:mutbuf,stop_start_byte_at:usize,stop_start_byte_index:usize,stop_start_byte_word:u64)
+  stop_start_v164:usize = int.add.wrap(stop_start_byte_at,stop_start_byte_index)
+  stop_start_v165:usize = const() {"value":8}
+  stop_start_v166:usize = int.mul.wrap(stop_start_byte_index,stop_start_v165)
+  stop_start_v167:u64 = int.cast(stop_start_v166) {"mode":"wrap"}
+  stop_start_v168:u64 = int.shr.checked(stop_start_byte_word,stop_start_v167)
+  stop_start_v169:u8 = int.cast(stop_start_v168) {"mode":"wrap"}
+  _ = buffer.store(stop_start_byte_work,stop_start_v164,stop_start_v169)
+  stop_start_v170:usize = const() {"value":1}
+  stop_start_v171:usize = int.add.wrap(stop_start_byte_index,stop_start_v170)
+  jump loop(stop_start_byte_work,stop_start_byte_at,stop_start_v171,stop_start_byte_word)
+block done(stop_start_done_word:u64)
+  stop_start_v172:u32 = const() {"value":0}
+  ret(stop_start_v172)
+end
