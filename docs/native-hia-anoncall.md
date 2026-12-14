@@ -10,6 +10,22 @@ This isolated profile admits that one existing initializer. It adds no raw
 hardware operations and does not change any existing compiler source, lock,
 instruction capacity or ordinary linker gate.
 
+## First native qualification
+
+Candidate [run 49197875203](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49197875203)
+passed at source commit 62b3778082e10aefee0aa1e3a15eb4e44e9e0c63.
+Its [CI receipt](../validation/native-hia-anoncall-candidate-20261213.json)
+binds the exact generated lock and retained artifact. Four 880,186-byte native
+compiler images were identical; all 85 source refusals, eight capacity refusals
+and 33 structural mutation controls passed. Six old-profile object fixtures
+were byte-identical. Sixteen arithmetic transport calls add zero privileged
+initializer calls and zero guests.
+
+The exact 57,739-byte generated lock is committed here with SHA-256
+aafaee84b1a9e4a7a5563a53c70d785ba025df04f554de03ba1c8728b46e41e8.
+The candidate run itself reported released:false. Consumers still require the
+same compiler and qualification to reproduce that lock in released mode.
+
 ## Exact interface
 
 | Property | Value |

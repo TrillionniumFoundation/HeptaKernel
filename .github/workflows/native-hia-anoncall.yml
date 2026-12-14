@@ -137,12 +137,23 @@ jobs:
           print(json.dumps(dict(candidate_lock_sha256=hashlib.sha256(raw).hexdigest(),
                                 released=report['released']), sort_keys=True), flush=True)
           PYCODE
+      - name: Qualify anonymous-init sequencing with a controlled host import
+        if: ${{ hashFiles('compatibility/hia-anoncall/toolchain-lock.json') != '' }}
+        run: |
+          python3 -I -S -B tests/disk_init_anon_start_build_support.py \
+            --anoncall-compiler-dir build/anoncall-compiler \
+            --output build/disk-init-anon-start
+          python3 -I -S -B tests/test_disk_init_anon_start.py \
+            --native-report build/disk-init-anon-start/report.json \
+            --output build/disk-init-anon-start-host
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-hia-anoncall-${{ github.sha }}
           path: |
             build/anoncall-compiler/
+            build/disk-init-anon-start/
+            build/disk-init-anon-start-host/
             build/core-compiler/
             build/kernel-compiler/
             build/link-views-compiler/
