@@ -295,7 +295,11 @@ def main():
         upload_asset(release, token, path, entry["sha256"], existing)
     upload_asset(release, token, manifest_path, manifest_digest, existing)
     final_release = api(API_PREFIX + "/releases/" + str(release["id"]), token)
-    require(final_release["draft"] is True and final_release["published_at"] is None
+    require(final_release["id"] == release["id"]
+            and final_release["draft"] is True and final_release["prerelease"] is True
+            and final_release["published_at"] is None
+            and final_release["tag_name"] == ARCHIVE_TAG
+            and final_release["name"] == release["name"]
             and final_release["target_commitish"] == TARGET
             and final_release["body"] == release["body"],
             "Evidence release scope changed during upload")
