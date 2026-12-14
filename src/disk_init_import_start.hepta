@@ -1,0 +1,94 @@
+hia-asm.v1 hepta.hia.program.compact.v1 selfhost_elf
+exports(native_disk_init_import_start)
+import ext2_vfs_import(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_import_start(disk:readbuf,request:readbuf,startup:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(disk:readbuf,request:readbuf,startup:mutbuf)
+  valid:bool = call(disk,request,startup) {"function":"import_start_begin"}
+  branch valid invoke(disk,request,startup) invalid()
+block invoke(import_disk:readbuf,import_request:readbuf,import_startup:mutbuf)
+  state_at:usize = const() {"value":74096}
+  state_bytes:usize = const() {"value":9024}
+  state:mutbuf = borrow.mut_range(import_startup,state_at,state_bytes)
+  status:u64 = call(import_disk,import_request,state) {"function":"ext2_vfs_import"}
+  _ = loan.end(state)
+  ret(status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn import_start_begin(disk:readbuf,request:readbuf,startup:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(disk:readbuf,request:readbuf,startup:mutbuf)
+  disk_bytes:usize = buffer.len(disk)
+  disk_expected:usize = const() {"value":4194304}
+  disk_ok:bool = compare.eq(disk_bytes,disk_expected)
+  request_bytes:usize = buffer.len(request)
+  request_expected:usize = const() {"value":107}
+  request_ok:bool = compare.eq(request_bytes,request_expected)
+  startup_bytes:usize = buffer.len(startup)
+  startup_expected:usize = const() {"value":83120}
+  startup_ok:bool = compare.eq(startup_bytes,startup_expected)
+  inputs_ok:bool = bool.and(disk_ok,request_ok)
+  shape_ok:bool = bool.and(inputs_ok,startup_ok)
+  branch shape_ok publish(startup) invalid()
+block publish(observations:mutbuf)
+  phase_at:usize = const() {"value":16}
+  phase:u64 = const() {"value":4}
+  phase_written:u32 = call(observations,phase_at,phase) {"function":"import_start_write_word"}
+  count_at:usize = const() {"value":56}
+  count:u64 = call(observations,count_at) {"function":"import_start_read_word"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(count,one)
+  count_written:u32 = call(observations,count_at,next) {"function":"import_start_write_word"}
+  ready:bool = const() {"value":true}
+  ret(ready)
+block invalid()
+  refused:bool = const() {"value":false}
+  ret(refused)
+end
+fn import_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  first:usize = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(work,at,first,empty)
+block loop(loop_work:mutbuf,loop_at:usize,loop_index:usize,loop_word:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(loop_index,width)
+  branch more byte(loop_work,loop_at,loop_index,loop_word) done(loop_word)
+block byte(byte_work:mutbuf,byte_at:usize,byte_index:usize,byte_word:u64)
+  position:usize = int.add.wrap(byte_at,byte_index)
+  eight:usize = const() {"value":8}
+  shift_index:usize = int.mul.wrap(byte_index,eight)
+  shift:u64 = int.cast(shift_index) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_work,position)
+  extended:u64 = int.cast(octet) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(extended,shift)
+  merged:u64 = bit.or(byte_word,shifted)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_work,byte_at,next,merged)
+block done(result:u64)
+  ret(result)
+end
+fn import_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(work,at,first,value)
+block loop(loop_work:mutbuf,loop_at:usize,loop_index:usize,loop_word:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(loop_index,width)
+  branch more byte(loop_work,loop_at,loop_index,loop_word) done()
+block byte(byte_work:mutbuf,byte_at:usize,byte_index:usize,byte_word:u64)
+  position:usize = int.add.wrap(byte_at,byte_index)
+  eight:usize = const() {"value":8}
+  shift_index:usize = int.mul.wrap(byte_index,eight)
+  shift:u64 = int.cast(shift_index) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(byte_word,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_work,position,octet)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_work,byte_at,next,byte_word)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
