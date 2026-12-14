@@ -43,7 +43,10 @@ def main():
         assert (binding['envelope_offset'],binding['work_offset'],binding['counter_offset'],binding['status_offset'])==(1216,160,752,760)
         assert binding['summary_copies']==[[624,80],[632,88],[616,208]]
         assert binding['summary_publication_includes_refusal'] and not binding['assembly_phase_count_status_or_summary_publications']
-        assert binding['loader_alias_reload_completed_before_use'] and binding['loader_alias_retired_only_after_successful_pages']
+        assert binding['loader_alias_lifetime_binding_required']
+        alias_binding=runtime.pages_start_alias_binding(*paths,symbols)
+        assert alias_binding==built['native_pages_start_alias_binding']
+        assert alias_binding['loader_alias_reload_completed_before_use'] and alias_binding['loader_alias_retired_only_after_successful_pages']
         handoff=runtime.exec_start_binding(*paths,symbols)
         assert handoff['next_native_export']==owner.EXPORT and handoff['phase8_after_success_owned_by_hia']
         views=runtime.pages_start_physical_views(symbols,physical['allocated_load_segments'],physical['resident_roots'])
@@ -90,7 +93,12 @@ def main():
                 target.write_bytes(raw);return target
             for label,address in targets:
                 target=corrupt(label,address);pair=list(paths);pair[index]=target
-                reject(str(image['bits'])+'-'+label,lambda:runtime.pages_start_binding(*pair,symbols),controls)
+                alias_control=label in ('paging-request-root','alias-reload-root','alias-reload-guard','retirement-request-root')
+                if alias_control:
+                    assert runtime.pages_start_binding(*pair,symbols)==binding
+                    assert runtime.boot_policy_binding(*pair,symbols)==built['native_boot_policy_binding']
+                checker=runtime.pages_start_alias_binding if alias_control else runtime.pages_start_binding
+                reject(str(image['bits'])+'-'+label,lambda:checker(*pair,symbols),controls)
             for name,row in graphs[index].items():
                 target=corrupt('native-'+name,row['text_base'])
                 reject(str(image['bits'])+'-native-'+name,
@@ -140,7 +148,8 @@ def main():
             native_object_count=85,preserved_predecessor_objects=84,closed_graph_objects=3,
             closed_graph_abi_records=6,closed_graph_relocations=6,gate_capacity=24,
             predecessor_report=layer['preserved_context_start_runtime_report'],
-            pages_start_binding=binding,physical_views=views,
+            pages_start_binding=binding,pages_start_alias_binding=alias_binding,physical_views=views,
+            controlled_alias_variants_keep_caller_binding=True,narrow_byte_binding_not_normal_runtime_qualification=True,
             three_object_native_text_binding=graphs[0],boot_stack_proof=stack,
             original_images_and_sources_preserved=True,source_input=owner.identity(Path(__file__).resolve()))
     except BaseException as error:report.update(status='FAIL',error=repr(error));raise

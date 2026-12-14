@@ -936,7 +936,7 @@ def timer_binding(linked,boot,symbols):
 
 
 def pages_start_binding(linked,boot,symbols):
-    """Bind the pages handoff and retained alias lifetime in both ELF views."""
+    """Bind pages caller transport and sequencing in both ELF views."""
     assert 'elf_pages_phase_site' not in symbols and 'elf_pages_count_site' not in symbols
     site=symbols['elf_pages_arguments_site'];assert site==symbols['exec_start_guard_return']
     arguments=bytearray()
@@ -956,13 +956,6 @@ def pages_start_binding(linked,boot,symbols):
         for address,wanted in ((site,bytes(arguments)),(call_site,call),(returned,guard)):
             offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)
-    publication=paging_binding(linked,boot,symbols)
-    retirement=loader_alias_retire_binding(linked,boot,symbols)
-    assert (publication['loader_alias'],publication['loader_alias_bytes'])==(0x610000,20480)
-    assert publication['all_user_physical_pages_from_original_native_claim_receipt']
-    assert publication['claim_receipt_address']==symbols['user_memory_work'] and publication['claim_receipt_bytes']==256
-    assert (retirement['loader_alias_base'],retirement['loader_alias_bytes'])==(0x610000,20480)
-    assert retirement['all_six_allocated_frames_retained'] and not retirement['physical_frames_released']
     assert symbols['paging_cr3_reload_return']<symbols['snapshot_call_site']<symbols['exec_start_call_site']<site
     assert symbols['loader_alias_retire_guard_return']<symbols['stack_arguments_site']<symbols['enter_call_site']
     return dict(native_export=native.EXPORTS['pages_start'],provider_export=native.EXPORTS['pages'],
@@ -973,9 +966,29 @@ def pages_start_binding(linked,boot,symbols):
         summary_copies=[[624,80],[632,88],[616,208]],summary_publication_includes_refusal=True,
         provider_status_bits=32,coordinator_status_bits=64,original_provider_objects_retained=2,
         assembly_phase_count_status_or_summary_publications=False,
+        loader_alias_lifetime_binding_required=True,
+        final_alias_values_require_guest_observation=True)
+
+def pages_start_alias_binding(linked,boot,symbols):
+    """Require original alias publication/reload/retirement for a normal runtime.
+
+    Controlled refusal variants use the narrower pages caller byte binder and
+    their own explicit changed-boundary proof; they cannot obtain this normal
+    runtime qualification for changed architectural arguments.
+    """
+    caller=pages_start_binding(linked,boot,symbols)
+    publication=paging_binding(linked,boot,symbols)
+    retirement=loader_alias_retire_binding(linked,boot,symbols)
+    assert (publication['loader_alias'],publication['loader_alias_bytes'])==(0x610000,20480)
+    assert publication['all_user_physical_pages_from_original_native_claim_receipt']
+    assert publication['claim_receipt_address']==symbols['user_memory_work'] and publication['claim_receipt_bytes']==256
+    assert (retirement['loader_alias_base'],retirement['loader_alias_bytes'])==(0x610000,20480)
+    assert retirement['all_six_allocated_frames_retained'] and not retirement['physical_frames_released']
+    return dict(native_export=caller['native_export'],loader_alias_virtual=0x610000,loader_alias_bytes=20480,
         loader_alias_publication=publication,loader_alias_retirement=retirement,
-        loader_alias_reload_completed_before_use=True,
-        loader_alias_retired_only_after_successful_pages=True,
+        strict_publication_reload_and_retirement_bytes_bound=True,
+        loader_alias_reload_completed_before_use=True,loader_alias_retired_only_after_successful_pages=True,
+        original_claim_receipt_consumed=True,physical_contiguity_required=False,
         final_alias_values_require_guest_observation=True)
 
 def context_start_binding(linked,boot,symbols):
@@ -1148,6 +1161,7 @@ def verify_runtime(report_or_path):
     assert stack_binding(linked,image,report['physical_binding']['symbols'])==report['native_stack_binding']
     assert context_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_context_start_binding']
     assert pages_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_pages_start_binding']
+    assert pages_start_alias_binding(linked,image,report['physical_binding']['symbols'])==report['native_pages_start_alias_binding']
     assert timer_binding(linked,image,report['physical_binding']['symbols'])==report['native_timer_binding']
     assert memory_admit_binding(linked,image,report['physical_binding']['symbols'])==report['native_memory_admit_binding']
     assert memory_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_memory_start_binding']
@@ -1284,6 +1298,7 @@ def build(output,args):
                       native_stack_binding=stack_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_context_start_binding=context_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_pages_start_binding=pages_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_pages_start_alias_binding=pages_start_alias_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_timer_binding=timer_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_memory_admit_binding=memory_admit_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_memory_start_binding=memory_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
