@@ -486,22 +486,31 @@ fatal_trap:
     pushq %r14
     pushq %r15
     cld
-    movq %rsp,%rsi
-    leaq fault_record(%rip),%rdi
-    movl $22,%ecx
-    rep movsq
-    movq %cr2,%rax
-    movq %rax,fault_record+176(%rip)
-    movq %cr3,%rax
-    movq %rax,fault_record+184(%rip)
-    movq %cr0,%rax
-    movq %rax,fault_record+192(%rip)
-    movq %cr4,%rax
-    movq %rax,fault_record+200(%rip)
-    PHASE 15
-    movq fault_record+120(%rip),%rax
-    shlq $32,%rax
-    orq fault_record+128(%rip),%rax
+    /* The original 176-byte frame is already complete. Capture actual control
+     * words only after saving every GPR; the temporary prefix is 32 bytes. */
+fault_publish_capture_site:
+    movq %cr2,%r8
+    movq %cr3,%r9
+    movq %cr0,%r10
+    movq %cr4,%r11
+    pushq %r11
+    pushq %r10
+    pushq %r9
+    pushq %r8
+fault_publish_arguments_site:
+    movq %rsp,%rdi
+    movl $208,%esi
+    leaq fault_record(%rip),%rdx
+    movl $256,%ecx
+    leaq exec_fetch_context(%rip),%r8
+    movl $512,%r9d
+fault_publish_call_site:
+    call native_disk_init_fault_publish
+fault_publish_call_return:
+    /* RAX is the full diagnostic, including legal zero or -22 values.
+     * Release only the control prefix; no status guard or RAX rewrite. */
+    addq $32,%rsp
+fault_publish_release_return:
 fatal_status:
     cli
 stop_report_arguments_site:
