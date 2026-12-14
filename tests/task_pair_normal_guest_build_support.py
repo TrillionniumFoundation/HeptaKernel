@@ -366,11 +366,34 @@ def build(output,*,native_report,selected_cases=None):
             full_image_stack_qualified=True,development_filtered=wanted!=cases(),full_linux_acceptance='HOLD')
         result['output_files']={str(path.relative_to(output)):identity(path) for path in sorted(output.rglob('*'))
             if path.is_file() and path!=output/'report.json'}
-        verify(result)
+        # Verify the exact persisted JSON structure, including dictionary order.
+        # Do not normalize either proof at comparison time.
+        verify(json.loads(json.dumps(result,sort_keys=True)))
     except BaseException as error:
         result['error']=repr(error);raise
     finally:write_json(output/'report.json',result)
     return result
+
+def proof_differences(expected,actual,*,limit=32):
+    """Describe failed exact readback; never normalize or accept a difference."""
+    differences=[]
+    def visit(left,right,path):
+        if len(differences)>=limit or left==right:return
+        if type(left) is not type(right):
+            differences.append(dict(path=path,expected_type=type(left).__name__,
+                actual_type=type(right).__name__,expected=repr(left)[:512],actual=repr(right)[:512]))
+        elif isinstance(left,dict):
+            if set(left)!=set(right):
+                differences.append(dict(path=path,expected_keys=sorted(map(repr,left)),
+                    actual_keys=sorted(map(repr,right))))
+            for key in sorted(set(left)&set(right),key=repr):visit(left[key],right[key],path+'/'+str(key))
+        elif isinstance(left,(list,tuple)):
+            if len(left)!=len(right):
+                differences.append(dict(path=path,expected_length=len(left),actual_length=len(right)))
+            for index,(a,b) in enumerate(zip(left,right)):visit(a,b,path+'/'+str(index))
+        else:differences.append(dict(path=path,expected=repr(left)[:512],actual=repr(right)[:512]))
+    visit(expected,actual,'')
+    return differences
 
 def verify(result):
     assert result['schema']==SCHEMA and result['status']=='STATIC_PROVED'
@@ -414,7 +437,9 @@ def verify(result):
     for image in result['images']:
         assert image['status']=='STATIC_PROVED' and image['full_image_stack_qualified'] is True
         assert verify_prepared(image['prepared']) and image['case']==image['prepared']['case']
-        assert image['static_stack_proof']==proof.prove(image,result['core_objects'],result['ordinary_objects'])
+        recomputed_proof=proof.prove(image,result['core_objects'],result['ordinary_objects'])
+        assert image['static_stack_proof']==recomputed_proof, (image['case']['name'],
+            proof_differences(image['static_stack_proof'],recomputed_proof))
         assert image['component_entry_calls']==image['guest_executions']==0
         assert image['runtime_qualified'] is image['default_wait4_qualified'] is image['physical_termination_qualified'] is False
         commands=Path(image['boot_object']['path']).parent/'commands'

@@ -413,7 +413,7 @@ def prove(image,core_rows,ordinary_rows):
         native_disassembly=disassembly,native_instruction_inventory=dict(collections.Counter(i.operation for i in instructions.values())),
         native_decoded_instructions=len(instructions),assembly32_decoded_instructions=len(asm32),assembly64_decoded_instructions=len(asm64),
         roots=paths,stacks=requirements,minimum_capacity_multiple=3,additional_reserve_bytes=4096,
-        positive_boot_features=list(image['prepared']['defines']),excluded_legacy_fault_entry_symbols=list(excluded),
+        positive_boot_features=sorted(image['prepared']['defines']),excluded_legacy_fault_entry_symbols=list(excluded),
         assembly_deliberate_exception_opcodes=0,legacy_UD_completion_reachable=False,
         syscall_peak=syscall[0]['peak'],IRQ_peak=irq[0]['peak'],standalone_stack_bound_reused=False,
         complete_final_image_call_graph_remeasured=True,actual_subject_entries=0,guest_executions=0,
