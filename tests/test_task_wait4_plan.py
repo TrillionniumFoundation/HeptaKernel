@@ -294,7 +294,7 @@ CONTROL_ROWS=(
 ('wexited-illegal','wait4_raw_check','illegal_mask:u64 = const() {"value":536870900}','illegal_mask:u64 = const() {"value":536870896}','wexited'),
 ('wnowait-illegal','wait4_raw_check','illegal_mask:u64 = const() {"value":536870900}','illegal_mask:u64 = const() {"value":520093684}','wnowait'),
 ('options-before-int-min','wait4_raw_check','branch options_legal pid(options_raw,options32) invalid()','jump pid(options_raw,options32)','both-invalid'),
-('int-min-before-scope','wait4_raw_check','branch is_int_min no_process() supported(pid32,pid_options)','jump supported(pid32,pid_options)','int-min'),
+('int-min-before-scope','wait4_raw_check','is_int_min:bool = compare.eq(pid32,int_min)','is_int_min:bool = const() {"value":false}','int-min'),
 ('int-min-constant','wait4_raw_check','int_min:u64 = const() {"value":2147483648}','int_min:u64 = const() {"value":2147483649}','int-min'),
 ('options-scope','wait4_raw_check','other_options_mask:u64 = const() {"value":4294967294}','other_options_mask:u64 = const() {"value":0}','scope-options'),
 ('group-scope','wait4_raw_check','positive_ok:bool = bool.and(above_zero,below_limit)','positive_ok:bool = const() {"value":true}','group'),
