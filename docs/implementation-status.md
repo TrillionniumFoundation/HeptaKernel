@@ -31,6 +31,16 @@ run. The separate first-entry IST1 observation below remains bound to its
 86-object image. Later 88-96-object candidates, complete callback-stack coverage
 and the full Linux gates retain their own requirements.
 
+## Open Linux reference regression
+
+The retained [common-entry/linked-IO failure](../validation/linux-vfs-combo-failure-20261214/README.md)
+at `c140549` ends its Linux reference child with SIGILL after the
+37-entry READY_FOR_EXEC prefix and before that case's PC/Q35 guest loop.
+The two reference files are unchanged in the 87-object integration. The root
+cause remains unresolved; neither a guest failure nor an environment-only
+explanation is inferred from the log. The successful 87 runtime matrix does
+not close this separate reference regression.
+
 ## Retained qualified 86-object anonymous-init coordination
 
 The [completed checkpoint](native-boot-coordination-86-20261213.md) at `a6f491f`
@@ -122,6 +132,22 @@ This host result establishes the observer's bounded publication contract.
 Actual architectural entry, captured-frame and RSP provenance, physical root
 ownership, callback stack, ordinary user return and runtime qualification
 remain separate obligations. The most recent qualified runtime checkpoint contains 87 objects.
+
+## Qualified standalone HIA fault-record publication
+
+The [ordinary supplied-buffer publisher](native-disk-init-fault-publish.md)
+at `c776f23d88373be175cdbe663cd79b9ac6ba2dc9` passes **446 original
+entries**: 421 admitted-shape diagnostic returns and 25 shape refusals.
+Its **32 compiled normal-return controls** bring the total to **478 native
+entries**. The one-object graph has one ABI record, zero relocations and
+the unchanged capacity 24; standalone required stack is **10,768 bytes**.
+
+The [complete evidence](../validation/fault-publish-20261214/README.md)
+binds the source, original log, complete-root replay and artifact identities.
+Actual architectural fault entries, control-register reads, privileged host
+calls and guest executions are zero. Intermediate publication order, physical
+provenance, the 16 KiB fault path and runtime integration remain unqualified.
+This standalone component leaves the runtime at its 87-object checkpoint.
 
 ## Qualified native boot-call compiler and standalone coordinators
 

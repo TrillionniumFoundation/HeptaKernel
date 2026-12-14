@@ -51,3 +51,18 @@ remain unchanged. The compiler workflow now additionally requires the reviewed
 release lock on `main`; candidate mode remains available on its separate
 profile branches before a lock has been measured. The standalone coordinator
 workflow already requires the released lock unconditionally.
+
+## Own-ref concurrency for the 29 observed repeated campaigns
+
+Twenty-nine workflows that were actually queued for both `c140549` and
+`da3dfb6` now use the group `github.workflow + github.ref` and
+`cancel-in-progress: true`. The [exact inventory](../validation/ci-concurrency-20261214/manifest.json)
+records every path and prior blob. Removing this one added workflow-level
+block reproduces each original file byte for byte: triggers, permissions,
+jobs, commands, pins, target counts, timeouts and artifact rules are unchanged.
+
+These groups apply only to later runs created from the changed workflow
+definitions. They do not retroactively cancel runs already queued without a
+group. Different workflows and refs retain separate groups. This change does
+not identify the cause of a queue delay or add any test, native-execution or
+Linux compatibility credit.
