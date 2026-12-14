@@ -19,7 +19,7 @@ import build_disk_init_runtime as runtime
 import check_disk_init_boot_stack as stack
 import check_disk_init_syscall_exit_stack as proof
 
-SCHEMA='heptakernel.disk-init-syscall-exit-stack-controls.v2'
+SCHEMA='heptakernel.disk-init-syscall-exit-stack-controls.v3'
 
 
 def write_json(path,value):
@@ -113,7 +113,8 @@ def changed_images(output,name,executable,patches,*,both=True,raw_objects=False,
 
 def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,raw_objects=False,
            physical_change=None,executable_change=None,symbols=None,stage='complete_proof',reason=None,
-           expected_callback_kind=proof.CALLBACK_KINDS[1]):
+           expected_callback_kind=proof.CALLBACK_KINDS[1],
+           expected_nonblock_kind=proof.NONBLOCK_KINDS[1]):
     changed=changed_images(output,name,executable,patches,both=both,raw_objects=raw_objects,symbols=symbols)
     binding=copy.deepcopy(physical)
     if physical_change is not None:physical_change(binding)
@@ -129,7 +130,8 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
             proof.capture_entry(instructions,binding['symbols'])
         else:
             assert stage=='complete_proof'
-            proof.prove(changed,binding,expected_exit_kind=expected_kind,expected_callback_kind=expected_callback_kind)
+            proof.prove(changed,binding,expected_exit_kind=expected_kind,expected_callback_kind=expected_callback_kind,
+                expected_nonblock_kind=expected_nonblock_kind)
     except (stack.ProofError,AssertionError) as error:
         observed=str(error)
         if reason is not None:
@@ -139,6 +141,7 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
         raise AssertionError(('changed syscall-exit input was accepted',name,stage))
     result=dict(name=name,status='REJECT',stage=stage,reason=observed,
         expected_callback_kind=expected_callback_kind,expected_exit_kind=expected_kind,
+        expected_nonblock_kind=expected_nonblock_kind,
         image_identities_and_loaded_native_hashes_refreshed=True,
         copied_raw_object_and_original_text_hash_refreshed=raw_objects,
         changed_images_executed=0,guest_executions=0,
@@ -173,7 +176,8 @@ def policy_reject(output,name,field,value):
 
 
 def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
-                 expected_callback_kind=proof.CALLBACK_KINDS[1]):
+                 expected_callback_kind=proof.CALLBACK_KINDS[1],
+           expected_nonblock_kind=proof.NONBLOCK_KINDS[1]):
     runtime_report=Path(runtime_report).resolve();output=Path(output).resolve()
     output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
@@ -191,12 +195,17 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         tools=dict(objdump=stack.identity(Path(shutil.which('objdump')).resolve()),
                    python=stack.identity(Path(sys.executable).resolve()))
         baseline=proof.prove(executable,physical,expected_exit_kind=expected_exit_kind,
-            expected_callback_kind=expected_callback_kind)
+            expected_callback_kind=expected_callback_kind,expected_nonblock_kind=expected_nonblock_kind)
         write_json(output/'proof.json',baseline)
         assert baseline['status']=='PASS' and baseline['actual_exit_kind']==expected_exit_kind
         assert baseline['actual_callback_kind']==expected_callback_kind
         added_observer_controls=9 if expected_callback_kind==proof.CALLBACK_KINDS[1] else 0
-        expected_controls=48+added_observer_controls
+        expected_controls=49+added_observer_controls
+        assert baseline['actual_nonblock_kind']==expected_nonblock_kind
+        if expected_nonblock_kind==proof.NONBLOCK_KINDS[1]:
+            for entry in ('begin','end'):
+                bound=baseline['nonblock_'+entry+'_transitive_bound_bytes']
+                assert bound>0 and baseline['component_bounds']['nonblock_'+entry]==224+8+bound
         assert baseline['hardware_stack_bytes']==0
         assert baseline['captured_frame_bytes']==20*8==160
         assert baseline['callback_entry_debt']==160+8==168
@@ -207,6 +216,7 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         controls=[]
         def reject_case(*arguments,**options):
             options.setdefault('expected_callback_kind',expected_callback_kind)
+            options.setdefault('expected_nonblock_kind',expected_nonblock_kind)
             return reject(*arguments,**options)
         def patch(name,address,after,*,before=None,**options):
             before=raw_at(executable,address,len(after)) if before is None else before
@@ -245,7 +255,7 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         patch('bridge-call-mid-function',address+1,struct.pack('<i',struct.unpack_from('<i',raw,1)[0]+1),
               before=raw[1:])
         comparison=baseline['callback']['terminal_compare']
-        patch('exit-selector-status-changed',comparison['address']+2,b'\x11',before=b'\x10')
+        patch('exit-selector-status-changed',comparison['address']+len(bytes.fromhex(comparison['hex']))-1,b'\x11',before=b'\x10')
         branch=baseline['callback']['terminal_branch'];raw=bytes.fromhex(branch['hex']);address=branch['address']
         opcode_bytes=1 if len(raw)==2 else 2
         assert len(raw) in (2,6)
@@ -408,6 +418,11 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         other_callback=proof.CALLBACK_KINDS[1] if expected_callback_kind==proof.CALLBACK_KINDS[0] else proof.CALLBACK_KINDS[0]
         controls.append(reject_case(output,'wrong-explicit-callback-kind',executable,physical,expected_exit_kind,
             expected_callback_kind=other_callback))
+        other_nonblock=proof.NONBLOCK_KINDS[1] if expected_nonblock_kind==proof.NONBLOCK_KINDS[0] else proof.NONBLOCK_KINDS[0]
+        # This new control changes only the explicit requested mode; both
+        # immutable images are copied unchanged, with no new byte mutation.
+        controls.append(reject_case(output,'wrong-explicit-nonblock-kind',executable,physical,expected_exit_kind,
+            expected_nonblock_kind=other_nonblock))
         assert len(controls)==len({row['name'] for row in controls})==expected_controls
         assert all(row['status']=='REJECT' and row['changed_images_executed']==0 for row in controls)
         assert runtime_report.read_bytes()==original_report
@@ -426,6 +441,10 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         result.update(status='PASS',rejection_controls=expected_controls,controls=controls,
             expected_callback_kind=expected_callback_kind,actual_callback_kind=baseline['actual_callback_kind'],
             observer_transitive_bound_bytes=baseline['observer_transitive_bound_bytes'],
+            expected_nonblock_kind=expected_nonblock_kind,actual_nonblock_kind=baseline['actual_nonblock_kind'],
+            nonblock_begin_transitive_bound_bytes=baseline['nonblock_begin_transitive_bound_bytes'],
+            nonblock_end_transitive_bound_bytes=baseline['nonblock_end_transitive_bound_bytes'],
+            new_nonblock_control_is_requested_mode_only=True,new_nonblock_machine_code_mutation_controls=0,
             observer_argument_and_guard_controls=added_observer_controls,
             expected_exit_kind=expected_exit_kind,actual_exit_kind=baseline['actual_exit_kind'],
             original_runtime_verified=True,original_images_and_objects_unchanged=True,
@@ -451,10 +470,11 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--exit-kind',choices=proof.KINDS,default=proof.KINDS[1])
     parser.add_argument('--callback-kind',choices=proof.CALLBACK_KINDS,default=proof.CALLBACK_KINDS[1])
+    parser.add_argument('--nonblock-kind',choices=proof.NONBLOCK_KINDS,default=proof.NONBLOCK_KINDS[1])
     args=parser.parse_args()
     result=run_controls(args.runtime_report,args.output,expected_exit_kind=args.exit_kind,
-        expected_callback_kind=args.callback_kind)
-    print(json.dumps({key:result[key] for key in ('status','rejection_controls','actual_exit_kind','actual_callback_kind',
+        expected_callback_kind=args.callback_kind,expected_nonblock_kind=args.nonblock_kind)
+    print(json.dumps({key:result[key] for key in ('status','rejection_controls','actual_exit_kind','actual_callback_kind','actual_nonblock_kind',
         'initial_stack_bytes','maximum_stack_bytes','required_stack_bytes',
         'reserved_stack_bytes','guest_executions','runtime_qualified')}))
 

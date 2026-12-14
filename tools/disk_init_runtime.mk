@@ -41,6 +41,9 @@ DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-exit-publish-bindi
 DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT ?= build/disk-init-syscall-exit-stack-controls
 DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT ?= build/disk-init-callback-observe-host
 DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-callback-observe-binding
+DISK_INIT_NONBLOCK_TEST_OUTPUT ?= build/disk-init-nonblock-host
+DISK_INIT_NONBLOCK_BINDING_TEST_OUTPUT ?= build/disk-init-nonblock-binding
+DISK_INIT_NONBLOCK_RUNTIME_TEST_OUTPUT ?= build/disk-init-nonblock-guest
 DISK_INIT_BOOTCALL_IMAGE_TEST_OUTPUT ?= build/disk-init-bootcall-image-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
@@ -716,6 +719,7 @@ test-disk-init-syscall-exit-stack: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --exit-kind hia-exit-publish-v1 \
 	  --callback-kind hia-callback-observe-v1 \
+	  --nonblock-kind hia-nonblock-bracket-v1 \
 	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-callback-observe test-disk-init-callback-observe-binding
@@ -728,3 +732,22 @@ test-disk-init-callback-observe-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_callback_observe_runtime_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-nonblock test-disk-init-nonblock-binding test-disk-init-nonblock-runtime
+test-native-disk-init-nonblock: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_nonblock.py \
+	  --native-report $(call disk_init_component_report,nonblock_report) \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --subviews-compiler-dir "$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)" \
+	  --output "$(DISK_INIT_NONBLOCK_TEST_OUTPUT)"
+
+test-disk-init-nonblock-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_nonblock_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_NONBLOCK_BINDING_TEST_OUTPUT)"
+
+test-disk-init-nonblock-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_nonblock_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_NONBLOCK_RUNTIME_TEST_OUTPUT)"

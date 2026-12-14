@@ -378,6 +378,19 @@ callback_observe_call_return:
     testq %rax,%rax
     jne fatal_status
 callback_observe_guard_return:
+    /* Pair every original frame invocation, including failures and exec/exit,
+     * with the ordinary shared-OFD transaction owner. */
+nonblock_begin_arguments_site:
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq system_context(%rip),%rdx
+    movl $122880,%ecx
+nonblock_begin_call_site:
+    call native_disk_init_nonblock_begin
+nonblock_begin_call_return:
+    testq %rax,%rax
+    jne fatal_status
+nonblock_begin_guard_return:
 bridge_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi
@@ -388,9 +401,20 @@ bridge_arguments_site:
 bridge_call_site:
     call native_disk_init_usercopy_frame
 bridge_call_return:
-    cmpl $16,%eax
+nonblock_end_arguments_site:
+    /* The original provider returns u32. Preserve that width when passing
+     * status to end; select control flow only after restoration/reconciliation. */
+    movl %eax,%r8d
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq system_context(%rip),%rdx
+    movl $122880,%ecx
+nonblock_end_call_site:
+    call native_disk_init_nonblock_end
+nonblock_end_call_return:
+    cmpq $16,%rax
     je process_exit
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
     PHASE 13
     movq captured_frame(%rip),%rax

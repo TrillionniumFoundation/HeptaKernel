@@ -42,10 +42,13 @@ def proof_readback_controls(build: dict) -> list[dict]:
     assert build["syscall_exit_stack_proof"]["actual_exit_kind"] == "hia-exit-publish-v1"
     assert build["syscall_exit_stack_proof"]["actual_callback_kind"] == "hia-callback-observe-v1"
     assert build["syscall_exit_stack_proof"]["observer_transitive_bound_bytes"] > 0
+    assert build["syscall_exit_stack_proof"]["actual_nonblock_kind"] == "hia-nonblock-bracket-v1"
+    assert build["syscall_exit_stack_proof"]["nonblock_begin_transitive_bound_bytes"] > 0
+    assert build["syscall_exit_stack_proof"]["nonblock_end_transitive_bound_bytes"] > 0
     controls = []
     for name in ("missing-proof", "altered-proof-bound", "candidate-proof", "missing-policy-input",
                  "missing-fault-proof", "altered-fault-bound", "wrong-fault-path-kind", "missing-fault-policy-input",
-                 "missing-syscall-proof", "altered-syscall-bound", "wrong-syscall-path-kind", "missing-syscall-policy-input", "wrong-callback-prefix-kind"):
+                 "missing-syscall-proof", "altered-syscall-bound", "wrong-syscall-path-kind", "missing-syscall-policy-input", "wrong-callback-prefix-kind", "wrong-nonblock-interval-kind"):
         changed = copy.deepcopy(build)
         if name == "missing-proof":
             del changed["boot_stack_proof"]
@@ -69,6 +72,8 @@ def proof_readback_controls(build: dict) -> list[dict]:
             changed["syscall_exit_stack_proof"]["maximum_stack_bytes"] += 8
         elif name == "wrong-syscall-path-kind":
             changed["syscall_exit_stack_proof"]["actual_exit_kind"] = "original-assembly-publication-v1"
+        elif name == "wrong-nonblock-interval-kind":
+            changed["syscall_exit_stack_proof"]["actual_nonblock_kind"] = "original-direct-frame-v1"
         elif name == "wrong-callback-prefix-kind":
             changed["syscall_exit_stack_proof"]["actual_callback_kind"] = "original-assembly-observation-v1"
         else:
@@ -79,7 +84,7 @@ def proof_readback_controls(build: dict) -> list[dict]:
             controls.append(dict(name=name, status="REJECT", exception_type=type(error).__name__))
         else:
             raise AssertionError(("modified mandatory proof was accepted", name))
-    assert len(controls) == 13
+    assert len(controls) == 14
     return controls
 
 def main() -> None:

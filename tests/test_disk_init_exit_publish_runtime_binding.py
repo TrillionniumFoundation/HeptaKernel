@@ -52,7 +52,7 @@ def main():
         paths=[Path(built['executable'][key]['path']) for key in ('linked','image')]
         binding=runtime.exit_publish_binding(*paths,symbols)
         assert binding==built['native_exit_publish_binding']
-        assert binding['root_bytes']==[32,512] and binding['terminal_selector_u32']==16
+        assert binding['root_bytes']==[32,512] and binding['terminal_selector_u64']==16
         assert binding['terminal_status_bits']==binding['copy_bits']==64
         assert binding['publication_order']==['copy_full_exit_status','copy_full_terminating_syscall','publish_phase16']
         assert binding['terminal_exit_publication_owned_by_hia']
@@ -132,8 +132,8 @@ def main():
             reject(name,lambda:owner.component.verify(changed),controls)
         assert len(controls)==28
         site=symbols['exit_publish_arguments_site'];returned=symbols['exit_publish_call_return']
-        selection=symbols['bridge_call_return'];selector=bytes.fromhex(binding['terminal_selector_bytes_hex'])
-        branch_operand=selection+(4 if selector[3]==0x74 else 5)
+        selection=symbols['nonblock_end_call_return'];selector=bytes.fromhex(binding['terminal_selector_bytes_hex'])
+        branch_operand=selection+(5 if selector[4]==0x74 else 6)
         targets=[('process-base',site+3,1),('process-register',site+2,1),
             ('process-length',site+8,1),('runtime-base',site+15,1),('runtime-register',site+14,1),
             ('runtime-length',site+20,1),('caller-target',symbols['exit_publish_call_site']+1,1),
@@ -141,7 +141,7 @@ def main():
             ('guard-condition',returned+4,1),('guard-target',returned+5,1),
             ('terminal-cli',symbols['exit_publish_guard_return'],1),('terminal-halt',symbols['process_halt'],1),
             ('halt-loop-opcode',symbols['process_halt']+1,1),('halt-loop-target',symbols['process_halt']+2,1),
-            ('terminal-status-selector',selection+2,1),('terminal-branch-condition',selection+3,1),
+            ('terminal-status-selector',selection+3,1),('terminal-branch-condition',selection+4,1),
             ('terminal-branch-target',branch_operand,1)]
         assert len(targets)==18
         parsed=[runtime.elf(path.read_bytes()) for path in paths]

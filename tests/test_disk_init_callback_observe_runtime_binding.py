@@ -74,16 +74,16 @@ def main():
         assert views['frame_root_is_not_dereferenced_by_observer']
         assert views['pt_load_flags']==6 and views['all_four_active_stacks_excluded']
         assert views['roots_pairwise_disjoint'] and views['new_resident_roots']==0
-        proof=owner.linked_binding(layer,*paths)
+        proof=owner.linked_binding(layer,*paths,bootcall_objects=built['native']['bootcall_image_inventory'])
         assert proof['total_native_object_count']==95 and proof['callback_observe_existing_objects_unchanged']==94
         assert all(len(row['native'])==95 for row in proof['images'])
         assert proof['callback_observe_closed_graph_objects']==1 and proof['callback_observe_external_provider_count']==0
         assert proof['callback_observe_bootcall_objects_added']==0
-        assert proof['explicit_image_native_object_count']==95 and proof['explicit_image_bootcall_object_count']==3
+        assert proof['explicit_image_native_object_count']==built['native']['linked_object_count'] and proof['explicit_image_bootcall_object_count']==3
         assert built['syscall_stack_bytes']==262144 and built['syscall_exit_stack_bound_required']
         stack=built['syscall_exit_stack_proof']
         assert stack['actual_exit_kind']=='hia-exit-publish-v1' and stack['initial_stack_bytes']==224
-        assert stack['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v2'
+        assert stack['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v3'
         assert stack['actual_callback_kind']=='hia-callback-observe-v1'
         assert stack['observer_transitive_bound_bytes']>0
         assert stack['component_bounds']['callback_observation']==224+8+stack['observer_transitive_bound_bytes']
@@ -93,7 +93,7 @@ def main():
         assert stack['publisher_transitive_bound_bytes']>0 and stack['same_stack_fail_stop_bound']
         assert stack['required_stack_bytes']==3*stack['maximum_stack_bytes']+4096<=262144
         assert not stack['runtime_qualified'] and not stack['irq_or_nested_entry_qualified']
-        assert len(built['native_call_binding'])==len(runtime.CALLS)==23
+        assert len(built['native_call_binding'])==len(runtime.CALLS)==25
         inputs={name:row for name,row in built['source_inputs'].items()}
         controls=[]
         for name,change in (

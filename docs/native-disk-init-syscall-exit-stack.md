@@ -1,4 +1,4 @@
-# Current CPL3 syscall-exit stack proof (v2)
+# Current CPL3 syscall-exit stack proof (v3)
 
 This is a separate proof of the existing 262144-byte syscall reservation for
 the current single-BSP terminal-exit path. It leaves the boot and IST1 fault
@@ -66,15 +66,18 @@ callee-save slots and every deeper native frame. Existing HIA bounds/loan
 contracts govern accesses to that root. Independent process/runtime roots
 exclude all four active stacks.
 
-The proof includes the real native frame bridge. It binds the original u32
-status-16 comparison and direct branch to process_exit, plus the distinct
-nonzero refusal branch to fatal_status.
+The proof includes the real native frame bridge. In the explicit direct-frame
+baseline it binds the original u32 status-16 comparison. In the NONBLOCK mode,
+begin must return zero before that bridge is called; every bridge return passes
+its original u32 status to end. The subsequent status-16 comparison and nonzero
+fail-stop test consume the full-u64 end result. Restoration and lifecycle
+reconciliation therefore occur before either terminal or ordinary status routing.
 
 ## Native call graph and bound
 
 The original Analyzer is used unchanged for all reachable bridge functions,
-the callback observer when present, the publisher when present, and same-stack
-fatal_status. Every raw object
+the callback observer when present, both NONBLOCK entries when present, the
+publisher when present, and same-stack fatal_status. Every raw object
 is reread, original rel32 calls are resolved, and complete loaded text is
 checked in both containers. Public anchors remain unique and complete.
 
@@ -83,10 +86,15 @@ The maximum is taken over:
 - The capture and its temporary guard scratch.
 - The derived 224-byte callback prefix.
 - 224 plus the callback observer CALL return slot and actual observer transitive bound.
+- 224 plus the NONBLOCK begin CALL return slot and its actual transitive bound.
 - 224 plus the bridge CALL return slot and actual bridge transitive bound.
+- 224 plus the NONBLOCK end CALL return slot and its actual transitive bound.
 - 224 plus the publisher CALL return slot and actual publisher transitive bound.
 - 224 plus the actual same-stack fatal_status transitive bound.
 
+Sequential calls have returned before their successor starts, so their peaks
+are compared by maximum, never accumulated as simultaneous frames. The two new
+entries must be exports of the same whole, relocation-free ordinary object.
 Three times this maximum plus 4096 must fit 262144. Enlarging a native frame
 cannot pass by changing a saved JSON measurement.
 
@@ -103,14 +111,18 @@ scheduling, speculative behavior, compiler correctness or general memory safety.
 ## Explicit baseline and HIA modes
 
 The API is
-`prove(executable, physical_binding, *, expected_exit_kind='hia-exit-publish-v1', expected_callback_kind='hia-callback-observe-v1')`.
+`prove(executable, physical_binding, *, expected_exit_kind='hia-exit-publish-v1', expected_callback_kind='hia-callback-observe-v1', expected_nonblock_kind='hia-nonblock-bracket-v1')`.
 
-The v2 default requires both the HIA callback observer and HIA exit publisher.
+The v3 default requires the HIA callback observer, HIA exit publisher and the
+paired NONBLOCK interval.
 It binds the observer's exact 30-byte arguments, incoming RDI to R8 scalar move,
 pre-call RSP to R9 scalar move, direct call and full-u64 refusal guard before the
 original bridge. The publisher still requires its exact two-root transport,
 direct call, full-u64 guard and adjacent CLI/HLT. Legacy assembly cannot satisfy
-either default.
+any of these defaults. The NONBLOCK mode additionally binds the exact 24-byte
+begin arguments and full-width guard, original 35-byte bridge arguments,
+27-byte end arguments beginning with EAX to R8D, and the full-u64 terminal
+selector. No conditional branch can skip end after a normal bridge return.
 
 The architectural prologue remains the same six pushes plus eight-byte
 adjustment. The RSP scalar is therefore still syscall_top minus 224, observed
@@ -120,14 +132,17 @@ values are derived from actual entry/prologue instructions, not validated or
 dereferenced by the ordinary observer.
 
 An independent predecessor qualification must explicitly request
-original-assembly-publication-v1 and original-assembly-observation-v1. The two
-modes are explicit, independent API/CLI arguments; a 94-object predecessor with
-the HIA publisher selects only the old callback mode. The old exit mode binds all four old word-copy
+original-assembly-publication-v1, original-assembly-observation-v1 and
+original-direct-frame-v1. All three modes are explicit, independent API/CLI
+arguments. A 94-object predecessor selects the HIA publisher but old callback
+and direct-frame modes; a 95-object predecessor selects both HIA observer and
+publisher but must still explicitly select the direct-frame mode. The old exit mode binds all four old word-copy
 instructions and phase-16 publication. It refuses partial new integration
 labels or an image containing the HIA publisher. Its report grants no credit
 to the later HIA image. The old callback mode likewise binds all five original
 observation publications and refuses any new observer export or partial labels.
-Both mode choices are included in the proof input digest and output receipt.
+The direct-frame mode rejects either NONBLOCK export or partial integration
+labels. All three choices are included in the proof input digest and receipt.
 
 The CLI qualifier first runs the complete runtime verifier. Future normal
 runtime integration must require the HIA mode's recomputed receipt. The
@@ -136,10 +151,12 @@ unchanged process guest campaign remains independently required.
 ## Authored negative campaign
 
 After verifying the complete original runtime and its exact positive proof,
-the v2 test requires 57 static rejection controls for the HIA observer. The
-explicit old-callback baseline uses 48: the original v1 campaign's 47 controls
-plus a wrong-callback-kind refusal, without the nine new observer transport
-controls. These are source-version-specific expectations, not execution counts.
+the v3 test requires 58 static rejection controls for the HIA observer. The
+explicit old-callback baseline uses 49. This preserves v2's existing 57/48
+controls and adds one requested-NONBLOCK-mode refusal using byte-identical
+images. No new machine-code mutation experiment or invalid-memory probe is
+introduced for NONBLOCK. These are source-version-specific expectations, not
+execution counts.
 
 | Class | Count | Evidence |
 | --- | ---: | --- |
@@ -149,7 +166,7 @@ controls. These are source-version-specific expectations, not execution counts.
 | Native margin, extent, alignment, recursion and indirect calls | 5 | Copied raw object and both images with refreshed hashes |
 | Extent, claimed root, missing/duplicate inventory and permissions | 5 | ELF symbol/header or explicit inventory changes |
 | Fixed capacity, factor, reserve and hardware-frame policy | 4 | Separate altered policy files |
-| Wrong explicit exit and callback modes | 2 | Positive image under each wrong requested mode |
+| Wrong explicit exit, callback and NONBLOCK modes | 3 | Positive image under each wrong requested mode |
 
 Capture parser controls intentionally lack original release-text custody.
 They exercise only the lower-level parser and cannot qualify changed images.
@@ -165,3 +182,26 @@ All original objects/images remain unchanged. Source/tool receipts, copied
 objects/images, byte/symbol/header manifests, negative results and the
 positive proof are retained and reread. Guest executions remain zero, and full
 Linux acceptance remains HOLD.
+
+
+## NONBLOCK context and live-frame limits
+
+The new owner receives the original 160-byte capture at syscall_top minus 160
+and the existing 122880-byte context at 0x401000. The raw root is deliberately
+inside the owned syscall capture prefix. It is above the callback return slot,
+saved registers and all native allocations below syscall_top minus 224. The
+context is disjoint from every active stack. Both roots require writable,
+non-executable PT_LOAD custody in both linked ELF containers.
+
+The sidecar is context[119040,119200); its initial 160 bytes must be zero in
+both images. Canonical VFS state remains context[70112,79136), with canonical
+OFD flags still restricted to zero or O_APPEND. The reviewed owner source and
+all 15 lifecycle/tail provider sources are pinned and reread. Their current
+single-BSP admitted contracts preserve context[119040,122880) across the one
+original frame invocation. This source/contract obligation does not follow
+merely from stack arithmetic and is not generalized to arbitrary future
+providers, corrupt contexts or a combined close-and-reallocate operation.
+
+A successful proof grants stack and transport credit only. The separate host
+campaign checks legal normal-return transactions and Linux reference results;
+the separate regular-file guest campaign must establish actual kernel behavior.
