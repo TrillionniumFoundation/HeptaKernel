@@ -17,6 +17,30 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
+## Released compact lock restored; typed stack observer isolated
+
+The integration at `186f959` changed a checker inside compact's frozen source
+closure and caused a real released-lock failure. Repair source `a8dad105`
+restores the canonical checker exactly and keeps the typed-buffer extension in
+its own explicitly imported module. The original failure is retained in
+[its source-bound evidence](validation/hia-compact-main-186-failure-20261214/README.md).
+
+Independent [compact CI](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49359961685)
+now passes 204 ordinary calls and reproduces the complete 218,668-byte released
+lock byte for byte, including all 53 frozen source inputs. Independent
+[typed-buffer CI](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49359961646)
+passes all four compiler generations, 37 original objects, 745 ordinary calls,
+seven compiler refusals and the three accepted/five refused static stack cases.
+Its full closure contains 68 inputs and 630 artifacts. A separate fresh
+[local qualification and complete archive](validation/kernel-buffer-isolated-a8dad-local-20261214/README.md) also passes;
+local and CI counts are not added together.
+
+All original HIA compiler bytes, published locks and capacity/stack policies
+remain unchanged. The full runtime workflow retains the running ref's job on
+later pushes, so an in-flight exact-source qualification is not canceled.
+The 87-object completed checkpoint below remains the default runtime result;
+the separate 98-object integration still requires its own full qualification.
+
 ## Current native boot: completed main 87-object revalidation
 
 Main source `cc58073ab279f8ad483cfa2938867a76d5f2f04d` has now completed
@@ -35,13 +59,12 @@ The earlier [source checkpoint](validation/paging-start-runtime-20261214/README.
 at `ade4a88994329d67cfa590b4397501e364fc8934` and its 405-input
 receipt remain separately attributed; the complete image bytes are identical.
 
-The latest [component integration](validation/component-integration-20261214/README.md)
-adds the qualified standalone components below. Its own execution results must
-be obtained from its exact commit. It preserves the 87-object default runtime;
-the single existing production-source delta is the stack checker's admission of
-three exact scalar-normalization instructions, with all budgets and earlier
-restrictions retained. The original exec-image and terminal/wait source runs
-used the previous checker and require revalidation after this integration.
+The [component integration at 186f959](validation/component-integration-20261214/README.md)
+added the standalone components below while retaining the 87-object runtime.
+Its canonical-checker change caused the compact failure recorded above.
+The isolation repair restores the released canonical checker and the original
+exec-image and terminal/wait checker input. Historical component receipts remain
+attributed to their original source commits.
 
 ## Newly integrated standalone HIA components and Linux references
 
