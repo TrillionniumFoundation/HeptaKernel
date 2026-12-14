@@ -2,7 +2,18 @@ name: Native HIA private exec FD transaction plan
 on:
   workflow_dispatch:
   push:
-    branches: ["codex/hia-exec-fd-plan-*"]
+    branches: [main, "codex/hia-exec-fd-plan-*"]
+    paths:
+      - .github/workflows/native-hia-exec-fd-plan.yml
+      - src/disk_init_exec_fd_plan.hepta
+      - src/vfs_fd_exec_close.hepta
+      - src/x86_vfs_exec_io_syscalls.hepta
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-disk-init-exec-fd-plan.md
+      - docs/native-disk-init-exec-fd-plan-host.md
+  pull_request:
     paths:
       - .github/workflows/native-hia-exec-fd-plan.yml
       - src/disk_init_exec_fd_plan.hepta
@@ -108,6 +119,7 @@ jobs:
         run: |
           mkdir -p build/exec-fd-plan-source-state
           git rev-parse HEAD > build/exec-fd-plan-source-state/source-commit.txt
+          test "$(cat build/exec-fd-plan-source-state/source-commit.txt)" = "$GITHUB_SHA"
           git diff --exit-code
           git status --porcelain --untracked-files=all > build/exec-fd-plan-source-state/git-status.txt
           cat build/exec-fd-plan-source-state/git-status.txt
