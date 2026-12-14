@@ -391,7 +391,7 @@ def call_observation(name, function, parameters, values):
     return dict(name=name, parameters=list(parameters), values=encoded,
         expected=expected, actual=actual, after_bodies_hex=[raw.hex() for raw in observed],
         guarded_after_hex=[root.storage.raw.hex() for root in roots],
-        guards_hex=[root.guard.hex() for root in roots], allocation_ranges=ranges,
+        guards_hex=[root.guard.hex() for root in roots], allocation_ranges=[list(interval) for interval in ranges],
         root_bytes=sum(root.size for root in roots), guard_bytes=64 * len(roots),
         normal_return=True)
 
