@@ -78,9 +78,41 @@ The one-object graph has one ABI record and no relocations; measured standalone
 stack capacity is **10,432 of 65,536 bytes**.
 
 Full logs, source identities and receipts are retained with both component
-checkpoints. The exit result does not yet qualify its 94/95-object runtime
+checkpoints. The exit result does not yet qualify its 94/95/96-object runtime
 integration, callback stack or complete CPL3 exit. The current runtime checkpoint
 remains the qualified 86-object image. Full Linux acceptance remains **HOLD**.
+
+## Qualified standalone HIA callback observation
+
+The [callback observer](native-disk-init-callback-observe.md) at `649d8f5`
+passes **1,330 original entries**: 1,326 normal returns and four existing
+publication-order fault observations. Thirty-six compiled source variants add
+36 normal returns and four existing order observations. The measured total is
+**1,370 entries, 1,362 normal returns and eight order-fault observations**.
+The one-object ordinary graph has one ABI record, no relocations and capacity
+24; its standalone stack requirement is **10,864 of 65,536 bytes**.
+
+Complete logs, source identities, raw receipts and artifact identities are
+[retained](../validation/callback-observe-20261214/README.md).
+This host result establishes the observer's bounded publication contract.
+Actual architectural entry, captured-frame and RSP provenance, physical root
+ownership, callback stack, ordinary user return and runtime qualification
+remain separate obligations. The current qualified runtime remains 86 objects.
+
+## Preserved validation artifacts
+
+The [observed archive](../validation/evidence-archive-observed-20261214/README.md)
+retains six original successful-run ZIPs, totaling **1,115,179,398 bytes**,
+plus their reviewed manifest in a GitHub draft release. Download byte counts
+and SHA-256 digests were checked before upload; a separate API readback matched
+all seven uploaded assets. The draft remains unpublished.
+
+The retained scopes are the qualified 86-object runtime and QEMU, its
+first-entry IST1 proof, SHA-256 compression, one-shot digest and exit publisher.
+Archival adds no execution or whole-Linux acceptance credit. Newer candidate
+and callback artifacts retain their own receipts. Full acceptance remains
+**HOLD**. [CI execution scope](ci-execution-scope.md) preserves the main
+and pull-request gates while avoiding unrelated feature-branch campaigns.
 
 ## Retained qualified 85-object boot coordination
 

@@ -1,0 +1,61 @@
+name: Retain qualified validation evidence
+on:
+  push:
+    branches: ["codex/hia-evidence-archive-*"]
+    paths:
+      - .github/workflows/retain-validation-evidence.yml
+      - validation/evidence-archive-20261214/**
+permissions: {}
+concurrency:
+  group: heptakernel-validation-evidence-20261214-r1
+  cancel-in-progress: false
+jobs:
+  retain-qualified-evidence:
+    if: github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            validation/evidence-archive-20261214
+          sparse-checkout-cone-mode: true
+      - name: Check archive script syntax and the fixed reviewed manifest
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, hashlib, json
+          from pathlib import Path
+          base = Path("validation/evidence-archive-20261214")
+          ast.parse((base / "archive.py").read_text())
+          raw = (base / "manifest.json").read_bytes()
+          document = json.loads(raw)
+          assert document["draft"] is True
+          assert document["full_rewrite_complete"] is False
+          assert len(document["artifacts"]) == 6
+          assert sum(row["bytes"] for row in document["artifacts"]) == 1115179398
+          print(json.dumps({"manifest_sha256": hashlib.sha256(raw).hexdigest(),
+                            "archive_script_sha256": hashlib.sha256((base / "archive.py").read_bytes()).hexdigest(),
+                            "zip_count": 6, "original_zip_bytes": 1115179398}, sort_keys=True))
+          PYCODE
+      - name: Verify original ZIPs and retain them in an evidence-only draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -S -B validation/evidence-archive-20261214/archive.py \
+            --manifest validation/evidence-archive-20261214/manifest.json \
+            --output build/validation-evidence-archive-20261214
+      - name: Retain the small archive receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-evidence-archive-receipt-${{ github.sha }}
+          path: |
+            build/validation-evidence-archive-20261214/receipt.json
+            validation/evidence-archive-20261214/manifest.json
+            validation/evidence-archive-20261214/archive.py
+            validation/evidence-archive-20261214/README.md
+          if-no-files-found: error
+          retention-days: 90

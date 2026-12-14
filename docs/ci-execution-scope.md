@@ -1,0 +1,42 @@
+# CI execution scope
+
+Every original foundation and VFS replacement job, command, tool pin,
+permission and artifact declaration is retained. This change concerns when
+those two existing workflows are queued.
+
+| Workflow | Push branches | Pull requests | Tags and manual entry |
+| --- | --- | --- | --- |
+| HIA kernel foundation | `main`, `codex/hia-foundation-*` | All, as before | All tags and manual entry retained |
+| Native VFS dup2 and dup3 adapter | `main`, `codex/hia-vfs-replace-*`, with all original branch path filters | All original path filters retained | All tags and manual entry retained |
+
+Isolated compiler, component and evidence branches use their dedicated
+workflows. They no longer automatically enqueue these unrelated campaigns
+once they contain these scoped definitions. When accepted changes reach main,
+the original main-branch checks still run. A missing feature-branch foundation
+result is not recorded as PASS and cannot substitute for an actual completed
+main or pull-request result. Explicit `tags: ['**']` preserves the previous
+tag-push behavior when branch selectors are present.
+
+Each of these two workflows has its own concurrency group containing the
+pull-request number or Git ref. A newer run supersedes an older run of that
+same workflow on that same ref; this also applies between manual and push
+runs of that workflow/ref. Different refs and the two different workflows
+have different groups. Dedicated boot, stack, compiler and component
+workflows are unchanged.
+
+The complete `jobs:` portions of both files were compared byte for byte with
+their preceding versions and are unchanged. No acceptance gate, test command,
+capacity, timeout or evidence requirement is removed. This change does not
+establish the cause of GitHub's earlier queue delays and does not cancel
+already queued runs created under the old definitions. A branch continuing
+from an older parent must receive these two workflow files explicitly;
+updating main does not update that branch's event definitions.
+
+The scope change introduces no periodic schedule and grants no Linux
+compatibility or HIA rewrite-completion credit.
+
+## GitHub behavior references
+
+- [Workflow event syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [Workflow concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+- [Workflow revision selected by the event](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)
