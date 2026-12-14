@@ -1,0 +1,350 @@
+{
+  "schema": "heptakernel.disk-init-exec-image-plan-abi.v1",
+  "version": 1,
+  "source": "src/disk_init_exec_image_plan.hepta",
+  "source_sha256": "63f9fd67b2334ecf8a3916c9037d494e496791809c91e0331e5663fa020fb59b",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_disk_init_exec_image_plan",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "exact_root_bytes": [
+        9072,
+        43752
+      ],
+      "machine_argument_words": 4
+    },
+    {
+      "name": "native_disk_init_exec_image_plan_validate",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "exact_root_bytes": [
+        9072,
+        43752,
+        43752
+      ],
+      "machine_argument_words": 6
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_disk_init_exec_fd_plan",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_disk_exec_load",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_disk_init_elf_layout",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_disk_init_elf_pages",
+      "parameters": [
+        "mutbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "input": {
+    "bytes": 9072,
+    "regions": [
+      {
+        "name": "candidate_request",
+        "offset": 0,
+        "bytes": 48
+      },
+      {
+        "name": "current_canonical_snapshot",
+        "offset": 48,
+        "bytes": 9024
+      }
+    ],
+    "request_contract": "compatibility/disk-init-exec-fd-plan-abi.json",
+    "candidate_inodes": [
+      1,
+      2
+    ],
+    "candidate_file_bytes": 4096,
+    "complete_candidate_extent_bound": true,
+    "complete_current_canonical_and_request_bound": true,
+    "inode_epoch_and_executable_pin_epoch_independent": true,
+    "canonical_is_snapshot_not_live_mutable_capability": true
+  },
+  "plan": {
+    "bytes": 43752,
+    "ready_magic_hex": "0x31474d4958454b48",
+    "regions": [
+      {
+        "name": "header",
+        "offset": 0,
+        "bytes": 128
+      },
+      {
+        "name": "fd_plan",
+        "offset": 128,
+        "bytes": 18384
+      },
+      {
+        "name": "elf_metadata",
+        "offset": 18512,
+        "bytes": 32
+      },
+      {
+        "name": "stack_request",
+        "offset": 18544,
+        "bytes": 40
+      },
+      {
+        "name": "metadata_scratch",
+        "offset": 18584,
+        "bytes": 64
+      },
+      {
+        "name": "page_envelope",
+        "offset": 18648,
+        "bytes": 4136
+      },
+      {
+        "name": "code_and_data",
+        "offset": 22784,
+        "bytes": 20480
+      },
+      {
+        "name": "page_work",
+        "offset": 43264,
+        "bytes": 488
+      }
+    ],
+    "image": [
+      18688,
+      4096
+    ],
+    "saved_input": [
+      192,
+      9072
+    ],
+    "header_words": [
+      "ready",
+      "version",
+      "input_bytes",
+      "plan_bytes",
+      "candidate_inode",
+      "candidate_inode_epoch",
+      "exec_epoch",
+      "file_bytes",
+      "entry",
+      "at_phdr",
+      "stack_base",
+      "fd_status",
+      "metadata_status",
+      "layout_status",
+      "pages_status",
+      "reserved"
+    ],
+    "status_offsets": {
+      "fd": 88,
+      "metadata": 96,
+      "layout": 104,
+      "pages": 112
+    },
+    "all_unused_scratch_and_header_bytes_bound": true,
+    "fd_plan_contains_original_request_live_snapshot_staged_graph_and_full_release_packet": true,
+    "private_pages_not_associated_with_physical_frames": true
+  },
+  "fixed_layout": {
+    "code_virtual_base": 1073741824,
+    "code_pages": 1,
+    "stack_virtual_base": 1073750016,
+    "stack_page_not_built_here": true,
+    "data_virtual_base": 1073758208,
+    "data_pages": 4,
+    "first_segment_file_offset": 0,
+    "first_segment_file_bytes_minimum": 176,
+    "second_segment_file_offset": 4096,
+    "candidate_exact_4096_implies_second_segment_file_bytes": 0,
+    "all_data_pages_bss": true,
+    "at_phdr": 1073741888,
+    "phentsize": 56,
+    "phnum": 2,
+    "general_elf_admission_provider": "native_disk_exec_load",
+    "fixed_policy_provider": "native_disk_init_elf_layout"
+  },
+  "prepare_order": [
+    "all exact root lengths before payload read or write",
+    "clear the complete private plan",
+    "original private FD plan and complete u64 diagnostic",
+    "require selected canonical file size exactly 4096",
+    "copy all 4096 candidate bytes into private envelope",
+    "complete original ELF metadata admission",
+    "complete original default-layout admission",
+    "original five-page plan/fill coordinator",
+    "publish bound header then READY last"
+  ],
+  "validation_order": [
+    "all exact root lengths",
+    "fixed READY header and zero statuses",
+    "compare all 9072 current input bytes with saved original request and canonical",
+    "recompute the complete plan into independent mutable workspace using the same prepare export and unchanged providers",
+    "compare all 43752 plan bytes"
+  ],
+  "status": {
+    "success": 0,
+    "invalid_shapes_or_fixed_validation_header": -22,
+    "stale_request_or_canonical": -11,
+    "prepare_fd_refusal": "original complete u64 without truncation",
+    "prepare_candidate_size_or_metadata_or_layout_refusal": -8,
+    "prepare_page_refusal": -5,
+    "validation_recompute_refusal_or_complete_plan_mismatch": -5
+  },
+  "diagnostics": {
+    "fd_full_u64": true,
+    "metadata_layout_pages_zero_extend_complete_u32": true,
+    "metadata_layout_and_pages_raw_status_preserved": true
+  },
+  "failures": {
+    "shape_preserves_every_root": true,
+    "prepare_after_shapes_clears_plan_before_semantic_preflight": true,
+    "prepare_failure_outer_ready_zero": true,
+    "earlier_private_provider_effects_are_not_rolled_back": true,
+    "input_always_readonly": true,
+    "validate_plan_always_readonly": true,
+    "validation_shape_header_or_freshness_refusal_preserves_workspace": true,
+    "validation_recompute_may_publish_complete_workspace_even_if_supplied_plan_is_rejected": true
+  },
+  "ownership": {
+    "all_roots_fully_allocated_stable_and_pairwise_disjoint": true,
+    "same_root_borrows_literal_disjoint_intervals": true,
+    "private_plan_and_workspace_disjoint_from_all_live_image_mapping_and_stack_roots": true,
+    "exclusive_nonreentrant_owner_required": true,
+    "ready_is_not_live_publication": true,
+    "validation_is_not_a_lock_or_commit": true,
+    "publication_atomic": false
+  },
+  "ordinary_graph": {
+    "objects": 7,
+    "abi_records": 16,
+    "external_call_relocations": 10,
+    "caller_import_calls": 4,
+    "unchanged_provider_objects": 6,
+    "native_gate_capacity": 24,
+    "privileged_imports": 0
+  },
+  "retained_providers": [
+    {
+      "role": "fd_plan",
+      "source_sha256": "8469921b5baddbdc105a92c79531c1a93c67472355e9f00b78cc1461181e4134",
+      "object_sha256": "d71157e5b693dc0dbab938519998ba0adf4b24c1b512f123ca73b8cf38035c59",
+      "whole_object_preserved": true
+    },
+    {
+      "role": "fd_close",
+      "source_sha256": "7789f716b5e3292d775e355185546a358c98274d3f5fc69d91ed9bc7fde9ba8b",
+      "object_sha256": "2d00884ac4fb2527592400ba294e13db7a6a2f89486310a5a8bffef3353eb8d4",
+      "whole_object_preserved": true
+    },
+    {
+      "role": "metadata",
+      "source_sha256": "2b17b72c120241525610c8101df5f3323cf96f2b2381d0cd9f3419a3286d3109",
+      "object_sha256": "f60b9da5ce77ed2ab1ad5166ac6bc28f60fe7e77b7653006ed90becf82424113",
+      "whole_object_preserved": true
+    },
+    {
+      "role": "layout",
+      "source_sha256": "8b666a7ac0ae2d0421f2fd175fa4dfd5053a40b8b4145c3adc923ee65d5794a6",
+      "object_sha256": "029b291ed2df971abb56e1e045a98201b01c43902851008c21b29fccdfe843ee",
+      "whole_object_preserved": true
+    },
+    {
+      "role": "pages",
+      "source_sha256": "1dedd05b6d9c6d1cf7521f8f307ff9453361073baad97902c7dcbae1eeec6ea0",
+      "object_sha256": "9938dde4987757951bcce5707d6337a0c7ea07183e3611d3e6ef8910f8eb347d",
+      "whole_object_preserved": true
+    },
+    {
+      "role": "fill",
+      "source_sha256": "97499a1f3e5797552f4c839bc134e2131d41c6b58fd25367f2a7a7c76b939eb0",
+      "object_sha256": "e16743d1bd567efc069b530e07fbb07899afc49db1628ecd88907de606388a7a",
+      "whole_object_preserved": true
+    }
+  ],
+  "nonblock": {
+    "sidecar_outside_input": true,
+    "sidecar_freshness_not_claimed": true,
+    "future_live_commit_requires_complete_begin_end_bracket": true,
+    "no_free_to_new_same_slot_reuse_in_one_interval": true
+  },
+  "excluded": {
+    "pathname_resolution": true,
+    "user_memory_copy": true,
+    "argv_envp": true,
+    "initial_stack_materialization": true,
+    "physical_allocation": true,
+    "pmm_reclaim": true,
+    "page_table_commit": true,
+    "tlb_invalidation": true,
+    "real_return_frame_switch": true,
+    "default_syscall59_routing": true,
+    "atomic_live_fd_or_executable_pin_commit": true
+  },
+  "actual_image_replacements": 0,
+  "guest_executions": 0,
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD"
+}

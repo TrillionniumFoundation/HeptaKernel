@@ -1,0 +1,36 @@
+hia-asm.v1 hepta.hia.program.kernel-buf.v1 selfhost_elf
+exports(native_kernel_buffer_mix)
+fn native_kernel_buffer_mix(a:u8,source:readbuf,destination:mutbuf,b:u16) -> (u64) effects(read,write,trap) entry(start)
+block start(a:u8,source:readbuf,destination:mutbuf,b:u16)
+  source_size:usize = buffer.len(source)
+  destination_size:usize = buffer.len(destination)
+  expected:usize = const() {"value":32}
+  source_ok:bool = compare.eq(source_size,expected)
+  destination_ok:bool = compare.eq(destination_size,expected)
+  ready:bool = bool.and(source_ok,destination_ok)
+  branch ready accepted(a,source,destination,b) refused()
+block accepted(accepted_a:u8,accepted_source:readbuf,accepted_destination:mutbuf,accepted_b:u16)
+  zero:usize = const() {"value":0}
+  jump loop(accepted_a,accepted_source,accepted_destination,accepted_b,zero)
+block loop(loop_a:u8,loop_source:readbuf,loop_destination:mutbuf,loop_b:u16,loop_i:usize)
+  limit:usize = const() {"value":32}
+  more:bool = compare.lt(loop_i,limit)
+  branch more copy(loop_a,loop_source,loop_destination,loop_b,loop_i) done(loop_a,loop_b)
+block copy(copy_a:u8,copy_source:readbuf,copy_destination:mutbuf,copy_b:u16,copy_i:usize)
+  octet:u8 = buffer.load(copy_source,copy_i)
+  changed:u8 = bit.xor(octet,copy_a)
+  _ = buffer.store(copy_destination,copy_i,changed)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(copy_i,one)
+  jump loop(copy_a,copy_source,copy_destination,copy_b,next)
+block done(done_a:u8,done_b:u16)
+  left:u64 = int.cast(done_a) {"mode":"wrap"}
+  right:u64 = int.cast(done_b) {"mode":"wrap"}
+  shift:u64 = const() {"value":8}
+  moved:u64 = int.shl.checked(right,shift)
+  result:u64 = bit.or(left,moved)
+  ret(result)
+block refused()
+  invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid)
+end

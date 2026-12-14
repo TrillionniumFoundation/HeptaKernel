@@ -1,0 +1,141 @@
+name: Validate native HIA typed kernel buffers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-kernel-buffer-*"]
+    paths:
+      - .github/workflows/native-hia-kernel-buffer.yml
+      - src/hia_kernel_buffer_compiler.hepta
+      - tools/**
+      - compatibility/**
+      - tests/**
+      - docs/native-hia-kernel-buffer-qualified.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-kernel-buffer.yml
+      - src/hia_kernel_buffer_compiler.hepta
+      - tools/**
+      - compatibility/**
+      - tests/**
+      - docs/native-hia-kernel-buffer-qualified.md
+permissions:
+  contents: read
+concurrency:
+  group: native-kernel-buffer-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-hia-kernel-buffer:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Bind source checkouts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          root = Path('.toolchain/hepta-kernel')
+          tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+          rows = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                  and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+          assert len(rows) == 1
+          files = ast.literal_eval(rows[0])
+          assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+          subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                         input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce unchanged native producers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+          python3 -I -S -B tools/bootstrap_hia_syscall_capture.py --root .toolchain/hepta-kernel --base-compiler-dir build/kernel-compiler --output build/capture-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel_segments.py --upstream .toolchain/hepta-kernel --producer build/capture-compiler/compiler-rebuilt-2 --kernel-compiler build/kernel-compiler/compiler-rebuilt-2 --output build/kernel-segments
+      - name: Check exact signed-normalization stack admission without execution
+        run: |
+          python3 -I -S -B tests/test_stack_signed_normalization.py --output build/kernel-buffer-stack
+      - name: Reproduce typed kernel compiler and ordinary buffer ABI
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel_buffer.py --upstream .toolchain/hepta-kernel --producer build/kernel-segments/compiler-3 --kernel-compiler build/kernel-compiler/compiler-rebuilt-2 --output build/kernel-buffer
+      - name: Bind exact source and complete qualification receipt
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          root = Path.cwd(); report_path = root / 'build/kernel-buffer/report.json'
+          raw = report_path.read_bytes(); r = json.loads(raw)
+          assert r['status'] == 'PASS' and r['all_four_native_compilers_byte_identical']
+          assert r['normal_subjects']['native_subject_calls'] == 745
+          assert len(r['normal_subjects']['subjects']) == 27 and len(r['compiler_refusals']) == 7
+          assert len(r['preserved']['original_complete_objects']) == 37
+          assert r['runtime_qualified'] is False and r['full_linux_acceptance'] == 'HOLD'
+          stack_raw = (root / 'build/kernel-buffer-stack/report.json').read_bytes()
+          stack_report = json.loads(stack_raw)
+          assert stack_report['status'] == 'PASS'
+          assert (stack_report['admitted'], stack_report['refused'], stack_report['native_subject_calls']) == (3, 5, 0)
+          for name, meta in stack_report['source_inputs'].items():
+              data = (root / name).read_bytes()
+              assert len(data) == meta['bytes'] and hashlib.sha256(data).hexdigest() == meta['sha256']
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          assert head == os.environ['GITHUB_SHA']
+          assert subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=normal', '-z']) == b''
+          upstream = root / '.toolchain/hepta-kernel'
+          assert subprocess.check_output(['git', '-C', str(upstream), 'rev-parse', 'HEAD'], text=True).strip() == r['upstream_commit']
+          for key, meta in r['source_inputs'].items():
+              base = root if key.startswith('project/') else upstream
+              relative = key.split('/', 1)[1]; data = (base / relative).read_bytes()
+              assert len(data) == meta['bytes'] and hashlib.sha256(data).hexdigest() == meta['sha256']
+              blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+              assert subprocess.check_output(['git', '-C', str(base), 'rev-parse', 'HEAD:' + relative], text=True).strip() == blob
+          inventory_raw = Path(r['artifacts']['path']).read_bytes()
+          assert len(inventory_raw) == r['artifacts']['bytes'] and hashlib.sha256(inventory_raw).hexdigest() == r['artifacts']['sha256']
+          inventory = json.loads(inventory_raw); assert len(inventory) == r['artifact_files_reread']
+          for meta in inventory.values():
+              data = Path(meta['path']).read_bytes()
+              assert len(data) == meta['bytes'] and hashlib.sha256(data).hexdigest() == meta['sha256']
+          receipt = dict(schema='heptakernel.kernel-buffer-ci.v1', status='PASS', source_commit=head,
+              report_sha256=hashlib.sha256(raw).hexdigest(), report_bytes=len(raw), compiler=r['compiler'],
+              source_inputs_reread=len(r['source_inputs']), artifact_files_reread=len(inventory),
+              strict_git_status_empty=True, ordinary_subject_calls=745, ordinary_subject_objects=27,
+              complete_original_objects_preserved=37, compiler_refusals=7,
+              signed_stack_report_sha256=hashlib.sha256(stack_raw).hexdigest(),
+              signed_stack_admitted=3, signed_stack_refused=5,
+              guest_executions=0, privileged_subject_executions=0, native_prelink_gate=False,
+              runtime_qualified=False, full_hia_rewrite_complete=False, full_linux_acceptance='HOLD')
+          (root / 'build/kernel-buffer/ci-receipt.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(receipt, sort_keys=True))
+          PYCODE
+      - name: Retain complete compiler and ABI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-kernel-buffer-${{ github.sha }}
+          path: |
+            build/kernel-compiler
+            build/capture-compiler
+            build/kernel-segments
+            build/kernel-buffer
+            build/kernel-buffer-stack
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

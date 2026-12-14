@@ -1,0 +1,17 @@
+hia-asm.v1 hepta.hia.program.kernel-buf.v1 selfhost_elf
+exports(native_kernel_buffer_probe)
+fn native_kernel_buffer_probe(root:mutbuf) -> (u64) effects(write) entry(start)
+block start(root:mutbuf)
+  size:usize = buffer.len(root)
+  expected:usize = const() {"value":32}
+  valid:bool = compare.eq(size,expected)
+  branch valid accepted(root) refused()
+block accepted(destination:mutbuf)
+  pattern:u8 = const() {"value":90}
+  _ = buffer.fill(destination,pattern)
+  success:u64 = const() {"value":0}
+  ret(success)
+block refused()
+  invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid)
+end

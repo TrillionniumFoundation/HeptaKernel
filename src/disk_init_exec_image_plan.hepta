@@ -1,0 +1,410 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exec_image_plan,native_disk_init_exec_image_plan_validate)
+import native_disk_init_exec_fd_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_exec_load(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_disk_init_elf_layout(readbuf,readbuf,mutbuf) -> (u32) effects(read,write,trap)
+import native_disk_init_elf_pages(mutbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_exec_image_plan(start_input:readbuf,start_plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_input:readbuf,start_plan:mutbuf)
+  v1:usize = buffer.len(start_input)
+  v2:usize = const() {"value":9072}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(start_plan)
+  v5:usize = const() {"value":43752}
+  v6:bool = compare.eq(v4,v5)
+  v7:bool = bool.and(v3,v6)
+  branch v7 begin(start_input,start_plan) shape()
+block begin(begin_input:readbuf,begin_plan:mutbuf)
+  v8:usize = const() {"value":0}
+  v9:usize = const() {"value":43752}
+  v10:u8 = const() {"value":0}
+  _ = buffer.fill_range(begin_plan,v8,v9,v10)
+  v11:u64 = call(begin_input,begin_plan) {"function":"eip_fd"}
+  v12:u64 = const() {"value":88}
+  v13:u32 = call(begin_plan,v12,v11) {"function":"eip_write"}
+  v14:u64 = const() {"value":0}
+  v15:bool = compare.eq(v11,v14)
+  branch v15 candidate(begin_input,begin_plan) forward(v11)
+block candidate(candidate_input:readbuf,candidate_plan:mutbuf)
+  v16:u64 = call(candidate_input,candidate_plan) {"function":"eip_candidate"}
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.eq(v16,v17)
+  branch v18 metadata(candidate_input,candidate_plan) forward(v16)
+block metadata(metadata_input:readbuf,metadata_plan:mutbuf)
+  v19:u32 = call(metadata_plan) {"function":"eip_metadata"}
+  v20:u64 = int.cast(v19) {"mode":"wrap"}
+  v21:u64 = const() {"value":96}
+  v22:u32 = call(metadata_plan,v21,v20) {"function":"eip_write"}
+  v23:u32 = const() {"value":0}
+  v24:bool = compare.eq(v19,v23)
+  branch v24 layout(metadata_input,metadata_plan) enoexec()
+block layout(layout_input:readbuf,layout_plan:mutbuf)
+  v25:u32 = call(layout_plan) {"function":"eip_layout"}
+  v26:u64 = int.cast(v25) {"mode":"wrap"}
+  v27:u64 = const() {"value":104}
+  v28:u32 = call(layout_plan,v27,v26) {"function":"eip_write"}
+  v29:u32 = const() {"value":0}
+  v30:bool = compare.eq(v25,v29)
+  branch v30 pages(layout_input,layout_plan) enoexec()
+block pages(pages_input:readbuf,pages_plan:mutbuf)
+  v31:u32 = call(pages_plan) {"function":"eip_pages"}
+  v32:u64 = int.cast(v31) {"mode":"wrap"}
+  v33:u64 = const() {"value":112}
+  v34:u32 = call(pages_plan,v33,v32) {"function":"eip_write"}
+  v35:u32 = const() {"value":0}
+  v36:bool = compare.eq(v31,v35)
+  branch v36 publish(pages_input,pages_plan) io()
+block publish(publish_input:readbuf,publish_plan:mutbuf)
+  v37:u64 = call(publish_input,publish_plan) {"function":"eip_publish"}
+  ret(v37)
+block forward(forward_status:u64)
+  ret(forward_status)
+block shape()
+  v38:u64 = const() {"value":18446744073709551594}
+  ret(v38)
+block enoexec()
+  v39:u64 = const() {"value":18446744073709551608}
+  ret(v39)
+block io()
+  v40:u64 = const() {"value":18446744073709551611}
+  ret(v40)
+end
+fn native_disk_init_exec_image_plan_validate(start_input:readbuf,start_plan:readbuf,start_work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_input:readbuf,start_plan:readbuf,start_work:mutbuf)
+  v1:usize = buffer.len(start_input)
+  v2:usize = const() {"value":9072}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(start_plan)
+  v5:usize = const() {"value":43752}
+  v6:bool = compare.eq(v4,v5)
+  v7:usize = buffer.len(start_work)
+  v8:usize = const() {"value":43752}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = bool.and(v3,v6)
+  v11:bool = bool.and(v10,v9)
+  branch v11 header(start_input,start_plan,start_work) shape()
+block header(header_input:readbuf,header_plan:readbuf,header_work:mutbuf)
+  v12:bool = call(header_plan) {"function":"eip_header"}
+  branch v12 fresh(header_input,header_plan,header_work) shape()
+block fresh(fresh_input:readbuf,fresh_plan:readbuf,fresh_work:mutbuf)
+  v13:u64 = const() {"value":0}
+  v14:u64 = const() {"value":192}
+  v15:u64 = const() {"value":9072}
+  v16:bool = call(fresh_input,fresh_plan,v13,v14,v15) {"function":"eip_equal"}
+  branch v16 rebuild(fresh_input,fresh_plan,fresh_work) stale()
+block rebuild(rebuild_input:readbuf,rebuild_plan:readbuf,rebuild_work:mutbuf)
+  v17:u64 = call(rebuild_input,rebuild_work) {"function":"native_disk_init_exec_image_plan"}
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.eq(v17,v18)
+  branch v19 compare(rebuild_plan,rebuild_work) io()
+block compare(compare_plan:readbuf,compare_work:mutbuf)
+  v20:readbuf = borrow.read(compare_work)
+  v21:u64 = const() {"value":0}
+  v22:u64 = const() {"value":0}
+  v23:u64 = const() {"value":43752}
+  v24:bool = call(compare_plan,v20,v21,v22,v23) {"function":"eip_equal"}
+  _ = loan.end(v20)
+  branch v24 okay() io()
+block okay()
+  v25:u64 = const() {"value":0}
+  ret(v25)
+block shape()
+  v26:u64 = const() {"value":18446744073709551594}
+  ret(v26)
+block stale()
+  v27:u64 = const() {"value":18446744073709551605}
+  ret(v27)
+block io()
+  v28:u64 = const() {"value":18446744073709551611}
+  ret(v28)
+end
+fn eip_fd(start_input:readbuf,start_plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_input:readbuf,start_plan:mutbuf)
+  v1:usize = const() {"value":0}
+  v2:usize = const() {"value":48}
+  v3:readbuf = borrow.read_range(start_input,v1,v2)
+  v4:usize = const() {"value":48}
+  v5:usize = const() {"value":9024}
+  v6:readbuf = borrow.read_range(start_input,v4,v5)
+  v7:usize = const() {"value":128}
+  v8:usize = const() {"value":18384}
+  v9:mutbuf = borrow.mut_range(start_plan,v7,v8)
+  v10:u64 = call(v3,v6,v9) {"function":"native_disk_init_exec_fd_plan"}
+  _ = loan.end(v9)
+  _ = loan.end(v6)
+  _ = loan.end(v3)
+  ret(v10)
+end
+fn eip_candidate(start_input:readbuf,start_plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_input:readbuf,start_plan:mutbuf)
+  v1:u64 = const() {"value":24}
+  v2:u64 = call(start_input,v1) {"function":"eip_read"}
+  v3:u64 = const() {"value":1}
+  v4:bool = compare.eq(v2,v3)
+  v5:u64 = const() {"value":824}
+  v6:u64 = const() {"value":4936}
+  v7:u64 = select(v4,v5,v6)
+  v8:u64 = const() {"value":832}
+  v9:u64 = const() {"value":4944}
+  v10:u64 = select(v4,v8,v9)
+  v11:u64 = call(start_input,v7) {"function":"eip_read"}
+  v12:u64 = const() {"value":4096}
+  v13:bool = compare.eq(v11,v12)
+  branch v13 copy(start_input,start_plan,v10) enoexec()
+block copy(copy_input:readbuf,copy_plan:mutbuf,copy_at:u64)
+  v14:u64 = const() {"value":18688}
+  v15:u64 = const() {"value":4096}
+  v16:u32 = call(copy_input,copy_plan,copy_at,v14,v15) {"function":"eip_copy"}
+  v17:u64 = const() {"value":0}
+  ret(v17)
+block enoexec()
+  v18:u64 = const() {"value":18446744073709551608}
+  ret(v18)
+end
+fn eip_metadata(start_plan:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_plan:mutbuf)
+  v1:usize = const() {"value":18688}
+  v2:usize = const() {"value":4096}
+  v3:readbuf = borrow.read_range(start_plan,v1,v2)
+  v4:usize = const() {"value":18512}
+  v5:usize = const() {"value":32}
+  v6:mutbuf = borrow.mut_range(start_plan,v4,v5)
+  v7:usize = const() {"value":18584}
+  v8:usize = const() {"value":64}
+  v9:mutbuf = borrow.mut_range(start_plan,v7,v8)
+  v10:u32 = call(v3,v6,v9) {"function":"native_disk_exec_load"}
+  _ = loan.end(v9)
+  _ = loan.end(v6)
+  _ = loan.end(v3)
+  ret(v10)
+end
+fn eip_layout(start_plan:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_plan:mutbuf)
+  v1:usize = const() {"value":18688}
+  v2:usize = const() {"value":4096}
+  v3:readbuf = borrow.read_range(start_plan,v1,v2)
+  v4:usize = const() {"value":18512}
+  v5:usize = const() {"value":32}
+  v6:readbuf = borrow.read_range(start_plan,v4,v5)
+  v7:usize = const() {"value":18544}
+  v8:usize = const() {"value":40}
+  v9:mutbuf = borrow.mut_range(start_plan,v7,v8)
+  v10:u32 = call(v3,v6,v9) {"function":"native_disk_init_elf_layout"}
+  _ = loan.end(v9)
+  _ = loan.end(v6)
+  _ = loan.end(v3)
+  ret(v10)
+end
+fn eip_pages(start_plan:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_plan:mutbuf)
+  v1:usize = const() {"value":18648}
+  v2:usize = const() {"value":4136}
+  v3:mutbuf = borrow.mut_range(start_plan,v1,v2)
+  v4:usize = const() {"value":22784}
+  v5:usize = const() {"value":20480}
+  v6:mutbuf = borrow.mut_range(start_plan,v4,v5)
+  v7:usize = const() {"value":43264}
+  v8:usize = const() {"value":488}
+  v9:mutbuf = borrow.mut_range(start_plan,v7,v8)
+  v10:u32 = call(v3,v6,v9) {"function":"native_disk_init_elf_pages"}
+  _ = loan.end(v9)
+  _ = loan.end(v6)
+  _ = loan.end(v3)
+  ret(v10)
+end
+fn eip_publish(start_input:readbuf,start_plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_input:readbuf,start_plan:mutbuf)
+  v1:u64 = const() {"value":1}
+  v2:u64 = const() {"value":8}
+  v3:u32 = call(start_plan,v2,v1) {"function":"eip_write"}
+  v4:u64 = const() {"value":9072}
+  v5:u64 = const() {"value":16}
+  v6:u32 = call(start_plan,v5,v4) {"function":"eip_write"}
+  v7:u64 = const() {"value":43752}
+  v8:u64 = const() {"value":24}
+  v9:u32 = call(start_plan,v8,v7) {"function":"eip_write"}
+  v10:u64 = const() {"value":24}
+  v11:u64 = call(start_input,v10) {"function":"eip_read"}
+  v12:u64 = const() {"value":32}
+  v13:u32 = call(start_plan,v12,v11) {"function":"eip_write"}
+  v14:u64 = const() {"value":32}
+  v15:u64 = call(start_input,v14) {"function":"eip_read"}
+  v16:u64 = const() {"value":40}
+  v17:u32 = call(start_plan,v16,v15) {"function":"eip_write"}
+  v18:u64 = const() {"value":16}
+  v19:u64 = call(start_input,v18) {"function":"eip_read"}
+  v20:u64 = const() {"value":48}
+  v21:u32 = call(start_plan,v20,v19) {"function":"eip_write"}
+  v22:u64 = const() {"value":4096}
+  v23:u64 = const() {"value":56}
+  v24:u32 = call(start_plan,v23,v22) {"function":"eip_write"}
+  v25:u64 = const() {"value":18512}
+  v26:u64 = call(start_plan,v25) {"function":"eip_mut_word"}
+  v27:u64 = const() {"value":64}
+  v28:u32 = call(start_plan,v27,v26) {"function":"eip_write"}
+  v29:u64 = const() {"value":18560}
+  v30:u64 = call(start_plan,v29) {"function":"eip_mut_word"}
+  v31:u64 = const() {"value":72}
+  v32:u32 = call(start_plan,v31,v30) {"function":"eip_write"}
+  v33:u64 = const() {"value":18544}
+  v34:u64 = call(start_plan,v33) {"function":"eip_mut_word"}
+  v35:u64 = const() {"value":80}
+  v36:u32 = call(start_plan,v35,v34) {"function":"eip_write"}
+  v37:u64 = const() {"value":3550891808613813064}
+  v38:u64 = const() {"value":0}
+  v39:u32 = call(start_plan,v38,v37) {"function":"eip_write"}
+  v40:u64 = const() {"value":0}
+  ret(v40)
+end
+fn eip_header(start_plan:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_plan:readbuf)
+  v1:bool = const() {"value":true}
+  v2:u64 = const() {"value":0}
+  v3:u64 = call(start_plan,v2) {"function":"eip_read"}
+  v4:u64 = const() {"value":3550891808613813064}
+  v5:bool = compare.eq(v3,v4)
+  v6:bool = bool.and(v1,v5)
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(start_plan,v7) {"function":"eip_read"}
+  v9:u64 = const() {"value":1}
+  v10:bool = compare.eq(v8,v9)
+  v11:bool = bool.and(v6,v10)
+  v12:u64 = const() {"value":16}
+  v13:u64 = call(start_plan,v12) {"function":"eip_read"}
+  v14:u64 = const() {"value":9072}
+  v15:bool = compare.eq(v13,v14)
+  v16:bool = bool.and(v11,v15)
+  v17:u64 = const() {"value":24}
+  v18:u64 = call(start_plan,v17) {"function":"eip_read"}
+  v19:u64 = const() {"value":43752}
+  v20:bool = compare.eq(v18,v19)
+  v21:bool = bool.and(v16,v20)
+  v22:u64 = const() {"value":88}
+  v23:u64 = call(start_plan,v22) {"function":"eip_read"}
+  v24:u64 = const() {"value":0}
+  v25:bool = compare.eq(v23,v24)
+  v26:bool = bool.and(v21,v25)
+  v27:u64 = const() {"value":96}
+  v28:u64 = call(start_plan,v27) {"function":"eip_read"}
+  v29:u64 = const() {"value":0}
+  v30:bool = compare.eq(v28,v29)
+  v31:bool = bool.and(v26,v30)
+  v32:u64 = const() {"value":104}
+  v33:u64 = call(start_plan,v32) {"function":"eip_read"}
+  v34:u64 = const() {"value":0}
+  v35:bool = compare.eq(v33,v34)
+  v36:bool = bool.and(v31,v35)
+  v37:u64 = const() {"value":112}
+  v38:u64 = call(start_plan,v37) {"function":"eip_read"}
+  v39:u64 = const() {"value":0}
+  v40:bool = compare.eq(v38,v39)
+  v41:bool = bool.and(v36,v40)
+  v42:u64 = const() {"value":120}
+  v43:u64 = call(start_plan,v42) {"function":"eip_read"}
+  v44:u64 = const() {"value":0}
+  v45:bool = compare.eq(v43,v44)
+  v46:bool = bool.and(v41,v45)
+  ret(v46)
+end
+fn eip_read(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_at:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,v1,v2)
+block loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)
+  v3:u64 = const() {"value":8}
+  v4:bool = compare.lt(loop_i,v3)
+  branch v4 byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)
+block byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)
+  v5:u64 = int.add.wrap(byte_at,byte_i)
+  v6:usize = int.cast(v5) {"mode":"wrap"}
+  v7:u8 = buffer.load(byte_bytes,v6)
+  v8:u64 = int.cast(v7) {"mode":"wrap"}
+  v9:u64 = const() {"value":8}
+  v10:u64 = int.mul.wrap(byte_i,v9)
+  v11:u64 = int.shl.checked(v8,v10)
+  v12:u64 = const() {"value":1}
+  v13:u64 = int.add.wrap(byte_i,v12)
+  v14:u64 = bit.or(byte_value,v11)
+  jump loop(byte_bytes,byte_at,v13,v14)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn eip_mut_word(start_bytes:mutbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:mutbuf,start_at:u64)
+  v1:readbuf = borrow.read(start_bytes)
+  v2:u64 = call(v1,start_at) {"function":"eip_read"}
+  _ = loan.end(v1)
+  ret(v2)
+end
+fn eip_write(start_bytes:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_bytes:mutbuf,start_at:u64,start_value:u64)
+  v1:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_value,v1)
+block loop(loop_bytes:mutbuf,loop_at:u64,loop_value:u64,loop_i:u64)
+  v2:u64 = const() {"value":8}
+  v3:bool = compare.lt(loop_i,v2)
+  branch v3 byte(loop_bytes,loop_at,loop_value,loop_i) done()
+block byte(byte_bytes:mutbuf,byte_at:u64,byte_value:u64,byte_i:u64)
+  v4:u64 = int.add.wrap(byte_at,byte_i)
+  v5:usize = int.cast(v4) {"mode":"wrap"}
+  v6:u64 = const() {"value":8}
+  v7:u64 = int.mul.wrap(byte_i,v6)
+  v8:u64 = int.shr.checked(byte_value,v7)
+  v9:u8 = int.cast(v8) {"mode":"wrap"}
+  _ = buffer.store(byte_bytes,v5,v9)
+  v10:u64 = const() {"value":1}
+  v11:u64 = int.add.wrap(byte_i,v10)
+  jump loop(byte_bytes,byte_at,byte_value,v11)
+block done()
+  v12:u32 = const() {"value":0}
+  ret(v12)
+end
+fn eip_copy(start_source:readbuf,start_target:mutbuf,start_from:u64,start_to:u64,start_size:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(start_source:readbuf,start_target:mutbuf,start_from:u64,start_to:u64,start_size:u64)
+  v1:u64 = const() {"value":0}
+  jump loop(start_source,start_target,start_from,start_to,start_size,v1)
+block loop(loop_source:readbuf,loop_target:mutbuf,loop_from:u64,loop_to:u64,loop_size:u64,loop_i:u64)
+  v2:bool = compare.lt(loop_i,loop_size)
+  branch v2 byte(loop_source,loop_target,loop_from,loop_to,loop_size,loop_i) done()
+block byte(byte_source:readbuf,byte_target:mutbuf,byte_from:u64,byte_to:u64,byte_size:u64,byte_i:u64)
+  v3:u64 = int.add.wrap(byte_from,byte_i)
+  v4:usize = int.cast(v3) {"mode":"wrap"}
+  v5:u64 = int.add.wrap(byte_to,byte_i)
+  v6:usize = int.cast(v5) {"mode":"wrap"}
+  v7:u8 = buffer.load(byte_source,v4)
+  _ = buffer.store(byte_target,v6,v7)
+  v8:u64 = const() {"value":1}
+  v9:u64 = int.add.wrap(byte_i,v8)
+  jump loop(byte_source,byte_target,byte_from,byte_to,byte_size,v9)
+block done()
+  v10:u32 = const() {"value":0}
+  ret(v10)
+end
+fn eip_equal(start_left:readbuf,start_right:readbuf,start_lo:u64,start_ro:u64,start_size:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_left:readbuf,start_right:readbuf,start_lo:u64,start_ro:u64,start_size:u64)
+  v1:u64 = const() {"value":0}
+  jump loop(start_left,start_right,start_lo,start_ro,start_size,v1)
+block loop(loop_left:readbuf,loop_right:readbuf,loop_lo:u64,loop_ro:u64,loop_size:u64,loop_i:u64)
+  v2:bool = compare.lt(loop_i,loop_size)
+  branch v2 byte(loop_left,loop_right,loop_lo,loop_ro,loop_size,loop_i) yes()
+block byte(byte_left:readbuf,byte_right:readbuf,byte_lo:u64,byte_ro:u64,byte_size:u64,byte_i:u64)
+  v3:u64 = int.add.wrap(byte_lo,byte_i)
+  v4:usize = int.cast(v3) {"mode":"wrap"}
+  v5:u64 = int.add.wrap(byte_ro,byte_i)
+  v6:usize = int.cast(v5) {"mode":"wrap"}
+  v7:u8 = buffer.load(byte_left,v4)
+  v8:u8 = buffer.load(byte_right,v6)
+  v9:bool = compare.eq(v7,v8)
+  branch v9 next(byte_left,byte_right,byte_lo,byte_ro,byte_size,byte_i) no()
+block next(next_left:readbuf,next_right:readbuf,next_lo:u64,next_ro:u64,next_size:u64,next_i:u64)
+  v10:u64 = const() {"value":1}
+  v11:u64 = int.add.wrap(next_i,v10)
+  jump loop(next_left,next_right,next_lo,next_ro,next_size,v11)
+block yes()
+  v12:bool = const() {"value":true}
+  ret(v12)
+block no()
+  v13:bool = const() {"value":false}
+  ret(v13)
+end

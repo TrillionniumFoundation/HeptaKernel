@@ -17,25 +17,65 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
-## Current native boot: qualified 87-object paging coordination
+## Current native boot: completed main 87-object revalidation
 
-The [complete paging-start checkpoint](docs/native-disk-init-paging-start.md)
-at `ade4a88994329d67cfa590b4397501e364fc8934` passes all **71 runtime
-Make targets** and the following **9,762-call** positional-provider gate.
-The HIA paging caller preserves all **86 predecessor objects** and the original
-**64-object VM layer**. Its host campaign records **201 coordinator entries**
-and **17 compiled normal-return controls**; the image binding rejects
-**62 changed inputs**. Host and guest counts remain separate.
+Main source `cc58073ab279f8ad483cfa2938867a76d5f2f04d` has now completed
+all **71 runtime Make targets** and the following **9,762-call** positional-provider
+gate. The [complete main log and original receipt](validation/runtime87-main-cc58073-20261214/README.md)
+bind **87 native objects**, **86 preserved predecessors**, **64 VM dependencies**
+and **406 source inputs**. This is a new execution of that exact main source.
+Its separate workflow metadata snapshot contains 44 completed successful runs.
 
-The exact 2,428,000-byte image requires **65,056 of 65,536 boot-stack bytes**
-under the unchanged **3x plus 4,096-byte reserve** policy. The
-[complete log and receipts](validation/paging-start-runtime-20261214/README.md)
-bind the image, 405 source inputs and both uploaded artifacts. The main
-integration preserves its newer failure diagnostics and separate IST1 Make
-target; [the integration inventory](validation/paging-start-runtime-20261214/main-integration.json)
-records those explicit differences. The successful source run is not relabeled
-as an execution of the new integration commit. Full Linux acceptance remains
-**HOLD**.
+The 2,428,000-byte image has SHA-256
+`d76c78aba7e085125d89c64ae3cf592641620a7225e207f2337d77f6c9e37f8f`.
+It requires **65,056 of 65,536 boot-stack bytes** under the unchanged
+**3x plus 4,096-byte reserve** policy. Paging-start retains 201 coordinator
+entries, 17 compiled normal-return controls and 62 image-binding controls.
+The earlier [source checkpoint](validation/paging-start-runtime-20261214/README.md)
+at `ade4a88994329d67cfa590b4397501e364fc8934` and its 405-input
+receipt remain separately attributed; the complete image bytes are identical.
+
+The latest [component integration](validation/component-integration-20261214/README.md)
+adds the qualified standalone components below. Its own execution results must
+be obtained from its exact commit. It preserves the 87-object default runtime;
+the single existing production-source delta is the stack checker's admission of
+three exact scalar-normalization instructions, with all budgets and earlier
+restrictions retained. The original exec-image and terminal/wait source runs
+used the previous checker and require revalidation after this integration.
+
+## Newly integrated standalone HIA components and Linux references
+
+| Component | Observed qualification | Scope retained |
+| --- | --- | --- |
+| [Read-only kernel selectors](docs/native-hia-kernel-segments.md) | Four identical native compiler generations; 128 HIA selector reads and 256 independent oracle reads; 35 old objects preserved | Selector reads only; no base write or task-switch qualification |
+| [Typed kernel-buffer profile](docs/native-hia-kernel-buffer-qualified.md) | Four identical 912,902-byte native compilers; 27 ordinary subjects, 745 calls; 37 predecessor objects preserved; 66 source inputs and 628 artifact files read back | Export-only contract7 with fully allocated buffers; no mixed-profile composition or default TLS authority |
+| [Exec-image private plan](docs/native-disk-init-exec-image-plan-host.md) | 3,336 ordinary calls; 7 objects, 16 ABI records, 10 relocations, capacity24; maximum standalone stack 49,648/65,536 | File snapshot, ELF metadata, layout and pages composed into a private plan; no live image replacement |
+| [Normal terminal event and wait plan](docs/native-task-terminal-wait-host.md) | 5,678 ordinary calls, including 32 original witnesses and 32 compiled controls; 1 object, 4 ABI records, no relocations; maximum stack 32,752/65,536 | Serialized logical event publication and single-consumption plans; no actual task termination, scheduler block/wake or default wait4 |
+
+The kernel-buffer [complete committed local archive](validation/kernel-buffer-local-423908b/README.md)
+contains all 665 members, including the original compiler binaries, objects and
+qualification traces. Its independent [successful CI](validation/kernel-buffer-ci-20261214/README.md)
+is attributed to `423908bbcdbf1c3eed1b7ebe2a53a19d571b9c65`.
+Counts from local and CI runs are not summed as additional coverage.
+The [source-closure inventory](validation/component-integration-20261214/source-closure.json)
+records every preserved project input and the explicit checker delta.
+
+Two independently archived normal Linux references use the pinned Linux 7.3.4
+commit on PC and Q35. The [TLS reference](validation/arch-prctl-normal-linux-20261214/README.md)
+records **812 Linux arch_prctl calls**, **160 HIA plan calls**, **160 HIA validation
+calls** and **648 HIA selector reads** across the two guests. Its separate host
+run is not included in those guest counts. The [wait reference](validation/process-wait-normal-linux-20261214/README.md)
+records **128 forks, 384 wait4 calls and 128 normal child exits**, with complete
+status and guard observations; this reference executes no HIA owner.
+These observations add no default HeptaKernel TLS or wait4 syscall qualification.
+
+The separate [98-object candidate failure](validation/runtime98-ecda-failure-20261214/README.md)
+is retained exactly: 41 matrix targets passed, one failed on the removed
+`paging_reload_arguments_site` name, and 55 lack completion evidence.
+The repaired candidate `714ab7997fd5f64596843139509744251c3f663d`
+is undergoing a new complete run; it has not replaced main's qualified runtime.
+All **17 whole-system gates**, **422 x86 syscall obligations** and **347
+source-family obligations** remain pending. Full Linux acceptance remains **HOLD**.
 
 ## Qualified compact borrowed-view compiler
 
