@@ -1,0 +1,61 @@
+hia-asm.v1 hepta.hia.program.kernel-buf.v1 selfhost_elf
+exports(native_x86_tls_snapshot)
+fn native_x86_tls_snapshot(snapshot:mutbuf) -> (u64) effects(privilege,write,trap) entry(start)
+block start(snapshot:mutbuf)
+  length:usize = buffer.len(snapshot)
+  required:usize = const() {"value":32}
+  exact:bool = compare.eq(length,required)
+  branch exact flags(snapshot) invalid()
+block flags(flags_snapshot:mutbuf)
+  observed_flags:u64 = x86.rflags.read()
+  excluded_flags:u64 = const() {"value":1536}
+  present_flags:u64 = bit.and(observed_flags,excluded_flags)
+  no_flags:u64 = const() {"value":0}
+  permitted:bool = compare.eq(present_flags,no_flags)
+  branch permitted collect(flags_snapshot) busy()
+block collect(collect_snapshot:mutbuf)
+  fs_index:u32 = const() {"value":3221225728}
+  inactive_gs_index:u32 = const() {"value":3221225730}
+  fs_base:u64 = x86.msr.read(fs_index)
+  inactive_user_gs_base:u64 = x86.msr.read(inactive_gs_index)
+  fs_selector:u64 = x86.fs.selector.read()
+  gs_selector:u64 = x86.gs.selector.read()
+  fs_base_at:usize = const() {"value":0}
+  inactive_gs_base_at:usize = const() {"value":8}
+  fs_selector_at:usize = const() {"value":16}
+  gs_selector_at:usize = const() {"value":24}
+  _ = call(collect_snapshot,fs_base_at,fs_base) {"function":"tls_snapshot_write_word"}
+  _ = call(collect_snapshot,inactive_gs_base_at,inactive_user_gs_base) {"function":"tls_snapshot_write_word"}
+  _ = call(collect_snapshot,fs_selector_at,fs_selector) {"function":"tls_snapshot_write_word"}
+  _ = call(collect_snapshot,gs_selector_at,gs_selector) {"function":"tls_snapshot_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_shape:u64 = const() {"value":18446744073709551594}
+  ret(invalid_shape)
+block busy()
+  flags_refused:u64 = const() {"value":18446744073709551615}
+  ret(flags_refused)
+end
+fn tls_snapshot_write_word(root:mutbuf,offset:usize,word:u64) -> () effects(write,trap) entry(start)
+block start(root:mutbuf,offset:usize,word:u64)
+  first:usize = const() {"value":0}
+  jump loop(root,offset,word,first)
+block loop(loop_root:mutbuf,loop_offset:usize,loop_word:u64,loop_index:usize)
+  width:usize = const() {"value":8}
+  pending:bool = compare.lt(loop_index,width)
+  branch pending put(loop_root,loop_offset,loop_word,loop_index) done()
+block put(put_root:mutbuf,put_offset:usize,put_word:u64,put_index:usize)
+  bits_per_byte:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(put_index,bits_per_byte)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(put_word,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  destination_at:usize = int.add.wrap(put_offset,put_index)
+  _ = buffer.store(put_root,destination_at,octet)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(put_index,one)
+  jump loop(put_root,put_offset,put_word,next)
+block done()
+  ret()
+end
