@@ -121,6 +121,24 @@ FRED/CET preconditions. Its campaign runs zero guests and does not establish
 nested-fault recovery or later changed call graphs. Exact evidence and the full
 job log are retained in the linked checkpoint.
 
+## Qualified original 86-object syscall-exit stack baseline
+
+The [independent static baseline](../validation/syscall-exit-stack-baseline-20261214/README.md)
+at `51f6c5200df262b68089681f12d9c1baaf7d31b5` rebuilds the
+original 86-object image and passes **47 static rejection controls**.
+Its measured callback/bridge maximum is **55,984 bytes**, requiring
+**172,048 of the existing 262,144-byte syscall stack** under the unchanged
+threefold margin plus 4,096-byte reserve. This receipt covers the original
+assembly publication exit only, with zero guest or changed-image executions.
+Later HIA exits, ordinary user return, IRQ/nested entry and the current
+87-object integration retain separate qualification requirements.
+
+The associated four accepted and forty rejected text fixtures qualify the
+objdump-header repair. Main now applies that minimal repair to its own
+87-object builder: only the uniquely bound file header is excluded from
+the unchanged instruction patterns. Raw disassembly and relocation checks
+remain complete. The main workflow runs the text gate before native builds.
+
 ## Qualified standalone HIA SHA-256 compression
 
 The [native compression provider](native-sha256-compress.md) at `6269aa2`

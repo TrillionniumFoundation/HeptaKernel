@@ -90,6 +90,10 @@ jobs:
         run: python3 -B tests/test_disk_init_activation_observer.py
       - name: Check loader-alias model against current physical layout
         run: python3 -B tests/test_disk_init_loader_alias_retire_reference.py
+      - name: Validate exact objdump header and unchanged instruction policy
+        run: |
+          python3 -I -S -B tests/test_disk_init_runtime_disassembly.py \
+            --output build/runtime-disassembly-policy/report.json
       - name: Reproduce all unchanged native compiler profiles
         run: |
           python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ext2-syscall-core-compiler
@@ -369,6 +373,7 @@ jobs:
             build/disk-init-anon-start-host/
             build/disk-init-anon-start-binding/
             build/disk-init-coordination-summary/
+            build/runtime-disassembly-policy/
             build/disk-init-exec-fetch-host/
             build/disk-init-exec-fetch-guest/
             build/disk-init-runtime-guest/

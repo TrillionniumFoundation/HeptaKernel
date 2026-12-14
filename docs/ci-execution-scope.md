@@ -88,3 +88,14 @@ and component documentation so the transitive source dependencies can trigger
 validation. The entire permissions, existing own-ref concurrency and jobs
 sections remain byte-identical to the successful source workflow. No native
 command, oracle, count, capacity, timeout or artifact declaration is changed.
+
+## Runtime disassembly preflight
+
+The main runtime workflow now runs the pure-text objdump-header controls
+before compiler reproduction and retains their report in the existing
+artifact. Its 71 runtime targets, native commands, pins, permissions,
+timeouts and final runtime assertions remain unchanged. The repair binds
+one exact file header before omitting that metadata line from the unchanged
+three instruction-policy patterns. It retains all raw disassembly for
+relocations and diagnostics. The successful 86-object syscall-exit baseline
+does not substitute for a new main or later HIA-path execution.
