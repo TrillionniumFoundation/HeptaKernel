@@ -398,7 +398,7 @@ def replay(path):
     contexts = {case['name']: bytes.fromhex(case['initial_context_hex']) for case in inventory}
     counts = dict(original_calls=0, controlled_calls=0, compiled_control_calls=0,
                   import_observations=0, shape_or_metadata_refusals=0,
-                  overflow_refusals=0, hashlib_digests=0)
+                  overflow_refusals=0, provider_refusals=0, hashlib_digests=0)
     expected_journal, digests = [], []
     complete_root_bytes = guard_bytes = 0
     with gzip.open(path, 'rt', encoding='utf-8') as stream:
@@ -439,8 +439,11 @@ def replay(path):
             else:
                 counts[case['graph'] + '_calls'] += 1
                 counts['import_observations'] += len(row['import_events'])
-                counts['shape_or_metadata_refusals'] += row['result'] == INVALID
-                counts['overflow_refusals'] += row['result'] == OVERFLOW
+                counts['shape_or_metadata_refusals'] += (row['result'] == INVALID and
+                                                         expected['compressions'] == 0)
+                counts['overflow_refusals'] += (row['result'] == OVERFLOW and
+                                                expected['compressions'] == 0)
+                counts['provider_refusals'] += (row['result'] != 0 and expected['compressions'] > 0)
                 complete_root_bytes += sum(map(len, wanted))
                 guard_bytes += 64 * len(wanted)
             message = action['digest_message_hex']
