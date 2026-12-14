@@ -1,0 +1,244 @@
+{
+  "schema": "heptakernel.x86-tls-snapshot-abi.v1",
+  "status": "SOURCE_DRAFT",
+  "source": {
+    "path": "src/x86_tls_snapshot.hepta",
+    "bytes": 2879,
+    "sha256": "d0ff7c002b218b68e072b5afb4f4da2ba12210de786aaa36bb80b55f194d5138"
+  },
+  "profile": "hepta.hia.program.kernel-buf.v1",
+  "compiler_reference": {
+    "source_commit": "423908bbcdbf1c3eed1b7ebe2a53a19d571b9c65",
+    "qualification_run": 49340737632,
+    "qualification_job": 151836758677,
+    "compiler_bytes": 912902,
+    "compiler_sha256": "b61044437f5c7f7f23c3d94e597f30ec4ad276e1ba0fe1e0d150de253184135a",
+    "scope": "Existing compiler qualification; this component has not been compiled or executed.",
+    "production_lock_changed": false
+  },
+  "expected_object_contract": {
+    "format": "ELF64 x86-64 relocatable",
+    "exports": [
+      "native_x86_tls_snapshot"
+    ],
+    "parameters": [
+      "mutbuf"
+    ],
+    "parameter_type_codes": [
+      7
+    ],
+    "register_words": 2,
+    "result": "u64",
+    "result_type_code": 1,
+    "effects": [
+      "privilege",
+      "write",
+      "trap"
+    ],
+    "effect_bits": 28,
+    "metadata_section": ".hia.kbuf",
+    "metadata_magic": "HIAKBF01",
+    "metadata_version": 1,
+    "contract": 7,
+    "record_kind": 2,
+    "records": 1,
+    "metadata_header_bytes": 32,
+    "metadata_record_bytes": 320,
+    "metadata_total_bytes": 352,
+    "imports": [],
+    "external_relocations": 0,
+    "import_call_sites": 0,
+    "ordinary_native_prelink_gate": false,
+    "observed": false
+  },
+  "snapshot": {
+    "exact_bytes": 32,
+    "source_type": "mutbuf",
+    "exact_size_checked_at_runtime": true,
+    "byte_order": "little-endian",
+    "payload_read_bytes": 0,
+    "success_payload_write_bytes": 32,
+    "fields": [
+      {
+        "offset": 0,
+        "bytes": 8,
+        "name": "fs_base",
+        "representation": "full u64",
+        "source": "RDMSR",
+        "msr": "0xc0000100"
+      },
+      {
+        "offset": 8,
+        "bytes": 8,
+        "name": "inactive_user_gs_base",
+        "representation": "full u64",
+        "source": "RDMSR",
+        "msr": "0xc0000102",
+        "meaning_requires": "caller proves kernel GS is active"
+      },
+      {
+        "offset": 16,
+        "bytes": 8,
+        "name": "visible_fs_selector",
+        "representation": "zero-extended u16 in u64",
+        "source": "x86.fs.selector.read"
+      },
+      {
+        "offset": 24,
+        "bytes": 8,
+        "name": "visible_gs_selector",
+        "representation": "zero-extended u16 in u64",
+        "source": "x86.gs.selector.read"
+      }
+    ],
+    "status_is_not_embedded_in_snapshot": true,
+    "no_task_id_epoch_or_validity_word": true
+  },
+  "normal_returns": [
+    {
+      "name": "invalid_shape",
+      "result_u64": "18446744073709551594",
+      "signed_interpretation": -22,
+      "condition": "snapshot length is not 32",
+      "payload_unchanged": true,
+      "source_rflags_reads": 0,
+      "source_msr_reads": 0,
+      "source_selector_reads": 0
+    },
+    {
+      "name": "flags_refused",
+      "result_u64": "18446744073709551600",
+      "signed_interpretation": -16,
+      "condition": "length is 32 and sampled RFLAGS has IF or DF set",
+      "payload_unchanged": true,
+      "source_rflags_reads": 1,
+      "source_msr_reads": 0,
+      "source_selector_reads": 0
+    },
+    {
+      "name": "sequence_completed",
+      "result_u64": "0",
+      "signed_interpretation": 0,
+      "condition": "shape and flags admitted; all four register reads and all 32 destination stores completed",
+      "source_rflags_reads": 1,
+      "source_msr_reads": 2,
+      "source_selector_reads": 2,
+      "hardware_authority_proved": false,
+      "coherence_unconditional": false
+    }
+  ],
+  "flags_guard": {
+    "mask_u64": 1536,
+    "mask_hex": "0x600",
+    "required_clear": [
+      "IF bit 9",
+      "DF bit 10"
+    ],
+    "order": "after exact shape and before either MSR or selector read",
+    "source_changes_if": false,
+    "source_changes_df": false,
+    "proves_cpl0": false,
+    "proves_active_gs": false,
+    "proves_cpu_or_task_identity": false,
+    "prevents_nmi_or_machine_check": false,
+    "complete_rflags_preserved": false
+  },
+  "source_operation_order": [
+    "read typed buffer length",
+    "reject any length other than 32",
+    "read RFLAGS and reject nonzero IF/DF mask",
+    "read full FS_BASE MSR",
+    "read full KERNEL_GS_BASE MSR under caller's kernel-GS-active invariant",
+    "read and zero-extend visible FS selector",
+    "read and zero-extend visible GS selector",
+    "publish FS base bytes 0 through 7",
+    "publish inactive-user GS base bytes 8 through 15",
+    "publish visible FS selector bytes 16 through 23",
+    "publish visible GS selector bytes 24 through 31",
+    "return zero"
+  ],
+  "publication": {
+    "all_register_reads_before_first_payload_store": true,
+    "local_values_retained_until_publication": true,
+    "per_word_store_order": "least significant byte first",
+    "atomic_32_byte_publication": false,
+    "atomic_hardware_tuple_read": false,
+    "concurrent_destination_reader_allowed": false,
+    "success_marker_written": false,
+    "rollback_on_interruption": false,
+    "exception_recovery": false,
+    "claim": "A stable hardware tuple requires the external exclusion/preservation contract; source order and return zero alone do not establish it."
+  },
+  "external_caller_preconditions": [
+    "x86-64 long mode, CPL0, and permitted supported reads of the two fixed MSRs.",
+    "Kernel GS is active for the entire sampling interval; MSR_KERNEL_GS_BASE therefore holds the intended inactive user GS base.",
+    "The caller establishes CPU/task identity and prevents migration or task switching throughout the call; this component receives no task identity or generation.",
+    "NMI, machine-check, SMI, tracing, instrumentation and hypervisor activity must either not intervene or preserve and restore all relevant sampled state without violating the intended logical snapshot; IF=0 alone does not establish this.",
+    "The caller owns one live, resident, writable 32-byte destination with exclusive access and no overlap with executing code, active stack frames or unrelated live objects.",
+    "The caller retains destination ownership until complete return and excludes concurrent readers or writers during bytewise publication.",
+    "The caller provides a valid aligned SysV call frame and an independently proved sufficient stack; no stack bound has been measured for this source.",
+    "There is no claimed recovery from a failed MSR access, memory exception or interrupted partial publication."
+  ],
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": {
+      "arch/x86/include/asm/msr-index.h": {
+        "git_blob": "3a8e51a0c9e88cf350bd7f4b4d0a2f8c8f15828d",
+        "bytes": 51499,
+        "sha256": "2c30ea5bd244020c85494ba3ec5dd2899c66b7c7bbcf7ab069e3dab982561581"
+      },
+      "arch/x86/include/uapi/asm/processor-flags.h": {
+        "git_blob": "81d0c8bf113776d8e67e50e3b641021ec7bb2f8e",
+        "bytes": 7444,
+        "sha256": "2a91a59d3389be392ad644e7a3c6873e8bc17228a7ccdb8c89310a27820a1b1c"
+      },
+      "arch/x86/include/asm/fsgsbase.h": {
+        "git_blob": "70ff4ef457b1e02922a0776ac0dced55a02904f6",
+        "bytes": 2044,
+        "sha256": "93a22ee074a5c882eef215fbe2b39fde5ff1bad51d4604241c7df74eb537d3ce"
+      },
+      "arch/x86/kernel/process_64.c": {
+        "git_blob": "2bce7b3f97ede75c37a8072872b6aa3723e0c6f5",
+        "bytes": 26461,
+        "sha256": "cbad7253590dfc0892d5288bba09fa67f0a1954a87f31e2279ea6be23e5293ff"
+      }
+    },
+    "boundary": "Raw current-CPU hardware tuple only. Linux current/stopped task state, FSGSBASE selection, legacy saved-base rules and descriptor fallback remain separate."
+  },
+  "verification": {
+    "source_static_review": true,
+    "repository_scripts_executed": 0,
+    "native_compiler_invocations": 0,
+    "native_objects_built": 0,
+    "host_subject_calls": 0,
+    "privileged_subject_calls": 0,
+    "guest_executions": 0,
+    "deliberate_faults": 0,
+    "protected_memory_probes": 0,
+    "machine_code_modified_or_executed": 0
+  },
+  "component_qualified": false,
+  "consistent_hardware_snapshot_qualified": false,
+  "current_task_authority_proved": false,
+  "arch_prctl_158_integrated": false,
+  "runtime_qualified": false,
+  "full_hia_rewrite_complete": false,
+  "full_linux_acceptance": "HOLD",
+  "source_register_state_operations_on_success": {
+    "msr_reads": [
+      "0xc0000100",
+      "0xc0000102"
+    ],
+    "msr_writes": 0,
+    "fs_selector_reads": 1,
+    "gs_selector_reads": 1,
+    "selector_writes": 0,
+    "swapgs": 0,
+    "cli": 0,
+    "sti": 0,
+    "cld": 0,
+    "std": 0,
+    "arithmetic_flags_may_change": true
+  }
+}
