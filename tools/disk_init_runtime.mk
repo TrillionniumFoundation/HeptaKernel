@@ -703,6 +703,7 @@ test-disk-init-stop-start-binding: disk-init-runtime
 test-disk-init-fault-stack: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_fault_stack.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --expected-publication-kind hia-fault-publish-v1 \
 	  --output "$(DISK_INIT_FAULT_STACK_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-exit-publish test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack

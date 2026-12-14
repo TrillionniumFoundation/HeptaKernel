@@ -104,3 +104,33 @@ values. Neither it nor static byte binding observes a real CR read or the
 intermediate publication order. All runtime execution and stack receipts
 must come from the exact complete 97-object image before qualification can
 be reported.
+
+## Current gate wiring
+
+The existing matrix remains present. The following authored gates use distinct
+output directories and do not introduce another guest fault workload:
+
+| Gate | Required inventory |
+| --- | --- |
+| `test-native-disk-init-fault-publish` | Frozen ordinary host campaign: 446 original calls and 32 normal-return source-control calls |
+| `test-disk-init-fault-publish-binding` | 49 claim-only rejections; zero native/provider/guest executions |
+| `test-disk-init-fault-stack` | 59 HIA-mode static rejections: 19 shared and 40 HIA-publication controls |
+| `test-disk-init-build-cache` | 19 mandatory proof readback controls, including the new publication mode, capture debt, callee bound and policy |
+
+The old 13 assembly-prefix controls remain an explicit legacy inventory and
+receive zero rejection credit in the HIA-mode 59-control campaign. Publisher
+and stop capacity witnesses select their own genuinely reachable frames.
+Publisher capacity witnesses synchronize only private copied raw-object and
+ELF bytes so that the stack Analyzer, rather than a stale hash, must reject
+them. No copied object or image is executed.
+
+The normal runtime has 97 complete native objects and 26 assembly CALL sites.
+The preserved NONBLOCK layer remains 96 objects preserving 95, the callback
+observer remains 95 preserving 94, and earlier layer receipts retain their
+original numbers. The optional bootcall-composition peer image contains 98
+objects and four bootcall metadata documents; its existing 56 controls remain
+unchanged. All thirteen compiler inputs, old graph gates and the boot 65536,
+fault 16384, syscall 262144 and IRQ 262144 reservations remain fixed.
+
+These are source requirements for the candidate. The 49/59/19 campaigns and
+the complete 97-object image still require actual qualification.
