@@ -359,6 +359,216 @@ def link_image(directory, caller_raw, provider_raw, terminals):
         native_prelink_gate=False)
 
 
+def terminal_symbol_adaptation(original_raw, renamed_raw, export):
+    """Bind objcopy's sole public-name adaptation, including non-code metadata.
+
+    The native kernel producer can emit an empty .rela.text table. GNU objcopy
+    may omit that exact nonallocated empty relocation section. No populated,
+    executable or allocated section may be removed, added or changed.
+    """
+    assert export in TERMINALS
+    original, altered = contract.elf(original_raw), contract.elf(renamed_raw)
+    before, after = original['sections'], altered['sections']
+    expected = {'', '.text', '.symtab', '.strtab', '.shstrtab', '.note.GNU-stack', '.rela.text'}
+    assert set(before) == expected
+    assert original_raw[:16] == renamed_raw[:16]
+    for raw in (original_raw, renamed_raw):
+        assert raw[:7] == b'\x7fELF\x02\x01\x01'
+        assert struct.unpack_from('<HHI', raw, 16) == (1, 62, 1)
+        assert struct.unpack_from('<Q', raw, 24)[0] == 0
+        assert struct.unpack_from('<I', raw, 48)[0] == 0
+        assert struct.unpack_from('<H', raw, 56)[0] == 0
+    for raw, parsed in ((original_raw, original), (renamed_raw, altered)):
+        assert struct.unpack_from('<H', raw, 52)[0] == 64
+        assert struct.unpack_from('<H', raw, 60)[0] == len(parsed['sections'])
+        assert all(len(row['data']) == row['size'] for row in parsed['sections'].values())
+        assert not any(row['size'] and row['flags'] & 2 and name != '.text'
+                       for name, row in parsed['sections'].items())
+    removed, added = set(before) - set(after), set(after) - set(before)
+    diagnostic = dict(removed=sorted(removed), added=sorted(added),
+        before={name: {key: row[key] for key in ('index','type','flags','size','link','info','alignment','stride')}
+                for name, row in before.items()},
+        after={name: {key: row[key] for key in ('index','type','flags','size','link','info','alignment','stride')}
+               for name, row in after.items()})
+    assert not added and removed <= {'.rela.text'}, diagnostic
+    for name in removed:
+        row = before[name]
+        assert (row['type'], row['flags'], row['address'], row['size'], row['alignment'], row['stride']) == (
+            4, 0, 0, 0, 8, 24), diagnostic
+        assert row['data'] == b'' and row['link'] == before['.symtab']['index']
+        assert row['info'] == before['.text']['index']
+    for parsed in (original, altered):
+        assert all(row['size'] == 0 and row['data'] == b''
+                   for row in parsed['sections'].values() if row['type'] in (4, 9))
+    def section_name(parsed, index):
+        rows = [name for name, row in parsed['sections'].items() if row['index'] == index]
+        assert len(rows) == 1
+        return rows[0]
+    def header(parsed, row):
+        return dict(type=row['type'], flags=row['flags'], address=row['address'],
+            alignment=row['alignment'], stride=row['stride'],
+            link=section_name(parsed, row['link']) if row['link'] else '',
+            info=section_name(parsed, row['info']) if row['type'] in (4, 9) else row['info'])
+    mutable_tables = {'.symtab', '.strtab', '.shstrtab'}
+    section_rows = {}
+    for name in sorted(set(before) & set(after)):
+        left, right = before[name], after[name]
+        assert header(original, left) == header(altered, right), (name, diagnostic)
+        if name not in mutable_tables:
+            assert left['size'] == right['size'] and left['data'] == right['data'], name
+        elif name == '.symtab':
+            assert left['type'] == right['type'] == 2 and left['size'] == right['size']
+        else:
+            assert left['type'] == right['type'] == 3 and not left['flags'] and not right['flags']
+        section_rows[name] = dict(**header(original, left), original_bytes=left['size'],
+            renamed_bytes=right['size'], original_payload_sha256=sha(left['data']),
+            renamed_payload_sha256=sha(right['data']), payload_unchanged=left['data'] == right['data'])
+    allocated = {
+        name: {key: row[key] for key in ('type', 'flags', 'address', 'size', 'alignment', 'stride', 'data')}
+        for name, row in before.items() if row['flags'] & 6}
+    assert allocated == {
+        name: {key: row[key] for key in ('type', 'flags', 'address', 'size', 'alignment', 'stride', 'data')}
+        for name, row in after.items() if row['flags'] & 6}
+    text = before['.text']['data']
+    assert text and before['.text']['type'] == after['.text']['type'] == 1
+    assert before['.text']['flags'] == after['.text']['flags'] == 6
+    for parsed in (original, altered):
+        for table, expected_names in (
+                ('.strtab', {row['name'] for row in parsed['records'] if row['name']}),
+                ('.shstrtab', {name for name in parsed['sections'] if name})):
+            data = parsed['sections'][table]['data']
+            assert data[:1] == data[-1:] == b'\0'
+            names = data[1:-1].split(b'\0') if len(data) > 1 else []
+            assert all(names) and len(names) == len(set(names))
+            assert {name.decode() for name in names} == expected_names
+        assert parsed['sections']['.symtab']['stride'] == 24
+        assert parsed['sections']['.symtab']['size'] == 24 * len(parsed['records'])
+    def canonical_symbols(parsed, rename):
+        rows = []
+        for row in parsed['records']:
+            name = export if rename and row['name'] == 'f0' else row['name']
+            section = section_name(parsed, row['section']) if row['section'] < len(parsed['sections']) else str(row['section'])
+            rows.append((name, row['info'], row['other'], section, row['value'], row['size']))
+        return rows
+    assert canonical_symbols(original, True) == canonical_symbols(altered, False), diagnostic
+    for parsed, name in ((original, 'f0'), (altered, export)):
+        assert {n for n, row in parsed['symbols'].items() if row['info'] >> 4 == 1} == {name}
+        entry = parsed['symbols'][name]
+        assert sum(row['name'] == name for row in parsed['records']) == 1
+        assert entry['info'] == 18 and entry['other'] == 0
+        assert entry['section'] == parsed['sections']['.text']['index']
+        assert 0 <= entry['value'] < len(text) and entry['value'] + entry['size'] <= len(text)
+        assert all(row['section'] for row in parsed['symbols'].values() if row['info'] >> 4 in (1, 2))
+    return dict(export=export, raw_object_sha256=sha(original_raw),
+        object_sha256=sha(renamed_raw), text_bytes=len(text), text_sha256=sha(text),
+        entry_offset=original['symbols']['f0']['value'], relocations=0,
+        removed_empty_nonallocated_sections=sorted(removed), added_sections=[],
+        all_allocated_and_executable_sections_preserved=True,
+        complete_symbol_semantics_preserved_except_public_name=True,
+        non_symbol_and_string_section_payloads_preserved=True, section_bindings=section_rows,
+        public_symbol_rename_only=True, whole_original_text_preserved=True)
+
+
+def terminal_symbol_adaptation_controls(directory, original_raw, renamed_raw, export):
+    """Reject data-only corruptions; no changed object is loaded or executed."""
+    directory.mkdir(parents=True, exist_ok=False)
+    original, altered = contract.elf(original_raw), contract.elf(renamed_raw)
+    baseline = terminal_symbol_adaptation(original_raw, renamed_raw, export)
+    assert '.rela.text' in original['sections']
+    def header(raw, parsed, name, field):
+        start = struct.unpack_from('<Q', raw, 40)[0]
+        return start + 64 * parsed['sections'][name]['index'] + field
+    def symbol(raw, parsed, name, field):
+        indices = [index for index, row in enumerate(parsed['records']) if row['name'] == name]
+        assert len(indices) == 1
+        return parsed['sections']['.symtab']['offset'] + 24 * indices[0] + field
+    def changed(name, side, at, replacement):
+        raw = original_raw if side == 'original' else renamed_raw
+        assert 0 <= at < at + len(replacement) <= len(raw)
+        assert raw[at:at + len(replacement)] != replacement
+        return name, side, at, replacement
+    cases = []
+    def add(name, side, at, replacement):
+        cases.append(changed(name, side, at, replacement))
+    text = altered['sections']['.text']
+    for label, at in (('first', text['offset']), ('last', text['offset'] + text['size'] - 1)):
+        add('text-' + label + '-byte', 'renamed', at, bytes([renamed_raw[at] ^ 1]))
+    for label, field, fmt, value in (
+            ('writable', 8, '<Q', text['flags'] | 1),
+            ('alignment', 48, '<Q', text['alignment'] * 2),
+            ('type', 4, '<I', 8), ('address', 16, '<Q', 16)):
+        add('text-' + label, 'renamed', header(renamed_raw, altered, '.text', field),
+            struct.pack(fmt, value))
+    entry = altered['symbols'][export]
+    for label, field, fmt, value in (
+            ('value', 8, '<Q', entry['value'] + 1), ('size', 16, '<Q', entry['size'] + 1),
+            ('type', 4, '<B', 0x11), ('visibility', 5, '<B', 2)):
+        add('public-symbol-' + label, 'renamed', symbol(renamed_raw, altered, export, field),
+            struct.pack(fmt, value))
+    local = [index for index, row in enumerate(altered['records'])
+             if not row['name'] and row['info'] == 3 and row['section'] == text['index']]
+    assert len(local) == 1
+    add('local-section-symbol-value', 'renamed',
+        altered['sections']['.symtab']['offset'] + 24 * local[0] + 8, struct.pack('<Q', 1))
+    for label, value in (('allocated', 2), ('executable', 4)):
+        add('stack-note-' + label, 'renamed',
+            header(renamed_raw, altered, '.note.GNU-stack', 8), struct.pack('<Q', value))
+    strings = altered['sections']['.strtab']
+    add('symbol-string-terminator', 'renamed', strings['offset'] + strings['size'] - 1, b'X')
+    names = altered['sections']['.shstrtab']
+    at = names['data'].index(b'.note.GNU-stack') + len(b'.note.GNU-stack') - 1
+    add('unexpected-section-name', 'renamed', names['offset'] + at, b'Q')
+    for label, field, fmt, value in (
+            ('nonempty', 32, '<Q', 24), ('allocated', 8, '<Q', 2),
+            ('target', 44, '<I', 0), ('symbol-table', 40, '<I', 0),
+            ('stride', 56, '<Q', 16), ('alignment', 48, '<Q', 4), ('type', 4, '<I', 9)):
+        add('removed-relocation-' + label, 'original',
+            header(original_raw, original, '.rela.text', field), struct.pack(fmt, value))
+    assert len(cases) == 22 and len({row[0] for row in cases}) == 22
+    rows = []
+    for name, side, at, replacement in cases:
+        changed_original, changed_renamed = bytearray(original_raw), bytearray(renamed_raw)
+        target = changed_original if side == 'original' else changed_renamed
+        target[at:at + len(replacement)] = replacement
+        left, right = bytes(changed_original), bytes(changed_renamed)
+        first, second = directory / (name + '-original.o'), directory / (name + '-renamed.o')
+        first.write_bytes(left); second.write_bytes(right)
+        try:
+            terminal_symbol_adaptation(first.read_bytes(), second.read_bytes(), export)
+        except (AssertionError, ValueError, KeyError, IndexError, struct.error) as error:
+            row = dict(name=name, side=side, offset=at, replacement_hex=replacement.hex(),
+                original_sha256=sha(left), renamed_sha256=sha(right), rejected=True,
+                rejection_type=type(error).__name__, rejection_message_sha256=sha(str(error).encode()),
+                loaded_or_executed=False)
+        else:
+            raise AssertionError('symbol adaptation accepted corruption: ' + name)
+        assert first.read_bytes() == left and second.read_bytes() == right
+        rows.append(row)
+    saved = directory / 'controls.json'
+    saved.write_text(json.dumps(rows, indent=2, sort_keys=True) + '\n')
+    assert json.loads(saved.read_bytes()) == rows
+    for row in json.loads(saved.read_bytes()):
+        left = (directory / (row['name'] + '-original.o')).read_bytes()
+        right = (directory / (row['name'] + '-renamed.o')).read_bytes()
+        assert sha(left) == row['original_sha256'] and sha(right) == row['renamed_sha256']
+        changed = bytearray(original_raw if row['side'] == 'original' else renamed_raw)
+        replacement = bytes.fromhex(row['replacement_hex'])
+        changed[row['offset']:row['offset'] + len(replacement)] = replacement
+        assert left == (bytes(changed) if row['side'] == 'original' else original_raw)
+        assert right == (bytes(changed) if row['side'] == 'renamed' else renamed_raw)
+        try:
+            terminal_symbol_adaptation(left, right, export)
+        except (AssertionError, ValueError, KeyError, IndexError, struct.error) as error:
+            assert type(error).__name__ == row['rejection_type']
+            assert sha(str(error).encode()) == row['rejection_message_sha256']
+        else:
+            raise AssertionError('saved symbol corruption was not rejected: ' + row['name'])
+    assert terminal_symbol_adaptation(original_raw, renamed_raw, export) == baseline
+    return dict(static_corruptions_rejected=22, controls=rows,
+        complete_saved_objects_reread=True, original_positive_binding_reread=True,
+        mutated_object_executions=0, guest_executions=0)
+
+
 def build_terminals(directory, paths, *, actual):
     directory.mkdir(parents=True, exist_ok=False)
     result = {}
@@ -373,17 +583,13 @@ def build_terminals(directory, paths, *, actual):
         (directory / (name + '-rename.stdout')).write_bytes(renamed.stdout)
         (directory / (name + '-rename.stderr')).write_bytes(renamed.stderr)
         assert renamed.returncode == 0 and not renamed.stdout and not renamed.stderr
-        original, altered = contract.elf(raw), contract.elf(named.read_bytes())
-        assert set(original['sections']) == set(altered['sections'])
-        assert original['sections']['.text']['data'] == altered['sections']['.text']['data']
-        assert not original['sections'].get('.rela.text', dict(size=0))['size']
-        before = original['symbols']['f0']; after = altered['symbols'][name]
-        assert {key: value for key, value in before.items() if key != 'name'} == {
-            key: value for key, value in after.items() if key != 'name'}
-        assert {key for key, value in altered['symbols'].items() if value['info'] == 18} == {name}
+        renamed_raw = named.read_bytes()
+        assert (directory / (name + '-first.o')).read_bytes() == raw
+        assert (directory / (name + '-repeat.o')).read_bytes() == raw
+        adaptation = terminal_symbol_adaptation(raw, renamed_raw, name)
         result[name] = dict(path=str(named), object_sha256=sha(named.read_bytes()),
             raw_object_sha256=sha(raw), source_sha256=sha(source), compiles=[first, second],
-            identical_compiles=2, public_symbol_rename_only=True,
+            identical_compiles=2, public_symbol_rename_only=True, symbol_adaptation=adaptation,
             actual_privileged_body=actual, executed_on_host=False)
     return result
 
@@ -432,6 +638,10 @@ def transport_expected(state, output):
 def transport(directory, paths, caller_raw, provider_raw):
     directory.mkdir()
     terminals = build_terminals(directory / 'arithmetic-terminals', paths, actual=False)
+    representative = 'native_disk_init_idt_activate'
+    adaptation_controls = terminal_symbol_adaptation_controls(directory / 'symbol-adaptation-controls',
+        (directory / 'arithmetic-terminals' / (representative + '-first.o')).read_bytes(),
+        Path(terminals[representative]['path']).read_bytes(), representative)
     shared, binding = link_image(directory / 'production', caller_raw, provider_raw, terminals)
     retained = []
     def load(path, raw, expected_binding):
@@ -525,13 +735,13 @@ def transport(directory, paths, caller_raw, provider_raw):
     assert contract.linked_binding(caller_raw, shared, imports=IMPORTS, exports=EXPORTS) == binding['caller']
     for row in terminals.values():
         assert sha(Path(row['path']).read_bytes()) == row['object_sha256']
-    return dict(native_probe_calls=24, compiled_control_calls=6,
+    return dict(native_probe_calls=24, compiled_control_calls=6, symbol_adaptation_controls=adaptation_controls,
         admitted_arithmetic_terminal_calls=120, compiled_control_arithmetic_terminal_calls=30,
         actual_privileged_terminal_calls=0, exact_root_bytes_compared=sum(row['root_bytes'] for row in rows[:24]),
         guard_bytes_checked=128*24, control_root_bytes_compared=sum(row['root_bytes'] for row in rows[24:]),
         control_guard_bytes_checked=128*6, compiled_normal_return_controls=changed_callers,
         compiled_test_doubles={name: {key: row[key] for key in
-            ('object_sha256','raw_object_sha256','source_sha256','compiles','identical_compiles','public_symbol_rename_only')}
+            ('object_sha256','raw_object_sha256','source_sha256','compiles','identical_compiles','public_symbol_rename_only','symbol_adaptation')}
             for name,row in terminals.items()},
         linked_binding=binding, complete_saved_roots_replayed=True, replay_native_calls_added=0,
         all_loaded_text_reread=True, full_u64_result_high_bits_preserved=True,
@@ -545,7 +755,7 @@ def real_terminal_link(directory, paths, caller_raw, provider_raw):
     terminals = build_terminals(directory / 'actual-terminals', paths, actual=True)
     shared, binding = link_image(directory / 'static-link', caller_raw, provider_raw, terminals)
     return dict(terminals={name: {key: row[key] for key in
-        ('object_sha256','raw_object_sha256','source_sha256','compiles','identical_compiles','public_symbol_rename_only')}
+        ('object_sha256','raw_object_sha256','source_sha256','compiles','identical_compiles','public_symbol_rename_only','symbol_adaptation')}
         for name,row in terminals.items()}, linked_binding=binding,
         linked_sha256=sha(shared.read_bytes()), entire_original_terminal_text_bound=True,
         actual_privileged_terminal_calls=0, linked_image_loaded_on_host=False)
@@ -702,7 +912,8 @@ def main():
     assert before == bootstrap.identities() and selected == bootstrap.validate_compiler(args.compiler_dir)
     print(json.dumps(dict(status=report['status'],compiler_source_refusals=report['compiler_source_refusals'],
         native_probe_calls=report['transport']['native_probe_calls'],
-        compiled_transport_controls=report['transport']['compiled_control_calls']),sort_keys=True))
+        compiled_transport_controls=report['transport']['compiled_control_calls'],
+        static_symbol_adaptation_controls=report['transport']['symbol_adaptation_controls']['static_corruptions_rejected']),sort_keys=True))
 
 
 if __name__ == '__main__':
