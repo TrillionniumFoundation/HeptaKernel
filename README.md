@@ -17,7 +17,22 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
-## Current native boot: 85-object coordination checkpoint
+## Current native boot: qualified 86-object anonymous-init coordination
+
+The [completed checkpoint](docs/native-boot-coordination-86-20261213.md) at
+`a6f491f` passes all **69 runtime Make targets**, the separate **9,762-call**
+positional-provider gate and all three associated workflows. The new HIA
+anonymous-init caller retains all 85 predecessor objects and the original
+64-object VM dependency layer. Its host campaign passes 107 caller invocations
+and 16 compiled controls; the image binding campaign rejects 71 changed inputs.
+
+The exact 2,423,220-byte image retains the fixed boot-stack requirement of
+65,056 within 65,536 bytes. The full default/read-only/process/timer/memory and
+owned-buffer syscall regressions pass. The checkpoint includes the 137
+structured observations, complete job log, archive identities and expiry.
+Full Linux acceptance remains **HOLD**.
+
+## Retained 85-object coordination checkpoint
 
 The [qualified checkpoint](docs/native-boot-coordination-20261213.md) at
 `72b5abe` completes the full **67-target runtime regression** and the separate
