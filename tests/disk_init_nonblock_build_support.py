@@ -18,8 +18,8 @@ ABI=ROOT/'compatibility/disk-init-nonblock-abi.json'
 EXPORTS=('native_disk_init_nonblock_begin','native_disk_init_nonblock_end')
 EXPORT=EXPORTS[0]
 SCHEMA='heptakernel.disk-init-nonblock-native.v1'
-SOURCE_SHA256='43b1912f0f7ff0f4f192ab381d4003789bd2ea7a68fc33b3411e994469ab4eef'
-ABI_SHA256='20c40be20f203d754a998c171a7df4acd1228ae05b837df77b526e7b5da96a67'
+SOURCE_SHA256='bda4e5cb5830e7e21c17599a4376cfd06a9bcdd274fc98c7857caf35551d96e6'
+ABI_SHA256='6b3fa385517027ab67932e12a89e5fd561a4e0ea9ae6def0e19deac77290baac'
 PROVIDER_SOURCES={
     "src/disk_init_usercopy_frame.hepta": "d337fb70fba459929177a57875348ac942e35961797d6044142676f8bfeb285e",
     "src/disk_init_vm_frame.hepta": "58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774",

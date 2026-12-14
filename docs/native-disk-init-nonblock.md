@@ -10,7 +10,7 @@ The source is [disk_init_nonblock.hepta](../src/disk_init_nonblock.hepta);
 its machine-readable contract is
 [disk-init-nonblock-abi.json](../compatibility/disk-init-nonblock-abi.json).
 Source SHA-256 is
-`43b1912f0f7ff0f4f192ab381d4003789bd2ea7a68fc33b3411e994469ab4eef`.
+`bda4e5cb5830e7e21c17599a4376cfd06a9bcdd274fc98c7857caf35551d96e6`.
 Full Linux acceptance remains **HOLD**.
 
 ## The actual behavior gap
