@@ -117,11 +117,16 @@ jobs:
               'tests/task_pair_normal_guest_build_support.py',
               'tests/task_pair_normal_guest_binding.py',
               'tools/check_task_pair_normal_stacks.py',
-              'tests/task_pair_normal_oracle.py','tests/test_task_pair_normal_guest.py'):
+              'tests/task_pair_normal_oracle.py','tests/test_task_pair_normal_guest.py',
+              'tests/test_task_pair_tr_cache.py'):
               ast.parse(Path(name).read_bytes(),filename=name)
           PYCODE
           python3 -I -S -B tests/task_pair_normal_guest_build_support.py \
             --prepare-only --output build/task-pair-source-prepared
+          python3 -I -S -B tests/test_task_pair_tr_cache.py \
+            --output build/task-pair-tr-cache-text
+          python3 -I -S -B tests/test_task_pair_tr_cache.py \
+            --verify build/task-pair-tr-cache-text
       - name: Reproduce the unchanged Core and kernel producer locks
         run: |
           python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
@@ -158,6 +163,7 @@ jobs:
           import task_pair_authority_build_support as native
           import task_pair_normal_guest_build_support as images
           import test_task_pair_normal_guest as guest
+          import test_task_pair_tr_cache as tr_text
           read=lambda p:json.loads(Path(p).read_bytes())
           built=read('build/task-pair-authority-native/report.json')
           static=read('build/task-pair-normal-images/report.json')
@@ -166,6 +172,9 @@ jobs:
           native.verify(built)
           assert images.verify(static)==dict(status='PASS',component_entry_calls=0,guest_executions=0,images=8)
           model=guest.verify_prepared_observation(Path('build/task-pair-normal-prepared'))
+          parser_replay=tr_text.verify(Path('build/task-pair-tr-cache-text'))
+          assert parser_replay==dict(status='PASS',accepted_text_cases=4,rejected_text_cases=32,
+              new_compiler_invocations=0,new_native_subject_entries=0,new_guest_executions=0)
           assert model==dict(status='PASS',model_cases=8,modeled_owner_entries=60,new_owner_entries=0,new_guest_executions=0)
           assert constructed['schema']=='heptakernel.task-pair-normal-guest-prepared.v1'
           assert constructed['status']=='PREPARED' and len(constructed['cases'])==8
@@ -175,7 +184,7 @@ jobs:
           assert constructed['runtime_qualified'] is False
           assert static['original_native_report']==guest.identity('build/task-pair-authority-native/report.json')
           assert prepared['image_report']==guest.identity('build/task-pair-normal-images/report.json')
-          assert (len(built['source_inputs']),len(static['source_inputs']),len(prepared['source_inputs']))==(175,203,207)
+          assert (len(built['source_inputs']),len(static['source_inputs']),len(prepared['source_inputs']))==(175,203,208)
           assert guest.identity('/usr/bin/qemu-system-x86_64')['sha256']=='d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
           out=Path('build/task-pair-preflight');out.mkdir()
           receipt=dict(schema='heptakernel.task-pair-normal-preflight.v1',status='PASS',
@@ -183,7 +192,8 @@ jobs:
               native_report=guest.identity('build/task-pair-authority-native/report.json'),
               image_report=guest.identity('build/task-pair-normal-images/report.json'),
               prepared_report=guest.identity('build/task-pair-normal-prepared/report.json'),
-              model_replay=model,source_counts=dict(native=175,image=203,observation=207),
+              model_replay=model,tr_cache_text_report=guest.identity('build/task-pair-tr-cache-text/report.json'),
+              tr_cache_text_replay=parser_replay,source_counts=dict(native=175,image=203,observation=208),
               guest_executions=0,owner_entry_calls=0,runtime_qualified=False,
               bounded_task_pair_runtime_qualified=False,default_wait4_qualified=False)
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
@@ -212,6 +222,7 @@ jobs:
           import task_pair_authority_build_support as native
           import task_pair_normal_guest_build_support as images
           import test_task_pair_normal_guest as guest
+          import test_task_pair_tr_cache as tr_text
           def read(path,schema,status):
               value=json.loads(Path(path).read_bytes())
               assert value['schema']==schema and value['status']==status
@@ -224,15 +235,20 @@ jobs:
           native.verify(built)
           assert images.verify(static)==dict(status='PASS',component_entry_calls=0,guest_executions=0,images=8)
           model=guest.verify_prepared_observation(Path('build/task-pair-normal-prepared'))
+          parser_replay=tr_text.verify(Path('build/task-pair-tr-cache-text'))
+          assert parser_replay==dict(status='PASS',accepted_text_cases=4,rejected_text_cases=32,
+              new_compiler_invocations=0,new_native_subject_entries=0,new_guest_executions=0)
           replay=guest.replay(Path('build/task-pair-normal-guests'))
           assert model==preflight['model_replay']==dict(status='PASS',model_cases=8,modeled_owner_entries=60,new_owner_entries=0,new_guest_executions=0)
           assert replay==dict(status='PASS',replayed_original_owner_entries=120,new_owner_entries=0,new_guest_executions=0)
           assert preflight['native_report']==static['original_native_report']==built_id
           assert preflight['image_report']==prepared['image_report']==observed['image_report']==static_id
           assert preflight['prepared_report']==prepared_id and preflight['guest_executions']==preflight['owner_entry_calls']==0
+          assert preflight['tr_cache_text_report']==guest.identity('build/task-pair-tr-cache-text/report.json')
+          assert preflight['tr_cache_text_replay']==parser_replay
           assert preflight['runtime_qualified'] is preflight['bounded_task_pair_runtime_qualified'] is preflight['default_wait4_qualified'] is False
           assert prepared['source_inputs']==observed['source_inputs']
-          assert (len(built['source_inputs']),len(static['source_inputs']),len(prepared['source_inputs']))==(175,203,207)
+          assert (len(built['source_inputs']),len(static['source_inputs']),len(prepared['source_inputs']))==(175,203,208)
           gate=built['graph']['prelink']
           assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(3,12,4,24,0)
           assert gate['admitted_object_sha256']==[built[n]['object_sha256'] for n in native.LINK_ORDER]
@@ -331,7 +347,8 @@ jobs:
           receipt=dict(schema='heptakernel.task-pair-normal-ci.v1',status='PASS',source_commit=source,
               native_report=built_id,image_report=static_id,prepared_report=prepared_id,guest_report=observed_id,
               preflight_report=preflight_id,model_replay=model,observation_replay=replay,
-              source_counts=dict(native=175,image=203,observation=207),
+              tr_cache_text_report=preflight['tr_cache_text_report'],tr_cache_text_replay=parser_replay,
+              source_counts=dict(native=175,image=203,observation=208),
               ordinary_graph=dict(objects=3,records=12,relocations=4,capacity=24),
               whole_image_native_objects=19,ordinary_object_compiles=6,core_native_compiles=32,
               original_ordinary_objects_reused_without_recompiling=3,
@@ -374,6 +391,7 @@ jobs:
             build/task-pair-qualified-qemu/
             build/task-pair-source-state/
             build/task-pair-source-prepared/
+            build/task-pair-tr-cache-text/
             build/task-pair-authority-native/
             build/task-pair-normal-images/
             build/task-pair-normal-prepared/
@@ -393,6 +411,7 @@ jobs:
             tools/archive_qualified_qemu.py
             tests/task_pair_normal_oracle.py
             tests/test_task_pair_normal_guest.py
+            tests/test_task_pair_tr_cache.py
             docs/native-task-pair-authority.md
             docs/native-task-pair-normal-guest.md
             docs/native-task-pair-normal-guest-observation.md

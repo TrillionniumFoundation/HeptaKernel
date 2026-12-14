@@ -297,6 +297,32 @@ def history(parsed,case,objdump,*,trace=None):
         trace_bytes_compared=0 if trace is None else len(trace),
         observed=trace is not None)
 
+def task_register_cache(text):
+    """Read the fixed QEMU 10.0.13 hidden TR cache, not live GDT memory.
+
+    QEMU 98f88efe8f07067667b8d9b1a5ce9551d34036c1 helper_ltr()
+    caches the available descriptor before marking the memory descriptor
+    busy. cpu_x86_dump_seg_cache() prints that cached numeric type. The
+    printed flags are sc->flags masked by 0x00ffff00, not the complete
+    internal cache word. The separate complete GDT comparison below still
+    requires memory type 11.
+    """
+    rows=[line for line in text.splitlines() if re.match(r'^\s*TR\b',line)]
+    assert len(rows)==1,('exactly one QMP TR cache line',rows)
+    line=rows[0]
+    m=re.fullmatch(
+        r'\s*TR\s*=\s*([0-9a-f]{4})\s+([0-9a-f]{16})\s+'
+        r'([0-9a-f]{8})\s+([0-9a-f]{8})\s+DPL=([0-3])\s+(TSS64-avl)\s*',
+        line,re.I)
+    assert m,('QMP TR cache format',line)
+    selector,base,limit,flags=(int(m[i],16) for i in range(1,5))
+    dpl=int(m[5]);kind=(flags>>8)&15
+    assert selector==0x20 and limit==103,('QMP TR selector/extent',line)
+    assert flags==0x8900 and kind==9 and dpl==0 and (flags>>13)&3==dpl,(
+        'pinned QEMU available TSS cache',line)
+    return dict(selector=selector,base=base,limit=limit,flags=flags,
+        descriptor_type=kind,dpl=dpl,label='TSS64-avl')
+
 def cpu_registers(text):
     result={}
     for name in ('rax','rbx','rcx','rdx','rsi','rdi','rbp','rsp','r8','r9','r10','r11',
@@ -309,9 +335,7 @@ def cpu_registers(text):
     for name in ('GDT','IDT'):
         m=re.search(r'\b'+name+r'=\s*([0-9a-f]+)\s+([0-9a-f]+)',text,re.I)
         assert m,name;result[name.lower()]=dict(base=int(m[1],16),limit=int(m[2],16))
-    m=re.search(r'\bTR\s*=\s*([0-9a-f]+)\s+([0-9a-f]+)\s+([0-9a-f]+).*?TSS64-busy',text,re.I)
-    assert m,'actual busy TSS CPU state'
-    result['tr']=dict(selector=int(m[1],16),base=int(m[2],16),limit=int(m[3],16))
+    result['tr']=task_register_cache(text)
     for name in ('FS','GS'):
         m=re.search(r'\b'+name+r'\s*=\s*[0-9a-f]+\s+([0-9a-f]+)',text,re.I)
         assert m and int(m[1],16)==0,(name,'base')
@@ -414,7 +438,8 @@ def observe(parsed,case,objdump,dumps,cpu_text,interrupt_text):
     assert cpu['efer']&0xd01==0xd01 and not cpu['rfl']&0x47700
     assert cpu['gdt']==dict(base=s['gdt'],limit=71)
     assert cpu['idt']==dict(base=s['idt64'],limit=4095)
-    assert cpu['tr']==dict(selector=0x20,base=s['tss64'],limit=103)
+    assert cpu['tr']==dict(selector=0x20,base=s['tss64'],limit=103,
+        flags=0x8900,descriptor_type=9,dpl=0,label='TSS64-avl')
     events=interrupt_events(interrupt_text,s)
     irq=next(row for row in expected['rows'] if row['event']=='irq')
     raw=bytes.fromhex(irq['raw_hex']);event=events[0]

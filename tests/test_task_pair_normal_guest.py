@@ -19,6 +19,7 @@ from virtio_blk_legacy_support import elf,section_bytes_at
 SCHEMA='heptakernel.task-pair-normal-guest.v1'
 PREPARED_SCHEMA='heptakernel.task-pair-normal-guest-prepared-observation.v1'
 DOC=ROOT/'docs/native-task-pair-normal-guest-observation.md'
+TR_TEXT_TEST=ROOT/'tests/test_task_pair_tr_cache.py'
 WORKFLOW=ROOT/'.github/workflows/native-task-pair-normal.yml'
 PASS=b'HIA TASK PAIR NORMAL EXIT WAIT PASS\r\n'
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -27,7 +28,7 @@ def identity(path):
     return dict(path=str(p),bytes=len(raw),sha256=sha(raw))
 def write_json(path,value):Path(path).write_text(json.dumps(value,sort_keys=True,indent=2)+'\n')
 def source_paths():
-    return sorted(set(images.source_paths())|{Path(__file__).resolve(),Path(oracle.__file__).resolve(),DOC,WORKFLOW})
+    return sorted(set(images.source_paths())|{Path(__file__).resolve(),Path(oracle.__file__).resolve(),DOC,WORKFLOW,TR_TEXT_TEST})
 def snapshot_sources(output):
     result={}
     for p in source_paths():

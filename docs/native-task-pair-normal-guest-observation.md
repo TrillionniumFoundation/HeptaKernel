@@ -181,8 +181,68 @@ architecturally permitted page-table accessed/dirty bits and descriptor
 accessed bits are accepted; other differences fail. QEMU's interrupt log
 must independently contain exactly one normal CPL3 PIT interrupt whose
 complete frame matches the recorded IRQ entry, and no kernel/user
-exception. CPU CR3, CR0, CR4, EFER, segment state, busy TSS, descriptor bases,
-actual RSP and halt location are independently checked.
+exception. CPU CR3, CR0, CR4, EFER, segment state, the hidden TR cache,
+the busy TSS descriptor in memory, descriptor bases, actual RSP and halt
+location are independently checked.
+
+## Fixed QEMU hidden TR cache and live GDT
+
+These are two separate observations. For the pinned QEMU 10.0.13 binary,
+the register parser requires exactly one complete TR line, selector 0x20,
+limit 103, printed flags exactly 0x00008900, numeric descriptor type 9,
+DPL 0 and the matching `TSS64-avl` label. It does not accept type 11 or
+a second alternate label. The final-image check also binds the cached
+base to that image's `tss64` symbol.
+
+QEMU commit [98f88efe8f07067667b8d9b1a5ce9551d34036c1](https://github.com/qemu/qemu/commit/98f88efe8f07067667b8d9b1a5ce9551d34036c1)
+is the fixed v10.0.13 source. Its
+[`helper_ltr()`](https://github.com/qemu/qemu/blob/98f88efe8f07067667b8d9b1a5ce9551d34036c1/target/i386/tcg/seg_helper.c)
+loads the available descriptor into the hidden cache before setting the
+busy bit in GDT memory. Its
+[`cpu_x86_dump_seg_cache()`](https://github.com/qemu/qemu/blob/98f88efe8f07067667b8d9b1a5ce9551d34036c1/target/i386/cpu-dump.c)
+prints `sc->flags & 0x00ffff00` and selects the label from that cached
+numeric type. Thus the QMP `flags` field in this observer denotes the
+printed masked value; it is not a claim to have read the entire internal
+`sc->flags` word. The two original source blobs are
+`8158d6175e23e2381eed7fe35e71832ede57353c` and
+`a72ed93bd2f34c5a9b0bc9c58974bbd3ac3314bb`, respectively.
+
+The existing full 72-byte GDT comparison remains separate and unchanged:
+the live memory TSS descriptor must contain access byte 0x8b, numeric
+type 11, with its original base, limit and all other bytes. Only the
+previously admitted accessed bits of the ordinary code/data descriptors
+are permitted to differ. A cache parse alone grants no GDT-memory credit.
+
+The original second failed run started exactly one PC guest and failed
+on the former `TSS64-busy` substring assertion. A read-only diagnostic
+verified the original ZIP and recovered the exact line:
+
+```text
+TR =0020 0000000000151000 00000067 00008900 DPL=0 TSS64-avl
+```
+
+It also recovered HLT=1 and the normal serial marker, but the original
+attempt has no dump inventory and the failure occurs before stop and
+pmemsave. Its actual owner-entry count remains unknown, and no original
+GDT memory readback is claimed. The complete logs and exact register
+string are preserved in
+[`validation/task-pair-original-artifact-readback-20261214`](../validation/task-pair-original-artifact-readback-20261214/README.md).
+Both earlier failed runs retain their original results.
+
+`tests/test_task_pair_tr_cache.py` adds only pure-text regressions:
+four accepted forms of the same fixed cache contract and 32 refusals,
+including duplicate/missing lines, mismatched numeric type and label,
+busy-cache type, present/system/DPL bits, malformed widths, selector and
+extent errors. No modified instruction, native entry, guest, fault or
+protected-memory probe is executed by these tests. The workflow runs
+and rereads this text report before any compiler or normal guest and
+binds it again in the preflight and final receipts. The new test is
+included in the observation closure: native inputs remain 175, complete
+image inputs remain 203, and observation inputs become 208.
+
+This source fix still requires a fresh full 16-boot normal matrix and
+complete raw-memory/trace replay. A prior diagnostic PASS cannot substitute
+for that qualification.
 
 ## Source custody, stack proof and replay
 
