@@ -81,4 +81,4 @@ python3 -B tests/test_disk_init_callback_finish.py \
   --output build/disk-init-callback-finish-host
 ```
 
-Checkpoint status: the independent oracle, cases, controls and readback are saved; the host entry is still being completed. This checkpoint makes no native execution or guest qualification claim.
+The source package makes no execution claim by itself. A completed host PASS must carry the actual counts and full evidence above. Privileged host calls, real syscall returns and guest executions remain zero; runtime and full Linux acceptance remain unqualified.

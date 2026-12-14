@@ -630,5 +630,212 @@ def verify_saved(path):
         complete_attempt_and_return_journal_replayed=True,native_calls_added=0)
 
 
-if __name__=='__main__':
-    raise SystemExit('Draft checkpoint: host execution entry is not yet complete')
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--native-report',type=Path,required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args();args.native_report=args.native_report.resolve()
+    output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
+    report=dict(schema='heptakernel.disk-init-callback-finish-host.v1',status='FAIL',output=str(output),
+        runtime_qualified=False,syscall_stack_qualified=False,architectural_return_qualified=False,
+        intermediate_publication_order_observed=False,field_updates_are_atomic=False,
+        frame_address_matches_root_proved=False,frame_address_dereference_observed=False,
+        physical_provenance_qualified=False,actual_syscall_returns=0,guest_executions=0,
+        privileged_host_executions=0,provider_calls=0,deliberate_memory_faults=0,
+        invalid_memory_probes=0,machine_code_mutations=0,full_linux_acceptance='HOLD',
+        attempted_original_calls=0,actual_original_calls=0,attempted_compiled_control_calls=0,
+        actual_compiled_control_calls=0,cases=[],compiled_controls=[])
+    trace=None
+    def save():native.write_json(output/'report.json',report)
+    try:
+        assert C.sizeof(C.c_void_p)==C.sizeof(C.c_uint64)==8
+        built=native.verify(json.loads(args.native_report.read_bytes()))
+        assert built['binding']['source']['sha256']==SOURCE_SHA256
+        assert (built['native_object_count'],built['external_provider_count'])==(1,0)
+        gate=built['graph']['prelink']
+        assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,1,0,24,0)
+        caller_raw=inspect_caller(built['caller'])
+        original_metadata=elf(caller_raw)['sections']['.hia.abi']['data']
+        assert elf(Path(built['shared_library']['path']).read_bytes())['sections']['.hia.abi']['data']==original_metadata
+        report['native_report']=identity(args.native_report)
+        inputs={str(path.relative_to(ROOT)):identity(path) for path in source_paths()}
+        for name,row in inputs.items():
+            target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
+            raw=(ROOT/name).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
+        report['source_inputs']=inputs
+        tools={}
+        for name in ('ld','nm'):
+            path=shutil.which(name);assert path is not None,name
+            tools[name]=identity(Path(path).resolve())
+        tools['python']=identity(Path(sys.executable).resolve());report['tools']=tools
+        commands=[];report['commands']=commands
+        def command(argv,*,pass_fds=()):
+            argv=list(map(str,argv));run=subprocess.run(argv,capture_output=True,timeout=60,pass_fds=pass_fds)
+            index=len(commands);stdout,stderr=output/f'command-{index}.stdout',output/f'command-{index}.stderr'
+            stdout.write_bytes(run.stdout);stderr.write_bytes(run.stderr)
+            commands.append(dict(argv=argv,returncode=run.returncode,stdout=identity(stdout),stderr=identity(stderr)))
+            assert run.returncode==0 and not run.stderr,commands[-1]
+            return run.stdout
+
+        def link_control(caller,destination):
+            raw=inspect_caller(caller)
+            paths,hashes=[Path(caller['path'])],[caller['object_sha256']]
+            with sealed_objects(paths,hashes) as sealed:
+                command([tools['ld']['path'],'-shared','--no-undefined','-Bsymbolic','-z','noexecstack',
+                    '-o',destination,*sealed['paths']],pass_fds=sealed['descriptors'])
+                verify_originals(paths,sealed['payloads'])
+            assert not command([tools['nm']['path'],'-u',destination])
+            assert elf(Path(destination).read_bytes())['sections']['.hia.abi']['data']==elf(raw)['sections']['.hia.abi']['data']
+            return dict(library=identity(destination),text_binding=native.text_bindings({native.EXPORT:caller},destination))
+        original_library,original_function,original_check=load_function(built['shared_library']['path'])
+        retained_libraries=[(original_library,original_check)]
+        seed=secrets.token_bytes(32);(output/'seed.bin').write_bytes(seed)
+        report['seed']=identity(output/'seed.bin')
+        native.write_json(output/'case-inventory.json',inventory(seed))
+        report['case_inventory']=identity(output/'case-inventory.json')
+        inventory_by_id={row['id']:row for row in inventory(seed)}
+        trace=gzip.GzipFile(filename=str(output/'calls.jsonl.gz'),mode='wb',compresslevel=6,mtime=0)
+        def journal(row):
+            with (output/'attempts.jsonl').open('a',encoding='utf-8') as stream:
+                stream.write(json.dumps(row,sort_keys=True)+'\n')
+        def execute(case,key,*,chosen=None,reused_roots=None):
+            metadata=inventory_by_id[key];before,lengths=case['before'],case['lengths']
+            assert metadata['allocation_bytes']==list(map(len,before))
+            assert all(0<=length<=len(raw) for raw,length in zip(before,lengths,strict=True))
+            roots=[Root(raw) for raw in before] if reused_roots is None else reused_roots
+            assert [root.read() for root in roots]==before
+            addresses=[root.pointer for root in roots]
+            ranges=sorted([C.addressof(root.owner),C.addressof(root.owner)+len(root.owner)] for root in roots)
+            assert all(left[1]<=right[0] for left,right in zip(ranges,ranges[1:]))
+            expected_result,expected=prediction(before,lengths,case['frame_address'])
+            variant=metadata['kind']=='compiled-control'
+            report['attempted_compiled_control_calls' if variant else 'attempted_original_calls']+=1
+            before_guarded=[root.owner.raw for root in roots]
+            journal(dict(metadata,stage='before_call',expected_result=expected_result))
+            function=original_function if chosen is None else chosen
+            actual=int(function(roots[0].pointer,lengths[0],roots[1].pointer,lengths[1],case['frame_address']))
+            after_guarded=[root.owner.raw for root in roots]
+            report['actual_compiled_control_calls' if variant else 'actual_original_calls']+=1
+            journal(dict(metadata,stage='returned',actual=actual,after_guarded_sha256=list(map(sha,after_guarded))))
+            bodies=[root.read() for root in roots]
+            equal=actual==expected_result and bodies==expected
+            assert equal is not metadata['expected_difference'],(key,actual,expected_result)
+
+            row=dict(metadata,actual=actual,expected_result=expected_result,normal_return=True,
+                addresses=addresses,allocation_ranges=ranges,
+                before_guarded_hex=[raw.hex() for raw in before_guarded],
+                after_guarded_hex=[raw.hex() for raw in after_guarded])
+            trace.write((json.dumps(row,sort_keys=True)+'\n').encode());trace.flush()
+            if not variant:
+                assert bodies[0]==before[0]
+                assert all(bodies[1][at:at+size]==before[1][at:at+size] for at,size in PRESERVED)
+                assert bodies[1][512:]==before[1][512:]
+                report['cases'].append(dict(id=key,kind=metadata['kind'],category=case['category'],
+                    lengths=list(lengths),result=actual,frame_address=case['frame_address'],
+                    admitted_shape=tuple(lengths)==SIZES,normal_return=True,replay_of=case['replay_of'],
+                    complete_owned_payload_bytes_compared=sum(map(len,bodies)),guard_bytes_compared=4*GUARD,
+                    before_counter=word(before[1],40),after_counter=word(bodies[1],40)))
+            observation=dict(actual=actual,expected_result=expected_result,normal_return=True,
+                difference_observed=not equal,guards_unchanged=True,
+                actual_root_sha256=list(map(sha,bodies)),expected_root_sha256=list(map(sha,expected)))
+            return observation,bodies,roots
+        outputs={}
+        for case in planned_cases(seed):
+            reused=None
+            if case['replay_of'] is not None:
+                previous=outputs[case['replay_of']]
+                assert case['before']==previous['bodies']
+                case['before']=previous['bodies'];reused=previous['roots']
+            observed,bodies,roots=execute(case,case['name'],reused_roots=reused)
+            outputs[case['name']]=dict(bodies=bodies,roots=roots)
+        source=native.SOURCE.read_bytes();assert sha(source)==SOURCE_SHA256
+        for index,control in enumerate(controls()):
+            name=control['name'];witness=control_case(seed,name,control['lengths'])
+            baseline,_,_=execute(witness,'witness/'+name);assert baseline['difference_observed'] is False
+            directory=output/f'control-{index}';directory.mkdir()
+            print(json.dumps(dict(stage='compile_control',name=name,index=index)),flush=True)
+            compiled=compile_control(directory,built['compilers']['disjoint']['path'],changed_source(source,control))
+            assert compiled['abi']==built['caller']['abi']
+            linked=link_control(compiled,directory/'control.so')
+            library,function,reread=load_function(linked['library']['path'])
+            retained_libraries.append((library,reread))
+            observed,_,_=execute(witness,'control/'+name,chosen=function)
+            assert observed['difference_observed'] is True
+            report['compiled_controls'].append(dict(name=name,native=compiled,linked=linked,
+                original_witness=baseline,observation=observed,source_change=control))
+            save()
+        trace.close();trace=None
+        replay=verify_saved(output/'calls.jsonl.gz')
+        original_calls=len(report['cases']);control_calls=len(report['compiled_controls'])
+        assert report['attempted_original_calls']==report['actual_original_calls']==original_calls
+        assert report['attempted_compiled_control_calls']==report['actual_compiled_control_calls']==control_calls
+        assert original_calls==len(planned_cases(seed))+len(controls()) and control_calls==len(controls())
+        admitted=sum(row['admitted_shape'] for row in report['cases'])
+        assert original_calls-admitted==len(shape_cases())+sum(tuple(c['lengths'])!=SIZES for c in controls())
+        assert any(row['admitted_shape'] and row['before_counter']==MASK and row['after_counter']==0
+                   for row in report['cases'])
+
+        native.verify(built);assert identity(args.native_report)==report['native_report']
+        for library,check_loaded in retained_libraries:check_loaded()
+        for row in report['compiled_controls']:
+            compiled=row['native'];path=Path(compiled['path']);change=row['source_change']
+            assert identity(row['linked']['library']['path'])==row['linked']['library']
+            assert sha(path.read_bytes())==compiled['object_sha256']
+            assert sha(path.with_suffix('.hepta').read_bytes())==compiled['source_sha256']
+            assert compiled['compiler_sha256']==built['compilers']['disjoint']['sha256']
+            assert native.abi_records(path)==compiled['abi']==built['caller']['abi']
+            inspect_caller(compiled)
+            assert path.with_suffix('.hepta').read_bytes()==changed_source(source,change)
+            assert native.text_bindings({native.EXPORT:compiled},row['linked']['library']['path'])==row['linked']['text_binding']
+            for generation in range(2):
+                assert path.with_name(f'control.compile-{generation}.stdout').read_bytes()==path.read_bytes()
+                assert path.with_name(f'control.compile-{generation}.stderr').read_bytes()==b''
+        assert native.SOURCE.read_bytes()==source
+        assert set(inputs)=={str(path.relative_to(ROOT)) for path in source_paths()}
+        for name,row in inputs.items():
+            assert identity(ROOT/name)==row
+            assert sha((output/'inputs'/name).read_bytes())==row['sha256']
+        for row in tools.values():assert identity(row['path'])==row
+        for row in commands:
+            assert identity(row['stdout']['path'])==row['stdout']
+            assert identity(row['stderr']['path'])==row['stderr']
+        assert identity(output/'seed.bin')==report['seed']
+        assert identity(output/'case-inventory.json')==report['case_inventory']
+        artifacts={str(path.relative_to(output)):identity(path)
+                   for path in sorted(output.rglob('*')) if path.is_file() and path!=output/'report.json'}
+        native.write_json(output/'artifacts.json',artifacts)
+        assert all(identity(output/name)==row for name,row in artifacts.items())
+        campaign=[row for row in report['cases'] if row['kind']=='original']
+        categories={}
+        for row in campaign:categories[row['category']]=categories.get(row['category'],0)+1
+
+        report.update(status='PASS',original_campaign_calls=len(campaign),
+            original_control_witness_calls=original_calls-len(campaign),
+            unmodified_coordinator_calls=original_calls,unmodified_admitted_shape_returns=admitted,
+            unmodified_shape_refusals=original_calls-admitted,compiled_source_variants=control_calls,
+            compiled_normal_return_calls=control_calls,total_native_coordinator_calls=original_calls+control_calls,
+            original_campaign_categories=categories,repeated_same_allocation_calls=categories['repeat'],
+            logical_root_bytes_per_admitted_call=sum(SIZES),guard_bytes_per_call=4*GUARD,
+            complete_frame_bytes_preserved=160,runtime_bytes_preserved=sum(size for _,size in PRESERVED),
+            full_declared_buffer_extents_allocated=True,frame_scalar_compared_as_full_u64=True,
+            full_syscall_result_bits_preserved=True,completed_return_counter_wrap_observed=True,
+            host_observes_only_terminal_state=True,shape_gate_exact_source_bound=True,
+            host_payload_read_order_observed=False,component_status_is_not_architectural_return_pointer=True,
+            independent_trace_readback=replay,trace=identity(output/'calls.jsonl.gz'),
+            attempts=identity(output/'attempts.jsonl'),artifact_manifest=identity(output/'artifacts.json'),
+            all_sources_tools_objects_loaded_text_and_saved_roots_reread=True,
+            compiler_or_native_gate_replacement=False,standalone_stack_receipt=built['stack'],
+            standalone_stack_is_not_syscall_stack_proof=True,
+            full_runtime_binding_and_syscall_stack_qualification_pending=True)
+    except BaseException as error:
+        report.update(status='FAIL',error=repr(error));raise
+    finally:
+        if trace is not None:trace.close()
+        save()
+    print(json.dumps({key:report[key] for key in ('status','unmodified_coordinator_calls',
+        'unmodified_admitted_shape_returns','unmodified_shape_refusals','compiled_normal_return_calls',
+        'total_native_coordinator_calls','actual_syscall_returns','guest_executions')},sort_keys=True))
+
+
+if __name__=='__main__':main()
