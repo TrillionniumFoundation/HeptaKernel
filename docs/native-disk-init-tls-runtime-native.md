@@ -56,3 +56,13 @@ apply. Unknown arch-prctl options remain HOLD and successful exec remains
 absent. This source checkpoint has zero author-run compiler, assembler,
 subject or guest executions; default158 and full Linux qualification remain
 false/HOLD.
+
+
+The `mixed_gate_inventory(built)` interface selects the actual seven-object
+closure in fixed role order: caller, snapshot, SET, arch-prctl, original
+usercopy planner, original anonymous ownership and original raw transfer.
+It derives seventeen typed records and eight relocations; the raw leaf
+receives no fabricated record. Its reference includes exact bytes/hash, the
+preserved runtime98 report identity, original object index and source-binding
+receipt. No caller-supplied reference is accepted. Gate execution/acceptance
+remain false until the separate native gate validates the sealed bundle.

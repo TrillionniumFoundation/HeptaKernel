@@ -540,3 +540,69 @@ def link_native(output, observer, linker, built):
         image_frozen_monotonic_ns=time.monotonic_ns())
     write_json(output / 'link-report.json', result)
     return result
+
+
+def mixed_gate_inventory(built):
+    """Select all seven original objects; the raw reference is never caller-supplied."""
+    verify_build(built)
+    original = read_preserved_runtime(built)
+    parts = built['tls_components']
+    old = built['tls_import_binding']['reused_original_objects']
+    added = added_rows(parts)
+    roles = dict(caller=added[0], snapshot=added[1], set_commit=added[2], arch_prctl=added[3],
+        usercopy_plan=old['usercopy_plan'],
+        anon_ownership=resolve_original(original, 'native_disk_init_anon_ownership'),
+        raw_usercopy=old['usercopy_transfer'])
+    assert len({row['path'] for row in roles.values()}) == 7
+    identities = {name: identity(row['path']) for name, row in roles.items()}
+    assert all(identities[name]['sha256'] == row['object_sha256'] for name, row in roles.items())
+    records = dict(caller=caller_support.inspect_caller(parts['caller']['caller'])[2]['records'])
+    for name, support in (('snapshot', snapshot_support), ('set_commit', set_support)):
+        raw = Path(roles[name]['path']).read_bytes()
+        records[name] = support.contract.inspect_object(raw, exports=support.EXPORTS)['records']
+    for name in ('arch_prctl', 'usercopy_plan', 'anon_ownership'):
+        records[name] = abi_records(Path(roles[name]['path']))
+    assert {name: len(rows) for name, rows in records.items()} == dict(
+        caller=10, snapshot=1, set_commit=1, arch_prctl=2, usercopy_plan=2, anon_ownership=1)
+    owner = records['anon_ownership'][0]
+    expected = dict(kind=2, name='native_disk_init_anon_ownership',
+        parameters=[6, 6, 6], result=1, effects=10, register_words=6, calls=0, contract=1)
+    assert {name: owner[name] for name in expected} == expected
+    plan_records = records['usercopy_plan']
+    assert {row['name'] for row in plan_records} == {
+        'native_disk_init_usercopy_plan', 'native_disk_init_anon_ownership'}
+    imported = next(row for row in plan_records if row['kind'] == 1)
+    assert imported['name'] == owner['name'] and imported['calls'] == 1
+    for field in ('parameters', 'result', 'effects', 'register_words', 'contract'):
+        assert imported[field] == owner[field]
+    counts = {}
+    for name, row in roles.items():
+        raw, parsed, exported = definitions(row['path'])
+        assert sha(raw) == row['object_sha256']
+        relocation = parsed['sections'].get('.rela.text', dict(size=0, data=b''))
+        assert relocation['size'] % 24 == 0
+        counts[name] = relocation['size'] // 24
+        if name == 'raw_usercopy':
+            assert set(exported) == {'native_disk_init_usercopy'}
+            assert not any(section.startswith('.hia.') for section in parsed['sections'])
+    assert counts == dict(caller=7, snapshot=0, set_commit=0, arch_prctl=0,
+                          usercopy_plan=1, anon_ownership=0, raw_usercopy=0)
+    index = original['object_paths'].index(old['usercopy_transfer']['path'])
+    assert original['object_sha256'][index] == old['usercopy_transfer']['object_sha256']
+    reference = dict(object=identity(original['object_paths'][index]),
+        original_native_report=built['preserved_callback_finish_runtime_report'],
+        original_object_index=index, original_native_schema=base.SCHEMA,
+        original_native_object_count=98, complete_original_build_verification_required=True,
+        original_source_binding=transfer_support.source_binding(),
+        caller_supplied_reference_allowed=False, actual_runtime_guest_qualification_inferred=False)
+    assert reference['object'] == identities['raw_usercopy']
+    for name, row in identities.items():
+        assert identity(row['path']) == row
+    return dict(schema='heptakernel.disk-init-tls-mixed-gate-inputs.v1',
+        role_order=list(roles), objects=identities, typed_records=records,
+        typed_record_count=sum(map(len, records.values())), raw_leaf_records_fabricated=0,
+        external_relocation_counts=counts, external_relocations=sum(counts.values()),
+        object_count=7, original_raw_reference=reference,
+        input_object_bytes_unchanged=True, ordinary_metadata_projection=False,
+        native_gate_executed=False, native_gate_pass=False,
+        full_runtime_qualified=False, guest_executions=0)
