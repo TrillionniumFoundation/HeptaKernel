@@ -25,6 +25,8 @@ DISK_INIT_IMPORT_START_TEST_OUTPUT ?= build/disk-init-import-start-host
 DISK_INIT_IMPORT_START_BINDING_TEST_OUTPUT ?= build/disk-init-import-start-binding
 DISK_INIT_DESCRIPTOR_START_TEST_OUTPUT ?= build/disk-init-descriptor-start-host
 DISK_INIT_DESCRIPTOR_START_BINDING_TEST_OUTPUT ?= build/disk-init-descriptor-start-binding
+DISK_INIT_DEVICE_PREPARE_TEST_OUTPUT ?= build/disk-init-device-prepare-host
+DISK_INIT_DEVICE_PREPARE_BINDING_TEST_OUTPUT ?= build/disk-init-device-prepare-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
@@ -627,3 +629,14 @@ test-disk-init-descriptor-start-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_descriptor_start_runtime_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_DESCRIPTOR_START_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-device-prepare test-disk-init-device-prepare-binding
+test-native-disk-init-device-prepare: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_device_prepare.py \
+	  --native-report $(call disk_init_component_report,device_prepare_report) \
+	  --output "$(DISK_INIT_DEVICE_PREPARE_TEST_OUTPUT)"
+
+test-disk-init-device-prepare-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_device_prepare_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_DEVICE_PREPARE_BINDING_TEST_OUTPUT)"
