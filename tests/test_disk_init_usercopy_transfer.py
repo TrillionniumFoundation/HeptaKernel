@@ -30,6 +30,8 @@ BOOT=ROOT/'tests/fixtures/disk_init_usercopy_transfer.S'
 LINKER=ROOT/'tests/fixtures/disk_init_usercopy_transfer.ld'
 PAGE,U64,NX=reference.PAGE,reference.U64,reference.NX
 OWNERS,PLAN,STAGE,TABLES=0x280000,0x2b0000,0x2c0000,0x200000
+# Independent public-profile limits; never derive the oracle from native code.
+KERNEL_START,KERNEL_END=0x100000,0x5df000
 sha,identity=transfer_build.sha,transfer_build.identity
 get,put,edited=reference.get,reference.store,reference.edited
 SENTINELS=(0x1032547698badcfe,0x0123456789abcdef,0xfedcba9876543210,
@@ -104,7 +106,11 @@ def cases():
     add('stage-length',status=-22,arguments={'ARG_STAGE_BYTES':PAGE-1})
     add('stage-alignment',status=-22,arguments={'ARG_STAGE':STAGE+1})
     add('stage-alias-plan',status=-22,arguments={'ARG_STAGE':PLAN})
-    add('stage-numeric-end',status=-22,arguments={'ARG_STAGE':0x3feffc})
+    # Preserve the old boundary input: the expanded literal range admits it,
+    # then the narrower declared fixture image refuses it during context checks.
+    add('stage-declared-image-end',status=-5,arguments={'ARG_STAGE':0x3feffc})
+    add('stage-literal-last-fit',status=-5,arguments={'ARG_STAGE':KERNEL_END-PAGE})
+    add('stage-numeric-end',status=-22,arguments={'ARG_STAGE':KERNEL_END-PAGE+4})
     add('owner-length',status=-22,arguments={'ARG_OWNERS_BYTES':65599})
     add('if-set',status=-16,flags=0x200)
     add('df-set',status=-16,flags=0x400)
@@ -290,6 +296,8 @@ def main():
         full_campaign=not args.case,fixture_scope='resident single BSP identity mapping, finite synthetic owners and plans')
     try:
         original=json.loads(args.transfer_report.read_bytes());transfer_build.verify(original)
+        assert original['binding']['contract']['literal_kernel_range']==[KERNEL_START,KERNEL_END], \
+            'Update the independent boundary fixtures when the public profile changes'
         subject=Path(original['standalone']['usercopy_transfer']['native']['path'])
         report['transfer_build']=identity(args.transfer_report);report['subject']=identity(subject)
         sources={str(path.relative_to(ROOT)):identity(path) for path in source_paths()};report['sources']=sources

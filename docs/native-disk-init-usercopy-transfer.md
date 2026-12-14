@@ -6,9 +6,10 @@ It supports the six initial process pages and the current anonymous window,
 including virtually adjacent pages with nonadjacent physical frames. It uses
 existing native HIA scalar memory operations and the locked kernel compiler.
 
-The finite standalone PC/Q35 campaign passed **64 guest entries**: 16 successful
-terminal invocations, 46 expected contract refusals and two intentionally
-corrupted observer controls. Whole-system Linux acceptance remains **HOLD**.
+The retained 2026-12-12 standalone PC/Q35 campaign passed **64 guest entries**:
+16 successful terminal invocations, 46 expected contract refusals and two
+intentionally corrupted observer controls. Those counts describe its archived
+source profile. Whole-system Linux acceptance remains **HOLD**.
 Default syscall composition has separate evidence in
 `docs/native-disk-init-usercopy-frame.md`.
 
@@ -46,7 +47,7 @@ and no nesting, preemption or NMI work.
 ## Admission before any data store
 
 Flags and mode are checked before operand metadata. All three roots must be
-mutually disjoint, lie in `[0x100000,0x3ff000)`, fit the declared image, and be
+mutually disjoint, lie in `[0x100000,0x5df000)`, fit the declared image, and be
 disjoint from the original six-page paging slab. The declared owner base must
 equal the actual argument.
 
@@ -83,6 +84,17 @@ fault-recovery mechanism here.
 | -5 | Mode, owner/generation/configuration or actual mapping mismatch |
 | -16 | IF or DF set; this check precedes shape admission |
 
+The literal kernel-range check and the caller's declared image extent are
+separate admission stages. The expanded profile permits a root ending exactly
+at `0x5df000`. The regression pins these public limits independently and checks
+that its build contract still advertises the same interval before execution.
+It retains the former `0x3feffc` stage input as a declared-image refusal (`-5`),
+adds the last literal-fitting stage base `0x5de000` (also `-5`, because the
+fixture image ends at `0x358000`), and rejects the next aligned base `0x5de004`
+as invalid geometry (`-22`). All three cases still require complete root and
+physical-page preservation. This separates the two rejection stages without
+changing the production address range or relaxing expected statuses.
+
 There is no additional recoverable short-copy result after admission. The
 runtime caller requires the nonnegative result to equal the planned prefix;
 partial transfers arise from the ordinary plan.
@@ -110,7 +122,11 @@ on guarded host arrays. Every plan byte is compared with an independent
 interval model before entering the guest. Only then do refusal fixtures alter
 one contract field. Privileged native code is never executed on the host.
 
-The 32 fixtures run once on PC and once on Q35. Successful cases include both
+The archived campaign's 32 fixtures ran once on PC and once on Q35. The current
+regression defines 34 fixtures, hence 68 entries when both machines are
+requested, including the distinct literal-limit and declared-image controls
+above. Those additional entries require a fresh execution report; the retained
+counts below are historical. Successful cases include both
 directions across nonadjacent physical frames, initial data across a boundary,
 code reads ending at a hole, a seven-byte prefix before a read-only page,
 positive zero-prefix and zero-count/noncanonical cases, and A/D-only history.
