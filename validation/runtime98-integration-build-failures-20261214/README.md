@@ -1,0 +1,9 @@
+# fb4866 runtime98 integration: observed build failures
+
+Source fb4866b9908efda028475d910b6f4486c7a87e05. Original ext2 run49370137571/job151940431085 and IST1 run49370137596/job151940431917 both failed in the exact runtime build, after the previous documentation/lock guards were repaired. Complete original logs and API metadata are retained.
+
+Both printed the complete 597-byte build.stderr, SHA256 1ccd53dd065465b0dd6be1a2b213808cd972c573f969f90c078b694f3be341a8. The first failure is build_disk_init_runtime.py:2344: the assembled undefined-symbol set must equal wanted. No set values are printed by that assertion, so source differences are not relabelled as an observed nm listing.
+
+Static comparison finds the integrated builder is exact714, but disk_init_boot.S and disk_init_boot.ld retain the older main blobs. The assembly still calls seven old providers instead of the new coordinated entry paths. The candidate linker also retains the nonallocated .hia.babi metadata section absent from the integrated linker. Full recursive source-tree comparison in tree-audit.json finds no other mismatched or missing arch/src/tests/tools/compatibility production file: all934 nonPython files are present,932 identical, only the two arch files differ. Makefile is identical. The remaining omitted files are documentation or historical evidence; this is source review, not execution qualification.
+
+The full runtime matrix and separate IST1 proof were not reached. Prior successful compiler/profile stages retain only their own scope. Artifact sizes/digests are GitHub API observations; no ZIP download or member execution is claimed. Original714/main186 results and later repairs remain separate sources. Runtime98/full Linux acceptance remain unqualified/HOLD. No subject/guest/program was executed and no ref moved by this reviewer.

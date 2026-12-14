@@ -77,44 +77,37 @@ long64:
     movw %ax,%ds
     movw %ax,%es
     movw %ax,%ss
+descriptor_stack_site:
     leaq boot_top(%rip),%rsp
-    /* HIA validates and constructs all late descriptor-table bytes. The
-     * already loaded bootstrap GDT remains usable throughout publication. */
-    incq descriptor_state(%rip)
+    /* HIA owns the count, existing descriptor provider and full status.
+     * The already loaded bootstrap GDT remains usable during publication. */
 descriptor_arguments_site:
     leaq descriptor_request(%rip),%rdi
     movl $2128,%esi
-    leaq idt(%rip),%rdx
-    movl $4200,%ecx
-    leaq gdt(%rip),%r8
-    movl $72,%r9d
+    leaq gdt(%rip),%rdx
+    movl $184320,%ecx
+    leaq descriptor_state(%rip),%r8
+    movl $16,%r9d
 descriptors_call_site:
-    call native_disk_init_descriptor_tables
+    call native_disk_init_descriptor_start
 descriptors_call_return:
-    movl %eax,%eax
-    movq %rax,descriptor_state+8(%rip)
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
+descriptor_guard_return:
 descriptor_activate_site:
-    incq activation_state(%rip)
-idt_activate_arguments_site:
-    leaq idt_ptr(%rip),%rdi
-idt_activate_call_site:
-    call native_disk_init_idt_activate
-idt_activate_call_return:
-    movq %rax,activation_state+8(%rip)
+    /* The bounded HIA owner publishes both counters and full status words,
+     * calls the unchanged IDT/TSS terminals, and short-circuits IDT refusal. */
+activation_arguments_site:
+    leaq activation_state(%rip),%rdi
+    movl $32,%esi
+    leaq idt_ptr(%rip),%rdx
+    movl $0x20,%ecx
+activation_start_call_site:
+    call native_disk_init_activation_start
+activation_start_call_return:
     testq %rax,%rax
     jne fatal_status
-idt_activate_guard_return:
-    incq activation_state+16(%rip)
-tss_activate_arguments_site:
-    movl $0x20,%edi
-tss_activate_call_site:
-    call native_disk_init_tss_activate
-tss_activate_call_return:
-    movq %rax,activation_state+24(%rip)
-    testq %rax,%rax
-    jne fatal_status
+activation_start_guard_return:
 descriptor_activate_return:
 
 /* Fixed device/DMA resources remain untouched until admission returns zero.
@@ -168,37 +161,36 @@ paging_call_return:
     testq %rax,%rax
     jne fatal_status
 paging_cr3_reload_site:
-    /* The fixed bootstrap owns the exact root below6MiB without PCID or
-     * no-flush flags. The qualified native owner checks IF and live CR3. */
-    incq paging_reload_state(%rip)
-paging_reload_arguments_site:
-    leaq pml4(%rip),%rdi
-    leaq pml4(%rip),%rsi
-    movl $32,%edx
-paging_reload_call_site:
-    call native_disk_init_cr3_reload
-paging_reload_call_return:
-    movq %rax,paging_reload_state+8(%rip)
+    /* HIA counts and observes unchanged CR3/PIC terminals in order.
+     * No actor may use modified aliases before this owner returns zero. */
+paging_activate_arguments_site:
+    leaq paging_reload_state(%rip),%rdi
+    movl $32,%esi
+    leaq pml4(%rip),%rdx
+    leaq pml4(%rip),%rcx
+    movl $32,%r8d
+paging_activate_call_site:
+    call native_disk_init_paging_activate
+paging_activate_call_return:
     testq %rax,%rax
     jne fatal_status
+paging_activate_guard_return:
 paging_cr3_reload_return:
-pic_mask_count_site:
-    incq pic_mask_state(%rip)
-pic_mask_call_site:
-    call native_disk_init_pic_mask_all
-pic_mask_call_return:
-    movq %rax,pic_mask_state+8(%rip)
+pic_mask_guard_return:
+    /* HIA initializes the admitted context, marks ownership, publishes
+     * phase 3 and increments the snapshot count before device I/O. */
+device_prepare_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $CTX,%edx
+    movl $256,%ecx
+device_prepare_call_site:
+    call native_disk_init_device_prepare
+device_prepare_call_return:
     testq %rax,%rax
     jne fatal_status
-pic_mask_guard_return:
-    /* Only the admitted boot owns these aliases and fixed device resources. */
-    movl $CTX,%edi
-    xorl %eax,%eax
-    movl $32,%ecx
-    rep stosq
-    movq $1,runtime_state+18*8(%rip)
-    PHASE 3
-    incq runtime_state+6*8(%rip)
+device_prepare_guard_return:
+snapshot_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     xorl %edx,%edx
@@ -209,19 +201,20 @@ snapshot_call_site:
 snapshot_call_return:
     testq %rax,%rax
     jne fatal_status
-    PHASE 4
-    incq runtime_state+7*8(%rip)
+    /* HIA owns phase 4 and import count before the unchanged provider. */
+import_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     leaq import_request(%rip),%rdx
     movl $(import_request_end-import_request),%ecx
-    leaq state(%rip),%r8
-    movl $9024,%r9d
+    leaq boot_request(%rip),%r8
+    movl $184240,%r9d
 import_call_site:
-    call ext2_vfs_import
+    call native_disk_init_import_start
 import_call_return:
     testq %rax,%rax
     jne fatal_status
+import_guard_return:
     /* One ordinary HIA owner sequences fetch and ELF preparation. It keeps
      * the existing providers, observations and full-width fatal diagnostic. */
 exec_start_arguments_site:
@@ -370,11 +363,34 @@ syscall_callback:
     pushq %r15
     subq $8,%rsp
     cld
-    movq %rdi,captured_frame(%rip)
-    movq %rdi,runtime_state+24*8(%rip)
-    movq %rsp,runtime_state+23*8(%rip)
-    incq runtime_state+4*8(%rip)
-    PHASE 12
+    /* Preserve the incoming frame and current callback RSP as full scalars.
+     * Ordinary HIA owns the captured slot and ordered runtime observations. */
+callback_observe_arguments_site:
+    movq %rdi,%r8
+    movq %rsp,%r9
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    leaq captured_frame(%rip),%rdx
+    movl $8,%ecx
+callback_observe_call_site:
+    call native_disk_init_callback_observe
+callback_observe_call_return:
+    testq %rax,%rax
+    jne fatal_status
+callback_observe_guard_return:
+    /* Pair every original frame invocation, including failures and exec/exit,
+     * with the ordinary shared-OFD transaction owner. */
+nonblock_begin_arguments_site:
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq system_context(%rip),%rdx
+    movl $122880,%ecx
+nonblock_begin_call_site:
+    call native_disk_init_nonblock_begin
+nonblock_begin_call_return:
+    testq %rax,%rax
+    jne fatal_status
+nonblock_begin_guard_return:
 bridge_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi
@@ -385,18 +401,37 @@ bridge_arguments_site:
 bridge_call_site:
     call native_disk_init_usercopy_frame
 bridge_call_return:
-    cmpl $16,%eax
+nonblock_end_arguments_site:
+    /* The original provider returns u32. Preserve that width when passing
+     * status to end; select control flow only after restoration/reconciliation. */
+    movl %eax,%r8d
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq system_context(%rip),%rdx
+    movl $122880,%ecx
+nonblock_end_call_site:
+    call native_disk_init_nonblock_end
+nonblock_end_call_return:
+    cmpq $16,%rax
     je process_exit
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
-    PHASE 13
+    /* Ordinary HIA owns normal completion observations. Its zero status is
+     * admission only: the architectural callback still returns a frame pointer. */
+callback_finish_arguments_site:
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq exec_fetch_context(%rip),%rdx
+    movl $512,%ecx
+    movq %rdi,%r8
+callback_finish_call_site:
+    call native_disk_init_callback_finish
+callback_finish_call_return:
+    testq %rax,%rax
+    jne fatal_status
+callback_finish_guard_return:
     movq captured_frame(%rip),%rax
-    movq 112(%rax),%rdx
-    movq %rdx,runtime_state+14*8(%rip)
-    incq runtime_state+5*8(%rip)
-    movq captured_frame(%rip),%rax
-    movq %rax,runtime_state+25*8(%rip)
-    PHASE 11
+callback_finish_frame_reload_return:
     addq $8,%rsp
     popq %r15
     popq %r14
@@ -404,15 +439,24 @@ bridge_call_return:
     popq %r12
     popq %rbp
     popq %rbx
+callback_finish_return_site:
     ret
 /* The sole process has terminated. Native HIA has already published its
  * exit record and closed its descriptors. No user return follows this path. */
 process_exit:
-    movq process_state+8(%rip),%rax
-    movq %rax,runtime_state+27*8(%rip)
-    movq process_state+16(%rip),%rax
-    movq %rax,runtime_state+28*8(%rip)
-    PHASE 16
+    /* Ordinary HIA copies both full-width terminal words, then publishes phase16.
+     * The original frame bridge still owns descriptor cleanup and process state. */
+exit_publish_arguments_site:
+    leaq process_state(%rip),%rdi
+    movl $32,%esi
+    leaq exec_fetch_context(%rip),%rdx
+    movl $512,%ecx
+exit_publish_call_site:
+    call native_disk_init_exit_publish
+exit_publish_call_return:
+    testq %rax,%rax
+    jne fatal_status
+exit_publish_guard_return:
     cli
 process_halt:
     hlt
@@ -451,38 +495,48 @@ fatal_trap:
     pushq %r14
     pushq %r15
     cld
-    movq %rsp,%rsi
-    leaq fault_record(%rip),%rdi
-    movl $22,%ecx
-    rep movsq
-    movq %cr2,%rax
-    movq %rax,fault_record+176(%rip)
-    movq %cr3,%rax
-    movq %rax,fault_record+184(%rip)
-    movq %cr0,%rax
-    movq %rax,fault_record+192(%rip)
-    movq %cr4,%rax
-    movq %rax,fault_record+200(%rip)
-    PHASE 15
-    movq fault_record+120(%rip),%rax
-    shlq $32,%rax
-    orq fault_record+128(%rip),%rax
+    /* The original 176-byte frame is already complete. Capture actual control
+     * words only after saving every GPR; the temporary prefix is 32 bytes. */
+fault_publish_capture_site:
+    movq %cr2,%r8
+    movq %cr3,%r9
+    movq %cr0,%r10
+    movq %cr4,%r11
+    pushq %r11
+    pushq %r10
+    pushq %r9
+    pushq %r8
+fault_publish_arguments_site:
+    movq %rsp,%rdi
+    movl $208,%esi
+    leaq fault_record(%rip),%rdx
+    movl $256,%ecx
+    leaq exec_fetch_context(%rip),%r8
+    movl $512,%r9d
+fault_publish_call_site:
+    call native_disk_init_fault_publish
+fault_publish_call_return:
+    /* RAX is the full diagnostic, including legal zero or -22 values.
+     * Release only the control prefix; no status guard or RAX rewrite. */
+    addq $32,%rsp
+fault_publish_release_return:
 fatal_status:
     cli
-    movq %rax,runtime_state+3*8(%rip)
-    movq $1,runtime_state+15*8(%rip)
-stop_report_count_site:
-    incq stop_report_state(%rip)
 stop_report_arguments_site:
     pushq %r12
     movq %rsp,%r12
     andq $-16,%rsp
-    movq runtime_state+2*8(%rip),%rdi
-    movq runtime_state+3*8(%rip),%rsi
+    /* HIA publishes the original fatal status, stopped marker, report count
+     * and terminal result. Preserve the original RAX as a full-width scalar. */
+stop_start_arguments_site:
+    movq %rax,%r8
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    leaq stop_report_state(%rip),%rdx
+    movl $16,%ecx
 stop_report_call_site:
-    call native_disk_init_stop_report
+    call native_disk_init_stop_start
 stop_report_call_return:
-    movq %rax,stop_report_state+8(%rip)
     movq %r12,%rsp
     popq %r12
 stop_report_restore_return:

@@ -91,3 +91,15 @@ for those captured documents. The lock guards use the original published paths
 and blobs. No HIA code, lock bytes, capacity, runtime target or control is relaxed.
 The corrected source still requires actual preparation and complete independent
 CI results before promotion.
+
+## Architecture repair after the fb4866 build failure
+
+The exact runtime98 boot assembly and linker are restored from the original 714
+candidate. The old assembly produced27 undefined symbols with 12 missing/seven
+unexpected; an actual local original-candidate object produces exactly 32 wanted
+symbols and passes the unchanged disassembly/unique-relocation checks.
+[Complete repair evidence](../validation/runtime98-architecture-repair-20261214/README.md)
+retains the original failures, full production-input audit and all local objects
+and observations. No HIA owner or guest was executed by that comparison.
+HIA/compiler/lock bytes, targets, assertions and fixed budgets are unchanged.
+Complete runtime98 qualification remains pending.

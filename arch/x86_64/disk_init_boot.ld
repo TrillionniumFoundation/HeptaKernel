@@ -17,6 +17,8 @@ SECTIONS {
         . = ALIGN(4096);
         __kernel_end = .;
     } :data
+    /* Non-allocated contract-6 documents remain in native object link order. */
+    .hia.babi 0 : ALIGN(8) { KEEP(*(.hia.babi)) } :NONE
     ASSERT(__writable_start >= 0x400000, "active writable roots must exercise the expanded arena")
     ASSERT(__kernel_end <= 0x5df000, "runtime image overlaps DMA reservation")
     ASSERT(boot_top - boot_stack == 65536, "boot stack extent changed")
