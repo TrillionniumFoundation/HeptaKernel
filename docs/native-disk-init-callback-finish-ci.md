@@ -203,8 +203,10 @@ The complete NONBLOCK receipt is retained: 36486 host owner entries
 (36459 original plus 27 controls), 16396 original router entries, 1208 fresh
 Linux-host tested calls, 87424 full readback records and the unchanged
 24-object/55-record/36-relocation/capacity-24 graph. Its legal-buffer guest
-campaign still requires four boots, 146 syscall returns, 640 sidecar bytes
+campaign requires four boots, 148 syscall returns, 640 sidecar bytes
 and 163840 extended-tail bytes compared, with no deliberate faults.
+The 146 original returns remain; workload A adds one normal ftruncate on each
+board so its 13-byte append has headroom in the unchanged 4096-byte owner.
 Controlled fixture execution and final paused-guest sidecar observations
 remain distinct from unobserved intermediate sidecar states.
 

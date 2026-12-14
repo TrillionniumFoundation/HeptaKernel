@@ -21,6 +21,7 @@ ROOT,words,sha=support.ROOT,support.words,support.sha
 Memory,owned_path_start=paths.Memory,paths.owned_path_start
 STAT_BYTES,GUARD,SNAPSHOT_BYTES=paths.STAT_BYTES,paths.GUARD,paths.SNAPSHOT_BYTES
 NONBLOCK,APPEND,CLOEXEC=2048,1024,524288
+APPEND_RETAIN_BYTES=2399
 SIDECAR,SIDECAR_BYTES,CONTEXT_BYTES=119040,160,122880
 expected_open=opening_reference.expected_open
 
@@ -68,6 +69,9 @@ def plan(variant):
         flags('set-shared-append-and-nonblock',HIGH|1,HIGH|4,HIGH|APPEND|NONBLOCK,wanted=0)
         flags('get-shared-append-and-nonblock',0,3,wanted=32770|APPEND|NONBLOCK)
         seek('setter-preserves-cursor',0,0,1,wanted=18)
+        # The real fixture starts alpha at its complete 4096-byte capacity.
+        # Keep every existing call and make append headroom through a real syscall.
+        add('truncate-alpha-for-append',77,0,APPEND_RETAIN_BYTES,wanted=0)
         io('append-write',1,0,buffer+256,13,wanted=13)
         seek('alias-cursor-after-append',1,0,1)
         flags('set-alias-cloexec',1,2,1,wanted=0)
@@ -131,7 +135,7 @@ def plan(variant):
         add('close-legacy-beta',3,0,wanted=0)
         flags('closed-descriptor-getfl-ebadf',0,3,wanted=-9)
         add('final-getpid',39,wanted=1)
-    assert len(rows)==(36 if variant=='a' else 37)
+    assert len(rows)==37
     assert snapshot_slot*SNAPSHOT_BYTES<3500
     assert support.RESULT_OFFSET+len(rows)*160<8192
     assert support.HASH_OFFSET+len(rows)*8<=support.DATA_BYTES
@@ -177,6 +181,7 @@ def status_lifecycle(before_state,after_state,previous,number,registers,value):
 def expected(fixture,initial,claimed):
     program=fixture['program'];memory=Memory(initial,claimed,program)
     payloads=[Path(fixture['files'][name]['payload_path']).read_bytes() for name in ('/vfs/alpha.bin','/vfs/beta.bin')]
+    assert tuple(map(len,payloads))==(4096,3073), 'prepare and real disk payload sizes must agree'
     state=support.host.canonical(support.host.imported_model(*payloads))
     namespace,packet,arena=support.host.namespace(),bytes(224),bytes(4192)
     private_request,planner_request,retained_plan=bytes(136),bytes(64),bytes(192)
@@ -288,7 +293,11 @@ def expected(fixture,initial,claimed):
     by_label={r['label']:r for r in rows}
     if program['variant']=='a':
         assert by_label['shared-cursor-after-inplace-write']['signed_result']==18
-        assert by_label['alias-cursor-after-append']['signed_result']==len(payloads[0])+13
+        shortened=by_label['truncate-alpha-for-append']
+        assert shortened['signed_result']==0 and shortened['number']==77
+        assert shortened['nonblock_before']==shortened['nonblock_after']
+        assert struct.unpack_from('<Q',shortened['state_after'],776)[0]==APPEND_RETAIN_BYTES
+        assert by_label['alias-cursor-after-append']['signed_result']==APPEND_RETAIN_BYTES+13
     else:
         assert by_label['independent-write-not-append']['signed_result']==12
     return dict(rows=rows,memory=memory,vm=memory.vm,state=state,context=context,private_request=private_request,

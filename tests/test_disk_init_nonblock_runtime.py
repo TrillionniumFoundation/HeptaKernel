@@ -189,7 +189,7 @@ def prepare(output):
         for variant in ('a','b'):
             case=output/variant;case.mkdir()
             program=oracle.user_program(case/'program',frozen,variant);files={}
-            for name,size,stride in (('alpha',2399,37),('beta',3073,43)):
+            for name,size,stride in (('alpha',4096,37),('beta',3073,43)):
                 path=case/(name+'.bin');payload=bytes((i*stride+17)&255 for i in range(size));path.write_bytes(payload)
                 files['/vfs/'+name+'.bin']=dict(payload_path=str(path),size=size,sha256=sha(payload))
             expected=oracle.expected(dict(program=program,files=files),initial,claimed)
@@ -212,7 +212,7 @@ def prepare(output):
             for item in files.values():
                 payload=Path(item['payload_path']).read_bytes()
                 assert len(payload)==item['size'] and sha(payload)==item['sha256']
-            assert len(rows)==(36 if variant=='a' else 37) and not any(expected['vm'].frames)
+            assert len(rows)==37 and not any(expected['vm'].frames)
             assert expected['nonblock']==bytes(160) and not any(expected['nonblock_tail'])
             result=dict(variant=variant,status='PASS',calls=len(rows),code_bytes=program['code_bytes'],
                 program=program,files=files,errno_returns=sum(row['signed_result']<0 for row in rows),
@@ -225,11 +225,11 @@ def prepare(output):
             assert support.identity(ROOT/name)==row
             assert sha((output/'inputs'/name).read_bytes())==row['sha256']
         for row in tools.values():assert support.identity(row['path'])==row
-        report.update(status='PASS',planned_boots=4,planned_syscall_returns=146,
+        report.update(status='PASS',planned_boots=4,planned_syscall_returns=148,
             all_sources_tools_and_inputs_reread=True,preparation_is_not_native_or_guest_qualification=True)
     except BaseException as error:report.update(status='FAIL',error=repr(error));raise
     finally:save()
-    print(json.dumps(dict(status=report['status'],planned_boots=4,planned_returns=146,
+    print(json.dumps(dict(status=report['status'],planned_boots=4,planned_returns=148,
         guest_executions=0,native_owner_calls=0),sort_keys=True))
 
 
@@ -301,7 +301,7 @@ def main():
             'complete_nonblock_sidecar_bytes_compared','complete_extended_context_tail_bytes_compared')
         totals={name:sum(row[name] for row in observations) for name in fields}
         if not args.smoke:
-            assert len(observations)==4 and totals['actual_syscalls']==totals['completed_returns']==146
+            assert len(observations)==4 and totals['actual_syscalls']==totals['completed_returns']==148
             assert totals['complete_nonblock_sidecar_bytes_compared']==640
             assert totals['complete_extended_context_tail_bytes_compared']==163840
             assert totals['complete_anonymous_physical_bytes_compared']==0

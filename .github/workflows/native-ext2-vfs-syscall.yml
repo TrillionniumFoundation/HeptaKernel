@@ -442,11 +442,11 @@ jobs:
           assert nonblock_prepared['preparation_is_not_native_or_guest_qualification'] is True
           assert nonblock_prepared['all_sources_tools_and_inputs_reread'] is True
           prepared_cases = nonblock_prepared['results']
-          assert [(row['variant'], row['calls']) for row in prepared_cases] == [('a', 36), ('b', 37)]
+          assert [(row['variant'], row['calls']) for row in prepared_cases] == [('a', 37), ('b', 37)]
           assert all(row['status'] == 'PASS' and row['normal_owned_buffers_only'] and
               row['no_anonymous_mapping_changes'] for row in prepared_cases)
-          assert sum(row['calls'] for row in prepared_cases) == 73
-          assert (nonblock_prepared['planned_boots'], nonblock_prepared['planned_syscall_returns']) == (4, 146)
+          assert sum(row['calls'] for row in prepared_cases) == 74
+          assert (nonblock_prepared['planned_boots'], nonblock_prepared['planned_syscall_returns']) == (4, 148)
           nonblock_host = read_nonblock_report('host', 'disk-init-nonblock-host',
               'heptakernel.disk-init-nonblock-host.v1')
           assert nonblock_host['runtime_qualified'] is False
@@ -516,7 +516,7 @@ jobs:
           assert nonblock_guest['runtime_qualified'] is nonblock_guest['bounded_nonblock_qualified'] is True
           assert (nonblock_guest['boots'], nonblock_guest['actual_syscalls'], nonblock_guest['completed_returns'],
               nonblock_guest['complete_nonblock_sidecar_bytes_compared'],
-              nonblock_guest['complete_extended_context_tail_bytes_compared']) == (4, 146, 146, 640, 163840)
+              nonblock_guest['complete_extended_context_tail_bytes_compared']) == (4, 148, 148, 640, 163840)
           assert len(nonblock_guest['results']) == 4 and all(row['status'] == 'PASS' for row in nonblock_guest['results'])
           assert nonblock_guest['deliberate_guest_faults'] == nonblock_guest['privileged_host_executions'] == 0
           assert nonblock_guest['final_all_descriptors_closed'] is True and nonblock_guest['final_sidecars_all_zero'] is True

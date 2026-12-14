@@ -41,16 +41,18 @@ ordinary return workloads add no interrupt or fault-nesting claim.
 
 ## Two independently modeled workloads
 
-Workload A has 36 syscalls. It opens alpha with NONBLOCK and close-on-exec,
+Workload A has 37 syscalls. It opens alpha with NONBLOCK and close-on-exec,
 duplicates the OFD, and checks shared status alongside independent descriptor
 flags. It writes 11 bytes at cursor 7 with NONBLOCK alone and checks the shared
 cursor is 18. This observes that NONBLOCK did not enable append behavior.
 A positional read and a later owned read retain complete user snapshots and
 verify the actual file bytes.
 
-A later setter enables APPEND and NONBLOCK through the alias. The next write
-must use the file's independently known end, and the other alias must observe
-the updated cursor. The workload clears both status flags, creates an
+A later setter enables APPEND and NONBLOCK through the alias. The real disk
+starts alpha at the resident owner's complete 4096-byte capacity. An added
+ordinary `ftruncate(0, 2399)` creates headroom while preserving the OFD cursor
+and shared NONBLOCK state. The original 13-byte append must then use offset2399,
+and the other alias must observe cursor2412. All prior calls remain. The workload clears both status flags, creates an
 independent OFD, changes only the surviving shared OFD, replaces the independent
 OFD with `dup2`, closes the last aliases, and reopens the released row. The
 reused row must start without NONBLOCK.
@@ -120,13 +122,13 @@ The default matrix uses the same frozen kernel for:
 
 | Board | Workload | RAM | ext2 block size | Extra loader module | Expected completed syscalls |
 | --- | --- | ---: | ---: | ---: | ---: |
-| PC | A | 64 MiB | 1 KiB | none | 36 |
+| PC | A | 64 MiB | 1 KiB | none | 37 |
 | PC | B | 32 MiB | 4 KiB | 1,024 bytes | 37 |
-| Q35 | A | 64 MiB | 1 KiB | none | 36 |
+| Q35 | A | 64 MiB | 1 KiB | none | 37 |
 | Q35 | B | 32 MiB | 4 KiB | 1,024 bytes | 37 |
 
 These are **planned** counts until an actual report passes: four boots and
-146 syscall returns, 640 final sidecar bytes, and 163,840 extended-tail bytes.
+148 syscall returns, 640 final sidecar bytes, and 163,840 extended-tail bytes.
 The user code and data tokens, user ELF, file payloads, ext2 images, and optional
 modules are generated after runtime and observer inputs are frozen.
 
@@ -174,10 +176,28 @@ Full Linux acceptance remains **HOLD**.
 
 ## Observed preparation on 2026-12-14
 
-The independent [preparation run 49236345532](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49236345532), [job 151472029308](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49236345532/job/151472029308), completed successfully at source [91528cc6e9475bdde6d987ec01cfcd3b2405763e](https://github.com/TrillionniumFoundation/HeptaKernel/commit/91528cc6e9475bdde6d987ec01cfcd3b2405763e). Its final receipt is **PREPARED**, with **zero native owner calls, zero privileged host executions and zero guest executions**. The four boots and 146 syscall returns above remain planned counts; runtime_qualified is **false**.
+The independent [preparation run 49236345532](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49236345532), [job 151472029308](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49236345532/job/151472029308), completed successfully at source [91528cc6e9475bdde6d987ec01cfcd3b2405763e](https://github.com/TrillionniumFoundation/HeptaKernel/commit/91528cc6e9475bdde6d987ec01cfcd3b2405763e). Its final receipt is **PREPARED**, with **zero native owner calls, zero privileged host executions and zero guest executions**. That source's four boots and 146 syscall returns remained planned counts; runtime_qualified was **false**. It used a 2399-byte alpha preparation fixture, which did not expose the real disk's full-capacity append precondition. Its measurements remain historical and do not qualify the revised 148-return campaign.
 
 The prepared A/B code sizes were **3,280 / 3,344 bytes**. Their user-ELF SHA-256 values were **19865903b4b4409be0852100e0cef6cad9f36d095bf638f9b47ef0ac7aacc8d9** and **133bb6fb6a60ee841ee403da2b0bfa9fcee16d05f2f530cfec4af81f30eedf16**. The preparation report contains **95,501 bytes**, SHA-256 **f09f65b20259e47e566d97e3b62075e0150dd67e7d83bfa6939d02c16e0599f4**. It passed the independent model checks without executing either user ELF in a guest or calling the HIA owner.
 
 The [retained preparation evidence](../validation/nonblock-preparation-20261214/README.md) preserves the raw log, exact printed receipt and API identities. Artifact **16730717343** contains **1,160,588 bytes**, SHA-256 **0616b80b5c271579a47cf96f6c4a41a831dec2a7d688ac4ac4e06953316ccafc**. The collector did not download its ZIP, modify a native test or add execution credit.
 
 This result does not qualify the separate ordinary owner host campaign, the 96-object runtime, syscall-stack mode or hardware mappings. Full Linux acceptance remains **HOLD**.
+
+## Corrected full-capacity append precondition
+
+Runtime96 source `81d776f5e438f331ee8d8b8044b1625d9f1ff72e` failed
+[run49278690906](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49278690906)
+while its independent observer computed `append-write`: the model returned
+`-ENOSPC`, but the original test demanded 13. The canonical provider capacity
+and actual alpha file are both 4096 bytes, so a positive append cannot fit.
+The earlier prepare-only path used 2399 bytes and therefore missed this case.
+
+The revised program retains all original 73 A/B calls and adds one real
+ftruncate to A: 37+37 calls per board, 148 across PC/Q35. Both preparation and
+real execution now start with alpha4096/beta3073; the oracle checks those
+sizes before evaluating any call. The existing preflight step therefore
+uses the same capacity boundary as the real disk. The original successful
+append requirement, complete file/state comparisons, native providers and
+fixed capacities remain. This correction changes normal user input and its
+independent oracle; it does not supply a completed new guest result.
