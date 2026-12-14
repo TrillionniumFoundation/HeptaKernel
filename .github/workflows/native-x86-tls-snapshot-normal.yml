@@ -1,0 +1,123 @@
+name: Validate normal native HIA TLS snapshot
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-tls-snapshot-*"]
+    paths:
+      - .github/workflows/native-x86-tls-snapshot-normal.yml
+      - src/x86_tls_snapshot.hepta
+      - compatibility/x86-tls-snapshot-abi.json
+      - tests/x86_tls_snapshot_build_support.py
+      - tests/test_x86_tls_snapshot_normal.py
+      - tests/fixtures/x86_tls_snapshot_normal.S
+      - tests/fixtures/x86_tls_snapshot_normal.ld
+      - tools/prepare_x86_tls_snapshot_compiler.py
+      - tools/record_x86_tls_snapshot_normal_ci.py
+      - tools/kernel_buffer_contract.py
+      - tools/check_disk_init_boot_stack.py
+      - compatibility/disk-init-boot-stack-abi.json
+      - docs/native-x86-tls-snapshot*.md
+  pull_request:
+    paths:
+      - .github/workflows/native-x86-tls-snapshot-normal.yml
+      - src/x86_tls_snapshot.hepta
+      - compatibility/x86-tls-snapshot-abi.json
+      - tests/x86_tls_snapshot_build_support.py
+      - tests/test_x86_tls_snapshot_normal.py
+      - tests/fixtures/x86_tls_snapshot_normal.S
+      - tests/fixtures/x86_tls_snapshot_normal.ld
+      - tools/prepare_x86_tls_snapshot_compiler.py
+      - tools/record_x86_tls_snapshot_normal_ci.py
+      - tools/kernel_buffer_contract.py
+      - tools/check_disk_init_boot_stack.py
+      - compatibility/disk-init-boot-stack-abi.json
+      - docs/native-x86-tls-snapshot*.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-x86-tls-snapshot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  normal-snapshot:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install the exact normal-boot emulator and build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 xz-utils \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -I -S -B -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Read the durable, already-qualified producer archive
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 186f95939a37f129497d0369aee9e545f5a87870
+          path: .toolchain/tls-snapshot-producer-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/kernel-buffer-local-423908b/
+      - name: Bind current source and emulator identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-snapshot-producer-source"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .toolchain/tls-snapshot-producer-source rev-parse HEAD)" = 186f95939a37f129497d0369aee9e545f5a87870
+          mkdir -p build/tls-snapshot-environment
+          git rev-parse HEAD > build/tls-snapshot-environment/source-commit.txt
+          /usr/bin/qemu-system-x86_64 --version > build/tls-snapshot-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/tls-snapshot-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 binutils > build/tls-snapshot-environment/packages.txt
+      - name: Reread every archive member and retain the exact compiler
+        run: |
+          python3 -I -S -B tools/prepare_x86_tls_snapshot_compiler.py \
+            --release-checkout .toolchain/tls-snapshot-producer-source \
+            --output build/tls-snapshot-producer
+      - name: Compile the unchanged snapshot twice and bind contract and stack
+        run: |
+          python3 -I -S -B tests/x86_tls_snapshot_build_support.py \
+            --compiler build/tls-snapshot-producer/compiler-3 \
+            --output build/tls-snapshot-native
+      - name: Observe fully allocated normal PC and Q35 snapshots
+        run: |
+          python3 -I -S -B tests/test_x86_tls_snapshot_normal.py \
+            --native-report build/tls-snapshot-native/report.json \
+            --qemu /usr/bin/qemu-system-x86_64 \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/tls-snapshot-normal
+      - name: Reread complete reports, sources, images, observations and inventories
+        run: |
+          python3 -I -S -B tools/record_x86_tls_snapshot_normal_ci.py \
+            --producer-report build/tls-snapshot-producer/report.json \
+            --native-report build/tls-snapshot-native/report.json \
+            --normal-report build/tls-snapshot-normal/report.json \
+            --environment build/tls-snapshot-environment \
+            --output build/tls-snapshot-ci
+      - name: Retain complete producer custody and normal observation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-x86-tls-snapshot-${{ github.sha }}
+          path: |
+            build/tls-snapshot-producer
+            build/tls-snapshot-native
+            build/tls-snapshot-normal
+            build/tls-snapshot-environment
+            build/tls-snapshot-ci
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

@@ -273,9 +273,17 @@ def verify(path):
         assert report[name] == 0
     for name in ("native_prelink_gate", "subject_loaded_in_host", "component_qualified",
                  "consistent_hardware_snapshot_qualified", "runtime_qualified",
-                 "instruction_bytes_rewritten"):
+                 "instruction_bytes_rewritten", "mixed_profile_composition_qualified",
+                 "cpl0_or_active_gs_authority_proved", "task_identity_proved",
+                 "full_guest_call_path_qualified", "full_hia_rewrite_complete"):
         assert report[name] is False
+    assert report["full_linux_acceptance"] == "HOLD"
+    assert report["byte_identical_native_compiles"] is True
+    assert Path(report["artifacts"]["path"]).resolve() == path.parent / "artifacts.json"
     inventory = json.loads(checked_bytes(report["artifacts"]))
+    current_files = {str(p.relative_to(path.parent)) for p in path.parent.rglob("*")
+                     if p.is_file() and p not in (path, path.parent / "artifacts.json")}
+    assert set(inventory) == current_files, "complete retained artifact inventory"
     assert len(inventory) == report["artifact_files_reread"]
     for relative, row in inventory.items():
         assert Path(row["path"]).resolve() == (path.parent / relative).resolve()
