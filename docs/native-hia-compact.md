@@ -1,0 +1,143 @@
+# Native compact borrowed-view compiler
+
+This isolated profile reduces private caller frames above an unchanged ordinary
+provider. It does not change the provider object, the 65,536-byte boot stack, or
+the existing three-times-bound plus 4,096-byte reserve policy. A source checkpoint
+is not a release: the lock must come from actual native qualification and then
+reproduce in released mode. Consumer source is excluded from the compiler closure.
+
+## Profiles and admission
+
+| Item | Contract |
+| --- | --- |
+| Payload | `hepta.hia.program.compact.v1 selfhost_elf` |
+| Compiler | `hepta.hia.compact-compiler.v1 selfhost_exec` |
+| Ordinary metadata | `.hia.abi`, `HIALVW01`, contract 1 |
+| Function/block parameters | At most four typed values |
+| Instruction/call/edge arguments | At most four typed values |
+| Private results | Zero or one scalar, including bool; no view, owner or tuple |
+| Public ABI | Existing scalar/readbuf/mutbuf rules; at most six register words |
+| Payload capacity | 128 functions, 1,536 blocks, 8,192 instructions |
+| Compiler capacity | 192 functions, 2,048 blocks, 10,000 instructions |
+| Private workspace | Existing 2 MiB layout |
+
+A view occupies one typed value and a complete sixteen-byte staging slot. Its
+public representation consumes two register words. A private four-view call is
+therefore admitted, while exporting its eight-register-word signature is refused.
+Two views plus two scalars fit the existing public ABI.
+
+Literal sibling-range disjointness, parent-loan exclusion, checked subview bounds,
+and ordinary effects remain mandatory. There are no raw privileged operations or
+privileged import effects. The unchanged native 24-object gate validates actual
+ordinary graphs. Ordinary metadata alone does not certify compact provenance:
+consumers bind the exact source header, released compiler and original object.
+
+## Frame layout
+
+For maximum function-local SSA index M, the compact private frame is
+`16 * (M + 2) + 80`. The old scratch region occupies 576 bytes. The new region
+contains four sixteen-byte input slots at offsets 0–63 and one sixteen-byte
+result slot at offsets 64–79. Calls and block edges share the input slots.
+A scalar result uses the first eight bytes of its slot. The scratch region ends
+exactly at the lowest local-variable slot. Existing local-variable offsets and
+the saved incoming result pointer stay unchanged.
+
+The private caller's RSI result address and both result-reading emitter paths
+move from offset 512 to 64 together. Merely reducing the allocation would leave
+old result accesses beyond the frame. Wider parameters, argument lists and
+multiple/resource results are refused before machine-code emission.
+
+A public wrapper with P typed arguments uses `16 * (P + 1)` bytes and RBP minus
+16 for its result. Argument slots end where the result slot starts. The old
+wrapper uses `16 * (P + 4)` and RBP minus 64. Every allocation remains a multiple
+of sixteen; CALL return addresses and saved frame pointers remain charges in
+the runtime analyzer.
+
+For paired qualification sources this requires 496 fewer bytes per private
+frame and 48 fewer bytes per public wrapper. These per-frame differences do not
+establish a whole-runtime bound. The runtime must decode its linked call graph,
+retain the provider's complete original text and recompute its fixed-stack policy.
+
+Only the compact payload sets private mode word 744 to one. Every semantic pass
+first resets it to zero. The new compiler's own header and every predecessor
+header use the original layout and limits. Existing direct self-tail jumps are
+retained and tested. General tail forwarding to an external provider is not
+introduced or claimed.
+
+## Native qualification
+
+Four native executables must be identical: one seed emitted by the released
+disjoint compiler and three successors. Python authors HIA source and drives
+observations; it supplies neither machine code nor a new executable seed.
+
+The campaign contains a three-root cross-object coordinator with a four-argument
+private helper, a scalar bool helper, a zero-result helper, four-value CFG edges
+and the unchanged ordinary copy provider. Another fixture passes all eight words
+of four private views. Twelve public signatures cover zero arguments, integer
+widths, bool, scalar/view permutations and the six-register boundary. A scalar
+self-tail fixture retains the original bounded-frame behavior.
+
+On a passing run, the campaign records 204 normally returning subject calls,
+including 144 original copy-provider admitted calls. That provider count is
+derived from the graph, rather than an instrumented import counter. Every root
+and exterior guard is checked, saved and independently replayed. Original
+objects, linked text, loaded text, complete metadata and declared rel32 patches
+are rebound and reread.
+
+`tools/compact_frames.py` independently counts source variable declarations,
+decodes complete emitted text, binds every private prologue and public wrapper,
+and checks actual private-call argument/result addresses and result loads.
+It compares complete call inventories and each frame with an independently
+emitted predecessor object. This is frame evidence, not a whole-image stack proof.
+
+Seven compiler defects are each compiled twice by the released producer:
+
+- Two admit a forbidden fifth value or a private scalar tuple. Their emitted
+  subject objects are saved and never executed.
+- Four emit the old private/export frame or a wrong private/export result offset.
+  The exact emitted-layout observer must reject them. Arithmetic divergence is
+  not required or claimed.
+- One omits mode reset. A real native compiler entry receives new, old and refused
+  payloads in the same initially dirty 2 MiB workspace and must disagree after
+  a new-to-old transition.
+
+The baseline and reset control each make twelve guarded in-process compiler-entry
+calls, with read-only input and guard pages at both allocation ends. These 24
+calls are separate from subject calls and retained native compiler process
+invocations. Fresh CLI processes alone cannot qualify the reset requirement.
+
+Six metadata/relocation corruptions must be refused by the unchanged native gate
+with unchanged refusal output. Source refusals cover new arity/results, inherited
+loan failures, unsupported headers, privilege/allocation and public register
+overflow. Every predecessor header retains byte-identical fixtures. Rebuilding
+the complete old disjoint compiler must reproduce its exact executable.
+Twenty-two capacity cases cover old and new payload/compiler boundaries.
+All sixteen root toolchain locks and the released anonymous-init lock stay intact.
+
+## Release interface
+
+```sh
+python3 -I -S -B tools/bootstrap_hia_compact.py \
+  --root .upstream/hepta-core \
+  --disjoint-compiler-dir build/link-disjoint-compiler \
+  --kernel-compiler-dir build/kernel-compiler \
+  --core-compiler build/core-compiler/native-compiler \
+  --output build/compact-compiler \
+  --candidate
+```
+
+Candidate mode writes only the output's `candidate-lock.json`. The workflow logs
+its exact bytes between `COMPACT_CANDIDATE_LOCK` markers and retains all producer
+and qualification artifacts. The released lock belongs at
+`compatibility/hia-compact/toolchain-lock.json`; no hash is invented from review.
+Released mode omits `--candidate` and reproduces the complete frozen lock.
+
+`validate_compiler(directory)` rereads the static source closure, all generations,
+qualification objects/reports and recorded tools. Stable lock evidence excludes
+allocation addresses and observation-file hashes. Complete original observations
+remain in retained artifacts.
+
+This campaign executes ordinary host subjects and compilers. It grants no
+privileged, guest, original ext2 runtime or Linux-wide acceptance. Each consumer
+still requires its released-compiler build, source/object custody, host contract
+campaign, final-image stack proof and actual guest results.
