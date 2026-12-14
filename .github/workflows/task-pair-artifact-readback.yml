@@ -1,0 +1,90 @@
+name: Read original task-pair failure artifact
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/task-pair-artifact-diagnostic-*"]
+    paths:
+      - .github/workflows/task-pair-artifact-readback.yml
+      - tools/diagnose_task_pair_normal_artifact.py
+      - docs/task-pair-original-artifact-diagnostic.md
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: task-pair-artifact-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  read-original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Bind exact diagnostic source without running any subject
+        run: |
+          mkdir -p build/task-pair-artifact-source-state
+          git rev-parse HEAD > build/task-pair-artifact-source-state/source-commit.txt
+          test "$(cat build/task-pair-artifact-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-artifact-source-state/before.txt
+          cat build/task-pair-artifact-source-state/before.txt
+          test ! -s build/task-pair-artifact-source-state/before.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          name='tools/diagnose_task_pair_normal_artifact.py'
+          ast.parse(Path(name).read_bytes(),filename=name)
+          PYCODE
+      - name: Read exact original ZIP and print original QMP and attempt bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -S -B tools/diagnose_task_pair_normal_artifact.py \
+            --output build/task-pair-original-artifact-diagnostic
+      - name: Require unchanged diagnostic sources and zero new executions
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-artifact-source-state/after.txt
+          cat build/task-pair-artifact-source-state/after.txt
+          test ! -s build/task-pair-artifact-source-state/after.txt
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json
+          from pathlib import Path
+          out=Path('build/task-pair-original-artifact-diagnostic')
+          report=json.loads((out/'report.json').read_bytes())
+          assert report['schema']=='heptakernel.task-pair-original-failure-artifact-diagnostic.v1'
+          assert report['status']=='PASS' and report['original_source_commit']=='21b64de2ffac51d481bb7a11da88472b279b3f2e'
+          assert (report['original_run_id'],report['original_job_id'],report['original_artifact_id'])==(49410446648,152083943329,16816879800)
+          raw=(out/'original-artifact.zip').read_bytes()
+          assert len(raw)==73990385 and hashlib.sha256(raw).hexdigest()=='90fc4d30a5a0b4f18baa72f1f3ee2a54f88554678015222b95f64516d5072516'
+          for key in ('new_compiler_invocations','new_native_subject_entries','new_guest_executions',
+              'new_fault_executions','new_protected_memory_probes','new_modified_machine_code_executions'):
+              assert report[key]==0
+          assert report['runtime_qualified'] is report['bounded_task_pair_runtime_qualified'] is report['default_wait4_qualified'] is False
+          assert report['full_linux_acceptance']=='HOLD'
+          for name,row in report['source_inputs'].items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              assert (out/'inputs'/name).read_bytes()==raw
+          paths={str(p.relative_to(out)) for p in out.rglob('*') if p.is_file() and p!=out/'report.json'}
+          assert paths==set(report['output_files'])
+          for name,row in report['output_files'].items():
+              raw=(out/name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+          PYCODE
+      - name: Retain complete original ZIP and selected raw observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-pair-original-artifact-${{ github.sha }}
+          path: |
+            build/task-pair-original-artifact-diagnostic/
+            build/task-pair-artifact-source-state/
+            tools/diagnose_task_pair_normal_artifact.py
+            .github/workflows/task-pair-artifact-readback.yml
+            docs/task-pair-original-artifact-diagnostic.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
