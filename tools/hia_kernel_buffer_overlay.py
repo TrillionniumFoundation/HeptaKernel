@@ -97,10 +97,13 @@ def extend_source(source, export_base):
     # The old kernel gate already requires selfhost_elf and explicit exports.
     # Its raw IRET/IRQ entries change mode 200 to 2..8; no such special calling
     # convention is represented by this normal SysV typed-buffer contract.
+    # A scheduled chain destructor emits its allocator imports only after
+    # validate_exports. Refuse that pending dependency as well as imports
+    # already counted; no destructor or subject needs to be executed here.
     source = once(source, "def validate_exports(s:readbuf, w:mutbuf) -> u64:\n",
                   f"""def validate_exports(s:readbuf, w:mutbuf) -> u64:
     if get(w, {FLAG}) == 1:
-        if get(w, 200) != 1 or get(w, 344) != 0:
+        if get(w, 200) != 1 or get(w, 344) != 0 or get(w, 360) != 0:
             return fail(w, 68)
 """)
     previous = """        j = 0
