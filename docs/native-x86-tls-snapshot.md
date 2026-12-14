@@ -130,9 +130,11 @@ selection rules or establish FRED/Xen/platform parity.
 The visible GS selector is a literal visible-selector observation. Its
 meaning is not promoted to a saved user-task selector by reading the
 inactive GS base beside it. Base values retain all 64 bits; no SET_FS/SET_GS
-address limit is applied to a raw read. The four words also do not create
-the identity, epoch and other fields required by the separate 20-word
-arch-prctl planner state.
+address limit is applied to a raw read. These four raw words match the snapshot32 data shape accepted by the existing
+arch-prctl planner. Its 20-word, 160-byte record is a plan, with no task ID or
+epoch fields. The caller must separately establish active-GS authority, which
+task the visible selectors belong to, identity, generation and exclusion;
+neither this snapshot nor that plan proves those facts.
 
 ## Work still required
 
