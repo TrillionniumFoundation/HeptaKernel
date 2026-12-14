@@ -356,8 +356,36 @@ task_pair_entry_check64:
     cmpw $0x20,%ax
     jne task_pair_failed64
     sgdt task_pair_live_gdtr(%rip)
+    cmpw $(gdt_end-gdt-1),task_pair_live_gdtr(%rip)
+    jne task_pair_failed64
     leaq gdt(%rip),%rax
     cmpq %rax,task_pair_live_gdtr+2(%rip)
+    jne task_pair_failed64
+    /* Bind the live busy 64-bit TSS descriptor to the actual TSS bytes.
+     * LTR has already made type 9 busy (type 11); no later GDT writer exists. */
+    leaq tss64(%rip),%r8
+    movq %r8,%rax
+    andq $0xffff,%rax
+    shlq $16,%rax
+    movabsq $0x00008b0000000067,%rdx
+    orq %rax,%rdx
+    movq %r8,%rax
+    shrq $16,%rax
+    andq $0xff,%rax
+    shlq $32,%rax
+    orq %rax,%rdx
+    movq %r8,%rax
+    shrq $24,%rax
+    andq $0xff,%rax
+    shlq $56,%rax
+    orq %rax,%rdx
+    cmpq %rdx,gdt+32(%rip)
+    jne task_pair_failed64
+    movq %r8,%rax
+    shrq $32,%rax
+    cmpq %rax,gdt+40(%rip)
+    jne task_pair_failed64
+    cmpw $104,tss64+102(%rip)
     jne task_pair_failed64
     pushfq
     popq %rax
@@ -692,6 +720,7 @@ pit_cpl3_bad_private: .asciz "HIA TASK PAIR PRIVATE MAPPING FAIL\r\n"
 task_pair_authority: .skip 1280
 task_pair_authority_end:
 .balign 16
+task_pair_boot_guard: .skip 16
 task_pair_boot_bottom: .skip 65536
 task_pair_boot_top:
 .balign 16
