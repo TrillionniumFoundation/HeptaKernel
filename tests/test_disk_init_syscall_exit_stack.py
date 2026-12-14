@@ -19,7 +19,7 @@ import build_disk_init_runtime as runtime
 import check_disk_init_boot_stack as stack
 import check_disk_init_syscall_exit_stack as proof
 
-SCHEMA='heptakernel.disk-init-syscall-exit-stack-controls.v3'
+SCHEMA='heptakernel.disk-init-syscall-exit-stack-controls.v4'
 
 
 def write_json(path,value):
@@ -114,7 +114,8 @@ def changed_images(output,name,executable,patches,*,both=True,raw_objects=False,
 def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,raw_objects=False,
            physical_change=None,executable_change=None,symbols=None,stage='complete_proof',reason=None,
            expected_callback_kind=proof.CALLBACK_KINDS[1],
-           expected_nonblock_kind=proof.NONBLOCK_KINDS[1]):
+           expected_nonblock_kind=proof.NONBLOCK_KINDS[1],
+           expected_completion_kind=proof.COMPLETION_KINDS[1]):
     changed=changed_images(output,name,executable,patches,both=both,raw_objects=raw_objects,symbols=symbols)
     binding=copy.deepcopy(physical)
     if physical_change is not None:physical_change(binding)
@@ -131,7 +132,7 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
         else:
             assert stage=='complete_proof'
             proof.prove(changed,binding,expected_exit_kind=expected_kind,expected_callback_kind=expected_callback_kind,
-                expected_nonblock_kind=expected_nonblock_kind)
+                expected_nonblock_kind=expected_nonblock_kind,expected_completion_kind=expected_completion_kind)
     except (stack.ProofError,AssertionError) as error:
         observed=str(error)
         if reason is not None:
@@ -141,7 +142,7 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
         raise AssertionError(('changed syscall-exit input was accepted',name,stage))
     result=dict(name=name,status='REJECT',stage=stage,reason=observed,
         expected_callback_kind=expected_callback_kind,expected_exit_kind=expected_kind,
-        expected_nonblock_kind=expected_nonblock_kind,
+        expected_nonblock_kind=expected_nonblock_kind,expected_completion_kind=expected_completion_kind,
         image_identities_and_loaded_native_hashes_refreshed=True,
         copied_raw_object_and_original_text_hash_refreshed=raw_objects,
         changed_images_executed=0,guest_executions=0,
@@ -177,7 +178,8 @@ def policy_reject(output,name,field,value):
 
 def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
                  expected_callback_kind=proof.CALLBACK_KINDS[1],
-           expected_nonblock_kind=proof.NONBLOCK_KINDS[1]):
+           expected_nonblock_kind=proof.NONBLOCK_KINDS[1],
+           expected_completion_kind=proof.COMPLETION_KINDS[1]):
     runtime_report=Path(runtime_report).resolve();output=Path(output).resolve()
     output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
@@ -195,10 +197,19 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         tools=dict(objdump=stack.identity(Path(shutil.which('objdump')).resolve()),
                    python=stack.identity(Path(sys.executable).resolve()))
         baseline=proof.prove(executable,physical,expected_exit_kind=expected_exit_kind,
-            expected_callback_kind=expected_callback_kind,expected_nonblock_kind=expected_nonblock_kind)
+            expected_callback_kind=expected_callback_kind,expected_nonblock_kind=expected_nonblock_kind,
+            expected_completion_kind=expected_completion_kind)
         write_json(output/'proof.json',baseline)
         assert baseline['status']=='PASS' and baseline['actual_exit_kind']==expected_exit_kind
         assert baseline['actual_callback_kind']==expected_callback_kind
+        assert baseline['actual_completion_kind']==expected_completion_kind
+        assert baseline['normal_callback_ret_bound'] is True
+        assert baseline['completion_binding']['derived_before_ret_bytes']==168
+        assert baseline['completion_binding']['derived_after_ret_bytes']==160
+        if expected_completion_kind==proof.COMPLETION_KINDS[1]:
+            amount=baseline['completion_transitive_bound_bytes']
+            assert amount>0 and baseline['component_bounds']['normal_completion']==224+8+amount
+            assert baseline['completion_binding']['callback_return_target']==baseline['entry']['callback_return']
         added_observer_controls=9 if expected_callback_kind==proof.CALLBACK_KINDS[1] else 0
         expected_controls=49+added_observer_controls
         assert baseline['actual_nonblock_kind']==expected_nonblock_kind
@@ -217,6 +228,7 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         def reject_case(*arguments,**options):
             options.setdefault('expected_callback_kind',expected_callback_kind)
             options.setdefault('expected_nonblock_kind',expected_nonblock_kind)
+            options.setdefault('expected_completion_kind',expected_completion_kind)
             return reject(*arguments,**options)
         def patch(name,address,after,*,before=None,**options):
             before=raw_at(executable,address,len(after)) if before is None else before
@@ -423,6 +435,92 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         # immutable images are copied unchanged, with no new byte mutation.
         controls.append(reject_case(output,'wrong-explicit-nonblock-kind',executable,physical,expected_exit_kind,
             expected_nonblock_kind=other_nonblock))
+        # Retain every preceding v3 control. New completion controls inspect
+        # copied bytes or receipts only; no changed object or image is executed.
+        assert len(controls)==len({row['name'] for row in controls})==expected_controls
+        retained_controls=expected_controls
+        other_completion=(proof.COMPLETION_KINDS[1] if expected_completion_kind==proof.COMPLETION_KINDS[0]
+                          else proof.COMPLETION_KINDS[0])
+        controls.append(reject_case(output,'wrong-explicit-completion-kind',executable,physical,expected_exit_kind,
+            expected_completion_kind=other_completion))
+        if expected_completion_kind==proof.COMPLETION_KINDS[1]:
+            finish=baseline['completion_binding']
+            parts={row['name']:row for row in finish['parts']}
+            displace('completion-frame-root-offset',parts['frame_root'],8)
+            row=parts['frame_length']
+            patch('completion-frame-length',row['address']+1,struct.pack('<I',159))
+            displace('completion-runtime-root-offset',parts['runtime_root'],8)
+            row=parts['runtime_length']
+            patch('completion-runtime-length',row['address']+1,struct.pack('<I',504))
+            row=parts['frame_address_scalar']
+            patch('completion-scalar-truncated',row['address'],bytes.fromhex('41 89 f8'))
+            patch('completion-scalar-from-rsp',row['address'],bytes.fromhex('49 89 e0'))
+            row=parts['completion_call'];address,raw=part(row)
+            patch('completion-call-target',address+1,
+                struct.pack('<i',struct.unpack_from('<i',raw,1)[0]+1),before=raw[1:])
+            row=parts['completion_status_guard'];address,raw=part(row)
+            patch('completion-low32-status-guard',address,bytes.fromhex('40 85 c0'),before=raw[:3])
+            patch('completion-inverted-status-branch',address+4,b'\x84',before=raw[4:5])
+            patch('completion-status-branch-target',address+5,
+                struct.pack('<i',struct.unpack_from('<i',raw,5)[0]+1),before=raw[5:])
+            displace('completion-reload-source-offset',parts['reload_captured_pointer'],8)
+            row=parts['reload_captured_pointer'];address,raw=part(row)
+            patch('completion-low32-pointer-reload',address,b'\x40',before=raw[:1])
+            patch('completion-slot-address-returned',address+1,b'\x8d',before=raw[1:2])
+            row=parts['release_alignment'];address,raw=part(row)
+            patch('completion-unwind-direction',address+2,b'\xec',before=raw[2:3])
+            patch('completion-unwind-size',address+3,b'\x10',before=raw[3:4])
+            row=parts['pop_r15'];address,raw=part(row)
+            patch('completion-first-pop-register',address+1,b'\x5e',before=raw[1:])
+            row=parts['pop_rbx'];address,raw=part(row)
+            patch('completion-final-pop-register',address,b'\x5d',before=raw)
+            row=parts['callback_ret'];address,raw=part(row)
+            patch('completion-return-opcode',address,b'\x90',before=raw)
+            for name,label in (('completion-arguments-boundary','callback_finish_arguments_site'),
+                               ('completion-return-label','callback_finish_return_site')):
+                changed_value=s[label]+1
+                controls.append(reject_case(output,name,executable,physical,expected_exit_kind,
+                    symbols={label:changed_value},
+                    physical_change=lambda value,label=label,changed_value=changed_value:
+                        value['symbols'].__setitem__(label,changed_value)))
+            def omit_finish(value):
+                for image in value['executable_binding']['images']:
+                    image['native']=[row for row in image['native']
+                        if proof.COMPLETION_EXPORT not in row['exports']]
+            controls.append(reject_case(output,'completion-native-inventory-omitted',executable,physical,expected_exit_kind,
+                executable_change=omit_finish))
+            selected=[]
+            allowed=set(baseline['completion_reachable_functions'])
+            for function in baseline['functions']:
+                if function['mode']!='native' or function['start'] not in allowed or not function['calls']:continue
+                prefix=raw_at(executable,function['start'],11)
+                if prefix[:7]!=bytes.fromhex('55 48 89 e5 48 81 ec'):continue
+                old=struct.unpack_from('<I',prefix,7)[0]
+                if 0<old<86000 and old%16==0:
+                    selected.append((function,old))
+            assert selected,'reachable complete finish allocation witness unavailable'
+            function,old=selected[0];address=function['start']+7
+            result['completion_frame_control']=dict(function=function['start'],address=address,original_bytes=old,
+                whole_object=baseline['completion_whole_native_object']['object'])
+            patch('completion-frame-insufficient-margin',address,struct.pack('<I',100000),
+                before=struct.pack('<I',old),raw_objects=True,
+                reason='syscall stack lacks the unchanged transitive-bound margin')
+            patch('completion-frame-exhausts-reservation',address,struct.pack('<I',262144),
+                before=struct.pack('<I',old),raw_objects=True,reason='stack extent exhausted')
+            patch('completion-loaded-frame-stale-original',address,struct.pack('<I',old+16),
+                before=struct.pack('<I',old),raw_objects=False,
+                reason='whole native text differs from reread original object')
+            for name,field,value in (
+                    ('completion-policy-root-bytes','completion_root_bytes',[152,512]),
+                    ('completion-policy-argument-words','completion_machine_argument_words',4),
+                    ('completion-policy-no-status-guard','completion_full_status_guard_before_unwind',False),
+                    ('completion-policy-no-pointer-reload','completion_captured_pointer_reload_after_success',False),
+                    ('completion-policy-architectural-return-credit','post_callback_architectural_return_qualified',True)):
+                controls.append(policy_reject(output,name,field,value))
+            assert len(controls)-retained_controls==30
+        else:
+            assert len(controls)-retained_controls==1
+        expected_controls=len(controls)
         assert len(controls)==len({row['name'] for row in controls})==expected_controls
         assert all(row['status']=='REJECT' and row['changed_images_executed']==0 for row in controls)
         assert runtime_report.read_bytes()==original_report
@@ -442,6 +540,10 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
             expected_callback_kind=expected_callback_kind,actual_callback_kind=baseline['actual_callback_kind'],
             observer_transitive_bound_bytes=baseline['observer_transitive_bound_bytes'],
             expected_nonblock_kind=expected_nonblock_kind,actual_nonblock_kind=baseline['actual_nonblock_kind'],
+            expected_completion_kind=expected_completion_kind,actual_completion_kind=baseline['actual_completion_kind'],
+            completion_transitive_bound_bytes=baseline['completion_transitive_bound_bytes'],
+            retained_rejection_controls=retained_controls,completion_rejection_controls=expected_controls-retained_controls,
+            normal_callback_pointer_return_bound=True,completion_controls_execute_changed_images=False,
             nonblock_begin_transitive_bound_bytes=baseline['nonblock_begin_transitive_bound_bytes'],
             nonblock_end_transitive_bound_bytes=baseline['nonblock_end_transitive_bound_bytes'],
             new_nonblock_control_is_requested_mode_only=True,new_nonblock_machine_code_mutation_controls=0,
@@ -471,10 +573,12 @@ def main():
     parser.add_argument('--exit-kind',choices=proof.KINDS,default=proof.KINDS[1])
     parser.add_argument('--callback-kind',choices=proof.CALLBACK_KINDS,default=proof.CALLBACK_KINDS[1])
     parser.add_argument('--nonblock-kind',choices=proof.NONBLOCK_KINDS,default=proof.NONBLOCK_KINDS[1])
+    parser.add_argument('--completion-kind',choices=proof.COMPLETION_KINDS,default=proof.COMPLETION_KINDS[1])
     args=parser.parse_args()
     result=run_controls(args.runtime_report,args.output,expected_exit_kind=args.exit_kind,
-        expected_callback_kind=args.callback_kind,expected_nonblock_kind=args.nonblock_kind)
-    print(json.dumps({key:result[key] for key in ('status','rejection_controls','actual_exit_kind','actual_callback_kind','actual_nonblock_kind',
+        expected_callback_kind=args.callback_kind,expected_nonblock_kind=args.nonblock_kind,
+        expected_completion_kind=args.completion_kind)
+    print(json.dumps({key:result[key] for key in ('status','rejection_controls','actual_exit_kind','actual_callback_kind','actual_nonblock_kind','actual_completion_kind',
         'initial_stack_bytes','maximum_stack_bytes','required_stack_bytes',
         'reserved_stack_bytes','guest_executions','runtime_qualified')}))
 

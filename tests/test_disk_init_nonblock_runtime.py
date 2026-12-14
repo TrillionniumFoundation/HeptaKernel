@@ -23,8 +23,8 @@ ROOT,sha=support.ROOT,support.sha
 
 def require_runtime(built):
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native_linked_object_count']==built['native']['linked_object_count']==97
-    assert len(built['native_call_binding'])==26
+    assert built['native_linked_object_count']==built['native']['linked_object_count']==98
+    assert len(built['native_call_binding'])==27
     native=built['native']
     assert native['nonblock_existing_objects_unchanged']==95
     assert native['nonblock_added_object_count']==1 and native['nonblock_old_provider_objects_changed']==0
@@ -62,17 +62,17 @@ def require_runtime(built):
     assert len(bytes.fromhex(binding['end_argument_bytes_hex']))==27
     assert bytes.fromhex(binding['end_argument_bytes_hex']).startswith(bytes.fromhex('41 89 c0'))
     proof=built['syscall_exit_stack_proof']
-    assert proof['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v3'
+    assert proof['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v4'
     assert proof['expected_nonblock_kind']==proof['actual_nonblock_kind']=='hia-nonblock-bracket-v1'
     assert proof['actual_callback_kind']=='hia-callback-observe-v1'
-    assert proof['initial_stack_bytes']==224 and proof['native_regions']==97
+    assert proof['initial_stack_bytes']==224 and proof['native_regions']==98
     assert proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==262144
     assert proof['minimum_capacity_multiple']==3 and proof['additional_reserve_bytes']==4096
     assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=262144
     for name in ('begin','end'):
         amount=proof['nonblock_'+name+'_transitive_bound_bytes']
         assert amount>0 and proof['component_bounds']['nonblock_'+name]==224+8+amount
-    return dict(linked_objects=97,static_native_call_sites=26,original_objects_preserved=95,
+    return dict(linked_objects=98,static_native_call_sites=27,original_objects_preserved=95,
         component_report=native['nonblock_report'],binding=binding,containment=roots,
         syscall_stack_proof_sha256=sha(json.dumps(proof,sort_keys=True,separators=(',',':')).encode()))
 

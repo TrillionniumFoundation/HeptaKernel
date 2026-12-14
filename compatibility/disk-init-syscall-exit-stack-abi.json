@@ -1,6 +1,6 @@
 {
-  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v3",
-  "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's terminal-exit or fail-stop branch",
+  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v4",
+  "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's normal completion, terminal-exit or fail-stop branch",
   "syscall_stack_bytes": 262144,
   "stack_alignment": 16,
   "minimum_capacity_multiple": 3,
@@ -105,12 +105,12 @@
     "Entry is an architectural CPL3 64-bit legacy SYSCALL with FRED and CET shadow-stack transitions disabled.",
     "IA32_FMASK clears live IF before entry; NMI, machine check, nested entry and further exceptions are excluded.",
     "Admitted HIA roots, mappings, loans and callee memory safety remain obligations of their unchanged contracts.",
-    "The explicit direct-frame baseline uses the original u32 status-16 branch. The NONBLOCK interval passes that u32 status to end, then selects terminal exit or fail-stop with its full-u64 result; both entries and all retained alternatives are included."
+    "The explicit direct-frame baseline uses the original u32 status-16 branch. The NONBLOCK interval passes that u32 status to end, then selects terminal exit or fail-stop with its full-u64 result; both entries and all retained alternatives are included. Only zero full-width success reaches ordinary completion; its status guard must precede captured-pointer reload and the original callback RET. The captured slot remains stable under the same non-reentrant ownership contract."
   ],
   "limitations": [
     "This bounds actual stack allocation and stack-pointer depth; it is not a proof of the compiler or arbitrary memory safety.",
     "No IRQ, NMI, exception, nested callback, SMP scheduling or reentrant stack ownership is qualified.",
-    "The ordinary user-return path and post-callback native IRET validation are outside this proof's exit scope.",
+    "Normal callback completion is bound through pointer reload, saved-register restore and RET to the original capture. The subsequent privileged user-frame validation and architectural IRET remain outside this proof.",
     "FRED, CET shadow stacks and speculative-execution safety are not qualified.",
     "Raw caller values or static MSR initialization bytes are not observations of a running CPU.",
     "No general Linux process exit, signals, wait/reaping or guest execution credit is granted."
@@ -169,5 +169,22 @@
     "224 + 8 + begin transitive bound",
     "224 + 8 + end transitive bound"
   ],
-  "sequential_native_call_peaks_combined_by_maximum": true
+  "sequential_native_call_peaks_combined_by_maximum": true,
+  "accepted_completion_kinds": [
+    "original-assembly-completion-v1",
+    "hia-callback-finish-v1"
+  ],
+  "default_expected_completion_kind": "hia-callback-finish-v1",
+  "completion_root_bytes": [
+    160,
+    512
+  ],
+  "completion_machine_argument_words": 5,
+  "completion_source_sha256": "ae67bf920330d8a1dca46ad774cacd2f74caf999d649c0e327ce40afb0558330",
+  "completion_abi_sha256": "57680ba51706d1a559ae6d8b9384347982ea2bbd748d99a691e3a84669be3693",
+  "completion_call_peak": "derived callback debt + 8 + measured complete finish export bound",
+  "completion_full_status_guard_before_unwind": true,
+  "completion_captured_pointer_reload_after_success": true,
+  "normal_callback_ret_bound": true,
+  "post_callback_architectural_return_qualified": false
 }

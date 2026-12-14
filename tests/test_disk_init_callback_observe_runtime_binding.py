@@ -83,7 +83,7 @@ def main():
         assert built['syscall_stack_bytes']==262144 and built['syscall_exit_stack_bound_required']
         stack=built['syscall_exit_stack_proof']
         assert stack['actual_exit_kind']=='hia-exit-publish-v1' and stack['initial_stack_bytes']==224
-        assert stack['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v3'
+        assert stack['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v4'
         assert stack['actual_callback_kind']=='hia-callback-observe-v1'
         assert stack['observer_transitive_bound_bytes']>0
         assert stack['component_bounds']['callback_observation']==224+8+stack['observer_transitive_bound_bytes']
@@ -93,7 +93,7 @@ def main():
         assert stack['publisher_transitive_bound_bytes']>0 and stack['same_stack_fail_stop_bound']
         assert stack['required_stack_bytes']==3*stack['maximum_stack_bytes']+4096<=262144
         assert not stack['runtime_qualified'] and not stack['irq_or_nested_entry_qualified']
-        assert len(built['native_call_binding'])==len(runtime.CALLS)==26
+        assert len(built['native_call_binding'])==len(runtime.CALLS)==27
         inputs={name:row for name,row in built['source_inputs'].items()}
         controls=[]
         for name,change in (

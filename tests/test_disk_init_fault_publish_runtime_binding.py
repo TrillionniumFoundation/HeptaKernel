@@ -100,11 +100,11 @@ def main():
         assert stack['component_bounds']==dict(captured_entry=208,publisher_call=216+p,restored_fail_stop=200+stop)
         assert stack['maximum_stack_bytes']==max(216+p,200+stop)
         assert stack['required_stack_bytes']==3*stack['maximum_stack_bytes']+4096<=16384
-        assert p<=3880 and stop<=3896 and stack['native_regions']==97
+        assert p<=3880 and stop<=3896 and stack['native_regions']==98
         assert stack['publisher_whole_native_object']['object']['sha256']==part['caller']['object_sha256']
         assert stack['live_stack_intervals']['publisher_and_stop_are_sequential']
         assert stack['live_stack_intervals']['temporary_prefix_dead_before_stop']
-        assert len(built['native_call_binding'])==len(runtime.CALLS)==26
+        assert len(built['native_call_binding'])==len(runtime.CALLS)==27
         inputs={str(path.relative_to(ROOT)):owner.identity(path) for path in sorted(runtime.source_paths())}
         for name,receipt in inputs.items():
             target=out/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
@@ -188,7 +188,7 @@ def main():
             fault_stack_proof_recomputed=True,fault_stack_bytes=16384,initial_fault_frame_bytes=176,
             before_publisher_call_bytes=208,publisher_native_bound=p,stop_start_native_bound=stop,
             maximum_fault_stack_bytes=stack['maximum_stack_bytes'],required_fault_stack_bytes=stack['required_stack_bytes'],
-            independent_paths_combined_by_maximum=True,static_native_call_sites=26,
+            independent_paths_combined_by_maximum=True,static_native_call_sites=27,
             preserved_fault_guest_campaigns_unmodified_except_top_level_object_count=True,
             new_fault_guest_campaigns=0,artifact_manifest=owner.identity(out/'artifacts.json'))
     except BaseException as error:report['error']=repr(error);raise

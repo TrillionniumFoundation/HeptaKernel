@@ -205,3 +205,42 @@ providers, corrupt contexts or a combined close-and-reallocate operation.
 A successful proof grants stack and transport credit only. The separate host
 campaign checks legal normal-return transactions and Linux reference results;
 the separate regular-file guest campaign must establish actual kernel behavior.
+
+
+## v4 ordinary normal-completion extension
+
+Version 4 binds the callback-finish call and exact normal callback return,
+while retaining every v3 entry/observer/NONBLOCK/bridge/exit/fail-stop
+obligation above and every complete original object.
+
+The explicit completion kinds are `original-assembly-completion-v1` and
+`hia-callback-finish-v1`. HIA is the default required by runtime98; both
+images and the proof-input digest bind that selection.
+
+The finish owner takes readonly frame160, mutable runtime512 and the full
+frame-pointer scalar. Its 27-byte arguments, direct CALL, 9-byte full-RAX
+guard, 7-byte captured-pointer reload and original 15-byte restore/RET form
+one exact 63-byte tail. Zero component status must be replaced by the
+captured-frame address in RAX before the architectural callback RET.
+
+The independent peak is `224 + 8 + C`, with C measured over the entire
+final-image finish object and every reachable private call. It joins all
+existing peaks by maximum. The 262144 capacity, factor3 and reserve4096
+remain fixed. No standalone bound is substituted.
+
+The epilogue derives 56 bytes released, debt168 before RET and debt160 after.
+The actual callback return target and captured-pointer value are bound.
+Subsequent privileged frame validation and architectural IRET remain outside
+this additional proof; ordinary-user-return and nested-entry credit remain
+false.
+
+The v4 default preserves all 58 v3 controls and adds 30 completion refusals
+(88 authored controls). Two synchronized copied-object/image allocation
+witnesses reach the unchanged margin and extent checks. No altered object or
+image is executed. Explicit legacy completion adds only a requested-mode
+refusal to its corresponding prior inventory.
+
+See [the runtime98 contract](native-disk-init-callback-finish-runtime.md) for
+physical roots, source/object custody, 53 claim controls and separate observed
+component evidence. These full-image campaigns are requirements pending
+execution; component-host success does not grant runtime98 qualification.

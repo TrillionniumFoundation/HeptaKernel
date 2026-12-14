@@ -416,14 +416,22 @@ nonblock_end_call_return:
     je process_exit
     testq %rax,%rax
     jne fatal_status
-    PHASE 13
+    /* Ordinary HIA owns normal completion observations. Its zero status is
+     * admission only: the architectural callback still returns a frame pointer. */
+callback_finish_arguments_site:
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq exec_fetch_context(%rip),%rdx
+    movl $512,%ecx
+    movq %rdi,%r8
+callback_finish_call_site:
+    call native_disk_init_callback_finish
+callback_finish_call_return:
+    testq %rax,%rax
+    jne fatal_status
+callback_finish_guard_return:
     movq captured_frame(%rip),%rax
-    movq 112(%rax),%rdx
-    movq %rdx,runtime_state+14*8(%rip)
-    incq runtime_state+5*8(%rip)
-    movq captured_frame(%rip),%rax
-    movq %rax,runtime_state+25*8(%rip)
-    PHASE 11
+callback_finish_frame_reload_return:
     addq $8,%rsp
     popq %r15
     popq %r14
@@ -431,6 +439,7 @@ nonblock_end_call_return:
     popq %r12
     popq %rbp
     popq %rbx
+callback_finish_return_site:
     ret
 /* The sole process has terminated. Native HIA has already published its
  * exit record and closed its descriptors. No user return follows this path. */

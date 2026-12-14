@@ -77,7 +77,7 @@ def main():
         assert all(len(image['native'])==96 for image in proof['images'])
         stack=runtime.syscall_exit_stack.prove(built['executable'],physical)
         assert stack==built['syscall_exit_stack_proof']
-        assert stack['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v3'
+        assert stack['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v4'
         assert stack['actual_nonblock_kind']=='hia-nonblock-bracket-v1'
         assert stack['initial_stack_bytes']==224 and stack['configured_stack_bytes']==262144
         assert stack['sequential_native_call_peaks_combined_by_maximum']
@@ -87,7 +87,7 @@ def main():
         assert stack['maximum_stack_bytes']==max(stack['component_bounds'].values())
         assert stack['required_stack_bytes']==3*stack['maximum_stack_bytes']+4096<=262144
         assert stack['nonblock_whole_native_object']['object']['sha256']==part['caller']['object_sha256']
-        assert len(built['native_call_binding'])==len(runtime.CALLS)==26
+        assert len(built['native_call_binding'])==len(runtime.CALLS)==27
         inputs={str(path.relative_to(ROOT)):owner.identity(path) for path in sorted(runtime.source_paths())}
         for name,receipt in inputs.items():
             target=out/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)

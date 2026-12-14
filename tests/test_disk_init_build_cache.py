@@ -50,12 +50,19 @@ def proof_readback_controls(build: dict) -> list[dict]:
     assert build["syscall_exit_stack_proof"]["actual_nonblock_kind"] == "hia-nonblock-bracket-v1"
     assert build["syscall_exit_stack_proof"]["nonblock_begin_transitive_bound_bytes"] > 0
     assert build["syscall_exit_stack_proof"]["nonblock_end_transitive_bound_bytes"] > 0
+    assert build["syscall_exit_stack_proof"]["schema"] == "heptakernel.disk-init-syscall-exit-stack-proof.v4"
+    assert build["syscall_exit_stack_proof"]["actual_completion_kind"] == "hia-callback-finish-v1"
+    assert build["syscall_exit_stack_proof"]["completion_transitive_bound_bytes"] > 0
+    assert build["syscall_exit_stack_proof"]["normal_callback_ret_bound"] is True
+    assert build["syscall_exit_stack_proof"]["completion_binding"]["derived_after_ret_bytes"] == 160
     controls = []
     for name in ("missing-proof", "altered-proof-bound", "candidate-proof", "missing-policy-input",
                  "missing-fault-proof", "altered-fault-bound", "wrong-fault-path-kind", "missing-fault-policy-input",
                  "missing-syscall-proof", "altered-syscall-bound", "wrong-syscall-path-kind", "missing-syscall-policy-input", "wrong-callback-prefix-kind", "wrong-nonblock-interval-kind",
                  "wrong-fault-publication-kind", "missing-fault-publisher-bound", "altered-fault-capture-debt",
-                 "reused-standalone-fault-bound", "missing-fault-publication-policy-input"):
+                 "reused-standalone-fault-bound", "missing-fault-publication-policy-input",
+                 "wrong-completion-kind", "missing-completion-bound", "wrong-completion-return-value",
+                 "missing-completion-policy-input"):
         changed = copy.deepcopy(build)
         if name == "missing-proof":
             del changed["boot_stack_proof"]
@@ -91,6 +98,14 @@ def proof_readback_controls(build: dict) -> list[dict]:
             changed["syscall_exit_stack_proof"]["actual_exit_kind"] = "original-assembly-publication-v1"
         elif name == "wrong-nonblock-interval-kind":
             changed["syscall_exit_stack_proof"]["actual_nonblock_kind"] = "original-direct-frame-v1"
+        elif name == "wrong-completion-kind":
+            changed["syscall_exit_stack_proof"]["actual_completion_kind"] = "original-assembly-completion-v1"
+        elif name == "missing-completion-bound":
+            del changed["syscall_exit_stack_proof"]["completion_transitive_bound_bytes"]
+        elif name == "wrong-completion-return-value":
+            changed["syscall_exit_stack_proof"]["completion_binding"]["architectural_return_source"] = "component_status"
+        elif name == "missing-completion-policy-input":
+            del changed["source_inputs"]["compatibility/disk-init-callback-finish-stack-abi.json"]
         elif name == "wrong-callback-prefix-kind":
             changed["syscall_exit_stack_proof"]["actual_callback_kind"] = "original-assembly-observation-v1"
         else:
@@ -101,7 +116,7 @@ def proof_readback_controls(build: dict) -> list[dict]:
             controls.append(dict(name=name, status="REJECT", exception_type=type(error).__name__))
         else:
             raise AssertionError(("modified mandatory proof was accepted", name))
-    assert len(controls) == 19
+    assert len(controls) == 23
     return controls
 
 def main() -> None:

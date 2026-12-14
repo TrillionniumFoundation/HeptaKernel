@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import check_disk_init_boot_stack as stack
 import check_disk_init_fault_stack as image_binding
+import disk_init_callback_finish_binding as completion
 
 sha, identity, elf, require = stack.sha, stack.identity, stack.elf, stack.require
 POLICY = ROOT / 'compatibility/disk-init-syscall-exit-stack-abi.json'
@@ -37,6 +38,8 @@ PUBLISHER_ABI = ROOT / 'compatibility/disk-init-exit-publish-abi.json'
 KINDS = ('original-assembly-publication-v1', 'hia-exit-publish-v1')
 CALLBACK_KINDS = ('original-assembly-observation-v1', 'hia-callback-observe-v1')
 NONBLOCK_KINDS = ('original-direct-frame-v1', 'hia-nonblock-bracket-v1')
+COMPLETION_KINDS = completion.KINDS
+COMPLETION_EXPORT = completion.EXPORT
 NONBLOCK_EXPORTS = ('native_disk_init_nonblock_begin','native_disk_init_nonblock_end')
 NONBLOCK_SOURCE = ROOT / 'src/disk_init_nonblock.hepta'
 NONBLOCK_ABI = ROOT / 'compatibility/disk-init-nonblock-abi.json'
@@ -69,7 +72,7 @@ NONBLOCK_SOURCE_HASHES = {
 }
 
 def source_paths():
-    return set(image_binding.source_paths()) | {
+    return set(image_binding.source_paths()) | set(completion.source_paths()) | {
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
         PUBLISHER_SOURCE, PUBLISHER_ABI, ROOT / 'tests/disk_init_exit_publish_build_support.py',
         OBSERVER_SOURCE, OBSERVER_ABI, ROOT / 'tests/disk_init_callback_observe_build_support.py',
@@ -82,8 +85,8 @@ def source_paths():
 
 def load_policy():
     policy = json.loads(POLICY.read_bytes())
-    require(policy['schema']=='heptakernel.disk-init-syscall-exit-stack-abi.v3', 'unknown syscall-exit stack policy')
-    require(policy['scope']=="single-BSP legacy CPL3 64-bit SYSCALL through the current callback's terminal-exit or fail-stop branch",
+    require(policy['schema']=='heptakernel.disk-init-syscall-exit-stack-abi.v4', 'unknown syscall-exit stack policy')
+    require(policy['scope']=="single-BSP legacy CPL3 64-bit SYSCALL through the current callback's normal completion, terminal-exit or fail-stop branch",
             'syscall-exit scope changed')
     require((policy['syscall_stack_bytes'],policy['stack_alignment'],
              policy['minimum_capacity_multiple'],policy['additional_reserve_bytes'])==(262144,16,3,4096),
@@ -107,6 +110,21 @@ def load_policy():
     require(policy['accepted_nonblock_kinds']==list(NONBLOCK_KINDS) and
             policy['default_expected_nonblock_kind']==NONBLOCK_KINDS[1],
             'direct bridge baseline cannot qualify the NONBLOCK interval')
+    require(policy['accepted_completion_kinds']==list(COMPLETION_KINDS) and
+            policy['default_expected_completion_kind']==COMPLETION_KINDS[1],
+            'legacy callback completion cannot qualify the HIA completion owner')
+    completion_policy=completion.load_policy()
+    require(policy['completion_root_bytes']==[160,512] and
+            policy['completion_machine_argument_words']==5 and
+            policy['completion_source_sha256']==completion_policy['source_sha256'] and
+            policy['completion_abi_sha256']==completion_policy['abi_sha256'],
+            'normal completion root or reviewed source changed')
+    require(policy['completion_call_peak']=='derived callback debt + 8 + measured complete finish export bound' and
+            policy['completion_full_status_guard_before_unwind'] is True and
+            policy['completion_captured_pointer_reload_after_success'] is True and
+            policy['normal_callback_ret_bound'] is True and
+            policy['post_callback_architectural_return_qualified'] is False,
+            'normal callback completion return boundary changed')
     require(policy['nonblock_root_bytes']==[160,122880] and
             policy['nonblock_machine_argument_words']==[4,5] and
             policy['nonblock_bridge_status_bits']==32 and policy['nonblock_end_status_bits']==64,
@@ -640,6 +658,7 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,expected_
         terminal_compare=dict(address=comparison.address,hex=comparison.raw.hex()),
         terminal_branch=dict(address=exit_branch.address,hex=exit_branch.raw.hex(),target=s['process_exit']),
         refusal_branch=dict(address=refusal.address,hex=refusal.raw.hex(),target=s['fatal_status']),
+        normal_completion_entry=refusal.following,
         raw_frame=dict(address=s['syscall_top']-capture['captured_frame_bytes'],bytes=160,
             upper_exclusive=s['syscall_top'],separate_from_callback_and_native_frames=True),
         live_frame_root_is_intentionally_inside_owned_capture_prefix=True,
@@ -688,7 +707,7 @@ def bind_exit(images,s,expected_kind):
         cli_retained=True,halt_retained=True,returns_to_user=False)
 
 
-def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,expected_nonblock_kind):
+def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,expected_nonblock_kind,expected_completion_kind):
     s=physical['symbols']
     checked=image_binding.bind_symbols(images,physical)
     names={'process_exit','process_halt','process_state','frame_bridge_context','frame_bridge_context_end',
@@ -707,6 +726,8 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,e
         names.update(('nonblock_begin_arguments_site','nonblock_begin_call_site',
             'nonblock_begin_call_return','nonblock_begin_guard_return','nonblock_end_arguments_site',
             'nonblock_end_call_site','nonblock_end_call_return',*NONBLOCK_EXPORTS))
+    if expected_completion_kind==COMPLETION_KINDS[1]:
+        names.update((*completion.LABELS,COMPLETION_EXPORT))
     require(names<=set(s), 'missing syscall exit symbol')
     for image in images:
         require(names<=set(image['symbols']) and
@@ -719,6 +740,8 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,e
         require(all(bool(name in image['symbols'])==(expected_nonblock_kind==NONBLOCK_KINDS[1])
                     for name in NONBLOCK_EXPORTS),
                 'direct bridge proof cannot hide an actual NONBLOCK owner')
+        require(bool(COMPLETION_EXPORT in image['symbols'])==(expected_completion_kind==COMPLETION_KINDS[1]),
+                'legacy completion proof cannot hide an actual HIA finish owner')
         data_names={'process_state','frame_bridge_context','frame_bridge_context_end',
             'system_context','system_context_end','user_context','user_context_end',
             'initial_frame','user_context_request','gs_descriptor','captured_frame'}
@@ -731,18 +754,19 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,e
 
 
 def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],
-          expected_nonblock_kind=NONBLOCK_KINDS[1]):
+          expected_nonblock_kind=NONBLOCK_KINDS[1],expected_completion_kind=COMPLETION_KINDS[1]):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
     require(expected_exit_kind in KINDS, 'unsupported explicit exit proof kind')
     require(expected_callback_kind in CALLBACK_KINDS, 'unsupported explicit callback proof kind')
     require(expected_nonblock_kind in NONBLOCK_KINDS, 'unsupported explicit NONBLOCK proof kind')
+    require(expected_completion_kind in COMPLETION_KINDS, 'unsupported explicit completion proof kind')
     source_before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths())}
     policy=load_policy();s=physical_binding['symbols']
     before_digest=sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
-        expected_nonblock_kind=expected_nonblock_kind),sort_keys=True,separators=(',',':')).encode())
+        expected_nonblock_kind=expected_nonblock_kind,expected_completion_kind=expected_completion_kind),sort_keys=True,separators=(',',':')).encode())
     images,raw_images,rows=image_binding.bind_images(executable,s)
-    symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,expected_nonblock_kind)
+    symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,expected_nonblock_kind,expected_completion_kind)
     physical=bind_physical(images,physical_binding)
     spans,names,bound_text=image_binding.bind_native(images,rows,s)
     bound_objects=bind_original_objects(images,rows,s)
@@ -766,6 +790,13 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     exit_binding=bind_exit(images,s,expected_exit_kind)
     debt=callback['derived_before_native_call_bytes']
     require(debt==policy['expected_derived_callback_debt'], 'callback debt differs from checked policy')
+    completion_binding=completion.bind_transport(images,s,expected_kind=expected_completion_kind,
+        callback_debt=debt,capture_return=capture['callback_return'],normal_entry=callback['normal_completion_entry'])
+    completion_roots=completion.physical_views(s,[row for row in images[0]['segments'] if row['type']==1],
+        physical_binding['resident_roots'])
+    completion_object=None
+    if completion_binding['call'] is not None:
+        completion_object=completion.bind_native(images,rows,s)
     analyzer=stack.Analyzer(instructions,spans,s,-1,262144-debt)
     observer=None
     if callback['observer_call'] is not None:
@@ -787,6 +818,21 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     if exit_binding['call'] is not None:
         publisher=analyzer.function(s[PUBLISHER_EXPORT])
         require(publisher['return_sites']>0, 'ordinary exit publisher cannot return')
+    finisher=None;completion_functions=[]
+    if completion_binding['call'] is not None:
+        finisher=analyzer.function(s[COMPLETION_EXPORT])
+        require(finisher['return_sites']>0, 'ordinary callback finisher cannot return')
+        first=completion_object['text_base'];last=first+completion_object['text_bytes']
+        reached=set();pending=[s[COMPLETION_EXPORT]]
+        while pending:
+            address=pending.pop()
+            if address in reached:continue
+            require(first<=address<last, 'callback finish graph escapes its whole closed object')
+            reached.add(address)
+            function=analyzer.functions.get((address,'native'))
+            require(function is not None, 'callback finish private function lacks an analyzed bound')
+            pending.extend(call['target'] for call in function['calls'])
+        completion_functions=sorted(reached)
     # A publication refusal reaches fatal_status on this same syscall stack,
     # without the hardware/stub/GPR debt of the separate IST1 fault path.
     require(image_binding.section_bytes(images[0],s['fatal_status'],1)==b'\xfa' and
@@ -813,6 +859,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         bridge_call=debt+8+bridge['bytes'],
         nonblock_end=debt+(8+nonblock_end['bytes'] if nonblock_end else 0),
         terminal_publication=debt+(8+publisher['bytes'] if publisher else 0),
+        normal_completion=debt+(8+finisher['bytes'] if finisher else 0),
         same_stack_fail_stop=debt+fatal['bytes'])
     maximum=max(bounds.values())
     required=maximum*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']
@@ -829,14 +876,15 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         require(Path(executable[key]['path']).read_bytes()==raw, 'syscall image changed during proof')
     require(sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
-        expected_nonblock_kind=expected_nonblock_kind),sort_keys=True,separators=(',',':')).encode())==before_digest,
+        expected_nonblock_kind=expected_nonblock_kind,expected_completion_kind=expected_completion_kind),sort_keys=True,separators=(',',':')).encode())==before_digest,
         'syscall input receipt changed during proof')
     functions=[dict(row,name=names.get(address,'fatal_status' if address==s['fatal_status'] else 'function@'+hex(address)))
         for (address,mode),row in sorted(analyzer.functions.items())]
-    return dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v3',status='PASS',
+    return dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v4',status='PASS',
         scope=policy['scope'],expected_exit_kind=expected_exit_kind,actual_exit_kind=exit_binding['kind'],
         expected_callback_kind=expected_callback_kind,actual_callback_kind=callback['observation_kind'],
         expected_nonblock_kind=expected_nonblock_kind,actual_nonblock_kind=callback['nonblock_kind'],
+        expected_completion_kind=expected_completion_kind,actual_completion_kind=completion_binding['kind'],
         baseline_runtime_verification_required=True,configured_stack_bytes=262144,evaluated_stack_bytes=262144,
         hardware_stack_bytes=0,initial_stack_bytes=debt,initial_stack_bytes_derived_from_actual_instructions=True,
         captured_frame_bytes=capture['captured_frame_bytes'],callback_entry_debt=capture['callback_entry_debt'],
@@ -846,6 +894,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         bridge_transitive_bound_bytes=bridge['bytes'],
         nonblock_end_transitive_bound_bytes=nonblock_end['bytes'] if nonblock_end else 0,
         publisher_transitive_bound_bytes=publisher['bytes'] if publisher else 0,
+        completion_transitive_bound_bytes=finisher['bytes'] if finisher else 0,
         fatal_transitive_bound_bytes=fatal['bytes'],component_bounds=bounds,
         maximum_stack_bytes=maximum,required_stack_bytes=required,
         minimum_capacity_multiple=3,additional_reserve_bytes=4096,unused_stack_bytes=262144-maximum,
@@ -854,6 +903,8 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         capture_release=capture_release,critical_original_providers=critical,
         physical_binding=physical,relevant_symbol_binding=symbols,
         nonblock_physical_binding=nonblock_roots,nonblock_whole_native_object=nonblock_object,
+        completion_binding=completion_binding,completion_physical_binding=completion_roots,
+        completion_whole_native_object=completion_object,completion_reachable_functions=completion_functions,
         sequential_native_call_peaks_combined_by_maximum=True,
         native_regions=len(spans),complete_native_text_binding=bound_text,
         complete_raw_object_binding=bound_objects,all_original_objects_reread=True,
@@ -868,6 +919,9 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         unchanged_boot_and_fault_analyzer=True,old_stack_reservations_unchanged=True,
         raw_frame_root_preserves_parent_call_frame=True,
         same_stack_fail_stop_bound=True,original_stop_report_reachable=True,
+        normal_callback_ret_bound=True,normal_callback_returned_frame_address=s['syscall_top']-160,
+        normal_callback_status_is_not_architectural_return=True,
+        completion_standalone_bound_reused=False,post_callback_architectural_return_qualified=False,
         ordinary_user_return_qualified=False,irq_or_nested_entry_qualified=False,
         fred_or_shadow_stack_qualified=False,runtime_qualified=False,guest_executions=0,
         privileged_host_executions=0,changed_image_executions=0,full_linux_acceptance='HOLD',
@@ -879,12 +933,13 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
 
 
 def qualify(runtime_report,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],
-          expected_nonblock_kind=NONBLOCK_KINDS[1]):
+          expected_nonblock_kind=NONBLOCK_KINDS[1],expected_completion_kind=COMPLETION_KINDS[1]):
     import build_disk_init_runtime as runtime
     runtime_report=Path(runtime_report).resolve();raw=runtime_report.read_bytes()
     verified=runtime.verify_runtime(runtime_report)
     result=prove(verified['executable'],verified['physical_binding'],expected_exit_kind=expected_exit_kind,
-                 expected_callback_kind=expected_callback_kind,expected_nonblock_kind=expected_nonblock_kind)
+                 expected_callback_kind=expected_callback_kind,expected_nonblock_kind=expected_nonblock_kind,
+                 expected_completion_kind=expected_completion_kind)
     require(runtime_report.read_bytes()==raw, 'runtime report changed during syscall proof')
     for relative,receipt in verified['source_inputs'].items():
         require(identity(ROOT/relative)==receipt, 'runtime source changed during syscall qualification')
@@ -904,18 +959,19 @@ def main():
     parser.add_argument('--exit-kind',choices=KINDS,default=KINDS[1])
     parser.add_argument('--callback-kind',choices=CALLBACK_KINDS,default=CALLBACK_KINDS[1])
     parser.add_argument('--nonblock-kind',choices=NONBLOCK_KINDS,default=NONBLOCK_KINDS[1])
+    parser.add_argument('--completion-kind',choices=COMPLETION_KINDS,default=COMPLETION_KINDS[1])
     args=parser.parse_args()
-    result=dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v3',status='FAIL',
+    result=dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v4',status='FAIL',
         runtime_qualified=False,guest_executions=0,full_linux_acceptance='HOLD')
     try:
         result=qualify(args.runtime_report,expected_exit_kind=args.exit_kind,expected_callback_kind=args.callback_kind,
-            expected_nonblock_kind=args.nonblock_kind)
+            expected_nonblock_kind=args.nonblock_kind,expected_completion_kind=args.completion_kind)
     except BaseException as error:
         result.update(status='FAIL',error=repr(error));raise
     finally:
         args.output.parent.mkdir(parents=True,exist_ok=True)
         args.output.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
-    print(json.dumps({key:result[key] for key in ('status','actual_exit_kind','actual_callback_kind','actual_nonblock_kind','initial_stack_bytes',
+    print(json.dumps({key:result[key] for key in ('status','actual_exit_kind','actual_callback_kind','actual_nonblock_kind','actual_completion_kind','initial_stack_bytes',
         'maximum_stack_bytes','required_stack_bytes','configured_stack_bytes','guest_executions')}))
 
 
