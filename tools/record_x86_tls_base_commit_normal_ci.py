@@ -165,7 +165,7 @@ def record(prepared_path, native_path, normal_path, environment, output):
     assert json.loads((output / "receipt.json").read_bytes()) == receipt
     print("TLS_BASE_COMMIT_NORMAL_CI_RECEIPT_BEGIN")
     print(json.dumps(receipt, sort_keys=True))
-    print("TLS_SNAPSHOT_NORMAL_CI_RECEIPT_END")
+    print("TLS_BASE_COMMIT_NORMAL_CI_RECEIPT_END")
     return receipt
 
 
