@@ -26,7 +26,7 @@ hardware-read primitive.
 
 For an exact view it reads RFLAGS and requires both IF and DF to be clear.
 The mask is `0x600`: IF is bit 9 and DF is bit 10. A nonzero masked value
-returns full-width `-16`, leaving the destination unchanged and performing
+returns full-width `-1`, leaving the destination unchanged and performing
 no MSR or selector read. These are local component statuses; this source
 does not add a Linux syscall.
 
