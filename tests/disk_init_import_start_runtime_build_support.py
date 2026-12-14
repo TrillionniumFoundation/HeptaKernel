@@ -53,7 +53,7 @@ def build(output,args):
         assert original['linked_object_count']==87
         part=component.build(output/'import-start',
             core_compiler=args.core_compiler,subviews_compiler_dir=args.subviews_compiler_dir,
-            disjoint_compiler_dir=args.disjoint_compiler_dir)
+            compact_compiler_dir=args.compact_compiler_dir)
         verify_coordinator(part,original)
         sources=dict(original['source_inputs'])
         for name,row in component_sources(part).items():

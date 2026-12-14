@@ -374,7 +374,7 @@ def main():
             directory = output / f'control-{index}'
             directory.mkdir()
             compiled = native.unified.strict.compile_twice(
-                Path(built['compilers']['disjoint']['path']), directory, 'control', changed)
+                Path(built['compilers']['compact']['path']), directory, 'control', changed)
             assert compiled['abi'] == built['caller']['abi']
             bound = link_control(compiled, directory / 'control.so')
             library, function, reread = load_function(bound['library']['path'])
@@ -613,7 +613,7 @@ def main():
             assert identity(row['linked']['library']['path']) == row['linked']['library']
             assert sha(path.read_bytes()) == compiled['object_sha256']
             assert sha(path.with_suffix('.hepta').read_bytes()) == compiled['source_sha256']
-            assert compiled['compiler_sha256'] == built['compilers']['disjoint']['sha256']
+            assert compiled['compiler_sha256'] == built['compilers']['compact']['sha256']
             assert native.abi_records(path) == compiled['abi'] == built['caller']['abi']
             assert native.text_bindings({native.EXPORT: compiled},
                 row['linked']['library']['path']) == row['linked']['text_binding']

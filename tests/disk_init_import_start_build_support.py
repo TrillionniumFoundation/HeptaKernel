@@ -10,6 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import disk_init_exec_start_build_support as prior
 import bootstrap_hia_link_subviews as subviews
+import bootstrap_hia_compact as compact
 from hia_link_views_support import abi_records
 disjoint,stack=prior.disjoint,prior.stack
 sha,identity,elf=prior.sha,prior.identity,prior.elf
@@ -25,10 +26,10 @@ SCHEMA='heptakernel.disk-init-import-start-native.v1'
 
 def own_source_paths():
     return {SOURCE,ABI,PROVIDER_SOURCE,ROOT/'compatibility/ext2-vfs-import-abi.json',
-        Path(__file__).resolve(),ROOT/'compatibility/hia-toolchain-lock.json',*stack.source_paths()}
+        Path(__file__).resolve(),ROOT/'compatibility/hia-toolchain-lock.json',compact.LOCK,*stack.source_paths()}
 
 def source_paths():
-    paths=own_source_paths()|set(disjoint.input_paths())|set(subviews.input_paths())|set(unified.prelink_input_paths())
+    paths=own_source_paths()|set(compact.input_paths())|set(subviews.input_paths())|set(unified.prelink_input_paths())
     pending=[Path(__file__).resolve()];seen=set()
     while pending:
         path=pending.pop().resolve()
@@ -50,7 +51,7 @@ def source_binding():
     raw=SOURCE.read_bytes();c=json.loads(ABI.read_bytes())
     assert c['schema']=='heptakernel.disk-init-import-start-abi.v1'
     assert c['source']==str(SOURCE.relative_to(ROOT)) and c['source_sha256']==sha(raw)
-    assert c['profile']=='hepta.hia.program.disjoint.v1' and c['export']==EXPORT
+    assert c['profile']=='hepta.hia.program.compact.v1' and c['export']==EXPORT
     assert c['parameters']==['readbuf','readbuf','mutbuf'] and c['result']=='u64'
     assert c['effects']==['read','write','trap'] and c['exact_root_bytes']==[4194304,107,184240]
     assert c['startup_region']==dict(base='boot_request',end='boot_stack',bytes=184240)
@@ -63,13 +64,17 @@ def source_binding():
     assert c['phase_before_provider']==4 and c['counter_increment']=='u64 wrap immediately before provider'
     assert c['shape_refusal']==-22 and c['fixed_boot_request_bytes']==107
     assert c['closed_graph']==dict(objects=2,abi_records=3,rel32_calls=1,native_gate_capacity=24)
+    assert c['caller_compact_stack_profile']==dict(private_parameter_limit=4,
+        block_parameter_limit=4,call_argument_limit=4,private_result_limit=1,
+        private_results='scalar only',call_scratch_bytes=80,export_result_scratch_bytes=16,
+        original_provider_compiler_unchanged=True)
     for name in ('general_import_request_contract_unchanged','shape_refusal_before_any_write',
         'image_unchanged','request_unchanged','startup_outside_state_phase_and_count_unchanged',
         'provider_effects_preserved_on_refusal','no_outer_zeroing_or_rollback','original_provider_body_unchanged'):
         assert c[name] is True
     assert c['root_contains_active_stack'] is False and c['privileged_operations'] is False
     assert c['runtime_qualified'] is False and c['guest_executions']==0 and c['full_linux_acceptance']=='HOLD'
-    assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+EXPORT.encode()+b')\n')
+    assert raw.startswith(b'hia-asm.v1 hepta.hia.program.compact.v1 selfhost_elf\nexports('+EXPORT.encode()+b')\n')
     assert re.findall(rb'^fn ([A-Za-z_0-9]+)\(',raw,re.M)==[EXPORT.encode(),b'import_start_admit_and_publish',b'import_start_read_word',b'import_start_write_word']
     assert re.findall(rb'^import ([A-Za-z_0-9]+)\(',raw,re.M)==[PROVIDER.encode()]
     assert raw.count(b'"function":"'+PROVIDER.encode()+b'"')==1
@@ -123,10 +128,11 @@ def measure_stack(library):
     return dict(library=before,checker=identity(Path(stack.__file__)),policy=identity(stack.POLICY),decoder=decoder_id,
         export_stack_bytes=measured['bytes'],with_one_boot_call_return_bytes=boot,
         required_stack_bytes=required,fixed_stack_bytes=65536,full_runtime_stack_proof_required=True,
-        reachable_functions=len(analyzer.functions),critical_chain=measured['chain'])
+        reachable_functions=len(analyzer.functions),critical_chain=measured['chain'],
+        function_bounds=[analyzer.functions[key] for key in sorted(analyzer.functions)])
 
 
-def build(output,*,core_compiler,subviews_compiler_dir,disjoint_compiler_dir):
+def build(output,*,core_compiler,subviews_compiler_dir,compact_compiler_dir):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
         guest_executions=0,full_linux_acceptance='HOLD')
@@ -139,9 +145,9 @@ def build(output,*,core_compiler,subviews_compiler_dir,disjoint_compiler_dir):
         core=Path(core_compiler).resolve()
         lock=json.loads((ROOT/'compatibility/hia-toolchain-lock.json').read_bytes())
         assert sha(core.read_bytes())==lock['compiler_sha256']
-        vd,dd=Path(subviews_compiler_dir).resolve(),Path(disjoint_compiler_dir).resolve()
-        qualifications=dict(subviews=subviews.validate_compiler(vd),disjoint=disjoint.validate_compiler(dd))
-        compilers=dict(core=identity(core),subviews=identity(vd/'compiler-rebuilt-2'),disjoint=identity(dd/'compiler-rebuilt-2'))
+        vd,dd=Path(subviews_compiler_dir).resolve(),Path(compact_compiler_dir).resolve()
+        qualifications=dict(subviews=subviews.validate_compiler(vd),compact=compact.validate_compiler(dd))
+        compilers=dict(core=identity(core),subviews=identity(vd/'compiler-rebuilt-2'),compact=identity(dd/'compiler-rebuilt-2'))
         objects=output/'objects';objects.mkdir()
         caller=unified.strict.compile_twice(dd/'compiler-rebuilt-2',objects,'import-start',SOURCE.read_bytes())
         provider=unified.strict.compile_twice(vd/'compiler-rebuilt-2',objects,PROVIDER,PROVIDER_SOURCE.read_bytes())
@@ -169,15 +175,16 @@ def verify(result):
     for name,row in result['source_inputs'].items():
         assert identity(ROOT/name)==row
         assert sha((Path(result['output'])/'inputs'/name).read_bytes())==row['sha256']
+    assert set(result['compilers'])=={'core','subviews','compact'}
     for row in result['compilers'].values():assert identity(row['path'])==row
     lock=json.loads((ROOT/'compatibility/hia-toolchain-lock.json').read_bytes())
     assert result['compilers']['core']['sha256']==lock['compiler_sha256']
     assert result['compiler_qualifications']==dict(
         subviews=subviews.validate_compiler(Path(result['compilers']['subviews']['path']).parent),
-        disjoint=disjoint.validate_compiler(Path(result['compilers']['disjoint']['path']).parent))
+        compact=compact.validate_compiler(Path(result['compilers']['compact']['path']).parent))
     caller,graph=result['caller'],result['graph'];provider=result['providers'][PROVIDER]
     assert set(result['providers'])=={PROVIDER}
-    for name,row,source,profile in (('import-start',caller,SOURCE,'disjoint'),(PROVIDER,provider,PROVIDER_SOURCE,'subviews')):
+    for name,row,source,profile in (('import-start',caller,SOURCE,'compact'),(PROVIDER,provider,PROVIDER_SOURCE,'subviews')):
         raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
         assert row['empty_PATH_identical_compiles']==2
         text=elf(raw)['sections']['.text']['data']
@@ -209,11 +216,11 @@ def verify(result):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    for name in ('core-compiler','subviews-compiler-dir','disjoint-compiler-dir','output'):
+    for name in ('core-compiler','subviews-compiler-dir','compact-compiler-dir','output'):
         parser.add_argument('--'+name,type=Path,required=True)
     args=parser.parse_args()
     result=build(args.output,core_compiler=args.core_compiler,subviews_compiler_dir=args.subviews_compiler_dir,
-        disjoint_compiler_dir=args.disjoint_compiler_dir)
+        compact_compiler_dir=args.compact_compiler_dir)
     print(json.dumps(dict(status=result['status'],objects=result['native_object_count'],
         caller_text_bytes=result['caller']['text_bytes'],standalone_required_stack_bytes=result['stack']['required_stack_bytes'])))
 if __name__=='__main__':main()
