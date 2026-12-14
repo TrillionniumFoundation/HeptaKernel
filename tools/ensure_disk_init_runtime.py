@@ -96,6 +96,29 @@ def run_logged(command: list[str], directory: Path, stem: str) -> int:
     return status
 
 
+
+def report_failed_command(directory: Path, stem: str) -> None:
+    """Expose retained native-builder diagnostics without changing build gates."""
+    limit = 32768
+    records = []
+    for suffix in ("stderr", "stdout"):
+        path = directory / (stem + "." + suffix)
+        if not path.is_file():
+            continue
+        raw = path.read_bytes()
+        records.append({
+            "stream": suffix, "path": str(path), "bytes": len(raw),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "tail_utf8": raw[-limit:].decode("utf-8", errors="replace"),
+            "truncated": len(raw) > limit,
+        })
+    print(json.dumps({
+        "schema": "heptakernel.disk-init-failed-command-diagnostic.v1",
+        "directory": str(directory), "command": stem,
+        "logs": records, "complete_logs_retained": True,
+    }, sort_keys=True), file=sys.stderr, flush=True)
+
+
 def resolve_arguments(args: argparse.Namespace) -> list[str]:
     result: list[str] = []
     for name in COMPILER_ARGUMENTS:
@@ -169,6 +192,7 @@ def ensure(args: argparse.Namespace) -> Path:
                     exposed_links(output)
                     print(f"Verified existing runtime: {report_path}", flush=True)
                     return report_path
+                report_failed_command(attempt, "verify")
                 print(f"Prior revision no longer verifies; evidence retained in {attempt}", flush=True)
         attempt = revisions / unique_name()
         attempt.mkdir()
@@ -180,6 +204,7 @@ def ensure(args: argparse.Namespace) -> Path:
             attempt, "build",
         )
         if status != 0:
+            report_failed_command(attempt, "build")
             raise ValueError(f"runtime build failed with exit {status}; evidence: {attempt}")
         report_path = build / "report.json"
         require_build_report(report_path)
@@ -188,6 +213,7 @@ def ensure(args: argparse.Namespace) -> Path:
             attempt, "verify",
         )
         if status != 0:
+            report_failed_command(attempt, "verify")
             raise ValueError(f"new runtime failed independent readback with exit {status}; evidence: {attempt}")
         exposed_links(output)
         switch_symlink(current, str(build.relative_to(output)))
