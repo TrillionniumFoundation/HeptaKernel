@@ -2,7 +2,7 @@
 
 This component moves the count/status updates and CR3-to-PIC sequencing into HIA while preserving the original privileged terminal bodies.
 
-The component and host campaign are **prepared for execution**. The counts below describe the required inventory; they are not recorded passing observations. A frozen boot-call compiler lock and a compiler report with released:true are prerequisites. Full Linux acceptance remains **HOLD**.
+The component builder and controlled-terminal host campaign **passed at source 2e51f4a1c699e0c3267d9811a3dcd5e058f7072c on 2026-12-14**. The observed results are recorded below and in the [retained evidence](../validation/privileged-boot-coordinators-20261214/README.md). The builder requires the frozen boot-call compiler lock and a compiler report with released:true. Original privileged terminal execution and runtime qualification remain unqualified. Full Linux acceptance remains **HOLD**.
 
 ## Contract
 
@@ -113,3 +113,15 @@ python3 tests/test_disk_init_paging_activate.py \
 ```
 
 Retain both complete component and host directories and the referenced compiler artifacts. Python modes that disable assertions are rejected.
+
+## Observed host result on 2026-12-14
+
+[Run 49227111353](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49227111353), [job 151442046084](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49227111353/job/151442046084), completed successfully at source [2e51f4a1c699e0c3267d9811a3dcd5e058f7072c](https://github.com/TrillionniumFoundation/HeptaKernel/commit/2e51f4a1c699e0c3267d9811a3dcd5e058f7072c). The job ran from 07:14:28Z to 07:17:40Z. The component builder and host campaign both returned zero.
+
+The printed paging-activate row records **1,116 original coordinator calls and 38 compiled normal-return controls**. Their sum is **1,154 coordinator entries**, derived from the two observed counters. The host report SHA-256 printed by the workflow is **e213692f1218c097732e2804c7b7b2027a32fffda37bffb1b8883f100bbf3410**. These are per-run observations of the existing inventory; they do not add execution credit to earlier campaigns.
+
+The same run reproduced the boot-call compiler with released:true and lock SHA-256 **107a106d9f117b52875fde8e2aa8920f1622d4d70ebe044e247b4c8750753c81**. The successful workflow asserted runtime_qualified:false and ordinary_native_prelink:false before publishing this component's PASS. Actual original privileged terminal calls and guest executions were both **zero**. Controlled C observations establish the caller's host behavior; the original terminal objects remain static custody inputs.
+
+The [evidence directory](../validation/privileged-boot-coordinators-20261214/README.md) retains the complete job log, exact printed CI and component observations, and run/job/artifact metadata. Artifact **16724959532** contains **37,579,223 bytes**, with ZIP SHA-256 **26c4db39ccdd71e6382ab846db1a44387d5dbfe60799fae66f4413215ce790b7**. It retains the full component and host outputs, including their redirected logs and nested custody records. Those nested records were not independently extracted for this evidence commit, so no unprinted stack, object or library measurement is claimed here.
+
+This host PASS does not qualify guest hardware behavior, runtime stack bounds, fault handling or complete Linux operation. Full Linux acceptance remains **HOLD**.
