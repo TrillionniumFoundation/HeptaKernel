@@ -1,0 +1,159 @@
+name: Native HIA TLS dispatcher caller object
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-tls-dispatch-*"]
+    paths:
+      - .github/workflows/native-hia-tls-dispatch-caller.yml
+      - .github/workflows/native-hia-tlscall.yml
+      - tools/**
+      - tests/**
+      - compatibility/**
+      - src/**
+      - docs/native-hia-tlscall-qualification.md
+      - docs/native-disk-init-tls-owner.md
+      - docs/native-disk-init-tls-dispatch.md
+      - docs/native-disk-init-tls-dispatch-caller-ci.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-tls-dispatch-caller.yml
+      - .github/workflows/native-hia-tlscall.yml
+      - tools/**
+      - tests/**
+      - compatibility/**
+      - src/**
+      - docs/native-hia-tlscall-qualification.md
+      - docs/native-disk-init-tls-owner.md
+      - docs/native-disk-init-tls-dispatch.md
+      - docs/native-disk-init-tls-dispatch-caller-ci.md
+permissions:
+  contents: read
+concurrency:
+  group: native-hia-tls-dispatch-caller-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  caller:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Record exact sources and environment
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          mkdir -p build/tls-dispatch-caller/environment
+          git rev-parse HEAD > build/tls-dispatch-caller/environment/source-commit.txt
+          test "$(cat build/tls-dispatch-caller/environment/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/tls-dispatch-caller/environment/source-before.txt
+          test ! -s build/tls-dispatch-caller/environment/source-before.txt
+          python3 --version > build/tls-dispatch-caller/environment/python-version.txt
+          ld --version > build/tls-dispatch-caller/environment/ld-version.txt
+          dpkg-query -W python3 binutils gcc libc6 > build/tls-dispatch-caller/environment/packages.txt
+      - name: Materialize explicit pinned bootstrap inputs
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast,subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'),Path('.toolchain/hepta-kernel')):
+              tree=ast.parse((root/'tools/hia_selfhost_contract.py').read_text())
+              entries=[node.value for node in tree.body if isinstance(node,ast.Assign)
+                  and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)]
+              assert len(entries)==1
+              files=ast.literal_eval(entries[0])
+              assert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
+                  input=''.join('/'+name+'\n' for name in files),text=True,check=True)
+          PYCODE
+      - name: Require the frozen release and check only source syntax
+        run: |
+          test -f compatibility/hia-tlscall/toolchain-lock.json
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          for name in ('tests/disk_init_tls_dispatch_build_support.py',
+              'tools/check_disk_init_tls_caller_frames.py',
+              'tools/record_disk_init_tls_dispatch_ci.py'):
+              ast.parse(Path(name).read_bytes(), filename=name)
+          PYCODE
+      - name: Reproduce unchanged kernel and disjoint producers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/tls-dispatch-caller/kernel
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/tls-dispatch-caller/kernel --output build/tls-dispatch-caller/disjoint
+      - name: Strictly reproduce the frozen TLS-call release
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_tlscall.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/tls-dispatch-caller/kernel \
+            --disjoint-compiler-dir build/tls-dispatch-caller/disjoint \
+            --output build/tls-dispatch-caller/producer
+      - name: Compile the exact caller twice without loading it
+        run: |
+          python3 -I -S -B tests/disk_init_tls_dispatch_build_support.py \
+            --tlscall-compiler-dir build/tls-dispatch-caller/producer \
+            --output build/tls-dispatch-caller/native
+      - name: Inspect complete caller frames and only closed local call graphs
+        run: |
+          python3 -I -S -B tools/check_disk_init_tls_caller_frames.py \
+            --native-report build/tls-dispatch-caller/native/report.json \
+            --output build/tls-dispatch-caller/local-frames
+      - name: Reread complete sources, native objects and scoped receipts
+        run: |
+          python3 -I -S -B tools/record_disk_init_tls_dispatch_ci.py \
+            --compiler-dir build/tls-dispatch-caller/producer \
+            --native-report build/tls-dispatch-caller/native/report.json \
+            --frames-report build/tls-dispatch-caller/local-frames/report.json \
+            --kernel-checkout .toolchain/hepta-kernel \
+            --author-checkout .toolchain/hepta-core \
+            --environment-dir build/tls-dispatch-caller/environment \
+            --output build/tls-dispatch-caller/ci
+      - name: Preserve all producer, caller and decoder evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-hia-tls-dispatch-caller-${{ github.sha }}
+          path: |
+            build/tls-dispatch-caller/
+            src/disk_init_tls_dispatch.hepta
+            compatibility/disk-init-tls-dispatch-abi.json
+            tests/disk_init_tls_dispatch_build_support.py
+            tools/check_disk_init_tls_caller_frames.py
+            tools/record_disk_init_tls_dispatch_ci.py
+            .github/workflows/native-hia-tls-dispatch-caller.yml
+            docs/native-disk-init-tls-dispatch-caller-ci.md
+            docs/native-disk-init-tls-owner.md
+            docs/native-disk-init-tls-dispatch.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
