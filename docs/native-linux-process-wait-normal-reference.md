@@ -64,4 +64,4 @@ The raw header, every complete record, syscall counts, observed kernel release,
 build commands, output files, source snapshots and final report are retained.
 The fixed Linux source semantics are in `kernel/exit.c` and
 `include/uapi/linux/wait.h`; the source identities also appear in the
-[process lifecycle audit](native-process-lifecycle-integration-audit.md).
+[process lifecycle audit](https://github.com/TrillionniumFoundation/HeptaKernel/blob/b8cf7cd0656f4990e800d31a11dcaf7aca9e05a8/docs/native-process-lifecycle-integration-audit.md).
