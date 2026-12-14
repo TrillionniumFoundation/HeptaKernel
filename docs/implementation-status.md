@@ -6,6 +6,55 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Qualified TLS-call compiler and ordinary argument transport
+
+The new `hepta.hia.program.tlscall.v1` producer is now released through
+`compatibility/hia-tlscall/toolchain-lock.json`. Candidate source
+`a53642f55595cd33d0dbb4d7909785da91d5a96f` passed
+[run 49411140914](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49411140914).
+After freezing the exact emitted lock, source
+`3674c212e06ffd0466b3c8803ec6c21f128fe2be` passed a fresh strict released
+validation in [run 49412236856](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49412236856).
+Both original logs and complete printed receipts are retained in
+`validation/tlscall-candidate-ci-a53642f5-20261214/` and
+`validation/tlscall-released-ci-3674c212-20261214/`; the main adoption record is
+`validation/hia-tlscall-main-adoption-20261214/`.
+
+Each campaign independently produced two equal bridge executables and four
+equal full native compiler generations. The full compiler is 890,814 bytes,
+SHA-256 `47bbf68b9567fb1884090dfefb5946c8d1fd14d240f5a9c57f20b72ec8a1edd4`.
+Its HIA source has 139 functions, 1,905 blocks and 10,204 operations within the
+unchanged producer bounds. Twenty-six old-profile objects remain byte-identical;
+40 old-profile refusals agree; 60 new source refusals compile without executing
+their objects. All 24 earlier locks and the original disjoint compiler are
+preserved.
+
+Each run performed 84 ordinary caller entries using 42 fully allocated roots
+with two calls per root. The 86,016 root bytes, 10,752 ordinary canary bytes and
+complete loaded text were checked. The 252 arithmetic-double entries and
+84 ordinary-copy entries are attributed to the bound sequential control flow,
+not independently instrumented provider counters. The measured component
+requirement is 13,504 of 65,536 bytes under the original three-times-stack plus
+4,096-byte reserve rule and unchanged canonical checker.
+
+The receipt rereads 2,988 source rows and 3,520 output files. This adoption
+preserves all 59 qualified project inputs: 51 already match main exactly and
+eight are added. The root review independently checks their complete bytes,
+both original logs and receipts, all 32 retained evidence files and all source
+Git tree bindings. The original Actions ZIP metadata is retained; the root
+review did not independently download and inspect every ZIP member.
+
+The original profile manifest remains byte-identical to the qualified source;
+its draft-stage annotations record provenance. Released status is established
+by the frozen nested lock and the fresh strict released validation. This
+qualification contains zero real privileged provider calls, zero real TLS
+operations, zero usercopy transfers and zero guests. Actual TLS ownership,
+the mixed privileged native prelink gate, default syscall 158 and full runtime
+integration remain pending. The default runtime remains the qualified
+87-object route. All 17 whole-system gates, 422 x86 syscall obligations and
+347 source-family obligations remain pending; full Linux acceptance is
+**HOLD**, and `full_hia_rewrite_complete` remains false.
+
 ## Qualified native TLS SET with selector clearing
 
 The [normal SET component](native-x86-tls-set-commit-normal.md) now has a
