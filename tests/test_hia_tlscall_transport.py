@@ -464,6 +464,8 @@ def run_transport(directory, shared, binding):
             ordinary_copy_entries=completed,actual_privileged_terminal_calls=0,
             actual_tls_operations=0,actual_usercopy_transfers=0,guest_executions=0,
             normal_allocations=42,reused_allocations=42,full_u64_scalar_and_return_checks=True,
+            provider_entry_count_attribution='complete bound normal caller control flow',
+            independently_instrumented_provider_entries=0,
             option_explicit_u32_zero_extension_checked=True,
             complete_root_bytes_compared=completed*1024,guard_bytes_compared=completed*128,
             complete_loaded_text_before=before,complete_loaded_text_after=after,

@@ -1,0 +1,173 @@
+name: Native HIA TLS-call producer and ordinary transport
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-tls-*"]
+    paths:
+      - .github/workflows/native-hia-tlscall.yml
+      - tools/**
+      - tests/**
+      - compatibility/**
+      - docs/native-hia-tlscall-qualification.md
+      - src/guest_anon_map.hepta
+      - src/x86_vfs_write_preflight.hepta
+      - src/x86_vfs_write_commit.hepta
+      - src/disk_init_pmm.hepta
+      - src/disk_init_user_memory_claim.hepta
+      - src/hia_view_prelink.hepta
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-tlscall.yml
+      - tools/**
+      - tests/**
+      - compatibility/**
+      - docs/native-hia-tlscall-qualification.md
+      - src/guest_anon_map.hepta
+      - src/x86_vfs_write_preflight.hepta
+      - src/x86_vfs_write_commit.hepta
+      - src/disk_init_pmm.hepta
+      - src/disk_init_user_memory_claim.hepta
+      - src/hia_view_prelink.hepta
+permissions:
+  contents: read
+concurrency:
+  group: native-hia-tlscall-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  producer:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Record exact sources and environment
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          mkdir -p build/tlscall-environment
+          git rev-parse HEAD > build/tlscall-environment/source-commit.txt
+          test "$(cat build/tlscall-environment/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/tlscall-environment/source-before.txt
+          test ! -s build/tlscall-environment/source-before.txt
+          python3 --version > build/tlscall-environment/python-version.txt
+          ld --version > build/tlscall-environment/ld-version.txt
+          dpkg-query -W python3 binutils gcc libc6 > build/tlscall-environment/packages.txt
+      - name: Materialize explicit pinned bootstrap inputs
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast,subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'),Path('.toolchain/hepta-kernel')):
+              tree=ast.parse((root/'tools/hia_selfhost_contract.py').read_text())
+              entries=[node.value for node in tree.body if isinstance(node,ast.Assign)
+                  and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)]
+              assert len(entries)==1
+              files=ast.literal_eval(entries[0])
+              assert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
+                  input=''.join('/'+name+'\n' for name in files),text=True,check=True)
+          PYCODE
+      - name: Check syntax and prepare source-only normal and refusal inputs
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast,json,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tools').resolve()),str(Path('tests').resolve())]
+          for name in ('tools/hia_tlscall_overlay.py','tools/tlscall_contract.py',
+              'tools/bootstrap_hia_tlscall.py','tools/record_hia_tlscall_ci.py',
+              'tests/test_hia_tlscall_transport.py'):
+              ast.parse(Path(name).read_bytes(),filename=name)
+          import bootstrap_hia_tlscall as producer
+          import test_hia_tlscall_transport as qualifier
+          output=Path('build/tlscall-prepared');output.mkdir()
+          sources=qualifier.compatibility_corpus()
+          refusals=qualifier.refusal_sources()
+          producer_inputs=producer.identities()
+          for name,data in {'probe':qualifier.probe_source(),**{'old-'+k:v for k,v in sources.items()},
+              **{'refusal-'+k:v for k,v in refusals.items()}}.items():
+              (output/(name+'.hepta')).write_bytes(data)
+          report=dict(status='PREPARED',source_inputs=producer_inputs,old_source_cases=len(sources),
+              refusal_source_cases=len(refusals),native_compiler_invocations=0,native_subject_calls=0,
+              guest_executions=0,runtime_qualified=False)
+          (output/'report.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(report,sort_keys=True))
+          PYCODE
+      - name: Reproduce the unchanged kernel and disjoint producers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/tlscall-kernel
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/tlscall-kernel --output build/tlscall-disjoint
+      - name: Reproduce two bridge and four full compilers and normal transport
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import subprocess,sys
+          from pathlib import Path
+          command=[sys.executable,'-I','-S','-B','tools/bootstrap_hia_tlscall.py',
+              '--root','.toolchain/hepta-core','--kernel-compiler-dir','build/tlscall-kernel',
+              '--disjoint-compiler-dir','build/tlscall-disjoint','--output','build/tlscall-producer']
+          if not Path('compatibility/hia-tlscall/toolchain-lock.json').exists():
+              command.append('--candidate')
+          subprocess.run(command,check=True)
+          PYCODE
+      - name: Reread all retained evidence and print the exact proposed or released lock
+        run: |
+          python3 -I -S -B tools/record_hia_tlscall_ci.py \
+            --compiler-dir build/tlscall-producer \
+            --kernel-checkout .toolchain/hepta-kernel \
+            --author-checkout .toolchain/hepta-core \
+            --environment-dir build/tlscall-environment \
+            --output build/tlscall-ci
+      - name: Preserve complete original producer and transport evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-hia-tlscall-${{ github.sha }}
+          path: |
+            build/tlscall-environment/
+            build/tlscall-prepared/
+            build/tlscall-kernel/
+            build/tlscall-disjoint/
+            build/tlscall-producer/
+            build/tlscall-ci/
+            tools/bootstrap_hia_tlscall.py
+            tools/record_hia_tlscall_ci.py
+            tests/test_hia_tlscall_transport.py
+            tools/hia_tlscall_overlay.py
+            tools/tlscall_contract.py
+            compatibility/hia-tlscall-profile.json
+            compatibility/hia-tlscall/toolchain-lock.json
+            .github/workflows/native-hia-tlscall.yml
+            docs/native-hia-tlscall-qualification.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
