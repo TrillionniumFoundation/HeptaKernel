@@ -99,7 +99,9 @@ selection/copy, diagnostics, provider-result handling, header values,
 freshness coverage or complete-plan comparison. Every control has an
 original-graph witness and must return normally with an oracle-visible
 difference. The control inputs and all borrowed regions remain fully
-allocated. No native instructions are patched.
+allocated. The candidate's last file byte in each control witness is explicitly nonzero,
+so a 4,095-byte copy cannot accidentally match a correct 4,096-byte copy.
+No native instructions are patched.
 
 The 19 provider fixtures retain the original caller and replace only the
 named provider object. Four FD-plan fixtures return distinct full-width

@@ -297,6 +297,8 @@ def changed_source(source,control):
 
 def control_witness(seed,name,kind):
     current=fixture_input(seed,code_bytes=4096)
+    # The short-copy witness must differ even when the random final file byte was zero.
+    current=current[:4927]+b'\x5a'+current[4928:]
     dirty=shaped_bytes(seed,'control-dirty',PLAN-1)+b'\x7f'
     entry='prepare';lengths=(INPUT,PLAN);before=(current,dirty)
     if kind=='input-long':before=(current+b'\xa8',dirty);lengths=(INPUT+1,PLAN)
