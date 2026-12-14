@@ -93,7 +93,7 @@ def main():
         assert stack['publisher_transitive_bound_bytes']>0 and stack['same_stack_fail_stop_bound']
         assert stack['required_stack_bytes']==3*stack['maximum_stack_bytes']+4096<=262144
         assert not stack['runtime_qualified'] and not stack['irq_or_nested_entry_qualified']
-        assert len(built['native_call_binding'])==len(runtime.CALLS)==25
+        assert len(built['native_call_binding'])==len(runtime.CALLS)==26
         inputs={name:row for name,row in built['source_inputs'].items()}
         controls=[]
         for name,change in (

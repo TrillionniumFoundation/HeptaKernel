@@ -87,7 +87,7 @@ def main():
         assert stack['maximum_stack_bytes']==max(stack['component_bounds'].values())
         assert stack['required_stack_bytes']==3*stack['maximum_stack_bytes']+4096<=262144
         assert stack['nonblock_whole_native_object']['object']['sha256']==part['caller']['object_sha256']
-        assert len(built['native_call_binding'])==len(runtime.CALLS)==25
+        assert len(built['native_call_binding'])==len(runtime.CALLS)==26
         inputs={str(path.relative_to(ROOT)):owner.identity(path) for path in sorted(runtime.source_paths())}
         for name,receipt in inputs.items():
             target=out/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)

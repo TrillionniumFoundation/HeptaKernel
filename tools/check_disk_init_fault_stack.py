@@ -383,7 +383,7 @@ def bind_publisher_object(images, rows, symbols):
         source = component.source_binding()
     except (AssertionError, KeyError, ValueError) as error:
         raise ProofError('fault publisher original object/source admission failed: ' + repr(error)) from error
-    require(parsed['bits'] == 64 and parsed['kind'] == 1 and parsed['machine'] == 62,
+    require(raw[:6] == b'\x7fELF\x02\x01' and struct.unpack_from('<HH', raw, 16) == (1, 62),
             'fault publisher is not an original ELF64 relocatable object')
     text = parsed['sections']['.text']
     require(row['exports'] == {PUBLISHER_EXPORT:symbols[PUBLISHER_EXPORT]} and row['relocations'] == [] and
@@ -795,13 +795,14 @@ def prove(executable, physical_binding, *, expected_publication_kind=PUBLICATION
         policy=source_before[str(POLICY.relative_to(ROOT))],
         publication_policy=source_before[str(PUBLICATION_POLICY.relative_to(ROOT))], all_inputs_reread=True)
 
-def qualify(runtime_report):
+def qualify(runtime_report, *, expected_publication_kind=PUBLICATION_KINDS[1]):
     """Verify the full original runtime before the additional fault proof."""
     import build_disk_init_runtime as runtime
     runtime_report = Path(runtime_report).resolve()
     before = runtime_report.read_bytes()
     verified = runtime.verify_runtime(runtime_report)
-    result = prove(verified['executable'], verified['physical_binding'])
+    result = prove(verified['executable'], verified['physical_binding'],
+                   expected_publication_kind=expected_publication_kind)
     require(runtime_report.read_bytes() == before, 'runtime report changed during fault qualification')
     for relative, receipt in verified['source_inputs'].items():
         require(identity(ROOT / relative) == receipt, 'runtime source changed during fault qualification')
@@ -818,18 +819,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-report', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--publication-kind', choices=PUBLICATION_KINDS, default=PUBLICATION_KINDS[1])
     args = parser.parse_args()
     result = dict(schema='heptakernel.disk-init-fault-stack-proof.v2', status='FAIL',
                   runtime_qualified=False, guest_executions=0, full_linux_acceptance='HOLD')
     try:
-        result = qualify(args.runtime_report)
+        result = qualify(args.runtime_report, expected_publication_kind=args.publication_kind)
     except BaseException as error:
         result.update(status='FAIL', error=repr(error))
         raise
     finally:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
-    print(json.dumps({key: result[key] for key in ('status', 'initial_stack_bytes',
+    print(json.dumps({key: result[key] for key in ('status', 'actual_publication_kind', 'initial_stack_bytes',
+        'capture_stack_bytes', 'publisher_transitive_bound_bytes', 'stop_start_transitive_bound_bytes',
         'fatal_transitive_bound_bytes', 'maximum_stack_bytes', 'required_stack_bytes',
         'configured_stack_bytes', 'reachable_functions', 'guest_executions')}))
 

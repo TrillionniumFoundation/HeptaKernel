@@ -162,7 +162,7 @@ def main():
     reference_receipt=linux_reference.verify_saved(args.reference)
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==96
+    assert built['native']['linked_object_count']==97
     native_object_count=built['native']['linked_object_count']
     contract=built['native']['usercopy_frame']['binding']['contract']
     assert contract['owned_ioctl_commands']==[0x541b,0x5450,0x5451]

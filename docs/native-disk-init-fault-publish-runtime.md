@@ -20,7 +20,9 @@ The six ABI words pass a readonly capture of 208 bytes, the original mutable
 fault record of 256 bytes, and the original mutable runtime root of 512 bytes.
 The HIA component copies the original frame, copies the four control words,
 publishes phase 15, and returns the full diagnostic. The component source,
-ABI, normal host campaign and provider inventory are unchanged.
+ABI, normal host campaign and provider inventory are unchanged. The frozen
+standalone ABI retains its component-only qualification flags; this separate
+runtime binding and fault-stack proof own the new adoption decision.
 
 The result is `((vector << 32) modulo 2^64) | error`. The error retains all
 64 bits. A result of zero or the numeric value of -22 can be a valid

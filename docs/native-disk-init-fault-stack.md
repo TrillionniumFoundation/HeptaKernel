@@ -1,5 +1,27 @@
 # Independent first-entry IST1 stack proof
 
+## Current 97-object source candidate
+
+The current runtime additionally requires the explicit HIA-publication v2
+proof. It keeps the architectural entry policy below unchanged and binds the
+new 208-byte capture, the unchanged ordinary publisher object, the full
+diagnostic return, and restoration to the original 176-byte frame before
+stop-start. Its whole-image bound is
+`max(216 + publisher_native_bound, 200 + stop_start_native_bound)`, with the
+same `3 * bound + 4096 <= 16384` requirement.
+
+The old 111-byte assembly-copy prefix and its 32-control inventory below are
+the explicit legacy mode. They cannot qualify the HIA prefix. The current
+control campaign selects the publication mode explicitly and tests both
+separately live native chains. See
+[native-disk-init-fault-publish-runtime.md](native-disk-init-fault-publish-runtime.md)
+for the new source candidate's physical roots, lifetime rules and pending
+full-image qualification. This addition grants no actual exception, CR-read
+or intermediate-publication execution credit.
+
+## Retained v1 entry contract and legacy campaign
+
+
 This checker adds a separate capacity proof for the fixed 16 KiB fault stack. The existing 64 KiB boot-stack checker and policy remain unchanged. The proof follows the exact loaded fatal-status call graph, including any HIA stop coordinator added later, while retaining the original stop-report terminal as a bound native object.
 
 The checker distinguishes the original direct stop-report envelope from the later HIA stop-start envelope in its report. Each image needs its own fresh proof; success for the original path supplies no result for a changed coordinator.

@@ -44,6 +44,8 @@ DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-callback-obser
 DISK_INIT_NONBLOCK_TEST_OUTPUT ?= build/disk-init-nonblock-host
 DISK_INIT_NONBLOCK_BINDING_TEST_OUTPUT ?= build/disk-init-nonblock-binding
 DISK_INIT_NONBLOCK_RUNTIME_TEST_OUTPUT ?= build/disk-init-nonblock-guest
+DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT ?= build/disk-init-fault-publish-host
+DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-fault-publish-binding
 DISK_INIT_BOOTCALL_IMAGE_TEST_OUTPUT ?= build/disk-init-bootcall-image-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
@@ -751,3 +753,14 @@ test-disk-init-nonblock-runtime: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_NONBLOCK_RUNTIME_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-fault-publish test-disk-init-fault-publish-binding
+test-native-disk-init-fault-publish: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_publish.py \
+	  --native-report $(call disk_init_component_report,fault_publish_report) \
+	  --output "$(DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT)"
+
+test-disk-init-fault-publish-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_publish_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT)"
