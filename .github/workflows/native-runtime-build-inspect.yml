@@ -1,0 +1,87 @@
+name: Inspect retained runtime build failures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/hia-runtime-build-inspect-20261213]
+    paths: [.github/workflows/native-runtime-build-inspect.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: import-start-88
+            artifact: 16716882243
+            run: 49203748448
+            commit: b917e5d16af15035fa489bf206f06a1194766f0d
+          - name: device-prepare-90
+            artifact: 16716842241
+            run: 49205361553
+            commit: 85e5247bad75b437a543ec58e7e0784724f6b019
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read retained failed build evidence
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ matrix.artifact }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: evidence
+          merge-multiple: true
+      - name: Read build logs and report failures without executing retained code
+        env:
+          SOURCE_ARTIFACT: ${{ matrix.artifact }}
+          SOURCE_RUN: ${{ matrix.run }}
+          SOURCE_COMMIT: ${{ matrix.commit }}
+        run: |
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib
+          root=pathlib.Path("evidence").resolve()
+          parents=list(root.glob("**/disk-init-runtime/revisions/*"))
+          assert parents, "retained runtime revision missing"
+          logs=[];reports=[]
+          for revision in sorted(parents):
+              for name in ("build.command.json","build.status.json","build.stderr","build.stdout"):
+                  path=revision/name
+                  if not path.is_file(): continue
+                  raw=path.read_bytes()
+                  logs.append(dict(path=str(path.relative_to(root)),bytes=len(raw),
+                      sha256=hashlib.sha256(raw).hexdigest(),text=raw.decode("utf-8","replace")[-32000:],
+                      truncated=len(raw)>32000))
+              for path in sorted((revision/"build").rglob("report.json")):
+                  raw=path.read_bytes()
+                  value=json.loads(raw)
+                  if value.get("status")=="FAIL" or "error" in value:
+                      keys=("schema","status","error","stack","stack_proof","linked_object_count",
+                          "standalone_required_stack_bytes","runtime_qualified")
+                      reports.append(dict(path=str(path.relative_to(root)),bytes=len(raw),
+                          sha256=hashlib.sha256(raw).hexdigest(),
+                          selected={key:value[key] for key in keys if key in value}))
+          assert any(row["path"].endswith("build.stderr") for row in logs)
+          result=dict(schema="heptakernel.runtime-build-failure-inspection.v1",
+              source_artifact=int(os.environ["SOURCE_ARTIFACT"]),
+              source_run=int(os.environ["SOURCE_RUN"]),source_commit=os.environ["SOURCE_COMMIT"],
+              logs=logs,failed_reports=reports,target_code_executions=0,guest_executions=0)
+          path=pathlib.Path("runtime-build-failure-inspection.json")
+          path.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+          print("RUNTIME_BUILD_FAILURE_INSPECTION_BEGIN")
+          print(path.read_text(),end="")
+          print("RUNTIME_BUILD_FAILURE_INSPECTION_END")
+          PY
+      - name: Retain static build inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-build-inspection-${{ matrix.name }}-${{ github.sha }}
+          path: runtime-build-failure-inspection.json
+          if-no-files-found: error
+          retention-days: 7
