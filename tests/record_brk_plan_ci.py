@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Write a heap-plan CI receipt only after native qualification and full replay."""
+import json,os,subprocess,sys
+from collections import Counter
+from pathlib import Path
+if sys.flags.optimize or not __debug__:
+    raise SystemExit('Heap-plan CI receipt requires assertions')
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
+import disk_init_brk_plan_build_support as component
+import test_disk_init_brk_plan as host_test
+
+
+def main():
+    native_path=ROOT/'build/brk-plan-native/report.json'
+    host_path=ROOT/'build/brk-plan-host/report.json'
+    native=component.verify(json.loads(native_path.read_bytes()))
+    host=json.loads(host_path.read_bytes())
+    assert host['schema']=='heptakernel.disk-init-brk-plan-host.v1' and host['status']=='PASS'
+    assert host['native_report']==component.identity(native_path)
+    gate=native['graph']['prelink']
+    assert tuple(gate[k] for k in ('objects','records','relocations','object_capacity','code'))==(1,2,0,24,0)
+    replay=host_test.verify_saved(Path(host['output']))
+    assert replay==host['independent_trace_readback']
+    assert replay['native_calls_added']==replay['physical_backend_calls_added']==0
+    assert replay['linux_brk_calls_added']==replay['guest_executions_added']==0
+    original=replay['original_campaign_calls']+replay['original_control_witness_calls']
+    controls=replay['compiled_control_calls']
+    assert host['attempted_original_calls']==host['actual_original_calls']==original==len(host['cases'])
+    assert host['unmodified_component_calls']==original
+    assert host['original_campaign_calls']==replay['original_campaign_calls']
+    assert host['original_control_witness_calls']==replay['original_control_witness_calls']
+    assert controls==len(host_test.CONTROL_SPECS)==len(host['compiled_controls'])==38
+    assert host['attempted_compiled_control_calls']==host['actual_compiled_control_calls']==controls
+    assert host['compiled_source_variants']==host['compiled_normal_return_calls']==controls
+    assert host['total_native_component_calls']==replay['normal_return_calls']==original+controls
+    assert host['original_entry_calls']==dict(sorted(Counter(row['role'] for row in host['cases']).items()))
+    assert host['unmodified_exact_shape_returns']==sum(row['exact_shape'] for row in host['cases'])
+    assert host['unmodified_shape_refusals']==sum(not row['exact_shape'] for row in host['cases'])
+    assert host['original_campaign_categories']==replay['campaign_categories']
+    assert host['planned_decisions']==replay['planned_decisions']
+    assert set(host['planned_decisions'])=={'query','same_page','grow','shrink','refused'}
+    assert (replay['same_allocation_groups'],host['repeated_same_allocation_calls'],
+        replay['same_allocation_calls'])==(2,22,22)
+    assert (host['logical_root_bytes_per_admitted_call'],host['guard_bytes_per_call'],
+        host['complete_state_preserved_by_plan'],host['complete_plan_preserved_by_finish'],
+        host['state_bytes_preserved_on_changed_success'])==(192,256,64,128,48)
+    assert replay['complete_owned_payload_bytes_replayed']>=192*(original+controls)
+    assert replay['complete_guard_bytes_replayed']==256*(original+controls)
+    for row in host['compiled_controls']:
+        assert row['native']['empty_PATH_identical_compiles']==2
+        assert row['observation']['normal_return'] is True
+        assert row['observation']['difference_observed'] is True
+        assert row['observation']['guards_unchanged'] is True
+        assert row['original_witness']['difference_observed'] is False
+    for key in ('complete_16_word_plan_freshness_verified','all_64_request_bits_preserved',
+        'full_u64_backend_failures_preserve_logical_state','byte_limit_checked_before_page_alignment',
+        'epoch_exhaustion_refuses_changes','same_page_break_updates_observed',
+        'query_and_refusal_preserve_state','full_declared_buffer_extents_allocated',
+        'host_observes_only_terminal_state','arithmetic_addresses_not_dereferenced',
+        'all_sources_tools_objects_loaded_text_and_saved_roots_reread',
+        'standalone_stack_is_not_runtime_stack_proof'):
+        assert host[key] is True,key
+    for key in ('physical_backend_calls','linux_brk_calls','privileged_host_executions',
+        'guest_executions','deliberate_memory_faults','invalid_memory_probes',
+        'protected_memory_probes','machine_code_mutations'):
+        assert host[key]==0,key
+    for key in ('runtime_qualified','physical_ownership_qualified','physical_commit_qualified',
+        'syscall_12_qualified','full_runtime_stack_qualified','intermediate_publication_order_observed',
+        'field_updates_are_atomic','backend_outcome_is_a_commit_receipt',
+        'host_payload_read_order_observed','compiler_or_native_gate_replacement'):
+        assert host[key] is False,key
+    assert host['full_linux_acceptance']=='HOLD'
+    assert native['stack']['required_stack_bytes']<=native['stack']['fixed_stack_bytes']==65536
+    contract=native['binding']['contract']
+    assert contract['x86_64_four_level_task_size_max']==0x7ffffffff000
+    assert contract['maximum_arena_pages']==64 and contract['exact_root_bytes']==[64,128]
+    assert contract['transaction']['outcome_scalar_is_not_a_commit_receipt'] is True
+    assert contract['transaction']['trusted_coordinator_must_commit_matching_backend_before_outcome_zero'] is True
+    assert contract['baseline']['commit']=='7595a62d45ee1a2297eafa5f2ef5d0a45142d84d'
+    assert len(native['binding']['primary_sources'])==2
+    head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    assert head==os.environ['GITHUB_SHA']
+    assert not subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True)
+    receipt=dict(schema='heptakernel.disk-init-brk-plan-host-ci.v1',status='PASS',
+        source_commit=head,source=native['binding']['source'],contract=native['binding']['abi'],
+        primary_sources=native['binding']['primary_sources'],baseline_lock=native['binding']['baseline_lock'],
+        workflow=component.identity(ROOT/'.github/workflows/native-hia-brk-plan.yml'),
+        recorder=component.identity(Path(__file__)),
+        native_report=component.identity(native_path),host_report=component.identity(host_path),
+        native_graph={key:gate[key] for key in ('objects','records','relocations','object_capacity','code')},
+        standalone_stack=native['stack'],independent_trace_readback=replay,
+        actual_original_calls=original,actual_compiled_control_calls=controls,
+        total_native_component_calls=original+controls,original_entry_calls=host['original_entry_calls'],
+        original_campaign_categories=host['original_campaign_categories'],
+        unmodified_shape_refusals=host['unmodified_shape_refusals'],
+        counts_derived_from_complete_return_journal=True,
+        complete_source_tool_object_and_loaded_text_readback=True,
+        compiler_or_native_gate_replacement=False,physical_backend_calls=0,linux_brk_calls=0,
+        privileged_host_executions=0,guest_executions=0,deliberate_memory_faults=0,
+        protected_memory_probes=0,invalid_memory_probes=0,machine_code_mutations=0,
+        runtime_qualified=False,physical_ownership_qualified=False,physical_commit_qualified=False,
+        syscall_12_qualified=False,backend_outcome_is_a_commit_receipt=False,
+        standalone_stack_is_not_runtime_stack_proof=True,full_linux_acceptance='HOLD')
+    out=ROOT/'build/brk-plan-ci';out.mkdir()
+    component.write_json(out/'report.json',receipt)
+    print('HEPTAKERNEL_BRK_PLAN_RECEIPT_BEGIN')
+    print(json.dumps(receipt,sort_keys=True))
+    print('HEPTAKERNEL_BRK_PLAN_RECEIPT_END')
+
+
+if __name__=='__main__':main()

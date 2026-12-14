@@ -281,3 +281,32 @@ The intended receipt schema is
 still report physical backend calls, Linux brk calls, privileged host calls,
 and guest executions as zero. It would leave physical commit, syscall 12,
 runtime integration, and full Linux acceptance unqualified.
+
+## Dedicated CI receipt
+
+The dedicated workflow is [`native-hia-brk-plan.yml`](../.github/workflows/native-hia-brk-plan.yml).
+It reproduces the five existing released Core, kernel, views, subviews, and
+disjoint compiler locks before building this ordinary object. Its source
+preflight parses the new Python files and checks the HIA digest, pinned Linux
+commit, and both complete retained primary-source blobs. It introduces no
+compiler profile or replacement native gate.
+
+The two primary files are retained under
+`tests/linux_reference/brk_locked/`; the builder checks their complete byte
+counts, SHA-256 values, and Git blob identities against the contract and includes
+them in its exact source-input closure.
+
+Only after the component build, host campaign, original-file rereads, and
+independent journal replay succeed does `tests/record_brk_plan_ci.py` write a
+`heptakernel.disk-init-brk-plan-host-ci.v1` PASS receipt. The recorder derives
+all call totals and classifications from completed records, checks each of the
+38 normal-return control observations, and retains explicit zero backend,
+Linux syscall, privileged host, guest, and deliberate-fault counts. It does not
+convert a static source checkpoint or planned inventory into execution credit.
+
+Every run retains compiler receipts, native objects, both full roots and their
+guards, the seed and case inventory, all source-control compilations and linked
+libraries, command logs, source/contract/reference files, host replay, and the
+final source-bound CI receipt. Own-ref concurrency applies only to this
+workflow's ref. Runtime and physical heap integration remain pending even
+when this ordinary CI campaign passes.

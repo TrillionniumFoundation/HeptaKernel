@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Build the ordinary bounded heap plan/finish object without a physical backend."""
 from __future__ import annotations
-import argparse,ast,json,re,shutil,struct,sys
+import argparse,ast,hashlib,json,re,shutil,struct,sys
 from pathlib import Path
 if sys.flags.optimize or not __debug__:
     raise SystemExit('brk plan/finish qualification requires assertions')
@@ -19,13 +19,15 @@ EXPORTS=('native_disk_init_brk_plan','native_disk_init_brk_finish')
 EXPORT=EXPORTS[0]
 SCHEMA='heptakernel.disk-init-brk-plan-native.v1'
 SOURCE_SHA256='009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29'
-ABI_SHA256='807297b45da0f8e42aa76b3047508883644ae59d5a588309c919f3283ec90c53'
+ABI_SHA256='22d3d9d764f6d14896134ffb40d11598c00f5b0935dd41f510655a38e5aa30b1'
 FUNCTIONS=["native_disk_init_brk_plan","native_disk_init_brk_finish","brk_valid_state","brk_decision","brk_target","brk_page_end","brk_span","brk_plan_word","brk_emit_plan","brk_match_plan","brk_commit","brk_read_word","brk_write_word"]
 
 def own_source_paths():
     return {SOURCE,ABI,Path(__file__).resolve(),
         ROOT/'compatibility/hia-toolchain-lock.json',
-        ROOT/'compatibility/linux-source-lock.json',*stack.source_paths()}
+        ROOT/'compatibility/linux-source-lock.json',
+        ROOT/'tests/linux_reference/brk_locked/mm/mmap.c',
+        ROOT/'tests/linux_reference/brk_locked/arch/x86/include/asm/page_64.h',*stack.source_paths()}
 
 def source_paths():
     paths=own_source_paths()|set(disjoint.input_paths())|set(unified.prelink_input_paths())
@@ -74,6 +76,15 @@ def source_binding():
     reference=json.loads((ROOT/'compatibility/linux-source-lock.json').read_bytes())
     assert reference['linux']['version']==c['baseline']['version']=='7.3.4'
     assert reference['linux']['commit']==c['baseline']['commit']=='7595a62d45ee1a2297eafa5f2ef5d0a45142d84d'
+    assert c['baseline']['local_root']=='tests/linux_reference/brk_locked'
+    assert set(c['baseline']['files'])=={'mm/mmap.c','arch/x86/include/asm/page_64.h'}
+    primary={}
+    for name,expected in c['baseline']['files'].items():
+        path=ROOT/c['baseline']['local_root']/name
+        payload=path.read_bytes()
+        git_blob=hashlib.sha1(b'blob '+str(len(payload)).encode()+b'\0'+payload).hexdigest()
+        assert (len(payload),sha(payload),git_blob)==(expected['bytes'],expected['sha256'],expected['git_blob'])
+        primary[name]=identity(path)
     assert c['source_functions']==FUNCTIONS
     assert raw.startswith(('hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+','.join(EXPORTS)+')\n').encode())
     assert re.findall(rb'^fn ([A-Za-z_0-9]+)\(',raw,re.M)==[name.encode() for name in FUNCTIONS]
@@ -85,7 +96,7 @@ def source_binding():
     assert c['scope']['heap_backend'] is False
     assert c['scope']['syscall_12'] is False and c['scope']['full_linux_acceptance']=='HOLD'
     return dict(source=identity(SOURCE),abi=identity(ABI),contract=c,
-        baseline_lock=identity(ROOT/'compatibility/linux-source-lock.json'),
+        baseline_lock=identity(ROOT/'compatibility/linux-source-lock.json'),primary_sources=primary,
         logical_state_transaction_only=True,physical_ownership_not_authenticated=True,
         backend_outcome_not_a_commit_receipt=True,existing_vm_providers_not_recompiled=True)
 
