@@ -588,3 +588,11 @@ test-disk-init-anon-start-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_anon_start_runtime_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_ANON_START_BINDING_TEST_OUTPUT)"
+
+# Separate IST1 proof; the synchronous boot proof retains its original policy.
+DISK_INIT_FAULT_STACK_TEST_OUTPUT ?= build/disk-init-fault-stack-host
+.PHONY: test-disk-init-fault-stack
+test-disk-init-fault-stack: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_stack.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_FAULT_STACK_TEST_OUTPUT)"
