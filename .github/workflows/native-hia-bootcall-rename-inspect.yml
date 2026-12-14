@@ -1,0 +1,102 @@
+name: Inspect failed bootcall ELF symbol adaptation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/hia-bootcall-rename-inspect-20261213]
+    paths: [.github/workflows/native-hia-bootcall-rename-inspect.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read the exact retained failure artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 16716088671
+          run-id: 49205038228
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: evidence
+          merge-multiple: true
+      - name: Compare ELF section and symbol metadata without executing code
+        run: |
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, pathlib, struct
+          root = pathlib.Path("evidence")
+          originals = list(root.glob("**/arithmetic-terminals/native_disk_init_idt_activate-first.o"))
+          assert len(originals) == 1, [str(p) for p in originals]
+          before = originals[0]
+          after = before.with_name("native_disk_init_idt_activate.o")
+          assert after.is_file()
+          def sha(value):
+              return hashlib.sha256(value).hexdigest()
+          def inspect(path):
+              raw = path.read_bytes()
+              assert raw[:7] == b"\x7fELF\x02\x01\x01"
+              assert struct.unpack_from("<HHI", raw, 16) == (1,62,1)
+              at = struct.unpack_from("<Q", raw, 40)[0]
+              stride, count, names = struct.unpack_from("<HHH", raw, 58)
+              assert stride == 64 and 0 < names < count
+              table = [struct.unpack_from("<IIQQQQIIQQ", raw, at + i*64) for i in range(count)]
+              name_row = table[names]
+              strings = raw[name_row[4]:name_row[4]+name_row[5]]
+              sections = []
+              for index, row in enumerate(table):
+                  name = strings[row[0]:].split(b"\0",1)[0].decode()
+                  payload = b"" if row[1] == 8 else raw[row[4]:row[4]+row[5]]
+                  sections.append(dict(index=index,name=name,type=row[1],flags=row[2],address=row[3],
+                      offset=row[4],size=row[5],link=row[6],info=row[7],alignment=row[8],stride=row[9],
+                      payload_sha256=sha(payload),payload_hex=payload.hex() if len(payload)<=128 else None))
+              records = []
+              for section in sections:
+                  if section["type"] != 2:
+                      continue
+                  assert section["stride"] == 24
+                  sr = sections[section["link"]]
+                  strings = raw[sr["offset"]:sr["offset"]+sr["size"]]
+                  for pos in range(section["offset"],section["offset"]+section["size"],24):
+                      name,info,other,index,value,size = struct.unpack_from("<IBBHQQ",raw,pos)
+                      records.append(dict(name=strings[name:].split(b"\0",1)[0].decode(),info=info,
+                          other=other,section_index=index,
+                          section_name=sections[index]["name"] if index < len(sections) else str(index),
+                          value=value,size=size))
+              return dict(path=str(path),bytes=len(raw),sha256=sha(raw),sections=sections,symbols=records)
+          a,b=inspect(before),inspect(after)
+          left={s["name"]:s for s in a["sections"]}
+          right={s["name"]:s for s in b["sections"]}
+          deltas={}
+          for name in sorted(set(left)&set(right)):
+              delta={key:[left[name][key],right[name][key]] for key in left[name] if left[name][key]!=right[name][key]}
+              if delta:
+                  deltas[name]=delta
+          report=dict(schema="heptakernel.bootcall-rename-inspection.v1",artifact_id=16716088671,
+              source_run=49205038228,source_commit="e674ae35d795ab59c442b5776a50def59909c804",
+              original=a,renamed=b,removed_sections=sorted(set(left)-set(right)),
+              added_sections=sorted(set(right)-set(left)),common_section_deltas=deltas,
+              executable_and_allocated_sections_equal={
+                  n:{k:s[k] for k in ("type","flags","size","alignment","payload_sha256")}
+                  for n,s in left.items() if s["flags"]&6}=={
+                  n:{k:s[k] for k in ("type","flags","size","alignment","payload_sha256")}
+                  for n,s in right.items() if s["flags"]&6},
+              target_code_executions=0,compiler_rebuilds=0,guest_executions=0)
+          path=pathlib.Path("bootcall-rename-inspection.json")
+          path.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("BOOTCALL_RENAME_INSPECTION_BEGIN")
+          print(path.read_text(),end="")
+          print("BOOTCALL_RENAME_INSPECTION_END")
+          
+          PY
+      - name: Retain exact static inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bootcall-rename-inspection-${{ github.sha }}
+          path: bootcall-rename-inspection.json
+          if-no-files-found: error
+          retention-days: 7
