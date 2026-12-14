@@ -1,61 +1,67 @@
-# Read the original task-pair failure artifact
+# Read the third task-pair failure's original register bytes
 
-This is a one-off read-only diagnostic for run 49410446648, job 152083943329,
-source 21b64de2ffac51d481bb7a11da88472b279b3f2e and original Actions artifact
-16816879800. The original 73,990,385-byte ZIP must match SHA256
-90fc4d30a5a0b4f18baa72f1f3ee2a54f88554678015222b95f64516d5072516.
+This revision reads only the fixed **third** normal run. The previous
+read-only diagnostic remains immutable at
+`12a8616bf76d5b78eb544b33ae4aceed7da47a2a`; its second-run evidence is not
+rewritten or attributed to this case.
 
-The original run passed its five released compiler stages, three-object
-native graph, eight full static images, eight pure models and complete
-preflight. It then started the normal guest matrix. The driver observed
-its serial success marker but failed while requiring the literal
-TSS64-busy label in QMP register text. The original log proves at least
-one guest launch; exact started-guest counts and owner observation limits
-must come from the retained attempt and failure report. They are not
-assumed by this diagnostic.
+## Fixed original case
 
-## Fixed original inputs and read-only behavior
+| Field | Required value |
+| --- | --- |
+| Repository | TrillionniumFoundation/HeptaKernel |
+| Source | 451bfbcfad003fed2902f9d2de2052a6cadadf6e |
+| Run / job | 49418708122 / 152113100024 |
+| Artifact | 16822306552 |
+| ZIP bytes | 74,090,506 |
+| ZIP SHA256 | c811dffe3fde831e2e60bc0bdeab106bde0a34238ccba8dcbca757f385a5a323 |
+| Regular members | 4,250 |
+| Image-report SHA256 | 98dd8740c45b5005c3b5e10f42f849371535c68d05e783b5baa680693017cfa2 |
 
-The tool requests only the named repository's fixed run, job and artifact
-metadata and the fixed artifact download endpoint. The ordinary Actions
-token has contents:read and actions:read. It is sent only to api.github.com.
-The API's signed download redirect is followed without the repository
-token, and the full archive size and SHA are checked before any member
-is interpreted. Signed URLs and authorization headers are not recorded.
+The original job passed steps 10 through 16 and failed step 17 at the saved
+register comparison. Its traceback reaches validation after capture.
+Exact attempts and guest counts must come from the original artifact.
 
-The tool reads the ZIP central directory, checks names/types and records
-the complete member inventory. It copies only original failure-report,
-attempt, QMP, serial, CPU, interrupt and process-output members as inert
-bytes. Each selected member has its size, SHA256 and original ZIP CRC
-recorded. The complete original ZIP is retained alongside those selected
-files; unselected entries are not decompressed or claimed individually
-read back.
+## Readback
 
-For each original info registers request, the matching QMP response is
-saved in full. Its original TR line and complete register text are printed
-as JSON strings preserving line endings. The parser does not interpret,
-normalize or accept the TSS descriptor label. No existing oracle assertion
-is changed. Missing CPU or memory-dump files are recorded as absent rather
-than synthesized. The diagnostic reads no live CPU or memory.
+The reader preserves the original ZIP and checks its complete size and
+SHA256 before parsing members. API metadata, full member inventory,
+selected raw bytes and hashes, original QMP responses, attempts and failure
+report are retained. Names must be safe relative paths; only directories,
+regular files and unspecified regular mode are admitted. No archived
+program is loaded or executed.
 
-## Execution and qualification boundary
+For each captured attempt it selects the one register response after the
+saved host stop, then compares that response's exact UTF-8 encoding with
+the complete saved cpu.txt bytes. It separately passes those same inert
+bytes through default universal-newline TextIOWrapper, reports whether
+that text differs and records the CRLF count. It never normalizes either
+input to make the required byte equality pass. A future observer fix must
+retain strict byte comparison.
 
-The workflow installs no compiler or emulator, runs no existing source
-producer, loads no native library and launches no QEMU process. Its own
-new compiler, native subject and guest counts remain zero. Historical
-counts in the retained old report are separate fields. A successful
-diagnostic means only that the exact original archive and selected
-observations were read; it does not qualify the failed guest, the task-pair
-matrix, default wait4, resource reclamation or general scheduling.
+All four original memory files are checked against the original attempt's
+full size and SHA256. The saved GDTR address/limit locate a 72-byte GDT
+view inside the original kernel memory file. Exact bytes, hash and TSS
+access byte/type are preserved. This reads previously captured data, not
+an emulator. It does not execute the full trace oracle or grant complete
+owner-entry/runtime credit.
 
-This workflow is manually callable and triggers only on
-codex/task-pair-artifact-diagnostic-* branches. That pattern deliberately
-does not match the normal task-pair matrix's feature branch pattern.
-It is a temporary original-evidence reader, not a new runtime test or a
-replacement for any existing test.
+Output is under build/task-pair-original-artifact-diagnostic/, with source
+checks under build/task-pair-artifact-source-state/. Schema is
+heptakernel.task-pair-register-persistence-artifact-diagnostic.v1.
+PASS means only this fixed readback succeeded; original partial owner
+counts remain unknown unless the original report supplies them.
 
-All original ZIP bytes, selected raw files, decoded response text, complete
-inventory, API metadata, diagnostic source snapshots and exact-source
-checks are retained in the uploaded artifact. The final receipt rechecks
-every output and source hash. The source checkpoint alone makes no claim
-that this readback has already run.
+## Permissions and execution
+
+The dedicated codex/task-pair-artifact-diagnostic-* pattern does not match
+the normal runtime workflow. Permissions remain contents:read/actions:read.
+The token reaches only four fixed GitHub API paths. The signed artifact
+redirect uses a fresh unauthenticated request and HTTPS redirects only.
+Tokens and signed URLs are not stored.
+
+Only Python's standard library is invoked. There are no compiler, native
+library, emulator, subprocess, fault, protected-memory or modified-code
+execution paths. New compiler/subject/guest counts must all be zero.
+All original failures remain preserved. Runtime, bounded task-pair and
+default wait4 qualification remain false.

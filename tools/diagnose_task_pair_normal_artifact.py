@@ -2,18 +2,18 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Read the exact retained task-pair failure artifact; execute no subject."""
 from __future__ import annotations
-import argparse,hashlib,json,os,re,stat,sys,urllib.error,urllib.parse,urllib.request,zipfile
+import argparse,hashlib,io,json,os,re,stat,sys,urllib.error,urllib.parse,urllib.request,zipfile
 from pathlib import Path,PurePosixPath
 if sys.flags.optimize or not __debug__:raise SystemExit('Assertions required')
 ROOT=Path(__file__).resolve().parents[1]
 REPOSITORY='TrillionniumFoundation/HeptaKernel'
-HEAD='21b64de2ffac51d481bb7a11da88472b279b3f2e'
-RUN=49410446648
-JOB=152083943329
-ARTIFACT=16816879800
-ARCHIVE_BYTES=73990385
-ARCHIVE_SHA256='90fc4d30a5a0b4f18baa72f1f3ee2a54f88554678015222b95f64516d5072516'
-SCHEMA='heptakernel.task-pair-original-failure-artifact-diagnostic.v1'
+HEAD='451bfbcfad003fed2902f9d2de2052a6cadadf6e'
+RUN=49418708122
+JOB=152113100024
+ARTIFACT=16822306552
+ARCHIVE_BYTES=74090506
+ARCHIVE_SHA256='c811dffe3fde831e2e60bc0bdeab106bde0a34238ccba8dcbca757f385a5a323'
+SCHEMA='heptakernel.task-pair-register-persistence-artifact-diagnostic.v1'
 PREFIX='build/task-pair-normal-guests/'
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 def write_json(path,value):
@@ -83,7 +83,7 @@ def checked_members(archive):
         rows.append(dict(name=item.filename,bytes=item.file_size,compressed_bytes=item.compress_size,
             CRC32=f'{item.CRC:08x}',compression=item.compress_type,
             external_attributes=item.external_attr,directory=item.is_dir()))
-    assert sum(not item.is_dir() for item in infos)==4238
+    assert sum(not item.is_dir() for item in infos)==4250
     return {item.filename:item for item in infos},rows
 def selected_member(archive,infos,name,output,*,limit=64*1024*1024):
     item=infos[name];assert not item.is_dir() and item.file_size<=limit
@@ -92,15 +92,78 @@ def selected_member(archive,infos,name,output,*,limit=64*1024*1024):
     target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
     return raw,dict(member=name,original_bytes=len(raw),original_sha256=sha(raw),
         CRC32=f'{item.CRC:08x}',file=identity(target))
+def inspect_capture(output,archive,infos,attempt,directory,selected):
+    """Read inert original files; compare bytes without changing any record."""
+    assert attempt['status']=='CAPTURED' and attempt['guest_executions']==1
+    assert attempt['qemu_returncode']==0 and attempt['owner_entries_observed'] is None
+    assert set(attempt['dumps'])=={'kernel','parent','child','user'}
+    selected_root=output/'selected-members'
+    journal=[json.loads(line) for line in (selected_root/directory/'qmp.jsonl').read_bytes().decode('utf-8').splitlines()]
+    requests=[row['value'] for row in journal if row['kind']=='request']
+    stops=[i for i,row in enumerate(requests) if row.get('execute')=='stop']
+    assert len(stops)==1
+    final=[row for row in requests[stops[0]+1:]
+        if row.get('execute')=='human-monitor-command'
+        and row.get('arguments',{}).get('command-line')=='info registers']
+    assert len(final)==1
+    replies=[row['value'] for row in journal if row['kind']=='response'
+        and row['value'].get('id')==final[0]['id']]
+    assert len(replies)==1 and isinstance(replies[0].get('return'),str)
+    text=replies[0]['return'];encoded=text.encode('utf-8')
+    cpu_raw=(selected_root/directory/'cpu.txt').read_bytes()
+    assert cpu_raw==encoded,('original final QMP versus raw cpu.txt',sha(encoded),sha(cpu_raw))
+    with io.TextIOWrapper(io.BytesIO(cpu_raw),encoding='utf-8',newline=None) as stream:
+        universal=stream.read()
+    assert cpu_raw.count(b'\r\n')>0 and universal!=text
+    assert universal==text.replace('\r\n','\n').replace('\r','\n')
+    dump_rows={};kernel=None
+    for name in ('kernel','parent','child','user'):
+        member=str(directory/(name+'.bin'))
+        raw,row=selected_member(archive,infos,member,output)
+        selected.append(row);dump=attempt['dumps'][name]
+        assert dump['file']['path']=='/__w/HeptaKernel/HeptaKernel/'+member
+        assert len(raw)==dump['bytes']==dump['file']['bytes']
+        assert sha(raw)==dump['file']['sha256']
+        dump_rows[name]=dict(member=member,address=dump['address'],bytes=len(raw),
+            sha256=sha(raw),original_identity_equal=True,file=row['file'])
+        if name=='kernel':kernel=raw
+    gdt_lines=[line for line in text.splitlines() if re.match(r'^\s*GDT\s*=',line,re.I)]
+    assert len(gdt_lines)==1
+    m=re.fullmatch(r'\s*GDT=\s*([0-9a-f]+)\s+([0-9a-f]+)\s*',gdt_lines[0],re.I)
+    assert m
+    address,limit=int(m[1],16),int(m[2],16)
+    base=attempt['dumps']['kernel']['address'];size=limit+1
+    assert size==72 and base<=address and address+size<=base+len(kernel)
+    gdt=kernel[address-base:address-base+size]
+    target=output/'original-live-gdt'/(attempt['board']+'-'+attempt['case']['name']+'.bin')
+    target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(gdt)
+    result=dict(board=attempt['board'],case=attempt['case']['name'],
+        final_register_request_id=final[0]['id'],
+        cpu_member=str(directory/'cpu.txt'),raw_cpu_bytes=len(cpu_raw),raw_cpu_sha256=sha(cpu_raw),
+        qmp_encoded_bytes=len(encoded),qmp_encoded_sha256=sha(encoded),
+        raw_QMP_utf8_equals_cpu_file=True,
+        default_TextIOWrapper_equals_QMP_string=False,
+        original_CRLF_sequences=cpu_raw.count(b'\r\n'),
+        default_TextIOWrapper_characters=len(universal),
+        original_QMP_characters=len(text),
+        original_monitor_requests=requests,original_memory_dumps=dump_rows,
+        original_live_GDT=dict(address=address,limit=limit,bytes=size,
+            source_kernel_dump_sha256=dump_rows['kernel']['sha256'],
+            file=identity(target),hex=gdt.hex(),
+            tss_descriptor_offset=32,tss_access_byte=gdt[37],tss_type=gdt[37]&15),
+        original_owner_entries_observed=None,complete_trace_qualification_performed=False)
+    print('ORIGINAL_REGISTER_PERSISTENCE '+json.dumps(result,ensure_ascii=True,sort_keys=True))
+    return result
+
 def inspect_original(output,archive_path):
-    selected=[];attempts=[];registers=[]
+    selected=[];attempts=[];registers=[];captures=[]
     with zipfile.ZipFile(archive_path) as archive:
         infos,inventory=checked_members(archive)
         write_json(output/'zip-member-inventory.json',inventory)
         name=PREFIX+'report.json';raw,record=selected_member(archive,infos,name,output)
         selected.append(record);report=json.loads(raw)
         assert report['schema']=='heptakernel.task-pair-normal-guest.v1' and report['status']=='FAIL'
-        assert report['image_report']['sha256']=='5ce6e44f219c0ff03f77742a9590808cf2af52f14e6f002493211fef93c1b32b'
+        assert report['image_report']['sha256']=='98dd8740c45b5005c3b5e10f42f849371535c68d05e783b5baa680693017cfa2'
         assert report['qemu']['sha256']=='d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
         assert report['bounded_task_pair_runtime_qualified'] is report['runtime_qualified'] is False
         assert report['default_wait4_qualified'] is False
@@ -143,6 +206,7 @@ def inspect_original(output,archive_path):
                 elif suffix in ('serial.log','cpu.txt'):
                     print('ORIGINAL_TEXT_MEMBER '+json.dumps(dict(member=member,
                         raw_text=raw.decode('utf-8')),ensure_ascii=True,sort_keys=True))
+            captures.append(inspect_capture(output,archive,infos,attempt,directory,selected))
             print('ORIGINAL_ATTEMPT '+json.dumps(attempt,ensure_ascii=True,sort_keys=True))
             attempts.append(dict(member=attempt_name,case=attempt['case'],board=attempt['board'],
                 original_status=attempt['status'],original_guest_executions=attempt['guest_executions'],
@@ -152,6 +216,7 @@ def inspect_original(output,archive_path):
     assert report['partial_owner_entry_count_unknown'] is True and report['actual_owner_entry_calls'] is None
     write_json(output/'selected-member-manifest.json',selected)
     write_json(output/'original-register-responses.json',registers)
+    write_json(output/'original-register-persistence.json',captures)
     print('ORIGINAL_FAILURE_REPORT '+json.dumps({key:report[key] for key in
         ('schema','status','guest_executions','completed_owner_entry_calls','actual_owner_entry_calls',
          'partial_owner_entry_count_unknown','bounded_task_pair_runtime_qualified','error')},ensure_ascii=True,sort_keys=True))
@@ -161,7 +226,8 @@ def inspect_original(output,archive_path):
         original_actual_owner_entry_calls=report['actual_owner_entry_calls'],
         original_partial_owner_entry_count_unknown=report['partial_owner_entry_count_unknown'],
         original_attempts=attempts,original_register_responses=registers,
-        archive_regular_files=4238,selected_original_members=len(selected),
+        original_register_persistence=captures,
+        archive_regular_files=4250,selected_original_members=len(selected),
         unselected_members_decompressed=False)
 
 def source_rows():
@@ -218,6 +284,7 @@ def diagnose(output):
             'original_started_guest_executions','original_completed_owner_entry_calls',
             'original_actual_owner_entry_calls','original_partial_owner_entry_count_unknown',
             'archive_regular_files','selected_original_members','original_register_responses',
+            'original_register_persistence',
             'new_compiler_invocations','new_native_subject_entries','new_guest_executions',
             'runtime_qualified','bounded_task_pair_runtime_qualified','default_wait4_qualified')},sort_keys=True))
         print('TASK_PAIR_ORIGINAL_ARTIFACT_RECEIPT_END')
