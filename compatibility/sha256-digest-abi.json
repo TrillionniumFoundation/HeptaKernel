@@ -1,0 +1,106 @@
+{
+  "schema": "heptakernel.sha256-digest-abi.v1",
+  "source": "src/sha256_digest.hepta",
+  "source_sha256": "cca84464f68418ee2bb3787773f20c691a05beb16e6e9190273659a85ced9960",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "export": "native_sha256_digest",
+  "parameters": [
+    "readbuf",
+    "mutbuf",
+    "mutbuf"
+  ],
+  "result": "u64",
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "register_words": 6,
+  "roots": [
+    {
+      "name": "message",
+      "bytes": "arbitrary below 2^61",
+      "access": "read"
+    },
+    {
+      "name": "digest",
+      "bytes": 32,
+      "access": "write on complete success",
+      "encoding": "8 big-endian 32-bit digest words"
+    },
+    {
+      "name": "scratch",
+      "bytes": 352,
+      "access": "read-write",
+      "encoding": "block64/state32/schedule256"
+    }
+  ],
+  "exact_output_root_bytes": [
+    32,
+    352
+  ],
+  "message_length_exclusive_limit": "2305843009213693952",
+  "shape_refusal": -22,
+  "success": 0,
+  "shape_and_length_refusal_before_any_read_or_write": true,
+  "physical_disjointness_is_caller_precondition": true,
+  "message_unchanged": true,
+  "digest_unchanged_until_all_compressions_succeed": true,
+  "provider": "native_sha256_compress",
+  "provider_source": "src/sha256_compress.hepta",
+  "provider_source_sha256": "8a66298c99a8e9293c98e15997b8776af773a26dc7b2ffa4edb9794bc02fc929",
+  "provider_profile": "hepta.hia.program.disjoint.v1",
+  "provider_parameters": [
+    "readbuf",
+    "mutbuf",
+    "mutbuf"
+  ],
+  "provider_result": "u64 preserved without remapping",
+  "provider_views": {
+    "block": [
+      0,
+      64
+    ],
+    "state": [
+      64,
+      32
+    ],
+    "schedule": [
+      96,
+      256
+    ]
+  },
+  "borrowed_views_end_in_same_block": true,
+  "compression_calls": "floor(message_bytes/64) + (message_bytes%64 < 56 ? 1 : 2)",
+  "initial_state": "FIPS 180-4 SHA-256 IV installed as eight little-endian u32 words",
+  "padding": "0x80, zero bytes, then big-endian u64 bit length",
+  "scratch_on_success": "last padded block, final little-endian chaining state, final complete little-endian schedule",
+  "scratch_on_provider_refusal": "initialization, staged block and any provider state/schedule writes are retained; no rollback or clearing",
+  "short_circuit_on_first_nonzero_provider_result": true,
+  "original_provider_body_unchanged": true,
+  "closed_graph": {
+    "objects": 2,
+    "abi_records": 3,
+    "rel32_calls": 1,
+    "native_gate_capacity": 24
+  },
+  "privileged_operations": false,
+  "external_imports": [
+    "native_sha256_compress"
+  ],
+  "specification": {
+    "publisher": "NIST",
+    "publication": "FIPS PUB 180-4, August 2015",
+    "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf",
+    "sections": [
+      "5.1.1",
+      "5.3.3",
+      "6.2.2"
+    ]
+  },
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "full_linux_acceptance": "HOLD",
+  "security_certification_claimed": false,
+  "constant_time_verified": false
+}
