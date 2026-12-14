@@ -36,8 +36,11 @@ def proof_readback_controls(build: dict) -> list[dict]:
     assert build["boot_stack_bytes"] == 65536
     assert build["boot_stack_synchronous_bound_required"] is True
     assert build["boot_stack_proof"]["candidate_only"] is False
+    assert build["fault_stack_bytes"] == 16384 and build["fault_stack_synchronous_bound_required"] is True
+    assert build["fault_stack_proof"]["fatal_path_kind"] == "hia-stop-start-v1"
     controls = []
-    for name in ("missing-proof", "altered-proof-bound", "candidate-proof", "missing-policy-input"):
+    for name in ("missing-proof", "altered-proof-bound", "candidate-proof", "missing-policy-input",
+                 "missing-fault-proof", "altered-fault-bound", "wrong-fault-path-kind", "missing-fault-policy-input"):
         changed = copy.deepcopy(build)
         if name == "missing-proof":
             del changed["boot_stack_proof"]
@@ -45,14 +48,23 @@ def proof_readback_controls(build: dict) -> list[dict]:
             changed["boot_stack_proof"]["maximum_stack_bytes"] += 8
         elif name == "candidate-proof":
             changed["boot_stack_proof"]["candidate_only"] = True
-        else:
+        elif name == "missing-policy-input":
             del changed["source_inputs"]["compatibility/disk-init-boot-stack-abi.json"]
+        elif name == "missing-fault-proof":
+            del changed["fault_stack_proof"]
+        elif name == "altered-fault-bound":
+            changed["fault_stack_proof"]["maximum_stack_bytes"] += 8
+        elif name == "wrong-fault-path-kind":
+            changed["fault_stack_proof"]["fatal_path_kind"] = "original-direct-stop-report-v1"
+        else:
+            del changed["source_inputs"]["compatibility/disk-init-fault-stack-abi.json"]
         try:
             runtime.verify_runtime(changed)
         except (AssertionError, KeyError) as error:
             controls.append(dict(name=name, status="REJECT", exception_type=type(error).__name__))
         else:
             raise AssertionError(("modified mandatory proof was accepted", name))
+    assert len(controls) == 8
     return controls
 
 def main() -> None:
@@ -108,7 +120,8 @@ def main() -> None:
         report.update(status="PASS", selected_build_report=str(selected / "report.json"),
                       selected_revision_unchanged=True, no_new_build_revision=True,
                       complete_reports_and_images_unchanged=True, stable_symlinks=links,
-                      boot_stack_proof_recomputed=True, same_process_positive_readback=True,
+                      boot_stack_proof_recomputed=True, fault_stack_proof_recomputed=True,
+                      mandatory_stack_proofs=['boot','fault'], same_process_positive_readback=True,
                       proof_readback_controls=proof_controls,
                       revisions=revisions, image=build["executable"]["image"],
                       identities={name: dict(bytes=len(data), sha256=sha(data))

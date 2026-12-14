@@ -462,20 +462,21 @@ fatal_trap:
     orq fault_record+128(%rip),%rax
 fatal_status:
     cli
-    movq %rax,runtime_state+3*8(%rip)
-    movq $1,runtime_state+15*8(%rip)
-stop_report_count_site:
-    incq stop_report_state(%rip)
 stop_report_arguments_site:
     pushq %r12
     movq %rsp,%r12
     andq $-16,%rsp
-    movq runtime_state+2*8(%rip),%rdi
-    movq runtime_state+3*8(%rip),%rsi
+    /* HIA publishes the original fatal status, stopped marker, report count
+     * and terminal result. Preserve the original RAX as a full-width scalar. */
+stop_start_arguments_site:
+    movq %rax,%r8
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    leaq stop_report_state(%rip),%rdx
+    movl $16,%ecx
 stop_report_call_site:
-    call native_disk_init_stop_report
+    call native_disk_init_stop_start
 stop_report_call_return:
-    movq %rax,stop_report_state+8(%rip)
     movq %r12,%rsp
     popq %r12
 stop_report_restore_return:

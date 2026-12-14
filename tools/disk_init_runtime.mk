@@ -32,6 +32,9 @@ DISK_INIT_ACTIVATION_START_TEST_OUTPUT ?= build/disk-init-activation-start-host
 DISK_INIT_ACTIVATION_START_BINDING_TEST_OUTPUT ?= build/disk-init-activation-start-binding
 DISK_INIT_PAGING_ACTIVATE_TEST_OUTPUT ?= build/disk-init-paging-activate-host
 DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT ?= build/disk-init-paging-activate-binding
+DISK_INIT_STOP_START_TEST_OUTPUT ?= build/disk-init-stop-start-host
+DISK_INIT_STOP_START_BINDING_TEST_OUTPUT ?= build/disk-init-stop-start-binding
+DISK_INIT_FAULT_STACK_TEST_OUTPUT ?= build/disk-init-fault-stack-controls
 DISK_INIT_BOOTCALL_IMAGE_TEST_OUTPUT ?= build/disk-init-bootcall-image-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
@@ -673,3 +676,20 @@ test-disk-init-paging-activate-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_paging_activate_runtime_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-stop-start test-disk-init-stop-start-binding
+test-native-disk-init-stop-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_stop_start.py \
+	  --native-report $(call disk_init_component_report,stop_start_report) \
+	  --output "$(DISK_INIT_STOP_START_TEST_OUTPUT)"
+
+test-disk-init-stop-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_stop_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_STOP_START_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-fault-stack
+test-disk-init-fault-stack: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_stack.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_FAULT_STACK_TEST_OUTPUT)"
