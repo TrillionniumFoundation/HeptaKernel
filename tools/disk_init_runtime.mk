@@ -39,6 +39,8 @@ DISK_INIT_FAULT_STACK_TEST_OUTPUT ?= build/disk-init-fault-stack-controls
 DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT ?= build/disk-init-exit-publish-host
 DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-exit-publish-binding
 DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT ?= build/disk-init-syscall-exit-stack-controls
+DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT ?= build/disk-init-callback-observe-host
+DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-callback-observe-binding
 DISK_INIT_BOOTCALL_IMAGE_TEST_OUTPUT ?= build/disk-init-bootcall-image-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
@@ -713,4 +715,16 @@ test-disk-init-syscall-exit-stack: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_syscall_exit_stack.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --exit-kind hia-exit-publish-v1 \
+	  --callback-kind hia-callback-observe-v1 \
 	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-callback-observe test-disk-init-callback-observe-binding
+test-native-disk-init-callback-observe: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_observe.py \
+	  --native-report $(call disk_init_component_report,callback_observe_report) \
+	  --output "$(DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT)"
+
+test-disk-init-callback-observe-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_observe_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT)"

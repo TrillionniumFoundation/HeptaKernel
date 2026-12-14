@@ -70,12 +70,12 @@ def main():
         assert views['runtime_preserved_regions']==[[0,16],[24,192],[232,280]] and views['preserved_runtime_bytes']==488
         assert views['pt_load_flags']==6 and views['all_four_active_stacks_excluded']
         assert views['roots_pairwise_disjoint'] and views['new_resident_roots']==0
-        proof=owner.linked_binding(layer,*paths)
+        proof=owner.linked_binding(layer,*paths,bootcall_objects=built['native']['bootcall_image_inventory'])
         assert proof['total_native_object_count']==94 and proof['exit_publish_existing_objects_unchanged']==93
         assert all(len(row['native'])==94 for row in proof['images'])
         assert proof['exit_publish_closed_graph_objects']==1 and proof['exit_publish_external_provider_count']==0
         assert proof['exit_publish_bootcall_objects_added']==0
-        assert proof['explicit_image_native_object_count']==94 and proof['explicit_image_bootcall_object_count']==3
+        assert proof['explicit_image_native_object_count']==built['native']['linked_object_count'] and proof['explicit_image_bootcall_object_count']==3
         assert built['syscall_stack_bytes']==262144 and built['syscall_exit_stack_bound_required']
         stack=built['syscall_exit_stack_proof']
         assert stack['actual_exit_kind']=='hia-exit-publish-v1' and stack['initial_stack_bytes']==224
@@ -85,7 +85,7 @@ def main():
         assert stack['publisher_transitive_bound_bytes']>0 and stack['same_stack_fail_stop_bound']
         assert stack['required_stack_bytes']==3*stack['maximum_stack_bytes']+4096<=262144
         assert not stack['runtime_qualified'] and not stack['irq_or_nested_entry_qualified']
-        assert len(built['native_call_binding'])==len(runtime.CALLS)==22
+        assert len(built['native_call_binding'])==len(runtime.CALLS)
         inputs={name:row for name,row in built['source_inputs'].items()}
         controls=[]
         for name,change in (

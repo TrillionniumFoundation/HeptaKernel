@@ -363,11 +363,21 @@ syscall_callback:
     pushq %r15
     subq $8,%rsp
     cld
-    movq %rdi,captured_frame(%rip)
-    movq %rdi,runtime_state+24*8(%rip)
-    movq %rsp,runtime_state+23*8(%rip)
-    incq runtime_state+4*8(%rip)
-    PHASE 12
+    /* Preserve the incoming frame and current callback RSP as full scalars.
+     * Ordinary HIA owns the captured slot and ordered runtime observations. */
+callback_observe_arguments_site:
+    movq %rdi,%r8
+    movq %rsp,%r9
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    leaq captured_frame(%rip),%rdx
+    movl $8,%ecx
+callback_observe_call_site:
+    call native_disk_init_callback_observe
+callback_observe_call_return:
+    testq %rax,%rax
+    jne fatal_status
+callback_observe_guard_return:
 bridge_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi
