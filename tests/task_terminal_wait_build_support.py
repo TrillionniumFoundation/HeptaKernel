@@ -20,8 +20,8 @@ EXPORTS=('native_task_normal_terminal_publish','native_task_wait_plan',
     'native_task_wait_plan_validate','native_task_wait_consume')
 EXPORT=EXPORTS[0]
 SCHEMA='heptakernel.task-terminal-wait-native.v1'
-SOURCE_SHA256='83aac80e7acce103259cf61b81e13f45b9a43a64070877dbdecafcb537d7b2d1'
-ABI_SHA256='a5ec180db6273e9f5f70c1b36b84410dfa177eee509f6e85307615ca26036cb7'
+SOURCE_SHA256='04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669'
+ABI_SHA256='5adde66fd226165e619d8390e669c90e7f9b3f2a5e4dd84107c8d9418509b0fd'
 FUNCTIONS=tuple(json.loads(r'''["native_task_normal_terminal_publish","native_task_wait_plan","native_task_wait_plan_validate","native_task_wait_consume","tw_publish_check","tw_wait_check","tw_wait_class","tw_plan_check","tw_plan_matches","tw_consume_check","tw_plan_write","tw_ledger_valid","tw_zero","tw_read","tw_mut_word","tw_write","tw_copy","tw_equal"]'''))
 RECORDS=[
     [EXPORTS[0],2,[6,7,7],1,14,6,0,1],

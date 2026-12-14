@@ -64,6 +64,8 @@ Success calculates low8<<8, records status/event/terminal kind, transitions LIVE
 
 The request is an assertion by the future authenticated owner that the event is ready for logical publication. Neither kind 60/231 nor a zero exit code proves FD closure, address-space teardown, CPU detachment, or resource reclamation.
 
+A LIVE ledger at epoch MAX-1 can publish an event at epoch MAX. A subsequent normal-result wait plan is refused with -75 and the event remains WAITABLE. Publication checks its own increment and does not reserve an additional consumption epoch. This boundary is tested explicitly.
+
 ## Waiting, freshness, and consumption
 
 The wait request contains version 1, expected registry epoch, parent PID, parent incarnation, selector kind, selector PID, options, and a zero reserved word. ANY=0 requires selector PID zero; EXACT=1 requires a positive PID no larger than INT_MAX. Only canonical options 0 and WNOHANG=1 are admitted. Other option words return unsupported-profile status, not an invented Linux validation rule.
