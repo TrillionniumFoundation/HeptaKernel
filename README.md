@@ -102,6 +102,28 @@ architectural syscall return or the later runtime98 image.
 The new main archive identity is observed in both the API and uploader log;
 its ZIP members have not been independently reread for this evidence.
 
+## Qualified standalone HIA FS/GS planning
+
+The [ordinary FS/GS planner](docs/native-disk-init-arch-prctl-plan.md) at
+`a4f9ea36a1db58ed3b6886fc075da3bf2b9915e8` passes its complete
+[CI campaign and strict receipt](validation/arch-prctl-plan-20261214/README.md):
+**2,780 native calls**, comprising 558 planner and 2,222 validator entries.
+The 1,664 freshness data controls are included in that total. The unchanged
+one-object graph requires **26,608 of 65,536 standalone stack bytes**.
+
+The [integration inventory](validation/arch-prctl-plan-20261214/main-integration.json)
+binds all 179 source inputs: 164 existing main blobs are identical and 15
+component files are added. The successful CI checked an empty root git status,
+179 tracked source blobs and 183 artifact files. Its source qualification is
+not relabeled as an execution of this integration commit.
+
+This prepares and revalidates bounded SET/GET FS/GS decisions in private data.
+Authoritative register snapshots, safe selector handling, task ownership,
+owned GET copyout, hardware application and default syscall 158 remain pending.
+There were no hardware, syscall or guest executions in this component campaign;
+the default runtime remains the separately qualified 87-object checkpoint and
+full Linux acceptance remains **HOLD**.
+
 ## Qualified pinned common-entry and linked-IO regression
 
 At main `84d9f2833b1a9f72898c668914f0ad47a4a13c52`,

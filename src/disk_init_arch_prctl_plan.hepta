@@ -1,0 +1,525 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_arch_prctl_plan,native_disk_init_arch_prctl_validate)
+fn native_disk_init_arch_prctl_plan(request:readbuf,snapshot:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,snapshot:readbuf,plan:mutbuf)
+  ap_v1:usize = buffer.len(request)
+  ap_v2:usize = const() {"value":16}
+  ap_v3:bool = compare.eq(ap_v1,ap_v2)
+  ap_v4:usize = buffer.len(snapshot)
+  ap_v5:usize = const() {"value":32}
+  ap_v6:bool = compare.eq(ap_v4,ap_v5)
+  ap_v7:usize = buffer.len(plan)
+  ap_v8:usize = const() {"value":160}
+  ap_v9:bool = compare.eq(ap_v7,ap_v8)
+  ap_v10:bool = bool.and(ap_v3,ap_v6)
+  ap_v11:bool = bool.and(ap_v10,ap_v9)
+  branch ap_v11 select(request,snapshot,plan) invalid()
+block select(q1:readbuf,s1:readbuf,p1:mutbuf)
+  ap_v12:usize = const() {"value":0}
+  ap_v13:u64 = call(q1,ap_v12) {"function":"ap_read"}
+  ap_v14:u64 = call(ap_v13) {"function":"ap_action"}
+  ap_v15:u64 = const() {"value":0}
+  ap_v16:bool = compare.gt(ap_v14,ap_v15)
+  branch ap_v16 state(q1,s1,p1) unhandled()
+block state(q2:readbuf,s2:readbuf,p2:mutbuf)
+  ap_v17:usize = const() {"value":16}
+  ap_v18:u64 = call(s2,ap_v17) {"function":"ap_read"}
+  ap_v19:u64 = const() {"value":65535}
+  ap_v20:bool = compare.le(ap_v18,ap_v19)
+  ap_v21:usize = const() {"value":24}
+  ap_v22:u64 = call(s2,ap_v21) {"function":"ap_read"}
+  ap_v23:u64 = const() {"value":65535}
+  ap_v24:bool = compare.le(ap_v22,ap_v23)
+  ap_v25:u64 = const() {"value":0}
+  ap_v26:bool = bool.and(ap_v20,ap_v24)
+  branch ap_v26 loop(q2,s2,p2,ap_v25) invalid()
+block loop(q3:readbuf,s3:readbuf,p3:mutbuf,i3:u64)
+  ap_v27:u64 = const() {"value":20}
+  ap_v28:bool = compare.lt(i3,ap_v27)
+  branch ap_v28 word(q3,s3,p3,i3) done()
+block word(q4:readbuf,s4:readbuf,p4:mutbuf,i4:u64)
+  ap_v29:u64 = call(q4,s4,i4) {"function":"ap_expected"}
+  ap_v30:u64 = const() {"value":8}
+  ap_v31:u64 = int.mul.wrap(i4,ap_v30)
+  ap_v32:usize = int.cast(ap_v31) {"mode":"wrap"}
+  ap_v33:u64 = const() {"value":1}
+  ap_v34:u64 = int.add.wrap(i4,ap_v33)
+  ap_v35:u32 = call(p4,ap_v32,ap_v29) {"function":"ap_write"}
+  jump loop(q4,s4,p4,ap_v34)
+block done()
+  ap_v36:u64 = const() {"value":0}
+  ret(ap_v36)
+block invalid()
+  ap_v37:u64 = const() {"value":18446744073709551594}
+  ret(ap_v37)
+block unhandled()
+  ap_v38:u64 = const() {"value":1}
+  ret(ap_v38)
+end
+fn native_disk_init_arch_prctl_validate(request:readbuf,snapshot:readbuf,plan:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(request:readbuf,snapshot:readbuf,plan:readbuf)
+  ap_v39:usize = buffer.len(request)
+  ap_v40:usize = const() {"value":16}
+  ap_v41:bool = compare.eq(ap_v39,ap_v40)
+  ap_v42:usize = buffer.len(snapshot)
+  ap_v43:usize = const() {"value":32}
+  ap_v44:bool = compare.eq(ap_v42,ap_v43)
+  ap_v45:usize = buffer.len(plan)
+  ap_v46:usize = const() {"value":160}
+  ap_v47:bool = compare.eq(ap_v45,ap_v46)
+  ap_v48:bool = bool.and(ap_v41,ap_v44)
+  ap_v49:bool = bool.and(ap_v48,ap_v47)
+  branch ap_v49 select(request,snapshot,plan) invalid()
+block select(q1:readbuf,s1:readbuf,p1:readbuf)
+  ap_v50:usize = const() {"value":0}
+  ap_v51:u64 = call(q1,ap_v50) {"function":"ap_read"}
+  ap_v52:u64 = call(ap_v51) {"function":"ap_action"}
+  ap_v53:u64 = const() {"value":0}
+  ap_v54:bool = compare.gt(ap_v52,ap_v53)
+  branch ap_v54 state(q1,s1,p1) unhandled()
+block state(q2:readbuf,s2:readbuf,p2:readbuf)
+  ap_v55:usize = const() {"value":16}
+  ap_v56:u64 = call(s2,ap_v55) {"function":"ap_read"}
+  ap_v57:u64 = const() {"value":65535}
+  ap_v58:bool = compare.le(ap_v56,ap_v57)
+  ap_v59:usize = const() {"value":24}
+  ap_v60:u64 = call(s2,ap_v59) {"function":"ap_read"}
+  ap_v61:u64 = const() {"value":65535}
+  ap_v62:bool = compare.le(ap_v60,ap_v61)
+  ap_v63:u64 = const() {"value":0}
+  ap_v64:bool = bool.and(ap_v58,ap_v62)
+  branch ap_v64 loop(q2,s2,p2,ap_v63) invalid()
+block loop(q3:readbuf,s3:readbuf,p3:readbuf,i3:u64)
+  ap_v65:u64 = const() {"value":20}
+  ap_v66:bool = compare.lt(i3,ap_v65)
+  branch ap_v66 word(q3,s3,p3,i3) done()
+block word(q4:readbuf,s4:readbuf,p4:readbuf,i4:u64)
+  ap_v67:u64 = call(q4,s4,i4) {"function":"ap_expected"}
+  ap_v68:u64 = const() {"value":8}
+  ap_v69:u64 = int.mul.wrap(i4,ap_v68)
+  ap_v70:usize = int.cast(ap_v69) {"mode":"wrap"}
+  ap_v71:u64 = const() {"value":1}
+  ap_v72:u64 = int.add.wrap(i4,ap_v71)
+  ap_v73:u64 = call(p4,ap_v70) {"function":"ap_read"}
+  ap_v74:bool = compare.eq(ap_v73,ap_v67)
+  branch ap_v74 loop(q4,s4,p4,ap_v72) stale()
+block done()
+  ap_v75:u64 = const() {"value":0}
+  ret(ap_v75)
+block invalid()
+  ap_v76:u64 = const() {"value":18446744073709551594}
+  ret(ap_v76)
+block unhandled()
+  ap_v77:u64 = const() {"value":1}
+  ret(ap_v77)
+block stale()
+  ap_v78:u64 = const() {"value":18446744073709551500}
+  ret(ap_v78)
+end
+fn ap_action(option:u64) -> (u64) effects(trap) entry(start)
+block start(option:u64)
+  ap_v79:u64 = const() {"value":4294967295}
+  ap_v80:u64 = bit.and(option,ap_v79)
+  jump code0(ap_v80)
+block code0(a0:u64)
+  ap_v81:u64 = const() {"value":4098}
+  ap_v82:bool = compare.eq(a0,ap_v81)
+  branch ap_v82 action0() code1(a0)
+block action0()
+  ap_v83:u64 = const() {"value":1}
+  ret(ap_v83)
+block code1(a1:u64)
+  ap_v84:u64 = const() {"value":4097}
+  ap_v85:bool = compare.eq(a1,ap_v84)
+  branch ap_v85 action1() code2(a1)
+block action1()
+  ap_v86:u64 = const() {"value":2}
+  ret(ap_v86)
+block code2(a2:u64)
+  ap_v87:u64 = const() {"value":4099}
+  ap_v88:bool = compare.eq(a2,ap_v87)
+  branch ap_v88 action2() code3(a2)
+block action2()
+  ap_v89:u64 = const() {"value":3}
+  ret(ap_v89)
+block code3(a3:u64)
+  ap_v90:u64 = const() {"value":4100}
+  ap_v91:bool = compare.eq(a3,ap_v90)
+  branch ap_v91 action3() absent()
+block action3()
+  ap_v92:u64 = const() {"value":4}
+  ret(ap_v92)
+block absent()
+  ap_v93:u64 = const() {"value":0}
+  ret(ap_v93)
+end
+fn ap_result(q:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(q:readbuf)
+  ap_v94:usize = const() {"value":0}
+  ap_v95:u64 = call(q,ap_v94) {"function":"ap_read"}
+  ap_v96:u64 = call(ap_v95) {"function":"ap_action"}
+  ap_v97:u64 = const() {"value":1}
+  ap_v98:bool = compare.eq(ap_v96,ap_v97)
+  ap_v99:u64 = const() {"value":2}
+  ap_v100:bool = compare.eq(ap_v96,ap_v99)
+  ap_v101:bool = bool.or(ap_v98,ap_v100)
+  ap_v102:usize = const() {"value":8}
+  ap_v103:u64 = call(q,ap_v102) {"function":"ap_read"}
+  ap_v104:u64 = const() {"value":140737488351232}
+  ap_v105:bool = compare.ge(ap_v103,ap_v104)
+  ap_v106:bool = bool.and(ap_v101,ap_v105)
+  branch ap_v106 denied() accepted()
+block denied()
+  ap_v107:u64 = const() {"value":18446744073709551615}
+  ret(ap_v107)
+block accepted()
+  ap_v108:u64 = const() {"value":0}
+  ret(ap_v108)
+end
+fn ap_proposed(q:readbuf,s:readbuf,field:u64) -> (u64) effects(read,trap) entry(start)
+block start(q:readbuf,s:readbuf,field:u64)
+  ap_v109:usize = const() {"value":0}
+  ap_v110:u64 = call(q,ap_v109) {"function":"ap_read"}
+  ap_v111:u64 = call(ap_v110) {"function":"ap_action"}
+  ap_v112:u64 = const() {"value":0}
+  ap_v113:bool = compare.eq(field,ap_v112)
+  ap_v114:u64 = const() {"value":2}
+  ap_v115:bool = compare.eq(field,ap_v114)
+  ap_v116:bool = bool.or(ap_v113,ap_v115)
+  ap_v117:u64 = const() {"value":1}
+  ap_v118:bool = compare.eq(field,ap_v117)
+  ap_v119:u64 = const() {"value":3}
+  ap_v120:bool = compare.eq(field,ap_v119)
+  ap_v121:bool = bool.or(ap_v118,ap_v120)
+  ap_v122:u64 = const() {"value":1}
+  ap_v123:bool = compare.eq(ap_v111,ap_v122)
+  ap_v124:bool = bool.and(ap_v123,ap_v116)
+  ap_v125:u64 = const() {"value":2}
+  ap_v126:bool = compare.eq(ap_v111,ap_v125)
+  ap_v127:bool = bool.and(ap_v126,ap_v121)
+  ap_v128:bool = bool.or(ap_v124,ap_v127)
+  ap_v129:usize = const() {"value":8}
+  ap_v130:u64 = call(q,ap_v129) {"function":"ap_read"}
+  ap_v131:u64 = const() {"value":140737488351232}
+  ap_v132:bool = compare.lt(ap_v130,ap_v131)
+  ap_v133:bool = bool.and(ap_v128,ap_v132)
+  branch ap_v133 changed(q,field) retained(s,field)
+block changed(cq:readbuf,cf:u64)
+  ap_v134:u64 = const() {"value":2}
+  ap_v135:bool = compare.lt(cf,ap_v134)
+  branch ap_v135 base(cq) selector()
+block base(bq:readbuf)
+  ap_v136:usize = const() {"value":8}
+  ap_v137:u64 = call(bq,ap_v136) {"function":"ap_read"}
+  ret(ap_v137)
+block selector()
+  ap_v138:u64 = const() {"value":0}
+  ret(ap_v138)
+block retained(rs:readbuf,rf:u64)
+  ap_v139:u64 = const() {"value":8}
+  ap_v140:u64 = int.mul.wrap(rf,ap_v139)
+  ap_v141:usize = int.cast(ap_v140) {"mode":"wrap"}
+  ap_v142:u64 = call(rs,ap_v141) {"function":"ap_read"}
+  ret(ap_v142)
+end
+fn ap_get(q:readbuf,s:readbuf,piece:u64) -> (u64) effects(read,trap) entry(start)
+block start(q:readbuf,s:readbuf,piece:u64)
+  ap_v143:usize = const() {"value":0}
+  ap_v144:u64 = call(q,ap_v143) {"function":"ap_read"}
+  ap_v145:u64 = call(ap_v144) {"function":"ap_action"}
+  ap_v146:u64 = const() {"value":3}
+  ap_v147:bool = compare.eq(ap_v145,ap_v146)
+  ap_v148:u64 = const() {"value":4}
+  ap_v149:bool = compare.eq(ap_v145,ap_v148)
+  ap_v150:bool = bool.or(ap_v147,ap_v149)
+  branch ap_v150 select(q,s,piece,ap_v145) zero()
+block select(gq:readbuf,gs:readbuf,gp:u64,ga:u64)
+  ap_v151:u64 = const() {"value":0}
+  ap_v152:bool = compare.eq(gp,ap_v151)
+  branch ap_v152 target(gq) select_value(gs,gp,ga)
+block target(tq:readbuf)
+  ap_v153:usize = const() {"value":8}
+  ap_v154:u64 = call(tq,ap_v153) {"function":"ap_read"}
+  ret(ap_v154)
+block select_value(vs:readbuf,vp:u64,va:u64)
+  ap_v155:u64 = const() {"value":1}
+  ap_v156:bool = compare.eq(vp,ap_v155)
+  branch ap_v156 value(vs,va) size(vp)
+block value(bs:readbuf,ba:u64)
+  ap_v157:u64 = const() {"value":3}
+  ap_v158:bool = compare.eq(ba,ap_v157)
+  branch ap_v158 fs(bs) gs(bs)
+block fs(fsroot:readbuf)
+  ap_v159:usize = const() {"value":0}
+  ap_v160:u64 = call(fsroot,ap_v159) {"function":"ap_read"}
+  ret(ap_v160)
+block gs(gsroot:readbuf)
+  ap_v161:usize = const() {"value":8}
+  ap_v162:u64 = call(gsroot,ap_v161) {"function":"ap_read"}
+  ret(ap_v162)
+block size(sp:u64)
+  ap_v163:u64 = const() {"value":2}
+  ap_v164:bool = compare.eq(sp,ap_v163)
+  branch ap_v164 bytes() pending()
+block bytes()
+  ap_v165:u64 = const() {"value":8}
+  ret(ap_v165)
+block pending()
+  ap_v166:u64 = const() {"value":1}
+  ret(ap_v166)
+block zero()
+  ap_v167:u64 = const() {"value":0}
+  ret(ap_v167)
+end
+fn ap_set(q:readbuf,piece:u64) -> (u64) effects(read,trap) entry(start)
+block start(q:readbuf,piece:u64)
+  ap_v168:usize = const() {"value":0}
+  ap_v169:u64 = call(q,ap_v168) {"function":"ap_read"}
+  ap_v170:u64 = call(ap_v169) {"function":"ap_action"}
+  ap_v171:u64 = const() {"value":1}
+  ap_v172:bool = compare.eq(ap_v170,ap_v171)
+  ap_v173:u64 = const() {"value":2}
+  ap_v174:bool = compare.eq(ap_v170,ap_v173)
+  ap_v175:bool = bool.or(ap_v172,ap_v174)
+  ap_v176:usize = const() {"value":8}
+  ap_v177:u64 = call(q,ap_v176) {"function":"ap_read"}
+  ap_v178:u64 = const() {"value":140737488351232}
+  ap_v179:bool = compare.lt(ap_v177,ap_v178)
+  ap_v180:bool = bool.and(ap_v175,ap_v179)
+  branch ap_v180 selected(piece,ap_v170) zero()
+block selected(sp:u64,sa:u64)
+  ap_v181:u64 = const() {"value":1}
+  ap_v182:bool = compare.eq(sp,ap_v181)
+  branch ap_v182 pending() msr(sa)
+block pending()
+  ap_v183:u64 = const() {"value":1}
+  ret(ap_v183)
+block msr(ma:u64)
+  ap_v184:u64 = const() {"value":1}
+  ap_v185:bool = compare.eq(ma,ap_v184)
+  branch ap_v185 fs() gs()
+block fs()
+  ap_v186:u64 = const() {"value":3221225728}
+  ret(ap_v186)
+block gs()
+  ap_v187:u64 = const() {"value":3221225730}
+  ret(ap_v187)
+block zero()
+  ap_v188:u64 = const() {"value":0}
+  ret(ap_v188)
+end
+fn ap_expected(q:readbuf,s:readbuf,field:u64) -> (u64) effects(read,trap) entry(start)
+block start(q:readbuf,s:readbuf,field:u64)
+  jump select0(q,s,field)
+block select0(eq0:readbuf,es0:readbuf,ef0:u64)
+  ap_v189:u64 = const() {"value":0}
+  ap_v190:bool = compare.eq(ef0,ap_v189)
+  branch ap_v190 field0(eq0,es0) select1(eq0,es0,ef0)
+block field0(wq0:readbuf,ws0:readbuf)
+  ap_v191:u64 = const() {"value":1}
+  ret(ap_v191)
+block select1(eq1:readbuf,es1:readbuf,ef1:u64)
+  ap_v192:u64 = const() {"value":1}
+  ap_v193:bool = compare.eq(ef1,ap_v192)
+  branch ap_v193 field1(eq1,es1) select2(eq1,es1,ef1)
+block field1(wq1:readbuf,ws1:readbuf)
+  ap_v194:usize = const() {"value":0}
+  ap_v195:u64 = call(wq1,ap_v194) {"function":"ap_read"}
+  ap_v196:u64 = const() {"value":4294967295}
+  ap_v197:u64 = bit.and(ap_v195,ap_v196)
+  ret(ap_v197)
+block select2(eq2:readbuf,es2:readbuf,ef2:u64)
+  ap_v198:u64 = const() {"value":2}
+  ap_v199:bool = compare.eq(ef2,ap_v198)
+  branch ap_v199 field2(eq2,es2) select3(eq2,es2,ef2)
+block field2(wq2:readbuf,ws2:readbuf)
+  ap_v200:usize = const() {"value":0}
+  ap_v201:u64 = call(wq2,ap_v200) {"function":"ap_read"}
+  ap_v202:u64 = call(ap_v201) {"function":"ap_action"}
+  ret(ap_v202)
+block select3(eq3:readbuf,es3:readbuf,ef3:u64)
+  ap_v203:u64 = const() {"value":3}
+  ap_v204:bool = compare.eq(ef3,ap_v203)
+  branch ap_v204 field3(eq3,es3) select4(eq3,es3,ef3)
+block field3(wq3:readbuf,ws3:readbuf)
+  ap_v205:u64 = call(wq3) {"function":"ap_result"}
+  ret(ap_v205)
+block select4(eq4:readbuf,es4:readbuf,ef4:u64)
+  ap_v206:u64 = const() {"value":4}
+  ap_v207:bool = compare.eq(ef4,ap_v206)
+  branch ap_v207 field4(eq4,es4) select5(eq4,es4,ef4)
+block field4(wq4:readbuf,ws4:readbuf)
+  ap_v208:usize = const() {"value":0}
+  ap_v209:u64 = call(wq4,ap_v208) {"function":"ap_read"}
+  ret(ap_v209)
+block select5(eq5:readbuf,es5:readbuf,ef5:u64)
+  ap_v210:u64 = const() {"value":5}
+  ap_v211:bool = compare.eq(ef5,ap_v210)
+  branch ap_v211 field5(eq5,es5) select6(eq5,es5,ef5)
+block field5(wq5:readbuf,ws5:readbuf)
+  ap_v212:usize = const() {"value":8}
+  ap_v213:u64 = call(wq5,ap_v212) {"function":"ap_read"}
+  ret(ap_v213)
+block select6(eq6:readbuf,es6:readbuf,ef6:u64)
+  ap_v214:u64 = const() {"value":6}
+  ap_v215:bool = compare.eq(ef6,ap_v214)
+  branch ap_v215 field6(eq6,es6) select7(eq6,es6,ef6)
+block field6(wq6:readbuf,ws6:readbuf)
+  ap_v216:usize = const() {"value":0}
+  ap_v217:u64 = call(ws6,ap_v216) {"function":"ap_read"}
+  ret(ap_v217)
+block select7(eq7:readbuf,es7:readbuf,ef7:u64)
+  ap_v218:u64 = const() {"value":7}
+  ap_v219:bool = compare.eq(ef7,ap_v218)
+  branch ap_v219 field7(eq7,es7) select8(eq7,es7,ef7)
+block field7(wq7:readbuf,ws7:readbuf)
+  ap_v220:usize = const() {"value":8}
+  ap_v221:u64 = call(ws7,ap_v220) {"function":"ap_read"}
+  ret(ap_v221)
+block select8(eq8:readbuf,es8:readbuf,ef8:u64)
+  ap_v222:u64 = const() {"value":8}
+  ap_v223:bool = compare.eq(ef8,ap_v222)
+  branch ap_v223 field8(eq8,es8) select9(eq8,es8,ef8)
+block field8(wq8:readbuf,ws8:readbuf)
+  ap_v224:usize = const() {"value":16}
+  ap_v225:u64 = call(ws8,ap_v224) {"function":"ap_read"}
+  ret(ap_v225)
+block select9(eq9:readbuf,es9:readbuf,ef9:u64)
+  ap_v226:u64 = const() {"value":9}
+  ap_v227:bool = compare.eq(ef9,ap_v226)
+  branch ap_v227 field9(eq9,es9) select10(eq9,es9,ef9)
+block field9(wq9:readbuf,ws9:readbuf)
+  ap_v228:usize = const() {"value":24}
+  ap_v229:u64 = call(ws9,ap_v228) {"function":"ap_read"}
+  ret(ap_v229)
+block select10(eq10:readbuf,es10:readbuf,ef10:u64)
+  ap_v230:u64 = const() {"value":10}
+  ap_v231:bool = compare.eq(ef10,ap_v230)
+  branch ap_v231 field10(eq10,es10) select11(eq10,es10,ef10)
+block field10(wq10:readbuf,ws10:readbuf)
+  ap_v232:u64 = const() {"value":0}
+  ap_v233:u64 = call(wq10,ws10,ap_v232) {"function":"ap_proposed"}
+  ret(ap_v233)
+block select11(eq11:readbuf,es11:readbuf,ef11:u64)
+  ap_v234:u64 = const() {"value":11}
+  ap_v235:bool = compare.eq(ef11,ap_v234)
+  branch ap_v235 field11(eq11,es11) select12(eq11,es11,ef11)
+block field11(wq11:readbuf,ws11:readbuf)
+  ap_v236:u64 = const() {"value":1}
+  ap_v237:u64 = call(wq11,ws11,ap_v236) {"function":"ap_proposed"}
+  ret(ap_v237)
+block select12(eq12:readbuf,es12:readbuf,ef12:u64)
+  ap_v238:u64 = const() {"value":12}
+  ap_v239:bool = compare.eq(ef12,ap_v238)
+  branch ap_v239 field12(eq12,es12) select13(eq12,es12,ef12)
+block field12(wq12:readbuf,ws12:readbuf)
+  ap_v240:u64 = const() {"value":2}
+  ap_v241:u64 = call(wq12,ws12,ap_v240) {"function":"ap_proposed"}
+  ret(ap_v241)
+block select13(eq13:readbuf,es13:readbuf,ef13:u64)
+  ap_v242:u64 = const() {"value":13}
+  ap_v243:bool = compare.eq(ef13,ap_v242)
+  branch ap_v243 field13(eq13,es13) select14(eq13,es13,ef13)
+block field13(wq13:readbuf,ws13:readbuf)
+  ap_v244:u64 = const() {"value":3}
+  ap_v245:u64 = call(wq13,ws13,ap_v244) {"function":"ap_proposed"}
+  ret(ap_v245)
+block select14(eq14:readbuf,es14:readbuf,ef14:u64)
+  ap_v246:u64 = const() {"value":14}
+  ap_v247:bool = compare.eq(ef14,ap_v246)
+  branch ap_v247 field14(eq14,es14) select15(eq14,es14,ef14)
+block field14(wq14:readbuf,ws14:readbuf)
+  ap_v248:u64 = const() {"value":0}
+  ap_v249:u64 = call(wq14,ws14,ap_v248) {"function":"ap_get"}
+  ret(ap_v249)
+block select15(eq15:readbuf,es15:readbuf,ef15:u64)
+  ap_v250:u64 = const() {"value":15}
+  ap_v251:bool = compare.eq(ef15,ap_v250)
+  branch ap_v251 field15(eq15,es15) select16(eq15,es15,ef15)
+block field15(wq15:readbuf,ws15:readbuf)
+  ap_v252:u64 = const() {"value":1}
+  ap_v253:u64 = call(wq15,ws15,ap_v252) {"function":"ap_get"}
+  ret(ap_v253)
+block select16(eq16:readbuf,es16:readbuf,ef16:u64)
+  ap_v254:u64 = const() {"value":16}
+  ap_v255:bool = compare.eq(ef16,ap_v254)
+  branch ap_v255 field16(eq16,es16) select17(eq16,es16,ef16)
+block field16(wq16:readbuf,ws16:readbuf)
+  ap_v256:u64 = const() {"value":2}
+  ap_v257:u64 = call(wq16,ws16,ap_v256) {"function":"ap_get"}
+  ret(ap_v257)
+block select17(eq17:readbuf,es17:readbuf,ef17:u64)
+  ap_v258:u64 = const() {"value":17}
+  ap_v259:bool = compare.eq(ef17,ap_v258)
+  branch ap_v259 field17(eq17,es17) select18(eq17,es17,ef17)
+block field17(wq17:readbuf,ws17:readbuf)
+  ap_v260:u64 = const() {"value":0}
+  ap_v261:u64 = call(wq17,ap_v260) {"function":"ap_set"}
+  ret(ap_v261)
+block select18(eq18:readbuf,es18:readbuf,ef18:u64)
+  ap_v262:u64 = const() {"value":18}
+  ap_v263:bool = compare.eq(ef18,ap_v262)
+  branch ap_v263 field18(eq18,es18) select19(eq18,es18,ef18)
+block field18(wq18:readbuf,ws18:readbuf)
+  ap_v264:u64 = const() {"value":1}
+  ap_v265:u64 = call(wq18,ap_v264) {"function":"ap_set"}
+  ret(ap_v265)
+block select19(eq19:readbuf,es19:readbuf,ef19:u64)
+  ap_v266:u64 = const() {"value":19}
+  ap_v267:bool = compare.eq(ef19,ap_v266)
+  branch ap_v267 field19(eq19,es19) outside()
+block field19(wq19:readbuf,ws19:readbuf)
+  ap_v268:u64 = const() {"value":3}
+  ap_v269:u64 = call(wq19,ws19,ap_v268) {"function":"ap_get"}
+  ret(ap_v269)
+block outside()
+  ap_v270:u64 = const() {"value":0}
+  ret(ap_v270)
+end
+fn ap_read(work:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:readbuf,at:usize)
+  callback_finish_v147:usize = const() {"value":0}
+  callback_finish_v148:u64 = const() {"value":0}
+  jump loop(work,at,callback_finish_v147,callback_finish_v148)
+block loop(callback_finish_loop_work:readbuf,callback_finish_loop_at:usize,callback_finish_loop_index:usize,callback_finish_loop_word:u64)
+  callback_finish_v149:usize = const() {"value":8}
+  callback_finish_v150:bool = compare.lt(callback_finish_loop_index,callback_finish_v149)
+  branch callback_finish_v150 byte(callback_finish_loop_work,callback_finish_loop_at,callback_finish_loop_index,callback_finish_loop_word) done(callback_finish_loop_word)
+block byte(callback_finish_byte_work:readbuf,callback_finish_byte_at:usize,callback_finish_byte_index:usize,callback_finish_byte_word:u64)
+  callback_finish_v151:usize = int.add.wrap(callback_finish_byte_at,callback_finish_byte_index)
+  callback_finish_v152:usize = const() {"value":8}
+  callback_finish_v153:usize = int.mul.wrap(callback_finish_byte_index,callback_finish_v152)
+  callback_finish_v154:u64 = int.cast(callback_finish_v153) {"mode":"wrap"}
+  callback_finish_v155:u8 = buffer.load(callback_finish_byte_work,callback_finish_v151)
+  callback_finish_v156:u64 = int.cast(callback_finish_v155) {"mode":"wrap"}
+  callback_finish_v157:u64 = int.shl.checked(callback_finish_v156,callback_finish_v154)
+  callback_finish_v158:u64 = bit.or(callback_finish_byte_word,callback_finish_v157)
+  callback_finish_v159:usize = const() {"value":1}
+  callback_finish_v160:usize = int.add.wrap(callback_finish_byte_index,callback_finish_v159)
+  jump loop(callback_finish_byte_work,callback_finish_byte_at,callback_finish_v160,callback_finish_v158)
+block done(callback_finish_done_word:u64)
+  ret(callback_finish_done_word)
+end
+fn ap_write(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  callback_finish_v161:usize = const() {"value":0}
+  jump loop(work,at,callback_finish_v161,value)
+block loop(callback_finish_loop_work:mutbuf,callback_finish_loop_at:usize,callback_finish_loop_index:usize,callback_finish_loop_word:u64)
+  callback_finish_v162:usize = const() {"value":8}
+  callback_finish_v163:bool = compare.lt(callback_finish_loop_index,callback_finish_v162)
+  branch callback_finish_v163 byte(callback_finish_loop_work,callback_finish_loop_at,callback_finish_loop_index,callback_finish_loop_word) done(callback_finish_loop_word)
+block byte(callback_finish_byte_work:mutbuf,callback_finish_byte_at:usize,callback_finish_byte_index:usize,callback_finish_byte_word:u64)
+  callback_finish_v164:usize = int.add.wrap(callback_finish_byte_at,callback_finish_byte_index)
+  callback_finish_v165:usize = const() {"value":8}
+  callback_finish_v166:usize = int.mul.wrap(callback_finish_byte_index,callback_finish_v165)
+  callback_finish_v167:u64 = int.cast(callback_finish_v166) {"mode":"wrap"}
+  callback_finish_v168:u64 = int.shr.checked(callback_finish_byte_word,callback_finish_v167)
+  callback_finish_v169:u8 = int.cast(callback_finish_v168) {"mode":"wrap"}
+  _ = buffer.store(callback_finish_byte_work,callback_finish_v164,callback_finish_v169)
+  callback_finish_v170:usize = const() {"value":1}
+  callback_finish_v171:usize = int.add.wrap(callback_finish_byte_index,callback_finish_v170)
+  jump loop(callback_finish_byte_work,callback_finish_byte_at,callback_finish_v171,callback_finish_byte_word)
+block done(callback_finish_done_word:u64)
+  callback_finish_v172:u32 = const() {"value":0}
+  ret(callback_finish_v172)
+end

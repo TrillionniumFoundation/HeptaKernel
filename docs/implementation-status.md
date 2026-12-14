@@ -96,6 +96,36 @@ architectural syscall return or the later runtime98 image.
 The new main archive identity is observed in both the API and uploader log;
 its ZIP members have not been independently reread for this evidence.
 
+## Qualified standalone HIA FS/GS planning
+
+The [ordinary component](native-disk-init-arch-prctl-plan.md) at
+`a4f9ea36a1db58ed3b6886fc075da3bf2b9915e8` completed
+[run 49307184327 / job 151714684963](../validation/arch-prctl-plan-20261214/README.md)
+with **2,780 native calls**: 558 planner and 2,222 read-only validator entries.
+The 1,664 data freshness controls are included, and independent trace replay
+adds no native calls. One object, two ABI records and zero relocations retain
+capacity 24. Complete export bounds of 7,464 and 7,496 bytes give a maximum
+7,504 bytes with the call return; the unchanged threefold-plus-4,096 policy
+requires **26,608 of 65,536 standalone stack bytes**.
+
+The strict final recorder passed with an empty checkout, both upstream pins,
+179 tracked source blobs and 183 host artifacts verified. The integration
+[inventory](../validation/arch-prctl-plan-20261214/main-integration.json)
+compares the exact successful source closure: all 164 existing main inputs are
+identical and all 15 new files use the qualified blobs. The earlier failed
+checkout-status run remains a failure; the new source PASS is not an execution
+of this main integration.
+
+The fixed four-level planner handles only SET/GET FS and GS. SET binds the
+Linux low-32-bit option and full address, and GET records a pending eight-byte
+copyout. Full snapshot/request recomputation rejects stale private plans.
+Inactive user GS uses KERNEL_GS_BASE; this does not implement safe live selector
+changes. Authoritative selector/base capture, task ownership, hardware commit,
+GET copyout and error handling, default syscall 158 and architectural return
+remain open. Actual arch_prctl calls, register accesses and guest executions
+are all zero. Runtime qualification is false and full Linux acceptance is
+**HOLD**; no whole-system, syscall or source-family obligation is closed.
+
 ## Qualified pinned common-entry and linked-IO regression
 
 At main `84d9f2833b1a9f72898c668914f0ad47a4a13c52`,
