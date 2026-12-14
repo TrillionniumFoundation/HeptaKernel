@@ -152,7 +152,7 @@ def build(output,*,anoncall_compiler_dir):
 def verify(result):
     assert result['schema']==SCHEMA and result['status']=='COMPILED'
     assert result['binding']==source_binding()
-    assert {str(p.relative_to(ROOT)) for p in own_source_paths()}<=set(result['source_inputs'])
+    assert {str(p.relative_to(ROOT)) for p in source_paths()}==set(result['source_inputs'])
     for name,row in result['source_inputs'].items():
         assert identity(ROOT/name)==row
         assert sha((Path(result['output'])/'inputs'/name).read_bytes())==row['sha256']
