@@ -231,8 +231,8 @@ jobs:
           raw = path.read_bytes()
           built = json.loads(raw)
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
-          assert built['native_linked_object_count'] == built['native']['linked_object_count'] == 97
-          assert len(built['native_call_binding']) == 26
+          assert built['native_linked_object_count'] == built['native']['linked_object_count'] == 98
+          assert len(built['native_call_binding']) == 27
           for role in ('linked', 'image'):
               entry = built['executable'][role]
               contents = Path(entry['path']).read_bytes()
@@ -256,17 +256,30 @@ jobs:
           assert fault['component_bounds'] == dict(captured_entry=208, publisher_call=216 + p, restored_fail_stop=200 + s)
           assert fault['maximum_stack_bytes'] == max(216 + p, 200 + s)
           assert fault['standalone_bound_reused'] is False and fault['full_diagnostic_not_zero_status_guard'] is True
-          assert syscall['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v3'
+          assert syscall['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v4'
           assert syscall['expected_nonblock_kind'] == syscall['actual_nonblock_kind'] == 'hia-nonblock-bracket-v1'
           assert syscall['actual_callback_kind'] == 'hia-callback-observe-v1'
           assert syscall['actual_exit_kind'] == 'hia-exit-publish-v1'
-          assert fault['native_regions'] == syscall['native_regions'] == 97
+          assert syscall['expected_completion_kind'] == syscall['actual_completion_kind'] == 'hia-callback-finish-v1'
+          c = syscall['completion_transitive_bound_bytes']
+          assert c > 0 and syscall['component_bounds']['normal_completion'] == 224 + 8 + c
+          assert syscall['maximum_stack_bytes'] == max(syscall['component_bounds'].values())
+          assert syscall['normal_callback_ret_bound'] is True and syscall['completion_standalone_bound_reused'] is False
+          assert syscall['post_callback_architectural_return_qualified'] is False
+          assert syscall['completion_whole_native_object']['object']['sha256'] == built['native']['callback_finish']['caller']['object_sha256']
+          assert built['native']['callback_finish_existing_objects_unchanged'] == 97
+          assert built['normal_callback_completion_owned_by_hia'] is True
+          assert built['callback_finish_captured_pointer_reload_after_success'] is True
+          assert fault['native_regions'] == syscall['native_regions'] == 98
           report = dict(schema='heptakernel.disk-init-runtime-preflight.v1', status='BUILT_AND_STATICALLY_BOUND',
               source_commit=os.environ['GITHUB_SHA'],
               build_report=dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()),
               images={key:built['executable'][key] for key in ('linked', 'image')},
-              native_objects=97, static_native_call_sites=26, preserved_predecessor_objects=96,
+              native_objects=98, static_native_call_sites=27, preserved_predecessor_objects=97,
               fault_publisher_native_bound=p, stop_start_native_bound=s,
+              callback_finish_native_bound=c, actual_completion_kind=syscall['actual_completion_kind'],
+              normal_completion_peak=syscall['component_bounds']['normal_completion'],
+              normal_callback_ret_bound=True, post_callback_architectural_return_qualified=False,
               proofs={name:{key:proof[key] for key in ('schema', 'maximum_stack_bytes', 'required_stack_bytes',
                   'configured_stack_bytes', 'minimum_capacity_multiple', 'additional_reserve_bytes')}
                   for name, proof in (('boot', stack), ('fault', fault), ('syscall-exit', syscall))},
@@ -384,7 +397,7 @@ jobs:
               DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/disk-init-stop-paths
           }
           runtime_make test-disk-init-runtime-cache
-          runtime_make --output-sync=target -j2 test-native-disk-init-fault-publish test-disk-init-fault-publish-binding test-native-disk-init-nonblock test-disk-init-nonblock-binding test-disk-init-nonblock-runtime test-native-disk-init-callback-observe test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-disk-init-stop-start-binding test-native-disk-init-stop-start test-disk-init-fault-stack test-disk-init-paging-activate-binding test-native-disk-init-paging-activate test-disk-init-activation-start-binding test-native-disk-init-activation-start test-disk-init-bootcall-image-binding test-disk-init-device-prepare-binding test-native-disk-init-device-prepare test-disk-init-descriptor-start-binding test-native-disk-init-descriptor-start test-disk-init-import-start-binding test-native-disk-init-import-start test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime
+          runtime_make --output-sync=target -j2 test-native-disk-init-callback-finish test-disk-init-callback-finish-binding test-native-disk-init-fault-publish test-disk-init-fault-publish-binding test-native-disk-init-nonblock test-disk-init-nonblock-binding test-disk-init-nonblock-runtime test-native-disk-init-callback-observe test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-disk-init-stop-start-binding test-native-disk-init-stop-start test-disk-init-fault-stack test-disk-init-paging-activate-binding test-native-disk-init-paging-activate test-disk-init-activation-start-binding test-native-disk-init-activation-start test-disk-init-bootcall-image-binding test-disk-init-device-prepare-binding test-native-disk-init-device-prepare test-disk-init-descriptor-start-binding test-native-disk-init-descriptor-start test-disk-init-import-start-binding test-native-disk-init-import-start test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime
       - name: Qualify positional provider state and original request restoration
         run: |
           disk_init_provider_report="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["native"]["usercopy_providers_report"]["path"])' build/disk-init-runtime/report.json)"
@@ -515,8 +528,8 @@ jobs:
           assert nonblock_guest['nonblocking_devices_or_scheduling_qualified'] is False
           assert nonblock_guest['exec_sidecar_lifetime_qualified'] is False
           assert nonblock_guest['general_linux_compatibility_qualified'] is False
-          assert nonblock_guest['native_nonblock_binding']['linked_objects'] == 97
-          assert nonblock_guest['native_nonblock_binding']['static_native_call_sites'] == 26
+          assert nonblock_guest['native_nonblock_binding']['linked_objects'] == 98
+          assert nonblock_guest['native_nonblock_binding']['static_native_call_sites'] == 27
           assert nonblock_guest['native_nonblock_binding']['original_objects_preserved'] == 95
           assert nonblock_guest['native_nonblock_binding']['component_report'] == native['nonblock_report']
           assert nonblock_guest['native_nonblock_binding']['binding'] == built['native_nonblock_binding']
@@ -605,7 +618,7 @@ jobs:
           assert fault_publish_binding['runtime_report'] == runtime_identity
           assert (fault_publish_binding['rejection_controls'], fault_publish_binding['linked_native_objects'],
               fault_publish_binding['preserved_original_native_objects'], fault_publish_binding['new_objects'],
-              fault_publish_binding['new_abi_records'], fault_publish_binding['static_native_call_sites']) == (49, 97, 96, 1, 1, 26)
+              fault_publish_binding['new_abi_records'], fault_publish_binding['static_native_call_sites']) == (49, 97, 96, 1, 1, 27)
           assert fault_publish_binding['ordinary_closed_graph_objects'] == 1
           assert fault_publish_binding['new_bootcall_objects'] == fault_publish_binding['original_provider_objects_changed'] == 0
           assert fault_publish_binding['root_bytes'] == [208, 256, 512]
@@ -624,13 +637,95 @@ jobs:
           for field in ('runtime_qualified', 'actual_control_register_reads_observed', 'intermediate_publication_order_observed'):
               assert fault_publish_binding[field] is False, field
           assert fault_publish_host['full_linux_acceptance'] == fault_publish_binding['full_linux_acceptance'] == 'HOLD'
+          callback_finish_report_identities = {}
+          def read_callback_finish_report(role, directory, schema):
+              report_path = Path('build') / directory / 'report.json'
+              contents = report_path.read_bytes()
+              result = json.loads(contents)
+              assert result['schema'] == schema and result['status'] == 'PASS'
+              callback_finish_report_identities[role] = identity(report_path)
+              assert callback_finish_report_identities[role]['sha256'] == hashlib.sha256(contents).hexdigest()
+              return result
+          finish_host = read_callback_finish_report('host', 'disk-init-callback-finish-host',
+              'heptakernel.disk-init-callback-finish-host.v1')
+          assert finish_host['native_report'] == native['callback_finish_report']
+          assert identity(native['callback_finish_report']['path']) == native['callback_finish_report']
+          assert json.loads(Path(native['callback_finish_report']['path']).read_bytes()) == native['callback_finish']
+          assert native['callback_finish']['binding']['source']['sha256'] == 'ae67bf920330d8a1dca46ad774cacd2f74caf999d649c0e327ce40afb0558330'
+          finish_gate = native['callback_finish']['graph']['prelink']
+          assert (finish_gate['objects'], finish_gate['records'], finish_gate['relocations'],
+              finish_gate['object_capacity'], finish_gate['code']) == (1, 1, 0, 24, 0)
+          assert (finish_host['original_campaign_calls'], finish_host['original_control_witness_calls'],
+              finish_host['unmodified_coordinator_calls'], finish_host['unmodified_admitted_shape_returns'],
+              finish_host['unmodified_shape_refusals'], finish_host['compiled_source_variants'],
+              finish_host['compiled_normal_return_calls'], finish_host['total_native_coordinator_calls']) == (
+              1184, 32, 1216, 1199, 17, 32, 32, 1248)
+          assert (finish_host['attempted_original_calls'], finish_host['actual_original_calls'],
+              finish_host['attempted_compiled_control_calls'], finish_host['actual_compiled_control_calls']) == (1216, 1216, 32, 32)
+          assert (finish_host['logical_root_bytes_per_admitted_call'], finish_host['guard_bytes_per_call'],
+              finish_host['complete_frame_bytes_preserved'], finish_host['runtime_bytes_preserved'],
+              finish_host['repeated_same_allocation_calls']) == (672, 256, 160, 480, 16)
+          assert finish_host['original_campaign_categories'] == dict(
+              boundary=896, **{'single-bit':192}, random=64, pattern=3, repeat=16, shape=13)
+          for field in ('full_declared_buffer_extents_allocated', 'frame_scalar_compared_as_full_u64',
+                  'full_syscall_result_bits_preserved', 'completed_return_counter_wrap_observed',
+                  'host_observes_only_terminal_state', 'shape_gate_exact_source_bound',
+                  'component_status_is_not_architectural_return_pointer',
+                  'all_sources_tools_objects_loaded_text_and_saved_roots_reread',
+                  'standalone_stack_is_not_syscall_stack_proof'):
+              assert finish_host[field] is True, field
+          for field in ('runtime_qualified', 'syscall_stack_qualified', 'architectural_return_qualified',
+                  'intermediate_publication_order_observed', 'field_updates_are_atomic',
+                  'frame_address_matches_root_proved', 'frame_address_dereference_observed',
+                  'physical_provenance_qualified', 'host_payload_read_order_observed',
+                  'compiler_or_native_gate_replacement'):
+              assert finish_host[field] is False, field
+          for field in ('actual_syscall_returns', 'guest_executions', 'privileged_host_executions',
+                  'provider_calls', 'deliberate_memory_faults', 'invalid_memory_probes', 'machine_code_mutations'):
+              assert finish_host[field] == 0, field
+          finish_replay = finish_host['independent_trace_readback']
+          assert (finish_replay['original_campaign_calls'], finish_replay['original_control_witness_calls'],
+              finish_replay['compiled_control_calls'], finish_replay['normal_return_calls'],
+              finish_replay['original_shape_refusal_calls'], finish_replay['repeated_same_allocation_calls'],
+              finish_replay['native_calls_added']) == (1184, 32, 32, 1248, 17, 16, 0)
+          assert finish_replay['original_campaign_categories'] == finish_host['original_campaign_categories']
+          assert finish_replay['exact_seeded_inventory_replayed'] is finish_replay['complete_attempt_and_return_journal_replayed'] is True
+          assert finish_replay['complete_owned_payload_bytes_replayed'] >= 1248 * 672
+          assert finish_replay['complete_guard_bytes_replayed'] == 1248 * 256
+          finish_binding = read_callback_finish_report('binding', 'disk-init-callback-finish-binding',
+              'heptakernel.disk-init-callback-finish-runtime-binding-test.v1')
+          assert finish_binding['runtime_report'] == runtime_identity
+          assert (finish_binding['rejection_controls'], finish_binding['linked_native_objects'],
+              finish_binding['preserved_original_native_objects'], finish_binding['new_objects'],
+              finish_binding['new_abi_records'], finish_binding['static_native_call_sites']) == (53, 98, 97, 1, 1, 27)
+          assert finish_binding['ordinary_closed_graph_objects'] == 1
+          assert finish_binding['new_bootcall_objects'] == finish_binding['original_provider_objects_changed'] == 0
+          assert finish_binding['root_bytes'] == [160, 512] and finish_binding['machine_argument_words'] == 5
+          assert finish_binding['runtime_preserved_bytes'] == 480 and finish_binding['new_resident_roots'] == 0
+          assert finish_binding['physical_binding'] == built['physical_binding']['native_callback_finish_containment']
+          assert finish_binding['transport_binding'] == built['native_callback_finish_binding']
+          for field in ('complete_source_object_and_loaded_text_bound', 'full_u64_status_guard_before_unwind',
+                  'captured_pointer_reloaded_after_success', 'raw_frame_preserved',
+                  'all_original_sources_tools_images_and_objects_reread', 'syscall_stack_proof_recomputed',
+                  'independent_paths_combined_by_maximum', 'normal_callback_ret_bound',
+                  'previous_fault_proof_required'):
+              assert finish_binding[field] is True, field
+          assert (finish_binding['syscall_stack_bytes'], finish_binding['initial_callback_debt']) == (262144, 224)
+          for field in ('native_executions', 'provider_executions', 'qemu_boots', 'guest_executions',
+                  'privileged_host_executions', 'changed_image_executions', 'machine_code_mutation_controls',
+                  'illegal_memory_probes', 'protected_memory_probes'):
+              assert finish_binding[field] == 0, field
+          for field in ('runtime_qualified', 'ordinary_user_return_qualified', 'intermediate_publication_order_observed',
+                  'standalone_bound_reused', 'post_callback_architectural_return_qualified'):
+              assert finish_binding[field] is False, field
+          assert finish_host['full_linux_acceptance'] == finish_binding['full_linux_acceptance'] == 'HOLD'
           preflight_path = Path('build/disk-init-runtime-preflight/report.json')
           preflight = json.loads(preflight_path.read_bytes())
           assert preflight['schema'] == 'heptakernel.disk-init-runtime-preflight.v1'
           assert preflight['status'] == 'BUILT_AND_STATICALLY_BOUND'
           assert preflight['source_commit'] == os.environ['GITHUB_SHA'] and preflight['build_report'] == runtime_identity
           assert preflight['images'] == {key:built['executable'][key] for key in ('linked', 'image')}
-          assert (preflight['native_objects'], preflight['static_native_call_sites'], preflight['preserved_predecessor_objects']) == (97, 26, 96)
+          assert (preflight['native_objects'], preflight['static_native_call_sites'], preflight['preserved_predecessor_objects']) == (98, 27, 97)
           assert preflight['runtime_qualified'] is False and preflight['full_linux_acceptance'] == 'HOLD'
           assert preflight['runtime_image_executions'] == preflight['guest_executions'] == preflight['hardware_faults_triggered'] == 0
           assert preflight['same_runtime_make_assignments_and_output'] is preflight['later_runtime_matrix_retained'] is True
@@ -638,10 +733,24 @@ jobs:
           fault_controls = json.loads(Path('build/disk-init-fault-stack-controls/report.json').read_bytes())
           assert composition['status'] == fault_controls['status'] == 'PASS'
           assert (composition['runtime_native_objects'], composition['validation_image_native_objects'],
-              composition['bootcall_objects'], composition['rejected_controls']) == (97, 98, 4, 56)
+              composition['bootcall_objects'], composition['rejected_controls']) == (98, 99, 4, 56)
           assert fault_controls['rejection_controls'] == 59 and fault_controls['qemu_boots'] == 0
-          assert built['native_linked_object_count'] == native['linked_object_count'] == 97
-          assert len(built['native_call_binding']) == 26
+          assert built['native_linked_object_count'] == native['linked_object_count'] == 98
+          assert len(built['native_call_binding']) == 27
+          assert native['callback_finish_existing_objects_unchanged'] == 97
+          assert native['callback_finish_added_object_count'] == 1 and native['callback_finish_external_providers'] == 0
+          assert native['callback_finish_old_provider_objects_changed'] == native['callback_finish_bootcall_objects_added'] == 0
+          assert native['callback_finish_owned_by_hia'] is True and native['callback_finish_runtime_qualified'] is False
+          assert native['callback_finish_result_is_full_u64_status'] is True
+          assert native['callback_finish_result_is_frame_pointer'] is False
+          assert native['callback_finish_architectural_pointer_reload_required'] is True
+          assert built['normal_callback_completion_owned_by_hia'] is True
+          assert built['assembly_callback_completion_publications'] is False
+          assert built['callback_finish_full_status_guard_before_unwind'] is True
+          assert built['callback_finish_captured_pointer_reload_after_success'] is True
+          assert built['callback_finish_previous_native_objects_preserved'] == 97
+          assert built['callback_finish_runtime_qualified'] is False
+          assert built['architectural_user_return_added_qualification'] is False
           assert native['fault_publish_existing_objects_unchanged'] == 96
           assert native['fault_publish_added_object_count'] == 1
           assert native['fault_publish_old_provider_objects_changed'] == native['fault_publish_external_providers'] == 0
@@ -675,10 +784,20 @@ jobs:
               exit_host['total_native_coordinator_calls']) == (22, 3, 265)
           assert exit_host['intermediate_publication_order_observed'] is True
           assert exit_host['guest_executions'] == exit_binding['qemu_boots'] == syscall_controls['guest_executions'] == 0
-          assert exit_binding['rejection_controls'] == 80 and syscall_controls['rejection_controls'] == 58
+          assert exit_binding['rejection_controls'] == 80 and syscall_controls['rejection_controls'] == 88
+          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v4'
+          assert (syscall_controls['retained_rejection_controls'], syscall_controls['completion_rejection_controls']) == (58, 30)
+          assert syscall_controls['expected_completion_kind'] == syscall_controls['actual_completion_kind'] == 'hia-callback-finish-v1'
+          assert syscall_controls['normal_callback_pointer_return_bound'] is True
+          assert syscall_controls['completion_controls_execute_changed_images'] is False
+          assert syscall_controls['changed_images_executed'] == 0
+          assert syscall_controls['runtime_report'] == runtime_identity
+          assert syscall_controls['original_runtime_verified'] is syscall_controls['original_images_and_objects_unchanged'] is True
+          assert syscall_controls['all_inputs_reread'] is True
+          assert syscall_controls['ordinary_user_return_qualified'] is False
           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
           assert cache['mandatory_stack_proofs'] == ['boot', 'fault', 'syscall-exit']
-          assert len(cache['proof_readback_controls']) == 19
+          assert len(cache['proof_readback_controls']) == 23
           assert all(row['status'] == 'REJECT' for row in cache['proof_readback_controls'])
           callback_host = json.loads(Path('build/disk-init-callback-observe-host/report.json').read_bytes())
           callback_binding = json.loads(Path('build/disk-init-callback-observe-binding/report.json').read_bytes())
@@ -696,10 +815,31 @@ jobs:
           assert callback_host['guest_executions'] == callback_binding['qemu_boots'] == 0
           assert syscall_controls['actual_callback_kind'] == 'hia-callback-observe-v1'
           syscall = built['syscall_exit_stack_proof']
-          assert syscall['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v3'
+          assert syscall['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v4'
           assert syscall['expected_nonblock_kind'] == syscall['actual_nonblock_kind'] == 'hia-nonblock-bracket-v1'
           assert syscall_controls['actual_nonblock_kind'] == 'hia-nonblock-bracket-v1'
-          assert syscall['native_regions'] == 97 and syscall['sequential_native_call_peaks_combined_by_maximum']
+          assert syscall['expected_completion_kind'] == syscall['actual_completion_kind'] == 'hia-callback-finish-v1'
+          c = syscall['completion_transitive_bound_bytes']
+          assert c > 0 and syscall['component_bounds']['normal_completion'] == 224 + 8 + c
+          assert syscall['completion_physical_binding'] == built['physical_binding']['native_callback_finish_containment']
+          assert syscall['completion_whole_native_object']['object']['sha256'] == native['callback_finish']['caller']['object_sha256']
+          assert syscall['completion_binding']['callback_return_target'] == syscall['entry']['callback_return']
+          assert syscall['completion_binding']['derived_before_ret_bytes'] == 168
+          assert syscall['completion_binding']['derived_after_ret_bytes'] == 160
+          assert syscall['normal_callback_returned_frame_address'] == built['physical_binding']['symbols']['syscall_top'] - 160
+          assert syscall['normal_callback_ret_bound'] is True and syscall['completion_standalone_bound_reused'] is False
+          assert syscall['normal_callback_status_is_not_architectural_return'] is True
+          assert syscall['post_callback_architectural_return_qualified'] is False
+          assert syscall['ordinary_user_return_qualified'] is False
+          assert finish_binding['completion_native_bound'] == syscall_controls['completion_transitive_bound_bytes'] == c
+          assert finish_binding['normal_completion_peak'] == syscall['component_bounds']['normal_completion']
+          assert finish_binding['maximum_syscall_stack_bytes'] == syscall['maximum_stack_bytes']
+          assert finish_binding['required_syscall_stack_bytes'] == syscall['required_stack_bytes']
+          assert preflight['callback_finish_native_bound'] == c
+          assert preflight['actual_completion_kind'] == syscall['actual_completion_kind']
+          assert preflight['normal_completion_peak'] == syscall['component_bounds']['normal_completion']
+          assert preflight['normal_callback_ret_bound'] is True and preflight['post_callback_architectural_return_qualified'] is False
+          assert syscall['native_regions'] == 98 and syscall['sequential_native_call_peaks_combined_by_maximum']
           for role in ('begin', 'end'):
               amount = syscall['nonblock_' + role + '_transitive_bound_bytes']
               assert amount > 0 and syscall['component_bounds']['nonblock_' + role] == 224 + 8 + amount
@@ -734,7 +874,7 @@ jobs:
           assert fault['component_bounds'] == dict(captured_entry=208, publisher_call=216 + p, restored_fail_stop=200 + s)
           assert fault['maximum_stack_bytes'] == max(216 + p, 200 + s)
           assert fault['required_stack_bytes'] == 3 * fault['maximum_stack_bytes'] + 4096 <= 16384
-          assert fault['native_regions'] == 97 and fault['bound_stub_count'] == 256
+          assert fault['native_regions'] == 98 and fault['bound_stub_count'] == 256
           assert fault['standalone_bound_reused'] is False and fault['full_diagnostic_not_zero_status_guard'] is True
           assert fault['sequential_native_call_peaks_combined_by_maximum'] is True
           assert fault['capture_physical_binding'] == built['physical_binding']['native_fault_publish_containment']
@@ -778,11 +918,39 @@ jobs:
               source_commit=os.environ['GITHUB_SHA'],
               build_report_sha256=hashlib.sha256(raw).hexdigest(),
               image=image, native_object_count=native['linked_object_count'],
-              preserved_predecessor_objects=native['fault_publish_existing_objects_unchanged'],
+              preserved_predecessor_objects=native['callback_finish_existing_objects_unchanged'],
               preserved_vm_dependency_objects=native['anon_start_preserved_vm_dependency_objects'],
               runtime_preflight_report=identity(preflight_path),
               runtime_preflight_status=preflight['status'],
               runtime_preflight_reused_same_build_report=True,
+              callback_finish_evidence_reports=callback_finish_report_identities,
+              callback_finish_host={key:finish_host[key] for key in (
+                  'original_campaign_calls', 'original_control_witness_calls', 'unmodified_coordinator_calls',
+                  'unmodified_admitted_shape_returns', 'unmodified_shape_refusals', 'compiled_source_variants',
+                  'compiled_normal_return_calls', 'total_native_coordinator_calls', 'original_campaign_categories',
+                  'repeated_same_allocation_calls', 'logical_root_bytes_per_admitted_call', 'guard_bytes_per_call',
+                  'complete_frame_bytes_preserved', 'runtime_bytes_preserved', 'independent_trace_readback',
+                  'full_declared_buffer_extents_allocated', 'frame_scalar_compared_as_full_u64',
+                  'full_syscall_result_bits_preserved', 'completed_return_counter_wrap_observed',
+                  'host_observes_only_terminal_state', 'component_status_is_not_architectural_return_pointer',
+                  'runtime_qualified', 'syscall_stack_qualified', 'architectural_return_qualified',
+                  'intermediate_publication_order_observed', 'frame_address_matches_root_proved',
+                  'physical_provenance_qualified', 'actual_syscall_returns', 'guest_executions',
+                  'privileged_host_executions', 'provider_calls', 'deliberate_memory_faults',
+                  'invalid_memory_probes', 'machine_code_mutations', 'standalone_stack_is_not_syscall_stack_proof')},
+              callback_finish_graph={key:finish_gate[key] for key in ('objects', 'records', 'relocations', 'object_capacity', 'code')},
+              callback_finish_binding={key:finish_binding[key] for key in (
+                  'rejection_controls', 'linked_native_objects', 'preserved_original_native_objects', 'new_objects',
+                  'new_abi_records', 'root_bytes', 'machine_argument_words', 'runtime_preserved_bytes', 'new_resident_roots',
+                  'full_u64_status_guard_before_unwind', 'captured_pointer_reloaded_after_success', 'raw_frame_preserved',
+                  'syscall_stack_bytes', 'initial_callback_debt', 'completion_native_bound', 'normal_completion_peak',
+                  'maximum_syscall_stack_bytes', 'required_syscall_stack_bytes', 'static_native_call_sites',
+                  'independent_paths_combined_by_maximum', 'standalone_bound_reused', 'normal_callback_ret_bound',
+                  'post_callback_architectural_return_qualified', 'native_executions', 'provider_executions',
+                  'qemu_boots', 'guest_executions', 'privileged_host_executions', 'changed_image_executions',
+                  'machine_code_mutation_controls', 'illegal_memory_probes', 'protected_memory_probes', 'runtime_qualified')},
+              callback_finish_intermediate_store_order_observed=False,
+              callback_finish_architectural_user_return_added_qualification=False,
               fault_publish_evidence_reports=fault_publish_report_identities,
               fault_publish_host={key:fault_publish_host[key] for key in (
                   'original_campaign_calls', 'original_control_witness_calls', 'unmodified_coordinator_calls',
@@ -835,7 +1003,7 @@ jobs:
                   'nonblocking_devices_or_scheduling_qualified', 'exec_sidecar_lifetime_qualified',
                   'general_linux_compatibility_qualified')},
               source_inputs=len(built['source_inputs']),
-              runtime_matrix_targets=95, serial_cache_targets=1, parallel_runtime_targets=94,
+              runtime_matrix_targets=97, serial_cache_targets=1, parallel_runtime_targets=96,
               runtime_parallel_jobs=2, runtime_static_native_call_sites=len(built['native_call_binding']),
               ordinary_graph_sizes=native['ordinary_graph_sizes'],
               boot_stack={key:stack[key] for key in ('configured_stack_bytes',
@@ -897,11 +1065,19 @@ jobs:
                   'captured_frame_bytes', 'callback_entry_debt', 'callback_local_bytes',
                   'observer_transitive_bound_bytes', 'nonblock_begin_transitive_bound_bytes',
                   'bridge_transitive_bound_bytes', 'nonblock_end_transitive_bound_bytes',
-                  'publisher_transitive_bound_bytes', 'fatal_transitive_bound_bytes', 'component_bounds',
+                  'publisher_transitive_bound_bytes', 'completion_transitive_bound_bytes', 'fatal_transitive_bound_bytes', 'component_bounds',
                   'maximum_stack_bytes', 'required_stack_bytes', 'minimum_capacity_multiple',
                   'additional_reserve_bytes', 'actual_exit_kind', 'actual_callback_kind',
-                  'expected_nonblock_kind', 'actual_nonblock_kind', 'schema', 'same_stack_fail_stop_bound')},
+                  'expected_nonblock_kind', 'actual_nonblock_kind', 'expected_completion_kind', 'actual_completion_kind',
+                  'normal_callback_ret_bound', 'normal_callback_returned_frame_address',
+                  'normal_callback_status_is_not_architectural_return', 'completion_standalone_bound_reused',
+                  'post_callback_architectural_return_qualified', 'schema', 'same_stack_fail_stop_bound')},
               syscall_exit_stack_controls=syscall_controls['rejection_controls'],
+              syscall_exit_stack_control_scope={key:syscall_controls[key] for key in (
+                  'schema', 'retained_rejection_controls', 'completion_rejection_controls',
+                  'expected_completion_kind', 'actual_completion_kind', 'completion_transitive_bound_bytes',
+                  'normal_callback_pointer_return_bound', 'completion_controls_execute_changed_images',
+                  'changed_images_executed', 'ordinary_user_return_qualified', 'runtime_qualified')},
               mandatory_cache_proofs=cache['mandatory_stack_proofs'], cache_proof_controls=len(cache['proof_readback_controls']),
               compact_import_compiler=native['import_start']['compiler_qualifications']['compact'],
               bootcall_compiler=native['stop_start']['compiler_qualification'],
@@ -972,6 +1148,8 @@ jobs:
             build/disk-init-nonblock-host/
             build/disk-init-nonblock-binding/
             build/disk-init-nonblock-guest/
+            build/disk-init-callback-finish-host/
+            build/disk-init-callback-finish-binding/
             build/disk-init-callback-observe-host/
             build/disk-init-callback-observe-binding/
             build/disk-init-exit-publish-host/
