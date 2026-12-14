@@ -1,0 +1,357 @@
+{
+  "schema": "heptakernel.disk-init-exec-fd-plan-abi.v1",
+  "source": "src/disk_init_exec_fd_plan.hepta",
+  "source_sha256": "8469921b5baddbdc105a92c79531c1a93c67472355e9f00b78cc1461181e4134",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_disk_init_exec_fd_plan",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "exact_root_bytes": [
+        48,
+        9024,
+        18384
+      ],
+      "machine_argument_words": 6
+    },
+    {
+      "name": "native_disk_init_exec_fd_plan_validate",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "readbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "exact_root_bytes": [
+        48,
+        9024,
+        18384
+      ],
+      "machine_argument_words": 6
+    }
+  ],
+  "import": {
+    "name": "fd_exec_close",
+    "parameters": [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    "result": "u32",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "source": "src/vfs_fd_exec_close.hepta",
+    "original_source_sha256": "354516391617eeffa0c31a639b93c47c691c8ba9dfd318e8e332eacc8d787798",
+    "original_body_sha256": "aa1c521c4a2d114a0819c0668ef7344e48a56d2472db2ce09e31135c164bdcf8",
+    "derived_source_sha256": "7789f716b5e3292d775e355185546a358c98274d3f5fc69d91ed9bc7fde9ba8b",
+    "whole_body_preserved": true,
+    "allowed_changes": [
+      "program profile header",
+      "export declaration"
+    ],
+    "same_released_disjoint_compiler": true
+  },
+  "readonly_predicates": {
+    "source": "src/x86_vfs_exec_io_syscalls.hepta",
+    "source_sha256": "30465219ce1de1771fed7c0b3b9687874236e929eae91195b549df1951efcbe2",
+    "functions": [
+      "lc_state_valid",
+      "lc_fd_valid",
+      "lc_ofd_valid",
+      "lc_count_refs",
+      "lc_ofd_base",
+      "lc_inode_base",
+      "lc_state_at",
+      "lc_field",
+      "lc_read_table_u64",
+      "eio_pin_valid",
+      "eio_writable",
+      "io_inode_base"
+    ],
+    "allowed_changes": [
+      "rename each selected function and selected internal call target by adding xp_",
+      "replace mutbuf capability types with readbuf"
+    ],
+    "operations_constants_order_and_effects_unchanged": true,
+    "complete_call_closure_required": true
+  },
+  "request": {
+    "bytes": 48,
+    "words": {
+      "version": 0,
+      "full_syscall_number": 8,
+      "expected_exec_epoch": 16,
+      "candidate_inode": 24,
+      "expected_candidate_inode_epoch": 32,
+      "reserved": 40
+    },
+    "version": 1,
+    "syscall_number": 59,
+    "candidate_inode_range": [
+      1,
+      2
+    ],
+    "reserved": 0,
+    "word_bits": 64
+  },
+  "canonical": {
+    "bytes": 9024,
+    "fd_table": [
+      0,
+      256
+    ],
+    "fd_flag_sidecars": [
+      256,
+      128
+    ],
+    "ofd_table": [
+      384,
+      384
+    ],
+    "inodes": [
+      [
+        768,
+        4112
+      ],
+      [
+        4880,
+        4112
+      ]
+    ],
+    "exec_pin": [
+      8992,
+      32
+    ],
+    "fd_count": 8,
+    "ofd_count": 8,
+    "complete_fd_ofd_graph_and_exec_pin_required": true,
+    "exec_pin_magic_hex": "0x3130304558454b48",
+    "exec_pin_offsets": {
+      "magic": 8992,
+      "epoch": 9000,
+      "active_inode": 9008,
+      "active_inode_epoch": 9016
+    }
+  },
+  "transaction": {
+    "bytes": 18384,
+    "regions": [
+      {
+        "name": "header",
+        "offset": 0,
+        "bytes": 64
+      },
+      {
+        "name": "request_snapshot",
+        "offset": 64,
+        "bytes": 48
+      },
+      {
+        "name": "live_snapshot",
+        "offset": 112,
+        "bytes": 9024
+      },
+      {
+        "name": "staged_canonical",
+        "offset": 9136,
+        "bytes": 9024
+      },
+      {
+        "name": "fd_request",
+        "offset": 18160,
+        "bytes": 8
+      },
+      {
+        "name": "fd_reply",
+        "offset": 18168,
+        "bytes": 216
+      }
+    ],
+    "header": {
+      "ready_magic": 0,
+      "version": 8,
+      "request_bytes": 16,
+      "canonical_bytes": 24,
+      "transaction_bytes": 32,
+      "closed_count": 40,
+      "next_exec_epoch_hint": 48,
+      "reserved": 56
+    },
+    "ready_magic_hex": "0x3144465845414948",
+    "version": 1,
+    "reserved": 0,
+    "fd_request_version": 1,
+    "fd_import_views": {
+      "request": [
+        18160,
+        8
+      ],
+      "reply": [
+        18168,
+        216
+      ],
+      "state": [
+        9136,
+        384
+      ]
+    },
+    "release_records": {
+      "header_bytes": 24,
+      "record_bytes": 24,
+      "maximum_records": 8,
+      "fields": [
+        "fd",
+        "original_object",
+        "next_fd_generation"
+      ],
+      "order": "ascending fd",
+      "unused_bytes_zero": true
+    },
+    "staged_changes": {
+      "fd_generation_once_per_selected_fd": true,
+      "selected_fd_object_mode_flags_cleared": true,
+      "selected_sidecar_generation_matches_new_fd": true,
+      "ofd_generation_once_per_affected_ofd": true,
+      "ofd_refs_decreased_by_aggregate_selected_aliases": true,
+      "final_release_clears": [
+        "inode",
+        "cursor",
+        "access",
+        "append"
+      ],
+      "surviving_aliases_preserve": [
+        "inode",
+        "cursor",
+        "access",
+        "append"
+      ],
+      "staged_inode_and_pin_bytes_preserved": [
+        768,
+        8256
+      ],
+      "no_ofd_allocation_or_slot_reuse": true
+    }
+  },
+  "preparation_order": [
+    "exact root shapes",
+    "version reserved candidate range",
+    "full syscall number",
+    "complete canonical graph and execution pin",
+    "both requested epochs",
+    "original candidate writable OFDs before CLOEXEC",
+    "exec and selected FD/OFD generation headroom",
+    "clear private transaction",
+    "copy request and complete live baseline and staged clone",
+    "close only private FD table with unchanged provider",
+    "aggregate private OFD releases",
+    "validate complete staged state and ordered release reply",
+    "write header",
+    "write ready word last"
+  ],
+  "validation_order": [
+    "exact root shapes",
+    "complete fixed header",
+    "whole request snapshot equality",
+    "whole live canonical snapshot equality",
+    "same preflight admission",
+    "count and next-epoch hint",
+    "every staged FD/OFD field and preserved inode/pin byte",
+    "complete ordered release packet including zero tail"
+  ],
+  "refusal": {
+    "wrong_root_shapes": -22,
+    "malformed_request": -22,
+    "unsupported_full_syscall_number": -38,
+    "malformed_canonical_or_pin": -5,
+    "expected_epoch_or_snapshot_mismatch": -11,
+    "target_inode_has_writable_ofd": -26,
+    "generation_headroom_exhausted": -75,
+    "invalid_prepared_header": -22,
+    "inconsistent_private_stage_or_provider": -5
+  },
+  "shape_before_payload_access": true,
+  "preflight_refusal_preserves_transaction": true,
+  "private_provider_refusal_can_change_only_private_transaction": true,
+  "request_always_readonly": true,
+  "live_canonical_always_readonly": true,
+  "read_only_validation_preserves_all_roots": true,
+  "status_is_plan_status_not_execve_completion": true,
+  "commit_not_implemented": true,
+  "ready_word_is_not_mapping_or_process_commit": true,
+  "actual_commit_prerequisites": [
+    "separate admitted filename and executable inode selection",
+    "complete immutable ELF admission and materialization",
+    "argv/envp copying and startup-stack admission for actual runtime layout",
+    "exclusive live ownership and final whole-baseline validation immediately before publication",
+    "qualified mapping publication plus FD/OFD and executable-pin state transition",
+    "correct selected raw-frame construction and architectural return",
+    "full NONBLOCK begin/end bracket preserving current surviving bits and clearing final-release slots"
+  ],
+  "excluded": {
+    "filename_resolution": true,
+    "elf_admission": true,
+    "argv_envp_admission": true,
+    "user_memory_copy": true,
+    "page_table_materialization": true,
+    "mapping_commit": true,
+    "descriptor_publication": true,
+    "executable_pin_publication": true,
+    "return_frame_selection": true,
+    "architectural_user_return": true,
+    "nonblock_sidecar_snapshot": true,
+    "nonblock_sidecar_publication": true,
+    "smp_or_nested_entry": true
+  },
+  "nonblock_contract": {
+    "persistent_sidecar_in_canonical_root": false,
+    "freshness_claim_includes_sidecar": false,
+    "old_snapshot_bits_must_not_overwrite_current_bits": true,
+    "future_commit_requires_complete_begin_end_bracket": true,
+    "free_to_new_same_slot_reuse_not_allowed_in_one_interval": true
+  },
+  "ordinary_graph": {
+    "objects": 2,
+    "abi_records": 4,
+    "rel32_import_calls": 1,
+    "native_gate_capacity": 24,
+    "privileged_imports": 0
+  },
+  "standalone_stack": {
+    "fixed_bytes": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "both_exports_and_transitive_provider_measured": true,
+    "full_runtime_callback_stack_required_before_adoption": true
+  },
+  "buffer_ownership": {
+    "all_roots_live_stable_disjoint": true,
+    "transaction_private_and_disjoint_from_all_live_image_and_mapping_roots": true,
+    "exclusive_nonreentrant_owner_required": true,
+    "ready_publication_atomic": false,
+    "validate_is_not_a_lock_or_commit": true
+  },
+  "runtime_qualified": false,
+  "execve_supported_by_default_runtime": false,
+  "guest_executions": 0,
+  "actual_image_replacements": 0,
+  "full_linux_acceptance": "HOLD",
+  "failed_after_private_staging_ready_word": 0,
+  "preflight_refusal_preserves_existing_ready_word": true
+}

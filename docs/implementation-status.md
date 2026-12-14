@@ -96,6 +96,39 @@ architectural syscall return or the later runtime98 image.
 The new main archive identity is observed in both the API and uploader log;
 its ZIP members have not been independently reread for this evidence.
 
+## Qualified standalone brk and exec descriptor plans
+
+Two independent source qualifications now have complete ordinary-host CI receipts:
+
+| Component | Original graph and controls | Standalone stack requirement |
+| --- | --- | --- |
+| [brk plan/finish](../validation/brk-plan-ci-20261214/README.md) | 5,657 original entries plus 38 compiled controls; 1 object / 2 ABI records / 0 relocations | 28,624 / 65,536 bytes |
+| [exec FD prepare/validate](../validation/exec-fd-plan-ci-20261214/README.md) | 2,635 original entries plus 26 caller controls and 10 normal provider fixtures; 2 objects / 4 ABI records / 1 relocation | 34,768 / 65,536 bytes |
+
+The exact successful sources are `e7e0c2a0fbca21e73b52b8b4308770d018f88abd`
+for brk and `876cfed1ab674a11cde9c1d4ffbdbb2b1f75fe5c` for exec FD.
+The [brk integration](../validation/brk-plan-ci-20261214/main-integration.json)
+preserves all 164 existing dependency blobs and adds nine component files.
+The [exec FD integration](../validation/exec-fd-plan-ci-20261214/main-integration.json)
+preserves all 165 existing host dependency blobs and adds six host-input files
+plus the separately bound successful workflow. The complete original logs and
+receipts are retained; source PASS is not an execution of this main integration.
+
+The [brk component](native-disk-init-brk-plan.md) validates private
+plans and logical state transitions in a bounded 64-page profile. A zero backend
+outcome is a trusted future-coordinator input, not a physical commit receipt.
+The [exec FD component](native-disk-init-exec-fd-plan.md) prepares and
+revalidates private CLOEXEC/release state while preserving the live canonical
+snapshot. Its 1,120 provider admissions are path classifications already within
+the owner-call inventory, not additional instrumented entries.
+
+ELF-derived initial brk, physical heap ownership and page publication, exec
+image/vector materialization and atomic replacement, NONBLOCK-sidecar freshness,
+and default syscall 12/59 routing remain pending. Both campaigns have zero
+physical backend, actual syscall, privileged-host and guest executions. The
+fixed runtime and stack policies remain unchanged; full Linux acceptance is
+**HOLD**, with no whole-system, syscall or source-family obligation closed.
+
 ## Qualified standalone HIA FS/GS planning
 
 The [ordinary component](native-disk-init-arch-prctl-plan.md) at

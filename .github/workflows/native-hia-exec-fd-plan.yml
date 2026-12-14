@@ -1,0 +1,277 @@
+name: Native HIA private exec FD transaction plan
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-exec-fd-plan-*"]
+    paths:
+      - .github/workflows/native-hia-exec-fd-plan.yml
+      - src/disk_init_exec_fd_plan.hepta
+      - src/vfs_fd_exec_close.hepta
+      - src/x86_vfs_exec_io_syscalls.hepta
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-disk-init-exec-fd-plan.md
+      - docs/native-disk-init-exec-fd-plan-host.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-exec-fd-plan.yml
+      - src/disk_init_exec_fd_plan.hepta
+      - src/vfs_fd_exec_close.hepta
+      - src/x86_vfs_exec_io_syscalls.hepta
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-disk-init-exec-fd-plan.md
+      - docs/native-disk-init-exec-fd-plan-host.md
+permissions:
+  contents: read
+concurrency:
+  group: native-hia-exec-fd-plan-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-hia-exec-fd-plan:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'), Path('.toolchain/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Check syntax and prepare the complete legal-buffer model inventory
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          for name in ('tests/disk_init_exec_fd_plan_build_support.py', 'tests/test_disk_init_exec_fd_plan.py'):
+              ast.parse(Path(name).read_bytes(), filename=name)
+          PYCODE
+          python3 -I -S -B tests/test_disk_init_exec_fd_plan.py --prepare-only \
+            --output build/exec-fd-plan-prepared
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Build the complete original ordinary graph with both stack bounds
+        run: |
+          python3 -I -S -B tests/disk_init_exec_fd_plan_build_support.py \
+            --core-compiler build/core-compiler/native-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --output build/exec-fd-plan-native
+      - name: Observe complete private plans and every live-root preservation boundary
+        run: |
+          python3 -I -S -B tests/test_disk_init_exec_fd_plan.py \
+            --native-report build/exec-fd-plan-native/report.json \
+            --output build/exec-fd-plan-host
+      - name: Require unchanged tracked and untracked repository state
+        run: |
+          mkdir -p build/exec-fd-plan-source-state
+          git rev-parse HEAD > build/exec-fd-plan-source-state/source-commit.txt
+          test "$(cat build/exec-fd-plan-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/exec-fd-plan-source-state/git-status.txt
+          cat build/exec-fd-plan-source-state/git-status.txt
+          test ! -s build/exec-fd-plan-source-state/git-status.txt
+      - name: Require exact complete host receipts without process replacement credit
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import disk_init_exec_fd_plan_build_support as native
+          def read(path,schema,status):
+              path=Path(path).resolve()
+              raw=path.read_bytes()
+              value=json.loads(raw)
+              assert value['schema']==schema and value['status']==status
+              return value,native.identity(path)
+          prepared,prepared_id=read('build/exec-fd-plan-prepared/report.json',
+              'heptakernel.disk-init-exec-fd-plan-prepared.v1','PREPARED')
+          built,built_id=read('build/exec-fd-plan-native/report.json',
+              'heptakernel.disk-init-exec-fd-plan-native.v1','COMPILED')
+          host,host_id=read('build/exec-fd-plan-host/report.json',
+              'heptakernel.disk-init-exec-fd-plan-host.v1','PASS')
+          native.verify(built)
+          assert prepared['source_binding']==built['binding']
+          assert prepared['planned_owner_entries']==2671
+          kinds=dict(original=2609,**{'original-witness':26,'compiled-control':26,'controlled-provider':10})
+          assert prepared['planned_kinds']==host['call_kinds']==kinds
+          assert (prepared['planned_caller_controls'],prepared['planned_controlled_provider_graphs'])==(26,10)
+          assert prepared['all_declared_extents_fully_allocated'] is True
+          assert prepared['native_owner_calls']==prepared['compiler_executions']==prepared['guest_executions']==0
+          assert prepared['host_qualified'] is prepared['runtime_qualified'] is prepared['source_control_compilation_qualified'] is False
+          assert prepared['preparation_is_not_native_execution'] is True
+          assert host['native_report']==built_id
+          gate=built['graph']['prelink']
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,4,1,24,0)
+          assert (built['native_object_count'],built['external_provider_count'],built['unchanged_whole_provider_objects'],
+              built['privileged_provider_count'])==(2,1,1,0)
+          assert gate['admitted_object_sha256']==[built['caller']['object_sha256'],built['provider']['object_sha256']]
+          assert gate['immutable_link_inputs'] is True and gate['linux_memfd_seals']==15
+          assert built['caller']['empty_PATH_identical_compiles']==built['provider']['empty_PATH_identical_compiles']==2
+          assert built['provider']['object_sha256']==native.PROVIDER_OBJECT_SHA256
+          assert built['native_text_binding']['complete_text_intervals_disjoint'] is True
+          assert built['native_text_binding']['both_exports_bound_to_same_whole_caller'] is True
+          assert built['native_text_binding']['complete_supplied_provider_text_bound'] is True
+          assert built['native_text_binding']['metadata']['bytes']==1344
+          assert built['native_text_binding']['metadata']['object_order']==['caller','provider']
+          assert built['binding']['readonly_predicates']['complete_call_closure'] is True
+          assert len(built['binding']['readonly_predicates']['functions'])==12
+          stack=built['stack']
+          assert stack['fixed_stack_bytes']==65536
+          assert (stack['minimum_capacity_multiple'],stack['additional_reserve_bytes'])==(3,4096)
+          assert set(stack['exports'])==set(native.EXPORTS)
+          for row in stack['exports'].values():
+              assert row['export_stack_bytes']>0
+              assert row['with_one_call_return_bytes']==row['export_stack_bytes']+8
+              assert row['required_stack_bytes']==3*row['with_one_call_return_bytes']+4096<=65536
+          assert stack['required_stack_bytes']==max(row['required_stack_bytes'] for row in stack['exports'].values())
+          assert stack['standalone_only'] is stack['full_runtime_callback_stack_proof_required'] is True
+          assert stack['actual_syscall_stack_not_proved_here'] is True
+          expected=dict(actual_owner_entry_calls=2671,original_graph_entry_calls=2635,
+              original_campaign_calls=2609,original_control_witness_calls=26,
+              compiled_caller_control_calls=26,controlled_provider_graph_calls=10,
+              compiled_normal_return_source_variants=36,original_shape_refusals=41,
+              logical_root_bytes_per_exact_call=27456,guard_bytes_per_call=384)
+          for key,value in expected.items():assert host[key]==value,(key,host[key],value)
+          assert host['attempted_calls']==host['actual_calls']==2671
+          assert set(host['entry_calls'])=={'prepare','validate'} and sum(host['entry_calls'].values())==2671
+          assert all(value>0 for value in host['entry_calls'].values())
+          assert 0<host['original_provider_admitted_entries']<=host['entry_calls']['prepare']
+          assert host['provider_entries_directly_instrumented'] is False
+          assert host['combined_graph']==dict(objects=2,records=4,relocations=1,object_capacity=24)
+          replay=host['complete_readback']
+          assert replay['status']=='PASS' and replay['complete_records']==2671 and replay['kinds']==kinds
+          assert replay['entries']==host['entry_calls'] and replay['native_calls_added']==0
+          assert replay['complete_owned_payload_bytes_replayed']>=2671*27456
+          assert replay['complete_guard_bytes_replayed']==2671*384
+          for field in ('exact_seeded_inventory_replayed','complete_attempt_and_return_journal_replayed',
+                  'all_readonly_roots_preserved','validation_never_writes'):
+              assert replay[field] is True
+          for field in ('full_declared_buffer_extents_allocated','all_readonly_live_bytes_preserved',
+                  'complete_private_plan_and_release_packet_compared','snapshot_freshness_is_not_atomic_commit',
+                  'preflight_refusal_preserves_existing_ready','private_provider_failure_and_linux_errno_distinguished',
+                  'host_observes_only_terminal_state','full_runtime_callback_stack_qualification_pending',
+                  'all_sources_objects_loaded_text_and_saved_roots_reread','all_compilers_linker_decoder_and_python_reread'):
+              assert host[field] is True
+          for field in ('runtime_qualified','default_execve_supported','live_image_commit_implemented',
+                  'intermediate_ready_publication_observed','atomic_commit_observed',
+                  'nonblock_sidecar_freshness_qualified','shape_payload_read_order_observed',
+                  'actual_pathname_elf_argv_envp_admission','default_syscall59_route_changed'):
+              assert host[field] is False
+          for field in ('actual_image_replacements','guest_executions','privileged_host_executions',
+                  'deliberate_memory_faults','invalid_memory_probes','protected_memory_probes',
+                  'machine_code_mutations','actual_mapping_or_fd_publications','actual_privileged_exec_calls'):
+              assert host[field]==0
+          assert built['component_entry_calls']==built['guest_executions']==built['actual_image_replacements']==0
+          assert built['runtime_qualified'] is built['live_image_commit_implemented'] is built['default_execve_route_changed'] is False
+          assert prepared['full_linux_acceptance']==built['full_linux_acceptance']==host['full_linux_acceptance']=='HOLD'
+          assert len(host['controls'])==26 and all(row['normal_return_only'] for row in host['controls'])
+          assert all(row['original_provider_preserved'] and row['observation']['difference_observed'] for row in host['controls'])
+          assert len(host['provider_fixtures'])==10
+          assert all(row['caller_is_original'] and row['original_provider_is_replaced_only_in_control_graph']
+              and row['actual_live_image_effects']==0 and row['normal_return_only'] for row in host['provider_fixtures'])
+          assert native.identity(built_id['path'])==built_id
+          assert native.identity(host_id['path'])==host_id
+          assert native.identity(prepared_id['path'])==prepared_id
+          summary=dict(schema='heptakernel.disk-init-exec-fd-plan-ci.v1',status='PASS',
+              scope='ordinary private descriptor plan and readonly freshness only',
+              source_commit=os.environ['GITHUB_SHA'],source=native.identity(native.SOURCE),
+              abi=native.identity(native.ABI),prepared_report=prepared_id,native_report=built_id,host_report=host_id,
+              native_graph={key:gate[key] for key in ('objects','records','relocations','object_capacity','code')},
+              same_complete_original_provider=True,provider_source_sha256=native.PROVIDER_SOURCE_SHA256,
+              provider_object_sha256=built['provider']['object_sha256'],readonly_original_predicates=12,
+              complete_text_binding=built['native_text_binding'],standalone_stack=stack,
+              actual_entry_calls=host['entry_calls'],call_kinds=kinds,**expected,
+              original_provider_admitted_entries=host['original_provider_admitted_entries'],
+              provider_entries_directly_instrumented=False,complete_readback=replay,
+              source_control_normal_returns_only=True,controlled_provider_graphs_are_fixtures=True,
+              runtime_qualified=False,default_execve_supported=False,actual_image_replacements=0,
+              privileged_host_executions=0,guest_executions=0,deliberate_memory_faults=0,
+              invalid_memory_probes=0,protected_memory_probes=0,machine_code_mutations=0,
+              intermediate_ready_publication_observed=False,atomic_commit_observed=False,
+              nonblock_sidecar_freshness_qualified=False,full_linux_acceptance='HOLD')
+          output=Path('build/exec-fd-plan-ci');output.mkdir()
+          (output/'report.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
+          print('HEPTAKERNEL_EXEC_FD_PLAN_RECEIPT_BEGIN')
+          print(json.dumps(summary,sort_keys=True))
+          print('HEPTAKERNEL_EXEC_FD_PLAN_RECEIPT_END')
+          PYCODE
+      - name: Preserve complete sources, native objects, guarded roots and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-exec-fd-plan-${{ github.sha }}
+          path: |
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/exec-fd-plan-prepared/
+            build/exec-fd-plan-native/
+            build/exec-fd-plan-host/
+            build/exec-fd-plan-ci/
+            build/exec-fd-plan-source-state/
+            .github/workflows/native-hia-exec-fd-plan.yml
+            src/disk_init_exec_fd_plan.hepta
+            compatibility/disk-init-exec-fd-plan-abi.json
+            tests/disk_init_exec_fd_plan_build_support.py
+            tests/test_disk_init_exec_fd_plan.py
+            docs/native-disk-init-exec-fd-plan.md
+            docs/native-disk-init-exec-fd-plan-host.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
