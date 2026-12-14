@@ -81,46 +81,64 @@ callback-stack qualification.
 ## Qualified standalone HIA callback completion
 
 The [ordinary completion component](docs/native-disk-init-callback-finish.md)
-at `6e5de5476182f28f3dc0e12403233e09acdf5975` passes **1,216
-unmodified calls and 32 compiled normal-return controls**, totaling **1,248**.
-It copies the complete syscall result, increments the completion counter with
-u64 wrap, records the full frame-address scalar and preserves all 160 frame
-bytes and the other 480 runtime bytes. Its single-object graph retains the
-capacity-24 gate and requires **10,816 of 65,536 standalone stack bytes**.
+now has an independent completed main run at
+`84d9f2833b1a9f72898c668914f0ad47a4a13c52`:
+**1,216 unmodified calls plus 32 compiled normal-return controls = 1,248**.
+Its complete frame and unaffected runtime state remain preserved.
+The graph has one object, one ordinary ABI record, zero relocations and
+capacity24; the standalone stack requirement remains **10,816/65,536**.
 
-The [original CI evidence](validation/callback-finish-20261214/README.md)
-and [complete artifact/dependency audit](validation/callback-finish-main-promotion-20261214/README.md)
-bind the successful source and 163 unchanged existing main inputs. Only the
-component's observed-result documentation changes one historical host input;
-the 166 native-builder inputs remain identical. Main retains its 87-object
-runtime. This terminal-state host result does not qualify intermediate
-publication order, frame-pointer provenance, architectural syscall return or
-a later runtime image; those remain separate integration requirements.
+The [new main originals](validation/callback-finish-main-20261214/README.md)
+retain the complete job log and exact receipt from run49293925220.
+Independent saved-trace replay compares 838,684 payload bytes and
+319,488 guard bytes and adds zero calls. The
+[earlier source run](validation/callback-finish-20261214/README.md) and
+[original artifact/dependency audit](validation/callback-finish-main-promotion-20261214/README.md)
+remain separately attributed. Their calls are not added to this run.
 
-## Open Linux reference regression
+Main retains its 87-object runtime. This terminal-state host qualification
+does not establish intermediate publication order, pointer provenance,
+architectural syscall return or the later runtime98 image.
+The new main archive identity is observed in both the API and uploader log;
+its ZIP members have not been independently reread for this evidence.
 
-The retained [common-entry/linked-IO failure](validation/linux-vfs-combo-failure-20261214/README.md)
-at `c140549` ends its Linux reference child with SIGILL after the
-37-entry READY_FOR_EXEC prefix and before that case's PC/Q35 guest loop.
-The two reference files are unchanged in the 87-object integration. The root
-cause remains unresolved; neither a guest failure nor an environment-only
-explanation is inferred from the log. The successful 87 runtime matrix does
-not close this separate reference regression.
+## Qualified pinned common-entry and linked-IO regression
 
-The [downloaded original artifact](validation/linux-vfs-combo-artifact-read-20261214/README.md)
-also confirms a recorded host-reference assumption difference. Its independent
-ordinary-syscall diagnostic and the actual high32-number ELF are distinct;
-the retained records do not identify which internal ELF check caused SIGILL.
-The original campaign remains failed.
+At main `84d9f2833b1a9f72898c668914f0ad47a4a13c52`,
+[run49293925210](validation/linux-vfs-combo-main-20261214/README.md)
+completes the unchanged **six-case guest campaign** with the explicitly
+selected pinned Linux7.3.4 reference: two positive PC/Q35 guests and four
+existing detected controls. The positive totals are **142 raw captures,
+38 native copy calls, 38 native Linux-IO calls and 142 high32-number calls**.
+The worker and outer wrapper print one receipt twice; this is six guests.
 
-The current [workflow repair](docs/native-linux-vfs-combo-reference-fix-20261214.md)
-explicitly selects the retained Linux 7.3.4 PC/Q35 reference and preserves the
-original HIA target, ELF, expected results and controls. The
-[fresh reference-only originals](validation/linux-vfs-combo-reference-recovery-20261214/README.md)
-are retained at `70ed677`. The earlier full-combination local archive was
-lost on executor reset, so its observation summary is not durable full-run
-evidence. A complete integrated workflow result still requires its own
-original artifact; the historical SIGILL location remains unknown.
+The [reference configuration repair](docs/native-linux-vfs-combo-reference-fix-20261214.md)
+preserves the original HIA target, ELF, expected results and controls.
+The retained complete job log includes the successful reference/build and
+campaign receipts. The archive API and upload log agree on artifact16754768818,
+23,113,303 bytes and its SHA256. Independent ZIP-member readback remains
+separate from the completed CI execution. This run does not qualify the
+runtime96/97/98 full matrices or default-runtime execve59.
+
+The [historical failure](validation/linux-vfs-combo-failure-20261214/README.md)
+and its [downloaded original artifact](validation/linux-vfs-combo-artifact-read-20261214/README.md)
+remain failed evidence at `c140549`. The precise internal SIGILL branch is
+still unknown; the new configured run does not establish that old cause.
+The [reference-only recovery](validation/linux-vfs-combo-reference-recovery-20261214/README.md)
+also remains separately attributed.
+
+## Default-runtime functional blockers
+
+The [source-bound functional audit](validation/linux-functional-gap-audit-20261214/README.md)
+identifies the next integration work: process-owned execve59, brk12 and
+arch_prctl158, followed by process creation/wait, mutable filesystem
+namespaces and socket readiness. Existing bounded providers and vector/FD
+logic are retained as the starting point. A successful ordinary plan does
+not establish a live process transition.
+
+All **17 acceptance gates, 422 syscall-table rows and 347 source-family
+obligations** remain within the complete Linux target. These inventories
+are not completion percentages. Full Linux acceptance remains **HOLD**.
 
 ## Retained 86-object anonymous-init coordination checkpoint
 

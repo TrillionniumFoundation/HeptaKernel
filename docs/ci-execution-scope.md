@@ -107,11 +107,17 @@ qualified source `6e5de5476182f28f3dc0e12403233e09acdf5975`.
 It retains main, pull-request, manual and component-branch triggers, its own
 ref concurrency group, all original native and replay checks, a 30-minute
 limit and complete artifact retention. No runtime matrix target is removed
-or replaced. The 1,248-call historical result remains bound to that source;
-the integrated main revision must publish its own execution receipt.
+or replaced. The 1,248-call historical result remains bound to that source.
+Main `84d9f283` now has its own independent 1,248-call PASS at run49293925220;
+[its original log and receipt](../validation/callback-finish-main-20261214/README.md)
+remain distinct from the earlier run and from runtime integration.
 
 The independent common-entry/linked-IO workflow now uses the retained
 four-level Linux reference via three explicit environment variables. Its
 original Make command, six HIA guest cases, compiled controls, compiler/QEMU
-pins and 30-minute limit are unchanged. The current reference-only retained
-originals do not substitute for the pending complete workflow artifact.
+pins and 30-minute limit are unchanged. Main `84d9f283` completes all six
+original guest cases at run49293925210. The
+[complete log and exact summary](../validation/linux-vfs-combo-main-20261214/README.md)
+are retained; two printed copies describe one six-guest campaign. The archive
+identity is verified against the API and upload log, while independent ZIP
+member readback is still unperformed. The old SIGILL branch remains unknown.
