@@ -20,6 +20,14 @@ Both original logs and complete printed receipts are retained in
 `validation/tlscall-released-ci-3674c212-20261214/`; the main adoption record is
 `validation/hia-tlscall-main-adoption-20261214/`.
 
+A subsequent fresh main validation at `1a143e1e75450e958dde4a80b0b711af15d61270`
+passed [run 49415657641](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49415657641)
+from 23:08:41 to 23:10:05 UTC on 2026-12-14. Its original evidence is retained
+in `validation/tlscall-main-ci-1a143e1e-20261214/`. The complete 2,988-row source
+map and emitted lock match the earlier released campaign. This is a separate
+84-call ordinary transport run; it grants no real privileged provider, guest,
+default syscall 158 or runtime98 qualification.
+
 Each campaign independently produced two equal bridge executables and four
 equal full native compiler generations. The full compiler is 890,814 bytes,
 SHA-256 `47bbf68b9567fb1884090dfefb5946c8d1fd14d240f5a9c57f20b72ec8a1edd4`.
