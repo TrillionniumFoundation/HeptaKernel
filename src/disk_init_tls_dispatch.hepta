@@ -1,93 +1,1323 @@
 hia-asm.v1 hepta.hia.program.tlscall.v1 selfhost_elf
-exports(native_disk_init_tls_owner_start)
+exports(native_disk_init_tls_owner_start,native_disk_init_tls_owner_enter,native_disk_init_tls_dispatch,native_disk_init_tls_complete)
 import native_x86_tls_snapshot(mutbuf) -> (u64) effects(privilege,write,trap)
-fn native_disk_init_tls_owner_start(context:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
-block start(context:mutbuf)
-  bytes:usize = buffer.len(context)
-  required:usize = const() {"value":122880}
-  shape:bool = compare.eq(bytes,required)
-  branch shape views(context) invalid()
-block views(view_context:mutbuf)
-  process_at:usize = const() {"value":79280}
-  process_bytes:usize = const() {"value":32}
-  owner_at:usize = const() {"value":119200}
-  owner_bytes:usize = const() {"value":1024}
-  process:readbuf = borrow.read_range(view_context,process_at,process_bytes)
-  owner:mutbuf = borrow.mut_range(view_context,owner_at,owner_bytes)
-  status:u64 = call(process,owner) {"function":"tls_owner_initialize"}
-  _ = loan.end(owner)
-  _ = loan.end(process)
-  ret(status)
+import native_x86_tls_set_commit(readbuf,mutbuf,u32,u64) -> (u64) effects(atomic,privilege,read,write,trap)
+import native_disk_init_arch_prctl_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_arch_prctl_validate(readbuf,readbuf,readbuf) -> (u64) effects(read,trap)
+import native_disk_init_usercopy_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_usercopy(readbuf,readbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+fn native_disk_init_tls_owner_start(context:mutbuf,active:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(context:mutbuf,active:u64)
+  t1:usize = buffer.len(context)
+  t2:usize = const() {"value":122880}
+  t3:bool = compare.eq(t1,t2)
+  branch t3 views(context,active) invalid()
+block views(views_context:mutbuf,views_active:u64)
+  t4:usize = const() {"value":79280}
+  t5:usize = const() {"value":32}
+  t6:readbuf = borrow.read_range(views_context,t4,t5)
+  t7:usize = const() {"value":119200}
+  t8:usize = const() {"value":1024}
+  t9:mutbuf = borrow.mut_range(views_context,t7,t8)
+  t10:u64 = call(t6,t9,views_active) {"function":"tls_owner_initialize"}
+  _ = loan.end(t9)
+  _ = loan.end(t6)
+  ret(t10)
 block invalid()
-  bad_shape:u64 = const() {"value":18446744073709551594}
-  ret(bad_shape)
+  t11:u64 = const() {"value":18446744073709551594}
+  ret(t11)
 end
-fn tls_owner_initialize(process:readbuf,owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
-block start(process:readbuf,owner:mutbuf)
-  origin:usize = const() {"value":0}
-  process_bytes:usize = const() {"value":32}
-  process_idle:bool = call(process,origin,process_bytes) {"function":"tls_read_zero"}
-  branch process_idle owner_idle(owner) refused()
-block owner_idle(idle_owner:mutbuf)
-  owner_origin:usize = const() {"value":0}
-  owner_bytes:usize = const() {"value":1024}
-  unchanged:readbuf = borrow.read_range(idle_owner,owner_origin,owner_bytes)
-  pristine:bool = call(unchanged,owner_origin,owner_bytes) {"function":"tls_read_zero"}
-  _ = loan.end(unchanged)
-  branch pristine observe(idle_owner) refused()
-block observe(observe_owner:mutbuf)
-  snapshot_at:usize = const() {"value":80}
-  snapshot_bytes:usize = const() {"value":32}
-  snapshot:mutbuf = borrow.mut_range(observe_owner,snapshot_at,snapshot_bytes)
-  observed:u64 = call(snapshot) {"function":"native_x86_tls_snapshot"}
-  _ = loan.end(snapshot)
-  zero:u64 = const() {"value":0}
-  snapshot_ok:bool = compare.eq(observed,zero)
-  branch snapshot_ok captured(observe_owner) returned(observed)
-block captured(captured_owner:mutbuf)
-  fs_at:usize = const() {"value":80}
-  gs_at:usize = const() {"value":88}
-  fs_selector_at:usize = const() {"value":96}
-  gs_selector_at:usize = const() {"value":104}
-  fs:u64 = call(captured_owner,fs_at) {"function":"tls_mut_word"}
-  gs:u64 = call(captured_owner,gs_at) {"function":"tls_mut_word"}
-  fs_selector:u64 = call(captured_owner,fs_selector_at) {"function":"tls_mut_word"}
-  gs_selector:u64 = call(captured_owner,gs_selector_at) {"function":"tls_mut_word"}
-  selector_limit:u64 = const() {"value":65535}
-  fs_selector_ok:bool = compare.le(fs_selector,selector_limit)
-  gs_selector_ok:bool = compare.le(gs_selector,selector_limit)
-  selectors_ok:bool = bool.and(fs_selector_ok,gs_selector_ok)
-  branch selectors_ok publish(captured_owner,fs,gs,fs_selector,gs_selector) refused()
-block publish(publish_owner:mutbuf,publish_fs:u64,publish_gs:u64,publish_fs_selector:u64,publish_gs_selector:u64)
-  version_at:usize = const() {"value":8}
-  lifecycle_at:usize = const() {"value":16}
-  slot_at:usize = const() {"value":24}
-  incarnation_at:usize = const() {"value":32}
-  image_at:usize = const() {"value":40}
-  one:u64 = const() {"value":1}
-  version_written:u32 = call(publish_owner,version_at,one) {"function":"tls_write_word"}
-  lifecycle_written:u32 = call(publish_owner,lifecycle_at,one) {"function":"tls_write_word"}
-  slot_written:u32 = call(publish_owner,slot_at,one) {"function":"tls_write_word"}
-  incarnation_written:u32 = call(publish_owner,incarnation_at,one) {"function":"tls_write_word"}
-  image_written:u32 = call(publish_owner,image_at,one) {"function":"tls_write_word"}
-  cache_fs_at:usize = const() {"value":112}
-  cache_gs_at:usize = const() {"value":120}
-  cache_fs_selector_at:usize = const() {"value":128}
-  cache_gs_selector_at:usize = const() {"value":136}
-  fs_written:u32 = call(publish_owner,cache_fs_at,publish_fs) {"function":"tls_write_word"}
-  gs_written:u32 = call(publish_owner,cache_gs_at,publish_gs) {"function":"tls_write_word"}
-  fs_selector_written:u32 = call(publish_owner,cache_fs_selector_at,publish_fs_selector) {"function":"tls_write_word"}
-  gs_selector_written:u32 = call(publish_owner,cache_gs_selector_at,publish_gs_selector) {"function":"tls_write_word"}
-  magic_at:usize = const() {"value":0}
-  magic:u64 = const() {"value":3544386041061591880}
-  magic_written:u32 = call(publish_owner,magic_at,magic) {"function":"tls_write_word"}
-  success_status:u64 = const() {"value":0}
-  ret(success_status)
+fn native_disk_init_tls_owner_enter(context:mutbuf,active:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(context:mutbuf,active:u64)
+  t1:usize = buffer.len(context)
+  t2:usize = const() {"value":122880}
+  t3:bool = compare.eq(t1,t2)
+  branch t3 select(context,active) invalid()
+block select(select_context:mutbuf,select_active:u64)
+  t4:usize = const() {"value":119200}
+  t5:u64 = call(select_context,t4) {"function":"tls_mut_word"}
+  t6:u64 = const() {"value":0}
+  t7:bool = compare.eq(t5,t6)
+  branch t7 cold(select_context,select_active) live(select_context,select_active)
+block cold(cold_context:mutbuf,cold_active:u64)
+  t8:u64 = call(cold_context,cold_active) {"function":"native_disk_init_tls_owner_start"}
+  ret(t8)
+block live(live_context:mutbuf,live_active:u64)
+  t9:usize = const() {"value":79280}
+  t10:usize = const() {"value":32}
+  t11:readbuf = borrow.read_range(live_context,t9,t10)
+  t12:usize = const() {"value":119200}
+  t13:usize = const() {"value":1024}
+  t14:mutbuf = borrow.mut_range(live_context,t12,t13)
+  t15:u64 = call(t11,t14,live_active) {"function":"tls_owner_existing"}
+  _ = loan.end(t14)
+  _ = loan.end(t11)
+  ret(t15)
+block invalid()
+  t16:u64 = const() {"value":18446744073709551594}
+  ret(t16)
+end
+fn tls_owner_initialize(process:readbuf,owner:mutbuf,active:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(process:readbuf,owner:mutbuf,active:u64)
+  t1:usize = const() {"value":0}
+  t2:usize = const() {"value":32}
+  t3:bool = call(process,t1,t2) {"function":"tls_read_zero"}
+  t4:u64 = const() {"value":1048576}
+  t5:bool = compare.ge(active,t4)
+  t6:u64 = const() {"value":4194288}
+  t7:bool = compare.le(active,t6)
+  t8:u64 = const() {"value":15}
+  t9:u64 = bit.and(active,t8)
+  t10:u64 = const() {"value":0}
+  t11:bool = compare.eq(t9,t10)
+  t12:bool = bool.and(t3,t5)
+  t13:bool = bool.and(t12,t7)
+  t14:bool = bool.and(t13,t11)
+  branch t14 pristine(owner,active) refused()
+block pristine(pristine_owner:mutbuf,pristine_active:u64)
+  t15:usize = const() {"value":0}
+  t16:usize = const() {"value":1024}
+  t17:readbuf = borrow.read_range(pristine_owner,t15,t16)
+  t18:usize = const() {"value":0}
+  t19:usize = const() {"value":1024}
+  t20:bool = call(t17,t18,t19) {"function":"tls_read_zero"}
+  _ = loan.end(t17)
+  branch t20 observe(pristine_owner,pristine_active) refused()
+block observe(observe_owner:mutbuf,observe_active:u64)
+  t21:usize = const() {"value":80}
+  t22:usize = const() {"value":32}
+  t23:mutbuf = borrow.mut_range(observe_owner,t21,t22)
+  t24:u64 = call(t23) {"function":"native_x86_tls_snapshot"}
+  _ = loan.end(t23)
+  t25:u64 = const() {"value":0}
+  t26:bool = compare.eq(t24,t25)
+  branch t26 captured(observe_owner,observe_active) returned(t24)
+block captured(captured_owner:mutbuf,captured_active:u64)
+  t27:usize = const() {"value":80}
+  t28:u64 = call(captured_owner,t27) {"function":"tls_mut_word"}
+  t29:usize = const() {"value":88}
+  t30:u64 = call(captured_owner,t29) {"function":"tls_mut_word"}
+  t31:usize = const() {"value":96}
+  t32:u64 = call(captured_owner,t31) {"function":"tls_mut_word"}
+  t33:usize = const() {"value":104}
+  t34:u64 = call(captured_owner,t33) {"function":"tls_mut_word"}
+  t35:u64 = const() {"value":65535}
+  t36:bool = compare.le(t32,t35)
+  t37:bool = compare.le(t34,t35)
+  t38:bool = bool.and(t36,t37)
+  branch t38 publish(captured_owner,captured_active,t28,t30,t32,t34) refused()
+block publish(publish_owner:mutbuf,publish_active:u64,publish_fs:u64,publish_gs:u64,publish_fssel:u64,publish_gssel:u64)
+  t39:u64 = const() {"value":1}
+  t40:usize = const() {"value":8}
+  t41:u32 = call(publish_owner,t40,t39) {"function":"tls_write_word"}
+  t42:usize = const() {"value":16}
+  t43:u32 = call(publish_owner,t42,t39) {"function":"tls_write_word"}
+  t44:usize = const() {"value":24}
+  t45:u32 = call(publish_owner,t44,t39) {"function":"tls_write_word"}
+  t46:usize = const() {"value":32}
+  t47:u32 = call(publish_owner,t46,t39) {"function":"tls_write_word"}
+  t48:usize = const() {"value":40}
+  t49:u32 = call(publish_owner,t48,t39) {"function":"tls_write_word"}
+  t50:usize = const() {"value":112}
+  t51:u32 = call(publish_owner,t50,publish_fs) {"function":"tls_write_word"}
+  t52:usize = const() {"value":120}
+  t53:u32 = call(publish_owner,t52,publish_gs) {"function":"tls_write_word"}
+  t54:usize = const() {"value":128}
+  t55:u32 = call(publish_owner,t54,publish_fssel) {"function":"tls_write_word"}
+  t56:usize = const() {"value":136}
+  t57:u32 = call(publish_owner,t56,publish_gssel) {"function":"tls_write_word"}
+  t58:usize = const() {"value":808}
+  t59:u32 = call(publish_owner,t58,publish_active) {"function":"tls_write_word"}
+  t60:u64 = const() {"value":3544386041061591880}
+  t61:usize = const() {"value":0}
+  t62:u32 = call(publish_owner,t61,t60) {"function":"tls_write_word"}
+  t63:u64 = const() {"value":0}
+  ret(t63)
 block refused()
-  invalid_owner:u64 = const() {"value":18446744073709551611}
-  ret(invalid_owner)
-block returned(provider_status:u64)
-  ret(provider_status)
+  t64:u64 = const() {"value":18446744073709551611}
+  ret(t64)
+block returned(returned_status:u64)
+  ret(returned_status)
+end
+fn tls_owner_existing(process:readbuf,owner:mutbuf,active:u64) -> (u64) effects(read,trap) entry(start)
+block start(process:readbuf,owner:mutbuf,active:u64)
+  t1:usize = const() {"value":0}
+  t2:usize = const() {"value":32}
+  t3:bool = call(process,t1,t2) {"function":"tls_read_zero"}
+  t4:usize = const() {"value":0}
+  t5:u64 = call(owner,t4) {"function":"tls_mut_word"}
+  t6:u64 = const() {"value":3544386041061591880}
+  t7:bool = compare.eq(t5,t6)
+  t8:usize = const() {"value":8}
+  t9:u64 = call(owner,t8) {"function":"tls_mut_word"}
+  t10:u64 = const() {"value":1}
+  t11:bool = compare.eq(t9,t10)
+  t12:usize = const() {"value":16}
+  t13:u64 = call(owner,t12) {"function":"tls_mut_word"}
+  t14:u64 = const() {"value":1}
+  t15:bool = compare.eq(t13,t14)
+  t16:usize = const() {"value":24}
+  t17:u64 = call(owner,t16) {"function":"tls_mut_word"}
+  t18:u64 = const() {"value":1}
+  t19:bool = compare.eq(t17,t18)
+  t20:usize = const() {"value":32}
+  t21:u64 = call(owner,t20) {"function":"tls_mut_word"}
+  t22:u64 = const() {"value":1}
+  t23:bool = compare.eq(t21,t22)
+  t24:usize = const() {"value":40}
+  t25:u64 = call(owner,t24) {"function":"tls_mut_word"}
+  t26:u64 = const() {"value":1}
+  t27:bool = compare.eq(t25,t26)
+  t28:usize = const() {"value":768}
+  t29:u64 = call(owner,t28) {"function":"tls_mut_word"}
+  t30:u64 = const() {"value":0}
+  t31:bool = compare.eq(t29,t30)
+  t32:usize = const() {"value":808}
+  t33:u64 = call(owner,t32) {"function":"tls_mut_word"}
+  t34:bool = compare.eq(t33,active)
+  t35:u64 = const() {"value":1048576}
+  t36:bool = compare.ge(active,t35)
+  t37:u64 = const() {"value":4194288}
+  t38:bool = compare.le(active,t37)
+  t39:u64 = const() {"value":15}
+  t40:u64 = bit.and(active,t39)
+  t41:u64 = const() {"value":0}
+  t42:bool = compare.eq(t40,t41)
+  t43:usize = const() {"value":48}
+  t44:u64 = call(owner,t43) {"function":"tls_mut_word"}
+  t45:usize = const() {"value":56}
+  t46:u64 = call(owner,t45) {"function":"tls_mut_word"}
+  t47:usize = const() {"value":496}
+  t48:u64 = call(owner,t47) {"function":"tls_mut_word"}
+  t49:u64 = const() {"value":0}
+  t50:bool = compare.eq(t44,t49)
+  t51:bool = compare.eq(t46,t49)
+  t52:bool = compare.eq(t48,t49)
+  t53:bool = bool.and(t50,t51)
+  t54:bool = bool.and(t53,t52)
+  t55:bool = compare.gt(t44,t49)
+  t56:u64 = const() {"value":3}
+  t57:bool = compare.eq(t46,t56)
+  t58:bool = compare.eq(t44,t48)
+  t59:bool = bool.and(t55,t57)
+  t60:bool = bool.and(t59,t58)
+  t61:bool = bool.or(t54,t60)
+  t62:u64 = const() {"value":65535}
+  t63:usize = const() {"value":128}
+  t64:u64 = call(owner,t63) {"function":"tls_mut_word"}
+  t65:bool = compare.le(t64,t62)
+  t66:usize = const() {"value":136}
+  t67:u64 = call(owner,t66) {"function":"tls_mut_word"}
+  t68:bool = compare.le(t67,t62)
+  t69:bool = bool.and(t3,t7)
+  t70:bool = bool.and(t69,t11)
+  t71:bool = bool.and(t70,t15)
+  t72:bool = bool.and(t71,t19)
+  t73:bool = bool.and(t72,t23)
+  t74:bool = bool.and(t73,t27)
+  t75:bool = bool.and(t74,t31)
+  t76:bool = bool.and(t75,t34)
+  t77:bool = bool.and(t76,t36)
+  t78:bool = bool.and(t77,t38)
+  t79:bool = bool.and(t78,t42)
+  t80:bool = bool.and(t79,t61)
+  t81:bool = bool.and(t80,t65)
+  t82:bool = bool.and(t81,t68)
+  branch t82 okay() refused()
+block okay()
+  t83:u64 = const() {"value":0}
+  ret(t83)
+block refused()
+  t84:u64 = const() {"value":18446744073709551611}
+  ret(t84)
+end
+fn native_disk_init_tls_dispatch(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u64) effects(atomic,privilege,read,write,trap) entry(start)
+block start(raw:mutbuf,user:mutbuf,context:mutbuf)
+  t1:usize = buffer.len(raw)
+  t2:usize = const() {"value":160}
+  t3:bool = compare.eq(t1,t2)
+  t4:usize = buffer.len(user)
+  t5:usize = const() {"value":4096}
+  t6:bool = compare.eq(t4,t5)
+  t7:usize = buffer.len(context)
+  t8:usize = const() {"value":122880}
+  t9:bool = compare.eq(t7,t8)
+  t10:bool = bool.and(t3,t6)
+  t11:bool = bool.and(t10,t9)
+  branch t11 admit(raw,user,context) invalid()
+block admit(admit_raw:mutbuf,admit_user:mutbuf,admit_context:mutbuf)
+  t12:bool = call(admit_raw) {"function":"tls_raw_admitted"}
+  t13:bool = call(admit_context) {"function":"tls_dispatch_ready"}
+  t14:bool = bool.and(t12,t13)
+  branch t14 number(admit_raw,admit_user,admit_context) refused()
+block number(number_raw:mutbuf,number_user:mutbuf,number_context:mutbuf)
+  t15:usize = const() {"value":112}
+  t16:u64 = call(number_raw,t15) {"function":"tls_mut_word"}
+  t17:u64 = const() {"value":4294967295}
+  t18:u64 = bit.and(t16,t17)
+  t19:u64 = const() {"value":158}
+  t20:bool = compare.eq(t18,t19)
+  branch t20 option(number_raw,number_user,number_context) delegate(number_raw,number_context)
+block option(option_raw:mutbuf,option_user:mutbuf,option_context:mutbuf)
+  t21:usize = const() {"value":72}
+  t22:u64 = call(option_raw,t21) {"function":"tls_mut_word"}
+  t23:u64 = const() {"value":4294967295}
+  t24:u64 = bit.and(t22,t23)
+  t25:u64 = const() {"value":4097}
+  t26:bool = compare.ge(t24,t25)
+  t27:u64 = const() {"value":4100}
+  t28:bool = compare.le(t24,t27)
+  t29:bool = bool.and(t26,t28)
+  branch t29 serial(option_raw,option_user,option_context) delegate(option_raw,option_context)
+block serial(serial_raw:mutbuf,serial_user:mutbuf,serial_context:mutbuf)
+  t30:usize = const() {"value":119248}
+  t31:u64 = call(serial_context,t30) {"function":"tls_mut_word"}
+  t32:u64 = const() {"value":18446744073709551615}
+  t33:bool = compare.lt(t31,t32)
+  branch t33 reserve(serial_raw,serial_user,serial_context,t31) refused()
+block reserve(reserve_raw:mutbuf,reserve_user:mutbuf,reserve_context:mutbuf,reserve_serial:u64)
+  t34:usize = const() {"value":72}
+  t35:u64 = call(reserve_raw,t34) {"function":"tls_mut_word"}
+  t36:usize = const() {"value":80}
+  t37:u64 = call(reserve_raw,t36) {"function":"tls_mut_word"}
+  t38:usize = const() {"value":119224}
+  t39:u64 = call(reserve_context,t38) {"function":"tls_mut_word"}
+  t40:usize = const() {"value":119232}
+  t41:u64 = call(reserve_context,t40) {"function":"tls_mut_word"}
+  t42:usize = const() {"value":119240}
+  t43:u64 = call(reserve_context,t42) {"function":"tls_mut_word"}
+  t44:u64 = const() {"value":1}
+  t45:u64 = int.add.wrap(reserve_serial,t44)
+  t46:u64 = const() {"value":2}
+  t47:u64 = call(reserve_raw,reserve_context,t46) {"function":"tls_record_entry"}
+  t48:u64 = const() {"value":0}
+  t49:usize = const() {"value":119264}
+  t50:u32 = call(reserve_context,t49,t35) {"function":"tls_write_word"}
+  t51:usize = const() {"value":119272}
+  t52:u32 = call(reserve_context,t51,t37) {"function":"tls_write_word"}
+  t53:usize = const() {"value":119248}
+  t54:u32 = call(reserve_context,t53,t45) {"function":"tls_write_word"}
+  t55:usize = const() {"value":119664}
+  t56:u32 = call(reserve_context,t55,t45) {"function":"tls_write_word"}
+  t57:usize = const() {"value":119672}
+  t58:u32 = call(reserve_context,t57,t39) {"function":"tls_write_word"}
+  t59:usize = const() {"value":119680}
+  t60:u32 = call(reserve_context,t59,t41) {"function":"tls_write_word"}
+  t61:usize = const() {"value":119688}
+  t62:u32 = call(reserve_context,t61,t43) {"function":"tls_write_word"}
+  t63:usize = const() {"value":120016}
+  t64:u32 = call(reserve_context,t63,t48) {"function":"tls_write_word"}
+  t65:u64 = const() {"value":1}
+  t66:usize = const() {"value":119256}
+  t67:u32 = call(reserve_context,t66,t65) {"function":"tls_write_word"}
+  t68:u64 = call(reserve_raw,reserve_user,reserve_context) {"function":"tls_execute"}
+  ret(t68)
+block delegate(delegate_raw:mutbuf,delegate_context:mutbuf)
+  t69:u64 = const() {"value":1}
+  t70:u64 = call(delegate_raw,delegate_context,t69) {"function":"tls_record_entry"}
+  t71:u64 = const() {"value":1}
+  ret(t71)
+block invalid()
+  t72:u64 = const() {"value":18446744073709551594}
+  ret(t72)
+block refused()
+  t73:u64 = const() {"value":18446744073709551611}
+  ret(t73)
+end
+fn tls_execute(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u64) effects(atomic,privilege,read,write,trap) entry(start)
+block start(raw:mutbuf,user:mutbuf,context:mutbuf)
+  t1:u64 = call(context) {"function":"tls_current_snapshot"}
+  t2:u64 = const() {"value":0}
+  t3:bool = compare.eq(t1,t2)
+  branch t3 plan(raw,user,context) failed(context,t1)
+block plan(plan_raw:mutbuf,plan_user:mutbuf,plan_context:mutbuf)
+  t4:u64 = call(plan_context) {"function":"tls_prepare_plan"}
+  t5:u64 = const() {"value":0}
+  t6:bool = compare.eq(t4,t5)
+  branch t6 validate(plan_raw,plan_user,plan_context) failed(plan_context,t4)
+block validate(validate_raw:mutbuf,validate_user:mutbuf,validate_context:mutbuf)
+  t7:u64 = call(validate_context) {"function":"tls_validate_plan"}
+  t8:u64 = const() {"value":0}
+  t9:bool = compare.eq(t7,t8)
+  branch t9 binding(validate_raw,validate_user,validate_context) failed(validate_context,t7)
+block binding(binding_raw:mutbuf,binding_user:mutbuf,binding_context:mutbuf)
+  t10:u64 = const() {"value":1}
+  t11:bool = call(binding_raw,binding_context,t10) {"function":"tls_invocation_active"}
+  branch t11 result(binding_raw,binding_user,binding_context) bad(binding_context)
+block result(result_raw:mutbuf,result_user:mutbuf,result_context:mutbuf)
+  t12:usize = const() {"value":119368}
+  t13:u64 = call(result_context,t12) {"function":"tls_mut_word"}
+  t14:u64 = const() {"value":0}
+  t15:bool = compare.eq(t13,t14)
+  branch t15 action(result_raw,result_user,result_context) planned_error(result_raw,result_context,t13)
+block action(action_raw:mutbuf,action_user:mutbuf,action_context:mutbuf)
+  t16:usize = const() {"value":119360}
+  t17:u64 = call(action_context,t16) {"function":"tls_mut_word"}
+  t18:u64 = const() {"value":1}
+  t19:bool = compare.eq(t17,t18)
+  t20:u64 = const() {"value":2}
+  t21:bool = compare.eq(t17,t20)
+  t22:bool = bool.or(t19,t21)
+  branch t22 set(action_raw,action_context) get_select(action_raw,action_user,action_context,t17)
+block get_select(get_select_raw:mutbuf,get_select_user:mutbuf,get_select_context:mutbuf,get_select_action:u64)
+  t23:u64 = const() {"value":3}
+  t24:bool = compare.eq(get_select_action,t23)
+  t25:u64 = const() {"value":4}
+  t26:bool = compare.eq(get_select_action,t25)
+  t27:bool = bool.or(t24,t26)
+  branch t27 get(get_select_raw,get_select_user,get_select_context) bad(get_select_context)
+block set(set_raw:mutbuf,set_context:mutbuf)
+  t28:u64 = call(set_raw,set_context) {"function":"tls_commit_set"}
+  ret(t28)
+block get(get_raw:mutbuf,get_user:mutbuf,get_context:mutbuf)
+  t29:u64 = call(get_raw,get_user,get_context) {"function":"tls_commit_get"}
+  ret(t29)
+block planned_error(planned_error_raw:mutbuf,planned_error_context:mutbuf,planned_error_value:u64)
+  t30:u64 = call(planned_error_raw,planned_error_context,planned_error_value) {"function":"tls_finish"}
+  ret(t30)
+block bad(bad_context:mutbuf)
+  t31:u64 = const() {"value":18446744073709551611}
+  t32:u64 = call(bad_context,t31) {"function":"tls_dispatch_fail"}
+  ret(t32)
+block failed(failed_context:mutbuf,failed_status:u64)
+  t33:u64 = call(failed_context,failed_status) {"function":"tls_dispatch_fail"}
+  ret(t33)
+end
+fn tls_commit_set(raw:mutbuf,context:mutbuf) -> (u64) effects(atomic,privilege,read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf)
+  t1:u64 = const() {"value":2}
+  t2:usize = const() {"value":119256}
+  t3:u32 = call(context,t2,t1) {"function":"tls_write_word"}
+  t4:u64 = call(context) {"function":"tls_apply_set"}
+  t5:u64 = const() {"value":0}
+  t6:bool = compare.eq(t4,t5)
+  branch t6 receipt(raw,context) failed(context,t4)
+block receipt(receipt_raw:mutbuf,receipt_context:mutbuf)
+  t7:bool = call(receipt_context) {"function":"tls_receipt_matches"}
+  t8:u64 = const() {"value":2}
+  t9:bool = call(receipt_raw,receipt_context,t8) {"function":"tls_invocation_active"}
+  t10:bool = bool.and(t7,t9)
+  branch t10 finish(receipt_raw,receipt_context) bad(receipt_context)
+block finish(finish_raw:mutbuf,finish_context:mutbuf)
+  t11:u64 = const() {"value":0}
+  t12:u64 = call(finish_raw,finish_context,t11) {"function":"tls_finish"}
+  ret(t12)
+block bad(bad_context:mutbuf)
+  t13:u64 = const() {"value":18446744073709551611}
+  t14:u64 = call(bad_context,t13) {"function":"tls_dispatch_fail"}
+  ret(t14)
+block failed(failed_context:mutbuf,failed_status:u64)
+  t15:u64 = call(failed_context,failed_status) {"function":"tls_dispatch_fail"}
+  ret(t15)
+end
+fn tls_commit_get(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(raw:mutbuf,user:mutbuf,context:mutbuf)
+  t1:usize = const() {"value":119472}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:u64 = const() {"value":8}
+  t4:bool = compare.eq(t2,t3)
+  branch t4 address(raw,user,context) bad(context)
+block address(address_raw:mutbuf,address_user:mutbuf,address_context:mutbuf)
+  t5:usize = const() {"value":119456}
+  t6:u64 = call(address_context,t5) {"function":"tls_mut_word"}
+  t7:usize = const() {"value":119464}
+  t8:u64 = call(address_context,t7) {"function":"tls_mut_word"}
+  t9:u64 = const() {"value":6291456}
+  t10:bool = compare.ge(t6,t9)
+  t11:u64 = const() {"value":6295544}
+  t12:bool = compare.le(t6,t11)
+  t13:bool = bool.and(t10,t12)
+  branch t13 legacy_copy(address_raw,address_user,address_context,t6,t8) plan_copy(address_raw,address_context,t6,t8)
+block legacy_copy(legacy_copy_raw:mutbuf,legacy_copy_user:mutbuf,legacy_copy_context:mutbuf,legacy_copy_address:u64,legacy_copy_value:u64)
+  t14:u64 = const() {"value":6291456}
+  t15:u64 = int.sub.wrap(legacy_copy_address,t14)
+  t16:usize = int.cast(t15) {"mode":"wrap"}
+  t17:u64 = const() {"value":2}
+  t18:usize = const() {"value":119256}
+  t19:u32 = call(legacy_copy_context,t18,t17) {"function":"tls_write_word"}
+  t20:u32 = call(legacy_copy_user,t16,legacy_copy_value) {"function":"tls_write_word"}
+  t21:u64 = const() {"value":0}
+  t22:u64 = call(legacy_copy_raw,legacy_copy_context,t21) {"function":"tls_finish"}
+  ret(t22)
+block plan_copy(plan_copy_raw:mutbuf,plan_copy_context:mutbuf,plan_copy_address:u64,plan_copy_value:u64)
+  t23:u64 = call(plan_copy_context,plan_copy_address) {"function":"tls_plan_copyout"}
+  t24:u64 = const() {"value":0}
+  t25:bool = compare.eq(t23,t24)
+  branch t25 prefix(plan_copy_raw,plan_copy_context,plan_copy_value) plan_refused(plan_copy_raw,plan_copy_context,t23)
+block plan_refused(plan_refused_raw:mutbuf,plan_refused_context:mutbuf,plan_refused_status:u64)
+  t26:u64 = const() {"value":18446744073709551602}
+  t27:bool = compare.eq(plan_refused_status,t26)
+  branch t27 efault(plan_refused_raw,plan_refused_context) failed(plan_refused_context,plan_refused_status)
+block prefix(prefix_raw:mutbuf,prefix_context:mutbuf,prefix_value:u64)
+  t28:usize = const() {"value":119816}
+  t29:u64 = call(prefix_context,t28) {"function":"tls_mut_word"}
+  t30:u64 = const() {"value":8}
+  t31:bool = compare.lt(t29,t30)
+  branch t31 efault(prefix_raw,prefix_context) whole(prefix_raw,prefix_context,prefix_value,t29)
+block whole(whole_raw:mutbuf,whole_context:mutbuf,whole_value:u64,whole_prefix:u64)
+  t32:u64 = const() {"value":8}
+  t33:bool = compare.eq(whole_prefix,t32)
+  branch t33 transfer(whole_raw,whole_context,whole_value) bad(whole_context)
+block transfer(transfer_raw:mutbuf,transfer_context:mutbuf,transfer_value:u64)
+  t34:usize = const() {"value":66016}
+  t35:u32 = call(transfer_context,t34,transfer_value) {"function":"tls_write_word"}
+  t36:u64 = const() {"value":2}
+  t37:usize = const() {"value":119256}
+  t38:u32 = call(transfer_context,t37,t36) {"function":"tls_write_word"}
+  t39:u64 = call(transfer_context) {"function":"tls_transfer_copyout"}
+  t40:u64 = const() {"value":8}
+  t41:bool = compare.eq(t39,t40)
+  branch t41 finish(transfer_raw,transfer_context) failed(transfer_context,t39)
+block finish(finish_raw:mutbuf,finish_context:mutbuf)
+  t42:u64 = const() {"value":0}
+  t43:u64 = call(finish_raw,finish_context,t42) {"function":"tls_finish"}
+  ret(t43)
+block efault(efault_raw:mutbuf,efault_context:mutbuf)
+  t44:u64 = const() {"value":18446744073709551602}
+  t45:u64 = call(efault_raw,efault_context,t44) {"function":"tls_finish"}
+  ret(t45)
+block bad(bad_context:mutbuf)
+  t46:u64 = const() {"value":18446744073709551611}
+  t47:u64 = call(bad_context,t46) {"function":"tls_dispatch_fail"}
+  ret(t47)
+block failed(failed_context:mutbuf,failed_status:u64)
+  t48:u64 = call(failed_context,failed_status) {"function":"tls_dispatch_fail"}
+  ret(t48)
+end
+fn tls_complete_exit(raw:mutbuf,context:mutbuf,bridge:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,bridge:u32)
+  t1:usize = const() {"value":119976}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:u64 = const() {"value":4294967295}
+  t4:u64 = bit.and(t2,t3)
+  t5:usize = const() {"value":120024}
+  t6:u64 = call(context,t5) {"function":"tls_mut_word"}
+  t7:u64 = const() {"value":255}
+  t8:u64 = bit.and(t6,t7)
+  t9:usize = const() {"value":79280}
+  t10:u64 = call(context,t9) {"function":"tls_mut_word"}
+  t11:usize = const() {"value":79288}
+  t12:u64 = call(context,t11) {"function":"tls_mut_word"}
+  t13:usize = const() {"value":79296}
+  t14:u64 = call(context,t13) {"function":"tls_mut_word"}
+  t15:usize = const() {"value":79304}
+  t16:u64 = call(context,t15) {"function":"tls_mut_word"}
+  t17:u64 = const() {"value":60}
+  t18:bool = compare.eq(t4,t17)
+  t19:u64 = const() {"value":231}
+  t20:bool = compare.eq(t4,t19)
+  t21:bool = bool.or(t18,t20)
+  t22:bool = compare.eq(t14,t4)
+  t23:bool = compare.eq(t12,t8)
+  t24:bool = bool.and(t21,t22)
+  t25:bool = bool.and(t24,t23)
+  t26:u32 = const() {"value":16}
+  t27:bool = compare.eq(bridge,t26)
+  t28:u64 = const() {"value":1}
+  t29:bool = compare.eq(t10,t28)
+  t30:u64 = const() {"value":0}
+  t31:bool = compare.eq(t16,t30)
+  t32:bool = bool.and(t27,t29)
+  t33:bool = bool.and(t32,t31)
+  t34:u32 = const() {"value":18}
+  t35:bool = compare.eq(bridge,t34)
+  t36:u64 = const() {"value":2}
+  t37:bool = compare.eq(t10,t36)
+  t38:u64 = const() {"value":0}
+  t39:bool = compare.gt(t16,t38)
+  t40:bool = bool.and(t35,t37)
+  t41:bool = bool.and(t40,t39)
+  t42:bool = bool.or(t33,t41)
+  t43:bool = bool.and(t25,t42)
+  branch t43 retire(context) bad(context)
+block retire(retire_context:mutbuf)
+  t44:u64 = const() {"value":2}
+  t45:usize = const() {"value":119216}
+  t46:u32 = call(retire_context,t45,t44) {"function":"tls_write_word"}
+  t47:u64 = const() {"value":0}
+  t48:usize = const() {"value":119968}
+  t49:u32 = call(retire_context,t48,t47) {"function":"tls_write_word"}
+  t50:u64 = const() {"value":0}
+  ret(t50)
+block bad(bad_context:mutbuf)
+  t51:u64 = const() {"value":18446744073709551611}
+  t52:u64 = call(bad_context,t51) {"function":"tls_dispatch_fail"}
+  ret(t52)
+end
+fn tls_raw_admitted(raw:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(raw:mutbuf)
+  t1:usize = const() {"value":128}
+  t2:u64 = call(raw,t1) {"function":"tls_mut_word"}
+  t3:usize = const() {"value":152}
+  t4:u64 = call(raw,t3) {"function":"tls_mut_word"}
+  t5:usize = const() {"value":120}
+  t6:u64 = call(raw,t5) {"function":"tls_mut_word"}
+  t7:usize = const() {"value":144}
+  t8:u64 = call(raw,t7) {"function":"tls_mut_word"}
+  t9:usize = const() {"value":136}
+  t10:u64 = call(raw,t9) {"function":"tls_mut_word"}
+  t11:usize = const() {"value":96}
+  t12:u64 = call(raw,t11) {"function":"tls_mut_word"}
+  t13:usize = const() {"value":32}
+  t14:u64 = call(raw,t13) {"function":"tls_mut_word"}
+  t15:u64 = const() {"value":67}
+  t16:bool = compare.eq(t2,t15)
+  t17:u64 = const() {"value":59}
+  t18:bool = compare.eq(t4,t17)
+  t19:u64 = const() {"value":4096}
+  t20:u64 = const() {"value":140737488355328}
+  t21:bool = compare.ge(t6,t19)
+  t22:bool = compare.lt(t6,t20)
+  t23:bool = compare.ge(t8,t19)
+  t24:bool = compare.lt(t8,t20)
+  t25:u64 = const() {"value":514}
+  t26:u64 = const() {"value":2428887}
+  t27:u64 = bit.and(t10,t25)
+  t28:bool = compare.eq(t27,t25)
+  t29:u64 = bit.and(t10,t26)
+  t30:bool = compare.eq(t29,t10)
+  t31:bool = compare.eq(t12,t6)
+  t32:bool = compare.eq(t14,t10)
+  t33:bool = bool.and(t16,t18)
+  t34:bool = bool.and(t33,t21)
+  t35:bool = bool.and(t34,t22)
+  t36:bool = bool.and(t35,t23)
+  t37:bool = bool.and(t36,t24)
+  t38:bool = bool.and(t37,t28)
+  t39:bool = bool.and(t38,t30)
+  t40:bool = bool.and(t39,t31)
+  t41:bool = bool.and(t40,t32)
+  ret(t41)
+end
+fn tls_dispatch_ready(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":120008}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:usize = const() {"value":79280}
+  t4:usize = const() {"value":32}
+  t5:readbuf = borrow.read_range(context,t3,t4)
+  t6:usize = const() {"value":119200}
+  t7:usize = const() {"value":1024}
+  t8:mutbuf = borrow.mut_range(context,t6,t7)
+  t9:u64 = call(t5,t8,t2) {"function":"tls_owner_existing"}
+  _ = loan.end(t8)
+  _ = loan.end(t5)
+  t10:u64 = const() {"value":0}
+  t11:bool = compare.eq(t9,t10)
+  ret(t11)
+end
+fn tls_record_entry(raw:mutbuf,context:mutbuf,kind:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,kind:u64)
+  t1:usize = const() {"value":112}
+  t2:u64 = call(raw,t1) {"function":"tls_mut_word"}
+  t3:usize = const() {"value":120}
+  t4:u64 = call(raw,t3) {"function":"tls_mut_word"}
+  t5:usize = const() {"value":119240}
+  t6:u64 = call(context,t5) {"function":"tls_mut_word"}
+  t7:usize = const() {"value":144}
+  t8:u64 = call(raw,t7) {"function":"tls_mut_word"}
+  t9:usize = const() {"value":72}
+  t10:u64 = call(raw,t9) {"function":"tls_mut_word"}
+  t11:usize = const() {"value":80}
+  t12:u64 = call(raw,t11) {"function":"tls_mut_word"}
+  t13:usize = const() {"value":136}
+  t14:u64 = call(raw,t13) {"function":"tls_mut_word"}
+  t15:usize = const() {"value":119976}
+  t16:u32 = call(context,t15,t2) {"function":"tls_write_word"}
+  t17:usize = const() {"value":119984}
+  t18:u32 = call(context,t17,t4) {"function":"tls_write_word"}
+  t19:usize = const() {"value":119992}
+  t20:u32 = call(context,t19,t6) {"function":"tls_write_word"}
+  t21:usize = const() {"value":120000}
+  t22:u32 = call(context,t21,t8) {"function":"tls_write_word"}
+  t23:usize = const() {"value":120024}
+  t24:u32 = call(context,t23,t10) {"function":"tls_write_word"}
+  t25:usize = const() {"value":120032}
+  t26:u32 = call(context,t25,t12) {"function":"tls_write_word"}
+  t27:usize = const() {"value":120040}
+  t28:u32 = call(context,t27,t14) {"function":"tls_write_word"}
+  t29:usize = const() {"value":119968}
+  t30:u32 = call(context,t29,kind) {"function":"tls_write_word"}
+  t31:u64 = const() {"value":0}
+  ret(t31)
+end
+fn tls_prepare_plan(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":119264}
+  t2:usize = const() {"value":16}
+  t3:readbuf = borrow.read_range(context,t1,t2)
+  t4:usize = const() {"value":119280}
+  t5:usize = const() {"value":32}
+  t6:readbuf = borrow.read_range(context,t4,t5)
+  t7:usize = const() {"value":119344}
+  t8:usize = const() {"value":160}
+  t9:mutbuf = borrow.mut_range(context,t7,t8)
+  t10:u64 = call(t3,t6,t9) {"function":"native_disk_init_arch_prctl_plan"}
+  _ = loan.end(t9)
+  _ = loan.end(t6)
+  _ = loan.end(t3)
+  ret(t10)
+end
+fn tls_validate_plan(context:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":119264}
+  t2:usize = const() {"value":16}
+  t3:readbuf = borrow.read_range(context,t1,t2)
+  t4:usize = const() {"value":119280}
+  t5:usize = const() {"value":32}
+  t6:readbuf = borrow.read_range(context,t4,t5)
+  t7:usize = const() {"value":119344}
+  t8:usize = const() {"value":160}
+  t9:readbuf = borrow.read_range(context,t7,t8)
+  t10:u64 = call(t3,t6,t9) {"function":"native_disk_init_arch_prctl_validate"}
+  _ = loan.end(t9)
+  _ = loan.end(t6)
+  _ = loan.end(t3)
+  ret(t10)
+end
+fn tls_current_snapshot(context:mutbuf) -> (u64) effects(privilege,write,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":119280}
+  t2:usize = const() {"value":32}
+  t3:mutbuf = borrow.mut_range(context,t1,t2)
+  t4:u64 = call(t3) {"function":"native_x86_tls_snapshot"}
+  _ = loan.end(t3)
+  ret(t4)
+end
+fn tls_apply_set(context:mutbuf) -> (u64) effects(atomic,privilege,read,write,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":119264}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:u32 = int.cast(t2) {"mode":"wrap"}
+  t4:usize = const() {"value":119272}
+  t5:u64 = call(context,t4) {"function":"tls_mut_word"}
+  t6:usize = const() {"value":119280}
+  t7:usize = const() {"value":32}
+  t8:readbuf = borrow.read_range(context,t6,t7)
+  t9:usize = const() {"value":119504}
+  t10:usize = const() {"value":128}
+  t11:mutbuf = borrow.mut_range(context,t9,t10)
+  t12:u64 = call(t8,t11,t3,t5) {"function":"native_x86_tls_set_commit"}
+  _ = loan.end(t11)
+  _ = loan.end(t8)
+  ret(t12)
+end
+fn tls_plan_copyout(context:mutbuf,address:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf,address:u64)
+  t1:u64 = const() {"value":0}
+  t2:u64 = const() {"value":3544386032320727880}
+  t3:u64 = const() {"value":1}
+  t4:u64 = const() {"value":1}
+  t5:u64 = const() {"value":8}
+  t6:usize = const() {"value":119712}
+  t7:u32 = call(context,t6,t2) {"function":"tls_write_word"}
+  t8:usize = const() {"value":119720}
+  t9:u32 = call(context,t8,t3) {"function":"tls_write_word"}
+  t10:usize = const() {"value":119728}
+  t11:u32 = call(context,t10,t4) {"function":"tls_write_word"}
+  t12:usize = const() {"value":119736}
+  t13:u32 = call(context,t12,address) {"function":"tls_write_word"}
+  t14:usize = const() {"value":119744}
+  t15:u32 = call(context,t14,t5) {"function":"tls_write_word"}
+  t16:usize = const() {"value":119752}
+  t17:u32 = call(context,t16,t1) {"function":"tls_write_word"}
+  t18:usize = const() {"value":119760}
+  t19:u32 = call(context,t18,t1) {"function":"tls_write_word"}
+  t20:usize = const() {"value":119768}
+  t21:u32 = call(context,t20,t1) {"function":"tls_write_word"}
+  t22:usize = const() {"value":119712}
+  t23:usize = const() {"value":64}
+  t24:readbuf = borrow.read_range(context,t22,t23)
+  t25:usize = const() {"value":0}
+  t26:usize = const() {"value":65600}
+  t27:readbuf = borrow.read_range(context,t25,t26)
+  t28:usize = const() {"value":119776}
+  t29:usize = const() {"value":192}
+  t30:mutbuf = borrow.mut_range(context,t28,t29)
+  t31:u64 = call(t24,t27,t30) {"function":"native_disk_init_usercopy_plan"}
+  _ = loan.end(t30)
+  _ = loan.end(t27)
+  _ = loan.end(t24)
+  ret(t31)
+end
+fn tls_transfer_copyout(context:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":119776}
+  t2:usize = const() {"value":192}
+  t3:readbuf = borrow.read_range(context,t1,t2)
+  t4:usize = const() {"value":0}
+  t5:usize = const() {"value":65600}
+  t6:readbuf = borrow.read_range(context,t4,t5)
+  t7:usize = const() {"value":66016}
+  t8:usize = const() {"value":4096}
+  t9:mutbuf = borrow.mut_range(context,t7,t8)
+  t10:u64 = call(t3,t6,t9) {"function":"native_disk_init_usercopy"}
+  _ = loan.end(t9)
+  _ = loan.end(t6)
+  _ = loan.end(t3)
+  ret(t10)
+end
+fn tls_publish_plan_cache(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":119424}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:usize = const() {"value":119432}
+  t4:u64 = call(context,t3) {"function":"tls_mut_word"}
+  t5:usize = const() {"value":119440}
+  t6:u64 = call(context,t5) {"function":"tls_mut_word"}
+  t7:usize = const() {"value":119448}
+  t8:u64 = call(context,t7) {"function":"tls_mut_word"}
+  t9:usize = const() {"value":119312}
+  t10:u32 = call(context,t9,t2) {"function":"tls_write_word"}
+  t11:usize = const() {"value":119320}
+  t12:u32 = call(context,t11,t4) {"function":"tls_write_word"}
+  t13:usize = const() {"value":119328}
+  t14:u32 = call(context,t13,t6) {"function":"tls_write_word"}
+  t15:usize = const() {"value":119336}
+  t16:u32 = call(context,t15,t8) {"function":"tls_write_word"}
+  t17:u64 = const() {"value":0}
+  ret(t17)
+end
+fn tls_dispatch_fail(context:mutbuf,status:u64) -> (u64) effects(write,trap) entry(start)
+block start(context:mutbuf,status:u64)
+  t1:usize = const() {"value":120016}
+  t2:u32 = call(context,t1,status) {"function":"tls_write_word"}
+  t3:u64 = const() {"value":4}
+  t4:usize = const() {"value":119256}
+  t5:u32 = call(context,t4,t3) {"function":"tls_write_word"}
+  t6:u64 = const() {"value":18446744073709551611}
+  ret(t6)
+end
+fn tls_invocation_active(raw:mutbuf,context:mutbuf,phase:u64) -> (bool) effects(read,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,phase:u64)
+  t1:usize = const() {"value":119200}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:u64 = const() {"value":3544386041061591880}
+  t4:bool = compare.eq(t2,t3)
+  t5:usize = const() {"value":119208}
+  t6:u64 = call(context,t5) {"function":"tls_mut_word"}
+  t7:u64 = const() {"value":1}
+  t8:bool = compare.eq(t6,t7)
+  t9:usize = const() {"value":119216}
+  t10:u64 = call(context,t9) {"function":"tls_mut_word"}
+  t11:u64 = const() {"value":1}
+  t12:bool = compare.eq(t10,t11)
+  t13:usize = const() {"value":119224}
+  t14:u64 = call(context,t13) {"function":"tls_mut_word"}
+  t15:u64 = const() {"value":1}
+  t16:bool = compare.eq(t14,t15)
+  t17:usize = const() {"value":119232}
+  t18:u64 = call(context,t17) {"function":"tls_mut_word"}
+  t19:u64 = const() {"value":1}
+  t20:bool = compare.eq(t18,t19)
+  t21:usize = const() {"value":119240}
+  t22:u64 = call(context,t21) {"function":"tls_mut_word"}
+  t23:u64 = const() {"value":1}
+  t24:bool = compare.eq(t22,t23)
+  t25:usize = const() {"value":119968}
+  t26:u64 = call(context,t25) {"function":"tls_mut_word"}
+  t27:u64 = const() {"value":2}
+  t28:bool = compare.eq(t26,t27)
+  t29:usize = const() {"value":119248}
+  t30:u64 = call(context,t29) {"function":"tls_mut_word"}
+  t31:u64 = const() {"value":0}
+  t32:u64 = const() {"value":1}
+  t33:bool = compare.gt(t30,t31)
+  t34:usize = const() {"value":119664}
+  t35:u64 = call(context,t34) {"function":"tls_mut_word"}
+  t36:bool = compare.eq(t35,t30)
+  t37:usize = const() {"value":119696}
+  t38:u64 = call(context,t37) {"function":"tls_mut_word"}
+  t39:u64 = int.sub.wrap(t30,t32)
+  t40:bool = compare.eq(t38,t39)
+  t41:usize = const() {"value":119256}
+  t42:u64 = call(context,t41) {"function":"tls_mut_word"}
+  t43:bool = compare.eq(t42,phase)
+  t44:bool = compare.eq(phase,t32)
+  t45:u64 = const() {"value":2}
+  t46:bool = compare.eq(phase,t45)
+  t47:bool = bool.or(t44,t46)
+  t48:usize = const() {"value":119672}
+  t49:u64 = call(context,t48) {"function":"tls_mut_word"}
+  t50:usize = const() {"value":119224}
+  t51:u64 = call(context,t50) {"function":"tls_mut_word"}
+  t52:bool = compare.eq(t49,t51)
+  t53:usize = const() {"value":119680}
+  t54:u64 = call(context,t53) {"function":"tls_mut_word"}
+  t55:usize = const() {"value":119232}
+  t56:u64 = call(context,t55) {"function":"tls_mut_word"}
+  t57:bool = compare.eq(t54,t56)
+  t58:usize = const() {"value":119688}
+  t59:u64 = call(context,t58) {"function":"tls_mut_word"}
+  t60:usize = const() {"value":119240}
+  t61:u64 = call(context,t60) {"function":"tls_mut_word"}
+  t62:bool = compare.eq(t59,t61)
+  t63:usize = const() {"value":112}
+  t64:u64 = call(raw,t63) {"function":"tls_mut_word"}
+  t65:usize = const() {"value":119976}
+  t66:u64 = call(context,t65) {"function":"tls_mut_word"}
+  t67:bool = compare.eq(t64,t66)
+  t68:usize = const() {"value":120}
+  t69:u64 = call(raw,t68) {"function":"tls_mut_word"}
+  t70:usize = const() {"value":119984}
+  t71:u64 = call(context,t70) {"function":"tls_mut_word"}
+  t72:bool = compare.eq(t69,t71)
+  t73:usize = const() {"value":144}
+  t74:u64 = call(raw,t73) {"function":"tls_mut_word"}
+  t75:usize = const() {"value":120000}
+  t76:u64 = call(context,t75) {"function":"tls_mut_word"}
+  t77:bool = compare.eq(t74,t76)
+  t78:usize = const() {"value":72}
+  t79:u64 = call(raw,t78) {"function":"tls_mut_word"}
+  t80:usize = const() {"value":119264}
+  t81:u64 = call(context,t80) {"function":"tls_mut_word"}
+  t82:bool = compare.eq(t79,t81)
+  t83:usize = const() {"value":80}
+  t84:u64 = call(raw,t83) {"function":"tls_mut_word"}
+  t85:usize = const() {"value":119272}
+  t86:u64 = call(context,t85) {"function":"tls_mut_word"}
+  t87:bool = compare.eq(t84,t86)
+  t88:usize = const() {"value":119976}
+  t89:u64 = call(context,t88) {"function":"tls_mut_word"}
+  t90:u64 = const() {"value":4294967295}
+  t91:u64 = bit.and(t89,t90)
+  t92:u64 = const() {"value":158}
+  t93:bool = compare.eq(t91,t92)
+  t94:bool = bool.and(t4,t8)
+  t95:bool = bool.and(t94,t12)
+  t96:bool = bool.and(t95,t16)
+  t97:bool = bool.and(t96,t20)
+  t98:bool = bool.and(t97,t24)
+  t99:bool = bool.and(t98,t28)
+  t100:bool = bool.and(t99,t33)
+  t101:bool = bool.and(t100,t36)
+  t102:bool = bool.and(t101,t40)
+  t103:bool = bool.and(t102,t43)
+  t104:bool = bool.and(t103,t47)
+  t105:bool = bool.and(t104,t52)
+  t106:bool = bool.and(t105,t57)
+  t107:bool = bool.and(t106,t62)
+  t108:bool = bool.and(t107,t67)
+  t109:bool = bool.and(t108,t72)
+  t110:bool = bool.and(t109,t77)
+  t111:bool = bool.and(t110,t82)
+  t112:bool = bool.and(t111,t87)
+  t113:bool = bool.and(t112,t93)
+  ret(t113)
+end
+fn tls_receipt_matches(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":119504}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:u64 = const() {"value":1}
+  t4:bool = compare.eq(t2,t3)
+  t5:usize = const() {"value":119512}
+  t6:u64 = call(context,t5) {"function":"tls_mut_word"}
+  t7:u64 = const() {"value":2}
+  t8:bool = compare.eq(t6,t7)
+  t9:usize = const() {"value":119624}
+  t10:u64 = call(context,t9) {"function":"tls_mut_word"}
+  t11:u64 = const() {"value":0}
+  t12:bool = compare.eq(t10,t11)
+  t13:usize = const() {"value":119520}
+  t14:u64 = call(context,t13) {"function":"tls_mut_word"}
+  t15:usize = const() {"value":119352}
+  t16:u64 = call(context,t15) {"function":"tls_mut_word"}
+  t17:bool = compare.eq(t14,t16)
+  t18:usize = const() {"value":119528}
+  t19:u64 = call(context,t18) {"function":"tls_mut_word"}
+  t20:usize = const() {"value":119480}
+  t21:u64 = call(context,t20) {"function":"tls_mut_word"}
+  t22:bool = compare.eq(t19,t21)
+  t23:usize = const() {"value":119536}
+  t24:u64 = call(context,t23) {"function":"tls_mut_word"}
+  t25:usize = const() {"value":119384}
+  t26:u64 = call(context,t25) {"function":"tls_mut_word"}
+  t27:bool = compare.eq(t24,t26)
+  t28:usize = const() {"value":119544}
+  t29:u64 = call(context,t28) {"function":"tls_mut_word"}
+  t30:usize = const() {"value":119392}
+  t31:u64 = call(context,t30) {"function":"tls_mut_word"}
+  t32:bool = compare.eq(t29,t31)
+  t33:usize = const() {"value":119552}
+  t34:u64 = call(context,t33) {"function":"tls_mut_word"}
+  t35:usize = const() {"value":119400}
+  t36:u64 = call(context,t35) {"function":"tls_mut_word"}
+  t37:bool = compare.eq(t34,t36)
+  t38:usize = const() {"value":119560}
+  t39:u64 = call(context,t38) {"function":"tls_mut_word"}
+  t40:usize = const() {"value":119408}
+  t41:u64 = call(context,t40) {"function":"tls_mut_word"}
+  t42:bool = compare.eq(t39,t41)
+  t43:usize = const() {"value":119568}
+  t44:u64 = call(context,t43) {"function":"tls_mut_word"}
+  t45:usize = const() {"value":119416}
+  t46:u64 = call(context,t45) {"function":"tls_mut_word"}
+  t47:bool = compare.eq(t44,t46)
+  t48:usize = const() {"value":119584}
+  t49:u64 = call(context,t48) {"function":"tls_mut_word"}
+  t50:usize = const() {"value":119424}
+  t51:u64 = call(context,t50) {"function":"tls_mut_word"}
+  t52:bool = compare.eq(t49,t51)
+  t53:usize = const() {"value":119592}
+  t54:u64 = call(context,t53) {"function":"tls_mut_word"}
+  t55:usize = const() {"value":119432}
+  t56:u64 = call(context,t55) {"function":"tls_mut_word"}
+  t57:bool = compare.eq(t54,t56)
+  t58:usize = const() {"value":119600}
+  t59:u64 = call(context,t58) {"function":"tls_mut_word"}
+  t60:usize = const() {"value":119440}
+  t61:u64 = call(context,t60) {"function":"tls_mut_word"}
+  t62:bool = compare.eq(t59,t61)
+  t63:usize = const() {"value":119608}
+  t64:u64 = call(context,t63) {"function":"tls_mut_word"}
+  t65:usize = const() {"value":119448}
+  t66:u64 = call(context,t65) {"function":"tls_mut_word"}
+  t67:bool = compare.eq(t64,t66)
+  t68:usize = const() {"value":120008}
+  t69:u64 = call(context,t68) {"function":"tls_mut_word"}
+  t70:usize = const() {"value":119576}
+  t71:u64 = call(context,t70) {"function":"tls_mut_word"}
+  t72:bool = compare.eq(t71,t69)
+  t73:usize = const() {"value":119616}
+  t74:u64 = call(context,t73) {"function":"tls_mut_word"}
+  t75:bool = compare.eq(t74,t69)
+  t76:bool = bool.and(t4,t8)
+  t77:bool = bool.and(t76,t12)
+  t78:bool = bool.and(t77,t17)
+  t79:bool = bool.and(t78,t22)
+  t80:bool = bool.and(t79,t27)
+  t81:bool = bool.and(t80,t32)
+  t82:bool = bool.and(t81,t37)
+  t83:bool = bool.and(t82,t42)
+  t84:bool = bool.and(t83,t47)
+  t85:bool = bool.and(t84,t52)
+  t86:bool = bool.and(t85,t57)
+  t87:bool = bool.and(t86,t62)
+  t88:bool = bool.and(t87,t67)
+  t89:bool = bool.and(t88,t72)
+  t90:bool = bool.and(t89,t75)
+  ret(t90)
+end
+fn tls_finish(raw:mutbuf,context:mutbuf,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,value:u64)
+  t1:usize = const() {"value":119256}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:bool = call(raw,context,t2) {"function":"tls_invocation_active"}
+  branch t3 consume(raw,context,value) failed(context)
+block consume(consume_raw:mutbuf,consume_context:mutbuf,consume_value:u64)
+  t4:u64 = call(consume_context) {"function":"tls_publish_plan_cache"}
+  t5:usize = const() {"value":119248}
+  t6:u64 = call(consume_context,t5) {"function":"tls_mut_word"}
+  t7:usize = const() {"value":119704}
+  t8:u32 = call(consume_context,t7,consume_value) {"function":"tls_write_word"}
+  t9:usize = const() {"value":119696}
+  t10:u32 = call(consume_context,t9,t6) {"function":"tls_write_word"}
+  t11:u64 = const() {"value":3}
+  t12:usize = const() {"value":119256}
+  t13:u32 = call(consume_context,t12,t11) {"function":"tls_write_word"}
+  t14:usize = const() {"value":112}
+  t15:u32 = call(consume_raw,t14,consume_value) {"function":"tls_write_word"}
+  t16:u64 = const() {"value":0}
+  ret(t16)
+block failed(failed_context:mutbuf)
+  t17:u64 = const() {"value":18446744073709551611}
+  t18:u64 = call(failed_context,t17) {"function":"tls_dispatch_fail"}
+  ret(t18)
+end
+fn tls_return_identity(raw:mutbuf,context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf)
+  t1:bool = call(raw) {"function":"tls_raw_admitted"}
+  t2:usize = const() {"value":119200}
+  t3:u64 = call(context,t2) {"function":"tls_mut_word"}
+  t4:u64 = const() {"value":3544386041061591880}
+  t5:bool = compare.eq(t3,t4)
+  t6:usize = const() {"value":119208}
+  t7:u64 = call(context,t6) {"function":"tls_mut_word"}
+  t8:u64 = const() {"value":1}
+  t9:bool = compare.eq(t7,t8)
+  t10:usize = const() {"value":119216}
+  t11:u64 = call(context,t10) {"function":"tls_mut_word"}
+  t12:u64 = const() {"value":1}
+  t13:bool = compare.eq(t11,t12)
+  t14:usize = const() {"value":119224}
+  t15:u64 = call(context,t14) {"function":"tls_mut_word"}
+  t16:u64 = const() {"value":1}
+  t17:bool = compare.eq(t15,t16)
+  t18:usize = const() {"value":119232}
+  t19:u64 = call(context,t18) {"function":"tls_mut_word"}
+  t20:u64 = const() {"value":1}
+  t21:bool = compare.eq(t19,t20)
+  t22:usize = const() {"value":119240}
+  t23:u64 = call(context,t22) {"function":"tls_mut_word"}
+  t24:u64 = const() {"value":1}
+  t25:bool = compare.eq(t23,t24)
+  t26:usize = const() {"value":120}
+  t27:u64 = call(raw,t26) {"function":"tls_mut_word"}
+  t28:usize = const() {"value":119984}
+  t29:u64 = call(context,t28) {"function":"tls_mut_word"}
+  t30:bool = compare.eq(t27,t29)
+  t31:usize = const() {"value":144}
+  t32:u64 = call(raw,t31) {"function":"tls_mut_word"}
+  t33:usize = const() {"value":120000}
+  t34:u64 = call(context,t33) {"function":"tls_mut_word"}
+  t35:bool = compare.eq(t32,t34)
+  t36:usize = const() {"value":72}
+  t37:u64 = call(raw,t36) {"function":"tls_mut_word"}
+  t38:usize = const() {"value":120024}
+  t39:u64 = call(context,t38) {"function":"tls_mut_word"}
+  t40:bool = compare.eq(t37,t39)
+  t41:usize = const() {"value":80}
+  t42:u64 = call(raw,t41) {"function":"tls_mut_word"}
+  t43:usize = const() {"value":120032}
+  t44:u64 = call(context,t43) {"function":"tls_mut_word"}
+  t45:bool = compare.eq(t42,t44)
+  t46:usize = const() {"value":136}
+  t47:u64 = call(raw,t46) {"function":"tls_mut_word"}
+  t48:usize = const() {"value":120040}
+  t49:u64 = call(context,t48) {"function":"tls_mut_word"}
+  t50:bool = compare.eq(t47,t49)
+  t51:usize = const() {"value":119992}
+  t52:u64 = call(context,t51) {"function":"tls_mut_word"}
+  t53:usize = const() {"value":119240}
+  t54:u64 = call(context,t53) {"function":"tls_mut_word"}
+  t55:bool = compare.eq(t52,t54)
+  t56:usize = const() {"value":120008}
+  t57:u64 = call(context,t56) {"function":"tls_mut_word"}
+  t58:u64 = const() {"value":1048576}
+  t59:bool = compare.ge(t57,t58)
+  t60:u64 = const() {"value":4194288}
+  t61:bool = compare.le(t57,t60)
+  t62:u64 = const() {"value":15}
+  t63:u64 = bit.and(t57,t62)
+  t64:u64 = const() {"value":0}
+  t65:bool = compare.eq(t63,t64)
+  t66:bool = bool.and(t1,t5)
+  t67:bool = bool.and(t66,t9)
+  t68:bool = bool.and(t67,t13)
+  t69:bool = bool.and(t68,t17)
+  t70:bool = bool.and(t69,t21)
+  t71:bool = bool.and(t70,t25)
+  t72:bool = bool.and(t71,t30)
+  t73:bool = bool.and(t72,t35)
+  t74:bool = bool.and(t73,t40)
+  t75:bool = bool.and(t74,t45)
+  t76:bool = bool.and(t75,t50)
+  t77:bool = bool.and(t76,t55)
+  t78:bool = bool.and(t77,t59)
+  t79:bool = bool.and(t78,t61)
+  t80:bool = bool.and(t79,t65)
+  ret(t80)
+end
+fn tls_settled(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":119248}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:usize = const() {"value":119256}
+  t4:u64 = call(context,t3) {"function":"tls_mut_word"}
+  t5:usize = const() {"value":119696}
+  t6:u64 = call(context,t5) {"function":"tls_mut_word"}
+  t7:u64 = const() {"value":0}
+  t8:bool = compare.eq(t2,t7)
+  t9:bool = compare.eq(t4,t7)
+  t10:bool = compare.eq(t6,t7)
+  t11:bool = bool.and(t8,t9)
+  t12:bool = bool.and(t11,t10)
+  t13:bool = compare.gt(t2,t7)
+  t14:u64 = const() {"value":3}
+  t15:bool = compare.eq(t4,t14)
+  t16:bool = compare.eq(t2,t6)
+  t17:bool = bool.and(t13,t15)
+  t18:bool = bool.and(t17,t16)
+  t19:bool = bool.or(t12,t18)
+  ret(t19)
+end
+fn tls_process_live(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  t1:usize = const() {"value":79280}
+  t2:usize = const() {"value":32}
+  t3:readbuf = borrow.read_range(context,t1,t2)
+  t4:usize = const() {"value":0}
+  t5:usize = const() {"value":32}
+  t6:bool = call(t3,t4,t5) {"function":"tls_read_zero"}
+  _ = loan.end(t3)
+  ret(t6)
+end
+fn native_disk_init_tls_complete(raw:mutbuf,context:mutbuf,bridge:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,bridge:u32)
+  t1:usize = buffer.len(raw)
+  t2:usize = const() {"value":160}
+  t3:bool = compare.eq(t1,t2)
+  t4:usize = buffer.len(context)
+  t5:usize = const() {"value":122880}
+  t6:bool = compare.eq(t4,t5)
+  t7:bool = bool.and(t3,t6)
+  branch t7 binding(raw,context,bridge) invalid()
+block binding(binding_raw:mutbuf,binding_context:mutbuf,binding_bridge:u32)
+  t8:bool = call(binding_raw,binding_context) {"function":"tls_return_identity"}
+  branch t8 kind(binding_raw,binding_context,binding_bridge) bad(binding_context)
+block kind(kind_raw:mutbuf,kind_context:mutbuf,kind_bridge:u32)
+  t9:usize = const() {"value":119968}
+  t10:u64 = call(kind_context,t9) {"function":"tls_mut_word"}
+  t11:u64 = const() {"value":2}
+  t12:bool = compare.eq(t10,t11)
+  branch t12 handled(kind_raw,kind_context,kind_bridge) legacy_select(kind_raw,kind_context,kind_bridge,t10)
+block legacy_select(legacy_select_raw:mutbuf,legacy_select_context:mutbuf,legacy_select_bridge:u32,legacy_select_kind:u64)
+  t13:u64 = const() {"value":1}
+  t14:bool = compare.eq(legacy_select_kind,t13)
+  branch t14 legacy(legacy_select_raw,legacy_select_context,legacy_select_bridge) bad(legacy_select_context)
+block handled(handled_raw:mutbuf,handled_context:mutbuf,handled_bridge:u32)
+  t15:u64 = call(handled_raw,handled_context,handled_bridge) {"function":"tls_complete_handled"}
+  ret(t15)
+block legacy(legacy_raw:mutbuf,legacy_context:mutbuf,legacy_bridge:u32)
+  t16:u64 = call(legacy_raw,legacy_context,legacy_bridge) {"function":"tls_complete_legacy"}
+  ret(t16)
+block bad(bad_context:mutbuf)
+  t17:u64 = const() {"value":18446744073709551611}
+  t18:u64 = call(bad_context,t17) {"function":"tls_dispatch_fail"}
+  ret(t18)
+block invalid()
+  t19:u64 = const() {"value":18446744073709551594}
+  ret(t19)
+end
+fn tls_complete_handled(raw:mutbuf,context:mutbuf,bridge:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,bridge:u32)
+  t1:usize = const() {"value":119248}
+  t2:u64 = call(context,t1) {"function":"tls_mut_word"}
+  t3:u32 = const() {"value":0}
+  t4:bool = compare.eq(bridge,t3)
+  t5:bool = call(context) {"function":"tls_process_live"}
+  t6:u64 = const() {"value":0}
+  t7:bool = compare.gt(t2,t6)
+  t8:usize = const() {"value":119256}
+  t9:u64 = call(context,t8) {"function":"tls_mut_word"}
+  t10:u64 = const() {"value":3}
+  t11:bool = compare.eq(t9,t10)
+  t12:usize = const() {"value":119696}
+  t13:u64 = call(context,t12) {"function":"tls_mut_word"}
+  t14:bool = compare.eq(t2,t13)
+  t15:usize = const() {"value":119664}
+  t16:u64 = call(context,t15) {"function":"tls_mut_word"}
+  t17:bool = compare.eq(t2,t16)
+  t18:usize = const() {"value":119672}
+  t19:u64 = call(context,t18) {"function":"tls_mut_word"}
+  t20:usize = const() {"value":119224}
+  t21:u64 = call(context,t20) {"function":"tls_mut_word"}
+  t22:bool = compare.eq(t19,t21)
+  t23:usize = const() {"value":119680}
+  t24:u64 = call(context,t23) {"function":"tls_mut_word"}
+  t25:usize = const() {"value":119232}
+  t26:u64 = call(context,t25) {"function":"tls_mut_word"}
+  t27:bool = compare.eq(t24,t26)
+  t28:usize = const() {"value":119688}
+  t29:u64 = call(context,t28) {"function":"tls_mut_word"}
+  t30:usize = const() {"value":119240}
+  t31:u64 = call(context,t30) {"function":"tls_mut_word"}
+  t32:bool = compare.eq(t29,t31)
+  t33:usize = const() {"value":72}
+  t34:u64 = call(raw,t33) {"function":"tls_mut_word"}
+  t35:usize = const() {"value":119264}
+  t36:u64 = call(context,t35) {"function":"tls_mut_word"}
+  t37:bool = compare.eq(t34,t36)
+  t38:usize = const() {"value":80}
+  t39:u64 = call(raw,t38) {"function":"tls_mut_word"}
+  t40:usize = const() {"value":119272}
+  t41:u64 = call(context,t40) {"function":"tls_mut_word"}
+  t42:bool = compare.eq(t39,t41)
+  t43:usize = const() {"value":112}
+  t44:u64 = call(raw,t43) {"function":"tls_mut_word"}
+  t45:usize = const() {"value":119704}
+  t46:u64 = call(context,t45) {"function":"tls_mut_word"}
+  t47:bool = compare.eq(t44,t46)
+  t48:usize = const() {"value":119976}
+  t49:u64 = call(context,t48) {"function":"tls_mut_word"}
+  t50:u64 = const() {"value":4294967295}
+  t51:u64 = bit.and(t49,t50)
+  t52:u64 = const() {"value":158}
+  t53:bool = compare.eq(t51,t52)
+  t54:bool = bool.and(t4,t5)
+  t55:bool = bool.and(t54,t7)
+  t56:bool = bool.and(t55,t11)
+  t57:bool = bool.and(t56,t14)
+  t58:bool = bool.and(t57,t17)
+  t59:bool = bool.and(t58,t22)
+  t60:bool = bool.and(t59,t27)
+  t61:bool = bool.and(t60,t32)
+  t62:bool = bool.and(t61,t37)
+  t63:bool = bool.and(t62,t42)
+  t64:bool = bool.and(t63,t47)
+  t65:bool = bool.and(t64,t53)
+  branch t65 done(context) bad(context)
+block done(done_context:mutbuf)
+  t66:u64 = const() {"value":0}
+  t67:usize = const() {"value":119968}
+  t68:u32 = call(done_context,t67,t66) {"function":"tls_write_word"}
+  t69:u64 = const() {"value":0}
+  ret(t69)
+block bad(bad_context:mutbuf)
+  t70:u64 = const() {"value":18446744073709551611}
+  t71:u64 = call(bad_context,t70) {"function":"tls_dispatch_fail"}
+  ret(t71)
+end
+fn tls_complete_legacy(raw:mutbuf,context:mutbuf,bridge:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,bridge:u32)
+  t1:bool = call(context) {"function":"tls_settled"}
+  branch t1 status(raw,context,bridge) bad(context)
+block status(status_raw:mutbuf,status_context:mutbuf,status_bridge:u32)
+  t2:u32 = const() {"value":0}
+  t3:bool = compare.eq(status_bridge,t2)
+  branch t3 normal(status_raw,status_context) nonzero(status_raw,status_context,status_bridge)
+block normal(normal_raw:mutbuf,normal_context:mutbuf)
+  t4:usize = const() {"value":119976}
+  t5:u64 = call(normal_context,t4) {"function":"tls_mut_word"}
+  t6:u64 = const() {"value":4294967295}
+  t7:u64 = bit.and(t5,t6)
+  t8:u64 = const() {"value":59}
+  t9:bool = compare.eq(t7,t8)
+  t10:u64 = const() {"value":322}
+  t11:bool = compare.eq(t7,t10)
+  t12:bool = bool.or(t9,t11)
+  t13:usize = const() {"value":112}
+  t14:u64 = call(normal_raw,t13) {"function":"tls_mut_word"}
+  t15:u64 = const() {"value":0}
+  t16:bool = compare.eq(t14,t15)
+  t17:bool = bool.and(t12,t16)
+  t18:bool = bool.not(t17)
+  t19:bool = call(normal_context) {"function":"tls_process_live"}
+  t20:bool = bool.and(t19,t18)
+  branch t20 done(normal_context) bad(normal_context)
+block nonzero(nonzero_raw:mutbuf,nonzero_context:mutbuf,nonzero_bridge:u32)
+  t21:u32 = const() {"value":16}
+  t22:bool = compare.eq(nonzero_bridge,t21)
+  t23:u32 = const() {"value":18}
+  t24:bool = compare.eq(nonzero_bridge,t23)
+  t25:bool = bool.or(t22,t24)
+  branch t25 exit(nonzero_raw,nonzero_context,nonzero_bridge) bridge_error(nonzero_context,nonzero_bridge)
+block exit(exit_raw:mutbuf,exit_context:mutbuf,exit_bridge:u32)
+  t26:u64 = call(exit_raw,exit_context,exit_bridge) {"function":"tls_complete_exit"}
+  ret(t26)
+block bridge_error(bridge_error_context:mutbuf,bridge_error_bridge:u32)
+  t27:u64 = int.cast(bridge_error_bridge) {"mode":"wrap"}
+  t28:usize = const() {"value":120016}
+  t29:u32 = call(bridge_error_context,t28,t27) {"function":"tls_write_word"}
+  t30:u64 = const() {"value":4}
+  t31:usize = const() {"value":119256}
+  t32:u32 = call(bridge_error_context,t31,t30) {"function":"tls_write_word"}
+  t33:u64 = const() {"value":0}
+  t34:usize = const() {"value":119968}
+  t35:u32 = call(bridge_error_context,t34,t33) {"function":"tls_write_word"}
+  t36:u64 = const() {"value":0}
+  ret(t36)
+block done(done_context:mutbuf)
+  t37:u64 = const() {"value":0}
+  t38:usize = const() {"value":119968}
+  t39:u32 = call(done_context,t38,t37) {"function":"tls_write_word"}
+  t40:u64 = const() {"value":0}
+  ret(t40)
+block bad(bad_context:mutbuf)
+  t41:u64 = const() {"value":18446744073709551611}
+  t42:u64 = call(bad_context,t41) {"function":"tls_dispatch_fail"}
+  ret(t42)
 end
 fn tls_read_zero(work:readbuf,at:usize,bytes:usize) -> (bool) effects(read,trap) entry(start)
 block start(work:readbuf,at:usize,bytes:usize)

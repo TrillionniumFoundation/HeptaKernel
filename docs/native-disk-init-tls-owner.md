@@ -1,113 +1,135 @@
-# Protected boot TLS owner initialization
+# Protected boot TLS owner and invocation state
 
-This is the first source stage of the default TLS dispatcher. The source calls
-the original hardware snapshot terminal itself. It accepts neither an external
-success scalar nor a caller-supplied four-word snapshot as proof of hardware
-completion.
+This source checkpoint extends the first registration in `f0143f45`. It keeps
+the independent `tlscall.v1` / contract9 boundary and calls the original
+hardware providers. It has not been compiled or connected to a guest.
+The runtime98 assembly remains byte-for-byte unchanged at this checkpoint.
 
-The new export is `native_disk_init_tls_owner_start(context: mutbuf) -> u64`.
-Its public root is exactly 122,880 bytes. It uses the new, still-unqualified
-`tlscall.v1` profile and contract 9, and imports only the original
-`native_x86_tls_snapshot`. No assembly, existing provider, stack reservation,
-old compiler or release lock changes in this checkpoint.
+The source provides four public functions:
 
-## Registration and data custody
+| Export | Public arguments | Purpose |
+| --- | --- | --- |
+| `native_disk_init_tls_owner_start` | context: mutbuf122880, expected active GS: u64 | Strict one-time registration |
+| `native_disk_init_tls_owner_enter` | The same three machine words | Register on the first admitted callback, otherwise validate the protected live owner |
+| `native_disk_init_tls_dispatch` | raw: mutbuf160, legacy user: mutbuf4096, context: mutbuf122880 | Execute the four known TLS operations, or delegate to the original bridge |
+| `native_disk_init_tls_complete` | raw: mutbuf160, context: mutbuf122880, original bridge result: u32 | Validate completion and retire ownership on original exit |
 
-The original process record [79,280, 79,312) must be entirely zero, as required
-by the existing live-process routes. The proposed protected TLS area
-[119,200, 120,224) must also be entirely zero. The original NONBLOCK sidecar ends
-exactly at 119,200 and is never borrowed by this component.
+The strict initializer's signature deliberately gains the opaque active-GS
+key. The old source checkpoint was not a released ABI. This key must come from
+the actual callback's LEA of the original protected `gs_descriptor` after the
+original syscall capture has executed SWAPGS. HIA neither extracts an address
+from a buffer nor accepts a user-supplied PID as identity. Checking the key's
+old installer range and alignment is an additional integrity check; it cannot
+prove that hardware GS actually names that descriptor.
 
-After these checks, the function lends only the 32-byte owner range [80,112) to
-the actual snapshot import. It ends that loan and checks the complete returned
-u64. Only a current zero result can advance registration. All four hardware
-words are then read into local values before any owner header or cache word is
-written. Both visible selectors must fit 16 bits; bases retain all 64 bits.
+## First legal initialization
 
-The owner receives version 1, ACTIVE lifecycle, boot slot 1, incarnation 1 and
-initial image epoch 1. These are protected single-use boot identities, not Linux
-PIDs, not a general allocator and not a claim that a scheduler registry already
-exists. They are never read from the syscall's user registers. The first
-registration does not increment a callback-derived counter and does not invent
-a new epoch from an observation count.
+The original GS installer requires both GS MSR domains initially zero and then
+writes the kernel descriptor to inactive MSR 0xc0000102. The boot path before
+first user entry is therefore not yet kernel-GS-active. Registration belongs
+to the first admitted original callback, after SWAPGS, stack selection and
+frame admission. It must not be moved into pre-user boot merely because the
+buffer is allocated there.
 
-The four-word current cache is copied from the actual successful snapshot.
-Finally the function writes private magic `HKTLS001`. The entire 1,024-byte
-pristine check prevents silently reinitializing or reusing an existing owner.
-This magic is an internal synchronous state marker; byte stores do not create a
-concurrent atomic publication.
+The original process record [79280,79312) must be entirely zero, and the new
+owner [119200,120224) must be entirely zero. NONBLOCK occupies the preceding
+[119040,119200) and is preserved. The initializer calls the original snapshot
+into owner [80,112), requires the full current result to be zero, then reads
+all four returned words into local values. Both visible selectors must fit
+16 bits; bases remain full u64 values.
 
-The header/request/cache/plan layout is described fully in the ABI. In
-particular:
+Only then does it publish protected version, ACTIVE lifecycle, boot slot1,
+incarnation1, image epoch1, the actual snapshot cache and the expected active
+GS key. Private magic HKTLS001 is written last. Registration writes 120 bytes
+in [0,48), [80,144) and [808,816); the other904 owner bytes stay zero.
+No invocation serial or image epoch is incremented merely by observing a
+callback. A dirty first owner, a non-live process or a nonzero current
+snapshot result cannot authorize reinitialization from old bytes.
 
-| Relative range | Meaning |
+The entry function validates an existing owner rather than silently resetting
+it. It requires the same protected key, active singleton identity, an idle
+delegate and either the initial zero serial/phase state or a completely
+consumed positive serial. FAILED, DEAD or in-flight state is refused.
+
+## Identity and the cache
+
+Boot slot1/incarnation1/image1 describe the retained single boot process.
+They are not Linux PID allocation, a scheduler registry, a task-pair dispatch
+epoch or proof of context switching. The new owner lives in protected kernel
+context memory; its authority depends on the actual selected callback and
+whole-image physical binding, not on these numbers alone.
+
+The four-word cache records the last observed TLS state for this owner. Each
+recognized TLS request takes a fresh actual hardware snapshot. It does not
+require that snapshot to equal the old cache: a legal userspace segment load
+can change a visible selector, and the next syscall must observe that current
+state. Successful SET completion is tied to all16 words of the original
+terminal's current receipt and the protected active-GS key. The cache is then
+updated from the immutable plan's fully verified after tuple.
+
+CPL0, IF=DF=0, stable kernel-active GS, exclusion of NMI/debug/SMI/MCE,
+migration, other CPUs and nested callbacks remain mandatory physical caller
+preconditions. The standalone snapshot and SET qualification do not establish
+those conditions for this new caller.
+
+## Separate invocation state
+
+The source keeps the existing canonical request16, snapshot32 and plan160
+data shapes unchanged. All20 plan words, including its hardware/copyout
+pending flags, are immutable after the original readonly validator succeeds.
+A consumed invocation is not represented by rewriting those pending words.
+
+| Owner range | Meaning |
 | --- | --- |
 | [0,48) | Protected boot identity and lifecycle |
-| [48,64) | Separate invocation serial and phase, initially zero |
-| [64,80) | Canonical request scratch, initially zero |
-| [80,112) | Original terminal's actual initial snapshot |
-| [112,144) | Current four-word TLS cache |
-| [144,304) | Canonical immutable 20-word arch-prctl plan |
-| [304,432) | Original SET receipt |
-| [432,464) | Fresh-snapshot scratch |
-| [464,512) | Separate invocation binding and completion state |
-| [512,576) | Existing usercopy request shape |
-| [576,768) | Existing usercopy plan shape |
-| [768,1024) | Reserved |
+| [48,64) | Monotonic invocation serial and phase |
+| [64,80) | Full original option and argument |
+| [80,112) | Actual current snapshot |
+| [112,144) | Last observed task TLS cache |
+| [144,304) | Immutable canonical plan |
+| [304,432) | Whole original SET receipt |
+| [432,464) | Reserved snapshot scratch |
+| [464,512) | Bound serial/identity, consumed serial and last Linux result |
+| [512,576) | Original usercopy request |
+| [576,768) | Original usercopy plan |
+| [768,808) | Delegate kind and captured number/RIP/image/RSP |
+| [808,816) | Protected expected active kernel GS |
+| [816,824) | Full internal provider diagnostic |
+| [824,848) | Entry arg1, arg2 and RFLAGS |
+| [848,1024) | Reserved zero bytes |
 
-Registration writes only [0,48) and [80,144), leaving the remaining 912 bytes
-zero. It does not prepare or consume any plan. The canonical pending words will
-remain immutable; invocation state and consumption belong to the separate
-protected fields.
+Only recognized158 requests allocate a serial. UINT64_MAX refuses before
+mutation instead of wrapping into a previously used identity. OPEN binds
+that serial to the boot identity, immutable request and actual entry frame.
+INFLIGHT precedes a real SET or copyout. CONSUMED records the unique serial
+and Linux result; raw RAX is written last. FAILED cannot be resumed or treated
+as a new invocation.
 
-## Where this source can run
+These are private synchronous state markers. Their byte stores are not a
+concurrent atomic publication and do not provide rollback. A hardware mismatch
+after an attempted SET retains the actual terminal's effects and causes the
+internal failure path. A surviving old APPLIED receipt never authorizes a
+current nonzero return.
 
-The pinned runtime98 GS installer requires both GS MSR domains initially zero,
-then writes the kernel descriptor to inactive MSR 0xc0000102. The boot context
-before first user entry is therefore not yet a kernel-GS-active context.
-Placing this call there would violate the original snapshot's precondition.
+## Exit and the currently missing exec transition
 
-The intended real origin is the first admitted `syscall_callback`, after the
-unchanged native capture has actually executed SWAPGS, selected the protected
-syscall stack and checked its incoming frame. The original callback performs
-CLD; the snapshot itself checks IF and DF before hardware reads. Its CPL0,
-active-GS and exclusion conditions still require the physical caller binding.
-A zero snapshot result alone does not establish task identity.
+The new completion hook consumes the actual original bridge result, whose
+provenance must be bound through the exact callback call and register
+transport. It does not accept an arbitrary scalar as evidence of an exit.
+For original statuses16 and18 it also requires original syscall60/231,
+the original process record, the low8 exit code, and the corresponding zero
+or nonzero cleanup result. Only then does it mark the TLS owner DEAD before
+the existing exit publication or fatal path. It creates no continuation or
+resurrection after exit.
 
-This checkpoint has not changed that callback. The new root interval still
-needs full runtime physical containment and preservation binding against all
-original objects, and the new mixed-contract graph must bind complete provider
-metadata and text. The previous standalone snapshot object hash is retained
-as a provenance reference, not as execution credit for this new caller.
+The pinned original VM/frame/resident/unified-dispatch chain has no successful
+execve59 or execveat322 route. A negative original Linux return leaves the
+identity active. A purported zero return for either number is refused as an
+unproven transition; it cannot advance image_epoch merely because a result
+scalar happens to be zero. Future successful exec integration must bind the
+actual new image commit, reset both user TLS domains and their cache, and
+establish a new protected image identity before any return to userspace.
+This checkpoint deliberately does not claim that missing transition.
 
-An unexpected nonzero process record, dirty owner or invalid returned selector
-is an internal error, not permission to create another owner. Before the
-snapshot, refusals preserve all payload bytes. After the snapshot, a refusal
-preserves any actual provider writes but publishes no owner header or cache.
-A nonzero result must never authorize registration from surviving old data.
-
-## Next real transitions
-
-The current source covers registration only. The actual syscall route must
-check owner/cache freshness on each TLS invocation, call the unchanged plan and
-readonly validator, keep all20 plan words immutable, and bind its unique
-protected invocation before calling the real SET or copyout terminal.
-
-Exec must reset both user TLS domains and advance image identity before a new
-image returns; exit must invalidate ownership; scheduling or slot reuse would
-need real selected-task restoration and incarnation authority. None of these
-transitions is inferred from this initializer. The present scope is one boot
-singleton with no successful exec identity transition or task reuse.
-
-The shared context and raw frame must remain exclusive and physically disjoint
-from all active stacks and user mappings. The complete new callback path must
-be accounted under the existing synchronous syscall debt and fixed stack
-policy. No stack number is claimed from source-level reasoning.
-
-## Source-only result
-
-The source is 9,450 bytes with five functions and 24 blocks. A static signature
-inspection checked local SSA names, direct-call argument/result types and
-branch target argument types. It did not invoke the compiler, interpret HIA or
-execute a subject. Native generation, mixed-object binding, normal hardware
-calls and the default runtime path are all pending.
+See [the dispatcher contract](native-disk-init-tls-dispatch.md) for exact raw
+offsets, GET copyout and the proposed callback integration obligations.
