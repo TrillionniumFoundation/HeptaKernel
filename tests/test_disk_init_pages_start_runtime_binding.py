@@ -88,7 +88,7 @@ def main():
             ('pages-alias',site+26),('pages-length',site+32),
             ('coordinator-target',symbols['pages_call_site']+1),
             ('status-width',returned),('refusal-branch',returned+5),
-            ('paging-request-root',symbols['paging_arguments_site']+3),
+            ('paging-startup-root',symbols['paging_arguments_site']+3),
             ('alias-reload-root',symbols['paging_reload_arguments_site']+3),
             ('alias-reload-guard',symbols['paging_reload_call_return']+7),
             ('retirement-request-root',symbols['loader_alias_retire_arguments_site']+3)]
@@ -101,7 +101,7 @@ def main():
                 target.write_bytes(raw);return target
             for label,address in targets:
                 target=corrupt(label,address);pair=list(paths);pair[index]=target
-                alias_control=label in ('paging-request-root','alias-reload-root','alias-reload-guard','retirement-request-root')
+                alias_control=label in ('paging-startup-root','alias-reload-root','alias-reload-guard','retirement-request-root')
                 if alias_control:
                     assert runtime.pages_start_binding(*pair,symbols)==binding
                     assert runtime.boot_policy_binding(*pair,symbols)==built['native_boot_policy_binding']

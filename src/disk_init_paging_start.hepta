@@ -1,0 +1,85 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_paging_start)
+import native_disk_init_user_paging(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_paging_start(startup:mutbuf,receipt:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(startup:mutbuf,receipt:mutbuf)
+  startup_bytes:usize = buffer.len(startup)
+  startup_wanted:usize = const() {"value":184240}
+  startup_ok:bool = compare.eq(startup_bytes,startup_wanted)
+  receipt_bytes:usize = buffer.len(receipt)
+  receipt_wanted:usize = const() {"value":32}
+  receipt_ok:bool = compare.eq(receipt_bytes,receipt_wanted)
+  shapes_ok:bool = bool.and(startup_ok,receipt_ok)
+  branch shapes_ok begin(startup,receipt) invalid()
+block begin(begin_startup:mutbuf,begin_receipt:mutbuf)
+  count_at:usize = const() {"value":272}
+  count:u64 = call(begin_startup,count_at) {"function":"paging_start_read_word"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(count,one)
+  counted:u32 = call(begin_startup,count_at,next) {"function":"paging_start_write_word"}
+  jump initialize(begin_startup,begin_receipt)
+block initialize(init_startup:mutbuf,init_receipt:mutbuf)
+  request_at:usize = const() {"value":57264}
+  request_bytes:usize = const() {"value":320}
+  tables_at:usize = const() {"value":126896}
+  tables_bytes:usize = const() {"value":24576}
+  request:readbuf = borrow.read_range(init_startup,request_at,request_bytes)
+  tables:mutbuf = borrow.mut_range(init_startup,tables_at,tables_bytes)
+  status:u32 = call(request,tables,init_receipt) {"function":"native_disk_init_user_paging"}
+  _ = loan.end(tables)
+  _ = loan.end(request)
+  full_status:u64 = int.cast(status) {"mode":"wrap"}
+  status_at:usize = const() {"value":280}
+  stored:u32 = call(init_startup,status_at,full_status) {"function":"paging_start_write_word"}
+  ret(full_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn paging_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  paging_start_v147:usize = const() {"value":0}
+  paging_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,paging_start_v147,paging_start_v148)
+block loop(paging_start_loop_work:mutbuf,paging_start_loop_at:usize,paging_start_loop_index:usize,paging_start_loop_word:u64)
+  paging_start_v149:usize = const() {"value":8}
+  paging_start_v150:bool = compare.lt(paging_start_loop_index,paging_start_v149)
+  branch paging_start_v150 byte(paging_start_loop_work,paging_start_loop_at,paging_start_loop_index,paging_start_loop_word) done(paging_start_loop_word)
+block byte(paging_start_byte_work:mutbuf,paging_start_byte_at:usize,paging_start_byte_index:usize,paging_start_byte_word:u64)
+  paging_start_v151:usize = int.add.wrap(paging_start_byte_at,paging_start_byte_index)
+  paging_start_v152:usize = const() {"value":8}
+  paging_start_v153:usize = int.mul.wrap(paging_start_byte_index,paging_start_v152)
+  paging_start_v154:u64 = int.cast(paging_start_v153) {"mode":"wrap"}
+  paging_start_v155:u8 = buffer.load(paging_start_byte_work,paging_start_v151)
+  paging_start_v156:u64 = int.cast(paging_start_v155) {"mode":"wrap"}
+  paging_start_v157:u64 = int.shl.checked(paging_start_v156,paging_start_v154)
+  paging_start_v158:u64 = bit.or(paging_start_byte_word,paging_start_v157)
+  paging_start_v159:usize = const() {"value":1}
+  paging_start_v160:usize = int.add.wrap(paging_start_byte_index,paging_start_v159)
+  jump loop(paging_start_byte_work,paging_start_byte_at,paging_start_v160,paging_start_v158)
+block done(paging_start_done_word:u64)
+  ret(paging_start_done_word)
+end
+fn paging_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  paging_start_v161:usize = const() {"value":0}
+  jump loop(work,at,paging_start_v161,value)
+block loop(paging_start_loop_work:mutbuf,paging_start_loop_at:usize,paging_start_loop_index:usize,paging_start_loop_word:u64)
+  paging_start_v162:usize = const() {"value":8}
+  paging_start_v163:bool = compare.lt(paging_start_loop_index,paging_start_v162)
+  branch paging_start_v163 byte(paging_start_loop_work,paging_start_loop_at,paging_start_loop_index,paging_start_loop_word) done(paging_start_loop_word)
+block byte(paging_start_byte_work:mutbuf,paging_start_byte_at:usize,paging_start_byte_index:usize,paging_start_byte_word:u64)
+  paging_start_v164:usize = int.add.wrap(paging_start_byte_at,paging_start_byte_index)
+  paging_start_v165:usize = const() {"value":8}
+  paging_start_v166:usize = int.mul.wrap(paging_start_byte_index,paging_start_v165)
+  paging_start_v167:u64 = int.cast(paging_start_v166) {"mode":"wrap"}
+  paging_start_v168:u64 = int.shr.checked(paging_start_byte_word,paging_start_v167)
+  paging_start_v169:u8 = int.cast(paging_start_v168) {"mode":"wrap"}
+  _ = buffer.store(paging_start_byte_work,paging_start_v164,paging_start_v169)
+  paging_start_v170:usize = const() {"value":1}
+  paging_start_v171:usize = int.add.wrap(paging_start_byte_index,paging_start_v170)
+  jump loop(paging_start_byte_work,paging_start_byte_at,paging_start_v171,paging_start_byte_word)
+block done(paging_start_done_word:u64)
+  paging_start_v172:u32 = const() {"value":0}
+  ret(paging_start_v172)
+end

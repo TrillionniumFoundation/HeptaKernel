@@ -154,22 +154,18 @@ memory_start_guard_return:
     /* No actor may use the changed low or high aliases until publication
      * and CR3 reload finish. Active code, stacks and roots remain below6MiB;
      * the diagnostic trap path uses only those unaffected identity aliases.
-     * Devices and user code have not started. HIA owns all twelve entries. */
-paging_count_site:
-    incq runtime_state+30*8(%rip)
+     * Devices and user code have not started. HIA owns all published entries. */
+    /* HIA owns the counter and status, borrowing the original request and
+     * table views from startup storage that ends before the live stack. */
 paging_arguments_site:
-    leaq paging_request(%rip),%rdi
-    movl $320,%esi
-    leaq pml4(%rip),%rdx
-    movl $24576,%ecx
-    leaq paging_receipt(%rip),%r8
-    movl $32,%r9d
+    leaq boot_request(%rip),%rdi
+    movl $184240,%esi
+    leaq paging_receipt(%rip),%rdx
+    movl $32,%ecx
 paging_call_site:
-    call native_disk_init_user_paging
+    call native_disk_init_paging_start
 paging_call_return:
-    movl %eax,%eax
-    movq %rax,runtime_state+31*8(%rip)
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
 paging_cr3_reload_site:
     /* The fixed bootstrap owns the exact root below6MiB without PCID or

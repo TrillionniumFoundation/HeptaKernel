@@ -37,7 +37,7 @@ jobs:
     container: debian:trixie-slim
     # Run 49191127983 passed the timer campaign at the 30-minute boundary
     # before cancellation at the PMM host campaign. Retain the full matrix.
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: Install the qualified emulator and filesystem tools
         run: |
@@ -236,7 +236,7 @@ jobs:
             --output build/linux-owned-cloexec-reference
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
+          make test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -287,13 +287,18 @@ jobs:
           host = json.loads(Path('build/disk-init-anon-start-host/report.json').read_bytes())
           binding = json.loads(Path('build/disk-init-anon-start-binding/report.json').read_bytes())
           assert host['status'] == binding['status'] == 'PASS'
+          paging_host = json.loads(Path('build/disk-init-paging-start-host/report.json').read_bytes())
+          paging_binding = json.loads(Path('build/disk-init-paging-start-binding/report.json').read_bytes())
+          assert paging_host['status'] == paging_binding['status'] == 'PASS'
+          assert native['linked_object_count'] == 87
+          assert native['paging_start_existing_objects_unchanged'] == 86
           stack = built['boot_stack_proof']
           report = dict(schema='heptakernel.coordinated-runtime-ci-receipt.v1',
               status='OBSERVED_AFTER_COMPLETE_RUNTIME_MATRIX',
               source_commit=os.environ['GITHUB_SHA'],
               build_report_sha256=hashlib.sha256(raw).hexdigest(),
               image=image, native_object_count=native['linked_object_count'],
-              preserved_predecessor_objects=native['anon_start_existing_objects_unchanged'],
+              preserved_predecessor_objects=native['paging_start_existing_objects_unchanged'],
               preserved_vm_dependency_objects=native['anon_start_preserved_vm_dependency_objects'],
               source_inputs=len(built['source_inputs']),
               ordinary_graph_sizes=native['ordinary_graph_sizes'],
@@ -303,6 +308,11 @@ jobs:
                   'observed_controlled_import_calls','controlled_shape_refusals',
                   'compiled_normal_return_controls','actual_privileged_provider_calls','guest_executions')},
               anon_start_binding_controls=binding['rejected_controls'],
+              paging_start_host={key:paging_host[key] for key in ('actual_coordinator_calls',
+                  'original_provider_admitted_calls','observed_controlled_import_calls',
+                  'original_graph_shape_refusals','controlled_graph_shape_refusals',
+                  'compiled_normal_return_controls','guest_executions')},
+              paging_start_binding_controls=paging_binding['rejected_controls'],
               full_linux_acceptance='HOLD', full_hia_rewrite_complete=False)
           output = Path('build/disk-init-coordination-summary')
           output.mkdir()
@@ -354,6 +364,8 @@ jobs:
             build/disk-init-pages-start-component/
             build/disk-init-pages-start-component-host/
             build/disk-init-pages-start-binding/
+            build/disk-init-paging-start-host/
+            build/disk-init-paging-start-binding/
             build/disk-init-anon-start-host/
             build/disk-init-anon-start-binding/
             build/disk-init-coordination-summary/

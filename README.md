@@ -17,7 +17,27 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
-## Current native boot: qualified 86-object anonymous-init coordination
+## Current native boot: qualified 87-object paging coordination
+
+The [complete paging-start checkpoint](docs/native-disk-init-paging-start.md)
+at `ade4a88994329d67cfa590b4397501e364fc8934` passes all **71 runtime
+Make targets** and the following **9,762-call** positional-provider gate.
+The HIA paging caller preserves all **86 predecessor objects** and the original
+**64-object VM layer**. Its host campaign records **201 coordinator entries**
+and **17 compiled normal-return controls**; the image binding rejects
+**62 changed inputs**. Host and guest counts remain separate.
+
+The exact 2,428,000-byte image requires **65,056 of 65,536 boot-stack bytes**
+under the unchanged **3x plus 4,096-byte reserve** policy. The
+[complete log and receipts](validation/paging-start-runtime-20261214/README.md)
+bind the image, 405 source inputs and both uploaded artifacts. The main
+integration preserves its newer failure diagnostics and separate IST1 Make
+target; [the integration inventory](validation/paging-start-runtime-20261214/main-integration.json)
+records those explicit differences. The successful source run is not relabeled
+as an execution of the new integration commit. Full Linux acceptance remains
+**HOLD**.
+
+## Retained 86-object anonymous-init coordination checkpoint
 
 The [completed checkpoint](docs/native-boot-coordination-86-20261213.md) at
 `a6f491f` passes all **69 runtime Make targets**, the separate **9,762-call**
@@ -32,7 +52,7 @@ owned-buffer syscall regressions pass. The checkpoint includes the 137
 structured observations, complete job log, archive identities and expiry.
 Full Linux acceptance remains **HOLD**.
 
-## Qualified first-entry exception-stack capacity
+## Retained 86-object first-entry exception-stack capacity
 
 The [independent IST1 proof](docs/native-disk-init-fault-stack.md) at
 `660bfe4` rebuilt the 86-object image and passed all 32 static rejection
@@ -86,8 +106,7 @@ stack capacity is **10,432 of 65,536 bytes**.
 
 Full logs, source identities and receipts are retained with both component
 checkpoints. The exit result does not yet qualify its 94/95/96-object runtime
-integration, callback stack or complete CPL3 exit. The current runtime checkpoint
-remains the qualified 86-object image. Full Linux acceptance remains **HOLD**.
+integration, callback stack or complete CPL3 exit. The most recent qualified runtime checkpoint is the 87-object image recorded above. Full Linux acceptance remains **HOLD**.
 
 ## Qualified standalone HIA callback observation
 
@@ -104,7 +123,7 @@ Complete logs, source identities, raw receipts and artifact identities are
 This host result establishes the observer's bounded publication contract.
 Actual architectural entry, captured-frame and RSP provenance, physical root
 ownership, callback stack, ordinary user return and runtime qualification
-remain separate obligations. The current qualified runtime remains 86 objects.
+remain separate obligations. The most recent qualified runtime checkpoint contains 87 objects.
 
 ## Qualified native boot-call compiler and standalone coordinators
 
@@ -129,8 +148,8 @@ logs are retained with their source commits. Original privileged terminal
 bodies are bound statically; host campaigns use controlled imports. Actual
 privileged-terminal execution and guest execution in these campaigns remain
 zero. Runtime ownership, hardware transitions, complete stack bounds and the
-whole mixed image retain their own requirements. The qualified runtime remains
-the 86-object checkpoint; full Linux acceptance remains **HOLD**.
+whole mixed image retain their own requirements. The most recent qualified runtime remains
+the 87-object checkpoint; full Linux acceptance remains **HOLD**.
 
 ## Preserved validation artifacts
 

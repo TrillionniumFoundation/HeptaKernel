@@ -19,6 +19,8 @@ DISK_INIT_PAGES_START_TEST_OUTPUT ?= build/disk-init-pages-start-host
 DISK_INIT_PAGES_START_BINDING_TEST_OUTPUT ?= build/disk-init-pages-start-binding
 DISK_INIT_ANON_START_TEST_OUTPUT ?= build/disk-init-anon-start-host
 DISK_INIT_ANON_START_BINDING_TEST_OUTPUT ?= build/disk-init-anon-start-binding
+DISK_INIT_PAGING_START_TEST_OUTPUT ?= build/disk-init-paging-start-host
+DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT ?= build/disk-init-paging-start-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
@@ -588,6 +590,17 @@ test-disk-init-anon-start-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_anon_start_runtime_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_ANON_START_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-paging-start test-disk-init-paging-start-binding
+test-native-disk-init-paging-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_paging_start.py \
+	  --native-report $(call disk_init_component_report,paging_start_report) \
+	  --output "$(DISK_INIT_PAGING_START_TEST_OUTPUT)"
+
+test-disk-init-paging-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_paging_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT)"
 
 # Separate IST1 proof; the synchronous boot proof retains its original policy.
 DISK_INIT_FAULT_STACK_TEST_OUTPUT ?= build/disk-init-fault-stack-host
