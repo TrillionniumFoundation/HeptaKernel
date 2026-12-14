@@ -1,0 +1,144 @@
+name: Native HIA SHA-256 compression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-crypto-sha256-*"]
+    paths:
+      - .github/workflows/native-hia-sha256.yml
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-sha256.yml
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+permissions:
+  contents: read
+jobs:
+  native-hia-sha256:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.upstream/hepta-core'), Path('.upstream/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Build the original HIA compression object twice and bind its complete image
+        run: |
+          python3 -I -S -B tests/sha256_compress_build_support.py \
+            --core-compiler build/core-compiler/native-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --output build/sha256-compress-native
+      - name: Compare native compression with independent arithmetic and full SHA-256 digests
+        run: |
+          python3 -I -S -B tests/test_sha256_compress.py \
+            --native-report build/sha256-compress-native/report.json \
+            --output build/sha256-compress-host
+      - name: Retain exact source and scoped native qualification counts
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os
+          from pathlib import Path
+          output = Path('build/sha256-compress-ci')
+          output.mkdir()
+          def identity(path):
+              raw = Path(path).read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          built = json.loads(Path('build/sha256-compress-native/report.json').read_bytes())
+          host = json.loads(Path('build/sha256-compress-host/report.json').read_bytes())
+          assert built['schema'] == 'heptakernel.sha256-compress-native.v1' and built['status'] == 'COMPILED'
+          assert host['schema'] == 'heptakernel.sha256-compress-host.v1' and host['status'] == 'PASS'
+          assert host['runtime_qualified'] is False and host['guest_executions'] == 0
+          assert host['full_linux_acceptance'] == 'HOLD'
+          assert host['actual_compression_calls'] == 404 and host['compiled_normal_return_controls'] == 28
+          assert host['total_native_calls'] == host['actual_compression_calls'] + host['compiled_normal_return_controls']
+          summary = dict(schema='heptakernel.sha256-compress-ci.v1',status='PASS',
+              source_commit=os.environ['GITHUB_SHA'],
+              source=identity('src/sha256_compress.hepta'),
+              contract=identity('compatibility/sha256-compress-abi.json'),
+              native_report=identity('build/sha256-compress-native/report.json'),
+              host_report=identity('build/sha256-compress-host/report.json'),
+              actual_compression_calls=host['actual_compression_calls'],
+              compiled_normal_return_controls=host['compiled_normal_return_controls'],
+              total_native_calls=host['total_native_calls'],
+              runtime_qualified=False,guest_executions=0,full_linux_acceptance='HOLD',
+              security_certification_claimed=False,constant_time_verified=False)
+          (output/'report.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(summary,sort_keys=True))
+          PYCODE
+      - name: Preserve complete native, oracle, controlled-source and toolchain evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-sha256-${{ github.sha }}
+          path: |
+            build/core-compiler
+            build/kernel-compiler
+            build/link-views-compiler
+            build/link-subviews-compiler
+            build/link-disjoint-compiler
+            build/sha256-compress-native
+            build/sha256-compress-host
+            build/sha256-compress-ci
+          if-no-files-found: error
+          retention-days: 7
