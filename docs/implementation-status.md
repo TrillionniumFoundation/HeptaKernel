@@ -6,7 +6,27 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current native init-file and ELF startup coordination
+## Current qualified 85-object boot coordination
+
+The [completed checkpoint](native-boot-coordination-20261213.md) at `72b5abe`
+passes all 67 ext2/VFS runtime Make targets and the separate 9,762-call
+positional-provider gate. The complete job and both native/emulator archives
+finished successfully. The exact source, 126 structured log observations,
+archive identities and expiry are retained in
+[the CI observation](../validation/native-boot-coordination-20261213/85-object-runtime.json).
+
+Initial stack, user-context and ELF-page sequencing use new HIA callers while
+preserving their original complete providers. Host campaigns pass 127, 341 and
+178 calls with 6, 8 and 14 compiled controls; runtime binding campaigns reject
+39, 44 and 62 altered inputs. The whole-image synchronous stack bound remains
+20,320 bytes and its required capacity remains 65,056 of 65,536 bytes.
+
+The full regression retains actual default/read-only/process/timer/PMM/anonymous
+memory/mprotect/fault and owned-buffer syscall campaigns. Results remain scoped
+to this exact 85-object candidate. Later candidates do not inherit its execution
+credit. No whole-system or syscall-table obligation is promoted to verified.
+
+## Retained 82-object native init-file and ELF startup coordination
 
 The default boot now invokes the [HIA exec-start coordinator](disk-init-exec-start-runtime.md)
 to sequence the original fetch and preparation providers. The assembly caller
