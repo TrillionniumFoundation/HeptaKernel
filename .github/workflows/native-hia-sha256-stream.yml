@@ -129,31 +129,14 @@ jobs:
           assert counts['import_observations'] > 0 and counts['hashlib_digests'] > 0
           assert host['attempted_original_calls'] == counts['original_calls'] + counts['controlled_calls']
           assert host['attempted_control_calls'] == counts['compiled_control_calls']
-          assert host['protected_refusals']['status'] == 'PASS'
-          assert host['protected_refusals']['native_calls'] == 26
+          protected = host_check.replay_protected(host_path.parent)
+          assert host['protected_refusals'] == protected
+          assert protected['status'] == 'PASS' and protected['native_calls'] == 26
+          assert protected['journal_entries'] == 52 and protected['native_calls_added'] == 0
+          custody = host_check.verify_retained_artifacts(host, built)
+          assert custody == host['custody'] and custody['status'] == 'PASS'
           assert host['runtime_qualified'] is False and host['guest_executions'] == 0
           assert host['full_linux_acceptance'] == 'HOLD'
-          for row in host['source_inputs'].values():
-              assert native.identity(row['path']) == row
-          for row in host['raw_files'].values():
-              assert native.identity(row['path']) == row
-          variants = host_check.controls()
-          assert len(host['compiled_variants']) == len(variants)
-          for variant, observed in zip(variants, host['compiled_variants'], strict=True):
-              assert observed['name'] == variant['name']
-              assert observed['normal_return'] is True and observed['detected'] is True
-              caller = observed['caller']
-              changed = native.SOURCE.read_text().replace(variant['before'], variant['after']).encode()
-              assert caller['source_sha256'] == native.sha(changed)
-              path = Path(caller['path'])
-              raw = path.read_bytes()
-              assert native.sha(raw) == caller['object_sha256']
-              assert path.with_suffix('.hepta').read_bytes() == changed
-              for generation in range(2):
-                  assert path.with_name(f'caller.compile-{generation}.stdout').read_bytes() == raw
-                  assert path.with_name(f'caller.compile-{generation}.stderr').read_bytes() == b''
-              assert caller['compiler_sha256'] == built['compilers']['disjoint']['sha256']
-              assert caller['empty_PATH_identical_compiles'] == 2
           gate = built['graph']['prelink']
           assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity']) == (2, 5, 1, 24)
           assert built['stack']['required_stack_bytes'] <= built['stack']['fixed_stack_bytes'] == 65536
@@ -174,6 +157,8 @@ jobs:
               original_provider_compression_calls_directly_observed=False,
               controlled_and_mutated_graphs_ordinary_admitted=False,
               source_and_saved_observations_reread=True, replay_adds_native_calls=False,
+              protected_call_inventory_and_journal_replayed=True,
+              controlled_graph_final_custody=custody,
               runtime_qualified=False, guest_executions=0, full_linux_acceptance='HOLD',
               security_certification_claimed=False, constant_time_verified=False)
           path = root / 'build/sha256-stream-ci/report.json'

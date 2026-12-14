@@ -464,9 +464,100 @@ def replay(path):
         hashlib_comparisons=digests, native_calls_added=0)
 
 
+def protected_cases():
+    """Fixed abstract calls; saved observations cannot choose their own expected result."""
+    cases = []
+    def add(name, operation, roots, lengths, expected, scope):
+        cases.append(dict(name=name, operation=operation, roots=roots, lengths=lengths,
+                          expected=expected, scope=scope))
+    for size in (0, 383, 385, (1 << 32) + 384, MASK):
+        add(f'context-{size}-init', 'init', ['blocked-context'], [size],
+            INVALID, 'all-roots-inaccessible-shape')
+        add(f'context-{size}-update', 'update', ['blocked-other', 'blocked-context'], [1, size],
+            INVALID, 'all-roots-inaccessible-shape')
+        add(f'context-{size}-final', 'final', ['blocked-other', 'blocked-context'], [32, size],
+            INVALID, 'all-roots-inaccessible-shape')
+    for size in (0, 31, 33, (1 << 32) + 32, MASK):
+        add(f'digest-{size}-final', 'final', ['blocked-other', 'blocked-context'], [size, 384],
+            INVALID, 'all-roots-inaccessible-shape')
+    for size in (LIMIT, LIMIT + 1, MASK):
+        add(f'overflow-{size}', 'update', ['blocked-context', 'active-context'], [size, 384],
+            OVERFLOW, 'inaccessible-input-overflow')
+    add('empty-update', 'update', ['blocked-context', 'active-context'], [0, 384],
+        0, 'inaccessible-empty-input')
+    add('invalid-metadata-update', 'update', ['blocked-context', 'invalid-context'], [MASK, 384],
+        INVALID, 'inaccessible-input-invalid-metadata')
+    add('invalid-metadata-final', 'final', ['blocked-context', 'invalid-context'], [32, 384],
+        INVALID, 'inaccessible-output-invalid-metadata')
+    assert len(cases) == len({row['name'] for row in cases}) == 26
+    return cases
+
+
+def replay_protected(output):
+    """Rebind every saved protected call and journal entry without invoking native code."""
+    output = Path(output)
+    inventory = output / 'protected-case-inventory.json'
+    observations = output / 'protected-refusals.json'
+    attempts = output / 'protected-attempts.jsonl'
+    cases = protected_cases()
+    assert json.loads(inventory.read_bytes()) == cases
+    result = json.loads(observations.read_bytes())
+    assert result['schema'] == 'heptakernel.sha256-stream-protected.v1'
+    assert result['status'] == 'PASS' and result['native_calls'] == len(cases)
+    mapping = result['mapping']
+    base, page = mapping['base'], mapping['page_size']
+    assert isinstance(base, int) and base > 0 and isinstance(page, int)
+    assert page >= 4096 and page & (page - 1) == 0 and base % page == 0
+    assert mapping['bytes'] == 3 * page
+    assert mapping['mprotect_result'] == mapping['restore_result'] == 0
+    fields = mapping['proc_maps_line'].split()
+    low, high = (int(value, 16) for value in fields[0].split('-'))
+    assert low <= base and base + 3 * page <= high and fields[1][:3] == '---'
+    pattern = bytes((at * 29 + 17) & 255 for at in range(3 * page))
+    assert bytes.fromhex(mapping['before_hex']) == pattern
+    assert bytes.fromhex(mapping['after_hex']) == pattern
+    addresses = result['root_addresses']
+    assert set(addresses) == {'blocked-context', 'blocked-other', 'active-context', 'invalid-context'}
+    assert addresses['blocked-context'] == base and addresses['blocked-other'] == base + page
+    ranges = [(base, base + 3 * page)]
+    for name in ('active-context', 'invalid-context'):
+        pointer = addresses[name]
+        assert isinstance(pointer, int) and pointer > 32
+        ranges.append((pointer - 32, pointer + 384 + 32))
+    ranges.sort()
+    assert all(left[1] <= right[0] for left, right in zip(ranges, ranges[1:]))
+    guarded = {'active-context': Root.guarded(initialized()).hex(),
+               'invalid-context': Root.guarded(bytes(384)).hex()}
+    expected_rows, expected_journal = [], []
+    for case in cases:
+        arguments = [value for name, length in zip(case['roots'], case['lengths'], strict=True)
+                     for value in (addresses[name], length)]
+        snapshots = {name: guarded[name] for name in case['roots'] if name in guarded}
+        expected_rows.append(dict(case=case, arguments=arguments, result=case['expected'],
+                                  before_guarded_hex=snapshots, after_guarded_hex=snapshots))
+        hashes = {name: sha(bytes.fromhex(raw)) for name, raw in snapshots.items()}
+        expected_journal.extend((
+            dict(name=case['name'], operation=case['operation'], arguments=arguments,
+                 scope=case['scope'], stage='before_call', guarded_input_sha256=hashes),
+            dict(name=case['name'], stage='returned', result=case['expected'],
+                 guarded_output_sha256=hashes)))
+    assert result['calls'] == expected_rows
+    assert [json.loads(line) for line in attempts.read_text().splitlines()] == expected_journal
+    return dict(status='PASS', native_calls=len(cases), records=len(expected_rows),
+                journal_entries=len(expected_journal), ordered_inventory_replayed=True,
+                complete_accessible_contexts_and_guards_replayed=True,
+                protected_mapping_unchanged_bytes=3 * page,
+                mapping_permissions_observed_in_child=True, native_calls_added=0,
+                observations=identity(observations), inventory=identity(inventory),
+                attempts=identity(attempts))
+
+
 def protected_refusals(functions, output):
     """Invalid outer shapes cannot touch roots; length/metadata refusal cannot touch input."""
     observations = output / 'protected-refusals.json'
+    cases = protected_cases()
+    native.write_json(output / 'protected-case-inventory.json', cases)
+    (output / 'protected-attempts.jsonl').write_text('')
     child = os.fork()
     if child == 0:
         signal.alarm(30)
@@ -477,50 +568,126 @@ def protected_refusals(functions, output):
             page = mmap.PAGESIZE
             mapping = mmap.mmap(-1, 3 * page, prot=mmap.PROT_READ | mmap.PROT_WRITE)
             base = C.addressof(C.c_char.from_buffer(mapping))
-            assert libc.mprotect(base, 3 * page, 0) == 0
+            mapping[:] = bytes((at * 29 + 17) & 255 for at in range(3 * page))
+            mapping_record = dict(base=base, page_size=page, bytes=3 * page,
+                                  before_hex=mapping[:].hex())
+            protected = libc.mprotect(base, 3 * page, 0)
+            mapping_record['mprotect_result'] = protected
+            assert protected == 0
+            for line in Path('/proc/self/maps').read_text().splitlines():
+                low, high = (int(value, 16) for value in line.split()[0].split('-'))
+                if low <= base and base + 3 * page <= high:
+                    mapping_record['proc_maps_line'] = line
+                    break
+            assert mapping_record['proc_maps_line'].split()[1][:3] == '---'
+            accessible = {'active-context': Root(initialized()), 'invalid-context': Root(bytes(384))}
+            addresses = {'blocked-context': base, 'blocked-other': base + page,
+                         **{name: root.pointer for name, root in accessible.items()}}
             rows = []
-            def invoke(operation, arguments, expected, scope):
+            for case in cases:
+                arguments = [value for name, length in zip(case['roots'], case['lengths'], strict=True)
+                             for value in (addresses[name], length)]
+                before = {name: accessible[name].owner.raw for name in case['roots'] if name in accessible}
                 with (output / 'protected-attempts.jsonl').open('a') as stream:
-                    stream.write(json.dumps(dict(operation=operation, arguments=arguments,
-                                                 scope=scope, stage='before_call')) + '\n')
-                actual = int(functions[operation](*arguments))
-                assert actual == expected
-                rows.append(dict(operation=operation, arguments=arguments,
-                                 scope=scope, expected=expected, result=actual))
-            for size in (0, 383, 385, (1 << 32) + 384, MASK):
-                invoke('init', [base, size], INVALID, 'all-roots-inaccessible-shape')
-                invoke('update', [base + page, 1, base, size], INVALID, 'all-roots-inaccessible-shape')
-                invoke('final', [base + page, 32, base, size], INVALID, 'all-roots-inaccessible-shape')
-            for size in (0, 31, 33, (1 << 32) + 32, MASK):
-                invoke('final', [base + page, size, base, 384], INVALID, 'all-roots-inaccessible-shape')
-            context = Root(initialized())
-            for size in (LIMIT, LIMIT + 1, MASK):
-                invoke('update', [base, size, context.pointer, 384], OVERFLOW,
-                       'inaccessible-input-overflow')
-                assert context.read() == initialized()
-            invoke('update', [base, 0, context.pointer, 384], 0, 'inaccessible-empty-input')
-            assert context.read() == initialized()
-            invalid = Root(bytes(384))
-            invoke('update', [base, MASK, invalid.pointer, 384], INVALID,
-                   'inaccessible-input-invalid-metadata')
-            invoke('final', [base, 32, invalid.pointer, 384], INVALID,
-                   'inaccessible-output-invalid-metadata')
-            assert invalid.read() == bytes(384)
-            assert libc.mprotect(base, 3 * page, mmap.PROT_READ | mmap.PROT_WRITE) == 0
+                    stream.write(json.dumps(dict(name=case['name'], operation=case['operation'],
+                        arguments=arguments, scope=case['scope'], stage='before_call',
+                        guarded_input_sha256={name: sha(raw) for name, raw in before.items()})) + '\n')
+                actual = int(functions[case['operation']](*arguments))
+                after = {name: accessible[name].owner.raw for name in before}
+                with (output / 'protected-attempts.jsonl').open('a') as stream:
+                    stream.write(json.dumps(dict(name=case['name'], stage='returned', result=actual,
+                        guarded_output_sha256={name: sha(raw) for name, raw in after.items()})) + '\n')
+                rows.append(dict(case=case, arguments=arguments, result=actual,
+                    before_guarded_hex={name: raw.hex() for name, raw in before.items()},
+                    after_guarded_hex={name: raw.hex() for name, raw in after.items()}))
+                assert actual == case['expected'] and before == after
+            restored = libc.mprotect(base, 3 * page, mmap.PROT_READ | mmap.PROT_WRITE)
+            mapping_record['restore_result'] = restored
+            assert restored == 0
+            mapping_record['after_hex'] = mapping[:].hex()
             mapping.close()
-            native.write_json(observations, dict(status='PASS', native_calls=len(rows), calls=rows))
+            native.write_json(observations, dict(schema='heptakernel.sha256-stream-protected.v1',
+                status='PASS', native_calls=len(rows), mapping=mapping_record,
+                root_addresses=addresses, calls=rows))
             os._exit(0)
         except BaseException as error:
             native.write_json(observations, dict(status='FAIL', error=repr(error)))
             os._exit(1)
     _, status = os.waitpid(child, 0)
     assert os.waitstatus_to_exitcode(status) == 0, status
-    result = json.loads(observations.read_bytes())
-    assert result['status'] == 'PASS' and result['native_calls'] == 26
-    attempts = [json.loads(line) for line in (output / 'protected-attempts.jsonl').read_text().splitlines()]
-    assert len(attempts) == 26
-    assert all(row['result'] == row['expected'] for row in result['calls'])
-    return result
+    return replay_protected(output)
+
+
+def verify_retained_artifacts(report, built):
+    """Recheck the recorded original and controlled graph custody after execution."""
+    output = Path(report['output'])
+    assert report['native_report'] == identity(report['native_report']['path'])
+    paths = sorted({Path(__file__).resolve(), FIXTURE,
+                    Path(reference.__file__).resolve(), *native.source_paths()})
+    assert set(report['source_inputs']) == {str(path.relative_to(ROOT)) for path in paths}
+    for name, row in report['source_inputs'].items():
+        assert identity(ROOT / name) == row
+        assert sha((output / 'inputs' / name).read_bytes()) == row['sha256']
+    assert set(report['tools']) == {'cc', 'ld', 'nm', 'python'}
+    for row in report['tools'].values():
+        assert identity(row['path']) == row
+    assert report['oracle']['source'] == identity(Path(reference.__file__))
+    assert report['oracle']['initial_words'] == list(reference.IV)
+    assert report['oracle']['round_constants'] == list(reference.K)
+    assert report['oracle']['hashlib_backend'] == reference.module_tool_identity(
+        sys.modules[type(hashlib.sha256()).__module__])
+    provider = report['controlled_provider']
+    assert provider['source'] == identity(FIXTURE)
+    assert provider['byte_identical_compiles'] == 2 and provider['ordinary_gate_admitted'] is False
+    assert len(provider['objects']) == 2
+    for generation, row in enumerate(provider['objects']):
+        assert row == identity(output / f'controlled-provider-{generation}.o')
+    assert provider['objects'][0]['sha256'] == provider['objects'][1]['sha256']
+    variants = controls()
+    assert len(report['compiled_variants']) == len(variants) == 13
+    callers = [built['caller']]
+    destinations = [output / 'controlled.so']
+    for variant, observed in zip(variants, report['compiled_variants'], strict=True):
+        assert observed['name'] == variant['name']
+        assert observed['normal_return'] is True and observed['detected'] is True
+        source = native.SOURCE.read_text()
+        assert source.count(variant['before']) == 1
+        changed = source.replace(variant['before'], variant['after']).encode()
+        caller = observed['caller']
+        path = Path(caller['path'])
+        assert path.parent == output / ('control-' + variant['name']) and path.suffix == '.o'
+        raw = path.read_bytes()
+        assert sha(raw) == caller['object_sha256'] and sha(changed) == caller['source_sha256']
+        assert path.with_suffix('.hepta').read_bytes() == changed
+        section = elf(raw)['sections']['.text']['data']
+        assert len(section) == caller['text_bytes'] and sha(section) == caller['text_sha256']
+        assert native.abi_records(path) == caller['abi']
+        for generation in range(2):
+            assert path.with_name(f'caller.compile-{generation}.stdout').read_bytes() == raw
+            assert path.with_name(f'caller.compile-{generation}.stderr').read_bytes() == b''
+        assert caller['compiler_sha256'] == built['compilers']['disjoint']['sha256']
+        assert caller['empty_PATH_identical_compiles'] == 2
+        callers.append(caller)
+        destinations.append(path.with_name('controlled.so'))
+    assert len(report['controlled_links']) == len(callers) == 14
+    for caller, destination, link in zip(callers, destinations, report['controlled_links'], strict=True):
+        assert link['library'] == identity(destination)
+        assert link['ordinary_gate_admitted'] is False and link['admitted_production_graph'] is False
+        assert link['sealed_object_sha256'] == [caller['object_sha256'], provider['objects'][0]['sha256']]
+        assert link['caller_text'] == native.text_bindings({'stream': caller}, destination)
+    assert len(report['commands']) == 2 + 2 * len(report['controlled_links'])
+    for index, command in enumerate(report['commands']):
+        assert command['returncode'] == 0
+        for kind in ('stdout', 'stderr'):
+            assert command[kind] == identity(output / f'command-{index}.{kind}')
+        assert command['stderr']['bytes'] == 0
+    if 'raw_files' in report:
+        actual = {path.name: identity(path) for path in sorted(output.iterdir())
+                  if path.is_file() and path.name != 'report.json'}
+        assert report['raw_files'] == actual
+    return dict(status='PASS', controlled_provider_objects=2, controlled_libraries=14,
+                compiled_variants=13, complete_caller_texts_rebound=True,
+                source_snapshots_rebound=True, native_calls_added=0)
 
 
 def main():
@@ -665,13 +832,10 @@ def main():
         for library, reread in retained:
             reread()
         assert native.verify(built) == built
-        for name, row in inputs.items():
-            assert identity(ROOT / name) == row
-            assert sha((output / 'inputs' / name).read_bytes()) == row['sha256']
-        for row in tools.values():
-            assert identity(row['path']) == row
-        report['status'] = 'PASS'
+        report['custody'] = verify_retained_artifacts(report, built)
         report['raw_files'] = {path.name: identity(path) for path in sorted(output.iterdir()) if path.is_file()}
+        assert verify_retained_artifacts(report, built) == report['custody']
+        report['status'] = 'PASS'
     except BaseException as error:
         report.update(status='FAIL', error=repr(error))
         raise
