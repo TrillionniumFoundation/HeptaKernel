@@ -604,8 +604,9 @@ def load_functions(path):
 
 
 def source_paths():
-    paths={Path(__file__).resolve(),ROOT/'docs/native-disk-init-brk-plan.md',*native.source_paths()}
-    pending,seen=[Path(__file__).resolve()],set()
+    paths={Path(__file__).resolve(),ROOT/'docs/native-disk-init-brk-plan.md',
+        ROOT/'.github/workflows/native-hia-brk-plan.yml',ROOT/'tests/record_brk_plan_ci.py',*native.source_paths()}
+    pending,seen=[Path(__file__).resolve(),ROOT/'tests/record_brk_plan_ci.py'],set()
     while pending:
         path=pending.pop().resolve()
         if path in seen:continue

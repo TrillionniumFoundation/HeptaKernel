@@ -19,6 +19,9 @@ def main():
     host=json.loads(host_path.read_bytes())
     assert host['schema']=='heptakernel.disk-init-brk-plan-host.v1' and host['status']=='PASS'
     assert host['native_report']==component.identity(native_path)
+    assert host['standalone_stack_receipt']==native['stack']
+    output=Path(host['output']).resolve()
+    assert output==host_path.parent.resolve()
     gate=native['graph']['prelink']
     assert tuple(gate[k] for k in ('objects','records','relocations','object_capacity','code'))==(1,2,0,24,0)
     replay=host_test.verify_saved(Path(host['output']))
@@ -73,6 +76,57 @@ def main():
         assert host[key] is False,key
     assert host['full_linux_acceptance']=='HOLD'
     assert native['stack']['required_stack_bytes']<=native['stack']['fixed_stack_bytes']==65536
+    # Independently bind every current/saved input and output, not just flags.
+    expected_inputs={str(path.relative_to(ROOT)):component.identity(path)
+                     for path in host_test.source_paths()}
+    assert host['source_inputs']==expected_inputs
+    for name,row in expected_inputs.items():
+        assert component.identity(ROOT/name)==row
+        saved=(output/'inputs'/name).read_bytes()
+        assert (len(saved),component.sha(saved))==(row['bytes'],row['sha256'])
+    assert set(host['tools'])=={'ld','nm','python'}
+    for row in host['tools'].values():
+        assert component.identity(row['path'])==row
+    for row in host['commands']:
+        assert row['returncode']==0
+        assert row['argv'][0] in {host['tools']['ld']['path'],host['tools']['nm']['path']}
+        for key in ('stdout','stderr'):
+            assert component.identity(row[key]['path'])==row[key]
+        assert Path(row['stderr']['path']).read_bytes()==b''
+    for field,name in (('seed','seed.bin'),('case_inventory','case-inventory.json'),
+                       ('trace','calls.jsonl.gz'),('attempts','attempts.jsonl'),
+                       ('artifact_manifest','artifacts.json')):
+        assert component.identity(output/name)==host[field]
+    artifacts=json.loads((output/'artifacts.json').read_bytes())
+    actual_files={str(path.relative_to(output)) for path in output.rglob('*')
+                  if path.is_file() and path not in {output/'report.json',output/'artifacts.json'}}
+    assert set(artifacts)==actual_files
+    for name,row in artifacts.items():
+        assert isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts
+        assert component.identity(output/name)==row
+    source=component.SOURCE.read_bytes()
+    for spec,row in zip(host_test.CONTROL_SPECS,host['compiled_controls'],strict=True):
+        assert row['name']==spec['name']
+        assert row['source_change']==dict(before=spec['old'],after=spec['new'])
+        old,new=spec['old'].encode(),spec['new'].encode()
+        assert source.count(old)==1 and old!=new
+        compiled=row['native'];path=Path(compiled['path'])
+        raw=path.read_bytes();component.inspect_caller(compiled)
+        assert component.sha(raw)==compiled['object_sha256']
+        assert compiled['compiler_sha256']==native['compilers']['disjoint']['sha256']
+        assert compiled['abi']==native['caller']['abi']==component.abi_records(path)
+        changed=path.with_suffix('.hepta').read_bytes()
+        assert changed==source.replace(old,new,1) and component.sha(changed)==compiled['source_sha256']
+        for generation in range(2):
+            assert path.with_name(f'control.compile-{generation}.stdout').read_bytes()==raw
+            assert path.with_name(f'control.compile-{generation}.stderr').read_bytes()==b''
+        linked=row['linked'];library=Path(linked['library']['path'])
+        assert component.identity(library)==linked['library']
+        assert component.text_binding(compiled,library)==linked['text_binding']
+        assert component.elf(library.read_bytes())['sections']['.hia.abi']['data']==component.elf(raw)['sections']['.hia.abi']['data']
+    assert component.SOURCE.read_bytes()==source
+    assert component.identity(native_path)==host['native_report']
+    assert component.identity(host_path)['sha256']==component.sha(host_path.read_bytes())
     contract=native['binding']['contract']
     assert contract['x86_64_four_level_task_size_max']==0x7ffffffff000
     assert contract['maximum_arena_pages']==64 and contract['exact_root_bytes']==[64,128]
@@ -97,6 +151,10 @@ def main():
         unmodified_shape_refusals=host['unmodified_shape_refusals'],
         counts_derived_from_complete_return_journal=True,
         complete_source_tool_object_and_loaded_text_readback=True,
+        independently_reread_current_host_inputs_and_saved_copies=True,
+        independently_reread_tools_commands_controls_and_artifact_inventory=True,
+        artifact_manifest=host['artifact_manifest'],source_input_count=len(expected_inputs),
+        artifact_count=len(artifacts),
         compiler_or_native_gate_replacement=False,physical_backend_calls=0,linux_brk_calls=0,
         privileged_host_executions=0,guest_executions=0,deliberate_memory_faults=0,
         protected_memory_probes=0,invalid_memory_probes=0,machine_code_mutations=0,
