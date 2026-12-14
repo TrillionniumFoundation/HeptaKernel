@@ -124,3 +124,11 @@ There were zero new Linux executions, guest executions, privileged operations,
 deliberate faults, invalid-pointer probes, protected-memory probes, or executions
 of modified machine code. Runtime/default wait4 qualification remains false;
 full Linux acceptance remains HOLD.
+
+## Complete archive also retained in Git
+
+The complete [XZ archive](../compatibility/evidence/task-wait4-plan-local-8950d002/complete-evidence.tar.xz) is stored as a binary Git blob. Its size is **4,223,660 bytes** and SHA-256 is `60ea99a307a36ed6a02b407d284cf87e5a1899b09062fd9d12d057075c6a43dd`. It is not a reports-only subset.
+
+[The exact XZ receipt](../compatibility/evidence/task-wait4-plan-local-8950d002/xz-archive-receipt.json) records a full roundtrip of all **4,256 members**. Decompressing either the original gzip or this XZ produces exactly the same **140,011,520-byte tar stream**, with SHA-256 `8b0e9c5c94fc1a8051349fcde5ea445ab770e0af1aa7c97a8f100dbacff871a4`. File contents, tar headers and padding are preserved, including the first failed control compilation, all raw roots/traces, all controls, all producer outputs, and the embedded manifest. The original gzip remains unchanged at its recorded durable path.
+
+[The archive construction script](../compatibility/evidence/task-wait4-plan-local-8950d002/archive-xz.py) uses XZ preset 6 with the extreme option and CRC64. Compression, full-stream comparison, member hashing, and durable-byte readback add **zero subject, Linux or guest executions**. The archive does not change the qualified source commit or any runtime/default wait4 claim.
