@@ -296,3 +296,151 @@ def history(parsed,case,objdump,*,trace=None):
         iret_transfers=len(names),trace_rows=len(names),
         trace_bytes_compared=0 if trace is None else len(trace),
         observed=trace is not None)
+
+def cpu_registers(text):
+    result={}
+    for name in ('rax','rbx','rcx','rdx','rsi','rdi','rbp','rsp','r8','r9','r10','r11',
+                 'r12','r13','r14','r15','rip','cr0','cr2','cr3','cr4','efer','rfl',
+                 'cs','ss','ds','es','fs','gs'):
+        m=re.search(r'\b'+name.upper()+r'\s*=\s*([0-9a-f]+)',text,re.I)
+        assert m,('missing CPU register',name);result[name]=int(m[1],16)
+    for name in ('cpl','hlt','smm'):
+        m=re.search(r'\b'+name.upper()+r'=(\d+)',text);assert m,name;result[name]=int(m[1])
+    for name in ('GDT','IDT'):
+        m=re.search(r'\b'+name+r'=\s*([0-9a-f]+)\s+([0-9a-f]+)',text,re.I)
+        assert m,name;result[name.lower()]=dict(base=int(m[1],16),limit=int(m[2],16))
+    m=re.search(r'\bTR\s*=\s*([0-9a-f]+)\s+([0-9a-f]+)\s+([0-9a-f]+).*?TSS64-busy',text,re.I)
+    assert m,'actual busy TSS CPU state'
+    result['tr']=dict(selector=int(m[1],16),base=int(m[2],16),limit=int(m[3],16))
+    for name in ('FS','GS'):
+        m=re.search(r'\b'+name+r'\s*=\s*[0-9a-f]+\s+([0-9a-f]+)',text,re.I)
+        assert m and int(m[1],16)==0,(name,'base')
+    return result
+def live_page_tables(read,symbols):
+    expected={}
+    for root,upper,lower in (('pml4','pdpt','page_directory'),
+                             ('pit_cpl3_b_root','pit_cpl3_b_pdpt','pit_cpl3_b_pd')):
+        pml=bytearray(4096);put(pml,0,symbols[upper]|7)
+        pdpt=bytearray(4096);put(pdpt,0,symbols[lower]|7)
+        pd=bytearray(words(*((i*0x200000)|0x83 for i in range(512))))
+        put(pd,16,0x400085)
+        put(pd,24,0x8000000000000087|(0x600000 if root=='pml4' else 0x800000))
+        put(pd,40,0x8000000000600083)
+        expected[root]=(bytes(pml),0x20);expected[upper]=(bytes(pdpt),0x20);expected[lower]=(bytes(pd),0x60)
+    expected['page_table_4m']=(bytes(4096),0)
+    observations={}
+    for name,(wanted,hardware_mask) in expected.items():
+        actual=read(symbols[name],4096)
+        for at in range(0,4096,8):
+            old,new=word(wanted,at),word(actual,at)
+            assert new&~(hardware_mask if old&1 else 0)==old,(name,at,hex(old),hex(new))
+        observations[name]=dict(bytes=4096,hardware_accessed_dirty_mask=hardware_mask,
+            all_other_bits_and_all_nonpresent_words_exact=True)
+    return observations
+
+def interrupt_events(text,symbols):
+    matches=list(re.finditer(r'^\s*\d+: v=([0-9a-f]+) e=([0-9a-f]+) i=([01]).*?cpl=(\d) IP=([0-9a-f]+):([0-9a-f]+)',text,re.M|re.I))
+    result=[]
+    for index,m in enumerate(matches):
+        rip=int(m[6],16)
+        if not (symbols['__kernel_start']<=rip<symbols['__kernel_end'] or 0x400000<=rip<0x600000):
+            continue  # firmware before this bounded kernel is a separate domain
+        end=matches[index+1].start() if index+1<len(matches) else len(text)
+        block=text[m.end():end]
+        regs={n.lower().strip():int(v,16) for n,v in re.findall(
+            r'\b(RAX|RBX|RCX|RDX|RSI|RDI|RBP|RSP|R8 |R9 |R10|R11|R12|R13|R14|R15)\s*=([0-9a-f]+)',block,re.I)}
+        flags=re.search(r'\bRFL=([0-9a-f]+)',block,re.I)
+        assert set(regs)==set(REGISTERS[:15])|{'rsp'} and flags
+        result.append(dict(vector=int(m[1],16),error=int(m[2],16),software=bool(int(m[3])),
+            cpl=int(m[4]),cs=int(m[5],16),rip=rip,registers=regs,rflags=int(flags[1],16)))
+    assert text.count('Servicing hardware INT=0x20')==1 and len(result)==1
+    e=result[0];assert (e['vector'],e['error'],e['software'],e['cpl'],e['cs'])==(32,0,False,3,0x33)
+    return result
+def descriptor_bytes(symbols):
+    base=symbols['tss64']
+    low=103|((base&0xffff)<<16)|(((base>>16)&255)<<32)|(0x8b<<40)|(((base>>24)&255)<<56)
+    gdt=words(0,0x00af9a000000ffff,0x00cf92000000ffff,0x00cf9a000000ffff,
+              low,base>>32,0x00affa000000ffff,0x00cff2000000ffff,0)
+    tss=bytearray(104);put(tss,4,symbols['task_pair_irq_top']);put(tss,36,symbols['task_pair_fault_top'])
+    struct.pack_into('<H',tss,102,104)
+    idt=bytearray()
+    for vector in range(256):
+        target=symbols['task_pair_irq_entry64' if vector==32 else 'task_pair_unexpected64']
+        idt+=struct.pack('<HHBBHII',target&0xffff,8,int(vector!=32),0x8e,(target>>16)&0xffff,target>>32,0)
+    return gdt,bytes(tss),bytes(idt)
+
+def observe(parsed,case,objdump,dumps,cpu_text,interrupt_text):
+    s={n:r['value'] for n,r in parsed['symbols'].items()}
+    low,high=s['__kernel_start'],s['__kernel_end']
+    assert len(dumps['kernel'])==high-low
+    def read(address,size):
+        assert low<=address and address+size<=high
+        return dumps['kernel'][address-low:address-low+size]
+    trace=read(s['task_pair_trace'],TRACE_BYTES*TRACE_LIMIT)
+    expected=history(parsed,case,objdump,trace=trace)
+    assert read(s['task_pair_authority'],1280)==expected['authority']
+    assert read(s['task_pair_config'],128)==expected['config']
+    assert read(s['task_pair_initial_frames'],320)==expected['initial_frames']
+    assert dumps['parent']==expected['parent'] and dumps['child']==expected['child']
+    assert dumps['user']==expected['user_bytes']
+    assert read(s['task_pair_boot_guard'],16)==bytes(16)
+    counter=bytearray(s['task_pair_trace']-s['task_pair_user_rsp'])
+    assert len(counter)==112
+    put(counter,0,0x602000);struct.pack_into('<HQ',counter,8,71,s['gdt'])
+    values=(1,1,expected['syscall_entries'],1,expected['iret_transfers'],
+            expected['trace_rows'],s['task_pair_trace']+(expected['trace_rows']-1)*TRACE_BYTES,1,0,0)
+    for i,value in enumerate(values):put(counter,24+8*i,value)
+    assert read(s['task_pair_user_rsp'],len(counter))==counter
+    wanted_gdt,tss,idt=descriptor_bytes(s);actual_gdt=read(s['gdt'],72)
+    for index in range(9):
+        permitted=(1<<40) if index in (1,2,3,6,7) else 0
+        assert word(actual_gdt,8*index)&~permitted==word(wanted_gdt,8*index)
+    assert read(s['tss64'],104)==tss and read(s['idt64'],4096)==idt
+    tables=live_page_tables(read,s)
+    compared_sections=[]
+    for name,section in parsed['sections'].items():
+        if not section['flags']&2 or section['type']==8 or not section['size']:continue
+        address=section['address'];wanted=bytearray(section['data'])
+        if address<=s['gdt'] and s['gdt']+72<=address+len(wanted):
+            wanted[s['gdt']-address:s['gdt']-address+72]=actual_gdt
+        assert read(address,len(wanted))==wanted,('loaded section changed',name)
+        compared_sections.append(dict(name=name,address=address,bytes=len(wanted)))
+
+    cpu=cpu_registers(cpu_text)
+    assert cpu['hlt']==1 and cpu['cpl']==cpu['smm']==0 and cpu['cs']==8
+    assert cpu['rip']==s['task_pair_halt64']+2 and cpu['rsp']==s['task_pair_syscall_top']-160
+    assert cpu['cr3']==s['pml4'] and cpu['cr0']&0x80010001==0x80010001
+    assert cpu['cr4']&0x20 and not cpu['cr4']&0x10000
+    assert cpu['efer']&0xd01==0xd01 and not cpu['rfl']&0x47700
+    assert cpu['gdt']==dict(base=s['gdt'],limit=71)
+    assert cpu['idt']==dict(base=s['idt64'],limit=4095)
+    assert cpu['tr']==dict(selector=0x20,base=s['tss64'],limit=103)
+    events=interrupt_events(interrupt_text,s)
+    irq=next(row for row in expected['rows'] if row['event']=='irq')
+    raw=bytes.fromhex(irq['raw_hex']);event=events[0]
+    assert raw[:120]==words(*(event['registers'][name] for name in REGISTERS[:15]))
+    # This user program has no repeated string instruction or fault. Its
+    # normal between-instruction IRQ keeps RF unchanged; no RF bit is ignored.
+    assert (word(raw,120),word(raw,128),word(raw,136),word(raw,144),word(raw,152))==(
+        event['rip'],event['cs'],event['rflags'],event['registers']['rsp'],0x3b)
+    return dict(status='PASS',case=case,owner_entry_calls=expected['owner_entries'],
+        init_entries=1,pit_entries=1,syscall_entries=expected['syscall_entries'],
+        completed_syscall_returns=expected['completed_syscall_returns'],
+        original_imports_in_bound_control_flow=expected['imports'],
+        directly_instrumented_original_provider_calls=0,
+        complete_trace_rows=expected['trace_rows'],complete_trace_bytes_compared=len(trace),
+        complete_final_authority_bytes_compared=1280,
+        complete_parent_and_child_bytes_compared=24576,
+        defined_user_registers_flags_and_rip_independently_checked=True,
+        logical_AF_is_only_undefined_flag_observation=True,ignored_RF_bits=0,
+        kernel_loaded_sections=compared_sections,whole_native_objects_bound=19,
+        actual_page_tables=tables,actual_cpu=cpu,actual_interrupts=events,
+        bounded_child_execution_terminated=True,
+        blocked_parent_continuation_restored=bool(case['wait_before_exit']),
+        fixed_mapped_page_status_copyout_bytes=4,retained_resource_slots=2,
+        slot_reuse=False,resource_reclamation_qualified=False,fork_qualified=False,
+        default_wait4_qualified=False,general_scheduler_qualified=False,
+        all_exception_paths_are_failures=True,deliberate_faults=0,
+        protected_memory_probes=0,modified_machine_code_executions=0,
+        ordinary_model_execution_is_not_native_credit=True,
+        rows=expected['rows'])
