@@ -17,7 +17,27 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
-## Current native boot: init-file acquisition and ELF preparation
+## Current native boot: 85-object coordination checkpoint
+
+The [qualified checkpoint](docs/native-boot-coordination-20261213.md) at
+`72b5abe` completes the full **67-target runtime regression** and the separate
+positional-provider gate. All three associated GitHub workflows pass.
+Initial stack, user-context and ELF-page coordination now execute through HIA
+callers with their original complete providers and final-image bindings.
+
+The three new host campaigns pass 127, 341 and 178 production calls, with
+6, 8 and 14 compiled normal-return controls. Their runtime binding campaigns
+reject 39, 44 and 62 changed inputs. The actual synchronous stack bound remains
+20,320 bytes, requiring 65,056 of 65,536 reserved bytes under the unchanged policy.
+
+Default writable and read-only disk campaigns each pass 12 boots and 308 actual
+syscalls. The complete matrix also covers process lifecycle, timers, memory,
+permission faults and retained owned-buffer VFS operations. The separate
+positional-provider gate passes 9,762 calls. The checkpoint links the 705 MB
+raw artifact, its expiry, exact image identity and the committed complete job log.
+Full Linux acceptance remains **HOLD**.
+
+## Retained 82-object init-file acquisition and ELF preparation
 
 The [integrated exec-start coordinator](docs/disk-init-exec-start-runtime.md)
 now sequences init-file acquisition and ELF preparation in HIA. Its
