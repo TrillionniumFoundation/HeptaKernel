@@ -17,6 +17,28 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
+## Qualified normal native TLS snapshot
+
+The [standalone HIA snapshot](docs/native-x86-tls-snapshot-normal.md) is now retained with its complete source,
+original local archive and two independently attributed CI runs. The latest
+[isolated-checker qualification](validation/x86-tls-snapshot-ci-isolated-20261214/README.md)
+at `1292c7c8` performs two normal PC/Q35 boots and **128 actual HIA entries**:
+**32 successful snapshots** and **96 normal shape refusals**. It captures FS_BASE,
+inactive user GS_BASE and the visible FS/GS selectors in the caller-owned
+32-byte result. All calls use the fixture's stated CPL0, kernel-GS-active and
+IF/DF-clear preconditions.
+
+The gate compares 256 before/after hardware observations and retains the exact
+1,836-byte original subject text. The complete fixture needs
+**10,384/65,536 stack bytes** under the unchanged threefold-plus-reserve rule.
+All 25 current source inputs and 89 artifact files are reread; the main adoption
+[checks those 25 exact Git blobs](validation/tls-snapshot-main-adoption-20261214/source-closure.json).
+
+This is a read-only component qualification. HIA hardware commit, default
+`arch_prctl(158)`, task/migration ownership and mixed-profile runtime composition
+remain unfinished. The fixture's assembly setup does not qualify HIA write
+primitives. Earlier local and CI counts remain separate and are not summed.
+
 ## Released compact lock restored; typed stack observer isolated
 
 The integration at `186f959` changed a checker inside compact's frozen source
