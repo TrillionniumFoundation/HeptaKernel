@@ -34,6 +34,22 @@ SHAPE_ERROR = MASK64 - 21
 sha, identity, elf = native.sha, native.identity, native.elf
 
 
+def module_tool_identity(module):
+    """Distinguish file-backed native modules from explicit built-in interpreter modules."""
+    specification = module.__spec__
+    assert specification is not None and specification.name == module.__name__
+    location = getattr(module, '__file__', None)
+    if location is None:
+        assert module.__name__ in sys.builtin_module_names
+        assert specification.origin == 'built-in' and not specification.has_location
+        return dict(module=module.__name__, kind='built-in', origin='built-in',
+                    file=identity(Path(sys.executable).resolve()))
+    path = Path(location).resolve()
+    assert specification.has_location and Path(specification.origin).resolve() == path
+    return dict(module=module.__name__, kind='file', origin=specification.origin,
+                file=identity(path))
+
+
 def primes(count):
     result = []
     candidate = 2
@@ -546,10 +562,13 @@ def main():
             tools[name] = identity(Path(path).resolve())
         tools['python'] = identity(Path(sys.executable).resolve())
         tools['python_hashlib'] = identity(Path(hashlib.__file__).resolve())
-        tools['python_math'] = identity(Path(math.__file__).resolve())
+        module_bindings = dict(math=module_tool_identity(math))
+        tools['python_math'] = module_bindings['math']['file']
         backend_name = type(hashlib.sha256()).__module__
         backend = sys.modules[backend_name]
-        tools['hashlib_backend'] = identity(Path(backend.__file__).resolve())
+        module_bindings['hashlib_backend'] = module_tool_identity(backend)
+        tools['hashlib_backend'] = module_bindings['hashlib_backend']['file']
+        report['module_bindings'] = module_bindings
         report['tools'] = tools
         report['python_runtime'] = dict(version=sys.version, hashlib_backend_module=backend_name)
         report['oracle'] = dict(constant_source='exact integer roots of the first 64 primes',
@@ -699,6 +718,8 @@ def main():
         for name, row in inputs.items():
             assert identity(ROOT / name) == row
             assert sha((output / 'inputs' / name).read_bytes()) == row['sha256']
+        assert module_tool_identity(math) == module_bindings['math']
+        assert module_tool_identity(backend) == module_bindings['hashlib_backend']
         for row in tools.values():
             assert identity(row['path']) == row
         for row in commands:
