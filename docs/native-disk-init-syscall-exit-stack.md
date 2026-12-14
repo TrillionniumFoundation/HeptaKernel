@@ -1,4 +1,4 @@
-# Current CPL3 syscall-exit stack proof
+# Current CPL3 syscall-exit stack proof (v2)
 
 This is a separate proof of the existing 262144-byte syscall reservation for
 the current single-BSP terminal-exit path. It leaves the boot and IST1 fault
@@ -49,8 +49,8 @@ call does not relax the unchanged Analyzer's refusal of indirect native calls.
 Both ELF containers must retain identical actual allocated bytes and PT_LOAD
 maps. The checker verifies every resident root against actual symbols and
 loads, the aligned 262144-byte syscall stack, and the original context request
-that names its callback and stack. The original GS descriptor is disjoint from
-all four active stacks.
+that names its callback and stack. The original GS descriptor, captured-frame slot and runtime observation root
+are disjoint from all four active stacks.
 
 Exact assembly transport binds the original GS installer and syscall-MSR
 setup: descriptor, callback, stack top, GDT, capture high-alias address, original
@@ -73,7 +73,8 @@ nonzero refusal branch to fatal_status.
 ## Native call graph and bound
 
 The original Analyzer is used unchanged for all reachable bridge functions,
-the new publisher when present, and same-stack fatal_status. Every raw object
+the callback observer when present, the publisher when present, and same-stack
+fatal_status. Every raw object
 is reread, original rel32 calls are resolved, and complete loaded text is
 checked in both containers. Public anchors remain unique and complete.
 
@@ -81,6 +82,7 @@ The maximum is taken over:
 
 - The capture and its temporary guard scratch.
 - The derived 224-byte callback prefix.
+- 224 plus the callback observer CALL return slot and actual observer transitive bound.
 - 224 plus the bridge CALL return slot and actual bridge transitive bound.
 - 224 plus the publisher CALL return slot and actual publisher transitive bound.
 - 224 plus the actual same-stack fatal_status transitive bound.
@@ -101,16 +103,31 @@ scheduling, speculative behavior, compiler correctness or general memory safety.
 ## Explicit baseline and HIA modes
 
 The API is
-`prove(executable, physical_binding, *, expected_exit_kind='hia-exit-publish-v1')`.
+`prove(executable, physical_binding, *, expected_exit_kind='hia-exit-publish-v1', expected_callback_kind='hia-callback-observe-v1')`.
 
-The default requires the HIA publisher, exact two-root transport, direct call,
-full-u64 refusal guard and adjacent CLI/HLT. Legacy assembly cannot satisfy it.
+The v2 default requires both the HIA callback observer and HIA exit publisher.
+It binds the observer's exact 30-byte arguments, incoming RDI to R8 scalar move,
+pre-call RSP to R9 scalar move, direct call and full-u64 refusal guard before the
+original bridge. The publisher still requires its exact two-root transport,
+direct call, full-u64 guard and adjacent CLI/HLT. Legacy assembly cannot satisfy
+either default.
+
+The architectural prologue remains the same six pushes plus eight-byte
+adjustment. The RSP scalar is therefore still syscall_top minus 224, observed
+before the observer call adds its own return slot and full transitive native
+frame. The captured-frame scalar remains syscall_top minus 160. These scalar
+values are derived from actual entry/prologue instructions, not validated or
+dereferenced by the ordinary observer.
 
 An independent predecessor qualification must explicitly request
-original-assembly-publication-v1. That mode binds all four old word-copy
+original-assembly-publication-v1 and original-assembly-observation-v1. The two
+modes are explicit, independent API/CLI arguments; a 94-object predecessor with
+the HIA publisher selects only the old callback mode. The old exit mode binds all four old word-copy
 instructions and phase-16 publication. It refuses partial new integration
 labels or an image containing the HIA publisher. Its report grants no credit
-to the later HIA image.
+to the later HIA image. The old callback mode likewise binds all five original
+observation publications and refuses any new observer export or partial labels.
+Both mode choices are included in the proof input digest and output receipt.
 
 The CLI qualifier first runs the complete runtime verifier. Future normal
 runtime integration must require the HIA mode's recomputed receipt. The
@@ -119,16 +136,20 @@ unchanged process guest campaign remains independently required.
 ## Authored negative campaign
 
 After verifying the complete original runtime and its exact positive proof,
-the test requires 47 static rejection controls.
+the v2 test requires 57 static rejection controls for the HIA observer. The
+explicit old-callback baseline uses 48: the original v1 campaign's 47 controls
+plus a wrong-callback-kind refusal, without the nine new observer transport
+controls. These are source-version-specific expectations, not execution counts.
 
 | Class | Count | Evidence |
 | --- | ---: | --- |
 | GS/setup, callback, branch, exit, fatal and container binding | 23 | Actual copied images with refreshed identities |
+| New observer scalar/root/call/full-width-guard binding | 9 | Actual copied images; required only for HIA callback mode |
 | Capture instruction/debt parser | 9 | Actual altered native bytes; narrow parser stage |
 | Native margin, extent, alignment, recursion and indirect calls | 5 | Copied raw object and both images with refreshed hashes |
 | Extent, claimed root, missing/duplicate inventory and permissions | 5 | ELF symbol/header or explicit inventory changes |
 | Fixed capacity, factor, reserve and hardware-frame policy | 4 | Separate altered policy files |
-| Wrong explicit legacy/HIA mode | 1 | Positive image under wrong requested mode |
+| Wrong explicit exit and callback modes | 2 | Positive image under each wrong requested mode |
 
 Capture parser controls intentionally lack original release-text custody.
 They exercise only the lower-level parser and cannot qualify changed images.

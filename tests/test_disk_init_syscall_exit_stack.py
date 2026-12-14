@@ -19,7 +19,7 @@ import build_disk_init_runtime as runtime
 import check_disk_init_boot_stack as stack
 import check_disk_init_syscall_exit_stack as proof
 
-SCHEMA='heptakernel.disk-init-syscall-exit-stack-controls.v1'
+SCHEMA='heptakernel.disk-init-syscall-exit-stack-controls.v2'
 
 
 def write_json(path,value):
@@ -112,7 +112,8 @@ def changed_images(output,name,executable,patches,*,both=True,raw_objects=False,
 
 
 def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,raw_objects=False,
-           physical_change=None,executable_change=None,symbols=None,stage='complete_proof',reason=None):
+           physical_change=None,executable_change=None,symbols=None,stage='complete_proof',reason=None,
+           expected_callback_kind=proof.CALLBACK_KINDS[1]):
     changed=changed_images(output,name,executable,patches,both=both,raw_objects=raw_objects,symbols=symbols)
     binding=copy.deepcopy(physical)
     if physical_change is not None:physical_change(binding)
@@ -128,7 +129,7 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
             proof.capture_entry(instructions,binding['symbols'])
         else:
             assert stage=='complete_proof'
-            proof.prove(changed,binding,expected_exit_kind=expected_kind)
+            proof.prove(changed,binding,expected_exit_kind=expected_kind,expected_callback_kind=expected_callback_kind)
     except (stack.ProofError,AssertionError) as error:
         observed=str(error)
         if reason is not None:
@@ -137,6 +138,7 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
     else:
         raise AssertionError(('changed syscall-exit input was accepted',name,stage))
     result=dict(name=name,status='REJECT',stage=stage,reason=observed,
+        expected_callback_kind=expected_callback_kind,expected_exit_kind=expected_kind,
         image_identities_and_loaded_native_hashes_refreshed=True,
         copied_raw_object_and_original_text_hash_refreshed=raw_objects,
         changed_images_executed=0,guest_executions=0,
@@ -170,7 +172,8 @@ def policy_reject(output,name,field,value):
     return result
 
 
-def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
+def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
+                 expected_callback_kind=proof.CALLBACK_KINDS[1]):
     runtime_report=Path(runtime_report).resolve();output=Path(output).resolve()
     output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
@@ -187,9 +190,13 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
             raw=(ROOT/name).read_bytes();assert stack.sha(raw)==row['sha256'];target.write_bytes(raw)
         tools=dict(objdump=stack.identity(Path(shutil.which('objdump')).resolve()),
                    python=stack.identity(Path(sys.executable).resolve()))
-        baseline=proof.prove(executable,physical,expected_exit_kind=expected_exit_kind)
+        baseline=proof.prove(executable,physical,expected_exit_kind=expected_exit_kind,
+            expected_callback_kind=expected_callback_kind)
         write_json(output/'proof.json',baseline)
         assert baseline['status']=='PASS' and baseline['actual_exit_kind']==expected_exit_kind
+        assert baseline['actual_callback_kind']==expected_callback_kind
+        added_observer_controls=9 if expected_callback_kind==proof.CALLBACK_KINDS[1] else 0
+        expected_controls=48+added_observer_controls
         assert baseline['hardware_stack_bytes']==0
         assert baseline['captured_frame_bytes']==20*8==160
         assert baseline['callback_entry_debt']==160+8==168
@@ -198,9 +205,12 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
         assert baseline['required_stack_bytes']==3*baseline['maximum_stack_bytes']+4096<=262144
         assert s['syscall_top']-s['syscall_stack']==262144
         controls=[]
+        def reject_case(*arguments,**options):
+            options.setdefault('expected_callback_kind',expected_callback_kind)
+            return reject(*arguments,**options)
         def patch(name,address,after,*,before=None,**options):
             before=raw_at(executable,address,len(after)) if before is None else before
-            controls.append(reject(output,name,executable,physical,expected_exit_kind,
+            controls.append(reject_case(output,name,executable,physical,expected_exit_kind,
                 patches=[(address,before,after)],**options))
         def part(row):
             address=row['address'];raw=bytes.fromhex(row['hex'])
@@ -223,7 +233,8 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
         patch('callback-wrong-stack-adjustment',address+3,b'\x10',before=b'\x08')
         address,raw=part(cb['clear_direction'])
         patch('callback-live-direction-set',address,b'\xfd',before=b'\xfc')
-        displace('callback-wrong-frame-pointer-slot',cb['save_frame_pointer'])
+        displace('callback-wrong-frame-pointer-slot',cb['observer_captured_slot']
+            if expected_callback_kind==proof.CALLBACK_KINDS[1] else cb['save_frame_pointer'])
         address,raw=part(cb['bridge_frame_length'])
         patch('bridge-frame-crosses-capture-boundary',address+1,struct.pack('<I',168),before=raw[1:])
         address,raw=part(cb['bridge_context_length'])
@@ -265,7 +276,29 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
         patch('fatal-halt-loop-target-changed',s['halt_forever']+3,b'\xfb',before=b'\xfc')
         address,raw=part(cb['clear_direction'])
         patch('elf-container-text-divergence',address,b'\xfd',before=b'\xfc',both=False)
-        assert len(controls)==23
+        if expected_callback_kind==proof.CALLBACK_KINDS[1]:
+            address,raw=part(cb['observer_frame_scalar'])
+            patch('observer-frame-scalar-narrowed',address,b'\x41',before=b'\x49')
+            address,raw=part(cb['observer_rsp_scalar'])
+            patch('observer-rsp-scalar-register-changed',address+2,b'\xe0',before=b'\xe1')
+            displace('observer-wrong-runtime-root',cb['observer_runtime_root'])
+            address,raw=part(cb['observer_runtime_length'])
+            patch('observer-wrong-runtime-length',address+1,struct.pack('<I',513),before=raw[1:])
+            address,raw=part(cb['observer_slot_length'])
+            patch('observer-wrong-captured-slot-length',address+1,struct.pack('<I',9),before=raw[1:])
+            address,raw=part(cb['observer_call'])
+            patch('observer-call-mid-function',address+1,
+                struct.pack('<i',struct.unpack_from('<i',raw,1)[0]+1),before=raw[1:])
+            address,raw=part(cb['observer_refusal_guard'])
+            patch('observer-guard-narrowed',address,b'\x90',before=b'\x48')
+            patch('observer-guard-condition-reversed',address+4,b'\x84',before=b'\x85')
+            patch('observer-guard-target-changed',address+5,
+                struct.pack('<i',struct.unpack_from('<i',raw,5)[0]+1),before=raw[5:])
+            assert baseline['observer_transitive_bound_bytes']>0
+            assert baseline['component_bounds']['callback_observation']==224+8+baseline['observer_transitive_bound_bytes']
+            assert baseline['callback']['observer_scalar_frame']==s['syscall_top']-160
+            assert baseline['callback']['observer_scalar_rsp']==s['syscall_top']-224
+        assert len(controls)==23+added_observer_controls
         # These actual copied-byte controls directly exercise the entry-debt
         # parser. Their altered capture text intentionally lacks release/hash
         # custody, so this stage cannot qualify an altered runtime.
@@ -284,7 +317,7 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
         guard=baseline['entry']['guards'][0]
         patch('capture-guard-target-mid-instruction',guard['address']+1,b'\x03',before=b'\x02',stage='capture_entry')
         entry_patch('capture-wrong-last-gpr','captured_r15',1,b'\x56',b'\x57')
-        assert len(controls)==32
+        assert len(controls)==32+added_observer_controls
 
         # Increased native frames are patched in both copied ELF containers and
         # a copied raw object. This reaches the Analyzer rather than merely
@@ -324,21 +357,21 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
               reason='recursive call graph')
         patch('native-unresolved-indirect-call',call['address'],bytes.fromhex('ff d0 90 90 90'),
               before=raw,raw_objects=True,reason='indirect or unsupported control transfer')
-        assert len(controls)==37
-        controls.append(reject(output,'actual-syscall-top-extent-changed',executable,physical,expected_exit_kind,
+        assert len(controls)==37+added_observer_controls
+        controls.append(reject_case(output,'actual-syscall-top-extent-changed',executable,physical,expected_exit_kind,
             symbols={'syscall_top':s['syscall_top']+16},
             physical_change=lambda value:value['symbols'].__setitem__('syscall_top',s['syscall_top']+16)))
-        controls.append(reject(output,'claimed-process-root-does-not-match-symbol',executable,physical,expected_exit_kind,
+        controls.append(reject_case(output,'claimed-process-root-does-not-match-symbol',executable,physical,expected_exit_kind,
             physical_change=lambda value:value['symbols'].__setitem__('process_state',s['process_state']+8)))
         def omit_capture(value):
             for image in value['executable_binding']['images']:
                 image['native']=[row for row in image['native'] if proof.CAPTURE_EXPORT not in row['exports']]
-        controls.append(reject(output,'native-inventory-omits-capture',executable,physical,expected_exit_kind,
+        controls.append(reject_case(output,'native-inventory-omits-capture',executable,physical,expected_exit_kind,
             executable_change=omit_capture))
         def duplicate_object(value):
             for image in value['executable_binding']['images']:
                 image['native'].append(copy.deepcopy(image['native'][-1]))
-        controls.append(reject(output,'native-inventory-duplicates-object',executable,physical,expected_exit_kind,
+        controls.append(reject_case(output,'native-inventory-duplicates-object',executable,physical,expected_exit_kind,
             executable_change=duplicate_object))
         def writable_load_executable(value):
             patches=[]
@@ -362,17 +395,20 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
                 value[key]=stack.identity(path)
                 patches.append(dict(image=key,file_offset=selected[0],before=6,after=7))
             write_json(Path(value['linked']['path']).parent/'program-header-changes.json',patches)
-        controls.append(reject(output,'actual-writable-load-executable',executable,physical,expected_exit_kind,
+        controls.append(reject_case(output,'actual-writable-load-executable',executable,physical,expected_exit_kind,
             executable_change=writable_load_executable))
-        assert len(controls)==42
+        assert len(controls)==42+added_observer_controls
         for name,field,value in (('policy-larger-stack','syscall_stack_bytes',524288),
                 ('policy-smaller-multiple','minimum_capacity_multiple',2),
                 ('policy-no-reserve','additional_reserve_bytes',0),
                 ('policy-invented-hardware-frame','hardware_entry_stack_bytes',8)):
             controls.append(policy_reject(output,name,field,value))
         other_kind=proof.KINDS[1] if expected_exit_kind==proof.KINDS[0] else proof.KINDS[0]
-        controls.append(reject(output,'wrong-explicit-exit-kind',executable,physical,other_kind))
-        assert len(controls)==len({row['name'] for row in controls})==47
+        controls.append(reject_case(output,'wrong-explicit-exit-kind',executable,physical,other_kind))
+        other_callback=proof.CALLBACK_KINDS[1] if expected_callback_kind==proof.CALLBACK_KINDS[0] else proof.CALLBACK_KINDS[0]
+        controls.append(reject_case(output,'wrong-explicit-callback-kind',executable,physical,expected_exit_kind,
+            expected_callback_kind=other_callback))
+        assert len(controls)==len({row['name'] for row in controls})==expected_controls
         assert all(row['status']=='REJECT' and row['changed_images_executed']==0 for row in controls)
         assert runtime_report.read_bytes()==original_report
         assert {str(path.relative_to(ROOT)) for path in source_paths()}==set(inputs)
@@ -387,7 +423,10 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1]):
                    for path in sorted(output.rglob('*')) if path.is_file()}
         write_json(output/'artifacts.json',artifacts)
         assert all(stack.identity(output/name)==row for name,row in artifacts.items())
-        result.update(status='PASS',rejection_controls=47,controls=controls,
+        result.update(status='PASS',rejection_controls=expected_controls,controls=controls,
+            expected_callback_kind=expected_callback_kind,actual_callback_kind=baseline['actual_callback_kind'],
+            observer_transitive_bound_bytes=baseline['observer_transitive_bound_bytes'],
+            observer_argument_and_guard_controls=added_observer_controls,
             expected_exit_kind=expected_exit_kind,actual_exit_kind=baseline['actual_exit_kind'],
             original_runtime_verified=True,original_images_and_objects_unchanged=True,
             all_inputs_reread=True,source_inputs=inputs,tools=tools,
@@ -411,9 +450,11 @@ def main():
     parser.add_argument('--runtime-report',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--exit-kind',choices=proof.KINDS,default=proof.KINDS[1])
+    parser.add_argument('--callback-kind',choices=proof.CALLBACK_KINDS,default=proof.CALLBACK_KINDS[1])
     args=parser.parse_args()
-    result=run_controls(args.runtime_report,args.output,expected_exit_kind=args.exit_kind)
-    print(json.dumps({key:result[key] for key in ('status','rejection_controls','actual_exit_kind',
+    result=run_controls(args.runtime_report,args.output,expected_exit_kind=args.exit_kind,
+        expected_callback_kind=args.callback_kind)
+    print(json.dumps({key:result[key] for key in ('status','rejection_controls','actual_exit_kind','actual_callback_kind',
         'initial_stack_bytes','maximum_stack_bytes','required_stack_bytes',
         'reserved_stack_bytes','guest_executions','runtime_qualified')}))
 

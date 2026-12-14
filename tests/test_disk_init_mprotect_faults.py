@@ -724,7 +724,7 @@ def main():
         setattr(args, name, value.resolve())
     built = support.runtime.verify_runtime(args.runtime_report)
     assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==94 and built['native_anonymous_binding']
+    assert built['native']['linked_object_count']==95 and built['native_anonymous_binding']
     assert built['native']['preserved_vm_runtime_native']['linked_object_count']==64
     assert built['native']['vm_frame']['binding']['contract']['vm_numbers'] == [9, 10, 11]
     assert built['stop_report_owned_by_hia'] and not built['stop_formatting_in_assembly']
