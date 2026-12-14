@@ -67,10 +67,12 @@ runtime image must independently pass its complete stack proof.
 
 The host campaign requires 127 production-coordinator calls:
 
-- 63 calls through the original HIA provider: 24 successes, 23 value refusals
-  and 16 root-shape refusals.
-- 64 calls through a separately labelled host C import observer: 48 status,
-  counter and receipt combinations plus 16 shape refusals.
+- 63 coordinator calls in the graph containing the original HIA provider:
+  24 successes and 23 value refusals enter that provider; 16 root-shape refusals
+  return before the provider call.
+- 64 coordinator calls in the graph containing a separately labelled host C
+  import observer: 48 status, counter and receipt combinations enter the
+  observer; 16 shape refusals leave its observed call counter at zero.
 
 The C observer is external test instrumentation. It records the actual import
 arguments and entry-time phase, counter and previous stack-pointer value.
@@ -84,7 +86,7 @@ bytes. The trace retains complete guarded before/after observations and is
 replayed without executing native code. Counter fixtures include 0, 1,
 UINT64_MAX - 1 and UINT64_MAX; shape refusals include oversized full-width
 lengths. Six separately native-compiled coordinator controls alter the
-phase, counter, receipt word, result destination or refusal branch. They must
+phase, counter, receipt word, result destination or success-status comparison. They must
 return and be rejected by the same independent oracle. Control calls are
 reported separately from the 127 production calls.
 

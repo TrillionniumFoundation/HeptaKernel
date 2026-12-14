@@ -132,7 +132,7 @@ def source_paths():
 
 def verify_saved(path):
     """Replay retained observations only; this function executes no native code."""
-    cases = real = controlled = 0
+    cases = real = controlled = original_admitted = observed_imports = 0
     with gzip.open(path, 'rt', encoding='utf-8') as stream:
         for line in stream:
             row = json.loads(line)
@@ -153,7 +153,13 @@ def verify_saved(path):
             cases += 1
             real += row['configuration'] is None
             controlled += row['configuration'] is not None
-    return dict(cases=cases, real_provider_calls=real, controlled_provider_calls=controlled,
+            original_admitted += row['configuration'] is None and tuple(row['lengths']) == SIZES
+            if row['configuration'] is not None:
+                observed_imports += row['observations'][0]
+    return dict(cases=cases, original_graph_coordinator_calls=real,
+                controlled_graph_coordinator_calls=controlled,
+                original_provider_admitted_calls=original_admitted,
+                observed_controlled_import_calls=observed_imports,
                 complete_guarded_roots_replayed=True, native_calls_added=0)
 
 
@@ -351,8 +357,10 @@ def main():
             ('counter', b'  one:u64 = const() {"value":1}', b'  one:u64 = const() {"value":0}', 0),
             ('receipt-word', b'  result_at:usize = const() {"value":72}', b'  result_at:usize = const() {"value":80}', 0),
             ('rsp-destination', b'  pointer_at:usize = const() {"value":176}', b'  pointer_at:usize = const() {"value":184}', 0),
-            ('ignore-refusal', b'  branch success publish(init_runtime,init_startup) refused(full_status)',
-             b'  jump publish(init_runtime,init_startup)', 1),
+            # Keep both blocks reachable so the control exercises native
+            # execution instead of only an unreachable-block parser refusal.
+            ('accept-refusal-one', b'  zero:u64 = const() {"value":0}',
+             b'  zero:u64 = const() {"value":1}', 1),
         ]
         report['compiled_controls'] = []
         retained_libraries = []
@@ -376,7 +384,8 @@ def main():
         assert report['compiled_control_calls'] == len(controls) == 6
         replay = verify_saved(output / 'calls.jsonl.gz')
         assert replay['cases'] == len(report['cases']) == 127
-        assert (replay['real_provider_calls'], replay['controlled_provider_calls']) == (63, 64)
+        assert (replay['original_graph_coordinator_calls'], replay['controlled_graph_coordinator_calls']) == (63, 64)
+        assert (replay['original_provider_admitted_calls'], replay['observed_controlled_import_calls']) == (47, 48)
         reread()
         reread_double()
         native.verify(built)
@@ -398,6 +407,7 @@ def main():
         report.update(status='PASS', real_coordinator_calls=63, controlled_coordinator_calls=64,
                       actual_coordinator_calls=127, accepted_real_calls=24, value_refusals=23,
                       real_shape_refusals=16, controlled_shape_refusals=16,
+                      original_provider_admitted_calls=47, observed_controlled_import_calls=48,
                       complete_root_bytes_compared=sum(SIZES) * 127, guard_bytes_compared=192 * 127,
                       production_guard_bytes_retained=True, independent_trace_readback=replay,
                       trace=identity(output / 'calls.jsonl.gz'), attempts=identity(output / 'attempts.jsonl'),
