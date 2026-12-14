@@ -115,7 +115,7 @@ def source_paths():
 
 def verify_saved(path):
     """Replay observations without native execution or additional call credit."""
-    cases = real = controlled = original_invocations = import_invocations = 0
+    cases = real = controlled = original_admitted = controlled_observed = 0
     with gzip.open(path, 'rt', encoding='utf-8') as stream:
         for line in stream:
             row = json.loads(line)
@@ -134,16 +134,16 @@ def verify_saved(path):
             assert row['observations'] == expected_observations
             assert all(a[1] <= b[0] for a, b in zip(row['allocation_ranges'], row['allocation_ranges'][1:]))
             reached = tuple(row['lengths']) == SIZES
-            assert row['provider_invocations'] == int(reached)
+            assert row['provider_calls_expected'] == int(reached)
             cases += 1
             real += row['configuration'] is None
             controlled += row['configuration'] is not None
-            original_invocations += reached and row['configuration'] is None
-            import_invocations += reached and row['configuration'] is not None
+            original_admitted += reached and row['configuration'] is None
+            controlled_observed += row['observations'][0] if row['configuration'] is not None else 0
     return dict(cases=cases, original_graph_coordinator_calls=real,
                 controlled_graph_coordinator_calls=controlled,
-                original_provider_invocations=original_invocations,
-                controlled_import_invocations=import_invocations,
+                original_provider_admitted_calls=original_admitted,
+                observed_controlled_import_calls=controlled_observed,
                 complete_guarded_roots_replayed=True, native_calls_added=0)
 
 
@@ -272,14 +272,14 @@ def main():
             reached = int(tuple(lengths) == SIZES)
             row = dict(name=label, lengths=list(lengths), configuration=config, addresses=addresses,
                        allocation_ranges=ranges, actual=result, observations=observations,
-                       provider_invocations=reached,
+                       provider_calls_expected=reached,
                        before_guarded_hex=[raw.hex() for raw in before_guarded],
                        after_guarded_hex=[raw.hex() for raw in after_guarded])
             trace.write((json.dumps(row, sort_keys=True) + '\n').encode())
             trace.flush()
             report['cases'].append(dict(name=label, result=result,
                                        provider='original-HIA' if config is None else 'controlled-C-import',
-                                       provider_invocations=reached, lengths=list(lengths),
+                                       provider_calls_expected=reached, lengths=list(lengths),
                                        complete_root_bytes_compared=sum(SIZES), guard_bytes_compared=128))
             return actual
         layouts = (
@@ -435,7 +435,7 @@ def main():
         replay = verify_saved(output / 'calls.jsonl.gz')
         assert replay['cases'] == len(report['cases']) == 341
         assert (replay['original_graph_coordinator_calls'], replay['controlled_graph_coordinator_calls']) == (274, 67)
-        assert (replay['original_provider_invocations'], replay['controlled_import_invocations']) == (263, 56)
+        assert (replay['original_provider_admitted_calls'], replay['observed_controlled_import_calls']) == (263, 56)
         reread()
         reread_double()
         native.verify(built)
@@ -455,8 +455,8 @@ def main():
         for row in tools.values():
             assert identity(row['path']) == row
         report.update(status='PASS', real_coordinator_calls=274, controlled_coordinator_calls=67,
-                      actual_coordinator_calls=341, original_provider_invocations=263,
-                      controlled_import_invocations=56, original_graph_shape_refusals=11,
+                      actual_coordinator_calls=341, original_provider_admitted_calls=263,
+                      observed_controlled_import_calls=56, original_graph_shape_refusals=11,
                       controlled_graph_shape_refusals=11, compiled_control_calls=8,
                       complete_root_bytes_compared=sum(SIZES) * 341, guard_bytes_compared=128 * 341,
                       unchanged_middle_late_bytes_per_call=1072,
@@ -474,7 +474,7 @@ def main():
             trace.close()
         native.write_json(output / 'report.json', report)
     print(json.dumps({key: report[key] for key in ('status', 'actual_coordinator_calls',
-        'original_provider_invocations', 'controlled_import_invocations', 'compiled_control_calls',
+        'original_provider_admitted_calls', 'observed_controlled_import_calls', 'compiled_control_calls',
         'guest_executions')}))
 
 

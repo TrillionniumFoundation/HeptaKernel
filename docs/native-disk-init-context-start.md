@@ -58,10 +58,15 @@ frame oracle in tests/test_disk_init_user_context.py with the caller's counter
 and publication contract. It freezes that oracle with all other repository
 inputs. The production campaign requires 341 coordinator invocations:
 
-| Graph | Coordinator calls | Calls reaching its provider | Shape refusals |
-| --- | ---: | ---: | ---: |
-| Original HIA constructor | 274 | 263 | 11 |
-| Controlled C observer | 67 | 56 | 11 |
+| Graph | Coordinator calls | Provider evidence | Shape refusals |
+| --- | ---: | --- | ---: |
+| Original HIA constructor | 274 | 263 admitted provider calls | 11 |
+| Controlled C observer | 67 | 56 observed imports | 11 |
+
+The original provider is uninstrumented: its admitted-call count is derived
+from accepted root shapes. The controlled import count is measured by the C
+observer and verified in the retained trace. Per-case expected provider-call
+counts are separate from those observations.
 
 The original graph covers valid frames at both ends of the user entry page,
 high-arena allocations above 0x3ff000, literal last-fit allocations at the
@@ -74,8 +79,8 @@ During each reached import it records the incremented counter and old result,
 then writes distinctive context words even on refusal. Its status/count/old
 result matrix includes zero, low refusals, high-bit u32 results, counts zero
 and one, and both sides of u64 wrapping. The observer is host instrumentation;
-its calls are reported separately from executions of the original HIA
-constructor and receive no guest execution credit.
+its observed calls are reported separately from admitted original-provider
+calls and receive no guest execution credit.
 
 Eight additional controls change the count, count location, result location,
 result width, returned value, result timing, startup offset, or context extent.
