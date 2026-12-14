@@ -8,7 +8,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
-import disk_init_activation_start_runtime_build_support as native
+import disk_init_paging_activate_runtime_build_support as native
 import check_disk_init_boot_stack as boot_stack
 import disk_init_resource_layout as resource_layout
 from test_x86_virtio_blk_legacy import artifact_manifest,command,executable
@@ -17,7 +17,7 @@ LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir','user-views-compiler-dir','anoncall-compiler-dir','bootcall-compiler-dir')
-CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','activation_start','memory','memory_start','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','exec_start','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
+CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','activation_start','memory','memory_start','paging','paging_activate','loader_alias_retire','anon_init','stop_report','snapshot','exec_start','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
 CALLS['memory']=native.EXPORTS['memory_admit']
 CALLS['stack']=native.EXPORTS['stack_start']
 CALLS['user_context']=native.EXPORTS['context_start']
@@ -29,7 +29,7 @@ CALLS['descriptors']=native.EXPORTS['descriptor_start']
 CALLS['device_prepare']=native.EXPORTS['device_prepare']
 RESERVATIONS=(('kernel-image',None,None),('dma',0x5df000,0x5ea000),('device-context',0x5ef000,0x5f1000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
-def runtime_source_paths():return set(boot_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_import_start_runtime_binding.py',ROOT/'tests/test_disk_init_descriptor_start_runtime_binding.py',ROOT/'tests/test_disk_init_device_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_bootcall_image_binding.py',ROOT/'tests/fixtures/disk_init_bootcall_composition_peer.hepta',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
+def runtime_source_paths():return set(boot_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_import_start_runtime_binding.py',ROOT/'tests/test_disk_init_descriptor_start_runtime_binding.py',ROOT/'tests/test_disk_init_device_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_bootcall_image_binding.py',ROOT/'tests/fixtures/disk_init_bootcall_composition_peer.hepta',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
 def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('exec_fetch_context',512,'mutable'),
  ('startup',152,'mutable'),('system_context',122880,'system-context'),('pml4',24576,'page-tables'),
@@ -423,6 +423,39 @@ def activation_start_physical_views(symbols,loads,resident_roots):
         observation_and_idtr_disjoint=True,original_descriptor_targets_preserved=True,
         compiler_proves_physical_authority=False)
 
+def paging_activate_physical_views(symbols,loads,resident_roots):
+    """Prove the original adjacent reload/PIC records and owned paging root."""
+    observation=symbols['paging_reload_state'];end=observation+32
+    assert observation==symbols['user_context']+1152==symbols['paging_receipt']+32
+    assert symbols['pic_mask_state']==observation+16 and symbols['stop_report_state']==end
+    assert symbols['user_context']==symbols['irq_top'] and observation%16==0
+    roots=[r for r in resident_roots if r['start']<end and observation<r['end']]
+    assert roots==[dict(name='paging_reload_state',start=observation,end=observation+16,bytes=16,kind='mutable'),
+        dict(name='pic_mask_state',start=observation+16,end=end,bytes=16,kind='mutable')]
+    root=symbols['pml4'];table_end=root+24576
+    assert root==symbols['boot_request']+126896 and root%4096==0
+    assert root<table_end<=symbols['boot_stack']<symbols['boot_top']<=observation
+    assert table_end<resource_layout.IDENTITY_LIMIT and root<(1<<32)
+    table_roots=[r for r in resident_roots if r['start']<table_end and root<r['end']]
+    assert table_roots==[dict(name='pml4',start=root,end=table_end,bytes=24576,kind='page-tables')]
+    intervals=[(root,table_end),(observation,end)]
+    for name,size in (('boot',65536),('fault',16384),('syscall',262144),('irq',262144)):
+        first,last=symbols[name+'_stack'],symbols[name+'_top'];assert last-first==size
+        assert all(stop<=first or last<=start for start,stop in intervals)
+    for first,last in intervals:
+        owners=[p for p in loads if p['physical']<=first<last<=p['physical']+p['memory_bytes']]
+        assert len(owners)==1 and owners[0]['flags']==6
+    assert not any(r['name']=='paging_activate_observation' for r in resident_roots)
+    return dict(views=[dict(name='observation',address=observation,bytes=32,readonly=False)],
+        observation_roots=roots,paging_root=table_roots[0],
+        scalar_arguments=dict(expected=root,candidate=root,physical_bits=32),
+        observation_fields=dict(reload_count=0,reload_status=8,pic_count=16,pic_status=24),
+        observation_pt_load_flags=6,paging_pt_load_flags=6,
+        all_four_active_stacks_excluded=True,observation_and_page_tables_disjoint=True,
+        existing_resident_inventory_unchanged=True,new_resident_roots=0,
+        original_page_table_root_preserved=True,compiler_proves_physical_authority=False,
+        live_cr3_and_interrupt_preconditions_require_original_terminal=True)
+
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
     start,end=symbols['__kernel_start'],symbols['__kernel_end']
@@ -560,6 +593,7 @@ def physical_binding(path):
     descriptor_start_views=descriptor_start_physical_views(symbols,loads,roots)
     device_prepare_views=device_prepare_physical_views(symbols,loads,roots,ranges)
     activation_start_views=activation_start_physical_views(symbols,loads,roots)
+    paging_activate_views=paging_activate_physical_views(symbols,loads,roots)
     return dict(symbols=symbols,ownership_reservations=ranges,resident_roots=roots,
       native_exec_start_views=exec_start_views['views'],native_exec_start_containment=exec_start_views,
       native_context_start_views=context_start_views['views'],native_context_start_containment=context_start_views,
@@ -570,6 +604,7 @@ def physical_binding(path):
       native_descriptor_start_views=descriptor_start_views['views'],native_descriptor_start_containment=descriptor_start_views,
       native_device_prepare_views=device_prepare_views['views'],native_device_prepare_containment=device_prepare_views,
       native_activation_start_views=activation_start_views['views'],native_activation_start_containment=activation_start_views,
+      native_paging_activate_views=paging_activate_views['views'],native_paging_activate_containment=paging_activate_views,
       allocated_load_segments=[{k:v for k,v in s.items() if k!='data'} for s in loads],
       all_resource_intervals_disjoint=True,all_resident_roots_disjoint=True,
       composite_system_context=dict(address=symbols['system_context'],bytes=122880,
@@ -741,10 +776,10 @@ def device_prepare_prerequisite_binding(linked,boot,symbols):
     first_claim=memory_start_binding(linked,boot,symbols)
     paging=paging_binding(linked,boot,symbols)
     pic=pic_binding(linked,boot,symbols)
-    names=('memory','memory_start','paging','paging_reload','pic_mask')
+    names=('memory','memory_start','paging','paging_activate')
     assert (symbols['memory_call_return']<symbols['memory_start_call_return']<
-        symbols['paging_call_return']<symbols['paging_reload_call_return']<
-        symbols['pic_mask_call_return']<symbols['device_prepare_arguments_site']<
+        symbols['paging_call_return']<symbols['paging_activate_call_return']<
+        symbols['device_prepare_arguments_site']<
         symbols['device_prepare_call_return']<symbols['snapshot_arguments_site'])
     calls={}
     for name in names:
@@ -760,6 +795,8 @@ def device_prepare_prerequisite_binding(linked,boot,symbols):
         prerequisite_call_bytes={name:dict(address=row['address'],target=row['target'],bytes_hex=row['bytes'].hex()) for name,row in calls.items()},
         memory_admission_export=memory['native_export'],memory_start_export=first_claim['native_export'],
         paging_export=paging['coordinator_export'],pic_export=pic['native_export'],
+        paging_activation_export=pic['coordinator_export'],
+        prerequisite_native_terminal_order=[native.EXPORTS['paging_reload'],native.EXPORTS['pic_mask']],
         admission_claim_paging_cr3_and_pic_guards_verified=True,
         context_writes_after_successful_memory_paging_and_pic=True,
         memory_reservations_still_require_actual_native_admission=True,
@@ -807,7 +844,7 @@ def import_start_snapshot_binding(linked,boot,symbols):
     site=call_site-len(arguments)
     assert site==symbols['snapshot_arguments_site']==symbols['device_prepare_guard_return']
     assert (symbols['memory_call_return']<symbols['memory_start_call_return']<
-        symbols['paging_cr3_reload_return']<symbols['pic_mask_guard_return']<
+        symbols['paging_activate_guard_return']==symbols['paging_cr3_reload_return']==symbols['pic_mask_guard_return']<
         symbols['device_prepare_call_return']<site<returned<symbols['import_call_site'])
     call=b'\xe8'+struct.pack('<i',symbols[native.EXPORTS['snapshot']]-returned)
     for path in (linked,boot):
@@ -890,6 +927,41 @@ def paging_start_binding(linked,boot,symbols):
         assembly_count_or_status_publications=False,phase2_publication_remains_before_memory_start=True,
         cr3_reload_binding_required=True,cr3_reload_remains_after_success=True)
 
+def paging_activate_binding(linked,boot,symbols):
+    """Bind the normal image's exact CR3/PIC coordinator arguments and guard."""
+    assert not {name+suffix for name in ('paging_reload','pic_mask')
+        for suffix in ('_arguments_site','_call_site','_call_return','_count_site')} & set(symbols)
+    site=symbols['paging_activate_arguments_site'];assert site==symbols['paging_cr3_reload_site']
+    arguments=(b'\x48\x8d\x3d'+struct.pack('<i',symbols['paging_reload_state']-(site+7))+
+        b'\xbe'+struct.pack('<I',32)+
+        b'\x48\x8d\x15'+struct.pack('<i',symbols['pml4']-(site+19))+
+        b'\x48\x8d\x0d'+struct.pack('<i',symbols['pml4']-(site+26))+
+        b'\x41\xb8'+struct.pack('<I',32))
+    call_site=symbols['paging_activate_call_site'];returned=symbols['paging_activate_call_return']
+    assert len(arguments)==32 and site+len(arguments)==call_site and returned==call_site+5
+    call=b'\xe8'+struct.pack('<i',symbols[native.EXPORTS['paging_activate']]-returned)
+    guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+9))
+    assert returned+len(guard)==symbols['paging_activate_guard_return']==symbols['paging_cr3_reload_return']==symbols['pic_mask_guard_return']==symbols['device_prepare_arguments_site']
+    before=symbols['paging_call_return']
+    before_guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(before+9))
+    assert before+len(before_guard)==site
+    for path in (linked,boot):
+        parsed=elf(Path(path).read_bytes())
+        for address,wanted in ((before,before_guard),(site,arguments),(call_site,call),(returned,guard)):
+            assert native.disk.block.section_bytes_at(parsed,address,len(wanted))==wanted,(path,address)
+    return dict(native_export=native.EXPORTS['paging_activate'],root_bytes=[32],
+        scalar_arguments=dict(expected=symbols['pml4'],candidate=symbols['pml4'],physical_bits=32),
+        argument_bytes_hex=arguments.hex(),call_bytes_hex=call.hex(),status_guard_bytes_hex=guard.hex(),
+        preceding_paging_guard_bytes_hex=before_guard.hex(),status_bits=64,counter_bits=64,
+        observation_fields=dict(reload_count=0,reload_status=8,pic_count=16,pic_status=24),
+        provider_order=[native.EXPORTS['paging_reload'],native.EXPORTS['pic_mask']],
+        short_circuit_on_reload_refusal=True,counters_and_full_status_owned_by_hia=True,
+        assembly_paging_activation_terminal_calls=0,source_profile='hepta.hia.program.bootcall.v1',
+        caller_contract=6,original_terminal_native_abi_metadata_present=False,
+        paging_success_precedes_activation=True,both_terminal_successes_precede_device_preparation=True,
+        physical_authority_requires_separate_image_proof=True,
+        changed_scalar_refusal_variants_require_separate_binding=True)
+
 def paging_binding(linked,boot,symbols):
     """Bind fixed paging header, native claim storage and native CR3 reload.
 
@@ -906,24 +978,13 @@ def paging_binding(linked,boot,symbols):
     returned=symbols['paging_call_return'];reload_site=symbols['paging_cr3_reload_site']
     guard=bytes.fromhex(coordinator['status_guard_bytes_hex'])
     assert returned+len(guard)==reload_site
-    reload_count=b'\x48\xff\x05'+struct.pack('<i',symbols['paging_reload_state']-(reload_site+7))
-    reload_arguments=symbols['paging_reload_arguments_site']
-    assert reload_site+len(reload_count)==reload_arguments
-    reload_args=(b'\x48\x8d\x3d'+struct.pack('<i',symbols['pml4']-(reload_arguments+7))+
-                 b'\x48\x8d\x35'+struct.pack('<i',symbols['pml4']-(reload_arguments+14))+
-                 b'\xba'+struct.pack('<I',32))
-    assert reload_arguments+len(reload_args)==symbols['paging_reload_call_site']
-    reload_return=symbols['paging_reload_call_return']
-    reload_guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['paging_reload_state']+8-(reload_return+7))+
-                  b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(reload_return+16)))
-    assert symbols['paging_cr3_reload_return']==reload_return+len(reload_guard)
+    activation=paging_activate_binding(linked,boot,symbols)
     for path in (linked,boot):
         parsed=elf(Path(path).read_bytes())
         for section_name,address,wanted in (
                 ('.data',symbols['paging_request'],composite),
                 ('.text',argument_site,bytes(arguments)),
-                ('.text',returned,guard),('.text',reload_site,reload_count),
-                ('.text',reload_arguments,reload_args),('.text',reload_return,reload_guard)):
+                ('.text',returned,guard)):
             section=parsed['sections'][section_name];offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,section_name,address)
     return dict(request_sha256=sha(request),request_words=list(struct.unpack('<8Q',request)),
@@ -936,8 +997,10 @@ def paging_binding(linked,boot,symbols):
                 argument_site=argument_site,argument_bytes_hex=arguments.hex(),
                 status_guard_site=returned,status_guard_bytes_hex=guard.hex(),
                 cr3_reload_site=reload_site,cr3_reload_return=symbols['paging_cr3_reload_return'],
-                cr3_reload_count_bytes_hex=reload_count.hex(),cr3_reload_argument_bytes_hex=reload_args.hex(),
-                cr3_reload_status_guard_bytes_hex=reload_guard.hex(),cr3_reload_result_bits=64,
+                paging_activation_export=activation['native_export'],
+                paging_activation_argument_bytes_hex=activation['argument_bytes_hex'],
+                paging_activation_status_guard_bytes_hex=activation['status_guard_bytes_hex'],
+                cr3_to_pic_coordination_owned_by_hia=True,cr3_reload_result_bits=64,
                 cr3_reload_native_export=native.EXPORTS['paging_reload'],cr3_reload_owned_by_hia=True,
                 cr3_reload_expected=symbols['pml4'],cr3_reload_candidate=symbols['pml4'],
                 cr3_reload_physical_bits=32,reload_required_before_alias_use=True,
@@ -947,25 +1010,14 @@ def paging_binding(linked,boot,symbols):
                 atomic_live_mapping_update_claimed=False,smp_tlb_shootdown_claimed=False)
 
 def pic_binding(linked,boot,symbols):
-    """Bind the native PIC mask call and guard before device writes."""
-    site=symbols['pic_mask_count_site']
-    assert site==symbols['paging_cr3_reload_return']
-    count=b'\x48\xff\x05'+struct.pack('<i',symbols['pic_mask_state']-(site+7))
-    assert site+len(count)==symbols['pic_mask_call_site']
-    returned=symbols['pic_mask_call_return']
-    guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['pic_mask_state']+8-(returned+7))+
-           b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
-    assert returned+len(guard)==symbols['pic_mask_guard_return']
-    for path in (linked,boot):
-        section=elf(Path(path).read_bytes())['sections']['.text']
-        for address,wanted in ((site,count),(returned,guard)):
-            offset=address-section['address']
-            assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted
-    return dict(native_export=native.EXPORTS['pic_mask'],count_bytes_hex=count.hex(),
-                status_guard_bytes_hex=guard.hex(),status_bits=64,
-                after_successful_cr3_reload=True,before_device_context_initialization=True,
-                assembly_pic_port_writes=False)
-
+    """Require the HIA owner to short-circuit reload refusal before PIC."""
+    activation=paging_activate_binding(linked,boot,symbols)
+    return dict(native_export=native.EXPORTS['pic_mask'],coordinator_export=activation['native_export'],
+        status_guard_bytes_hex=activation['status_guard_bytes_hex'],status_bits=64,
+        counter_offset=16,status_offset=24,count_and_status_owned_by_hia=True,
+        outer_guard_covers_full_cr3_and_pic_results=True,
+        after_successful_cr3_reload=True,before_device_context_initialization=True,
+        assembly_pic_port_writes=False,assembly_pic_calls=0)
 
 def stop_report_binding(linked,boot,symbols):
     """Bind original diagnostics, aligned native call and exact stack restore."""
@@ -1548,7 +1600,7 @@ def verify_runtime(report_or_path):
     native.verify_build(report['native'])
     assert report['resource_layout']==resource_layout.binding()
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
-    assert report['native_linked_object_count']==report['native']['linked_object_count']==91
+    assert report['native_linked_object_count']==report['native']['linked_object_count']==92
     assert report['closed_ordinary_graphs']==report['native']['ordinary_graph_sizes'], \
         'ordinary closed-graph inventory differs from verified native closures'
     assert report['init_fetch_and_elf_preparation_coordination_owned_by_hia'] is True and report['assembly_direct_fetch_prepare_calls']==0
@@ -1566,6 +1618,8 @@ def verify_runtime(report_or_path):
     assert report['device_preparation_owned_by_hia'] is True
     assert report['activation_coordination_owned_by_hia'] is True and report['assembly_activation_terminal_calls']==0
     assert report['activation_start_ordinary_graphs_added']==0 and report['original_activation_terminal_native_metadata_present'] is False
+    assert report['paging_activation_coordination_owned_by_hia'] is True and report['assembly_paging_activation_terminal_calls']==0
+    assert report['paging_activate_ordinary_graphs_added']==0 and report['original_paging_activation_terminal_native_metadata_present'] is False
     assert report['assembly_device_context_initialization'] is False and report['assembly_snapshot_phase_and_count_publications'] is False
     assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
     assert report['owned_usercopy_sequential_syscalls']==[0,1] and report['owned_usercopy_metadata_syscalls']==[4,5,6,262]
@@ -1643,6 +1697,7 @@ def verify_runtime(report_or_path):
     assert pic_binding(linked,image,report['physical_binding']['symbols'])==report['native_pic_mask_binding']
     assert device_prepare_binding(linked,image,report['physical_binding']['symbols'])==report['native_device_prepare_binding']
     assert activation_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_activation_start_binding']
+    assert paging_activate_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_activate_binding']
     assert device_prepare_prerequisite_binding(linked,image,report['physical_binding']['symbols'])==report['native_device_prepare_prerequisite_binding']
     assert stop_report_binding(linked,image,report['physical_binding']['symbols'])==report['native_stop_report_binding']
     assert boot_policy_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_policy_binding']
@@ -1706,6 +1761,8 @@ def build(output,args):
       assembly_snapshot_phase_and_count_publications=False,
       activation_coordination_owned_by_hia=True,assembly_activation_terminal_calls=0,
       activation_start_ordinary_graphs_added=0,original_activation_terminal_native_metadata_present=False,
+      paging_activation_coordination_owned_by_hia=True,assembly_paging_activation_terminal_calls=0,
+      paging_activate_ordinary_graphs_added=0,original_paging_activation_terminal_native_metadata_present=False,
       timer_irq_owned_by_hia=True,timer_setup_and_eoi_in_assembly=False,
       pmm_initialization_owned_by_hia=True,runtime_objects_allocated_from_pmm=True,
       pmm_first_claim_coordination_owned_by_hia=True,assembly_pmm_claim_calls=0,
@@ -1713,7 +1770,7 @@ def build(output,args):
       user_memory_claim_owned_by_hia=True,static_user_stack_backing=False,static_user_code_or_data_backings=False,
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=91,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=92,
       owned_usercopy_syscalls=[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
       owned_usercopy_vectored_syscalls=[19,20,295,296,327,328],
       owned_usercopy_sequential_vectored_syscalls=[19,20],owned_usercopy_positional_vectored_syscalls=[295,296],
@@ -1785,7 +1842,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==91 and len(calls)==22
+        assert len(built['object_paths'])==92 and len(calls)==21
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,closed_ordinary_graphs=list(built['ordinary_graph_sizes']),
                       executable=linked,physical_binding=physical,native_call_binding=calls,
@@ -1797,6 +1854,7 @@ def build(output,args):
                       native_pic_mask_binding=pic_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_device_prepare_binding=device_prepare_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_activation_start_binding=activation_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_paging_activate_binding=paging_activate_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_device_prepare_prerequisite_binding=device_prepare_prerequisite_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_paging_start_binding=paging_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),

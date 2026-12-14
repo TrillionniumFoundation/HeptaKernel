@@ -30,6 +30,8 @@ DISK_INIT_DEVICE_PREPARE_TEST_OUTPUT ?= build/disk-init-device-prepare-host
 DISK_INIT_DEVICE_PREPARE_BINDING_TEST_OUTPUT ?= build/disk-init-device-prepare-binding
 DISK_INIT_ACTIVATION_START_TEST_OUTPUT ?= build/disk-init-activation-start-host
 DISK_INIT_ACTIVATION_START_BINDING_TEST_OUTPUT ?= build/disk-init-activation-start-binding
+DISK_INIT_PAGING_ACTIVATE_TEST_OUTPUT ?= build/disk-init-paging-activate-host
+DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT ?= build/disk-init-paging-activate-binding
 DISK_INIT_BOOTCALL_IMAGE_TEST_OUTPUT ?= build/disk-init-bootcall-image-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
@@ -660,3 +662,14 @@ test-disk-init-bootcall-image-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_bootcall_image_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_BOOTCALL_IMAGE_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-paging-activate test-disk-init-paging-activate-binding
+test-native-disk-init-paging-activate: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_paging_activate.py \
+	  --native-report $(call disk_init_component_report,paging_activate_report) \
+	  --output "$(DISK_INIT_PAGING_ACTIVATE_TEST_OUTPUT)"
+
+test-disk-init-paging-activate-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_paging_activate_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT)"

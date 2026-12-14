@@ -57,7 +57,7 @@ def main():
         assert binding['external_provider_calls']==0 and binding['strict_memory_paging_pic_prerequisite_binding_required']
         strict=runtime.device_prepare_prerequisite_binding(*paths,symbols)
         assert strict==built['native_device_prepare_prerequisite_binding'] and strict['preparation_export']==owner.EXPORT
-        assert set(strict['prerequisite_call_bytes'])=={'memory','memory_start','paging','paging_reload','pic_mask'}
+        assert set(strict['prerequisite_call_bytes'])=={'memory','memory_start','paging','paging_activate'}
         assert strict['admission_claim_paging_cr3_and_pic_guards_verified']
         snapshot=runtime.import_start_snapshot_binding(*paths,symbols)
         assert snapshot==built['native_import_start_snapshot_binding']
@@ -105,11 +105,11 @@ def main():
             ('first-claim-status-width',symbols['memory_start_call_return']),
             ('paging-target',symbols['paging_call_site']+1),
             ('paging-status-width',symbols['paging_call_return']),
-            ('cr3-target',symbols['paging_reload_call_site']+1),
-            ('cr3-expected-root',symbols['paging_reload_arguments_site']+3),
-            ('cr3-status-width',symbols['paging_reload_call_return']+7),
-            ('pic-target',symbols['pic_mask_call_site']+1),
-            ('pic-status-width',symbols['pic_mask_call_return']+7)]
+            ('activation-target',symbols['paging_activate_call_site']+1),
+            ('cr3-expected-root',symbols['paging_activate_arguments_site']+15),
+            ('activation-status-width',symbols['paging_activate_call_return']),
+            ('cr3-candidate-root',symbols['paging_activate_arguments_site']+22),
+            ('physical-width',symbols['paging_activate_arguments_site']+28)]
         for index,(path,image) in enumerate(zip(paths,parsed,strict=True)):
             original=path.read_bytes();section=image['sections']['.text']
             def corrupt(label,address):
@@ -128,8 +128,8 @@ def main():
                 assert runtime.device_prepare_binding(*pair,symbols)==binding
                 assert runtime.import_start_binding(*pair,symbols)==import_transport
                 reject(str(image['bits'])+'-'+label,lambda:runtime.device_prepare_prerequisite_binding(*pair,symbols),controls)
-                if label=='pic-status-width':
-                    reject(str(image['bits'])+'-snapshot-requires-pic-guard',
+                if label=='activation-status-width':
+                    reject(str(image['bits'])+'-snapshot-requires-activation-guard',
                         lambda:runtime.import_start_snapshot_binding(*pair,symbols),controls)
         for label,change in (
             ('old-context-clear',lambda s:s.update(device_context_clear_site=s['device_prepare_arguments_site'])),

@@ -91,9 +91,9 @@ def main():
             ('receipt-base',site+15),('receipt-length',site+20),
             ('coordinator-target',symbols['paging_call_site']+1),
             ('status-width',returned),('refusal-branch',returned+4)]
-        cr3_targets=[('cr3-expected-root',symbols['paging_reload_arguments_site']+3),
-            ('cr3-candidate-root',symbols['paging_reload_arguments_site']+10),
-            ('cr3-status-width',symbols['paging_reload_call_return']+7)]
+        cr3_targets=[('cr3-expected-root',symbols['paging_activate_arguments_site']+15),
+            ('cr3-candidate-root',symbols['paging_activate_arguments_site']+22),
+            ('cr3-status-width',symbols['paging_activate_call_return'])]
         for index,(path,image) in enumerate(zip(paths,parsed,strict=True)):
             original=path.read_bytes();section=image['sections']['.text']
             def corrupt(label,address):
