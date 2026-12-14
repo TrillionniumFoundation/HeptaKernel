@@ -39,6 +39,21 @@ FRED/CET preconditions. Its campaign runs zero guests and does not establish
 nested-fault recovery or later changed call graphs. Exact evidence and the full
 job log are retained in the linked checkpoint.
 
+## Qualified standalone HIA SHA-256 compression
+
+The [native compression provider](native-sha256-compress.md) at `6269aa2`
+passes **404 original native invocations and 28 compiled controls**. The campaign
+compares 26 complete messages with hashlib and checks arbitrary initial chaining
+states, complete roots, guards, shape refusal and saved trace replay.
+Its one-object ordinary graph retains the capacity-24 gate and a measured
+standalone stack requirement of 29,152 within 65,536 bytes.
+
+[Exact logs and archive identities](../validation/sha256-compress-20261213/README.md)
+are committed. This component does not enter the qualified boot image; the
+separate full-digest and streaming interfaces still require their own actual
+qualification. No Linux crypto-interface, guest or whole-kernel acceptance is
+inferred from this host result.
+
 ## Retained qualified 85-object boot coordination
 
 The [completed checkpoint](native-boot-coordination-20261213.md) at `72b5abe`
