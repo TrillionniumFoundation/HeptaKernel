@@ -127,10 +127,13 @@ the existing exit publication or fatal path. It creates no continuation or
 resurrection after exit.
 
 The pinned original VM/frame/resident/unified-dispatch chain has no successful
-execve59 or execveat322 route. A negative original Linux return leaves the
-identity active. A purported zero return for either number is refused as an
-unproven transition; it cannot advance image_epoch merely because a result
-scalar happens to be zero. Future successful exec integration must bind the
+execve59 or execveat322 route. Only an original full-u64 result in the
+Linux errno interval -4095 through -1 leaves the identity active. The caller
+compares the complete unsigned word with18446744073709547521; its u64 type
+provides the upper limit18446744073709551615. Zero, positive values and
+negative encodings outside that errno interval are internal refusals. No
+return scalar can establish a successful image transition or advance
+image_epoch. Future successful exec integration must bind the
 actual new image commit, reset both user TLS domains and their cache, and
 establish a new protected image identity before any return to userspace.
 This checkpoint deliberately does not claim that missing transition.

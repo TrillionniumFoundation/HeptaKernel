@@ -44,7 +44,9 @@ are the actual protected frame bytes.
 The low32 syscall number and low32 option choose behavior, matching the
 existing planner contract; their full u64 values remain stored. Known
 options4097 through4100 use the new TLS route. Other numbers and unknown
-options return1 to the original bridge. A return0 means handled. Every other
+options return1 to the original bridge. Their Linux compatibility remains
+HOLD; routing four known options does not qualify every arch-prctl operation.
+A return0 means handled. Every other
 full-width return is an internal refusal that must reach the original fatal
 path rather than becoming a Linux success.
 
@@ -125,8 +127,10 @@ with bridge status0 is distinct from a nonzero internal bridge status.
 Original exit statuses16/18 require the original process exit/cleanup record
 before retiring the owner. Other bridge errors retain their original u32 for
 the old NONBLOCK cleanup and error path; the owner is marked FAILED so it
-cannot authorize a later invocation. An unproven successful exec result is
-refused, as described in the owner document.
+cannot authorize a later invocation. For delegated execve59/execveat322,
+only the complete u64 encodings of -4095 through -1 are admitted as original
+Linux errors. Every other return is an internal refusal; none supplies proof
+of successful exec or permits an image-epoch change.
 
 The canonical20-word plan is never changed after validation. In particular,
 hardware_pending and copyout_pending may remain1 after the separate protected

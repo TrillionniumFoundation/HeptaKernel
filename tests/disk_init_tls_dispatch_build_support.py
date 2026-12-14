@@ -23,7 +23,7 @@ from hia_link_scalar_support import elf
 SOURCE = ROOT / 'src/disk_init_tls_dispatch.hepta'
 ABI = ROOT / 'compatibility/disk-init-tls-dispatch-abi.json'
 SCHEMA = 'heptakernel.disk-init-tls-dispatch-caller-native.v1'
-SOURCE_SHA256 = 'f0ae14e067357a4ee5d487cbdac2e0c565d2bf66e89842b842472852e833b240'
+SOURCE_SHA256 = '2aa0b611d694031bf6ad12855b9bfd4457893bcec8c2de05d57b5a981d1f9214'
 IMPORTS = {
     'native_x86_tls_snapshot': ([7], 1, 28, 2),
     'native_x86_tls_set_commit': ([6, 7, 3, 1], 1, 62, 1),
@@ -94,7 +94,7 @@ def source_paths():
 def source_binding():
     raw = SOURCE.read_bytes()
     declaration = json.loads(ABI.read_bytes())
-    assert len(raw) == 61872 and sha(raw) == SOURCE_SHA256
+    assert len(raw) == 61891 and sha(raw) == SOURCE_SHA256
     assert declaration['schema'] == 'heptakernel.disk-init-tls-dispatch-abi.v2'
     assert declaration['source_bytes'] == len(raw)
     assert declaration['source_sha256'] == sha(raw)
