@@ -1,0 +1,11 @@
+# Complete original TLS base-commit CI artifact readback
+
+This later readback retains the complete original GitHub Actions ZIP for source `d2281232bcd427cca7c01a6c6f9db51ec60bc691`, run49383855329, job151989477441 and artifact16805103907. It complements the earlier log/API evidence in `validation/x86-tls-base-commit-ci-20261214/` without editing that historical collection.
+
+The original ZIP was downloaded through the normal artifact API and independently hashed: **1,516,041 bytes**, SHA256 **a0ca83ccb105d330890253517d4fec409b2f87bc0bbd94a8006f32a9af4ecfb2**. Both the fresh API metadata and original upload log agree with those complete bytes. `complete-ci.zip` is that unchanged archive, not a repackaging.
+
+All **142 file members** were read in memory without executing them. The exact name set contains the **103 original producer/native/normal/environment files** recorded by CI, **37 source snapshots**, the final receipt and the empty Git-status record. Every inventoried file matched its full byte count and SHA256. Every source snapshot also matched its recorded Git blob. The artifact receipt parses to the exact JSON printed in the complete original job log. No unexpected or missing member exists; duplicate or traversing member paths are rejected.
+
+The 103 original files include the actual independent CI native and normal reports, exact compiler, native objects, both linked/boot images, full PC/Q35 observation streams and their command logs. This original artifact is distinct from the separate complete local qualification archive. It permanently preserves this CI run's original bytes alongside its log-derived proof, rather than depending only on Actions retention.
+
+The member inventory and archive readback record contain the exact identities. The original 256 subject entries, two boots and two component compilations belong to the earlier CI execution. Downloading, hashing, reading and retaining the ZIP adds **zero compiler calls, zero subject calls and zero guest boots**. The previously stated zero-selected-selector component boundary is unchanged. Default syscall158, task/cache ownership and production integration remain unfinished; full Linux acceptance remains **HOLD**.

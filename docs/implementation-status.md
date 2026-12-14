@@ -6,6 +6,34 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Qualified normal native TLS base commit
+
+The [HIA base-commit component](native-x86-tls-base-commit-normal.md)
+has passed separately attributed local and independent CI campaigns. CI source
+`d2281232` performs **two PC/Q35 boots and 256 actual HIA entries**:
+**64 applied writes** (32 SET_FS and 32 SET_GS) and **192 normal refusals**.
+The gate compares 512 before/after hardware observations, 114,688 backing-buffer
+bytes and 65,536 guard bytes. It includes 32 same-allocation receipt reuses;
+an old APPLIED receipt survives all 192 refusals and authorizes zero failed calls.
+
+The complete fixture requires **19,408/65,536 stack bytes** under the unchanged
+threefold-plus-4,096-byte reserve policy. All **37 CI source inputs** and
+**103 artifact files** were reread. The [original CI receipt](../validation/x86-tls-base-commit-ci-20261214/README.md)
+and [complete original CI archive](../validation/x86-tls-base-commit-ci-artifact-d228-20261214/README.md)
+are retained; root independently downloaded and verified all 142 archive members.
+This [main adoption](../validation/tls-base-commit-main-adoption-20261214/README.md)
+preserves 26 existing source inputs and adds the remaining 11 unchanged.
+
+The component requires CPL0, active kernel GS, clear IF/DF and an already-zero
+selected selector. It checks the complete expected hardware tuple before writing,
+changes exactly the selected base, and checks the full resulting tuple while
+preserving the unselected base/selector and active kernel GS. This establishes
+that bounded normal hardware path; nonzero selected-selector clearing, task-cache
+commit, pending-plan consumption, migration/NMI authority and default
+`arch_prctl(158)` remain unfinished. Local and CI execution counts are separate.
+The completed default runtime remains the 87-object checkpoint; full Linux
+acceptance remains **HOLD**.
+
 ## Qualified raw wait4 request planning
 
 The [HIA raw-argument planner](native-task-wait4-plan-host.md) is retained
@@ -52,10 +80,11 @@ The gate compares 256 before/after hardware observations and retains the exact
 All 25 current source inputs and 89 artifact files are reread; the main adoption
 [checks those 25 exact Git blobs](../validation/tls-snapshot-main-adoption-20261214/source-closure.json).
 
-This is a read-only component qualification. HIA hardware commit, default
+This snapshot is a read-only component qualification. The separately qualified
+bounded base-commit component is described above. General TLS SET, default
 `arch_prctl(158)`, task/migration ownership and mixed-profile runtime composition
-remain unfinished. The fixture's assembly setup does not qualify HIA write
-primitives. Earlier local and CI counts remain separate and are not summed.
+remain unfinished. The snapshot fixture's assembly setup does not qualify HIA
+write primitives. Earlier local and CI counts remain separate and are not summed.
 
 ## Released compact lock restored; typed stack observer isolated
 
