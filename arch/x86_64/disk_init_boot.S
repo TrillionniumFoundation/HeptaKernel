@@ -77,24 +77,23 @@ long64:
     movw %ax,%ds
     movw %ax,%es
     movw %ax,%ss
+descriptor_stack_site:
     leaq boot_top(%rip),%rsp
-    /* HIA validates and constructs all late descriptor-table bytes. The
-     * already loaded bootstrap GDT remains usable throughout publication. */
-    incq descriptor_state(%rip)
+    /* HIA owns the count, existing descriptor provider and full status.
+     * The already loaded bootstrap GDT remains usable during publication. */
 descriptor_arguments_site:
     leaq descriptor_request(%rip),%rdi
     movl $2128,%esi
-    leaq idt(%rip),%rdx
-    movl $4200,%ecx
-    leaq gdt(%rip),%r8
-    movl $72,%r9d
+    leaq gdt(%rip),%rdx
+    movl $184320,%ecx
+    leaq descriptor_state(%rip),%r8
+    movl $16,%r9d
 descriptors_call_site:
-    call native_disk_init_descriptor_tables
+    call native_disk_init_descriptor_start
 descriptors_call_return:
-    movl %eax,%eax
-    movq %rax,descriptor_state+8(%rip)
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
+descriptor_guard_return:
 descriptor_activate_site:
     incq activation_state(%rip)
 idt_activate_arguments_site:
