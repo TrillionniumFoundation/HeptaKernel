@@ -1,0 +1,53 @@
+name: Scoped host Linux x86-64 PTY ioctl oracle
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/linux-pty-ioctl-oracle.yml'
+      - 'tools/linux_pty_ioctl_oracle.py'
+      - 'tests/linux_pty_ioctl_oracle.c'
+      - 'compatibility/linux-source-lock.json'
+  push:
+    paths:
+      - '.github/workflows/linux-pty-ioctl-oracle.yml'
+      - 'tools/linux_pty_ioctl_oracle.py'
+      - 'tests/linux_pty_ioctl_oracle.c'
+      - 'compatibility/linux-source-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-pty:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: gregkh/linux
+          ref: 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d
+          sparse-checkout: |
+            include/uapi/asm-generic
+            include/uapi/linux/ioctl.h
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
+          path: .upstream/linux
+      - name: Exercise exact header definitions against the runner's Linux PTY ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/linux-pty-ioctl-oracle
+          git rev-parse HEAD > build/linux-pty-ioctl-oracle/commit.txt
+          for run in first second; do
+            python3 -I -B tools/linux_pty_ioctl_oracle.py --repo .upstream/linux \
+              > "build/linux-pty-ioctl-oracle/${run}.json"
+          done
+          cmp build/linux-pty-ioctl-oracle/first.json build/linux-pty-ioctl-oracle/second.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-pty-ioctl-oracle-${{ github.sha }}
+          path: build/linux-pty-ioctl-oracle
+          if-no-files-found: error
+          retention-days: 14
