@@ -205,3 +205,27 @@ This host campaign is an isolated FD-transaction qualification. It neither
 duplicates the existing privileged argv/envp/ELF implementation nor makes
 the existing fixed virtual layout compatible with the default runtime.
 Full Linux acceptance remains HOLD.
+
+## Dedicated CI receipt
+
+`.github/workflows/native-hia-exec-fd-plan.yml` runs on the isolated
+`codex/hia-exec-fd-plan-*` branches or explicit dispatch. It first parses
+both Python files and runs the zero-native preparation path, then reproduces
+the five existing Core/kernel/views/subviews/disjoint compiler releases.
+It runs the strict two-object build and complete host campaign, and only
+then writes `heptakernel.disk-init-exec-fd-plan-ci.v1` with status PASS.
+
+The final receipt requires all 2671 entries, 2635 original-graph entries,
+26 normally returning caller controls, ten controlled provider graphs,
+41 original-graph shape refusals and complete readback for every call. It
+rechecks both complete native stack chains under 65536 / 3x+4096, the exact
+old provider object, both exported entry texts, all 1344 metadata bytes and
+the unchanged capacity-24 gate. It records original-provider admissions
+separately from direct import observation, which is not instrumented.
+
+All five compiler output directories and the full prepared, native, host
+and CI directories are uploaded even after failure. The isolated job uses
+a 45-minute budget and does not run a guest or add a default runtime target.
+At authoring time this new workflow and host campaign have not executed;
+all native behavior and CI qualification beyond the earlier source
+diagnostics remain pending.
