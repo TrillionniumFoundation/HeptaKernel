@@ -11,6 +11,13 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_paging_start_runtime_build_support as owner
 
+def paging_start_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    receipt=current['preserved_paging_start_runtime_report'];raw=Path(receipt['path']).read_bytes()
+    assert len(raw)==receipt['bytes'] and owner.sha(raw)==receipt['sha256']
+    layer=json.loads(raw);assert layer['schema']==owner.SCHEMA
+    return layer
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -27,7 +34,8 @@ def main():
         runtime_report=owner.identity(args.runtime_report.resolve()),output=str(out))
     try:
         built=json.loads(args.runtime_report.read_bytes());runtime.verify_runtime(built)
-        layer=built['native'];assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==87
+        layer=paging_start_layer(built['native']);owner.verify_build(layer)
+        assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==87
         predecessor=owner.read_preserved_runtime(layer);assert predecessor['linked_object_count']==86
         assert layer['object_sha256'][:86]==predecessor['object_sha256']
         assert layer['object_paths'][:86]==predecessor['object_paths']
@@ -83,9 +91,9 @@ def main():
             ('receipt-base',site+15),('receipt-length',site+20),
             ('coordinator-target',symbols['paging_call_site']+1),
             ('status-width',returned),('refusal-branch',returned+4)]
-        cr3_targets=[('cr3-expected-root',symbols['paging_reload_arguments_site']+3),
-            ('cr3-candidate-root',symbols['paging_reload_arguments_site']+10),
-            ('cr3-status-width',symbols['paging_reload_call_return']+7)]
+        cr3_targets=[('cr3-expected-root',symbols['paging_activate_arguments_site']+15),
+            ('cr3-candidate-root',symbols['paging_activate_arguments_site']+22),
+            ('cr3-status-width',symbols['paging_activate_call_return'])]
         for index,(path,image) in enumerate(zip(paths,parsed,strict=True)):
             original=path.read_bytes();section=image['sections']['.text']
             def corrupt(label,address):

@@ -3,7 +3,7 @@ name: Independent native IST1 fault-stack capacity
 on:
   workflow_dispatch:
   push:
-    branches: [main, "codex/hia-fault-stack-*"]
+    branches: [main, "codex/hia-fault-stack-*", "codex/hia-ext2-main98-*"]
     paths:
       - .github/workflows/native-disk-init-fault-stack.yml
       - Makefile
@@ -115,6 +115,27 @@ jobs:
             --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
             --core-compiler build/ext2-syscall-core-compiler/native-compiler \
             --output build/ext2-syscall-anoncall-compiler
+      - name: Reproduce the released privileged-call and compact-call compiler profiles
+        run: |
+          test -s compatibility/hia-bootcall-toolchain-lock.json
+          test -s compatibility/hia-compact-toolchain-lock.json
+          python3 -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --vm-views-compiler-dir build/ext2-syscall-vm-views-compiler \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --anoncall-compiler-dir build/ext2-syscall-anoncall-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-bootcall-compiler
+          python3 -B tools/bootstrap_hia_compact.py \
+            --root .upstream/hepta-core \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-compact-compiler
       - name: Build the complete native image and prove separate fault-stack capacity
         run: |
           make test-disk-init-fault-stack \
@@ -130,6 +151,8 @@ jobs:
             HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
             HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
+            HEPTA_BOOTCALL_COMPILER_DIR=build/ext2-syscall-bootcall-compiler \
+            HEPTA_COMPACT_COMPILER_DIR=build/ext2-syscall-compact-compiler \
             DISK_INIT_RUNTIME_OUTPUT=build/fault-stack-runtime \
             DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/fault-stack-controls
       - name: Retain the exact fault-stack result without guest-execution credit
@@ -143,13 +166,18 @@ jobs:
           built=json.loads(Path('build/fault-stack-runtime/report.json').read_bytes())
           controls=json.loads(Path('build/fault-stack-controls/report.json').read_bytes())
           assert controls['schema']=='heptakernel.disk-init-fault-stack-controls.v1'
-          assert controls['status']=='PASS' and controls['rejection_controls']==32
+          assert built['native_linked_object_count']==98
+          assert controls['status']=='PASS' and controls['rejection_controls']==59
+          assert controls['actual_publication_kind']=='hia-fault-publish-v1'
+          assert controls['shared_rejection_controls']==19
+          assert controls['hia_publication_rejection_controls']==40
+          assert controls['legacy_prefix_rejection_controls']==0
           assert controls['qemu_boots']==0 and controls['altered_image_executions']==0
           assert controls['runtime_qualified'] is False and controls['full_linux_acceptance']=='HOLD'
           assert controls['initial_stack_bytes']==176
           assert controls['maximum_stack_bytes']==176+controls['fatal_transitive_bound_bytes']
           assert controls['required_stack_bytes']==3*controls['maximum_stack_bytes']+4096<=16384
-          summary=dict(schema='heptakernel.disk-init-fault-stack-ci.v1',status='PASS',
+          summary=dict(schema='heptakernel.disk-init-fault-stack-ci.v2',status='PASS',
               source_commit=os.environ['GITHUB_SHA'],native_object_count=built['native_linked_object_count'],
               runtime_report=identity('build/fault-stack-runtime/report.json'),
               controls_report=identity('build/fault-stack-controls/report.json'),
@@ -158,7 +186,9 @@ jobs:
               initial_stack_bytes=176,fatal_transitive_bound_bytes=controls['fatal_transitive_bound_bytes'],
               maximum_stack_bytes=controls['maximum_stack_bytes'],
               required_stack_bytes=controls['required_stack_bytes'],reserved_stack_bytes=16384,
-              rejected_controls=32,qemu_boots=0,altered_image_executions=0,
+              publication_kind='hia-fault-publish-v1',shared_rejected_controls=19,
+              hia_publication_rejected_controls=40,legacy_prefix_rejected_controls=0,
+              rejected_controls=59,qemu_boots=0,altered_image_executions=0,
               runtime_qualified=False,full_linux_acceptance='HOLD',
               applies_to_first_nonreentrant_ist1_fault_only=True,
               nested_fault_or_recovery_qualified=False)
@@ -185,6 +215,8 @@ jobs:
             build/ext2-syscall-vm-views-compiler
             build/ext2-syscall-user-views-compiler
             build/ext2-syscall-anoncall-compiler
+            build/ext2-syscall-bootcall-compiler
+            build/ext2-syscall-compact-compiler
             build/fault-stack-runtime*
             build/fault-stack-controls
             build/fault-stack-ci

@@ -1,0 +1,190 @@
+{
+  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v4",
+  "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's normal completion, terminal-exit or fail-stop branch",
+  "syscall_stack_bytes": 262144,
+  "stack_alignment": 16,
+  "minimum_capacity_multiple": 3,
+  "additional_reserve_bytes": 4096,
+  "hardware_entry_stack_bytes": 0,
+  "capture_synthesized_push_order": [
+    "SS",
+    "RSP",
+    "RFLAGS",
+    "CS",
+    "RIP"
+  ],
+  "capture_gpr_push_order": [
+    "rax",
+    "rbx",
+    "rcx",
+    "rdx",
+    "rsi",
+    "rdi",
+    "rbp",
+    "r8",
+    "r9",
+    "r10",
+    "r11",
+    "r12",
+    "r13",
+    "r14",
+    "r15"
+  ],
+  "callback_gpr_push_order": [
+    "rbx",
+    "rbp",
+    "r12",
+    "r13",
+    "r14",
+    "r15"
+  ],
+  "callback_alignment_bytes": 8,
+  "expected_derived_callback_debt": 224,
+  "descriptor_fields": {
+    "callback": 0,
+    "stack_exchange": 8
+  },
+  "descriptor_bytes": 32,
+  "process_bytes": 32,
+  "runtime_bytes": 512,
+  "bridge_root_bytes": [
+    160,
+    4096,
+    122880
+  ],
+  "terminal_bridge_status": 16,
+  "terminal_phase": 16,
+  "capture_terminal_text_sha256": "f6fc65e0b8d34c8e0919349adc879f4eb007f634aed8333b911f5307894685dd",
+  "capture_compiler_sha256": "117f55eb36f0dacf39b236a518f2e462821ef6f579d5a28bdc30888c50b71c07",
+  "source_sha256": {
+    "src/x86_native_syscall_dispatch.hepta": "1d86f69c360e01992e40c207aa85255c8190736fb65f030b6109fd5b2b962ac6",
+    "src/disk_init_syscall_gs.hepta": "15de0aadb1620f36a45c3e4802af4ad2fb5d129ee936ccef39629302659d2d8f",
+    "src/disk_init_syscall_setup.hepta": "a8f9e20ee37983bbad734ea7dc8ef68f37716ab48c29b4de1dcd84348d7595a9"
+  },
+  "msr_setup": {
+    "kernel_code_selector": 8,
+    "kernel_data_selector": 16,
+    "saved_user_code_selector": 67,
+    "saved_user_data_selector": 59,
+    "fmask": 292608,
+    "lstar_alias": "18446603336221196288"
+  },
+  "accepted_exit_kinds": [
+    "original-assembly-publication-v1",
+    "hia-exit-publish-v1"
+  ],
+  "default_expected_exit_kind": "hia-exit-publish-v1",
+  "entry_stack_switch_bound": true,
+  "all_native_text_and_objects_bound": true,
+  "all_reachable_native_calls_analyzed": true,
+  "old_boot_and_fault_policies_unchanged": true,
+  "ordinary_user_return_qualified": false,
+  "irq_or_nested_entry_qualified": false,
+  "fred_or_shadow_stack_qualified": false,
+  "privileged_host_execution": false,
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "full_linux_acceptance": "HOLD",
+  "reference": {
+    "publisher": "Intel",
+    "manual": "Intel 64 and IA-32 Architectures Software Developer's Manual, revision 090, Volume 2B",
+    "instructions": [
+      "SWAPGS",
+      "SYSCALL"
+    ],
+    "url": "https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf",
+    "pages": [
+      1981,
+      1983
+    ]
+  },
+  "preconditions": [
+    "The complete original runtime and all compiler/source/native-object custody must verify before this additional proof.",
+    "The current single BSP exclusively owns the resident descriptor, roots and syscall stack for the synchronous invocation.",
+    "Successful native context construction, GS installation, syscall MSR setup and user-frame entry establish the supplied descriptor and stack.",
+    "Entry is an architectural CPL3 64-bit legacy SYSCALL with FRED and CET shadow-stack transitions disabled.",
+    "IA32_FMASK clears live IF before entry; NMI, machine check, nested entry and further exceptions are excluded.",
+    "Admitted HIA roots, mappings, loans and callee memory safety remain obligations of their unchanged contracts.",
+    "The explicit direct-frame baseline uses the original u32 status-16 branch. The NONBLOCK interval passes that u32 status to end, then selects terminal exit or fail-stop with its full-u64 result; both entries and all retained alternatives are included. Only zero full-width success reaches ordinary completion; its status guard must precede captured-pointer reload and the original callback RET. The captured slot remains stable under the same non-reentrant ownership contract."
+  ],
+  "limitations": [
+    "This bounds actual stack allocation and stack-pointer depth; it is not a proof of the compiler or arbitrary memory safety.",
+    "No IRQ, NMI, exception, nested callback, SMP scheduling or reentrant stack ownership is qualified.",
+    "Normal callback completion is bound through pointer reload, saved-register restore and RET to the original capture. The subsequent privileged user-frame validation and architectural IRET remain outside this proof.",
+    "FRED, CET shadow stacks and speculative-execution safety are not qualified.",
+    "Raw caller values or static MSR initialization bytes are not observations of a running CPU.",
+    "No general Linux process exit, signals, wait/reaping or guest execution credit is granted."
+  ],
+  "publisher_source_sha256": "7a1e17eec4015544fb00465dda09c5227d4798acbd3151f55d769859623b876a",
+  "accepted_callback_kinds": [
+    "original-assembly-observation-v1",
+    "hia-callback-observe-v1"
+  ],
+  "default_expected_callback_kind": "hia-callback-observe-v1",
+  "observer_root_bytes": [
+    512,
+    8
+  ],
+  "observer_machine_argument_words": 6,
+  "observer_source_sha256": "492c14df8e9f25c7ef1e2d173a10608c4d95d28720902b7a7ce8607ed2a9b287",
+  "accepted_nonblock_kinds": [
+    "original-direct-frame-v1",
+    "hia-nonblock-bracket-v1"
+  ],
+  "default_expected_nonblock_kind": "hia-nonblock-bracket-v1",
+  "nonblock_root_bytes": [
+    160,
+    122880
+  ],
+  "nonblock_machine_argument_words": [
+    4,
+    5
+  ],
+  "nonblock_bridge_status_bits": 32,
+  "nonblock_end_status_bits": 64,
+  "nonblock_source_sha256": "bda4e5cb5830e7e21c17599a4376cfd06a9bcdd274fc98c7857caf35551d96e6",
+  "nonblock_provider_source_sha256": {
+    "src/disk_init_usercopy_frame.hepta": "d337fb70fba459929177a57875348ac942e35961797d6044142676f8bfeb285e",
+    "src/disk_init_vm_frame.hepta": "58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774",
+    "src/x86_vfs_frame_bridge.hepta": "3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778",
+    "src/x86_linux_vfs_dispatch.hepta": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc",
+    "src/x86_vfs_open_packet.hepta": "a0bb1ddfcb41151281741bbc55fcc5f28f86aca632b7cfe5f650034d5d31448b",
+    "src/x86_vfs_open_syscalls.hepta": "fe18eec5c5e954fa87621171308a7ff2ee3192adcbef8d0ecf1e0b24d35ec635",
+    "src/x86_vfs_legacy_open.hepta": "eb451cfc06531cdf6671b5b9b437356de9c3e9f6f1f28ccbba9c1051e4e20df7",
+    "src/x86_vfs_status_flags_syscalls.hepta": "a2e29f191442b21f3e7651b21f6035d21e5efdf88e5987132afc72be6deebfb5",
+    "src/vfs_open_owner.hepta": "b08e354beb9efc18f2773cd34a2635829e5be9b6c5238eaf2cf8f43493f1c5b8",
+    "src/vfs_open_owner_rwf.hepta": "916787e6f95146c47398235a1d14dcba490a684b0ac89d8a28693b6b6eba7f2d",
+    "src/x86_vfs_lifecycle_syscalls.hepta": "f51734d4dfca90a4302460a3d6b2da5b9728b434764ebb4d3abbb9a3beb44f3a",
+    "src/x86_vfs_dupfd_syscalls.hepta": "9e6e5956d768eb88c8a621f4a4f724bcef1be2a217bbe2c93480cea11078410e",
+    "src/x86_vfs_replace_syscalls.hepta": "3b00a3a5ed73396bb08cf624694c08955b13259d36c8525e506c6811ee43d1b0",
+    "src/x86_vfs_close_range_syscalls.hepta": "43ae3ed9f08d31b432b190155de3e27bfbf833d4b700e3f74fc493be577083cc",
+    "src/vfs_exec_image.hepta": "1e70fed7eb3f7709f26a43e1a3d90e5a22d15ffd43ea0a41199dcc98faded39f"
+  },
+  "nonblock_sidecar": {
+    "offset": 119040,
+    "bytes": 160,
+    "initial_zero": true
+  },
+  "nonblock_native_peaks": [
+    "224 + 8 + begin transitive bound",
+    "224 + 8 + end transitive bound"
+  ],
+  "sequential_native_call_peaks_combined_by_maximum": true,
+  "accepted_completion_kinds": [
+    "original-assembly-completion-v1",
+    "hia-callback-finish-v1"
+  ],
+  "default_expected_completion_kind": "hia-callback-finish-v1",
+  "completion_root_bytes": [
+    160,
+    512
+  ],
+  "completion_machine_argument_words": 5,
+  "completion_source_sha256": "ae67bf920330d8a1dca46ad774cacd2f74caf999d649c0e327ce40afb0558330",
+  "completion_abi_sha256": "57680ba51706d1a559ae6d8b9384347982ea2bbd748d99a691e3a84669be3693",
+  "completion_call_peak": "derived callback debt + 8 + measured complete finish export bound",
+  "completion_full_status_guard_before_unwind": true,
+  "completion_captured_pointer_reload_after_success": true,
+  "normal_callback_ret_bound": true,
+  "post_callback_architectural_return_qualified": false
+}

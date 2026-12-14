@@ -17,6 +17,15 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
+## Runtime98 integration candidate: complete validation pending
+
+This branch combines runtime source `714ab799` with main's standalone components
+and the separately qualified checker isolation at `a8dad105`.
+The [integration inventory](docs/native-runtime98-main-integration.md) records restored startup dependencies,
+unchanged released compiler locks and retained standalone gates. This exact
+integration requires its own complete image, all 97 runtime targets, the
+following positional-provider gate and original final CI receipt.
+
 ## Released compact lock restored; typed stack observer isolated
 
 The integration at `186f959` changed a checker inside compact's frozen source
@@ -38,10 +47,10 @@ local and CI counts are not added together.
 All original HIA compiler bytes, published locks and capacity/stack policies
 remain unchanged. The full runtime workflow retains the running ref's job on
 later pushes, so an in-flight exact-source qualification is not canceled.
-The 87-object completed checkpoint below remains the default runtime result;
-the separate 98-object integration still requires its own full qualification.
+The completed 87-object checkpoint below remains separately attributed;
+this 98-object integration still requires its own full qualification.
 
-## Current native boot: completed main 87-object revalidation
+## Retained completed 87-object main checkpoint
 
 Main source `cc58073ab279f8ad483cfa2938867a76d5f2f04d` has now completed
 all **71 runtime Make targets** and the following **9,762-call** positional-provider

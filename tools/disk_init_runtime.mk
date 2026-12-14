@@ -1,6 +1,8 @@
 # Standalone fixed single-process disk boot, built independently of test disks.
 HEPTA_USER_VIEWS_COMPILER_DIR ?= .toolchain/user-views-compiler
 HEPTA_ANONCALL_COMPILER_DIR ?= .toolchain/anoncall-compiler
+HEPTA_BOOTCALL_COMPILER_DIR ?= .toolchain/bootcall-compiler
+HEPTA_COMPACT_COMPILER_DIR ?= .toolchain/compact-compiler
 DISK_INIT_RUNTIME_OUTPUT ?= build/disk-init-runtime
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
@@ -21,6 +23,32 @@ DISK_INIT_ANON_START_TEST_OUTPUT ?= build/disk-init-anon-start-host
 DISK_INIT_ANON_START_BINDING_TEST_OUTPUT ?= build/disk-init-anon-start-binding
 DISK_INIT_PAGING_START_TEST_OUTPUT ?= build/disk-init-paging-start-host
 DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT ?= build/disk-init-paging-start-binding
+DISK_INIT_IMPORT_START_TEST_OUTPUT ?= build/disk-init-import-start-host
+DISK_INIT_IMPORT_START_BINDING_TEST_OUTPUT ?= build/disk-init-import-start-binding
+DISK_INIT_DESCRIPTOR_START_TEST_OUTPUT ?= build/disk-init-descriptor-start-host
+DISK_INIT_DESCRIPTOR_START_BINDING_TEST_OUTPUT ?= build/disk-init-descriptor-start-binding
+DISK_INIT_DEVICE_PREPARE_TEST_OUTPUT ?= build/disk-init-device-prepare-host
+DISK_INIT_DEVICE_PREPARE_BINDING_TEST_OUTPUT ?= build/disk-init-device-prepare-binding
+DISK_INIT_ACTIVATION_START_TEST_OUTPUT ?= build/disk-init-activation-start-host
+DISK_INIT_ACTIVATION_START_BINDING_TEST_OUTPUT ?= build/disk-init-activation-start-binding
+DISK_INIT_PAGING_ACTIVATE_TEST_OUTPUT ?= build/disk-init-paging-activate-host
+DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT ?= build/disk-init-paging-activate-binding
+DISK_INIT_STOP_START_TEST_OUTPUT ?= build/disk-init-stop-start-host
+DISK_INIT_STOP_START_BINDING_TEST_OUTPUT ?= build/disk-init-stop-start-binding
+DISK_INIT_FAULT_STACK_TEST_OUTPUT ?= build/disk-init-fault-stack-controls
+DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT ?= build/disk-init-exit-publish-host
+DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-exit-publish-binding
+DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT ?= build/disk-init-syscall-exit-stack-controls
+DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT ?= build/disk-init-callback-observe-host
+DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-callback-observe-binding
+DISK_INIT_NONBLOCK_TEST_OUTPUT ?= build/disk-init-nonblock-host
+DISK_INIT_NONBLOCK_BINDING_TEST_OUTPUT ?= build/disk-init-nonblock-binding
+DISK_INIT_NONBLOCK_RUNTIME_TEST_OUTPUT ?= build/disk-init-nonblock-guest
+DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT ?= build/disk-init-fault-publish-host
+DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-fault-publish-binding
+DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT ?= build/disk-init-callback-finish-host
+DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT ?= build/disk-init-callback-finish-binding
+DISK_INIT_BOOTCALL_IMAGE_TEST_OUTPUT ?= build/disk-init-bootcall-image-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
@@ -464,11 +492,11 @@ test-native-vfs-fstat:
 	  --output "$(VFS_FSTAT_TEST_OUTPUT)"
 
 disk-init-runtime:
-	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" \
+	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" --bootcall-compiler-dir "$(HEPTA_BOOTCALL_COMPILER_DIR)" --compact-compiler-dir "$(HEPTA_COMPACT_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_RUNTIME_OUTPUT)"
 
 test-disk-init-runtime-cache: disk-init-runtime
-	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" \
+	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" --bootcall-compiler-dir "$(HEPTA_BOOTCALL_COMPILER_DIR)" --compact-compiler-dir "$(HEPTA_COMPACT_COMPILER_DIR)" \
 	  --runtime-cache "$(DISK_INIT_RUNTIME_OUTPUT)" \
 	  --output "$(DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT)"
 
@@ -602,10 +630,152 @@ test-disk-init-paging-start-binding: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT)"
 
-# Separate IST1 proof; the synchronous boot proof retains its original policy.
-DISK_INIT_FAULT_STACK_TEST_OUTPUT ?= build/disk-init-fault-stack-host
+.PHONY: test-native-disk-init-import-start test-disk-init-import-start-binding
+test-native-disk-init-import-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_import_start.py \
+	  --native-report $(call disk_init_component_report,import_start_report) \
+	  --output "$(DISK_INIT_IMPORT_START_TEST_OUTPUT)"
+
+test-disk-init-import-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_import_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_IMPORT_START_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-descriptor-start test-disk-init-descriptor-start-binding
+test-native-disk-init-descriptor-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_descriptor_start.py \
+	  --native-report $(call disk_init_component_report,descriptor_start_report) \
+	  --output "$(DISK_INIT_DESCRIPTOR_START_TEST_OUTPUT)"
+
+test-disk-init-descriptor-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_descriptor_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_DESCRIPTOR_START_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-device-prepare test-disk-init-device-prepare-binding
+test-native-disk-init-device-prepare: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_device_prepare.py \
+	  --native-report $(call disk_init_component_report,device_prepare_report) \
+	  --output "$(DISK_INIT_DEVICE_PREPARE_TEST_OUTPUT)"
+
+test-disk-init-device-prepare-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_device_prepare_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_DEVICE_PREPARE_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-activation-start test-disk-init-activation-start-binding test-disk-init-bootcall-image-binding
+test-native-disk-init-activation-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_activation_start.py \
+	  --native-report $(call disk_init_component_report,activation_start_report) \
+	  --output "$(DISK_INIT_ACTIVATION_START_TEST_OUTPUT)"
+
+test-disk-init-activation-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_activation_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_ACTIVATION_START_BINDING_TEST_OUTPUT)"
+
+test-disk-init-bootcall-image-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_bootcall_image_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_BOOTCALL_IMAGE_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-paging-activate test-disk-init-paging-activate-binding
+test-native-disk-init-paging-activate: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_paging_activate.py \
+	  --native-report $(call disk_init_component_report,paging_activate_report) \
+	  --output "$(DISK_INIT_PAGING_ACTIVATE_TEST_OUTPUT)"
+
+test-disk-init-paging-activate-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_paging_activate_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-stop-start test-disk-init-stop-start-binding
+test-native-disk-init-stop-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_stop_start.py \
+	  --native-report $(call disk_init_component_report,stop_start_report) \
+	  --output "$(DISK_INIT_STOP_START_TEST_OUTPUT)"
+
+test-disk-init-stop-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_stop_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_STOP_START_BINDING_TEST_OUTPUT)"
+
 .PHONY: test-disk-init-fault-stack
 test-disk-init-fault-stack: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_fault_stack.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --expected-publication-kind hia-fault-publish-v1 \
 	  --output "$(DISK_INIT_FAULT_STACK_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-exit-publish test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack
+test-native-disk-init-exit-publish: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_exit_publish.py \
+	  --native-report $(call disk_init_component_report,exit_publish_report) \
+	  --output "$(DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT)"
+
+test-disk-init-exit-publish-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_exit_publish_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT)"
+
+test-disk-init-syscall-exit-stack: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_syscall_exit_stack.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --exit-kind hia-exit-publish-v1 \
+	  --callback-kind hia-callback-observe-v1 \
+	  --nonblock-kind hia-nonblock-bracket-v1 \
+	  --completion-kind hia-callback-finish-v1 \
+	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-callback-observe test-disk-init-callback-observe-binding
+test-native-disk-init-callback-observe: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_observe.py \
+	  --native-report $(call disk_init_component_report,callback_observe_report) \
+	  --output "$(DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT)"
+
+test-disk-init-callback-observe-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_observe_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-nonblock test-disk-init-nonblock-binding test-disk-init-nonblock-runtime
+test-native-disk-init-nonblock: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_nonblock.py \
+	  --native-report $(call disk_init_component_report,nonblock_report) \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --subviews-compiler-dir "$(HEPTA_LINK_SUBVIEWS_COMPILER_DIR)" \
+	  --output "$(DISK_INIT_NONBLOCK_TEST_OUTPUT)"
+
+test-disk-init-nonblock-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_nonblock_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_NONBLOCK_BINDING_TEST_OUTPUT)"
+
+test-disk-init-nonblock-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_nonblock_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_NONBLOCK_RUNTIME_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-fault-publish test-disk-init-fault-publish-binding
+test-native-disk-init-fault-publish: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_publish.py \
+	  --native-report $(call disk_init_component_report,fault_publish_report) \
+	  --output "$(DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT)"
+
+test-disk-init-fault-publish-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_publish_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-callback-finish test-disk-init-callback-finish-binding
+test-native-disk-init-callback-finish: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_finish.py \
+	  --native-report $(call disk_init_component_report,callback_finish_report) \
+	  --output "$(DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT)"
+
+test-disk-init-callback-finish-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_finish_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT)"

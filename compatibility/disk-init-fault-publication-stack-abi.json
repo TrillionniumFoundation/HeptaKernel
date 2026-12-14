@@ -1,0 +1,82 @@
+{
+  "schema": "heptakernel.disk-init-fault-publication-stack-abi.v1",
+  "parent_policy": "compatibility/disk-init-fault-stack-abi.json",
+  "accepted_publication_kinds": [
+    "original-assembly-fault-publication-v1",
+    "hia-fault-publish-v1"
+  ],
+  "default_expected_publication_kind": "hia-fault-publish-v1",
+  "publisher_source": "src/disk_init_fault_publish.hepta",
+  "publisher_source_sha256": "b8c099fd510fde33218c5dba184433af61a3a3b4043d53e83a663f4253ab7d79",
+  "publisher_abi": "compatibility/disk-init-fault-publish-abi.json",
+  "publisher_abi_sha256": "447b93692ad8cad886750a276e1e244a1165d2d64fb90595f6213c7e3a232010",
+  "publisher_export": "native_disk_init_fault_publish",
+  "publisher_root_bytes": [
+    208,
+    256,
+    512
+  ],
+  "machine_argument_words": 6,
+  "original_frame_bytes": 176,
+  "temporary_control_bytes": 32,
+  "capture_bytes": 208,
+  "call_return_bytes": 8,
+  "control_read_order": [
+    "cr2",
+    "cr3",
+    "cr0",
+    "cr4"
+  ],
+  "control_capture_offsets": {
+    "cr2": 0,
+    "cr3": 8,
+    "cr0": 16,
+    "cr4": 24
+  },
+  "control_push_order": [
+    "r11",
+    "r10",
+    "r9",
+    "r8"
+  ],
+  "original_frame_capture_offset": 32,
+  "release_bytes_before_fatal_status": 32,
+  "restored_fatal_entry_bytes": 176,
+  "stop_stack_alignment_debt_bytes": 16,
+  "stop_call_return_bytes": 8,
+  "publisher_peak": "208 + 8 + full publisher native bound",
+  "stop_peak": "176 + 16 + 8 + full stop_start native bound",
+  "maximum": "maximum of the separately live publisher and restored fail-stop paths",
+  "fault_stack_bytes": 16384,
+  "minimum_capacity_multiple": 3,
+  "additional_reserve_bytes": 4096,
+  "maximum_publisher_native_bound": 3880,
+  "maximum_stop_start_native_bound": 3896,
+  "full_image_measurement_required": true,
+  "standalone_measurement_not_reused": true,
+  "publisher_result_is_full_u64_diagnostic": true,
+  "publisher_result_is_success_status": false,
+  "zero_and_shape_refusal_value_can_be_valid_diagnostics": true,
+  "publisher_guard_branches": 0,
+  "original_r12_alignment_and_halt_preserved": true,
+  "capture_readonly_borrow_is_not_hardware_readonly": true,
+  "capture_is_stack_subview_not_new_resident_root": true,
+  "temporary_capture_lifetime_ends_before_fail_stop": true,
+  "first_nonreentrant_IST1_only": true,
+  "nested_entry_qualified": false,
+  "actual_control_register_read_execution_observed": false,
+  "intermediate_publication_order_observed": false,
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "privileged_host_executions": 0,
+  "changed_image_executions": 0,
+  "full_linux_acceptance": "HOLD",
+  "limitations": [
+    "The original v1 architectural entry preconditions and all separate stack reservations remain mandatory.",
+    "Control-register reads remain assembly operations after the original 15 GPRs are saved. Supplied-byte HIA owns record, phase and diagnostic publication.",
+    "The 208-byte capture is above the publisher return/native frames on the existing IST1 stack; it is not disjoint from its own parent stack.",
+    "After publication, exactly 32 temporary bytes are released. Their lifetime ends before saved R12, alignment and stop_start reuse that storage.",
+    "The full u64 diagnostic reaches stop_start unchanged, including zero and the numeric shape refusal. Runtime shape and provenance are established statically.",
+    "Static byte binding and host final-state tests do not observe an actual exception, control-register read or intermediate publication order."
+  ]
+}
