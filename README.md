@@ -78,6 +78,25 @@ manual runs. This addition leaves the qualified 87-object image unchanged;
 the separate 96-object runtime still requires its complete matrix and
 callback-stack qualification.
 
+## Qualified standalone HIA callback completion
+
+The [ordinary completion component](docs/native-disk-init-callback-finish.md)
+at `6e5de5476182f28f3dc0e12403233e09acdf5975` passes **1,216
+unmodified calls and 32 compiled normal-return controls**, totaling **1,248**.
+It copies the complete syscall result, increments the completion counter with
+u64 wrap, records the full frame-address scalar and preserves all 160 frame
+bytes and the other 480 runtime bytes. Its single-object graph retains the
+capacity-24 gate and requires **10,816 of 65,536 standalone stack bytes**.
+
+The [original CI evidence](validation/callback-finish-20261214/README.md)
+and [complete artifact/dependency audit](validation/callback-finish-main-promotion-20261214/README.md)
+bind the successful source and 163 unchanged existing main inputs. Only the
+component's observed-result documentation changes one historical host input;
+the 166 native-builder inputs remain identical. Main retains its 87-object
+runtime. This terminal-state host result does not qualify intermediate
+publication order, frame-pointer provenance, architectural syscall return or
+a later runtime image; those remain separate integration requirements.
+
 ## Open Linux reference regression
 
 The retained [common-entry/linked-IO failure](validation/linux-vfs-combo-failure-20261214/README.md)
@@ -93,6 +112,15 @@ also confirms a recorded host-reference assumption difference. Its independent
 ordinary-syscall diagnostic and the actual high32-number ELF are distinct;
 the retained records do not identify which internal ELF check caused SIGILL.
 The original campaign remains failed.
+
+The current [workflow repair](docs/native-linux-vfs-combo-reference-fix-20261214.md)
+explicitly selects the retained Linux 7.3.4 PC/Q35 reference and preserves the
+original HIA target, ELF, expected results and controls. The
+[fresh reference-only originals](validation/linux-vfs-combo-reference-recovery-20261214/README.md)
+are retained at `70ed677`. The earlier full-combination local archive was
+lost on executor reset, so its observation summary is not durable full-run
+evidence. A complete integrated workflow result still requires its own
+original artifact; the historical SIGILL location remains unknown.
 
 ## Retained 86-object anonymous-init coordination checkpoint
 

@@ -99,3 +99,19 @@ one exact file header before omitting that metadata line from the unchanged
 three instruction-policy patterns. It retains all raw disassembly for
 relocations and diagnostics. The successful 86-object syscall-exit baseline
 does not substitute for a new main or later HIA-path execution.
+
+## Ordinary callback completion
+
+The standalone callback-completion workflow is copied byte for byte from its
+qualified source `6e5de5476182f28f3dc0e12403233e09acdf5975`.
+It retains main, pull-request, manual and component-branch triggers, its own
+ref concurrency group, all original native and replay checks, a 30-minute
+limit and complete artifact retention. No runtime matrix target is removed
+or replaced. The 1,248-call historical result remains bound to that source;
+the integrated main revision must publish its own execution receipt.
+
+The independent common-entry/linked-IO workflow now uses the retained
+four-level Linux reference via three explicit environment variables. Its
+original Make command, six HIA guest cases, compiled controls, compiler/QEMU
+pins and 30-minute limit are unchanged. The current reference-only retained
+originals do not substitute for the pending complete workflow artifact.
