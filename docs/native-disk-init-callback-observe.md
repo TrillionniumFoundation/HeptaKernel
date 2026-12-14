@@ -188,3 +188,14 @@ provenance, physical root ownership, callback stack capacity, ordinary user
 return, IRQ/NMI nesting, scheduling or full Linux behavior. Provider calls,
 privileged host execution and guest execution remain zero. Runtime qualification
 and full Linux acceptance remain HOLD until their separate gates pass.
+
+
+## Observed host qualification on 2026-12-14
+
+The authored campaign above completed in [run 49222335324](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49222335324) / [job 151426615113](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49222335324/job/151426615113) on source `649d8f55982a53638dbb16da04a2f6ed121625e2`. All job steps succeeded. The original native build reported one object and 3,055 text bytes; the host and exact CI receipt reported PASS.
+
+The measured inventory is 1,330 original entries: 1,326 normal returns and four existing order-fault observations. Thirty-six compiled source variants produced 36 normal returns and four additional order-fault observations. The complete result is **1,370 native entries, 1,362 normal returns and eight existing deliberate host fault observations**. This includes the 1,152 primary cases, 128 single-bit cases, eight actual returned-root boundary replays, 19 guarded shape refusals and 19 protected malformed-shape refusals. Each guarded original call compared all 520 root bytes and 128 guard bytes.
+
+The unchanged ordinary gate recorded one object, one ABI record, no external relocations and capacity 24. The standalone required stack was 10,864 bytes within 65,536 bytes. This bound does not qualify the actual runtime callback stack. Provider calls and guest executions remained zero; architecture entry, actual RSP provenance, user return, callback stack and runtime qualification remained false.
+
+The complete original log, printed CI receipt, observations, run/job metadata and artifact identity are retained in [validation/callback-observe-20261214](../validation/callback-observe-20261214/README.md). Artifact 16723955171 contains 16428687 bytes and reports SHA-256 `9a281f337a634d892b19abd7aa8223db50499b699d106d63beacd5c7944bb4ef`. The original host report SHA-256 is `98d85e0e7c53f2de954ad14065deaa3b26e192436e610f1b7fefc26dcc68c131`; the native report SHA-256 is `d29f1c137f4ee38003f84b8162bd1dbed03f16236296a702bcf7b9ef738a0d70`. This evidence-only update adds no native execution and preserves full Linux acceptance at HOLD.
