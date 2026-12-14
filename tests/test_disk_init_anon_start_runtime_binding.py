@@ -11,6 +11,13 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_anon_start_runtime_build_support as owner
 
+def anon_start_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    receipt=current['preserved_anon_start_runtime_report'];raw=Path(receipt['path']).read_bytes()
+    assert len(raw)==receipt['bytes'] and owner.sha(raw)==receipt['sha256']
+    layer=json.loads(raw);assert layer['schema']==owner.SCHEMA
+    return layer
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -28,7 +35,8 @@ def main():
         runtime_report=owner.identity(args.runtime_report.resolve()),output=str(out))
     try:
         built=json.loads(args.runtime_report.read_bytes());runtime.verify_runtime(built)
-        layer=built['native'];assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==86
+        layer=anon_start_layer(built['native']);owner.verify_build(layer)
+        assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==86
         predecessor=owner.read_preserved_runtime(layer);assert predecessor['linked_object_count']==85
         assert layer['object_sha256'][:85]==predecessor['object_sha256']
         assert layer['object_paths'][:85]==predecessor['object_paths']
