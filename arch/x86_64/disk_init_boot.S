@@ -209,19 +209,20 @@ snapshot_call_site:
 snapshot_call_return:
     testq %rax,%rax
     jne fatal_status
-    PHASE 4
-    incq runtime_state+7*8(%rip)
+    /* HIA owns phase4, wrapping import count, and the unchanged importer. */
+import_start_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     leaq import_request(%rip),%rdx
     movl $(import_request_end-import_request),%ecx
-    leaq state(%rip),%r8
-    movl $9024,%r9d
+    leaq runtime_state(%rip),%r8
+    movl $(state_end-runtime_state),%r9d
 import_call_site:
-    call ext2_vfs_import
+    call native_disk_init_import_start
 import_call_return:
     testq %rax,%rax
     jne fatal_status
+import_start_guard_return:
     /* One ordinary HIA owner sequences fetch and ELF preparation. It keeps
      * the existing providers, observations and full-width fatal diagnostic. */
 exec_start_arguments_site:
@@ -606,6 +607,7 @@ namespace: .quad 1,5
 packet: .fill 224,1,0
 arena: .fill 4192,1,0
 state: .fill 9024,1,0
+state_end:
 bridge_context_end:
 saved: .fill 128,1,0
 adapter_request: .fill 16,1,0
@@ -613,6 +615,12 @@ process_state: .fill 32,1,0
 frame_bridge_context_end:
     .fill 122880-(.-system_context),1,0
 system_context_end:
+.if state_end-state != 9024
+.error "import state extent must remain 9024 bytes"
+.endif
+.if import_request_end-import_request != 107
+.error "fixed import request must remain 107 bytes"
+.endif
 .if anon_context_end-anon_context != 40960
 .error "anonymous context must remain 40960 bytes"
 .endif

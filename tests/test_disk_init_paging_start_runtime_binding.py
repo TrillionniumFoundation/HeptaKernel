@@ -11,6 +11,13 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_paging_start_runtime_build_support as owner
 
+def paging_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    receipt=current['preserved_paging_start_runtime_report'];raw=Path(receipt['path']).read_bytes()
+    assert receipt==dict(path=receipt['path'],bytes=len(raw),sha256=owner.sha(raw))
+    layer=json.loads(raw);assert layer['schema']==owner.SCHEMA
+    return layer
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -27,7 +34,7 @@ def main():
         runtime_report=owner.identity(args.runtime_report.resolve()),output=str(out))
     try:
         built=json.loads(args.runtime_report.read_bytes());runtime.verify_runtime(built)
-        layer=built['native'];assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==87
+        layer=paging_layer(built['native']);assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==87
         predecessor=owner.read_preserved_runtime(layer);assert predecessor['linked_object_count']==86
         assert layer['object_sha256'][:86]==predecessor['object_sha256']
         assert layer['object_paths'][:86]==predecessor['object_paths']
