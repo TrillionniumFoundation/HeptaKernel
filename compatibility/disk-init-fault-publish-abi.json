@@ -1,0 +1,171 @@
+{
+  "schema": "heptakernel.disk-init-fault-publish-abi.v1",
+  "source": "src/disk_init_fault_publish.hepta",
+  "source_sha256": "b8c099fd510fde33218c5dba184433af61a3a3b4043d53e83a663f4253ab7d79",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "export": "native_disk_init_fault_publish",
+  "parameters": [
+    "readbuf",
+    "mutbuf",
+    "mutbuf"
+  ],
+  "result": "u64",
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "machine_argument_words": 6,
+  "root_names": [
+    "capture",
+    "record",
+    "runtime"
+  ],
+  "exact_root_bytes": [
+    208,
+    256,
+    512
+  ],
+  "capture": {
+    "readonly": true,
+    "bytes": 208,
+    "control_prefix": {
+      "bytes": 32,
+      "fields": {
+        "cr2": 0,
+        "cr3": 8,
+        "cr0": 16,
+        "cr4": 24
+      }
+    },
+    "original_frame": {
+      "offset": 32,
+      "bytes": 176,
+      "words": 22,
+      "fields": {
+        "vector": 120,
+        "error": 128
+      }
+    },
+    "vector_offset": 152,
+    "error_offset": 160
+  },
+  "record": {
+    "bytes": 256,
+    "copied_frame": {
+      "offset": 0,
+      "bytes": 176
+    },
+    "control_fields": {
+      "cr2": 176,
+      "cr3": 184,
+      "cr0": 192,
+      "cr4": 200
+    },
+    "preserved_regions": [
+      [
+        208,
+        48
+      ]
+    ],
+    "preserved_bytes": 48
+  },
+  "runtime": {
+    "bytes": 512,
+    "phase_offset": 16,
+    "phase_value": 15,
+    "preserved_regions": [
+      [
+        0,
+        16
+      ],
+      [
+        24,
+        488
+      ]
+    ],
+    "preserved_bytes": 504
+  },
+  "copy_regions": [
+    [
+      32,
+      0,
+      176
+    ],
+    [
+      0,
+      176,
+      32
+    ]
+  ],
+  "publication_order": [
+    "copy_original_frame",
+    "copy_control_words",
+    "publish_phase15",
+    "form_full_u64_diagnostic"
+  ],
+  "diagnostic": {
+    "vector_record_offset": 120,
+    "error_record_offset": 128,
+    "vector_shift_bits": 32,
+    "word_bits": 64,
+    "formula": "((vector * 4294967296) modulo 2^64) bitwise_or error",
+    "normal_result_is_diagnostic_not_success_status": true,
+    "normal_zero_is_possible_for_synthetic_zero_vector_and_error": true
+  },
+  "shape_refusal": -22,
+  "shape_refusal_u64": "18446744073709551594",
+  "shape_refusal_before_any_payload_read_or_write": true,
+  "shape_checks_cover_all_roots": true,
+  "capture_root_unchanged": true,
+  "record_tail_unchanged": true,
+  "runtime_outside_phase_unchanged": true,
+  "complete_full_u64_control_words": true,
+  "no_record_or_capture_field_semantic_revalidation": true,
+  "physical_provenance_requires_separate_runtime_binding": true,
+  "control_register_values_are_supplied_data": true,
+  "imports": [],
+  "privileged_operations": false,
+  "address_extraction": false,
+  "closed_graph": {
+    "objects": 1,
+    "abi_records": 1,
+    "rel32_calls": 0,
+    "native_gate_capacity": 24
+  },
+  "prospective_runtime": {
+    "implemented": false,
+    "expected_saved_frame_bytes": 176,
+    "proposed_temporary_control_bytes": 32,
+    "proposed_before_call_bytes": 208,
+    "proposed_publisher_peak": "208 + 8 + measured callee bound",
+    "proposed_restored_fail_stop_peak": "176 + original stop_start transitive bound",
+    "combination": "maximum of separately live paths",
+    "fault_stack_bytes": 16384,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "actual_instruction_and_whole_image_proof_required": true,
+    "original_providers_changed": false
+  },
+  "host_limits": {
+    "legal_allocated_buffers_only": true,
+    "normal_return_calls_only": true,
+    "invalid_memory_probes": 0,
+    "machine_code_mutation_experiments": 0,
+    "actual_fault_entry_observed": false,
+    "actual_control_register_reads_observed": false,
+    "intermediate_publication_order_observed": false
+  },
+  "runtime_qualified": false,
+  "fault_stack_qualified": false,
+  "architecture_entry_qualified": false,
+  "guest_executions": 0,
+  "full_linux_acceptance": "HOLD",
+  "limitations": [
+    "This component accepts supplied capture bytes; it does not read CPU registers or establish their provenance.",
+    "All three roots must be separately owned and nonoverlapping for admitted calls; runtime must bind actual capture and resident roots.",
+    "The host campaign observes complete normal-return states and diagnostics, not intermediate publication order.",
+    "No architecture fault entry, exception nesting, 16KiB whole-image bound, or guest behavior is qualified by standalone compilation.",
+    "The original assembly and existing providers remain unchanged in this component-only increment."
+  ]
+}
