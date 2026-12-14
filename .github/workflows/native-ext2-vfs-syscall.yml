@@ -162,6 +162,25 @@ jobs:
             --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
             --core-compiler build/ext2-syscall-core-compiler/native-compiler \
             --output build/ext2-syscall-anoncall-compiler
+      - name: Reproduce the released privileged-call and compact-call compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --vm-views-compiler-dir build/ext2-syscall-vm-views-compiler \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --anoncall-compiler-dir build/ext2-syscall-anoncall-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-bootcall-compiler
+          python3 -B tools/bootstrap_hia_compact.py \
+            --root .upstream/hepta-core \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-compact-compiler
       - name: Qualify owned-buffer caller ordering and physical transport
         run: |
           python3 -B tests/disk_init_usercopy_frame_build_support.py \
@@ -236,7 +255,7 @@ jobs:
             --output build/linux-owned-cloexec-reference
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-disk-init-device-prepare-binding test-native-disk-init-device-prepare test-disk-init-descriptor-start-binding test-native-disk-init-descriptor-start test-disk-init-import-start-binding test-native-disk-init-import-start test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
+          make test-disk-init-stop-start-binding test-native-disk-init-stop-start test-disk-init-fault-stack test-disk-init-paging-activate-binding test-native-disk-init-paging-activate test-disk-init-activation-start-binding test-native-disk-init-activation-start test-disk-init-bootcall-image-binding test-disk-init-device-prepare-binding test-native-disk-init-device-prepare test-disk-init-descriptor-start-binding test-native-disk-init-descriptor-start test-disk-init-import-start-binding test-native-disk-init-import-start test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -252,6 +271,8 @@ jobs:
             HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
             HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
+            HEPTA_BOOTCALL_COMPILER_DIR=build/ext2-syscall-bootcall-compiler \
+            HEPTA_COMPACT_COMPILER_DIR=build/ext2-syscall-compact-compiler \
             DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
             VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
             DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
@@ -299,17 +320,51 @@ jobs:
           device_host = json.loads(Path('build/disk-init-device-prepare-host/report.json').read_bytes())
           device_binding = json.loads(Path('build/disk-init-device-prepare-binding/report.json').read_bytes())
           assert device_host['status'] == device_binding['status'] == 'PASS'
-          assert native['linked_object_count'] == 90
+          privileged_hosts = {}
+          privileged_bindings = {}
+          for role, calls, controls, binding_controls in (
+                  ('activation-start', 932, 34, 78), ('paging-activate', 1116, 38, 84),
+                  ('stop-start', 3418, 41, 97)):
+              host_row = json.loads(Path('build/disk-init-' + role + '-host/report.json').read_bytes())
+              binding_row = json.loads(Path('build/disk-init-' + role + '-binding/report.json').read_bytes())
+              assert host_row['status'] == binding_row['status'] == 'PASS'
+              assert host_row['actual_coordinator_calls'] == calls
+              assert host_row['compiled_normal_return_controls'] == controls
+              assert host_row['total_native_coordinator_calls'] == calls + controls
+              assert host_row['actual_privileged_terminal_calls'] == host_row['guest_executions'] == 0
+              assert binding_row['rejected_controls'] == binding_controls
+              privileged_hosts[role] = {key:host_row[key] for key in (
+                  'actual_coordinator_calls', 'guarded_original_calls', 'protected_bad_shape_calls',
+                  'controlled_terminal_calls', 'compiled_normal_return_controls',
+                  'total_native_coordinator_calls', 'actual_privileged_terminal_calls', 'guest_executions')}
+              privileged_bindings[role] = binding_controls
+          composition = json.loads(Path('build/disk-init-bootcall-image-binding/report.json').read_bytes())
+          fault_controls = json.loads(Path('build/disk-init-fault-stack-controls/report.json').read_bytes())
+          assert composition['status'] == fault_controls['status'] == 'PASS'
+          assert (composition['runtime_native_objects'], composition['validation_image_native_objects'],
+              composition['bootcall_objects'], composition['rejected_controls']) == (93, 94, 4, 56)
+          assert fault_controls['rejection_controls'] == 32 and fault_controls['qemu_boots'] == 0
+          assert native['linked_object_count'] == 93
+          assert native['activation_start_existing_objects_unchanged'] == 90
+          assert native['paging_activate_existing_objects_unchanged'] == 91
+          assert native['stop_start_existing_objects_unchanged'] == 92
+          assert len(native['bootcall_image_inventory']['bootcall_objects']) == 3
           assert native['import_start_existing_objects_unchanged'] == 87
           assert native['descriptor_start_existing_objects_unchanged'] == 88
           assert native['device_prepare_existing_objects_unchanged'] == 89
           stack = built['boot_stack_proof']
+          fault = built['fault_stack_proof']
+          assert stack['required_stack_bytes'] <= stack['configured_stack_bytes'] == 65536
+          assert fault['required_stack_bytes'] <= fault['configured_stack_bytes'] == 16384
+          assert fault['initial_stack_bytes'] == 176 and fault['fatal_path_kind'] == 'hia-stop-start-v1'
+          for proof in (stack, fault):
+              assert (proof['minimum_capacity_multiple'], proof['additional_reserve_bytes']) == (3, 4096)
           report = dict(schema='heptakernel.coordinated-runtime-ci-receipt.v1',
               status='OBSERVED_AFTER_COMPLETE_RUNTIME_MATRIX',
               source_commit=os.environ['GITHUB_SHA'],
               build_report_sha256=hashlib.sha256(raw).hexdigest(),
               image=image, native_object_count=native['linked_object_count'],
-              preserved_predecessor_objects=native['device_prepare_existing_objects_unchanged'],
+              preserved_predecessor_objects=native['stop_start_existing_objects_unchanged'],
               preserved_vm_dependency_objects=native['anon_start_preserved_vm_dependency_objects'],
               source_inputs=len(built['source_inputs']),
               ordinary_graph_sizes=native['ordinary_graph_sizes'],
@@ -338,6 +393,17 @@ jobs:
                   'guarded_original_calls','protected_bad_shape_calls','guarded_shape_refusals',
                   'boundary_replays','compiled_normal_return_controls','guest_executions')},
               device_prepare_binding_controls=device_binding['rejected_controls'],
+              privileged_coordinator_hosts=privileged_hosts,
+              privileged_coordinator_binding_controls=privileged_bindings,
+              bootcall_image_composition={key:composition[key] for key in (
+                  'runtime_native_objects', 'validation_image_native_objects', 'bootcall_objects',
+                  'rejected_controls', 'peer_is_validation_only', 'image_loaded_on_host', 'qemu_boots')},
+              fault_stack={key:fault[key] for key in ('configured_stack_bytes', 'required_stack_bytes',
+                  'initial_stack_bytes', 'fatal_transitive_bound_bytes', 'maximum_stack_bytes',
+                  'minimum_capacity_multiple', 'additional_reserve_bytes', 'fatal_path_kind')},
+              fault_stack_controls=fault_controls['rejection_controls'],
+              compact_import_compiler=native['import_start']['compiler_qualifications']['compact'],
+              bootcall_compiler=native['stop_start']['compiler_qualification'],
               full_linux_acceptance='HOLD', full_hia_rewrite_complete=False)
           output = Path('build/disk-init-coordination-summary')
           output.mkdir()
@@ -389,6 +455,14 @@ jobs:
             build/disk-init-pages-start-component/
             build/disk-init-pages-start-component-host/
             build/disk-init-pages-start-binding/
+            build/disk-init-activation-start-host/
+            build/disk-init-activation-start-binding/
+            build/disk-init-paging-activate-host/
+            build/disk-init-paging-activate-binding/
+            build/disk-init-stop-start-host/
+            build/disk-init-stop-start-binding/
+            build/disk-init-bootcall-image-binding/
+            build/disk-init-fault-stack-controls/
             build/disk-init-device-prepare-host/
             build/disk-init-device-prepare-binding/
             build/disk-init-descriptor-start-host/
