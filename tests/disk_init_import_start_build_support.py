@@ -70,7 +70,7 @@ def source_binding():
     assert c['root_contains_active_stack'] is False and c['privileged_operations'] is False
     assert c['runtime_qualified'] is False and c['guest_executions']==0 and c['full_linux_acceptance']=='HOLD'
     assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+EXPORT.encode()+b')\n')
-    assert re.findall(rb'^fn ([A-Za-z_0-9]+)\(',raw,re.M)==[EXPORT.encode(),b'import_start_read_word',b'import_start_write_word']
+    assert re.findall(rb'^fn ([A-Za-z_0-9]+)\(',raw,re.M)==[EXPORT.encode(),b'import_start_admit_and_publish',b'import_start_read_word',b'import_start_write_word']
     assert re.findall(rb'^import ([A-Za-z_0-9]+)\(',raw,re.M)==[PROVIDER.encode()]
     assert raw.count(b'"function":"'+PROVIDER.encode()+b'"')==1
     assert all(token not in raw for token in (b'x86.',b'buffer.address',b'borrow.address'))
@@ -202,7 +202,7 @@ def verify(result):
     assert result['shared_library']['sha256']==graph['linked']['shared_sha256']
     assert result['native_text_binding']==text_bindings({EXPORT:caller,PROVIDER:provider},graph['linked']['path'])
     assert result['stack']==measure_stack(graph['linked']['path'])
-    assert result['stack']['required_stack_bytes']<=result['stack']['fixed_stack_bytes']==65536
+    assert result['stack']['required_stack_bytes']<=result['stack']['fixed_stack_bytes']==65536, result['stack']
     assert result['native_object_count']==2 and result['original_provider_count']==1
     assert result['runtime_qualified'] is False and result['guest_executions']==0 and result['full_linux_acceptance']=='HOLD'
     return result

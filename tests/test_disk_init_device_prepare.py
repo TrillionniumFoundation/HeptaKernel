@@ -169,8 +169,8 @@ def controls():
          '  _ = buffer.store(publish_runtime,unowned_at,unowned_zero)\n' +
          '  initialized_at:usize = const() {"value":144}', SIZES),
         ('omit-entire-context-clear',
-         'branch shapes_ok clear(runtime,context,first) invalid()',
-         'branch shapes_ok publish(runtime) invalid()', SIZES),
+         'first:usize = const() {"value":0}',
+         'first:usize = const() {"value":256}', SIZES),
     ]
 
 
@@ -440,6 +440,7 @@ def main():
             assert source.count(old) == 1 and old != new, label
             changed = source.replace(old, new, 1)
             directory = output / f'control-{index}'; directory.mkdir()
+            print(json.dumps(dict(stage='compile_control', name=label, index=index)), flush=True)
             compiled = native.unified.strict.compile_twice(
                 Path(built['compilers']['disjoint']['path']), directory, 'control', changed)
             assert compiled['abi'] == built['caller']['abi']
