@@ -1,0 +1,397 @@
+name: Native HIA normal CPL3 task-pair exit and wait
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-task-pair-*"]
+    paths:
+      - .github/workflows/native-task-pair-normal.yml
+      - src/**
+      - arch/x86_64/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-task-pair-authority.md
+      - docs/native-task-pair-normal-guest.md
+      - docs/native-task-pair-normal-guest-observation.md
+  pull_request:
+    paths:
+      - .github/workflows/native-task-pair-normal.yml
+      - src/**
+      - arch/x86_64/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-task-pair-authority.md
+      - docs/native-task-pair-normal-guest.md
+      - docs/native-task-pair-normal-guest-observation.md
+permissions:
+  contents: read
+concurrency:
+  group: native-task-pair-normal-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-task-pair-normal:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install exact existing emulator and native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -I -S -B -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust exact sources and record the unchanged environment
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          mkdir -p build/task-pair-environment build/task-pair-source-state
+          git rev-parse HEAD > build/task-pair-source-state/source-commit.txt
+          test "$(cat build/task-pair-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-source-state/before.txt
+          cat build/task-pair-source-state/before.txt
+          test ! -s build/task-pair-source-state/before.txt
+          qemu-system-x86_64 --version > build/task-pair-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/task-pair-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 binutils > build/task-pair-environment/packages.txt
+      - name: Retain the exact emulator and runtime dependencies
+        run: python3 -I -S -B tools/archive_qualified_qemu.py --output build/task-pair-qualified-qemu
+      - name: Materialize explicit pinned bootstrap inputs
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast,subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'),Path('.toolchain/hepta-kernel')):
+              tree=ast.parse((root/'tools/hia_selfhost_contract.py').read_text())
+              entries=[node.value for node in tree.body if isinstance(node,ast.Assign)
+                  and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)]
+              assert len(entries)==1
+              files=ast.literal_eval(entries[0])
+              assert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
+                  input=''.join('/'+name+'\n' for name in files),text=True,check=True)
+          PYCODE
+      - name: Check all source syntax and construct eight normal inputs without execution
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          for name in ('tests/task_pair_authority_build_support.py',
+              'tests/task_pair_normal_guest_build_support.py',
+              'tests/task_pair_normal_guest_binding.py',
+              'tools/check_task_pair_normal_stacks.py',
+              'tests/task_pair_normal_oracle.py','tests/test_task_pair_normal_guest.py'):
+              ast.parse(Path(name).read_bytes(),filename=name)
+          PYCODE
+          python3 -I -S -B tests/task_pair_normal_guest_build_support.py \
+            --prepare-only --output build/task-pair-source-prepared
+      - name: Reproduce the unchanged Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Build the unchanged three-object graph with the released gate
+        run: |
+          python3 -I -S -B tests/task_pair_authority_build_support.py \
+            --core-compiler build/core-compiler/native-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --output build/task-pair-authority-native
+      - name: Build all eight images and remeasure every complete four-stack graph
+        run: |
+          python3 -I -S -B tests/task_pair_normal_guest_build_support.py \
+            --native-report build/task-pair-authority-native/report.json \
+            --output build/task-pair-normal-images
+      - name: Prepare and reread the independent normal-program models
+        run: |
+          python3 -I -S -B tests/test_task_pair_normal_guest.py \
+            --image-report build/task-pair-normal-images/report.json \
+            --prepare-only --output build/task-pair-normal-prepared
+          python3 -I -S -B tests/test_task_pair_normal_guest.py \
+            --verify-prepared build/task-pair-normal-prepared
+      - name: Require same-source static and prepared PASS before any guest
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import task_pair_authority_build_support as native
+          import task_pair_normal_guest_build_support as images
+          import test_task_pair_normal_guest as guest
+          read=lambda p:json.loads(Path(p).read_bytes())
+          built=read('build/task-pair-authority-native/report.json')
+          static=read('build/task-pair-normal-images/report.json')
+          prepared=read('build/task-pair-normal-prepared/report.json')
+          constructed=read('build/task-pair-source-prepared/report.json')
+          native.verify(built)
+          assert images.verify(static)==dict(status='PASS',component_entry_calls=0,guest_executions=0,images=8)
+          model=guest.verify_prepared_observation(Path('build/task-pair-normal-prepared'))
+          assert model==dict(status='PASS',model_cases=8,modeled_owner_entries=60,new_owner_entries=0,new_guest_executions=0)
+          assert constructed['schema']=='heptakernel.task-pair-normal-guest-prepared.v1'
+          assert constructed['status']=='PREPARED' and len(constructed['cases'])==8
+          assert [r['case'] for r in constructed['cases']]==images.cases()
+          assert all(images.verify_prepared(r) for r in constructed['cases'])
+          assert constructed['component_entry_calls']==constructed['native_object_compiles']==constructed['guest_executions']==0
+          assert constructed['runtime_qualified'] is False
+          assert static['original_native_report']==guest.identity('build/task-pair-authority-native/report.json')
+          assert prepared['image_report']==guest.identity('build/task-pair-normal-images/report.json')
+          assert (len(built['source_inputs']),len(static['source_inputs']),len(prepared['source_inputs']))==(175,203,207)
+          assert guest.identity('/usr/bin/qemu-system-x86_64')['sha256']=='d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
+          out=Path('build/task-pair-preflight');out.mkdir()
+          receipt=dict(schema='heptakernel.task-pair-normal-preflight.v1',status='PASS',
+              source_preparation=guest.identity('build/task-pair-source-prepared/report.json'),
+              native_report=guest.identity('build/task-pair-authority-native/report.json'),
+              image_report=guest.identity('build/task-pair-normal-images/report.json'),
+              prepared_report=guest.identity('build/task-pair-normal-prepared/report.json'),
+              model_replay=model,source_counts=dict(native=175,image=203,observation=207),
+              guest_executions=0,owner_entry_calls=0,runtime_qualified=False,
+              bounded_task_pair_runtime_qualified=False,default_wait4_qualified=False)
+          (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(receipt,sort_keys=True))
+          PYCODE
+      - name: Run the complete normal PC and Q35 matrix with post-halt read-only observation
+        run: |
+          python3 -I -S -B tests/test_task_pair_normal_guest.py \
+            --image-report build/task-pair-normal-images/report.json \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/task-pair-normal-guests
+      - name: Require exact HEAD and unchanged tracked and untracked sources
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(cat build/task-pair-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-source-state/after.txt
+          cat build/task-pair-source-state/after.txt
+          test ! -s build/task-pair-source-state/after.txt
+      - name: Reread complete raw observations and grant only bounded fixture credit
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json,os,subprocess,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import task_pair_authority_build_support as native
+          import task_pair_normal_guest_build_support as images
+          import test_task_pair_normal_guest as guest
+          def read(path,schema,status):
+              value=json.loads(Path(path).read_bytes())
+              assert value['schema']==schema and value['status']==status
+              return value,guest.identity(path)
+          built,built_id=read('build/task-pair-authority-native/report.json',native.SCHEMA,'COMPILED')
+          static,static_id=read('build/task-pair-normal-images/report.json',images.SCHEMA,'STATIC_PROVED')
+          prepared,prepared_id=read('build/task-pair-normal-prepared/report.json',guest.PREPARED_SCHEMA,'PREPARED')
+          observed,observed_id=read('build/task-pair-normal-guests/report.json',guest.SCHEMA,'PASS')
+          preflight,preflight_id=read('build/task-pair-preflight/report.json','heptakernel.task-pair-normal-preflight.v1','PASS')
+          native.verify(built)
+          assert images.verify(static)==dict(status='PASS',component_entry_calls=0,guest_executions=0,images=8)
+          model=guest.verify_prepared_observation(Path('build/task-pair-normal-prepared'))
+          replay=guest.replay(Path('build/task-pair-normal-guests'))
+          assert model==preflight['model_replay']==dict(status='PASS',model_cases=8,modeled_owner_entries=60,new_owner_entries=0,new_guest_executions=0)
+          assert replay==dict(status='PASS',replayed_original_owner_entries=120,new_owner_entries=0,new_guest_executions=0)
+          assert preflight['native_report']==static['original_native_report']==built_id
+          assert preflight['image_report']==prepared['image_report']==observed['image_report']==static_id
+          assert preflight['prepared_report']==prepared_id and preflight['guest_executions']==preflight['owner_entry_calls']==0
+          assert preflight['runtime_qualified'] is preflight['bounded_task_pair_runtime_qualified'] is preflight['default_wait4_qualified'] is False
+          assert prepared['source_inputs']==observed['source_inputs']
+          assert (len(built['source_inputs']),len(static['source_inputs']),len(prepared['source_inputs']))==(175,203,207)
+          gate=built['graph']['prelink']
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(3,12,4,24,0)
+          assert gate['admitted_object_sha256']==[built[n]['object_sha256'] for n in native.LINK_ORDER]
+          assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
+          assert gate['linux_memfd_seals']==15 and gate['output_bytes']==256
+          assert (built['native_object_count'],built['preserved_original_objects'],built['new_caller_count'],
+              built['ordinary_export_count'],built['preserved_original_exports'])==(3,2,1,8,5)
+          assert built['raw_wait']['object_sha256']==native.RAW_OBJECT_SHA256
+          assert built['terminal']['object_sha256']==native.raw_wait.PROVIDER_OBJECT_SHA256
+          assert all(built[n]['empty_PATH_identical_compiles']==2 for n in native.LINK_ORDER)
+          binding=built['native_text_binding']
+          assert binding['nonoverlapping_whole_texts'] is binding['both_original_whole_objects_preserved'] is True
+          assert binding['all_five_original_exports_preserved'] is binding['only_declared_rel32_changed'] is True
+          assert binding['metadata']['record_counts']==[6,2,4]
+          assert binding['metadata']['complete_original_sections_concatenated'] is True
+          assert binding['metadata']['extra_padding_bytes']==0
+          bounds=built['stack']
+          assert (bounds['fixed_stack_bytes'],bounds['minimum_capacity_multiple'],bounds['additional_reserve_bytes'])==(65536,3,4096)
+          assert bounds['all_eight_complete_export_graphs_analyzed'] is bounds['standalone_only'] is True
+          assert bounds['full_image_four_stack_proofs_required'] is bounds['actual_task_transfer_stack_not_proved_here'] is True
+          assert set(bounds['exports'])==set(native.EXPORTS)
+          for value in bounds['exports'].values():
+              assert value['with_one_call_return_bytes']==value['export_stack_bytes']+8
+              assert value['required_stack_bytes']==3*value['with_one_call_return_bytes']+4096
+              assert 0<value['required_stack_bytes']<=65536
+          assert static['native_object_count']==19 and static['ordinary_graph']==dict(objects=3,records=12,relocations=4,capacity=24)
+          assert static['original_ordinary_objects_reused_without_recompiling']==3 and static['core_identical_native_compiles']==32
+          assert not static['development_filtered'] and [x['case'] for x in static['images']]==images.cases()
+          policy=dict(boot=65536,fault=16384,syscall=262144,irq=262144)
+          stack_receipts=[]
+          for image in static['images']:
+              proof=image['static_stack_proof']
+              assert proof['status']=='STATIC_PROVED' and proof['native_objects']==19
+              assert (proof['minimum_capacity_multiple'],proof['additional_reserve_bytes'])==(3,4096)
+              assert proof['complete_final_image_call_graph_remeasured'] is True
+              assert proof['standalone_stack_bound_reused'] is False
+              assert proof['hardware_entry_runtime_observed'] is False
+              assert proof['assembly_deliberate_exception_opcodes']==0 and proof['legacy_UD_completion_reachable'] is False
+              assert proof['actual_subject_entries']==proof['guest_executions']==0
+              assert set(proof['stacks'])==set(policy)
+              for name,size in policy.items():
+                  row=proof['stacks'][name]
+                  assert row['reservation_bytes']==size and row['maximum_stack_bytes']>0
+                  assert row['required_stack_bytes']==3*row['maximum_stack_bytes']+4096
+                  assert row['margin_bytes']==size-row['required_stack_bytes']>=0
+              stack_receipts.append(dict(case=image['case']['name'],stacks=proof['stacks'],
+                  syscall_peak=proof['syscall_peak'],IRQ_peak=proof['IRQ_peak']))
+          for name in ('component_entry_calls','original_owner_entry_calls','actual_task_terminations',
+              'actual_wait_syscalls','privileged_operations_executed','guest_executions'):
+              assert built[name]==0
+          assert static['component_entry_calls']==static['guest_executions']==0
+          assert prepared['actual_owner_entry_calls']==prepared['guest_executions']==0
+          expected=dict(owner_entry_calls=120,init_entries=16,pit_entries=16,syscall_entries=88,
+              completed_syscall_returns=56,complete_trace_rows=104,complete_trace_bytes_compared=2850816,
+              complete_final_authority_bytes_compared=20480,complete_parent_and_child_bytes_compared=393216,
+              fixed_mapped_page_status_copyout_bytes=64,
+              original_imports_in_bound_control_flow=dict(raw_wait=56,terminal_plan=56,terminal_consume=48,terminal_publish=16),
+              blocked_parent_continuations_restored=8,bounded_children_terminated=16)
+          assert observed['totals']==expected
+          assert observed['guest_executions']==16 and observed['actual_owner_entry_calls']==120
+          assert not observed['development_filtered']
+          assert observed['bounded_task_pair_runtime_qualified'] is True
+          assert observed['runtime_qualified'] is observed['default_wait4_qualified'] is False
+          assert observed['resource_reclamation_qualified'] is observed['fork_qualified'] is observed['general_scheduler_qualified'] is False
+          assert observed['boards']==['pc','q35'] and observed['cases']==images.cases()
+          for name in ('native_host_subject_entries','privileged_host_executions','deliberate_guest_faults',
+              'protected_memory_probes','modified_machine_code_executions','observed_kernel_or_user_exceptions'):
+              assert observed[name]==0
+          assert observed['all_sources_images_and_tools_reread'] is True
+          assert observed['full_linux_acceptance']=='HOLD'
+          assert observed['qemu']==guest.identity('/usr/bin/qemu-system-x86_64')
+          assert observed['qemu']['sha256']=='d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
+          for item in observed['results']:
+              row=json.loads(Path(item['observation']['path']).read_bytes())
+              assert row['status']=='PASS' and row['whole_native_objects_bound']==19
+              assert row['defined_user_registers_flags_and_rip_independently_checked'] is True
+              assert row['logical_AF_is_only_undefined_flag_observation'] is True and row['ignored_RF_bits']==0
+              assert row['directly_instrumented_original_provider_calls']==0
+              assert row['bounded_child_execution_terminated'] is True and row['retained_resource_slots']==2
+              assert row['slot_reuse'] is False and row['all_exception_paths_are_failures'] is True
+              assert row['fixed_mapped_page_status_copyout_bytes']==4
+          archive_path=Path('build/task-pair-qualified-qemu')
+          emulator=json.loads((archive_path/'receipt.json').read_bytes())
+          assert emulator['status']=='PASS' and emulator['qemu_sha256']==observed['qemu']['sha256']
+          assert emulator['guest_executions']==0 and emulator['original_sources_reread']
+          archive_id=guest.identity(archive_path/emulator['archive'])
+          assert (archive_id['bytes'],archive_id['sha256'])==(emulator['bytes'],emulator['sha256'])
+          assert len(emulator['portable_machine_initializations'])==2
+          assert all(x['cpu_paused'] and x['guest_executions']==x['returncode']==0 for x in emulator['portable_machine_initializations'])
+          source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert source==os.environ['GITHUB_SHA']
+          subprocess.run(['git','diff','--exit-code'],check=True)
+          clean=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'])
+          Path('build/task-pair-source-state/receipt-after.txt').write_bytes(clean)
+          assert clean==b''
+          receipt=dict(schema='heptakernel.task-pair-normal-ci.v1',status='PASS',source_commit=source,
+              native_report=built_id,image_report=static_id,prepared_report=prepared_id,guest_report=observed_id,
+              preflight_report=preflight_id,model_replay=model,observation_replay=replay,
+              source_counts=dict(native=175,image=203,observation=207),
+              ordinary_graph=dict(objects=3,records=12,relocations=4,capacity=24),
+              whole_image_native_objects=19,ordinary_object_compiles=6,core_native_compiles=32,
+              original_ordinary_objects_reused_without_recompiling=3,
+              complete_four_stack_receipts=stack_receipts,qemu=observed['qemu'],
+              qualified_qemu_archive=archive_id,qualified_qemu_receipt=guest.identity(archive_path/'receipt.json'),
+              qualified_qemu_capture_tool=guest.identity('tools/archive_qualified_qemu.py'),
+              paused_emulator_initializations=2,paused_initialization_guest_executions=0,
+              pure_model_cases=8,pure_modeled_owner_entries=60,
+              guest_executions=16,actual_owner_entry_calls=120,
+              bounded_task_pair_runtime_qualified=True,
+              protected_current_identity_and_continuations_observed=True,
+              normal_child_execution_terminated=True,retained_task_resources=True,slot_reuse=False,
+              general_usercopy_qualified=False,resource_reclamation_qualified=False,
+              fork_qualified=False,general_scheduler_qualified=False,
+              runtime_qualified=False,default_wait4_qualified=False,full_linux_acceptance='HOLD',
+              privileged_host_executions=0,native_host_subject_entries=0,
+              new_linux_reference_executions=0,
+              deliberately_executed_faults=0,protected_memory_probes=0,modified_machine_code_executions=0,
+              observed_kernel_or_user_exceptions=0,
+              original_provider_attribution='bound control-flow imports; no independent provider-entry counters',
+              directly_instrumented_original_provider_calls=0,totals=expected)
+          out=Path('build/task-pair-normal-ci');out.mkdir()
+          (out/'report.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+          print('HEPTAKERNEL_TASK_PAIR_NORMAL_RECEIPT_BEGIN')
+          print(json.dumps(receipt,sort_keys=True))
+          print('HEPTAKERNEL_TASK_PAIR_NORMAL_RECEIPT_END')
+          PYCODE
+      - name: Preserve complete sources, objects, models and normal guest observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-task-pair-normal-${{ github.sha }}
+          path: |
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/task-pair-environment/
+            build/task-pair-qualified-qemu/
+            build/task-pair-source-state/
+            build/task-pair-source-prepared/
+            build/task-pair-authority-native/
+            build/task-pair-normal-images/
+            build/task-pair-normal-prepared/
+            build/task-pair-preflight/
+            build/task-pair-normal-guests/
+            build/task-pair-normal-ci/
+            .github/workflows/native-task-pair-normal.yml
+            src/task_pair_authority.hepta
+            compatibility/task-pair-authority-abi.json
+            compatibility/task-pair-normal-guest-abi.json
+            compatibility/task-pair-normal-stack-abi.json
+            tests/task_pair_authority_build_support.py
+            tests/task_pair_normal_guest_build_support.py
+            tests/task_pair_normal_guest_binding.py
+            tests/fixtures/task_pair_normal.inc.S
+            tools/check_task_pair_normal_stacks.py
+            tools/archive_qualified_qemu.py
+            tests/task_pair_normal_oracle.py
+            tests/test_task_pair_normal_guest.py
+            docs/native-task-pair-authority.md
+            docs/native-task-pair-normal-guest.md
+            docs/native-task-pair-normal-guest-observation.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,277 @@
+# Isolated normal CPL3 task-pair observation
+
+## Scope and current evidence
+
+This observer is an isolated two-task fixture. It connects actual CPL3
+SYSCALL and PIT entry to the ordinary HIA authority, the unchanged raw wait4
+planner and the complete original terminal/wait object. The default disk
+runtime is not modified. It does not implement fork, a general task registry,
+resource reclamation, arbitrary user stacks, signals, waitid, process groups
+or a general blocking scheduler.
+
+The existing source checkpoint f15141353bb2dddadbce7e7de284b5437b269471 has
+actual eight-image static evidence in
+[the complete static receipt](../validation/task-pair-normal-static-20261214/README.md).
+That receipt binds all 19 native objects and both ELF encodings, while keeping
+the ordinary graph at 3 objects / 12 records / 4 relocations / capacity 24.
+Its source checkout and absolute report identities must remain intact.
+It records zero task-owner entries and zero guest executions.
+
+The files described here are a separate authored observation layer. Until
+their complete normal run and readback succeed, all guest counts below are
+**planned**, not observed. A successful new receipt uses the explicit field
+bounded_task_pair_runtime_qualified. Its runtime_qualified and
+default_wait4_qualified fields remain false, and full Linux acceptance stays
+HOLD. The distinction is intentional: a bounded fixture can establish actual
+task behavior without claiming that the default syscall router now supports
+this lifecycle.
+
+## Authority and the actual architecture boundary
+
+The parent and child have protected PID/incarnation records (1/1 and 2/1),
+their own full 160-byte CPU frames, different CR3 roots and different owned
+user-stack backings. The authority's selected slot is kernel private; GPR
+canaries, slot numbers, callback counters and FD object handles are not
+identity sources. The entry bridge reads the actual CR3 and checks it against
+that protected record. It also checks the live TR selector, busy TSS
+descriptor, TSS RSP0/IST1, actual entry RSP, GDTR and the absence of per-task
+FS/GS bases. The exact generated code is bound by the static image proof.
+
+SYSCALL switches from the user RSP to its independent kernel stack before
+any push, CALL or user-RSP access. IRQ0 uses the real TSS RSP0 transition.
+Both routes present the same complete 160-byte register order to HIA.
+The authority saves the original frame; its return value is a bounded action
+(parent, child or final stop), not an unchecked frame pointer. The restore
+bridge accepts only the protected frame corresponding to the selected slot,
+checks it with the original IRET and CR3 providers, reads the actual CR3 back
+and performs IRET. A pending parent wait restores the child instead of giving
+the parent a fabricated completed return.
+
+The parent status address is always user 0x600100. When the child's CR3 is
+active, that same user address refers to the child's private backing. The
+HIA call therefore receives the separate supervisor RW/NX alias at 0xa00000,
+which both page-table roots map to the parent's physical 0x600000 page.
+Only four status bytes are written by HIA. This is a fixed, already mapped
+page contract; it is not general usercopy. The observer compares all 4096
+parent-page bytes around every HIA entry and all 12288 owned bytes for each
+task after completion, including both stack canaries.
+
+Child exit60 or exit_group231 first makes the child EXITING and removes its
+runnable bit. The original terminal publisher then records the low eight
+exit-code bits in normal wait status. With an armed parent, HIA recomputes
+the original raw wait plan against the new ledger epoch, consumes it once,
+writes the four-byte status and restores the parent's actual waiting
+continuation. Otherwise it selects the parent, which performs the later
+wait. The child frame and resources remain allocated. No slot is reused.
+The fixture qualifies only one thread per task, including its exit_group
+case.
+
+## Normal matrix and independent expected behavior
+
+The matrix has eight source cases and two QEMU TCG machines, PC and Q35:
+
+| Axis | Values |
+| --- | --- |
+| Timeline | Child exits before blocking wait; parent blocks and is awakened |
+| Wait selector | ANY child; exact child PID 2 |
+| Child termination request | exit60; single-thread exit_group231 |
+| Raw option upper word | Four fixed patterns, including the sign bit |
+| Raw exit code | Four full-width values with low bytes 0, 42, 255 and 128 |
+
+Every case first observes WNOHANG returning zero while the child is live and
+the status sentinel remains unchanged. A real CPL3 PIT interrupt switches
+from the parent to the child. The blocking timeline adds a normal child
+yield, a real parent pending wait and a child exit that restores that saved
+continuation. The parent checks PID 2, exact status and preserved registers,
+then performs a repeated wait that returns ECHILD without changing status.
+Finally the parent exits normally. Legal stores placed after either exit
+must remain unexecuted and zero. All unexpected exceptions and refusal paths
+lead to failure, never to success.
+
+For the complete 16-boot matrix the designed new authority counts are:
+
+| Observation | Planned count |
+| --- | ---: |
+| Initial authority calls | 16 |
+| Real PIT capture calls | 16 |
+| Real SYSCALL authority entries | 88 |
+| All new authority entries | 120 |
+| Completed normal syscall returns | 56 |
+| Blocked parent continuations restored | 8 |
+| Completed child exits | 16 |
+| Recorded HIA entry trace rows | 104 |
+
+The original raw-plan, canonical-plan, consume and terminal-publication
+imports are separately attributed from the sealed call graph and the actual
+paths. Their designed totals are 56, 56, 48 and 16. These are not independent
+provider-entry instrumentation counts. No privileged provider is loaded in a
+host process and no new ordinary native subject is called during model
+preparation or replay.
+
+## Complete trace and independent normal program model
+
+Each actual HIA entry has one 11,136-byte trace row: the 64-byte transport
+header, complete 160-byte raw frame, complete 1,280-byte authority before
+the call, complete 4,096-byte parent page before the call, then the same
+complete raw frame and both complete roots after the call. The observer
+checks every byte of every used row and all zero bytes of the unused rows
+in the 16-row trace reservation. The successful full matrix compares
+2,850,816 bytes of that reservation, including unused rows, plus 20,480
+bytes of final authority and 393,216 bytes of the complete parent/child
+data and user-stack backings.
+
+The oracle rebuilds initial authority and the exact canonical wait request,
+288-byte plan, terminal publication, consume result and all task states
+without importing the HIA implementation. It models the old provider's
+admitted normal semantics, including pending waits that preserve the
+parent's original RAX and continuation until wake. Before each entry, a
+small interpreter follows the immutable source-bound fixture user
+instructions and independently calculates every GPR, next RIP, memory
+store and defined flag. It executes no machine code. It has a bounded
+instruction count and accepts only the fixture's MOV, XOR, CMP, TEST,
+conditional/unconditional jumps, PAUSE and SYSCALL forms.
+
+The actual IRQ RIP can select an instruction boundary inside the bounded
+parent barrier. This does not make its register values authoritative:
+the interpreter must reach that exact boundary from the previous protected
+frame and derive the complete frame. The sole flag exception is AF after
+logical instructions, for which the architecture leaves the value
+undefined. That bit alone may be supplied by the observed frame; the saved
+R11 must still equal the same full FLAGS at SYSCALL. RF is not masked.
+The fixture begins with RF clear and contains no repeated-string user
+instructions or intentional faults. Intel's system programming manual
+describes ordinary between-instruction interrupts as preserving RF;
+the fault and partially completed repeated-string cases are outside this
+normal fixture. See Intel SDM volume 3B, section 19.3.1.1, order
+253669-086US, December 2024:
+https://cdrdv2-public.intel.com/843857/253669-sdm-vol-3b-dec-24.pdf.
+
+Full root comparison proves the final state and recorded call boundaries.
+It does not claim to observe every intermediate store inside HIA, atomic
+publication to other CPUs, or physical resource destruction.
+
+## Read-only observation after actual halt
+
+The driver uses QMP capability negotiation and read-only register queries
+while the normal program runs. After the unique success message, it first
+observes the CPU at the actual expected HLT with the expected RIP. Only then
+does it stop the already halted virtual machine, require paused state,
+read registers once more, and issue four physical-memory dumps:
+
+| Dump | Physical bytes |
+| --- | --- |
+| Complete kernel reservation | Final ELF kernel start through kernel end |
+| Parent data and user stack backing | 12,288 at 0x600000 |
+| Child data and user stack backing | 12,288 at 0x800000 |
+| Copied user program | Exact bound user-code size at 0x400000 |
+
+The only monitor text commands are info registers and those four exact
+pmemsave commands. The saved QMP journal requires one successful response
+for each numbered request, exactly one final stop, exactly one quit, and
+no resume or memory/register modification. There is no GDB connection,
+breakpoint, injected exception, guest patch or execution of modified
+machine code.
+
+The observer checks the final protected authority, config, initial frames,
+complete trace reservation, complete parent/child backings, both post-exit
+stores remaining zero, guards, all 112 control bytes, and complete copied
+user program. It also checks the complete GDT, TSS and IDT, all seven page
+table pages, and all original file-backed ELF section bytes. Only the
+architecturally permitted page-table accessed/dirty bits and descriptor
+accessed bits are accepted; other differences fail. QEMU's interrupt log
+must independently contain exactly one normal CPL3 PIT interrupt whose
+complete frame matches the recorded IRQ entry, and no kernel/user
+exception. CPU CR3, CR0, CR4, EFER, segment state, busy TSS, descriptor bases,
+actual RSP and halt location are independently checked.
+
+## Source custody, stack proof and replay
+
+The driver requires the complete original image report and all of its
+source, object, tool and output identities. It runs the original producer's
+static verifier from that producer's own unchanged source checkout, then
+requires the corresponding current source bytes to match. It does not
+rewrite old absolute paths or infer a report from a selected ELF alone.
+The original ordinary graph remains three objects with 12 ABI records and
+four relocations, admitted by the unchanged capacity-24 prelink gate.
+The complete image contains those original objects plus the 16 complete
+Core providers, for 19 native objects.
+
+The four independent final-image reservations remain 65,536 bytes for boot,
+16,384 for fault handling, and 262,144 each for syscall and IRQ. Every peak
+is remeasured from the complete final image and must satisfy
+3 * peak + 4096 <= reservation. The static-only fault paths do not provide
+a successful runtime completion mechanism. No legacy UD completion path or
+other deliberate exception feature may be selected. The original native
+stack checker remains unchanged; the isolated checker accepts only the
+previously bound exact NOT RAX encoding as its one documented instruction
+extension.
+
+Preparation reconstructs all eight pure model histories and rereads them
+against the same bound images. Its 60 modeled entries and planned 16 boots
+are not native observations. The prepared-report verifier repeats that
+reconstruction and reports zero new owner entries and zero new guests.
+
+After each real boot, the driver saves the full raw serial and interrupt
+logs, QMP requests/replies, CPU text, four binary dumps, command, result and
+observation. Full qualification rereads all sources, tools and image inputs
+before and after the matrix. Replay reruns the original static verifier and
+all independent observations over those immutable raw files, including the
+complete ordered matrix and output inventory, without starting QEMU or
+loading any native subject. An unfiltered successful receipt records 120
+originally observed owner entries; its replay records 120 replayed entries
+and zero new owner entries or new guests.
+
+## Fresh CI construction and receipt
+
+The dedicated workflow reconstructs the same five released compiler
+profiles used by the original ordinary graph: Core, kernel, borrowed views,
+subviews and disjoint views. It retains both exact upstream revisions and
+all original compiler locks. The third party source checkouts live under
+the already ignored .toolchain directory. Source-state gates require both
+HEAD == GITHUB_SHA and completely clean tracked/untracked repository state;
+the complete status output is retained before an assertion can fail.
+
+The workflow installs the existing exact QEMU 10.0.13 Debian package set and
+requires the original emulator SHA256
+d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067.
+It captures the version, packages and exact binary identity. It first
+checks Python syntax and constructs all eight normal assembly inputs with
+zero native compilation or guest execution. It then builds the original
+three-object graph, all eight complete images and four-stack proofs, and
+the pure normal-program models. All static and prepared verification must
+succeed before any of the 16 normal boots. The final receipt rereads native,
+image, prepared and guest reports, performs complete replay, and keeps
+component compile counts, pure model counts and actual guest entries
+separate.
+
+Every compiler, native graph, image, model, guest attempt and complete raw
+trace directory is uploaded. The final result remains a bounded two-task
+normal fixture. It grants no default wait4 route, fork, scheduler-general,
+resource-reclamation or full Linux acceptance credit. The physical pages,
+page tables and object slots are retained and never reused.
+
+Selecting only one board or case produces SMOKE, never the full bounded
+qualification. A failed run retains its attempt record and actual started
+guest count. An unknown partial number of owner entries is recorded as
+unknown, not replaced with zero. A serial PASS line, model-only preparation
+or static stack receipt cannot grant runtime credit without the complete
+post-halt observations and independent replay.
+
+The driver CLI has separate preparation, qualification and replay modes:
+
+    python3 -I -S -B tests/test_task_pair_normal_guest.py \
+      --image-report build/task-pair-normal-images/report.json \
+      --prepare-only --output build/task-pair-normal-prepared
+    python3 -I -S -B tests/test_task_pair_normal_guest.py \
+      --verify-prepared build/task-pair-normal-prepared
+    python3 -I -S -B tests/test_task_pair_normal_guest.py \
+      --image-report build/task-pair-normal-images/report.json \
+      --qemu-binary /usr/bin/qemu-system-x86_64 \
+      --output build/task-pair-normal-guests
+    python3 -I -S -B tests/test_task_pair_normal_guest.py \
+      --verify-existing build/task-pair-normal-guests
+
+These commands describe the candidate workflow. The source checkpoint and
+static receipts do not assert that the new guest driver has already run.
+Actual normal-boot qualification requires its own complete successful
+receipt.
