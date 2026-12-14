@@ -2,6 +2,7 @@ name: Native VFS dup2 and dup3 adapter
 on:
   workflow_dispatch:
   push:
+    branches: [main, 'codex/hia-vfs-replace-*']
     paths:
       - .github/workflows/native-vfs-replace-syscalls.yml
       - Makefile
@@ -29,6 +30,10 @@ on:
       - validation/native-vfs-replace-syscalls-20261208/pinned-linux-file.c
 permissions:
   contents: read
+concurrency:
+  group: native-vfs-replace-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   native-vfs-replace:
     runs-on: ubuntu-24.04
