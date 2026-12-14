@@ -24,7 +24,11 @@ prove that hardware GS actually names that descriptor.
 
 ## First legal initialization
 
-The original GS installer requires both GS MSR domains initially zero and then
+The actual runtime source is `src/disk_init_syscall_gs.hepta`, Git blob
+`44d1dc8181d558765b3111ae25dfe9a994fb6e34`. Its descriptor interval is
+[0x100000,0x5df000-16], with16-byte alignment. The older standalone
+`x86_vfs_syscall_gs` experiment's4MiB ceiling does not describe this runtime's
+expanded writable arena. The original GS installer requires both GS MSR domains initially zero and then
 writes the kernel descriptor to inactive MSR 0xc0000102. The boot path before
 first user entry is therefore not yet kernel-GS-active. Registration belongs
 to the first admitted original callback, after SWAPGS, stack selection and

@@ -23,7 +23,7 @@ from hia_link_scalar_support import elf
 SOURCE = ROOT / 'src/disk_init_tls_dispatch.hepta'
 ABI = ROOT / 'compatibility/disk-init-tls-dispatch-abi.json'
 SCHEMA = 'heptakernel.disk-init-tls-dispatch-caller-native.v1'
-SOURCE_SHA256 = '625e13e164c67af6f4b14d41ede746579cd4c1b3455ffae5be9dbed661f7ef5b'
+SOURCE_SHA256 = 'f0ae14e067357a4ee5d487cbdac2e0c565d2bf66e89842b842472852e833b240'
 IMPORTS = {
     'native_x86_tls_snapshot': ([7], 1, 28, 2),
     'native_x86_tls_set_commit': ([6, 7, 3, 1], 1, 62, 1),
@@ -87,6 +87,7 @@ def source_paths():
     seen.update(ROOT / row['source'] for row in declaration['imports'].values())
     seen.update((ROOT / declaration['raw_layout']['source'],
                  ROOT / declaration['raw_layout']['capture_source']))
+    seen.add(ROOT / declaration['active_gs_argument']['original_installer_source'])
     return sorted(seen)
 
 
@@ -117,6 +118,11 @@ def source_binding():
         assert row['machine_words'] == sum(2 if item in (6, 7) else 1 for item in parameters)
     for path_key, blob_key in (('source', 'source_git_blob'), ('capture_source', 'capture_source_git_blob')):
         assert git_blob((ROOT / declaration['raw_layout'][path_key]).read_bytes()) == declaration['raw_layout'][blob_key]
+    gs = declaration['active_gs_argument']
+    gs_raw = (ROOT / gs['original_installer_source']).read_bytes()
+    assert sha(gs_raw) == gs['original_installer_sha256']
+    assert git_blob(gs_raw) == gs['original_installer_git_blob']
+    assert gs['geometry'] == [1048576, 6156272] and gs['original_resident_arena_end'] == 6156288
     assert declaration['raw_layout']['argument_1_option'] == 72
     assert declaration['raw_layout']['argument_2_value_or_pointer'] == 80
     assert declaration['dispatch']['all_twenty_plan_words_immutable_after_validation'] is True
@@ -128,6 +134,7 @@ def source_binding():
         exports={name: list(spec) for name, spec in EXPORTS.items()},
         raw_capture_source=identity(ROOT / declaration['raw_layout']['capture_source']),
         raw_adapter_source=identity(ROOT / declaration['raw_layout']['source']),
+        actual_gs_installer_source=identity(ROOT / gs['original_installer_source']),
         provider_object_binding_pending=True, actual_callback_binding_pending=True)
 
 def compile_source(output, compiler, source, *, name='tls-dispatch'):
