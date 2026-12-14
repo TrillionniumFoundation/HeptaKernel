@@ -1,0 +1,531 @@
+{
+  "schema": "heptakernel.x86-tls-set-commit-abi.v1",
+  "status": "STATIC_DRAFT",
+  "source": {
+    "path": "src/x86_tls_set_commit.hepta",
+    "bytes": 15729,
+    "sha256": "1b66ca0049bdf8339c60597eab20ed3a2c3f662acf0dedd2cb088d78f8607c14"
+  },
+  "profile": "hepta.hia.program.kernel-tls.v1",
+  "compiler_reference": {
+    "author": "tools/hia_kernel_tls_overlay.py",
+    "manifest": "compatibility/hia-kernel-tls-profile.json",
+    "source_parent": "8140d9541d9456d6ba2e04b9025741f74ef89398",
+    "native_compiler_qualified": false,
+    "compiler_bytes": null,
+    "compiler_sha256": null,
+    "seed_producer": {
+      "source_commit": "423908bbcdbf1c3eed1b7ebe2a53a19d571b9c65",
+      "bytes": 912902,
+      "sha256": "b61044437f5c7f7f23c3d94e597f30ec4ad276e1ba0fe1e0d150de253184135a",
+      "can_compile_new_subject_header": false
+    },
+    "stack_observer": "tools/check_hia_kernel_tls_stack.py",
+    "scope": "Unexecuted new producer and subject. The already-qualified b610 compiler is only a potential Core-HIA bootstrap producer.",
+    "production_locks_changed": false
+  },
+  "expected_object_contract": {
+    "format": "ELF64 x86-64 relocatable",
+    "exports": [
+      "native_x86_tls_set_commit"
+    ],
+    "parameters": [
+      "readbuf",
+      "mutbuf",
+      "u32",
+      "u64"
+    ],
+    "parameter_type_codes": [
+      6,
+      7,
+      3,
+      1
+    ],
+    "register_words": 6,
+    "sysv_transport": [
+      "RDI expected pointer",
+      "RSI expected bytes",
+      "RDX receipt pointer",
+      "RCX receipt bytes",
+      "R8D option",
+      "R9 desired base"
+    ],
+    "result": "u64",
+    "result_type_code": 1,
+    "effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "effect_bits": 62,
+    "metadata_section": ".hia.ktls",
+    "metadata_magic": "HIAKTL01",
+    "metadata_version": 1,
+    "contract": 8,
+    "record_kind": 2,
+    "records": 1,
+    "metadata_header_bytes": 32,
+    "metadata_record_bytes": 320,
+    "metadata_total_bytes": 352,
+    "imports": [],
+    "external_relocations": 0,
+    "import_call_sites": 0,
+    "ordinary_native_prelink_gate": false,
+    "observed": false
+  },
+  "roots": {
+    "expected": {
+      "source_type": "readbuf",
+      "exact_bytes": 32,
+      "word_bytes": 8,
+      "byte_order": "little-endian",
+      "fields": [
+        "fs_base",
+        "inactive_user_gs_base",
+        "visible_fs_selector",
+        "visible_gs_selector"
+      ],
+      "payload_reads_bytes": 32,
+      "payload_writes_bytes": 0,
+      "all_four_words_read_into_locals_before_hardware_sampling": true
+    },
+    "receipt": {
+      "source_type": "mutbuf",
+      "exact_bytes": 128,
+      "word_bytes": 8,
+      "byte_order": "little-endian",
+      "old_payload_read_bytes": 0,
+      "precommit_refusal_preserves_all_bytes": true,
+      "attempt_initializes_every_word": true
+    },
+    "pairwise_disjoint": true,
+    "disjoint_from_active_stacks_code_and_other_live_objects": true,
+    "ownership_not_verified_by_raw_pointer_introspection": true
+  },
+  "options": {
+    "ARCH_SET_GS": 4097,
+    "ARCH_SET_FS": 4098,
+    "other_options_return": -95,
+    "public_option_is_u32": true,
+    "raw_request_option_identity_is_external": true
+  },
+  "base_limit": {
+    "architecture": "x86-64 four-level 4 KiB profile",
+    "virtual_address_bits": 47,
+    "page_bytes": 4096,
+    "exclusive_upper_u64": "140737488351232",
+    "exclusive_upper_hex": "0x7ffffffff000",
+    "denial_status": -1,
+    "old_bases_preserve_full_u64": true,
+    "five_level_semantics_qualified": false,
+    "desired_base_not_dereferenced": true,
+    "future_relative_memory_access_safety_proved": false
+  },
+  "fixed_msr_domains": {
+    "fs": "0xc0000100",
+    "active_kernel_gs_read_only": "0xc0000101",
+    "inactive_user_gs": "0xc0000102",
+    "source_write_sites": 1,
+    "successful_path_msr_writes": 1,
+    "write_target_restricted_to_fs_or_inactive_gs": true,
+    "active_gs_is_never_write_target": true
+  },
+  "selected_selector_rule": {
+    "preexisting_nonzero_visible_selector_not_refused": true,
+    "constant_selector_written": 0,
+    "chosen_selector_cleared_before_base_write": true,
+    "unchosen_selector_preserved": true,
+    "arbitrary_selector_operand_exposed": false,
+    "fs_operation": "x86.fs.selector.clear_zero",
+    "gs_operation": "x86.gs.inactive.clear_zero",
+    "gs_operation_preserves_active_kernel_base_by_paired_swapgs_under_preconditions": true,
+    "transient_inactive_gs_interval_has_no_memory_or_call_or_stack_operation": true,
+    "hidden_descriptor_state_equivalence_proved": false,
+    "complete_linux_set_semantics": false
+  },
+  "guard_order": [
+    "Exact expected length 32 and receipt length 128, before payload or register reads.",
+    "Sample RFLAGS; IF bit 9 and DF bit 10 must both be zero.",
+    "Require option ARCH_SET_FS or ARCH_SET_GS, then desired base below the fixed exclusive bound.",
+    "Read all four expected words completely into locals, then sample FS_BASE, inactive GS, visible FS/GS selectors and active GS.",
+    "Require full four-word expected equality. Active GS is separately retained as a before/after invariant, not validated against task authority.",
+    "After all guards, initialize private receipt with phase ATTEMPTED first.",
+    "Clear the selected visible selector using the isolated constant-zero operation; immediately following that helper, perform one fixed-domain WRMSR.",
+    "Read all five postwrite values into locals before any postwrite receipt publication.",
+    "Compare selected base to desired and selected selector to zero; compare unselected base/selector and active GS to their before values.",
+    "Publish after fields and full status, then publish APPLIED or OBSERVED_MISMATCH phase last."
+  ],
+  "flags_guard": {
+    "mask_u64": 1536,
+    "required_clear": [
+      "IF",
+      "DF"
+    ],
+    "proves_cpl0": false,
+    "proves_kernel_gs_active": false,
+    "proves_task_identity": false,
+    "prevents_nmi_or_migration": false,
+    "complete_rflags_preserved": false
+  },
+  "normal_returns": [
+    {
+      "name": "shape_refused",
+      "signed": -22,
+      "u64": "18446744073709551594",
+      "receipt_unchanged": true,
+      "hardware_writes": 0,
+      "expected_payload_reads": 0,
+      "source_rflags_reads": 0,
+      "source_msr_reads": 0,
+      "source_selector_reads": 0
+    },
+    {
+      "name": "flags_refused",
+      "signed": -1,
+      "u64": "18446744073709551615",
+      "receipt_unchanged": true,
+      "hardware_writes": 0,
+      "expected_payload_reads": 0,
+      "source_rflags_reads": 1,
+      "source_msr_reads": 0,
+      "source_selector_reads": 0
+    },
+    {
+      "name": "option_refused",
+      "signed": -95,
+      "u64": "18446744073709551521",
+      "receipt_unchanged": true,
+      "hardware_writes": 0,
+      "expected_payload_reads": 0,
+      "source_msr_reads": 0,
+      "source_selector_reads": 0
+    },
+    {
+      "name": "base_refused",
+      "signed": -1,
+      "u64": "18446744073709551615",
+      "receipt_unchanged": true,
+      "hardware_writes": 0,
+      "expected_payload_reads": 0,
+      "source_msr_reads": 0,
+      "source_selector_reads": 0
+    },
+    {
+      "name": "stale_expected",
+      "signed": -116,
+      "u64": "18446744073709551500",
+      "receipt_unchanged": true,
+      "hardware_writes": 0,
+      "expected_payload_reads": 32,
+      "source_msr_reads": 3,
+      "source_selector_reads": 2
+    },
+    {
+      "name": "applied_observation",
+      "signed": 0,
+      "u64": "0",
+      "phase": 2,
+      "receipt_unchanged": false,
+      "source_msr_reads": 6,
+      "source_selector_reads": 4,
+      "task_state_commit_proved": false,
+      "selector_clears": 1,
+      "explicit_msr_writes": 1,
+      "gs_domain_swaps": {
+        "SET_FS": 0,
+        "SET_GS": 2
+      },
+      "hardware_may_have_changed": true
+    },
+    {
+      "name": "postwrite_observed_mismatch",
+      "signed": -5,
+      "u64": "18446744073709551611",
+      "phase": 3,
+      "receipt_unchanged": false,
+      "source_msr_reads": 6,
+      "source_selector_reads": 4,
+      "old_hardware_state_preserved": false,
+      "rollback_attempted": false,
+      "selector_clears": 1,
+      "explicit_msr_writes": 1,
+      "gs_domain_swaps": {
+        "SET_FS": 0,
+        "SET_GS": 2
+      },
+      "hardware_may_have_changed": true
+    }
+  ],
+  "receipt": {
+    "version": 1,
+    "phases": {
+      "ATTEMPTED": 1,
+      "APPLIED": 2,
+      "OBSERVED_MISMATCH": 3
+    },
+    "attempted_status_signed": -115,
+    "attempted_status_u64": "18446744073709551501",
+    "fields": [
+      {
+        "offset": 0,
+        "name": "version"
+      },
+      {
+        "offset": 8,
+        "name": "phase"
+      },
+      {
+        "offset": 16,
+        "name": "option_low32"
+      },
+      {
+        "offset": 24,
+        "name": "target_msr"
+      },
+      {
+        "offset": 32,
+        "name": "desired_base"
+      },
+      {
+        "offset": 40,
+        "name": "before_fs_base"
+      },
+      {
+        "offset": 48,
+        "name": "before_inactive_user_gs_base"
+      },
+      {
+        "offset": 56,
+        "name": "before_fs_selector"
+      },
+      {
+        "offset": 64,
+        "name": "before_gs_selector"
+      },
+      {
+        "offset": 72,
+        "name": "before_active_kernel_gs_base"
+      },
+      {
+        "offset": 80,
+        "name": "after_fs_base"
+      },
+      {
+        "offset": 88,
+        "name": "after_inactive_user_gs_base"
+      },
+      {
+        "offset": 96,
+        "name": "after_fs_selector"
+      },
+      {
+        "offset": 104,
+        "name": "after_gs_selector"
+      },
+      {
+        "offset": 112,
+        "name": "after_active_kernel_gs_base"
+      },
+      {
+        "offset": 120,
+        "name": "full_u64_status"
+      }
+    ],
+    "attempt_write_word_offsets": [
+      8,
+      0,
+      16,
+      24,
+      32,
+      40,
+      48,
+      56,
+      64,
+      72,
+      80,
+      88,
+      96,
+      104,
+      112,
+      120
+    ],
+    "completion_write_word_offsets": [
+      80,
+      88,
+      96,
+      104,
+      112,
+      120,
+      8
+    ],
+    "before_values_are_actual_sampled_registers": true,
+    "after_values_are_actual_sampled_registers": true,
+    "after_values_initialized_to_zero_before_wrmsr": true,
+    "current_attempt_result_only_for_normal_return_zero_or_minus5": true,
+    "old_applied_receipt_may_survive_precommit_refusal": true,
+    "any_nonzero_return_must_not_authorize_an_old_receipt": true,
+    "authorizing_rule": "Only full-u64 return zero plus current phase/status APPLIED/0 and stable complete request/expected/ownership bindings can authorize this invocation. A nonzero return cannot reauthorize any surviving old APPLIED receipt.",
+    "per_word_publication": "eight little-endian byte stores",
+    "atomic_publication": false,
+    "asynchronous_observation_supported": false,
+    "interrupted_attempt_may_have_changed_hardware": true,
+    "receipt_is_not_exception_recovery": true,
+    "rollback_claimed": false,
+    "after_values_initialized_to_zero_before_selector_clear_and_wrmsr": true,
+    "clear_and_write_are_not_one_atomic_hardware_transaction": true
+  },
+  "external_caller_preconditions": [
+    "CPL0 in x86-64 long mode; all three standard FS/GS MSRs implemented and accesses permitted. Primitive effects are not authorization.",
+    "Kernel GS active at entry, all memory/call boundaries and exit. Only the compound GS-zero lowering temporarily selects inactive user GS; this interval has no memory or calls. Active-GS readback equality does not establish authority.",
+    "One intended current task and CPU; no migration, scheduling, reentrancy or conflicting state updates during the entire interval.",
+    "NMI, debug/single-step, machine-check, SMI, tracing, instrumentation and hypervisor interference must be excluded or have a separately proved preserving entry protocol, including the transient GS window. IF=0 alone is insufficient. No partial-receipt observation.",
+    "Live resident fully allocated disjoint expected32 and receipt128 roots, separate from executable text, active stacks and other live objects; expected immutable and receipt exclusive until return.",
+    "Before task-level use, validate and freeze the entire original 20-word plan, full request and authoritative snapshot with the original ordinary validator. Derive option/desired from that checked request; this terminal does not validate them as a plan.",
+    "A separately proved task owner must update selected cached thread state and plan lifecycle under the same authority. This terminal has no task identity, generation, epoch or pending-bit publication.",
+    "A valid aligned six-word SysV boundary with independently proved sufficient stack. No native component bound is claimed by this source draft.",
+    "No recovery from selector/MSR failure, memory exception, interrupted publication or invalid caller authority is claimed.",
+    "Surrounding code must tolerate the selected base change without depending on the old FS/GS state. Canonical base values do not prove future memory-access safety."
+  ],
+  "planner_integration": {
+    "source": "src/disk_init_arch_prctl_plan.hepta",
+    "source_sha256": "bb76c87937f7f7d1238c7ffadae50fa614c6f6cfc0c782f746614cb85d882b62",
+    "validator": "native_disk_init_arch_prctl_validate",
+    "original_object_modified": false,
+    "plan_bytes": 160,
+    "plan_words": 20,
+    "expected_snapshot_bytes": 32,
+    "full_plan_validation_inside_terminal": false,
+    "trusted_future_transport_must_bind": [
+      "Full-u64 zero validator result before terminal call.",
+      "Supported SET, planned_result zero, hardware_apply_pending 1 and copyout_pending 0.",
+      "Raw argument and next selected base equal terminal desired scalar.",
+      "Expected four words equal validator snapshot; unselected base/selector and active GS must be preserved; selected after selector must be zero.",
+      "Correct fixed MSR and selected next selector zero.",
+      "Stable task/CPU/epoch and ownership across validation, hardware operation and lifecycle publication."
+    ],
+    "full_task_identity_or_concurrency_proof": false,
+    "plan_pending_cleared": false,
+    "thread_cache_updated": false,
+    "linux_get_copyout_implemented": false,
+    "default_syscall_158_connected": false,
+    "mixed_ordinary_and_kernel_contract_qualified": false,
+    "two_kernel_buffer_objects_composition_qualified": false,
+    "composition_rule": "Contract8 .hia.ktls remains one whole unchanged object. Snapshot contract7 and ordinary planner/validator require explicit ordered per-contract object/text/metadata binding; no gate24 or implicit section concatenation claim.",
+    "canonical_plan_is_immutable_after_validation": true,
+    "consumption_requires_separate_current_invocation_lifecycle": true,
+    "clearing_pending_then_reusing_original_validator_is_not_qualified": true
+  },
+  "retained_helpers": {
+    "source": {
+      "path": "src/disk_init_arch_prctl_plan.hepta",
+      "git_blob": "aae2eaaa901f13f3715764a89d3a4e14744997d7",
+      "bytes": 22137,
+      "sha256": "bb76c87937f7f7d1238c7ffadae50fa614c6f6cfc0c782f746614cb85d882b62"
+    },
+    "read": {
+      "original": "ap_read",
+      "original_identity": {
+        "bytes": 1843,
+        "sha256": "8101085c25b99023f9319098aec9c01687b80d857aea6f7a256fa536eec9cde0"
+      },
+      "new": "tls_set_read_word",
+      "identity": {
+        "bytes": 1853,
+        "sha256": "48c9314a97502b1fb1c6ad344c58a923156ecf9618771d33d689cd255e4d7c37"
+      },
+      "only_function_name_changed": true
+    },
+    "write": {
+      "original": "ap_write",
+      "original_identity": {
+        "bytes": 1766,
+        "sha256": "4ca29c4516ff69dd361d1a5239096632c87fe791e90e1805c943e33ed1d96131"
+      },
+      "new": "tls_set_write_word",
+      "identity": {
+        "bytes": 1776,
+        "sha256": "06d0dd81618bfae8073d5b3dee22d8fb6248052a6753c3c70ea01f06cfba98b3"
+      },
+      "only_function_name_changed": true
+    }
+  },
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "bytes": 26461,
+        "git_blob": "2bce7b3f97ede75c37a8072872b6aa3723e0c6f5",
+        "path": "tests/linux_reference/arch_prctl_locked/arch/x86/kernel/process_64.c",
+        "sha256": "cbad7253590dfc0892d5288bba09fa67f0a1954a87f31e2279ea6be23e5293ff",
+        "upstream_path": "arch/x86/kernel/process_64.c"
+      },
+      {
+        "bytes": 1170,
+        "git_blob": "384e2cc6ac190d1d8683f1e657ef0b2be57c6a9f",
+        "path": "tests/linux_reference/arch_prctl_locked/arch/x86/include/uapi/asm/prctl.h",
+        "sha256": "fd0cce03f3ed53b8d2598f905352cc150c84ba7b8005603a63a625024c012279",
+        "upstream_path": "arch/x86/include/uapi/asm/prctl.h"
+      },
+      {
+        "bytes": 4916,
+        "git_blob": "1895c207f629a1b49e07df2b7022102f4e946ff6",
+        "path": "tests/linux_reference/arch_prctl_locked/arch/x86/include/asm/page_64.h",
+        "sha256": "0d0d8b7e1c8701be6e3492dbd9e9df8ad9e6b064c8dc45353f29142d29b9df20",
+        "upstream_path": "arch/x86/include/asm/page_64.h"
+      },
+      {
+        "bytes": 2816,
+        "git_blob": "7400dab373fe73a81b13c0c3dfc9c5dd457b0588",
+        "path": "tests/linux_reference/arch_prctl_locked/arch/x86/include/asm/page_64_types.h",
+        "sha256": "fc9b57203f78df9f4b5e5e94a915965a2fc733cfa09555b881435ea9f2cdeaaf",
+        "upstream_path": "arch/x86/include/asm/page_64_types.h"
+      },
+      {
+        "bytes": 2044,
+        "git_blob": "70ff4ef457b1e02922a0776ac0dced55a02904f6",
+        "path": "tests/linux_reference/arch_prctl_locked/arch/x86/include/asm/fsgsbase.h",
+        "sha256": "93a22ee074a5c882eef215fbe2b39fde5ff1bad51d4604241c7df74eb537d3ce",
+        "upstream_path": "arch/x86/include/asm/fsgsbase.h"
+      }
+    ],
+    "comparison": "This new source adds the selected-selector zeroing step before the base write. Task/cache ownership, preemption authority, return transport and default syscall 158 are still not integrated or qualified.",
+    "additional_primary": {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "arch/x86/entry/entry_64.S",
+      "git_blob": "253f0a585927fe8b18519dd560eb4e702f8c893d",
+      "scope": "asm_load_gs_index normal swap/MOV/fence/swap relation; no exception fallback adopted"
+    }
+  },
+  "static_stack_policy": {
+    "fixed_bytes": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "caller_return_bytes": 8,
+    "formula": "3 * (8 + independently measured export bound) + 4096 <= 65536",
+    "measured": false,
+    "full_guest_call_path_qualified": false,
+    "exception_recovery_qualified": false
+  },
+  "verification": {
+    "source_authored": true,
+    "source_review_only": true,
+    "native_compiler_invocations": 0,
+    "host_subject_calls": 0,
+    "privileged_subject_calls": 0,
+    "guest_executions": 0,
+    "hardware_writes_executed": 0,
+    "intentional_faults": 0,
+    "protected_memory_probes": 0,
+    "instruction_bytes_rewritten_or_executed": 0
+  },
+  "component_qualified": false,
+  "hardware_commit_qualified": false,
+  "task_commit_qualified": false,
+  "runtime_qualified": false,
+  "full_hia_rewrite_complete": false,
+  "full_linux_acceptance": "HOLD"
+}
