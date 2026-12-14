@@ -13,7 +13,7 @@ import build_disk_init_runtime as runtime
 COMPILERS = ("core-compiler", "kernel-compiler-dir", "views-compiler-dir",
              "subviews-compiler-dir", "disjoint-compiler-dir",
              "capture-compiler-dir", "user-frame-compiler-dir", "irq-compiler-dir",
-             "vm-views-compiler-dir", "user-views-compiler-dir", "anoncall-compiler-dir")
+             "vm-views-compiler-dir", "user-views-compiler-dir", "anoncall-compiler-dir", "bootcall-compiler-dir")
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()

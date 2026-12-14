@@ -95,25 +95,19 @@ descriptors_call_return:
     jne fatal_status
 descriptor_guard_return:
 descriptor_activate_site:
-    incq activation_state(%rip)
-idt_activate_arguments_site:
-    leaq idt_ptr(%rip),%rdi
-idt_activate_call_site:
-    call native_disk_init_idt_activate
-idt_activate_call_return:
-    movq %rax,activation_state+8(%rip)
+    /* The bounded HIA owner publishes both counters and full status words,
+     * calls the unchanged IDT/TSS terminals, and short-circuits IDT refusal. */
+activation_arguments_site:
+    leaq activation_state(%rip),%rdi
+    movl $32,%esi
+    leaq idt_ptr(%rip),%rdx
+    movl $0x20,%ecx
+activation_start_call_site:
+    call native_disk_init_activation_start
+activation_start_call_return:
     testq %rax,%rax
     jne fatal_status
-idt_activate_guard_return:
-    incq activation_state+16(%rip)
-tss_activate_arguments_site:
-    movl $0x20,%edi
-tss_activate_call_site:
-    call native_disk_init_tss_activate
-tss_activate_call_return:
-    movq %rax,activation_state+24(%rip)
-    testq %rax,%rax
-    jne fatal_status
+activation_start_guard_return:
 descriptor_activate_return:
 
 /* Fixed device/DMA resources remain untouched until admission returns zero.

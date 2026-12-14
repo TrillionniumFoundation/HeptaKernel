@@ -1,0 +1,93 @@
+{
+  "schema": "heptakernel.disk-init-activation-start-abi.v1",
+  "source": "src/disk_init_activation_start.hepta",
+  "source_sha256": "20a1b479107148c6d68be6923790a8ec2139ca9df86af5f137b1a734655e063a",
+  "profile": "hepta.hia.program.bootcall.v1",
+  "export": "native_disk_init_activation_start",
+  "parameters": [
+    "mutbuf",
+    "u64",
+    "u16"
+  ],
+  "result": "u64",
+  "effects": [
+    "privilege",
+    "read",
+    "write",
+    "trap"
+  ],
+  "public_register_words": 4,
+  "observation_bytes": 32,
+  "observation_fields": {
+    "idt_calls": 0,
+    "idt_status": 8,
+    "tss_calls": 16,
+    "tss_status": 24
+  },
+  "shape_refusal": -22,
+  "shape_refusal_before_any_write_or_import": true,
+  "counter_increment": "u64 wrap immediately before the corresponding terminal",
+  "status_publication": "full u64 immediately after the corresponding terminal returns",
+  "idt_refusal_returns_before_tss_count_or_call": true,
+  "idt_refusal_preserves_tss_count_and_status": true,
+  "no_phase_publication": true,
+  "no_counter_or_status_reset": true,
+  "no_raw_privileged_operations": true,
+  "no_address_extraction": true,
+  "terminal_order": [
+    "native_disk_init_idt_activate",
+    "native_disk_init_tss_activate"
+  ],
+  "terminals": {
+    "native_disk_init_idt_activate": {
+      "source": "src/x86_idt_activate.hepta",
+      "source_sha256": "ccb63ef7fa13fd1425fa30f748ce4017b916543ad325ad314a7568f2c54ea3a1",
+      "source_export": "f0",
+      "parameters": [
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "effect_mask": 26,
+      "argument": "original idtr scalar unchanged"
+    },
+    "native_disk_init_tss_activate": {
+      "source": "src/x86_tss_activate.hepta",
+      "source_sha256": "491ba97161c935007fb1268242a8ef10a77c569526b24286c02234ee7d2b849b",
+      "source_export": "f0",
+      "parameters": [
+        "u16"
+      ],
+      "result": "u64",
+      "effects": [
+        "privilege",
+        "trap"
+      ],
+      "effect_mask": 24,
+      "argument": "original selector scalar unchanged"
+    }
+  },
+  "compiler_lock": "compatibility/hia-bootcall/toolchain-lock.json",
+  "compiler_release_required": true,
+  "caller_metadata": {
+    "section": ".hia.babi",
+    "magic": "HIABCW01",
+    "contract": 6
+  },
+  "original_terminal_profile": "hepta.hia.program.kernel-tlb.v1",
+  "original_terminal_bodies_unchanged": true,
+  "public_symbol_rename_only": true,
+  "ordinary_native_prelink": false,
+  "ordinary_graphs_added": 0,
+  "structural_contract_binding": "exact caller ABI, original terminal source and whole-object native text",
+  "physical_authority_proved_by_compiler": false,
+  "runtime_activation_preconditions_required": true,
+  "host_privileged_terminal_executions": 0,
+  "guest_executions": 0,
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD"
+}

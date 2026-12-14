@@ -97,16 +97,16 @@ def main():
             ('observation-base',site+27),('observation-length',site+33),
             ('coordinator-target',symbols['descriptors_call_site']+1),
             ('status-width',returned),('refusal-branch',returned+4)]
-        activation_targets=[('idt-count',symbols['descriptor_activate_site']+3),
-            ('idt-pointer-argument',symbols['idt_activate_arguments_site']+3),
-            ('idt-native-target',symbols['idt_activate_call_site']+1),
-            ('idt-status-store',symbols['idt_activate_call_return']+3),
-            ('idt-status-width',symbols['idt_activate_call_return']+7),
-            ('tss-count',symbols['idt_activate_guard_return']+3),
-            ('tss-selector',symbols['tss_activate_arguments_site']+1),
-            ('tss-native-target',symbols['tss_activate_call_site']+1),
-            ('tss-status-store',symbols['tss_activate_call_return']+3),
-            ('tss-status-width',symbols['tss_activate_call_return']+7)]
+        activation_site=symbols['activation_arguments_site']
+        activation_return=symbols['activation_start_call_return']
+        activation_targets=[('activation-observation-base',activation_site+3),
+            ('activation-observation-length',activation_site+8),
+            ('activation-observation-register',activation_site+2),
+            ('idt-pointer-argument',activation_site+15),
+            ('idt-pointer-register',activation_site+14),
+            ('tss-selector',activation_site+20),('tss-selector-register',activation_site+19),
+            ('activation-owner-target',symbols['activation_start_call_site']+1),
+            ('activation-status-width',activation_return),('activation-refusal-branch',activation_return+4)]
         data_targets=[('request-version','.rodata',symbols['descriptor_request']),
             ('first-trap-target','.rodata',symbols['trap_table']),
             ('irq32-target','.rodata',symbols['trap_table']+32*8),
