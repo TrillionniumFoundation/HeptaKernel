@@ -272,19 +272,16 @@ loader_alias_retire_call_return:
     testq %rax,%rax
     jne fatal_status
 loader_alias_retire_guard_return:
-anon_init_count_site:
-    incq anon_init_state(%rip)
+    /* The privileged HIA coordinator owns the wrapped count and full status;
+     * the original initializer still receives its exact three borrowed views. */
 anon_init_arguments_site:
-    leaq pmm_work(%rip),%rdi
-    movl $12288,%esi
-    leaq user_memory_work(%rip),%rdx
-    movl $12288,%ecx
-    leaq anon_context(%rip),%r8
-    movl $40960,%r9d
+    leaq system_context(%rip),%rdi
+    movl $65600,%esi
+    leaq anon_init_state(%rip),%rdx
+    movl $16,%ecx
 anon_init_call_site:
-    call native_disk_init_anon_init
+    call native_disk_init_anon_start
 anon_init_call_return:
-    movq %rax,anon_init_state+8(%rip)
     testq %rax,%rax
     jne fatal_status
 anon_init_guard_return:

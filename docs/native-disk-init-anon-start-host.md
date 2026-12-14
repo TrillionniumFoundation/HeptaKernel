@@ -9,6 +9,17 @@ This document describes the authored qualification campaign. A source commit
 alone is not a PASS receipt. The component requires the separately released
 Anon-call compiler lock before it can compile or run.
 
+## Accepted controlled-host run
+
+[Run 49198924672](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49198924672)
+passed at source commit 03675025c4623514e685f0c97743c4db0f242c59.
+It reproduced the frozen compiler in released mode, then completed all
+107 coordinator calls and 16 separately counted compiled controls described
+below. There were 96 observed C import calls, 11 outer-shape refusals,
+zero original privileged-provider calls and zero guests.
+The [CI receipt](../validation/native-disk-init-anon-start-host-20261213.json)
+records the exact compiler lock, log hash and retained artifact.
+
 ## Exact observations
 
 The public roots are the existing 65,600-byte system prefix and the existing

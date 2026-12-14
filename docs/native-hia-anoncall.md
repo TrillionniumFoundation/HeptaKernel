@@ -26,6 +26,11 @@ aafaee84b1a9e4a7a5563a53c70d785ba025df04f554de03ba1c8728b46e41e8.
 The candidate run itself reported released:false. Consumers still require the
 same compiler and qualification to reproduce that lock in released mode.
 
+The subsequent [released run 49198924672](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49198924672)
+reproduced the exact lock and compiler with released:true, then passed the
+[107-call coordinator host campaign](native-disk-init-anon-start-host.md).
+Its original privileged-provider calls and guest executions remained zero.
+
 ## Exact interface
 
 | Property | Value |
