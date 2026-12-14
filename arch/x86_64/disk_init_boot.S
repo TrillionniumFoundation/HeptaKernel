@@ -190,14 +190,20 @@ pic_mask_call_return:
     testq %rax,%rax
     jne fatal_status
 pic_mask_guard_return:
-    /* Only the admitted boot owns these aliases and fixed device resources. */
-    movl $CTX,%edi
-    xorl %eax,%eax
-    movl $32,%ecx
-    rep stosq
-    movq $1,runtime_state+18*8(%rip)
-    PHASE 3
-    incq runtime_state+6*8(%rip)
+    /* HIA initializes the admitted context, marks ownership, publishes
+     * phase 3 and increments the snapshot count before device I/O. */
+device_prepare_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $CTX,%edx
+    movl $256,%ecx
+device_prepare_call_site:
+    call native_disk_init_device_prepare
+device_prepare_call_return:
+    testq %rax,%rax
+    jne fatal_status
+device_prepare_guard_return:
+snapshot_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     xorl %edx,%edx
