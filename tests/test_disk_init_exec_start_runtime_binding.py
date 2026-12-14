@@ -67,7 +67,7 @@ def main():
             ('late-base',args_site+25),('late-length',args_site+31),
             ('coordinator-target',symbols['exec_start_call_site']+1),
             ('status-class-width',returned),('refusal-branch',returned+4),
-            ('phase8-after-success',symbols['exec_start_guard_return']+7),
+            ('pages-handoff-after-success',symbols['exec_start_guard_return']+7),
             ('published-diagnostic-source',symbols['exec_start_refusal']+3),
             ('fatal-sink-branch',symbols['exec_start_refusal']+8)]
         for index,(path,image) in enumerate(zip(paths,parsed,strict=True)):

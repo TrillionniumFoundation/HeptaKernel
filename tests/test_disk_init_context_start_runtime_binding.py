@@ -11,6 +11,13 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_context_start_runtime_build_support as owner
 
+def context_start_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    receipt=current['preserved_context_start_runtime_report'];raw=Path(receipt['path']).read_bytes()
+    assert len(raw)==receipt['bytes'] and owner.sha(raw)==receipt['sha256']
+    layer=json.loads(raw);assert layer['schema']==owner.SCHEMA
+    return layer
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -27,7 +34,8 @@ def main():
         runtime_report=owner.identity(args.runtime_report.resolve()),output=str(out))
     try:
         built=json.loads(args.runtime_report.read_bytes());runtime.verify_runtime(built)
-        layer=built['native'];assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==84
+        layer=context_start_layer(built['native']);owner.verify_build(layer)
+        assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==84
         predecessor=owner.read_preserved_runtime(layer);assert predecessor['linked_object_count']==83
         assert layer['object_sha256'][:83]==predecessor['object_sha256']
         assert layer['object_paths'][:83]==predecessor['object_paths']
@@ -119,7 +127,7 @@ def main():
             assert owner.sha((Path(built['output'])/'inputs'/name).read_bytes())==row['sha256']
         stack=runtime.boot_stack.prove(built['executable'],symbols)
         assert stack==built['boot_stack_proof']
-        report.update(status='PASS',rejected_controls=len(controls),controls=controls,
+        report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],rejected_controls=len(controls),controls=controls,
             native_object_count=84,preserved_predecessor_objects=83,closed_graph_objects=2,
             closed_graph_abi_records=3,closed_graph_relocations=1,gate_capacity=24,
             predecessor_report=layer['preserved_stack_start_runtime_report'],

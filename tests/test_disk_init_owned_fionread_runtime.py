@@ -120,7 +120,7 @@ def main():
         prepare(args.output);return
     if any(getattr(args,n) is None for n in ('runtime_report','qemu','qemu_binary')):parser.error('runtime execution requires --runtime-report, --qemu and --qemu-binary')
     built=support.runtime.verify_runtime(args.runtime_report)
-    assert built['status']=='BUILT' and built['runtime_qualified'] is False and built['native']['linked_object_count']==84
+    assert built['status']=='BUILT' and built['runtime_qualified'] is False and built['native']['linked_object_count']==85
     assert built['owned_ioctl_syscalls']==[16] and built['owned_fionread_contract']['complete_admission_before_any_user_write'] is True
     assert built['owned_fionread_contract']['provider_unsupported_command_errno']==-95
     assert built['owned_fionread_contract']['unsupported_command_errno']==-25

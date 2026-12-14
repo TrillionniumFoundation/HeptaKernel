@@ -241,29 +241,19 @@ exec_start_call_return:
     testl %eax,%eax
     jne exec_start_refusal
 exec_start_guard_return:
-    PHASE 8
-    /* HIA owns selectors, all five plans, staging and all five page fills. */
-    incq elf_pages_state(%rip)
+    /* HIA owns phase/count, bounded envelope sizing, and all three summary
+     * publications on success or refusal. Existing provider roots remain. */
 elf_pages_arguments_site:
-    leaq elf_envelope(%rip),%rdi
-    movq runtime_state+20*8(%rip),%rsi
-    addq $40,%rsi
-    movl $USER_LOAD,%edx
-    movl $20480,%ecx
-    leaq elf_page_work(%rip),%r8
-    movl $488,%r9d
+    leaq runtime_state(%rip),%rdi
+    movl $512,%esi
+    leaq startup(%rip),%rdx
+    movl $66792,%ecx
+    movl $USER_LOAD,%r8d
+    movl $20480,%r9d
 pages_call_site:
-    call native_disk_init_elf_pages
+    call native_disk_init_pages_start
 pages_call_return:
-    movl %eax,%eax
-    movq %rax,elf_pages_state+8(%rip)
-    movq elf_pages_summary+24(%rip),%rcx
-    movq %rcx,runtime_state+10*8(%rip)
-    movq elf_pages_summary+32(%rip),%rcx
-    movq %rcx,runtime_state+11*8(%rip)
-    movq elf_pages_summary+16(%rip),%rcx
-    movq %rcx,runtime_state+26*8(%rip)
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
 elf_pages_guard_return:
     /* The loader has finished using all five temporary writable aliases.
