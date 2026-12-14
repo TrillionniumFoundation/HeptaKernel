@@ -136,12 +136,25 @@ def main():
     assert len(native['binding']['primary_sources'])==2
     head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     assert head==os.environ['GITHUB_SHA']
-    assert not subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True)
+    out=ROOT/'build/brk-plan-ci';out.mkdir()
+    git_status=subprocess.run(['git','status','--porcelain'],cwd=ROOT,capture_output=True,check=False)
+    (out/'git-status.stdout').write_bytes(git_status.stdout)
+    (out/'git-status.stderr').write_bytes(git_status.stderr)
+    (out/'git-status.returncode').write_text(str(git_status.returncode)+'\n')
+    print('HEPTAKERNEL_BRK_PLAN_GIT_STATUS_BEGIN',flush=True)
+    print(json.dumps(dict(returncode=git_status.returncode,
+        stdout=git_status.stdout.decode('utf-8',errors='backslashreplace'),
+        stderr=git_status.stderr.decode('utf-8',errors='backslashreplace')),sort_keys=True),flush=True)
+    print('HEPTAKERNEL_BRK_PLAN_GIT_STATUS_END',flush=True)
+    assert git_status.returncode==0 and git_status.stdout==b''
     receipt=dict(schema='heptakernel.disk-init-brk-plan-host-ci.v1',status='PASS',
         source_commit=head,source=native['binding']['source'],contract=native['binding']['abi'],
         primary_sources=native['binding']['primary_sources'],baseline_lock=native['binding']['baseline_lock'],
         workflow=component.identity(ROOT/'.github/workflows/native-hia-brk-plan.yml'),
         recorder=component.identity(Path(__file__)),
+        git_status=dict(returncode=git_status.returncode,
+            stdout=component.identity(out/'git-status.stdout'),stderr=component.identity(out/'git-status.stderr')),
+        strict_clean_git_tree=True,
         native_report=component.identity(native_path),host_report=component.identity(host_path),
         native_graph={key:gate[key] for key in ('objects','records','relocations','object_capacity','code')},
         standalone_stack=native['stack'],independent_trace_readback=replay,
@@ -161,7 +174,6 @@ def main():
         runtime_qualified=False,physical_ownership_qualified=False,physical_commit_qualified=False,
         syscall_12_qualified=False,backend_outcome_is_a_commit_receipt=False,
         standalone_stack_is_not_runtime_stack_proof=True,full_linux_acceptance='HOLD')
-    out=ROOT/'build/brk-plan-ci';out.mkdir()
     component.write_json(out/'report.json',receipt)
     print('HEPTAKERNEL_BRK_PLAN_RECEIPT_BEGIN')
     print(json.dumps(receipt,sort_keys=True))
