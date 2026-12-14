@@ -1,0 +1,258 @@
+name: Native HIA full SHA-256 digest
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-sha256-digest-*"]
+    paths:
+      - .github/workflows/native-hia-sha256-digest.yml
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-sha256-digest.yml
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+permissions:
+  contents: read
+jobs:
+  native-hia-sha256-digest:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.upstream/hepta-core'), Path('.upstream/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Build both original HIA objects and admit the complete digest graph
+        run: |
+          python3 -I -S -B tests/sha256_digest_build_support.py \
+            --core-compiler build/core-compiler/native-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --output build/sha256-digest-native
+      - name: Execute native padding, original compression, controlled imports and full readback
+        run: |
+          python3 -I -S -B tests/test_sha256_digest.py \
+            --native-report build/sha256-digest-native/report.json \
+            --output build/sha256-digest-host
+      - name: Bind the exact source, both original objects and all scoped native counts
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          sys.path[:0] = [str(root / 'tests'), str(root / 'tools')]
+          import sha256_digest_build_support as native
+          output = root / 'build/sha256-digest-ci'
+          output.mkdir()
+          def identity(path):
+              return native.identity(Path(path).resolve())
+          def git_head(path):
+              return subprocess.run(['git', '-C', str(path), 'rev-parse', 'HEAD'],
+                  check=True, capture_output=True, text=True).stdout.strip()
+          assert git_head(root) == os.environ['GITHUB_SHA']
+          upstream = {
+              'core': dict(path='.upstream/hepta-core', commit='f33d8da316de8fdf27b504371f1a5310997ff548'),
+              'kernel': dict(path='.upstream/hepta-kernel', commit='565ee9bb13c06e6aaf748611747617379b76c4c2')}
+          for row in upstream.values():
+              assert git_head(root / row['path']) == row['commit']
+          built_path = root / 'build/sha256-digest-native/report.json'
+          host_path = root / 'build/sha256-digest-host/report.json'
+          built = native.verify(json.loads(built_path.read_bytes()))
+          host = json.loads(host_path.read_bytes())
+          assert built['schema'] == 'heptakernel.sha256-digest-native.v1' and built['status'] == 'COMPILED'
+          assert host['schema'] == 'heptakernel.sha256-digest-host.v1' and host['status'] == 'PASS'
+          assert identity(built_path) == host['native_report']
+          expected_counts = dict(actual_digest_calls=628,
+              original_provider_graph_caller_calls=206, controlled_provider_graph_caller_calls=422,
+              guarded_original_calls=602, guarded_shape_refusals=26, protected_bad_shape_calls=26,
+              successful_original_graph_calls=180, controlled_successful_calls=24,
+              controlled_refused_calls=372, actual_returned_root_replays=12,
+              complete_hashlib_digests=180, observed_controlled_import_calls=919,
+              compiled_normal_return_controls=36, total_native_caller_calls=664)
+          counts = {key: host[key] for key in expected_counts}
+          assert counts == expected_counts
+          assert counts['actual_digest_calls'] + counts['compiled_normal_return_controls'] == 664
+          assert counts['original_provider_graph_caller_calls'] + counts['controlled_provider_graph_caller_calls'] == 628
+          assert counts['guarded_original_calls'] + counts['protected_bad_shape_calls'] == 628
+          assert host['attempted_guarded_calls'] == 602
+          assert host['attempted_control_calls'] == host['compiled_control_calls'] == 36
+          assert len(host['compiled_controls']) == 36 and len(host['cases']) == 602
+          assert all(row['detected'] is True and row['normal_return'] is True
+                     and row['guards_unchanged'] is True for row in host['compiled_controls'])
+          assert all(host['protected_shapes'][graph]['native_calls'] == 13
+                     for graph in ('original', 'controlled'))
+          for key in ('runtime_qualified', 'kernel_integration_qualified',
+                      'privileged_operations', 'security_certification_claimed', 'constant_time_verified'):
+              assert host[key] is False
+          assert host['guest_executions'] == 0 and host['full_linux_acceptance'] == 'HOLD'
+          assert host['original_provider_body_instrumented'] is False
+          assert host['real_provider_compression_counts_are_expected_from_bound_source'] is True
+          assert host['controlled_imports_observed_directly'] is True
+          assert host['original_two_object_graph_ordinary_admitted'] is True
+          assert host['controlled_and_mutated_graphs_ordinary_admitted'] is False
+          assert host['all_sources_tools_objects_loaded_text_and_saved_roots_reread'] is True
+          assert host['maximum_tested_message_bytes'] == 4096
+          gate = built['graph']['prelink']
+          assert (gate['objects'], gate['records'], gate['relocations'],
+                  gate['object_capacity'], gate['code']) == (2, 3, 1, 24, 0)
+          assert built['native_object_count'] == 2 and built['original_provider_count'] == 1
+          stack = built['stack']
+          assert stack == host['standalone_stack']
+          assert stack['required_stack_bytes'] == 3 * stack['with_one_boot_call_return_bytes'] + 4096
+          assert stack['required_stack_bytes'] <= stack['fixed_stack_bytes'] == 65536
+          assert stack['runtime_stack_binding_qualified'] is False and stack['standalone_export_only'] is True
+          objects = []
+          for role, row in (('caller', built['caller']),
+                            ('original_compression_provider', built['providers']['native_sha256_compress'])):
+              obj = identity(row['path'])
+              assert obj['sha256'] == row['object_sha256']
+              assert row['empty_PATH_identical_compiles'] == 2
+              assert row['compiler_sha256'] == built['compilers']['disjoint']['sha256']
+              objects.append(dict(role=role, object=obj, source_sha256=row['source_sha256'],
+                  text_bytes=row['text_bytes'], text_sha256=row['text_sha256'],
+                  compiler_sha256=row['compiler_sha256'], empty_PATH_identical_compiles=2))
+          assert [row['object']['sha256'] for row in objects] == gate['admitted_object_sha256']
+          assert objects[1]['source_sha256'] == '8a66298c99a8e9293c98e15997b8776af773a26dc7b2ffa4edb9794bc02fc929'
+          for row in host['source_inputs'].values():
+              assert identity(row['path']) == row
+          for name in ('seed', 'case_inventory', 'trace', 'attempts', 'message_digests'):
+              assert identity(host[name]['path']) == host[name]
+          assert identity(host['controlled_provider']['source']['path']) == host['controlled_provider']['source']
+          for row in host['controlled_provider']['objects']:
+              assert identity(row['path']) == row
+          assert host['controlled_provider']['byte_identical_compiles'] == 2
+          assert host['controlled_provider']['ordinary_gate_admitted'] is False
+          compiler_directories = ('core-compiler', 'kernel-compiler', 'link-views-compiler',
+                                  'link-subviews-compiler', 'link-disjoint-compiler')
+          manifests = {}
+          for name in compiler_directories:
+              directory = root / 'build' / name
+              assert directory.is_dir()
+              entries = [identity(path) for path in sorted(directory.rglob('*')) if path.is_file()]
+              assert entries
+              manifests[name] = entries
+          manifest_path = output / 'released-compiler-files.json'
+          manifest_path.write_text(json.dumps(manifests, indent=2, sort_keys=True) + '\n')
+          assert json.loads(manifest_path.read_bytes()) == manifests
+          summary = dict(schema='heptakernel.sha256-digest-ci.v1', status='PASS',
+              source_commit=os.environ['GITHUB_SHA'],
+              workflow=identity('.github/workflows/native-hia-sha256-digest.yml'),
+              caller_source=identity('src/sha256_digest.hepta'),
+              provider_source=identity('src/sha256_compress.hepta'),
+              caller_contract=identity('compatibility/sha256-digest-abi.json'),
+              provider_contract=identity('compatibility/sha256-compress-abi.json'),
+              native_report=identity(built_path), host_report=identity(host_path),
+              upstream_checkouts=upstream, released_compiler_directories=list(compiler_directories),
+              released_compiler_files=identity(manifest_path), compilers=built['compilers'],
+              compiler_qualifications=built['compiler_qualifications'],
+              original_objects=objects, original_object_count=2, original_provider_count=1,
+              original_graph_gate=gate, original_graph_gate_files=built['gate_files'],
+              original_shared_library=built['shared_library'],
+              original_complete_text_binding=built['native_text_binding'], standalone_stack=stack,
+              controlled_provider=host['controlled_provider'],
+              controlled_link=host['controlled_link'],
+              compiled_control_observed_import_calls=host['compiled_control_observed_import_calls'],
+              evidence={key: host[key] for key in
+                  ('seed', 'case_inventory', 'trace', 'attempts', 'message_digests', 'protected_files')},
+              independent_trace_readback=host['independent_trace_readback'],
+              complete_root_bytes_compared=host['complete_root_bytes_compared'],
+              guard_bytes_compared=host['guard_bytes_compared'],
+              maximum_tested_message_bytes=host['maximum_tested_message_bytes'],
+              padding_performed_by_native_caller=True, original_provider_body_unchanged=True,
+              original_provider_compression_calls_directly_observed=False,
+              controlled_and_mutated_graphs_ordinary_admitted=False,
+              kernel_integration_qualified=False, runtime_qualified=False, guest_executions=0,
+              full_linux_acceptance='HOLD', security_certification_claimed=False,
+              constant_time_verified=False, **counts)
+          report_path = output / 'report.json'
+          report_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
+          assert json.loads(report_path.read_bytes()) == summary
+          print(json.dumps(summary, sort_keys=True))
+          print(json.dumps(dict(ci_report=identity(report_path)), sort_keys=True))
+          PYCODE
+      - name: Preserve complete objects, compilers, observer sources, roots, traces and controls
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-sha256-digest-${{ github.sha }}
+          path: |
+            build/core-compiler
+            build/kernel-compiler
+            build/link-views-compiler
+            build/link-subviews-compiler
+            build/link-disjoint-compiler
+            build/sha256-digest-native
+            build/sha256-digest-host
+            build/sha256-digest-ci
+            .github/workflows/native-hia-sha256-digest.yml
+            src/sha256_digest.hepta
+            src/sha256_compress.hepta
+            compatibility/sha256-digest-abi.json
+            compatibility/sha256-compress-abi.json
+            tests/sha256_digest_build_support.py
+            tests/test_sha256_digest.py
+            tests/fixtures/sha256_compress_double.c
+            docs/native-sha256-digest.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
