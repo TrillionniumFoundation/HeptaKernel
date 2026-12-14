@@ -64,7 +64,7 @@ Success calculates low8<<8, records status/event/terminal kind, transitions LIVE
 
 The request is an assertion by the future authenticated owner that the event is ready for logical publication. Neither kind 60/231 nor a zero exit code proves FD closure, address-space teardown, CPU detachment, or resource reclamation.
 
-A LIVE ledger at epoch MAX-1 can publish an event at epoch MAX. A subsequent normal-result wait plan is refused with -75 and the event remains WAITABLE. Publication checks its own increment and does not reserve an additional consumption epoch. This boundary is tested explicitly.
+A LIVE ledger at epoch MAX-1 can publish an event at epoch MAX. A subsequent normal-result wait plan is refused with -75 and the event remains WAITABLE. Publication checks its own increment and does not reserve an additional consumption epoch. The normal-buffer host campaign is designed to cover this boundary explicitly.
 
 ## Waiting, freshness, and consumption
 
