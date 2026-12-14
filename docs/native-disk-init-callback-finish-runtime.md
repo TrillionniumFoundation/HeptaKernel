@@ -36,9 +36,11 @@ and hash. Verification parses that same checked byte buffer. It appends only
 the new object and ordinary graph; inherited fields remain equal except the
 explicit enclosing output, source and inventory fields.
 
-Both ELF64 and ELF32 images bind every public and private native byte,
-including the complete added object and its ordinary ABI metadata. The
-single-object ordinary gate is not described as mixed-profile prelink.
+Both ELF64 and ELF32 images bind every public and private native text byte
+against the complete original object. Its ordinary ABI metadata is checked
+in that original object before linking. The existing exact bootcall metadata
+composition check remains unchanged. The ordinary gate retains its closed,
+single-component graph scope.
 
 Only zero status after the original bridge and NONBLOCK end enters completion.
 Status 16 still takes process exit; other nonzero statuses take fail-stop.
