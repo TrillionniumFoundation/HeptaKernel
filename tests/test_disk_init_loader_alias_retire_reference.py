@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Independent pure reference for the bounded loader-alias lifetime.
 
-No production source, ABI, builder, or observer is imported. All executions are
-Python model calls. The scalar native ABI has no buffer lengths: resident root
+No production source, builder, or observer is imported. The command-line runner
+checks the declared public range against independent model constants; the ABI
+never supplies expected results. All executions are Python model calls.
+The scalar native ABI has no buffer lengths: resident root
 extents/provenance and exclusive BSP ownership are caller preconditions. Python
 shape checks are harness errors, never claimed native refusals. All low/high
 alias users, including NMI/reentrant users, must be excluded during retirement.
@@ -23,7 +25,7 @@ U64 = (1 << 64) - 1
 NX, PAGE = 1 << 63, 4096
 ROOT_BYTES = (320, 24576, 64)
 ROOT_ALIGNMENTS = (8, PAGE, 8)
-IMAGE_LOW, IMAGE_HIGH = 0x100000, 0x3ff000
+IMAGE_LOW, IMAGE_HIGH = 0x100000, 0x5df000
 POOL_LOW, POOL_HIGH = 0xc01000, 0x4000000
 LOADER_ALIAS, HIGH_ALIAS = 0x610000, 0xffff800000610000
 CLAIM_MAGIC = int.from_bytes(b'HKUSR001', 'little')
@@ -281,6 +283,34 @@ class ReferenceTests(unittest.TestCase):
             self.evaluate(dict(f, request=changed_word(f['request'], 7, address)), 6)
         self.evaluate(fixture(table_pa=IMAGE_HIGH - ROOT_BYTES[1], kernel_end=IMAGE_HIGH), 0)
 
+
+    def test_expanded_arena_and_each_exact_end_boundary(self):
+        # All pointed roots and copy storage lie above the old 0x3ff000 cap.
+        expanded = fixture(request_pa=0x400000, receipt_pa=0x401000,
+                           table_pa=0x402000, copy_pa=0x408000,
+                           kernel_end=0x40a000)
+        self.evaluate(expanded, 0)
+        self.evaluate(dict(expanded, request=changed_word(
+            expanded['request'], 2, 0x408000)), 6)
+
+        # A complete extent may end at the literal cap. The next aligned base
+        # must refuse before reading any pointed storage, even if the supplied
+        # byte strings are otherwise valid.
+        for keyword, size, alignment in zip(
+                ('request_pa', 'table_pa', 'receipt_pa'),
+                ROOT_BYTES, ROOT_ALIGNMENTS):
+            with self.subTest(root=keyword):
+                last = IMAGE_HIGH - size
+                self.evaluate(fixture(kernel_end=IMAGE_HIGH,
+                                      **{keyword: last}), 0)
+                self.evaluate(fixture(kernel_end=IMAGE_HIGH,
+                                      **{keyword: last + alignment}), 6)
+        self.evaluate(fixture(copy_pa=IMAGE_HIGH - 8192,
+                              kernel_end=IMAGE_HIGH), 0)
+        self.evaluate(fixture(copy_pa=IMAGE_HIGH - 8192 + PAGE,
+                              kernel_end=IMAGE_HIGH), 6)
+        self.evaluate(fixture(kernel_end=IMAGE_HIGH + PAGE), 6)
+
     def test_cpu_and_refusal_precedence(self):
         f = fixture()
         for register, bits in (('cr0', (1, 0x10000, 0x80000000)),
@@ -335,10 +365,24 @@ class ReferenceTests(unittest.TestCase):
                 COUNTS['harness_shape_rejections'] += 1
 
 
+
+def check_public_profile():
+    """Check independent constants without deriving the reference from native code."""
+    path = Path(__file__).resolve().parents[1] / 'compatibility/disk-init-loader-alias-retire-abi.json'
+    raw = path.read_bytes()
+    contract = json.loads(raw)
+    if (contract.get('schema') != 'heptakernel.disk-init-loader-alias-retire-abi.v1'
+            or contract.get('literal_kernel_range') != [IMAGE_LOW, IMAGE_HIGH]):
+        raise ValueError('public loader-alias profile differs from independent reference limits')
+    return dict(path=str(path), sha256=hashlib.sha256(raw).hexdigest(),
+                literal_kernel_range=[IMAGE_LOW, IMAGE_HIGH])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, help='new directory for the pure-model report')
     args = parser.parse_args()
+    public_profile = check_public_profile()
     if args.output is not None:
         args.output.mkdir(parents=True, exist_ok=False)
     COUNTS.clear()
@@ -348,6 +392,7 @@ def main():
                   unit_tests=result.testsRun, counts=dict(sorted(COUNTS.items())),
                   source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   independent_from_production_imports=True,
+                  public_profile=public_profile,
                   native_calls=0, privileged_guest_executions=0,
                   scalar_pointed_storage_is_caller_precondition=True,
                   call_time_cpu_required=True, modeled_cr3_reload_only=True,

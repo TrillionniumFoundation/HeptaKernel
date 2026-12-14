@@ -48,7 +48,7 @@ The owner checks IF first, then paging mode: CR0 requires PE, WP and PG; CR4
 requires PAE and excludes LA57 and PCIDE; EFER requires LME, LMA and NXE.
 Root alignment, bounded arithmetic and pairwise disjointness are checked before
 the first pointed-memory load. Every root must fit inside
-`[0x100000,0x3ff000)` and the request's aligned declared kernel extent. The
+`[0x100000,0x5df000)` and the request's aligned declared kernel extent. The
 existing 8 KiB user-copy backing must also fit and remain disjoint.
 
 The immutable request must have version 3, three zero former static backing
@@ -155,7 +155,12 @@ python3 -B tests/test_disk_init_loader_alias_retire_refusal.py \
   --output build/loader-retire-api-direct
 ```
 
-The reference imports no production source, ABI, builder or guest observer.
+The reference imports no production source, builder or guest observer. Its
+command-line runner checks the public ABI range against independently fixed
+model limits; the ABI never supplies expected results. The current model covers
+roots entirely above the former `0x3ff000` limit, each root and the copy window
+ending exactly at `0x5df000`, the next aligned crossing, and a declared image
+that is too short or too large. These model calls add no native execution credit.
 It authors the topology and selected hardware A/D bits, compares every other
 word after retirement, and independently walks both loader mirrors, all user
 pages and retained supervisor identity mappings. CPU input is the call-time
@@ -177,11 +182,13 @@ identifies the 1,558,768-byte ELF32 image with SHA-256
 Its linked kernel extent ends at `0x358000`; 183 runtime inputs are bound.
 These are local qualification results, not a completed remote CI run.
 
-The pure reference passes nine tests with 3,273 modeled calls: eight successes
+The archived pure-reference campaign passed nine tests with 3,273 modeled calls: eight successes
 and 3,265 refusals, plus six separate harness shape errors. Coverage includes
 all 3,072 table slots, all 40 header/claim words, all fifteen duplicate-page
 pairs, every receipt byte, geometry/mode bounds and refusal precedence. Native
-call and guest execution counts are both zero. Repeating the Make model gate
+call and guest execution counts are both zero. The expanded-range reference
+requires a fresh report; it does not change that archived campaign's counts.
+Repeating the Make model gate
 does not add distinct coverage or native executions.
 
 | Actual guest campaign | Boots | Result |
