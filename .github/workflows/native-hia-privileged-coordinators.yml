@@ -1,0 +1,237 @@
+name: Native HIA privileged boot coordinators
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-privileged-coordinators-*"]
+    paths:
+      - .github/workflows/native-hia-privileged-coordinators.yml
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-privileged-coordinators.yml
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+permissions:
+  contents: read
+jobs:
+  native-hia-privileged-coordinators:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 60
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.upstream/hepta-core'), Path('.upstream/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Reproduce the separate released VM and user-view compilers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --core-compiler build/core-compiler/native-compiler \
+            --output build/vm-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --core-compiler build/core-compiler/native-compiler \
+            --output build/user-views-compiler
+      - name: Reproduce the unchanged released anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --vm-views-compiler-dir build/vm-views-compiler \
+            --user-views-compiler-dir build/user-views-compiler \
+            --core-compiler build/core-compiler/native-compiler \
+            --output build/anoncall-compiler
+      - name: Reproduce the released boot activation caller compiler
+        run: |
+          test -f compatibility/hia-bootcall/toolchain-lock.json
+          python3 -I -S -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --vm-views-compiler-dir build/vm-views-compiler \
+            --user-views-compiler-dir build/user-views-compiler \
+            --anoncall-compiler-dir build/anoncall-compiler \
+            --core-compiler build/core-compiler/native-compiler \
+            --output build/bootcall-compiler
+      - name: Qualify all three independent coordinator components concurrently
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          from concurrent.futures import ThreadPoolExecutor, as_completed
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          output = Path('build/privileged-coordinator-summary')
+          output.mkdir(parents=True, exist_ok=False)
+          configurations = (
+              ('activation-start', 'activation_start'),
+              ('paging-activate', 'paging_activate'),
+              ('stop-start', 'stop_start'),
+          )
+          lock = Path('compatibility/hia-bootcall/toolchain-lock.json').read_bytes()
+          def qualify(item):
+              name, module = item
+              component = Path('build/disk-init-' + name + '-component')
+              host = Path('build/disk-init-' + name + '-host')
+              row = dict(component=name, status='FAIL', source_commit=os.environ['GITHUB_SHA'])
+              try:
+                  build_command = [sys.executable, '-I', '-S', '-B',
+                      'tests/disk_init_' + module + '_build_support.py',
+                      '--bootcall-compiler-dir', 'build/bootcall-compiler',
+                      '--kernel-compiler-dir', 'build/kernel-compiler',
+                      '--output', str(component)]
+                  with (output / (name + '-build.log')).open('wb') as stream:
+                      run = subprocess.run(build_command, stdout=stream, stderr=subprocess.STDOUT, timeout=900)
+                  row['build_returncode'] = run.returncode
+                  if run.returncode != 0:
+                      return row
+                  host_command = [sys.executable, '-I', '-S', '-B',
+                      'tests/test_disk_init_' + module + '.py',
+                      '--native-report', str(component / 'report.json'),
+                      '--output', str(host)]
+                  with (output / (name + '-host.log')).open('wb') as stream:
+                      run = subprocess.run(host_command, stdout=stream, stderr=subprocess.STDOUT, timeout=900)
+                  row['host_returncode'] = run.returncode
+                  if run.returncode != 0:
+                      return row
+                  report_bytes = (host / 'report.json').read_bytes()
+                  report = json.loads(report_bytes)
+                  assert report['schema'] == 'heptakernel.disk-init-' + name + '-host.v1'
+                  assert report['status'] == 'PASS' and report['runtime_qualified'] is False
+                  assert report['actual_privileged_terminal_calls'] == report['guest_executions'] == 0
+                  assert report['ordinary_native_prelink'] is False
+                  row.update(status='PASS', host_report_sha256=hashlib.sha256(report_bytes).hexdigest(),
+                      actual_coordinator_calls=report['actual_coordinator_calls'],
+                      compiled_normal_return_controls=report['compiled_normal_return_controls'],
+                      actual_privileged_terminal_calls=0, guest_executions=0)
+              except BaseException as error:
+                  row['error'] = repr(error)
+              finally:
+                  (output / (name + '.json')).write_text(json.dumps(row, indent=2, sort_keys=True) + '\n')
+              return row
+          rows = []
+          with ThreadPoolExecutor(max_workers=3) as executor:
+              futures = [executor.submit(qualify, item) for item in configurations]
+              for future in as_completed(futures):
+                  row = future.result()
+                  rows.append(row)
+                  print(json.dumps(row, sort_keys=True), flush=True)
+                  if row['status'] != 'PASS':
+                      for stage in ('build', 'host'):
+                          log = output / (row['component'] + '-' + stage + '.log')
+                          if log.is_file():
+                              print('\n'.join(log.read_text(errors='replace').splitlines()[-80:]), flush=True)
+          rows.sort(key=lambda row: row['component'])
+          assert {row['component'] for row in rows} == {name for name, _ in configurations}
+          assert Path('compatibility/hia-bootcall/toolchain-lock.json').read_bytes() == lock
+          summary = dict(schema='heptakernel.privileged-boot-coordinators-ci.v1',
+              status='PASS' if all(row['status'] == 'PASS' for row in rows) else 'FAIL',
+              source_commit=os.environ['GITHUB_SHA'],
+              released_bootcall_lock_sha256=hashlib.sha256(lock).hexdigest(),
+              components=rows, maximum_parallel_components=3,
+              actual_privileged_terminal_calls=0, guest_executions=0,
+              full_linux_acceptance='HOLD', full_hia_rewrite_complete=False)
+          (output / 'report.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(summary, sort_keys=True), flush=True)
+          if summary['status'] != 'PASS':
+              raise SystemExit(1)
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-hia-privileged-coordinators-${{ github.sha }}
+          path: |
+            build/privileged-coordinator-summary/
+            build/disk-init-activation-start-component/
+            build/disk-init-activation-start-host/
+            build/disk-init-paging-activate-component/
+            build/disk-init-paging-activate-host/
+            build/disk-init-stop-start-component/
+            build/disk-init-stop-start-host/
+            build/bootcall-compiler/
+            build/anoncall-compiler/
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/vm-views-compiler/
+            build/user-views-compiler/
+          if-no-files-found: error
+          retention-days: 7
