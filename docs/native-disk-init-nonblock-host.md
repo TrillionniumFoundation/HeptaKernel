@@ -91,6 +91,16 @@ packet, complete arena, complete canonical state, remaining context byte, raw
 frame byte, and outer guard is compared with the existing independent object
 graph model.
 
+The 9,024-byte router state includes the original 32-byte executable-pin
+extension after the 8,992-byte descriptor/OFD/inode graph. Fixtures use the
+existing `original.state_of(model)` helper to retain its required magic,
+nonzero epoch, and empty active-inode/version fields. An empty active pin is
+not an all-zero extension: the unchanged `open` provider rejects that malformed
+header with `-5`. State updates preserve the complete extension, and the
+released-OFD source-control fixture also starts from this valid original
+format. This corrects fixture admission without changing an original provider,
+the NONBLOCK owner, the independent return/storage oracle, or campaign counts.
+
 ## Fresh Linux comparison
 
 All 604 existing reference fixtures are generated afresh. Their exact request
