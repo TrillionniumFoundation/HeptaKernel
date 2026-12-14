@@ -4,8 +4,9 @@ The ordinary HIA export native_disk_init_pages_start owns the phase, call
 counter, result, and three summary publications around the complete unchanged
 native_disk_init_elf_pages provider. Its three mutable roots are the 512-byte
 runtime state, the existing 66,792-byte late aggregate beginning at startup,
-and the 20,480-byte physical page span. The coordinator returns a u64 result
-and adds no privileged instruction.
+and the 20,480-byte supervisor loader-alias view at guest address 0x610000.
+Its five admitted physical backing pages may be noncontiguous. The coordinator
+returns a u64 result and adds no privileged instruction.
 
 ## Admission and borrowed regions
 
@@ -34,7 +35,7 @@ unchanged provider receives that prefix, the full page root, and the work view.
 | Envelope capacity | Late [1216,66792), 65,576 bytes |
 | ELF file capacity | Late [1256,66792), 65,536 bytes |
 | Provider envelope | Late [1216,1216 + file_size + 40) |
-| Physical pages | Exactly 20,480 bytes |
+| Supervisor loader-alias page view | Exactly 20,480 bytes at guest 0x610000 |
 
 Sizes below 176 still reach the original provider. Its own envelope-shape
 refusal is preserved, including unchanged work bytes. The caller still
@@ -128,5 +129,6 @@ python3 tests/test_disk_init_pages_start.py \
 These are required assertions for the campaign, not claims about an unexecuted
 candidate. Component and host reports keep runtime qualification false,
 guest executions zero, and full Linux acceptance HOLD. The runtime binder
-must establish actual physical roots and complete executable correspondence;
-retained predecessor and guest campaigns supply their own evidence.
+must bind the supervisor alias, each physical backing page, and the complete
+executable. Host pointer values alone prove neither guest mappings nor physical
+ownership; retained predecessor and guest campaigns supply their own evidence.
