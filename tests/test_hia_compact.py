@@ -564,6 +564,8 @@ def compiler_controls(directory, paths, baseline_new, baseline_old):
         if name in ('wide-values', 'tuple-results'):
             source = five_values_source() if name == 'wide-values' else tuple_source()
             invalid, emission = compile_one(child, 'forbidden-subject', compiler, source, accepted=True)
+            assert struct.unpack_from('<HHI', invalid, 16) == (1, 62, 1)
+            assert elf(invalid)['sections']['.hia.abi']['data'][:8] == b'HIALVW01'
             row.update(kind='native-compiler-admission-control', detected=True,
                 emitted_forbidden_object_sha256=sha(invalid), emission=emission)
         elif name == 'skip-mode-reset':
@@ -580,6 +582,9 @@ def compiler_controls(directory, paths, baseline_new, baseline_old):
             try:
                 frames.inspect(raw, probe_source(), compact=True)
             except (AssertionError, ValueError) as error:
+                expected_failure = {'old-private-frame': 'private-frame', 'old-export-frame': 'export-frame',
+                    'wrong-private-result-offset': 'result-pointer', 'wrong-export-result-offset': 'result-pointer'}[name]
+                assert expected_failure in str(error), (name, repr(error))
                 row.update(kind='static-emitted-layout-control', detected=True, emission=emission,
                     changed_object_sha256=sha(raw), rejection=repr(error))
             else:
