@@ -69,10 +69,10 @@ task_pair_start64:
     call task_pair_pic_setup64
     movl $0x600000,%edi
     xorl %eax,%eax
-    movl $512,%ecx
+    movl $1536,%ecx
     rep stosq
     movl $TP_CHILD_ALIAS,%edi
-    movl $512,%ecx
+    movl $1536,%ecx
     rep stosq
     movl $0xdeadbeef,TP_STATUS
     movq $PC3_A_TAG,PC3_A_STACK-8

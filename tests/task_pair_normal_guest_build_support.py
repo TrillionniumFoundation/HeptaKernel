@@ -7,7 +7,7 @@ old bootstrap providers retain their complete native text under symbol-only
 renames; they are not added to the ordinary graph's admission claim.
 """
 from __future__ import annotations
-import argparse, hashlib, json, re, shutil, struct, subprocess, sys
+import argparse, hashlib, json, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 if sys.flags.optimize or not __debug__:
     raise SystemExit('Assertions required')
@@ -29,7 +29,22 @@ BOOT_PATCHES=(
  ('stack_guard:      .skip 16\nstack_bottom:     .skip 262144\nstack_top:',
   '.set stack_guard,task_pair_boot_guard\n.set stack_bottom,task_pair_boot_bottom\n.set stack_top,task_pair_boot_top'),
  ('emergency_stack:  .skip 4096\nemergency_stack_top:',
-  '.set emergency_stack,task_pair_fault_bottom\n.set emergency_stack_top,task_pair_fault_top'))
+  '.set emergency_stack,task_pair_fault_bottom\n.set emergency_stack_top,task_pair_fault_top'),
+ ('    movq $0, idt_gate_request+32(%rip) /* default IST0 */',
+  '    movq $1, idt_gate_request+32(%rip) /* isolated nonreturning fault IST1 */\n'
+  '    cmpq $32, %r12\n    jne .Ltask_pair_boot_ist_selected\n'
+  '    movq $0, idt_gate_request+32(%rip) /* actual CPL3 IRQ0 uses RSP0 */\n'
+  '.Ltask_pair_boot_ist_selected:'),
+ ('    movq idt64+104(%rip), %rax\n    movq $0, idt_gate_request+32(%rip)',
+  '    movq idt64+104(%rip), %rax\n    movq $1, idt_gate_request+32(%rip)'),
+ ('    cmpb $0, idt64+100(%rip)',
+  '    cmpb $1, idt64+100(%rip) /* isolated #UD is only fail-stop on IST1 */'),
+ ('reservation_admit64:\n',
+  'reservation_admit64:\n    subq $8, %rsp /* align unchanged native provider CALL */\n'),
+ ('    cmpq %r10, reservation_unused+8(%rip)\n    jne fail64\n    ret',
+  '    cmpq %r10, reservation_unused+8(%rip)\n    jne fail64\n    addq $8, %rsp\n    ret'),
+ ('rsp0_ring3_exercise64:\n',
+  'rsp0_ring3_exercise64:\n    subq $8, %rsp /* this fixture hands off without RET */\n'))
 
 def write_json(path,value):
     path.write_text(json.dumps(value,sort_keys=True,indent=2)+'\n')
@@ -78,8 +93,35 @@ def cases():
 
 def source_paths():
     contract=load_contract()
-    return sorted(set(native.source_paths())|{ABI,TEMPLATE,DOC,Path(__file__).resolve()}|
+    return sorted(set(native.source_paths())|{ABI,TEMPLATE,DOC,Path(__file__).resolve(),
+        ROOT/'tests/task_pair_normal_guest_binding.py',ROOT/'tools/check_task_pair_normal_stacks.py',
+        ROOT/'compatibility/task-pair-normal-stack-abi.json'}|
         {ROOT/row['path'] for row in contract['original_inputs']+contract['core_providers']})
+
+def verify_prepared(prepared):
+    assert prepared['case'] in cases() and prepared['original_files_modified'] is False
+    assert prepared['component_entry_calls']==prepared['guest_executions']==0 and prepared['runtime_qualified'] is False
+    contract=load_contract();boot=(ROOT/'arch/x86_64/boot.S').read_text();changes=[]
+    for before,after in BOOT_PATCHES:
+        assert boot.count(before)==1;boot=boot.replace(before,after);changes.append(dict(before=before,after=after))
+    before='.incbin "build/boot-cases.bin"';after='.incbin '+json.dumps(prepared['fixtures']['path'])
+    assert boot.count(before)==1;boot=boot.replace(before,after);changes.append(dict(before=before,after=after))
+    old=(ROOT/'arch/x86_64/guest_pit_cpl3.inc').read_text()
+    start=old.index('#ifdef HEPTAKERNEL_TEST_PIT_CR3\n/* Duplicate kernel mappings')
+    end=old.index('/* Position-independent benign user continuations',start);fragment=old[start:end]
+    template=TEMPLATE.read_text();assert template.count(MARKER)==1
+    expected={'boot':boot.encode(),'include':template.replace(MARKER,fragment).encode(),
+        'linker':(ROOT/'arch/x86_64/linker.ld').read_bytes()}
+    fixture=json.loads((ROOT/'tests/boot-cases.json').read_bytes())
+    expected['fixtures']=b''.join(struct.pack('<6Q',*row['request'],*row['expected']) for row in fixture['cases'])
+    for name,raw in expected.items():
+        assert identity(prepared[name]['path'])==prepared[name] and Path(prepared[name]['path']).read_bytes()==raw
+    assert prepared['exact_boot_replacements']==changes and prepared['original_root_fragment']==contract['root_helper']
+    case=prepared['case'];defines={name:1 for name in FLAGS}
+    defines.update(TP_WAIT_BEFORE_EXIT=case['wait_before_exit'],TP_WAIT_EXACT_PID=case['exact_pid'],
+        TP_EXIT_KIND=case['exit_kind'],TP_EXIT_CODE=case['exit_code'],TP_OPTIONS_HIGH=case['options_high'])
+    assert prepared['defines']==defines
+    return True
 
 def construct(directory,case):
     """Generate normal source and fixtures only; no subject entries or boot."""
@@ -262,20 +304,35 @@ def build_image(directory,case,core_rows,ordinary_rows):
     prepared=construct(directory/'prepared',case)
     commands=directory/'commands';boot=directory/'boot.o';linked=directory/'kernel.elf';image=directory/'multiboot.elf'
     flags=['-D'+name+'='+str(value) for name,value in prepared['defines'].items()]
+    expanded=run(commands,'preprocess',[shutil.which('cc'),'-E','-P',*flags,prepared['boot']['path']])
+    preprocessed=directory/'preprocessed.S';preprocessed.write_bytes(expanded)
+    assert not re.search(rb'^\s*(?:ud2|int3|int1|int\s)',expanded,re.M)
     run(commands,'assemble',[shutil.which('cc'),'-c','-m64','-nostdlib','-fno-pie',*flags,
         '-o',boot,prepared['boot']['path']])
+    second=directory/'boot-second.o'
+    run(commands,'assemble-second',[shutil.which('cc'),'-c','-m64','-nostdlib','-fno-pie',*flags,
+        '-o',second,prepared['boot']['path']])
+    assert second.read_bytes()==boot.read_bytes()
     run(commands,'link',[shutil.which('ld'),'-nostdlib','-z','noexecstack','-z','max-page-size=0x1000',
         '-T',prepared['linker']['path'],'-o',linked,boot,
         *[row['object']['path'] for row in core_rows],*[row['path'] for row in ordinary_rows]])
     assert run(commands,'undefined',[shutil.which('nm'),'-u',linked])==b''
     run(commands,'elf32',[shutil.which('objcopy'),'-O','elf32-i386',linked,image])
     binding=bind_images(linked,image,core_rows,ordinary_rows)
-    # This intermediate receipt intentionally grants no boot/stack qualification.
-    # The independent final-image proof is required before any guest launcher.
-    return dict(case=case,prepared=prepared,boot_object=identity(boot),executable_binding=binding,
+    spans=binding['images'][0]['core']+binding['images'][0]['ordinary']['objects']
+    low=min(row['base'] for row in spans);high=max(row['base']+row['bytes'] for row in spans)
+    run(commands,'whole-native-disassembly',[shutil.which('objdump'),'-D','-w','-z','-M','intel','--insn-width=16',
+        '--start-address='+str(low),'--stop-address='+str(high),linked])
+    result=dict(case=case,prepared=prepared,boot_object=identity(boot),boot_second_object=identity(second),
+        preprocessed=identity(preprocessed),native_disassembly=identity(commands/'whole-native-disassembly.stdout'),executable_binding=binding,
         status='IMAGE_BUILT_STACK_PENDING',full_image_stack_qualified=False,
         component_entry_calls=0,guest_executions=0,runtime_qualified=False,
         default_wait4_qualified=False,physical_termination_qualified=False)
+    import check_task_pair_normal_stacks as proof
+    result['static_stack_proof']=proof.prove(result,core_rows,ordinary_rows)
+    result.update(status='STATIC_PROVED',full_image_stack_qualified=True)
+    write_json(directory/'image.json',result)
+    return result
 
 def build(output,*,native_report,selected_cases=None):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
@@ -284,6 +341,7 @@ def build(output,*,native_report,selected_cases=None):
         deliberately_executed_faults=0,protected_memory_probes=0,modified_machine_code_executions=0)
     try:
         contract=load_contract();inputs={str(p.relative_to(ROOT)):identity(p) for p in source_paths()}
+        tool_before={name:identity(Path(shutil.which(name)).resolve()) for name in ('cc','as','ld','objcopy','nm','objdump')}
         for name,row in inputs.items():
             destination=output/'inputs'/name;destination.parent.mkdir(parents=True,exist_ok=True)
             raw=(ROOT/name).read_bytes();assert sha(raw)==row['sha256'];destination.write_bytes(raw)
@@ -300,15 +358,79 @@ def build(output,*,native_report,selected_cases=None):
         for name,row in inputs.items():
             assert identity(ROOT/name)==row and (output/'inputs'/name).read_bytes()==(ROOT/name).read_bytes()
         tools={name:identity(Path(shutil.which(name)).resolve()) for name in ('cc','as','ld','objcopy','nm','objdump')}
-        result.update(status='IMAGE_BUILT_STACK_PENDING',source_inputs=inputs,contract=contract,
+        assert tools==tool_before
+        result.update(status='STATIC_PROVED',source_inputs=inputs,contract=contract,
             original_native_report=identity(native_report),ordinary_objects=ordinary_rows,core_objects=core,
             images=images,tools=tools,native_object_count=19,ordinary_graph=dict(objects=3,records=12,relocations=4,capacity=24),
             original_ordinary_objects_reused_without_recompiling=3,core_identical_native_compiles=32,
-            full_image_stack_qualified=False,full_linux_acceptance='HOLD')
+            full_image_stack_qualified=True,development_filtered=wanted!=cases(),full_linux_acceptance='HOLD')
+        result['output_files']={str(path.relative_to(output)):identity(path) for path in sorted(output.rglob('*'))
+            if path.is_file() and path!=output/'report.json'}
+        verify(result)
     except BaseException as error:
         result['error']=repr(error);raise
     finally:write_json(output/'report.json',result)
     return result
+
+def verify(result):
+    assert result['schema']==SCHEMA and result['status']=='STATIC_PROVED'
+    assert result['contract']==load_contract()
+    assert set(result['source_inputs'])=={str(p.relative_to(ROOT)) for p in source_paths()}
+    output=Path(result['output'])
+    for name,row in result['source_inputs'].items():
+        assert identity(ROOT/name)==row and (output/'inputs'/name).read_bytes()==(ROOT/name).read_bytes()
+    actual={str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p!=output/'report.json'}
+    assert set(result['output_files'])==actual
+    for name,row in result['output_files'].items():assert identity(output/name)==row
+    for name,row in result['tools'].items():
+        assert Path(shutil.which(name)).resolve()==Path(row['path']) and identity(row['path'])==row
+    assert identity(result['original_native_report']['path'])==result['original_native_report']
+    assert (output/'original-native-report.json').read_bytes()==Path(result['original_native_report']['path']).read_bytes()
+    with tempfile.TemporaryDirectory(prefix='hepta-task-pair-native-readback-') as tmp:
+        original=validate_native_report(result['original_native_report']['path'],Path(tmp))
+    assert len(result['ordinary_objects'])==3 and len(result['core_objects'])==16
+    for role,row in zip(native.LINK_ORDER,result['ordinary_objects'],strict=True):
+        expected={**original[role],'path':row['path']};assert row==expected
+        assert Path(row['path']).read_bytes()==Path(original[role]['path']).read_bytes()
+    for source,row in zip(load_contract()['core_providers'],result['core_objects'],strict=True):
+        assert row['source']==identity(ROOT/source['path']) and row['compiler']==original['compilers']['core']
+        assert row['empty_PATH_identical_compiles']==2
+        assert identity(row['raw_object']['path'])==row['raw_object'] and identity(row['object']['path'])==row['object']
+        raw=Path(row['raw_object']['path']).read_bytes();named=Path(row['object']['path']).read_bytes()
+        assert core_object_binding(raw,named,source['original_export'],source['linked_export'])==row['binding']
+        directory=Path(row['raw_object']['path']).parent
+        assert (directory/'source.hepta').read_bytes()==(ROOT/source['path']).read_bytes()
+        for generation in range(2):
+            assert (directory/f'compile-{generation}.stdout').read_bytes()==raw
+            assert (directory/f'compile-{generation}.stderr').read_bytes()==b''
+            command=json.loads((directory/f'compile-{generation}.command.json').read_bytes())
+            assert command==dict(arguments=[row['compiler']['path']],returncode=0,
+                input_sha256=row['source']['sha256'],empty_PATH=True)
+
+    import check_task_pair_normal_stacks as proof
+    chosen=[row['case'] for row in result['images']]
+    assert chosen and all(row in cases() for row in chosen) and len({r['name'] for r in chosen})==len(chosen)
+    assert result['development_filtered']==(chosen!=cases())
+    for image in result['images']:
+        assert image['status']=='STATIC_PROVED' and image['full_image_stack_qualified'] is True
+        assert verify_prepared(image['prepared']) and image['case']==image['prepared']['case']
+        assert image['static_stack_proof']==proof.prove(image,result['core_objects'],result['ordinary_objects'])
+        assert image['component_entry_calls']==image['guest_executions']==0
+        assert image['runtime_qualified'] is image['default_wait4_qualified'] is image['physical_termination_qualified'] is False
+        commands=Path(image['boot_object']['path']).parent/'commands'
+        assert Path(image['preprocessed']['path']).read_bytes()==(commands/'preprocess.stdout').read_bytes()
+        assert not re.search(rb'^\s*(?:ud2|int3|int1|int\s)',Path(image['preprocessed']['path']).read_bytes(),re.M)
+        for label in ('assemble','assemble-second','link','undefined','elf32','preprocess','whole-native-disassembly'):
+            assert json.loads((commands/(label+'.command.json')).read_bytes())['returncode']==0
+    assert result['native_object_count']==19
+    assert result['ordinary_graph']==dict(objects=3,records=12,relocations=4,capacity=24)
+    assert result['original_ordinary_objects_reused_without_recompiling']==3 and result['core_identical_native_compiles']==32
+    assert result['full_image_stack_qualified'] is True
+    for name in ('component_entry_calls','guest_executions','deliberately_executed_faults','protected_memory_probes','modified_machine_code_executions'):
+        assert result[name]==0
+    assert result['runtime_qualified'] is result['default_wait4_qualified'] is result['physical_termination_qualified'] is False
+    assert result['full_linux_acceptance']=='HOLD'
+    return dict(status='PASS',component_entry_calls=0,guest_executions=0,images=len(chosen))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

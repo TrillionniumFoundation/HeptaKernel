@@ -74,6 +74,12 @@ copyout, not a general user-pointer implementation. All page tables, native
 text, authority, observations, and four stacks must be disjoint from both
 user backings and the parent's physical alias target.
 
+Before the first entry, the fixture clears the first 12288 bytes of each
+owned user backing and restores the two fixed stack canaries. The HIA status
+view remains exactly 4096 bytes. This initialization makes the final complete
+data and stack-page snapshots independently comparable without assuming
+unobserved host allocator contents.
+
 ## Normal timelines
 
 Eight authored cases cross child-exits-before-wait versus parent-blocks-first,
@@ -108,9 +114,42 @@ oracle must compare these complete roots and separately account for normal
 user writes and the test's parent-resumption barrier. The journal does not
 authorize additional calls or substitute a modeled ledger for actual entry.
 
-The current image-builder status is `IMAGE_BUILT_STACK_PENDING`, with zero
-subject entries and zero guests. Full physical binding, all four actual
-image stack bounds, read-only post-halt observation, and independent complete
-trace comparison remain required before any runtime PASS. The stack policy
+The image builder can emit `STATIC_PROVED` only after complete physical-layout
+and transport binding and all four actual image stack bounds pass. It still
+records zero subject entries and zero guests. Read-only post-halt observation
+and independent complete trace comparison remain required before any runtime
+PASS. An unfinished or failed proof cannot authorize a guest. The stack policy
 stays three times the actual maximum plus 4096 bytes. Standalone 58480-byte
 qualification of the ordinary graph is not reused as a whole-image proof.
+
+The generated bootstrap also changes the existing IDT request values before
+its first LIDT: every non-IRQ0 vector uses IST1, while vector 32 keeps IST0 and
+the actual TSS RSP0. Its later vector-6 update and exact readback also require
+IST1. This avoids silently analyzing early #UD on the boot stack as if it
+already used the later fault reservation. Native IDT provider bytes remain
+unchanged. Before the TSS and IDT have been established, normal bootstrap
+admission remains a precondition; the fixture does not claim recovery from a
+fault before its architecture exception entry exists.
+
+The actual image CFG check also rejects native CALL instructions with a
+misaligned RSP. It identified the original reservation helper's missing
+eight-byte alignment pad; the private generated copy now adds that pad and
+restores it before its sole normal RET. The original ring3 preparation helper
+gets the same entry pad. In these fixed positive flags it never returns: it
+jumps to `task_pair_start64`, which deliberately establishes the boot stack
+root again and discards that old call frame. The checker treats an absolute
+stack-root switch as a nonreturning handoff, not as permission to RET through
+a discarded frame. Original helper files and every HIA provider stay intact.
+
+The independent fixture checker preserves the original native analyzer's
+function body byte for byte except for one explicit additional case: the
+exact bytes `48 f7 d0` with decoded operands `not rax`. Its source binding
+compares the complete old and derived function bodies and records their
+hashes. No other unary operand, stack instruction, alignment rule, recursion
+rule, or native call bound is relaxed. It saves and rereads the full native
+disassembly for all 19 original objects; this image contains exactly three
+such register-only instructions. The separate assembly CFG walk covers the
+fixed positive bootstrap flags, actual entry stacks, nonreturning root
+changes, and final IRET transport. It also rejects a reachable legacy fault
+probe or software interrupt as a route to fixture success. These are static
+proofs; they do not report hardware observations or execute refusal paths.
