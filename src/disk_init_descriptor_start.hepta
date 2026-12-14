@@ -1,0 +1,89 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_descriptor_start)
+import native_disk_init_descriptor_tables(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_descriptor_start(request:readbuf,startup:mutbuf,observation:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,startup:mutbuf,observation:mutbuf)
+  request_bytes:usize = buffer.len(request)
+  request_wanted:usize = const() {"value":2128}
+  request_ok:bool = compare.eq(request_bytes,request_wanted)
+  startup_bytes:usize = buffer.len(startup)
+  startup_wanted:usize = const() {"value":184320}
+  startup_ok:bool = compare.eq(startup_bytes,startup_wanted)
+  observation_bytes:usize = buffer.len(observation)
+  observation_wanted:usize = const() {"value":16}
+  observation_ok:bool = compare.eq(observation_bytes,observation_wanted)
+  first_ok:bool = bool.and(request_ok,startup_ok)
+  shapes_ok:bool = bool.and(first_ok,observation_ok)
+  branch shapes_ok begin(request,startup,observation) invalid()
+block begin(begin_request:readbuf,begin_startup:mutbuf,begin_observation:mutbuf)
+  count_at:usize = const() {"value":0}
+  count:u64 = call(begin_observation,count_at) {"function":"descriptor_start_read_word"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(count,one)
+  counted:u32 = call(begin_observation,count_at,next) {"function":"descriptor_start_write_word"}
+  jump initialize(begin_request,begin_startup,begin_observation)
+block initialize(init_request:readbuf,init_startup:mutbuf,init_observation:mutbuf)
+  tables_at:usize = const() {"value":151552}
+  tables_bytes:usize = const() {"value":4200}
+  gdt_at:usize = const() {"value":0}
+  gdt_bytes:usize = const() {"value":72}
+  tables:mutbuf = borrow.mut_range(init_startup,tables_at,tables_bytes)
+  gdt:mutbuf = borrow.mut_range(init_startup,gdt_at,gdt_bytes)
+  status:u32 = call(init_request,tables,gdt) {"function":"native_disk_init_descriptor_tables"}
+  _ = loan.end(gdt)
+  _ = loan.end(tables)
+  full_status:u64 = int.cast(status) {"mode":"wrap"}
+  status_at:usize = const() {"value":8}
+  stored:u32 = call(init_observation,status_at,full_status) {"function":"descriptor_start_write_word"}
+  ret(full_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn descriptor_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  descriptor_start_v147:usize = const() {"value":0}
+  descriptor_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,descriptor_start_v147,descriptor_start_v148)
+block loop(descriptor_start_loop_work:mutbuf,descriptor_start_loop_at:usize,descriptor_start_loop_index:usize,descriptor_start_loop_word:u64)
+  descriptor_start_v149:usize = const() {"value":8}
+  descriptor_start_v150:bool = compare.lt(descriptor_start_loop_index,descriptor_start_v149)
+  branch descriptor_start_v150 byte(descriptor_start_loop_work,descriptor_start_loop_at,descriptor_start_loop_index,descriptor_start_loop_word) done(descriptor_start_loop_word)
+block byte(descriptor_start_byte_work:mutbuf,descriptor_start_byte_at:usize,descriptor_start_byte_index:usize,descriptor_start_byte_word:u64)
+  descriptor_start_v151:usize = int.add.wrap(descriptor_start_byte_at,descriptor_start_byte_index)
+  descriptor_start_v152:usize = const() {"value":8}
+  descriptor_start_v153:usize = int.mul.wrap(descriptor_start_byte_index,descriptor_start_v152)
+  descriptor_start_v154:u64 = int.cast(descriptor_start_v153) {"mode":"wrap"}
+  descriptor_start_v155:u8 = buffer.load(descriptor_start_byte_work,descriptor_start_v151)
+  descriptor_start_v156:u64 = int.cast(descriptor_start_v155) {"mode":"wrap"}
+  descriptor_start_v157:u64 = int.shl.checked(descriptor_start_v156,descriptor_start_v154)
+  descriptor_start_v158:u64 = bit.or(descriptor_start_byte_word,descriptor_start_v157)
+  descriptor_start_v159:usize = const() {"value":1}
+  descriptor_start_v160:usize = int.add.wrap(descriptor_start_byte_index,descriptor_start_v159)
+  jump loop(descriptor_start_byte_work,descriptor_start_byte_at,descriptor_start_v160,descriptor_start_v158)
+block done(descriptor_start_done_word:u64)
+  ret(descriptor_start_done_word)
+end
+fn descriptor_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  descriptor_start_v161:usize = const() {"value":0}
+  jump loop(work,at,descriptor_start_v161,value)
+block loop(descriptor_start_loop_work:mutbuf,descriptor_start_loop_at:usize,descriptor_start_loop_index:usize,descriptor_start_loop_word:u64)
+  descriptor_start_v162:usize = const() {"value":8}
+  descriptor_start_v163:bool = compare.lt(descriptor_start_loop_index,descriptor_start_v162)
+  branch descriptor_start_v163 byte(descriptor_start_loop_work,descriptor_start_loop_at,descriptor_start_loop_index,descriptor_start_loop_word) done(descriptor_start_loop_word)
+block byte(descriptor_start_byte_work:mutbuf,descriptor_start_byte_at:usize,descriptor_start_byte_index:usize,descriptor_start_byte_word:u64)
+  descriptor_start_v164:usize = int.add.wrap(descriptor_start_byte_at,descriptor_start_byte_index)
+  descriptor_start_v165:usize = const() {"value":8}
+  descriptor_start_v166:usize = int.mul.wrap(descriptor_start_byte_index,descriptor_start_v165)
+  descriptor_start_v167:u64 = int.cast(descriptor_start_v166) {"mode":"wrap"}
+  descriptor_start_v168:u64 = int.shr.checked(descriptor_start_byte_word,descriptor_start_v167)
+  descriptor_start_v169:u8 = int.cast(descriptor_start_v168) {"mode":"wrap"}
+  _ = buffer.store(descriptor_start_byte_work,descriptor_start_v164,descriptor_start_v169)
+  descriptor_start_v170:usize = const() {"value":1}
+  descriptor_start_v171:usize = int.add.wrap(descriptor_start_byte_index,descriptor_start_v170)
+  jump loop(descriptor_start_byte_work,descriptor_start_byte_at,descriptor_start_v171,descriptor_start_byte_word)
+block done(descriptor_start_done_word:u64)
+  descriptor_start_v172:u32 = const() {"value":0}
+  ret(descriptor_start_v172)
+end

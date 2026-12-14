@@ -36,6 +36,14 @@ jobs:
             module: import_start
             provider_argument: --subviews-compiler-dir
             provider_directory: build/link-subviews-compiler
+          - component: descriptor-start
+            module: descriptor_start
+            provider_argument: --views-compiler-dir
+            provider_directory: build/link-views-compiler
+          - component: device-prepare
+            module: device_prepare
+            provider_argument: ''
+            provider_directory: ''
     steps:
       - name: Install native host build tools
         run: |
@@ -96,14 +104,27 @@ jobs:
           python3 -I -S -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
           python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
           python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
-      - name: Compile the ordinary coordinator and its unchanged provider
+      - name: Compile the ordinary coordinator and exact provider closure
+        env:
+          BOOT_COMPONENT_MODULE: ${{ matrix.module }}
         run: |
-          python3 -I -S -B tests/disk_init_${{ matrix.module }}_build_support.py \
-            --core-compiler build/core-compiler/native-compiler \
-            ${{ matrix.provider_argument }} "${{ matrix.provider_directory }}" \
-            --disjoint-compiler-dir build/link-disjoint-compiler \
-            --output build/${{ matrix.component }}-component
-      - name: Qualify original-provider behavior and controlled call ordering
+          python3 -I -S -B - <<'PYCODE'
+          import os, subprocess, sys
+          configurations = {
+              'paging_start': ('paging-start', ['--views-compiler-dir', 'build/link-views-compiler']),
+              'import_start': ('import-start', ['--subviews-compiler-dir', 'build/link-subviews-compiler']),
+              'descriptor_start': ('descriptor-start', ['--views-compiler-dir', 'build/link-views-compiler']),
+              'device_prepare': ('device-prepare', []),
+          }
+          module = os.environ['BOOT_COMPONENT_MODULE']
+          name, provider = configurations[module]
+          command = [sys.executable, '-I', '-S', '-B', 'tests/disk_init_' + module + '_build_support.py',
+              '--core-compiler', 'build/core-compiler/native-compiler',
+              '--disjoint-compiler-dir', 'build/link-disjoint-compiler',
+              '--output', 'build/' + name + '-component', *provider]
+          subprocess.run(command, check=True)
+          PYCODE
+      - name: Qualify complete roots, refusal boundaries and native controls
         run: |
           python3 -I -S -B tests/test_disk_init_${{ matrix.module }}.py \
             --native-report build/${{ matrix.component }}-component/report.json \
