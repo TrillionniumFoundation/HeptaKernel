@@ -1,0 +1,58 @@
+name: Inspect retained compact authoring shape
+on:
+  push:
+    branches: [codex/hia-compact-shape-inspect-20261214]
+    paths: [.github/workflows/native-hia-compact-shape-inspect.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the exact failed compiler artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 16722867509
+          run-id: 49219863777
+          github-token: ${{ github.token }}
+          path: retained
+          merge-multiple: true
+      - name: Read saved source shape without compiling or executing retained bytes
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib
+          import json
+          from pathlib import Path
+          root = Path('retained')
+          selected = {}
+          for label, relative in (
+              ('compact', 'compact-compiler/candidate/authoring-report.json'),
+              ('disjoint', 'link-disjoint-compiler/candidate/authoring-report.json')):
+              path = root / relative
+              raw = path.read_bytes()
+              record = json.loads(raw)
+              selected[label] = dict(path=relative, sha256=hashlib.sha256(raw).hexdigest(),
+                                    authoring_report=record)
+          wire = root / 'compact-compiler/candidate/candidate-self.hepta'
+          data = wire.read_bytes()
+          text = data.decode()
+          selected['compact_source'] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
+              header=text.splitlines()[0], functions=sum(line.startswith('fn ') for line in text.splitlines()),
+              blocks=sum(line.startswith('block ') for line in text.splitlines()),
+              indented_lines=sum(line.startswith('  ') for line in text.splitlines()),
+              actual_elf_executions=0)
+          report = json.loads((root / 'compact-compiler/report.json').read_bytes())
+          selected['bootstrap'] = {key: report.get(key) for key in
+              ('status', 'error', 'source_inputs', 'source_inputs_sha256', 'stages')}
+          print('COMPACT_AUTHOR_SHAPE_INSPECTION_BEGIN', flush=True)
+          print(json.dumps(selected, sort_keys=True), flush=True)
+          print('COMPACT_AUTHOR_SHAPE_INSPECTION_END', flush=True)
+          for name in ('authoring.stdout', 'authoring.stderr'):
+              path = root / 'compact-compiler' / name
+              print('COMPACT_RETAINED_' + name.upper().replace('.', '_') + '_BEGIN', flush=True)
+              print(path.read_text(), end='', flush=True)
+              print('COMPACT_RETAINED_' + name.upper().replace('.', '_') + '_END', flush=True)
+          PYCODE
