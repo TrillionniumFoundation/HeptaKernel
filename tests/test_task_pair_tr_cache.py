@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Pure-text checks of the pinned QEMU TR cache parser; no native execution."""
+"""Pure-text TR parsing and exact UTF-8 file custody; no native execution."""
 from __future__ import annotations
-import argparse,hashlib,json,sys
+import argparse,hashlib,json,sys,tempfile
 from pathlib import Path
 if sys.flags.optimize or not __debug__:raise SystemExit('Assertions required')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
 import task_pair_normal_oracle as oracle
+import test_task_pair_normal_guest as guest
 SCHEMA='heptakernel.task-pair-tr-cache-text.v1'
 ORIGINAL='TR =0020 0000000000151000 00000067 00008900 DPL=0 TSS64-avl\r\n'
+# Exact final QMP response from original run49418708122/artifact16822306552.
+ORIGINAL_CPU="\r\nCPU#0\r\nRAX=000000000014c000 RBX=0000000000000000 RCX=0000000000000000 RDX=00000000001c3790\r\nRSI=000000000014b4e0 RDI=0000000000213df0 RBP=0000000000602000 RSP=00000000001c37e0\r\nR8 =0000000000a00000 R9 =0000000000211270 R10=0000000000000000 R11=0000000000000246\r\nR12=00000000001c37e0 R13=0000000000000002 R14=0000000000000000 R15=0000000061616161\r\nRIP=000000000010225a RFL=00000046 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=1\r\nES =0000 0000000000000000 ffffffff 00cf1300\r\nCS =0008 0000000000000000 ffffffff 00a09b00 DPL=0 CS64 [-RA]\r\nSS =0010 0000000000000000 ffffffff 00c09300 DPL=0 DS   [-WA]\r\nDS =0000 0000000000000000 ffffffff 00cf1300\r\nFS =0000 0000000000000000 00000000 00000000\r\nGS =0000 0000000000000000 00000000 00000000\r\nLDT=0000 0000000000000000 0000ffff 00008200 DPL=0 LDT\r\nTR =0020 0000000000151000 00000067 00008900 DPL=0 TSS64-avl\r\nGDT=     0000000000145860 00000047\r\nIDT=     0000000000150000 00000fff\r\nCR0=80010013 CR2=0000000000000000 CR3=000000000014c000 CR4=00000620\r\nDR0=0000000000000000 DR1=0000000000000000 DR2=0000000000000000 DR3=0000000000000000 \r\nDR6=00000000ffff0ff0 DR7=0000000000000400\r\nEFER=0000000000000d01\r\nFCW=037f FSW=0000 [ST=0] FTW=00 MXCSR=00001f80\r\nFPR0=0000000000000000 0000 FPR1=0000000000000000 0000\r\nFPR2=0000000000000000 0000 FPR3=0000000000000000 0000\r\nFPR4=0000000000000000 0000 FPR5=0000000000000000 0000\r\nFPR6=0000000000000000 0000 FPR7=0000000000000000 0000\r\nXMM00=0000000000000000 0000000000000000 XMM01=0000000000000000 0000000000000000\r\nXMM02=0000000000000000 0000000000000000 XMM03=0000000000000000 0000000000000000\r\nXMM04=0000000000000000 0000000000000000 XMM05=0000000000000000 0000000000000000\r\nXMM06=0000000000000000 0000000000000000 XMM07=0000000000000000 0000000000000000\r\nXMM08=0000000000000000 0000000000000000 XMM09=0000000000000000 0000000000000000\r\nXMM10=0000000000000000 0000000000000000 XMM11=0000000000000000 0000000000000000\r\nXMM12=0000000000000000 0000000000000000 XMM13=0000000000000000 0000000000000000\r\nXMM14=0000000000000000 0000000000000000 XMM15=0000000000000000 0000000000000000\r\n"
 EXPECTED=dict(selector=32,base=0x151000,limit=103,flags=0x8900,
     descriptor_type=9,dpl=0,label='TSS64-avl')
 def changed(old,new):
@@ -74,12 +77,47 @@ def check_text():
         else:raise AssertionError(('invalid TR text admitted',name,text))
     return rows
 
+def check_persistence():
+    encoded=ORIGINAL_CPU.encode('utf-8')
+    assert len(encoded)==2052 and encoded.count(b'\r\n')==34
+    assert hashlib.sha256(encoded).hexdigest()=='e86499380dd3ce08511f18486f6a8ae62f335dc8591f201542c044d1196a699b'
+    assert ORIGINAL_CPU.count('RAX=000000000014c000')==1
+    good=[
+        ('original-final-QMP-crlf',ORIGINAL_CPU,encoded),
+        ('lf-text-fixture',ORIGINAL.replace('\r\n','\n'),ORIGINAL.replace('\r\n','\n').encode('utf-8')),
+        ('no-final-newline-fixture',ORIGINAL[:-2],ORIGINAL[:-2].encode('utf-8')),
+        ('explicit-utf8-fixture','CPU#0 \u03c0\r\n','CPU#0 \u03c0\r\n'.encode('utf-8')),
+    ]
+    bad=[
+        ('universal-newline-substitution',ORIGINAL_CPU,encoded.replace(b'\r\n',b'\n')),
+        ('opposite-newline-substitution',ORIGINAL.replace('\r\n','\n'),ORIGINAL.encode('utf-8')),
+        ('same-length-byte-change',ORIGINAL_CPU,ORIGINAL_CPU.replace('RAX=000000000014c000','RAX=000000000014c001').encode('utf-8')),
+        ('missing-final-line-ending',ORIGINAL_CPU,encoded[:-2]),
+    ]
+    assert len(good)==len(bad)==4 and len({row[0] for row in good+bad})==8
+    rows=[]
+    with tempfile.TemporaryDirectory(prefix='hepta-task-pair-register-text-') as directory:
+        for accepted,items in ((True,good),(False,bad)):
+            for name,text,raw in items:
+                path=Path(directory)/(name+'.txt');path.write_bytes(raw)
+                row=dict(name=name,expected_qmp=text,bytes_before_hex=raw.hex(),accepted=accepted)
+                try:actual=guest.read_saved_registers(path,text)
+                except AssertionError as error:
+                    assert not accepted,(name,error)
+                    row['rejection']=str(error)
+                else:
+                    assert accepted and actual==text,(name,actual)
+                    row['actual']=actual
+                after=path.read_bytes();assert after==raw,(name,'read changed original bytes')
+                row['bytes_after_hex']=after.hex();rows.append(row)
+    return rows
+
 def identity(path):
     p=Path(path).resolve();raw=p.read_bytes()
     return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
 def source_inputs():
     return {str(p.relative_to(ROOT)):identity(p) for p in
-        (Path(__file__).resolve(),Path(oracle.__file__).resolve())}
+        (Path(__file__).resolve(),Path(oracle.__file__).resolve(),Path(guest.__file__).resolve())}
 def write_json(path,value):
     Path(path).write_text(json.dumps(value,sort_keys=True,indent=2)+'\n')
 def build(output):
@@ -90,15 +128,20 @@ def build(output):
         target.write_bytes((ROOT/name).read_bytes())
     rows=check_text()
     write_json(output/'cases.json',rows)
+    write_json(output/'persistence-cases.json',check_persistence())
     assert source_inputs()==before
     report=dict(schema=SCHEMA,status='PASS',source_inputs=before,
         accepted_text_cases=4,rejected_text_cases=33,
+        accepted_persistence_cases=4,rejected_persistence_cases=4,
         fixed_qemu_commit='98f88efe8f07067667b8d9b1a5ce9551d34036c1',
         original_run_id=49410446648,original_artifact_id=16816879800,
+        persistence_original_run_id=49418708122,persistence_original_artifact_id=16822306552,
+        persistence_original_source_commit='451bfbcfad003fed2902f9d2de2052a6cadadf6e',
+        persistence_original_cpu_bytes=2052,
         original_qmp_member='build/task-pair-normal-guests/guests/pc/p0-s0-e60/qmp.jsonl',
         original_register_text_sha256='e86499380dd3ce08511f18486f6a8ae62f335dc8591f201542c044d1196a699b',
         displayed_TR_flags=0x8900,hidden_cache_type=9,live_GDT_type_required_separately=11,
-        source_scope='Two direct parser-test sources; the enclosing guest receipt binds its complete source closure.',
+        source_scope='Three direct parser/custody test sources; the enclosing guest receipt binds its complete source closure.',
         memory_descriptor_checks_executed=False,
         new_compiler_invocations=0,new_native_subject_entries=0,new_guest_executions=0,
         new_fault_executions=0,new_protected_memory_probes=0,new_modified_machine_code_executions=0,
@@ -112,8 +155,12 @@ def verify(output):
     report=json.loads(original)
     assert report['schema']==SCHEMA and report['status']=='PASS'
     assert (report['accepted_text_cases'],report['rejected_text_cases'])==(4,33)
+    assert (report['accepted_persistence_cases'],report['rejected_persistence_cases'])==(4,4)
     assert (report['displayed_TR_flags'],report['hidden_cache_type'],report['live_GDT_type_required_separately'])==(0x8900,9,11)
     assert report['fixed_qemu_commit']=='98f88efe8f07067667b8d9b1a5ce9551d34036c1'
+    assert (report['persistence_original_run_id'],report['persistence_original_artifact_id'])==(49418708122,16822306552)
+    assert report['persistence_original_source_commit']=='451bfbcfad003fed2902f9d2de2052a6cadadf6e'
+    assert report['persistence_original_cpu_bytes']==2052
     assert report['source_inputs']==source_inputs()
     for name in report['source_inputs']:
         assert (output/'inputs'/name).read_bytes()==(ROOT/name).read_bytes()
@@ -122,12 +169,14 @@ def verify(output):
     for name,row in report['output_files'].items():
         assert identity(output/name)==row
     assert json.loads((output/'cases.json').read_bytes())==check_text()
+    assert json.loads((output/'persistence-cases.json').read_bytes())==check_persistence()
     for key in ('new_compiler_invocations','new_native_subject_entries','new_guest_executions',
                 'new_fault_executions','new_protected_memory_probes','new_modified_machine_code_executions'):
         assert report[key]==0
     assert report['memory_descriptor_checks_executed'] is report['runtime_qualified'] is report['bounded_task_pair_runtime_qualified'] is False
     assert report['full_linux_acceptance']=='HOLD' and p.read_bytes()==original
     return dict(status='PASS',accepted_text_cases=4,rejected_text_cases=33,
+        accepted_persistence_cases=4,rejected_persistence_cases=4,
         new_compiler_invocations=0,new_native_subject_entries=0,new_guest_executions=0)
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

@@ -244,6 +244,40 @@ This source fix still requires a fresh full 16-boot normal matrix and
 complete raw-memory/trace replay. A prior diagnostic PASS cannot substitute
 for that qualification.
 
+## Exact register-file bytes
+
+The third original run passed TR parsing and completed capture, then
+failed while comparing the final QMP string with `Path.read_text()`.
+The read-only diagnostic of its original ZIP confirmed that the QMP
+response and saved CPU file are identical 2,052-byte UTF-8 values with
+34 CRLF sequences. Default universal-newline reading instead returns
+2,018 characters. This evidence, including the exact original CPU file
+and original 72-byte GDT memory, is retained in
+[`validation/task-pair-register-persistence-readback-20261214`](../validation/task-pair-register-persistence-readback-20261214/README.md).
+
+The driver now writes the register response with explicit UTF-8
+`write_bytes()`. `read_saved_registers()` requires exact equality of
+the saved bytes and the QMP response's UTF-8 encoding before decoding.
+The decoded value passed to the existing oracle preserves every original
+line ending. Nothing is normalized or ignored to pass this comparison.
+
+The existing 4-accept/33-refusal TR text campaign remains intact. A
+separate 4-accept/4-refusal custody campaign uses only newly allocated
+ordinary temporary files. It includes the exact original 2,052-byte
+response as a source-bound fixture, verifies CRLF, LF, no final newline
+and UTF-8 round trips, and rejects newline substitutions, a same-length
+changed byte and a missing final line ending. Each input file's full
+bytes must remain unchanged after reading; the report records complete
+before/after bytes and replays them. These are inert text/file checks,
+not CPU-state, native-subject or guest executions. The direct text-test
+source set is now three files, while the complete observation closure
+remains 208. Original native/image inputs remain 175/203.
+
+The actual third attempt contains one captured guest and zero completed
+full observations; its actual owner count remains unknown. Reading its
+GDT proves what that saved memory contained, not the remaining trace or
+normal matrix. The fresh full normal matrix remains required.
+
 ## Source custody, stack proof and replay
 
 The driver requires the complete original image report and all of its

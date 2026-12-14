@@ -27,6 +27,11 @@ def identity(path):
     p=Path(path).resolve();raw=p.read_bytes()
     return dict(path=str(p),bytes=len(raw),sha256=sha(raw))
 def write_json(path,value):Path(path).write_text(json.dumps(value,sort_keys=True,indent=2)+'\n')
+def read_saved_registers(path,expected):
+    """Bind exact UTF-8 bytes before decoding; preserve every line ending."""
+    raw=Path(path).read_bytes();encoded=expected.encode('utf-8')
+    assert raw==encoded,('QMP register bytes changed',len(raw),sha(raw),len(encoded),sha(encoded))
+    return raw.decode('utf-8')
 def source_paths():
     return sorted(set(images.source_paths())|{Path(__file__).resolve(),Path(oracle.__file__).resolve(),DOC,WORKFLOW,TR_TEXT_TEST})
 def snapshot_sources(output):
@@ -169,7 +174,7 @@ def run_normal(image,board,qemu,directory,*,timeout=60):
                 record['hlt_observed_before_host_stop']=True
                 monitor.command('stop')
                 state=monitor.command('query-status');assert state['status']=='paused' and not state['running']
-                cpu_text=monitor.registers();(directory/'cpu.txt').write_text(cpu_text)
+                cpu_text=monitor.registers();(directory/'cpu.txt').write_bytes(cpu_text.encode('utf-8'))
                 low,high=symbols['__kernel_start'],symbols['__kernel_end']
                 size=symbols['pit_cpl3_user_end']-symbols['pit_cpl3_user_a']
                 regions={'kernel':(low,high-low),'parent':(0x600000,12288),
@@ -255,11 +260,11 @@ def validate_attempt(image,directory,objdump):
     final_registers=[q for q in requests[stop_at+1:] if q['execute']=='human-monitor-command'
                      and q['arguments']['command-line']=='info registers']
     assert len(final_registers)==1
-    assert responses[final_registers[0]['id']]['return']==(directory/'cpu.txt').read_text()
+    cpu_text=read_saved_registers(directory/'cpu.txt',responses[final_registers[0]['id']]['return'])
     data=(directory/'serial.log').read_bytes()
     assert data.count(PASS)==1 and b'FAIL' not in data
     answer=oracle.observe(parsed_image(image),image['case'],objdump,dumps,
-        (directory/'cpu.txt').read_text(),(directory/'interrupt.log').read_text())
+        cpu_text,(directory/'interrupt.log').read_text())
     answer.update(board=record['board'],qemu=record['qemu'],guest_executions=1)
     return answer
 def output_inventory(output):
