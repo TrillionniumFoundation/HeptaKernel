@@ -8,7 +8,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
-import disk_init_exec_start_runtime_build_support as native
+import disk_init_stack_start_runtime_build_support as native
 import check_disk_init_boot_stack as boot_stack
 import disk_init_resource_layout as resource_layout
 from test_x86_virtio_blk_legacy import artifact_manifest,command,executable
@@ -19,10 +19,11 @@ sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir','user-views-compiler-dir')
 CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','memory_start','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','exec_start','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
 CALLS['memory']=native.EXPORTS['memory_admit']
+CALLS['stack']=native.EXPORTS['stack_start']
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x5df000,0x5ea000),('device-context',0x5ef000,0x5f1000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
-def runtime_source_paths():return set(boot_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
+def runtime_source_paths():return set(boot_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
 def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('exec_fetch_context',512,'mutable'),
  ('startup',152,'mutable'),('system_context',122880,'system-context'),('pml4',24576,'page-tables'),
@@ -764,20 +765,16 @@ def loader_alias_retire_binding(linked,boot,symbols):
     returned=symbols['loader_alias_retire_call_return']
     guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['loader_alias_retire_state']+8-(returned+7))+
            b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
-    phase_site=symbols['stack_phase_site']
     assert returned+len(guard)==symbols['loader_alias_retire_guard_return']==symbols['anon_init_count_site']
-    assert symbols['anon_init_guard_return']==phase_site
-    phase=(b'\x48\xc7\x05'+struct.pack('<i',symbols['runtime_state']+16-(phase_site+11))+
-           struct.pack('<I',9))
-    assert phase_site+len(phase)==symbols['stack_count_site']
+    assert symbols['anon_init_guard_return']==symbols['stack_arguments_site']
     for path in (linked,boot):
         section=elf(Path(path).read_bytes())['sections']['.text']
-        for address,wanted in ((site,count),(args_site,bytes(arguments)),(returned,guard),(phase_site,phase)):
+        for address,wanted in ((site,count),(args_site,bytes(arguments)),(returned,guard)):
             offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)
     return dict(native_export=native.EXPORTS['loader_alias_retire'],address_abi=True,
                 root_bytes=[320,24576,64],count_bytes_hex=count.hex(),argument_bytes_hex=arguments.hex(),
-                status_guard_bytes_hex=guard.hex(),stack_phase_bytes_hex=phase.hex(),status_bits=64,
+                status_guard_bytes_hex=guard.hex(),stack_phase_owned_by_hia=True,status_bits=64,
                 original_claim_consumed_directly=True,after_successful_native_elf_fill=True,
                 before_stack_initialization_and_user_entry=True,loader_alias_base=0x610000,
                 loader_alias_bytes=20480,cleared_table_entry_indices=list(range(1552,1557)),
@@ -813,7 +810,7 @@ def anonymous_binding(linked,boot,symbols):
     returned=symbols['anon_init_call_return']
     guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['anon_init_state']+8-(returned+7))+
         b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
-    assert returned+len(guard)==symbols['anon_init_guard_return']==symbols['stack_phase_site']
+    assert returned+len(guard)==symbols['anon_init_guard_return']==symbols['stack_arguments_site']
     bridge_site=symbols['bridge_arguments_site']
     bridge=(b'\x48\x8b\x3d'+struct.pack('<i',symbols['captured_frame']-(bridge_site+7))+
         b'\xbe'+struct.pack('<I',160)+b'\xba'+struct.pack('<I',0x600000)+b'\xb9'+struct.pack('<I',4096))
@@ -871,36 +868,45 @@ def timer_binding(linked,boot,symbols):
 
 
 def stack_binding(linked,boot,symbols):
-    """Bind the complete native stack call without an assembly pre-clear."""
-    phase=symbols['stack_phase_site']
-    phase_bytes=(b'\x48\xc7\x05'+struct.pack('<i',symbols['runtime_state']+16-(phase+11))+
-                 struct.pack('<I',9))
-    site=symbols['stack_count_site']
-    assert site==phase+len(phase_bytes)
-    count=b'\x48\xff\x05'+struct.pack('<i',symbols['runtime_state']+12*8-(site+7))
+    """Bind the sole HIA coordinator call, original held page and u64 guard."""
+    assert not {'stack_phase_site','stack_count_site'}&set(symbols)
     args_site=symbols['stack_arguments_site']
-    assert args_site==site+len(count)
+    assert args_site==symbols['anon_init_guard_return']
     arguments=bytearray()
     for prefix,target,offset,immediate in (
-            (b'\x48\x8d\x3d','stack_request',0,b'\xbe'+struct.pack('<I',40)),
-            (b'\x48\x8b\x15','user_memory_work',128,b'\xb9'+struct.pack('<I',4096)),
-            (b'\x4c\x8d\x05','stack_receipt',0,b'\x41\xb9'+struct.pack('<I',16))):
+            (b'\x48\x8d\x3d','runtime_state',0,b'\xbe'+struct.pack('<I',512)),
+            (b'\x48\x8d\x15','startup',0,b'\xb9'+struct.pack('<I',88)),
+            (b'\x4c\x8b\x05','user_memory_work',128,b'\x41\xb9'+struct.pack('<I',4096))):
         arguments.extend(prefix+struct.pack('<i',symbols[target]+offset-(args_site+len(arguments)+7)))
         arguments.extend(immediate)
-    assert args_site+len(arguments)==symbols['stack_call_site']
-    returned=symbols['stack_call_return']
-    guard=b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+8))
-    assert returned+len(guard)==symbols['stack_guard_return']
+    call_site=symbols['stack_call_site'];returned=symbols['stack_call_return']
+    assert args_site+len(arguments)==call_site and returned==call_site+5
+    call=b'\xe8'+struct.pack('<i',symbols[native.EXPORTS['stack_start']]-returned)
+    guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+9))
+    assert returned+len(guard)==symbols['stack_guard_return']==symbols['user_context_count_site']
+    assert symbols['runtime_state']==symbols['exec_fetch_context']
+    assert symbols['exec_fetch_context_end']==symbols['runtime_state']+512
+    assert symbols['stack_request']==symbols['startup']+32
+    assert symbols['stack_receipt']==symbols['startup']+72
+    assert symbols['startup_end']==symbols['startup']+88
+    roots=sorted(((symbols['runtime_state'],symbols['runtime_state']+512),
+                  (symbols['startup'],symbols['startup']+88)))
+    assert roots[0][1]<=roots[1][0]
+    for name in ('boot','fault','syscall','irq'):
+        first,last=symbols[name+'_stack'],symbols[name+'_top']
+        assert all(end<=first or last<=start for start,end in roots)
     for path in (linked,boot):
         section=elf(Path(path).read_bytes())['sections']['.text']
-        for address,wanted in ((phase,phase_bytes),(site,count),(args_site,bytes(arguments)),(returned,guard)):
+        for address,wanted in ((args_site,bytes(arguments)),(call_site,call),(returned,guard)):
             offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)
-    return dict(native_export=native.EXPORTS['stack'],phase_bytes_hex=phase_bytes.hex(),
-                count_bytes_hex=count.hex(),argument_bytes_hex=arguments.hex(),
-                status_guard_bytes_hex=guard.hex(),root_bytes=[40,4096,16],
+    return dict(native_export=native.EXPORTS['stack_start'],provider_export=native.EXPORTS['stack'],
+                argument_bytes_hex=arguments.hex(),call_bytes_hex=call.hex(),
+                status_guard_bytes_hex=guard.hex(),root_bytes=[512,88,4096],provider_root_bytes=[40,4096,16],
                 initialized_page_bytes=4096,initialization_after_admission=True,
-                assembly_preclear=False,receipt_payload_bytes=192,
+                phase_and_counter_owned_by_hia=True,initial_rsp_published_by_hia=True,
+                provider_status_bits=32,coordinator_status_bits=64,
+                assembly_preclear=False,assembly_phase_or_count_or_rsp_publications=False,receipt_payload_bytes=192,
                 stack_physical_from_original_claim_receipt=True,
                 claim_receipt_address=symbols['user_memory_work'],claim_page_offset=128,
                 fixed_stack_backing_present=False)
@@ -917,13 +923,14 @@ def verify_runtime(report_or_path):
     native.verify_build(report['native'])
     assert report['resource_layout']==resource_layout.binding()
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
-    assert report['native_linked_object_count']==report['native']['linked_object_count']==82
+    assert report['native_linked_object_count']==report['native']['linked_object_count']==83
     assert report['closed_ordinary_graphs']==report['native']['ordinary_graph_sizes'], \
         'ordinary closed-graph inventory differs from verified native closures'
     assert report['init_fetch_and_elf_preparation_coordination_owned_by_hia'] is True and report['assembly_direct_fetch_prepare_calls']==0
     assert report['init_acquisition_owned_by_hia'] is True and report['assembly_parser_adapter_calls']==0
     assert report['elf_preparation_owned_by_hia'] is True and report['assembly_load_layout_calls']==0
     assert report['pmm_first_claim_coordination_owned_by_hia'] is True and report['assembly_pmm_claim_calls']==0
+    assert report['initial_stack_coordination_owned_by_hia'] is True and report['assembly_stack_provider_calls']==0
     assert report['owned_usercopy_syscalls']==[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328] and report['owned_usercopy_compiler_profile']=='hepta.hia.program.userviews.v1'
     assert report['owned_usercopy_sequential_syscalls']==[0,1] and report['owned_usercopy_metadata_syscalls']==[4,5,6,262]
     contract=report['native']['usercopy_frame']['binding']['contract']
@@ -1039,6 +1046,7 @@ def build(output,args):
       stop_report_owned_by_hia=True,stop_formatting_in_assembly=False,
       native_at_phdr_and_stack_request=True,native_entry_and_stack_receipt_used=True,
       stack_page_initialization_owned_by_hia=True,stack_page_initialization_in_assembly=False,
+      initial_stack_coordination_owned_by_hia=True,assembly_stack_provider_calls=0,
       timer_irq_owned_by_hia=True,timer_setup_and_eoi_in_assembly=False,
       pmm_initialization_owned_by_hia=True,runtime_objects_allocated_from_pmm=True,
       pmm_first_claim_coordination_owned_by_hia=True,assembly_pmm_claim_calls=0,
@@ -1046,7 +1054,7 @@ def build(output,args):
       user_memory_claim_owned_by_hia=True,static_user_stack_backing=False,static_user_code_or_data_backings=False,
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=82,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=83,
       owned_usercopy_syscalls=[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
       owned_usercopy_vectored_syscalls=[19,20,295,296,327,328],
       owned_usercopy_sequential_vectored_syscalls=[19,20],owned_usercopy_positional_vectored_syscalls=[295,296],
@@ -1118,7 +1126,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==82 and len(calls)==22
+        assert len(built['object_paths'])==83 and len(calls)==22
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,closed_ordinary_graphs=list(built['ordinary_graph_sizes']),
                       executable=linked,physical_binding=physical,native_call_binding=calls,

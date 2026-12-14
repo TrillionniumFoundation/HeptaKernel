@@ -1,0 +1,104 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_stack_start)
+import native_disk_exec_stack(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_stack_start(runtime:mutbuf,startup:mutbuf,page:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(runtime:mutbuf,startup:mutbuf,page:mutbuf)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_wanted:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  startup_bytes:usize = buffer.len(startup)
+  startup_wanted:usize = const() {"value":88}
+  startup_ok:bool = compare.eq(startup_bytes,startup_wanted)
+  page_bytes:usize = buffer.len(page)
+  page_wanted:usize = const() {"value":4096}
+  page_ok:bool = compare.eq(page_bytes,page_wanted)
+  first_ok:bool = bool.and(runtime_ok,startup_ok)
+  all_ok:bool = bool.and(first_ok,page_ok)
+  branch all_ok begin(runtime,startup,page) invalid()
+block begin(begin_runtime:mutbuf,begin_startup:mutbuf,begin_page:mutbuf)
+  phase_at:usize = const() {"value":16}
+  phase:u64 = const() {"value":9}
+  phase_stored:u32 = call(begin_runtime,phase_at,phase) {"function":"stack_start_write_word"}
+  count_at:usize = const() {"value":96}
+  count:u64 = call(begin_runtime,count_at) {"function":"stack_start_read_word"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(count,one)
+  count_stored:u32 = call(begin_runtime,count_at,next) {"function":"stack_start_write_word"}
+  jump initialize(begin_runtime,begin_startup,begin_page)
+block initialize(init_runtime:mutbuf,init_startup:mutbuf,init_page:mutbuf)
+  request_at:usize = const() {"value":32}
+  request_bytes:usize = const() {"value":40}
+  receipt_at:usize = const() {"value":72}
+  receipt_bytes:usize = const() {"value":16}
+  request:readbuf = borrow.read_range(init_startup,request_at,request_bytes)
+  receipt:mutbuf = borrow.mut_range(init_startup,receipt_at,receipt_bytes)
+  status:u32 = call(request,init_page,receipt) {"function":"native_disk_exec_stack"}
+  _ = loan.end(receipt)
+  _ = loan.end(request)
+  full_status:u64 = int.cast(status) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  success:bool = compare.eq(full_status,zero)
+  branch success publish(init_runtime,init_startup) refused(full_status)
+block publish(publish_runtime:mutbuf,publish_startup:mutbuf)
+  result_at:usize = const() {"value":72}
+  stack_pointer:u64 = call(publish_startup,result_at) {"function":"stack_start_read_word"}
+  pointer_at:usize = const() {"value":176}
+  pointer_stored:u32 = call(publish_runtime,pointer_at,stack_pointer) {"function":"stack_start_write_word"}
+  final_phase_at:usize = const() {"value":16}
+  final_phase:u64 = const() {"value":10}
+  final_phase_stored:u32 = call(publish_runtime,final_phase_at,final_phase) {"function":"stack_start_write_word"}
+  done:u64 = const() {"value":0}
+  ret(done)
+block refused(refused_status:u64)
+  ret(refused_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn stack_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  stack_start_v147:usize = const() {"value":0}
+  stack_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,stack_start_v147,stack_start_v148)
+block loop(stack_start_loop_work:mutbuf,stack_start_loop_at:usize,stack_start_loop_index:usize,stack_start_loop_word:u64)
+  stack_start_v149:usize = const() {"value":8}
+  stack_start_v150:bool = compare.lt(stack_start_loop_index,stack_start_v149)
+  branch stack_start_v150 byte(stack_start_loop_work,stack_start_loop_at,stack_start_loop_index,stack_start_loop_word) done(stack_start_loop_word)
+block byte(stack_start_byte_work:mutbuf,stack_start_byte_at:usize,stack_start_byte_index:usize,stack_start_byte_word:u64)
+  stack_start_v151:usize = int.add.wrap(stack_start_byte_at,stack_start_byte_index)
+  stack_start_v152:usize = const() {"value":8}
+  stack_start_v153:usize = int.mul.wrap(stack_start_byte_index,stack_start_v152)
+  stack_start_v154:u64 = int.cast(stack_start_v153) {"mode":"wrap"}
+  stack_start_v155:u8 = buffer.load(stack_start_byte_work,stack_start_v151)
+  stack_start_v156:u64 = int.cast(stack_start_v155) {"mode":"wrap"}
+  stack_start_v157:u64 = int.shl.checked(stack_start_v156,stack_start_v154)
+  stack_start_v158:u64 = bit.or(stack_start_byte_word,stack_start_v157)
+  stack_start_v159:usize = const() {"value":1}
+  stack_start_v160:usize = int.add.wrap(stack_start_byte_index,stack_start_v159)
+  jump loop(stack_start_byte_work,stack_start_byte_at,stack_start_v160,stack_start_v158)
+block done(stack_start_done_word:u64)
+  ret(stack_start_done_word)
+end
+fn stack_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  stack_start_v161:usize = const() {"value":0}
+  jump loop(work,at,stack_start_v161,value)
+block loop(stack_start_loop_work:mutbuf,stack_start_loop_at:usize,stack_start_loop_index:usize,stack_start_loop_word:u64)
+  stack_start_v162:usize = const() {"value":8}
+  stack_start_v163:bool = compare.lt(stack_start_loop_index,stack_start_v162)
+  branch stack_start_v163 byte(stack_start_loop_work,stack_start_loop_at,stack_start_loop_index,stack_start_loop_word) done(stack_start_loop_word)
+block byte(stack_start_byte_work:mutbuf,stack_start_byte_at:usize,stack_start_byte_index:usize,stack_start_byte_word:u64)
+  stack_start_v164:usize = int.add.wrap(stack_start_byte_at,stack_start_byte_index)
+  stack_start_v165:usize = const() {"value":8}
+  stack_start_v166:usize = int.mul.wrap(stack_start_byte_index,stack_start_v165)
+  stack_start_v167:u64 = int.cast(stack_start_v166) {"mode":"wrap"}
+  stack_start_v168:u64 = int.shr.checked(stack_start_byte_word,stack_start_v167)
+  stack_start_v169:u8 = int.cast(stack_start_v168) {"mode":"wrap"}
+  _ = buffer.store(stack_start_byte_work,stack_start_v164,stack_start_v169)
+  stack_start_v170:usize = const() {"value":1}
+  stack_start_v171:usize = int.add.wrap(stack_start_byte_index,stack_start_v170)
+  jump loop(stack_start_byte_work,stack_start_byte_at,stack_start_v171,stack_start_byte_word)
+block done(stack_start_done_word:u64)
+  stack_start_v172:u32 = const() {"value":0}
+  ret(stack_start_v172)
+end

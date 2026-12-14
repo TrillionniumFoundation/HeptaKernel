@@ -27,7 +27,8 @@ def main():
         runtime_report=owner.identity(args.runtime_report.resolve()),output=str(out))
     try:
         built=json.loads(args.runtime_report.read_bytes());runtime.verify_runtime(built)
-        layer=built['native'];assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==82
+        layer=runtime.native.read_preserved_runtime(built['native'])
+        assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==82
         predecessor=owner.read_preserved_runtime(layer);assert predecessor['linked_object_count']==81
         assert layer['object_sha256'][:81]==predecessor['object_sha256']
         gate=layer['exec_start']['graph']['prelink']

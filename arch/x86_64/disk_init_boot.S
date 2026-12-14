@@ -298,28 +298,21 @@ anon_init_call_return:
     testq %rax,%rax
     jne fatal_status
 anon_init_guard_return:
-stack_phase_site:
-    PHASE 9
-    /* The native stack owner validates all inputs before clearing the whole
-     * page and publishing argv/auxv. The caller does not prewrite the page. */
-stack_count_site:
-    incq runtime_state+12*8(%rip)
+    /* The HIA coordinator owns phase/count publication, the unchanged stack
+     * provider, and success-only initial RSP publication. No outer pre-clear. */
 stack_arguments_site:
-    leaq stack_request(%rip),%rdi
-    movl $40,%esi
-    movq user_memory_work+128(%rip),%rdx
-    movl $4096,%ecx
-    leaq stack_receipt(%rip),%r8
-    movl $16,%r9d
+    leaq runtime_state(%rip),%rdi
+    movl $512,%esi
+    leaq startup(%rip),%rdx
+    movl $88,%ecx
+    movq user_memory_work+128(%rip),%r8
+    movl $4096,%r9d
 stack_call_site:
-    call native_disk_exec_stack
+    call native_disk_init_stack_start
 stack_call_return:
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
 stack_guard_return:
-    movq stack_receipt(%rip),%rax
-    movq %rax,runtime_state+22*8(%rip)
-    PHASE 10
 user_context_count_site:
     incq user_context_state(%rip)
 user_context_arguments_site:

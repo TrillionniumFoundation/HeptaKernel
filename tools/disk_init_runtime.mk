@@ -10,6 +10,8 @@ DISK_INIT_EXEC_FETCH_RUNTIME_TEST_OUTPUT ?= build/disk-init-exec-fetch-guest
 DISK_INIT_EXEC_PREPARE_TEST_OUTPUT ?= build/disk-init-exec-prepare-host
 DISK_INIT_EXEC_START_TEST_OUTPUT ?= build/disk-init-exec-start-host
 DISK_INIT_EXEC_START_BINDING_TEST_OUTPUT ?= build/disk-init-exec-start-binding
+DISK_INIT_STACK_START_TEST_OUTPUT ?= build/disk-init-stack-start-host
+DISK_INIT_STACK_START_BINDING_TEST_OUTPUT ?= build/disk-init-stack-start-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
@@ -534,3 +536,14 @@ test-disk-init-exec-start-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_exec_start_runtime_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_EXEC_START_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-stack-start test-disk-init-stack-start-binding
+test-native-disk-init-stack-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_stack_start.py \
+	  --native-report $(call disk_init_component_report,stack_start_report) \
+	  --output "$(DISK_INIT_STACK_START_TEST_OUTPUT)"
+
+test-disk-init-stack-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_stack_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_STACK_START_BINDING_TEST_OUTPUT)"
