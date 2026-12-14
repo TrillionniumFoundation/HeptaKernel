@@ -206,3 +206,16 @@ need exact source and scalar-root binding, original terminal object custody,
 both final image encodings, complete boot-stack analysis, correct ordering and
 refusal behavior, and real guest CPU/device observations. Linux-wide acceptance
 remains HOLD.
+
+
+## Observed candidate and released qualification on 2026-12-14
+
+The [candidate run 49219850920](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49219850920) passed on source `5768e2bfc6681b09a4e6aac542827ce050b205f7` with released:false. After the measured lock was frozen, [run 49226887066](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49226887066) / [job 151441309406](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49226887066/job/151441309406) passed on source `29fdf8c705bc91ae326db4e6f7e66acd13775b38` with **released:true**. The latter job ran from 2026-12-14T07:11:59Z to 2026-12-14T07:14:53Z; every recorded step succeeded.
+
+The released run reproduced compiler SHA-256 `312746413d6c4163d95e6b2c52ee5331105f630fd1aa60d5b7726f4245ca190d`, qualification SHA-256 `3569729cc20dec8cd71d75824832bca8d26a1b162efdd6299560385754e19db1`, and the exact 223,183-byte lock SHA-256 `107a106d9f117b52875fde8e2aa8920f1622d4d70ebe044e247b4c8750753c81`. Independent readback confirmed that the frozen repository file, the new generated transcript and original candidate transcript were byte-identical. The source closure contains 72 inputs.
+
+This run recorded 24 original arithmetic probe entries with 120 arithmetic-terminal calls, six compiled normal-return controls with 30 arithmetic-terminal calls, 152 source refusals, 16 capacity cases with eight refusals, 73 static metadata controls and 22 static symbol-adaptation controls. Saved-root replay added no calls. Eight old-profile objects and 17 previous lock byte strings were retained. Counts are per run; repeated candidate/released executions are not accumulated as additional distinct coverage.
+
+The complete released log, lock comparison, observed counts, run/job metadata and artifact identity are in [validation/hia-bootcall-released-20261214](../validation/hia-bootcall-released-20261214/README.md). Artifact 16726076348 contains 26880250 bytes and reports SHA-256 `af8ea350520c699af67696461d1c4f95f438a6f69e7c0bff80b639ee51d75d4c`.
+
+The original five privileged terminals remain statically bound without host loading. Actual privileged-terminal calls and guest executions remain zero. Runtime qualification, CPU/device and complete stack obligations, physical ownership, a unified mixed-profile gate and full Linux acceptance remain unqualified/HOLD. This evidence update leaves the frozen compiler lock unchanged and adds no native execution.
