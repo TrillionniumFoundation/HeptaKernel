@@ -1,0 +1,609 @@
+{
+  "schema": "heptakernel.process-lifecycle-integration-contract-audit.v1",
+  "status": "READ_ONLY_ANALYSIS_COMPLETE_INTEGRATION_OPEN",
+  "base_commit": "cc58073ab279f8ad483cfa2938867a76d5f2f04d",
+  "proposal_is_frozen_ABI": false,
+  "new_runtime_or_linux_qualification": false,
+  "new_execution": {
+    "repository_scripts": 0,
+    "compilers": 0,
+    "native_calls": 0,
+    "guest_boots": 0,
+    "abnormal_memory_probes": 0,
+    "mutated_machine_code_executions": 0
+  },
+  "fixed_source_ledger_rows": [
+    {
+      "number": 39,
+      "name": "getpid",
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/x86_vfs_frame_bridge.hepta"
+      ]
+    },
+    {
+      "number": 60,
+      "name": "exit",
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/x86_vfs_frame_bridge.hepta",
+        "src/x86_linux_vfs_dispatch.hepta",
+        "src/x86_vfs_close_range_syscalls.hepta"
+      ]
+    },
+    {
+      "number": 61,
+      "name": "wait4",
+      "status": "NOT_IMPLEMENTED",
+      "implementation_paths": []
+    },
+    {
+      "number": 110,
+      "name": "getppid",
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/x86_vfs_frame_bridge.hepta"
+      ]
+    },
+    {
+      "number": 186,
+      "name": "gettid",
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/x86_vfs_frame_bridge.hepta"
+      ]
+    },
+    {
+      "number": 231,
+      "name": "exit_group",
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/x86_vfs_frame_bridge.hepta",
+        "src/x86_linux_vfs_dispatch.hepta",
+        "src/x86_vfs_close_range_syscalls.hepta"
+      ]
+    },
+    {
+      "number": 247,
+      "name": "waitid",
+      "status": "NOT_IMPLEMENTED",
+      "implementation_paths": []
+    }
+  ],
+  "facts": [
+    {
+      "id": "F01",
+      "classification": "source_fact",
+      "finding": "The current build declares 87 linked objects and native_single_process_exit=true while scheduling_qualified and linux_exit_qualified remain false.",
+      "sources": [
+        {
+          "path": "tools/build_disk_init_runtime.py",
+          "git_blob_sha": "d6f9917fc48fb67610ca828afd4a6df1b87f2825"
+        },
+        {
+          "path": "tests/disk_init_paging_start_runtime_build_support.py",
+          "git_blob_sha": "73bdb954d5ec175f44e87d0fb2b55fabcf9a2889"
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "classification": "source_fact",
+      "finding": "x86_native_syscall_dispatch.hepta is used by the build as the raw native_syscall_capture terminal under the capture compiler. It is not a syscall-number/process-policy dispatcher. Process selection is in the callback and HIA frame bridge.",
+      "sources": [
+        {
+          "path": "src/x86_native_syscall_dispatch.hepta",
+          "git_blob_sha": "a62a67bf9072f37bc14091be8f47615e89a0d97c"
+        },
+        {
+          "path": "tests/ext2_vfs_syscall_build_support.py",
+          "git_blob_sha": "73f695b48eab0acc202dc8f131cef2dcd76d881e"
+        },
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha": "7dcfd793a41b2e38124c90465fe9b33c8c6fb9e6"
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "classification": "source_fact",
+      "finding": "For identity, exit and wait numbers, the route is callback -> usercopy_frame(raw160,user4096,system122880) -> vm_frame over system[0,81920) -> frame_bridge over system[65600,79312). getpid/gettid return 1 and getppid returns 0.",
+      "sources": [
+        {
+          "path": "src/disk_init_usercopy_frame.hepta",
+          "git_blob_sha": "65163288758ac3dd23f0c9714516d0688e9a75c1"
+        },
+        {
+          "path": "src/disk_init_vm_frame.hepta",
+          "git_blob_sha": "824a8ca2161d7bf76bf7c36019674cada39736cd"
+        },
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "classification": "source_fact",
+      "finding": "exit(60) and exit_group(231) share one branch, close the exclusive canonical FD graph through close_range, then write low8 status, syscall number and cleanup result before state. Internal success16 reaches the assembly terminal halt. Cleanup failure18 and stopped17 are not Linux errno results.",
+      "sources": [
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+        },
+        {
+          "path": "compatibility/x86-vfs-frame-bridge-abi.json",
+          "git_blob_sha": "625af27c1e72fe0a79f2bc32c174ba909255dce5"
+        },
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha": "7dcfd793a41b2e38124c90465fe9b33c8c6fb9e6"
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "classification": "source_fact_and_bounded_route_inference",
+      "finding": "wait4(61) and waitid(247) are NOT_IMPLEMENTED in the current ledger with empty implementation paths/evidence. The inspected default route has no wait branch and reaches the unified VFS unsupported return (-ENOSYS) for an otherwise admitted request.",
+      "sources": [
+        {
+          "path": "compatibility/coverage.json",
+          "git_blob_sha": "f8525885c4d7dc2f9d35dc857f181c190f595823"
+        },
+        {
+          "path": "src/disk_init_usercopy_frame.hepta",
+          "git_blob_sha": "65163288758ac3dd23f0c9714516d0688e9a75c1"
+        },
+        {
+          "path": "src/disk_init_vm_frame.hepta",
+          "git_blob_sha": "824a8ca2161d7bf76bf7c36019674cada39736cd"
+        },
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+        },
+        {
+          "path": "src/x86_linux_vfs_dispatch.hepta",
+          "git_blob_sha": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2"
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "classification": "source_fact",
+      "finding": "x86_task_lifecycle f0 accepts request32/reply8/tasks64. Activation creates a worker with the leader's TGID and PPID. Retirement clears that worker's four words immediately. It has no exit-status, zombie, wait, resource-release or incarnation-generation field and cannot retire the leader.",
+      "sources": [
+        {
+          "path": "src/x86_task_lifecycle.hepta",
+          "git_blob_sha": "c114a011362f346945d28af9047864da520dcacf"
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "classification": "source_fact",
+      "finding": "x86_syscall_task_view f0 reads a caller-selected slot from a two-record snapshot, returning TGID/TID/PPID for 39/186/110. A selected leader can coexist with another independent leader, but no caller identity or parent authority is authenticated by this snapshot API.",
+      "sources": [
+        {
+          "path": "src/x86_syscall_task_view.hepta",
+          "git_blob_sha": "30ea5054925426b56628d949c42526e3d91770f9"
+        },
+        {
+          "path": "docs/x86-syscall-task-view.md",
+          "git_blob_sha": "9aca181ac9064c5e59f2d5104996d4994d222070"
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "classification": "source_fact",
+      "finding": "Active owner, generation owner, three-task owner, ready-word generation and task IDs are different state encodings. Owner publication checks an active BSP xAPIC periodic ISR and separate parked/consumed slots; it does not bind a PID/TID incarnation.",
+      "sources": [
+        {
+          "path": "src/x86_native_active_task_publication.hepta",
+          "git_blob_sha": "38717c5c07489c8b417e680e72fbedbbe008344c"
+        },
+        {
+          "path": "src/x86_native_generation_task_publication.hepta",
+          "git_blob_sha": "c639c07af78610ed968317b9c2261e9f227834a3"
+        },
+        {
+          "path": "src/x86_native_three_task_owner.hepta",
+          "git_blob_sha": "ceca2a787c5cca5fe289eab97fb20acdc4a3068d"
+        },
+        {
+          "path": "src/x86_two_task_preemption.hepta",
+          "git_blob_sha": "7cdc0c5cc7e1cf2d89fe6884ee377486170be98b"
+        }
+      ]
+    },
+    {
+      "id": "F09",
+      "classification": "source_fact",
+      "finding": "ready_exchange f0 removes the selected ready bit and requeues the outgoing task in the same word; ready_claim f0 only removes the selected bit. Both use a 32-bit bitmap and a separate 32-bit nonwrapping generation. The pure selector is 64-slot; public empty/invalid/stale values are 64/65/66, not task IDs.",
+      "sources": [
+        {
+          "path": "src/x86_native_ready_exchange.hepta",
+          "git_blob_sha": "6d3d34e02c32cb9a9cfaf57d4fe2d310ef948e47"
+        },
+        {
+          "path": "src/x86_native_ready_claim.hepta",
+          "git_blob_sha": "a8da731837ffe765cb75ff761d7f756e1e74231a"
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "classification": "source_fact",
+      "finding": "The default timer uses PIC IRQ0/PIT rearm and the IRQ-user contract preserves raw160 and returns the original frame. The old preemption/owner components require a live xAPIC periodic ISR and their fixture uses fixed CPL0 tasks. These are distinct entry and interrupt contracts.",
+      "sources": [
+        {
+          "path": "src/disk_init_timer_irq.hepta",
+          "git_blob_sha": "ecf1208ce03dda6bab6c8d9d286df15e0dfa0957"
+        },
+        {
+          "path": "compatibility/disk-init-timer-abi.json",
+          "git_blob_sha": "a8c72db43702b0681af51e3a3918e39c2385207d"
+        },
+        {
+          "path": "compatibility/x86-irq-user-abi.json",
+          "git_blob_sha": "77bacf2bfaa47e85563857867c8784e83566cfb3"
+        },
+        {
+          "path": "src/x86_two_task_preemption.hepta",
+          "git_blob_sha": "7cdc0c5cc7e1cf2d89fe6884ee377486170be98b"
+        },
+        {
+          "path": "docs/x86-native-three-task-preemption.md",
+          "git_blob_sha": "3fb723fc93940e07aa9ff912efb9077c1ac1ec58"
+        }
+      ]
+    },
+    {
+      "id": "F11",
+      "classification": "source_fact",
+      "finding": "Frame handoff f2 parks then consumes and attempts compensating rollback if consumption refuses. Owner and ready publication are separate operations. The source/doc contract does not establish atomic multiword publication or arbitrary task-resource authority.",
+      "sources": [
+        {
+          "path": "src/x86_native_frame_handoff_transaction.hepta",
+          "git_blob_sha": "30d227c9f8103ede09f67f51f47aa7f89699b576"
+        },
+        {
+          "path": "docs/x86-native-frame-handoff-transaction.md",
+          "git_blob_sha": "90510f29ea260793b0067256353ec50ee4ff49a0"
+        },
+        {
+          "path": "src/x86_native_three_task_owner.hepta",
+          "git_blob_sha": "ceca2a787c5cca5fe289eab97fb20acdc4a3068d"
+        }
+      ]
+    },
+    {
+      "id": "F12",
+      "classification": "documentation_drift",
+      "finding": "docs/x86-native-versioned-ready-state.md says a duplicate does not access the live word; current source verifyduplicate performs a live identity comparison, and the matching retained receipt records live_duplicate_validation=true. The old description must not be used as the current contract.",
+      "sources": [
+        {
+          "path": "docs/x86-native-versioned-ready-state.md",
+          "git_blob_sha": "6dbde2df9506729c61fec3bb8427702c925ee5e8"
+        },
+        {
+          "path": "src/x86_native_versioned_ready_state.hepta",
+          "git_blob_sha": "b304977afb2a208124221149de3c914f52d721ea"
+        },
+        {
+          "path": "validation/x86-native-ready-live-duplicate-local.json",
+          "git_blob_sha": "f8a4aefe230e8c3c371f4a6002b639ecf24432a1"
+        }
+      ]
+    },
+    {
+      "id": "F13",
+      "classification": "primary_linux_source_fact",
+      "finding": "At the pinned Linux source, ordinary exit and exit_group encode normal status as (low8 << 8). Group exit synchronizes a group-wide code. Zombie eligibility/autoreap and one-waiter reaping are distinct from runnable-task removal. WNOWAIT preserves the waitable state.",
+      "sources": [
+        {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "kernel/exit.c",
+          "git_blob_sha": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399"
+        },
+        {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/uapi/linux/wait.h",
+          "git_blob_sha": "85b809fc9f118414a33eb730c21b62c35a91dd12"
+        }
+      ]
+    },
+    {
+      "id": "F14",
+      "classification": "primary_linux_source_fact",
+      "finding": "Pinned Linux wait4 runs do_wait before its user-status write, and waitid gathers/reaps through kernel_waitid before output copying. A later user-output failure is therefore not a generic promise to restore the zombie. No output-fault experiment was performed or proposed in this audit.",
+      "sources": [
+        {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "kernel/exit.c",
+          "git_blob_sha": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399"
+        }
+      ]
+    },
+    {
+      "id": "F15",
+      "classification": "retained_evidence_fact",
+      "finding": "The lifecycle historical PASS has 12660 cases and matches current source and test hashes. Ready-state/claim historical source hashes also match. The three-task local guest result remains a documentation claim in this audit; raw historical guest artifacts were not retrieved or replayed.",
+      "sources": [
+        {
+          "path": "validation/x86-task-lifecycle-identity-20261204.json",
+          "git_blob_sha": "a01702e40b348225c2f3d4cd181f6ddb78ea2953"
+        },
+        {
+          "path": "validation/x86-native-ready-live-duplicate-local.json",
+          "git_blob_sha": "f8a4aefe230e8c3c371f4a6002b639ecf24432a1"
+        },
+        {
+          "path": "validation/x86-native-ready-claim-local.json",
+          "git_blob_sha": "e3c26dedf9b3b4ddfe933b1d3c122e032a65b840"
+        },
+        {
+          "path": "docs/x86-native-three-task-preemption.md",
+          "git_blob_sha": "3fb723fc93940e07aa9ff912efb9077c1ac1ec58"
+        }
+      ]
+    },
+    {
+      "id": "F16",
+      "classification": "source_fact",
+      "finding": "The scheduler fixture pins compiler 970a16f4..., while the current kernel compiler lock pins b19fe9a9.... A matching HIA profile header alone does not establish identical native objects under the current production toolchain.",
+      "sources": [
+        {
+          "path": "tests/test_x86_native_three_task_preemption.py",
+          "git_blob_sha": "4b1cfeeb64005f482c3ef3141b6fd7f1ae8532e7"
+        },
+        {
+          "path": "compatibility/hia-kernel-toolchain-lock.json",
+          "git_blob_sha": "6006df26ed5fa12b6c6373a0c3aaf6d01dc74710"
+        }
+      ]
+    }
+  ],
+  "proposed_minimum_interfaces": [
+    {
+      "id": "C1",
+      "name": "Authoritative task identity and incarnation",
+      "status": "PROPOSED_NOT_IMPLEMENTED",
+      "minimum_inputs": [
+        "fixed registry inventory and epoch",
+        "trusted current slot plus task-incarnation generation",
+        "TID, TGID, parent-group identity and group membership",
+        "owned frame/stack, descriptor and resource-set references"
+      ],
+      "minimum_outputs": [
+        "validated current identity",
+        "optional two-record projection for the unchanged task-view component"
+      ],
+      "invariants": [
+        "Scheduler index, owner generation, ready generation and PID/TID are explicitly separate fields.",
+        "No generation wraps or resets while stale references may exist.",
+        "An inactive/free slot cannot supply a live syscall identity.",
+        "Independent child process creation cannot use the old same-TGID worker activation contract unchanged.",
+        "A numeric pointer or a successful CAS is not a resource-ownership certificate."
+      ],
+      "reusable": [
+        {
+          "path": "src/x86_syscall_task_view.hepta",
+          "git_blob_sha": "30ea5054925426b56628d949c42526e3d91770f9"
+        },
+        {
+          "path": "src/x86_task_lifecycle.hepta",
+          "git_blob_sha": "c114a011362f346945d28af9047864da520dcacf"
+        }
+      ],
+      "actual_integration_boundary": "Bind the registry's current identity to the exact executing frame and entry descriptor in the final image. Snapshot validity alone is insufficient."
+    },
+    {
+      "id": "C2",
+      "name": "Exit intent, group scope and resource completion",
+      "status": "PROPOSED_NOT_IMPLEMENTED",
+      "minimum_inputs": [
+        "authoritative current identity and registry snapshot",
+        "normalized syscall kind exit/exit_group and low8 code",
+        "private/shared resource ownership and group membership"
+      ],
+      "minimum_outputs": [
+        "nonreturning exit intent",
+        "normal wait-status representation separate from internal failure",
+        "cleanup and group-quiescence requirements"
+      ],
+      "invariants": [
+        "exit affects the calling thread; group intent identifies every current member and a stable common group result.",
+        "A shared descriptor table is not closed merely because one thread exits.",
+        "Existing close_range cleanup is reusable only where the graph is exclusively owned or its final-owner condition is separately proved.",
+        "EXITING is unschedulable; a private prepared record or scalar zero cannot certify physical teardown.",
+        "Internal bridge16/17/18 values remain distinct from Linux RAX and wait status.",
+        "Preserve failure facts when cleanup is only partially complete; do not fabricate rollback."
+      ],
+      "reusable": [
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+        },
+        {
+          "path": "src/x86_linux_vfs_dispatch.hepta",
+          "git_blob_sha": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2"
+        }
+      ],
+      "actual_integration_boundary": "Observe actual resource-owner completion and transfer control away from the exiting frame before making resources reusable. General thread-group, signal and teardown semantics remain outside the present runtime."
+    },
+    {
+      "id": "C3",
+      "name": "Exit/block handoff disposition",
+      "status": "PROPOSED_NOT_IMPLEMENTED",
+      "minimum_inputs": [
+        "current identity and incarnation",
+        "reason: runnable quantum, blocking wait or terminal exit",
+        "owned saved integer frame and destination ownership",
+        "expected complete ready/owner words"
+      ],
+      "minimum_outputs": [
+        "tagged disposition: RETURN_CURRENT, SWITCH_TO_OWNED_FRAME, IDLE_OR_TERMINAL, INTERNAL_FAILURE",
+        "selected task handle and actual handoff evidence where applicable"
+      ],
+      "invariants": [
+        "Requeue outgoing only for a task that remains runnable.",
+        "Do not pass an EXITING or blocked task through ready_exchange's unconditional requeue path.",
+        "ready_claim's selection removes one bit but does not transfer frame or task authority.",
+        "Keep old IRQ-only owner guards unchanged; syscall-time switching needs a separately qualified entry contract.",
+        "Current default IRQ callback cannot supply a replacement frame.",
+        "No return path can resume an exited frame or reuse its still-active stack."
+      ],
+      "reusable": [
+        {
+          "path": "src/x86_native_ready_claim.hepta",
+          "git_blob_sha": "a8da731837ffe765cb75ff761d7f756e1e74231a"
+        },
+        {
+          "path": "src/x86_native_ready_exchange.hepta",
+          "git_blob_sha": "6d3d34e02c32cb9a9cfaf57d4fe2d310ef948e47"
+        },
+        {
+          "path": "src/x86_native_frame_handoff_transaction.hepta",
+          "git_blob_sha": "30d227c9f8103ede09f67f51f47aa7f89699b576"
+        },
+        {
+          "path": "src/x86_native_three_task_owner.hepta",
+          "git_blob_sha": "ceca2a787c5cca5fe289eab97fb20acdc4a3068d"
+        }
+      ],
+      "actual_integration_boundary": "Select and qualify one hardware entry route, complete frame/GS/TLS/address-space/stack ownership, and preserve the current 87-object and fixed-stack evidence. The PIC/PIT same-frame contract and xAPIC CPL0 fixture are not interchangeable."
+    },
+    {
+      "id": "C4",
+      "name": "Waitable terminal event and reap ownership",
+      "status": "PROPOSED_NOT_IMPLEMENTED",
+      "minimum_inputs": [
+        "parent/group relation and child incarnation",
+        "completed normal exit or group outcome",
+        "wait selector and option contract",
+        "exclusive event/reap ownership"
+      ],
+      "minimum_outputs": [
+        "waitable event containing identity, generation and encoded status",
+        "one-consumer reap result or nondestructive observation",
+        "parent wake indication linked to an event sequence"
+      ],
+      "invariants": [
+        "A waitable zombie retains identity and result while being absent from runnable state.",
+        "Retire/clear is a final bookkeeping step, not a substitute for retaining a terminal event.",
+        "Thread-group leadership and autoreap policy are explicit; not every exiting thread is an independently waitable child.",
+        "At most one destructive waiter consumes the event; WNOWAIT does not consume it.",
+        "Task resources and identity numbers are not reused while old execution or observation references remain.",
+        "Reap/copyout ordering must follow the selected pinned Linux contract; no invented all-or-nothing output transaction."
+      ],
+      "reusable": [
+        {
+          "path": "src/x86_task_lifecycle.hepta",
+          "git_blob_sha": "c114a011362f346945d28af9047864da520dcacf"
+        },
+        {
+          "path": "src/x86_native_versioned_ready_state.hepta",
+          "git_blob_sha": "b304977afb2a208124221149de3c914f52d721ea"
+        }
+      ],
+      "actual_integration_boundary": "Connect publication to an authenticated parent, establish wake/selection ordering, and distinguish one-BSP serialized state from general concurrent Linux behavior."
+    },
+    {
+      "id": "C5",
+      "name": "Default syscall routing and wait result publication",
+      "status": "PROPOSED_NOT_IMPLEMENTED",
+      "minimum_inputs": [
+        "admitted raw160 frame",
+        "trusted current task handle",
+        "typed lifecycle operation and legal owned output buffers"
+      ],
+      "minimum_outputs": [
+        "full-width Linux result for returning operations",
+        "correct normal wait4 status or waitid representation for the selected subset",
+        "nonreturn/handoff disposition for terminal operations"
+      ],
+      "invariants": [
+        "Route wait4/61 and waitid/247 deliberately instead of VFS unsupported fallback.",
+        "Preserve x86-64 low32 syscall normalization and distinct typed argument normalization.",
+        "Keep full raw frame and unrelated runtime roots unchanged except declared outputs.",
+        "Do not conflate wait4 result PID and waitid success-zero/result structure.",
+        "WNOHANG and no-eligible-child are distinct outcomes.",
+        "Blocking waits require event-linked block/wake integration; polling alone does not close them.",
+        "General rusage, process groups, signals/restarts, pidfds, namespaces and child reparenting remain explicit unresolved scope unless separately implemented."
+      ],
+      "reusable": [
+        {
+          "path": "src/disk_init_usercopy_frame.hepta",
+          "git_blob_sha": "65163288758ac3dd23f0c9714516d0688e9a75c1"
+        },
+        {
+          "path": "src/disk_init_vm_frame.hepta",
+          "git_blob_sha": "824a8ca2161d7bf76bf7c36019674cada39736cd"
+        },
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+        }
+      ],
+      "actual_integration_boundary": "Only normal legal-buffer reference comparisons and final-image execution can qualify the returning/nonreturning paths; this audit provides neither execution nor a syscall implementation."
+    }
+  ],
+  "required_future_validation": [
+    {
+      "id": "V1",
+      "scope": "ordinary data contracts",
+      "required": "Independent models over fully allocated owned buffers: identity/group distinctions, exact roots, fresh/stale incarnation, exhaustion refusal, exit-vs-group intent, normal status encoding, READY/EXITING/ZOMBIE/REAPED projections, complete unchanged-root comparison.",
+      "performed": false
+    },
+    {
+      "id": "V2",
+      "scope": "existing provider and compiler custody",
+      "required": "Choose the actual qualified compiler for each original object; retain unchanged old locks and gates; verify complete original object bytes and all final-image metadata/text before any integration credit.",
+      "performed": false
+    },
+    {
+      "id": "V3",
+      "scope": "normal user API subset",
+      "required": "Pinned Linux reference comparisons for a declared normal-exit/wait subset using legal user output buffers; separately identify WNOHANG, no eligible child and WNOWAIT behavior. No faulting output experiments are authorized by this audit.",
+      "performed": false
+    },
+    {
+      "id": "V4",
+      "scope": "real default-runtime control transfer",
+      "required": "Final-image evidence that an exiting task never resumes, a different admitted task continues, and a waiting parent obtains the correct child result. Bind current identity, all touched roots and stack lifetime to the actual frame.",
+      "performed": false
+    },
+    {
+      "id": "V5",
+      "scope": "blocking and event lifetime",
+      "required": "Verify event-before-wait and wait-before-event schedules without losing wakeups; duplicate observers cannot cause two reaps; legal reuse is gated by complete quiescence and a fresh incarnation.",
+      "performed": false
+    },
+    {
+      "id": "V6",
+      "scope": "architecture limits",
+      "required": "Qualify the selected CPL3 switching entry, timer mode, GS/TLS/descriptor/address-space state and real transitive stack bounds. Same-frame timer receipt or a scalar owner-success value alone is insufficient.",
+      "performed": false
+    }
+  ],
+  "preserved_limits": [
+    "No existing production/compiler lock changes.",
+    "No removal or relaxation of native admission, full-object custody or fixed stack policies.",
+    "No implementation or workflow edits in this audit.",
+    "No stopped heap operation resumed or delegated.",
+    "No ref moved."
+  ],
+  "unresolved_profile_choices": [
+    "Freeze the bounded task inventory, group topology and initial identities before assigning new byte layouts.",
+    "Choose whether the first actual scheduling slice is cooperative syscall handoff or a separately qualified preemptive entry; the existing owners cannot silently change hardware preconditions.",
+    "Choose explicit ownership of private versus shared FD/address-space/TLS resources and the final-owner teardown condition.",
+    "Define a Linux-compatible wait subset and report all unsupported semantics; do not relabel the current sole-init halt as full process lifecycle."
+  ]
+}

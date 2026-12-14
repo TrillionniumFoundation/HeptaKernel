@@ -1,0 +1,151 @@
+{
+  "schema": "heptakernel.nonblock-runtime97-source-diagnosis.v1",
+  "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+  "evidence_type": "Read-only source analysis joined to an observed host-model assertion; artifact payloads were not downloaded.",
+  "observed_assertion": "AssertionError: ('append-write', -28, 13)",
+  "original_workload": {
+    "variant_a_calls": 36,
+    "variant_b_calls": 37,
+    "planned_board_boots": 4,
+    "planned_returns": 146,
+    "append_count": 13,
+    "expected_result": 13,
+    "truncate_before_append": false
+  },
+  "fixture_difference": {
+    "actual_disk_authoring_alpha_bytes": 4096,
+    "preparation_only_alpha_bytes": 2399,
+    "beta_bytes_both": 3073,
+    "canonical_inode_capacity_bytes": 4096,
+    "capacity_was_not_relaxed": true
+  },
+  "source_derivation": [
+    "run_case uses support.make_disk, which calls disk.executable_disk and the shared ext2_vfs_fixture_support.generate_image without a smaller-file override.",
+    "The shared generator authors alpha with exactly 4096 bytes. The initial in-place write at cursor 7 changes bytes 7..17 and leaves file length 4096; the following prefix read and flag operations do not resize it.",
+    "F_SETFL enables O_APPEND. The independent write admission oracle uses inode size for append position and computes min(count,max(4096-position,0)). Position 4096 and count 13 produce amount 0 and return -28.",
+    "The hard-coded append positive expectation is 13, so the oracle consistency assertion fails before the complete guest observation/return comparisons.",
+    "Preparation-only instead authors alpha with 2399 bytes. That model pass tests a different capacity boundary and cannot establish the real disk campaign.",
+    "The printed -28 belongs to the independent expected-model row. It is not an extracted guest syscall return or evidence of a production NONBLOCK-owner defect."
+  ],
+  "excerpts": [
+    {
+      "path": "tests/test_disk_init_nonblock_runtime.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "7dc7402db4ecd2b3a2b6149a3846206d077cbd6a",
+      "first_line": 133,
+      "last_line": 151,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/test_disk_init_nonblock_runtime.py#L133-L151",
+      "text": "def run_case(output,case,args,built,frozen):\n    output.mkdir();report=dict(case=case,status='FAIL',runtime_image=built['executable']['image'])\n    def save():support.write_json(output/'report.json',report)\n    try:\n        program=oracle.user_program(output/'program',frozen,case['variant'])\n        fixture=support.make_disk(output/'disk',program,case['block_size'],frozen)\n        before=Path(fixture['image']).read_bytes();module=None\n        if case['module_bytes']:\n            module=output/'module.bin';module.write_bytes(secrets.token_bytes(case['module_bytes']))\n        assert program['created_monotonic_ns']>frozen\n        report.update(program=program,fixture=fixture,module=support.identity(module) if module else None,\n            disk_before_sha256=sha(before),program_created_after_runtime_and_observer_freeze=True);save()\n        machine=support.run_machine(output,case['board'],case['ram_mib'],args.qemu,built,fixture,module=module,\n            timeout=300,frame_dumper=common.frame_dumper(fixture,memory_oracle=oracle))\n        report['machine']=machine;save()\n        observations=observe(output,built,fixture,machine,module)\n        after=Path(fixture['image']).read_bytes();assert after==before\n        assert support.identity(program['path'])=={key:program[key] for key in ('path','bytes','sha256')}\n        for name in ('source','object','linked','syscall_plan','pathname_inputs'):"
+    },
+    {
+      "path": "tests/test_disk_init_nonblock_runtime.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "7dc7402db4ecd2b3a2b6149a3846206d077cbd6a",
+      "first_line": 188,
+      "last_line": 195,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/test_disk_init_nonblock_runtime.py#L188-L195",
+      "text": "        claimed=pmm_observer.claim_reference.reference(initial)\n        for variant in ('a','b'):\n            case=output/variant;case.mkdir()\n            program=oracle.user_program(case/'program',frozen,variant);files={}\n            for name,size,stride in (('alpha',2399,37),('beta',3073,43)):\n                path=case/(name+'.bin');payload=bytes((i*stride+17)&255 for i in range(size));path.write_bytes(payload)\n                files['/vfs/'+name+'.bin']=dict(payload_path=str(path),size=size,sha256=sha(payload))\n            expected=oracle.expected(dict(program=program,files=files),initial,claimed)"
+    },
+    {
+      "path": "tests/disk_init_runtime_support.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "4540d705d7ec0c66839d08c68a771f5398707770",
+      "first_line": 191,
+      "last_line": 193,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/disk_init_runtime_support.py#L191-L193",
+      "text": "def make_disk(output,program,block_size,frozen,*,missing_second=False):\n    fixture=disk.executable_disk(output,program,block_size,frozen)\n    output=Path(output);image=Path(fixture['image']);commands=[]"
+    },
+    {
+      "path": "tests/ext2_vfs_disk_exec_guest_support.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "7cdd92af9b40783c4365cd31969f4a2541c34550",
+      "first_line": 357,
+      "last_line": 366,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/ext2_vfs_disk_exec_guest_support.py#L357-L366",
+      "text": "def executable_disk(output,program,block_size,frozen):\n    fixture=vfs_fixtures.generate_image(output,block_size,128 if block_size==1024 else 256,1,\n                block_count=IMAGE_BYTES//block_size,frozen_monotonic_ns=frozen)\n    output=Path(output);disk=Path(fixture['image']);commands=[]\n    debugfs,e2fsck=fixtures.executable('debugfs'),fixtures.executable('e2fsck')\n    for label,operation in [('mkdir-bin','mkdir /bin'),\n            ('write-init','write '+fixtures._quote(program['path'])+' /bin/init'),\n            ('mode-init','set_inode_field /bin/init mode 0100755')]:\n        fixtures.command(output,label,[debugfs,'-w','-R',operation,disk],commands)\n    raw_stat=fixtures.command(output,'stat-init',[debugfs,'-R','stat /bin/init',disk],commands)"
+    },
+    {
+      "path": "tests/ext2_vfs_fixture_support.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "c1f6cee773105e77846d6772acd933f5662dbf39",
+      "first_line": 15,
+      "last_line": 42,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/ext2_vfs_fixture_support.py#L15-L42",
+      "text": "def generate_image(output: Path, block_size: int, inode_size: int, revision: int,\n                   *, frozen_monotonic_ns: int, block_count: int = 4096) -> dict:\n    \"\"\"Keep test-file authoring and expected reads outside the HIA implementation.\n\n    The shared fixture supplies an independently checked ordinary ext2 image,\n    directories, a symlink, and an oversized file. This adds files that exercise\n    the existing VFS owner's complete 4096-byte inline inode capacity. Every\n    expected byte is authored after the native build and independently dumped\n    by debugfs; the HIA parser is never used to construct an expectation.\n    \"\"\"\n    manifest = base.generate_image(output, block_size, inode_size, revision,\n                                   frozen_monotonic_ns=frozen_monotonic_ns,\n                                   block_count=block_count,\n                                   compact=True)\n    output = Path(output).resolve()\n    image = Path(manifest['image'])\n    records = manifest['commands']\n    tools = {name: Path(row['path']) for name, row in manifest['tools'].items()}\n    env = {**os.environ, 'LC_ALL': 'C', 'MKE2FS_CONFIG': '/dev/null'}\n    seed = (output / 'payload-seed.bin').read_bytes()\n    authored_ns = time.monotonic_ns()\n    assert authored_ns > frozen_monotonic_ns\n    originals = {\n        '/vfs/alpha.bin': hashlib.shake_256(seed + b'vfs-alpha').digest(4096),\n        '/vfs/beta.bin': hashlib.shake_256(seed + b'vfs-beta').digest(3073),\n        '/vfs/empty': b'',\n        '/vfs/oversize.bin': hashlib.shake_256(seed + b'vfs-oversize').digest(4097),\n        '/vfs/sparse.bin': hashlib.shake_256(seed + b'vfs-sparse').digest(4096),"
+    },
+    {
+      "path": "tests/disk_init_nonblock_runtime_support.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "4b3763e162a5978a5f752b0644bd50dd4424e094",
+      "first_line": 57,
+      "last_line": 72,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/disk_init_nonblock_runtime_support.py#L57-L72",
+      "text": "        opening('open-alpha-nonblock-cloexec',2,owned,HIGH|2|NONBLOCK|CLOEXEC,\n                path=b'alpha\\0',high=True)\n        add('dup-alpha',32,0,wanted=1)\n        flags('get-original-nonblock',0,3,wanted=32770|NONBLOCK)\n        flags('get-alias-nonblock',1,3,wanted=32770|NONBLOCK)\n        flags('get-original-cloexec',0,1,wanted=1)\n        flags('get-alias-cloexec',1,1,wanted=0)\n        seek('seek-shared-seven',0,7,wanted=7)\n        io('nonblock-write-is-not-append',1,1,buffer,11,wanted=11)\n        seek('shared-cursor-after-inplace-write',0,0,1,wanted=18)\n        io('read-inplace-prefix',17,0,support.COPY+128,31,offset=0,wanted=31)\n        flags('set-shared-append-and-nonblock',HIGH|1,HIGH|4,HIGH|APPEND|NONBLOCK,wanted=0)\n        flags('get-shared-append-and-nonblock',0,3,wanted=32770|APPEND|NONBLOCK)\n        seek('setter-preserves-cursor',0,0,1,wanted=18)\n        io('append-write',1,0,buffer+256,13,wanted=13)\n        seek('alias-cursor-after-append',1,0,1)"
+    },
+    {
+      "path": "tests/disk_init_nonblock_runtime_support.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "4b3763e162a5978a5f752b0644bd50dd4424e094",
+      "first_line": 177,
+      "last_line": 183,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/disk_init_nonblock_runtime_support.py#L177-L183",
+      "text": "def expected(fixture,initial,claimed):\n    program=fixture['program'];memory=Memory(initial,claimed,program)\n    payloads=[Path(fixture['files'][name]['payload_path']).read_bytes() for name in ('/vfs/alpha.bin','/vfs/beta.bin')]\n    state=support.host.canonical(support.host.imported_model(*payloads))\n    namespace,packet,arena=support.host.namespace(),bytes(224),bytes(4192)\n    private_request,planner_request,retained_plan=bytes(136),bytes(64),bytes(192)\n    path_request,path_plan=bytes(64),bytes(192);rows=[];nonblock=[0]*8"
+    },
+    {
+      "path": "tests/disk_init_nonblock_runtime_support.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "4b3763e162a5978a5f752b0644bd50dd4424e094",
+      "first_line": 217,
+      "last_line": 240,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/disk_init_nonblock_runtime_support.py#L217-L240",
+      "text": "        elif owned_io:\n            private_request=saved+bytes(8);stage=arena[96:]\n            if number:admitted=rw.write_reference.admission.expected(private_request,state)\n            else:\n                result=rw.read_reference.expected('stage',private_request,stage,state)\n                admitted,stage=support.host.signed(result[0]),result[2]\n                assert result[1]==private_request and result[3]==state\n            value=admitted&MASK\n            if admitted>0:\n                direction=int(number==0)\n                planner_request=words(int.from_bytes(b'HKUCQ001','little'),1,direction,output,admitted,0,0,0)\n                copied,new_plan,segments=memory.copy_plan(direction,output,admitted)\n                planner_result=-14 if copied<0 else 0\n                if copied<0:value=copied&MASK\n                else:\n                    retained_plan=new_plan\n                    if copied:\n                        if number:stage=memory.read(output,copied,access=False)+stage[copied:]\n                        else:memory.write(output,stage[:copied],access=False)\n                    private_request=saved+words(copied)\n                    result=(rw.write_reference.expected(private_request,stage,state) if number else\n                        rw.read_reference.expected('commit',private_request,stage,state))\n                    value,unchanged,stage,state=result;assert unchanged==private_request\n            arena=arena[:96]+stage"
+    },
+    {
+      "path": "tests/disk_init_nonblock_runtime_support.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "4b3763e162a5978a5f752b0644bd50dd4424e094",
+      "first_line": 267,
+      "last_line": 280,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/disk_init_nonblock_runtime_support.py#L267-L280",
+      "text": "        row=dict(index=index,label=call['label'],number=number,full_number=call['nr'],result=value,signed_result=support.host.signed(value),\n            saved=saved,registers=returned,frame=frame[:112]+words(value)+frame[120:],snapshot=snapshot,snapshot_slot=call['snapshot_slot'],\n            snapshot_address=(output-GUARD)&MASK,output_address=output,metadata=False,owned_stat=False,metadata_result=None,\n            planner_result=planner_result,admitted=admitted,copied=copied,segments=segments,copy_hash=digest,\n            state_before=before_state,state_after=state,stage_before=before_stage,stage_after=arena[96:],\n            plan_before=before_plan,plan_after=retained_plan,stat_record=None,private_request=private_request,\n            packet_before=before_packet,packet_after=packet,legacy_before=legacy_before,legacy_after=bytes(memory.legacy[:PAGE]),\n            path_owned=path_owned,path_address=pathname,path_copied=path_copied,path_segments=path_segments,\n            path_request=path_request,path_plan_before=path_before,path_plan_after=path_plan,\n            opening=opening,owned_io=owned_io,open_result=open_result,provider_result=provider_value,\n            nonblock_before=before_nonblock,nonblock_after=list(nonblock),projected_field=projected_field,\n            original_argument=None if projected_field is None else registers[projected_field],\n            projected_argument=None if projected_field is None else projected[projected_field])\n        if 'expected_result' in call:assert row['signed_result']==call['expected_result'],(row['label'],row['signed_result'],call['expected_result'])"
+    },
+    {
+      "path": "tests/test_x86_vfs_write_preflight.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "38f8a89d7fff6726067c1a7e55a9a5e200b2978c",
+      "first_line": 37,
+      "last_line": 68,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/test_x86_vfs_write_preflight.py#L37-L68",
+      "text": "def expected(q, state):\n    \"\"\"Byte-graph and integer oracle; it does not call native helpers.\"\"\"\n    if len(q) != 136 or len(state) != 9024:\n        return -5\n    nr, fd, address, count = (get(q, at) for at in (0, 24, 32, 40))\n    if nr & 0xffffffff != 1:\n        return -38\n    fd &= 0xffffffff\n    if fd >= 8:\n        return -9\n    _, obj, mode, reserved = get(state, 32 * fd, 4)\n    if reserved or mode > 3 or (mode == 0) != (obj == 0):\n        return -5\n    if not mode & 2:\n        return -9\n    if address + count > USER_MAX:\n        return -14\n    if count > 4096:\n        return -22\n    if not graph_valid(state) or not pin_valid(state) or active_writer(state):\n        return -5\n    generation, inode, cursor, _, append, _ = get(state, 384 + 48 * (obj - 1), 6)\n    if cursor + count > POSITION_MAX:\n        return -22\n    inode_generation, size = get(state, 768 + 4112 * (inode - 1), 2)\n    position = size if append else cursor\n    amount = min(count, max(4096 - position, 0))\n    if count and not amount:\n        return -28\n    if amount and U64 in (generation, inode_generation):\n        return -5\n    return amount"
+    },
+    {
+      "path": "tests/test_disk_init_owned_stat_runtime.py",
+      "source_commit": "f14f19cdb00745f12f914c7c1c51d7f83fc1bc75",
+      "git_blob_sha": "af4676a89f33bce5222367d67a86dfb8f0534b53",
+      "first_line": 34,
+      "last_line": 45,
+      "source_url": "https://github.com/TrillionniumFoundation/HeptaKernel/blob/f14f19cdb00745f12f914c7c1c51d7f83fc1bc75/tests/test_disk_init_owned_stat_runtime.py#L34-L45",
+      "text": "    _,get=memory_reader(machine,symbols)\n    low=Path(machine['dumps']['low-memory']['file']['path']).read_bytes()\n    extra=Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()\n    loader=pmm_observer.parse_handoff(low,extra,get('boot_request',32),get('boot_work',16384),True)\n    initial,claimed=pmm_observer.expected_user_memory(loader,symbols)\n    return loader,initial,claimed,memory_oracle.expected(fixture,initial,claimed)\n\n\ndef frame_dumper(fixture,*,memory_oracle=oracle):\n    def dump(monitor,machine,symbols,output):\n        loader,initial,claimed,expected=predictions(machine,symbols,fixture,memory_oracle=memory_oracle)\n        # Capture before asserting final allocator state, preserving failure evidence."
+    }
+  ],
+  "repair_boundary": {
+    "no_repair_in_this_commit": true,
+    "unchanged_production_source": true,
+    "unchanged_tests": true,
+    "unchanged_workflow": true,
+    "unchanged_expected_append_result": true,
+    "new_run_required_for_any_future_fix": true
+  },
+  "unknowns": [
+    "The actual guest return value and complete final guest roots were not independently read from the artifact.",
+    "No complete NONBLOCK runtime receipt was emitted; 146 planned returns are not observed acceptance credit.",
+    "The current failure does not establish the outcome of later matrix targets or related 97/98 candidate runs."
+  ],
+  "relationship_to_prior_failure": {
+    "source": "81d776f5e438f331ee8d8b8044b1625d9f1ff72e",
+    "run_id": 49278690906,
+    "same_original_nonblock_oracle_blob": true,
+    "same_fixture_generator_blob": true,
+    "deduplicated_execution_credit": false
+  }
+}

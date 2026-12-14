@@ -104,7 +104,13 @@ its ZIP members have not been independently reread for this evidence.
 
 ## Qualified standalone brk and exec descriptor plans
 
-Two independent source qualifications now have complete ordinary-host CI receipts:
+Two independent source qualifications now have complete ordinary-host CI receipts.
+The subsequent [main revalidation](validation/brk-exec-fd-main-20261214/README.md)
+at `cc58073ab279f8ad483cfa2938867a76d5f2f04d` also passes:
+**5,695 brk calls and 2,671 exec-FD calls**, each under its original fixed
+standalone gates. These are separately attributed runs, not added coverage.
+
+The original component inventory is:
 
 | Component | Original graph and controls | Standalone stack requirement |
 | --- | --- | --- |
@@ -157,6 +163,12 @@ There were no hardware, syscall or guest executions in this component campaign;
 the default runtime remains the separately qualified 87-object checkpoint and
 full Linux acceptance remains **HOLD**.
 
+The separate [main FS/GS revalidation](validation/arch-prctl-plan-main-20261214/README.md)
+at `cc58073ab279f8ad483cfa2938867a76d5f2f04d` passes the same
+2,780-call campaign, 179 source inputs, 183 artifacts and strict clean-checkout
+gate. Its original log is retained separately; this is no new hardware or
+default-syscall qualification.
+
 ## Qualified pinned common-entry and linked-IO regression
 
 At main `84d9f2833b1a9f72898c668914f0ad47a4a13c52`,
@@ -190,6 +202,19 @@ arch_prctl158, followed by process creation/wait, mutable filesystem
 namespaces and socket readiness. Existing bounded providers and vector/FD
 logic are retained as the starting point. A successful ordinary plan does
 not establish a live process transition.
+
+The [process lifecycle audit](docs/native-process-lifecycle-integration-audit.md)
+binds 62 current repository files and three fixed Linux primary sources.
+Default exit terminates the single task; parent-visible terminal events,
+exclusive reaping, real block/wake and a compatible context-transfer contract
+remain absent. The audit assigns no native or guest execution credit.
+
+The [97-object candidate failure](validation/nonblock-runtime97-failure-20261214/README.md)
+is retained as a completed failed run. Its first failure is the host model's
+append assertion (`-28` versus expected `13`), not an observed guest return.
+The separate 98-object candidate includes the fixture repair but still needs
+its complete runtime matrix before promotion. The [initial selector CLI failure](validation/kernel-segments-cli-failure-20261214/README.md)
+also remains recorded at its original source.
 
 All **17 acceptance gates, 422 syscall-table rows and 347 source-family
 obligations** remain within the complete Linux target. These inventories

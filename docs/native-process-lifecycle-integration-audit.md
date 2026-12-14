@@ -1,0 +1,139 @@
+# Default process lifecycle: reusable owners and missing integration contracts
+
+## Finding and scope
+
+At the audited main commit `cc58073ab279f8ad483cfa2938867a76d5f2f04d`, HeptaKernel has a real bounded single-process termination path and several separate task-table and scheduler experiments. They do not yet form a default multi-process lifecycle. The default callback treats successful `exit` or `exit_group` as termination of its sole process and stops the CPU. The inspected route has no wait operation, no waitable zombie owner and no reap owner. Existing scheduler generations are not task-incarnation generations.
+
+This is a **read-only source and retained-evidence audit**. No repository program, compiler, native object or guest was executed. No implementation, assembly, workflow, lock, gate or ref was changed. The earlier interrupted heap work was not resumed. The two companion JSON files record every retrieved source blob, independent content hashes, observed facts, proposed interfaces and the execution boundaries that remain open:
+
+- [Source manifest](../validation/process-lifecycle-audit-20261214/source-manifest.json) — the manifest records the fixed source commit separately.
+- [Machine-readable contracts and facts](../validation/process-lifecycle-audit-20261214/contracts.json).
+
+The proposed interfaces below are logical contracts, **not an implemented or frozen byte ABI**. No new Linux coverage or runtime qualification is claimed.
+
+## 1. What the default runtime actually connects
+
+The current top-level builder requires 87 objects, declares `native_single_process_exit=True`, and retains `scheduling_qualified=False` and `linux_exit_qualified=False`. Its paging-start wrapper preserves the 86-object predecessor. The retained 87-object runtime receipt is bound to `ade4a88994329d67cfa590b4397501e364fc8934`; it is not a claim that this audit's current main commit was newly executed. The assembly and paging wrapper still match the promoted blobs; the top-level builder has a later blob. Sources: [tools/build_disk_init_runtime.py](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/tools/build_disk_init_runtime.py) (`d6f9917fc48fb67610ca828afd4a6df1b87f2825`), [tests/disk_init_paging_start_runtime_build_support.py](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/tests/disk_init_paging_start_runtime_build_support.py) (`73bdb954d5ec175f44e87d0fb2b55fabcf9a2889`), and [validation/paging-start-runtime-20261214/ci-receipt.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/validation/paging-start-runtime-20261214/ci-receipt.json).
+
+| Stage | Current contract and behavior |
+|---|---|
+| Raw SYSCALL entry | The build maps `src/x86_native_syscall_dispatch.hepta` to `native_syscall_capture` under the separate capture compiler. The filename does not mean that this tiny terminal owns syscall-number or process policy. |
+| Assembly callback | Receives the admitted captured frame and invokes `native_disk_init_usercopy_frame` with raw160, copy-window4096 and system-context122880. |
+| Identity/exit/wait routing | These numbers take the outer wrapper's legacy branch, then `native_disk_init_vm_frame` over the first 81920 system bytes. Non-VM numbers reach `native_vfs_frame_bridge` over system bytes [65600,79312). |
+| Current identity | After frame admission, getpid(39) and gettid(186) return 1; getppid(110) returns 0. There is no lookup of the two-record task table or scheduler owner in this path. |
+| Current process record | Four u64 words at frame-context offset 13680, equivalently system offset 79280: state, low-eight-bit exit status, terminating syscall number, cleanup result. An active record is all zero. |
+| Exit cleanup | Both exit(60) and exit_group(231) close the private canonical descriptor graph through the existing close_range route. The HIA bridge writes status, number and cleanup result, then publishes state 1 on success or 2 on cleanup failure. |
+| Callback disposition | Internal u32 result 16 branches to `process_exit`, copies two terminal observations and reaches CLI/HLT. Result 18 follows the existing internal-failure path; a stopped or malformed process record returns 17. These values are internal dispositions, not Linux errno values. |
+| Wait fallback | wait4(61) and waitid(247) have no dedicated branch in the inspected route. For an otherwise admitted request, the unified VFS dispatcher returns its unsupported result, -ENOSYS. Both ledger rows remain NOT_IMPLEMENTED with empty implementation paths and evidence. |
+
+The exact entry mapping is in [tests/ext2_vfs_syscall_build_support.py](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/tests/ext2_vfs_syscall_build_support.py) (`73f695b48eab0acc202dc8f131cef2dcd76d881e`). The route is in [src/disk_init_usercopy_frame.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/disk_init_usercopy_frame.hepta) (`65163288758ac3dd23f0c9714516d0688e9a75c1`), [src/disk_init_vm_frame.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/disk_init_vm_frame.hepta) (`824a8ca2161d7bf76bf7c36019674cada39736cd`), and [src/x86_vfs_frame_bridge.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_vfs_frame_bridge.hepta) (`708348358e4854bbc9d9db8bd04e4dc107337e72`). The terminal callback is [arch/x86_64/disk_init_boot.S](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/arch/x86_64/disk_init_boot.S) (`7dcfd793a41b2e38124c90465fe9b33c8c6fb9e6`). The fallback and ledger are [src/x86_linux_vfs_dispatch.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_linux_vfs_dispatch.hepta) (`f353cd7c91e2a376de177b3787416d5c3fcfa7d2`) and [compatibility/coverage.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/compatibility/coverage.json) (`f8525885c4d7dc2f9d35dc857f181c190f595823`).
+
+The existing 32-byte record is useful evidence that descriptor cleanup and a nonreturning single-process path exist. It does not retain a child identity, parent relationship, wait-status event, resource reference count or generation. Its successful terminal state must not be renamed “zombie” without those additional contracts. Current process documentation also explicitly retains address-space, execution-pin and device resources. The old “32-object ordinary graph” count in that document is historical, not the current total object count. See [compatibility/x86-vfs-frame-bridge-abi.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/compatibility/x86-vfs-frame-bridge-abi.json) (`625af27c1e72fe0a79f2bc32c174ba909255dce5`) and [docs/disk-init-process.md](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/docs/disk-init-process.md) (`0d85cbf1c98c7c5bb1d390999bc48db311c99739`).
+
+## 2. Reusable components, with their exact limits
+
+### Two-record lifecycle and identity view
+
+`x86_task_lifecycle.f0(request:readbuf, reply:mutbuf, tasks:mutbuf)->u32` requires 32/8/64 bytes. Each task record contains TID, TGID, PPID and active. Operation 0 activates the second record only when it is empty; the new worker receives the leader's TGID and PPID. Operation 1 validates and immediately clears that worker. It cannot retire the leader. Validation precedes its bytewise stores, but these stores do not form an atomic multiword transaction.
+
+This is a bounded same-group worker-table owner. It cannot create an independent child process unchanged, because the new process needs its own group identity and an authenticated parent relation. Nor can its immediate clear preserve a waitable terminal record. It remains reusable for its original two-slot contract or as a source of already-reviewed identity invariants. Source: [src/x86_task_lifecycle.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_task_lifecycle.hepta) (`c114a011362f346945d28af9047864da520dcacf`).
+
+`x86_syscall_task_view.f0` accepts a 16-byte request, at least eight reply bytes and an exactly 64-byte snapshot. It reads the selected live record and peer and returns TGID, TID or PPID for 39, 186 or 110. The view can represent two independent leaders as well as a leader/worker pair. It still trusts the supplied slot and snapshot: an authoritative registry must establish which executing task that snapshot represents. Its fixture-admission errors are not claimed Linux getpid/gettid errors. Source: [src/x86_syscall_task_view.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_syscall_task_view.hepta) (`30ea5054925426b56628d949c42526e3d91770f9`) and [docs/x86-syscall-task-view.md](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/docs/x86-syscall-task-view.md).
+
+### Scheduler state has several independent generations
+
+| Owner | Representation and useful operation | What it does not establish |
+|---|---|---|
+| Active-task publication `f3` | Old owner 0 or 1; publishes the other slot after checking parked and consumed frame slots. | No incarnation generation, PID or parent relation. |
+| Generation-task publication `f3` | Entire u64 increases by one; low bit selects task 0/1; maximum-value refusal prevents wrap. | The word's generation does not identify a reused PID/TID or bind a task-table epoch. |
+| Three-task owner `f0` | Low two bits select 0..2; upper 62 bits advance, with exhaustion refusal. | No task creation, group membership, resource authority or Linux lifetime semantics. |
+| Versioned ready state `f0` | A 32-bit ready bitmap and separate 32-bit nonwrapping generation are published together. | A ready bit does not authenticate the task, frame, address space or parent event. |
+| Two-task preemption `f13` | Validates the next even delivered tick and selects the parity of tick/2. | The caller's slot and tick are not authoritative task handles. |
+
+Exact sources: [src/x86_native_active_task_publication.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_native_active_task_publication.hepta) (`38717c5c07489c8b417e680e72fbedbbe008344c`), [src/x86_native_generation_task_publication.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_native_generation_task_publication.hepta) (`c639c07af78610ed968317b9c2261e9f227834a3`), [src/x86_native_three_task_owner.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_native_three_task_owner.hepta) (`ceca2a787c5cca5fe289eab97fb20acdc4a3068d`), [src/x86_native_versioned_ready_state.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_native_versioned_ready_state.hepta) (`b304977afb2a208124221149de3c914f52d721ea`), and [src/x86_two_task_preemption.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_two_task_preemption.hepta) (`7cdc0c5cc7e1cf2d89fe6884ee377486170be98b`).
+
+A new task-incarnation field must remain separate from all of these counters. It must not wrap or be reset while an old reference can still be used. A scheduler selection result alone cannot justify a gettid answer, a parent lookup or a reap.
+
+### Runnable rotation differs from exit or blocking
+
+`ready_exchange.f0` atomically removes the selected task and **requeues the outgoing task**. This is suitable only when that outgoing task remains runnable. On an empty ready mask it validates the live word and returns the current task. Using this operation unchanged for exit or a blocking wait would violate its own purpose.
+
+`ready_claim.f0` instead removes one selected bit without inserting the outgoing bit. It is a possible reusable selection primitive for a future non-runnable departure. Empty, invalid and stale return codes are 64, 65 and 66, outside its admitted 0..31 task indices. The independent pure selector supports up to 64 slots; that does not enlarge the packed mutable ready-word owner beyond 32. Neither operation transfers frame ownership.
+
+Sources: [src/x86_native_ready_exchange.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_native_ready_exchange.hepta) (`6d3d34e02c32cb9a9cfaf57d4fe2d310ef948e47`) and [src/x86_native_ready_claim.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_native_ready_claim.hepta) (`a8da731837ffe765cb75ff761d7f756e1e74231a`).
+
+### Frame handoff is a component, not a complete exit transaction
+
+`x86_native_frame_handoff_transaction.f2` takes source/destination slots, frames and stack tops. It validates its fixed stack windows, parks the departing frame, consumes the destination and attempts compensating rollback if the latter refuses. The ready-word update, frame handoff and final owner publication remain separate operations. Its status does not certify global multiword atomicity or cleanup of a departing task's resources.
+
+The active/generation/three-task owners require a live BSP xAPIC periodic interrupt and their existing fixture uses fixed CPL0 task stacks. They cannot simply be called from a normal SYSCALL callback where that interrupt precondition is absent. Sources: [src/x86_native_frame_handoff_transaction.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_native_frame_handoff_transaction.hepta) (`30d227c9f8103ede09f67f51f47aa7f89699b576`), [src/x86_native_owner_dispatch.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/x86_native_owner_dispatch.hepta) (`12d96b77abf8df12e00cde4ab5b653dda228024f`) and [docs/x86-native-three-task-preemption.md](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/docs/x86-native-three-task-preemption.md) (`3fb723fc93940e07aa9ff912efb9077c1ac1ec58`).
+
+## 3. The actual architecture boundary is still open
+
+There are two concrete mismatches between the default runtime and the scheduler experiment.
+
+**Interrupt mode and return ownership.** The default timer checks PIC IRQ0 service and rearms the PIT. Its ABI explicitly gives the IRQ terminal responsibility for returning the same captured frame. The IRQ callback must preserve all raw160 bytes; its u64 return is a status, not a replacement-frame pointer. The older scheduler owners require xAPIC periodic service and a different frame-selection composition. Adding a ready bit cannot bridge these contracts. Sources: [src/disk_init_timer_irq.hepta](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/src/disk_init_timer_irq.hepta) (`ecf1208ce03dda6bab6c8d9d286df15e0dfa0957`), [compatibility/disk-init-timer-abi.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/compatibility/disk-init-timer-abi.json) (`a8c72db43702b0681af51e3a3918e39c2385207d`) and [compatibility/x86-irq-user-abi.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/compatibility/x86-irq-user-abi.json) (`77bacf2bfaa47e85563857867c8784e83566cfb3`).
+
+**Integer frame versus complete task context.** The separately qualified SYSCALL capture terminal can accept a selected admitted frame, but its contract requires stable owned descriptors/frames and the same user GS context. It does not implement task TLS or address-space migration. The current default callback always reloads its original captured-frame pointer for ordinary returns and halts on successful exit. A future switch therefore needs exact bindings for the selected task, stack, entry descriptor, GS/TLS state and address space; equal frame sizes are insufficient. Source: [docs/native-syscall-capture.md](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/docs/native-syscall-capture.md) (`57c30e923b952b681c68f24db4a37a152703d70b`) and the callback assembly cited above.
+
+There is also an evidence boundary. The three-task fixture pins experimental compiler `970a16f48687678c0df1b307a987ef9651d81481c70563af1cf4c92c536a70f4`; the current kernel lock pins `b19fe9a9388a8f1fee38dda4549a7728ec88265d6cc51a571737afeb7e190a78`. The shared profile spelling does not prove identical native output. Any chosen reuse must retain the applicable original compiler/object evidence and perform source-bound integration validation without weakening the existing locks or gates. Sources: [tests/test_x86_native_three_task_preemption.py](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/tests/test_x86_native_three_task_preemption.py) (`4b1cfeeb64005f482c3ef3141b6fd7f1ae8532e7`) and [compatibility/hia-kernel-toolchain-lock.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/compatibility/hia-kernel-toolchain-lock.json) (`6006df26ed5fa12b6c6373a0c3aaf6d01dc74710`).
+
+## 4. Linux baseline facts that constrain the contract
+
+The repository pins Linux **7.3.4 at 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d**. This audit read that version, not a different stable release.
+
+At that pin:
+
+- Normal exit and exit_group encode the low eight status bits shifted left by eight. Group exit coordinates a group-wide code.
+- Zombie publication, autoreap policy and exclusive reaping are separate operations. Not every exiting thread becomes an independently waitable zombie.
+- Blocking waits register with the parent's child-event queue and schedule. No eligible child, no completed eligible event, and WNOHANG are distinct outcomes.
+- WNOWAIT observes without consuming the waitable state.
+- wait4 performs its wait/reap operation before writing the user status; waitid similarly obtains the result before output copying. A later output error does not imply transactional restoration of a consumed zombie.
+
+These are source observations, not new Linux executions. Primary sources: [kernel/exit.c](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/exit.c) (blob `25a68e1a960529dbeb2dd3f966d81a21f8fe1399`) and [include/uapi/linux/wait.h](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/wait.h) (blob `85b809fc9f118414a33eb730c21b62c35a91dd12`). The fixed syscall table confirms 60/61/231/247: [arch/x86/entry/syscalls/syscall_64.tbl](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/entry/syscalls/syscall_64.tbl) (blob `d5b6045b0090cce8f4fe91d113b53d6b814fde45`).
+
+## 5. Minimum missing interfaces
+
+The following five contracts are the smallest useful decomposition identified by this audit. All are **proposed**, and their byte layouts remain unassigned until the task inventory and physical ownership are fixed.
+
+| Interface | Minimum information and postcondition | Reuse boundary |
+|---|---|---|
+| **Authoritative identity** | Current slot plus nonwrapping incarnation, TID/TGID/parent relationship, group membership and owned context references. A snapshot projection identifies the actual executing task. | Reuse the task-view reader after authority is established. The old lifecycle activator still only creates its same-group worker. |
+| **Exit intent and completion** | Distinguish thread exit from group exit; retain the stable group result, affected members and private/shared resource obligations. EXITING cannot remain runnable. | Reuse close_range only for an exclusively owned graph or a separately proven final-owner release. A prepared record or zero scalar is not physical completion. |
+| **Control-transfer disposition** | Separate return-current, switch-to-owned-frame, idle/terminal and internal-failure outcomes. Bind the selected incarnation to the real frame and actual handoff. | Ready claim can select without requeue. Existing IRQ-only owner guards and same-frame IRQ return remain unchanged until a separate compatible entry is qualified. |
+| **Terminal event and reap** | Retain a waitable identity/result while removing runnable eligibility; authenticate the parent; allow one destructive consumer; keep nondestructive observation distinct. Reuse waits for frame/resource quiescence and a new incarnation. | Immediate worker clear is only possible final bookkeeping under its original contract. It cannot replace zombie/event lifetime. |
+| **Syscall wait routing** | Normalize typed arguments, select a declared Linux subset, distinguish PID-returning wait4 from waitid result publication, and preserve unrelated frame/root bytes. | Add explicit routing around the existing VFS fallback. Blocking wait requires real block/wake integration; polling alone is insufficient. |
+
+The initial bounded profile must specify its number of registered tasks and group topology. Two independent single-thread processes would exercise parent/child waiting but would not establish general thread-group exit. A two-thread single group would exercise a different identity relation but would not alone establish parent/child waiting. Neither may be presented as all Linux semantics.
+
+For a waitable normal child, a useful logical progression is **running → exiting → waitable terminal event → exclusively reaped → reusable with a fresh incarnation**. Runnable/blocked state is a separate scheduling property. Physical resource release and outgoing-stack quiescence must be established before reuse; observing an EXITED byte is insufficient. Autoreap and group-leader cases require their own explicit policy.
+
+A parent event and its wake indication need an ordering contract: an event published before wait registration and one published after registration must both remain observable. The ready bitmap can carry a runnable change only after parent/event ownership is established. The bitmap is not itself a wait queue or a child-event ledger.
+
+## 6. Validation boundaries required for later integration
+
+No work in this section was performed by this audit. It identifies what a future source-bound integration must prove.
+
+1. **Ordinary contract validation.** Use fully allocated legal buffers and independent models for identities, group membership, fresh and stale incarnations, exhaustion refusal, normal status encoding, terminal-event retention and complete unchanged-root comparisons. No protected-page or abnormal-memory experiments are needed for this layer.
+2. **Preserved component custody.** Retain exact original providers, applicable compiler locks and admission gates. Bind the complete emitted objects and final executable text/metadata. A header name or source hash alone is not native compatibility.
+3. **Declared Linux subset.** Compare normal exit and wait behavior against the pinned baseline using legal output buffers. Account separately for WNOHANG, no eligible child and nondestructive observation. Any unsupported process-group, rusage, signal/restart, namespace, pidfd or reparenting behavior remains explicit.
+4. **Real default control flow.** Demonstrate that an exited task does not resume, a different admitted task continues, and an authenticated waiting parent receives the correct event. Tie identity, entry descriptor, frame and resource roots to the actual final image.
+5. **Blocking and lifetime.** Cover event-before-wait and wait-before-event ordering, one-consumer reaping, and legal slot reuse only after quiescence and incarnation advancement. A private staged transaction cannot substitute for these effects.
+6. **Architecture and stack proof.** Qualify the selected CPL3 switching route and its actual transitive stack demand, preserving every fixed stack policy. Retain the current default timer and entry guarantees unless a separately qualified contract replaces them. Old CPL0 preemption evidence cannot establish this boundary.
+
+## 7. How much prior evidence is reusable
+
+| Existing record | What was checked here | Credit that remains limited |
+|---|---|---|
+| Lifecycle identity receipt: 12,660 cases | Its recorded HIA source SHA256 and test SHA256 exactly match the fixed tree. | Historical native host identity/table evidence; no authenticated live task source, Linux exit or scheduler integration. |
+| Ready-state duplicate receipt | Current source SHA256 matches; the current duplicate path checks the live word. | Historical ready-word publication evidence; no resource authority or live IRQ integration. |
+| Ready-claim receipt | Current source SHA256 matches. | Historical single-word claim evidence; no frame transfer or process lifetime. |
+| Three-task preemption document | Current owner source SHA256 matches the documented source; the document states 18 local guest cases. | This audit did not retrieve or replay those guest artifacts. Fixed CPL0 fixture scope remains explicit. |
+| Original process progress receipt | Read the retained source-bound single-process exit results and limitations. | It is tied to an older source commit and 42 total objects, not a new run of the present 87-object tree. |
+| Promoted paging-start runtime receipt | Read the retained 87-object qualification and main integration manifest. | No new current-main execution and no scheduler/wait qualification. |
+
+Receipts are [validation/x86-task-lifecycle-identity-20261204.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/validation/x86-task-lifecycle-identity-20261204.json) (blob `a01702e40b348225c2f3d4cd181f6ddb78ea2953`), [validation/x86-native-ready-live-duplicate-local.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/validation/x86-native-ready-live-duplicate-local.json) (blob `f8a4aefe230e8c3c371f4a6002b639ecf24432a1`), [validation/x86-native-ready-claim-local.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/validation/x86-native-ready-claim-local.json) (blob `e3c26dedf9b3b4ddfe933b1d3c122e032a65b840`), and [validation/native-disk-init-process-20261211/receipt.json](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/validation/native-disk-init-process-20261211/receipt.json) (blob `71db9089d919aef0eedb55bc8104f9db72614733`).
+
+One documentation discrepancy is concrete: [docs/x86-native-versioned-ready-state.md](https://github.com/TrillionniumFoundation/HeptaKernel/blob/cc58073ab279f8ad483cfa2938867a76d5f2f04d/docs/x86-native-versioned-ready-state.md) (blob `6dbde2df9506729c61fec3bb8427702c925ee5e8`) still says duplicate requests need not access the live word. The current `verifyduplicate` source and matching retained receipt supersede that statement. No implementation or old document was edited during this audit.
+
+**Remaining conclusion:** the reusable parts cover identity snapshots, single-word ready/owner publication, restricted frame transfer and single-process terminal cleanup. Closing the default lifecycle requires authenticated task/group ownership, a compatible actual context-transfer route, a persistent parent-visible terminal event and explicit wait/reap routing. Those are integration obligations, not missing labels on already-qualified behavior.
