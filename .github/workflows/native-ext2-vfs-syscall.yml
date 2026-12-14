@@ -189,6 +189,96 @@ jobs:
             --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
             --core-compiler build/ext2-syscall-core-compiler/native-compiler \
             --output build/ext2-syscall-compact-compiler
+      - name: Build the exact runtime and prove all fixed stack budgets early
+        run: |
+          runtime_make() {
+            make "$@" \
+              PYTHON=python3 \
+              HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+              HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+              HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+              HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+              HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+              HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+              HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+              QEMU=/usr/bin/qemu-system-x86_64 \
+              QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+              NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
+              HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
+              HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
+              HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
+              HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
+              HEPTA_BOOTCALL_COMPILER_DIR=build/ext2-syscall-bootcall-compiler \
+              HEPTA_COMPACT_COMPILER_DIR=build/ext2-syscall-compact-compiler \
+              DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
+              VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
+              DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
+              DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest \
+              DISK_INIT_RUNTIME_READONLY_OUTPUT=build/disk-init-runtime-readonly-guest \
+              DISK_INIT_USER_CONTEXT_TEST_OUTPUT=build/disk-init-user-context-host \
+              DISK_INIT_ELF_LAYOUT_TEST_OUTPUT=build/disk-init-elf-layout-host \
+              DISK_INIT_START_STACK_TEST_OUTPUT=build/disk-init-start-stack-host \
+              DISK_INIT_PROCESS_TEST_OUTPUT=build/disk-init-process-guest \
+              DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/disk-init-stop-paths
+          }
+          runtime_make disk-init-runtime
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          path = Path('build/disk-init-runtime/report.json').resolve()
+          raw = path.read_bytes()
+          built = json.loads(raw)
+          assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
+          assert built['native_linked_object_count'] == built['native']['linked_object_count'] == 97
+          assert len(built['native_call_binding']) == 26
+          for role in ('linked', 'image'):
+              entry = built['executable'][role]
+              contents = Path(entry['path']).read_bytes()
+              assert len(contents) == entry['bytes'] and hashlib.sha256(contents).hexdigest() == entry['sha256']
+          stack, fault, syscall = (built[key] for key in (
+              'boot_stack_proof', 'fault_stack_proof', 'syscall_exit_stack_proof'))
+          for proof, capacity in ((stack, 65536), (fault, 16384), (syscall, 262144)):
+              assert proof['status'] == 'PASS' and proof['configured_stack_bytes'] == capacity
+              assert (proof['minimum_capacity_multiple'], proof['additional_reserve_bytes']) == (3, 4096)
+              assert proof['required_stack_bytes'] == 3 * proof['maximum_stack_bytes'] + 4096 <= capacity
+          assert fault['schema'] == 'heptakernel.disk-init-fault-stack-proof.v2'
+          assert fault['expected_publication_kind'] == fault['actual_publication_kind'] == 'hia-fault-publish-v1'
+          assert fault['fatal_path_kind'] == 'hia-stop-start-v1'
+          assert (fault['initial_stack_bytes'], fault['capture_stack_bytes'],
+              fault['temporary_control_bytes'], fault['publisher_call_return_bytes']) == (176, 208, 32, 8)
+          p = fault['publisher_transitive_bound_bytes']
+          s = fault['stop_start_transitive_bound_bytes']
+          assert 0 < p <= 3880 and 0 < s <= 3896
+          assert fault['stop_native_transitive_bound_bytes'] == s
+          assert fault['fatal_transitive_bound_bytes'] == 24 + s
+          assert fault['component_bounds'] == dict(captured_entry=208, publisher_call=216 + p, restored_fail_stop=200 + s)
+          assert fault['maximum_stack_bytes'] == max(216 + p, 200 + s)
+          assert fault['standalone_bound_reused'] is False and fault['full_diagnostic_not_zero_status_guard'] is True
+          assert syscall['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v3'
+          assert syscall['expected_nonblock_kind'] == syscall['actual_nonblock_kind'] == 'hia-nonblock-bracket-v1'
+          assert syscall['actual_callback_kind'] == 'hia-callback-observe-v1'
+          assert syscall['actual_exit_kind'] == 'hia-exit-publish-v1'
+          assert fault['native_regions'] == syscall['native_regions'] == 97
+          report = dict(schema='heptakernel.disk-init-runtime-preflight.v1', status='BUILT_AND_STATICALLY_BOUND',
+              source_commit=os.environ['GITHUB_SHA'],
+              build_report=dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()),
+              images={key:built['executable'][key] for key in ('linked', 'image')},
+              native_objects=97, static_native_call_sites=26, preserved_predecessor_objects=96,
+              fault_publisher_native_bound=p, stop_start_native_bound=s,
+              proofs={name:{key:proof[key] for key in ('schema', 'maximum_stack_bytes', 'required_stack_bytes',
+                  'configured_stack_bytes', 'minimum_capacity_multiple', 'additional_reserve_bytes')}
+                  for name, proof in (('boot', stack), ('fault', fault), ('syscall-exit', syscall))},
+              runtime_qualified=False, runtime_image_executions=0, guest_executions=0, hardware_faults_triggered=0,
+              ordinary_compiler_execution_is_not_kernel_entry_qualification=True,
+              same_runtime_make_assignments_and_output=True, later_runtime_matrix_retained=True,
+              full_linux_acceptance='HOLD')
+          output = Path('build/disk-init-runtime-preflight')
+          output.mkdir()
+          (output / 'report.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(report, sort_keys=True))
+          PYCODE
       - name: Qualify owned-buffer caller ordering and physical transport
         run: |
           python3 -B tests/disk_init_usercopy_frame_build_support.py \
@@ -294,7 +384,7 @@ jobs:
               DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/disk-init-stop-paths
           }
           runtime_make test-disk-init-runtime-cache
-          runtime_make --output-sync=target -j2 test-native-disk-init-nonblock test-disk-init-nonblock-binding test-disk-init-nonblock-runtime test-native-disk-init-callback-observe test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-disk-init-stop-start-binding test-native-disk-init-stop-start test-disk-init-fault-stack test-disk-init-paging-activate-binding test-native-disk-init-paging-activate test-disk-init-activation-start-binding test-native-disk-init-activation-start test-disk-init-bootcall-image-binding test-disk-init-device-prepare-binding test-native-disk-init-device-prepare test-disk-init-descriptor-start-binding test-native-disk-init-descriptor-start test-disk-init-import-start-binding test-native-disk-init-import-start test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime
+          runtime_make --output-sync=target -j2 test-native-disk-init-fault-publish test-disk-init-fault-publish-binding test-native-disk-init-nonblock test-disk-init-nonblock-binding test-disk-init-nonblock-runtime test-native-disk-init-callback-observe test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-disk-init-stop-start-binding test-native-disk-init-stop-start test-disk-init-fault-stack test-disk-init-paging-activate-binding test-native-disk-init-paging-activate test-disk-init-activation-start-binding test-native-disk-init-activation-start test-disk-init-bootcall-image-binding test-disk-init-device-prepare-binding test-native-disk-init-device-prepare test-disk-init-descriptor-start-binding test-native-disk-init-descriptor-start test-disk-init-import-start-binding test-native-disk-init-import-start test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime
       - name: Qualify positional provider state and original request restoration
         run: |
           disk_init_provider_report="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["native"]["usercopy_providers_report"]["path"])' build/disk-init-runtime/report.json)"
@@ -425,8 +515,8 @@ jobs:
           assert nonblock_guest['nonblocking_devices_or_scheduling_qualified'] is False
           assert nonblock_guest['exec_sidecar_lifetime_qualified'] is False
           assert nonblock_guest['general_linux_compatibility_qualified'] is False
-          assert nonblock_guest['native_nonblock_binding']['linked_objects'] == 96
-          assert nonblock_guest['native_nonblock_binding']['static_native_call_sites'] == 25
+          assert nonblock_guest['native_nonblock_binding']['linked_objects'] == 97
+          assert nonblock_guest['native_nonblock_binding']['static_native_call_sites'] == 26
           assert nonblock_guest['native_nonblock_binding']['original_objects_preserved'] == 95
           assert nonblock_guest['native_nonblock_binding']['component_report'] == native['nonblock_report']
           assert nonblock_guest['native_nonblock_binding']['binding'] == built['native_nonblock_binding']
@@ -466,14 +556,101 @@ jobs:
                   'controlled_terminal_calls', 'compiled_normal_return_controls',
                   'total_native_coordinator_calls', 'actual_privileged_terminal_calls', 'guest_executions')}
               privileged_bindings[role] = binding_controls
+          fault_publish_report_identities = {}
+          def read_fault_publish_report(role, directory, schema):
+              report_path = Path('build') / directory / 'report.json'
+              contents = report_path.read_bytes()
+              result = json.loads(contents)
+              assert result['schema'] == schema and result['status'] == 'PASS', role
+              fault_publish_report_identities[role] = identity(report_path)
+              assert fault_publish_report_identities[role]['sha256'] == hashlib.sha256(contents).hexdigest()
+              return result
+          fault_publish_host = read_fault_publish_report('host', 'disk-init-fault-publish-host',
+              'heptakernel.disk-init-fault-publish-host.v1')
+          assert fault_publish_host['native_report'] == native['fault_publish_report']
+          assert identity(native['fault_publish_report']['path']) == native['fault_publish_report']
+          assert json.loads(Path(native['fault_publish_report']['path']).read_bytes()) == native['fault_publish']
+          publish_gate = native['fault_publish']['graph']['prelink']
+          assert (publish_gate['objects'], publish_gate['records'], publish_gate['relocations'],
+              publish_gate['object_capacity'], publish_gate['code']) == (1, 1, 0, 24, 0)
+          assert (fault_publish_host['original_campaign_calls'], fault_publish_host['original_control_witness_calls'],
+              fault_publish_host['unmodified_coordinator_calls'], fault_publish_host['unmodified_admitted_shape_returns'],
+              fault_publish_host['unmodified_shape_refusals'], fault_publish_host['compiled_source_variants'],
+              fault_publish_host['compiled_normal_return_calls'], fault_publish_host['total_native_coordinator_calls']) == (
+              414, 32, 446, 421, 25, 32, 32, 478)
+          assert (fault_publish_host['logical_root_bytes_per_admitted_call'], fault_publish_host['guard_bytes_per_call'],
+              fault_publish_host['complete_capture_bytes_preserved'], fault_publish_host['record_tail_bytes_preserved'],
+              fault_publish_host['runtime_bytes_preserved']) == (976, 384, 208, 48, 504)
+          for field in ('full_declared_buffer_extents_allocated', 'normal_diagnostic_may_equal_shape_refusal',
+                  'diagnostics_compared_as_full_u64', 'host_observes_only_terminal_state',
+                  'all_sources_tools_objects_loaded_text_and_saved_roots_reread',
+                  'standalone_stack_is_not_hardware_fault_stack_proof'):
+              assert fault_publish_host[field] is True, field
+          for field in ('runtime_qualified', 'fault_stack_qualified', 'architecture_entry_qualified',
+                  'actual_control_register_reads_observed', 'intermediate_publication_order_observed',
+                  'physical_provenance_qualified', 'host_payload_read_order_observed'):
+              assert fault_publish_host[field] is False, field
+          for field in ('actual_fault_entries', 'guest_executions', 'privileged_host_executions', 'provider_calls',
+                  'deliberate_memory_faults', 'invalid_memory_probes', 'machine_code_mutations'):
+              assert fault_publish_host[field] == 0, field
+          publish_replay = fault_publish_host['independent_trace_readback']
+          assert (publish_replay['original_campaign_calls'], publish_replay['original_control_witness_calls'],
+              publish_replay['compiled_control_calls'], publish_replay['shape_refusal_cases'],
+              publish_replay['repeated_publications'], publish_replay['native_calls_added']) == (414, 32, 32, 19, 4, 0)
+          assert publish_replay['exact_seeded_inventory_replayed'] is True
+          assert publish_replay['complete_guard_bytes_replayed'] == 478 * 384
+          assert publish_replay['complete_owned_payload_bytes_replayed'] > 0
+          fault_publish_binding = read_fault_publish_report('binding', 'disk-init-fault-publish-binding',
+              'heptakernel.disk-init-fault-publish-runtime-binding-test.v1')
+          assert fault_publish_binding['runtime_report'] == runtime_identity
+          assert (fault_publish_binding['rejection_controls'], fault_publish_binding['linked_native_objects'],
+              fault_publish_binding['preserved_original_native_objects'], fault_publish_binding['new_objects'],
+              fault_publish_binding['new_abi_records'], fault_publish_binding['static_native_call_sites']) == (49, 97, 96, 1, 1, 26)
+          assert fault_publish_binding['ordinary_closed_graph_objects'] == 1
+          assert fault_publish_binding['new_bootcall_objects'] == fault_publish_binding['original_provider_objects_changed'] == 0
+          assert fault_publish_binding['root_bytes'] == [208, 256, 512]
+          assert fault_publish_binding['physical_binding'] == built['physical_binding']['native_fault_publish_containment']
+          assert fault_publish_binding['transport_binding'] == built['native_fault_publish_binding']
+          for field in ('complete_source_object_and_loaded_text_bound', 'full_u64_diagnostic_forwarded_without_status_guard',
+                  'all_original_sources_tools_and_images_reread', 'fault_stack_proof_recomputed',
+                  'independent_paths_combined_by_maximum'):
+              assert fault_publish_binding[field] is True, field
+          assert (fault_publish_binding['temporary_capture_released_bytes'], fault_publish_binding['initial_fault_frame_bytes'],
+              fault_publish_binding['before_publisher_call_bytes'], fault_publish_binding['fault_stack_bytes']) == (32, 176, 208, 16384)
+          for field in ('native_executions', 'provider_executions', 'qemu_boots', 'guest_executions',
+                  'actual_fault_entries', 'privileged_host_executions', 'changed_image_executions',
+                  'machine_code_mutation_controls', 'illegal_memory_probes', 'protected_memory_probes', 'new_fault_guest_campaigns'):
+              assert fault_publish_binding[field] == 0, field
+          for field in ('runtime_qualified', 'actual_control_register_reads_observed', 'intermediate_publication_order_observed'):
+              assert fault_publish_binding[field] is False, field
+          assert fault_publish_host['full_linux_acceptance'] == fault_publish_binding['full_linux_acceptance'] == 'HOLD'
+          preflight_path = Path('build/disk-init-runtime-preflight/report.json')
+          preflight = json.loads(preflight_path.read_bytes())
+          assert preflight['schema'] == 'heptakernel.disk-init-runtime-preflight.v1'
+          assert preflight['status'] == 'BUILT_AND_STATICALLY_BOUND'
+          assert preflight['source_commit'] == os.environ['GITHUB_SHA'] and preflight['build_report'] == runtime_identity
+          assert preflight['images'] == {key:built['executable'][key] for key in ('linked', 'image')}
+          assert (preflight['native_objects'], preflight['static_native_call_sites'], preflight['preserved_predecessor_objects']) == (97, 26, 96)
+          assert preflight['runtime_qualified'] is False and preflight['full_linux_acceptance'] == 'HOLD'
+          assert preflight['runtime_image_executions'] == preflight['guest_executions'] == preflight['hardware_faults_triggered'] == 0
+          assert preflight['same_runtime_make_assignments_and_output'] is preflight['later_runtime_matrix_retained'] is True
           composition = json.loads(Path('build/disk-init-bootcall-image-binding/report.json').read_bytes())
           fault_controls = json.loads(Path('build/disk-init-fault-stack-controls/report.json').read_bytes())
           assert composition['status'] == fault_controls['status'] == 'PASS'
           assert (composition['runtime_native_objects'], composition['validation_image_native_objects'],
-              composition['bootcall_objects'], composition['rejected_controls']) == (96, 97, 4, 56)
-          assert fault_controls['rejection_controls'] == 32 and fault_controls['qemu_boots'] == 0
-          assert built['native_linked_object_count'] == native['linked_object_count'] == 96
-          assert len(built['native_call_binding']) == 25
+              composition['bootcall_objects'], composition['rejected_controls']) == (97, 98, 4, 56)
+          assert fault_controls['rejection_controls'] == 59 and fault_controls['qemu_boots'] == 0
+          assert built['native_linked_object_count'] == native['linked_object_count'] == 97
+          assert len(built['native_call_binding']) == 26
+          assert native['fault_publish_existing_objects_unchanged'] == 96
+          assert native['fault_publish_added_object_count'] == 1
+          assert native['fault_publish_old_provider_objects_changed'] == native['fault_publish_external_providers'] == 0
+          assert native['fault_publish_bootcall_objects_added'] == 0
+          assert native['fault_publish_owned_by_hia'] is True and native['fault_publish_runtime_qualified'] is False
+          assert native['fault_publish_result_is_full_u64_diagnostic'] is True
+          assert native['fault_publish_result_is_success_status'] is False
+          assert built['fault_publication_owned_by_hia'] is True
+          assert built['fault_publish_status_guard'] is False and built['actual_fault_execution_observed'] is False
           assert native['nonblock_existing_objects_unchanged'] == 95
           assert native['nonblock_added_object_count'] == 1 and native['nonblock_old_provider_objects_changed'] == 0
           assert native['nonblock_two_entries_same_object'] and native['nonblock_owned_by_hia']
@@ -501,7 +678,7 @@ jobs:
           assert exit_binding['rejection_controls'] == 80 and syscall_controls['rejection_controls'] == 58
           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
           assert cache['mandatory_stack_proofs'] == ['boot', 'fault', 'syscall-exit']
-          assert len(cache['proof_readback_controls']) == 14
+          assert len(cache['proof_readback_controls']) == 19
           assert all(row['status'] == 'REJECT' for row in cache['proof_readback_controls'])
           callback_host = json.loads(Path('build/disk-init-callback-observe-host/report.json').read_bytes())
           callback_binding = json.loads(Path('build/disk-init-callback-observe-binding/report.json').read_bytes())
@@ -522,7 +699,7 @@ jobs:
           assert syscall['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v3'
           assert syscall['expected_nonblock_kind'] == syscall['actual_nonblock_kind'] == 'hia-nonblock-bracket-v1'
           assert syscall_controls['actual_nonblock_kind'] == 'hia-nonblock-bracket-v1'
-          assert syscall['native_regions'] == 96 and syscall['sequential_native_call_peaks_combined_by_maximum']
+          assert syscall['native_regions'] == 97 and syscall['sequential_native_call_peaks_combined_by_maximum']
           for role in ('begin', 'end'):
               amount = syscall['nonblock_' + role + '_transitive_bound_bytes']
               assert amount > 0 and syscall['component_bounds']['nonblock_' + role] == 224 + 8 + amount
@@ -546,6 +723,54 @@ jobs:
           assert stack['required_stack_bytes'] <= stack['configured_stack_bytes'] == 65536
           assert fault['required_stack_bytes'] <= fault['configured_stack_bytes'] == 16384
           assert fault['initial_stack_bytes'] == 176 and fault['fatal_path_kind'] == 'hia-stop-start-v1'
+          assert fault['schema'] == 'heptakernel.disk-init-fault-stack-proof.v2'
+          assert fault['expected_publication_kind'] == fault['actual_publication_kind'] == 'hia-fault-publish-v1'
+          assert (fault['initial_stack_bytes'], fault['capture_stack_bytes'], fault['temporary_control_bytes'],
+              fault['publisher_call_return_bytes']) == (176, 208, 32, 8)
+          p = fault['publisher_transitive_bound_bytes']
+          s = fault['stop_start_transitive_bound_bytes']
+          assert 0 < p <= 3880 and 0 < s <= 3896 and fault['stop_native_transitive_bound_bytes'] == s
+          assert fault['fatal_transitive_bound_bytes'] == 24 + s
+          assert fault['component_bounds'] == dict(captured_entry=208, publisher_call=216 + p, restored_fail_stop=200 + s)
+          assert fault['maximum_stack_bytes'] == max(216 + p, 200 + s)
+          assert fault['required_stack_bytes'] == 3 * fault['maximum_stack_bytes'] + 4096 <= 16384
+          assert fault['native_regions'] == 97 and fault['bound_stub_count'] == 256
+          assert fault['standalone_bound_reused'] is False and fault['full_diagnostic_not_zero_status_guard'] is True
+          assert fault['sequential_native_call_peaks_combined_by_maximum'] is True
+          assert fault['capture_physical_binding'] == built['physical_binding']['native_fault_publish_containment']
+          assert fault['publisher_whole_native_object']['object']['sha256'] == native['fault_publish']['caller']['object_sha256']
+          assert fault['live_stack_intervals']['temporary_prefix_dead_before_stop'] is True
+          assert fault['live_stack_intervals']['publisher_and_stop_are_sequential'] is True
+          assert fault['stop_transport_binding']['full_diagnostic_register'] == 'r8'
+          assert fault['stop_transport_binding']['diagnostic_truncated'] is False
+          assert fault['stop_transport_binding']['status_guard'] is False
+          assert fault['all_inputs_reread'] is True and fault['runtime_qualified'] is False
+          assert fault['guest_executions'] == fault['qemu_boots'] == fault['changed_image_executions'] == fault['privileged_host_executions'] == 0
+          assert fault_publish_binding['publisher_native_bound'] == p and fault_publish_binding['stop_start_native_bound'] == s
+          assert fault_publish_binding['maximum_fault_stack_bytes'] == fault['maximum_stack_bytes']
+          assert fault_publish_binding['required_fault_stack_bytes'] == fault['required_stack_bytes']
+          fault_publish_report_identities['fault_stack_controls'] = identity('build/disk-init-fault-stack-controls/report.json')
+          assert fault_controls['runtime_report'] == runtime_identity
+          assert fault_controls['schema'] == 'heptakernel.disk-init-fault-stack-controls.v2'
+          assert fault_controls['expected_publication_kind'] == fault_controls['actual_publication_kind'] == 'hia-fault-publish-v1'
+          assert (fault_controls['rejection_controls'], fault_controls['shared_rejection_controls'],
+              fault_controls['hia_publication_rejection_controls'], fault_controls['legacy_prefix_rejection_controls']) == (59, 19, 40, 0)
+          for field in ('initial_stack_bytes', 'capture_stack_bytes', 'temporary_control_bytes',
+                  'publisher_transitive_bound_bytes', 'stop_native_transitive_bound_bytes', 'stop_start_transitive_bound_bytes',
+                  'fatal_transitive_bound_bytes', 'component_bounds', 'maximum_stack_bytes', 'required_stack_bytes'):
+              assert fault_controls[field] == fault[field], field
+          assert fault_controls['reserved_stack_bytes'] == 16384
+          assert fault_controls['original_runtime_verified'] is fault_controls['original_images_unchanged'] is True
+          assert fault_controls['original_native_objects_reread'] is fault_controls['all_inputs_reread'] is True
+          assert fault_controls['complete_named_control_inventory_checked'] is True
+          assert fault_controls['publisher_and_stop_capacity_witnesses_separate'] is True
+          assert fault_controls['copied_publisher_objects_executed'] == fault_controls['altered_image_executions'] == fault_controls['altered_object_executions'] == 0
+          assert fault_controls['runtime_qualified'] is False and fault_controls['full_linux_acceptance'] == 'HOLD'
+          assert preflight['fault_publisher_native_bound'] == p and preflight['stop_start_native_bound'] == s
+          for name, proof in (('boot', stack), ('fault', fault), ('syscall-exit', syscall)):
+              assert preflight['proofs'][name] == {key:proof[key] for key in (
+                  'schema', 'maximum_stack_bytes', 'required_stack_bytes', 'configured_stack_bytes',
+                  'minimum_capacity_multiple', 'additional_reserve_bytes')}
           for proof in (stack, fault, syscall):
               assert (proof['minimum_capacity_multiple'], proof['additional_reserve_bytes']) == (3, 4096)
           report = dict(schema='heptakernel.coordinated-runtime-ci-receipt.v1',
@@ -553,8 +778,35 @@ jobs:
               source_commit=os.environ['GITHUB_SHA'],
               build_report_sha256=hashlib.sha256(raw).hexdigest(),
               image=image, native_object_count=native['linked_object_count'],
-              preserved_predecessor_objects=native['nonblock_existing_objects_unchanged'],
+              preserved_predecessor_objects=native['fault_publish_existing_objects_unchanged'],
               preserved_vm_dependency_objects=native['anon_start_preserved_vm_dependency_objects'],
+              runtime_preflight_report=identity(preflight_path),
+              runtime_preflight_status=preflight['status'],
+              runtime_preflight_reused_same_build_report=True,
+              fault_publish_evidence_reports=fault_publish_report_identities,
+              fault_publish_host={key:fault_publish_host[key] for key in (
+                  'original_campaign_calls', 'original_control_witness_calls', 'unmodified_coordinator_calls',
+                  'unmodified_admitted_shape_returns', 'unmodified_shape_refusals', 'compiled_source_variants',
+                  'compiled_normal_return_calls', 'total_native_coordinator_calls', 'logical_root_bytes_per_admitted_call',
+                  'guard_bytes_per_call', 'complete_capture_bytes_preserved', 'record_tail_bytes_preserved',
+                  'runtime_bytes_preserved', 'independent_trace_readback', 'runtime_qualified', 'fault_stack_qualified',
+                  'architecture_entry_qualified', 'physical_provenance_qualified', 'actual_fault_entries',
+                  'guest_executions', 'privileged_host_executions', 'provider_calls', 'deliberate_memory_faults',
+                  'invalid_memory_probes', 'machine_code_mutations', 'actual_control_register_reads_observed',
+                  'intermediate_publication_order_observed', 'host_observes_only_terminal_state',
+                  'standalone_stack_is_not_hardware_fault_stack_proof')},
+              fault_publish_graph={key:publish_gate[key] for key in ('objects', 'records', 'relocations', 'object_capacity', 'code')},
+              fault_publish_binding={key:fault_publish_binding[key] for key in (
+                  'rejection_controls', 'linked_native_objects', 'preserved_original_native_objects', 'new_objects',
+                  'new_abi_records', 'root_bytes', 'temporary_capture_released_bytes', 'initial_fault_frame_bytes',
+                  'before_publisher_call_bytes', 'publisher_native_bound', 'stop_start_native_bound',
+                  'maximum_fault_stack_bytes', 'required_fault_stack_bytes', 'static_native_call_sites',
+                  'native_executions', 'provider_executions', 'qemu_boots', 'guest_executions', 'actual_fault_entries',
+                  'privileged_host_executions', 'changed_image_executions', 'machine_code_mutation_controls',
+                  'illegal_memory_probes', 'protected_memory_probes', 'new_fault_guest_campaigns',
+                  'full_u64_diagnostic_forwarded_without_status_guard', 'runtime_qualified')},
+              fault_publish_actual_entry_observed=False,
+              fault_publish_intermediate_store_order_observed=False,
               nonblock_evidence_reports=nonblock_report_identities,
               nonblock_preparation=dict(model_calls=sum(row['calls'] for row in prepared_cases),
                   cases=[{key:row[key] for key in ('variant', 'calls', 'normal_owned_buffers_only')} for row in prepared_cases],
@@ -583,7 +835,7 @@ jobs:
                   'nonblocking_devices_or_scheduling_qualified', 'exec_sidecar_lifetime_qualified',
                   'general_linux_compatibility_qualified')},
               source_inputs=len(built['source_inputs']),
-              runtime_matrix_targets=93, serial_cache_targets=1, parallel_runtime_targets=92,
+              runtime_matrix_targets=95, serial_cache_targets=1, parallel_runtime_targets=94,
               runtime_parallel_jobs=2, runtime_static_native_call_sites=len(built['native_call_binding']),
               ordinary_graph_sizes=native['ordinary_graph_sizes'],
               boot_stack={key:stack[key] for key in ('configured_stack_bytes',
@@ -616,10 +868,19 @@ jobs:
               bootcall_image_composition={key:composition[key] for key in (
                   'runtime_native_objects', 'validation_image_native_objects', 'bootcall_objects',
                   'rejected_controls', 'peer_is_validation_only', 'image_loaded_on_host', 'qemu_boots')},
-              fault_stack={key:fault[key] for key in ('configured_stack_bytes', 'required_stack_bytes',
-                  'initial_stack_bytes', 'fatal_transitive_bound_bytes', 'maximum_stack_bytes',
-                  'minimum_capacity_multiple', 'additional_reserve_bytes', 'fatal_path_kind')},
+              fault_stack={key:fault[key] for key in ('schema', 'configured_stack_bytes', 'required_stack_bytes',
+                  'initial_stack_bytes', 'capture_stack_bytes', 'temporary_control_bytes', 'publisher_call_return_bytes',
+                  'publisher_transitive_bound_bytes', 'stop_native_transitive_bound_bytes', 'stop_start_transitive_bound_bytes',
+                  'fatal_transitive_bound_bytes', 'component_bounds', 'maximum_stack_bytes', 'minimum_capacity_multiple',
+                  'additional_reserve_bytes', 'fatal_path_kind', 'expected_publication_kind', 'actual_publication_kind',
+                  'standalone_bound_reused', 'sequential_native_call_peaks_combined_by_maximum',
+                  'full_diagnostic_not_zero_status_guard', 'native_regions', 'runtime_qualified')},
               fault_stack_controls=fault_controls['rejection_controls'],
+              fault_stack_control_scope={key:fault_controls[key] for key in (
+                  'schema', 'expected_publication_kind', 'actual_publication_kind', 'shared_rejection_controls',
+                  'hia_publication_rejection_controls', 'legacy_prefix_rejection_controls',
+                  'publisher_and_stop_capacity_witnesses_separate', 'copied_publisher_objects_executed',
+                  'altered_image_executions', 'altered_object_executions', 'qemu_boots', 'runtime_qualified')},
               exit_publish_host={key:exit_host[key] for key in ('actual_coordinator_calls',
                   'unmodified_normal_returns', 'unmodified_fault_observation_entries', 'guarded_original_calls',
                   'protected_bad_shape_calls', 'compiled_normal_return_controls', 'compiled_order_fault_controls',
@@ -676,6 +937,7 @@ jobs:
             build/ext2-vfs-disk-exec-guest/
             build/disk-boot-memory-host/
             build/disk-init-runtime/
+            build/disk-init-runtime-preflight/
             build/vfs-frame-bridge-host/
             build/vfs-fstat-host/
             build/disk-init-user-paging-host/
@@ -703,6 +965,8 @@ jobs:
             build/disk-init-stop-start-binding/
             build/disk-init-bootcall-image-binding/
             build/disk-init-fault-stack-controls/
+            build/disk-init-fault-publish-host/
+            build/disk-init-fault-publish-binding/
             build/runtime-disassembly-policy/
             build/disk-init-nonblock-prepared/
             build/disk-init-nonblock-host/
