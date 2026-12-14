@@ -1,0 +1,77 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exit_publish)
+fn native_disk_init_exit_publish(process:readbuf,runtime:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(process:readbuf,runtime:mutbuf)
+  process_bytes:usize = buffer.len(process)
+  process_wanted:usize = const() {"value":32}
+  process_ok:bool = compare.eq(process_bytes,process_wanted)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_wanted:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  shapes_ok:bool = bool.and(process_ok,runtime_ok)
+  branch shapes_ok publish(process,runtime) invalid()
+block publish(publish_process:readbuf,publish_runtime:mutbuf)
+  status_source:usize = const() {"value":8}
+  status:u64 = call(publish_process,status_source) {"function":"exit_publish_read_word"}
+  status_target:usize = const() {"value":216}
+  status_written:u32 = call(publish_runtime,status_target,status) {"function":"exit_publish_write_word"}
+  number_source:usize = const() {"value":16}
+  number:u64 = call(publish_process,number_source) {"function":"exit_publish_read_word"}
+  number_target:usize = const() {"value":224}
+  number_written:u32 = call(publish_runtime,number_target,number) {"function":"exit_publish_write_word"}
+  phase_at:usize = const() {"value":16}
+  phase:u64 = const() {"value":16}
+  phase_written:u32 = call(publish_runtime,phase_at,phase) {"function":"exit_publish_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn exit_publish_read_word(work:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:readbuf,at:usize)
+  exit_publish_v147:usize = const() {"value":0}
+  exit_publish_v148:u64 = const() {"value":0}
+  jump loop(work,at,exit_publish_v147,exit_publish_v148)
+block loop(exit_publish_loop_work:readbuf,exit_publish_loop_at:usize,exit_publish_loop_index:usize,exit_publish_loop_word:u64)
+  exit_publish_v149:usize = const() {"value":8}
+  exit_publish_v150:bool = compare.lt(exit_publish_loop_index,exit_publish_v149)
+  branch exit_publish_v150 byte(exit_publish_loop_work,exit_publish_loop_at,exit_publish_loop_index,exit_publish_loop_word) done(exit_publish_loop_word)
+block byte(exit_publish_byte_work:readbuf,exit_publish_byte_at:usize,exit_publish_byte_index:usize,exit_publish_byte_word:u64)
+  exit_publish_v151:usize = int.add.wrap(exit_publish_byte_at,exit_publish_byte_index)
+  exit_publish_v152:usize = const() {"value":8}
+  exit_publish_v153:usize = int.mul.wrap(exit_publish_byte_index,exit_publish_v152)
+  exit_publish_v154:u64 = int.cast(exit_publish_v153) {"mode":"wrap"}
+  exit_publish_v155:u8 = buffer.load(exit_publish_byte_work,exit_publish_v151)
+  exit_publish_v156:u64 = int.cast(exit_publish_v155) {"mode":"wrap"}
+  exit_publish_v157:u64 = int.shl.checked(exit_publish_v156,exit_publish_v154)
+  exit_publish_v158:u64 = bit.or(exit_publish_byte_word,exit_publish_v157)
+  exit_publish_v159:usize = const() {"value":1}
+  exit_publish_v160:usize = int.add.wrap(exit_publish_byte_index,exit_publish_v159)
+  jump loop(exit_publish_byte_work,exit_publish_byte_at,exit_publish_v160,exit_publish_v158)
+block done(exit_publish_done_word:u64)
+  ret(exit_publish_done_word)
+end
+fn exit_publish_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  exit_publish_v161:usize = const() {"value":0}
+  jump loop(work,at,exit_publish_v161,value)
+block loop(exit_publish_loop_work:mutbuf,exit_publish_loop_at:usize,exit_publish_loop_index:usize,exit_publish_loop_word:u64)
+  exit_publish_v162:usize = const() {"value":8}
+  exit_publish_v163:bool = compare.lt(exit_publish_loop_index,exit_publish_v162)
+  branch exit_publish_v163 byte(exit_publish_loop_work,exit_publish_loop_at,exit_publish_loop_index,exit_publish_loop_word) done(exit_publish_loop_word)
+block byte(exit_publish_byte_work:mutbuf,exit_publish_byte_at:usize,exit_publish_byte_index:usize,exit_publish_byte_word:u64)
+  exit_publish_v164:usize = int.add.wrap(exit_publish_byte_at,exit_publish_byte_index)
+  exit_publish_v165:usize = const() {"value":8}
+  exit_publish_v166:usize = int.mul.wrap(exit_publish_byte_index,exit_publish_v165)
+  exit_publish_v167:u64 = int.cast(exit_publish_v166) {"mode":"wrap"}
+  exit_publish_v168:u64 = int.shr.checked(exit_publish_byte_word,exit_publish_v167)
+  exit_publish_v169:u8 = int.cast(exit_publish_v168) {"mode":"wrap"}
+  _ = buffer.store(exit_publish_byte_work,exit_publish_v164,exit_publish_v169)
+  exit_publish_v170:usize = const() {"value":1}
+  exit_publish_v171:usize = int.add.wrap(exit_publish_byte_index,exit_publish_v170)
+  jump loop(exit_publish_byte_work,exit_publish_byte_at,exit_publish_v171,exit_publish_byte_word)
+block done(exit_publish_done_word:u64)
+  exit_publish_v172:u32 = const() {"value":0}
+  ret(exit_publish_v172)
+end

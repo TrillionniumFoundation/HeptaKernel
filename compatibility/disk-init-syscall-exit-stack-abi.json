@@ -1,0 +1,119 @@
+{
+  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v1",
+  "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's terminal-exit or fail-stop branch",
+  "syscall_stack_bytes": 262144,
+  "stack_alignment": 16,
+  "minimum_capacity_multiple": 3,
+  "additional_reserve_bytes": 4096,
+  "hardware_entry_stack_bytes": 0,
+  "capture_synthesized_push_order": [
+    "SS",
+    "RSP",
+    "RFLAGS",
+    "CS",
+    "RIP"
+  ],
+  "capture_gpr_push_order": [
+    "rax",
+    "rbx",
+    "rcx",
+    "rdx",
+    "rsi",
+    "rdi",
+    "rbp",
+    "r8",
+    "r9",
+    "r10",
+    "r11",
+    "r12",
+    "r13",
+    "r14",
+    "r15"
+  ],
+  "callback_gpr_push_order": [
+    "rbx",
+    "rbp",
+    "r12",
+    "r13",
+    "r14",
+    "r15"
+  ],
+  "callback_alignment_bytes": 8,
+  "expected_derived_callback_debt": 224,
+  "descriptor_fields": {
+    "callback": 0,
+    "stack_exchange": 8
+  },
+  "descriptor_bytes": 32,
+  "process_bytes": 32,
+  "runtime_bytes": 512,
+  "bridge_root_bytes": [
+    160,
+    4096,
+    122880
+  ],
+  "terminal_bridge_status": 16,
+  "terminal_phase": 16,
+  "capture_terminal_text_sha256": "f6fc65e0b8d34c8e0919349adc879f4eb007f634aed8333b911f5307894685dd",
+  "capture_compiler_sha256": "117f55eb36f0dacf39b236a518f2e462821ef6f579d5a28bdc30888c50b71c07",
+  "source_sha256": {
+    "src/x86_native_syscall_dispatch.hepta": "1d86f69c360e01992e40c207aa85255c8190736fb65f030b6109fd5b2b962ac6",
+    "src/disk_init_syscall_gs.hepta": "15de0aadb1620f36a45c3e4802af4ad2fb5d129ee936ccef39629302659d2d8f",
+    "src/disk_init_syscall_setup.hepta": "a8f9e20ee37983bbad734ea7dc8ef68f37716ab48c29b4de1dcd84348d7595a9"
+  },
+  "msr_setup": {
+    "kernel_code_selector": 8,
+    "kernel_data_selector": 16,
+    "saved_user_code_selector": 67,
+    "saved_user_data_selector": 59,
+    "fmask": 292608,
+    "lstar_alias": "18446603336221196288"
+  },
+  "accepted_exit_kinds": [
+    "original-assembly-publication-v1",
+    "hia-exit-publish-v1"
+  ],
+  "default_expected_exit_kind": "hia-exit-publish-v1",
+  "entry_stack_switch_bound": true,
+  "all_native_text_and_objects_bound": true,
+  "all_reachable_native_calls_analyzed": true,
+  "old_boot_and_fault_policies_unchanged": true,
+  "ordinary_user_return_qualified": false,
+  "irq_or_nested_entry_qualified": false,
+  "fred_or_shadow_stack_qualified": false,
+  "privileged_host_execution": false,
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "full_linux_acceptance": "HOLD",
+  "reference": {
+    "publisher": "Intel",
+    "manual": "Intel 64 and IA-32 Architectures Software Developer's Manual, revision 090, Volume 2B",
+    "instructions": [
+      "SWAPGS",
+      "SYSCALL"
+    ],
+    "url": "https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf",
+    "pages": [
+      1981,
+      1983
+    ]
+  },
+  "preconditions": [
+    "The complete original runtime and all compiler/source/native-object custody must verify before this additional proof.",
+    "The current single BSP exclusively owns the resident descriptor, roots and syscall stack for the synchronous invocation.",
+    "Successful native context construction, GS installation, syscall MSR setup and user-frame entry establish the supplied descriptor and stack.",
+    "Entry is an architectural CPL3 64-bit legacy SYSCALL with FRED and CET shadow-stack transitions disabled.",
+    "IA32_FMASK clears live IF before entry; NMI, machine check, nested entry and further exceptions are excluded.",
+    "Admitted HIA roots, mappings, loans and callee memory safety remain obligations of their unchanged contracts.",
+    "The current u32 status-16 branch selects process exit; only its publication and fail-stop alternatives are qualified here."
+  ],
+  "limitations": [
+    "This bounds actual stack allocation and stack-pointer depth; it is not a proof of the compiler or arbitrary memory safety.",
+    "No IRQ, NMI, exception, nested callback, SMP scheduling or reentrant stack ownership is qualified.",
+    "The ordinary user-return path and post-callback native IRET validation are outside this proof's exit scope.",
+    "FRED, CET shadow stacks and speculative-execution safety are not qualified.",
+    "Raw caller values or static MSR initialization bytes are not observations of a running CPU.",
+    "No general Linux process exit, signals, wait/reaping or guest execution credit is granted."
+  ],
+  "publisher_source_sha256": "7a1e17eec4015544fb00465dda09c5227d4798acbd3151f55d769859623b876a"
+}
