@@ -1,0 +1,198 @@
+name: Independent native syscall-exit stack baseline
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-syscall-exit-stack-baseline-*"]
+    paths:
+      - .github/workflows/native-disk-init-syscall-exit-stack.yml
+      - arch/x86_64/**
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-syscall-exit-stack:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 60
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/ext2-syscall-environment
+          git rev-parse HEAD > build/ext2-syscall-environment/source-commit.txt
+          qemu-system-x86_64 --version > build/ext2-syscall-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-syscall-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-syscall-environment/packages.txt
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ext2-syscall-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ext2-syscall-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --vm-views-compiler-dir build/ext2-syscall-vm-views-compiler \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-anoncall-compiler
+      - name: Rebuild the complete 86-object baseline image
+        run: |
+          make disk-init-runtime \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
+            DISK_INIT_RUNTIME_OUTPUT=build/syscall-exit-stack-runtime
+      - name: Prove the explicit legacy callback and reject all 47 changed inputs
+        run: |
+          python3 -I -S -B tests/test_disk_init_syscall_exit_stack.py \
+            --runtime-report build/syscall-exit-stack-runtime/report.json \
+            --exit-kind original-assembly-publication-v1 \
+            --output build/syscall-exit-stack-controls
+      - name: Bind exact image and measured syscall-stack capacity
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os
+          from pathlib import Path
+          def identity(path):
+              raw=Path(path).read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          built=json.loads(Path('build/syscall-exit-stack-runtime/report.json').read_bytes())
+          controls=json.loads(Path('build/syscall-exit-stack-controls/report.json').read_bytes())
+          proof=json.loads(Path('build/syscall-exit-stack-controls/proof.json').read_bytes())
+          assert built['status']=='BUILT' and built['runtime_qualified'] is False
+          assert built['native_linked_object_count']==86
+          for key in ('linked','image'):
+              assert identity(built['executable'][key]['path'])==built['executable'][key]
+          assert controls['schema']=='heptakernel.disk-init-syscall-exit-stack-controls.v1'
+          assert controls['status']=='PASS' and controls['rejection_controls']==47
+          assert controls['guest_executions']==controls['changed_images_executed']==0
+          assert controls['runtime_qualified'] is False and controls['full_linux_acceptance']=='HOLD'
+          assert proof['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v1' and proof['status']=='PASS'
+          assert controls['actual_exit_kind']==proof['actual_exit_kind']=='original-assembly-publication-v1'
+          assert (proof['hardware_stack_bytes'],proof['captured_frame_bytes'],proof['callback_entry_debt'],proof['callback_local_bytes'])==(0,160,168,56)
+          assert controls['initial_stack_bytes']==proof['initial_stack_bytes']==224
+          assert controls['publisher_transitive_bound_bytes']==proof['publisher_transitive_bound_bytes']==0
+          assert controls['maximum_stack_bytes']==proof['maximum_stack_bytes']
+          assert controls['required_stack_bytes']==proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=262144
+          for key in ('same_stack_fail_stop_bound','original_stop_report_reachable','all_original_objects_reread','all_reachable_native_calls_analyzed'):
+              assert proof[key] is True
+          assert proof['ordinary_user_return_qualified'] is False and proof['irq_or_nested_entry_qualified'] is False
+          assert controls['original_images_and_objects_unchanged'] is True and controls['all_inputs_reread'] is True
+          summary=dict(schema='heptakernel.disk-init-syscall-exit-stack-ci.v1',status='PASS',
+              source_commit=os.environ['GITHUB_SHA'],native_object_count=86,
+              runtime_report=identity('build/syscall-exit-stack-runtime/report.json'),
+              controls_report=identity('build/syscall-exit-stack-controls/report.json'),
+              proof=identity('build/syscall-exit-stack-controls/proof.json'),
+              checker=identity('tools/check_disk_init_syscall_exit_stack.py'),
+              contract=identity('compatibility/disk-init-syscall-exit-stack-abi.json'),
+              images={key:built['executable'][key] for key in ('linked','image')},
+              measured={key:proof[key] for key in ('actual_exit_kind','hardware_stack_bytes','captured_frame_bytes','callback_entry_debt','callback_local_bytes','initial_stack_bytes','bridge_transitive_bound_bytes','publisher_transitive_bound_bytes','fatal_transitive_bound_bytes','component_bounds','maximum_stack_bytes','required_stack_bytes')},
+              reserved_stack_bytes=262144,rejected_controls=47,guest_executions=0,changed_image_executions=0,
+              runtime_qualified=False,new_hia_exit_path_qualified=False,
+              ordinary_user_return_qualified=False,irq_or_nested_entry_qualified=False,
+              preconditions=proof['preconditions'],full_linux_acceptance='HOLD')
+          output=Path('build/syscall-exit-stack-ci')
+          output.mkdir()
+          (output/'report.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(summary,sort_keys=True))
+          PYCODE
+      - name: Preserve complete native image, static controls and compiler artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-syscall-exit-stack-${{ github.sha }}
+          path: |
+            build/ext2-syscall-environment
+            build/ext2-syscall-core-compiler
+            build/ext2-syscall-kernel-compiler
+            build/ext2-syscall-views-compiler
+            build/ext2-syscall-subviews-compiler
+            build/ext2-syscall-disjoint-compiler
+            build/ext2-syscall-capture-compiler
+            build/ext2-syscall-frame-compiler
+            build/ext2-syscall-irq-compiler
+            build/ext2-syscall-vm-views-compiler
+            build/ext2-syscall-user-views-compiler
+            build/ext2-syscall-anoncall-compiler
+            build/syscall-exit-stack-runtime*
+            build/syscall-exit-stack-controls
+            build/syscall-exit-stack-ci
+          if-no-files-found: error
+          retention-days: 7
