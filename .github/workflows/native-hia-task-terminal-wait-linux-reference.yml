@@ -1,0 +1,303 @@
+name: Native HIA wait results against fixed Linux records
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-wait-linux-comparison-*"]
+    paths:
+      - .github/workflows/native-hia-task-terminal-wait-linux-reference.yml
+      - src/task_terminal_wait.hepta
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-task-terminal-wait.md
+      - docs/native-task-terminal-wait-host.md
+      - docs/native-task-terminal-wait-linux-reference.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-task-terminal-wait-linux-reference.yml
+      - src/task_terminal_wait.hepta
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-task-terminal-wait.md
+      - docs/native-task-terminal-wait-host.md
+      - docs/native-task-terminal-wait-linux-reference.md
+permissions:
+  contents: read
+concurrency:
+  group: native-hia-task-terminal-wait-linux-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-hia-task-terminal-wait-linux-reference:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 7ee82a9b39053e8ec4dc35565d805028d395d4d1
+          path: .toolchain/process-wait-reference
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/process-wait-normal-linux-20261214/
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/process-wait-reference"
+          test "$(git -C .toolchain/process-wait-reference rev-parse HEAD)" = 7ee82a9b39053e8ec4dc35565d805028d395d4d1
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'), Path('.toolchain/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Verify the fixed reference and prepare only the new comparison inputs
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          for name in ('tests/task_terminal_wait_build_support.py', 'tests/test_task_terminal_wait.py',
+                       'tests/test_task_terminal_wait_linux_reference.py'):
+              ast.parse(Path(name).read_bytes(), filename=name)
+          PYCODE
+          python3 -I -S -B tests/test_task_terminal_wait_linux_reference.py --prepare-only \
+            --linux-evidence-dir .toolchain/process-wait-reference/validation/process-wait-normal-linux-20261214 \
+            --output build/task-terminal-wait-linux-prepared
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Build the unchanged ordinary object and remeasure its four stack bounds
+        run: |
+          python3 -I -S -B tests/task_terminal_wait_build_support.py \
+            --core-compiler build/core-compiler/native-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --output build/task-terminal-wait-native
+      - name: Compare normal HIA transitions with the retained PC and Q35 records
+        run: |
+          python3 -I -S -B tests/test_task_terminal_wait_linux_reference.py \
+            --native-report build/task-terminal-wait-native/report.json \
+            --linux-evidence-dir .toolchain/process-wait-reference/validation/process-wait-normal-linux-20261214 \
+            --output build/task-terminal-wait-linux-reference
+      - name: Require unchanged tracked and untracked repository state
+        run: |
+          mkdir -p build/task-terminal-wait-linux-source-state
+          git rev-parse HEAD > build/task-terminal-wait-linux-source-state/source-commit.txt
+          test "$(cat build/task-terminal-wait-linux-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-terminal-wait-linux-source-state/git-status.txt
+          cat build/task-terminal-wait-linux-source-state/git-status.txt
+          test ! -s build/task-terminal-wait-linux-source-state/git-status.txt
+      - name: Require complete comparison receipts and preserve runtime HOLD
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json,os,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import task_terminal_wait_build_support as native
+          import test_task_terminal_wait_linux_reference as comparison
+          def read(path,schema,status):
+              path=Path(path).resolve();value=json.loads(path.read_bytes())
+              assert value['schema']==schema and value['status']==status
+              return value,native.identity(path)
+          prepared,prepared_id=read('build/task-terminal-wait-linux-prepared/report.json',
+              'heptakernel.task-terminal-wait-linux-reference-prepared.v1','PREPARED')
+          built,built_id=read('build/task-terminal-wait-native/report.json',
+              'heptakernel.task-terminal-wait-native.v1','COMPILED')
+          observed,observed_id=read('build/task-terminal-wait-linux-reference/report.json',
+              'heptakernel.task-terminal-wait-linux-reference.v1','PASS')
+          native.verify(built)
+          assert prepared['source_binding']==built['binding']==observed['native_source_binding']
+          assert observed['native_report']==built_id
+          assert prepared['planned_owner_entries']==observed['planned_owner_entries']==896
+          assert prepared['pinned_fixture_count']==observed['pinned_fixture_count']==128
+          entries={'publish':128,'prepare':384,'validate':0,'consume':384}
+          assert prepared['expected_entry_counts']==observed['expected_entry_counts']==observed['entry_counts']==entries
+          for name in ('component_entry_calls','actual_owner_entry_calls','original_owner_entry_calls',
+                  'attempted_owner_entry_calls','normal_return_calls'):
+              assert prepared[name]==0 and observed[name]==896
+          assert prepared['preparation_is_not_native_execution'] is True
+          assert observed['preparation_is_not_native_execution'] is False
+          assert prepared['host_qualified'] is False and observed['host_qualified'] is True
+          for value in (prepared,observed):
+              for name in ('native_control_programs','compiled_control_entry_calls','provider_calls',
+                      'new_linux_syscalls','new_linux_boots','privileged_executions','guest_executions',
+                      'heptakernel_guest_executions','actual_task_creations','actual_task_terminations',
+                      'actual_wait_syscalls','actual_scheduler_actions','actual_block_or_wake_actions',
+                      'actual_user_copyout_calls','deliberate_faults','invalid_pointer_probes',
+                      'protected_memory_probes','modified_machine_code_executions'):
+                  assert value[name]==0,(name,value[name])
+              for name in ('raw_options_normalization_qualified','actual_task_authentication_qualified',
+                      'physical_resource_completion_qualified','concurrent_ownership_qualified',
+                      'runtime_qualified','default_wait4_qualified','actual_user_copyout_qualified'):
+                  assert value[name] is False,name
+              assert value['full_linux_acceptance']=='HOLD'
+              assert value['original_object_sha256']==comparison.OBJECT_SHA256
+              assert value['original_text_sha256']==comparison.TEXT_SHA256
+              assert value['expected_original_library_sha256']==comparison.LIBRARY_SHA256
+              assert value['historical_reference']==dict(pinned_linux_boots=2,pinned_linux_wait4_calls=384,
+                  pinned_linux_fork_calls=128,host_wait4_calls_excluded=192)
+              for reference in (value['reference'],value['retained_reference']):
+                  assert reference['reference_commit']==comparison.REFERENCE_COMMIT
+                  assert reference['linux_commit']==comparison.PIN
+                  assert reference['complete_archive_members_verified']==36
+                  assert reference['complete_original_artifacts_reread']==33
+                  assert reference['compared_boards']==['pc','q35'] and reference['compared_pinned_cases']==128
+                  assert reference['historical_pinned_wait4_calls']==384 and reference['historical_pinned_fork_calls']==128
+                  assert reference['host_wait4_calls_retained_but_excluded']==192
+                  assert reference['external_distribution_bytes_remeasured_here'] is False
+                  assert reference['external_distributions_executed_here'] is False
+                  assert reference['linux_calls_added']==reference['linux_boots_added']==reference['guest_calls_added']==0
+                  for name in ('full_report_and_all_source_snapshots_verified','pure_original_decoder_reused',
+                          'reference_build_report_bound','recorded_external_distribution_identities_retained'):
+                      assert reference[name] is True
+                  for row in reference['inputs'].values():assert native.identity(row['path'])==row
+                  assert reference['inputs']['report.json']['sha256']==comparison.REFERENCE_REPORT_SHA256
+                  assert reference['inputs']['complete-evidence.tar.gz']['sha256']==comparison.ARCHIVE_SHA256
+              root=Path(value['output'])
+              assert set(value['source_inputs'])=={str(path.relative_to(native.ROOT)) for path in comparison.source_paths()}
+              for name,row in value['source_inputs'].items():
+                  assert native.identity(native.ROOT/name)==row
+                  assert native.sha((root/'sources'/name).read_bytes())==row['sha256']
+              assert native.identity(value['artifact_manifest']['path'])==value['artifact_manifest']
+              artifacts=json.loads(Path(value['artifact_manifest']['path']).read_bytes())
+              actual={str(path.relative_to(root)) for path in root.rglob('*') if path.is_file()
+                  and path not in (root/'report.json',root/'artifact-manifest.json')}
+              assert set(artifacts)==actual and len(artifacts)==value['artifact_files_reread']
+              for name,row in artifacts.items():assert native.identity(root/name)==row
+          assert built['caller']['object_sha256']==comparison.OBJECT_SHA256
+          assert built['caller']['text_sha256']==comparison.TEXT_SHA256 and built['caller']['text_bytes']==34309
+          assert built['shared_library']['sha256']==comparison.LIBRARY_SHA256
+          gate=built['graph']['prelink']
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,4,0,24,0)
+          assert gate['linux_memfd_seals']==15 and gate['immutable_link_inputs'] is True
+          assert gate['complete_readonly_input_unchanged'] is True
+          assert built['caller']['empty_PATH_identical_compiles']==2
+          assert observed['native_text_binding']==built['native_text_binding']
+          assert observed['native_graph']==built['graph'] and observed['standalone_stack']==built['stack']
+          binding=observed['native_text_binding']
+          assert binding['original_text_sha256']==binding['loaded_text_sha256']==comparison.TEXT_SHA256
+          assert binding['all_four_exports_bound_to_same_complete_object'] is True
+          assert set(binding['exports'])==set(native.EXPORTS)
+          assert binding['metadata']==dict(bytes=1312,
+              sha256='f93be9ee5b7f08604f81dce262d2e8d8a1ffad2290d7e89984d57f3950edfedc',
+              alignment=8,exact_complete_section=True)
+          assert binding['relocations']==[] and binding['original_provider_count']==0
+          stack=observed['standalone_stack']
+          assert (stack['fixed_stack_bytes'],stack['minimum_capacity_multiple'],stack['additional_reserve_bytes'])==(65536,3,4096)
+          assert stack['required_stack_bytes']==32752
+          assert tuple(stack['exports'][name]['required_stack_bytes'] for name in native.EXPORTS)==(27232,26272,28384,32752)
+          assert stack['standalone_only'] is stack['all_four_complete_export_graphs_analyzed'] is True
+          assert stack['full_runtime_callback_stack_proof_required'] is stack['actual_syscall_stack_not_proved_here'] is True
+          for name in ('all_four_exports_same_complete_object','complete_loaded_text_unchanged',
+                  'all_source_compiler_native_and_reference_inputs_reread','all_declared_roots_fully_allocated',
+                  'component_status_and_linux_result_kept_separate','original_owner_source_and_abi_unchanged',
+                  'same_allocation_no_host_reset_histories','real_task_incarnations_not_observed'):
+              assert observed[name] is True
+          assert observed['logical_event_publications']==observed['logical_event_consumptions']==128
+          assert observed['new_validation_export_calls']==observed['pure_replay_added_owner_calls']==0
+          replay=comparison.verify_saved(observed['output'])
+          assert replay==observed['full_payload_and_guard_replay']
+          assert replay['actual_recorded_normal_returns']==896 and replay['entry_counts']==entries
+          assert replay['actual_roots_reused_without_host_reset']==observed['actual_roots_reused_without_host_reset']==1792
+          assert replay['complete_recorded_payload_bytes']==428032 and replay['before_and_after_payload_bytes']==856064
+          assert replay['guard_extent_bytes']==344064 and replay['before_and_after_guard_bytes']==688128
+          assert replay['complete_python_projection_bytes']==observed['complete_python_projection_bytes']==52224
+          assert replay['added_native_calls']==replay['added_linux_calls']==replay['added_guest_executions']==0
+          assert replay['boards']==observed['case_comparisons']
+          for board,row in observed['case_comparisons'].items():
+              assert board in ('pc','q35') and row==dict(cases=64,entries=448,logical_events=64,logical_consumptions=64,
+                  noevent=64,reap=64,echild=64,complete_projected_bytes=26112)
+          for row in observed['original_artifacts'].values():assert native.identity(row['path'])==row
+          for row in observed['retained_native_artifacts'].values():assert native.identity(row['path'])==row
+          state=Path('build/task-terminal-wait-linux-source-state')
+          assert (state/'git-status.txt').read_text()==''
+          source_commit=(state/'source-commit.txt').read_text().strip()
+          assert source_commit==os.environ['GITHUB_SHA']
+          output=Path('build/task-terminal-wait-linux-ci');output.mkdir(parents=True,exist_ok=False)
+          result=dict(schema='heptakernel.task-terminal-wait-linux-reference-ci.v1',status='PASS',
+              source_commit=source_commit,prepared_report=prepared_id,native_report=built_id,comparison_report=observed_id,
+              fixed_reference_commit=comparison.REFERENCE_COMMIT,fixed_linux_commit=comparison.PIN,
+              original_object_sha256=comparison.OBJECT_SHA256,original_text_sha256=comparison.TEXT_SHA256,
+              original_library_sha256=comparison.LIBRARY_SHA256,
+              native_graph=dict(objects=1,records=4,relocations=0,object_capacity=24),
+              actual_new_owner_entries=896,entry_counts=entries,pinned_cases=128,
+              historical_linux_wait4_calls=384,historical_linux_fork_calls=128,
+              retained_but_excluded_host_wait4_calls=192,new_linux_syscalls=0,new_linux_boots=0,
+              logical_event_publications=128,logical_event_consumptions=128,
+              complete_replay=replay,stack=stack,complete_readback_passed=True,
+              component_results_and_linux_results_separated=True,
+              canonical_options_only=True,raw_options_normalization_qualified=False,
+              actual_user_copyout_qualified=False,actual_task_authentication_qualified=False,
+              physical_resource_completion_qualified=False,
+              deliberate_faults=0,invalid_pointer_probes=0,protected_memory_probes=0,
+              modified_machine_code_executions=0,privileged_executions=0,guest_executions=0,
+              runtime_qualified=False,default_wait4_qualified=False,full_linux_acceptance='HOLD')
+          (output/'report.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(result,sort_keys=True))
+          PYCODE
+      - name: Retain complete compiler, native, reference, call and replay artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-hia-task-terminal-wait-linux-reference-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/task-terminal-wait-linux-prepared/
+            build/task-terminal-wait-native/
+            build/task-terminal-wait-linux-reference/
+            build/task-terminal-wait-linux-source-state/
+            build/task-terminal-wait-linux-ci/

@@ -1,0 +1,13 @@
+# Raw wait4 planner adoption into main
+
+This adoption copies the exact qualified raw planner and its dependencies from source `8950d002ae8405a2a8462664c8f505ad62f86fe5` onto main `df3078a6f2fe92357ba2d0d9dac3c062fdeb2c5b`. It also retains the original local and independent CI evidence, the first failed source-control compilation, and the separately attributed historical Linux comparison.
+
+The source closure contains 181 exact inputs: 170 existing main blobs are unchanged and 11 inputs are added. All 181 original files were reread and checked against the captured SHA-256, byte count and exact qualified Git blob. The 27 local manifest files, including the five compressed original reports, were read from Git and checked against their complete manifest. All 12 files named by the independent CI manifest were verified; its complete 193,389-byte job log equals a fresh read from the actual GitHub job-log endpoint. The manifest itself is retained as the thirteenth CI file.
+
+The independent CI observes 2,097 ordinary native entries, 1,952 actual allocation reuses and 3,986,950 compared guarded bytes. These counts remain separate from the local campaign and the earlier ordinary Linux comparison. All 384 direct native plan comparisons use the fixed 128 PC/Q35 histories; no new Linux execution is credited.
+
+The complete original two-object graph retains six ABI records, one relocation, capacity24 and all four prior provider exports. The raw caller requires 30,064 standalone bytes; the maximum complete export graph requires 32,752 of 65,536 bytes using the unchanged threefold-plus-4,096 reserve rule. No default-runtime stack claim follows from this standalone result.
+
+Only README and implementation-status text change among existing main files. Existing HIA sources, released toolchains and locks, test assertions, runtime builders, full-runtime workflow and all fixed stack reservations are preserved. The completed default runtime remains the 87-object checkpoint; the separate 98-object candidate is not adopted here. The complete local XZ archive is retained in Git at `compatibility/evidence/task-wait4-plan-local-8950d002/complete-evidence.tar.xz`. Its 4,223,660 bytes match the original archive exactly; all 4,256 members retain the original 4,255 files and manifest. This local archive is separate from the CI artifact ZIP, whose identity is retained without claiming an independent download.
+
+Default syscall61, real task registration/termination, scheduler block/wakeup, user copyout and resource reclamation remain unfinished. Runtime/default wait4 qualification is false, full HIA rewrite completion is false, and full Linux acceptance remains HOLD.

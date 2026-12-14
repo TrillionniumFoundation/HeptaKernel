@@ -17,6 +17,35 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
+## Qualified raw wait4 request planning
+
+The [HIA raw-argument planner](docs/native-task-wait4-plan-host.md) is retained
+with its [independent CI](validation/task-wait4-plan-ci-20261214/README.md) and
+[complete local receipts](docs/native-task-wait4-plan-local-evidence.md).
+CI source `8950d002` passes **2,097 ordinary native entries**: 2,019 through
+the original linked graph, 32 compiled normal-return controls and 46 bounded
+controlled-provider wrapper entries. It checks **1,952 actual allocation
+reuses** and **3,986,950 payload-plus-guard bytes**. The separately attributed
+local campaign passes the same cases; its counts are not added to the CI run.
+
+The HIA caller applies the Linux low-32-bit pid/options interpretation, retains
+full-width identity fields and calls the unchanged original wait-plan provider.
+The strict graph contains **two objects, six ABI records and one relocation**
+at capacity24. Its maximum complete export graph requires
+**32,752/65,536 standalone stack bytes** under the unchanged threefold-plus-reserve
+rule. All **181 source inputs** are preserved exactly by this adoption: 170
+already in main and 11 additions, with no changed input.
+
+The fixed 128 PC/Q35 histories provide 384 native plan comparisons within that
+campaign. Historical Linux forks, waits and exits are reread, not rerun or added
+to this execution count. The earlier [ordinary comparison](docs/native-task-terminal-wait-linux-reference.md)
+and its original evidence retain their separate attribution.
+
+This qualifies raw request interpretation and private planning. Default
+`wait4(61)`, actual task termination, scheduler block/wakeup, resource reclamation
+and user copyout remain unfinished. The completed default runtime remains the
+87-object checkpoint below; full Linux acceptance remains **HOLD**.
+
 ## Qualified normal native TLS snapshot
 
 The [standalone HIA snapshot](docs/native-x86-tls-snapshot-normal.md) is now retained with its complete source,
