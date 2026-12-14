@@ -1,0 +1,125 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_fault_publish)
+fn native_disk_init_fault_publish(capture:readbuf,record:mutbuf,runtime:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(capture:readbuf,record:mutbuf,runtime:mutbuf)
+  capture_bytes:usize = buffer.len(capture)
+  capture_wanted:usize = const() {"value":208}
+  capture_ok:bool = compare.eq(capture_bytes,capture_wanted)
+  record_bytes:usize = buffer.len(record)
+  record_wanted:usize = const() {"value":256}
+  record_ok:bool = compare.eq(record_bytes,record_wanted)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_wanted:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  first_shapes:bool = bool.and(capture_ok,record_ok)
+  all_shapes:bool = bool.and(first_shapes,runtime_ok)
+  branch all_shapes publish(capture,record,runtime) invalid()
+block publish(publish_capture:readbuf,publish_record:mutbuf,publish_runtime:mutbuf)
+  frame_written:u32 = call(publish_capture,publish_record) {"function":"fault_publish_copy_frame"}
+  controls_written:u32 = call(publish_capture,publish_record) {"function":"fault_publish_copy_controls"}
+  phase_offset:usize = const() {"value":16}
+  phase:u64 = const() {"value":15}
+  phase_written:u32 = call(publish_runtime,phase_offset,phase) {"function":"fault_publish_write_word"}
+  vector_offset:usize = const() {"value":120}
+  vector:u64 = call(publish_record,vector_offset) {"function":"fault_publish_read_record"}
+  vector_factor:u64 = const() {"value":4294967296}
+  shifted_vector:u64 = int.mul.wrap(vector,vector_factor)
+  error_offset:usize = const() {"value":128}
+  error:u64 = call(publish_record,error_offset) {"function":"fault_publish_read_record"}
+  diagnostic:u64 = bit.or(shifted_vector,error)
+  ret(diagnostic)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn fault_publish_copy_frame(capture:readbuf,record:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(capture:readbuf,record:mutbuf)
+  initial:usize = const() {"value":0}
+  jump loop(capture,record,initial)
+block loop(loop_capture:readbuf,loop_record:mutbuf,loop_index:usize)
+  copy_bytes:usize = const() {"value":176}
+  more:bool = compare.lt(loop_index,copy_bytes)
+  branch more byte(loop_capture,loop_record,loop_index) done()
+block byte(byte_capture:readbuf,byte_record:mutbuf,byte_index:usize)
+  source_offset:usize = const() {"value":32}
+  source_at:usize = int.add.wrap(source_offset,byte_index)
+  value:u8 = buffer.load(byte_capture,source_at)
+  target_offset:usize = const() {"value":0}
+  target_at:usize = int.add.wrap(target_offset,byte_index)
+  _ = buffer.store(byte_record,target_at,value)
+  one:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_capture,byte_record,next_index)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn fault_publish_copy_controls(capture:readbuf,record:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(capture:readbuf,record:mutbuf)
+  initial:usize = const() {"value":0}
+  jump loop(capture,record,initial)
+block loop(loop_capture:readbuf,loop_record:mutbuf,loop_index:usize)
+  copy_bytes:usize = const() {"value":32}
+  more:bool = compare.lt(loop_index,copy_bytes)
+  branch more byte(loop_capture,loop_record,loop_index) done()
+block byte(byte_capture:readbuf,byte_record:mutbuf,byte_index:usize)
+  source_offset:usize = const() {"value":0}
+  source_at:usize = int.add.wrap(source_offset,byte_index)
+  value:u8 = buffer.load(byte_capture,source_at)
+  target_offset:usize = const() {"value":176}
+  target_at:usize = int.add.wrap(target_offset,byte_index)
+  _ = buffer.store(byte_record,target_at,value)
+  one:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_capture,byte_record,next_index)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn fault_publish_read_record(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  fault_publish_v147:usize = const() {"value":0}
+  fault_publish_v148:u64 = const() {"value":0}
+  jump loop(work,at,fault_publish_v147,fault_publish_v148)
+block loop(fault_publish_loop_work:mutbuf,fault_publish_loop_at:usize,fault_publish_loop_index:usize,fault_publish_loop_word:u64)
+  fault_publish_v149:usize = const() {"value":8}
+  fault_publish_v150:bool = compare.lt(fault_publish_loop_index,fault_publish_v149)
+  branch fault_publish_v150 byte(fault_publish_loop_work,fault_publish_loop_at,fault_publish_loop_index,fault_publish_loop_word) done(fault_publish_loop_word)
+block byte(fault_publish_byte_work:mutbuf,fault_publish_byte_at:usize,fault_publish_byte_index:usize,fault_publish_byte_word:u64)
+  fault_publish_v151:usize = int.add.wrap(fault_publish_byte_at,fault_publish_byte_index)
+  fault_publish_v152:usize = const() {"value":8}
+  fault_publish_v153:usize = int.mul.wrap(fault_publish_byte_index,fault_publish_v152)
+  fault_publish_v154:u64 = int.cast(fault_publish_v153) {"mode":"wrap"}
+  fault_publish_v155:u8 = buffer.load(fault_publish_byte_work,fault_publish_v151)
+  fault_publish_v156:u64 = int.cast(fault_publish_v155) {"mode":"wrap"}
+  fault_publish_v157:u64 = int.shl.checked(fault_publish_v156,fault_publish_v154)
+  fault_publish_v158:u64 = bit.or(fault_publish_byte_word,fault_publish_v157)
+  fault_publish_v159:usize = const() {"value":1}
+  fault_publish_v160:usize = int.add.wrap(fault_publish_byte_index,fault_publish_v159)
+  jump loop(fault_publish_byte_work,fault_publish_byte_at,fault_publish_v160,fault_publish_v158)
+block done(fault_publish_done_word:u64)
+  ret(fault_publish_done_word)
+end
+fn fault_publish_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  fault_publish_v161:usize = const() {"value":0}
+  jump loop(work,at,fault_publish_v161,value)
+block loop(fault_publish_loop_work:mutbuf,fault_publish_loop_at:usize,fault_publish_loop_index:usize,fault_publish_loop_word:u64)
+  fault_publish_v162:usize = const() {"value":8}
+  fault_publish_v163:bool = compare.lt(fault_publish_loop_index,fault_publish_v162)
+  branch fault_publish_v163 byte(fault_publish_loop_work,fault_publish_loop_at,fault_publish_loop_index,fault_publish_loop_word) done(fault_publish_loop_word)
+block byte(fault_publish_byte_work:mutbuf,fault_publish_byte_at:usize,fault_publish_byte_index:usize,fault_publish_byte_word:u64)
+  fault_publish_v164:usize = int.add.wrap(fault_publish_byte_at,fault_publish_byte_index)
+  fault_publish_v165:usize = const() {"value":8}
+  fault_publish_v166:usize = int.mul.wrap(fault_publish_byte_index,fault_publish_v165)
+  fault_publish_v167:u64 = int.cast(fault_publish_v166) {"mode":"wrap"}
+  fault_publish_v168:u64 = int.shr.checked(fault_publish_byte_word,fault_publish_v167)
+  fault_publish_v169:u8 = int.cast(fault_publish_v168) {"mode":"wrap"}
+  _ = buffer.store(fault_publish_byte_work,fault_publish_v164,fault_publish_v169)
+  fault_publish_v170:usize = const() {"value":1}
+  fault_publish_v171:usize = int.add.wrap(fault_publish_byte_index,fault_publish_v170)
+  jump loop(fault_publish_byte_work,fault_publish_byte_at,fault_publish_v171,fault_publish_byte_word)
+block done(fault_publish_done_word:u64)
+  fault_publish_v172:u32 = const() {"value":0}
+  ret(fault_publish_v172)
+end
