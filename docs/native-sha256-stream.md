@@ -100,9 +100,18 @@ root guards and import observations.
 [The focused workflow](../.github/workflows/native-hia-sha256-stream.yml) targets
 main and codex/hia-sha256-stream-* branches. It reproduces pinned compiler locks,
 runs the build/host campaigns, independently replays the saved observations and
-requires actual PASS before writing a qualification receipt. Complete compilers,
-objects, caller variants, observer source, root snapshots, journals and logs are
-retained in the artifact.
+requires actual PASS before writing a qualification receipt. Its always-upload
+step requests an artifact containing complete compilers, objects, caller variants,
+observer source, root snapshots, journals and logs. A pushed commit or queued job
+does not establish execution or a PASS result.
+
+Protected-root observations are also replayed against a fixed ordered 26-call
+inventory and 52 start/return journal entries. Each accessible context retains
+complete before/after bytes and guards. The child records its protected mapping
+permissions, then checks the entire mapping after restoring access. At campaign
+completion and during CI readback, the verifier rechecks both controlled-provider
+objects, all 14 controlled libraries, all 13 compiled caller variants and both
+compiler outputs for each variant.
 
 ## Local checkpoint on 2026-12-14
 
@@ -120,7 +129,51 @@ observations do not constitute retained full qualification. The HIA source was
 reconstructed and its exact SHA-256 checked against the executed source before
 the checkpoint was pushed.
 
-The complete host result remains pending until a retained rerun or workflow
-supplies the exact PASS report. No guest execution, Linux crypto API, runtime
-integration, whole-image stack qualification, constant-time guarantee or
-cryptographic certification is claimed. Full Linux acceptance remains HOLD.
+### Later r3 PASS observation and evidence loss
+
+After recovery, a complete campaign named sha256-stream-host-r3 reported PASS.
+The completed live report was inspected before the second executor reset. Its
+observed counts were:
+
+| r3 observation | Count |
+| --- | ---: |
+| Original graph guarded public entry calls | 4,370 |
+| Controlled graph public entry calls | 885 |
+| Compiled caller control calls | 13 |
+| Original graph protected-root calls | 26 |
+| Total public entry calls, derived from those four rows | 5,294 |
+| Complete message digest comparisons with hashlib | 505 |
+| Controlled provider import observations | 438 |
+| Shape/metadata refusals without compression | 1,260 |
+| Length overflow refusals without compression | 8 |
+| Propagated nonzero provider results | 165 |
+
+These are r3 counts only. The preliminary 1,754 calls and the earlier r2 campaign
+are excluded. Import observations and refusal categories are already represented
+within the recorded campaign; they add no public entry calls. The host reported
+its internal saved-trace replay PASS. This observation does not claim an additional
+independent r3 replay by the receipt author.
+
+The second executor reset removed the temporary build tree before the original
+r3 report, traces, seed, inventories and object bundle were preserved durably.
+The original report hash and the exact tested whole-checkout commit are unknown.
+The implementation checkpoint is
+[b7fb243284c7fa2c199f601b4e8ceb9ff391f9f4](https://github.com/TrillionniumFoundation/HeptaKernel/commit/b7fb243284c7fa2c199f601b4e8ceb9ff391f9f4);
+it does not bind the entire lost test environment.
+
+The [observation receipt](../validation/sha256-stream-observed-20261214/observation.json)
+preserves these explicitly limited facts. It reconstructs a report observation
+and supplies no original execution evidence. Its status is
+OBSERVED_ONLY_RAW_EVIDENCE_UNAVAILABLE, and retained host qualification remains
+open.
+
+The protected-call and controlled-graph custody hardening in
+[4c16c9de2c63812ec871802cc50c7f68db51cdce](https://github.com/TrillionniumFoundation/HeptaKernel/commit/4c16c9de2c63812ec871802cc50c7f68db51cdce)
+postdates r3 and has not inherited its PASS result. A fresh complete campaign
+must retain its exact reports, source snapshots, seed, inventories, traces,
+journals, observer evidence, objects and compiler provenance for independent
+readback.
+
+No guest execution, Linux crypto API, runtime integration, whole-image stack
+qualification, constant-time guarantee or cryptographic certification is claimed.
+Full Linux acceptance remains HOLD.
