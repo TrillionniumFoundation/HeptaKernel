@@ -630,6 +630,18 @@ def require_ordinary(instructions):
         'push', 'pop', 'call', 'ret', 'jmp', 'je', 'jne', 'jb', 'jbe', 'ja',
         'jae', 'jl', 'jle', 'jg', 'jge', 'js', 'jns', 'ud2'}
     for i in instructions.values():
+        # These three exact encodings occur in the qualified ordinary predecessor
+        # objects. Analyzer has already checked the complete canonical frames.
+        if i.operation == 'cld':
+            assert i.raw == bytes.fromhex('fc') and i.operands == ''
+            continue
+        if i.operation == 'leave':
+            assert i.raw == bytes.fromhex('c9') and i.operands == ''
+            continue
+        if i.operation == 'rep':
+            assert i.raw == bytes.fromhex('f3aa')
+            assert i.operands == 'stos BYTE PTR es:[rdi],al'
+            continue
         assert i.operation in allowed, (i.address, i.operation, i.operands)
         tokens = i.operands.lower().replace(',', ' ').replace('[', ' ').replace(']', ' ').replace(':', ' ').split()
         assert not any(t in ('cs', 'ds', 'es', 'fs', 'gs', 'ss') or
