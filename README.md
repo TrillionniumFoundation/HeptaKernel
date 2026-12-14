@@ -106,6 +106,32 @@ Actual architectural entry, captured-frame and RSP provenance, physical root
 ownership, callback stack, ordinary user return and runtime qualification
 remain separate obligations. The current qualified runtime remains 86 objects.
 
+## Qualified native boot-call compiler and standalone coordinators
+
+The [released boot-call compiler](docs/native-hia-bootcall.md) at `29fdf8c`
+reproduces four identical 891,325-byte native compiler generations and its
+reviewed release lock. The 72-input source closure retains all 17 previous
+compiler locks. Qualification passes 24 original arithmetic probe entries
+and six compiled normal-return controls, 152 source refusals, 16 capacity cases,
+73 metadata checks and 22 symbol-adaptation checks.
+
+The [three coordinator host campaigns](validation/privileged-boot-coordinators-20261214/README.md)
+at `2e51f4a` also pass using that released compiler:
+
+| HIA coordinator | Original host calls | Compiled normal-return controls |
+| --- | ---: | ---: |
+| IDT/TSS activation | 932 | 34 |
+| CR3/PIC activation | 1,116 | 38 |
+| Stop-report publication | 3,418 | 41 |
+
+The standalone sources, builders, complete host checks and exact observed
+logs are retained with their source commits. Original privileged terminal
+bodies are bound statically; host campaigns use controlled imports. Actual
+privileged-terminal execution and guest execution in these campaigns remain
+zero. Runtime ownership, hardware transitions, complete stack bounds and the
+whole mixed image retain their own requirements. The qualified runtime remains
+the 86-object checkpoint; full Linux acceptance remains **HOLD**.
+
 ## Preserved validation artifacts
 
 The [observed archive](validation/evidence-archive-observed-20261214/README.md)

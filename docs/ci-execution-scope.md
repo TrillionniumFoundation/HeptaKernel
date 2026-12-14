@@ -40,3 +40,14 @@ compatibility or HIA rewrite-completion credit.
 - [Workflow event syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
 - [Workflow concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 - [Workflow revision selected by the event](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)
+
+## Released boot-call component workflows
+
+The boot-call compiler and three standalone coordinator workflows also group
+runs by their own workflow prefix and pull-request number or ref. A later run
+supersedes an earlier run of the same workflow on that same scope. Their
+commands, target inventories, permissions, timeouts and retained artifacts
+remain unchanged. The compiler workflow now additionally requires the reviewed
+release lock on `main`; candidate mode remains available on its separate
+profile branches before a lock has been measured. The standalone coordinator
+workflow already requires the released lock unconditionally.

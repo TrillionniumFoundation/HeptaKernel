@@ -1,0 +1,92 @@
+{
+  "schema": "heptakernel.disk-init-paging-activate-abi.v1",
+  "source": "src/disk_init_paging_activate.hepta",
+  "source_sha256": "809d3c68b1814af514e71def086e06d16b8f147747bcb98f6cf4a8c15eea1dbc",
+  "profile": "hepta.hia.program.bootcall.v1",
+  "export": "native_disk_init_paging_activate",
+  "parameters": [
+    "mutbuf",
+    "u64",
+    "u64",
+    "u64"
+  ],
+  "result": "u64",
+  "effects": [
+    "privilege",
+    "read",
+    "write",
+    "trap"
+  ],
+  "public_register_words": 5,
+  "observation_bytes": 32,
+  "observation_fields": {
+    "reload_calls": 0,
+    "reload_status": 8,
+    "pic_calls": 16,
+    "pic_status": 24
+  },
+  "shape_refusal": -22,
+  "shape_refusal_before_any_write_or_import": true,
+  "counter_increment": "u64 wrap immediately before the corresponding terminal",
+  "status_publication": "full u64 immediately after the corresponding terminal returns",
+  "reload_refusal_returns_before_pic_count_or_call": true,
+  "reload_refusal_preserves_pic_count_and_status": true,
+  "no_phase_publication": true,
+  "no_counter_or_status_reset": true,
+  "no_raw_privileged_operations": true,
+  "no_address_extraction": true,
+  "terminal_order": [
+    "native_disk_init_cr3_reload",
+    "native_disk_init_pic_mask_all"
+  ],
+  "terminals": {
+    "native_disk_init_cr3_reload": {
+      "source": "src/x86_cr3_switch.hepta",
+      "source_sha256": "66d170eb094b5ebac550c5aac8e37032c5debdf224b8b0eeff51a41d2864127b",
+      "source_export": "f0",
+      "parameters": [
+        "u64",
+        "u64",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "privilege",
+        "trap"
+      ],
+      "effect_mask": 24,
+      "argument": "original expected root, candidate root and physical width scalars unchanged in order"
+    },
+    "native_disk_init_pic_mask_all": {
+      "source": "src/x86_pic_mask_all.hepta",
+      "source_sha256": "c854490f0b0ea654e50718b0507ba34513c43a3499de0ea8a797b12388473998",
+      "source_export": "f0",
+      "parameters": [],
+      "result": "u64",
+      "effects": [
+        "privilege"
+      ],
+      "effect_mask": 16,
+      "argument": "no arguments"
+    }
+  },
+  "compiler_lock": "compatibility/hia-bootcall/toolchain-lock.json",
+  "compiler_release_required": true,
+  "caller_metadata": {
+    "section": ".hia.babi",
+    "magic": "HIABCW01",
+    "contract": 6
+  },
+  "original_terminal_profile": "hepta.hia.program.kernel-tlb.v1",
+  "original_terminal_bodies_unchanged": true,
+  "public_symbol_rename_only": true,
+  "ordinary_native_prelink": false,
+  "ordinary_graphs_added": 0,
+  "structural_contract_binding": "exact caller ABI, original terminal sources and complete native text",
+  "physical_authority_proved_by_compiler": false,
+  "runtime_paging_and_pic_preconditions_required": true,
+  "host_privileged_terminal_executions": 0,
+  "guest_executions": 0,
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD"
+}

@@ -1,0 +1,85 @@
+hia-asm.v1 hepta.hia.program.bootcall.v1 selfhost_elf
+exports(native_disk_init_paging_activate)
+import native_disk_init_cr3_reload(u64,u64,u64) -> (u64) effects(privilege,trap)
+import native_disk_init_pic_mask_all() -> (u64) effects(privilege)
+fn native_disk_init_paging_activate(observation:mutbuf,expected:u64,candidate:u64,phys_bits:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(observation:mutbuf,expected:u64,candidate:u64,phys_bits:u64)
+  actual:usize = buffer.len(observation)
+  wanted:usize = const() {"value":32}
+  shape_ok:bool = compare.eq(actual,wanted)
+  branch shape_ok reload(observation,expected,candidate,phys_bits) invalid()
+block reload(reload_observation:mutbuf,reload_expected:u64,reload_candidate:u64,reload_bits:u64)
+  reload_count_at:usize = const() {"value":0}
+  reload_count:u64 = call(reload_observation,reload_count_at) {"function":"paging_activate_read_word"}
+  reload_one:u64 = const() {"value":1}
+  reload_next:u64 = int.add.wrap(reload_count,reload_one)
+  reload_counted:u32 = call(reload_observation,reload_count_at,reload_next) {"function":"paging_activate_write_word"}
+  reload_status:u64 = call(reload_expected,reload_candidate,reload_bits) {"function":"native_disk_init_cr3_reload"}
+  reload_status_at:usize = const() {"value":8}
+  reload_stored:u32 = call(reload_observation,reload_status_at,reload_status) {"function":"paging_activate_write_word"}
+  reload_zero:u64 = const() {"value":0}
+  reload_ok:bool = compare.eq(reload_status,reload_zero)
+  branch reload_ok pic(reload_observation) refused(reload_status)
+block pic(pic_observation:mutbuf)
+  pic_count_at:usize = const() {"value":16}
+  pic_count:u64 = call(pic_observation,pic_count_at) {"function":"paging_activate_read_word"}
+  pic_one:u64 = const() {"value":1}
+  pic_next:u64 = int.add.wrap(pic_count,pic_one)
+  pic_counted:u32 = call(pic_observation,pic_count_at,pic_next) {"function":"paging_activate_write_word"}
+  pic_status:u64 = call() {"function":"native_disk_init_pic_mask_all"}
+  pic_status_at:usize = const() {"value":24}
+  pic_stored:u32 = call(pic_observation,pic_status_at,pic_status) {"function":"paging_activate_write_word"}
+  ret(pic_status)
+block refused(refused_status:u64)
+  ret(refused_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn paging_activate_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  paging_activate_v147:usize = const() {"value":0}
+  paging_activate_v148:u64 = const() {"value":0}
+  jump loop(work,at,paging_activate_v147,paging_activate_v148)
+block loop(paging_activate_loop_work:mutbuf,paging_activate_loop_at:usize,paging_activate_loop_index:usize,paging_activate_loop_word:u64)
+  paging_activate_v149:usize = const() {"value":8}
+  paging_activate_v150:bool = compare.lt(paging_activate_loop_index,paging_activate_v149)
+  branch paging_activate_v150 byte(paging_activate_loop_work,paging_activate_loop_at,paging_activate_loop_index,paging_activate_loop_word) done(paging_activate_loop_word)
+block byte(paging_activate_byte_work:mutbuf,paging_activate_byte_at:usize,paging_activate_byte_index:usize,paging_activate_byte_word:u64)
+  paging_activate_v151:usize = int.add.wrap(paging_activate_byte_at,paging_activate_byte_index)
+  paging_activate_v152:usize = const() {"value":8}
+  paging_activate_v153:usize = int.mul.wrap(paging_activate_byte_index,paging_activate_v152)
+  paging_activate_v154:u64 = int.cast(paging_activate_v153) {"mode":"wrap"}
+  paging_activate_v155:u8 = buffer.load(paging_activate_byte_work,paging_activate_v151)
+  paging_activate_v156:u64 = int.cast(paging_activate_v155) {"mode":"wrap"}
+  paging_activate_v157:u64 = int.shl.checked(paging_activate_v156,paging_activate_v154)
+  paging_activate_v158:u64 = bit.or(paging_activate_byte_word,paging_activate_v157)
+  paging_activate_v159:usize = const() {"value":1}
+  paging_activate_v160:usize = int.add.wrap(paging_activate_byte_index,paging_activate_v159)
+  jump loop(paging_activate_byte_work,paging_activate_byte_at,paging_activate_v160,paging_activate_v158)
+block done(paging_activate_done_word:u64)
+  ret(paging_activate_done_word)
+end
+fn paging_activate_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  paging_activate_v161:usize = const() {"value":0}
+  jump loop(work,at,paging_activate_v161,value)
+block loop(paging_activate_loop_work:mutbuf,paging_activate_loop_at:usize,paging_activate_loop_index:usize,paging_activate_loop_word:u64)
+  paging_activate_v162:usize = const() {"value":8}
+  paging_activate_v163:bool = compare.lt(paging_activate_loop_index,paging_activate_v162)
+  branch paging_activate_v163 byte(paging_activate_loop_work,paging_activate_loop_at,paging_activate_loop_index,paging_activate_loop_word) done(paging_activate_loop_word)
+block byte(paging_activate_byte_work:mutbuf,paging_activate_byte_at:usize,paging_activate_byte_index:usize,paging_activate_byte_word:u64)
+  paging_activate_v164:usize = int.add.wrap(paging_activate_byte_at,paging_activate_byte_index)
+  paging_activate_v165:usize = const() {"value":8}
+  paging_activate_v166:usize = int.mul.wrap(paging_activate_byte_index,paging_activate_v165)
+  paging_activate_v167:u64 = int.cast(paging_activate_v166) {"mode":"wrap"}
+  paging_activate_v168:u64 = int.shr.checked(paging_activate_byte_word,paging_activate_v167)
+  paging_activate_v169:u8 = int.cast(paging_activate_v168) {"mode":"wrap"}
+  _ = buffer.store(paging_activate_byte_work,paging_activate_v164,paging_activate_v169)
+  paging_activate_v170:usize = const() {"value":1}
+  paging_activate_v171:usize = int.add.wrap(paging_activate_byte_index,paging_activate_v170)
+  jump loop(paging_activate_byte_work,paging_activate_byte_at,paging_activate_v171,paging_activate_byte_word)
+block done(paging_activate_done_word:u64)
+  paging_activate_v172:u32 = const() {"value":0}
+  ret(paging_activate_v172)
+end
