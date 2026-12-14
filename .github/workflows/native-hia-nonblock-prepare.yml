@@ -1,0 +1,82 @@
+name: Prepare regular-file NONBLOCK guest inputs
+on:
+  push:
+    branches: ["codex/hia-nonblock-prepare-*"]
+    paths:
+      - .github/workflows/native-hia-nonblock-prepare.yml
+      - tests/**
+      - tools/**
+      - compatibility/**
+      - docs/native-disk-init-nonblock-runtime.md
+permissions:
+  contents: read
+concurrency:
+  group: native-nonblock-prepare-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prepare-owned-programs:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 10
+    steps:
+      - name: Install assembler and pure-model tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare ordinary disk programs and independently modeled histories
+        run: |
+          python3 -B tests/test_disk_init_nonblock_runtime.py \
+            --prepare-only --output build/nonblock-prepared
+      - name: Record preparation scope separately from native execution
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os
+          from pathlib import Path
+          path=Path("build/nonblock-prepared/report.json")
+          raw=path.read_bytes()
+          report=json.loads(raw)
+          assert report["status"]=="PASS"
+          assert report["runtime_qualified"] is False
+          assert report["native_owner_calls"]==report["privileged_host_executions"]==report["guest_executions"]==0
+          assert report["preparation_is_not_native_or_guest_qualification"] is True
+          assert report["all_sources_tools_and_inputs_reread"] is True
+          assert report["planned_boots"]==4 and report["planned_syscall_returns"]==146
+          assert [(row["variant"],row["status"],row["calls"]) for row in report["results"]]==[("a","PASS",36),("b","PASS",37)]
+          assert report["full_linux_acceptance"]=="HOLD"
+          receipt={
+              "schema":"heptakernel.disk-init-nonblock-preparation-ci.v1",
+              "status":"PREPARED",
+              "source_commit":os.environ["GITHUB_SHA"],
+              "report":{"path":str(path),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()},
+              "programs":[{"variant":row["variant"],"planned_calls":row["calls"],
+                           "code_bytes":row["code_bytes"],
+                           "elf_sha256":row["program"]["sha256"]}
+                          for row in report["results"]],
+              "planned_boots":4,"planned_syscall_returns":146,
+              "native_owner_calls":0,"privileged_host_executions":0,"guest_executions":0,
+              "runtime_qualified":False,"full_linux_acceptance":"HOLD"}
+          out=Path("build/nonblock-preparation-ci")
+          out.mkdir()
+          (out/"report.json").write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")
+          print("HEPTAKERNEL_NONBLOCK_PREPARATION_RECEIPT_BEGIN")
+          print(json.dumps(receipt,sort_keys=True))
+          print("HEPTAKERNEL_NONBLOCK_PREPARATION_RECEIPT_END")
+          PYCODE
+      - name: Retain all input programs and complete pure-model observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-nonblock-prepared-${{ github.sha }}
+          path: |
+            build/nonblock-prepared
+            build/nonblock-preparation-ci
+            .github/workflows/native-hia-nonblock-prepare.yml
+            tests/disk_init_nonblock_runtime_support.py
+            tests/test_disk_init_nonblock_runtime.py
+            docs/native-disk-init-nonblock-runtime.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
