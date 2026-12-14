@@ -31,6 +31,27 @@ run. The separate first-entry IST1 observation below remains bound to its
 86-object image. Later 88-96-object candidates, complete callback-stack coverage
 and the full Linux gates retain their own requirements.
 
+## Released compact borrowed-view compiler
+
+The [released compact profile](native-hia-compact.md) at
+`58a796fcc9a5b62eabc6abe0ed2f32f5c135ca07` reproduces four
+867,375-byte native executables and its complete measured lock in
+**released mode**. All 53 source inputs match the candidate qualification.
+The run passes **204 ordinary subject calls**, **24 native compiler-entry
+calls**, 15 paired frame observations, 61 source refusals, 22 capacity cases,
+six metadata controls and seven compiler controls. Its 144 original-provider
+admissions are derived from the admitted graph, not an instrumented import
+counter.
+
+The [complete evidence](../validation/hia-compact-released-20261214/README.md)
+includes the actual downloaded artifact, exact lock bytes and validator report.
+All 17 predecessor locks and the 10,000-instruction compiler ceiling are
+preserved; the observed successor uses 9,991 instructions. Main requires the
+frozen lock and uses an independent workflow/ref concurrency group. This
+compiler integration leaves the qualified 87-object runtime unchanged.
+Consumer image stack bounds and guest behavior require their own validation;
+this host result adds no Linux acceptance credit.
+
 ## Open Linux reference regression
 
 The retained [common-entry/linked-IO failure](../validation/linux-vfs-combo-failure-20261214/README.md)

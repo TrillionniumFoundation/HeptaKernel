@@ -66,3 +66,14 @@ definitions. They do not retroactively cancel runs already queued without a
 group. Different workflows and refs retain separate groups. This change does
 not identify the cause of a queue delay or add any test, native-execution or
 Linux compatibility credit.
+
+## Released compact compiler workflow
+
+The compact profile has an independent `native-hia-compact + github.ref`
+concurrency group and cancels only an older run of that workflow/ref. Main
+requires the measured frozen compact lock before invoking the bootstrap.
+Candidate fallback remains available on isolated profile branches that do not
+yet contain a lock. Compared with the successful released source workflow,
+these are the only changes: all producer pins, native commands, instruction
+ceilings, timeouts and artifact rules remain intact. The workflow is outside
+the compiler's frozen 53-file source closure.
