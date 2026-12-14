@@ -185,21 +185,26 @@ def candidate_source(upstream):
     _check_inputs()
     gen = upstream.gen
     original_document = gen.document
-    _, names, _, _ = upstream.candidate_layout()
-    export_base = names[1010448]
+    # Use the same capacity scope for the preliminary layout and the actual
+    # kernel-seg author. At the fixed upstream pin, instruction count changes
+    # only the relocation-bound assertion, not table offsets; sharing the scope
+    # makes that obligation explicit instead of relying on the current formula.
+    with patch.object(upstream, "CANDIDATE_INSTRUCTIONS", INSTRUCTION_CAPACITY):
+        _, names, _, _ = upstream.candidate_layout()
+        export_base = names[1010448]
 
-    def document(*args, **kwargs):
-        # segments.candidate_source calls this only after assembling all original
-        # kernel operations and both selector reads, with stable old token ids.
-        words = dict(gen.W)
-        assert segments.PROFILE in words and PROFILE not in words and len(PROFILE) <= 32
-        words[PROFILE] = max(words.values()) + 1
-        text = extend_source(gen.SOURCE, export_base)
-        with patch.multiple(gen, SOURCE=text, W=words):
-            return original_document(*args, **kwargs)
+        def document(*args, **kwargs):
+            # segments.candidate_source calls this only after assembling all original
+            # kernel operations and both selector reads, with stable old token ids.
+            words = dict(gen.W)
+            assert segments.PROFILE in words and PROFILE not in words and len(PROFILE) <= 32
+            words[PROFILE] = max(words.values()) + 1
+            text = extend_source(gen.SOURCE, export_base)
+            with patch.multiple(gen, SOURCE=text, W=words):
+                return original_document(*args, **kwargs)
 
-    with patch.object(gen, "document", document):
-        return segments.candidate_source(upstream)
+        with patch.object(gen, "document", document):
+            return segments.candidate_source(upstream)
 
 
 def main():
