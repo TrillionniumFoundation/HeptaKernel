@@ -1,0 +1,772 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_sha256_compress)
+fn native_sha256_compress(message:readbuf,state:mutbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(message:readbuf,state:mutbuf,workspace:mutbuf)
+  message_bytes:usize = buffer.len(message)
+  state_bytes:usize = buffer.len(state)
+  workspace_bytes:usize = buffer.len(workspace)
+  block_bytes:usize = const() {"value":64}
+  hash_bytes:usize = const() {"value":32}
+  schedule_bytes:usize = const() {"value":256}
+  message_ok:bool = compare.eq(message_bytes,block_bytes)
+  state_ok:bool = compare.eq(state_bytes,hash_bytes)
+  workspace_ok:bool = compare.eq(workspace_bytes,schedule_bytes)
+  first_shapes:bool = bool.and(message_ok,state_ok)
+  all_shapes:bool = bool.and(first_shapes,workspace_ok)
+  zero_index:usize = const() {"value":0}
+  branch all_shapes initial_words(message,state,workspace,zero_index) invalid()
+block initial_words(i_message:readbuf,i_state:mutbuf,i_workspace:mutbuf,i_index:usize)
+  initial_count:usize = const() {"value":16}
+  initial_more:bool = compare.lt(i_index,initial_count)
+  branch initial_more initial_word(i_message,i_state,i_workspace,i_index) schedule(i_state,i_workspace,i_index)
+block initial_word(w_message:readbuf,w_state:mutbuf,w_workspace:mutbuf,w_index:usize)
+  word_bytes:usize = const() {"value":4}
+  word_offset:usize = int.mul.wrap(w_index,word_bytes)
+  message_word:u64 = call(w_message,word_offset) {"function":"sha256_read_be32"}
+  stored_word:u32 = call(w_workspace,word_offset,message_word) {"function":"sha256_write_le32"}
+  initial_step:usize = const() {"value":1}
+  initial_next:usize = int.add.wrap(w_index,initial_step)
+  jump initial_words(w_message,w_state,w_workspace,initial_next)
+block schedule(s_state:mutbuf,s_workspace:mutbuf,s_index:usize)
+  full_count:usize = const() {"value":64}
+  schedule_more:bool = compare.lt(s_index,full_count)
+  branch schedule_more schedule_word(s_state,s_workspace,s_index) initialize(s_state,s_workspace)
+block schedule_word(x_state:mutbuf,x_workspace:mutbuf,x_index:usize)
+  stride:usize = const() {"value":4}
+  back2:usize = const() {"value":2}
+  back7:usize = const() {"value":7}
+  back15:usize = const() {"value":15}
+  back16:usize = const() {"value":16}
+  i2:usize = int.sub.wrap(x_index,back2)
+  i7:usize = int.sub.wrap(x_index,back7)
+  i15:usize = int.sub.wrap(x_index,back15)
+  i16:usize = int.sub.wrap(x_index,back16)
+  at2:usize = int.mul.wrap(i2,stride)
+  at7:usize = int.mul.wrap(i7,stride)
+  at15:usize = int.mul.wrap(i15,stride)
+  at16:usize = int.mul.wrap(i16,stride)
+  current_at:usize = int.mul.wrap(x_index,stride)
+  w2:u64 = call(x_workspace,at2) {"function":"sha256_read_le32"}
+  w7:u64 = call(x_workspace,at7) {"function":"sha256_read_le32"}
+  w15:u64 = call(x_workspace,at15) {"function":"sha256_read_le32"}
+  w16:u64 = call(x_workspace,at16) {"function":"sha256_read_le32"}
+  small1:u64 = call(w2) {"function":"sha256_small1"}
+  small0:u64 = call(w15) {"function":"sha256_small0"}
+  sum_a:u64 = int.add.wrap(small1,w7)
+  sum_b:u64 = int.add.wrap(small0,w16)
+  sum_c:u64 = int.add.wrap(sum_a,sum_b)
+  word_mask:u64 = const() {"value":4294967295}
+  next_word:u64 = bit.and(sum_c,word_mask)
+  schedule_stored:u32 = call(x_workspace,current_at,next_word) {"function":"sha256_write_le32"}
+  schedule_step:usize = const() {"value":1}
+  schedule_next:usize = int.add.wrap(x_index,schedule_step)
+  jump schedule(x_state,x_workspace,schedule_next)
+block initialize(h_state:mutbuf,h_workspace:mutbuf)
+  hash_at0:usize = const() {"value":0}
+  h0:u64 = call(h_state,hash_at0) {"function":"sha256_read_le32"}
+  hash_at1:usize = const() {"value":4}
+  h1:u64 = call(h_state,hash_at1) {"function":"sha256_read_le32"}
+  hash_at2:usize = const() {"value":8}
+  h2:u64 = call(h_state,hash_at2) {"function":"sha256_read_le32"}
+  hash_at3:usize = const() {"value":12}
+  h3:u64 = call(h_state,hash_at3) {"function":"sha256_read_le32"}
+  hash_at4:usize = const() {"value":16}
+  h4:u64 = call(h_state,hash_at4) {"function":"sha256_read_le32"}
+  hash_at5:usize = const() {"value":20}
+  h5:u64 = call(h_state,hash_at5) {"function":"sha256_read_le32"}
+  hash_at6:usize = const() {"value":24}
+  h6:u64 = call(h_state,hash_at6) {"function":"sha256_read_le32"}
+  hash_at7:usize = const() {"value":28}
+  h7:u64 = call(h_state,hash_at7) {"function":"sha256_read_le32"}
+  round_zero:usize = const() {"value":0}
+  jump rounds(h_state,h_workspace,round_zero,h0,h1,h2,h3,h4,h5,h6,h7)
+block rounds(r_state:mutbuf,r_workspace:mutbuf,r_index:usize,a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,g:u64,h:u64)
+  round_count:usize = const() {"value":64}
+  round_more:bool = compare.lt(r_index,round_count)
+  branch round_more round(r_state,r_workspace,r_index,a,b,c,d,e,f,g,h) feedforward(r_state,a,b,c,d,e,f,g,h)
+block round(t_state:mutbuf,t_workspace:mutbuf,t_index:usize,ta:u64,tb:u64,tc:u64,td:u64,te:u64,tf:u64,tg:u64,th:u64)
+  round_stride:usize = const() {"value":4}
+  round_offset:usize = int.mul.wrap(t_index,round_stride)
+  wt:u64 = call(t_workspace,round_offset) {"function":"sha256_read_le32"}
+  kt:u64 = call(t_index) {"function":"sha256_round_constant"}
+  sigma1:u64 = call(te) {"function":"sha256_big1"}
+  chosen:u64 = call(te,tf,tg) {"function":"sha256_choose"}
+  temp10:u64 = int.add.wrap(th,sigma1)
+  temp11:u64 = int.add.wrap(chosen,kt)
+  temp12:u64 = int.add.wrap(temp10,temp11)
+  temp13:u64 = int.add.wrap(temp12,wt)
+  round_mask:u64 = const() {"value":4294967295}
+  temp1:u64 = bit.and(temp13,round_mask)
+  sigma0:u64 = call(ta) {"function":"sha256_big0"}
+  majority:u64 = call(ta,tb,tc) {"function":"sha256_majority"}
+  temp20:u64 = int.add.wrap(sigma0,majority)
+  temp2:u64 = bit.and(temp20,round_mask)
+  newa_full:u64 = int.add.wrap(temp1,temp2)
+  newa:u64 = bit.and(newa_full,round_mask)
+  newe_full:u64 = int.add.wrap(td,temp1)
+  newe:u64 = bit.and(newe_full,round_mask)
+  round_step:usize = const() {"value":1}
+  round_next:usize = int.add.wrap(t_index,round_step)
+  jump rounds(t_state,t_workspace,round_next,newa,ta,tb,tc,newe,te,tf,tg)
+block feedforward(final_state:mutbuf,fa:u64,fb:u64,fc:u64,fd:u64,fe:u64,ff:u64,fg:u64,fh:u64)
+  final_mask:u64 = const() {"value":4294967295}
+  final_at0:usize = const() {"value":0}
+  previous0:u64 = call(final_state,final_at0) {"function":"sha256_read_le32"}
+  added0:u64 = int.add.wrap(previous0,fa)
+  final_word0:u64 = bit.and(added0,final_mask)
+  final_store0:u32 = call(final_state,final_at0,final_word0) {"function":"sha256_write_le32"}
+  final_at1:usize = const() {"value":4}
+  previous1:u64 = call(final_state,final_at1) {"function":"sha256_read_le32"}
+  added1:u64 = int.add.wrap(previous1,fb)
+  final_word1:u64 = bit.and(added1,final_mask)
+  final_store1:u32 = call(final_state,final_at1,final_word1) {"function":"sha256_write_le32"}
+  final_at2:usize = const() {"value":8}
+  previous2:u64 = call(final_state,final_at2) {"function":"sha256_read_le32"}
+  added2:u64 = int.add.wrap(previous2,fc)
+  final_word2:u64 = bit.and(added2,final_mask)
+  final_store2:u32 = call(final_state,final_at2,final_word2) {"function":"sha256_write_le32"}
+  final_at3:usize = const() {"value":12}
+  previous3:u64 = call(final_state,final_at3) {"function":"sha256_read_le32"}
+  added3:u64 = int.add.wrap(previous3,fd)
+  final_word3:u64 = bit.and(added3,final_mask)
+  final_store3:u32 = call(final_state,final_at3,final_word3) {"function":"sha256_write_le32"}
+  final_at4:usize = const() {"value":16}
+  previous4:u64 = call(final_state,final_at4) {"function":"sha256_read_le32"}
+  added4:u64 = int.add.wrap(previous4,fe)
+  final_word4:u64 = bit.and(added4,final_mask)
+  final_store4:u32 = call(final_state,final_at4,final_word4) {"function":"sha256_write_le32"}
+  final_at5:usize = const() {"value":20}
+  previous5:u64 = call(final_state,final_at5) {"function":"sha256_read_le32"}
+  added5:u64 = int.add.wrap(previous5,ff)
+  final_word5:u64 = bit.and(added5,final_mask)
+  final_store5:u32 = call(final_state,final_at5,final_word5) {"function":"sha256_write_le32"}
+  final_at6:usize = const() {"value":24}
+  previous6:u64 = call(final_state,final_at6) {"function":"sha256_read_le32"}
+  added6:u64 = int.add.wrap(previous6,fg)
+  final_word6:u64 = bit.and(added6,final_mask)
+  final_store6:u32 = call(final_state,final_at6,final_word6) {"function":"sha256_write_le32"}
+  final_at7:usize = const() {"value":28}
+  previous7:u64 = call(final_state,final_at7) {"function":"sha256_read_le32"}
+  added7:u64 = int.add.wrap(previous7,fh)
+  final_word7:u64 = bit.and(added7,final_mask)
+  final_store7:u32 = call(final_state,final_at7,final_word7) {"function":"sha256_write_le32"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn sha256_read_be32(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  offset0:usize = const() {"value":0}
+  position0:usize = int.add.wrap(at,offset0)
+  byte0:u8 = buffer.load(buffer,position0)
+  wide0:u64 = int.cast(byte0) {"mode":"wrap"}
+  shift0:u64 = const() {"value":24}
+  shifted0:u64 = int.shl.checked(wide0,shift0)
+  offset1:usize = const() {"value":1}
+  position1:usize = int.add.wrap(at,offset1)
+  byte1:u8 = buffer.load(buffer,position1)
+  wide1:u64 = int.cast(byte1) {"mode":"wrap"}
+  shift1:u64 = const() {"value":16}
+  shifted1:u64 = int.shl.checked(wide1,shift1)
+  offset2:usize = const() {"value":2}
+  position2:usize = int.add.wrap(at,offset2)
+  byte2:u8 = buffer.load(buffer,position2)
+  wide2:u64 = int.cast(byte2) {"mode":"wrap"}
+  shift2:u64 = const() {"value":8}
+  shifted2:u64 = int.shl.checked(wide2,shift2)
+  offset3:usize = const() {"value":3}
+  position3:usize = int.add.wrap(at,offset3)
+  byte3:u8 = buffer.load(buffer,position3)
+  wide3:u64 = int.cast(byte3) {"mode":"wrap"}
+  shift3:u64 = const() {"value":0}
+  shifted3:u64 = int.shl.checked(wide3,shift3)
+  joined01:u64 = bit.or(shifted0,shifted1)
+  joined23:u64 = bit.or(shifted2,shifted3)
+  word:u64 = bit.or(joined01,joined23)
+  ret(word)
+end
+fn sha256_read_le32(buffer:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:mutbuf,at:usize)
+  offset0:usize = const() {"value":0}
+  position0:usize = int.add.wrap(at,offset0)
+  byte0:u8 = buffer.load(buffer,position0)
+  wide0:u64 = int.cast(byte0) {"mode":"wrap"}
+  shift0:u64 = const() {"value":0}
+  shifted0:u64 = int.shl.checked(wide0,shift0)
+  offset1:usize = const() {"value":1}
+  position1:usize = int.add.wrap(at,offset1)
+  byte1:u8 = buffer.load(buffer,position1)
+  wide1:u64 = int.cast(byte1) {"mode":"wrap"}
+  shift1:u64 = const() {"value":8}
+  shifted1:u64 = int.shl.checked(wide1,shift1)
+  offset2:usize = const() {"value":2}
+  position2:usize = int.add.wrap(at,offset2)
+  byte2:u8 = buffer.load(buffer,position2)
+  wide2:u64 = int.cast(byte2) {"mode":"wrap"}
+  shift2:u64 = const() {"value":16}
+  shifted2:u64 = int.shl.checked(wide2,shift2)
+  offset3:usize = const() {"value":3}
+  position3:usize = int.add.wrap(at,offset3)
+  byte3:u8 = buffer.load(buffer,position3)
+  wide3:u64 = int.cast(byte3) {"mode":"wrap"}
+  shift3:u64 = const() {"value":24}
+  shifted3:u64 = int.shl.checked(wide3,shift3)
+  joined01:u64 = bit.or(shifted0,shifted1)
+  joined23:u64 = bit.or(shifted2,shifted3)
+  word:u64 = bit.or(joined01,joined23)
+  ret(word)
+end
+fn sha256_write_le32(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  offset0:usize = const() {"value":0}
+  position0:usize = int.add.wrap(at,offset0)
+  shift0:u64 = const() {"value":0}
+  shifted0:u64 = int.shr.checked(value,shift0)
+  byte0:u8 = int.cast(shifted0) {"mode":"wrap"}
+  _ = buffer.store(buffer,position0,byte0)
+  offset1:usize = const() {"value":1}
+  position1:usize = int.add.wrap(at,offset1)
+  shift1:u64 = const() {"value":8}
+  shifted1:u64 = int.shr.checked(value,shift1)
+  byte1:u8 = int.cast(shifted1) {"mode":"wrap"}
+  _ = buffer.store(buffer,position1,byte1)
+  offset2:usize = const() {"value":2}
+  position2:usize = int.add.wrap(at,offset2)
+  shift2:u64 = const() {"value":16}
+  shifted2:u64 = int.shr.checked(value,shift2)
+  byte2:u8 = int.cast(shifted2) {"mode":"wrap"}
+  _ = buffer.store(buffer,position2,byte2)
+  offset3:usize = const() {"value":3}
+  position3:usize = int.add.wrap(at,offset3)
+  shift3:u64 = const() {"value":24}
+  shifted3:u64 = int.shr.checked(value,shift3)
+  byte3:u8 = int.cast(shifted3) {"mode":"wrap"}
+  _ = buffer.store(buffer,position3,byte3)
+  stored:u32 = const() {"value":0}
+  ret(stored)
+end
+fn sha256_rotr32(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width:u64 = const() {"value":32}
+  opposite:u64 = int.sub.wrap(width,shift)
+  right:u64 = int.shr.checked(value,shift)
+  left:u64 = int.shl.checked(value,opposite)
+  combined:u64 = bit.or(right,left)
+  mask:u64 = const() {"value":4294967295}
+  rotated:u64 = bit.and(combined,mask)
+  ret(rotated)
+end
+fn sha256_small0(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  amount0:u64 = const() {"value":7}
+  part0:u64 = call(value,amount0) {"function":"sha256_rotr32"}
+  amount1:u64 = const() {"value":18}
+  part1:u64 = call(value,amount1) {"function":"sha256_rotr32"}
+  amount2:u64 = const() {"value":3}
+  part2:u64 = int.shr.checked(value,amount2)
+  first:u64 = bit.xor(part0,part1)
+  result:u64 = bit.xor(first,part2)
+  ret(result)
+end
+fn sha256_small1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  amount0:u64 = const() {"value":17}
+  part0:u64 = call(value,amount0) {"function":"sha256_rotr32"}
+  amount1:u64 = const() {"value":19}
+  part1:u64 = call(value,amount1) {"function":"sha256_rotr32"}
+  amount2:u64 = const() {"value":10}
+  part2:u64 = int.shr.checked(value,amount2)
+  first:u64 = bit.xor(part0,part1)
+  result:u64 = bit.xor(first,part2)
+  ret(result)
+end
+fn sha256_big0(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  amount0:u64 = const() {"value":2}
+  part0:u64 = call(value,amount0) {"function":"sha256_rotr32"}
+  amount1:u64 = const() {"value":13}
+  part1:u64 = call(value,amount1) {"function":"sha256_rotr32"}
+  amount2:u64 = const() {"value":22}
+  part2:u64 = call(value,amount2) {"function":"sha256_rotr32"}
+  first:u64 = bit.xor(part0,part1)
+  result:u64 = bit.xor(first,part2)
+  ret(result)
+end
+fn sha256_big1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  amount0:u64 = const() {"value":6}
+  part0:u64 = call(value,amount0) {"function":"sha256_rotr32"}
+  amount1:u64 = const() {"value":11}
+  part1:u64 = call(value,amount1) {"function":"sha256_rotr32"}
+  amount2:u64 = const() {"value":25}
+  part2:u64 = call(value,amount2) {"function":"sha256_rotr32"}
+  first:u64 = bit.xor(part0,part1)
+  result:u64 = bit.xor(first,part2)
+  ret(result)
+end
+fn sha256_choose(x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,y:u64,z:u64)
+  mask:u64 = const() {"value":4294967295}
+  inverse:u64 = bit.xor(x,mask)
+  yes:u64 = bit.and(x,y)
+  no:u64 = bit.and(inverse,z)
+  result:u64 = bit.xor(yes,no)
+  ret(result)
+end
+fn sha256_majority(x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,y:u64,z:u64)
+  xy:u64 = bit.and(x,y)
+  xz:u64 = bit.and(x,z)
+  yz:u64 = bit.and(y,z)
+  first:u64 = bit.xor(xy,xz)
+  result:u64 = bit.xor(first,yz)
+  ret(result)
+end
+fn sha256_round_constant(index0:usize) -> (u64) effects(trap) entry(start)
+block start(index0:usize)
+  expected0:usize = const() {"value":0}
+  match0:bool = compare.eq(index0,expected0)
+  branch match0 selected0() check1(index0)
+block selected0()
+  constant0:u64 = const() {"value":1116352408}
+  ret(constant0)
+block check1(index1:usize)
+  expected1:usize = const() {"value":1}
+  match1:bool = compare.eq(index1,expected1)
+  branch match1 selected1() check2(index1)
+block selected1()
+  constant1:u64 = const() {"value":1899447441}
+  ret(constant1)
+block check2(index2:usize)
+  expected2:usize = const() {"value":2}
+  match2:bool = compare.eq(index2,expected2)
+  branch match2 selected2() check3(index2)
+block selected2()
+  constant2:u64 = const() {"value":3049323471}
+  ret(constant2)
+block check3(index3:usize)
+  expected3:usize = const() {"value":3}
+  match3:bool = compare.eq(index3,expected3)
+  branch match3 selected3() check4(index3)
+block selected3()
+  constant3:u64 = const() {"value":3921009573}
+  ret(constant3)
+block check4(index4:usize)
+  expected4:usize = const() {"value":4}
+  match4:bool = compare.eq(index4,expected4)
+  branch match4 selected4() check5(index4)
+block selected4()
+  constant4:u64 = const() {"value":961987163}
+  ret(constant4)
+block check5(index5:usize)
+  expected5:usize = const() {"value":5}
+  match5:bool = compare.eq(index5,expected5)
+  branch match5 selected5() check6(index5)
+block selected5()
+  constant5:u64 = const() {"value":1508970993}
+  ret(constant5)
+block check6(index6:usize)
+  expected6:usize = const() {"value":6}
+  match6:bool = compare.eq(index6,expected6)
+  branch match6 selected6() check7(index6)
+block selected6()
+  constant6:u64 = const() {"value":2453635748}
+  ret(constant6)
+block check7(index7:usize)
+  expected7:usize = const() {"value":7}
+  match7:bool = compare.eq(index7,expected7)
+  branch match7 selected7() check8(index7)
+block selected7()
+  constant7:u64 = const() {"value":2870763221}
+  ret(constant7)
+block check8(index8:usize)
+  expected8:usize = const() {"value":8}
+  match8:bool = compare.eq(index8,expected8)
+  branch match8 selected8() check9(index8)
+block selected8()
+  constant8:u64 = const() {"value":3624381080}
+  ret(constant8)
+block check9(index9:usize)
+  expected9:usize = const() {"value":9}
+  match9:bool = compare.eq(index9,expected9)
+  branch match9 selected9() check10(index9)
+block selected9()
+  constant9:u64 = const() {"value":310598401}
+  ret(constant9)
+block check10(index10:usize)
+  expected10:usize = const() {"value":10}
+  match10:bool = compare.eq(index10,expected10)
+  branch match10 selected10() check11(index10)
+block selected10()
+  constant10:u64 = const() {"value":607225278}
+  ret(constant10)
+block check11(index11:usize)
+  expected11:usize = const() {"value":11}
+  match11:bool = compare.eq(index11,expected11)
+  branch match11 selected11() check12(index11)
+block selected11()
+  constant11:u64 = const() {"value":1426881987}
+  ret(constant11)
+block check12(index12:usize)
+  expected12:usize = const() {"value":12}
+  match12:bool = compare.eq(index12,expected12)
+  branch match12 selected12() check13(index12)
+block selected12()
+  constant12:u64 = const() {"value":1925078388}
+  ret(constant12)
+block check13(index13:usize)
+  expected13:usize = const() {"value":13}
+  match13:bool = compare.eq(index13,expected13)
+  branch match13 selected13() check14(index13)
+block selected13()
+  constant13:u64 = const() {"value":2162078206}
+  ret(constant13)
+block check14(index14:usize)
+  expected14:usize = const() {"value":14}
+  match14:bool = compare.eq(index14,expected14)
+  branch match14 selected14() check15(index14)
+block selected14()
+  constant14:u64 = const() {"value":2614888103}
+  ret(constant14)
+block check15(index15:usize)
+  expected15:usize = const() {"value":15}
+  match15:bool = compare.eq(index15,expected15)
+  branch match15 selected15() check16(index15)
+block selected15()
+  constant15:u64 = const() {"value":3248222580}
+  ret(constant15)
+block check16(index16:usize)
+  expected16:usize = const() {"value":16}
+  match16:bool = compare.eq(index16,expected16)
+  branch match16 selected16() check17(index16)
+block selected16()
+  constant16:u64 = const() {"value":3835390401}
+  ret(constant16)
+block check17(index17:usize)
+  expected17:usize = const() {"value":17}
+  match17:bool = compare.eq(index17,expected17)
+  branch match17 selected17() check18(index17)
+block selected17()
+  constant17:u64 = const() {"value":4022224774}
+  ret(constant17)
+block check18(index18:usize)
+  expected18:usize = const() {"value":18}
+  match18:bool = compare.eq(index18,expected18)
+  branch match18 selected18() check19(index18)
+block selected18()
+  constant18:u64 = const() {"value":264347078}
+  ret(constant18)
+block check19(index19:usize)
+  expected19:usize = const() {"value":19}
+  match19:bool = compare.eq(index19,expected19)
+  branch match19 selected19() check20(index19)
+block selected19()
+  constant19:u64 = const() {"value":604807628}
+  ret(constant19)
+block check20(index20:usize)
+  expected20:usize = const() {"value":20}
+  match20:bool = compare.eq(index20,expected20)
+  branch match20 selected20() check21(index20)
+block selected20()
+  constant20:u64 = const() {"value":770255983}
+  ret(constant20)
+block check21(index21:usize)
+  expected21:usize = const() {"value":21}
+  match21:bool = compare.eq(index21,expected21)
+  branch match21 selected21() check22(index21)
+block selected21()
+  constant21:u64 = const() {"value":1249150122}
+  ret(constant21)
+block check22(index22:usize)
+  expected22:usize = const() {"value":22}
+  match22:bool = compare.eq(index22,expected22)
+  branch match22 selected22() check23(index22)
+block selected22()
+  constant22:u64 = const() {"value":1555081692}
+  ret(constant22)
+block check23(index23:usize)
+  expected23:usize = const() {"value":23}
+  match23:bool = compare.eq(index23,expected23)
+  branch match23 selected23() check24(index23)
+block selected23()
+  constant23:u64 = const() {"value":1996064986}
+  ret(constant23)
+block check24(index24:usize)
+  expected24:usize = const() {"value":24}
+  match24:bool = compare.eq(index24,expected24)
+  branch match24 selected24() check25(index24)
+block selected24()
+  constant24:u64 = const() {"value":2554220882}
+  ret(constant24)
+block check25(index25:usize)
+  expected25:usize = const() {"value":25}
+  match25:bool = compare.eq(index25,expected25)
+  branch match25 selected25() check26(index25)
+block selected25()
+  constant25:u64 = const() {"value":2821834349}
+  ret(constant25)
+block check26(index26:usize)
+  expected26:usize = const() {"value":26}
+  match26:bool = compare.eq(index26,expected26)
+  branch match26 selected26() check27(index26)
+block selected26()
+  constant26:u64 = const() {"value":2952996808}
+  ret(constant26)
+block check27(index27:usize)
+  expected27:usize = const() {"value":27}
+  match27:bool = compare.eq(index27,expected27)
+  branch match27 selected27() check28(index27)
+block selected27()
+  constant27:u64 = const() {"value":3210313671}
+  ret(constant27)
+block check28(index28:usize)
+  expected28:usize = const() {"value":28}
+  match28:bool = compare.eq(index28,expected28)
+  branch match28 selected28() check29(index28)
+block selected28()
+  constant28:u64 = const() {"value":3336571891}
+  ret(constant28)
+block check29(index29:usize)
+  expected29:usize = const() {"value":29}
+  match29:bool = compare.eq(index29,expected29)
+  branch match29 selected29() check30(index29)
+block selected29()
+  constant29:u64 = const() {"value":3584528711}
+  ret(constant29)
+block check30(index30:usize)
+  expected30:usize = const() {"value":30}
+  match30:bool = compare.eq(index30,expected30)
+  branch match30 selected30() check31(index30)
+block selected30()
+  constant30:u64 = const() {"value":113926993}
+  ret(constant30)
+block check31(index31:usize)
+  expected31:usize = const() {"value":31}
+  match31:bool = compare.eq(index31,expected31)
+  branch match31 selected31() check32(index31)
+block selected31()
+  constant31:u64 = const() {"value":338241895}
+  ret(constant31)
+block check32(index32:usize)
+  expected32:usize = const() {"value":32}
+  match32:bool = compare.eq(index32,expected32)
+  branch match32 selected32() check33(index32)
+block selected32()
+  constant32:u64 = const() {"value":666307205}
+  ret(constant32)
+block check33(index33:usize)
+  expected33:usize = const() {"value":33}
+  match33:bool = compare.eq(index33,expected33)
+  branch match33 selected33() check34(index33)
+block selected33()
+  constant33:u64 = const() {"value":773529912}
+  ret(constant33)
+block check34(index34:usize)
+  expected34:usize = const() {"value":34}
+  match34:bool = compare.eq(index34,expected34)
+  branch match34 selected34() check35(index34)
+block selected34()
+  constant34:u64 = const() {"value":1294757372}
+  ret(constant34)
+block check35(index35:usize)
+  expected35:usize = const() {"value":35}
+  match35:bool = compare.eq(index35,expected35)
+  branch match35 selected35() check36(index35)
+block selected35()
+  constant35:u64 = const() {"value":1396182291}
+  ret(constant35)
+block check36(index36:usize)
+  expected36:usize = const() {"value":36}
+  match36:bool = compare.eq(index36,expected36)
+  branch match36 selected36() check37(index36)
+block selected36()
+  constant36:u64 = const() {"value":1695183700}
+  ret(constant36)
+block check37(index37:usize)
+  expected37:usize = const() {"value":37}
+  match37:bool = compare.eq(index37,expected37)
+  branch match37 selected37() check38(index37)
+block selected37()
+  constant37:u64 = const() {"value":1986661051}
+  ret(constant37)
+block check38(index38:usize)
+  expected38:usize = const() {"value":38}
+  match38:bool = compare.eq(index38,expected38)
+  branch match38 selected38() check39(index38)
+block selected38()
+  constant38:u64 = const() {"value":2177026350}
+  ret(constant38)
+block check39(index39:usize)
+  expected39:usize = const() {"value":39}
+  match39:bool = compare.eq(index39,expected39)
+  branch match39 selected39() check40(index39)
+block selected39()
+  constant39:u64 = const() {"value":2456956037}
+  ret(constant39)
+block check40(index40:usize)
+  expected40:usize = const() {"value":40}
+  match40:bool = compare.eq(index40,expected40)
+  branch match40 selected40() check41(index40)
+block selected40()
+  constant40:u64 = const() {"value":2730485921}
+  ret(constant40)
+block check41(index41:usize)
+  expected41:usize = const() {"value":41}
+  match41:bool = compare.eq(index41,expected41)
+  branch match41 selected41() check42(index41)
+block selected41()
+  constant41:u64 = const() {"value":2820302411}
+  ret(constant41)
+block check42(index42:usize)
+  expected42:usize = const() {"value":42}
+  match42:bool = compare.eq(index42,expected42)
+  branch match42 selected42() check43(index42)
+block selected42()
+  constant42:u64 = const() {"value":3259730800}
+  ret(constant42)
+block check43(index43:usize)
+  expected43:usize = const() {"value":43}
+  match43:bool = compare.eq(index43,expected43)
+  branch match43 selected43() check44(index43)
+block selected43()
+  constant43:u64 = const() {"value":3345764771}
+  ret(constant43)
+block check44(index44:usize)
+  expected44:usize = const() {"value":44}
+  match44:bool = compare.eq(index44,expected44)
+  branch match44 selected44() check45(index44)
+block selected44()
+  constant44:u64 = const() {"value":3516065817}
+  ret(constant44)
+block check45(index45:usize)
+  expected45:usize = const() {"value":45}
+  match45:bool = compare.eq(index45,expected45)
+  branch match45 selected45() check46(index45)
+block selected45()
+  constant45:u64 = const() {"value":3600352804}
+  ret(constant45)
+block check46(index46:usize)
+  expected46:usize = const() {"value":46}
+  match46:bool = compare.eq(index46,expected46)
+  branch match46 selected46() check47(index46)
+block selected46()
+  constant46:u64 = const() {"value":4094571909}
+  ret(constant46)
+block check47(index47:usize)
+  expected47:usize = const() {"value":47}
+  match47:bool = compare.eq(index47,expected47)
+  branch match47 selected47() check48(index47)
+block selected47()
+  constant47:u64 = const() {"value":275423344}
+  ret(constant47)
+block check48(index48:usize)
+  expected48:usize = const() {"value":48}
+  match48:bool = compare.eq(index48,expected48)
+  branch match48 selected48() check49(index48)
+block selected48()
+  constant48:u64 = const() {"value":430227734}
+  ret(constant48)
+block check49(index49:usize)
+  expected49:usize = const() {"value":49}
+  match49:bool = compare.eq(index49,expected49)
+  branch match49 selected49() check50(index49)
+block selected49()
+  constant49:u64 = const() {"value":506948616}
+  ret(constant49)
+block check50(index50:usize)
+  expected50:usize = const() {"value":50}
+  match50:bool = compare.eq(index50,expected50)
+  branch match50 selected50() check51(index50)
+block selected50()
+  constant50:u64 = const() {"value":659060556}
+  ret(constant50)
+block check51(index51:usize)
+  expected51:usize = const() {"value":51}
+  match51:bool = compare.eq(index51,expected51)
+  branch match51 selected51() check52(index51)
+block selected51()
+  constant51:u64 = const() {"value":883997877}
+  ret(constant51)
+block check52(index52:usize)
+  expected52:usize = const() {"value":52}
+  match52:bool = compare.eq(index52,expected52)
+  branch match52 selected52() check53(index52)
+block selected52()
+  constant52:u64 = const() {"value":958139571}
+  ret(constant52)
+block check53(index53:usize)
+  expected53:usize = const() {"value":53}
+  match53:bool = compare.eq(index53,expected53)
+  branch match53 selected53() check54(index53)
+block selected53()
+  constant53:u64 = const() {"value":1322822218}
+  ret(constant53)
+block check54(index54:usize)
+  expected54:usize = const() {"value":54}
+  match54:bool = compare.eq(index54,expected54)
+  branch match54 selected54() check55(index54)
+block selected54()
+  constant54:u64 = const() {"value":1537002063}
+  ret(constant54)
+block check55(index55:usize)
+  expected55:usize = const() {"value":55}
+  match55:bool = compare.eq(index55,expected55)
+  branch match55 selected55() check56(index55)
+block selected55()
+  constant55:u64 = const() {"value":1747873779}
+  ret(constant55)
+block check56(index56:usize)
+  expected56:usize = const() {"value":56}
+  match56:bool = compare.eq(index56,expected56)
+  branch match56 selected56() check57(index56)
+block selected56()
+  constant56:u64 = const() {"value":1955562222}
+  ret(constant56)
+block check57(index57:usize)
+  expected57:usize = const() {"value":57}
+  match57:bool = compare.eq(index57,expected57)
+  branch match57 selected57() check58(index57)
+block selected57()
+  constant57:u64 = const() {"value":2024104815}
+  ret(constant57)
+block check58(index58:usize)
+  expected58:usize = const() {"value":58}
+  match58:bool = compare.eq(index58,expected58)
+  branch match58 selected58() check59(index58)
+block selected58()
+  constant58:u64 = const() {"value":2227730452}
+  ret(constant58)
+block check59(index59:usize)
+  expected59:usize = const() {"value":59}
+  match59:bool = compare.eq(index59,expected59)
+  branch match59 selected59() check60(index59)
+block selected59()
+  constant59:u64 = const() {"value":2361852424}
+  ret(constant59)
+block check60(index60:usize)
+  expected60:usize = const() {"value":60}
+  match60:bool = compare.eq(index60,expected60)
+  branch match60 selected60() check61(index60)
+block selected60()
+  constant60:u64 = const() {"value":2428436474}
+  ret(constant60)
+block check61(index61:usize)
+  expected61:usize = const() {"value":61}
+  match61:bool = compare.eq(index61,expected61)
+  branch match61 selected61() check62(index61)
+block selected61()
+  constant61:u64 = const() {"value":2756734187}
+  ret(constant61)
+block check62(index62:usize)
+  expected62:usize = const() {"value":62}
+  match62:bool = compare.eq(index62,expected62)
+  branch match62 selected62() check63(index62)
+block selected62()
+  constant62:u64 = const() {"value":3204031479}
+  ret(constant62)
+block check63(index63:usize)
+  constant63:u64 = const() {"value":3329325298}
+  ret(constant63)
+end
