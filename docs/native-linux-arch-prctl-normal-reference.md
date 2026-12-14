@@ -87,6 +87,7 @@ python3 -I -S -B tests/linux_arch_prctl_normal_reference.py \
 
 Inputs are hash checked before use. The output contains the full observer
 source, request records, static ELF, complete raw host and guest records,
-commands, copied prerequisite reports, artifact manifest, and final report.
+commands, artifact manifest, and final report. The retained evidence archive
+also includes copies of prerequisite reports and the original planner object.
 Large external prerequisites remain identified inputs rather than duplicated
 compiler, Linux, or emulator distributions.
