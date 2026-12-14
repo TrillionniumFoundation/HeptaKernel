@@ -1,0 +1,162 @@
+hia-asm.v1 hepta.hia.program.tlscall.v1 selfhost_elf
+exports(native_disk_init_tls_owner_start)
+import native_x86_tls_snapshot(mutbuf) -> (u64) effects(privilege,write,trap)
+fn native_disk_init_tls_owner_start(context:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(context:mutbuf)
+  bytes:usize = buffer.len(context)
+  required:usize = const() {"value":122880}
+  shape:bool = compare.eq(bytes,required)
+  branch shape views(context) invalid()
+block views(view_context:mutbuf)
+  process_at:usize = const() {"value":79280}
+  process_bytes:usize = const() {"value":32}
+  owner_at:usize = const() {"value":119200}
+  owner_bytes:usize = const() {"value":1024}
+  process:readbuf = borrow.read_range(view_context,process_at,process_bytes)
+  owner:mutbuf = borrow.mut_range(view_context,owner_at,owner_bytes)
+  status:u64 = call(process,owner) {"function":"tls_owner_initialize"}
+  _ = loan.end(owner)
+  _ = loan.end(process)
+  ret(status)
+block invalid()
+  bad_shape:u64 = const() {"value":18446744073709551594}
+  ret(bad_shape)
+end
+fn tls_owner_initialize(process:readbuf,owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(process:readbuf,owner:mutbuf)
+  origin:usize = const() {"value":0}
+  process_bytes:usize = const() {"value":32}
+  process_idle:bool = call(process,origin,process_bytes) {"function":"tls_read_zero"}
+  branch process_idle owner_idle(owner) refused()
+block owner_idle(idle_owner:mutbuf)
+  owner_origin:usize = const() {"value":0}
+  owner_bytes:usize = const() {"value":1024}
+  unchanged:readbuf = borrow.read_range(idle_owner,owner_origin,owner_bytes)
+  pristine:bool = call(unchanged,owner_origin,owner_bytes) {"function":"tls_read_zero"}
+  _ = loan.end(unchanged)
+  branch pristine observe(idle_owner) refused()
+block observe(observe_owner:mutbuf)
+  snapshot_at:usize = const() {"value":80}
+  snapshot_bytes:usize = const() {"value":32}
+  snapshot:mutbuf = borrow.mut_range(observe_owner,snapshot_at,snapshot_bytes)
+  observed:u64 = call(snapshot) {"function":"native_x86_tls_snapshot"}
+  _ = loan.end(snapshot)
+  zero:u64 = const() {"value":0}
+  snapshot_ok:bool = compare.eq(observed,zero)
+  branch snapshot_ok captured(observe_owner) returned(observed)
+block captured(captured_owner:mutbuf)
+  fs_at:usize = const() {"value":80}
+  gs_at:usize = const() {"value":88}
+  fs_selector_at:usize = const() {"value":96}
+  gs_selector_at:usize = const() {"value":104}
+  fs:u64 = call(captured_owner,fs_at) {"function":"tls_mut_word"}
+  gs:u64 = call(captured_owner,gs_at) {"function":"tls_mut_word"}
+  fs_selector:u64 = call(captured_owner,fs_selector_at) {"function":"tls_mut_word"}
+  gs_selector:u64 = call(captured_owner,gs_selector_at) {"function":"tls_mut_word"}
+  selector_limit:u64 = const() {"value":65535}
+  fs_selector_ok:bool = compare.le(fs_selector,selector_limit)
+  gs_selector_ok:bool = compare.le(gs_selector,selector_limit)
+  selectors_ok:bool = bool.and(fs_selector_ok,gs_selector_ok)
+  branch selectors_ok publish(captured_owner,fs,gs,fs_selector,gs_selector) refused()
+block publish(publish_owner:mutbuf,publish_fs:u64,publish_gs:u64,publish_fs_selector:u64,publish_gs_selector:u64)
+  version_at:usize = const() {"value":8}
+  lifecycle_at:usize = const() {"value":16}
+  slot_at:usize = const() {"value":24}
+  incarnation_at:usize = const() {"value":32}
+  image_at:usize = const() {"value":40}
+  one:u64 = const() {"value":1}
+  version_written:u32 = call(publish_owner,version_at,one) {"function":"tls_write_word"}
+  lifecycle_written:u32 = call(publish_owner,lifecycle_at,one) {"function":"tls_write_word"}
+  slot_written:u32 = call(publish_owner,slot_at,one) {"function":"tls_write_word"}
+  incarnation_written:u32 = call(publish_owner,incarnation_at,one) {"function":"tls_write_word"}
+  image_written:u32 = call(publish_owner,image_at,one) {"function":"tls_write_word"}
+  cache_fs_at:usize = const() {"value":112}
+  cache_gs_at:usize = const() {"value":120}
+  cache_fs_selector_at:usize = const() {"value":128}
+  cache_gs_selector_at:usize = const() {"value":136}
+  fs_written:u32 = call(publish_owner,cache_fs_at,publish_fs) {"function":"tls_write_word"}
+  gs_written:u32 = call(publish_owner,cache_gs_at,publish_gs) {"function":"tls_write_word"}
+  fs_selector_written:u32 = call(publish_owner,cache_fs_selector_at,publish_fs_selector) {"function":"tls_write_word"}
+  gs_selector_written:u32 = call(publish_owner,cache_gs_selector_at,publish_gs_selector) {"function":"tls_write_word"}
+  magic_at:usize = const() {"value":0}
+  magic:u64 = const() {"value":3544386041061591880}
+  magic_written:u32 = call(publish_owner,magic_at,magic) {"function":"tls_write_word"}
+  success_status:u64 = const() {"value":0}
+  ret(success_status)
+block refused()
+  invalid_owner:u64 = const() {"value":18446744073709551611}
+  ret(invalid_owner)
+block returned(provider_status:u64)
+  ret(provider_status)
+end
+fn tls_read_zero(work:readbuf,at:usize,bytes:usize) -> (bool) effects(read,trap) entry(start)
+block start(work:readbuf,at:usize,bytes:usize)
+  index:usize = const() {"value":0}
+  jump loop(work,at,bytes,index)
+block loop(loop_work:readbuf,loop_at:usize,loop_bytes:usize,loop_index:usize)
+  more:bool = compare.lt(loop_index,loop_bytes)
+  branch more byte(loop_work,loop_at,loop_bytes,loop_index) done()
+block byte(byte_work:readbuf,byte_at:usize,byte_bytes:usize,byte_index:usize)
+  address:usize = int.add.wrap(byte_at,byte_index)
+  value:u8 = buffer.load(byte_work,address)
+  zero:u8 = const() {"value":0}
+  empty:bool = compare.eq(value,zero)
+  branch empty next(byte_work,byte_at,byte_bytes,byte_index) nonzero()
+block next(next_work:readbuf,next_at:usize,next_bytes:usize,next_index:usize)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(next_index,one)
+  jump loop(next_work,next_at,next_bytes,following)
+block done()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block nonzero()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn tls_mut_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  context_start_v147:usize = const() {"value":0}
+  context_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,context_start_v147,context_start_v148)
+block loop(context_start_loop_work:mutbuf,context_start_loop_at:usize,context_start_loop_index:usize,context_start_loop_word:u64)
+  context_start_v149:usize = const() {"value":8}
+  context_start_v150:bool = compare.lt(context_start_loop_index,context_start_v149)
+  branch context_start_v150 byte(context_start_loop_work,context_start_loop_at,context_start_loop_index,context_start_loop_word) done(context_start_loop_word)
+block byte(context_start_byte_work:mutbuf,context_start_byte_at:usize,context_start_byte_index:usize,context_start_byte_word:u64)
+  context_start_v151:usize = int.add.wrap(context_start_byte_at,context_start_byte_index)
+  context_start_v152:usize = const() {"value":8}
+  context_start_v153:usize = int.mul.wrap(context_start_byte_index,context_start_v152)
+  context_start_v154:u64 = int.cast(context_start_v153) {"mode":"wrap"}
+  context_start_v155:u8 = buffer.load(context_start_byte_work,context_start_v151)
+  context_start_v156:u64 = int.cast(context_start_v155) {"mode":"wrap"}
+  context_start_v157:u64 = int.shl.checked(context_start_v156,context_start_v154)
+  context_start_v158:u64 = bit.or(context_start_byte_word,context_start_v157)
+  context_start_v159:usize = const() {"value":1}
+  context_start_v160:usize = int.add.wrap(context_start_byte_index,context_start_v159)
+  jump loop(context_start_byte_work,context_start_byte_at,context_start_v160,context_start_v158)
+block done(context_start_done_word:u64)
+  ret(context_start_done_word)
+end
+fn tls_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  callback_finish_v161:usize = const() {"value":0}
+  jump loop(work,at,callback_finish_v161,value)
+block loop(callback_finish_loop_work:mutbuf,callback_finish_loop_at:usize,callback_finish_loop_index:usize,callback_finish_loop_word:u64)
+  callback_finish_v162:usize = const() {"value":8}
+  callback_finish_v163:bool = compare.lt(callback_finish_loop_index,callback_finish_v162)
+  branch callback_finish_v163 byte(callback_finish_loop_work,callback_finish_loop_at,callback_finish_loop_index,callback_finish_loop_word) done(callback_finish_loop_word)
+block byte(callback_finish_byte_work:mutbuf,callback_finish_byte_at:usize,callback_finish_byte_index:usize,callback_finish_byte_word:u64)
+  callback_finish_v164:usize = int.add.wrap(callback_finish_byte_at,callback_finish_byte_index)
+  callback_finish_v165:usize = const() {"value":8}
+  callback_finish_v166:usize = int.mul.wrap(callback_finish_byte_index,callback_finish_v165)
+  callback_finish_v167:u64 = int.cast(callback_finish_v166) {"mode":"wrap"}
+  callback_finish_v168:u64 = int.shr.checked(callback_finish_byte_word,callback_finish_v167)
+  callback_finish_v169:u8 = int.cast(callback_finish_v168) {"mode":"wrap"}
+  _ = buffer.store(callback_finish_byte_work,callback_finish_v164,callback_finish_v169)
+  callback_finish_v170:usize = const() {"value":1}
+  callback_finish_v171:usize = int.add.wrap(callback_finish_byte_index,callback_finish_v170)
+  jump loop(callback_finish_byte_work,callback_finish_byte_at,callback_finish_v171,callback_finish_byte_word)
+block done(callback_finish_done_word:u64)
+  callback_finish_v172:u32 = const() {"value":0}
+  ret(callback_finish_v172)
+end
