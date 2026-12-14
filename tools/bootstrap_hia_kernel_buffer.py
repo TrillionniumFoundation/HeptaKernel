@@ -286,7 +286,11 @@ def run(args):
                 explicit.add(path)
     inputs = {}
     for path in sorted(explicit):
-        base, prefix = (ROOT, 'project') if path.is_relative_to(ROOT) else (upstream_root, 'upstream')
+        if path.is_relative_to(upstream_root):
+            base, prefix = upstream_root, 'upstream'
+        else:
+            assert path.is_relative_to(ROOT)
+            base, prefix = ROOT, 'project'
         key = prefix + '/' + str(path.relative_to(base)); raw = path.read_bytes()
         target = output / 'inputs' / key; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(raw)
         inputs[key] = dict(original_path=str(path), bytes=len(raw), sha256=sha(raw))
