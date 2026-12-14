@@ -1,0 +1,47 @@
+name: Inspect retained syscall-stack build rejection
+on:
+  push:
+    branches: [codex/hia-syscall-stack-inspect-20261214]
+    paths: [.github/workflows/native-hia-syscall-stack-inspect.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read the exact retained failed build
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 16723625134
+          run-id: 49221422777
+          github-token: ${{ github.token }}
+          path: retained
+          merge-multiple: true
+      - name: Identify matches in original objdump text without executing an image
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,re
+          from pathlib import Path
+          candidates=list(Path("retained").rglob("disassembly.stdout"))
+          candidates=[p for p in candidates if p.parent.name.startswith("20261214T061836Z-")]
+          assert len(candidates)==1, [str(p) for p in candidates]
+          path=candidates[0]
+          raw=path.read_bytes()
+          text=raw.decode()
+          pattern=re.compile(r"\b(?:swapgs|iretq?|iretl|sysretq?|syscall|lidt|ltr)\b")
+          matches=[dict(line=n+1,text=line) for n,line in enumerate(text.splitlines()) if pattern.search(line)]
+          instruction=re.compile(r"^\s*[0-9a-f]+:\s+(?:[0-9a-f]{2}\s+)+(.+)$")
+          decoded=[dict(line=n+1,text=line,instruction=instruction.match(line).group(1))
+                   for n,line in enumerate(text.splitlines()) if instruction.match(line)]
+          instruction_matches=[row for row in decoded if pattern.search(row["instruction"].split("#",1)[0])]
+          print("SYSCALL_STACK_REJECTION_INSPECTION_BEGIN")
+          print(json.dumps(dict(schema="heptakernel.syscall-stack-rejection-inspection.v1",
+              artifact_id=16723625134,run_id=49221422777,source_commit="836bf9f8d0562acfd12574a9c88384afd5718831",
+              disassembly_path=str(path),disassembly_bytes=len(raw),disassembly_sha256=hashlib.sha256(raw).hexdigest(),
+              header=text.splitlines()[:8],full_text_matches=matches,decoded_lines=len(decoded),
+              instruction_text_matches=instruction_matches,first_instructions=decoded[:12],
+              actual_image_executions=0,stack_qualified=False,full_linux_acceptance="HOLD"),sort_keys=True))
+          print("SYSCALL_STACK_REJECTION_INSPECTION_END")
+          PYCODE
