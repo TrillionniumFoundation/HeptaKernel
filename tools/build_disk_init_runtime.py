@@ -2006,6 +2006,53 @@ def verify_runtime(report_or_path):
     else:report=report_or_path
     assert report['schema']=='heptakernel.disk-init-runtime-build.v1'
     assert report['status'] in ('BUILDING','BUILT') and report['runtime_qualified'] is False
+    # Reject malformed mandatory proof metadata before rereading the native graph.
+    assert {str(path.relative_to(ROOT)) for path in (
+        boot_stack.POLICY,fault_stack.POLICY,fault_stack.PUBLICATION_POLICY,
+        syscall_exit_stack.POLICY,callback_completion.POLICY)} <= set(report['source_inputs'])
+    assert report['boot_stack_bytes']==65536 and report['boot_stack_synchronous_bound_required'] is True
+    assert report['boot_stack_proof']['candidate_only'] is False
+    assert report['fault_stack_bytes']==16384 and report['fault_stack_synchronous_bound_required'] is True
+    assert report['fault_stack_proof']['fatal_path_kind']=='hia-stop-start-v1'
+    fault=report['fault_stack_proof']
+    assert fault['schema']=='heptakernel.disk-init-fault-stack-proof.v2'
+    assert fault['expected_publication_kind']==fault['actual_publication_kind']=='hia-fault-publish-v1'
+    assert fault['initial_stack_bytes']==176 and fault['capture_stack_bytes']==208 and fault['temporary_control_bytes']==32
+    assert fault['publisher_transitive_bound_bytes']>0 and fault['stop_start_transitive_bound_bytes']>0
+    assert fault['fatal_transitive_bound_bytes']==24+fault['stop_start_transitive_bound_bytes']
+    assert fault['component_bounds']==dict(captured_entry=208,
+        publisher_call=216+fault['publisher_transitive_bound_bytes'],
+        restored_fail_stop=200+fault['stop_start_transitive_bound_bytes'])
+    assert fault['maximum_stack_bytes']==max(fault['component_bounds'].values())
+    assert fault['required_stack_bytes']==3*fault['maximum_stack_bytes']+4096<=16384
+    assert fault['capture_physical_binding']==report['physical_binding']['native_fault_publish_containment']
+    assert fault['sequential_native_call_peaks_combined_by_maximum'] is True and fault['standalone_bound_reused'] is False
+    assert fault['full_diagnostic_not_zero_status_guard'] is True
+    assert report['fault_stack_proof']['native_regions']==report['native_linked_object_count']
+    assert report['syscall_stack_bytes']==262144 and report['syscall_exit_stack_bound_required'] is True
+    assert report['syscall_exit_stack_proof']['actual_exit_kind']=='hia-exit-publish-v1'
+    assert report['syscall_exit_stack_proof']['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v4'
+    assert report['syscall_exit_stack_proof']['actual_callback_kind']=='hia-callback-observe-v1'
+    assert report['syscall_exit_stack_proof']['observer_transitive_bound_bytes']>0
+    assert report['syscall_exit_stack_proof']['component_bounds']['callback_observation']==224+8+report['syscall_exit_stack_proof']['observer_transitive_bound_bytes']
+    assert report['syscall_exit_stack_proof']['actual_nonblock_kind']=='hia-nonblock-bracket-v1'
+    for entry in ('begin','end'):
+        bound=report['syscall_exit_stack_proof']['nonblock_'+entry+'_transitive_bound_bytes']
+        assert bound>0 and report['syscall_exit_stack_proof']['component_bounds']['nonblock_'+entry]==224+8+bound
+    finish=report['syscall_exit_stack_proof']
+    assert finish['expected_completion_kind']==finish['actual_completion_kind']=='hia-callback-finish-v1'
+    assert finish['completion_transitive_bound_bytes']>0
+    assert finish['component_bounds']['normal_completion']==224+8+finish['completion_transitive_bound_bytes']
+    assert finish['completion_physical_binding']==report['physical_binding']['native_callback_finish_containment']
+    assert finish['completion_whole_native_object']['object']['sha256']==report['native']['callback_finish']['caller']['object_sha256']
+    assert finish['completion_binding']['callback_return_target']==finish['entry']['callback_return']
+    assert finish['completion_binding']['derived_before_ret_bytes']==168
+    assert finish['completion_binding']['derived_after_ret_bytes']==160
+    assert finish['normal_callback_ret_bound'] is True and finish['completion_standalone_bound_reused'] is False
+    assert finish['normal_callback_status_is_not_architectural_return'] is True
+    assert finish['post_callback_architectural_return_qualified'] is False
+    assert report['syscall_exit_stack_proof']['initial_stack_bytes']==224
+    assert report['syscall_exit_stack_proof']['native_regions']==report['native_linked_object_count']
     native.verify_build(report['native'])
     assert report['resource_layout']==resource_layout.binding()
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
@@ -2158,52 +2205,9 @@ def verify_runtime(report_or_path):
     assert loader_alias_retire_binding(linked,image,report['physical_binding']['symbols'])==report['native_loader_alias_retire_binding']
     assert anonymous_binding(linked,image,report['physical_binding']['symbols'])==report['native_anonymous_binding']
     assert anon_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_anon_start_binding']
-    assert report['boot_stack_bytes']==65536 and report['boot_stack_synchronous_bound_required'] is True
     assert boot_stack.prove(report['executable'],report['physical_binding']['symbols'])==report['boot_stack_proof']
-    assert report['boot_stack_proof']['candidate_only'] is False
-    assert report['fault_stack_bytes']==16384 and report['fault_stack_synchronous_bound_required'] is True
     assert fault_stack.prove(report['executable'],report['physical_binding'])==report['fault_stack_proof']
-    assert report['fault_stack_proof']['fatal_path_kind']=='hia-stop-start-v1'
-    fault=report['fault_stack_proof']
-    assert fault['schema']=='heptakernel.disk-init-fault-stack-proof.v2'
-    assert fault['expected_publication_kind']==fault['actual_publication_kind']=='hia-fault-publish-v1'
-    assert fault['initial_stack_bytes']==176 and fault['capture_stack_bytes']==208 and fault['temporary_control_bytes']==32
-    assert fault['publisher_transitive_bound_bytes']>0 and fault['stop_start_transitive_bound_bytes']>0
-    assert fault['fatal_transitive_bound_bytes']==24+fault['stop_start_transitive_bound_bytes']
-    assert fault['component_bounds']==dict(captured_entry=208,
-        publisher_call=216+fault['publisher_transitive_bound_bytes'],
-        restored_fail_stop=200+fault['stop_start_transitive_bound_bytes'])
-    assert fault['maximum_stack_bytes']==max(fault['component_bounds'].values())
-    assert fault['required_stack_bytes']==3*fault['maximum_stack_bytes']+4096<=16384
-    assert fault['capture_physical_binding']==report['physical_binding']['native_fault_publish_containment']
-    assert fault['sequential_native_call_peaks_combined_by_maximum'] is True and fault['standalone_bound_reused'] is False
-    assert fault['full_diagnostic_not_zero_status_guard'] is True
-    assert report['fault_stack_proof']['native_regions']==report['native_linked_object_count']
-    assert report['syscall_stack_bytes']==262144 and report['syscall_exit_stack_bound_required'] is True
     assert syscall_exit_stack.prove(report['executable'],report['physical_binding'])==report['syscall_exit_stack_proof']
-    assert report['syscall_exit_stack_proof']['actual_exit_kind']=='hia-exit-publish-v1'
-    assert report['syscall_exit_stack_proof']['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v4'
-    assert report['syscall_exit_stack_proof']['actual_callback_kind']=='hia-callback-observe-v1'
-    assert report['syscall_exit_stack_proof']['observer_transitive_bound_bytes']>0
-    assert report['syscall_exit_stack_proof']['component_bounds']['callback_observation']==224+8+report['syscall_exit_stack_proof']['observer_transitive_bound_bytes']
-    assert report['syscall_exit_stack_proof']['actual_nonblock_kind']=='hia-nonblock-bracket-v1'
-    for entry in ('begin','end'):
-        bound=report['syscall_exit_stack_proof']['nonblock_'+entry+'_transitive_bound_bytes']
-        assert bound>0 and report['syscall_exit_stack_proof']['component_bounds']['nonblock_'+entry]==224+8+bound
-    finish=report['syscall_exit_stack_proof']
-    assert finish['expected_completion_kind']==finish['actual_completion_kind']=='hia-callback-finish-v1'
-    assert finish['completion_transitive_bound_bytes']>0
-    assert finish['component_bounds']['normal_completion']==224+8+finish['completion_transitive_bound_bytes']
-    assert finish['completion_physical_binding']==report['physical_binding']['native_callback_finish_containment']
-    assert finish['completion_whole_native_object']['object']['sha256']==report['native']['callback_finish']['caller']['object_sha256']
-    assert finish['completion_binding']['callback_return_target']==finish['entry']['callback_return']
-    assert finish['completion_binding']['derived_before_ret_bytes']==168
-    assert finish['completion_binding']['derived_after_ret_bytes']==160
-    assert finish['normal_callback_ret_bound'] is True and finish['completion_standalone_bound_reused'] is False
-    assert finish['normal_callback_status_is_not_architectural_return'] is True
-    assert finish['post_callback_architectural_return_qualified'] is False
-    assert report['syscall_exit_stack_proof']['initial_stack_bytes']==224
-    assert report['syscall_exit_stack_proof']['native_regions']==report['native_linked_object_count']
     if 'artifact_manifest' in report:
         manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
         assert sha(raw)==report['artifact_manifest']['sha256']
