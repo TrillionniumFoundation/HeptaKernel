@@ -307,7 +307,7 @@ def task_register_cache(text):
     internal cache word. The separate complete GDT comparison below still
     requires memory type 11.
     """
-    rows=[line for line in text.splitlines() if re.match(r'^\s*TR\b',line)]
+    rows=[line for line in text.splitlines() if re.match(r'^\s*TR\b',line,re.I)]
     assert len(rows)==1,('exactly one QMP TR cache line',rows)
     line=rows[0]
     m=re.fullmatch(

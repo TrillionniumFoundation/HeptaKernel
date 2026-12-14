@@ -230,8 +230,8 @@ string are preserved in
 Both earlier failed runs retain their original results.
 
 `tests/test_task_pair_tr_cache.py` adds only pure-text regressions:
-four accepted forms of the same fixed cache contract and 32 refusals,
-including duplicate/missing lines, mismatched numeric type and label,
+four accepted forms of the same fixed cache contract and 33 refusals,
+including duplicate/missing lines and a mixed-case duplicate, mismatched numeric type and label,
 busy-cache type, present/system/DPL bits, malformed widths, selector and
 extent errors. No modified instruction, native entry, guest, fault or
 protected-memory probe is executed by these tests. The workflow runs

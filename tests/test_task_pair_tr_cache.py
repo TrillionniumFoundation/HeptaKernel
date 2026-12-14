@@ -25,6 +25,7 @@ def cases():
     bad=[
         ('missing','CPU#0\nCR3=000000000014c000\n'),
         ('duplicate',ORIGINAL+ORIGINAL),
+        ('duplicate-mixed-case',ORIGINAL+ORIGINAL.replace('TR =','tr =')),
         ('embedded-only','not '+ORIGINAL),
         ('missing-equals',changed('TR =','TR ')),
         ('missing-flags',changed('00008900 ','')),
@@ -56,9 +57,9 @@ def cases():
         ('long-flags',changed('00008900','100008900')),
         ('split-line',changed(' DPL=0','\nDPL=0')),
     ]
-    assert len(good)==4 and len(bad)==32
-    assert len({name for name,_,_ in good}|{name for name,_ in bad})==36
-    assert len({text for _,text,_ in good}|{text for _,text in bad})==36
+    assert len(good)==4 and len(bad)==33
+    assert len({name for name,_,_ in good}|{name for name,_ in bad})==37
+    assert len({text for _,text,_ in good}|{text for _,text in bad})==37
     return good,bad
 def check_text():
     good,bad=cases();rows=[]
@@ -91,7 +92,7 @@ def build(output):
     write_json(output/'cases.json',rows)
     assert source_inputs()==before
     report=dict(schema=SCHEMA,status='PASS',source_inputs=before,
-        accepted_text_cases=4,rejected_text_cases=32,
+        accepted_text_cases=4,rejected_text_cases=33,
         fixed_qemu_commit='98f88efe8f07067667b8d9b1a5ce9551d34036c1',
         original_run_id=49410446648,original_artifact_id=16816879800,
         original_qmp_member='build/task-pair-normal-guests/guests/pc/p0-s0-e60/qmp.jsonl',
@@ -110,7 +111,7 @@ def verify(output):
     output=Path(output).resolve();p=output/'report.json';original=p.read_bytes()
     report=json.loads(original)
     assert report['schema']==SCHEMA and report['status']=='PASS'
-    assert (report['accepted_text_cases'],report['rejected_text_cases'])==(4,32)
+    assert (report['accepted_text_cases'],report['rejected_text_cases'])==(4,33)
     assert (report['displayed_TR_flags'],report['hidden_cache_type'],report['live_GDT_type_required_separately'])==(0x8900,9,11)
     assert report['fixed_qemu_commit']=='98f88efe8f07067667b8d9b1a5ce9551d34036c1'
     assert report['source_inputs']==source_inputs()
@@ -126,7 +127,7 @@ def verify(output):
         assert report[key]==0
     assert report['memory_descriptor_checks_executed'] is report['runtime_qualified'] is report['bounded_task_pair_runtime_qualified'] is False
     assert report['full_linux_acceptance']=='HOLD' and p.read_bytes()==original
-    return dict(status='PASS',accepted_text_cases=4,rejected_text_cases=32,
+    return dict(status='PASS',accepted_text_cases=4,rejected_text_cases=33,
         new_compiler_invocations=0,new_native_subject_entries=0,new_guest_executions=0)
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
