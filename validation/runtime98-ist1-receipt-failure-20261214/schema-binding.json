@@ -1,0 +1,37 @@
+{
+  "schema": "heptakernel.ci-receipt-schema-failure-source-binding.v1",
+  "source_commit": "8e6a821b010d1954c0554dfd10cea13a91554f8d",
+  "workflow": {
+    "path": ".github/workflows/native-disk-init-fault-stack.yml",
+    "git_blob": "821067f2da71db823a981f50ac632182bbfe82da",
+    "bytes": 13486,
+    "sha256": "c70946078f7096c6a118403033e3513aeca1651b9dec5ae5f5b3184b74694156",
+    "assertion_line": 174,
+    "assertion": "          assert controls['schema']=='heptakernel.disk-init-fault-stack-controls.v1'",
+    "stdin_line": 8,
+    "stdin_script": "import hashlib,json,os\nfrom pathlib import Path\ndef identity(path):\n    raw=Path(path).read_bytes()\n    return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\nbuilt=json.loads(Path('build/fault-stack-runtime/report.json').read_bytes())\ncontrols=json.loads(Path('build/fault-stack-controls/report.json').read_bytes())\nassert controls['schema']=='heptakernel.disk-init-fault-stack-controls.v1'\nassert built['native_linked_object_count']==98\nassert controls['status']=='PASS' and controls['rejection_controls']==59\nassert controls['actual_publication_kind']=='hia-fault-publish-v1'\nassert controls['shared_rejection_controls']==19\nassert controls['hia_publication_rejection_controls']==40\nassert controls['legacy_prefix_rejection_controls']==0\nassert controls['qemu_boots']==0 and controls['altered_image_executions']==0\nassert controls['runtime_qualified'] is False and controls['full_linux_acceptance']=='HOLD'\nassert controls['initial_stack_bytes']==176\nassert controls['maximum_stack_bytes']==176+controls['fatal_transitive_bound_bytes']\nassert controls['required_stack_bytes']==3*controls['maximum_stack_bytes']+4096<=16384\nsummary=dict(schema='heptakernel.disk-init-fault-stack-ci.v2',status='PASS',\n    source_commit=os.environ['GITHUB_SHA'],native_object_count=built['native_linked_object_count'],\n    runtime_report=identity('build/fault-stack-runtime/report.json'),\n    controls_report=identity('build/fault-stack-controls/report.json'),\n    checker=identity('tools/check_disk_init_fault_stack.py'),\n    contract=identity('compatibility/disk-init-fault-stack-abi.json'),\n    initial_stack_bytes=176,fatal_transitive_bound_bytes=controls['fatal_transitive_bound_bytes'],\n    maximum_stack_bytes=controls['maximum_stack_bytes'],\n    required_stack_bytes=controls['required_stack_bytes'],reserved_stack_bytes=16384,\n    publication_kind='hia-fault-publish-v1',shared_rejected_controls=19,\n    hia_publication_rejected_controls=40,legacy_prefix_rejected_controls=0,\n    rejected_controls=59,qemu_boots=0,altered_image_executions=0,\n    runtime_qualified=False,full_linux_acceptance='HOLD',\n    applies_to_first_nonreentrant_ist1_fault_only=True,\n    nested_fault_or_recovery_qualified=False)\noutput=Path('build/fault-stack-ci')\noutput.mkdir()\n(output/'report.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\\n')\nprint(json.dumps(summary,sort_keys=True))\n"
+  },
+  "producer": {
+    "path": "tests/test_disk_init_fault_stack.py",
+    "git_blob": "d298bb0c3363ab6687eb3218dc5b9b76c6f1763f",
+    "bytes": 39367,
+    "sha256": "9749d748658380e51b561cc56ecfa856a52325206ce03ab76f6875a99e36dcf5",
+    "schema_definition_line": 27,
+    "schema_definition": "SCHEMA = 'heptakernel.disk-init-fault-stack-controls.v2'",
+    "initial_report_line": 247,
+    "initial_report_excerpt": "    result = dict(schema=SCHEMA, status='FAIL', output=str(output),\n        expected_publication_kind=expected_publication_kind,\n        runtime_qualified=False, full_linux_acceptance='HOLD',\n        qemu_boots=0, altered_image_executions=0, altered_object_executions=0,\n        nested_fault_recovery_qualified=False, interrupt_or_nmi_qualified=False)\n    try:\n        original_report = runtime_report.read_bytes()\n        baseline_runtime = runtime.verify_runtime(runtime_report)\n        executable = baseline_runtime['executable']\n        physical = baseline_runtime['physical_binding']\n        symbols = physical['symbols']",
+    "output_write_lines": [
+      604,
+      605
+    ],
+    "output_write_excerpt": "    finally:\n        write_json(output / 'report.json', result)\n    return result"
+  },
+  "observed_failure": {
+    "log_line": 1802,
+    "stdin_line": 8,
+    "error": "AssertionError",
+    "exit_code": 1
+  },
+  "interpretation": "The observed failing stdin line is the receipt consumer's exact v1 schema assertion. The exact source producer initializes the report with SCHEMA v2 and retains that schema when publishing PASS. No assertion following stdin line 8 is claimed to have run.",
+  "artifact_member_independently_read": false
+}
