@@ -1,0 +1,85 @@
+hia-asm.v1 hepta.hia.program.bootcall.v1 selfhost_elf
+exports(native_disk_init_activation_start)
+import native_disk_init_idt_activate(u64) -> (u64) effects(privilege,read,trap)
+import native_disk_init_tss_activate(u16) -> (u64) effects(privilege,trap)
+fn native_disk_init_activation_start(observation:mutbuf,idtr:u64,selector:u16) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(observation:mutbuf,idtr:u64,selector:u16)
+  actual:usize = buffer.len(observation)
+  wanted:usize = const() {"value":32}
+  shape_ok:bool = compare.eq(actual,wanted)
+  branch shape_ok idt(observation,idtr,selector) invalid()
+block idt(idt_observation:mutbuf,idt_descriptor:u64,idt_selector:u16)
+  idt_count_at:usize = const() {"value":0}
+  idt_count:u64 = call(idt_observation,idt_count_at) {"function":"activation_start_read_word"}
+  idt_one:u64 = const() {"value":1}
+  idt_next:u64 = int.add.wrap(idt_count,idt_one)
+  idt_counted:u32 = call(idt_observation,idt_count_at,idt_next) {"function":"activation_start_write_word"}
+  idt_status:u64 = call(idt_descriptor) {"function":"native_disk_init_idt_activate"}
+  idt_status_at:usize = const() {"value":8}
+  idt_stored:u32 = call(idt_observation,idt_status_at,idt_status) {"function":"activation_start_write_word"}
+  idt_zero:u64 = const() {"value":0}
+  idt_ok:bool = compare.eq(idt_status,idt_zero)
+  branch idt_ok tss(idt_observation,idt_selector) refused(idt_status)
+block tss(tss_observation:mutbuf,tss_selector:u16)
+  tss_count_at:usize = const() {"value":16}
+  tss_count:u64 = call(tss_observation,tss_count_at) {"function":"activation_start_read_word"}
+  tss_one:u64 = const() {"value":1}
+  tss_next:u64 = int.add.wrap(tss_count,tss_one)
+  tss_counted:u32 = call(tss_observation,tss_count_at,tss_next) {"function":"activation_start_write_word"}
+  tss_status:u64 = call(tss_selector) {"function":"native_disk_init_tss_activate"}
+  tss_status_at:usize = const() {"value":24}
+  tss_stored:u32 = call(tss_observation,tss_status_at,tss_status) {"function":"activation_start_write_word"}
+  ret(tss_status)
+block refused(refused_status:u64)
+  ret(refused_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn activation_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  activation_start_v147:usize = const() {"value":0}
+  activation_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,activation_start_v147,activation_start_v148)
+block loop(activation_start_loop_work:mutbuf,activation_start_loop_at:usize,activation_start_loop_index:usize,activation_start_loop_word:u64)
+  activation_start_v149:usize = const() {"value":8}
+  activation_start_v150:bool = compare.lt(activation_start_loop_index,activation_start_v149)
+  branch activation_start_v150 byte(activation_start_loop_work,activation_start_loop_at,activation_start_loop_index,activation_start_loop_word) done(activation_start_loop_word)
+block byte(activation_start_byte_work:mutbuf,activation_start_byte_at:usize,activation_start_byte_index:usize,activation_start_byte_word:u64)
+  activation_start_v151:usize = int.add.wrap(activation_start_byte_at,activation_start_byte_index)
+  activation_start_v152:usize = const() {"value":8}
+  activation_start_v153:usize = int.mul.wrap(activation_start_byte_index,activation_start_v152)
+  activation_start_v154:u64 = int.cast(activation_start_v153) {"mode":"wrap"}
+  activation_start_v155:u8 = buffer.load(activation_start_byte_work,activation_start_v151)
+  activation_start_v156:u64 = int.cast(activation_start_v155) {"mode":"wrap"}
+  activation_start_v157:u64 = int.shl.checked(activation_start_v156,activation_start_v154)
+  activation_start_v158:u64 = bit.or(activation_start_byte_word,activation_start_v157)
+  activation_start_v159:usize = const() {"value":1}
+  activation_start_v160:usize = int.add.wrap(activation_start_byte_index,activation_start_v159)
+  jump loop(activation_start_byte_work,activation_start_byte_at,activation_start_v160,activation_start_v158)
+block done(activation_start_done_word:u64)
+  ret(activation_start_done_word)
+end
+fn activation_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  activation_start_v161:usize = const() {"value":0}
+  jump loop(work,at,activation_start_v161,value)
+block loop(activation_start_loop_work:mutbuf,activation_start_loop_at:usize,activation_start_loop_index:usize,activation_start_loop_word:u64)
+  activation_start_v162:usize = const() {"value":8}
+  activation_start_v163:bool = compare.lt(activation_start_loop_index,activation_start_v162)
+  branch activation_start_v163 byte(activation_start_loop_work,activation_start_loop_at,activation_start_loop_index,activation_start_loop_word) done(activation_start_loop_word)
+block byte(activation_start_byte_work:mutbuf,activation_start_byte_at:usize,activation_start_byte_index:usize,activation_start_byte_word:u64)
+  activation_start_v164:usize = int.add.wrap(activation_start_byte_at,activation_start_byte_index)
+  activation_start_v165:usize = const() {"value":8}
+  activation_start_v166:usize = int.mul.wrap(activation_start_byte_index,activation_start_v165)
+  activation_start_v167:u64 = int.cast(activation_start_v166) {"mode":"wrap"}
+  activation_start_v168:u64 = int.shr.checked(activation_start_byte_word,activation_start_v167)
+  activation_start_v169:u8 = int.cast(activation_start_v168) {"mode":"wrap"}
+  _ = buffer.store(activation_start_byte_work,activation_start_v164,activation_start_v169)
+  activation_start_v170:usize = const() {"value":1}
+  activation_start_v171:usize = int.add.wrap(activation_start_byte_index,activation_start_v170)
+  jump loop(activation_start_byte_work,activation_start_byte_at,activation_start_v171,activation_start_byte_word)
+block done(activation_start_done_word:u64)
+  activation_start_v172:u32 = const() {"value":0}
+  ret(activation_start_v172)
+end
