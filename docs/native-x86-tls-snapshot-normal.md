@@ -203,3 +203,30 @@ binds exact reports and all current source Git blobs, requires empty Git
 status, and retains complete source/tool/command/image/observation inventories.
 It preserves the original capacity policy and all explicit scope exclusions.
 The new CI remains pending its own execution; local PASS is not CI PASS.
+
+## Explicit isolated-checker migration
+
+The integration successor imports `tools/check_hia_kernel_buffer_stack.py`
+for the typed component and fixture proof. This file is an unchanged copy of
+the 32,792-byte observer used by the original 423 producer and 986 snapshot
+qualification: SHA256
+`9d81104685c9f4e2b95bd7b0274f88244bbae1f1aa91cb7add4101aed30bab49`.
+The original canonical boot checker is restored to released SHA256
+`bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37`.
+No old checker module is patched or rebound, and no released lock is changed.
+
+Archive preparation has one explicit source-role mapping: the current
+`project/tools/check_hia_kernel_buffer_stack.py` must equal every byte of the
+archived `project/tools/check_disk_init_boot_stack.py`. It records both names,
+the current identity, and the separately restored legacy checker identity.
+The normal builder additionally pins the independent module's path and hash.
+The recorder includes both modules in its complete current Git source binding,
+and the workflow watches every receipt dependency, including both checkers.
+This preserves the original observer comparison instead of silently dropping
+a source input after relocation.
+
+The original 986 local 128-entry result and archive remain attributed to that
+exact source. The isolated-import successor needs fresh native compilation,
+normal PC/Q35 observations, stack proofs and complete readback before it earns
+its own PASS. The hardware tuple, object hash, source HIA, 65,536-byte stack,
+3-times-plus-4,096 policy, and all scope exclusions are unchanged.

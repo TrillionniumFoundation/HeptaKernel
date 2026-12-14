@@ -19,7 +19,7 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import kernel_buffer_contract as contract
-import check_disk_init_boot_stack as stack
+import check_hia_kernel_buffer_stack as stack
 from hia_link_scalar_support import elf
 
 SOURCE = ROOT / "src/x86_tls_snapshot.hepta"
@@ -73,6 +73,9 @@ def checked_bytes(row):
 
 
 def check_source():
+    checker = ROOT / "tools/check_hia_kernel_buffer_stack.py"
+    assert Path(stack.__file__).resolve() == checker
+    assert sha(checker.read_bytes()) == "9d81104685c9f4e2b95bd7b0274f88244bbae1f1aa91cb7add4101aed30bab49"
     raw = SOURCE.read_bytes()
     spec = json.loads(ABI.read_bytes())
     assert sha(raw) == SOURCE_SHA256

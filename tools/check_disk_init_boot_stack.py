@@ -34,7 +34,7 @@ POLICY = ROOT / 'compatibility/disk-init-boot-stack-abi.json'
 ENTER_TEXT_SHA256 = 'f748cde0aa3270426f5b2c328367813fc7aa1b0eb994dee217ebff33da4e5ec9'
 ENTER_TAIL = bytes.fromhex('4889c4415f415e415d415c415b415a415941585d5f5e5a595b5848cf')
 CONDITIONAL = frozenset(('je', 'jne', 'jb', 'jbe', 'ja', 'jae'))
-ORDINARY = frozenset(('mov', 'movabs', 'movzx', 'movsx', 'movsxd', 'lea', 'add', 'sub', 'and',
+ORDINARY = frozenset(('mov', 'movabs', 'movzx', 'lea', 'add', 'sub', 'and',
     'or', 'xor', 'imul', 'shl', 'shr', 'inc', 'cmp', 'test', 'sete', 'setne',
     'setb', 'setbe', 'seta', 'setae', 'cmovne', 'cld', 'std', 'cli', 'rdmsr',
     'wrmsr', 'mfence', 'in', 'out', 'lidt', 'ltr', 'str', 'nop'))
@@ -331,14 +331,6 @@ class Analyzer:
             elif op == 'cs':
                 require(args.startswith('nop '), 'unsupported segment-prefixed instruction')
             elif op in ORDINARY:
-                if op in ('movsx', 'movsxd'):
-                    # Admit only the original scalar ABI's three RAX-only
-                    # encodings, then retain every ordinary write/access rule.
-                    require((op, args, instruction.raw) in (
-                        ('movsx', 'rax,al', b'\x48\x0f\xbe\xc0'),
-                        ('movsx', 'rax,ax', b'\x48\x0f\xbf\xc0'),
-                        ('movsxd', 'rax,eax', b'\x48\x63\xc0'),
-                    ), 'unsupported signed scalar normalization')
                 destination = args.split(',', 1)[0]
                 if op not in READ_ONLY and destination in SP_NAMES:
                     if destination == 'rsp' and op in ('sub', 'add'):

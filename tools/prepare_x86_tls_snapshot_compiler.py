@@ -37,7 +37,17 @@ BLOBS = {
     "report.json": "b898adcd5fa5ae816673066fa7d07032833bd3b2",
 }
 SCHEMA = "heptakernel.x86-tls-snapshot-prepared-producer.v1"
+SOURCE_ALIASES = {
+    "project/tools/check_hia_kernel_buffer_stack.py":
+        "project/tools/check_disk_init_boot_stack.py",
+}
+LEGACY_CHECKER_SHA256 = "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37"
 sha, identity = native.sha, native.identity
+
+
+def source_paths():
+    return native.source_paths() | {
+        Path(__file__).resolve(), ROOT / "tools/check_disk_init_boot_stack.py"}
 
 
 def git_blob(raw):
@@ -126,14 +136,20 @@ def prepare(checkout, output):
     assert historical["compiler"]["sha256"] == binding["compiler"]["sha256"] == native.COMPILER_SHA256
     compiler = output / "compiler-3"
     compiler.write_bytes(compilers[3]); compiler.chmod(0o755)
-    current_inputs = {}
+    current_inputs, source_mapping = {}, {}
     for path in sorted(native.source_paths()):
         key = "project/" + str(path.relative_to(ROOT))
-        if key not in inputs:
+        archived_key = SOURCE_ALIASES.get(key, key)
+        if archived_key not in inputs:
             continue
         raw = path.read_bytes()
-        assert raw == members["qualification/inputs/" + key]
+        assert raw == members["qualification/inputs/" + archived_key]
         current_inputs[key] = identity(path)
+        source_mapping[key] = archived_key
+    assert source_mapping["project/tools/check_hia_kernel_buffer_stack.py"] == \
+        "project/tools/check_disk_init_boot_stack.py"
+    legacy_checker = ROOT / "tools/check_disk_init_boot_stack.py"
+    assert sha(legacy_checker.read_bytes()) == LEGACY_CHECKER_SHA256
     assert "project/src/hia_kernel_buffer_compiler.hepta" in current_inputs
     assert "project/tools/kernel_buffer_contract.py" in current_inputs
     for name, row in source_rows.items():
@@ -150,6 +166,9 @@ def prepare(checkout, output):
         original_bytes_reread=total, inventory_member=inventory_member,
         historical_source_inputs_reread=len(inputs),
         current_shared_source_inputs=current_inputs,
+        current_to_archived_source_inputs=source_mapping,
+        legacy_boot_stack_checker=identity(legacy_checker),
+        typed_stack_observer_relocated_byte_identically=True,
         all_four_archived_compilers_byte_identical=True,
         git=identity(git), preparer=identity(Path(__file__)),
         compiler_invocations=0, host_subject_calls=0, guest_executions=0,
@@ -219,13 +238,22 @@ def verify_prepared(path):
     assert (len(compiler), sha(compiler)) == (native.COMPILER_BYTES, native.COMPILER_SHA256)
     assert all(observed["qualification/compiler-" + str(i)] == compiler for i in range(4))
     assert report["all_four_archived_compilers_byte_identical"] is True
-    expected_current = {}
+    expected_current, expected_mapping = {}, {}
     for source in sorted(native.source_paths()):
         key = "project/" + str(source.relative_to(ROOT))
-        if key in entries:
-            assert source.read_bytes() == observed["qualification/inputs/" + key]
+        archived_key = SOURCE_ALIASES.get(key, key)
+        if archived_key in entries:
+            assert source.read_bytes() == observed["qualification/inputs/" + archived_key]
             expected_current[key] = identity(source)
+            expected_mapping[key] = archived_key
+    assert expected_mapping["project/tools/check_hia_kernel_buffer_stack.py"] == \
+        "project/tools/check_disk_init_boot_stack.py"
     assert report["current_shared_source_inputs"] == expected_current
+    assert report["current_to_archived_source_inputs"] == expected_mapping
+    legacy = ROOT / "tools/check_disk_init_boot_stack.py"
+    assert sha(legacy.read_bytes()) == LEGACY_CHECKER_SHA256
+    assert report["legacy_boot_stack_checker"] == identity(legacy)
+    assert report["typed_stack_observer_relocated_byte_identically"] is True
     native.checked_bytes(report["git"])
     assert report["preparer"] == identity(Path(__file__))
     for name in ("compiler_invocations", "host_subject_calls", "guest_executions", "archived_subjects_executed"):

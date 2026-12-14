@@ -65,7 +65,7 @@ def record(prepared_path, native_path, normal_path, environment, output):
     if status:
         print("TLS_SNAPSHOT_UNEXPECTED_GIT_STATUS", repr(status), file=sys.stderr)
     assert status == b""
-    paths = normal.source_paths() | {
+    paths = normal.source_paths() | producer.source_paths() | {
         Path(__file__).resolve(), Path(producer.__file__).resolve(), WORKFLOW}
     sources = {}
     for path in sorted(paths):
@@ -110,6 +110,9 @@ def record(prepared_path, native_path, normal_path, environment, output):
         original_qualification_source_commit=producer.QUALIFIED_SOURCE,
         producer_archive_commit=producer.COMMIT, producer_archive_sha256=producer.ARCHIVE_SHA256,
         producer_archive_members_reread=prepared["archive_members_reread"],
+        typed_stack_observer_relocated_byte_identically=prepared["typed_stack_observer_relocated_byte_identically"],
+        archived_source_mapping=prepared["current_to_archived_source_inputs"],
+        legacy_boot_stack_checker=prepared["legacy_boot_stack_checker"],
         producer=prepared["compiler"], producer_qualification_reexecuted=False,
         historical_ordinary_calls_in_original_producer_qualification=745,
         new_native_compiler_invocations=2,
