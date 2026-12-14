@@ -1,0 +1,89 @@
+name: Inspect import-start native stack frames
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/hia-import-stack-inspect-20261213]
+    paths: [.github/workflows/native-import-stack-inspect.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read the exact failed component artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 16716968434
+          run-id: 49211489270
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: evidence
+          merge-multiple: true
+      - name: Inspect critical native frames without executing retained code
+        run: |
+          python3 -I -S -B - <<'PY'
+          import hashlib,json,pathlib,re,shutil,subprocess
+          root=pathlib.Path("evidence").resolve()
+          candidates=[]
+          for path in root.rglob("report.json"):
+              value=json.loads(path.read_bytes())
+              if value.get("schema")=="heptakernel.disk-init-import-start-native.v1" and "stack" in value:
+                  candidates.append((path,value))
+          assert len(candidates)==1,[(str(p),v.get("schema")) for p,v in candidates]
+          path,value=candidates[0]; report_raw=path.read_bytes(); measured=value["stack"]
+          assert measured["required_stack_bytes"]==67168
+          wanted=measured["library"]
+          libraries=[p for p in root.rglob("*.so") if p.stat().st_size==wanted["bytes"] and hashlib.sha256(p.read_bytes()).hexdigest()==wanted["sha256"]]
+          assert len(libraries)==1, libraries
+          library=libraries[0]; before=library.read_bytes()
+          decoder=pathlib.Path(shutil.which("objdump")).resolve(); decoder_raw=decoder.read_bytes()
+          run=subprocess.run([str(decoder),"-d","-w","-Mintel","--section=.text",str(library)],capture_output=True,check=True)
+          assert not run.stderr
+          instructions=[]
+          for line in run.stdout.decode().splitlines():
+              match=re.match(r"\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}\s+)+)\s*(.*)$",line)
+              if match:
+                  instructions.append(dict(address=int(match[1],16),bytes=bytes.fromhex(match[2]).hex(),operation=match[3].strip()))
+          frames=[]
+          for address in measured["critical_chain"]:
+              at=next(i for i,row in enumerate(instructions) if row["address"]==address)
+              prefix=instructions[at:at+16]
+              debt=8; allocations=[]
+              assert prefix[0]["bytes"]=="55" and prefix[1]["bytes"]=="4889e5"
+              for row in prefix[2:]:
+                  if row["operation"].startswith("sub    rsp,"):
+                      n=int(row["operation"].split(",")[1],0);debt+=n;allocations.append(n)
+                  elif row["operation"]=="mov    rax,QWORD PTR [rsp]":
+                      pass
+                  else:
+                      break
+              frames.append(dict(start=address,prologue_stack_debt=debt,frame_allocations=allocations,first_instructions=prefix[:8]))
+          assert library.read_bytes()==before and decoder.read_bytes()==decoder_raw
+          result=dict(schema="heptakernel.import-start-frame-inspection.v1",
+              source_commit="8554695e76ebe05863bab2aa088cdfba7616569f",source_run=49211489270,source_artifact=16716968434,
+              report=dict(path=str(path.relative_to(root)),bytes=len(report_raw),sha256=hashlib.sha256(report_raw).hexdigest()),
+              stack=measured,critical_frames=frames,
+              decoder=dict(path=str(decoder),sha256=hashlib.sha256(decoder_raw).hexdigest()),
+              disassembly_sha256=hashlib.sha256(run.stdout).hexdigest(),target_code_executions=0,guest_executions=0)
+          pathlib.Path("import-start-disassembly.txt").write_bytes(run.stdout)
+          output=pathlib.Path("import-start-frame-inspection.json")
+          output.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+          print("IMPORT_START_FRAME_INSPECTION_BEGIN")
+          print(output.read_text(),end="")
+          print("IMPORT_START_FRAME_INSPECTION_END")
+          PY
+      - name: Retain static frame inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: import-start-frame-inspection-${{ github.sha }}
+          path: |
+            import-start-frame-inspection.json
+            import-start-disassembly.txt
+          if-no-files-found: error
+          retention-days: 7
