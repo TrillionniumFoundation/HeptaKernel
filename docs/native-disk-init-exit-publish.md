@@ -139,3 +139,15 @@ stack-switching ABI.
 
 No runtime PASS, guest execution, or full Linux acceptance is claimed by this
 component or this authored test plan.
+
+## Observed host component qualification: 2026-12-14
+
+The workflow at source commit `61f788482f3f7e8d6c77dd99bf93a8756770ff5b` passed [run 49218256514](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49218256514), [job 151413639647](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49218256514/job/151413639647), completing at `2026-12-14T05:58:31Z`. The exact CI receipt, original job log and artifact identity are retained in [validation/exit-publish-20261214](../validation/exit-publish-20261214/README.md).
+
+The observed inventory has **240 unmodified component entries: 238 normal returns and two existing publication-order observations**. The 238 normal returns comprise 219 guarded calls and 19 protected shape refusals; 200 guarded calls succeed and 19 refuse their shapes. Separately, 22 compiled controls returned normally and three compiled publication-order observations were recorded, giving **25 variant entries and 265 total native entries**. The total entry count must not be described as 265 normal returns.
+
+The ordinary graph contains one object, one ABI record and zero external relocations at unchanged capacity 24. The complete object text is 2,807 bytes. The observed standalone required stack is 10,432 bytes against the unchanged 65,536-byte capacity. Every guarded normal-return call covers 544 root bytes and 128 guard bytes, and the receipt retains eight actual-output boundary replays.
+
+Artifact `16721332739` contains 15,460,863 bytes and has ZIP SHA-256 `79ae83900eaa7c7f16c1b32264cdc83cd6ba9bf52714a6eeb4a27556b99d3832`. The host and native report identities are recorded in the retained CI receipt; the raw log and evidence manifest provide independent retrieval bindings.
+
+This is the observed **host component** qualification. `runtime_qualified=false`, `callback_stack_qualified=false`, `complete_cpl3_exit_qualified=false`, `guest_executions=0` and `full_linux_acceptance=HOLD` remain in force. The runtime and syscall-stack integration requirements above remain open. This evidence update changes no production code, test or workflow, and does not execute or extend the existing campaign.
