@@ -1,0 +1,140 @@
+name: Validate kernel-TLS producer and normal HIA SET commits
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-kernel-tls-*", "codex/hia-tls-set-commit-*"]
+    paths:
+      - .github/workflows/native-x86-tls-set-commit-normal.yml
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+      - docs/native-x86-tls-*.md
+      - docs/native-hia-kernel-tls-*.md
+  pull_request:
+    paths:
+      - .github/workflows/native-x86-tls-set-commit-normal.yml
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+      - docs/native-x86-tls-*.md
+      - docs/native-hia-kernel-tls-*.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-x86-tls-set-commit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  producer-and-normal-set:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install the exact normal-boot emulator and build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 xz-utils \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -I -S -B -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Read the durable qualified b610 seed archive
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 186f95939a37f129497d0369aee9e545f5a87870
+          path: .toolchain/tls-set-seed-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/kernel-buffer-local-423908b/
+      - name: Read the complete fixed upstream compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel-tls
+          persist-credentials: false
+      - name: Bind all three checkouts and exact environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-set-seed-source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel-tls"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .toolchain/tls-set-seed-source rev-parse HEAD)" = 186f95939a37f129497d0369aee9e545f5a87870
+          test "$(git -C .toolchain/hepta-kernel-tls rev-parse HEAD)" = 565ee9bb13c06e6aaf748611747617379b76c4c2
+          mkdir -p build/tls-set-environment
+          git rev-parse HEAD > build/tls-set-environment/source-commit.txt
+          git -C .toolchain/hepta-kernel-tls rev-parse HEAD > build/tls-set-environment/upstream-commit.txt
+          git -C .toolchain/tls-set-seed-source rev-parse HEAD > build/tls-set-environment/seed-archive-commit.txt
+          /usr/bin/qemu-system-x86_64 --version > build/tls-set-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/tls-set-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 binutils > build/tls-set-environment/packages.txt
+      - name: Reread every archive member and retain the exact seed compiler
+        run: |
+          python3 -I -S -B tools/prepare_x86_tls_snapshot_compiler.py \
+            --release-checkout .toolchain/tls-set-seed-source \
+            --output build/tls-set-seed
+      - name: Reproduce the unchanged released kernel comparison compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel.py \
+            --root .toolchain/hepta-kernel-tls \
+            --output build/tls-set-kernel-compiler
+      - name: Qualify four new native generations and the ordinary typed ABI
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel_tls.py \
+            --upstream .toolchain/hepta-kernel-tls \
+            --producer build/tls-set-seed/compiler-3 \
+            --kernel-compiler build/tls-set-kernel-compiler/compiler-rebuilt-2 \
+            --output build/tls-set-producer
+      - name: Compile the original SET terminal twice and bind contract and stack
+        run: |
+          python3 -I -S -B tests/x86_tls_set_commit_build_support.py \
+            --compiler-report build/tls-set-producer/report.json \
+            --output build/tls-set-native
+      - name: Observe normal PC and Q35 selector clearing and same-receipt refusals
+        run: |
+          python3 -I -S -B tests/test_x86_tls_set_commit_normal.py \
+            --native-report build/tls-set-native/report.json \
+            --qemu /usr/bin/qemu-system-x86_64 \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/tls-set-normal
+      - name: Reread complete source closures and every retained output
+        run: |
+          python3 -I -S -B tools/record_x86_tls_set_commit_normal_ci.py \
+            --seed-report build/tls-set-seed/report.json \
+            --producer-report build/tls-set-producer/report.json \
+            --kernel-compiler-dir build/tls-set-kernel-compiler \
+            --native-report build/tls-set-native/report.json \
+            --normal-report build/tls-set-normal/report.json \
+            --upstream .toolchain/hepta-kernel-tls \
+            --seed-checkout .toolchain/tls-set-seed-source \
+            --environment build/tls-set-environment \
+            --output build/tls-set-ci
+      - name: Retain complete producer, original objects and normal evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-kernel-tls-set-${{ github.sha }}
+          path: |
+            build/tls-set-seed
+            build/tls-set-kernel-compiler
+            build/tls-set-producer
+            build/tls-set-native
+            build/tls-set-normal
+            build/tls-set-environment
+            build/tls-set-ci
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

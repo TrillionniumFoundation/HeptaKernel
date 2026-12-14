@@ -1,0 +1,137 @@
+{
+  "schema": "heptakernel.hia-kernel-tls-profile-draft.v1",
+  "status": "STATIC_DRAFT",
+  "profile": "hepta.hia.program.kernel-tls.v1",
+  "predecessor": "hepta.hia.program.kernel-buf.v1",
+  "preserved_profiles": [
+    "hepta.hia.program.kernel-buf.v1",
+    "hepta.hia.program.kernel-seg.v1",
+    "hepta.hia.program.v8"
+  ],
+  "author": "tools/hia_kernel_tls_overlay.py",
+  "observer": "tools/kernel_tls_contract.py",
+  "stack_observer": "tools/check_hia_kernel_tls_stack.py",
+  "metadata": {
+    "section": ".hia.ktls",
+    "magic": "HIAKTL01",
+    "contract": 8,
+    "version": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "exports_only": true,
+    "imports": 0,
+    "external_relocations": 0,
+    "whole_section_single_object": true,
+    "ordinary_prelink_gate": false,
+    "mixed_profile_composition_qualified": false
+  },
+  "typed_public_signature_rules": "Unchanged predecessor view/scalar parameter rules, <=6 machine words, <=1 scalar or void result; exact buffer lengths remain source guards.",
+  "operations": {
+    "x86.fs.selector.clear_zero": {
+      "parameters": [],
+      "result": "void",
+      "effect_mask": 24,
+      "effects": [
+        "privilege",
+        "trap"
+      ],
+      "constant_selector": 0,
+      "selector_operand_exposed": false,
+      "normal_instruction_semantics": [
+        "XOR EAX,EAX",
+        "MOV FS,AX"
+      ],
+      "base_after_clear": "CPU-dependent until the subsequent explicit FS_BASE write",
+      "stack_bytes": 0
+    },
+    "x86.gs.inactive.clear_zero": {
+      "parameters": [],
+      "result": "void",
+      "effect_mask": 56,
+      "effects": [
+        "privilege",
+        "atomic",
+        "trap"
+      ],
+      "constant_selector": 0,
+      "selector_operand_exposed": false,
+      "normal_instruction_semantics": [
+        "XOR EAX,EAX",
+        "SWAPGS",
+        "MOV GS,AX",
+        "MFENCE",
+        "SWAPGS"
+      ],
+      "kernel_gs_active_required_at_entry_and_exit": true,
+      "active_kernel_gs_base_preserved_by_pair_under_preconditions": true,
+      "inactive_base_after_clear": "CPU-dependent until the subsequent explicit KERNEL_GS_BASE write",
+      "no_memory_or_calls_or_stack_between_swapgs": true,
+      "not_architecturally_atomic_against_asynchronous_entry": true,
+      "stack_bytes": 0
+    }
+  },
+  "private_mode": {
+    "word": 216,
+    "extent": [
+      216,
+      224
+    ],
+    "existing_header_clear": [
+      0,
+      256
+    ],
+    "old_kernel_mode_word": 200,
+    "old_buffer_mode_word": 208,
+    "cleared_each_semantic_pass": true,
+    "explicit_reset_each_header": true,
+    "new_operations_admitted_only_when_all_modes_match": true
+  },
+  "capacities": {
+    "workspace_bytes": 2097152,
+    "functions": 192,
+    "blocks": 2048,
+    "instructions": 11000,
+    "relocations": 16000,
+    "exports": 128,
+    "source_output_bytes": 1048576
+  },
+  "capacities_changed": false,
+  "old_locks_or_sources_changed": false,
+  "old_object_byte_equality": "required but not yet executed for this new producer",
+  "upstream_repository": "TrillionniumFoundation/Hepta",
+  "upstream_commit": "565ee9bb13c06e6aaf748611747617379b76c4c2",
+  "source_parent": "8140d9541d9456d6ba2e04b9025741f74ef89398",
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "arch/x86/entry/entry_64.S",
+    "git_blob": "253f0a585927fe8b18519dd560eb4e702f8c893d",
+    "function": "asm_load_gs_index",
+    "reused_bytes": false,
+    "fault_fallback_not_adopted": true
+  },
+  "caller_preconditions": [
+    "CPL0 and valid long mode on the current CPU.",
+    "Caller-established kernel-GS-active meaning at entry and after the compound operation.",
+    "No migration/preemption or asynchronous NMI/debug/SMI/MCE/monitor interference with the transient GS domain.",
+    "No instrumentation, helper call, memory operation or spill in the built-in GS instruction sequence.",
+    "The owning terminal must finish the selected base write and validate all hardware fields before reporting success.",
+    "No task, epoch, process-cache, default158 or user-pointer authority follows from these opcodes."
+  ],
+  "verification": {
+    "python_author_executions": 0,
+    "measured_authoring_shape": null,
+    "native_generations": 0,
+    "native_subject_calls": 0,
+    "guest_executions": 0,
+    "new_deliberate_faults": 0,
+    "new_invalid_memory_probes": 0,
+    "new_protected_memory_probes": 0,
+    "modified_instruction_execution": 0,
+    "static_source_review_only": true
+  },
+  "native_compiler_qualified": false,
+  "component_qualified": false,
+  "default_syscall_158_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}

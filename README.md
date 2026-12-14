@@ -17,6 +17,37 @@ passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
 descriptor flags and full buffer/file effects; it earns no HIA execution credit.
 
+## Qualified native TLS SET with selector clearing
+
+The [normal SET component](docs/native-x86-tls-set-commit-normal.md) now has a
+fresh independent [CI qualification](validation/kernel-tls-set-ci-b40130b-20261214/README.md).
+At source `b40130b2`, four newly rebuilt compiler generations are byte-identical,
+and **27 ordinary subjects execute 745 host calls**. The original SET source is
+compiled twice into the same **10,496-byte contract-8 object**. PC and Q35 then
+execute **256 actual privileged entries: 80 APPLIED and 176 normal refusals**.
+
+The successful cases include clearing the selected valid data selector `0x10`
+as well as an already-zero selector: **40 SET_FS and 40 SET_GS** observations.
+All 176 refused calls preserve an older APPLIED receipt, and none authorizes
+completion from that stale receipt. The campaign compares **512 hardware states**,
+**114,688 backing bytes** and **65,536 guard bytes**. Its complete synchronous
+fixture requires **19,024/65,536 stack bytes** under the unchanged `3 × maximum + 4096`
+policy. Clear and WRMSR path counts describe source-admitted paths, not direct
+instruction traces.
+
+The recorder rereads **1,085 source inputs** (68 project, 1,017 upstream) and
+**8,583 output files**. This [main adoption](validation/tls-set-commit-main-adoption-20261214/README.md)
+preserves all 52 existing project input blobs and adds the 16 remaining ones
+unchanged. The separately attributed [local PASS](validation/kernel-tls-set-local-b482eca-20261214/README.md)
+and [both original failed attempts](validation/kernel-tls-original-failures-20261214/README.md)
+remain intact; their execution counts are not added to the CI campaign.
+
+This qualifies the bounded normal CPL0 component under its explicit kernel-GS,
+IF/DF and exclusion assumptions. Trusted task ownership, cache/plan consumption,
+default `arch_prctl(158)`, asynchronous observers, fault recovery and real hardware
+coverage remain unfinished. The default integrated runtime remains the qualified
+87-object checkpoint; full Linux acceptance stays **HOLD**.
+
 ## Qualified normal native TLS base commit
 
 The [HIA base-commit component](docs/native-x86-tls-base-commit-normal.md)
@@ -38,10 +69,11 @@ preserves 26 existing source inputs and adds the remaining 11 unchanged.
 The component requires CPL0, active kernel GS, clear IF/DF and an already-zero
 selected selector. It checks the complete expected hardware tuple before writing,
 changes exactly the selected base, and checks the full resulting tuple while
-preserving the unselected base/selector and active kernel GS. This establishes
-that bounded normal hardware path; nonzero selected-selector clearing, task-cache
-commit, pending-plan consumption, migration/NMI authority and default
-`arch_prctl(158)` remain unfinished. Local and CI execution counts are separate.
+preserving the unselected base/selector and active kernel GS. This base-only
+component still requires a zero selected selector; the separate SET component
+above qualifies zero and valid data-selector-16 clearing. Task-cache commit,
+pending-plan consumption, migration/NMI authority and default `arch_prctl(158)`
+remain unfinished. Local and CI execution counts are separate.
 The completed default runtime remains the 87-object checkpoint; full Linux
 acceptance remains **HOLD**.
 
