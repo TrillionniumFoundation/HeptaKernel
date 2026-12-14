@@ -17,7 +17,7 @@ sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import hia_kernel_buffer_overlay as overlay
 import hia_kernel_segments_overlay as segments
 import kernel_buffer_contract as contract
-import check_disk_init_boot_stack as stack
+import check_hia_kernel_buffer_stack as stack
 from bootstrap_hia_kernel_segments import compile_cli, identity, sha, write_json
 from hia_link_scalar_support import SOURCES, elf
 
@@ -250,6 +250,11 @@ def refusal_sources():
 
 def run(args):
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=False)
+    isolated_checker = ROOT / 'tools/check_hia_kernel_buffer_stack.py'
+    legacy_checker = ROOT / 'tools/check_disk_init_boot_stack.py'
+    assert Path(stack.__file__).resolve() == isolated_checker
+    assert sha(isolated_checker.read_bytes()) == '9d81104685c9f4e2b95bd7b0274f88244bbae1f1aa91cb7add4101aed30bab49'
+    assert sha(legacy_checker.read_bytes()) == 'bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37'
     upstream_root = args.upstream.resolve()
     assert subprocess.check_output(['git', '-C', str(upstream_root), 'rev-parse', 'HEAD'], text=True).strip() == PIN
     assert subprocess.check_output(['git', '-C', str(upstream_root), 'status', '--porcelain', '--untracked-files=normal']) == b''
@@ -277,6 +282,7 @@ def run(args):
         ROOT / 'tests/fixtures/kernel_buffer_probe.hepta', ROOT / 'tests/fixtures/kernel_buffer_mix.hepta',
         ROOT / 'tests/test_stack_signed_normalization.py',
         ROOT / 'docs/native-hia-kernel-buffer-qualified.md', ROOT / '.github/workflows/native-hia-kernel-buffer.yml',
+        ROOT / 'docs/native-hia-kernel-buffer-stack-isolation.md', legacy_checker,
         *stack.source_paths()}
     for module_object in tuple(sys.modules.values()):
         filename = getattr(module_object, '__file__', None)
@@ -316,6 +322,8 @@ def run(args):
     assert subprocess.check_output(['git', '-C', str(upstream_root), 'status', '--porcelain', '--untracked-files=normal']) == b''
     result = dict(schema='heptakernel.kernel-buffer-qualification.v1', status='PASS', profile=overlay.PROFILE,
         compiler=identity(compiler), stages=stages, candidate_shape=shape, upstream_commit=PIN,
+        isolated_stack_checker=identity(isolated_checker), legacy_stack_checker=identity(legacy_checker),
+        legacy_stack_checker_byte_identical_to_released=True,
         all_four_native_compilers_byte_identical=True, source_inputs=inputs, complete_source_input_readback=True,
         preserved=preserved, normal_subjects=subjects, compiler_refusals=refusals, tools=tool_ids,
         instruction_capacity=11000, workspace_bytes=2097152, function_capacity=192, block_capacity=2048,

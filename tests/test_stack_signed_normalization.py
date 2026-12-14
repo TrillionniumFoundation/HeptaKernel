@@ -5,16 +5,49 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tests'), str(ROOT / 'tools')]
-from test_disk_init_boot_stack import HEAD, TAIL, assembled
-import check_disk_init_boot_stack as stack
+import check_hia_kernel_buffer_stack as stack
+
+
+BASE = 0x100000
+HEAD = '.text\nentry:\n push %rbp\n mov %rsp,%rbp\n sub $32,%rsp\n'
+TAIL = '\n leave\n ret\n'
+
+
+def assembled(output, name, source, assembler, objdump):
+    """Decode only, using the isolated observer without importing old controls."""
+    directory = output / name
+    directory.mkdir()
+    path, obj = directory / 'fixture.S', directory / 'fixture.o'
+    path.write_text(source)
+    argv = [str(assembler), '--64', '-o', str(obj), str(path)]
+    run = subprocess.run(argv, capture_output=True, check=True, timeout=30)
+    assert not run.stderr
+    (directory / 'command.json').write_text(json.dumps(argv, indent=2, sort_keys=True) + '\n')
+    parsed = stack.elf(obj.read_bytes())
+    raw = parsed['sections']['.text']['data']
+    instructions = stack.decode(raw, BASE, objdump)
+    analyzer = stack.Analyzer(instructions, [(BASE, BASE + len(raw))], {}, -1, 65536)
+    try:
+        result = analyzer.function(BASE, 'native')
+    except stack.ProofError as error:
+        result = dict(status='REJECT', reason=str(error))
+    else:
+        result = dict(status='PASS', bound=result['bytes'],
+                      functions=len(analyzer.functions),
+                      calls=sum(len(row['calls']) for row in analyzer.functions.values()))
+    result.update(source=stack.identity(path), object=stack.identity(obj))
+    (directory / 'result.json').write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
+    return result
 
 
 def run(output):
     output = output.resolve(); output.mkdir(parents=True, exist_ok=False)
+    assert Path(stack.__file__).resolve() == ROOT / 'tools/check_hia_kernel_buffer_stack.py'
     assembler = Path(shutil.which('as') or '').resolve()
     decoder = Path(shutil.which('objdump') or '').resolve()
     tools = {'as': stack.identity(assembler), 'objdump': stack.identity(decoder)}
