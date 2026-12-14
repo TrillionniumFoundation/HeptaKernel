@@ -61,6 +61,10 @@ jobs:
           qemu-system-x86_64 --version > build/ext2-syscall-environment/qemu-version.txt
           sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-syscall-environment/qemu-sha256.txt
           dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-syscall-environment/packages.txt
+      - name: Validate exact objdump header and unchanged instruction policy
+        run: |
+          python3 -I -S -B tests/test_disk_init_runtime_disassembly.py \
+            --output build/runtime-disassembly-policy/report.json
       - name: Reproduce all unchanged native compiler profiles
         run: |
           python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ext2-syscall-core-compiler
@@ -179,6 +183,7 @@ jobs:
         with:
           name: native-syscall-exit-stack-${{ github.sha }}
           path: |
+            build/runtime-disassembly-policy/
             build/ext2-syscall-environment
             build/ext2-syscall-core-compiler
             build/ext2-syscall-kernel-compiler
