@@ -55,6 +55,34 @@ integration remain pending. The default runtime remains the qualified
 347 source-family obligations remain pending; full Linux acceptance is
 **HOLD**, and `full_hia_rewrite_complete` remains false.
 
+## Complete default-runtime CI after wait4 component adoption
+
+Source `2ae686c3fb7ebea54d5c58483dc6008b838fdec0` completed
+[run 49377033399](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49377033399)
+successfully from 20:26:42 to 22:32:04 UTC on 2026-12-14.
+All 34 reported steps succeeded, including the complete ordered 71-target
+runtime matrix, the separate positional-provider gate and the final receipt.
+The default image still contains 87 native objects, preserves 86 predecessor
+objects and 64 VM dependencies, and reports 406 source inputs. The image SHA-256
+is `d76c78aba7e085125d89c64ae3cf592641620a7225e207f2337d77f6c9e37f8f`;
+the boot-stack requirement remains 65,056 of 65,536 bytes under the unchanged
+three-times-stack plus 4,096-byte reserve rule.
+
+The complete 281,568-byte original API log, exact final receipt, 141 printed
+observations, original workflow and ordered target list are retained in
+`validation/main-runtime87-ci-2ae686c3-20261214/`. All 13 evidence files and
+12 manifest payloads were independently rehashed; the original API log and
+receipt match the retained Git bytes. Every existing file in the original
+source tree remains identical on main except the two top-level status
+documents. The Actions archive identities are retained from API/upload
+evidence; their ZIP members were not independently downloaded by this root
+collection.
+
+This evidence qualifies the named default 87-object, 71-target campaign.
+The separate 98-object, 97-target campaign remains pending. No historical
+counts are added as new execution credit. Full Linux acceptance remains
+**HOLD**, and `full_hia_rewrite_complete` remains false.
+
 ## Qualified native TLS SET with selector clearing
 
 The [normal SET component](native-x86-tls-set-commit-normal.md) now has a
