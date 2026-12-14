@@ -125,6 +125,46 @@ bound to the resulting image. This image is never loaded on the host. Its
 existence proves static custody only; it does not qualify activation, I/O,
 address-space transitions or stopping a guest.
 
+## Public-symbol adaptation custody
+
+The first candidate's native compiler self-rebuild completed, but qualification
+stopped before arithmetic transport at an incorrect section-name equality
+assertion. A static readback of its retained objects showed that GNU objcopy
+removed only the producer's empty, nonallocated `.rela.text` section. The
+392-byte arithmetic IDT text remained identical. Section indices and string
+tables were repacked; the public symbol retained its type, visibility, section,
+value and size, with only `f0` renamed.
+
+The observer permits that one measured representation change only when the
+removed section is ELF64 RELA, has zero flags, address and length, alignment 8,
+entry size 24, and points to the original `.symtab` and `.text`. No section
+addition is accepted. Every relocation table in either object must remain empty.
+All allocated or executable sections retain their complete bytes, size,
+permissions and alignment. Common non-table sections retain their complete
+payloads and semantic headers; links are compared by section name so legitimate
+section-index renumbering does not conceal a changed target.
+
+Both complete symbol tables are compared in record order, normalizing section
+indices and that one public name. Symbol types, visibility, values, sizes,
+binding and other names remain exact. String-table contents must contain exactly
+the referenced names. The single public function must remain defined inside
+the unchanged text, without undefined imports or extra ABI sections. Each
+arithmetic and actual terminal records this complete adaptation receipt.
+
+Twenty-two additional static corruption controls cover text endpoints,
+permissions, alignment, type and address; public symbol value, size, type and
+visibility; the local section symbol; stack-note permissions; string and section
+names; and the removed relocation section's size, flags, target, symbol-table
+link, entry size, alignment and type. Complete changed object pairs are saved,
+reread and rejected again. These are byte-inspection controls: no altered object
+is loaded or executed, and they add no native-call or guest credit. The six
+separately compiled arithmetic transport controls retain their own counts.
+
+The diagnostic evidence is
+[run 49211943656](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49211943656).
+Correcting this observer requires the complete compiler qualification to pass
+again before a candidate lock can be frozen.
+
 ## Refusal and compatibility evidence
 
 The campaign requires source refusal with exit code 2 and empty output for

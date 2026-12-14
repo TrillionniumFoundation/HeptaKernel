@@ -6,7 +6,26 @@ gates, 422 x86 syscall-table obligations and 347 source-family obligations remai
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current qualified 85-object boot coordination
+## Current qualified 86-object anonymous-init coordination
+
+The [completed checkpoint](native-boot-coordination-86-20261213.md) at `a6f491f`
+passes the complete 69-target runtime matrix and separate 9,762-call
+positional-provider gate. All three associated workflows and both artifact
+uploads complete successfully. The exact runtime image, 137 structured
+observations and full job log are retained in the checkpoint.
+
+The HIA anonymous-init caller preserves all 85 predecessor objects and the
+original 64-object VM layer. The host campaign passes 107 original-caller
+invocations, including 96 controlled imports and 11 shape refusals, plus
+16 compiled normal-return controls. These host observations have no original
+privileged-provider execution credit. The image binding rejects 71 changes.
+
+All retained guest campaigns run on this candidate. Its synchronous stack bound
+remains 20,320 bytes and required capacity 65,056 of 65,536 bytes. No separate
+exception-stack or Linux-wide qualification is inferred from this result.
+No whole-system gate or syscall-table obligation is promoted.
+
+## Retained qualified 85-object boot coordination
 
 The [completed checkpoint](native-boot-coordination-20261213.md) at `72b5abe`
 passes all 67 ext2/VFS runtime Make targets and the separate 9,762-call

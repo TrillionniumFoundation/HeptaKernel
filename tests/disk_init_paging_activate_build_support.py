@@ -188,30 +188,9 @@ def _run(output, name, command, **options):
 
 
 def terminal_binding(original, renamed, name):
-    """All original text is preserved; only the public ELF name changes."""
-    before, after = elf(original), elf(renamed)
-    assert struct.unpack_from('<HHI', original, 16) == (1, 62, 1)
-    assert struct.unpack_from('<HHI', renamed, 16) == (1, 62, 1)
-    assert set(before['sections']) == set(after['sections'])
-    for parsed, export in ((before, 'f0'), (after, name)):
-        assert {n for n, row in parsed['symbols'].items() if row['info'] >> 4 == 1} == {export}
-        assert all(row['section'] for row in parsed['symbols'].values() if row['info'] >> 4 == 1)
-        assert all(not row['size'] for row in parsed['sections'].values() if row['type'] in (4, 9))
-        assert not any(row['size'] and row['flags'] & 2 and key != '.text'
-                       for key, row in parsed['sections'].items())
-        assert not any(key.startswith('.hia.') for key in parsed['sections'])
-    text = before['sections']['.text']['data']
-    assert text and text == after['sections']['.text']['data']
-    old, new = before['symbols']['f0'], after['symbols'][name]
-    assert {key: value for key, value in old.items() if key != 'name'} == {
-        key: value for key, value in new.items() if key != 'name'}
-    assert old['info'] == new['info'] == 18 and old['other'] == new['other'] == 0
-    assert old['section'] == before['sections']['.text']['index']
-    assert new['section'] == after['sections']['.text']['index']
-    assert 0 <= old['value'] < len(text) and old['value'] + old['size'] <= len(text)
-    return dict(export=name, raw_object_sha256=sha(original), object_sha256=sha(renamed),
-        text_bytes=len(text), text_sha256=sha(text), entry_offset=old['value'],
-        relocations=0, public_symbol_rename_only=True, whole_original_text_preserved=True)
+    """Reuse the compiler-locked complete symbol-adaptation observer."""
+    assert name in TERMINALS
+    return compiler_support.qualifier.terminal_symbol_adaptation(original, renamed, name)
 
 
 def compile_terminal(output, compiler, name, tools):
