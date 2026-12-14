@@ -1,0 +1,225 @@
+hia-asm.v1 hepta.hia.program.kernel-buf.v1 selfhost_elf
+exports(native_x86_tls_base_commit)
+fn native_x86_tls_base_commit(expected:readbuf,receipt:mutbuf,option:u32,desired:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(expected:readbuf,receipt:mutbuf,option:u32,desired:u64)
+  expected_length:usize = buffer.len(expected)
+  expected_bytes:usize = const() {"value":32}
+  expected_exact:bool = compare.eq(expected_length,expected_bytes)
+  receipt_length:usize = buffer.len(receipt)
+  receipt_bytes:usize = const() {"value":128}
+  receipt_exact:bool = compare.eq(receipt_length,receipt_bytes)
+  exact_roots:bool = bool.and(expected_exact,receipt_exact)
+  branch exact_roots flags(expected,receipt,option,desired) invalid()
+block flags(flags_expected:readbuf,flags_receipt:mutbuf,flags_option:u32,flags_desired:u64)
+  current_flags:u64 = x86.rflags.read()
+  excluded_flags:u64 = const() {"value":1536}
+  present_flags:u64 = bit.and(current_flags,excluded_flags)
+  absent_flags:u64 = const() {"value":0}
+  flags_allowed:bool = compare.eq(present_flags,absent_flags)
+  branch flags_allowed option_guard(flags_expected,flags_receipt,flags_option,flags_desired) denied()
+block option_guard(option_expected:readbuf,option_receipt:mutbuf,option_value:u32,option_desired:u64)
+  set_fs:u32 = const() {"value":4098}
+  set_gs:u32 = const() {"value":4097}
+  is_fs:bool = compare.eq(option_value,set_fs)
+  is_gs:bool = compare.eq(option_value,set_gs)
+  recognized:bool = bool.or(is_fs,is_gs)
+  branch recognized range_guard(option_expected,option_receipt,option_value,option_desired) unsupported()
+block range_guard(range_expected:readbuf,range_receipt:mutbuf,range_option:u32,range_desired:u64)
+  exclusive_limit:u64 = const() {"value":140737488351232}
+  admitted_base:bool = compare.lt(range_desired,exclusive_limit)
+  branch admitted_base collect(range_expected,range_receipt,range_option,range_desired) denied()
+block collect(collect_expected:readbuf,collect_receipt:mutbuf,collect_option:u32,collect_desired:u64)
+  fs_at:usize = const() {"value":0}
+  gs_at:usize = const() {"value":8}
+  fs_selector_at:usize = const() {"value":16}
+  gs_selector_at:usize = const() {"value":24}
+  expected_fs:u64 = call(collect_expected,fs_at) {"function":"tls_base_read_word"}
+  expected_gs:u64 = call(collect_expected,gs_at) {"function":"tls_base_read_word"}
+  expected_fs_selector:u64 = call(collect_expected,fs_selector_at) {"function":"tls_base_read_word"}
+  expected_gs_selector:u64 = call(collect_expected,gs_selector_at) {"function":"tls_base_read_word"}
+  fs_index:u32 = const() {"value":3221225728}
+  inactive_gs_index:u32 = const() {"value":3221225730}
+  active_gs_index:u32 = const() {"value":3221225729}
+  before_fs:u64 = x86.msr.read(fs_index)
+  before_gs:u64 = x86.msr.read(inactive_gs_index)
+  before_fs_selector:u64 = x86.fs.selector.read()
+  before_gs_selector:u64 = x86.gs.selector.read()
+  before_active_gs:u64 = x86.msr.read(active_gs_index)
+  same_fs:bool = compare.eq(expected_fs,before_fs)
+  same_gs:bool = compare.eq(expected_gs,before_gs)
+  same_fs_selector:bool = compare.eq(expected_fs_selector,before_fs_selector)
+  same_gs_selector:bool = compare.eq(expected_gs_selector,before_gs_selector)
+  same_bases:bool = bool.and(same_fs,same_gs)
+  same_selectors:bool = bool.and(same_fs_selector,same_gs_selector)
+  same_tuple:bool = bool.and(same_bases,same_selectors)
+  branch same_tuple selector_guard(collect_receipt,collect_option,collect_desired,before_fs,before_gs,before_fs_selector,before_gs_selector,before_active_gs) stale()
+block selector_guard(selector_receipt:mutbuf,selector_option:u32,selector_desired:u64,selector_fs:u64,selector_gs:u64,selector_fs_index:u64,selector_gs_index:u64,selector_active_gs:u64)
+  selected_selector:u64 = call(selector_option,selector_fs_index,selector_gs_index) {"function":"tls_base_choose"}
+  zero_selector:u64 = const() {"value":0}
+  selector_supported:bool = compare.eq(selected_selector,zero_selector)
+  branch selector_supported commit(selector_receipt,selector_option,selector_desired,selector_fs,selector_gs,selector_fs_index,selector_gs_index,selector_active_gs) unsupported()
+block commit(commit_receipt:mutbuf,commit_option:u32,commit_desired:u64,commit_fs:u64,commit_gs:u64,commit_fs_selector:u64,commit_gs_selector:u64,commit_active_gs:u64)
+  fs_msr_word:u64 = const() {"value":3221225728}
+  gs_msr_word:u64 = const() {"value":3221225730}
+  selected_msr_word:u64 = call(commit_option,fs_msr_word,gs_msr_word) {"function":"tls_base_choose"}
+  selected_msr:u32 = int.cast(selected_msr_word) {"mode":"wrap"}
+  option_word:u64 = int.cast(commit_option) {"mode":"wrap"}
+  _ = call(commit_receipt,option_word,selected_msr_word,commit_desired,commit_fs,commit_gs,commit_fs_selector,commit_gs_selector,commit_active_gs) {"function":"tls_base_attempted"}
+  _ = x86.msr.write(selected_msr,commit_desired)
+  after_fs_index:u32 = const() {"value":3221225728}
+  after_gs_index:u32 = const() {"value":3221225730}
+  after_active_index:u32 = const() {"value":3221225729}
+  after_fs:u64 = x86.msr.read(after_fs_index)
+  after_gs:u64 = x86.msr.read(after_gs_index)
+  after_fs_selector:u64 = x86.fs.selector.read()
+  after_gs_selector:u64 = x86.gs.selector.read()
+  after_active_gs:u64 = x86.msr.read(after_active_index)
+  proposed_fs:u64 = call(commit_option,commit_desired,commit_fs) {"function":"tls_base_choose"}
+  proposed_gs:u64 = call(commit_option,commit_gs,commit_desired) {"function":"tls_base_choose"}
+  fs_matches:bool = compare.eq(after_fs,proposed_fs)
+  gs_matches:bool = compare.eq(after_gs,proposed_gs)
+  fs_selector_matches:bool = compare.eq(after_fs_selector,commit_fs_selector)
+  gs_selector_matches:bool = compare.eq(after_gs_selector,commit_gs_selector)
+  active_gs_matches:bool = compare.eq(after_active_gs,commit_active_gs)
+  bases_match:bool = bool.and(fs_matches,gs_matches)
+  selectors_match:bool = bool.and(fs_selector_matches,gs_selector_matches)
+  tuple_matches:bool = bool.and(bases_match,selectors_match)
+  observed_match:bool = bool.and(tuple_matches,active_gs_matches)
+  branch observed_match applied(commit_receipt,after_fs,after_gs,after_fs_selector,after_gs_selector,after_active_gs) mismatch(commit_receipt,after_fs,after_gs,after_fs_selector,after_gs_selector,after_active_gs)
+block applied(applied_receipt:mutbuf,applied_fs:u64,applied_gs:u64,applied_fs_selector:u64,applied_gs_selector:u64,applied_active_gs:u64)
+  applied_phase:u64 = const() {"value":2}
+  applied_status:u64 = const() {"value":0}
+  _ = call(applied_receipt,applied_fs,applied_gs,applied_fs_selector,applied_gs_selector,applied_active_gs,applied_status,applied_phase) {"function":"tls_base_completed"}
+  ret(applied_status)
+block mismatch(mismatch_receipt:mutbuf,mismatch_fs:u64,mismatch_gs:u64,mismatch_fs_selector:u64,mismatch_gs_selector:u64,mismatch_active_gs:u64)
+  mismatch_phase:u64 = const() {"value":3}
+  mismatch_status:u64 = const() {"value":18446744073709551611}
+  _ = call(mismatch_receipt,mismatch_fs,mismatch_gs,mismatch_fs_selector,mismatch_gs_selector,mismatch_active_gs,mismatch_status,mismatch_phase) {"function":"tls_base_completed"}
+  ret(mismatch_status)
+block invalid()
+  invalid_shape:u64 = const() {"value":18446744073709551594}
+  ret(invalid_shape)
+block denied()
+  denied_flags_or_base:u64 = const() {"value":18446744073709551615}
+  ret(denied_flags_or_base)
+block unsupported()
+  unsupported_subset:u64 = const() {"value":18446744073709551521}
+  ret(unsupported_subset)
+block stale()
+  stale_expected:u64 = const() {"value":18446744073709551500}
+  ret(stale_expected)
+end
+fn tls_base_choose(option:u32,fs_value:u64,gs_value:u64) -> (u64) effects() entry(start)
+block start(option:u32,fs_value:u64,gs_value:u64)
+  choose_fs:u32 = const() {"value":4098}
+  chosen_fs:bool = compare.eq(option,choose_fs)
+  branch chosen_fs fs(fs_value) gs(gs_value)
+block fs(fs_result:u64)
+  ret(fs_result)
+block gs(gs_result:u64)
+  ret(gs_result)
+end
+fn tls_base_attempted(receipt:mutbuf,option:u64,target_msr:u64,desired:u64,before_fs:u64,before_gs:u64,before_fs_selector:u64,before_gs_selector:u64,before_active_gs:u64) -> () effects(write,trap) entry(start)
+block start(receipt:mutbuf,option:u64,target_msr:u64,desired:u64,before_fs:u64,before_gs:u64,before_fs_selector:u64,before_gs_selector:u64,before_active_gs:u64)
+  version:u64 = const() {"value":1}
+  empty_after:u64 = const() {"value":0}
+  pending_status:u64 = const() {"value":18446744073709551501}
+  attempt_at0:usize = const() {"value":8}
+  attempt_written0:u32 = call(receipt,attempt_at0,version) {"function":"tls_base_write_word"}
+  attempt_at1:usize = const() {"value":0}
+  attempt_written1:u32 = call(receipt,attempt_at1,version) {"function":"tls_base_write_word"}
+  attempt_at2:usize = const() {"value":16}
+  attempt_written2:u32 = call(receipt,attempt_at2,option) {"function":"tls_base_write_word"}
+  attempt_at3:usize = const() {"value":24}
+  attempt_written3:u32 = call(receipt,attempt_at3,target_msr) {"function":"tls_base_write_word"}
+  attempt_at4:usize = const() {"value":32}
+  attempt_written4:u32 = call(receipt,attempt_at4,desired) {"function":"tls_base_write_word"}
+  attempt_at5:usize = const() {"value":40}
+  attempt_written5:u32 = call(receipt,attempt_at5,before_fs) {"function":"tls_base_write_word"}
+  attempt_at6:usize = const() {"value":48}
+  attempt_written6:u32 = call(receipt,attempt_at6,before_gs) {"function":"tls_base_write_word"}
+  attempt_at7:usize = const() {"value":56}
+  attempt_written7:u32 = call(receipt,attempt_at7,before_fs_selector) {"function":"tls_base_write_word"}
+  attempt_at8:usize = const() {"value":64}
+  attempt_written8:u32 = call(receipt,attempt_at8,before_gs_selector) {"function":"tls_base_write_word"}
+  attempt_at9:usize = const() {"value":72}
+  attempt_written9:u32 = call(receipt,attempt_at9,before_active_gs) {"function":"tls_base_write_word"}
+  attempt_at10:usize = const() {"value":80}
+  attempt_written10:u32 = call(receipt,attempt_at10,empty_after) {"function":"tls_base_write_word"}
+  attempt_at11:usize = const() {"value":88}
+  attempt_written11:u32 = call(receipt,attempt_at11,empty_after) {"function":"tls_base_write_word"}
+  attempt_at12:usize = const() {"value":96}
+  attempt_written12:u32 = call(receipt,attempt_at12,empty_after) {"function":"tls_base_write_word"}
+  attempt_at13:usize = const() {"value":104}
+  attempt_written13:u32 = call(receipt,attempt_at13,empty_after) {"function":"tls_base_write_word"}
+  attempt_at14:usize = const() {"value":112}
+  attempt_written14:u32 = call(receipt,attempt_at14,empty_after) {"function":"tls_base_write_word"}
+  attempt_at15:usize = const() {"value":120}
+  attempt_written15:u32 = call(receipt,attempt_at15,pending_status) {"function":"tls_base_write_word"}
+  ret()
+end
+fn tls_base_completed(receipt:mutbuf,after_fs:u64,after_gs:u64,after_fs_selector:u64,after_gs_selector:u64,after_active_gs:u64,status:u64,phase:u64) -> () effects(write,trap) entry(start)
+block start(receipt:mutbuf,after_fs:u64,after_gs:u64,after_fs_selector:u64,after_gs_selector:u64,after_active_gs:u64,status:u64,phase:u64)
+  complete_at0:usize = const() {"value":80}
+  complete_written0:u32 = call(receipt,complete_at0,after_fs) {"function":"tls_base_write_word"}
+  complete_at1:usize = const() {"value":88}
+  complete_written1:u32 = call(receipt,complete_at1,after_gs) {"function":"tls_base_write_word"}
+  complete_at2:usize = const() {"value":96}
+  complete_written2:u32 = call(receipt,complete_at2,after_fs_selector) {"function":"tls_base_write_word"}
+  complete_at3:usize = const() {"value":104}
+  complete_written3:u32 = call(receipt,complete_at3,after_gs_selector) {"function":"tls_base_write_word"}
+  complete_at4:usize = const() {"value":112}
+  complete_written4:u32 = call(receipt,complete_at4,after_active_gs) {"function":"tls_base_write_word"}
+  complete_at5:usize = const() {"value":120}
+  complete_written5:u32 = call(receipt,complete_at5,status) {"function":"tls_base_write_word"}
+  complete_at6:usize = const() {"value":8}
+  complete_written6:u32 = call(receipt,complete_at6,phase) {"function":"tls_base_write_word"}
+  ret()
+end
+fn tls_base_read_word(work:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:readbuf,at:usize)
+  callback_finish_v147:usize = const() {"value":0}
+  callback_finish_v148:u64 = const() {"value":0}
+  jump loop(work,at,callback_finish_v147,callback_finish_v148)
+block loop(callback_finish_loop_work:readbuf,callback_finish_loop_at:usize,callback_finish_loop_index:usize,callback_finish_loop_word:u64)
+  callback_finish_v149:usize = const() {"value":8}
+  callback_finish_v150:bool = compare.lt(callback_finish_loop_index,callback_finish_v149)
+  branch callback_finish_v150 byte(callback_finish_loop_work,callback_finish_loop_at,callback_finish_loop_index,callback_finish_loop_word) done(callback_finish_loop_word)
+block byte(callback_finish_byte_work:readbuf,callback_finish_byte_at:usize,callback_finish_byte_index:usize,callback_finish_byte_word:u64)
+  callback_finish_v151:usize = int.add.wrap(callback_finish_byte_at,callback_finish_byte_index)
+  callback_finish_v152:usize = const() {"value":8}
+  callback_finish_v153:usize = int.mul.wrap(callback_finish_byte_index,callback_finish_v152)
+  callback_finish_v154:u64 = int.cast(callback_finish_v153) {"mode":"wrap"}
+  callback_finish_v155:u8 = buffer.load(callback_finish_byte_work,callback_finish_v151)
+  callback_finish_v156:u64 = int.cast(callback_finish_v155) {"mode":"wrap"}
+  callback_finish_v157:u64 = int.shl.checked(callback_finish_v156,callback_finish_v154)
+  callback_finish_v158:u64 = bit.or(callback_finish_byte_word,callback_finish_v157)
+  callback_finish_v159:usize = const() {"value":1}
+  callback_finish_v160:usize = int.add.wrap(callback_finish_byte_index,callback_finish_v159)
+  jump loop(callback_finish_byte_work,callback_finish_byte_at,callback_finish_v160,callback_finish_v158)
+block done(callback_finish_done_word:u64)
+  ret(callback_finish_done_word)
+end
+fn tls_base_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  callback_finish_v161:usize = const() {"value":0}
+  jump loop(work,at,callback_finish_v161,value)
+block loop(callback_finish_loop_work:mutbuf,callback_finish_loop_at:usize,callback_finish_loop_index:usize,callback_finish_loop_word:u64)
+  callback_finish_v162:usize = const() {"value":8}
+  callback_finish_v163:bool = compare.lt(callback_finish_loop_index,callback_finish_v162)
+  branch callback_finish_v163 byte(callback_finish_loop_work,callback_finish_loop_at,callback_finish_loop_index,callback_finish_loop_word) done(callback_finish_loop_word)
+block byte(callback_finish_byte_work:mutbuf,callback_finish_byte_at:usize,callback_finish_byte_index:usize,callback_finish_byte_word:u64)
+  callback_finish_v164:usize = int.add.wrap(callback_finish_byte_at,callback_finish_byte_index)
+  callback_finish_v165:usize = const() {"value":8}
+  callback_finish_v166:usize = int.mul.wrap(callback_finish_byte_index,callback_finish_v165)
+  callback_finish_v167:u64 = int.cast(callback_finish_v166) {"mode":"wrap"}
+  callback_finish_v168:u64 = int.shr.checked(callback_finish_byte_word,callback_finish_v167)
+  callback_finish_v169:u8 = int.cast(callback_finish_v168) {"mode":"wrap"}
+  _ = buffer.store(callback_finish_byte_work,callback_finish_v164,callback_finish_v169)
+  callback_finish_v170:usize = const() {"value":1}
+  callback_finish_v171:usize = int.add.wrap(callback_finish_byte_index,callback_finish_v170)
+  jump loop(callback_finish_byte_work,callback_finish_byte_at,callback_finish_v171,callback_finish_byte_word)
+block done(callback_finish_done_word:u64)
+  callback_finish_v172:u32 = const() {"value":0}
+  ret(callback_finish_v172)
+end
