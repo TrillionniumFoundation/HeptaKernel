@@ -1,0 +1,137 @@
+{
+  "schema": "heptakernel.sha256-stream-abi.v1",
+  "source": "src/sha256_stream.hepta",
+  "source_sha256": "b951a261e77ae0c27fb5b88be24380e96626c51075a502ca4082fcdfa7c92630",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": {
+    "native_sha256_stream_init": {
+      "parameters": [
+        "mutbuf"
+      ],
+      "register_words": 2,
+      "result": "u64"
+    },
+    "native_sha256_stream_update": {
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "register_words": 4,
+      "result": "u64"
+    },
+    "native_sha256_stream_final": {
+      "parameters": [
+        "mutbuf",
+        "mutbuf"
+      ],
+      "register_words": 4,
+      "result": "u64"
+    }
+  },
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "context_bytes": 384,
+  "context_regions": {
+    "block": [
+      0,
+      64
+    ],
+    "state": [
+      64,
+      32
+    ],
+    "schedule": [
+      96,
+      256
+    ],
+    "total_bytes": [
+      352,
+      8
+    ],
+    "buffered_bytes": [
+      360,
+      8
+    ],
+    "magic": [
+      368,
+      8
+    ],
+    "phase": [
+      376,
+      8
+    ]
+  },
+  "context_encoding": "little-endian chaining u32 words and metadata u64 words",
+  "magic": "0x3153363532485348",
+  "phases": {
+    "active": 1,
+    "finalized": 2,
+    "failed": 3
+  },
+  "digest_bytes": 32,
+  "digest_encoding": "8 big-endian u32 chaining words",
+  "maximum_message_bytes": "2305843009213693951",
+  "status": {
+    "success": 0,
+    "shape_or_metadata_refusal": -22,
+    "length_overflow": -75
+  },
+  "active_metadata": "magic matches, phase == 1, total < 2^61, buffered == total % 64",
+  "init": "exact context shape; clear all 384 bytes, install SHA-256 IV, magic and ACTIVE",
+  "update": "validate shape, active metadata and cumulative length before message reads or writes; empty update is an exact no-op; retain partial block and cumulative byte count",
+  "final": "validate shapes and active metadata; append 0x80, zero padding and big-endian u64 bit length; publish digest only after every compression succeeds; set FINALIZED",
+  "provider": "native_sha256_compress",
+  "provider_source": "src/sha256_compress.hepta",
+  "provider_source_sha256": "8a66298c99a8e9293c98e15997b8776af773a26dc7b2ffa4edb9794bc02fc929",
+  "provider_views": {
+    "block": [
+      0,
+      64
+    ],
+    "state": [
+      64,
+      32
+    ],
+    "schedule": [
+      96,
+      256
+    ]
+  },
+  "provider_failure": "propagate the complete nonzero u64 result; keep staged block and provider writes, retain pre-call byte counts, leave FAILED; init is required to reuse",
+  "borrowed_views_end_in_same_block": true,
+  "original_provider_body_unchanged": true,
+  "message_unchanged": true,
+  "digest_unchanged_on_refusal": true,
+  "shape_refusal_before_any_root_read_or_write": true,
+  "metadata_refusal_before_any_write_or_message_read": true,
+  "overflow_refusal_before_any_write_or_message_read": true,
+  "physical_disjointness_is_caller_precondition": true,
+  "caller_owned_context_serialization_required": true,
+  "context_is_not_authenticated": true,
+  "finalization_and_failure_require_init_before_reuse": true,
+  "closed_graph": {
+    "objects": 2,
+    "abi_records": 5,
+    "rel32_calls": 1,
+    "native_gate_capacity": 24
+  },
+  "specification": {
+    "publisher": "NIST",
+    "publication": "FIPS PUB 180-4, August 2015",
+    "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf",
+    "sections": [
+      "5.1.1",
+      "5.3.3",
+      "6.2.2"
+    ]
+  },
+  "privileged_operations": false,
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "full_linux_acceptance": "HOLD",
+  "security_certification_claimed": false,
+  "constant_time_verified": false
+}
