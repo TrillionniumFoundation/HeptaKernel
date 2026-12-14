@@ -89,8 +89,10 @@ def main():
             ('coordinator-target',symbols['pages_call_site']+1),
             ('status-width',returned),('refusal-branch',returned+5),
             ('paging-startup-root',symbols['paging_arguments_site']+3),
-            ('alias-reload-root',symbols['paging_reload_arguments_site']+3),
-            ('alias-reload-guard',symbols['paging_reload_call_return']+7),
+            # The live CR3 root is now the coordinator's third ABI word:
+            # observation pointer/length occupy the first twelve argument bytes.
+            ('alias-reload-root',symbols['paging_activate_arguments_site']+15),
+            ('alias-reload-guard',symbols['paging_activate_call_return']+7),
             ('retirement-request-root',symbols['loader_alias_retire_arguments_site']+3)]
         for index,(path,image) in enumerate(zip(paths,parsed,strict=True)):
             original=path.read_bytes();section=image['sections']['.text']
