@@ -50,9 +50,37 @@ standalone stack requirement of 29,152 within 65,536 bytes.
 
 [Exact logs and archive identities](../validation/sha256-compress-20261213/README.md)
 are committed. This component does not enter the qualified boot image; the
-separate full-digest and streaming interfaces still require their own actual
-qualification. No Linux crypto-interface, guest or whole-kernel acceptance is
+separate digest qualification is recorded below; streaming remains pending. No Linux crypto-interface, guest or whole-kernel acceptance is
 inferred from this host result.
+
+## Qualified standalone HIA SHA-256 digest
+
+The [one-shot native digest](native-sha256-digest.md) at `352df88`
+passes **628 original caller entries and 36 compiled normal-return controls**.
+The original compression graph accounts for 206 entries, and the controlled
+provider graph accounts for 422; their counts remain separate. The campaign
+observes 919 controlled imports, compares 180 complete digests with hashlib and
+replays 12 actual-output boundaries. The two-object graph has three ABI records
+and one relocation; its unchanged capacity-24 gate and full call graph require
+**37,216 of 65,536 standalone stack bytes**.
+
+This qualifies the host component and its original compression provider. It does
+not enter the qualified boot image. Streaming state, Linux crypto interfaces,
+guest behavior and whole-kernel acceptance retain separate requirements.
+
+## Qualified standalone HIA exit publication
+
+The [exit publisher](native-disk-init-exit-publish.md) at `61f7884`
+passes **238 original normal returns plus two existing publication-order
+observations**. Its 22 compiled normal-return controls and three existing order
+observations bring the total to 265 native entries, not 265 normal returns.
+The one-object graph has one ABI record and no relocations; measured standalone
+stack capacity is **10,432 of 65,536 bytes**.
+
+Full logs, source identities and receipts are retained with both component
+checkpoints. The exit result does not yet qualify its 94/95-object runtime
+integration, callback stack or complete CPL3 exit. The current runtime checkpoint
+remains the qualified 86-object image. Full Linux acceptance remains **HOLD**.
 
 ## Retained qualified 85-object boot coordination
 
