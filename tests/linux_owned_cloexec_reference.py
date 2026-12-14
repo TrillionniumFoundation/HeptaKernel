@@ -231,7 +231,7 @@ def main():
     try:
         lock_path=a.repository/"compatibility/linux-shmem-reference-lock.json"
         lock=json.loads(lock_path.read_bytes())
-        kernel,config=a.kernel_build/"bzImage",a.kernel_build/"config"
+        kernel,config=a.kernel_build/"arch/x86/boot/bzImage",a.kernel_build/".config"
         build_path=a.kernel_build/"reference-build-report.json"
         built=json.loads(build_path.read_bytes())
         assert identity(kernel)["sha256"]==lock["bzImage_sha256"]==built["bzImage"]["sha256"]

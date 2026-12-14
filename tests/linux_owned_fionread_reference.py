@@ -180,7 +180,7 @@ def main():
  def checkpoint():save(out/'report.json',report)
  try:
   lock_path=a.repository/'compatibility/linux-shmem-reference-lock.json';lock=json.loads(lock_path.read_bytes())
-  kernel=a.kernel_build/'bzImage';config=a.kernel_build/'config';build_report=a.kernel_build/'reference-build-report.json'
+  kernel=a.kernel_build/'arch/x86/boot/bzImage';config=a.kernel_build/'.config';build_report=a.kernel_build/'reference-build-report.json'
   built=json.loads(build_report.read_bytes())
   assert identity(kernel)['sha256']==lock['bzImage_sha256']==built['bzImage']['sha256']
   assert identity(config)['sha256']==lock['configuration_sha256']==built['resolved_config_sha256']
