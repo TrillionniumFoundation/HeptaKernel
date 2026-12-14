@@ -1,5 +1,6 @@
 # Standalone fixed single-process disk boot, built independently of test disks.
 HEPTA_USER_VIEWS_COMPILER_DIR ?= .toolchain/user-views-compiler
+HEPTA_ANONCALL_COMPILER_DIR ?= .toolchain/anoncall-compiler
 DISK_INIT_RUNTIME_OUTPUT ?= build/disk-init-runtime
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
@@ -16,6 +17,8 @@ DISK_INIT_CONTEXT_START_TEST_OUTPUT ?= build/disk-init-context-start-host
 DISK_INIT_CONTEXT_START_BINDING_TEST_OUTPUT ?= build/disk-init-context-start-binding
 DISK_INIT_PAGES_START_TEST_OUTPUT ?= build/disk-init-pages-start-host
 DISK_INIT_PAGES_START_BINDING_TEST_OUTPUT ?= build/disk-init-pages-start-binding
+DISK_INIT_ANON_START_TEST_OUTPUT ?= build/disk-init-anon-start-host
+DISK_INIT_ANON_START_BINDING_TEST_OUTPUT ?= build/disk-init-anon-start-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
@@ -459,11 +462,11 @@ test-native-vfs-fstat:
 	  --output "$(VFS_FSTAT_TEST_OUTPUT)"
 
 disk-init-runtime:
-	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" \
+	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_RUNTIME_OUTPUT)"
 
 test-disk-init-runtime-cache: disk-init-runtime
-	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" \
+	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" \
 	  --runtime-cache "$(DISK_INIT_RUNTIME_OUTPUT)" \
 	  --output "$(DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT)"
 
@@ -574,3 +577,14 @@ test-disk-init-pages-start-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_pages_start_runtime_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_PAGES_START_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-native-disk-init-anon-start test-disk-init-anon-start-binding
+test-native-disk-init-anon-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_anon_start.py \
+	  --native-report $(call disk_init_component_report,anon_start_report) \
+	  --output "$(DISK_INIT_ANON_START_TEST_OUTPUT)"
+
+test-disk-init-anon-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_anon_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_ANON_START_BINDING_TEST_OUTPUT)"
