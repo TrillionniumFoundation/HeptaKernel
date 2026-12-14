@@ -401,11 +401,19 @@ bridge_call_return:
 /* The sole process has terminated. Native HIA has already published its
  * exit record and closed its descriptors. No user return follows this path. */
 process_exit:
-    movq process_state+8(%rip),%rax
-    movq %rax,runtime_state+27*8(%rip)
-    movq process_state+16(%rip),%rax
-    movq %rax,runtime_state+28*8(%rip)
-    PHASE 16
+    /* Ordinary HIA copies both full-width terminal words, then publishes phase16.
+     * The original frame bridge still owns descriptor cleanup and process state. */
+exit_publish_arguments_site:
+    leaq process_state(%rip),%rdi
+    movl $32,%esi
+    leaq exec_fetch_context(%rip),%rdx
+    movl $512,%ecx
+exit_publish_call_site:
+    call native_disk_init_exit_publish
+exit_publish_call_return:
+    testq %rax,%rax
+    jne fatal_status
+exit_publish_guard_return:
     cli
 process_halt:
     hlt
