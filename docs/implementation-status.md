@@ -52,6 +52,26 @@ compiler integration leaves the qualified 87-object runtime unchanged.
 Consumer image stack bounds and guest behavior require their own validation;
 this host result adds no Linux acceptance credit.
 
+## Qualified standalone HIA NONBLOCK owner
+
+The [ordinary owner campaign](native-disk-init-nonblock-host.md) at
+`506516d3af60f22a36f3b9a797a5c1bb312c3b2c` passes **36,459
+original owner entries**, **27 compiled normal-return controls** and
+**16,396 original-router calls**. Its independent Linux reference completes
+604 fresh fixtures and 1,208 explicitly tested calls. The complete 87,424
+saved records and 85,789 guarded-root blobs pass replay without adding
+execution credit.
+
+The graph has 24 objects, 55 ABI records and 36 relocations under the
+unchanged capacity-24 gate, preserving all 23 original router objects. Its standalone
+stack requirement is **23,680 of 65,536 bytes**. The
+[actual CI receipt and complete log](../validation/nonblock-host-20261214/README.md)
+keep privileged calls and guest executions at zero. Main's standalone
+workflow now covers its source dependencies on main, pull requests and
+manual runs. This addition leaves the qualified 87-object image unchanged;
+the separate 96-object runtime still requires its complete matrix and
+callback-stack qualification.
+
 ## Open Linux reference regression
 
 The retained [common-entry/linked-IO failure](../validation/linux-vfs-combo-failure-20261214/README.md)
@@ -61,6 +81,12 @@ The two reference files are unchanged in the 87-object integration. The root
 cause remains unresolved; neither a guest failure nor an environment-only
 explanation is inferred from the log. The successful 87 runtime matrix does
 not close this separate reference regression.
+
+The [downloaded original artifact](../validation/linux-vfs-combo-artifact-read-20261214/README.md)
+also confirms a recorded host-reference assumption difference. Its independent
+ordinary-syscall diagnostic and the actual high32-number ELF are distinct;
+the retained records do not identify which internal ELF check caused SIGILL.
+The original campaign remains failed.
 
 ## Retained qualified 86-object anonymous-init coordination
 

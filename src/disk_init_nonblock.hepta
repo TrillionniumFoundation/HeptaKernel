@@ -1,0 +1,789 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_nonblock_begin,native_disk_init_nonblock_end)
+fn native_disk_init_nonblock_begin(raw:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf)
+  nb_v1:usize = buffer.len(raw)
+  nb_v2:usize = const() {"value":160}
+  nb_v3:bool = compare.eq(nb_v1,nb_v2)
+  nb_v4:usize = buffer.len(context)
+  nb_v5:usize = const() {"value":122880}
+  nb_v6:bool = compare.eq(nb_v4,nb_v5)
+  nb_v7:bool = bool.and(nb_v3,nb_v6)
+  branch nb_v7 admit(raw,context) bad_shape()
+block admit(admit_raw:mutbuf,admit_context:mutbuf)
+  nb_v8:bool = call(admit_context) {"function":"nb_flags_valid"}
+  nb_v9:bool = call(admit_context) {"function":"nb_idle"}
+  nb_v10:bool = bool.and(nb_v8,nb_v9)
+  branch nb_v10 operate(admit_raw,admit_context) bad_protocol()
+block operate(operate_raw:mutbuf,operate_context:mutbuf)
+  nb_v11:u64 = call(operate_raw,operate_context) {"function":"nb_begin_publish"}
+  ret(nb_v11)
+block bad_shape()
+  nb_v12:u64 = const() {"value":18446744073709551594}
+  ret(nb_v12)
+block bad_protocol()
+  nb_v13:u64 = const() {"value":18446744073709551611}
+  ret(nb_v13)
+end
+fn native_disk_init_nonblock_end(raw:mutbuf,context:mutbuf,bridge_status:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,bridge_status:u32)
+  nb_v1:usize = buffer.len(raw)
+  nb_v2:usize = const() {"value":160}
+  nb_v3:bool = compare.eq(nb_v1,nb_v2)
+  nb_v4:usize = buffer.len(context)
+  nb_v5:usize = const() {"value":122880}
+  nb_v6:bool = compare.eq(nb_v4,nb_v5)
+  nb_v7:bool = bool.and(nb_v3,nb_v6)
+  branch nb_v7 admit(raw,context,bridge_status) bad_shape()
+block admit(admit_raw:mutbuf,admit_context:mutbuf,admit_code:u32)
+  nb_v8:bool = call(admit_context) {"function":"nb_flags_valid"}
+  nb_v9:bool = call(admit_context) {"function":"nb_active_valid"}
+  nb_v10:bool = bool.and(nb_v8,nb_v9)
+  branch nb_v10 operate(admit_raw,admit_context,admit_code) bad_protocol()
+block operate(operate_raw:mutbuf,operate_context:mutbuf,operate_code:u32)
+  nb_v11:u64 = call(operate_raw,operate_context,operate_code) {"function":"nb_end_plan"}
+  nb_v12:u64 = call(operate_raw,operate_context,operate_code,nb_v11) {"function":"nb_finish"}
+  ret(nb_v12)
+block bad_shape()
+  nb_v13:u64 = const() {"value":18446744073709551594}
+  ret(nb_v13)
+block bad_protocol()
+  nb_v14:u64 = const() {"value":18446744073709551611}
+  ret(nb_v14)
+end
+fn nb_flags_valid(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  nb_v1:u64 = const() {"value":0}
+  jump loop(context,nb_v1)
+block loop(loop_context:mutbuf,loop_index:u64)
+  nb_v2:u64 = const() {"value":8}
+  nb_v3:bool = compare.lt(loop_index,nb_v2)
+  branch nb_v3 check(loop_context,loop_index) yes()
+block check(check_context:mutbuf,check_index:u64)
+  nb_v4:u64 = const() {"value":119040}
+  nb_v5:u64 = const() {"value":8}
+  nb_v6:u64 = int.mul.wrap(check_index,nb_v5)
+  nb_v7:u64 = int.add.wrap(nb_v4,nb_v6)
+  nb_v8:usize = int.cast(nb_v7) {"mode":"wrap"}
+  nb_v9:u64 = call(check_context,nb_v8) {"function":"nb_read_word"}
+  nb_v10:u64 = const() {"value":0}
+  nb_v11:bool = compare.eq(nb_v9,nb_v10)
+  nb_v12:u64 = const() {"value":2048}
+  nb_v13:bool = compare.eq(nb_v9,nb_v12)
+  nb_v14:bool = bool.or(nb_v11,nb_v13)
+  nb_v15:u64 = const() {"value":1}
+  nb_v16:u64 = int.add.wrap(check_index,nb_v15)
+  branch nb_v14 loop(check_context,nb_v16) no()
+block yes()
+  nb_v17:bool = const() {"value":true}
+  ret(nb_v17)
+block no()
+  nb_v18:bool = const() {"value":false}
+  ret(nb_v18)
+end
+fn nb_zero_words(context:mutbuf,offset:u64) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf,offset:u64)
+  jump loop(context,offset)
+block loop(loop_context:mutbuf,loop_offset:u64)
+  nb_v1:u64 = const() {"value":160}
+  nb_v2:bool = compare.lt(loop_offset,nb_v1)
+  branch nb_v2 check(loop_context,loop_offset) yes()
+block check(check_context:mutbuf,check_offset:u64)
+  nb_v3:u64 = const() {"value":119040}
+  nb_v4:u64 = int.add.wrap(nb_v3,check_offset)
+  nb_v5:usize = int.cast(nb_v4) {"mode":"wrap"}
+  nb_v6:u64 = call(check_context,nb_v5) {"function":"nb_read_word"}
+  nb_v7:u64 = const() {"value":0}
+  nb_v8:bool = compare.eq(nb_v6,nb_v7)
+  nb_v9:u64 = const() {"value":8}
+  nb_v10:u64 = int.add.wrap(check_offset,nb_v9)
+  branch nb_v8 loop(check_context,nb_v10) no()
+block yes()
+  nb_v11:bool = const() {"value":true}
+  ret(nb_v11)
+block no()
+  nb_v12:bool = const() {"value":false}
+  ret(nb_v12)
+end
+fn nb_idle(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  nb_v1:u64 = const() {"value":64}
+  nb_v2:bool = call(context,nb_v1) {"function":"nb_zero_words"}
+  ret(nb_v2)
+end
+fn nb_live_mask(context:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  nb_v1:u64 = const() {"value":0}
+  nb_v2:u64 = const() {"value":0}
+  jump loop(context,nb_v1,nb_v2)
+block loop(loop_context:mutbuf,loop_index:u64,loop_mask:u64)
+  nb_v3:u64 = const() {"value":8}
+  nb_v4:bool = compare.lt(loop_index,nb_v3)
+  branch nb_v4 read(loop_context,loop_index,loop_mask) done(loop_mask)
+block read(read_context:mutbuf,read_index:u64,read_mask:u64)
+  nb_v5:u64 = const() {"value":70536}
+  nb_v6:u64 = const() {"value":48}
+  nb_v7:u64 = int.mul.wrap(read_index,nb_v6)
+  nb_v8:u64 = int.add.wrap(nb_v5,nb_v7)
+  nb_v9:usize = int.cast(nb_v8) {"mode":"wrap"}
+  nb_v10:u64 = call(read_context,nb_v9) {"function":"nb_read_word"}
+  nb_v11:u64 = const() {"value":1}
+  nb_v12:u64 = int.shl.checked(nb_v11,read_index)
+  nb_v13:u64 = const() {"value":0}
+  nb_v14:bool = compare.ne(nb_v10,nb_v13)
+  nb_v15:u64 = const() {"value":0}
+  nb_v16:u64 = select(nb_v14,nb_v12,nb_v15)
+  nb_v17:u64 = const() {"value":1}
+  nb_v18:u64 = int.add.wrap(read_index,nb_v17)
+  nb_v19:u64 = bit.or(read_mask,nb_v16)
+  jump loop(read_context,nb_v18,nb_v19)
+block done(done_mask:u64)
+  ret(done_mask)
+end
+fn nb_target(context:mutbuf,descriptor:u64) -> (u64) effects(read,trap) entry(start)
+block start(context:mutbuf,descriptor:u64)
+  nb_v1:u64 = const() {"value":8}
+  nb_v2:bool = compare.lt(descriptor,nb_v1)
+  branch nb_v2 decode(context,descriptor) none()
+block decode(decode_context:mutbuf,decode_descriptor:u64)
+  nb_v3:u64 = const() {"value":70112}
+  nb_v4:u64 = const() {"value":32}
+  nb_v5:u64 = int.mul.wrap(decode_descriptor,nb_v4)
+  nb_v6:u64 = int.add.wrap(nb_v3,nb_v5)
+  nb_v7:u64 = const() {"value":8}
+  nb_v8:u64 = int.add.wrap(nb_v6,nb_v7)
+  nb_v9:usize = int.cast(nb_v8) {"mode":"wrap"}
+  nb_v10:u64 = call(decode_context,nb_v9) {"function":"nb_read_word"}
+  nb_v11:u64 = const() {"value":16}
+  nb_v12:u64 = int.add.wrap(nb_v6,nb_v11)
+  nb_v13:usize = int.cast(nb_v12) {"mode":"wrap"}
+  nb_v14:u64 = call(decode_context,nb_v13) {"function":"nb_read_word"}
+  nb_v15:u64 = const() {"value":1}
+  nb_v16:bool = compare.ge(nb_v10,nb_v15)
+  nb_v17:u64 = const() {"value":8}
+  nb_v18:bool = compare.le(nb_v10,nb_v17)
+  nb_v19:u64 = const() {"value":1}
+  nb_v20:bool = compare.ge(nb_v14,nb_v19)
+  nb_v21:u64 = const() {"value":3}
+  nb_v22:bool = compare.le(nb_v14,nb_v21)
+  nb_v23:bool = bool.and(nb_v16,nb_v18)
+  nb_v24:bool = bool.and(nb_v23,nb_v20)
+  nb_v25:bool = bool.and(nb_v24,nb_v22)
+  nb_v26:u64 = const() {"value":0}
+  nb_v27:u64 = select(nb_v25,nb_v10,nb_v26)
+  ret(nb_v27)
+block none()
+  nb_v28:u64 = const() {"value":0}
+  ret(nb_v28)
+end
+fn nb_has_live(mask:u64,object:u64) -> (bool) effects(trap) entry(start)
+block start(mask:u64,object:u64)
+  nb_v1:u64 = const() {"value":1}
+  nb_v2:bool = compare.ge(object,nb_v1)
+  nb_v3:u64 = const() {"value":8}
+  nb_v4:bool = compare.le(object,nb_v3)
+  nb_v5:bool = bool.and(nb_v2,nb_v4)
+  branch nb_v5 test(mask,object) no()
+block test(test_mask:u64,test_object:u64)
+  nb_v6:u64 = const() {"value":1}
+  nb_v7:u64 = int.sub.wrap(test_object,nb_v6)
+  nb_v8:u64 = int.shr.checked(test_mask,nb_v7)
+  nb_v9:u64 = const() {"value":1}
+  nb_v10:u64 = bit.and(nb_v8,nb_v9)
+  nb_v11:u64 = const() {"value":0}
+  nb_v12:bool = compare.ne(nb_v10,nb_v11)
+  ret(nb_v12)
+block no()
+  nb_v13:bool = const() {"value":false}
+  ret(nb_v13)
+end
+fn nb_arg_offset(number:u64,command:u64) -> (u64) effects() entry(start)
+block start(number:u64,command:u64)
+  nb_v1:u64 = const() {"value":2}
+  nb_v2:bool = compare.eq(number,nb_v1)
+  nb_v3:u64 = const() {"value":257}
+  nb_v4:bool = compare.eq(number,nb_v3)
+  nb_v5:u64 = const() {"value":72}
+  nb_v6:bool = compare.eq(number,nb_v5)
+  nb_v7:u64 = const() {"value":4}
+  nb_v8:bool = compare.eq(command,nb_v7)
+  nb_v9:bool = bool.and(nb_v6,nb_v8)
+  nb_v10:u64 = const() {"value":80}
+  nb_v11:bool = bool.or(nb_v4,nb_v9)
+  nb_v12:u64 = const() {"value":88}
+  nb_v13:u64 = const() {"value":0}
+  nb_v14:u64 = select(nb_v11,nb_v12,nb_v13)
+  nb_v15:u64 = select(nb_v2,nb_v10,nb_v14)
+  ret(nb_v15)
+end
+fn nb_owned_open(number:u64,raw:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(number:u64,raw:mutbuf)
+  nb_v1:u64 = const() {"value":2}
+  nb_v2:bool = compare.eq(number,nb_v1)
+  nb_v3:u64 = const() {"value":257}
+  nb_v4:bool = compare.eq(number,nb_v3)
+  nb_v5:bool = bool.or(nb_v2,nb_v4)
+  branch nb_v5 path(number,raw) none()
+block path(path_number:u64,path_raw:mutbuf)
+  nb_v6:u64 = const() {"value":2}
+  nb_v7:bool = compare.eq(path_number,nb_v6)
+  nb_v8:usize = const() {"value":72}
+  nb_v9:usize = const() {"value":80}
+  nb_v10:usize = select(nb_v7,nb_v8,nb_v9)
+  nb_v11:u64 = call(path_raw,nb_v10) {"function":"nb_read_word"}
+  nb_v12:u64 = const() {"value":1073741824}
+  nb_v13:bool = compare.ge(nb_v11,nb_v12)
+  nb_v14:u64 = const() {"value":1073774592}
+  nb_v15:bool = compare.lt(nb_v11,nb_v14)
+  nb_v16:bool = bool.and(nb_v13,nb_v15)
+  nb_v17:u64 = const() {"value":1075838976}
+  nb_v18:bool = compare.ge(nb_v11,nb_v17)
+  nb_v19:u64 = const() {"value":1076101120}
+  nb_v20:bool = compare.lt(nb_v11,nb_v19)
+  nb_v21:bool = bool.and(nb_v18,nb_v20)
+  nb_v22:bool = bool.or(nb_v16,nb_v21)
+  nb_v23:u64 = const() {"value":1}
+  nb_v24:u64 = const() {"value":0}
+  nb_v25:u64 = select(nb_v22,nb_v23,nb_v24)
+  ret(nb_v25)
+block none()
+  nb_v26:u64 = const() {"value":0}
+  ret(nb_v26)
+end
+fn nb_active_valid(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  nb_v1:usize = const() {"value":119104}
+  nb_v2:u64 = call(context,nb_v1) {"function":"nb_read_word"}
+  nb_v3:usize = const() {"value":119112}
+  nb_v4:u64 = call(context,nb_v3) {"function":"nb_read_word"}
+  nb_v5:usize = const() {"value":119120}
+  nb_v6:u64 = call(context,nb_v5) {"function":"nb_read_word"}
+  nb_v7:usize = const() {"value":119128}
+  nb_v8:u64 = call(context,nb_v7) {"function":"nb_read_word"}
+  nb_v9:usize = const() {"value":119136}
+  nb_v10:u64 = call(context,nb_v9) {"function":"nb_read_word"}
+  nb_v11:usize = const() {"value":119144}
+  nb_v12:u64 = call(context,nb_v11) {"function":"nb_read_word"}
+  nb_v13:usize = const() {"value":119152}
+  nb_v14:u64 = call(context,nb_v13) {"function":"nb_read_word"}
+  nb_v15:usize = const() {"value":119160}
+  nb_v16:u64 = call(context,nb_v15) {"function":"nb_read_word"}
+  nb_v17:usize = const() {"value":119168}
+  nb_v18:u64 = call(context,nb_v17) {"function":"nb_read_word"}
+  nb_v19:u64 = call(nb_v4,nb_v6) {"function":"nb_arg_offset"}
+  nb_v20:bool = compare.eq(nb_v10,nb_v19)
+  nb_v21:u64 = const() {"value":0}
+  nb_v22:bool = compare.ne(nb_v10,nb_v21)
+  nb_v23:u64 = const() {"value":0}
+  nb_v24:bool = compare.eq(nb_v12,nb_v23)
+  nb_v25:bool = bool.or(nb_v22,nb_v24)
+  nb_v26:u64 = const() {"value":72}
+  nb_v27:bool = compare.eq(nb_v4,nb_v26)
+  nb_v28:u64 = const() {"value":0}
+  nb_v29:bool = compare.eq(nb_v16,nb_v28)
+  nb_v30:bool = bool.or(nb_v27,nb_v29)
+  nb_v31:u64 = const() {"value":2}
+  nb_v32:bool = compare.eq(nb_v4,nb_v31)
+  nb_v33:u64 = const() {"value":257}
+  nb_v34:bool = compare.eq(nb_v4,nb_v33)
+  nb_v35:bool = bool.or(nb_v32,nb_v34)
+  nb_v36:u64 = const() {"value":0}
+  nb_v37:bool = compare.eq(nb_v18,nb_v36)
+  nb_v38:bool = bool.or(nb_v35,nb_v37)
+  nb_v39:u64 = const() {"value":136}
+  nb_v40:bool = call(context,nb_v39) {"function":"nb_zero_words"}
+  nb_v41:u64 = const() {"value":1}
+  nb_v42:bool = compare.eq(nb_v2,nb_v41)
+  nb_v43:u64 = const() {"value":4294967295}
+  nb_v44:bool = compare.le(nb_v4,nb_v43)
+  nb_v45:u64 = const() {"value":4294967295}
+  nb_v46:bool = compare.le(nb_v6,nb_v45)
+  nb_v47:u64 = const() {"value":4294967295}
+  nb_v48:bool = compare.le(nb_v8,nb_v47)
+  nb_v49:u64 = const() {"value":255}
+  nb_v50:bool = compare.le(nb_v14,nb_v49)
+  nb_v51:u64 = const() {"value":8}
+  nb_v52:bool = compare.le(nb_v16,nb_v51)
+  nb_v53:u64 = const() {"value":1}
+  nb_v54:bool = compare.le(nb_v18,nb_v53)
+  nb_v55:bool = bool.and(nb_v42,nb_v44)
+  nb_v56:bool = bool.and(nb_v55,nb_v46)
+  nb_v57:bool = bool.and(nb_v56,nb_v48)
+  nb_v58:bool = bool.and(nb_v57,nb_v20)
+  nb_v59:bool = bool.and(nb_v58,nb_v25)
+  nb_v60:bool = bool.and(nb_v59,nb_v50)
+  nb_v61:bool = bool.and(nb_v60,nb_v52)
+  nb_v62:bool = bool.and(nb_v61,nb_v30)
+  nb_v63:bool = bool.and(nb_v62,nb_v54)
+  nb_v64:bool = bool.and(nb_v63,nb_v38)
+  nb_v65:bool = bool.and(nb_v64,nb_v40)
+  ret(nb_v65)
+end
+fn nb_begin_publish(raw:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf)
+  nb_v1:usize = const() {"value":112}
+  nb_v2:u64 = call(raw,nb_v1) {"function":"nb_read_word"}
+  nb_v3:u64 = const() {"value":4294967295}
+  nb_v4:u64 = bit.and(nb_v2,nb_v3)
+  nb_v5:usize = const() {"value":80}
+  nb_v6:u64 = call(raw,nb_v5) {"function":"nb_read_word"}
+  nb_v7:u64 = const() {"value":4294967295}
+  nb_v8:u64 = bit.and(nb_v6,nb_v7)
+  nb_v9:usize = const() {"value":72}
+  nb_v10:u64 = call(raw,nb_v9) {"function":"nb_read_word"}
+  nb_v11:u64 = const() {"value":4294967295}
+  nb_v12:u64 = bit.and(nb_v10,nb_v11)
+  nb_v13:u64 = call(nb_v4,nb_v8) {"function":"nb_arg_offset"}
+  nb_v14:u64 = const() {"value":0}
+  nb_v15:bool = compare.ne(nb_v13,nb_v14)
+  nb_v16:usize = int.cast(nb_v13) {"mode":"wrap"}
+  nb_v17:u64 = call(raw,nb_v16) {"function":"nb_read_word"}
+  nb_v18:u64 = const() {"value":0}
+  nb_v19:u64 = select(nb_v15,nb_v17,nb_v18)
+  nb_v20:u64 = call(context) {"function":"nb_live_mask"}
+  nb_v21:u64 = const() {"value":72}
+  nb_v22:bool = compare.eq(nb_v4,nb_v21)
+  nb_v23:u64 = call(context,nb_v12) {"function":"nb_target"}
+  nb_v24:u64 = const() {"value":0}
+  nb_v25:u64 = select(nb_v22,nb_v23,nb_v24)
+  nb_v26:u64 = call(nb_v4,raw) {"function":"nb_owned_open"}
+  nb_v27:usize = const() {"value":119112}
+  nb_v28:u32 = call(context,nb_v27,nb_v4) {"function":"nb_write_word"}
+  nb_v29:usize = const() {"value":119120}
+  nb_v30:u32 = call(context,nb_v29,nb_v8) {"function":"nb_write_word"}
+  nb_v31:usize = const() {"value":119128}
+  nb_v32:u32 = call(context,nb_v31,nb_v12) {"function":"nb_write_word"}
+  nb_v33:usize = const() {"value":119136}
+  nb_v34:u32 = call(context,nb_v33,nb_v13) {"function":"nb_write_word"}
+  nb_v35:usize = const() {"value":119144}
+  nb_v36:u32 = call(context,nb_v35,nb_v19) {"function":"nb_write_word"}
+  nb_v37:usize = const() {"value":119152}
+  nb_v38:u32 = call(context,nb_v37,nb_v20) {"function":"nb_write_word"}
+  nb_v39:usize = const() {"value":119160}
+  nb_v40:u32 = call(context,nb_v39,nb_v25) {"function":"nb_write_word"}
+  nb_v41:usize = const() {"value":119168}
+  nb_v42:u32 = call(context,nb_v41,nb_v26) {"function":"nb_write_word"}
+  nb_v43:u64 = const() {"value":1}
+  nb_v44:usize = const() {"value":119104}
+  nb_v45:u32 = call(context,nb_v44,nb_v43) {"function":"nb_write_word"}
+  branch nb_v15 project(raw,nb_v13,nb_v19) done()
+block project(project_raw:mutbuf,project_offset:u64,project_argument:u64)
+  nb_v46:u64 = const() {"value":18446744073709549567}
+  nb_v47:u64 = bit.and(project_argument,nb_v46)
+  nb_v48:usize = int.cast(project_offset) {"mode":"wrap"}
+  nb_v49:u32 = call(project_raw,nb_v48,nb_v47) {"function":"nb_write_word"}
+  jump done()
+block done()
+  nb_v50:u64 = const() {"value":0}
+  ret(nb_v50)
+end
+fn nb_projection_valid(raw:mutbuf,context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf)
+  nb_v1:usize = const() {"value":119136}
+  nb_v2:u64 = call(context,nb_v1) {"function":"nb_read_word"}
+  nb_v3:u64 = const() {"value":0}
+  nb_v4:bool = compare.eq(nb_v2,nb_v3)
+  branch nb_v4 yes() test(raw,context,nb_v2)
+block test(test_raw:mutbuf,test_context:mutbuf,test_offset:u64)
+  nb_v5:usize = const() {"value":119144}
+  nb_v6:u64 = call(test_context,nb_v5) {"function":"nb_read_word"}
+  nb_v7:u64 = const() {"value":18446744073709549567}
+  nb_v8:u64 = bit.and(nb_v6,nb_v7)
+  nb_v9:usize = int.cast(test_offset) {"mode":"wrap"}
+  nb_v10:u64 = call(test_raw,nb_v9) {"function":"nb_read_word"}
+  nb_v11:usize = const() {"value":119168}
+  nb_v12:u64 = call(test_context,nb_v11) {"function":"nb_read_word"}
+  nb_v13:usize = const() {"value":119112}
+  nb_v14:u64 = call(test_context,nb_v13) {"function":"nb_read_word"}
+  nb_v15:bool = compare.eq(nb_v10,nb_v8)
+  nb_v16:u64 = call(nb_v14,test_raw) {"function":"nb_owned_open"}
+  nb_v17:bool = compare.eq(nb_v12,nb_v16)
+  nb_v18:bool = bool.and(nb_v15,nb_v17)
+  ret(nb_v18)
+block yes()
+  nb_v19:bool = const() {"value":true}
+  ret(nb_v19)
+end
+fn nb_checked_target(context:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  nb_v1:usize = const() {"value":119128}
+  nb_v2:u64 = call(context,nb_v1) {"function":"nb_read_word"}
+  nb_v3:usize = const() {"value":119160}
+  nb_v4:u64 = call(context,nb_v3) {"function":"nb_read_word"}
+  nb_v5:u64 = call(context,nb_v2) {"function":"nb_target"}
+  nb_v6:usize = const() {"value":119152}
+  nb_v7:u64 = call(context,nb_v6) {"function":"nb_read_word"}
+  nb_v8:u64 = call(context) {"function":"nb_live_mask"}
+  nb_v9:bool = compare.eq(nb_v4,nb_v5)
+  nb_v10:bool = call(nb_v7,nb_v5) {"function":"nb_has_live"}
+  nb_v11:bool = call(nb_v8,nb_v5) {"function":"nb_has_live"}
+  nb_v12:bool = bool.and(nb_v9,nb_v10)
+  nb_v13:bool = bool.and(nb_v12,nb_v11)
+  nb_v14:u64 = const() {"value":0}
+  nb_v15:u64 = select(nb_v13,nb_v5,nb_v14)
+  ret(nb_v15)
+end
+fn nb_end_plan(raw:mutbuf,context:mutbuf,bridge_status:u32) -> (u64) effects(read,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,bridge_status:u32)
+  nb_v1:bool = call(raw,context) {"function":"nb_projection_valid"}
+  branch nb_v1 bridge(raw,context,bridge_status) error()
+block bridge(bridge_raw:mutbuf,bridge_context:mutbuf,bridge_code:u32)
+  nb_v2:u32 = const() {"value":0}
+  nb_v3:bool = compare.eq(bridge_code,nb_v2)
+  branch nb_v3 route(bridge_raw,bridge_context) none()
+block route(route_raw:mutbuf,route_context:mutbuf)
+  nb_v4:usize = const() {"value":119112}
+  nb_v5:u64 = call(route_context,nb_v4) {"function":"nb_read_word"}
+  nb_v6:u64 = const() {"value":2}
+  nb_v7:bool = compare.eq(nb_v5,nb_v6)
+  nb_v8:u64 = const() {"value":257}
+  nb_v9:bool = compare.eq(nb_v5,nb_v8)
+  nb_v10:bool = bool.or(nb_v7,nb_v9)
+  branch nb_v10 open(route_raw,route_context) fcntl(route_raw,route_context,nb_v5)
+block open(open_raw:mutbuf,open_context:mutbuf)
+  nb_v11:usize = const() {"value":112}
+  nb_v12:u64 = call(open_raw,nb_v11) {"function":"nb_read_word"}
+  nb_v13:u64 = const() {"value":8}
+  nb_v14:bool = compare.lt(nb_v12,nb_v13)
+  branch nb_v14 open_result(open_context,nb_v12) none()
+block open_result(open_result_context:mutbuf,open_result_descriptor:u64)
+  nb_v15:u64 = call(open_result_context,open_result_descriptor) {"function":"nb_open_plan"}
+  ret(nb_v15)
+block fcntl(fcntl_raw:mutbuf,fcntl_context:mutbuf,fcntl_number:u64)
+  nb_v16:u64 = const() {"value":72}
+  nb_v17:bool = compare.eq(fcntl_number,nb_v16)
+  branch nb_v17 status(fcntl_raw,fcntl_context) none()
+block status(status_raw:mutbuf,status_context:mutbuf)
+  nb_v18:u64 = call(status_raw,status_context) {"function":"nb_status_plan"}
+  ret(nb_v18)
+block none()
+  nb_v19:u64 = const() {"value":0}
+  ret(nb_v19)
+block error()
+  nb_v20:u64 = const() {"value":18446744073709551615}
+  ret(nb_v20)
+end
+fn nb_open_plan(context:mutbuf,descriptor:u64) -> (u64) effects(read,trap) entry(start)
+block start(context:mutbuf,descriptor:u64)
+  nb_v1:u64 = call(context,descriptor) {"function":"nb_target"}
+  nb_v2:usize = const() {"value":119152}
+  nb_v3:u64 = call(context,nb_v2) {"function":"nb_read_word"}
+  nb_v4:u64 = call(context) {"function":"nb_live_mask"}
+  nb_v5:bool = call(nb_v3,nb_v1) {"function":"nb_has_live"}
+  nb_v6:bool = call(nb_v4,nb_v1) {"function":"nb_has_live"}
+  nb_v7:bool = bool.not(nb_v5)
+  nb_v8:bool = bool.and(nb_v7,nb_v6)
+  branch nb_v8 publish(context,nb_v1) error()
+block publish(publish_context:mutbuf,publish_object:u64)
+  nb_v9:u64 = call(publish_context,publish_object) {"function":"nb_set_plan"}
+  ret(nb_v9)
+block error()
+  nb_v10:u64 = const() {"value":18446744073709551615}
+  ret(nb_v10)
+end
+fn nb_status_plan(raw:mutbuf,context:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf)
+  nb_v1:usize = const() {"value":119120}
+  nb_v2:u64 = call(context,nb_v1) {"function":"nb_read_word"}
+  nb_v3:usize = const() {"value":112}
+  nb_v4:u64 = call(raw,nb_v3) {"function":"nb_read_word"}
+  nb_v5:u64 = const() {"value":3}
+  nb_v6:bool = compare.eq(nb_v2,nb_v5)
+  branch nb_v6 getter(raw,context,nb_v4) setter(context,nb_v2,nb_v4)
+block getter(getter_raw:mutbuf,getter_context:mutbuf,getter_value:u64)
+  nb_v7:u64 = const() {"value":9223372036854775808}
+  nb_v8:bool = compare.lt(getter_value,nb_v7)
+  branch nb_v8 getter_target(getter_raw,getter_context) none()
+block getter_target(getter_target_raw:mutbuf,getter_target_context:mutbuf)
+  nb_v9:u64 = call(getter_target_context) {"function":"nb_checked_target"}
+  nb_v10:u64 = const() {"value":0}
+  nb_v11:bool = compare.ne(nb_v9,nb_v10)
+  branch nb_v11 getter_plan(getter_target_raw,getter_target_context,nb_v9) error()
+block getter_plan(getter_plan_raw:mutbuf,getter_plan_context:mutbuf,getter_plan_object:u64)
+  nb_v12:u64 = call(getter_plan_raw,getter_plan_context,getter_plan_object) {"function":"nb_getter_plan"}
+  ret(nb_v12)
+block setter(setter_context:mutbuf,setter_command:u64,setter_value:u64)
+  nb_v13:u64 = const() {"value":4}
+  nb_v14:bool = compare.eq(setter_command,nb_v13)
+  nb_v15:u64 = const() {"value":0}
+  nb_v16:bool = compare.eq(setter_value,nb_v15)
+  nb_v17:bool = bool.and(nb_v14,nb_v16)
+  branch nb_v17 setter_target(setter_context) none()
+block setter_target(setter_target_context:mutbuf)
+  nb_v18:u64 = call(setter_target_context) {"function":"nb_checked_target"}
+  nb_v19:u64 = const() {"value":0}
+  nb_v20:bool = compare.ne(nb_v18,nb_v19)
+  branch nb_v20 setter_plan(setter_target_context,nb_v18) error()
+block setter_plan(setter_plan_context:mutbuf,setter_plan_object:u64)
+  nb_v21:u64 = call(setter_plan_context,setter_plan_object) {"function":"nb_set_plan"}
+  ret(nb_v21)
+block none()
+  nb_v22:u64 = const() {"value":0}
+  ret(nb_v22)
+block error()
+  nb_v23:u64 = const() {"value":18446744073709551615}
+  ret(nb_v23)
+end
+fn nb_set_plan(context:mutbuf,object:u64) -> (u64) effects(read,trap) entry(start)
+block start(context:mutbuf,object:u64)
+  nb_v1:usize = const() {"value":119144}
+  nb_v2:u64 = call(context,nb_v1) {"function":"nb_read_word"}
+  nb_v3:u64 = const() {"value":2048}
+  nb_v4:u64 = bit.and(nb_v2,nb_v3)
+  nb_v5:u64 = const() {"value":0}
+  nb_v6:bool = compare.ne(nb_v4,nb_v5)
+  nb_v7:u64 = const() {"value":256}
+  nb_v8:u64 = const() {"value":0}
+  nb_v9:u64 = select(nb_v6,nb_v7,nb_v8)
+  nb_v10:u64 = bit.or(object,nb_v9)
+  ret(nb_v10)
+end
+fn nb_getter_plan(raw:mutbuf,context:mutbuf,object:u64) -> (u64) effects(read,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,object:u64)
+  nb_v1:u64 = const() {"value":1}
+  nb_v2:u64 = int.sub.wrap(object,nb_v1)
+  nb_v3:u64 = const() {"value":70520}
+  nb_v4:u64 = const() {"value":48}
+  nb_v5:u64 = int.mul.wrap(nb_v2,nb_v4)
+  nb_v6:u64 = int.add.wrap(nb_v3,nb_v5)
+  nb_v7:usize = int.cast(nb_v6) {"mode":"wrap"}
+  nb_v8:u64 = call(context,nb_v7) {"function":"nb_read_word"}
+  nb_v9:u64 = const() {"value":8}
+  nb_v10:u64 = int.add.wrap(nb_v6,nb_v9)
+  nb_v11:usize = int.cast(nb_v10) {"mode":"wrap"}
+  nb_v12:u64 = call(context,nb_v11) {"function":"nb_read_word"}
+  nb_v13:u64 = const() {"value":1}
+  nb_v14:u64 = int.sub.wrap(nb_v8,nb_v13)
+  nb_v15:u64 = const() {"value":32768}
+  nb_v16:u64 = bit.or(nb_v14,nb_v12)
+  nb_v17:u64 = bit.or(nb_v15,nb_v16)
+  nb_v18:usize = const() {"value":112}
+  nb_v19:u64 = call(raw,nb_v18) {"function":"nb_read_word"}
+  nb_v20:u64 = const() {"value":1}
+  nb_v21:bool = compare.ge(nb_v8,nb_v20)
+  nb_v22:u64 = const() {"value":3}
+  nb_v23:bool = compare.le(nb_v8,nb_v22)
+  nb_v24:u64 = const() {"value":0}
+  nb_v25:bool = compare.eq(nb_v12,nb_v24)
+  nb_v26:u64 = const() {"value":1024}
+  nb_v27:bool = compare.eq(nb_v12,nb_v26)
+  nb_v28:bool = bool.or(nb_v25,nb_v27)
+  nb_v29:bool = compare.eq(nb_v19,nb_v17)
+  nb_v30:bool = bool.and(nb_v21,nb_v23)
+  nb_v31:bool = bool.and(nb_v30,nb_v28)
+  nb_v32:bool = bool.and(nb_v31,nb_v29)
+  branch nb_v32 good(object) error()
+block good(good_object:u64)
+  nb_v33:u64 = const() {"value":512}
+  nb_v34:u64 = bit.or(nb_v33,good_object)
+  ret(nb_v34)
+block error()
+  nb_v35:u64 = const() {"value":18446744073709551615}
+  ret(nb_v35)
+end
+fn nb_restore(raw:mutbuf,context:mutbuf,bridge_status:u32) -> (u32) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,bridge_status:u32)
+  nb_v1:usize = const() {"value":119136}
+  nb_v2:u64 = call(context,nb_v1) {"function":"nb_read_word"}
+  nb_v3:u64 = const() {"value":0}
+  nb_v4:bool = compare.ne(nb_v2,nb_v3)
+  branch nb_v4 raw_argument(raw,context,bridge_status,nb_v2) done()
+block raw_argument(raw_argument_raw:mutbuf,raw_argument_context:mutbuf,raw_argument_code:u32,raw_argument_offset:u64)
+  nb_v5:usize = const() {"value":119144}
+  nb_v6:u64 = call(raw_argument_context,nb_v5) {"function":"nb_read_word"}
+  nb_v7:usize = int.cast(raw_argument_offset) {"mode":"wrap"}
+  nb_v8:u32 = call(raw_argument_raw,nb_v7,nb_v6) {"function":"nb_write_word"}
+  nb_v9:u32 = const() {"value":0}
+  nb_v10:bool = compare.eq(raw_argument_code,nb_v9)
+  branch nb_v10 snapshots(raw_argument_context,raw_argument_offset,nb_v6) done()
+block snapshots(snapshots_context:mutbuf,snapshots_offset:u64,snapshots_argument:u64)
+  nb_v11:u64 = const() {"value":48}
+  nb_v12:u64 = int.sub.wrap(snapshots_offset,nb_v11)
+  nb_v13:u64 = const() {"value":79136}
+  nb_v14:u64 = int.add.wrap(nb_v13,nb_v12)
+  nb_v15:usize = int.cast(nb_v14) {"mode":"wrap"}
+  nb_v16:u32 = call(snapshots_context,nb_v15,snapshots_argument) {"function":"nb_write_word"}
+  nb_v17:u64 = const() {"value":65696}
+  nb_v18:u64 = int.add.wrap(nb_v17,nb_v12)
+  nb_v19:usize = int.cast(nb_v18) {"mode":"wrap"}
+  nb_v20:u32 = call(snapshots_context,nb_v19,snapshots_argument) {"function":"nb_write_word"}
+  nb_v21:usize = const() {"value":119168}
+  nb_v22:u64 = call(snapshots_context,nb_v21) {"function":"nb_read_word"}
+  nb_v23:u64 = const() {"value":1}
+  nb_v24:bool = compare.eq(nb_v22,nb_v23)
+  branch nb_v24 owned_snapshot(snapshots_context,nb_v12,snapshots_argument) done()
+block owned_snapshot(owned_snapshot_context:mutbuf,owned_snapshot_offset:u64,owned_snapshot_argument:u64)
+  nb_v25:u64 = const() {"value":79312}
+  nb_v26:u64 = int.add.wrap(nb_v25,owned_snapshot_offset)
+  nb_v27:usize = int.cast(nb_v26) {"mode":"wrap"}
+  nb_v28:u32 = call(owned_snapshot_context,nb_v27,owned_snapshot_argument) {"function":"nb_write_word"}
+  jump done()
+block done()
+  nb_v29:u32 = const() {"value":0}
+  ret(nb_v29)
+end
+fn nb_reconcile(context:mutbuf,before:u64,after:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(context:mutbuf,before:u64,after:u64)
+  nb_v1:u64 = const() {"value":1}
+  jump loop(context,before,after,nb_v1)
+block loop(loop_context:mutbuf,loop_before:u64,loop_after:u64,loop_object:u64)
+  nb_v2:u64 = const() {"value":8}
+  nb_v3:bool = compare.le(loop_object,nb_v2)
+  branch nb_v3 row(loop_context,loop_before,loop_after,loop_object) done()
+block row(row_context:mutbuf,row_before:u64,row_after:u64,row_object:u64)
+  nb_v4:bool = call(row_before,row_object) {"function":"nb_has_live"}
+  nb_v5:bool = call(row_after,row_object) {"function":"nb_has_live"}
+  nb_v6:bool = bool.and(nb_v4,nb_v5)
+  nb_v7:u64 = const() {"value":1}
+  nb_v8:u64 = int.sub.wrap(row_object,nb_v7)
+  nb_v9:u64 = const() {"value":119040}
+  nb_v10:u64 = const() {"value":8}
+  nb_v11:u64 = int.mul.wrap(nb_v8,nb_v10)
+  nb_v12:u64 = int.add.wrap(nb_v9,nb_v11)
+  nb_v13:usize = int.cast(nb_v12) {"mode":"wrap"}
+  nb_v14:u64 = call(row_context,nb_v13) {"function":"nb_read_word"}
+  nb_v15:u64 = const() {"value":0}
+  nb_v16:u64 = select(nb_v6,nb_v14,nb_v15)
+  nb_v17:u32 = call(row_context,nb_v13,nb_v16) {"function":"nb_write_word"}
+  nb_v18:u64 = const() {"value":1}
+  nb_v19:u64 = int.add.wrap(row_object,nb_v18)
+  jump loop(row_context,row_before,row_after,nb_v19)
+block done()
+  nb_v20:u32 = const() {"value":0}
+  ret(nb_v20)
+end
+fn nb_clear_transaction(context:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(context:mutbuf)
+  nb_v1:u64 = const() {"value":64}
+  jump loop(context,nb_v1)
+block loop(loop_context:mutbuf,loop_offset:u64)
+  nb_v2:u64 = const() {"value":160}
+  nb_v3:bool = compare.lt(loop_offset,nb_v2)
+  branch nb_v3 word(loop_context,loop_offset) done()
+block word(word_context:mutbuf,word_offset:u64)
+  nb_v4:u64 = const() {"value":119040}
+  nb_v5:u64 = int.add.wrap(nb_v4,word_offset)
+  nb_v6:usize = int.cast(nb_v5) {"mode":"wrap"}
+  nb_v7:u64 = const() {"value":0}
+  nb_v8:u32 = call(word_context,nb_v6,nb_v7) {"function":"nb_write_word"}
+  nb_v9:u64 = const() {"value":8}
+  nb_v10:u64 = int.add.wrap(word_offset,nb_v9)
+  jump loop(word_context,nb_v10)
+block done()
+  nb_v11:u32 = const() {"value":0}
+  ret(nb_v11)
+end
+fn nb_finish(raw:mutbuf,context:mutbuf,bridge_status:u32,plan:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,bridge_status:u32,plan:u64)
+  nb_v1:u32 = call(raw,context,bridge_status) {"function":"nb_restore"}
+  nb_v2:usize = const() {"value":119152}
+  nb_v3:u64 = call(context,nb_v2) {"function":"nb_read_word"}
+  nb_v4:u64 = call(context) {"function":"nb_live_mask"}
+  nb_v5:u32 = call(context,nb_v3,nb_v4) {"function":"nb_reconcile"}
+  nb_v6:u64 = const() {"value":18446744073709551615}
+  nb_v7:bool = compare.eq(plan,nb_v6)
+  branch nb_v7 error(context) action(raw,context,bridge_status,plan)
+block action(action_raw:mutbuf,action_context:mutbuf,action_code:u32,action_plan:u64)
+  nb_v8:u64 = const() {"value":0}
+  nb_v9:bool = compare.eq(action_plan,nb_v8)
+  branch nb_v9 done(action_context,action_code) kind(action_raw,action_context,action_code,action_plan)
+block kind(kind_raw:mutbuf,kind_context:mutbuf,kind_code:u32,kind_plan:u64)
+  nb_v10:u64 = const() {"value":255}
+  nb_v11:u64 = bit.and(kind_plan,nb_v10)
+  nb_v12:u64 = const() {"value":512}
+  nb_v13:u64 = bit.and(kind_plan,nb_v12)
+  nb_v14:u64 = const() {"value":0}
+  nb_v15:bool = compare.ne(nb_v13,nb_v14)
+  branch nb_v15 get(kind_raw,kind_context,kind_code,nb_v11) set(kind_context,kind_code,nb_v11,kind_plan)
+block get(get_raw:mutbuf,get_context:mutbuf,get_code:u32,get_object:u64)
+  nb_v16:u64 = const() {"value":1}
+  nb_v17:u64 = int.sub.wrap(get_object,nb_v16)
+  nb_v18:u64 = const() {"value":119040}
+  nb_v19:u64 = const() {"value":8}
+  nb_v20:u64 = int.mul.wrap(nb_v17,nb_v19)
+  nb_v21:u64 = int.add.wrap(nb_v18,nb_v20)
+  nb_v22:usize = int.cast(nb_v21) {"mode":"wrap"}
+  nb_v23:u64 = call(get_context,nb_v22) {"function":"nb_read_word"}
+  nb_v24:usize = const() {"value":112}
+  nb_v25:u64 = call(get_raw,nb_v24) {"function":"nb_read_word"}
+  nb_v26:u64 = bit.or(nb_v25,nb_v23)
+  nb_v27:usize = const() {"value":112}
+  nb_v28:u32 = call(get_raw,nb_v27,nb_v26) {"function":"nb_write_word"}
+  nb_v29:usize = const() {"value":79272}
+  nb_v30:u32 = call(get_context,nb_v29,nb_v26) {"function":"nb_write_word"}
+  nb_v31:usize = const() {"value":70016}
+  nb_v32:u32 = call(get_context,nb_v31,nb_v26) {"function":"nb_write_word"}
+  jump done(get_context,get_code)
+block set(set_context:mutbuf,set_code:u32,set_object:u64,set_plan:u64)
+  nb_v33:u64 = const() {"value":1}
+  nb_v34:u64 = int.sub.wrap(set_object,nb_v33)
+  nb_v35:u64 = const() {"value":256}
+  nb_v36:u64 = bit.and(set_plan,nb_v35)
+  nb_v37:u64 = const() {"value":0}
+  nb_v38:bool = compare.ne(nb_v36,nb_v37)
+  nb_v39:u64 = const() {"value":2048}
+  nb_v40:u64 = const() {"value":0}
+  nb_v41:u64 = select(nb_v38,nb_v39,nb_v40)
+  nb_v42:u64 = const() {"value":119040}
+  nb_v43:u64 = const() {"value":8}
+  nb_v44:u64 = int.mul.wrap(nb_v34,nb_v43)
+  nb_v45:u64 = int.add.wrap(nb_v42,nb_v44)
+  nb_v46:usize = int.cast(nb_v45) {"mode":"wrap"}
+  nb_v47:u32 = call(set_context,nb_v46,nb_v41) {"function":"nb_write_word"}
+  jump done(set_context,set_code)
+block done(done_context:mutbuf,done_code:u32)
+  nb_v48:u32 = call(done_context) {"function":"nb_clear_transaction"}
+  nb_v49:u64 = int.cast(done_code) {"mode":"wrap"}
+  ret(nb_v49)
+block error(error_context:mutbuf)
+  nb_v50:u32 = call(error_context) {"function":"nb_clear_transaction"}
+  nb_v51:u64 = const() {"value":18446744073709551611}
+  ret(nb_v51)
+end
+fn nb_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  callback_observe_v147:usize = const() {"value":0}
+  callback_observe_v148:u64 = const() {"value":0}
+  jump loop(work,at,callback_observe_v147,callback_observe_v148)
+block loop(callback_observe_loop_work:mutbuf,callback_observe_loop_at:usize,callback_observe_loop_index:usize,callback_observe_loop_word:u64)
+  callback_observe_v149:usize = const() {"value":8}
+  callback_observe_v150:bool = compare.lt(callback_observe_loop_index,callback_observe_v149)
+  branch callback_observe_v150 byte(callback_observe_loop_work,callback_observe_loop_at,callback_observe_loop_index,callback_observe_loop_word) done(callback_observe_loop_word)
+block byte(callback_observe_byte_work:mutbuf,callback_observe_byte_at:usize,callback_observe_byte_index:usize,callback_observe_byte_word:u64)
+  callback_observe_v151:usize = int.add.wrap(callback_observe_byte_at,callback_observe_byte_index)
+  callback_observe_v152:usize = const() {"value":8}
+  callback_observe_v153:usize = int.mul.wrap(callback_observe_byte_index,callback_observe_v152)
+  callback_observe_v154:u64 = int.cast(callback_observe_v153) {"mode":"wrap"}
+  callback_observe_v155:u8 = buffer.load(callback_observe_byte_work,callback_observe_v151)
+  callback_observe_v156:u64 = int.cast(callback_observe_v155) {"mode":"wrap"}
+  callback_observe_v157:u64 = int.shl.checked(callback_observe_v156,callback_observe_v154)
+  callback_observe_v158:u64 = bit.or(callback_observe_byte_word,callback_observe_v157)
+  callback_observe_v159:usize = const() {"value":1}
+  callback_observe_v160:usize = int.add.wrap(callback_observe_byte_index,callback_observe_v159)
+  jump loop(callback_observe_byte_work,callback_observe_byte_at,callback_observe_v160,callback_observe_v158)
+block done(callback_observe_done_word:u64)
+  ret(callback_observe_done_word)
+end
+fn nb_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  callback_observe_v161:usize = const() {"value":0}
+  jump loop(work,at,callback_observe_v161,value)
+block loop(callback_observe_loop_work:mutbuf,callback_observe_loop_at:usize,callback_observe_loop_index:usize,callback_observe_loop_word:u64)
+  callback_observe_v162:usize = const() {"value":8}
+  callback_observe_v163:bool = compare.lt(callback_observe_loop_index,callback_observe_v162)
+  branch callback_observe_v163 byte(callback_observe_loop_work,callback_observe_loop_at,callback_observe_loop_index,callback_observe_loop_word) done(callback_observe_loop_word)
+block byte(callback_observe_byte_work:mutbuf,callback_observe_byte_at:usize,callback_observe_byte_index:usize,callback_observe_byte_word:u64)
+  callback_observe_v164:usize = int.add.wrap(callback_observe_byte_at,callback_observe_byte_index)
+  callback_observe_v165:usize = const() {"value":8}
+  callback_observe_v166:usize = int.mul.wrap(callback_observe_byte_index,callback_observe_v165)
+  callback_observe_v167:u64 = int.cast(callback_observe_v166) {"mode":"wrap"}
+  callback_observe_v168:u64 = int.shr.checked(callback_observe_byte_word,callback_observe_v167)
+  callback_observe_v169:u8 = int.cast(callback_observe_v168) {"mode":"wrap"}
+  _ = buffer.store(callback_observe_byte_work,callback_observe_v164,callback_observe_v169)
+  callback_observe_v170:usize = const() {"value":1}
+  callback_observe_v171:usize = int.add.wrap(callback_observe_byte_index,callback_observe_v170)
+  jump loop(callback_observe_byte_work,callback_observe_byte_at,callback_observe_v171,callback_observe_byte_word)
+block done(callback_observe_done_word:u64)
+  callback_observe_v172:u32 = const() {"value":0}
+  ret(callback_observe_v172)
+end

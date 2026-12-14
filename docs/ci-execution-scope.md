@@ -77,3 +77,14 @@ yet contain a lock. Compared with the successful released source workflow,
 these are the only changes: all producer pins, native commands, instruction
 ceilings, timeouts and artifact rules remain intact. The workflow is outside
 the compiler's frozen 53-file source closure.
+
+## Standalone NONBLOCK owner workflow
+
+The successful standalone source workflow originally listened only to
+`codex/hia-nonblock-host-*` pushes. Its main integration adds main pushes,
+pull requests and manual invocation. Both push and pull-request path filters
+cover `src/**`, `tests/**`, `tools/**`, `compatibility/**`, this workflow
+and component documentation so the transitive source dependencies can trigger
+validation. The entire permissions, existing own-ref concurrency and jobs
+sections remain byte-identical to the successful source workflow. No native
+command, oracle, count, capacity, timeout or artifact declaration is changed.
