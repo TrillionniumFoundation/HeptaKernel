@@ -73,7 +73,7 @@ derived from `src/x86_vfs_exec_io_syscalls.hepta`. Their only adaptations
 are a private `xp_` name prefix and narrowing `mutbuf` parameters to
 `readbuf`. Operations, constants, effect declarations and ordering remain
 unchanged. The ABI records the exact complete original source and provider
-body hashes so the future builder can check this mechanical derivation.
+body hashes so the strict builder checks this mechanical derivation.
 
 The coordinator performs all root shape checks before payload access, then:
 
@@ -110,6 +110,10 @@ to skip later preparation. No intermediate-store observation is claimed.
 Wrong root lengths return -EINVAL before accessing payload. Request or
 canonical preflight refusal leaves all three roots unchanged. Request and
 live canonical bytes remain unchanged on every path.
+
+A preflight refusal also preserves a pre-existing READY word; it does not
+invalidate an earlier private plan or authorize its use with the refused
+request. The ABI explicitly distinguishes this case.
 
 After private staging has begun, an import or private-result refusal may
 leave scratch changes in the transaction, but its ready word is zero. A
@@ -190,9 +194,11 @@ linked exports and reachable provider helpers:
 Both fit the unchanged standalone 65536-byte policy. These are component
 diagnostics, not the eventual complete syscall callback stack proof.
 
-At this source checkpoint there have been **zero component entry calls,
+At the initial source checkpoint there had been **zero component entry calls,
 zero guests and zero actual image replacements**. The dedicated strict
-build/readback wrapper and complete legal-buffer host campaign remain pending.
+build/readback wrapper and complete legal-buffer host campaign are now authored;
+their execution remains pending. The earlier compilation/gate/stack diagnostics
+do not substitute for these complete report-producing commands.
 No failure injection, protected-memory probe or altered machine-code
 execution was performed. All existing runtime, compiler, lock, provider and
 fixed-stack files are unchanged. Full Linux acceptance remains HOLD.

@@ -219,7 +219,7 @@ def text_bindings(caller,provider,library):
     assert (final_metadata['type'],final_metadata['flags'],final_metadata['alignment'])==(1,0,8)
     assert final_metadata['data']==metadata and len(metadata)==1344
     return dict(objects=result,complete_text_intervals_disjoint=True,
-        both_exports_bound_to_same_whole_caller=True,complete_original_provider_text_bound=True,
+        both_exports_bound_to_same_whole_caller=True,complete_supplied_provider_text_bound=True,
         metadata=dict(bytes=len(metadata),sha256=sha(metadata),object_order=['caller','provider'],
             alignment=8,exact_complete_sections_concatenated=True),
         mixed_privileged_prelink_claim=False)
