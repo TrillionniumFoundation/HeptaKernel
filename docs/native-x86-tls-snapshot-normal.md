@@ -16,11 +16,17 @@ Its export stack bound is 2,040 bytes; including a caller return, the unchanged
 policy requires `3 * (2040 + 8) + 4096 = 10240` bytes within 65,536 bytes.
 Those are compilation and static stack results, with zero subject calls.
 
-The new fixture, driver, and synchronous fixture-stack checks are source
-candidates until their own complete run and reread succeed. No planned case
-count below is a claim that those calls have already executed. Default
-syscall 158 and the current HeptaKernel process runtime remain outside this
-component qualification.
+Local execution of exact source `986e95470059db2b3d7881a102ca8a3645d69bc2`
+passed both PC/Q35 boots and the complete driver reread: 128 entries, 32
+successful snapshots, 96 shape refusals, 256 hardware before/after states,
+16 repeated successes, 16,384 root bytes and 16,384 guard bytes compared.
+The full synchronous stack requirement was 10,384 / 65,536 bytes, and both
+loaded text observations matched the original subject. Host subject calls and
+deliberate faults were zero; IF/DF refusal remained unexercised.
+
+That local result is separate from the new independent CI, producer archive
+preparation, and CI receipt programs, which have not yet executed. Default
+syscall 158 and current HeptaKernel process integration remain outside scope.
 
 ## Original source and producer custody
 
@@ -178,3 +184,22 @@ snapshot data shape only. Any future default-158 integration must separately
 bind task authority, exclusivity, FS/GS ownership, the complete call path, and
 the eventual hardware/copyout commit. Production runtime and full Linux
 acceptance remain HOLD.
+
+## Independent CI
+
+The dedicated workflow reads the committed producer archive at
+`186f95939a37f129497d0369aee9e545f5a87870`, under
+`validation/kernel-buffer-local-423908b`. The 441,520-byte archive has SHA256
+`9d9b93507f88af0fd6845af14e2d219785570d3c471d5cf0224efdd42eac3eec`.
+Its original local qualified-5 execution is distinct from the successful
+producer CI at source 423908b. Preparation rereads all 665 members, 664
+original files and 66 source bindings, and retains only the exact b610
+compiler for execution. No archived subject is executed and no old RF or
+fault qualification suite is invoked. The historical 745 producer calls
+are not added to this new campaign.
+
+The new receipt recomputes producer, component and normal-campaign readbacks,
+binds exact reports and all current source Git blobs, requires empty Git
+status, and retains complete source/tool/command/image/observation inventories.
+It preserves the original capacity policy and all explicit scope exclusions.
+The new CI remains pending its own execution; local PASS is not CI PASS.
