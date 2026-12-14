@@ -11,6 +11,13 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_stack_start_runtime_build_support as owner
 
+def stack_start_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    receipt=current['preserved_stack_start_runtime_report'];raw=Path(receipt['path']).read_bytes()
+    assert len(raw)==receipt['bytes'] and owner.sha(raw)==receipt['sha256']
+    layer=json.loads(raw);assert layer['schema']==owner.SCHEMA
+    return layer
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -27,7 +34,8 @@ def main():
         runtime_report=owner.identity(args.runtime_report.resolve()),output=str(out))
     try:
         built=json.loads(args.runtime_report.read_bytes());runtime.verify_runtime(built)
-        layer=built['native'];assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==83
+        layer=stack_start_layer(built['native']);owner.verify_build(layer)
+        assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==83
         predecessor=owner.read_preserved_runtime(layer);assert predecessor['linked_object_count']==82
         assert layer['object_sha256'][:82]==predecessor['object_sha256']
         assert layer['object_paths'][:82]==predecessor['object_paths']
@@ -76,7 +84,7 @@ def main():
         for label,change in (
             ('old-phase-in-assembly',lambda s:s.update(stack_phase_site=s['stack_arguments_site'])),
             ('old-count-in-assembly',lambda s:s.update(stack_count_site=s['stack_arguments_site'])),
-            ('unbound-postcall-publication',lambda s:s.update(user_context_count_site=s['user_context_count_site']+8)),
+            ('unbound-postcall-publication',lambda s:s.update(user_context_arguments_site=s['user_context_arguments_site']+8)),
             ('runtime-short-view',lambda s:s.update(exec_fetch_context_end=s['exec_fetch_context_end']-8)),
             ('request-overlap',lambda s:s.update(stack_request=s['stack_request']+8)),
             ('receipt-overlap',lambda s:s.update(stack_receipt=s['stack_receipt']-8)),
@@ -95,7 +103,7 @@ def main():
         # The whole-image policy is unchanged; recompute actual reachable depth.
         stack=runtime.boot_stack.prove(built['executable'],symbols)
         assert stack==built['boot_stack_proof']
-        report.update(status='PASS',rejected_controls=len(controls),controls=controls,
+        report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],rejected_controls=len(controls),controls=controls,
             native_object_count=83,preserved_predecessor_objects=82,closed_graph_objects=2,
             closed_graph_abi_records=3,closed_graph_relocations=1,gate_capacity=24,
             predecessor_report=layer['preserved_exec_start_runtime_report'],

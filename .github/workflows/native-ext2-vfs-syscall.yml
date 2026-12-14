@@ -108,6 +108,16 @@ jobs:
           python3 -B tests/test_disk_init_stack_start.py \
             --native-report build/disk-init-stack-start-component/report.json \
             --output build/disk-init-stack-start-component-host
+      - name: Qualify HIA initial-context coordination with original and controlled providers
+        run: |
+          python3 -B tests/disk_init_context_start_build_support.py \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --output build/disk-init-context-start-component
+          python3 -B tests/test_disk_init_context_start.py \
+            --native-report build/disk-init-context-start-component/report.json \
+            --output build/disk-init-context-start-component-host
       - name: Reproduce the exact anonymous VM compiler profile
         run: |
           python3 -B tools/bootstrap_hia_vm_views.py \
@@ -202,7 +212,7 @@ jobs:
             --output build/linux-owned-cloexec-reference
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
+          make test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -240,8 +250,8 @@ jobs:
           include-hidden-files: true
           path: |
             build/ext2-syscall-environment/
-            build/linux-owned-cloexec-reference/
             build/pinned-linux-shmem-cloexec/
+            build/linux-owned-cloexec-reference/
             build/disk-init-usercopy-*/
             build/disk-init-owned-fstat-*/
             build/disk-init-owned-pio-*/
@@ -272,6 +282,9 @@ jobs:
             build/disk-init-stack-start-component/
             build/disk-init-stack-start-component-host/
             build/disk-init-stack-start-binding/
+            build/disk-init-context-start-component/
+            build/disk-init-context-start-component-host/
+            build/disk-init-context-start-binding/
             build/disk-init-exec-fetch-host/
             build/disk-init-exec-fetch-guest/
             build/disk-init-runtime-guest/
@@ -290,7 +303,6 @@ jobs:
             build/disk-init-pmm-runtime/
             build/disk-init-loader-alias-retire-reference/
             build/disk-init-loader-alias-retire-refusal/
-            build/disk-init-loader-alias-retire-reference/
             build/disk-init-anon-model-host/
             build/disk-init-anon-ownership-host/
             build/disk-init-anon-coordinator-host/
