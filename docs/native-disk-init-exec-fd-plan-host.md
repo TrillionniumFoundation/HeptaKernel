@@ -223,9 +223,21 @@ old provider object, both exported entry texts, all 1344 metadata bytes and
 the unchanged capacity-24 gate. It records original-provider admissions
 separately from direct import observation, which is not instrumented.
 
-All five compiler output directories and the full prepared, native, host
-and CI directories are uploaded even after failure. The isolated job uses
-a 45-minute budget and does not run a guest or add a default runtime target.
-At authoring time this new workflow and host campaign have not executed;
-all native behavior and CI qualification beyond the earlier source
-diagnostics remain pending.
+The pinned upstream checkouts use the repository's existing ignored
+`.toolchain/hepta-core` and `.toolchain/hepta-kernel` directories. Their
+original Git pins and bootstrap inputs remain unchanged. Before the final
+receipt, CI requires an empty tracked diff and an empty complete porcelain
+status, saving and printing that status so any unexpected source change is
+visible. No new ignore rule is introduced.
+
+All five compiler output directories and the full prepared, native, host,
+CI and source-state directories are uploaded even after failure. The
+isolated job uses a 45-minute budget and does not run a guest or add a
+default runtime target.
+
+The local preparation path has returned PREPARED for all 2671 model
+entries with zero compiler, native-owner or guest executions. A builder
+contract assertion was corrected to require that READY publication is not
+atomic and that validation is not a lock or commit, exactly as the unchanged
+ABI specifies. The full host campaign and this new CI workflow remain
+pending; pure preparation does not qualify native behavior.

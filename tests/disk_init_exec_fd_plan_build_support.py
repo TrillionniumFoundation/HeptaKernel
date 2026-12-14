@@ -135,7 +135,8 @@ def source_binding():
     assert (c['standalone_stack']['fixed_bytes'],c['standalone_stack']['minimum_capacity_multiple'],
         c['standalone_stack']['additional_reserve_bytes'])==(65536,3,4096)
     assert c['buffer_ownership']['exclusive_nonreentrant_owner_required'] is True
-    assert c['buffer_ownership']['ready_publication_atomic'] is c['buffer_ownership']['validate_is_not_a_lock_or_commit'] is False
+    assert c['buffer_ownership']['ready_publication_atomic'] is False
+    assert c['buffer_ownership']['validate_is_not_a_lock_or_commit'] is True
     assert c['nonblock_contract']['persistent_sidecar_in_canonical_root'] is False
     assert c['nonblock_contract']['freshness_claim_includes_sidecar'] is False
     assert c['runtime_qualified'] is c['execve_supported_by_default_runtime'] is False
