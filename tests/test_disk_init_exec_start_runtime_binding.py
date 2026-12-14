@@ -11,6 +11,13 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_exec_start_runtime_build_support as owner
 
+def exec_start_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    receipt=current['preserved_exec_start_runtime_report'];raw=Path(receipt['path']).read_bytes()
+    assert len(raw)==receipt['bytes'] and owner.sha(raw)==receipt['sha256']
+    layer=json.loads(raw);assert layer['schema']==owner.SCHEMA
+    return layer
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -27,7 +34,7 @@ def main():
         runtime_report=owner.identity(args.runtime_report.resolve()),output=str(out))
     try:
         built=json.loads(args.runtime_report.read_bytes());runtime.verify_runtime(built)
-        layer=runtime.native.read_preserved_runtime(built['native'])
+        layer=exec_start_layer(built['native']);owner.verify_build(layer)
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==82
         predecessor=owner.read_preserved_runtime(layer);assert predecessor['linked_object_count']==81
         assert layer['object_sha256'][:81]==predecessor['object_sha256']
@@ -106,7 +113,7 @@ def main():
         for name,row in built['source_inputs'].items():
             assert owner.identity(ROOT/name)==row
             assert owner.sha((Path(built['output'])/'inputs'/name).read_bytes())==row['sha256']
-        report.update(status='PASS',rejected_controls=53,controls=controls,
+        report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],rejected_controls=53,controls=controls,
             native_object_count=82,preserved_predecessor_objects=81,closed_graph_objects=6,
             closed_graph_abi_records=11,closed_graph_relocations=6,gate_capacity=24,
             predecessor_report=layer['preserved_memory_admit_runtime_report'],

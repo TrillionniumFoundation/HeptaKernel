@@ -313,21 +313,17 @@ stack_call_return:
     testq %rax,%rax
     jne fatal_status
 stack_guard_return:
-user_context_count_site:
-    incq user_context_state(%rip)
+    /* HIA owns invocation count and status publication around the original
+     * context constructor. Its late aggregate starts after all active stacks. */
 user_context_arguments_site:
     leaq user_context_request(%rip),%rdi
     movl $80,%esi
-    leaq startup(%rip),%rdx
-    movl $88,%ecx
-    leaq user_context(%rip),%r8
-    movl $192,%r9d
+    leaq user_context(%rip),%rdx
+    movl $1280,%ecx
 user_context_call_site:
-    call native_disk_init_user_context
+    call native_disk_init_context_start
 user_context_call_return:
-    movl %eax,%eax
-    movq %rax,user_context_state+8(%rip)
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
 user_context_guard_return:
 gs_arguments_site:
