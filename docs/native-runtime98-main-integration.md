@@ -72,3 +72,22 @@ boot65,536, fault16,384, syscall262,144 and IRQ262,144 bytes, each with its
 original proof policy. Full Linux acceptance remains **HOLD**. All 17
 whole-system gates, 422 x86 syscall obligations and 347 source-family
 obligations remain pending.
+
+## First integration prerequisite failures
+
+The initial integrated source `eb678e90` failed before its full runtime matrix.
+The NONBLOCK prepare-only step could not read its frozen runtime document.
+The independent IST1 workflow used two nonexistent flat lock paths instead of
+the actual released bootcall and compact subdirectories. Neither failure is a
+completed image, native capacity, or runtime-matrix result.
+
+The [prerequisite repair](../validation/runtime98-prerequisite-repair-20261214/source-repair.json)
+restores the three known missing source-bound qualification documents from the
+exact 714ab799 Git blobs, including the fault-publication and syscall-stack
+observer documents found in the wider input review. Their historical runtime96
+wording is retained as a frozen source input; the current builder and receipts
+still require 98 objects and all 97 runtime targets. Both workflows now trigger
+for those captured documents. The lock guards use the original published paths
+and blobs. No HIA code, lock bytes, capacity, runtime target or control is relaxed.
+The corrected source still requires actual preparation and complete independent
+CI results before promotion.
