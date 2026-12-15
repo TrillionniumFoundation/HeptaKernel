@@ -72,7 +72,7 @@ def case_inventory(rows):
         inventory.append(dict(index=ordinal, name=row['name'], entry=row['entry'],
             category=row['category'], declared_lengths=list(row['lengths']),
             root_ids=list(row['root_ids']),
-            reused=list(row['reused']), result=encoded(result), model_only_path=info,
+            reused=list(row['reused']), result=encoded(result), model_only_path=json.loads(json.dumps(info)),
             roots=[dict(bytes=len(before), before_sha256=sha(before), after_sha256=sha(next_raw))
                    for before, next_raw in zip(row['before'], after, strict=True)]))
     return inventory
