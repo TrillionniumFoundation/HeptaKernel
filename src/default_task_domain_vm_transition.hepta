@@ -1633,6 +1633,17 @@ block start(context:mutbuf)
 end
 fn vt_map(p:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(p:mutbuf)
+  prepared:u64 = call(p) {"function":"vt_map_prepare"}
+  v20:usize = const() {"value":128128}
+  v21:usize = const() {"value":122880}
+  v22:mutbuf = borrow.mut_range(p,v20,v21)
+  v23:u32 = call(v22) {"function":"vt_map_run"}
+  _ = loan.end(v22)
+  result:u64 = call(p,v23) {"function":"vt_map_finish"}
+  ret(result)
+end
+fn vt_map_prepare(p:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(p:mutbuf)
   v0:u64 = const() {"value":216}
   v1:u64 = call(p,v0) {"function":"vt_work_read"}
   v2:u64 = const() {"value":137408}
@@ -1654,16 +1665,15 @@ block start(p:mutbuf)
   v18:mutbuf = borrow.mut_range(p,v16,v17)
   v19:u64 = call(v18) {"function":"vt_clear"}
   _ = loan.end(v18)
-  v20:usize = const() {"value":128128}
-  v21:usize = const() {"value":122880}
-  v22:mutbuf = borrow.mut_range(p,v20,v21)
-  v23:u32 = call(v22) {"function":"vt_map_run"}
-  _ = loan.end(v22)
-  v24:u64 = int.cast(v23) {"mode":"wrap"}
+  ret(v19)
+end
+fn vt_map_finish(p:mutbuf,status:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(p:mutbuf,status:u32)
+  v24:u64 = int.cast(status) {"mode":"wrap"}
   v25:u64 = const() {"value":137232}
   v26:u64 = call(p,v25,v24) {"function":"vt_write"}
   v27:u32 = const() {"value":0}
-  v28:bool = compare.eq(v23,v27)
+  v28:bool = compare.eq(status,v27)
   v29:u64 = const() {"value":128576}
   v30:u64 = call(p,v29) {"function":"vt_work_read"}
   v31:u64 = const() {"value":0}

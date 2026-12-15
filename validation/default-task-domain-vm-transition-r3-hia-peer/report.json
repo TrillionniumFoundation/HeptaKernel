@@ -1,0 +1,175 @@
+{
+  "schema": "heptakernel.default-task-domain-vm-transition-r3-hia-peer.v1",
+  "status": "SOURCE_REVIEW_NO_DEFINITE_BLOCKER",
+  "reviewer": "independent /root/ci_validation_review",
+  "source_commit": "5ffb949cb41a4b6f8d3e46ebb758dc4de36554bf",
+  "source_tree": "fc547b952414f5b7238945385bc5c7dddc86a970",
+  "original_commit": "eba8e9d4cf5e5ff10b74ca6ebe5066a29e94ce12",
+  "source_path": "src/default_task_domain_vm_transition.hepta",
+  "source_identity": {
+    "bytes": 80167,
+    "sha256": "05cbba4ca28d14fcbe21789a268e05286e8d59b02aeaa2a09def256fca6ecaae",
+    "git_blob": "21db43bee5a9008a680cc31e96055f4e440c6fce"
+  },
+  "prior_source_identity": {
+    "bytes": 79802,
+    "sha256": "0b66028cf34a63424274d0ac76aa1037d9e9e4baedd7f5a555cb9616fb132a64",
+    "git_blob": "0eeb1b7f1de01774806ee3a047d4b377ed686a2b"
+  },
+  "scope": {
+    "source_only": true,
+    "python_or_HIA_interpretation": 0,
+    "AST_executions": 0,
+    "compiler_executions": 0,
+    "native_subject_calls": 0,
+    "guest_executions": 0,
+    "ref_changes": 0,
+    "native_stack_result": "PENDING; no new bound inferred",
+    "runtime_qualified": false,
+    "old_actual_evidence_reassigned": false
+  },
+  "complete_reconstruction": {
+    "forward_exact": true,
+    "inverse_exact": true,
+    "original_complete_function_including_terminal_LF": {
+      "bytes": 2395,
+      "sha256": "90f23a9af3bfbfaf777e5bde08064d9478f4820d37de7a1286ff1c2f8adc2970",
+      "git_blob": "b0fd65eb4bc2b7d215605307ec628506024aee40"
+    },
+    "original_function_without_terminal_LF_bytes": 2394,
+    "unchanged_complete_prior_functions": 70,
+    "new_private_helpers": 2,
+    "changed_prior_function": "vt_map",
+    "all_header_import_export_bytes_unchanged": true
+  },
+  "source_counts": {
+    "prior": {
+      "functions": 71,
+      "blocks": 227,
+      "calls": 312,
+      "loans": 82,
+      "borrow_ops": {
+        "mut_range": 49,
+        "read_range": 32,
+        "read": 1
+      },
+      "loan_end": 82,
+      "external_sites": [
+        {
+          "symbol": "native_default_task_domain_vm_request_prepare",
+          "count": 2
+        },
+        {
+          "symbol": "native_disk_init_pmm_pages",
+          "count": 1
+        },
+        {
+          "symbol": "native_disk_init_anon_map",
+          "count": 1
+        },
+        {
+          "symbol": "native_default_task_domain_owner_check",
+          "count": 1
+        },
+        {
+          "symbol": "native_disk_init_anon_shadow",
+          "count": 1
+        },
+        {
+          "symbol": "native_default_task_domain_vm_state_stage_check",
+          "count": 1
+        }
+      ]
+    },
+    "current": {
+      "functions": 73,
+      "blocks": 229,
+      "calls": 314,
+      "loans": 82,
+      "borrow_ops": {
+        "mut_range": 49,
+        "read_range": 32,
+        "read": 1
+      },
+      "loan_end": 82,
+      "external_sites": [
+        {
+          "symbol": "native_default_task_domain_vm_request_prepare",
+          "count": 2
+        },
+        {
+          "symbol": "native_disk_init_pmm_pages",
+          "count": 1
+        },
+        {
+          "symbol": "native_disk_init_anon_map",
+          "count": 1
+        },
+        {
+          "symbol": "native_default_task_domain_owner_check",
+          "count": 1
+        },
+        {
+          "symbol": "native_disk_init_anon_shadow",
+          "count": 1
+        },
+        {
+          "symbol": "native_default_task_domain_vm_state_stage_check",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "ordered_semantics": [
+    {
+      "phase": "prepare",
+      "finding": "The entire 862-byte prefix is unchanged: four original proposal fields are copied to the same private map-request offsets, then the original 32-byte reply region is cleared and its loan ended. The helper returns the already-computed vt_clear result, which remains ignored by the caller just as the original v19 was ignored.",
+      "writes": [
+        [
+          137408,
+          "original proposal +216"
+        ],
+        [
+          137416,
+          "original proposal +40"
+        ],
+        [
+          137424,
+          "original proposal +48"
+        ],
+        [
+          137432,
+          "original proposal +56"
+        ],
+        [
+          128576,
+          "32 bytes zeroed"
+        ]
+      ]
+    },
+    {
+      "phase": "original map call",
+      "finding": "The complete original 189-byte context loan/call/end sequence stays in vt_map and is executed exactly once after prepare returns. It passes private context [128128,251008) to the unchanged vt_map_run, which retains all three original loans and the original vt_transition_exact/native_disk_init_anon_map call."
+    },
+    {
+      "phase": "finish",
+      "finding": "The complete suffix is unchanged except exactly two token renames v23 -> status. The original u32 result is passed without truncation changes, widened with the same wrapping cast and recorded at137232 before any status/reply decision. Full original reply comparisons, bool order, success0 and encoded -5 remain unchanged."
+    },
+    {
+      "phase": "loan order",
+      "finding": "The prefix reply loan ends before the context loan begins; the context loan ends before finish reads parent p. All49 mut_range,32 read_range,1 full read loans and82 loan.end statements are retained. The native compiler still must qualify this source; this review is not a borrow-check execution."
+    },
+    {
+      "phase": "scope",
+      "finding": "The remaining70 prior functions are byte-identical. Both public exports, all6 import declarations and7 external call sites are unchanged. PMM chains, counts, error short-circuiting, proposal publication order and validator full-byte checks therefore retain their exact prior source bodies."
+    }
+  ],
+  "stack_rationale": "The complete request-preparation and reply-validation portions no longer share one active vt_map frame with the unchanged map-provider chain. This is a source-level frame-lifetime reduction only; the new coordinator/helper frames and transitive maximum must be measured by a fresh full44-compilation/8-gate/15-export build under the unchanged budgets.",
+  "non_findings": [
+    "No compiler limit or policy budget changed.",
+    "No provider body was moved into an uncounted host path.",
+    "No existing failure or MODEL_ONLY evidence is converted into new-source qualification.",
+    "ABI/builder/workflow synchronization is outside this HIA-only commit and requires its own review."
+  ],
+  "byte_count_convention": "Function slices here include the newline after terminal end. Hence original vt_map is2395 bytes and suffix1255 including LF; the author's2394/1254 counts omit that one terminal LF. The entire79802-byte predecessor and80167-byte candidate are compared exactly."
+}

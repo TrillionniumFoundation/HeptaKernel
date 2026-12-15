@@ -2,7 +2,7 @@
 
 ## Status and boundary
 
-This component is **AUTHORED_UNQUALIFIED**. The complete HIA source is `src/default_task_domain_vm_transition.hepta`, 79,802 bytes, SHA256 `0b66028cf34a63424274d0ac76aa1037d9e9e4baedd7f5a555cb9616fb132a64`, saved in source checkpoint `047bd18cbb83b63b5d2c706a46269abbc2dfca14`. The ABI binds that exact source, twelve complete helper derivations, the whole original providers, and every new function body. This authoring step executed no HIA compiler, native gate, subject export, privileged provider, or guest, and moved no ref.
+This component is **AUTHORED_UNQUALIFIED**. The complete HIA source is `src/default_task_domain_vm_transition.hepta`, 80,167 bytes, SHA256 `05cbba4ca28d14fcbe21789a268e05286e8d59b02aeaa2a09def256fca6ecaae`, saved in source checkpoint `5ffb949cb41a4b6f8d3e46ebb758dc4de36554bf`. The ABI binds that exact source, twelve complete helper derivations, the whole original providers, and every new function body. This authoring step executed no HIA compiler, native gate, subject export, privileged provider, or guest, and moved no ref.
 
 The module performs a complete **ordinary conditional proposal** for the next domain-aware anonymous-memory transition. It uses the original current/request admission, original PMM count/allocation/release owner, original anonymous-book transition, complete selected-domain owner reconciliation, original shadow-table construction, and final complete VM stage consistency check. It also independently recomputes and compares the entire proposal.
 
@@ -10,7 +10,25 @@ It does not clear physical pages, publish a page table, commit a live owner, upd
 
 This separation is necessary because the original privileged `ac_allocate` performs **allocate page i → real zero page i → retain its address → allocate page i+1**. The new ordinary component computes a private look-ahead resource plan with unresolved zero obligations. It does not claim that removing `ac_zero` preserved the original physical execution or failure order.
 
-## PMM path restructuring after the complete c14e failure
+## Map path restructuring after the complete R2 failure
+
+Root reported the third complete transition static build for the 79,802-byte R2 source: all 44 object compiles, eight original gates, eight objects and fifteen complete export analyses finished. Thirteen retained exports passed. Transition prepare had C=20,952 and required 66,976 bytes; validate had C=20,984 and required 67,072 bytes. Both failed the unchanged policy `3 * (C + 8) + 4096 <= 65536`. The complete source-to-native call-order map placed the original anonymous-map provider on the critical path. These are root-reported predecessor measurements, not measurements of this candidate.
+
+The new source changes only `vt_map` and adds two private helpers. All seventy other R2 functions remain byte-identical, including both public entries, all twelve exact inherited helpers, `vt_map_run`, `vt_transition_exact`, and all phase/error guards. The complete original providers, seven static import sites, eight-object graph, 26 records, 14 relocations, fifteen exports and 8,576 metadata bytes remain required.
+
+| Original fragment | Exact bytes, excluding a final function newline | New location |
+|---|---:|---|
+| Request words and complete 32-byte reply clearing, through its loan end | 862 | `vt_map_prepare` |
+| Borrow private context at offset 128128 with length 122880, original `vt_map_run` call, loan end | 189 | `vt_map` |
+| Status recording, complete return/reply checks, original branches and function end | 1254 | `vt_map_finish` |
+
+The preparation helper returns the original reply-clear result, which remains ignored. Its frame is no longer suspended while the map provider runs. The coordinator preserves the original context borrow, provider wrapper call and loan end verbatim. It then passes the actual u32 provider return to the finish helper. The suffix changes only the identifier `v23` to that explicit `status` parameter. The result is still zero-extended and recorded at offset 137232 before the same checks: actual u32 zero, reply status zero, and complete u64 value/first/length equality. The original zero or full-u64 -EIO is preserved. No reply, snapshot, padding, late private write, error priority or loan end is removed.
+
+The ABI retains the complete 2,394-byte old `vt_map` body and exact identities for the seventy preserved bodies and two additions. The strict builder removes only those two additions, restores only that old body, and requires the entire reconstructed 79,802-byte source to match its exact SHA256 and Git blob. Forward reconstruction must recover all 80,167 candidate bytes. The unchanged historical PMM proof then consumes that complete R2 source and its own saved inventory before reconstructing the c14e predecessor. The R3 source, R2 PMM restructuring, and older returned-phase proof therefore retain separate identities.
+
+This candidate has no measured C, compiled object identity or behavior qualification. All eight behavior pins remain PENDING. The complete fifteen-export analysis must run again: removing one suspended frame does not establish the longest remaining path or fixed-stack acceptance. Zero-completed, physical-publication, live-commit and actual-syscall-completion fields remain zero. Resident fit, real ownership, physical zeroing and publication remain OPEN.
+
+## Historical PMM path restructuring after the complete c14e failure
 
 Root reported another complete fixed-source static failure for the c14e transition with the current state63bff and requestff00 references, labeled efcb. All 44 object compiles, eight original gates, eight complete objects and fifteen export analyses finished. Thirteen retained exports passed; transition prepare had C=22,136 and required 70,528 bytes, and validate had C=22,168 and required 70,624 bytes. Those are predecessor failures under the unchanged 65,536-byte capacity and formula `3 * (C + 8) + 4096`. The root's complete analysis identified the original PMM-pages export on the longest path. This author has not executed or independently remeasured that build.
 
@@ -25,9 +43,9 @@ The four changes are narrowly specified:
 
 Each PMM step therefore retains its original private byte effects and failure ordering. The preparation helper has returned before the PMM provider runs. The post-call helper starts only after the provider returns. No step, row, metadata record, provider or guard is omitted. In particular, after-record capture on a provider failure is retained; the candidate does not assert rollback of private proposal bytes.
 
-The ABI stores the four complete c14e bodies and exact identities for the five additions and 62 retained bodies. The builder removes only the five specified added functions, restores only those four bodies, and requires the entire reconstructed 77,776-byte source to equal SHA256 c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87. The forward transformation must reconstruct every byte of the current source. The historical `stack_restructuring` and `current_dependency_synchronization.transition_source` records are checked against that reconstructed predecessor. Current raw source identity and transformation results are reported separately by `transition_pmm_path_restructuring`.
+The ABI stores the four complete c14e bodies and exact identities for the five additions and 62 retained bodies. The builder removes only the five specified added functions, restores only those four bodies, and requires the entire reconstructed 77,776-byte source to equal SHA256 c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87. The forward transformation must reconstruct every byte of that R2 source. The historical `stack_restructuring` and `current_dependency_synchronization.transition_source` records are checked against its reconstructed c14e predecessor. The current builder first reconstructs the complete R2 input through `transition_map_path_restructuring`, then applies this preserved `transition_pmm_path_restructuring` proof. Neither historical function inventory is relabeled as the current inventory.
 
-All fifteen complete paths must be reanalyzed. The candidate has no measured C value, no object hash, no compile PASS and no ordinary behavior PASS. The eight behavior pins remain PENDING. An estimated reduction in suspended caller frames is not proof that another path fits. Zero-completed, physical-publication, live-commit and syscall-completion fields stay zero; this source change does not close resident fit or the original allocate→physical zero→retain execution order.
+The R2 source later failed the complete static analysis with the values recorded in the map-path section above. That failure remains attributed to the original R2 bytes. All fifteen paths of the present R3 candidate must be reanalyzed; it has no measured C, object hash, compile PASS or ordinary behavior PASS. The eight behavior pins remain PENDING. An estimated reduction in suspended caller frames is not proof that another path fits. Zero-completed, physical-publication, live-commit and syscall-completion fields stay zero; this source change does not close resident fit or the original allocate→physical zero→retain execution order.
 
 ## Historical returned-phase stack restructuring
 
@@ -64,7 +82,7 @@ That request change preserves both public ABIs and ordinary byte outcomes. It mo
 
 The preceding request source failed its real complete-stack qualification: prepare C=21,192 required 67,696 and validate C=22,120 required 70,480 in run 49479035237/job 152317679676. The first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed prepare at C=20,008 but failed validate at C=20,504 / required 65,632. Root then completed the full local static build of bed2: all 11 request-graph exports passed, prepare C=20,008 / required 64,144, validate C=20,024 / required 64,192, and maximum state init C=20,328 / required 65,104. All four original provider hashes remained unchanged. That separate build had zero subject/guest entries and zero new producer bootstraps. These request-reference measurements do not qualify the complete transition graph. The subsequent original fe3f full-graph local build actually failed its fixed stack check; the newly restructured graph has not been compiled. Reference success, full 15-export stack acceptance and later behavior must be established against the new source; old model results and failed native output keep their old identity. The fixed 65,536 / factor 3 / reserve 4,096 / CALL 8 policy, complete provider inventory and original gate remain unchanged.
 
-The historical f37 ABI separated584 integer and9 boolean constants,593 total. The current returned-phase source has597 integer constants and10 boolean constants,607 total, checked from exact lexical text. This is authoring inventory, not compiler or behavior qualification.
+The historical f37 ABI separated584 integer and9 boolean constants,593 total. The historical returned-phase source has597 integer constants and10 boolean constants,607 total, checked from exact lexical text. The present R3 inventory has603 integer and10 Boolean constants,613 total. This is authoring inventory, not compiler or behavior qualification.
 
 ## Current request and state dependency synchronization
 
@@ -340,7 +358,7 @@ Each full function is reconstructed by the listed whole-identifier replacements,
 
 For shadow, the two original equal-signature external calls become calls to a private `vt_shadow_call` wrapper. That one wrapper invokes the entire unchanged original shadow export. This retains both original branch bodies while making the new caller's external-site inventory explicit. The full native graph must still account for the wrapper's frame.
 
-There are59 component-authored functions and12 complete inherited functions. The authoring-time text inventory found71 total functions,227 blocks,312 calls,7 external call sites, and82 view-loan values with one syntactic end each. All71 functions are reachable from the two exports without a recursive edge. These text/type/edge/effect checks are not a substitute for the real compiler's borrow checking, native gate, or stack proof.
+There are 61 component-authored functions and 12 complete inherited functions. The authoring-time text inventory found 73 total functions, 229 blocks, 314 calls, 7 external call sites, and 82 view-loan values with one syntactic end each. All 73 functions are reachable from the two exports without a recursive edge. These text/type/edge/effect checks are not a substitute for the real compiler's borrow checking, native gate, or stack proof.
 
 ## Physical zero and publication remain separate
 

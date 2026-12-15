@@ -23,8 +23,8 @@ DOC=ROOT/'docs/native-default-task-domain-vm-transition.md'
 SCHEMA='heptakernel.default-task-domain-vm-transition-native.v1'
 PROVIDER_SCHEMA='heptakernel.default-task-domain-vm-transition-provider-reference.v1'
 LINK_SCHEMA='heptakernel.default-task-domain-vm-transition-static-link.v1'
-SOURCE_SHA256='0b66028cf34a63424274d0ac76aa1037d9e9e4baedd7f5a555cb9616fb132a64'
-ABI_SHA256='55947cc10360048a93446e0ae617247dace81f06b0ab666a946e12c02b6f9073'
+SOURCE_SHA256='05cbba4ca28d14fcbe21789a268e05286e8d59b02aeaa2a09def256fca6ecaae'
+ABI_SHA256='a86ae3ae9f9f628ea314f0f8b4864897426a686ecac4c7f0c4fa6f6450a4f9fd'
 REQUEST_BUILDER_SHA256='c0777908744688406260ea56cfebc6f008748792454f73516143e124effdd541'
 REQUEST_SOURCE_SHA256='26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9'
 REQUEST_ABI_SHA256='d985e3e309de22f02c6702199296deaac8ecad8278be5523bfd59a3b1795431a'
@@ -172,6 +172,142 @@ def provider_source_binding(role):
         original_model_binding=binding,whole_already_adapted_default_provider_preserved=True,
         subject_library_loaded=False,subject_entry_calls=0)
 
+def map_path_restructuring_binding(raw,c):
+    """Restore the whole R2 source before checking its retained PMM contract."""
+    r=c['map_path_stack_restructuring']
+    assert r['schema']=='heptakernel.default-task-domain-vm-transition-map-path-restructuring.v1'
+    assert r['status']=='AUTHORED_UNQUALIFIED'
+    assert r['predecessor_package']=='eba8e9d4cf5e5ff10b74ca6ebe5066a29e94ce12'
+    assert r['current_source_checkpoint']=='5ffb949cb41a4b6f8d3e46ebb758dc4de36554bf'
+    assert r['predecessor_source']==dict(path=str(SOURCE.relative_to(ROOT)),bytes=79802,
+        sha256='0b66028cf34a63424274d0ac76aa1037d9e9e4baedd7f5a555cb9616fb132a64',
+        git_blob_sha1='0eeb1b7f1de01774806ee3a047d4b377ed686a2b',
+        source_checkpoint='047bd18cbb83b63b5d2c706a46269abbc2dfca14')
+    assert r['current_source']==dict(path=str(SOURCE.relative_to(ROOT)),bytes=80167,
+        sha256=SOURCE_SHA256,git_blob_sha1='21db43bee5a9008a680cc31e96055f4e440c6fce')
+    assert r['previous_stack_contracts_scope']==(
+        'Reconstruct the complete 0b66028 R2 source before applying its unchanged PMM-path contract; '
+        'that contract then reconstructs the complete c14e predecessor. '
+        'Current source is separately bound by the map-path transformation.')
+    def body_identity(body):
+        return dict(bytes=len(body),sha256=sha(body),
+            git_blob_sha1=hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest())
+    def calls(body):
+        return [name.decode() for name in re.findall(rb'\{"function":"(\w+)"\}',body)]
+    assert (r['preserved_complete_function_count'],r['changed_complete_function_count'],
+        r['added_private_function_count'],r['removed_private_function_count'],r['total_functions'])==(70,1,2,0,73)
+    assert r['inserted_after']=='vt_map'
+    assert [row['name'] for row in r['changed_complete_functions']]==['vt_map']
+    assert [row['name'] for row in r['added_private_functions']]==['vt_map_prepare','vt_map_finish']
+    row=r['changed_complete_functions'][0]
+    before=row['previous_body'].encode();after=function_bytes(raw,'vt_map')
+    assert function_bytes(before,'vt_map')==before
+    assert body_identity(before)==row['previous_identity']
+    assert body_identity(after)==row['current_identity']
+    predecessor=raw;added={}
+    for item in r['added_private_functions']:
+        name=item['name'];body=function_bytes(raw,name)
+        assert body_identity(body)=={k:item[k] for k in ('bytes','sha256','git_blob_sha1')}
+        assert predecessor.count(body+b'\n')==1
+        predecessor=predecessor.replace(body+b'\n',b'',1);added[name]=body
+    assert predecessor.count(after)==1
+    predecessor=predecessor.replace(after,before,1)
+    assert body_identity(predecessor)=={k:r['predecessor_source'][k] for k in ('bytes','sha256','git_blob_sha1')}
+    forward=predecessor.replace(before,after+b'\n'+added['vt_map_prepare']+b'\n'+added['vt_map_finish'],1)
+    assert forward==raw and body_identity(raw)=={k:r['current_source'][k] for k in ('bytes','sha256','git_blob_sha1')}
+    old_names=[name.decode() for name in re.findall(rb'(?m)^fn (\w+)\(',predecessor)]
+    new_names=[name.decode() for name in re.findall(rb'(?m)^fn (\w+)\(',raw)]
+    assert len(old_names)==len(set(old_names))==71 and len(new_names)==len(set(new_names))==73
+    preserved=[name for name in old_names if name!='vt_map']
+    assert [item['name'] for item in r['preserved_complete_functions']]==preserved
+    for item in r['preserved_complete_functions']:
+        body=function_bytes(raw,item['name'])
+        assert body==function_bytes(predecessor,item['name'])
+        assert body_identity(body)=={k:item[k] for k in ('bytes','sha256','git_blob_sha1')}
+    assert set(new_names)==set(old_names)|set(added)
+    start=b'block start(p:mutbuf)\n'
+    invocation_start=b'  v20:usize = const() {"value":128128}\n'
+    finish_start=b'  v24:u64 = int.cast(v23) {"mode":"wrap"}\n'
+    assert before.count(start)==before.count(invocation_start)==before.count(finish_start)==1
+    header=before[:before.index(start)+len(start)]
+    prefix=before[len(header):before.index(invocation_start)]
+    invocation=before[before.index(invocation_start):before.index(finish_start)]
+    suffix=before[before.index(finish_start):]
+    assert prefix.endswith(b'  _ = loan.end(v18)\n')
+    assert invocation.endswith(b'  _ = loan.end(v22)\n') and suffix.endswith(b'\nend')
+    expected_prepare=(
+        b'fn vt_map_prepare(p:mutbuf) -> (u64) effects(read,write,trap) entry(start)\n'
+        b'block start(p:mutbuf)\n'+prefix+b'  ret(v19)\nend')
+    expected_finish=(
+        b'fn vt_map_finish(p:mutbuf,status:u32) -> (u64) effects(read,write,trap) entry(start)\n'
+        b'block start(p:mutbuf,status:u32)\n'+re.sub(rb'\bv23\b',b'status',suffix))
+    expected_map=(header+
+        b'  prepared:u64 = call(p) {"function":"vt_map_prepare"}\n'+invocation+
+        b'  result:u64 = call(p,v23) {"function":"vt_map_finish"}\n  ret(result)\nend')
+    assert expected_prepare==added['vt_map_prepare'] and expected_finish==added['vt_map_finish']
+    assert expected_map==after and header+prefix+invocation+suffix==before
+    fragments=r['exact_original_fragments'];assert len(fragments)==3
+    assert [item['name'] for item in fragments]==[
+        'map_before_call','original_context_borrow_call_end','map_after_call_with_original_branches_and_end']
+    for body,item in zip((prefix,invocation,suffix),fragments,strict=True):
+        assert body_identity(body)=={k:item[k] for k in ('bytes','sha256','git_blob_sha1')}
+    assert [len(prefix),len(invocation),len(suffix)]==[862,189,1254]
+    assert r['finish_parameter_rename']=={'v23':'status'}
+    assert r['original_full_call_sequence']==calls(after)==['vt_map_prepare','vt_map_run','vt_map_finish']
+    assert r['context_subview_unchanged']==[128128,122880]
+    assert r['original_inner_request_reply_book_views_unchanged']==[[9280,544],[448,32],[16384,544]]
+    assert function_bytes(raw,'vt_map_run')==function_bytes(predecessor,'vt_map_run')
+    assert function_bytes(raw,'vt_transition_exact')==function_bytes(predecessor,'vt_transition_exact')
+    assert calls(function_bytes(raw,'vt_map_run'))==['vt_transition_exact']
+    assert [raw.count(b'{"function":"'+name.encode()+b'"}') for name in IMPORTS]==[2,1,1,1,1,1]
+    assert (r['external_imports'],r['caller_external_call_sites'])==(6,7)
+    assert r['import_site_counts']==[2,1,1,1,1,1]
+    assert r['complete_graph']==dict(objects=8,abi_records=26,relocations=14,exports=15,metadata_bytes=8576)
+    assert r['fixed_policy']==dict(capacity=65536,factor=3,headroom=4096,call=8)
+    for field in ('full_u32_result_transport','preparation_returns_before_original_call',
+            'full_reply_checks_start_only_after_original_call_and_context_loan_end',
+            'original_status_zero_extension_and_full_reply_word_checks_unchanged',
+            'exact_source_reconstructed_forward_and_inverse','no_new_branch_or_public_error_case',
+            'original_public_bodies_and_all_phase_gates_unchanged',
+            'original_private_failure_bytes_and_refusal_order_unchanged',
+            'no_new_call_or_slice_of_original_provider',
+            'all12_derived_helpers_and_seven_whole_providers_unchanged',
+            'original_request_loans_and_all82_explicit_loan_ends_unchanged',
+            'full4096_step_records_and524288_compare_unchanged',
+            'all_zero_completed_publish_commit_and_syscall_fields_remain_zero',
+            'all15_whole_export_paths_must_be_reanalyzed'):
+        assert r[field] is True
+    for field in ('actual_allocate_zero_retain_order_implemented','physical_or_resident_fit_proved',
+            'old_native_or_model_qualification_reassigned'):
+        assert r[field] is False
+    for field in ('actual_new_compiler_runs','actual_new_native_gate_calls','actual_new_subject_entries','actual_new_guest_executions'):
+        assert r[field]==0
+    assert r['current_measured_complete_export_bounds'] is r['current_object_hashes'] is None
+    old_inventory=r['predecessor_authoring_inventory']
+    assert tuple(old_inventory[k] for k in ('functions','blocks','calls','external_call_sites','loan_values',
+        'definitions','block_parameter_definitions','total_expression_and_block_parameter_definitions',
+        'instructions','integer_constants_range_checked_from_exact_lexical_decimals',
+        'boolean_constants_checked_from_exact_lexical_values','total_constants_checked_from_exact_lexical_values'))==(
+            71,227,312,7,82,1332,459,1791,1644,603,10,613)
+    assert old_inventory['all71_functions_reachable_without_recursion'] is True
+    inventory=c['qualification']['authoring_text_inventory_only']
+    assert tuple(inventory[k] for k in ('functions','blocks','calls','external_call_sites','loan_values',
+        'definitions','block_parameter_definitions','total_expression_and_block_parameter_definitions',
+        'instructions','integer_constants_range_checked_from_exact_lexical_decimals',
+        'boolean_constants_checked_from_exact_lexical_values','total_constants_checked_from_exact_lexical_values'))==(
+            73,229,314,7,82,1334,462,1796,1648,603,10,613)
+    assert inventory['all73_functions_reachable_without_recursion'] is True
+    return predecessor,old_inventory,dict(schema=r['schema'],contract=r,
+        current_source=body_identity(raw),predecessor_source=body_identity(predecessor),
+        complete_predecessor_reconstructed=True,complete_candidate_reconstructed=True,
+        preserved_complete_functions=70,changed_complete_functions=1,added_private_functions=2,
+        removed_private_functions=0,total_functions=73,exact_moved_fragments=fragments,
+        original_provider_call_sites=7,original_context_borrow_call_end_unchanged=True,
+        original_full_u32_and_complete_reply_checks_unchanged=True,
+        historical_PMM_contract_checked_against_reconstructed_R2=True,
+        fresh_complete_all15_stack_analysis_required=True,measured_new_stack_bounds=None,
+        current_source_refactor_grants_execution_credit=False)
+
 def pmm_path_restructuring_binding(raw,c):
     """Reconstruct the exact prior HIA and verify the returned PMM phases."""
     r=c['pmm_path_stack_restructuring']
@@ -184,7 +320,7 @@ def pmm_path_restructuring_binding(raw,c):
         git_blob_sha1='221e8d4365521f66fc56ba2675d550a42ee8eb5b',
         source_checkpoint='e9d159877b1ba1dd77ea1f5cbb40aa27fcadb287')
     assert r['current_source']==dict(path=str(SOURCE.relative_to(ROOT)),bytes=79802,
-        sha256=SOURCE_SHA256,git_blob_sha1='0eeb1b7f1de01774806ee3a047d4b377ed686a2b')
+        sha256='0b66028cf34a63424274d0ac76aa1037d9e9e4baedd7f5a555cb9616fb132a64',git_blob_sha1='0eeb1b7f1de01774806ee3a047d4b377ed686a2b')
     assert r['previous_stack_restructuring_and_dependency_sync_scope']==(
         'Historical contracts are checked against the complete reconstructed c14e predecessor; '
         'current raw HIA is checked by this additional exact transformation.')
@@ -356,10 +492,12 @@ def pmm_path_restructuring_binding(raw,c):
 def source_binding():
     raw=SOURCE.read_bytes();abi=ABI.read_bytes();c=json.loads(abi)
     assert sha(raw)==SOURCE_SHA256 and sha(abi)==ABI_SHA256
-    predecessor_raw,pmm_reduction=pmm_path_restructuring_binding(raw,c)
+    pmm_raw,pmm_inventory,map_reduction=map_path_restructuring_binding(raw,c)
+    pmm_context=dict(c,qualification=dict(c['qualification'],authoring_text_inventory_only=pmm_inventory))
+    predecessor_raw,pmm_reduction=pmm_path_restructuring_binding(pmm_raw,pmm_context)
     assert c['schema']=='heptakernel.default-task-domain-vm-transition-abi.v1'
     assert (c['source'],c['source_sha256'],c['source_bytes'],len(raw),c['profile'])==(
-        str(SOURCE.relative_to(ROOT)),SOURCE_SHA256,79802,79802,'hepta.hia.program.disjoint.v1')
+        str(SOURCE.relative_to(ROOT)),SOURCE_SHA256,80167,80167,'hepta.hia.program.disjoint.v1')
     assert c['exports']==[
         dict(symbol=CALLER_EXPORTS[0],arguments=['envelope:readbuf','current:readbuf','proposal:mutbuf'],
             root_bytes=[128,122880,524288],result='u64',effects=['read','write','trap'],machine_argument_words=6),
@@ -551,8 +689,8 @@ def source_binding():
         body=function_bytes(raw,row['name']);assert (len(body),sha(body))==(row['bytes'],row['sha256'])
         new[row['name']]=dict(bytes=len(body),sha256=sha(body))
     names=re.findall(rb'(?m)^fn (\w+)\(',raw)
-    assert len(names)==len(set(names))==d['function_count']==71
-    assert len(derived)==d['derived_count']==12 and len(new)==d['new_function_count']==59
+    assert len(names)==len(set(names))==d['function_count']==73
+    assert len(derived)==d['derived_count']==12 and len(new)==d['new_function_count']==61
     assert not (set(new)&{r['derived_function'] for r in derived})
     assert set(new)|{r['derived_function'] for r in derived}=={name.decode() for name in names}
     assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+','.join(CALLER_EXPORTS).encode()+b')\n')
@@ -647,6 +785,8 @@ def source_binding():
         transition_stack_restructuring_applies_to='complete reconstructed c14e predecessor',
         current_dependency_sync_transition_source_is_historical=True,
         transition_pmm_path_restructuring=pmm_reduction,
+        transition_pmm_path_restructuring_applies_to='complete reconstructed 0b66028 predecessor',
+        transition_map_path_restructuring=map_reduction,
         provider_source_identities=providers,standalone_provider_source_bindings=dict(pages=pages,shadow=shadow),
         derivation_source_identities=original_sources,exact_derived_functions=derived,new_function_identities=new,
         legacy_zero_source=legacy_zero,complete_original_seven_provider_sources_preserved=True,

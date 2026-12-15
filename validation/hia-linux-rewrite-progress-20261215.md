@@ -2,6 +2,10 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
+## R3 map拆栈源码已通过完整预检，等待全图实测
+
+[六文件修正与原始预检](default-task-domain-vm-transition-r3-source-root/README.md)只把vt_map拆为准备、原调用和完整后置核对，70旧函数逐字不变，两个新helper加入后73函数/82loans。完整80167→79802→77776源码正反重建已实际通过；229来源绑定、三个工作流各6段Python/7段shell通过；27个其他构建函数逐字不变。44次编译、8次原gate、全部15导出和65536/三倍/4096固定预算保持。HIA独立peer、作者完整包及root审阅一起保存；八host pins仍PENDING，新C及完整原生结论等待实际运行。
+
 ## 新HIA部件：工作区RAM准入，源码已审、原生资格待测
 
 [完整源码审阅](default-task-workspace-memory-source-root/README.md)新增admit/check，针对[0x61f000,0x721000)全部258页调用原E820与reservation提供者；保存完整16384字节boot并重新生成、比较全部24576字节记录。固定容量siblings与独立exact-length请求已修正初版静态借用问题；26函数中22旧函数全文不变，8继承helper可精确逆重建。只有普通输入数据准入，尚未编译或调用；实际映射、boot来源、IF/current-task租用、双方CR3及物理清零→retain仍OPEN。
