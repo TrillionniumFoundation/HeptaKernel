@@ -2,11 +2,15 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
+## 最新完整实测：R2本地与冷CI均在相同map路径栈超限
+
+[全部原件与源码机器码映射](default-task-domain-vm-transition-local-static-c5db-failure/README.md)记录c5第三次完整本地运行166.147秒、exit1：44次编译、8次原gate、全部15导出、229来源和1868输出完整回读。13导出通过；prepare的C=20952、所需66976，validate的C=20984、所需67072，均仍超固定65536。完整221个HIA函数（71caller）的调用顺序与机器码一致。相对efcb每条路径减少3552字节，剩余关键链位于vt_map_at→vt_map→vt_map_run→vt_transition_exact→原anon_map。冷CI49507815562也已实际FAIL，完整日志独立复现相同界限。17分片保留3208载荷/85479250字节，另外分区保存第二次ENOSPC失败的全部1091输出，未混同执行身份。新普通host八pins继续PENDING。
+
 ## 最新普通验证程序：来源同步和语法预检通过，八对象pin仍待实际构建
 
 [完整源审阅](default-task-domain-vm-transition-r2-host-root-review/README.md)同步第二版生产身份，保留全部6136项、4308复用、14100根和4684生命周期。Root实际解析5个Python文件、9段内嵌Python和10段shell；完整host及六静态块逐字审阅，没有执行新模型或主体。所有8个native pin仍为PENDING。
 
-c5第一次本地完整构建在执行器重连期间中断，原命令停在RUNNING、退出码/结束时间未知，未产出最终栈报告。[全部中断原件](default-task-domain-vm-transition-local-static-c5db-interrupted/README.md)以13分片保留2051文件/56118529字节，不能判为静态通过或栈失败。冷CI run49507815562最近状态为queued。另[efcb冷CI](default-task-domain-vm-transition-cold-static-efcb491b-failure/README.md)已实际FAIL，并复现本地相同70528/70624栈需求；原171550字节log及API已保存。
+c5第一次本地完整构建在执行器重连期间中断，原命令停在RUNNING、退出码/结束时间未知，未产出最终栈报告。[全部中断原件](default-task-domain-vm-transition-local-static-c5db-interrupted/README.md)以13分片保留2051文件/56118529字节，不能判为静态通过或栈失败。冷CI run49507815562其后已完整执行并在固定栈失败，当前结论见上方独立原始证据。另[efcb冷CI](default-task-domain-vm-transition-cold-static-efcb491b-failure/README.md)已实际FAIL，并复现本地相同70528/70624栈需求；原171550字节log及API已保存。
 
 ## 最新源码增量：PMM路径再次缩帧，完整预检已通过
 
