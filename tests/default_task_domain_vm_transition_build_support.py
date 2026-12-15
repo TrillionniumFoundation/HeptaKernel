@@ -575,7 +575,12 @@ def bind_graph(result,output,rows,roles,core):
         admission_files={str(path.relative_to(admission)):identity(path) for path in sorted(admission.rglob('*')) if path.is_file()},
         native_text_binding=text_bindings(rows,graph['linked']['path'],roles=roles))
     write_json(output/'report.json',result)
-    result['stack']=measure_stack(graph['linked']['path'],roles=roles,receipt_path=output/'standalone-stack.json')
+    try:
+        result['stack']=measure_stack(graph['linked']['path'],roles=roles,receipt_path=output/'standalone-stack.json')
+    finally:
+        if (output/'standalone-stack.json').is_file():
+            result['stack']=json.loads((output/'standalone-stack.json').read_bytes())
+            write_json(output/'report.json',result)
     result['declared_composition']=dict(roles=list(spec['roles']),objects=spec['objects'],
         records=spec['records'],relocations=spec['relocations'],exports=spec['export_count'],metadata_bytes=spec['metadata_bytes'])
 
