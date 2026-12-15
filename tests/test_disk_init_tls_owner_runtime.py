@@ -167,13 +167,19 @@ def run_machine(output,board,qemu,built,fixture,timeout=300):
         '-chardev','socket,id=qmp,fd='+str(child.fileno()),'-mon','chardev=qmp,mode=control',
         '-d','int','-D',str(trace)]
     record=dict(command=argv,image=built['executable']['image'],snapshots=[],
-        started_monotonic_ns=time.monotonic_ns(),timeout_seconds=timeout,
+        started_monotonic_ns=time.monotonic_ns(),timeout_seconds=timeout,qemu_started=False,
         termination_method='External QMP stop, resume, second stop, then quit')
     write_json(output/'launch.json',record)
     stdout,stderr=(output/'qemu.stdout').open('wb'),(output/'qemu.stderr').open('wb')
     process=monitor=None
     try:
         process=subprocess.Popen(argv,cwd=ROOT,stdout=stdout,stderr=stderr,pass_fds=(child.fileno(),))
+        started=dict(qemu_started=True,pid=process.pid,command=argv,
+                     confirmed_monotonic_ns=time.monotonic_ns())
+        record['qemu_started']=True
+        write_json(output/'qemu-started.json',started)
+        record['process_start']=identity(output/'qemu-started.json')
+        write_json(output/'machine.json',record)
         child.close();monitor=support.QMP(parent,output/'qmp.jsonl')
         deadline,target=time.monotonic()+timeout,None;predicted_pages=None
         while time.monotonic()<deadline and len(record['snapshots'])<2:
@@ -469,6 +475,26 @@ def run_case(output,case,args,built,frozen):
     return result
 
 
+def failure_counts(output,results):
+    attempts=list(Path(output).glob('*/launch.json'))
+    starts=[]
+    for path in Path(output).glob('*/qemu-started.json'):
+        row=json.loads(path.read_bytes())
+        assert row['qemu_started'] and row['pid']>0 and row['confirmed_monotonic_ns']>0
+        starts.append(identity(path))
+    assert len(starts)<=len(attempts)
+    completed=[row for row in results if row['status']=='PASS']
+    unknown=len(attempts)-len(starts)
+    return dict(qemu_launch_attempts=len(attempts),known_qemu_starts=len(starts),
+        unconfirmed_qemu_launch_attempts=unknown,confirmed_start_receipts=starts,
+        guest_boots=len(starts) if unknown==0 else None,
+        guest_boot_count_complete=unknown==0,
+        completed_case_count=len(completed),
+        known_completed_syscall_returns=sum(row['observations']['actual_syscall_returns'] for row in completed),
+        actual_syscall_returns=None,actual_tls_invocations=None,
+        total_subject_entries_known=False)
+
+
 def inventory(output):
     output=Path(output);records={}
     for path in sorted(output.rglob('*')):
@@ -547,7 +573,11 @@ def verify(report_or_path):
         assert row['runtime_image']==built['executable']['image']
         machine=row['machine']
         assert json.loads((case_output/'machine.json').read_bytes())==machine
-        assert machine['returncode']==0 and len(machine['snapshots'])==2
+        assert machine['returncode']==0 and len(machine['snapshots'])==2 and machine['qemu_started']
+        assert identity(case_output/'qemu-started.json')==machine['process_start']
+        started=json.loads((case_output/'qemu-started.json').read_bytes())
+        assert started['qemu_started'] and started['pid']>0 and started['command']==machine['command']
+        assert started['confirmed_monotonic_ns']>=machine['started_monotonic_ns']
         assert verify_readonly_monitor(case_output/'qmp.jsonl')==machine['readonly_monitor']
         for name in ('trace','debug'):assert identity(machine[name]['path'])==machine[name]
         assert not Path(machine['debug']['path']).read_bytes()
@@ -640,7 +670,7 @@ def main():
     except BaseException as error:
         report.update(status='FAIL',normal_cpl3_subset_qualified=False,
             nonzero_user_gs_timer_normal_subset_qualified=False,error=repr(error),
-            qemu_launch_attempts=len(list(output.glob('*/launch.json'))))
+            **failure_counts(output,report['results']))
         raise
     finally:save()
     print(json.dumps({key:report[key] for key in (
