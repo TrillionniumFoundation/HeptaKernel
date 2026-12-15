@@ -1,0 +1,291 @@
+# Ordinary domain VM transition proposals
+
+## Status and boundary
+
+This component is **AUTHORED_UNQUALIFIED**. The complete HIA source is `src/default_task_domain_vm_transition.hepta`, 72,681 bytes, SHA256 `ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2`, saved in source checkpoint `474eddb0ed60cd8d99f2340a7dfe975ab59e90cb`. The ABI binds that exact source, twelve complete helper derivations, the whole original providers, and every new function body. This authoring step executed no HIA compiler, native gate, subject export, privileged provider, or guest, and moved no ref.
+
+The module performs a complete **ordinary conditional proposal** for the next domain-aware anonymous-memory transition. It uses the original current/request admission, original PMM count/allocation/release owner, original anonymous-book transition, complete selected-domain owner reconciliation, original shadow-table construction, and final complete VM stage consistency check. It also independently recomputes and compares the entire proposal.
+
+It does not clear physical pages, publish a page table, commit a live owner, update a real syscall return frame, or establish physical task/domain authority. Every successful output keeps zero-completed, physical-publication, live-commit, and actual-syscall-completion counters at zero. The existing default runtime and all old guards are unchanged.
+
+This separation is necessary because the original privileged `ac_allocate` performs **allocate page i → real zero page i → retain its address → allocate page i+1**. The new ordinary component computes a private look-ahead resource plan with unresolved zero obligations. It does not claim that removing `ac_zero` preserved the original physical execution or failure order.
+
+## Interface
+
+Both exports use the original ordinary disjoint borrowed-view profile. There are no privileged imports, pointer extraction operations, raw-address loads, or hardware instructions.
+
+| Export | Inputs | Result |
+|---|---|---|
+| `native_default_task_domain_vm_transition_prepare` | read-only envelope128, read-only current122880, exclusive mutable proposal524288 | Full u64 protocol status |
+| `native_default_task_domain_vm_transition_validate` | read-only envelope128, read-only current122880, exclusive mutable bundle1048576 | Full u64 protocol status |
+
+Each signature has six machine argument words. All exact public lengths are checked before payload access. Every declared extent must have a complete real allocation; the contract does not permit lying about a buffer's accessible length. The mutable root must be exclusive of both read-only roots. Configured physical addresses remain ordinary numeric data and are never dereferenced.
+
+The envelope is exactly the existing request envelope: the original 64-byte paging/domain configuration followed by the 64-byte syscall request. The original request provider owns low-32-bit syscall-number normalization; all other fields retain their original full-u64 rules. The current context is the complete 122880-byte versioned domain context, including its VFS area and tail, rather than just a 40960-byte VM prefix.
+
+The first export returns 0 when it has constructed a complete conditional byte proposal. That does not mean a syscall returned 0. Its separately stored planned Linux result can be negative, including the already-supported partial mprotect -ENOMEM case.
+
+## Complete original graph
+
+The expected inventory is 8 objects, 26 ABI records, 12 external call sites, 15 complete exports, and 8576 metadata bytes. These are source-derived counts, not measured compiler output.
+
+| Object | Records | External calls | Exports | Metadata bytes |
+|---|---:|---:|---:|---:|
+| New transition caller | 8 | 6 | 2 | 2592 |
+| Original complete request caller | 4 | 2 | 2 | 1312 |
+| Original complete VM-state caller | 5 | 3 | 3 | 1632 |
+| Original complete paging caller | 3 | 1 | 2 | 992 |
+| Original complete domain owner | 3 | 0 | 3 | 992 |
+| Original complete anonymous map | 1 | 0 | 1 | 352 |
+| Original complete PMM pages | 1 | 0 | 1 | 352 |
+| Original complete anonymous shadow | 1 | 0 | 1 | 352 |
+
+The existing five-object request graph is preserved whole. No unused export or unreachable provider helper is removed to reduce an inventory or stack bound. The original cap24 gate remains unchanged: its object capacity is 24 and its record capacity is 1024.
+
+The new caller imports six exports:
+
+- `native_default_task_domain_vm_request_prepare`
+- `native_disk_init_pmm_pages`
+- `native_disk_init_anon_map`
+- `native_default_task_domain_owner_check`
+- `native_disk_init_anon_shadow`
+- `native_default_task_domain_vm_state_stage_check`
+
+The direct owner import preserves the original reconciliation point before final count and shadow. A final stage check alone cannot replace this ordering. Stage check is an additional consistency check after the complete shadow is available.
+
+PMM pages comes from the entire `src/pmm_multi_arena.hepta`, SHA256 `d54243169f450fcec9ebb4dc374a20a8c2ff31cdff49ec654c249786dbf7625c`. The original build-support adaptation changes only its profile header, adds the explicit export, and renames the first function. The 64,639-byte adapted source has SHA256 `92e3be9e0cb4244aef5840b6f66bb95f7f7da31bc2e422e1801103f9d342976c`; its inverse restores every original body byte. All fourteen original PMM functions remain present. There is no invented `disk_init_pmm_pages.hepta` source.
+
+The whole map and shadow sources remain `disk_init_anon_map.hepta` and `disk_init_anon_shadow.hepta`, not reimplemented fragments. Native object hashes must come from fresh released-compiler references. The ABI deliberately leaves unmeasured object hashes null.
+
+## Proposal layout
+
+The proposal is exactly 524288 bytes. These bytes are supplied by the caller in an ordinary buffer; they are not added to a native stack reservation.
+
+| Region | Start | Bytes | End |
+|---|---:|---:|---:|
+| New header | 0 | 256 | 256 |
+| Complete original request plan | 256 | 127872 | 128128 |
+| Complete private context copy | 128128 | 122880 | 251008 |
+| Two PMM count records | 251008 | 128 | 251136 |
+| Up to 64 PMM transition records | 251136 | 270336 | 521472 |
+| Required zero padding | 521472 | 2816 | 524288 |
+
+The entire original request plan is retained without rewriting its kind or result. Its original envelope snapshot is at proposal offset384, its complete current snapshot at512, and its initial owner metadata at123488. An outer RETURN_ONLY caused by PMM capacity failure can therefore coexist with an unchanged inner NEXT_PMM_PREPARATION result. They describe two distinct stages.
+
+The new header contains 32 full-u64 words:
+
+| Offset | Meaning |
+|---:|---|
+| 0 | `HKDVTP01` magic, exact u64 3544421229895371592 |
+| 8 | Version1 |
+| 16 | Outcome1/2/3 |
+| 24 | Planned full-u64 Linux result |
+| 32 | Normalized syscall number |
+| 40 / 48 | First slot / requested slot count |
+| 56 / 64 | Current generation / planned next generation |
+| 72 / 80 / 88 | Exact metadata used / arena count / domain slot |
+| 96 / 104 | Free before / planned free after |
+| 112 / 120 | Attempted / accepted ordinary PMM steps |
+| 128 | Unresolved zero-obligation count |
+| 136 / 144 / 152 / 160 | Zero completed / physical publications / live commits / actual syscall completions; all remain zero |
+| 168 | Actual map u32, zero-extended |
+| 176 | Actual owner full-u64 status |
+| 184 | Actual shadow u32, zero-extended |
+| 192 | Actual stage-check full-u64 status |
+| 200 | Shadow touched count |
+| 208 | Planned anonymous-owner count |
+| 216 | Map transition operation |
+| 224 | Actual ordinary PMM count-call count0/1/2 within the plan |
+| 232 | Conditional-only marker1 |
+| 240 | Extent524288 |
+| 248 | Reserved zero |
+
+These counters describe eventual ordinary component/provider execution once qualified. They do not assert that any such execution occurred during this source-only authoring step.
+
+The magic is written last after successful conversion and diagnostic synchronization. This is not an atomic-publication claim. A nonzero protocol result grants no authority through an old or partial READY record.
+
+### Count records
+
+Each 64-byte count record is request32 + complete reply24 + actual-u32-as-u64. The original query is exactly `[2,0,0,0]`. A successful query requires:
+
+- Actual u32 return0.
+- Full-u64 reply status0.
+- The exact expected free count.
+- Full-u64 index UINT64_MAX.
+- Byte-for-byte preservation of all4096 metadata bytes, including the unused tail.
+
+The first record is before conversion; the second is after it. A RETURN_ONLY request makes no count call. A PMM-capacity RETURN_ONLY keeps its first record and leaves the second zero.
+
+### Per-step records
+
+Each 4224-byte row is:
+
+| Relative start | Bytes | Contents |
+|---:|---:|---|
+| 0 | 32 | Exact PMM request |
+| 32 | 24 | Entire actual reply |
+| 56 | 8 | Actual u32 return, zero-extended |
+| 64 | 64 | Logical zero obligation, or all zeros for release |
+| 128 | 4096 | Entire resulting metadata image |
+
+The first before-image is the complete immutable metadata at proposal `[123488,127584)`. Every later before-image is the immediately preceding row's full after-image. The mutable staged metadata is copied to the private before-image before each invocation; no other metadata write occurs between accepted steps. The first PMM count also verifies that the initial metadata did not change. Thus the complete source path and independent full recomputation bind every step's before and after images without storing each intermediate snapshot twice.
+
+Even a failed PMM attempt retains its entire actual after-image before the component reports the protocol refusal. Later rows remain zero because the loop stops. Attempted and accepted counters remain distinct.
+
+Allocation and release both use the complete original `dp_transition` helper, with exact identifier substitutions only. Allocation checks `transition(before,after,row)`. Release checks `transition(after_release,before_release,row)`, after independently requiring the original returned address to equal the requested current-book page. The inverse verifies the used bit and free-word change, selected arena/address, and preservation of every other byte of the entire4096 metadata image.
+
+A logical zero obligation has version1, physical-page number, arena index, metadata-used length, selected-domain low/high bounds, allocation ordinal, and required1. It is written only after the ordinary allocator's protocol and full transition checks succeed. It is neither the legacy privileged zero request nor a completion receipt.
+
+## Exact private context effects
+
+The private context begins as a copy of every current-context byte. The original read-only current root never changes.
+
+The new module immediately clears relative bytes `[9072,9152)`, ten diagnostic words. On admitted nonempty operations, it copies the complete current4640 owner at4096 into the private staged owner at12288. Subsequent effects are limited to:
+
+- Map reply448..480.
+- Shadow reply736..752.
+- Diagnostics9072..9152.
+- Transition header9280..9312.
+- The used mmap address-vector prefix beginning9312, at most512 bytes.
+- Staged owner12288..16928.
+- Complete before-metadata20480..24576.
+- Complete shadow request24576..29792.
+- The single opposite4096-byte bank, selected from32768 and36864.
+
+The selected live bank is preserved. The complete current configuration/state0..384, live owner4096..8736, domain record40960..57344, and entire tail40960..122880 remain equal to the original current bytes. This includes the VFS start65600 and the rest of the full context.
+
+The legacy PMM packet480..536, physical publisher packet544..672, and physical zero packet672..736 are not used or rewritten. New PMM requests/replies are stored in the external proposal records. Leaving an old zero packet unchanged is not evidence that a zero occurred.
+
+All unlisted private-context bytes are preserved. The validator compares every byte of this complete copy rather than checking only the VM prefix or a few status words.
+
+## Request and resource conversion
+
+Public shape failures preserve every root. Once shapes pass, the source clears the entire private proposal and invokes the unchanged original request preparer. If that provider refuses, the exact full-u64 result is returned, outer magic stays zero, and any private inner effects already performed remain. This contract intentionally does not promise that a late refusal restores previous private bytes.
+
+After successful original request preparation, the caller copies the complete current context and seeds the header. An original RETURN_ONLY result is retained without any PMM invocation. The planned next generation is zero for such an outcome; no resource conversion is implied.
+
+For NEXT_PMM_PREPARATION, explicit bounds precede dynamic row or slot access: first<64, 1<=count<=64-first, 1<=generation<UINT64_MAX, metadata used105..4096, arenas1..32, and domain slot0..1. The original request owner has already handled its real policy and generation-error precedence; these additional internal checks protect the conversion's bounded indexing.
+
+The staged owner is then copied and queried through the original PMM. The PMM receives exactly the metadata-used prefix, never an arbitrary full4096 extent when the sentinel says less. The original `ac_pmm_exact` body is retained with name substitutions, including its arena-count and used-range checks.
+
+### mmap
+
+The original admitted runtime subset remains unchanged: its policy was enforced by the original request owner, including prot3 and flags34. Before any allocation the free count must cover the whole requested count.
+
+Insufficient free space yields outer RETURN_ONLY with planned full-u64 -ENOMEM. The inner request plan is not rewritten; no allocation or zero obligation exists. The actual private staged-owner copy and first count record remain, accurately describing this phase.
+
+Otherwise each ordinary PMM request is `[0,1,0,0]`, where1 means alignment in pages. The source records the complete native result and metadata transition. After successful ordinary checks it records a zero obligation and retains the page address in the private map vector. This retention is **conditional**, because physical zero has not happened.
+
+At most64 rows are invoked. The loop bound is checked before calculating an offset or borrowing a row. With index<=63 and stride4224, the last complete row ends at521472 inside the proposal. The address vector ends no later than9824 inside the private context.
+
+### munmap
+
+The caller visits the entire original admitted first/count interval in ascending slot order. It reads the immutable current book and skips zero owners. It invokes release only for real owned pages, with request `[1,physical_page,0,0]`.
+
+The full reply address must equal that exact current-book page. The inverse full-metadata transition must pass. It increments free space by the number of actual accepted releases, not the width of the range. The addition must not wrap and must not exceed the domain's initial free count.
+
+Holes do not create records, zero obligations, or fabricated releases. An out-of-window request has already been refused by the original request owner; this caller never clips it. Complete current-book uniqueness and ownership remain the responsibility of the preserved full admission objects.
+
+### mprotect
+
+No PMM allocation or release is performed. Protection0 selects transition operation5, protection1 operation3, and protection2 or3 operation4, matching the original wrapper. The planned value must remain full-u640 or the original -ENOMEM nonempty-prefix value.
+
+After the original book transition, every byte of the4640-byte owner must remain unchanged except the single anonymous-book generation word at relative4112. PMM metadata and page ownership cannot change under a protection request.
+
+A private stage with planned -ENOMEM is not RETURN_ONLY when an admitted prefix must change. Its stage outcome retains that negative value. A future physical integration must not skip the prefix update merely because the planned Linux result is negative.
+
+## Book, ownership, count, and shadow ordering
+
+The caller forms the original map transition header from operation, first, count, and current generation. Operation1 borrows exactly32+8*count bytes; operations2–5 borrow exactly32. The original `ac_transition_exact` body is preserved with exact names.
+
+After the whole map provider returns, both its actual u32 and full reply status must be zero. Its next generation, first, and count must exactly match the admitted request. The staged book remains in the private context.
+
+The next call is the complete selected-domain owner check. This is before final count and before shadow, matching the original reconciliation order. The full original owner status is recorded. A nonzero owner result becomes protocol EIO, with actual private effects retained.
+
+After any mprotect preservation check, the second PMM count must report the exact expected free value with UINT64_MAX index, status0 and u32=0, while preserving every metadata byte.
+
+The complete original shadow request is then built from:
+
+1. The32-byte transition header.
+2. The entire current544-byte book.
+3. The entire staged544-byte book.
+4. The full selected4096-byte table.
+
+The whole original shadow provider writes only the opposite private table. Its complete16-byte reply and actual u32 are preserved. The touched count must be positive and equal to allocated count for mmap, actual released count for munmap, or admitted prefix count for mprotect.
+
+Only then does the caller invoke `native_default_task_domain_vm_state_stage_check` using the original full config64 and private context122880. That provider rechecks complete current admission, selected domain, next staged generation, staged owner, and every one of the opposite512 table entries. Its full status is retained. It grants consistency only, not zero or commit authority.
+
+Final counters must agree with the completed ordinary work. mmap attempts=accepted=zero obligations=count, with zero releases. munmap attempts=accepted=releases<=count, with no zero obligations. mprotect has no PMM step or zero obligation and leaves free space unchanged. Both count records must have been executed for a stage outcome.
+
+The caller stores the planned live count and outcome, synchronizes diagnostics to the outer header even on a late refusal, and writes magic only after all success checks.
+
+## Outcome meanings and retained refusals
+
+| Outcome | Meaning | Physical action completed |
+|---|---|---|
+| 1 RETURN_ONLY | A computed Linux value with no planned owner/table conversion | None |
+| 2 PRIVATE_STAGE_ZERO_PENDING | Complete conditional mmap state, with unresolved zero obligations | None |
+| 3 PRIVATE_STAGE_NO_ZERO | Complete conditional munmap/mprotect state; no new-page zero is needed | None |
+
+Protocol errors include shape -EINVAL, stale snapshot -EAGAIN, and internal/header/recompute mismatch -EIO. The exact original request-provider u64 result is forwarded. PMM/map/shadow u32 results are zero-extended into full words; owner/stage results retain all64 bits.
+
+The current context and envelope stay unchanged on every ordinary return. Private bytes may change before a later refusal: the inner plan, full copies, count records, failed step after-image, accepted-prefix records, staged book, ownership diagnostics, or shadow output. The module preserves those actual effects and does not call them rollback.
+
+A previous READY may survive a shape refusal because no bytes are touched. A validator preflight refusal also preserves the bundle. In either case the new nonzero return cannot reauthorize that old record.
+
+## Full independent validation
+
+The validator takes two contiguous512-KiB halves. It treats the first as read-only and uses the second as separate mutable recomputation space.
+
+Its early checks perform no writes:
+
+1. Exact public lengths.
+2. Outer magic/version/outcome, zero-scope fields, extent, reserved word, and bounded record counters.
+3. Byte-for-byte equality of the entire128-byte envelope and entire122880-byte current snapshots.
+
+The header check is deliberately not advertised as complete validation. The next step calls the same complete preparer into the second half, invoking all actual original ordinary providers again in eventual qualification. It then compares **every one of the524288 bytes**. The comparison includes all headers, inner original plan, full snapshots, full private context, both count records, all64 step rows, every complete metadata image and obligation, unused records, and padding.
+
+A late recomputation refusal propagates its actual result and retains its private effects. A final mismatch returns EIO and may leave a complete READY second half. Neither condition changes the first half, and neither grants permission to use that recomputed record as a live transaction.
+
+## Exact source reuse
+
+The ABI lists complete original and derived hashes for twelve helpers:
+
+- Six byte/view primitives from the fixed request caller.
+- Original `ac_pmm_exact`.
+- Original `ac_transition_exact`.
+- Original `ac_protect_preserved`.
+- Original `ac_live_stage`.
+- Original `ac_shadow`.
+- Original pool-pair `dp_transition`.
+
+Each full function is reconstructed by the listed whole-identifier replacements, and the inverse restores every original byte after the documented trimEnd extraction. No control-flow block is deleted.
+
+For shadow, the two original equal-signature external calls become calls to a private `vt_shadow_call` wrapper. That one wrapper invokes the entire unchanged original shadow export. This retains both original branch bodies while making the new caller's external-site inventory explicit. The full native graph must still account for the wrapper's frame.
+
+There are43 new functions. The authoring-time text inventory found55 total functions,195 blocks,278 calls,6 external call sites, and70 view-loan values with one syntactic end each. All55 functions are reachable from the two exports without a recursive edge. These text/type/edge/effect checks are not a substitute for the real compiler's borrow checking, native gate, or stack proof.
+
+## Physical zero and publication remain separate
+
+The existing privileged zero terminal is preserved as a future dependency, not imported by this ordinary module. Its actual implementation checks IF, CPU mode, real root extents/disjointness, original request fields, metadata and allocation transition, and a real CR3/identity-map path before issuing physical zero stores.
+
+Its legacy transport bounds are exactly12587008..67108864. New domain bounds must not be substituted for those constants, and the old global transport check must not be described as task-domain provenance. The logical obligation row deliberately uses a distinct layout.
+
+To preserve the original physical allocation/zero order, a future qualified coordinator must hold the real selected task/domain transaction, reproduce each PMM step on separate private metadata, compare the complete recorded result, invoke the actual zero on the exact before/after roots, and stop at the first nonzero result before performing the next allocation or zero. Only after every required zero may it reproduce and compare the remainder, recheck freshness, perform a separately qualified physical publish, and commit logical state.
+
+That coordinator, hardware-root binding, import/profile composition, task serialization, real zero result custody, publication, and commit do not exist in this source checkpoint. No ordinary scalar or byte record can replace them. The precomputed proposal also does not prove that an original zero would not have failed before a later ordinary precomputation refusal.
+
+## Space, stack, and next qualification
+
+The 524288-byte proposal and1048576-byte validation bundle need actual storage reservations. Their numeric interface extents do not prove fit in the existing resident window. Any future physical placement must exclude other contexts, tables, status aliases, copy windows, all four stacks, and the complete native image. Domain records do not authorize a second bootstrap grant or concurrent ownership of the same physical pages.
+
+All15 complete exports require fresh static analysis in the final eight-object graph under the unchanged policy:
+
+```text
+required_stack_bytes = 3 * (complete_native_bound + 8) + 4096
+required_stack_bytes <= 65536
+```
+
+No old standalone margin is inherited as proof for the new caller. No provider is dropped, no capacity enlarged, and no reserve reduced. The next compile-only builder must preserve fresh whole original references, the unchanged cap24 gate, complete text/metadata bindings, all-source/output reread, and every failure artifact. It must not load or call the new subject library.
+
+A later independent ordinary campaign may exercise this code only with full legal allocations and normal returns, compare every input/output/guard byte, replay complete call records, and distinguish actual original provider entries from controlled fixtures. Real zero, default mmap/munmap/mprotect, physical publication, live commit, and guest behavior remain unqualified until their separate integration and evidence exist.
