@@ -1,0 +1,145 @@
+name: Replay original task-pair IRQ history without guests
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/task-pair-irq-history-replay-*"]
+    paths:
+      - .github/workflows/task-pair-irq-history-replay.yml
+      - tools/replay_task_pair_irq_history.py
+      - tools/diagnose_task_pair_trace_artifact.py
+      - tests/task_pair_normal_oracle.py
+      - tests/test_task_pair_tr_cache.py
+      - .github/workflows/native-task-pair-normal.yml
+      - docs/native-task-pair-normal-guest-observation.md
+      - docs/task-pair-irq-history-replay.md
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: task-pair-irq-history-replay-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  replay-original:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install the original read-only disassembler version without an emulator
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 \
+            binutils=2.44-3 binutils-x86-64-linux-gnu=2.44-3 \
+            binutils-common=2.44-3 libbinutils=2.44-3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 88252d53af14f0663251b775488cfede2f0b786e
+          path: .toolchain/task-pair-original
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/task_pair_normal_oracle.py
+            /tools/check_disk_init_boot_stack.py
+            /tests/virtio_blk_legacy_support.py
+      - name: Bind candidate and original Python sources
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/task-pair-original"
+          mkdir -p build/task-pair-irq-replay-source-state
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .toolchain/task-pair-original rev-parse HEAD)" = "88252d53af14f0663251b775488cfede2f0b786e"
+          git diff --exit-code
+          git -C .toolchain/task-pair-original diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-irq-replay-source-state/before.txt
+          cat build/task-pair-irq-replay-source-state/before.txt
+          test ! -s build/task-pair-irq-replay-source-state/before.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          for name in ('tools/replay_task_pair_irq_history.py','tools/diagnose_task_pair_trace_artifact.py',
+              'tests/task_pair_normal_oracle.py','tests/test_task_pair_tr_cache.py'):
+              ast.parse(Path(name).read_bytes(),filename=name)
+          PYCODE
+      - name: Retain all original text controls and validate explicit RF prediction as pure data
+        run: |
+          python3 -I -S -B tests/test_task_pair_tr_cache.py --output build/task-pair-rf-model-text
+          python3 -I -S -B tests/test_task_pair_tr_cache.py --verify build/task-pair-rf-model-text
+      - name: Reproduce original failure and replay all original post-halt observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -S -B tools/replay_task_pair_irq_history.py \
+            --original-source-root .toolchain/task-pair-original \
+            --objdump /usr/bin/x86_64-linux-gnu-objdump \
+            --output build/task-pair-irq-history-replay
+      - name: Reread original data, declared source changes and zero new subject counts
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .toolchain/task-pair-original rev-parse HEAD)" = "88252d53af14f0663251b775488cfede2f0b786e"
+          git diff --exit-code
+          git -C .toolchain/task-pair-original diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-irq-replay-source-state/after.txt
+          cat build/task-pair-irq-replay-source-state/after.txt
+          test ! -s build/task-pair-irq-replay-source-state/after.txt
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os
+          from pathlib import Path
+          out=Path('build/task-pair-irq-history-replay')
+          r=json.loads((out/'report.json').read_bytes())
+          assert r['schema']=='heptakernel.task-pair-original-irq-history-replay.v1' and r['status']=='PASS'
+          assert r['source_commit']==os.environ['GITHUB_SHA']
+          assert r['candidate_model_source_commit']=='0d2bfab6680ffd6ead834a34ab52d7b2b9bf704e'
+          assert r['original_source_commit']=='88252d53af14f0663251b775488cfede2f0b786e'
+          assert (r['original_run_id'],r['original_job_id'],r['original_artifact_id'])==(49424257729,152132355119,16827180001)
+          assert (r['source_binding_files'],r['original_unchanged_source_files'],r['preserved_image_source_files'])==(208,204,203)
+          assert r['original_report_status']=='FAIL' and r['original_report_actual_owner_entry_calls'] is None
+          assert r['complete_original_history_passed'] is r['complete_original_posthalt_observation_passed'] is True
+          assert (r['replayed_trace_rows'],r['replayed_owner_entry_calls'],r['replayed_completed_syscall_returns'])==(6,7,3)
+          assert (r['pure_history_invocations'],r['readonly_disassembler_invocations'],r['RF_data_refusal_controls'])==(6,7,3)
+          assert r['ignored_RF_bits']==0 and r['logical_AF_is_only_undefined_flag_observation'] is True
+          assert r['strict_full_history_comparison_unchanged'] is r['original_input_files_unchanged'] is True
+          assert r['actual_GDT_TSS_IDT_page_tables_loaded_sections_and_final_roots_checked'] is True
+          for key in ('new_compiler_invocations','new_native_subject_entries','new_guest_executions',
+              'new_fault_executions','new_protected_memory_probes','new_modified_machine_code_executions'):
+              assert r[key]==0
+          assert r['runtime_qualified'] is r['bounded_task_pair_runtime_qualified'] is r['default_wait4_qualified'] is False
+          assert r['full_linux_acceptance']=='HOLD'
+          for name,row in r['source_inputs'].items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              assert (out/'inputs'/name).read_bytes()==raw
+          binding=json.loads((out/'source-binding.json').read_bytes())
+          assert len(binding)==208 and sum(row['declared_change'] for row in binding.values())==4
+          for name,row in binding.items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==row['candidate']['bytes'] and hashlib.sha256(raw).hexdigest()==row['candidate']['sha256']
+          assert set(r['output_files'])=={str(p.relative_to(out)) for p in out.rglob('*') if p.is_file() and p!=out/'report.json'}
+          for name,row in r['output_files'].items():
+              raw=(out/name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+          text=json.loads(Path('build/task-pair-rf-model-text/report.json').read_bytes())
+          assert text['status']=='PASS'
+          assert (text['accepted_text_cases'],text['rejected_text_cases'])==(4,33)
+          assert (text['accepted_persistence_cases'],text['rejected_persistence_cases'])==(4,4)
+          assert (text['rf_model_complete_frame_cases'],text['rf_model_interpreted_instructions'])==(23,12)
+          assert text['rf_from_observed_hint'] is False
+          PYCODE
+      - name: Retain original ZIP and every replay input, result and refusal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-pair-irq-history-replay-${{ github.sha }}
+          path: |
+            build/task-pair-irq-history-replay/
+            build/task-pair-rf-model-text/
+            build/task-pair-irq-replay-source-state/
+            tools/replay_task_pair_irq_history.py
+            tools/diagnose_task_pair_trace_artifact.py
+            .github/workflows/task-pair-irq-history-replay.yml
+            docs/task-pair-irq-history-replay.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

@@ -137,14 +137,14 @@ the interpreter must reach that exact boundary from the previous protected
 frame and derive the complete frame. The sole flag exception is AF after
 logical instructions, for which the architecture leaves the value
 undefined. That bit alone may be supplied by the observed frame; the saved
-R11 must still equal the same full FLAGS at SYSCALL. RF is not masked.
-The fixture begins with RF clear and contains no repeated-string user
-instructions or intentional faults. Intel's system programming manual
-describes ordinary between-instruction interrupts as preserving RF;
-the fault and partially completed repeated-string cases are outside this
-normal fixture. See Intel SDM volume 3B, section 19.3.1.1, order
-253669-086US, December 2024:
-https://cdrdv2-public.intel.com/843857/253669-sdm-vol-3b-dec-24.pdf.
+R11 must still equal the complete modeled SYSCALL flags. RF is compared,
+not taken from the observation or discarded. For this pinned QEMU 10.0.13
+campaign, the model explicitly predicts RF set in the vector-0x20 IRQ frame
+and RF clear in saved SYSCALL R11. Resumed branches and PAUSE consume RF
+according to the same QEMU completion paths. The fixture has no repeated-string
+user instructions, POPF, IRET in user code, or intentional faults. This is a
+fixed-emulator model, not a claim that every x86 implementation makes the same
+IRQ-frame choice; the exact source and observed boundary are described below.
 
 Full root comparison proves the final state and recorded call boundaries.
 It does not claim to observe every intermediate store inside HIA, atomic
@@ -369,3 +369,66 @@ These commands describe the candidate workflow. The source checkpoint and
 static receipts do not assert that the new guest driver has already run.
 Actual normal-boot qualification requires its own complete successful
 receipt.
+
+
+## Fixed-QEMU RF capture and resumed execution
+
+The fourth original run reached the complete IRQ trace comparison.
+[Its original readback](../validation/task-pair-irq-trace-readback-20261215/README.md)
+preserves the raw IRQ row and the prior protected parent frame. Their RIP is
+the same, 0x40003c; the original RIP-hinted interpreter therefore reaches the
+IRQ boundary with zero intervening user instructions. The actual saved flags
+are 0x10246 while the prior frame has 0x246. The fixed original-data diagnostic
+made six pure Python transitions on actual inputs, all matching their complete
+recorded rows. That does not replace full user-instruction-history replay.
+
+The model now predicts the complete frame from the protected prior state:
+
+- IRQ snapshot: set bit 16 explicitly for the bound hardware vector 0x20.
+  The observed hint still supplies only undefined AF after a logical
+  instruction. It never supplies RF or any other defined flag.
+- Taken or untaken JE/JNE and JMP completion: clear RF. With incoming RF,
+  QEMU disables its direct-jump fast path; both branch outcomes reach
+  gen_eob(), which clears it.
+- PAUSE completion: clear RF through the behavior of helper_pause() and
+  do_end_instruction().
+- SYSCALL snapshot: clear RF before constructing both captured flags and R11,
+  matching QEMU's long-mode helper. All other flags and registers remain
+  independently calculated and completely compared.
+
+These exact source paths are pinned to QEMU commit
+98f88efe8f07067667b8d9b1a5ce9551d34036c1:
+
+- [IRQ classification, pushed flags and IRET restoration](https://github.com/qemu/qemu/blob/98f88efe8f07067667b8d9b1a5ce9551d34036c1/target/i386/tcg/seg_helper.c)
+- [gen_eob, branch endings and RF fast-path exclusion](https://github.com/qemu/qemu/blob/98f88efe8f07067667b8d9b1a5ce9551d34036c1/target/i386/tcg/translate.c)
+- [JE/JNE/JMP and PAUSE generators](https://github.com/qemu/qemu/blob/98f88efe8f07067667b8d9b1a5ce9551d34036c1/target/i386/tcg/emit.c.inc)
+- [PAUSE completion](https://github.com/qemu/qemu/blob/98f88efe8f07067667b8d9b1a5ce9551d34036c1/target/i386/tcg/misc_helper.c)
+- [do_end_instruction](https://github.com/qemu/qemu/blob/98f88efe8f07067667b8d9b1a5ce9551d34036c1/target/i386/tcg/helper-tcg.h)
+- [SYSCALL flags and saved R11](https://github.com/qemu/qemu/blob/98f88efe8f07067667b8d9b1a5ce9551d34036c1/target/i386/tcg/system/seg_helper.c)
+
+The interpreter models only the fixture's observable normal events, not every
+possible internal translation-block boundary. Straight-line fixture operations
+do not read RF. The existing single bounded IRQ capture, resumed branches,
+PAUSE and subsequent SYSCALL boundaries suffice for this program. REP,
+arbitrary exceptions, signals, user flag-restoration instructions and general
+hardware compatibility remain outside this observer.
+
+The existing pure-data test retains all 4/33 TR and 4/4 persistence cases.
+It additionally compares 23 complete RF-model frames, including the exact
+original IRQ witness, six incoming flag values, AF/RF hint independence and
+six normal branch/PAUSE-to-SYSCALL paths. Those six paths interpret 12 ordinary
+instructions as data; they never execute their machine bytes. Tests require
+the interpreter's RF state to clear at ordinary completion independently of
+the later SYSCALL snapshot. The direct source set stays three files and the
+enclosing native/image/observation sets stay 175/203/208.
+
+The original QEMU interrupt log is emitted before the saved frame is pushed.
+Its complete pre-entry flags are therefore converted through the same explicit
+RF-setting rule when compared with the complete captured frame. No other flag
+or register is changed, and RF remains required in that full comparison.
+
+The complete original history equality, GDT/TSS checks, trace roots and
+16-boot matrix remain unchanged. This source revision first requires a
+read-only full six-row replay of the original capture and then a fresh full
+normal matrix. Authoring the fix or its pure tests does not assert either
+result.
