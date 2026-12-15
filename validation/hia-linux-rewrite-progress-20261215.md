@@ -2,6 +2,10 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
+## 最新源码增量：三模块缩帧同树整合，完整编译待实测
+
+[完整源码与预检](default-task-domain-vm-stack-revision-source-20261215/README.md)已整合 state63bff、requestff00、transitiona74b 的18个生产文件，保存作者及独立审阅。229个完整来源身份、全部Python AST、三个工作流各6段Python/7段shell语法、完整嵌套来源绑定已实际通过。目标仍为44次编译、8次原gate、8完整对象/26记录/14重定位/15导出/8576 metadata；所有15个导出继续使用原65536字节栈预算。新对象pin和实际栈值仍待完整构建，不沿用旧版资格。
+
 ## 最新完成：transition 6136行纯模型完整回放
 
 [原始完整证据](default-task-domain-vm-transition-model-bc618-local/README.md)记录bc618模型/f37生产身份的实际MODEL_ONLY_PASS：单次CaseStream、6136显式预测、12272日志事件严格EOF、4308复用、14100根身份、4684生命周期、48个dormant根先完整回读后退休。19298唯一payload共10729712780原始字节已完整解码核对，压缩46250961字节；回放新增预测与native/guest执行均为0。34分片保留19374原始文件/123224892字节，归档SHA-256为 `7c9de0941ecd21465bd7be1bb9452776c37de2fc74ababa585a7e4d80b4c6076`。资格属于固定模型与数据关系，新HIA缩帧仍需完整静态和普通行为实测。

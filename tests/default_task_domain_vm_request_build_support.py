@@ -22,10 +22,10 @@ DOC=ROOT/'docs/native-default-task-domain-vm-request.md'
 SCHEMA='heptakernel.default-task-domain-vm-request-native.v1'
 MAP_SCHEMA='heptakernel.default-task-domain-vm-request-map-reference.v1'
 LINK_SCHEMA='heptakernel.default-task-domain-vm-request-static-link.v1'
-SOURCE_SHA256='a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614'
-ABI_SHA256='f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a'
-EXPECTED_STATE_SOURCE_SHA256='13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e'
-EXPECTED_STATE_ABI_SHA256='dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b'
+SOURCE_SHA256='26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9'
+ABI_SHA256='d985e3e309de22f02c6702199296deaac8ecad8278be5523bfd59a3b1795431a'
+EXPECTED_STATE_SOURCE_SHA256='087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e'
+EXPECTED_STATE_ABI_SHA256='ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214'
 EXPECTED_MAP_SOURCE_SHA256='8957d25ab00d45aecdded792b89040804f618d493fed9e35a5c1abfa034d088a'
 ORIGINAL_VM_SOURCE_SHA256='58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774'
 CALLER_EXPORTS=('native_default_task_domain_vm_request_prepare','native_default_task_domain_vm_request_validate')
@@ -37,11 +37,11 @@ ROLE_EXPORTS={'caller':CALLER_EXPORTS,'state':state.CALLER_EXPORTS,'paging':pagi
 EXPORTS=tuple(name for role in LINK_ORDER for name in ROLE_EXPORTS[role])
 ROLE_SOURCES={'caller':SOURCE,'state':state.SOURCE,'paging':paging.SOURCE,'owner':owner.SOURCE,'map':original_map.SOURCES['map']}
 ROLE_COMPILERS={'caller':'disjoint','state':'disjoint','paging':'disjoint','owner':'disjoint','map':'views'}
-ROLE_IMPORT_SITES={'caller':list(IMPORTS),'state':list(state.ROLE_IMPORT_SITES['caller']),'paging':list(state.ROLE_IMPORT_SITES['paging']),'owner':[],'map':[]}
+ROLE_IMPORT_SITES={'caller':[IMPORTS[0],IMPORTS[0],IMPORTS[1]],'state':list(state.ROLE_IMPORT_SITES['caller']),'paging':list(state.ROLE_IMPORT_SITES['paging']),'owner':[],'map':[]}
 RECORDS=[
  [CALLER_EXPORTS[0],2,[6,6,7],1,14,6,0,1],
  [CALLER_EXPORTS[1],2,[6,6,7],1,14,6,0,1],
- [IMPORTS[0],1,[6,6],1,10,4,1,1],
+ [IMPORTS[0],1,[6,6],1,10,4,2,1],
  [IMPORTS[1],1,[6,7,7],3,14,6,1,1]]
 MAP_RECORDS=[[MAP_EXPORT,2,[6,7,7],3,14,6,0,1]]
 ROLE_RECORDS={'caller':RECORDS,'state':state.RECORDS,'paging':paging.RECORDS,'owner':owner.RECORDS,'map':MAP_RECORDS}
@@ -56,7 +56,7 @@ ZERO_SCOPE=('component_entry_calls','original_provider_entry_calls','subject_ent
 def composition(roles):
     roles=tuple(roles);assert roles in (LINK_ORDER,MAP_ORDER),roles
     exports=tuple(name for role in roles for name in ROLE_EXPORTS[role])
-    n=([5,16,6,11,5280] if roles==LINK_ORDER else [1,1,0,1,352])
+    n=([5,16,7,11,5280] if roles==LINK_ORDER else [1,1,0,1,352])
     assert len(roles)==n[0] and len(exports)==len(set(exports))==n[3]
     assert sum(len(ROLE_RECORDS[role]) for role in roles)==n[1]
     assert sum(len(ROLE_IMPORT_SITES[role]) for role in roles)==n[2]
@@ -99,101 +99,9 @@ def map_source_binding():
     return dict(original_model_binding=bound,source=identity(original_map.SOURCES['map']),
         complete_original_map_source_preserved=True,phase0_extraction_used=False)
 
-def source_binding():
-    raw=SOURCE.read_bytes();abi=ABI.read_bytes();c=json.loads(abi)
-    assert sha(raw)==SOURCE_SHA256 and sha(abi)==ABI_SHA256
-    assert c['schema']=='heptakernel.default-task-domain-vm-request-abi.v1'
-    assert (c['source'],c['source_sha256'],c['source_bytes'],len(raw),c['profile'])==(
-        str(SOURCE.relative_to(ROOT)),SOURCE_SHA256,22688,22688,'hepta.hia.program.disjoint.v1')
-    assert c['exports']==[dict(symbol=name,arguments=['readbuf','readbuf','mutbuf'],
-        root_bytes=[128,122880,size],result='u64',effects=['read','write','trap'],machine_argument_words=6)
-        for name,size in zip(CALLER_EXPORTS,(127872,255744),strict=True)]
-    graph=c['graph'];spec=composition(LINK_ORDER)
-    assert [graph[name] for name in ('expected_objects','expected_abi_records','expected_external_rel32_calls',
-        'expected_export_count','expected_metadata_bytes')]==[5,16,6,11,5280]
-    assert (graph['caller_exports'],graph['caller_imports'],graph['caller_external_call_sites'])==(2,2,2)
-    assert graph['records_by_object']==[4,5,3,3,1] and graph['relocations_by_object']==[2,3,1,0,0]
-    assert graph['metadata_by_object']==[1312,1632,992,992,352]
-    assert graph['native_gate_capacity']==24 and graph['privileged_imports']==0 and graph['whole_providers_required'] is True
-    assert (state.SOURCE_SHA256,state.ABI_SHA256)==(EXPECTED_STATE_SOURCE_SHA256,EXPECTED_STATE_ABI_SHA256)
-    original_state=state.source_binding();original_map_binding=map_source_binding()
-    assert original_state['source']['sha256']==EXPECTED_STATE_SOURCE_SHA256
-    assert original_state['abi']['sha256']==EXPECTED_STATE_ABI_SHA256
-    assert len(c['imports'])==2
-    first,second=c['imports']
-    assert (first['symbol'],first['arguments'],first['root_bytes'],first['result'],first['effects'])==(
-        IMPORTS[0],['readbuf','readbuf'],[64,122880],'u64',['read','trap'])
-    assert (first['source_sha256'],first['abi_sha256'])==(EXPECTED_STATE_SOURCE_SHA256,EXPECTED_STATE_ABI_SHA256)
-    assert [first[name] for name in ('whole_reference_objects','whole_reference_abi_records',
-        'whole_reference_relocations','whole_reference_exports','whole_reference_metadata_bytes')]==[3,11,4,8,3616]
-    assert (second['symbol'],second['arguments'],second['root_bytes'],second['result'],second['effects'])==(
-        MAP_EXPORT,['readbuf','mutbuf','mutbuf'],[64,32,544],'u32',['read','write','trap'])
-    assert second['source_sha256']==EXPECTED_MAP_SOURCE_SHA256 and second['whole_object_required'] is True
-    assert [second[name] for name in ('imports','abi_records','external_relocations','metadata_bytes')]==[0,1,0,352]
-    assert first['static_call_sites']==second['static_call_sites']==1
-    assert first['actual_object_sha256'] is second['actual_object_sha256'] is None
-    roots=c['roots']
-    for name in ('caller_owned_and_fully_allocated','exact_lengths_before_payload','readonly_envelope',
-        'readonly_complete_current','current_has_no_write_paths','raw_frame160_not_an_argument',
-        'successful_preparation_assigns_every_plan_byte','no_implicit_alias_to_live_context'):
-        assert roots[name] is True
-    assert roots['user_or_physical_pointer_dereference'] is False
-    assert roots['prepare_writable_root']==dict(name='plan',bytes=127872)
-    assert roots['validate_writable_root']==dict(name='bundle',bytes=255744)
-    assert c['envelope']['bytes']==128 and c['envelope']['raw_number_mask']=='4294967295'
-    assert c['envelope']['accepted_canonical_numbers']==[9,10,11]
-    plan=c['plan'];assert plan['bytes']==127872
-    assert [(r['name'],r['offset'],r['bytes']) for r in plan['regions']]==[
-        ('header',0,128),('original_envelope',128,128),('complete_current_snapshot',256,122880),
-        ('canonical_request',123136,64),('original_provider_reply',123200,32),('complete_staged_owner',123232,4640)]
-    cursor=0
-    for row in plan['regions']:assert row['offset']==cursor;cursor+=row['bytes']
-    assert cursor==127872 and plan['complete_snapshot_owner']==dict(offset=4352,bytes=4640)
-    assert plan['nested_regions']==[dict(name='staged_metadata',offset=123232,bytes=4096),dict(name='staged_book',offset=127328,bytes=544)]
-    assert plan['header_magic_u64']=='3544422320817064776' and plan['version']==1
-    assert [row['offset'] for row in plan['header_words']]==list(range(0,128,8))
-    for name in ('magic_stored_last','magic_write_is_not_atomic_publication','magic_is_not_commit_authority',
-        'zero_completed_is_never_inferred_from_count','disposition_is_not_actual_syscall_return'):
-        assert plan[name] is True
-    prepare=c['prepare'];validation=c['validate']
-    assert prepare['preflight_refusal_writes']==[] and prepare['private_write_intervals']==[dict(offset=0,bytes=127872)]
-    assert prepare['phase0_complete_owner_preservation_checked'] is prepare['empty_count_precedes_overflow'] is True
-    assert prepare['phase0_book_mutation_authorized'] is prepare['post_stage_error_rolls_back_private_plan'] is False
-    assert prepare['partial_mprotect_ENOMEM']==dict(canonical_number=10,result_u64='18446744073709551604',
-        count_positive=True,continuation_required=True)
-    assert validation['bundle_bytes']==255744 and validation['input_plan']==dict(offset=0,bytes=127872,read_only_for_entire_call=True)
-    assert validation['work']==validation['recompute_write_interval']==dict(offset=127872,bytes=127872)
-    assert validation['early_refusal_preserves_whole_bundle'] is validation['input_plan_never_written'] is True
-    assert validation['late_refusal_may_leave_published_work_report'] is validation['work_is_not_a_commit_target'] is True
-    original=(ROOT/'src/disk_init_vm_frame.hepta').read_bytes()
-    assert sha(original)==ORIGINAL_VM_SOURCE_SHA256==c['original_semantics']['source_sha256']==c['derivation']['source_sha256']
-    semantic_functions={}
-    for row in c['original_semantics']['source_functions']:
-        body=function_bytes(original,row['name']);assert len(body)==row['bytes'] and sha(body)==row['sha256']
-        semantic_functions[row['name']]=dict(bytes=len(body),sha256=sha(body))
-    d=c['derivation'];rename=d['exact_identifier_renames']
-    assert rename==dict(ac_read='vr_read',ac_write='vr_write',ac_work_read='vr_work_read',ac_copy='vr_copy')
-    pattern=rb'\b(?:'+b'|'.join(re.escape(name.encode()) for name in rename)+rb')\b'
-    derived=[]
-    for row in d['inherited_helpers']:
-        before=function_bytes(original,row['original']);after=function_bytes(raw,row['derived'])
-        assert (len(before),sha(before))==(row['original_bytes'],row['original_sha256'])
-        expected=re.sub(pattern,lambda match:rename[match.group().decode()].encode(),before)
-        assert after==expected and (len(after),sha(after))==(row['derived_bytes'],row['derived_sha256'])
-        derived.append(dict(original_function=row['original'],derived_function=row['derived'],
-            original_sha256=sha(before),derived_sha256=sha(after),only_exact_identifier_renames=True))
-    assert len(derived)==4
-    new={}
-    for row in d['new_functions']:
-        body=function_bytes(raw,row['name']);assert (len(body),sha(body))==(row['bytes'],row['sha256'])
-        new[row['name']]=dict(bytes=len(body),sha256=sha(body))
+def verify_prior_stack_reduction(raw,c):
+    """Recheck the original complete reduction against reconstructed exact bed2 bytes."""
     names=re.findall(rb'(?m)^fn (\w+)\(',raw)
-    assert len(names)==len(set(names))==d['complete_function_count']==31
-    assert len(new)==d['new_function_count']==27
-    assert set(new)|{r['derived_function'] for r in derived}=={name.decode() for name in names}
-    assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+','.join(CALLER_EXPORTS).encode()+b')\n')
-    assert re.findall(rb'(?m)^import (\w+)\(',raw)==[name.encode() for name in IMPORTS]
-    assert [raw.count(b'{"function":"'+name.encode()+b'"}') for name in IMPORTS]==[1,1]
     reduction=c['stack_reduction']
     assert reduction['schema']=='heptakernel.default-task-domain-vm-request-stack-reduction.v1'
     assert reduction['status']=='AUTHORED_UNMEASURED' and reduction['native_bound_reduction_claimed'] is False
@@ -277,6 +185,226 @@ def source_binding():
         current_called_once_on_each_public_admitted_path=True,
         only_internal_control_flow_and_source_pins_changed=True,
         measured_new_stack_bounds=None)
+    return reduction_binding
+
+def verify_current_admission_inlining(raw,c):
+    """Bind both complete effect sequences and reconstruct the exact old source."""
+    reduction=c['stack_reduction']
+    assert reduction['schema']=='heptakernel.default-task-domain-vm-request-current-inline.v1'
+    assert reduction['status']=='AUTHORED_UNMEASURED' and reduction['native_bound_reduction_claimed'] is False
+    assert reduction['target_each_public_complete_export_bound_at_most']==20472
+    assert reduction['fixed_policy']==dict(capacity=65536,factor=3,reserve=4096,external_call_bytes=8,all_exports=11)
+    assert (reduction['new_compiler_executions'],reduction['new_subject_entries'],reduction['new_guest_executions'])==(0,0,0)
+    baseline=reduction['baseline']
+    assert (baseline['commit'],baseline['path'],baseline['bytes'],baseline['sha256'],baseline['git_blob'])==(
+        'bed2a3866fc2cdb3492c8a151a2f79ae2524f94a','src/default_task_domain_vm_request.hepta',22688,
+        'a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614',
+        '397ef75af14d994b75ef641499bcd2492f03a166')
+    preserved=reduction['unchanged_complete_functions']
+    assert len(preserved)==28 and len({row['name'] for row in preserved})==28
+    for row in preserved:
+        body=function_bytes(raw,row['name'])
+        assert (len(body),sha(body))==(row['bytes'],row['sha256'])
+    changed=reduction['changed_complete_functions']
+    assert [row['after']['name'] for row in changed]==list(CALLER_EXPORTS)
+    assert reduction['added_complete_functions']==[]
+    removed=reduction['removed_private_functions']
+    assert len(removed)==1 and removed[0]['name']=='vr_current_admit'
+    helper=reduction['original_helper_text'].encode()
+    assert (len(helper),sha(helper))==(374,'8e03528e85dafe034ba1799f13ff7a791eb1964f4593509f8fb21635c685f759')
+    assert (len(helper),sha(helper))==(removed[0]['bytes'],removed[0]['sha256'])
+    assert helper.startswith(b'fn vr_current_admit(envelope:readbuf,current:readbuf)')
+    original=helper[helper.index(b'  v0:usize'):helper.index(b'  ret(v3)\n')]
+    assert (len(original),sha(original))==(220,'c823e46edea52c0c550fbc4fc4cb10dbce70512fbd5e47d07668e4282197ead9')
+    assert reduction['original_sequence'].encode()==original
+    sites=reduction['inlined_sites']
+    assert len(sites)==2 and [row['target_function'] for row in sites]==list(CALLER_EXPORTS)
+    restored=raw
+    sequences=[]
+    for symbol,result,following,site,change in zip(CALLER_EXPORTS,('v1','v3'),('v2','v4'),sites,changed,strict=True):
+        body=function_bytes(raw,symbol)
+        assert (len(body),sha(body))==(change['after']['bytes'],change['after']['sha256'])
+        assert site['target_block']=='current_admit'
+        begin=body.index(b'  current_offset:usize')
+        end=body.index(b'  '+following.encode()+b':u64',begin)
+        target=body[begin:end]
+        assert target==site['target_sequence'].encode()
+        assert (len(target),sha(target))==(site['target_sequence_identity']['bytes'],site['target_sequence_identity']['sha256'])
+        assert (len(original),sha(original))==(site['original_sequence_identity']['bytes'],site['original_sequence_identity']['sha256'])
+        rename=dict(envelope='q',current='c',v0='current_offset',v1='current_bytes',v2='current_config',v3=result)
+        assert site['identifier_renames']==rename
+        pattern=rb'\b(?:'+b'|'.join(re.escape(name.encode()) for name in rename)+rb')\b'
+        assert re.sub(pattern,lambda match:rename[match.group().decode()].encode(),original)==target
+        inverse={value:key for key,value in rename.items()}
+        assert len(inverse)==len(rename)
+        pattern=rb'\b(?:'+b'|'.join(re.escape(name.encode()) for name in inverse)+rb')\b'
+        assert re.sub(pattern,lambda match:inverse[match.group().decode()].encode(),target)==original
+        assert site['full_forward_and_inverse_equal'] is True
+        old_call=b'  '+result.encode()+b':u64 = call(q,c) {"function":"vr_current_admit"}\n'
+        assert old_call==site['original_call'].encode()
+        assert body.count(target)==1 and restored.count(body)==1
+        previous=body.replace(target,old_call,1)
+        assert (len(previous),sha(previous))==(change['before']['bytes'],change['before']['sha256'])
+        restored=restored.replace(body,previous,1)
+        sequences.append(dict(target_function=symbol,original_bytes=len(original),original_sha256=sha(original),
+            target_bytes=len(target),target_sha256=sha(target),identifier_renames=rename,
+            full_forward_and_inverse_equal=True,original_full_u64_result=result))
+    marker=b'\nfn vr_number('
+    assert restored.count(marker)==1 and b'fn vr_current_admit(' not in restored
+    restored=restored.replace(marker,b'\n'+helper+marker,1)
+    assert (len(restored),sha(restored))==(baseline['bytes'],baseline['sha256'])
+    assert reduction['full_source_forward_and_inverse_equal'] is True
+    forward=restored.replace(helper+b'\n',b'',1)
+    for symbol,site in zip(CALLER_EXPORTS,sites,strict=True):
+        previous=function_bytes(restored,symbol)
+        target=function_bytes(raw,symbol)
+        assert previous.count(site['original_call'].encode())==1
+        assert previous.replace(site['original_call'].encode(),site['target_sequence'].encode(),1)==target
+        assert forward.count(previous)==1
+        forward=forward.replace(previous,target,1)
+    assert forward==raw
+    old_names=re.findall(rb'(?m)^fn (\w+)\(',restored)
+    current_names=re.findall(rb'(?m)^fn (\w+)\(',raw)
+    assert len(old_names)==len(set(old_names))==31
+    assert len(current_names)==len(set(current_names))==30
+    assert set(old_names)-set(current_names)=={b'vr_current_admit'} and not set(current_names)-set(old_names)
+    assert {row['name'] for row in preserved}|set(CALLER_EXPORTS)=={name.decode() for name in current_names}
+    for row in preserved:
+        assert function_bytes(restored,row['name'])==function_bytes(raw,row['name'])
+    historical=c['prior_stack_reduction_history']
+    assert len(historical)==1
+    prior_source=historical[0]['source']
+    assert prior_source['commit']==baseline['commit']
+    assert all(prior_source[key]==baseline[key] for key in ('path','bytes','sha256','git_blob'))
+    prior_binding=verify_prior_stack_reduction(restored,dict(stack_reduction=historical[0]['contract']))
+    call_targets={name.decode():re.findall(rb'"function":"(\w+)"',function_bytes(raw,name.decode())) for name in current_names}
+    actual_callers=lambda target:{name for name,targets in call_targets.items() if target.encode() in targets}
+    assert actual_callers(IMPORTS[0])==set(CALLER_EXPORTS)
+    assert all(call_targets[name].count(IMPORTS[0].encode())==1 for name in CALLER_EXPORTS)
+    assert actual_callers(IMPORTS[1])=={'vr_invoke'} and call_targets['vr_invoke'].count(IMPORTS[1].encode())==1
+    assert 'vr_current_admit' not in call_targets and not actual_callers('vr_current_admit')
+    assert actual_callers('vr_prepare')=={CALLER_EXPORTS[0],'vr_validate_finish'}
+    assert actual_callers('vr_validate_finish')=={CALLER_EXPORTS[1]}
+    assert actual_callers('vr_materialize')=={'vr_prepare'} and 'vr_recompute' not in call_targets
+    assert reduction['static_graph_delta']==dict(whole_objects=[5,5],abi_records=[16,16],
+        external_rel32_calls=[6,7],caller_external_calls=[2,3],state_import_call_sites=[1,2],
+        map_import_call_sites=[1,1],exports=[11,11],metadata_bytes=[5280,5280],
+        actual_provider_calls_on_each_admitted_public_path=[1,1])
+    return dict(contract=reduction,unchanged_complete_function_count=28,
+        changed_complete_function_count=2,added_complete_function_count=0,removed_private_function_count=1,
+        original_source_reconstruction=dict(bytes=len(restored),sha256=sha(restored),complete_forward_and_inverse_equal=True),
+        exact_inlined_sequences=sequences,prior_complete_reduction_binding=prior_binding,
+        actual_current_callers=sorted(actual_callers(IMPORTS[0])),
+        current_called_once_on_each_public_admitted_path=True,
+        real_caller_external_call_sites=3,real_complete_graph_external_call_sites=7,
+        all_original_provider_and_byte_checks_retained=True,measured_new_stack_bounds=None)
+
+def source_binding():
+    raw=SOURCE.read_bytes();abi=ABI.read_bytes();c=json.loads(abi)
+    assert sha(raw)==SOURCE_SHA256 and sha(abi)==ABI_SHA256
+    assert c['schema']=='heptakernel.default-task-domain-vm-request-abi.v1'
+    assert (c['source'],c['source_sha256'],c['source_bytes'],len(raw),c['profile'])==(
+        str(SOURCE.relative_to(ROOT)),SOURCE_SHA256,22785,22785,'hepta.hia.program.disjoint.v1')
+    assert c['exports']==[dict(symbol=name,arguments=['readbuf','readbuf','mutbuf'],
+        root_bytes=[128,122880,size],result='u64',effects=['read','write','trap'],machine_argument_words=6)
+        for name,size in zip(CALLER_EXPORTS,(127872,255744),strict=True)]
+    graph=c['graph'];spec=composition(LINK_ORDER)
+    assert [graph[name] for name in ('expected_objects','expected_abi_records','expected_external_rel32_calls',
+        'expected_export_count','expected_metadata_bytes')]==[5,16,7,11,5280]
+    assert (graph['caller_exports'],graph['caller_imports'],graph['caller_external_call_sites'])==(2,2,3)
+    assert graph['records_by_object']==[4,5,3,3,1] and graph['relocations_by_object']==[3,3,1,0,0]
+    assert graph['metadata_by_object']==[1312,1632,992,992,352]
+    assert graph['native_gate_capacity']==24 and graph['privileged_imports']==0 and graph['whole_providers_required'] is True
+    assert (state.SOURCE_SHA256,state.ABI_SHA256)==(EXPECTED_STATE_SOURCE_SHA256,EXPECTED_STATE_ABI_SHA256)
+    original_state=state.source_binding();original_map_binding=map_source_binding()
+    assert original_state['source']['sha256']==EXPECTED_STATE_SOURCE_SHA256
+    assert original_state['abi']['sha256']==EXPECTED_STATE_ABI_SHA256
+    assert len(c['imports'])==2
+    first,second=c['imports']
+    assert (first['symbol'],first['arguments'],first['root_bytes'],first['result'],first['effects'])==(
+        IMPORTS[0],['readbuf','readbuf'],[64,122880],'u64',['read','trap'])
+    assert (first['source_sha256'],first['abi_sha256'])==(EXPECTED_STATE_SOURCE_SHA256,EXPECTED_STATE_ABI_SHA256)
+    assert [first[name] for name in ('whole_reference_objects','whole_reference_abi_records',
+        'whole_reference_relocations','whole_reference_exports','whole_reference_metadata_bytes')]==[3,11,4,8,3616]
+    assert (second['symbol'],second['arguments'],second['root_bytes'],second['result'],second['effects'])==(
+        MAP_EXPORT,['readbuf','mutbuf','mutbuf'],[64,32,544],'u32',['read','write','trap'])
+    assert second['source_sha256']==EXPECTED_MAP_SOURCE_SHA256 and second['whole_object_required'] is True
+    assert [second[name] for name in ('imports','abi_records','external_relocations','metadata_bytes')]==[0,1,0,352]
+    assert (first['static_call_sites'],second['static_call_sites'])==(2,1)
+    assert first['call_functions']==list(CALLER_EXPORTS) and first['calls_per_admitted_public_path']==1
+    assert first['inlined_borrow_is_exact_original_sequence'] is True
+    sync=c['current_dependency_synchronization']
+    assert sync['status']=='SOURCE_ONLY_UNMEASURED' and sync['request_hia_unchanged'] is True
+    assert sync['state_source_checkpoint']==first['source_ref']=='0f8b2e542eb958eb33d24d528136b3b5aff5cc5c'
+    assert (sync['after']['source_sha256'],sync['after']['abi_sha256'])==(EXPECTED_STATE_SOURCE_SHA256,EXPECTED_STATE_ABI_SHA256)
+    assert sync['after']['source_git_blob']==first['source_git_blob']=='185b4bce5a2c207d92be134c45857be63121bf90'
+    assert sync['after']['abi_git_blob']==first['abi_git_blob']=='6dcce536cdcec1aae2a44b860c13639c4e542e80'
+    assert sync['state_reference_graph']==dict(objects=3,records=11,relocations=4,exports=8,metadata_bytes=3616)
+    assert sync['old_native_and_model_evidence_reassigned'] is False and sync['new_object_hashes'] is None
+    assert first['actual_object_sha256'] is second['actual_object_sha256'] is None
+    roots=c['roots']
+    for name in ('caller_owned_and_fully_allocated','exact_lengths_before_payload','readonly_envelope',
+        'readonly_complete_current','current_has_no_write_paths','raw_frame160_not_an_argument',
+        'successful_preparation_assigns_every_plan_byte','no_implicit_alias_to_live_context'):
+        assert roots[name] is True
+    assert roots['user_or_physical_pointer_dereference'] is False
+    assert roots['prepare_writable_root']==dict(name='plan',bytes=127872)
+    assert roots['validate_writable_root']==dict(name='bundle',bytes=255744)
+    assert c['envelope']['bytes']==128 and c['envelope']['raw_number_mask']=='4294967295'
+    assert c['envelope']['accepted_canonical_numbers']==[9,10,11]
+    plan=c['plan'];assert plan['bytes']==127872
+    assert [(r['name'],r['offset'],r['bytes']) for r in plan['regions']]==[
+        ('header',0,128),('original_envelope',128,128),('complete_current_snapshot',256,122880),
+        ('canonical_request',123136,64),('original_provider_reply',123200,32),('complete_staged_owner',123232,4640)]
+    cursor=0
+    for row in plan['regions']:assert row['offset']==cursor;cursor+=row['bytes']
+    assert cursor==127872 and plan['complete_snapshot_owner']==dict(offset=4352,bytes=4640)
+    assert plan['nested_regions']==[dict(name='staged_metadata',offset=123232,bytes=4096),dict(name='staged_book',offset=127328,bytes=544)]
+    assert plan['header_magic_u64']=='3544422320817064776' and plan['version']==1
+    assert [row['offset'] for row in plan['header_words']]==list(range(0,128,8))
+    for name in ('magic_stored_last','magic_write_is_not_atomic_publication','magic_is_not_commit_authority',
+        'zero_completed_is_never_inferred_from_count','disposition_is_not_actual_syscall_return'):
+        assert plan[name] is True
+    prepare=c['prepare'];validation=c['validate']
+    assert prepare['preflight_refusal_writes']==[] and prepare['private_write_intervals']==[dict(offset=0,bytes=127872)]
+    assert prepare['phase0_complete_owner_preservation_checked'] is prepare['empty_count_precedes_overflow'] is True
+    assert prepare['phase0_book_mutation_authorized'] is prepare['post_stage_error_rolls_back_private_plan'] is False
+    assert prepare['partial_mprotect_ENOMEM']==dict(canonical_number=10,result_u64='18446744073709551604',
+        count_positive=True,continuation_required=True)
+    assert validation['bundle_bytes']==255744 and validation['input_plan']==dict(offset=0,bytes=127872,read_only_for_entire_call=True)
+    assert validation['work']==validation['recompute_write_interval']==dict(offset=127872,bytes=127872)
+    assert validation['early_refusal_preserves_whole_bundle'] is validation['input_plan_never_written'] is True
+    assert validation['late_refusal_may_leave_published_work_report'] is validation['work_is_not_a_commit_target'] is True
+    original=(ROOT/'src/disk_init_vm_frame.hepta').read_bytes()
+    assert sha(original)==ORIGINAL_VM_SOURCE_SHA256==c['original_semantics']['source_sha256']==c['derivation']['source_sha256']
+    semantic_functions={}
+    for row in c['original_semantics']['source_functions']:
+        body=function_bytes(original,row['name']);assert len(body)==row['bytes'] and sha(body)==row['sha256']
+        semantic_functions[row['name']]=dict(bytes=len(body),sha256=sha(body))
+    d=c['derivation'];rename=d['exact_identifier_renames']
+    assert rename==dict(ac_read='vr_read',ac_write='vr_write',ac_work_read='vr_work_read',ac_copy='vr_copy')
+    pattern=rb'\b(?:'+b'|'.join(re.escape(name.encode()) for name in rename)+rb')\b'
+    derived=[]
+    for row in d['inherited_helpers']:
+        before=function_bytes(original,row['original']);after=function_bytes(raw,row['derived'])
+        assert (len(before),sha(before))==(row['original_bytes'],row['original_sha256'])
+        expected=re.sub(pattern,lambda match:rename[match.group().decode()].encode(),before)
+        assert after==expected and (len(after),sha(after))==(row['derived_bytes'],row['derived_sha256'])
+        derived.append(dict(original_function=row['original'],derived_function=row['derived'],
+            original_sha256=sha(before),derived_sha256=sha(after),only_exact_identifier_renames=True))
+    assert len(derived)==4
+    new={}
+    for row in d['new_functions']:
+        body=function_bytes(raw,row['name']);assert (len(body),sha(body))==(row['bytes'],row['sha256'])
+        new[row['name']]=dict(bytes=len(body),sha256=sha(body))
+    names=re.findall(rb'(?m)^fn (\w+)\(',raw)
+    assert len(names)==len(set(names))==d['complete_function_count']==30
+    assert len(new)==d['new_function_count']==26
+    assert set(new)|{r['derived_function'] for r in derived}=={name.decode() for name in names}
+    assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+','.join(CALLER_EXPORTS).encode()+b')\n')
+    assert re.findall(rb'(?m)^import (\w+)\(',raw)==[name.encode() for name in IMPORTS]
+    assert [raw.count(b'{"function":"'+name.encode()+b'"}') for name in IMPORTS]==[2,1]
+    reduction_binding=verify_current_admission_inlining(raw,c)
     q=c['qualification']
     assert q['required_stack']==dict(capacity=65536,safety_factor=3,margin=4096,
         formula='3 * (8 + exact complete native export bound) + 4096 <= 65536',all_exports=11)
@@ -291,6 +419,8 @@ def source_binding():
         original_state_source_binding=original_state,original_map_source_binding=original_map_binding,
         original_semantic_function_identities=semantic_functions,exact_derived_functions=derived,
         new_function_identities=new,stack_reduction_binding=reduction_binding,complete_original_four_provider_sources_preserved=True,
+        provider_preservation_basis='complete fresh references at the declared current source revisions',
+        selected_state_source_checkpoint=sync['state_source_checkpoint'],historical_f37_state_object_identity_claimed=False,
         expected_original_object_hashes_not_fabricated=True,full_current_bytes_preserved=122880,
         full_private_owner_bytes=4640,validator_input_plan_preserved=True,validator_work_half_writable=True,
         old_vm_and_usercopy_sources_unchanged=True,request_admission_is_actual_syscall_return=False,

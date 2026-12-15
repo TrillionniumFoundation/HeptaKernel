@@ -2,11 +2,11 @@
 
 This candidate builds and inspects the complete ordinary VM transition graph. It preserves the existing request, state, paging, owner, anonymous-map, PMM-pages and anonymous-shadow providers as whole objects. It adds two transition exports, admits eight objects through the original capacity-24 native gate, binds their entire linked text and metadata, and analyzes all fifteen complete export paths.
 
-This transition qualification workflow is authored and unexecuted. Its source update runs no compiler, gate, subject entry, provider entry or guest. The separate root-reported request measurement below is prior reference evidence. A successful future job reports **COMPILED**. Ordinary behavior, physical allocation, page clearing, live mapping publication, task activation and default mmap/munmap/mprotect remain separate, unqualified work.
+This equivalent source-restructuring candidate is authored and unexecuted. Its creation runs no compiler, gate, subject entry, provider entry or guest. Root has measured the predecessor transition graph and it failed the unchanged stack policy, as recorded below. A successful future job for the revised exact inputs must report **COMPILED**. Ordinary behavior, physical allocation, page clearing, live mapping publication, task activation and default mmap/munmap/mprotect remain separate, unqualified work.
 
-The original request dependency has since produced a real fixed-stack failure in run 49479035237/job 152317679676, as reported by root: prepare C=21,192 requires 67,696 bytes, and validate C=22,120 requires 70,480 bytes. The first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed prepare at C=20,008 but failed validate at C=20,504 / required 65,632. Root then completed the full local static build of bed2: all 11 request-graph exports passed, prepare C=20,008 / required 64,144, validate C=20,024 / required 64,192, and maximum state init C=20,328 / required 65,104. All four original provider hashes remained unchanged. That separate build had zero subject/guest entries and zero new producer bootstraps. These request-reference measurements do not qualify the complete transition graph, which remains unmeasured. This revision pins the complete request source at bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. It must first reproduce that complete reference successfully before the final graph can obtain COMPILED. No capacity change or provider removal is allowed. The transition graph itself has not been compiled or analyzed yet.
+The original request dependency has since produced a real fixed-stack failure in run 49479035237/job 152317679676, as reported by root: prepare C=21,192 requires 67,696 bytes, and validate C=22,120 requires 70,480 bytes. The first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed prepare at C=20,008 but failed validate at C=20,504 / required 65,632. Root then completed the full local static build of bed2: all 11 request-graph exports passed, prepare C=20,008 / required 64,144, validate C=20,024 / required 64,192, and maximum state init C=20,328 / required 65,104. All four original provider hashes remained unchanged. That separate build had zero subject/guest entries and zero new producer bootstraps. These request-reference measurements do not qualify a transition caller. That historical revision pinned the request source at bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. The current dependency-only successor instead pins the explicit ff00 request and 63bff state packages described below; both complete references must be freshly reproduced before the final graph can obtain COMPILED. No capacity change or provider removal is allowed. The subsequent complete fe3f transition build failed: root reported prepare C=23,704 / required 75,232 and validate C=24,632 / required 78,016; all thirteen retained exports passed. All eight objects and fifteen complete exports had been analyzed. Those measurements remain attributed to the original f37 source and fe3f build. Neither the intermediate 416cb source nor this e9d159 source has a measured complete graph result.
 
-The HIA source remains unchanged from f96f67010828c8d5c333d931869723dfae08f843. The ABI and documents refresh the complete request source, ABI and builder identities, retaining all six derived request helper bodies and every transition instruction. The source qualification fields remain zero-execution history. A future same-HEAD CI receipt must report actual compilation for these exact inputs.
+The current HIA is saved at e9d159877b1ba1dd77ea1f5cbb40aa27fcadb287, after the intermediate 416cb5da35aae2927ed15c383ccddf0b8bf26d97 source. It retains 47 complete predecessor functions and all twelve exact derived helpers. Two public entries now run the request and completion phases sequentially. Each entry directly borrows its original request view, calls the original request export once, and ends that loan before later phases. This removes caller frames from the live provider chain without changing any public ABI, work extent, first-refusal order or zero/publication/commit boundary. The source qualification fields describe zero execution of this candidate; a future same-HEAD CI receipt must bind actual compilation to these exact inputs.
 
 ## Files and invocation
 
@@ -16,7 +16,7 @@ The three new files are:
 - .github/workflows/native-default-task-domain-vm-transition-compile.yml
 - docs/native-default-task-domain-vm-transition-compile.md
 
-The unchanged subject is src/default_task_domain_vm_transition.hepta, with compatibility/default-task-domain-vm-transition-abi.json and docs/native-default-task-domain-vm-transition.md.
+The revised subject is src/default_task_domain_vm_transition.hepta, with compatibility/default-task-domain-vm-transition-abi.json and docs/native-default-task-domain-vm-transition.md.
 
 The API is:
 
@@ -73,11 +73,13 @@ Core B1/B2/B3 and both empty-PATH standalone rebuilds, Kernel's original validat
 
 ## Construction and exact counts
 
-The builder first calls the complete request builder pinned at bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. Its 60,099-byte source is fixed to SHA256 d801d2e4fc53699de7ef326756d5436d8e994096254756bb68ccb09bad69bae2. That builder recreates its own owner, paging, state and map references, then its complete five-object graph.
+The builder first calls the complete request builder from ff00c42ada2562968566d5d9471f7334d44a0d3b. Its 69,817-byte source is fixed to SHA256 c0777908744688406260ea56cfebc6f008748792454f73516143e124effdd541. It selects the state source/ABI at 0f8b through the complete state builder package 63bff1f081bc382377c802db3092269a0fcb4220, whose 56,043-byte builder has SHA256 49c246689599c7ca2521ca03c1ad341934596e3fa1cc38f55da9cd4897445913. The full owner, paging, state and map references and the five-object request graph are recreated.
 
-The request source now has 31 complete functions: 24 original bodies are unchanged, three caller bodies change, four private helpers are added and one private recompute wrapper is folded into its sole caller. Its own strict binding verifies those identities, four exact extracted instruction segments and a real current-admit call on both public paths. The transition source-binding and final receipt retain this reduction record without treating its source assertions as measured stack results. The original 24-compile/5-gate request pipeline and all of its eleven export checks remain intact.
+The retained historical bed2 request source had 31 complete functions: 24 original bodies are unchanged, three caller bodies change, four private helpers are added and one private recompute wrapper is folded into its sole caller. Its own strict binding verifies those identities, four exact extracted instruction segments and a real current-admit call on both public paths. The transition source-binding and final receipt retain this historical reduction record without treating its source assertions as measured stack results. The original 24-compile/5-gate request pipeline and all of its eleven export checks remain intact.
 
-This builder next independently compiles and admits the whole PMM-pages object and the whole anonymous-shadow object. Finally it compiles all eight final objects twice. The seven retained final objects must equal the fresh references byte-for-byte.
+The current request has 30 complete functions, with 28 unchanged complete functions and two public entries changed only by exact inlining of the original config-view/state-check/end sequence; its former private wrapper is removed. The request binding reconstructs the complete historical 31-function source, invokes the entire prior reduction verifier, and verifies the two current call sites. Current state has 34 functions, including all fourteen unchanged inherited helpers and all fourteen unchanged local init functions. Its complete reconstruction proof records 28 preserved, 3 changed, 2 removed and 3 added functions, plus all nine moved fragments. These fields are independently carried into the transition receipt.
+
+This builder next independently compiles and admits the whole PMM-pages object and the whole anonymous-shadow object. Finally it compiles all eight final objects twice. The seven retained final objects must equal the fresh references byte-for-byte at the explicitly declared current sources. This is not a claim that the newly recompiled request/state objects equal their historical f37, bed2 or e280 objects. The final receipt states that distinction and preserves old evidence attribution.
 
 | Admitted graph, in order | Fresh objects | Object compiles | ABI records | Relocations | Original gate calls |
 |---|---:|---:|---:|---:|---:|
@@ -85,10 +87,10 @@ This builder next independently compiles and admits the whole PMM-pages object a
 | Request reference: paging + owner | 2 | 4 | 6 | 1 | 1 |
 | Request reference: state + paging + owner | 3 | 6 | 11 | 4 | 1 |
 | Request reference: whole map | 1 | 2 | 1 | 0 | 1 |
-| Request reference: complete request graph | 5 | 10 | 16 | 6 | 1 |
+| Request reference: complete request graph | 5 | 10 | 16 | 7 | 1 |
 | Independent whole PMM pages | 1 | 2 | 1 | 0 | 1 |
 | Independent whole shadow | 1 | 2 | 1 | 0 | 1 |
-| Final complete transition graph | 8 | 16 | 26 | 12 | 1 |
+| Final complete transition graph | 8 | 16 | 26 | 14 | 1 |
 | Total | 22 | 44 | — | — | 8 |
 
 The inherited request reference contributes 24 object compilations and 5 gates. Independent provider references contribute 4 compilations and 2 gates. The final graph contributes 16 compilations and 1 gate. Reference and final compilations therefore sum to 28 + 16 = 44.
@@ -103,17 +105,19 @@ The final link order is explicit; the report's caller role names the transition 
 
 | Role | ABI records | Relocations | Exports | Metadata bytes |
 |---|---:|---:|---:|---:|
-| caller: transition | 8 | 6 | 2 | 2,592 |
-| request | 4 | 2 | 2 | 1,312 |
+| caller: transition | 8 | 7 | 2 | 2,592 |
+| request | 4 | 3 | 2 | 1,312 |
 | state | 5 | 3 | 3 | 1,632 |
 | paging | 3 | 1 | 2 | 992 |
 | owner | 3 | 0 | 3 | 992 |
 | map | 1 | 0 | 1 | 352 |
 | pages | 1 | 0 | 1 | 352 |
 | shadow | 1 | 0 | 1 | 352 |
-| Total | 26 | 12 | 15 | 8,576 |
+| Total | 26 | 14 | 15 | 8,576 |
 
 Each object uses ordinary contract 1. The original gate's object capacity is 24 and ABI-record capacity is 1,024. The contract does not invent a limit of twenty-four ABI records.
+
+These exact required counts bind the synchronized requestff00/state63bff dependencies. The transition caller has seven actual source import sites, including one request site in each public entry. The request caller now has three real sites, including its two original current-admission calls inlined at their public call positions. The complete graph therefore requires fourteen relocations. All records, complete exports and metadata extents remain unchanged; actual relocation validation and whole native graph analysis remain mandatory before COMPILED.
 
 All fifteen exports are retained and analyzed:
 
@@ -137,9 +141,9 @@ Two exports are new; thirteen original exports remain. The inherited request val
 
 ## Whole-source and adaptation binding
 
-The transition source is 72,681 bytes, SHA256 ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2. Its revised ABI is 52,033 bytes, SHA256 f4909a1aed04cc1299ece7ac3b37547652369020825ab8e553679bfde345fd51. The builder verifies both complete files, twelve provider-file identities and three derivation source-file identities by size, SHA256 and Git blob identity.
+The transition source is 77,776 bytes, SHA256 c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87. Its synchronized ABI is 77,364 bytes, SHA256 c545a92ea925e1bc2d549af164aa0ef102c96243b2ee0f4ae6ea1002d66a2cee. The builder verifies both complete files, twelve provider-file identities and three derivation source-file identities by size, SHA256 and Git blob identity. It additionally binds all twelve current dependency-package files: source, ABI, source document, builder, compile workflow and compile document for each of request and state. These paths enter the exact input closure. Current request source/ABI hashes are 26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9 / d985e3e309de22f02c6702199296deaac8ecad8278be5523bfd59a3b1795431a; current state source/ABI hashes are 087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e / ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214. The transition HIA bytes remain exactly c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87.
 
-All twelve complete derived functions are reconstructed from their fixed source bodies using the ABI's exact whole-identifier mappings. Each replacement occurrence count is checked. Inversion must reproduce every original function byte. Forty-three new function bodies are independently hashed; together the two disjoint inventories must cover exactly fifty-five unique source definitions.
+All twelve complete derived functions are reconstructed from their fixed source bodies using the ABI's exact whole-identifier mappings. Each replacement occurrence count is checked. Inversion must reproduce every original function byte. Fifty-four non-derived function bodies are independently hashed; together the two disjoint inventories must cover exactly sixty-six unique source definitions. Of these current definitions, 47 complete bodies equal the original f37 bodies byte-for-byte. The separate restructuring binding checks those complete identities, the removed wrapper names, both public ordered call lists, the literal work bases, the original request borrow intervals and the unchanged fixed stack policy. These authoring checks do not replace compilation or static stack analysis.
 
 This covers the original PMM reply checks, map-transition exactness checks, mprotect preservation, live/stage check, shadow preparation and full 4,096-byte metadata transition predicate. The private shadow-call adapter retains the whole original export; it does not provide a reduced shadow implementation. Function inheritance does not replace whole-object custody.
 
@@ -161,6 +165,14 @@ After admission, ld -shared --no-undefined -Bsymbolic links the sealed objects. 
 
 The no-import owner, map, pages and shadow texts must equal their raw originals exactly. The complete .hia.abi section must equal the eight original sections concatenated in explicit order, with PROGBITS type, flags 0, alignment 8, size 8,576 and no extra bytes. These are linked-file observations. No loaded-subject-text or runtime result is invented.
 
+## Returned phases and private failure effects
+
+Preparation checks shape before any mutable borrow. Validation checks shape and the entire original proposal header/freshness before clearing work. Their internal work bases are literal 0 and 524288, and are not public scalar inputs. A returned `vt_clear_at` call clears the complete selected 524288-byte work extent. Preparation then borrows [256,128128); validation borrows [524544,652416), the same [256,128128) interval relative to its second half. Each public entry calls the complete original request export directly and ends that exact loan before any context copy or subsequent phase.
+
+The returned phase sequence is conversion prefix, map, owner reconciliation, after-count, shadow, state stage check, resource counts/finish fields, then observation/status/magic publication. Every nonzero status suppresses later provider work. A successful RETURN_ONLY outcome also suppresses map and later conversion phases. The original request failure skips context copy and observation entirely. A later refusal retains original private writes and still records observation/status, without publishing success magic. The full u64 request admission result is kept separately from the evolving phase result so these two failure cases cannot be confused.
+
+The state stage call retains its exact two read-only sibling views, full-u64 diagnostic store and loan-ending order. Validation compares all 524288 bytes only after successful recomputation; no header-only shortcut is introduced. None of these logical phases performs physical page clearing, live publication, commit, task activation or syscall completion.
+
 ## Aggregate complete-export stack proof
 
 The unchanged original decoder, Analyzer, alignment checks, call graph and policy compute each complete transitive export bound C. The Analyzer still receives capacity 65,536. Every accepted export must satisfy:
@@ -179,7 +191,7 @@ Only after all fifteen attempts does the final collector aggregate and reject th
 
 Each attempt updates standalone-stack.json. The caller report copies that partial or complete JSON even when aggregate rejection raises. “All declared analyses attempted” and “all complete export graphs analyzed” are distinct fields. A PASS requires fifteen complete analyses, empty analysis_failures and policy_failures, and every row's status PASS. Verification recomputes the entire report.
 
-The worst export and numeric bounds are future measurements. They are not copied from earlier state, request, PMM or shadow components. Independent reference graphs retain their own unchanged proofs.
+The revised graph's worst export and numeric bounds remain future measurements. They are not copied from earlier state, request, PMM or shadow components, nor from the original failed transition graph. Independent reference graphs retain their own unchanged proofs. Pure source-slot calculations are labeled projections only. The lower-bound report at 304a719f3155aeee517989101ab56c79ba3e00ed establishes why retaining the original near-limit request bound under any additional ordinary caller cannot pass; it does not substitute for measuring the separately reduced request/state providers and this whole revised caller together.
 
 This proof is standalone. Future image work must include actual outer call frames and the fixed boot 65,536, fault 16,384, syscall 262,144 and IRQ 262,144 banks, with the same multiplier and reserve. A previous state's remaining policy margin is not automatically available native frame space.
 
@@ -203,7 +215,7 @@ The builder snapshots every source file. Its closure includes the complete reque
 
 On success, CI rereads all five producer reports, the final graph, all reference graphs, every tool and every output file. Each source/CI input's Git blob is compared to the actual HEAD tree. The ending worktree must remain clean and at GITHUB_SHA.
 
-The final same-HEAD receipt requires 8 objects, 26 records, 12 relocations, 15 exports, 8,576 metadata bytes, 44 subject-object compiles, 8 original gates and all fifteen complete stack paths. It records the complete accounting inventory and reference identities. COMPILED does not become a behavior PASS or runtime qualification.
+The final same-HEAD receipt for this synchronized-reference checkpoint requires 8 objects, 26 records, 14 relocations, 15 exports, 8,576 metadata bytes, 44 subject-object compiles, 8 original gates and all fifteen complete stack paths. It records the complete accounting inventory and reference identities. COMPILED does not become a behavior PASS or runtime qualification.
 
 Failure retention includes original command stdout/stderr, existing compiler images and objects, full source snapshots, reference reports, gate bundles/workspaces, linker logs, complete or partial stack receipts and the caller's failure report. The always step inventories existing artifacts without inferring completed compile or subject counts from partial files. The always upload includes entire producer/component directories and source-state, commands, preflight, environment, CI and preservation outputs.
 

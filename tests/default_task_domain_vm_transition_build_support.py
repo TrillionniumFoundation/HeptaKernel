@@ -23,11 +23,30 @@ DOC=ROOT/'docs/native-default-task-domain-vm-transition.md'
 SCHEMA='heptakernel.default-task-domain-vm-transition-native.v1'
 PROVIDER_SCHEMA='heptakernel.default-task-domain-vm-transition-provider-reference.v1'
 LINK_SCHEMA='heptakernel.default-task-domain-vm-transition-static-link.v1'
-SOURCE_SHA256='ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2'
-ABI_SHA256='f4909a1aed04cc1299ece7ac3b37547652369020825ab8e553679bfde345fd51'
-REQUEST_BUILDER_SHA256='d801d2e4fc53699de7ef326756d5436d8e994096254756bb68ccb09bad69bae2'
-REQUEST_SOURCE_SHA256='a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614'
-REQUEST_ABI_SHA256='f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a'
+SOURCE_SHA256='c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87'
+ABI_SHA256='c545a92ea925e1bc2d549af164aa0ef102c96243b2ee0f4ae6ea1002d66a2cee'
+REQUEST_BUILDER_SHA256='c0777908744688406260ea56cfebc6f008748792454f73516143e124effdd541'
+REQUEST_SOURCE_SHA256='26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9'
+REQUEST_ABI_SHA256='d985e3e309de22f02c6702199296deaac8ecad8278be5523bfd59a3b1795431a'
+STATE_SOURCE_SHA256='087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e'
+STATE_ABI_SHA256='ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214'
+STATE_BUILDER_SHA256='49c246689599c7ca2521ca03c1ad341934596e3fa1cc38f55da9cd4897445913'
+STATE_PACKAGE='63bff1f081bc382377c802db3092269a0fcb4220'
+REQUEST_PACKAGE='ff00c42ada2562968566d5d9471f7334d44a0d3b'
+CURRENT_DEPENDENCY_PATHS=(
+    'src/default_task_domain_vm_state.hepta',
+    'compatibility/default-task-domain-vm-state-abi.json',
+    'docs/native-default-task-domain-vm-state.md',
+    'tests/default_task_domain_vm_state_build_support.py',
+    '.github/workflows/native-default-task-domain-vm-state-compile.yml',
+    'docs/native-default-task-domain-vm-state-compile.md',
+    'src/default_task_domain_vm_request.hepta',
+    'compatibility/default-task-domain-vm-request-abi.json',
+    'docs/native-default-task-domain-vm-request.md',
+    'tests/default_task_domain_vm_request_build_support.py',
+    '.github/workflows/native-default-task-domain-vm-request-compile.yml',
+    'docs/native-default-task-domain-vm-request-compile.md',
+)
 PMM_SOURCE_SHA256='d54243169f450fcec9ebb4dc374a20a8c2ff31cdff49ec654c249786dbf7625c'
 PMM_ADAPTED_SHA256='92e3be9e0cb4244aef5840b6f66bb95f7f7da31bc2e422e1801103f9d342976c'
 SHADOW_SOURCE_SHA256='ac27706cba785171bcec24c4f8a2face853f54e29e4c5e014b9bdee8e4f5d9ba'
@@ -46,13 +65,13 @@ ROLE_SOURCES={'caller':SOURCE,'request':request.SOURCE,'state':state.SOURCE,
     'paging':paging.SOURCE,'owner':owner.SOURCE,'map':request.ROLE_SOURCES['map'],
     'pages':ROOT/'src/pmm_multi_arena.hepta','shadow':original_model.SOURCES['shadow']}
 ROLE_COMPILERS={role:('views' if role in ('map','pages','shadow') else 'disjoint') for role in LINK_ORDER}
-ROLE_IMPORT_SITES={'caller':list(IMPORTS),'request':list(request.ROLE_IMPORT_SITES['caller']),
+ROLE_IMPORT_SITES={'caller':[IMPORTS[0],*IMPORTS],'request':list(request.ROLE_IMPORT_SITES['caller']),
     **{role:list(request.ROLE_IMPORT_SITES[role]) for role in ('state','paging','owner','map')},
     'pages':[],'shadow':[]}
 RECORDS=[
  [CALLER_EXPORTS[0],2,[6,6,7],1,14,6,0,1],
  [CALLER_EXPORTS[1],2,[6,6,7],1,14,6,0,1],
- [IMPORTS[0],1,[6,6,7],1,14,6,1,1],
+ [IMPORTS[0],1,[6,6,7],1,14,6,2,1],
  [IMPORTS[1],1,[6,7,7],3,14,6,1,1],
  [IMPORTS[2],1,[6,7,7],3,14,6,1,1],
  [IMPORTS[3],1,[6,6],1,10,4,1,1],
@@ -75,7 +94,7 @@ ZERO_SCOPE=('component_entry_calls','original_provider_entry_calls','subject_ent
 def composition(roles):
     roles=tuple(roles);assert roles==LINK_ORDER or roles in PROVIDER_ORDERS,roles
     exports=tuple(name for role in roles for name in ROLE_EXPORTS[role])
-    n=([8,26,12,15,8576] if roles==LINK_ORDER else [1,1,0,1,352])
+    n=([8,26,14,15,8576] if roles==LINK_ORDER else [1,1,0,1,352])
     assert len(roles)==n[0] and len(exports)==len(set(exports))==n[3]
     assert sum(len(ROLE_RECORDS[role]) for role in roles)==n[1]
     assert sum(len(ROLE_IMPORT_SITES[role]) for role in roles)==n[2]
@@ -84,6 +103,7 @@ def composition(roles):
 
 def source_paths():
     paths={SOURCE,ABI,DOC,Path(__file__).resolve(),
+        *(ROOT/path for path in CURRENT_DEPENDENCY_PATHS),
         ROOT/'src/disk_init_vm_frame.hepta',ROOT/'src/default_task_pool_pair.hepta',
         ROOT/'src/disk_init_anon_zero.hepta',
         *request.source_paths(),*original_pmm.source_paths(),*original_model.source_paths(),
@@ -157,19 +177,19 @@ def source_binding():
     assert sha(raw)==SOURCE_SHA256 and sha(abi)==ABI_SHA256
     assert c['schema']=='heptakernel.default-task-domain-vm-transition-abi.v1'
     assert (c['source'],c['source_sha256'],c['source_bytes'],len(raw),c['profile'])==(
-        str(SOURCE.relative_to(ROOT)),SOURCE_SHA256,72681,72681,'hepta.hia.program.disjoint.v1')
+        str(SOURCE.relative_to(ROOT)),SOURCE_SHA256,77776,77776,'hepta.hia.program.disjoint.v1')
     assert c['exports']==[
         dict(symbol=CALLER_EXPORTS[0],arguments=['envelope:readbuf','current:readbuf','proposal:mutbuf'],
             root_bytes=[128,122880,524288],result='u64',effects=['read','write','trap'],machine_argument_words=6),
         dict(symbol=CALLER_EXPORTS[1],arguments=['envelope:readbuf','current:readbuf','bundle:mutbuf'],
             root_bytes=[128,122880,1048576],result='u64',effects=['read','write','trap'],machine_argument_words=6)]
     spec=composition(LINK_ORDER);g=c['graph']
-    assert [g[k] for k in ('objects','abi_records','relocations','exports','metadata_bytes')]==[8,26,12,15,8576]
+    assert [g[k] for k in ('objects','abi_records','relocations','exports','metadata_bytes')]==[8,26,14,15,8576]
     assert g['object_order']==['transition',*LINK_ORDER[1:]]
-    assert g['records_by_object']==[8,4,5,3,3,1,1,1] and g['relocations_by_object']==[6,2,3,1,0,0,0,0]
+    assert g['records_by_object']==[8,4,5,3,3,1,1,1] and g['relocations_by_object']==[7,3,3,1,0,0,0,0]
     assert g['exports_by_object']==[2,2,3,2,3,1,1,1] and g['metadata_by_object']==[2592,1312,1632,992,992,352,352,352]
     assert (g['native_gate_object_capacity'],g['native_gate_record_capacity'])==(24,1024)
-    assert g['whole_original_request_graph']==dict(objects=5,records=16,relocations=6,exports=11,metadata_bytes=5280)
+    assert g['whole_original_request_graph']==dict(objects=5,records=16,relocations=7,exports=11,metadata_bytes=5280)
     assert (g['retained_original_exports'],g['new_exports'],g['privileged_imports'],g['deleted_or_sliced_provider_functions'])==(13,2,0,0)
     assert len(c['imports'])==6
     signatures=[(['readbuf','readbuf','mutbuf'],'u64',['read','write','trap']),
@@ -180,18 +200,69 @@ def source_binding():
         (['readbuf','readbuf'],'u64',['read','trap'])]
     for row,name,signature in zip(c['imports'],IMPORTS,signatures,strict=True):
         assert row['name']==name and (row['args'],row['result'],row['effects'])==signature
-        assert row['whole_object_required'] is True and row['external_call_sites']==1 and row['object_sha256'] is None
+        assert row['whole_object_required'] is True and row['external_call_sites']==(2 if name==IMPORTS[0] else 1) and row['object_sha256'] is None
     assert (request.SOURCE_SHA256,request.ABI_SHA256)==(REQUEST_SOURCE_SHA256,REQUEST_ABI_SHA256)
     assert sha(Path(request.__file__).read_bytes())==REQUEST_BUILDER_SHA256
     original_request=request.source_binding()
     assert original_request['source']['sha256']==REQUEST_SOURCE_SHA256 and original_request['abi']['sha256']==REQUEST_ABI_SHA256
+    current_sync=c['current_dependency_synchronization']
+    assert current_sync['schema']=='heptakernel.default-task-domain-vm-transition-current-dependencies.v1'
+    assert current_sync['status']=='SOURCE_ONLY_UNMEASURED'
+    assert current_sync['previous_transition_package']=='e561fb8bae1fa58f7f427faf9ea50fed21c5aba0'
+    assert current_sync['transition_source_checkpoint']=='e9d159877b1ba1dd77ea1f5cbb40aa27fcadb287'
+    assert (current_sync['state_source_checkpoint'],current_sync['request_source_checkpoint'])==(STATE_PACKAGE,REQUEST_PACKAGE)
+    assert current_sync['transition_source']==dict(path=str(SOURCE.relative_to(ROOT)),bytes=77776,
+        sha256=SOURCE_SHA256,git_blob='221e8d4365521f66fc56ba2675d550a42ee8eb5b')
+    current_rows=current_sync['complete_dependency_files']
+    assert [row['path'] for row in current_rows]==list(CURRENT_DEPENDENCY_PATHS)
+    assert [row['ref'] for row in current_rows]==[STATE_PACKAGE]*6+[REQUEST_PACKAGE]*6
+    current_files={row['path']:source_row(row) for row in current_rows}
+    assert len(current_files)==12
+    assert (state.SOURCE_SHA256,state.ABI_SHA256)==(STATE_SOURCE_SHA256,STATE_ABI_SHA256)
+    assert sha(Path(state.__file__).read_bytes())==STATE_BUILDER_SHA256
+    current_state=original_request['original_state_source_binding']
+    assert current_state['source']['sha256']==STATE_SOURCE_SHA256
+    assert current_state['abi']['sha256']==STATE_ABI_SHA256
+    assert current_sync['current_state_graph']==dict(objects=3,records=11,relocations=4,exports=8,metadata_bytes=3616)
+    assert current_sync['current_request_graph']==dict(objects=5,records=16,relocations=7,exports=11,metadata_bytes=5280)
+    assert current_sync['current_transition_graph']==dict(objects=8,records=26,relocations=14,exports=15,metadata_bytes=8576)
+    assert (current_sync['current_caller_relocations'],current_sync['current_request_caller_relocations'])==(7,3)
+    assert (current_sync['current_request_total_functions'],current_sync['current_request_derived_functions'],
+        current_sync['current_request_other_functions'])==(30,4,26)
+    assert (current_sync['current_state_total_functions'],current_sync['current_state_exact_functions'],
+        current_sync['current_state_transformed_functions'],current_sync['current_state_other_functions'])==(34,12,2,20)
+    assert len(original_request['exact_derived_functions'])==4 and len(original_request['new_function_identities'])==26
+    assert len(current_state['exact_derived_functions'])==12 and len(current_state['explicitly_transformed_functions'])==2
+    assert len(current_state['new_function_identities'])==20
+    assert current_sync['preservation_basis']=='complete fresh references at the declared current source revisions'
+    assert current_sync['independent_compiler_and_gate_counts']==dict(object_compiles=44,original_gates=8)
+    assert current_sync['fixed_policy']==dict(capacity=65536,factor=3,headroom=4096,call=8)
+    for field in ('transition_hia_unchanged','transition_public_semantics_unchanged','metadata_shapes_unchanged',
+            'all15_whole_export_stack_paths_required','historical_request_dependency_revision_preserved',
+            'historical_request_31_function_and_state_14_derived_helper_evidence_preserved'):
+        assert current_sync[field] is True
+    for field in ('historical_f37_provider_object_identity_claimed','old_native_and_model_evidence_reassigned',
+            'physical_zero_complete','publication_complete','live_commit_authorized','runtime_qualified'):
+        assert current_sync[field] is False
+    assert current_sync['new_object_hashes'] is None
+    assert all(current_sync[field]==0 for field in (
+        'new_compiler_runs','new_native_gate_calls','new_subject_entries','new_guest_executions'))
+    assert g['parallel_provider_revision_sync']==dict(pending=False,root_owned=True,
+        source_identity_synchronized_only=True,state_source_checkpoint=STATE_PACKAGE,
+        request_source_checkpoint=REQUEST_PACKAGE,
+        reference_pins_in_this_checkpoint='exact state63bff and requestff00 source/ABI/build packages',
+        caller_relocations=7,request_graph_relocations=7,expected_combined_relocations=14,
+        native_final_graph_confirmation_required=True,measured_new_object_hashes=None)
     dependency=c['request_dependency_revision']
     assert dependency['schema']=='heptakernel.default-task-domain-vm-transition-request-dependency.v1'
     assert dependency['source_candidate']=='bed2a3866fc2cdb3492c8a151a2f79ae2524f94a'
     assert dependency['original_transition_package']=='f96f67010828c8d5c333d931869723dfae08f843'
-    assert dependency['request_reference_builder']['sha256']==REQUEST_BUILDER_SHA256
-    assert dependency['request_reference_builder']['bytes']==len(Path(request.__file__).read_bytes())
-    for field in ('transition_hia_bytes_unchanged','six_request_derived_complete_helpers_unchanged',
+    assert dependency['request_reference_builder']==dict(bytes=60099,
+        sha256='d801d2e4fc53699de7ef326756d5436d8e994096254756bb68ccb09bad69bae2',
+        git_blob='ed0269f343365c4375677c1d2bd979eff6979596')
+    assert dependency['transition_hia_bytes_unchanged'] is False
+    assert dependency['transition_hia_unchanged_at_historical_f37_dependency_update'] is True
+    for field in ('six_request_derived_complete_helpers_unchanged',
             'seven_retained_provider_objects_must_be_freshly_reproduced',
             'request_public_abi_and_byte_semantics_preserved','request_actual_current_admission_still_required_once',
             'new_reference_bound_not_claimed_by_this_source_update','transition_complete_all15_export_bounds_unknown',
@@ -201,12 +272,36 @@ def source_binding():
         dependency['new_guest_executions'])==(0,0,0)
     reduction=original_request['stack_reduction_binding']
     assert (reduction['unchanged_complete_function_count'],reduction['changed_complete_function_count'],
-        reduction['added_complete_function_count'],reduction['removed_private_function_count'])==(24,3,4,1)
+        reduction['added_complete_function_count'],reduction['removed_private_function_count'])==(28,2,0,1)
     assert reduction['actual_current_callers']==sorted(request.CALLER_EXPORTS)
     assert reduction['current_called_once_on_each_public_admitted_path'] is True
     assert reduction['measured_new_stack_bounds'] is None
-    assert reduction['inlined_work_loan_sequence']['complete_forward_and_inverse_equal'] is True
-    assert reduction['inlined_work_loan_sequence']['work_loan_bounds']==[127872,127872]
+    assert (reduction['real_caller_external_call_sites'],reduction['real_complete_graph_external_call_sites'])==(3,7)
+    assert reduction['all_original_provider_and_byte_checks_retained'] is True
+    assert reduction['original_source_reconstruction']==dict(bytes=22688,
+        sha256='a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614',
+        complete_forward_and_inverse_equal=True)
+    assert len(reduction['exact_inlined_sequences'])==2
+    assert all(row['full_forward_and_inverse_equal'] is True for row in reduction['exact_inlined_sequences'])
+    historical_reduction=reduction['prior_complete_reduction_binding']
+    assert (historical_reduction['unchanged_complete_function_count'],historical_reduction['changed_complete_function_count'],
+        historical_reduction['added_complete_function_count'],historical_reduction['removed_private_function_count'])==(24,3,4,1)
+    assert historical_reduction['actual_current_callers']==sorted(request.CALLER_EXPORTS)
+    assert historical_reduction['current_called_once_on_each_public_admitted_path'] is True
+    assert historical_reduction['measured_new_stack_bounds'] is None
+    assert historical_reduction['inlined_work_loan_sequence']['complete_forward_and_inverse_equal'] is True
+    assert historical_reduction['inlined_work_loan_sequence']['work_loan_bounds']==[127872,127872]
+    state_reduction=current_state['check_stage_frame_refactor']
+    assert state_reduction['complete_predecessor_reconstructed'] is state_reduction['complete_candidate_reconstructed'] is True
+    assert (state_reduction['preserved_complete_functions'],state_reduction['changed_complete_functions'],
+        state_reduction['removed_private_functions'],state_reduction['added_private_functions'],
+        state_reduction['total_functions'],state_reduction['exact_moved_fragments'])==(28,3,2,3,34,9)
+    assert state_reduction['inherited_complete_functions_unchanged']==14
+    assert len(state_reduction['init_local_functions_unchanged'])==14
+    assert state_reduction['original_owner_calls_and_loan_end_order_preserved'] is True
+    assert state_reduction['full_u64_first_refusal_order_preserved'] is True
+    assert state_reduction['stage_success_is_commit_authorization'] is False
+    assert state_reduction['source_refactor_grants_execution_credit'] is False
     providers={row['path']:source_row(row) for row in c['provider_source_identities']}
     assert len(providers)==len(c['provider_source_identities'])==12
     pages=provider_source_binding('pages');shadow=provider_source_binding('shadow')
@@ -274,15 +369,77 @@ def source_binding():
         body=function_bytes(raw,row['name']);assert (len(body),sha(body))==(row['bytes'],row['sha256'])
         new[row['name']]=dict(bytes=len(body),sha256=sha(body))
     names=re.findall(rb'(?m)^fn (\w+)\(',raw)
-    assert len(names)==len(set(names))==d['function_count']==55
-    assert len(derived)==d['derived_count']==12 and len(new)==d['new_function_count']==43
+    assert len(names)==len(set(names))==d['function_count']==66
+    assert len(derived)==d['derived_count']==12 and len(new)==d['new_function_count']==54
     assert not (set(new)&{r['derived_function'] for r in derived})
     assert set(new)|{r['derived_function'] for r in derived}=={name.decode() for name in names}
     assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+','.join(CALLER_EXPORTS).encode()+b')\n')
     assert re.findall(rb'(?m)^import (\w+)\(',raw)==[name.encode() for name in IMPORTS]
-    assert [raw.count(b'{"function":"'+name.encode()+b'"}') for name in IMPORTS]==[1]*6
+    assert [raw.count(b'{"function":"'+name.encode()+b'"}') for name in IMPORTS]==[2,1,1,1,1,1]
     assert b'"function":"native_disk_init_anon_zero"' not in raw
     assert b'"function":"native_disk_init_anon_publish"' not in raw
+    restructuring=c['stack_restructuring']
+    assert restructuring['schema']=='heptakernel.default-task-domain-vm-transition-stack-restructuring.v1'
+    assert restructuring['predecessor_source_commit']=='f37cafd2a0efbf45219bdc00e879b46dbe684adc'
+    assert restructuring['predecessor_source']['sha256']=='ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2'
+    assert restructuring['new_source_checkpoint']=='e9d159877b1ba1dd77ea1f5cbb40aa27fcadb287'
+    assert restructuring['intermediate_source_checkpoint']=='416cb5da35aae2927ed15c383ccddf0b8bf26d97'
+    assert (restructuring['unchanged_complete_function_count'],
+        restructuring['retained_exact_derived_function_count'],
+        restructuring['changed_public_functions'],restructuring['added_complete_functions'])==(47,12,2,16)
+    old_names=set()
+    for row in restructuring['unchanged_complete_functions']:
+        assert row['name'] not in old_names
+        old_names.add(row['name']);body=function_bytes(raw,row['name'])
+        assert (len(body),sha(body))==(row['bytes'],row['sha256'])
+        assert hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()==row['git_blob_sha1']
+    assert len(old_names)==47
+    removed=['vt_prepare','vt_request','vt_complete','vt_stage_check','vt_recompute']
+    assert restructuring['removed_private_functions']==removed
+    assert not ({*removed,'vt_begin_at','vt_prepare_admission'}&{name.decode() for name in names})
+    assert restructuring['public_work_base']==dict(prepare=0,validate=524288)
+    assert restructuring['work_bytes']==524288 and restructuring['private_base_never_public_input'] is True
+    assert restructuring['original_request_call_site_count']==2
+    assert restructuring['original_state_stage_call_site_count']==1
+    assert restructuring['expected_original_request_calls_per_admitted_export']==1
+    for field in ('all_dynamic_work_loans_end_in_their_own_block',
+            'original_constant_sibling_borrows_preserved','all_six_imports_retained',
+            'all_original_provider_calls_and_first_refusal_order_retained',
+            'no_new_payload_error_code_or_extra_native_provider_call',
+            'original_full_work_compare_unchanged','all_proposal_regions_and_abi_words_unchanged',
+            'all_phys_zero_publish_commit_syscall_completion_fields_remain_zero'):
+        assert restructuring[field] is True
+    assert restructuring['policy_unchanged']==dict(capacity=65536,factor=3,headroom=4096,call=8)
+    assert restructuring['actual_new_compiler_or_subject_executions']==0
+    assert restructuring['measured_complete_export_bounds'] is None
+    transport=restructuring['original_request_transport_inlined_publicly']
+    assert transport['shared_wrapper_removed']=='vt_begin_at' and transport['intermediate_wrapper_only'] is True
+    assert transport['public_prepare_subview']==[256,127872]
+    assert transport['public_validate_subview']==[524544,127872]
+    assert transport['relative_to_work_subview']==[256,127872]
+    for field in ('full_work_clear_returned_before_request_loan',
+            'request_loan_ends_before_every_later_phase',
+            'shape_or_preflight_refusals_do_not_borrow_or_clear_work',
+            'request_failure_skips_copy_and_observation'):
+        assert transport[field] is True
+    expected_phase_calls=[
+        ['vt_prepare_shape','vt_clear_at',IMPORTS[0],'vt_convert_at','vt_map_at',
+            'vt_reconcile_at','vt_query_after_at','vt_shadow_at','vt_stage_at','vt_finalize_at'],
+        ['vt_validate_admission','vt_clear_at',IMPORTS[0],'vt_convert_at','vt_map_at',
+            'vt_reconcile_at','vt_query_after_at','vt_shadow_at','vt_stage_at','vt_validate_finalize']]
+    for name,expected_calls in zip(CALLER_EXPORTS,expected_phase_calls,strict=True):
+        body=function_bytes(raw,name)
+        assert re.findall(rb'\{"function":"(\w+)"\}',body)==[target.encode() for target in expected_calls]
+        assert body.count(b'{"function":"'+IMPORTS[0].encode()+b'"}')==1
+    assert re.findall(rb'\{"function":"(\w+)"\}',function_bytes(raw,'vt_clear_at'))==[b'vt_clear']
+    assert re.findall(rb'\{"function":"(\w+)"\}',function_bytes(raw,'vt_convert_at'))==[
+        b'vt_context_copy',b'vt_seed',b'vt_convert_prefix']
+    assert re.findall(rb'\{"function":"(\w+)"\}',function_bytes(raw,'vt_stage_at'))==[
+        b'vt_phase_needed',IMPORTS[5].encode(),b'vt_write']
+    assert re.findall(rb'\{"function":"(\w+)"\}',function_bytes(raw,'vt_finalize_at'))==[
+        b'vt_finish_at',b'vt_publish_at']
+    assert re.findall(rb'\{"function":"(\w+)"\}',function_bytes(raw,'vt_validate_finalize'))==[
+        b'vt_finalize_at',b'vt_validate_result']
     zero=c['physical_zero_scope'];legacy_zero=source_row(zero['legacy_zero_source'])
     assert zero['ordinary_lookup_does_not_execute_or_authenticate_zero'] is True
     assert zero['original_allocate_zero_retain_order_not_implemented'] is True
@@ -298,6 +455,13 @@ def source_binding():
     return dict(source=identity(SOURCE),abi=identity(ABI),doc=identity(DOC),contract=c,
         original_request_source_binding=original_request,original_request_builder=identity(Path(request.__file__)),
         request_dependency_revision=dependency,request_stack_reduction=reduction,
+        current_dependency_synchronization=current_sync,current_dependency_file_identities=current_files,
+        historical_request_stack_reduction=historical_reduction,current_state_stack_reduction=state_reduction,
+        current_state_builder=identity(Path(state.__file__)),
+        provider_preservation_basis=current_sync['preservation_basis'],
+        fresh_current_references_required=True,historical_f37_provider_object_identity_claimed=False,
+        old_native_and_model_evidence_reassigned=False,
+        transition_stack_restructuring=restructuring,
         provider_source_identities=providers,standalone_provider_source_bindings=dict(pages=pages,shadow=shadow),
         derivation_source_identities=original_sources,exact_derived_functions=derived,new_function_identities=new,
         legacy_zero_source=legacy_zero,complete_original_seven_provider_sources_preserved=True,
@@ -720,10 +884,10 @@ def count_inventory(result):
         ('request/state/paging',pag,['caller','owner'],(2,6,1)),
         ('request/state',sta,['caller','paging','owner'],(3,11,4)),
         ('request/map',amap,['map'],(1,1,0)),
-        ('request',req,list(request.LINK_ORDER),(5,16,6)),
+        ('request',req,list(request.LINK_ORDER),(5,16,7)),
         ('pages',providers['pages'],['object'],(1,1,0)),
         ('shadow',providers['shadow'],['object'],(1,1,0)),
-        ('combined',result,list(LINK_ORDER),(8,26,12))]
+        ('combined',result,list(LINK_ORDER),(8,26,14))]
     graphs=[];compiles=[];object_paths=[]
     for label,report,keys,expected in stages:
         rows=[report[key] for key in keys];gate=report['graph']['prelink']

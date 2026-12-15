@@ -1,6 +1,6 @@
 # Default-task domain VM configuration and state admission
 
-Status: **SOURCE STACK FIX, UNQUALIFIED**. The preceding source (`0502066f2b6c87930b4337fb0b0e3f9d2664c66230e8fcc20ee248575080a269`) reached the native stack gate in [run 49468801983](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49468801983). The init export measured a complete native bound of 20,488 bytes; its external return slot makes 20,496, and `3 * 20,496 + 4,096 = 65,584` exceeds the unchanged 65,536-byte allocation by 48 bytes. That run failed and remains failed. This source revision has not been compiled, stack-measured, loaded, or called. There are no new subject entries, physical page accesses, privileged operations, or guests.
+Status: **SOURCE CHECK/STAGE FRAME REFACTOR, UNQUALIFIED**. This candidate changes private call structure around the existing current and staged state checks. It has not been compiled, linked, stack-measured, loaded, or called. All original owner/paging calls, complete byte checks, status values, initialization writes, native gates and fixed stack budgets remain required. The preceding measured failures remain failures; a new complete native result is required for this source.
 
 The component establishes the versioned configuration and logical VM state that the new per-task domains require. It reuses the complete initial-paging and domain-owner objects, and carries the existing generation, selected-bank, free-page, and operation-history checks into the new domain layout. It leaves the old single-domain VM and usercopy sources unchanged.
 
@@ -10,9 +10,33 @@ The three public entries operate on owned buffers. Their physical address fields
 
 The init entry now calls `dc_init_shape` before entering its original `paging` block. This private helper contains the original eleven `buffer.len`, constant, comparison and boolean-AND instructions in their original order and returns the same `v13` predicate. It reads no payload and writes no bytes. The public entry contains ten fewer scalar SSA definitions; the exact native frame change is still pending measurement.
 
-The helper returns before the complete paging call begins, so its frame is not simultaneously active with that later provider chain. Every original post-shape init block is byte-identical, including shape refusal, full-width paging refusal forwarding, all-zero-target admission, owner copy, header and state writes, and the two final magic writes. The other thirty-one original function bodies, including all fourteen inherited bodies, are unchanged. There are still three public exports, two imported symbols and three external call sites. The native graph, provider objects, gate, stack formula and allocation are unchanged.
+The helper returns before the complete paging call begins, so its frame is not simultaneously active with that later provider chain. Every original post-shape init block is byte-identical, including shape refusal, full-width paging refusal forwarding, all-zero-target admission, owner copy, header and state writes, and the two final magic writes. The earlier init-only revision preserved the other thirty-one original function bodies. This later check/stage revision preserves that complete init entry, its shape helper and every function in its local call closure. All fourteen inherited bodies remain byte-identical. There are still three public exports, two imported symbols and three external call sites. The native graph inventory, provider sources, gate, stack formula and allocation are unchanged; the new complete object and all export graphs still require measurement.
 
 All eight exports must be measured again using the complete newly linked graph. Source instruction counts and the old failing bound do not establish the new bound. No stack capacity, multiplier, reserve or refusal is relaxed by this change.
+
+## Current and staged check frame refactor
+
+The predecessor source is `13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e`, retained at `fe3f64cc127fb49acb3c44c65b00292d8ec4cca4`. The new source is `087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e`. Its complete transformations and source inventory are recorded in [the author report](../validation/default-task-domain-vm-state-check-frame-author-20261215/report.json).
+
+Both public check entries now call `dc_check_shape`. This private helper contains the exact seven original length, constant, comparison and boolean instructions, in the original order. It reads no payload, borrows no view and writes no byte. It returns before any current-owner work. A false predicate still returns the original full-u64 `-EINVAL` and performs no payload admission.
+
+The complete `dc_owner_live` borrowed-call sequence is inlined at its original position inside `dc_admit`: domain at 40,960 for 16,384 bytes, owner at 4,096 for 4,640 bytes, the original full-u64 owner call, owner loan end and domain loan end. Exact SSA renaming is the only change to that sequence. Replacing that sequence with the original private call reconstructs the complete old `dc_admit` body byte for byte. Config still precedes the owner; owner success still precedes header, full state and full selected-table admission.
+
+The public stage entry still calls this complete current admission first and forwards every nonzero u64 unchanged. Only its zero edge calls `dc_stage_after_current`. That helper retains the original current-generation read and UINT64_MAX headroom check before borrowing the staged owner. It then contains the exact original staged-owner sequence at 12,288 for 4,640 bytes, with the same complete domain view, provider call and loan-end order. A nonzero provider status is forwarded unchanged.
+
+Only a successful candidate-owner call reaches `dc_stage_relation`. This helper contains the original second current-generation read, staged-generation read at 16,400, wrapping addition of one, equality test and complete opposite-bank table check. The earlier headroom check remains a dominating precondition. The same `-EOVERFLOW`, `-EIO` and zero results retain their original precedence. Stage success continues to express internal consistency only, without requested-delta, zeroing, publication or commit authority.
+
+The two former borrowed-call leaf functions are removed after both complete instruction sequences are preserved in their sole callers. Three private helpers are added and three existing complete bodies change. Twenty-eight predecessor bodies, including all fourteen derived helpers, are identical. The resulting source has 34 functions. The complete init path and every write instruction are unchanged. All checks remain read-only.
+
+This restructuring removes source-level nested frames from the observed owner-call path. Its net native stack bound is unknown until the unchanged released compiler, original gate and complete Analyzer graphs run. No calculated SSA count, old component measurement or remaining margin grants a new stack qualification.
+
+### Preserved actual predecessor observations
+
+The first init source `0502066f2b6c87930b4337fb0b0e3f9d2664c66230e8fcc20ee248575080a269` failed [run 49468801983](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49468801983): C = 20,488 and `3 * (8 + C) + 4096 = 65,584`, 48 bytes above the unchanged 65,536-byte capacity. That failure and its original artifact identity remain in the ABI. The earlier init shape fix produced the source from which this revision is derived.
+
+For the unchanged predecessor state source, the parent review reported actual complete-graph bounds of C = 20,328 for init, C = 18,312 for current check and C = 18,712 for stage check. Its observed stage owner path included a 1,200-byte public body, an 896-byte admission body and a 720-byte owner-view leaf. The later full transition graph still failed with prepare C = 23,704 / required 75,232 and validate C = 24,632 / required 78,016. These predecessor observations supplied by the parent motivate this isolated change; they are not measurements of this candidate.
+
+The fixed policy remains `3 * (8 + complete native export transitive bound) + 4096 <= 65536`. No compiler, request or transition source, or ref changes in this authoring step. The parent must synchronize the exact new state source/ABI identities in all dependent builders and models before qualification. This source checkpoint is unqualified while any required dependent pin still identifies the predecessor.
 
 ## Source and complete object composition
 
@@ -29,7 +53,7 @@ The intended native composition retains the complete [domain-paging source](../s
 
 The expected metadata extent is 3,616 bytes: 1,632 for the new caller and 992 for each original object. A strict builder must bind the original admission, actual object bytes, all complete text, all relocation targets, and every original metadata section. Successful structural admission cannot stand in for whole-source or whole-object custody.
 
-The source audit currently covers thirty-three functions, 184 blocks, 767 instructions, 122 source call instructions, and twenty-four literal borrowed views. The audit checks source text signatures, types, declared effects, SSA and disjoint mutable sibling intervals. It is a JavaScript authoring check, not the released HIA compiler or the native gate.
+The source audit currently covers thirty-four functions, 186 blocks, 762 instructions, 124 source call instructions, and twenty-four literal borrowed views. The audit checks source text signatures, types, declared effects, SSA and disjoint mutable sibling intervals. It is a JavaScript authoring check, not the released HIA compiler or the native gate.
 
 ## Public roots and result
 
@@ -158,7 +182,7 @@ Two additional complete helpers have fully enumerated transforms:
 - `ac_state` becomes `dc_state`, with the two old read-only roots consolidated to the admitted domain, five exact used/arena/free offsets updated, and the new magic. Every original generation/bank/history/count condition remains.
 - `ac_live_table` becomes read-only `dc_live_table`, with read-only parameter types and calls to the new read-only word helper. Its selected-bank branches and exact book/table ranges remain.
 
-The ABI records full original source identities, complete original and derived function hashes, and every replacement. Function hashes use trimEnd on the whole `fn ... end` body and no other normalization. The nineteen new helpers/public entries are separately hashed. The new read-only word helper is not mislabeled as an unchanged old mutable-view helper.
+The ABI records full original source identities, complete original and derived function hashes, and every replacement. Function hashes use trimEnd on the whole `fn ... end` body and no other normalization. The twenty new helpers/public entries are separately hashed. The new read-only word helper is not mislabeled as an unchanged old mutable-view helper.
 
 The original VM source remains SHA256 58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774. Its original exports and privileged call graph remain unchanged. The new component contains no raw pointer, privilege, atomic, physical-memory or register-access operation.
 

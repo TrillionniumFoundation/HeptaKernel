@@ -2,7 +2,7 @@
 
 ## Status and boundary
 
-This component is **AUTHORED_UNQUALIFIED**. The complete HIA source is `src/default_task_domain_vm_transition.hepta`, 72,681 bytes, SHA256 `ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2`, saved in source checkpoint `474eddb0ed60cd8d99f2340a7dfe975ab59e90cb`. The ABI binds that exact source, twelve complete helper derivations, the whole original providers, and every new function body. This authoring step executed no HIA compiler, native gate, subject export, privileged provider, or guest, and moved no ref.
+This component is **AUTHORED_UNQUALIFIED**. The complete HIA source is `src/default_task_domain_vm_transition.hepta`, 77,776 bytes, SHA256 `c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87`, saved in source checkpoint `e9d159877b1ba1dd77ea1f5cbb40aa27fcadb287`. The ABI binds that exact source, twelve complete helper derivations, the whole original providers, and every new function body. This authoring step executed no HIA compiler, native gate, subject export, privileged provider, or guest, and moved no ref.
 
 The module performs a complete **ordinary conditional proposal** for the next domain-aware anonymous-memory transition. It uses the original current/request admission, original PMM count/allocation/release owner, original anonymous-book transition, complete selected-domain owner reconciliation, original shadow-table construction, and final complete VM stage consistency check. It also independently recomputes and compares the entire proposal.
 
@@ -10,15 +10,63 @@ It does not clear physical pages, publish a page table, commit a live owner, upd
 
 This separation is necessary because the original privileged `ac_allocate` performs **allocate page i → real zero page i → retain its address → allocate page i+1**. The new ordinary component computes a private look-ahead resource plan with unresolved zero obligations. It does not claim that removing `ac_zero` preserved the original physical execution or failure order.
 
-## Request dependency revision
+## Returned-phase stack restructuring
 
-The transition HIA remains byte-identical to f96f67010828c8d5c333d931869723dfae08f843. This ABI revision pins the complete request caller and its strict builder to source candidate bed2a3866fc2cdb3492c8a151a2f79ae2524f94a, with author review ea384ae5e31d5633f795ab9ece434351a5938c5c. The request source is 22,688 bytes, SHA256 a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614; its ABI SHA256 is f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a.
+Root reported the actual complete fe3f local static failure after all eight objects and all fifteen exports were analyzed. Prepare had C=23,704 and required75,232; validate had C=24,632 and required78,016. Thirteen retained exports passed. The original results remain failures. This author did not rerun that build or execute this new source.
 
-That request change preserves both public ABIs and ordinary byte outcomes. It moves the actual complete current admission out of heavy private materialization frames and folds only the sole bounded recompute wrapper into the existing validator continuation. Every admitted public path still makes the real current check once, after its original shape and freshness checks and before the original policy or writes. All six request helper bodies derived into this transition module remain byte-identical; their source-file identities and refs are refreshed without changing any transition instruction.
+The retained request prepare had C=20,008 in the same graph. The fixed policy permits C≤20,472. The released compiler reserves at least608 bytes for an internal function before additional saved-register, call and export-wrapper costs. Caller-only flattening above that unchanged request object therefore cannot pass even a conservative lower bound. Full fixed compiler sources and arithmetic are archived in `validation/default-task-domain-vm-transition-stack-lower-bound-20261215/`, commit304a719f3155aeee517989101ab56c79ba3e00ed. Root separately assigned equivalent request and state reductions; the finding grants no permission to enlarge a budget or drop a provider.
 
-The preceding request source failed its real complete-stack qualification: prepare C=21,192 required 67,696 and validate C=22,120 required 70,480 in run 49479035237/job 152317679676. The first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed prepare at C=20,008 but failed validate at C=20,504 / required 65,632. Root then completed the full local static build of bed2: all 11 request-graph exports passed, prepare C=20,008 / required 64,144, validate C=20,024 / required 64,192, and maximum state init C=20,328 / required 65,104. All four original provider hashes remained unchanged. That separate build had zero subject/guest entries and zero new producer bootstraps. These request-reference measurements do not qualify the complete transition graph, which remains unmeasured. Reference success, full 15-export stack acceptance and later behavior must be established against the new source; old model results and failed native output keep their old identity. The fixed 65,536 / factor 3 / reserve 4,096 / CALL 8 policy, complete provider inventory and original gate remain unchanged.
+The current transition source changes sequencing while preserving public roots and outcomes, all six imports, and every byte of the twelve inherited helpers. Forty-seven complete prior function bodies are identical. The removed original private functions are `vt_prepare`, `vt_request`, `vt_complete`, `vt_stage_check` and `vt_recompute`; their operations remain in public sequencing and bounded phase helpers. The intermediate416cb source is retained without a PASS claim. Its extra `vt_begin_at` frame is removed in this second step.
 
-The ABI also separates its authoring constant inventory accurately: 584 integer constants and 9 boolean constants, 593 total. This corrects an evidence label only; the exact HIA bytes are unchanged. No compiler or subject was executed for this metadata/dependency update.
+The complete original request borrow/call/end now appears directly in each public body. Preparation first passes all lengths, clears the whole work view, then borrows proposal[256,128128). Validation first passes lengths, original header and full freshness checks, clears only bundle[524288,1048576), then borrows bundle[524544,652416). Both request views are exactly127872 bytes at work-relative256. The clearing helper has already returned; the request loan ends before every later phase. There is one dynamic request invocation per admitted entry, two static call sites in the caller, and no extra request invocation. The real relocation count increases by one; records, exports and metadata extents do not.
+
+Each entry carries full-u64 status through returned phases. The only work bases are internal usize constants0 and524288, not public scalar parameters. Every work loan has length524288 and ends within its block. Existing mutable/read-only sibling views inside the work view retain original literal offsets. No nonliteral sibling-disjointness exception is requested.
+
+The phases retain this order:
+
+1. Check all lengths; validation also checks the original header and both complete readonly snapshots.
+2. Clear the selected complete proposal and call the entire original request prepare once.
+3. On request success, copy all122880 current bytes, clear the original diagnostic80 bytes, seed the header, then execute the unchanged conversion prefix, before-count and operation.
+4. For a continuing non-RETURN_ONLY plan, run original map, complete owner reconciliation, final PMM count, shadow and complete state stage-check.
+5. Run all original resource-count checks, write original final fields, synchronize observations, and write outer magic last.
+6. Validation compares every524288 byte against the first half.
+
+Conversion and completion helpers forward incoming nonzero status without work access. The original request status is separately retained: request refusal skips context copy and final observation; a later refusal still performs the original observation writes. No private effect is rolled back. RETURN_ONLY skips all remaining providers. Additional reads of outer outcome16 cannot introduce a refusal or mutation: on the exclusive non-RETURN_ONLY path this word remains zero until final fields. Original mutating providers receive bounded views outside the outer256-byte header.
+
+The complete stage-check borrow/call/end/diagnostic/status sequence is preserved by exact identifier substitution. Both readonly child loans end before the full-u64 diagnostic store; the containing work loan ends before branching. The resource-count/final-field and observation/status/magic tails have complete mechanical forward equalities. Non-provider tail helpers group only finish/publication/full-compare work after all expensive providers have returned. Input preservation, all PMM metadata records, pending-zero obligations and zero-completed/publication/commit counters remain unchanged.
+
+The fixed compiler frame formula projects reserved public-body frames928 and960 and stage-body frame944 for this source. These are not complete export bounds, omit complete caller/provider debts and predict no PASS. All fifteen final export paths still require actual native analysis. Root owns synchronization of the independently reduced request/state identities, builder bindings, workflows and models. All eight behavior object pins remain PENDING. Resident fit, physical zero, hardware authority, publication and live commit remain unqualified.
+
+## Historical request dependency revision
+
+The historical f37 dependency revision preserved the f96f67010828c8d5c333d931869723dfae08f843 transition bytes. The later returned-phase restructuring changed the caller as described above. This retained historical record pinned the complete request caller and its strict builder to source candidate bed2a3866fc2cdb3492c8a151a2f79ae2524f94a, with author review ea384ae5e31d5633f795ab9ece434351a5938c5c. The request source is 22,688 bytes, SHA256 a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614; its ABI SHA256 is f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a.
+
+That request change preserves both public ABIs and ordinary byte outcomes. It moves the actual complete current admission out of heavy private materialization frames and folds only the sole bounded recompute wrapper into the existing validator continuation. Every admitted public path still makes the real current check once, after its original shape and freshness checks and before the original policy or writes. All six request helper bodies derived into this transition module remain byte-identical; their source-file identities and refs were refreshed without changing any transition instruction in that historical update. The current caller restructuring preserves all six bodies and all twelve exact inherited helpers.
+
+The preceding request source failed its real complete-stack qualification: prepare C=21,192 required 67,696 and validate C=22,120 required 70,480 in run 49479035237/job 152317679676. The first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed prepare at C=20,008 but failed validate at C=20,504 / required 65,632. Root then completed the full local static build of bed2: all 11 request-graph exports passed, prepare C=20,008 / required 64,144, validate C=20,024 / required 64,192, and maximum state init C=20,328 / required 65,104. All four original provider hashes remained unchanged. That separate build had zero subject/guest entries and zero new producer bootstraps. These request-reference measurements do not qualify the complete transition graph. The subsequent original fe3f full-graph local build actually failed its fixed stack check; the newly restructured graph has not been compiled. Reference success, full 15-export stack acceptance and later behavior must be established against the new source; old model results and failed native output keep their old identity. The fixed 65,536 / factor 3 / reserve 4,096 / CALL 8 policy, complete provider inventory and original gate remain unchanged.
+
+The historical f37 ABI separated584 integer and9 boolean constants,593 total. The current returned-phase source has597 integer constants and10 boolean constants,607 total, checked from exact lexical text. This is authoring inventory, not compiler or behavior qualification.
+
+## Current request and state dependency synchronization
+
+This dependency-only successor keeps all 77,776 transition HIA bytes equal to e9d159 and e561fb8. It adopts request package ff00c42ada2562968566d5d9471f7334d44a0d3b and state package 63bff1f081bc382377c802db3092269a0fcb4220. Their complete source, ABI, source document, strict builder, compile workflow and compile document are each pinned by size, SHA256 and Git blob in the new current-dependency record; all twelve files enter the builder source closure.
+
+| Current input | Bytes | SHA256 |
+|---|---:|---|
+| Request HIA | 22785 | 26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9 |
+| Request ABI | 65599 | d985e3e309de22f02c6702199296deaac8ecad8278be5523bfd59a3b1795431a |
+| Request builder | 69817 | c0777908744688406260ea56cfebc6f008748792454f73516143e124effdd541 |
+| State HIA | 49989 | 087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e |
+| State ABI | 77854 | ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214 |
+| State builder | 56043 | 49c246689599c7ca2521ca03c1ad341934596e3fa1cc38f55da9cd4897445913 |
+
+The current request contains 30 functions: 28 complete prior functions remain, its two public entries contain their original config borrow/state-check/end sequence directly, and the former private wrapper is removed. Both admitted public paths still call the complete state provider exactly once. Its historical 31-function source is reconstructed and checked separately; the prior 24/3/4/1 reduction proof remains intact.
+
+The current state contains 34 functions. Its 28 preserved complete functions include all fourteen inherited helpers and the entire fourteen-function init closure. Current and staged owner borrow/call/end sequences retain their original order; current admission, generation headroom, staged ownership, next-generation equality and all 512 opposite-bank PTEs remain required. The original paging and owner objects remain whole.
+
+Fresh reference preservation means exact equality between final objects and independently recompiled complete references at these current identities. It does not mean the new request or state object equals its historical f37, bed2 or e280 object. The ABI retains all historical SHA values, observations and transformation evidence under their original identities. No prior native or model result is reassigned.
+
+This synchronization changes no transition instruction or ordinary byte contract. The original 44 object compilations, eight native gates, fifteen complete export checks and fixed 65536 / factor3 / reserve4096 / CALL8 remain mandatory. All new object hashes and numeric complete bounds remain unmeasured; all eight behavior pins remain PENDING. Physical zero, publication, live commit, runtime fit and actual syscall completion remain unqualified.
 
 ## Interface
 
@@ -37,12 +85,12 @@ The first export returns 0 when it has constructed a complete conditional byte p
 
 ## Complete original graph
 
-The expected inventory is 8 objects, 26 ABI records, 12 external call sites, 15 complete exports, and 8576 metadata bytes. These are source-derived counts, not measured compiler output.
+The current source inventory requires 8 whole objects, 26 ABI records, 14 external call sites, 15 complete exports and 8576 metadata bytes. It uses the exact state63bff and requestff00 packages listed below. The transition caller has 7 sites, the request caller has 3, state has 3 and paging has 1; every remaining object has no imports. Native objects, relocations and complete stack paths must be confirmed by the full new build. No source-derived count is a measured compiler result.
 
 | Object | Records | External calls | Exports | Metadata bytes |
 |---|---:|---:|---:|---:|
-| New transition caller | 8 | 6 | 2 | 2592 |
-| Original complete request caller | 4 | 2 | 2 | 1312 |
+| New transition caller | 8 | 7 | 2 | 2592 |
+| Current complete request caller | 4 | 3 | 2 | 1312 |
 | Original complete VM-state caller | 5 | 3 | 3 | 1632 |
 | Original complete paging caller | 3 | 1 | 2 | 992 |
 | Original complete domain owner | 3 | 0 | 3 | 992 |
@@ -50,7 +98,7 @@ The expected inventory is 8 objects, 26 ABI records, 12 external call sites, 15 
 | Original complete PMM pages | 1 | 0 | 1 | 352 |
 | Original complete anonymous shadow | 1 | 0 | 1 | 352 |
 
-The existing five-object request graph is preserved whole. No unused export or unreachable provider helper is removed to reduce an inventory or stack bound. The original cap24 gate remains unchanged: its object capacity is 24 and its record capacity is 1024.
+The five-object request graph at the current declared source revisions is preserved whole. No unused export or unreachable provider helper is removed to reduce an inventory or stack bound. The original cap24 gate remains unchanged: its object capacity is 24 and its record capacity is 1024.
 
 The new caller imports six exports:
 
@@ -273,7 +321,7 @@ Each full function is reconstructed by the listed whole-identifier replacements,
 
 For shadow, the two original equal-signature external calls become calls to a private `vt_shadow_call` wrapper. That one wrapper invokes the entire unchanged original shadow export. This retains both original branch bodies while making the new caller's external-site inventory explicit. The full native graph must still account for the wrapper's frame.
 
-There are43 new functions. The authoring-time text inventory found55 total functions,195 blocks,278 calls,6 external call sites, and70 view-loan values with one syntactic end each. All55 functions are reachable from the two exports without a recursive edge. These text/type/edge/effect checks are not a substitute for the real compiler's borrow checking, native gate, or stack proof.
+There are54 component-authored functions and12 complete inherited functions. The authoring-time text inventory found66 total functions,218 blocks,303 calls,7 external call sites, and80 view-loan values with one syntactic end each. All66 functions are reachable from the two exports without a recursive edge. These text/type/edge/effect checks are not a substitute for the real compiler's borrow checking, native gate, or stack proof.
 
 ## Physical zero and publication remain separate
 

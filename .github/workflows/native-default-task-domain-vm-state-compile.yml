@@ -271,7 +271,19 @@ jobs:
           assert source_binding['old_consumer_sources_unchanged'] is True
           assert len(source_binding['exact_derived_functions'])==12
           assert len(source_binding['explicitly_transformed_functions'])==2
-          assert len(source_binding['new_function_identities'])==19
+          assert len(source_binding['new_function_identities'])==20
+          frame_revision=source_binding['check_stage_frame_refactor']
+          assert frame_revision['predecessor_source_sha256']=='13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e'
+          assert frame_revision['predecessor_bytes']==49800
+          assert frame_revision['preserved_complete_functions']==28 and frame_revision['changed_complete_functions']==3
+          assert frame_revision['removed_private_functions']==2 and frame_revision['added_private_functions']==3
+          assert frame_revision['total_functions']==34 and frame_revision['exact_moved_fragments']==9
+          assert frame_revision['inherited_complete_functions_unchanged']==14 and len(frame_revision['init_local_functions_unchanged'])==14
+          for field in ('complete_predecessor_reconstructed','complete_candidate_reconstructed',
+              'original_owner_calls_and_loan_end_order_preserved','full_u64_first_refusal_order_preserved'):
+              assert frame_revision[field] is True
+          assert frame_revision['stage_success_is_commit_authorization'] is False
+          assert frame_revision['source_refactor_grants_execution_credit'] is False
           for field in ('stage_success_is_commit_authorization','stage_success_proves_requested_delta',
                   'stage_success_proves_physical_zero','config_numbers_prove_actual_pointer_identity',
                   'hardware_firmware_provenance_qualified'):
@@ -412,7 +424,8 @@ jobs:
               ordinary_graph=dict(objects=3,records=11,relocations=4,capacity=24),
               new_callers=1,complete_subject_objects_bound=3,original_provider_objects_in_new_graph=2,
               exports=8,preserved_provider_exports=5,exact_derived_helper_bodies=12,
-              explicitly_transformed_complete_helper_bodies=2,new_caller_function_bodies=19,
+              explicitly_transformed_complete_helper_bodies=2,new_caller_function_bodies=20,
+              check_stage_source_refactor=frame_revision,
               original_paging_exact_derived_helper_bodies=6,
               original_owner_exact_derived_helper_bodies=18,original_consumer_sources_preserved=6,
               original_paging_reference_report=reference['report'],

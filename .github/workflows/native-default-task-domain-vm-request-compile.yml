@@ -273,8 +273,26 @@ jobs:
           assert source_binding['complete_original_four_provider_sources_preserved'] is True
           assert source_binding['expected_original_object_hashes_not_fabricated'] is True
           assert len(source_binding['exact_derived_functions'])==4
-          assert len(source_binding['new_function_identities'])==27
-          reduction=source_binding['stack_reduction_binding']
+          assert len(source_binding['new_function_identities'])==26
+          current_reduction=source_binding['stack_reduction_binding']
+          assert (current_reduction['unchanged_complete_function_count'],current_reduction['changed_complete_function_count'],
+              current_reduction['added_complete_function_count'],current_reduction['removed_private_function_count'])==(28,2,0,1)
+          reconstructed=current_reduction['original_source_reconstruction']
+          assert (reconstructed['bytes'],reconstructed['sha256'])==(22688,
+              'a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614')
+          assert reconstructed['complete_forward_and_inverse_equal'] is True
+          inlined=current_reduction['exact_inlined_sequences']
+          assert [row['target_function'] for row in inlined]==list(native.CALLER_EXPORTS)
+          assert [row['original_full_u64_result'] for row in inlined]==['v1','v3']
+          for row in inlined:
+              assert (row['original_bytes'],row['target_bytes'])==(220,289)
+              assert row['full_forward_and_inverse_equal'] is True
+          assert current_reduction['actual_current_callers']==sorted(native.CALLER_EXPORTS)
+          assert current_reduction['current_called_once_on_each_public_admitted_path'] is True
+          assert (current_reduction['real_caller_external_call_sites'],current_reduction['real_complete_graph_external_call_sites'])==(3,7)
+          assert current_reduction['all_original_provider_and_byte_checks_retained'] is True
+          assert current_reduction['measured_new_stack_bounds'] is None
+          reduction=current_reduction['prior_complete_reduction_binding']
           assert (reduction['unchanged_complete_function_count'],reduction['changed_complete_function_count'],
               reduction['added_complete_function_count'],reduction['removed_private_function_count'])==(24,3,4,1)
           assert len(reduction['exact_extracted_segments'])==4
@@ -298,7 +316,23 @@ jobs:
           state_source=source_binding['original_state_source_binding']
           assert len(state_source['exact_derived_functions'])==12
           assert len(state_source['explicitly_transformed_functions'])==2
-          assert len(state_source['new_function_identities'])==19
+          assert len(state_source['new_function_identities'])==20
+          assert source_binding['provider_preservation_basis']=='complete fresh references at the declared current source revisions'
+          assert source_binding['selected_state_source_checkpoint']=='0f8b2e542eb958eb33d24d528136b3b5aff5cc5c'
+          assert source_binding['historical_f37_state_object_identity_claimed'] is False
+          assert state_source['source']['sha256']==native.EXPECTED_STATE_SOURCE_SHA256
+          assert state_source['abi']['sha256']==native.EXPECTED_STATE_ABI_SHA256
+          state_reduction=state_source['check_stage_frame_refactor']
+          assert state_reduction['complete_predecessor_reconstructed'] is state_reduction['complete_candidate_reconstructed'] is True
+          assert (state_reduction['predecessor_bytes'],state_reduction['predecessor_source_sha256'])==(49800,
+              '13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e')
+          assert (state_reduction['preserved_complete_functions'],state_reduction['changed_complete_functions'],
+              state_reduction['removed_private_functions'],state_reduction['added_private_functions'],
+              state_reduction['total_functions'],state_reduction['exact_moved_fragments'])==(28,3,2,3,34,9)
+          assert state_reduction['inherited_complete_functions_unchanged']==len(state_reduction['init_local_functions_unchanged'])==14
+          assert state_reduction['original_owner_calls_and_loan_end_order_preserved'] is True
+          assert state_reduction['full_u64_first_refusal_order_preserved'] is True
+          assert state_reduction['stage_success_is_commit_authorization'] is state_reduction['source_refactor_grants_execution_credit'] is False
           assert state_source['current_and_candidate_are_alternative_states'] is True
           for field in ('stage_success_is_commit_authorization','stage_success_proves_requested_delta',
                   'stage_success_proves_physical_zero','config_numbers_prove_actual_pointer_identity',
@@ -368,7 +402,7 @@ jobs:
           assert built['reference_gate_breakdown']==dict(state=3,map=1,combined=1)
           assert all(built[name]['empty_PATH_identical_compiles']==2 for name in native.LINK_ORDER)
           gate=built['graph']['prelink']
-          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(5,16,6,24,0)
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(5,16,7,24,0)
           assert gate['admitted_object_sha256']==[built[name]['object_sha256'] for name in native.LINK_ORDER]
           assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
           assert gate['linux_memfd_seals']==15 and gate['output_bytes']==256
@@ -457,12 +491,16 @@ jobs:
               native_component_object_compiles=10,native_reference_object_compiles=14,total_subject_object_compiles=24,
               compile_count_excludes_producer_bootstraps_and_native_gate_own_compilation=True,
               reference_compile_breakdown=built['reference_compile_breakdown'],
-              ordinary_graph=dict(objects=5,records=16,relocations=6,capacity=24),
+              ordinary_graph=dict(objects=5,records=16,relocations=7,capacity=24),
               new_callers=1,complete_subject_objects_bound=5,original_provider_objects_in_new_graph=4,
-              exports=11,preserved_provider_exports=9,exact_derived_helper_bodies=4,new_caller_function_bodies=27,request_stack_source_reduction=reduction,
+              exports=11,preserved_provider_exports=9,exact_derived_helper_bodies=4,new_caller_function_bodies=26,
+              request_stack_source_reduction=current_reduction,request_prior_stack_source_reduction=reduction,
               original_vm_semantic_functions_bound=12,
               original_state_exact_derived_helper_bodies=12,original_state_transformed_complete_helper_bodies=2,
-              original_state_new_function_bodies=19,original_paging_exact_derived_helper_bodies=6,
+              original_state_new_function_bodies=20,original_state_check_stage_frame_refactor=state_reduction,
+              original_provider_preservation_basis=source_binding['provider_preservation_basis'],
+              selected_state_source_checkpoint=source_binding['selected_state_source_checkpoint'],
+              historical_f37_state_object_identity_claimed=False,original_paging_exact_derived_helper_bodies=6,
               original_owner_exact_derived_helper_bodies=18,original_consumer_sources_preserved=6,
               original_state_reference_report=state_reference['report'],original_state_reference_gate=state_gate,
               original_map_reference_report=map_reference['report'],original_map_reference_gate=map_gate,
