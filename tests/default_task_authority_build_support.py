@@ -6,7 +6,7 @@ This produces a sealed ordinary library and standalone stack measurements.
 It does not execute any exported subject or qualify architectural ownership.
 """
 from __future__ import annotations
-import argparse,json,re,shutil,struct,sys
+import argparse,json,re,shutil,struct,subprocess,sys
 from pathlib import Path
 if sys.flags.optimize or not __debug__:raise SystemExit('Assertions required')
 ROOT=Path(__file__).resolve().parents[1]
@@ -140,7 +140,12 @@ def text_bindings(caller,raw_caller,terminal,library):
     inspected=[inspect_caller(caller),raw_wait.inspect_caller(raw_caller),owner.inspect_object(terminal)]
     assert raw_caller['object_sha256']==RAW_OBJECT_SHA256
     assert terminal['object_sha256']==raw_wait.PROVIDER_OBJECT_SHA256 and terminal['text_sha256']==raw_wait.PROVIDER_TEXT_SHA256
-    final=elf(Path(library).read_bytes());results={};intervals=[];metadata=[]
+    linked_raw=Path(library).read_bytes();assert linked_raw[:6]==b'\x7fELF\x02\x01'
+    assert struct.unpack_from('<HHI',linked_raw,16)==(3,62,1)
+    final=elf(linked_raw);results={};intervals=[];metadata=[]
+    assert '.rela.dyn' not in final['sections'] and '.rela.plt' not in final['sections']
+    assert not {name for name,row in final['symbols'].items() if name and row['section']==0}
+    assert {name for name,row in final['symbols'].items() if row['info']==18 and row['section']==final['sections']['.text']['index']}==set(EXPORTS)
     permitted=[set(IMPORTS),{raw_wait.PROVIDER},set()]
     for role,row,(raw,parsed,exports,records),wanted,count in zip(LINK_ORDER,(caller,raw_caller,terminal),inspected,permitted,(3,1,0),strict=True):
         section=parsed['sections']['.text'];bases={final['symbols'][name]['value']-s['value'] for name,s in exports.items()}
@@ -160,17 +165,85 @@ def text_bindings(caller,raw_caller,terminal,library):
         intervals.append((base,base+len(expected)))
         raw_meta=parsed['sections']['.hia.abi'];assert raw_meta['size']%8==0;metadata.append(raw_meta['data'])
         results[role]=dict(object_sha256=sha(raw),text_base=base,text_bytes=len(expected),
-            original_text_sha256=sha(section['data']),loaded_text_sha256=sha(expected),relocations=calls,
+            original_text_sha256=sha(section['data']),linked_text_sha256=sha(expected),relocations=calls,
             exports={name:dict(address=final['symbols'][name]['value'],object_offset=s['value'],bytes=s['size']) for name,s in exports.items()},abi_records=records)
     intervals.sort();assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
     section=final['sections']['.hia.abi'];assert (section['type'],section['flags'],section['alignment'],section['size'])==(1,0,8,5216)
     assert section['data']==b''.join(metadata)
-    assert results['terminal']['original_text_sha256']==results['terminal']['loaded_text_sha256']==raw_wait.PROVIDER_TEXT_SHA256
+    assert results['terminal']['original_text_sha256']==results['terminal']['linked_text_sha256']==raw_wait.PROVIDER_TEXT_SHA256
     return dict(objects=results,nonoverlapping_whole_texts=True,both_original_whole_objects_preserved=True,
         all_five_original_exports_preserved=True,only_declared_rel32_changed=True,
         metadata=dict(bytes=5216,sha256=sha(section['data']),alignment=8,explicit_link_order=list(LINK_ORDER),
             record_counts=[10,2,4],complete_original_sections_concatenated=True,extra_padding_bytes=0),
+        linked_file_bytes_only=True,subject_library_loaded=False,
         ordinary_contract=1,mixed_privileged_prelink_claim=False)
+
+def admit_and_link_static(core_compiler,output,rows):
+    """Run the unchanged cap24 gate, then link subject bytes without loading them.
+
+    The published gate retains its existing native loader and execution. Only
+    the three subject objects use this static-only link; no CDLL is constructed
+    for their library and no subject export is exposed to a host caller.
+    """
+    output=Path(output).resolve();paths=[Path(row['path']) for row in rows]
+    hashes=[row['object_sha256'] for row in rows];assert len(paths)==3
+    tools={}
+    for name in ('ld','nm'):
+        executable=shutil.which(name);assert executable,name
+        tools[name]=identity(Path(executable).resolve())
+    attempt=dict(schema='heptakernel.default-task-authority-static-link.v1',status='FAIL',
+        tools=tools,commands=[],subject_library_loaded=False,subject_entry_calls=0)
+    def command(label,arguments,*,pass_fds=()):
+        stdout=output/(label+'.stdout');stderr=output/(label+'.stderr')
+        with stdout.open('xb') as out,stderr.open('xb') as err:
+            result=subprocess.run(arguments,stdout=out,stderr=err,timeout=60,pass_fds=pass_fds)
+        row=dict(label=label,arguments=arguments,returncode=result.returncode,
+            stdout=identity(stdout),stderr=identity(stderr))
+        attempt['commands'].append(row)
+        owner.write_json(output/'static-link-report.json',attempt)
+        assert result.returncode==0,row
+        return stdout.read_bytes()
+    try:
+        with unified.sealed_objects(paths,hashes) as snapshot:
+            gate_library,gate,receipt=unified.load_unified_gate(output,core_compiler)
+            assert (receipt['object_capacity'],receipt['output_bytes'])==(24,256)
+            payload=unified.bundle(snapshot['payloads']);(output/'bundle.bin').write_bytes(payload)
+            code,answer,workspace=unified.gate_call(gate,payload)
+            (output/'gate-output.bin').write_bytes(answer);(output/'gate-workspace.bin').write_bytes(workspace)
+            assert code==0 and answer[:8]==b'HIALVO01',(code,answer.hex())
+            records=[record for path in snapshot['paths'] for record in abi_records(path)]
+            relocations=sum(elf(raw)['sections']['.rela.text']['size']//24 for raw in snapshot['payloads'])
+            assert struct.unpack_from('<3Q',answer,8)==(3,len(records),relocations)==(3,16,4)
+            order=list(struct.unpack_from('<3Q',answer,32));assert sorted(order)==[0,1,2]
+            assert len(answer)==256 and answer[56:]==bytes(200)
+            assert all(row['contract']==1 and row['register_words']<=6 for row in records)
+            unified.verify_originals(paths,snapshot['payloads'])
+            linked_dir=output/'linked';linked_dir.mkdir()
+            shared=linked_dir/(CALLER_EXPORTS[2]+'.so')
+            command('subject-link',[tools['ld']['path'],'-shared','--no-undefined','-Bsymbolic',
+                '-z','noexecstack','-o',str(shared),*map(str,snapshot['paths'])],
+                pass_fds=snapshot['descriptors'])
+            assert command('subject-undefined-symbols',[tools['nm']['path'],'-u',str(shared)]).strip()==b''
+            raw=shared.read_bytes();assert raw[:6]==b'\x7fELF\x02\x01'
+            assert struct.unpack_from('<HHI',raw,16)==(3,62,1)
+            final=elf(raw);assert '.rela.dyn' not in final['sections'] and '.rela.plt' not in final['sections']
+            binding=text_bindings(*rows,shared)
+            unified.verify_originals(paths,snapshot['payloads'])
+            for row in tools.values():assert identity(row['path'])==row
+            linked=dict(path=str(shared),shared_sha256=sha(raw),
+                admitted_objects_match_linked_objects=True,complete_linked_text_unchanged=True,
+                subject_library_loaded=False,subject_entry_calls=0,undefined_symbols=[],
+                bindings=[binding['objects'][name] for name in LINK_ORDER])
+            prelink=dict(code=code,objects=3,records=16,relocations=4,order=order,native_gate=receipt,
+                profile=receipt['profile'],object_capacity=24,output_bytes=256,selected_by_object_count=True,
+                input_sha256=sha(payload),output_sha256=sha(answer),workspace_sha256=sha(workspace),
+                complete_readonly_input_unchanged=True,immutable_link_inputs=True,
+                admitted_object_sha256=snapshot['sha256'],linux_memfd_seals=snapshot['seals'])
+        attempt.update(status='STATIC_LINKED',prelink=prelink,linked=linked)
+        return dict(prelink=prelink,linked=linked)
+    except BaseException as error:
+        attempt['error']=repr(error);raise
+    finally:owner.write_json(output/'static-link-report.json',attempt)
 
 def measure_stack(library):
     library=Path(library).resolve();before=identity(library);parsed=elf(library.read_bytes());section=parsed['sections']['.text']
@@ -197,7 +270,9 @@ def build(output,*,core_compiler,disjoint_compiler_dir):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,default_wait4_qualified=False,
         fork_qualified=False,resource_reclamation_qualified=False,component_entry_calls=0,original_owner_entry_calls=0,
-        actual_task_terminations=0,actual_wait_syscalls=0,privileged_operations_executed=0,guest_executions=0,full_linux_acceptance='HOLD')
+        actual_task_terminations=0,actual_wait_syscalls=0,privileged_operations_executed=0,guest_executions=0,
+        subject_library_loaded=False,subject_entry_calls=0,full_linux_acceptance='HOLD')
+    owner.write_json(output/'report.json',result)
     try:
         binding=source_binding();inputs={str(path.relative_to(ROOT)):identity(path) for path in source_paths()}
         for name,row in inputs.items():
@@ -206,20 +281,29 @@ def build(output,*,core_compiler,disjoint_compiler_dir):
         core=Path(core_compiler).resolve();directory=Path(disjoint_compiler_dir).resolve()
         assert sha(core.read_bytes())==json.loads((ROOT/'compatibility/hia-toolchain-lock.json').read_bytes())['compiler_sha256']
         qualification=disjoint.validate_compiler(directory);compilers=dict(core=identity(core),disjoint=identity(directory/'compiler-rebuilt-2'))
+        tool_paths=dict(python=Path(sys.executable).resolve())
+        for name in ('ld','nm','objdump'):
+            executable=shutil.which(name);assert executable,name;tool_paths[name]=Path(executable).resolve()
+        tools={name:identity(path) for name,path in tool_paths.items()}
+        result.update(binding=binding,source_inputs=inputs,compilers=compilers,compiler_qualification=qualification,tools=tools)
+        owner.write_json(output/'report.json',result)
         objects=output/'objects';objects.mkdir();rows=[]
         for name,source in [('default-task-authority',SOURCE),('raw-wait4-original',raw_wait.SOURCE),('terminal-wait-original',owner.SOURCE)]:
             rows.append(compile_source(objects,directory/'compiler-rebuilt-2',source.read_bytes(),name=name))
+            result['completed_object_compiles']=list(rows);owner.write_json(output/'report.json',result)
         caller,raw_caller,terminal=rows;inspect_caller(caller);raw_wait.inspect_caller(raw_caller);owner.inspect_object(terminal)
         assert raw_caller['object_sha256']==RAW_OBJECT_SHA256 and terminal['object_sha256']==raw_wait.PROVIDER_OBJECT_SHA256
         admission=output/'admission';admission.mkdir();paths=[Path(row['path']) for row in rows];hashes=[row['object_sha256'] for row in rows]
-        graph=unified.admit_and_link(core,admission,paths,exported=CALLER_EXPORTS[2],expected_object_sha256=hashes)
+        graph=admit_and_link_static(core,admission,rows)
         result.update(status='COMPILED',binding=binding,source_inputs=inputs,compilers=compilers,compiler_qualification=qualification,
             caller=caller,raw_wait=raw_caller,terminal=terminal,graph=dict(object_paths=list(map(str,paths)),object_sha256=hashes,**graph),
             native_object_count=3,preserved_original_objects=2,new_caller_count=1,ordinary_export_count=12,preserved_original_exports=5,
             shared_library=identity(graph['linked']['path']),
             compile_files={path.name:identity(path) for path in sorted(objects.iterdir()) if path.is_file()},
             gate_files={name:identity(admission/name) for name in ('bundle.bin','gate-output.bin','gate-workspace.bin')},
-            native_text_binding=text_bindings(caller,raw_caller,terminal,graph['linked']['path']),stack=measure_stack(graph['linked']['path']))
+            admission_files={str(path.relative_to(admission)):identity(path) for path in sorted(admission.rglob('*')) if path.is_file()},
+            native_text_binding=text_bindings(caller,raw_caller,terminal,graph['linked']['path']))
+        result['stack']=measure_stack(graph['linked']['path'])
         verify(result)
     except BaseException as error:
         result.update(status='FAIL',error=repr(error));raise
@@ -234,6 +318,8 @@ def verify(result):
         assert len(raw)==row['bytes'] and sha(raw)==row['sha256']
     assert set(result['compilers'])=={'core','disjoint'}
     for row in result['compilers'].values():assert identity(row['path'])==row
+    assert set(result['tools'])=={'python','ld','nm','objdump'}
+    for row in result['tools'].values():assert identity(row['path'])==row
     assert result['compilers']['core']['sha256']==json.loads((ROOT/'compatibility/hia-toolchain-lock.json').read_bytes())['compiler_sha256']
     assert result['compiler_qualification']==disjoint.validate_compiler(Path(result['compilers']['disjoint']['path']).parent)
     rows=[result[name] for name in LINK_ORDER];caller,raw_caller,terminal=rows
@@ -257,14 +343,46 @@ def verify(result):
     assert set(result['gate_files'])=={'bundle.bin','gate-output.bin','gate-workspace.bin'}
     for name,field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
         row=result['gate_files'][name];assert identity(row['path'])==row and row['sha256']==gate[field]
-    linked=graph['linked'];assert linked['admitted_objects_match_linked_objects'] is linked['complete_loaded_text_unchanged'] is True
-    assert linked['ctypes_result_bits']==64 and linked['undefined_symbols']==[] and linked['native_observations']==[]
+    admission=parent.parent/'admission';gate_lock=json.loads(unified.UNIFIED_GATE_LOCK.read_bytes())
+    native_gate=gate['native_gate']
+    assert native_gate['lock_sha256']==sha(unified.UNIFIED_GATE_LOCK.read_bytes())
+    assert native_gate['profile']==gate_lock['profile']==gate['profile']
+    assert (native_gate['object_capacity'],native_gate['abi_record_capacity'],native_gate['output_bytes'],native_gate['workspace_bytes'])==(24,1024,256,65536)
+    assert native_gate['original_16_object_gate_and_locks_unchanged'] is native_gate['loaded_complete_text_unchanged'] is True
+    assert native_gate['compiler_sha256']==result['compilers']['core']['sha256']==gate_lock['compiler_sha256']
+    assert (admission/'gate.hepta').read_bytes()==unified.UNIFIED_GATE_SOURCE.read_bytes()
+    assert sha((admission/'gate.hepta').read_bytes())==native_gate['source_sha256']==gate_lock['source_sha256']
+    gate_object=(admission/'gate.o').read_bytes();assert (admission/'gate.stdout').read_bytes()==gate_object
+    assert sha(gate_object)==native_gate['object_sha256']==gate_lock['object_sha256']
+    gate_text=elf(gate_object)['sections']['.text']['data']
+    assert elf((admission/'gate.so').read_bytes())['sections']['.text']['data']==gate_text
+    assert sha(gate_text)==native_gate['loaded_complete_text_sha256']==gate_lock['text_sha256']
+    assert (admission/'bundle.bin').read_bytes()==unified.bundle([Path(row['path']).read_bytes() for row in rows])
+    answer=(admission/'gate-output.bin').read_bytes()
+    assert len(answer)==256 and answer[:8]==b'HIALVO01' and struct.unpack_from('<3Q',answer,8)==(3,16,4)
+    assert list(struct.unpack_from('<3Q',answer,32))==gate['order'] and sorted(gate['order'])==[0,1,2]
+    assert answer[56:]==bytes(200) and (admission/'gate-workspace.bin').stat().st_size==65536
+    assert set(result['admission_files'])=={str(path.relative_to(admission)) for path in admission.rglob('*') if path.is_file()}
+    for row in result['admission_files'].values():assert identity(row['path'])==row
+    attempt=json.loads((admission/'static-link-report.json').read_bytes())
+    assert attempt['schema']=='heptakernel.default-task-authority-static-link.v1' and attempt['status']=='STATIC_LINKED'
+    assert attempt['prelink']==graph['prelink'] and attempt['linked']==graph['linked']
+    assert attempt['subject_library_loaded'] is False and attempt['subject_entry_calls']==0
+    assert [row['label'] for row in attempt['commands']]==['subject-link','subject-undefined-symbols']
+    for row in attempt['commands']:
+        assert row['returncode']==0 and identity(row['stdout']['path'])==row['stdout'] and identity(row['stderr']['path'])==row['stderr']
+    assert attempt['tools']=={name:result['tools'][name] for name in ('ld','nm')}
+    linked=graph['linked'];assert linked['admitted_objects_match_linked_objects'] is linked['complete_linked_text_unchanged'] is True
+    assert linked['subject_library_loaded'] is False and linked['subject_entry_calls']==0 and linked['undefined_symbols']==[]
     assert result['shared_library']==identity(linked['path']) and result['shared_library']['sha256']==linked['shared_sha256']
     assert result['native_text_binding']==text_bindings(*rows,linked['path']) and result['stack']==measure_stack(linked['path'])
+    assert linked['bindings']==[result['native_text_binding']['objects'][name] for name in LINK_ORDER]
+    assert result['native_text_binding']['linked_file_bytes_only'] is True and result['native_text_binding']['subject_library_loaded'] is False
     assert set(result['stack']['exports'])==set(EXPORTS) and result['stack']['required_stack_bytes']<=65536
     assert (result['native_object_count'],result['preserved_original_objects'],result['new_caller_count'],result['ordinary_export_count'],result['preserved_original_exports'])==(3,2,1,12,5)
     for name in ('runtime_qualified','default_wait4_qualified','fork_qualified','resource_reclamation_qualified'):assert result[name] is False
     for name in ('component_entry_calls','original_owner_entry_calls','actual_task_terminations','actual_wait_syscalls','privileged_operations_executed','guest_executions'):assert result[name]==0
+    assert result['subject_library_loaded'] is False and result['subject_entry_calls']==0
     assert result['full_linux_acceptance']=='HOLD'
     return result
 
