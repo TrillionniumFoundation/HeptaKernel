@@ -2,6 +2,12 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
+## 最新完成：request 冷构建与普通行为通过
+
+原提交657106的[冷CI 49490518384](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49490518384)实际成功：五套原producer、24次对象编译、5次原gate、全部11导出固定栈、4600次普通调用和完整回放均通过。2120 prepare/2480 validate，1296复用、12504分配身份、4152生命周期；完整payload回放3016437208字节，guard3532800字节，另有dormant完整回读。
+
+[冷CI完整归档](default-task-domain-vm-request-cold-behavior-657106/README.md)保留原40794673字节ZIP、4429成员/188502238展开字节、原API和全日志；根审阅者实际完整下载与逐成员回读，并核212源码Git身份。独立[本地运行及无新增调用回放](default-task-domain-vm-request-local-behavior-fe3f/README.md)也全部通过，独立保存其实际地址与日志，不合并两次测试的案例计数。资格限于本次源码身份的普通缓冲区行为，runtime仍false，全Linux验收HOLD。
+
 ## 最新实测：transition 完整静态失败已封存（fe3f）
 
 [完整原始证据](default-task-domain-vm-transition-local-static-fe3f64cc-failure/README.md) 保存了实际完整构建：44次对象编译、8次原gate、8个最终对象和全部15个导出分析。13个原导出通过；新增prepare的C=23704、所需75232字节，validate的C=24632、所需78016字节，均超过原65536字节限额。3倍容量与4096保留量不变。
