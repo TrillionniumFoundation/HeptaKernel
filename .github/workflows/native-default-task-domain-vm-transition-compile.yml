@@ -273,7 +273,7 @@ jobs:
           assert source_binding['complete_original_seven_provider_sources_preserved'] is True
           assert source_binding['expected_original_object_hashes_not_fabricated'] is True
           assert len(source_binding['exact_derived_functions'])==12
-          assert len(source_binding['new_function_identities'])==43
+          assert len(source_binding['new_function_identities'])==54
           assert len(source_binding['provider_source_identities'])==12
           assert len(source_binding['derivation_source_identities'])==3
           assert source_binding['original_request_builder']['sha256']==native.REQUEST_BUILDER_SHA256
@@ -285,6 +285,39 @@ jobs:
                   'config_numbers_prove_actual_pointer_identity','hardware_task_provenance_qualified',
                   'resident_fit_proved','full_image_four_stack_proofs_done'):
               assert source_binding[field] is False
+          transition_reduction=source_binding['transition_stack_restructuring']
+          assert transition_reduction==source_binding['contract']['stack_restructuring']
+          assert transition_reduction['new_source_checkpoint']=='e9d159877b1ba1dd77ea1f5cbb40aa27fcadb287'
+          assert (transition_reduction['unchanged_complete_function_count'],
+              transition_reduction['retained_exact_derived_function_count'],
+              transition_reduction['changed_public_functions'],transition_reduction['added_complete_functions'])==(47,12,2,16)
+          assert len(transition_reduction['unchanged_complete_functions'])==47
+          assert transition_reduction['public_work_base']==dict(prepare=0,validate=524288)
+          assert transition_reduction['work_bytes']==524288
+          assert transition_reduction['original_request_call_site_count']==2
+          assert transition_reduction['expected_original_request_calls_per_admitted_export']==1
+          assert transition_reduction['original_state_stage_call_site_count']==1
+          assert transition_reduction['policy_unchanged']==dict(capacity=65536,factor=3,headroom=4096,call=8)
+          assert transition_reduction['measured_complete_export_bounds'] is None
+          assert transition_reduction['actual_new_compiler_or_subject_executions']==0
+          transport=transition_reduction['original_request_transport_inlined_publicly']
+          assert transport['public_prepare_subview']==[256,127872]
+          assert transport['public_validate_subview']==[524544,127872]
+          assert transport['relative_to_work_subview']==[256,127872]
+          for field in ('full_work_clear_returned_before_request_loan',
+                  'request_loan_ends_before_every_later_phase',
+                  'shape_or_preflight_refusals_do_not_borrow_or_clear_work',
+                  'request_failure_skips_copy_and_observation'):
+              assert transport[field] is True
+          for field in ('all_dynamic_work_loans_end_in_their_own_block',
+                  'all_original_provider_calls_and_first_refusal_order_retained',
+                  'original_full_work_compare_unchanged','all_proposal_regions_and_abi_words_unchanged',
+                  'all_phys_zero_publish_commit_syscall_completion_fields_remain_zero'):
+              assert transition_reduction[field] is True
+          inventory=source_binding['contract']['qualification']['authoring_text_inventory_only']
+          assert (inventory['functions'],inventory['blocks'],inventory['calls'],
+              inventory['external_call_sites'],inventory['loan_values'])==(66,218,303,7,80)
+          assert source_binding['contract']['graph']['relocations_by_object']==[7,2,3,1,0,0,0,0]
           request_source=source_binding['original_request_source_binding']
           assert len(request_source['exact_derived_functions'])==4 and len(request_source['new_function_identities'])==27
           assert len(request_source['original_semantic_function_identities'])==12
@@ -403,12 +436,12 @@ jobs:
           assert len({row['stdout']['path'] for row in accounting['compiles']})==44
           assert [row['objects'] for row in accounting['graphs']]==[1,2,3,1,5,1,1,8]
           assert [row['records'] for row in accounting['graphs']]==[3,6,11,1,16,1,1,26]
-          assert [row['relocations'] for row in accounting['graphs']]==[0,1,4,0,6,0,0,12]
+          assert [row['relocations'] for row in accounting['graphs']]==[0,1,4,0,6,0,0,13]
           assert accounting['excludes_producer_bootstraps_and_native_gate_own_compilation'] is True
           assert accounting['subject_library_loads']==accounting['subject_entry_calls']==0
           assert all(built[name]['empty_PATH_identical_compiles']==2 for name in native.LINK_ORDER)
           gate=built['graph']['prelink']
-          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(8,26,12,24,0)
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(8,26,13,24,0)
           assert gate['native_gate']['abi_record_capacity']==1024
           assert gate['admitted_object_sha256']==[built[name]['object_sha256'] for name in native.LINK_ORDER]
           assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
@@ -502,10 +535,10 @@ jobs:
               fresh_complete_subject_objects=22,compile_count_inventory=accounting,
               compile_count_excludes_producer_bootstraps_and_native_gate_own_compilation=True,
               reference_compile_breakdown=built['reference_compile_breakdown'],
-              ordinary_graph=dict(objects=8,records=26,relocations=12,capacity=24,abi_record_capacity=1024),
+              ordinary_graph=dict(objects=8,records=26,relocations=13,capacity=24,abi_record_capacity=1024),
               new_callers=1,complete_subject_objects_bound=8,original_provider_objects_in_new_graph=7,
               exports=15,preserved_provider_exports=13,complete_metadata_bytes=8576,
-              exact_derived_helper_bodies=12,new_caller_function_bodies=43,
+              exact_derived_helper_bodies=12,new_caller_function_bodies=54,
               original_request_exact_derived_helper_bodies=4,original_request_new_function_bodies=27,
               original_vm_semantic_functions_bound=12,
               original_state_exact_derived_helper_bodies=12,original_state_transformed_complete_helper_bodies=2,
@@ -515,6 +548,10 @@ jobs:
               original_request_builder=source_binding['original_request_builder'],
               request_dependency_revision=source_binding['request_dependency_revision'],
               request_stack_source_reduction=reduction,
+              transition_stack_source_restructuring=transition_reduction,
+              transition_source_functions=66,unchanged_transition_complete_functions=47,
+              transition_static_import_call_sites=7,request_static_import_call_sites_in_transition=2,
+              request_calls_per_admitted_transition_export=1,
               original_state_reference_report=state_reference['report'],original_state_reference_gate=state_gate,
               original_map_reference_report=map_reference['report'],original_map_reference_gate=map_gate,
               original_paging_reference_report=paging_reference['report'],original_paging_reference_gate=paging_gate,
