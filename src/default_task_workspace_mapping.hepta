@@ -1,0 +1,776 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_default_task_workspace_mapping_prepare,native_default_task_workspace_mapping_check)
+import native_default_task_domain_paging_check(readbuf,readbuf,readbuf) -> (u64) effects(read,trap)
+import native_default_task_workspace_check(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_default_task_workspace_mapping_prepare(input:readbuf,record:mutbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:mutbuf,ramwork:mutbuf)
+  input_bytes:usize = buffer.len(input)
+  record_bytes:usize = buffer.len(record)
+  work_bytes:usize = buffer.len(ramwork)
+  shape:u64 = call(input_bytes,record_bytes,work_bytes) {"function":"wp_shape"}
+  task0:u64 = call(input,shape) {"function":"wp_paging0"}
+  task1:u64 = call(input,task0) {"function":"wp_paging1"}
+  pair:u64 = call(input,task1) {"function":"wp_pair"}
+  ram:u64 = call(input,ramwork,pair) {"function":"wp_ram"}
+  result:u64 = call(input,record,ram) {"function":"wp_prepare_finish"}
+  ret(result)
+end
+fn native_default_task_workspace_mapping_check(input:readbuf,record:readbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:readbuf,ramwork:mutbuf)
+  input_bytes:usize = buffer.len(input)
+  record_bytes:usize = buffer.len(record)
+  work_bytes:usize = buffer.len(ramwork)
+  shape:u64 = call(input_bytes,record_bytes,work_bytes) {"function":"wp_shape"}
+  task0:u64 = call(input,shape) {"function":"wp_paging0"}
+  task1:u64 = call(input,task0) {"function":"wp_paging1"}
+  pair:u64 = call(input,task1) {"function":"wp_pair"}
+  ram:u64 = call(input,ramwork,pair) {"function":"wp_ram"}
+  result:u64 = call(input,record,ram) {"function":"wp_check_finish"}
+  ret(result)
+end
+fn wp_shape(input_bytes:usize,record_bytes:usize,work_bytes:usize) -> (u64) effects() entry(start)
+block start(input_bytes:usize,record_bytes:usize,work_bytes:usize)
+  expected_input:usize = const() {"value":221696}
+  expected_record:usize = const() {"value":271104}
+  expected_work:usize = const() {"value":24576}
+  input_ok:bool = compare.eq(input_bytes,expected_input)
+  record_ok:bool = compare.eq(record_bytes,expected_record)
+  work_ok:bool = compare.eq(work_bytes,expected_work)
+  first:bool = bool.and(input_ok,record_ok)
+  all:bool = bool.and(first,work_ok)
+  branch all valid() invalid()
+block valid()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn wp_paging0(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready invoke(input) refused(status)
+block invoke(packet:readbuf)
+  config_at:usize = const() {"value":40960}
+  config_bytes:usize = const() {"value":64}
+  config:readbuf = borrow.read_range(packet,config_at,config_bytes)
+  context_at:usize = const() {"value":41024}
+  context_bytes:usize = const() {"value":65600}
+  context:readbuf = borrow.read_range(packet,context_at,context_bytes)
+  image_at:usize = const() {"value":106624}
+  image_bytes:usize = const() {"value":24704}
+  image:readbuf = borrow.read_range(packet,image_at,image_bytes)
+  result:u64 = call(config,context,image) {"function":"native_default_task_domain_paging_check"}
+  _ = loan.end(image)
+  _ = loan.end(context)
+  _ = loan.end(config)
+  ret(result)
+block refused(prior:u64)
+  ret(prior)
+end
+fn wp_paging1(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready invoke(input) refused(status)
+block invoke(packet:readbuf)
+  config_at:usize = const() {"value":131328}
+  config_bytes:usize = const() {"value":64}
+  config:readbuf = borrow.read_range(packet,config_at,config_bytes)
+  context_at:usize = const() {"value":131392}
+  context_bytes:usize = const() {"value":65600}
+  context:readbuf = borrow.read_range(packet,context_at,context_bytes)
+  image_at:usize = const() {"value":196992}
+  image_bytes:usize = const() {"value":24704}
+  image:readbuf = borrow.read_range(packet,image_at,image_bytes)
+  result:u64 = call(config,context,image) {"function":"native_default_task_domain_paging_check"}
+  _ = loan.end(image)
+  _ = loan.end(context)
+  _ = loan.end(config)
+  ret(result)
+block refused(prior:u64)
+  ret(prior)
+end
+fn wp_pair(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready invoke(input) refused(status)
+block invoke(packet:readbuf)
+  left_at:usize = const() {"value":40960}
+  left_bytes:usize = const() {"value":64}
+  left:readbuf = borrow.read_range(packet,left_at,left_bytes)
+  right_at:usize = const() {"value":131328}
+  right_bytes:usize = const() {"value":64}
+  right:readbuf = borrow.read_range(packet,right_at,right_bytes)
+  good:bool = call(left,right) {"function":"wp_pair_config"}
+  _ = loan.end(right)
+  _ = loan.end(left)
+  branch good accepted() invalid()
+block accepted()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+block refused(prior:u64)
+  ret(prior)
+end
+fn wp_pair_config(left:readbuf,right:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  slot_at:u64 = const() {"value":56}
+  left_slot:u64 = call(left,slot_at) {"function":"wp_word"}
+  right_slot:u64 = call(right,slot_at) {"function":"wp_word"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  left_ok:bool = compare.eq(left_slot,zero)
+  right_ok:bool = compare.eq(right_slot,one)
+  end_at:u64 = const() {"value":16}
+  left_end:u64 = call(left,end_at) {"function":"wp_word"}
+  right_end:u64 = call(right,end_at) {"function":"wp_word"}
+  same_end:bool = compare.eq(left_end,right_end)
+  slots:bool = bool.and(left_ok,right_ok)
+  identity:bool = bool.and(slots,same_end)
+  branch identity cross(left,right) invalid()
+block cross(a:readbuf,b:readbuf)
+  result:bool = call(a,b) {"function":"wp_cross"}
+  ret(result)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn wp_resource_bytes(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  image:bool = compare.eq(index,zero)
+  copy:bool = compare.eq(index,one)
+  guard:bool = compare.eq(index,two)
+  image_bytes:u64 = const() {"value":24704}
+  copy_bytes:u64 = const() {"value":8192}
+  guard_bytes:u64 = const() {"value":4096}
+  context_bytes:u64 = const() {"value":122880}
+  last:u64 = select(guard,guard_bytes,context_bytes)
+  middle:u64 = select(copy,copy_bytes,last)
+  result:u64 = select(image,image_bytes,middle)
+  ret(result)
+end
+fn wp_cross(left:readbuf,right:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  zero:u64 = const() {"value":0}
+  jump outer(left,right,zero)
+block outer(a:readbuf,b:readbuf,i:u64)
+  four:u64 = const() {"value":4}
+  more:bool = compare.lt(i,four)
+  inner_zero:u64 = const() {"value":0}
+  branch more inner(a,b,i,inner_zero) valid()
+block inner(c:readbuf,d:readbuf,ci:u64,j:u64)
+  four_inner:u64 = const() {"value":4}
+  more_inner:bool = compare.lt(j,four_inner)
+  branch more_inner inspect(c,d,ci,j) next(c,d,ci)
+block inspect(e:readbuf,f:readbuf,ei:u64,fj:u64)
+  eight:u64 = const() {"value":8}
+  base_at:u64 = const() {"value":24}
+  left_stride:u64 = int.mul.wrap(ei,eight)
+  right_stride:u64 = int.mul.wrap(fj,eight)
+  left_at:u64 = int.add.wrap(base_at,left_stride)
+  right_at:u64 = int.add.wrap(base_at,right_stride)
+  left_base:u64 = call(e,left_at) {"function":"wp_word"}
+  right_base:u64 = call(f,right_at) {"function":"wp_word"}
+  left_bytes:u64 = call(ei) {"function":"wp_resource_bytes"}
+  right_bytes:u64 = call(fj) {"function":"wp_resource_bytes"}
+  apart:bool = call(left_base,left_bytes,right_base,right_bytes) {"function":"wp_disjoint"}
+  one_inner:u64 = const() {"value":1}
+  next_j:u64 = int.add.wrap(fj,one_inner)
+  branch apart inner(e,f,ei,next_j) invalid()
+block next(g:readbuf,h:readbuf,gi:u64)
+  one_outer:u64 = const() {"value":1}
+  next_i:u64 = int.add.wrap(gi,one_outer)
+  jump outer(g,h,next_i)
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn wp_ram(input:readbuf,ramwork:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,ramwork:mutbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready invoke(input,ramwork) refused(status)
+block invoke(packet:readbuf,work:mutbuf)
+  boot_at:usize = const() {"value":0}
+  boot_bytes:usize = const() {"value":16384}
+  boot:readbuf = borrow.read_range(packet,boot_at,boot_bytes)
+  record_at:usize = const() {"value":16384}
+  record_bytes:usize = const() {"value":24576}
+  record:readbuf = borrow.read_range(packet,record_at,record_bytes)
+  result:u64 = call(boot,record,work) {"function":"native_default_task_workspace_check"}
+  _ = loan.end(record)
+  _ = loan.end(boot)
+  ret(result)
+block refused(prior:u64)
+  ret(prior)
+end
+fn wp_prepare_finish(input:readbuf,record:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:mutbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready materialize(input,record) refused(status)
+block materialize(packet:readbuf,target:mutbuf)
+  result:u64 = call(packet,target) {"function":"wp_materialize"}
+  ret(result)
+block refused(prior:u64)
+  ret(prior)
+end
+fn wp_check_finish(input:readbuf,record:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,record:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready header(input,record) refused(status)
+block header(packet:readbuf,saved:readbuf)
+  good:bool = call(packet,saved) {"function":"wp_header_matches"}
+  branch good fresh(packet,saved) mismatch()
+block fresh(q:readbuf,r:readbuf)
+  same:bool = call(q,r) {"function":"wp_snapshot_matches"}
+  branch same tables(q,r) stale()
+block tables(a:readbuf,b:readbuf)
+  canonical:bool = call(a,b) {"function":"wp_tables_match"}
+  branch canonical accepted() mismatch()
+block accepted()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block mismatch()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+block stale()
+  changed:u64 = const() {"value":18446744073709551605}
+  ret(changed)
+block refused(prior:u64)
+  ret(prior)
+end
+fn wp_header_word(input:readbuf,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,index:u64)
+  jump test0(input,index)
+block test0(q0:readbuf,i0:u64)
+  n0:u64 = const() {"value":0}
+  same0:bool = compare.eq(i0,n0)
+  branch same0 value0(q0) test1(q0,i0)
+block value0(v0:readbuf)
+  result0:u64 = const() {"value":3544421199847377736}
+  ret(result0)
+block test1(q1:readbuf,i1:u64)
+  n1:u64 = const() {"value":1}
+  same1:bool = compare.eq(i1,n1)
+  branch same1 value1(q1) test2(q1,i1)
+block value1(v1:readbuf)
+  result1:u64 = const() {"value":1}
+  ret(result1)
+block test2(q2:readbuf,i2:u64)
+  n2:u64 = const() {"value":2}
+  same2:bool = compare.eq(i2,n2)
+  branch same2 value2(q2) test3(q2,i2)
+block value2(v2:readbuf)
+  result2:u64 = const() {"value":271104}
+  ret(result2)
+block test3(q3:readbuf,i3:u64)
+  n3:u64 = const() {"value":3}
+  same3:bool = compare.eq(i3,n3)
+  branch same3 value3(q3) test4(q3,i3)
+block value3(v3:readbuf)
+  result3:u64 = const() {"value":221696}
+  ret(result3)
+block test4(q4:readbuf,i4:u64)
+  n4:u64 = const() {"value":4}
+  same4:bool = compare.eq(i4,n4)
+  branch same4 value4(q4) test5(q4,i4)
+block value4(v4:readbuf)
+  result4:u64 = const() {"value":2}
+  ret(result4)
+block test5(q5:readbuf,i5:u64)
+  n5:u64 = const() {"value":5}
+  same5:bool = compare.eq(i5,n5)
+  branch same5 value5(q5) test6(q5,i5)
+block value5(v5:readbuf)
+  result5:u64 = const() {"value":6}
+  ret(result5)
+block test6(q6:readbuf,i6:u64)
+  n6:u64 = const() {"value":6}
+  same6:bool = compare.eq(i6,n6)
+  branch same6 value6(q6) test7(q6,i6)
+block value6(v6:readbuf)
+  result6:u64 = const() {"value":3072}
+  ret(result6)
+block test7(q7:readbuf,i7:u64)
+  n7:u64 = const() {"value":7}
+  same7:bool = compare.eq(i7,n7)
+  branch same7 value7(q7) test8(q7,i7)
+block value7(v7:readbuf)
+  result7:u64 = const() {"value":256}
+  ret(result7)
+block test8(q8:readbuf,i8:u64)
+  n8:u64 = const() {"value":8}
+  same8:bool = compare.eq(i8,n8)
+  branch same8 value8(q8) test9(q8,i8)
+block value8(v8:readbuf)
+  result8:u64 = const() {"value":6422528}
+  ret(result8)
+block test9(q9:readbuf,i9:u64)
+  n9:u64 = const() {"value":9}
+  same9:bool = compare.eq(i9,n9)
+  branch same9 value9(q9) test10(q9,i9)
+block value9(v9:readbuf)
+  result9:u64 = const() {"value":7471104}
+  ret(result9)
+block test10(q10:readbuf,i10:u64)
+  n10:u64 = const() {"value":10}
+  same10:bool = compare.eq(i10,n10)
+  branch same10 value10(q10) test11(q10,i10)
+block value10(v10:readbuf)
+  result10:u64 = const() {"value":6418432}
+  ret(result10)
+block test11(q11:readbuf,i11:u64)
+  n11:u64 = const() {"value":11}
+  same11:bool = compare.eq(i11,n11)
+  branch same11 value11(q11) test12(q11,i11)
+block value11(v11:readbuf)
+  result11:u64 = const() {"value":7475200}
+  ret(result11)
+block test12(q12:readbuf,i12:u64)
+  n12:u64 = const() {"value":12}
+  same12:bool = compare.eq(i12,n12)
+  branch same12 value12(q12) test13(q12,i12)
+block value12(v12:readbuf)
+  result12:u64 = const() {"value":9223372036854775811}
+  ret(result12)
+block test13(q13:readbuf,i13:u64)
+  n13:u64 = const() {"value":13}
+  same13:bool = compare.eq(i13,n13)
+  branch same13 value13(q13) test14(q13,i13)
+block value13(v13:readbuf)
+  result13:u64 = const() {"value":256}
+  ret(result13)
+block test14(q14:readbuf,i14:u64)
+  n14:u64 = const() {"value":14}
+  same14:bool = compare.eq(i14,n14)
+  branch same14 value14(q14) test15(q14,i14)
+block value14(v14:readbuf)
+  result14:u64 = const() {"value":221952}
+  ret(result14)
+block test15(q15:readbuf,i15:u64)
+  n15:u64 = const() {"value":15}
+  same15:bool = compare.eq(i15,n15)
+  branch same15 value15(q15) test16(q15,i15)
+block value15(v15:readbuf)
+  result15:u64 = const() {"value":246528}
+  ret(result15)
+block test16(q16:readbuf,i16:u64)
+  n16:u64 = const() {"value":16}
+  same16:bool = compare.eq(i16,n16)
+  branch same16 value16(q16) test17(q16,i16)
+block value16(v16:readbuf)
+  at16:u64 = const() {"value":40984}
+  result16:u64 = call(v16,at16) {"function":"wp_word"}
+  ret(result16)
+block test17(q17:readbuf,i17:u64)
+  n17:u64 = const() {"value":17}
+  same17:bool = compare.eq(i17,n17)
+  branch same17 value17(q17) test18(q17,i17)
+block value17(v17:readbuf)
+  at17:u64 = const() {"value":131352}
+  result17:u64 = call(v17,at17) {"function":"wp_word"}
+  ret(result17)
+block test18(q18:readbuf,i18:u64)
+  n18:u64 = const() {"value":18}
+  same18:bool = compare.eq(i18,n18)
+  branch same18 value18(q18) test19(q18,i18)
+block value18(v18:readbuf)
+  at18:u64 = const() {"value":40976}
+  result18:u64 = call(v18,at18) {"function":"wp_word"}
+  ret(result18)
+block test19(q19:readbuf,i19:u64)
+  n19:u64 = const() {"value":19}
+  same19:bool = compare.eq(i19,n19)
+  branch same19 value19(q19) test20(q19,i19)
+block value19(v19:readbuf)
+  result19:u64 = const() {"value":24704}
+  ret(result19)
+block test20(q20:readbuf,i20:u64)
+  n20:u64 = const() {"value":20}
+  same20:bool = compare.eq(i20,n20)
+  branch same20 value20(q20) test21(q20,i20)
+block value20(v20:readbuf)
+  result20:u64 = const() {"value":128}
+  ret(result20)
+block test21(q21:readbuf,i21:u64)
+  n21:u64 = const() {"value":21}
+  same21:bool = compare.eq(i21,n21)
+  branch same21 value21(q21) test22(q21,i21)
+block value21(v21:readbuf)
+  result21:u64 = const() {"value":24576}
+  ret(result21)
+block test22(q22:readbuf,i22:u64)
+  n22:u64 = const() {"value":22}
+  same22:bool = compare.eq(i22,n22)
+  branch same22 value22(q22) test23(q22,i22)
+block value22(v22:readbuf)
+  result22:u64 = const() {"value":32}
+  ret(result22)
+block test23(q23:readbuf,i23:u64)
+  n23:u64 = const() {"value":23}
+  same23:bool = compare.eq(i23,n23)
+  branch same23 value23(q23) test24(q23,i23)
+block value23(v23:readbuf)
+  result23:u64 = const() {"value":288}
+  ret(result23)
+block test24(q24:readbuf,i24:u64)
+  n24:u64 = const() {"value":24}
+  same24:bool = compare.eq(i24,n24)
+  branch same24 value24(q24) test25(q24,i24)
+block value24(v24:readbuf)
+  result24:u64 = const() {"value":0}
+  ret(result24)
+block test25(q25:readbuf,i25:u64)
+  n25:u64 = const() {"value":25}
+  same25:bool = compare.eq(i25,n25)
+  branch same25 value25(q25) test26(q25,i25)
+block value25(v25:readbuf)
+  result25:u64 = const() {"value":0}
+  ret(result25)
+block test26(q26:readbuf,i26:u64)
+  n26:u64 = const() {"value":26}
+  same26:bool = compare.eq(i26,n26)
+  branch same26 value26(q26) test27(q26,i26)
+block value26(v26:readbuf)
+  result26:u64 = const() {"value":0}
+  ret(result26)
+block test27(q27:readbuf,i27:u64)
+  n27:u64 = const() {"value":27}
+  same27:bool = compare.eq(i27,n27)
+  branch same27 value27(q27) test28(q27,i27)
+block value27(v27:readbuf)
+  result27:u64 = const() {"value":0}
+  ret(result27)
+block test28(q28:readbuf,i28:u64)
+  n28:u64 = const() {"value":28}
+  same28:bool = compare.eq(i28,n28)
+  branch same28 value28(q28) test29(q28,i28)
+block value28(v28:readbuf)
+  result28:u64 = const() {"value":0}
+  ret(result28)
+block test29(q29:readbuf,i29:u64)
+  n29:u64 = const() {"value":29}
+  same29:bool = compare.eq(i29,n29)
+  branch same29 value29(q29) test30(q29,i29)
+block value29(v29:readbuf)
+  result29:u64 = const() {"value":0}
+  ret(result29)
+block test30(q30:readbuf,i30:u64)
+  n30:u64 = const() {"value":30}
+  same30:bool = compare.eq(i30,n30)
+  branch same30 value30(q30) test31(q30,i30)
+block value30(v30:readbuf)
+  result30:u64 = const() {"value":0}
+  ret(result30)
+block test31(q31:readbuf,i31:u64)
+  reserved:u64 = const() {"value":0}
+  ret(reserved)
+end
+fn wp_header_body(input:readbuf,record:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:mutbuf)
+  first:u64 = const() {"value":1}
+  jump loop(input,record,first)
+block loop(q:readbuf,r:mutbuf,i:u64)
+  words:u64 = const() {"value":32}
+  more:bool = compare.lt(i,words)
+  branch more write(q,r,i) done()
+block write(a:readbuf,b:mutbuf,j:u64)
+  expected:u64 = call(a,j) {"function":"wp_header_word"}
+  eight:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(j,eight)
+  stored:u64 = call(b,at,expected) {"function":"wp_put"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(j,one)
+  jump loop(a,b,next)
+block done()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn wp_header_matches(input:readbuf,record:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,record:readbuf)
+  first:u64 = const() {"value":0}
+  jump loop(input,record,first)
+block loop(q:readbuf,r:readbuf,i:u64)
+  words:u64 = const() {"value":32}
+  more:bool = compare.lt(i,words)
+  branch more compare(q,r,i) valid()
+block compare(a:readbuf,b:readbuf,j:u64)
+  expected:u64 = call(a,j) {"function":"wp_header_word"}
+  eight:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(j,eight)
+  actual:u64 = call(b,at) {"function":"wp_word"}
+  same:bool = compare.eq(actual,expected)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(j,one)
+  branch same loop(a,b,next) invalid()
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn wp_snapshot_matches(input:readbuf,record:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,record:readbuf)
+  at:usize = const() {"value":256}
+  bytes:usize = const() {"value":221696}
+  saved:readbuf = borrow.read_range(record,at,bytes)
+  same:bool = call(input,saved) {"function":"wp_equal"}
+  _ = loan.end(saved)
+  ret(same)
+end
+fn wp_expected(before:readbuf,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(before:readbuf,index:u64)
+  first:u64 = const() {"value":1568}
+  last:u64 = const() {"value":1824}
+  lower:bool = compare.ge(index,first)
+  upper:bool = compare.lt(index,last)
+  workspace:bool = bool.and(lower,upper)
+  branch workspace mapped(index) retained(before,index)
+block mapped(i:u64)
+  start_word:u64 = const() {"value":1568}
+  ordinal:u64 = int.sub.wrap(i,start_word)
+  page:u64 = const() {"value":4096}
+  stride:u64 = int.mul.wrap(ordinal,page)
+  base:u64 = const() {"value":6422528}
+  address:u64 = int.add.wrap(base,stride)
+  flags:u64 = const() {"value":9223372036854775811}
+  entry:u64 = bit.or(address,flags)
+  ret(entry)
+block retained(source:readbuf,j:u64)
+  eight:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(j,eight)
+  value:u64 = call(source,at) {"function":"wp_word"}
+  ret(value)
+end
+fn wp_fill_table(before:readbuf,after:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(before:readbuf,after:mutbuf)
+  first:u64 = const() {"value":0}
+  jump loop(before,after,first)
+block loop(a:readbuf,b:mutbuf,i:u64)
+  words:u64 = const() {"value":3072}
+  more:bool = compare.lt(i,words)
+  branch more write(a,b,i) done()
+block write(source:readbuf,target:mutbuf,j:u64)
+  value:u64 = call(source,j) {"function":"wp_expected"}
+  eight:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(j,eight)
+  stored:u64 = call(target,at,value) {"function":"wp_put"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(j,one)
+  jump loop(source,target,next)
+block done()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn wp_table_matches(before:readbuf,after:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(before:readbuf,after:readbuf)
+  first:u64 = const() {"value":0}
+  jump loop(before,after,first)
+block loop(a:readbuf,b:readbuf,i:u64)
+  words:u64 = const() {"value":3072}
+  more:bool = compare.lt(i,words)
+  branch more compare(a,b,i) valid()
+block compare(source:readbuf,target:readbuf,j:u64)
+  expected:u64 = call(source,j) {"function":"wp_expected"}
+  eight:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(j,eight)
+  actual:u64 = call(target,at) {"function":"wp_word"}
+  same:bool = compare.eq(actual,expected)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(j,one)
+  branch same loop(source,target,next) invalid()
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn wp_tables_match(input:readbuf,record:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,record:readbuf)
+  old0_at:usize = const() {"value":106624}
+  old0_bytes:usize = const() {"value":24576}
+  old0:readbuf = borrow.read_range(input,old0_at,old0_bytes)
+  new0_at:usize = const() {"value":221952}
+  new0_bytes:usize = const() {"value":24576}
+  new0:readbuf = borrow.read_range(record,new0_at,new0_bytes)
+  first:bool = call(old0,new0) {"function":"wp_table_matches"}
+  _ = loan.end(new0)
+  _ = loan.end(old0)
+  branch first second(input,record) invalid()
+block second(q:readbuf,r:readbuf)
+  old1_at:usize = const() {"value":196992}
+  old1_bytes:usize = const() {"value":24576}
+  old1:readbuf = borrow.read_range(q,old1_at,old1_bytes)
+  new1_at:usize = const() {"value":246528}
+  new1_bytes:usize = const() {"value":24576}
+  new1:readbuf = borrow.read_range(r,new1_at,new1_bytes)
+  result:bool = call(old1,new1) {"function":"wp_table_matches"}
+  _ = loan.end(new1)
+  _ = loan.end(old1)
+  ret(result)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn wp_materialize(input:readbuf,record:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:mutbuf)
+  cleared:u64 = call(record) {"function":"wp_clear"}
+  snapshot_at:usize = const() {"value":256}
+  snapshot_bytes:usize = const() {"value":221696}
+  snapshot:mutbuf = borrow.mut_range(record,snapshot_at,snapshot_bytes)
+  copied:u64 = call(input,snapshot) {"function":"wp_copy"}
+  _ = loan.end(snapshot)
+  old0_at:usize = const() {"value":106624}
+  old0_bytes:usize = const() {"value":24576}
+  old0:readbuf = borrow.read_range(input,old0_at,old0_bytes)
+  new0_at:usize = const() {"value":221952}
+  new0_bytes:usize = const() {"value":24576}
+  new0:mutbuf = borrow.mut_range(record,new0_at,new0_bytes)
+  first:u64 = call(old0,new0) {"function":"wp_fill_table"}
+  _ = loan.end(new0)
+  _ = loan.end(old0)
+  old1_at:usize = const() {"value":196992}
+  old1_bytes:usize = const() {"value":24576}
+  old1:readbuf = borrow.read_range(input,old1_at,old1_bytes)
+  new1_at:usize = const() {"value":246528}
+  new1_bytes:usize = const() {"value":24576}
+  new1:mutbuf = borrow.mut_range(record,new1_at,new1_bytes)
+  second:u64 = call(old1,new1) {"function":"wp_fill_table"}
+  _ = loan.end(new1)
+  _ = loan.end(old1)
+  header:u64 = call(input,record) {"function":"wp_header_body"}
+  magic:u64 = const() {"value":3544421199847377736}
+  zero:u64 = const() {"value":0}
+  published:u64 = call(record,zero,magic) {"function":"wp_put"}
+  ret(zero)
+end
+fn wp_word(v0:readbuf,v1:u64) -> (u64) effects(read,trap) entry(b0)
+block b0(v0:readbuf,v1:u64)
+  v2:u64 = const() {"value":0}
+  jump b1(v0,v1,v2,v2)
+block b1(v3:readbuf,v4:u64,v5:u64,v6:u64)
+  v7:u64 = const() {"value":8}
+  v8:bool = compare.lt(v6,v7)
+  branch v8 b2(v3,v4,v5,v6) b3(v3,v5)
+block b2(v9:readbuf,v10:u64,v11:u64,v12:u64)
+  v17:u64 = int.add.wrap(v10,v12)
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u8 = buffer.load(v9,v18)
+  v20:u64 = int.cast(v19) {"mode":"wrap"}
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(v12,v21)
+  v23:u64 = int.shl.checked(v20,v22)
+  v24:u64 = bit.or(v11,v23)
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(v12,v25)
+  jump b1(v9,v10,v24,v26)
+block b3(v13:readbuf,v15:u64)
+  ret(v15)
+end
+fn wp_put(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(write,trap) entry(start)
+block start(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:mutbuf,v5:u64,v6:u64,v7:u64)
+  v8:u64 = const() {"value":8}
+  v9:bool = compare.lt(v7,v8)
+  branch v9 body(v4,v5,v6,v7) done()
+block body(v10:mutbuf,v11:u64,v12:u64,v13:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.mul.wrap(v13,v14)
+  v16:u64 = int.shr.checked(v12,v15)
+  v17:u8 = int.cast(v16) {"mode":"wrap"}
+  v18:u64 = int.add.wrap(v11,v13)
+  v19:usize = int.cast(v18) {"mode":"wrap"}
+  _ = buffer.store(v10,v19,v17)
+  v20:u64 = const() {"value":1}
+  v21:u64 = int.add.wrap(v13,v20)
+  jump loop(v10,v11,v12,v21)
+block done()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+end
+fn wp_clear(v0:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(v0:mutbuf)
+  v1:usize = buffer.len(v0)
+  v2:usize = const() {"value":0}
+  jump loop(v0,v1,v2)
+block loop(v3:mutbuf,v4:usize,v5:usize)
+  v6:bool = compare.lt(v5,v4)
+  branch v6 byte(v3,v4,v5) done()
+block byte(v7:mutbuf,v8:usize,v9:usize)
+  v10:u8 = const() {"value":0}
+  _ = buffer.store(v7,v9,v10)
+  v11:usize = const() {"value":1}
+  v12:usize = int.add.wrap(v9,v11)
+  jump loop(v7,v8,v12)
+block done()
+  v13:u64 = const() {"value":0}
+  ret(v13)
+end
+fn wp_copy(v0:readbuf,v1:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(v0:readbuf,v1:mutbuf)
+  v2:usize = buffer.len(v0)
+  v3:usize = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:readbuf,v5:mutbuf,v6:usize,v7:usize)
+  v8:bool = compare.lt(v7,v6)
+  branch v8 byte(v4,v5,v6,v7) done()
+block byte(v9:readbuf,v10:mutbuf,v11:usize,v12:usize)
+  v13:u8 = buffer.load(v9,v12)
+  _ = buffer.store(v10,v12,v13)
+  v14:usize = const() {"value":1}
+  v15:usize = int.add.wrap(v12,v14)
+  jump loop(v9,v10,v11,v15)
+block done()
+  v16:u64 = const() {"value":0}
+  ret(v16)
+end
+fn wp_equal(v0:readbuf,v1:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(v0:readbuf,v1:readbuf)
+  v2:usize = buffer.len(v0)
+  v3:usize = buffer.len(v1)
+  v4:bool = compare.eq(v2,v3)
+  v5:usize = const() {"value":0}
+  branch v4 loop(v0,v1,v2,v5) no()
+block loop(v6:readbuf,v7:readbuf,v8:usize,v9:usize)
+  v10:bool = compare.lt(v9,v8)
+  branch v10 byte(v6,v7,v8,v9) yes()
+block byte(v11:readbuf,v12:readbuf,v13:usize,v14:usize)
+  v15:u8 = buffer.load(v11,v14)
+  v16:u8 = buffer.load(v12,v14)
+  v17:usize = const() {"value":1}
+  v18:usize = int.add.wrap(v14,v17)
+  v19:bool = compare.eq(v15,v16)
+  branch v19 loop(v11,v12,v13,v18) no()
+block yes()
+  v20:bool = const() {"value":true}
+  ret(v20)
+block no()
+  v21:bool = const() {"value":false}
+  ret(v21)
+end
+fn wp_disjoint(left:u64,left_bytes:u64,right:u64,right_bytes:u64) -> (bool) effects() entry(start)
+block start(left:u64,left_bytes:u64,right:u64,right_bytes:u64)
+  left_end:u64 = int.add.wrap(left,left_bytes)
+  right_end:u64 = int.add.wrap(right,right_bytes)
+  left_before:bool = compare.le(left_end,right)
+  right_before:bool = compare.le(right_end,left)
+  apart:bool = bool.or(left_before,right_before)
+  ret(apart)
+end

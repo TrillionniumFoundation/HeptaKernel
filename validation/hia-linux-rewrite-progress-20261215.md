@@ -6,13 +6,25 @@
 
 [完整实际原件](default-task-domain-vm-transition-local-host-r3-pass/README.md)记录1b4c0c的单次完整运行：exit0、698.752778秒、6136次尝试和正常返回；1444 prepare / 4692 validate，4308根复用、14100分配身份、4684生命周期。全部live/dormant字节、guard、实际地址和四日志严格EOF回放通过。41分片封存813文件/430723387字节；完整纯准备另以5分片保存。13份Python、10段shell、9段内嵌Python和6个完整静态步骤已预检，229原native来源保持精确一致。R3已实际取得44编译/8gate/15导出固定栈和普通行为资格；物理分配、清零→retain、原子发布、双任务激活及完整Linux验收仍OPEN。
 
+## 当前RAM行为：完整5209调用实际PASS，原始日志封存待恢复
+
+[实际原始工具回执](default-task-workspace-memory-local-behavior-observation/README.md)保留32b7候选的完整运行结果：135.366318秒、exit0、5209正常返回，192实际根复用、14367分配身份、5129生命周期，全量630725770 payload字节与3727104 guard字节回放PASS。纯准备16.652428秒PREPARED；4 Python/22原helper/12 shell/11内嵌Python/6完整static块/173原绑定实际预检通过。随后完整日志归档进程exit137且无诊断，执行器离线；633691523字节原journal尚未完整入库。保留真实PASS观察，原件恢复或独立新完整运行的证据交付仍OPEN，不能记为已封存。
+
+## 当前新增HIA：双任务工作区映射普通数据契约
+
+[完整独立源审阅](default-task-workspace-mapping-3cf-peer/README.md)覆盖3cf新增HIA/ABI：两个旧3072-word全表checker、完整221696输入快照、271104输出记录、两份完整表中各256个workspace叶、guard31/288零，以及16个完整跨任务资源对。旧initial/retired契约保留；真正退役顺序、CR3接线、租用和物理零页仍OPEN。当前为源码审阅，完整28编译/6gate/11export资格仍待后续strict构建。
+
+## 当前TLS续验：真实push run已经注册，等待runner
+
+[直接API与四阶段源码证据](tls-c36-continuation-registration-review-5aa88f2/README.md)确认run49524672174、job152472998213、suite133872749165、workflow454968060 active，head5aa88f2、event push；观测为queued/0steps/runner0。此前列表返回0与直接run数据不一致，不能据此断言run不存在。完整103对象/四栈静态续验与TLS guest仍未通过。
+
 ## 当前已通过：工作区RAM准入完整原生编译与四导出栈
 
-[完整静态原件](default-task-workspace-memory-local-static-pass/README.md)记录643a51 actual exit0、12.647004秒：10编译、3原gate、3对象/6记录/2重定位/4导出/2016 metadata；四个完整导出栈全部通过，最大check C=10344、所需35152，固定65536/三倍/4096/8不变。173绑定来源逐一匹配Git，147份Python/7段shell/6段内嵌Python预检通过。4分片保存1111文件/23370453字节，包括初次缺两原provider源文件的materialization失败和修正后的完整运行。RAM subject/guest行为尚待验证；实际RAM来源、租用、映射和物理清零顺序仍OPEN。
+[完整静态原件](default-task-workspace-memory-local-static-pass/README.md)记录643a51 actual exit0、12.647004秒：10编译、3原gate、3对象/6记录/2重定位/4导出/2016 metadata；四个完整导出栈全部通过，最大check C=10344、所需35152，固定65536/三倍/4096/8不变。173绑定来源逐一匹配Git，147份Python/7段shell/6段内嵌Python预检通过。4分片保存1111文件/23370453字节，包括初次缺两原provider源文件的materialization失败和修正后的完整运行。RAM普通行为已返回PASS，完整原件封存尚未完成；guest、实际RAM来源、租用、映射和物理清零顺序仍OPEN。
 
 ## 当前TLS：源码预检通过，完整103对象/四栈续验仍待实测
 
-231份Python和12段shell实际预检保存在[tls-owner-static-continuation-root](tls-owner-static-continuation-root/README.md)，独立prefix peer现已接入。新前缀codex/hia-c36-static-continuation-*经本批完整296工作流选择核对，仅专用续验工作流匹配该分支。原四完整阶段、四栈和103对象均不缩减。[历史API原件](r3-tls-scheduling-api-observation-20261215/README.md)区分R3 queued与TLS当时无注册run。文档更新构成实质fast-forward，是否产生新run须另以API确认；TLS guest资格仍未通过。
+231份Python和12段shell实际预检保存在[tls-owner-static-continuation-root](tls-owner-static-continuation-root/README.md)，独立prefix peer现已接入。新前缀codex/hia-c36-static-continuation-*经本批完整296工作流选择核对，仅专用续验工作流匹配该分支。原四完整阶段、四栈和103对象均不缩减。[历史API原件](r3-tls-scheduling-api-observation-20261215/README.md)区分R3 queued与TLS当时无注册run。该fast-forward的实际run49524672174现已由直接API确认；完整静态续验及TLS guest资格仍未通过。
 
 ## 历史检查点说明
 
