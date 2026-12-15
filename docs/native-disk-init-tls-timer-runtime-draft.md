@@ -127,7 +127,7 @@ protected-page or executed altered-code probe is introduced.
 ## Complete syscall and IRQ observers
 
 `tools/check_disk_init_tls_owner_syscall_stack.py` retains the complete
-original syscall proof body through eleven explicit source transformations,
+original syscall proof body through twelve explicit source transformations,
 recorded in its independent ABI. They change the actual inventory from
 102 to 103, bind the extra raw object and new publication roots, prohibit
 that IRQ-only object from entering any syscall path, include its input
@@ -189,3 +189,66 @@ same image after adding a 103rd native export. This checkpoint uses the
 explicit assembly-label kind and a complete independent 103-row proof.
 No gate is weakened and no previous execution result is transferred:
 both versions were source-only when these corrections were made.
+
+## First complete static run and exact request repair
+
+The first full 103-object run, c73812f4 / 49439467862, failed in the inherited
+syscall physical observer after the original producer stages succeeded. The
+old observer still required request word 8 to select the original zero-GS timer,
+whereas the new image intentionally selected the exact owner-aware adapter.
+This was an assertion failure, not a timeout. The complete original FAIL,
+including skipped final readback steps, remains in
+`validation/tls-owner-static-c73812f4-failure-20261215/`.
+
+The independent 103 checker now defines `bind_owner_physical`. It reconstructs
+and compares that complete function against the 3,516-byte original
+`bind_physical` body, permitting exactly two source substitutions: its own
+function name and the one timer target expression. The resulting body is
+3,514 bytes. Every old root, extent, alignment, disjointness, four-stack
+exclusion, exact 80-byte readonly request and original-constructor requirement
+remains. No symbol table, original image, old module, or released lock is
+modified to satisfy an old check.
+
+The mandatory full publication proof independently binds the same adapter,
+all original constructor/GS/timer operands and success guards, and all 103
+native objects. Its complete request SHA must equal the independent physical
+observer's request SHA. The adapter remains distinct from both old and new
+timer provider functions, and the complete old timer object remains present.
+The 103 prove-body adaptation record now explicitly selects this new physical
+observer. The IRQ prerequisite pins are updated to this exact new checker;
+its unchanged terminal and IF-closure logic and all fixed margins remain.
+
+This repair is source-authored and text-checked only. It has no replacement
+complete-image PASS or guest result. Original c738 failure is never reassigned
+to the repair; normal runtime execution still requires a fresh complete
+static result on the reviewed source.
+
+
+### Review of other reused timer assumptions
+
+The source review also followed every function in the 103 coordinator's
+30-entry preserved-binding table. In the unchanged original runtime builder
+(blob `eb8c9612cd4a60f5d5d0c110918b91e5b803e29d`), the only functions that
+require this old callback target are `boot_policy_binding` and `timer_binding`.
+Their only other call sites in that file are its original build and verify
+entry points; the other 28 preserved binders do not call them transitively.
+The 103 coordinator already selects the independently source-bound versions
+for those two entries. Original build/verify remains applicable to the sealed
+original runtime, not to a renamed or modified view of the new image.
+
+| Reused boundary | Exact version handling |
+| --- | --- |
+| Original syscall physical request | New `bind_owner_physical`, with the complete old body and only request word 8 changed. |
+| Boot-policy request, context constructor and GS reload | Existing independent `boot_policy_binding` binds all 80 request bytes, the original constructor arguments and guard, and the original GS arguments. |
+| Timer startup | Existing independent `timer_start_binding` preserves the complete original startup transport and guard; the retained old timer export must still exist, while the recorded callback is the distinct adapter. |
+| Context-start transport | The original binder binds the readonly request pointer and length 80, both output roots and the full status guard. It does not independently demand an old value for request word 8. |
+| Fault descriptor request | The unchanged fault physical binder still binds all 266 words and IRQ vector 32 to `native_disk_init_irq_user`; this terminal is preserved and is separate from its selected callback. |
+| Setup, capture, exit, completion and NONBLOCK roots | Their reused binders contain no additional old-timer request-word comparison. Their complete source and existing physical/transport checks remain required. |
+| Original 102-object IRQ and syscall `prove` entry points | Neither is invoked on the 103-object image. Only explicitly source-bound helpers are reused inside the complete 103 observers. |
+
+The canonical boot checker contains no timer/request callback selection. The
+original 98 syscall checker (blob
+`bb02215574ca6cbd37b790c82725841727a8763e`) has exactly one direct original
+timer target occurrence, in the complete physical function adapted above.
+These are source-call and literal-constraint findings. They do not predict the
+result or duration of a replacement complete static run.

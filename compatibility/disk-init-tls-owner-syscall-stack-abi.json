@@ -14,8 +14,8 @@
     "sha256": "16ad267d1390a76913bdb9420795cdebd38e3195872d9f816a5efb8436aefc29"
   },
   "adapted_prove": {
-    "bytes": 17798,
-    "sha256": "defe94516a5be7379f4cead54b7e8875325eb4c672de0e7eae3a93b9dc4df5f2"
+    "bytes": 18317,
+    "sha256": "a0fe1b7ddb26237c5da6ead918eec6ce30ba525d6b7aac8f6df6a03550d3c07b"
   },
   "proof_body_adaptations": [
     {
@@ -44,6 +44,11 @@
       "count": 1
     },
     {
+      "before": "    physical=bind_physical(images,physical_binding)",
+      "after": "    physical=bind_owner_physical(images,physical_binding)",
+      "count": 1
+    },
+    {
       "before": "            [str(Path(path).resolve()) for path in native_build['object_paths']] and\n            [row['object']['sha256'] for row in bound_objects] == native_build['object_sha256'],\n            'TLS syscall native order differs from original98 plus the exact four additions')",
       "after": "            [*[str(Path(path).resolve()) for path in native_build['object_paths']],\n             str(Path(timer_build['provider']['path']).resolve())] and\n            [row['object']['sha256'] for row in bound_objects] ==\n            [*native_build['object_sha256'],timer_build['provider']['object_sha256']],\n            'TLS owner syscall native order differs from original102 plus the new timer')",
       "count": 1
@@ -55,7 +60,7 @@
     },
     {
       "before": "    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')",
-      "after": "    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')\n    timer_object=bound_objects[-1]\n    require(set(timer_object['exports']) == {timer_wiring.PROVIDER} and not timer_object['relocations'],\n            'syscall graph lost the unique closed new timer object')\n    timer_first=timer_object['text_base'];timer_last=timer_first+timer_object['text_bytes']\n    require(not any(timer_first <= address < timer_last for address in analyzer.decoded_reachable),\n            'IRQ-only timer unexpectedly entered the actual syscall call graph')\n    timer_publication=timer_wiring.bind_publication(executable,physical_binding,native_build,timer_build)\n    timer_roots=timer_wiring.physical_views(images,physical_binding,capture,callback)",
+      "after": "    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')\n    timer_object=bound_objects[-1]\n    require(set(timer_object['exports']) == {timer_wiring.PROVIDER} and not timer_object['relocations'],\n            'syscall graph lost the unique closed new timer object')\n    timer_first=timer_object['text_base'];timer_last=timer_first+timer_object['text_bytes']\n    require(not any(timer_first <= address < timer_last for address in analyzer.decoded_reachable),\n            'IRQ-only timer unexpectedly entered the actual syscall call graph')\n    timer_publication=timer_wiring.bind_publication(executable,physical_binding,native_build,timer_build)\n    timer_roots=timer_wiring.physical_views(images,physical_binding,capture,callback)\n    require(timer_publication['request_callback'] == s[timer_wiring.ADAPTER] and\n            timer_publication['original_boot_policy_with_one_callback_word']['user_context']['request_sha256'] ==\n            physical['context_request_sha256'],\n            'versioned physical request differs from the complete constructor publication binding')",
       "count": 1
     },
     {
@@ -65,7 +70,7 @@
     },
     {
       "before": "        tls_added_top_level_call_sites=3,total_top_level_call_sites=30,\n        preserved_original_native_objects=98,added_native_objects=4,",
-      "after": "        tls_added_top_level_call_sites=3,total_top_level_call_sites=31,\n        timer_added_direct_adapter_calls=1,timer_adapter_not_reachable_from_syscall=True,\n        preserved_original_native_objects=98,added_native_objects=5,\n        preserved_tls_prefix_native_objects=102,appended_raw_timer_objects=1,\n        timer_publication_binding=timer_publication,timer_physical_binding=timer_roots,\n        timer_whole_object=timer_object,semantic_tls_prefix_inventory=102,\n        complete_image_inventory_is_103=True,predecessor_proof_not_called_with_partial_inventory=True,",
+      "after": "        tls_added_top_level_call_sites=3,total_top_level_call_sites=31,\n        timer_added_direct_adapter_calls=1,timer_adapter_not_reachable_from_syscall=True,\n        preserved_original_native_objects=98,added_native_objects=5,\n        preserved_tls_prefix_native_objects=102,appended_raw_timer_objects=1,\n        timer_publication_binding=timer_publication,timer_physical_binding=timer_roots,\n        timer_whole_object=timer_object,semantic_tls_prefix_inventory=102,\n        complete_image_inventory_is_103=True,predecessor_proof_not_called_with_partial_inventory=True,\n        versioned_context_physical_binding='hia-tls-owner-physical-v1',\n        context_request_callback=timer_wiring.ADAPTER,inherited_physical_gates_source_bound=True,",
       "count": 1
     },
     {
@@ -99,5 +104,43 @@
     "runtime_qualified": false,
     "default158_qualified": false,
     "full_linux_acceptance": "HOLD"
+  },
+  "physical_binding_adapter": {
+    "kind": "hia-tls-owner-physical-v1",
+    "original_checker": {
+      "path": "tools/check_disk_init_syscall_exit_stack.py",
+      "bytes": 67843,
+      "sha256": "11389385628c33f71edef995db0bcfe693dd21bdd18009176eff4828baf6299c"
+    },
+    "original_function": {
+      "name": "bind_physical",
+      "bytes": 3516,
+      "sha256": "3cd7c1afd0f6c985b1ce4ae554b225fe73aa3be2643c48297b83a91abe5a0088"
+    },
+    "adapted_function": {
+      "name": "bind_owner_physical",
+      "bytes": 3514,
+      "sha256": "1b7188bc7ba36e0951e0a38d55bd3f2e2b85fea3b6a383e9d82196127d1ca5a2"
+    },
+    "body_adaptations": [
+      {
+        "before": "def bind_physical(images,physical):",
+        "after": "def bind_owner_physical(images,physical):",
+        "count": 1
+      },
+      {
+        "before": "s['native_disk_init_timer_irq'],s['irq_state'])",
+        "after": "s[timer_wiring.ADAPTER],s['irq_state'])",
+        "count": 1
+      }
+    ],
+    "request_bytes": 80,
+    "changed_word_index": 8,
+    "changed_word_offset": 64,
+    "expected_callback": "native_disk_init_tls_irq_callback",
+    "other_request_words_preserved": 9,
+    "all_original_root_extent_disjointness_and_loaded_byte_checks_retained": true,
+    "old_checker_and_symbol_table_and_images_unchanged": true,
+    "original_constructor_publication_separately_bound": true
   }
 }
