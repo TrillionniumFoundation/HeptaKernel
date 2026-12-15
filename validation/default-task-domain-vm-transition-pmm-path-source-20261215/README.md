@@ -1,0 +1,11 @@
+# Transition PMM-path revision: source and complete preflight
+
+The efcb combined graph still exceeded the unchanged 65,536-byte standalone stack policy. Its complete reproduced failure is retained in [the original evidence](../default-task-domain-vm-transition-local-static-efcb491b-failure/README.md). This checkpoint integrates the six exact production files from eba8e9d4 with independent HIA and full-package peers.
+
+The HIA now returns from conversion before the count and operation phases. A PMM step returns from its preparation helper before invoking the unchanged complete PMM provider, then checks the complete result in its finish helper. Full 4,096-byte before/after records, the full u64 refusal, late private writes, loan boundaries and the entire 524,288-byte proposal comparison remain checked. Sixty-two complete functions are byte-identical; four are changed and five added. The strict builder reconstructs all 77,776 predecessor bytes and then all 79,802 current bytes before checking the separate 66- and 71-function contracts.
+
+Root actually materialized all 233 source files, checked all 229 required input identities, parsed every required Python file, executed the complete nested source_binding, and checked the three compile workflows' six embedded Python and seven shell blocks each. [candidate-preflight.json](candidate-preflight.json) and [materialization.json](materialization.json) preserve the complete results and exact [script](materialize-and-preflight.py). This preflight executes no compiler, native gate, subject or guest.
+
+All 44 real compilations, eight original gates and fifteen complete export stack analyses remain required. The fixed policy is 3 × (C + 8) + 4,096 ≤ 65,536. Eight current object pins remain PENDING. This source checkpoint does not transfer any old model, native, runtime or physical result to the new code.
+
+The same checkpoint preserves the [original cancelled TLS static evidence](../tls-owner-static-c36d164c-cancelled-artifact/README.md), including all five raw reports, all 103 objects, gate artifacts and two original ELF images. Its original runtime remains BUILDING; it is not a four-stack PASS. Full Linux acceptance remains HOLD.

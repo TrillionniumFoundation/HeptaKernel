@@ -273,7 +273,7 @@ jobs:
           assert source_binding['complete_original_seven_provider_sources_preserved'] is True
           assert source_binding['expected_original_object_hashes_not_fabricated'] is True
           assert len(source_binding['exact_derived_functions'])==12
-          assert len(source_binding['new_function_identities'])==54
+          assert len(source_binding['new_function_identities'])==59
           assert len(source_binding['provider_source_identities'])==12
           assert len(source_binding['derivation_source_identities'])==3
           assert source_binding['original_request_builder']['sha256']==native.REQUEST_BUILDER_SHA256
@@ -285,6 +285,47 @@ jobs:
                   'config_numbers_prove_actual_pointer_identity','hardware_task_provenance_qualified',
                   'resident_fit_proved','full_image_four_stack_proofs_done'):
               assert source_binding[field] is False
+          pmm_reduction=source_binding['transition_pmm_path_restructuring']
+          pmm_contract=source_binding['contract']['pmm_path_stack_restructuring']
+          assert pmm_reduction['contract']==pmm_contract
+          assert pmm_reduction['schema']=='heptakernel.default-task-domain-vm-transition-pmm-path-restructuring.v1'
+          assert pmm_contract['current_source_checkpoint']=='047bd18cbb83b63b5d2c706a46269abbc2dfca14'
+          assert pmm_reduction['current_source']==dict(bytes=79802,
+              sha256='0b66028cf34a63424274d0ac76aa1037d9e9e4baedd7f5a555cb9616fb132a64',
+              git_blob_sha1='0eeb1b7f1de01774806ee3a047d4b377ed686a2b')
+          assert source_binding['source']['sha256']==native.SOURCE_SHA256==pmm_reduction['current_source']['sha256']
+          assert source_binding['abi']['sha256']==native.ABI_SHA256=='55947cc10360048a93446e0ae617247dace81f06b0ab666a946e12c02b6f9073'
+          assert pmm_reduction['predecessor_source']==dict(bytes=77776,
+              sha256='c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87',
+              git_blob_sha1='221e8d4365521f66fc56ba2675d550a42ee8eb5b')
+          assert pmm_reduction['complete_predecessor_reconstructed'] is pmm_reduction['complete_candidate_reconstructed'] is True
+          assert (pmm_reduction['preserved_complete_functions'],pmm_reduction['changed_complete_functions'],
+              pmm_reduction['added_private_functions'],pmm_reduction['removed_private_functions'],
+              pmm_reduction['total_functions'],pmm_reduction['original_provider_call_sites'])==(62,4,5,0,71,7)
+          assert [row['bytes'] for row in pmm_reduction['exact_moved_fragments']]==[966,1664]
+          assert pmm_reduction['previous_source_contracts_checked_against_reconstructed_predecessor'] is True
+          assert source_binding['transition_stack_restructuring_applies_to']=='complete reconstructed c14e predecessor'
+          assert source_binding['current_dependency_sync_transition_source_is_historical'] is True
+          assert pmm_reduction['fresh_complete_all15_stack_analysis_required'] is True
+          assert pmm_reduction['measured_new_stack_bounds'] is None
+          assert pmm_reduction['current_source_refactor_grants_execution_credit'] is False
+          assert pmm_contract['complete_graph']==dict(objects=8,abi_records=26,relocations=14,exports=15,metadata_bytes=8576)
+          assert pmm_contract['fixed_policy']==dict(capacity=65536,factor=3,headroom=4096,call=8)
+          assert pmm_contract['current_object_hashes'] is pmm_contract['current_measured_complete_export_bounds'] is None
+          assert pmm_contract['split_PMM_step']['call_order']==['vt_step_prepare','vt_pmm_invoke','vt_step_finish']
+          for field in ('shape_and_validate_preflight_still_before_any_write',
+                  'request_borrow_call_and_loan_end_sequences_unchanged',
+                  'request_failure_still_skips_copy_and_observation',
+                  'full_u64_first_refusal_and_late_private_effects_preserved',
+                  'all_whole_4096_records_and_524288_comparison_preserved',
+                  'stage_owner_before_count_and_shadow_preserved',
+                  'zero_completed_publication_commit_syscall_completion_always_zero'):
+              assert pmm_contract[field] is True
+          for field in ('actual_allocate_zero_retain_order_implemented','physical_or_resident_fit_proved',
+                  'old_native_or_model_qualification_reassigned'):
+              assert pmm_contract[field] is False
+          assert all(pmm_contract[field]==0 for field in ('actual_new_compiler_runs',
+              'actual_new_native_gate_calls','actual_new_subject_entries','actual_new_guest_executions'))
           transition_reduction=source_binding['transition_stack_restructuring']
           assert transition_reduction==source_binding['contract']['stack_restructuring']
           assert transition_reduction['new_source_checkpoint']=='e9d159877b1ba1dd77ea1f5cbb40aa27fcadb287'
@@ -316,7 +357,7 @@ jobs:
               assert transition_reduction[field] is True
           inventory=source_binding['contract']['qualification']['authoring_text_inventory_only']
           assert (inventory['functions'],inventory['blocks'],inventory['calls'],
-              inventory['external_call_sites'],inventory['loan_values'])==(66,218,303,7,80)
+              inventory['external_call_sites'],inventory['loan_values'])==(71,227,312,7,82)
           assert source_binding['contract']['graph']['relocations_by_object']==[7,3,3,1,0,0,0,0]
           request_source=source_binding['original_request_source_binding']
           assert len(request_source['exact_derived_functions'])==4 and len(request_source['new_function_identities'])==26
@@ -354,7 +395,7 @@ jobs:
           assert current_sync['state_source_checkpoint']==native.STATE_PACKAGE=='63bff1f081bc382377c802db3092269a0fcb4220'
           assert current_sync['request_source_checkpoint']==native.REQUEST_PACKAGE=='ff00c42ada2562968566d5d9471f7334d44a0d3b'
           assert current_sync['transition_hia_unchanged'] is current_sync['transition_public_semantics_unchanged'] is True
-          assert current_sync['transition_source']['sha256']==native.SOURCE_SHA256=='c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87'
+          assert current_sync['transition_source']['sha256']==pmm_reduction['predecessor_source']['sha256']=='c14e79a72ca14b6ea1e0521d808a963884e699e81068ecc53a0a6135595dee87'
           current_files=source_binding['current_dependency_file_identities']
           assert len(current_files)==len(current_sync['complete_dependency_files'])==12
           assert [row['path'] for row in current_sync['complete_dependency_files']]==list(native.CURRENT_DEPENDENCY_PATHS)
@@ -599,7 +640,7 @@ jobs:
               ordinary_graph=dict(objects=8,records=26,relocations=14,capacity=24,abi_record_capacity=1024),
               new_callers=1,complete_subject_objects_bound=8,original_provider_objects_in_new_graph=7,
               exports=15,preserved_provider_exports=13,complete_metadata_bytes=8576,
-              exact_derived_helper_bodies=12,new_caller_function_bodies=54,
+              exact_derived_helper_bodies=12,new_caller_function_bodies=59,
               original_request_exact_derived_helper_bodies=4,original_request_new_function_bodies=26,
               original_vm_semantic_functions_bound=12,
               original_state_exact_derived_helper_bodies=12,original_state_transformed_complete_helper_bodies=2,
@@ -619,7 +660,11 @@ jobs:
               historical_f37_provider_object_identity_claimed=False,
               old_native_and_model_evidence_reassigned=False,
               transition_stack_source_restructuring=transition_reduction,
-              transition_source_functions=66,unchanged_transition_complete_functions=47,
+              transition_pmm_path_stack_restructuring=pmm_reduction,
+              transition_source_functions=71,unchanged_transition_complete_functions=62,
+              historical_transition_source_functions=66,historical_unchanged_transition_complete_functions=47,
+              historical_transition_contract_source=pmm_reduction['predecessor_source'],
+              transition_current_source=pmm_reduction['current_source'],
               transition_static_import_call_sites=7,request_static_import_call_sites_in_transition=2,
               request_calls_per_admitted_transition_export=1,
               original_state_reference_report=state_reference['report'],original_state_reference_gate=state_gate,

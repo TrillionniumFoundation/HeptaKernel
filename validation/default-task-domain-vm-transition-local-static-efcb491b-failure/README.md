@@ -1,0 +1,13 @@
+# efcb transition: complete reproduced static failure
+
+Source efcb491b49ed7f0d951a193c16d989cfd9253797, tree 9c134f5ef308299120dc47036cff233ab86e48af, completed 44 actual object compilations and eight original gate admissions. Every one of the fifteen complete export paths was analyzed before aggregate rejection. Thirteen passed; transition prepare C=22,136 needs 70,528 bytes and validate C=22,168 needs 70,624 bytes under the unchanged 3 × (C + 8) + 4,096 rule. Both exceed 65,536. There were zero analysis failures.
+
+The first run was 08:57:52.977787–09:00:53.598661 UTC on 2026-12-15 (180.62103046000266 seconds, exit 1). Its temporary raw directory was lost when /tmp reset. Its exact original tool return is preserved separately in the archive; it is not represented as complete raw evidence.
+
+The independently repeated full build was 09:10:30.235545–09:14:29.593557 UTC (239.35822238900073 seconds, exit 1). All eight object hashes and the linked library match the first observation. This directory preserves the second run's complete original command/stdout/stderr, 233 source files, all 1,868 output files, and complete source/output verification. The original pinned producer artifact is also included; no new producer bootstrap was performed. Original compiler and gate native loaders executed. Subject entry and guest counts are zero.
+
+[standalone-stack.json](standalone-stack.json) contains all fifteen results. [source-native-function-map.json](source-native-function-map.json) maps all 216 HIA functions across the eight original complete objects, including all 66 caller functions, to decoded immutable native ranges and exact direct call order. Its extra two root analyses reproduce the original C values. The first mapper diagnostic incorrectly required an unused retained shadow helper to be called; both diagnostic and corrected complete mapper are preserved without changing any object or stack policy.
+
+The ordered [parts/index.json](parts/index.json) reconstructs the entire 11,788,332-byte XZ archive, SHA-256 5efc643aeeffcbf7b579f4fbfce4930e545e118e90c8d5af62137f179ada4a93. All 2,123 payload files / 81,947,884 bytes and modes were reread, together with all 23 ordered parts. [complete-manifest.json.gz](complete-manifest.json.gz) includes every payload identity. The archive contains the exact materializers, runners, preservation scripts, full Git tree, original producer ZIP and separate first-run observation.
+
+These failing object pins cannot qualify a host campaign. This failure belongs to efcb, not its subsequent source revision. Full Linux acceptance remains HOLD; physical clearing, publication, commit, resident fit and runtime integration remain open.

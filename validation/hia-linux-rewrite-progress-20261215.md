@@ -2,9 +2,17 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
-## 最新源码增量：三模块缩帧同树整合，完整编译待实测
+## 最新源码增量：PMM路径再次缩帧，完整预检已通过
 
-[完整源码与预检](default-task-domain-vm-stack-revision-source-20261215/README.md)已整合 state63bff、requestff00、transitiona74b 的18个生产文件，保存作者及独立审阅。229个完整来源身份、全部Python AST、三个工作流各6段Python/7段shell语法、完整嵌套来源绑定已实际通过。目标仍为44次编译、8次原gate、8完整对象/26记录/14重定位/15导出/8576 metadata；所有15个导出继续使用原65536字节栈预算。新对象pin和实际栈值仍待完整构建，不沿用旧版资格。
+[六文件生产修正与原始预检](default-task-domain-vm-transition-pmm-path-source-20261215/README.md)将转换、前置查询和操作改为返回后依次执行，PMM单步拆成准备、原提供者调用和完整后置核对。当前71函数中的62个旧函数逐字保留；严格builder实际正反重建旧77776字节与新79802字节。229个完整来源、全部Python AST、三个工作流各6段Python/7段shell、完整嵌套来源绑定已实际通过。HIA和完整包各有独立审阅。44次编译、8次原gate、全部15导出及65536固定预算不变；当前八对象pin仍待新的完整构建。
+
+## 最新实测：efcb三模块修正仍未通过固定栈
+
+[完整失败原件](default-task-domain-vm-transition-local-static-efcb491b-failure/README.md)记录全部44次编译、8次原gate和15个出口；13通过，prepare需70528、validate需70624，均仍超65536，0分析失败。临时目录重置导致第一次运行的原目录丢失，其原工具回执独立保留；第二次完整运行239.358秒、exit1，八对象和库身份与第一次一致。完整第二次证据含233源码、1868输出、216函数机器码映射，23分片保存2123文件/81947884字节，归档SHA 5efc643aeeffcbf7b579f4fbfce4930e545e118e90c8d5af62137f179ada4a93。第二次原件没有冒充第一次原件，也没有把失败对象pin填入host资格。
+
+## 最新TLS证据：103对象编译完成，完整静态仍未完成
+
+原[c36运行49480606898](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49480606898)已取消。Root完整读取305087575字节原ZIP及40355成员/1642618299展开字节；103对象身份与原native报告一致，31项原gate已完成，但总报告仍BUILDING、完整artifacts.json缺失。[完整证据](tls-owner-static-c36d164c-cancelled-artifact/README.md)保存全部5份原报告、103对象、gate原件、两ELF和完整成员库存，266载荷/119470019字节，以8分片封存。90分钟job上限与结束时间相符是取消原因推断，缺失字段无法定位唯一中断phase。继续做固定工具与完整103对象的静态续验；TLS guest尚未获准执行。
 
 ## 最新完成：transition 6136行纯模型完整回放
 
