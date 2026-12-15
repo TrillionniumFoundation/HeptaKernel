@@ -190,7 +190,7 @@ def builder_derivation_binding():
             reverse=reverse.replace(new.encode(),old.encode(),1)
         assert reverse==before,name
         adapted.append(dict(function=name,original=bytes_identity(before),current=bytes_identity(after),
-            changes=changes,complete_forward_and_inverse_equal=True))
+            changes=[list(pair) for pair in changes],complete_forward_and_inverse_equal=True))
     return dict(original_builder=identity(Path(ram.__file__)),exact_functions=result,adapted_functions=adapted,
         gate_algorithm_unchanged=True,whole_text_and_metadata_algorithm_unchanged=True,
         all_export_aggregate_stack_algorithm_unchanged=True)

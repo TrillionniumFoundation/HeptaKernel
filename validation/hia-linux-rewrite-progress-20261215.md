@@ -1,5 +1,9 @@
 # HIA Linux内核重写：本轮进展与剩余阻塞
 
+## 最新修复：mapping持久化来源绑定与完整静态重验通过
+
+[完整JSON稳定静态原件](default-task-workspace-mapping-json-stable-static-pass/README.md)记录单行tuple→list构造修复。原9e8498完整编译PASS，但后续磁盘回读FAIL；该历史不重标。新builder0fdb的完整28编译/6原gate/11全图导出再次62.645022秒PASS，随后独立磁盘verify-report 13.067846秒PASS；六个对象身份和全部栈结果不变。13分片完整保存4524文件/129985499字节。四个纯模型错误码期望已另行修正，完整7940行准备实际通过，后续提交将保存其完整原件；普通原生映射行为仍未执行，物理接线及完整Linux继续OPEN。
+
 ## 新增实测：workspace mapping完整编译与11导出栈通过
 
 [完整映射静态原件](default-task-workspace-mapping-local-static-pass/README.md)保存本次63.454414秒、exit0、28编译/6原gate/6完整对象/16记录/6重定位/11全图导出/5312 metadata的实际PASS。两个mapping入口C=20360，所需65200，原65536/三倍/4096/8不变，剩余336字节。全部五个provider对照新鲜原始参考逐字相等；203来源Git绑定、152 Python AST、7 shell/6 embedded预检通过。初次actual AST发现global保留字关键字错误，仅作等价字典键修复后完整重跑；旧source-only审阅不重标。11分片完整保存4217文件/115150122字节，包含全部五套原producer。纯模型7940行仍为设计值，普通host、实际CR3/租用/退役/零页顺序继续OPEN。
