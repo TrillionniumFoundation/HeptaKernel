@@ -1,0 +1,124 @@
+name: Native HIA TLS timer compile only
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-tls-timer-compile-*"]
+    paths:
+      - .github/workflows/native-hia-tls-timer-compile.yml
+      - tools/**
+      - tests/**
+      - src/**
+      - compatibility/**
+      - docs/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-hia-tls-timer-compile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile-and-reread:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install original native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Checkout the exact released kernel compiler author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/tls-timer-hepta
+          persist-credentials: false
+      - name: Bind clean source revisions and environment
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-timer-hepta"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .toolchain/tls-timer-hepta rev-parse HEAD)" = 565ee9bb13c06e6aaf748611747617379b76c4c2
+          mkdir -p build/tls-timer-compile/environment
+          git rev-parse HEAD > build/tls-timer-compile/environment/project-commit.txt
+          git status --porcelain --untracked-files=all > build/tls-timer-compile/environment/project-before.txt
+          git -C .toolchain/tls-timer-hepta status --porcelain --untracked-files=all > build/tls-timer-compile/environment/upstream-before.txt
+          test ! -s build/tls-timer-compile/environment/project-before.txt
+          test ! -s build/tls-timer-compile/environment/upstream-before.txt
+          python3 --version > build/tls-timer-compile/environment/python-version.txt
+          ld --version > build/tls-timer-compile/environment/ld-version.txt
+          objcopy --version > build/tls-timer-compile/environment/objcopy-version.txt
+          objdump --version > build/tls-timer-compile/environment/objdump-version.txt
+          dpkg-query -W python3 binutils gcc libc6 > build/tls-timer-compile/environment/packages.txt
+          test -f compatibility/hia-kernel-toolchain-lock.json
+      - name: Reproduce the unchanged released kernel compiler
+        run: |
+          if python3 -B tools/bootstrap_hia_kernel.py \
+            --root .toolchain/tls-timer-hepta \
+            --output build/tls-timer-compile/kernel-compiler \
+            > build/tls-timer-compile/kernel-bootstrap.stdout \
+            2> build/tls-timer-compile/kernel-bootstrap.stderr; then
+            cat build/tls-timer-compile/kernel-bootstrap.stdout
+            cat build/tls-timer-compile/kernel-bootstrap.stderr
+          else
+            cat build/tls-timer-compile/kernel-bootstrap.stdout
+            cat build/tls-timer-compile/kernel-bootstrap.stderr >&2
+            exit 1
+          fi
+      - name: Compile the exact new timer twice and bind full original bytes
+        run: |
+          if python3 -B tests/disk_init_tls_timer_build_support.py \
+            --kernel-compiler-dir build/tls-timer-compile/kernel-compiler \
+            --output build/tls-timer-compile/native \
+            > build/tls-timer-compile/native-build.stdout \
+            2> build/tls-timer-compile/native-build.stderr; then
+            cat build/tls-timer-compile/native-build.stdout
+            cat build/tls-timer-compile/native-build.stderr
+          else
+            cat build/tls-timer-compile/native-build.stdout
+            cat build/tls-timer-compile/native-build.stderr >&2
+            exit 1
+          fi
+      - name: Independently reread the static native report
+        run: |
+          if python3 -B tests/disk_init_tls_timer_build_support.py \
+            --verify-only build/tls-timer-compile/native/report.json \
+            > build/tls-timer-compile/native-readback.stdout \
+            2> build/tls-timer-compile/native-readback.stderr; then
+            cat build/tls-timer-compile/native-readback.stdout
+            cat build/tls-timer-compile/native-readback.stderr
+          else
+            cat build/tls-timer-compile/native-readback.stdout
+            cat build/tls-timer-compile/native-readback.stderr >&2
+            exit 1
+          fi
+      - name: Bind every source Git blob and retain the complete artifact inventory
+        run: |
+          python3 -B tools/record_disk_init_tls_timer_ci.py \
+            --native-report build/tls-timer-compile/native/report.json \
+            --kernel-report build/tls-timer-compile/kernel-compiler/kernel-bootstrap-report.json \
+            --kernel-source .toolchain/tls-timer-hepta \
+            --run-root build/tls-timer-compile \
+            --output build/tls-timer-compile/ci
+      - name: Retain complete compile-only evidence even on refusal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-hia-tls-timer-compile-${{ github.run_id }}
+          path: |
+            build/tls-timer-compile/
+            src/disk_init_tls_timer_irq.hepta
+            compatibility/disk-init-tls-timer-abi.json
+            tests/disk_init_tls_timer_build_support.py
+            tools/record_disk_init_tls_timer_ci.py
+            .github/workflows/native-hia-tls-timer-compile.yml
+            docs/native-disk-init-tls-timer.md
+            docs/native-disk-init-tls-timer-compile-ci.md
+          if-no-files-found: error
+          retention-days: 14

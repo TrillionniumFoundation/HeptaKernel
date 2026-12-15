@@ -33,6 +33,9 @@ from hia_object_snapshot import ALL_SEALS, sealed_objects, verify_originals
 SOURCE = ROOT / 'src/disk_init_tls_timer_irq.hepta'
 ABI = ROOT / 'compatibility/disk-init-tls-timer-abi.json'
 DOC = ROOT / 'docs/native-disk-init-tls-timer.md'
+CI_WORKFLOW = ROOT / '.github/workflows/native-hia-tls-timer-compile.yml'
+CI_RECORDER = ROOT / 'tools/record_disk_init_tls_timer_ci.py'
+CI_DOC = ROOT / 'docs/native-disk-init-tls-timer-compile-ci.md'
 ORIGINAL = ROOT / 'src/disk_init_timer_irq.hepta'
 RENAME_OBSERVER = ROOT / 'tests/test_hia_bootcall.py'
 EXPORT = 'native_disk_init_tls_timer_irq'
@@ -122,7 +125,8 @@ def source_paths():
                     if candidate.is_file():
                         pending.append(candidate)
     c = json.loads(ABI.read_bytes())
-    seen.update((SOURCE, ABI, DOC, ORIGINAL, RENAME_OBSERVER, compiler_support.LOCK))
+    seen.update((SOURCE, ABI, DOC, ORIGINAL, RENAME_OBSERVER, compiler_support.LOCK,
+                 CI_WORKFLOW, CI_RECORDER, CI_DOC))
     seen.update(stack.source_paths())
     seen.add(ROOT / c['owner_source']['path'])
     for key in ('original_syscall_setup_source', 'original_capture_source', 'original_irq_overlay_source'):
