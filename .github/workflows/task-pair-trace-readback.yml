@@ -1,0 +1,124 @@
+name: Read original task-pair IRQ trace
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/task-pair-trace-diagnostic-*"]
+    paths:
+      - .github/workflows/task-pair-trace-readback.yml
+      - tools/diagnose_task_pair_trace_artifact.py
+      - docs/task-pair-original-trace-diagnostic.md
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: task-pair-trace-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  read-original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Bind exact diagnostic source without running any subject
+        run: |
+          mkdir -p build/task-pair-trace-source-state
+          git rev-parse HEAD > build/task-pair-trace-source-state/source-commit.txt
+          test "$(cat build/task-pair-trace-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-trace-source-state/before.txt
+          cat build/task-pair-trace-source-state/before.txt
+          test ! -s build/task-pair-trace-source-state/before.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          name='tools/diagnose_task_pair_trace_artifact.py'
+          ast.parse(Path(name).read_bytes(),filename=name)
+          PYCODE
+      - name: Read exact original trace and compute same-source Python transitions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -S -B tools/diagnose_task_pair_trace_artifact.py \
+            --output build/task-pair-trace-artifact-diagnostic
+      - name: Require unchanged sources and zero new native or guest executions
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-trace-source-state/after.txt
+          cat build/task-pair-trace-source-state/after.txt
+          test ! -s build/task-pair-trace-source-state/after.txt
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json
+          from pathlib import Path
+          out=Path('build/task-pair-trace-artifact-diagnostic')
+          report=json.loads((out/'report.json').read_bytes())
+          assert report['schema']=='heptakernel.task-pair-trace-artifact-diagnostic.v1'
+          assert report['status']=='PASS' and report['original_source_commit']=='88252d53af14f0663251b775488cfede2f0b786e'
+          assert (report['original_run_id'],report['original_job_id'],report['original_artifact_id'])==(49424257729,152132355119,16827180001)
+          raw=(out/'original-artifact.zip').read_bytes()
+          assert len(raw)==74106373 and hashlib.sha256(raw).hexdigest()=='390690b7884bb2749f5b5b546d03d8dac4ab64ea0a62a2dee069a7fb28d56719'
+          for key in ('new_compiler_invocations','new_native_subject_entries','new_guest_executions',
+              'new_fault_executions','new_protected_memory_probes','new_modified_machine_code_executions'):
+              assert report[key]==0
+          assert report['runtime_qualified'] is report['bounded_task_pair_runtime_qualified'] is report['default_wait4_qualified'] is False
+          assert report['full_linux_acceptance']=='HOLD'
+          assert len(report['original_register_persistence'])==report['original_started_guest_executions']
+          for row in report['original_register_persistence']:
+              assert row['raw_QMP_utf8_equals_cpu_file'] is True
+              assert row['default_TextIOWrapper_equals_QMP_string'] is False
+              assert set(row['original_memory_dumps'])=={'kernel','parent','child','user'}
+              assert row['complete_trace_qualification_performed'] is False
+          assert report['archive_regular_files']==4252
+          assert report['original_source_files']==208 and report['original_snapshot_files']==411
+          assert report['original_partial_owner_entry_count_unknown'] is True
+          assert report['original_actual_owner_entry_calls'] is None
+          assert report['strict_history_assertion_unchanged'] is True
+          assert report['actual_history_comparison_reexecuted'] is False
+          binding=report['original_source_binding']
+          assert binding['all_original_snapshot_and_current_bytes_equal'] is True
+          assert binding['same_source_transition_only'] is True
+          assert binding['history_or_user_disassembler_called'] is False
+          assert len(binding['sources'])==208 and binding['image_source_files']==203
+          for name,row in binding['sources'].items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              assert (out/'selected-members'/row['original_snapshot']).read_bytes()==raw
+          traces=report['original_trace_diagnostics']
+          assert len(traces)==report['original_started_guest_executions']>0
+          assert report['new_pure_python_transition_calls']==sum(len(row['rows']) for row in traces)>0
+          for row in traces:
+              assert row['complete_trace_runtime_qualification'] is False
+              assert row['original_owner_entry_count_remains_unknown'] is True
+              assert row['actual_history_comparison_reexecuted'] is False
+              assert row['raw_counter_is_not_qualified_owner_count'] is True
+              assert row['trace_reservation_bytes']==11136*16
+              for item in row['rows']:
+                  assert item['actual_user_instruction_history_recomputed'] is False
+                  assert item['unhinted_prepared_reference_is_actual_RIP_hinted_history_expected'] is False
+                  assert item['transition_from_observed_inputs']['input_raw_and_before_roots_are_supplied_not_independently_proved'] is True
+          for name,row in report['source_inputs'].items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              assert (out/'inputs'/name).read_bytes()==raw
+          paths={str(p.relative_to(out)) for p in out.rglob('*') if p.is_file() and p!=out/'report.json'}
+          assert paths==set(report['output_files'])
+          for name,row in report['output_files'].items():
+              raw=(out/name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+          PYCODE
+      - name: Retain complete original ZIP, source snapshots, trace and pure-model comparisons
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-pair-trace-artifact-${{ github.sha }}
+          path: |
+            build/task-pair-trace-artifact-diagnostic/
+            build/task-pair-trace-source-state/
+            tools/diagnose_task_pair_trace_artifact.py
+            .github/workflows/task-pair-trace-readback.yml
+            docs/task-pair-original-trace-diagnostic.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
