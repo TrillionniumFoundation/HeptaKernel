@@ -375,6 +375,8 @@ def split_compile_geometry(text):
 '''
     entry = signature + admission + rest
     helper_signature = signature.replace('def compile(', 'def bundle_geometry(', 1)
+    # Private status matches the unchanged author's u64 integer constants.
+    helper_signature = helper_signature.replace(' -> u32:\n', ' -> u64:\n', 1)
     geometry = helper_signature + checks + '    return 0\n'
     reconstructed = signature + geometry[len(helper_signature):-len('    return 0\n')]
     reconstructed += entry[len(signature + admission):]
