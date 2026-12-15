@@ -25,9 +25,9 @@ PREPARED_SCHEMA = "heptakernel.default-task-workspace-memory-prepared.v1"
 GUARD = 64
 # Only root's independent complete original static evidence may freeze these.
 # Never learn a pin from the subject/library currently being tested.
-CALLER_SHA256 = "PENDING"
-E820_SHA256 = "PENDING"
-RESERVATION_SHA256 = "PENDING"
+CALLER_SHA256 = "eb2c5251d4728ffc08180fd3982a3b566fac63048c0b955b0de3735693113634"
+E820_SHA256 = "cc6d747a078c94fdb64dd9f7fa13a6e4f3919312aa6fcd066859d68ce17e0a27"
+RESERVATION_SHA256 = "f1e356561bd48419e693619a25a969d7d1a6935900a96478c6ce5ea9644bccc5"
 SYMBOLS = dict(zip(oracle.SIZES, native.CALLER_EXPORTS, strict=True))
 READONLY = {"admit": (0,), "check": (0, 1)}
 MODEL_EFFECTS = ("record_cleared", "boot_snapshot_copied", "work_recomputed",

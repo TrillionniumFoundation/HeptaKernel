@@ -2,19 +2,49 @@
 
 ## Status and scope
 
-This is a source-only behavior qualification candidate for the existing workspace
-RAM admission component. The production HIA, ABI, original providers, static
-builder, and compile-only workflow are unchanged. The three host object pins
-remain `PENDING`; the host rejects that state before constructing a subject
-`CDLL` or calling an export. A complete independent same-source static result
-must supply all three pins before any ordinary behavior execution.
+The RAM component has a complete independently preserved local static
+`COMPILED` result. The ordinary behavior campaign remains **UNEXECUTED**.
+The production HIA, ABI, both original providers, static builder, and
+compile-only workflow are unchanged. This host successor freezes only the
+three object constants from that result; all host functions, the case stream,
+and the behavior workflow remain byte-identical to the reviewed PENDING
+author checkpoint.
 
-No Python preparation, native compilation, native gate invocation, ordinary
-subject call, privileged entry, or guest run is claimed by this authoring
-checkpoint. The numbers below describe the complete mandatory campaign.
-Successful preparation alone is model evidence. Successful static compilation
-alone is object and stack evidence. A behavior PASS requires all ordinary calls,
-full buffer checks, immutable-code readback, and complete replay described here.
+The original 325,142-byte native report has SHA-256
+`3313db9db8d7a066322cb5709d4a76cf00cf2a9fe1f93c81170f2e1cc8dd323c`
+and Git blob `e604f26c389887ec5236fbb57822b680744a85fa`. Its complete bytes
+were read back independently before adopting the constants. It binds the
+exact HIA/ABI and corrected strict builder below, all 10 object compiles, all
+three original gates, the entire three-object graph, and all four export
+bounds. The original locked producers were reused for this local static run;
+this is not a claim that the future behavior workflow's five cold producer
+bootstraps have already run at its new HEAD.
+
+| Complete original object | Bytes | Frozen SHA-256 |
+| --- | ---: | --- |
+| Caller | 29,968 | `eb2c5251d4728ffc08180fd3982a3b566fac63048c0b955b0de3735693113634` |
+| E820 provider | 12,864 | `cc6d747a078c94fdb64dd9f7fa13a6e4f3919312aa6fcd066859d68ce17e0a27` |
+| Reservation provider | 8,832 | `f1e356561bd48419e693619a25a969d7d1a6935900a96478c6ce5ea9644bccc5` |
+
+| Complete export | Native transitive bound C | Required `3 * (C + 8) + 4096` |
+| --- | ---: | ---: |
+| `native_default_task_workspace_admit` | 9,992 | 34,096 |
+| `native_default_task_workspace_check` | 10,344 | 35,152 |
+| `boot_native_e820` | 6,456 | 23,488 |
+| `boot_native_reservation` | 4,776 | 18,448 |
+
+All four bounds pass the unchanged 65,536-byte standalone policy. The original
+report records no subject library load, subject/provider entry, physical
+operation, or guest execution. It does not establish behavior, resident fit,
+or any whole-image stack proof.
+
+No Python preparation, native compilation, ordinary subject call, privileged
+entry, or guest run was performed by the host author. The mandatory counts
+below remain design requirements. Successful preparation alone is model
+evidence. Successful static compilation alone is object and stack evidence.
+A behavior PASS requires all ordinary calls, full buffer checks, immutable-code
+readback, and complete replay. The guard rejecting any unresolved `PENDING`
+pin remains in the host; the tested bytes cannot supply their own identity.
 
 The component checks ordinary input data about the interval
 `[0x61f000, 0x721000)`, containing 258 pages. Its proposed payload is
