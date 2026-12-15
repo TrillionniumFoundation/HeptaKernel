@@ -420,6 +420,7 @@ def verify_saved(output):
     assert report['execution']['original_import_calls_independently_counted'] is False
     assert report['execution']['no_fixture_instrumentation_of_original_providers'] is True
     assert report['host_qualified'] is True
+    assert report['count_status'] == 'complete-all-normal-returns'
     assert report['library']['subject_library'] == built['shared_library']
     expected_text = native.elf(Path(built['shared_library']['path']).read_bytes())['sections']['.text']
     assert report['library']['complete_loaded_text_bytes'] == expected_text['size']
@@ -435,7 +436,8 @@ def verify_saved(output):
 def run(output, native_report, prepared_directory):
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema=SCHEMA, status='FAIL', output=str(output), host_qualified=False,
-                  actual_subject_calls=0, attempted_subject_calls=0, **scope())
+                  actual_subject_calls=0, attempted_subject_calls=0,
+                  count_status='incomplete; progress and journals retain latest known boundaries', **scope())
     write_json(output / 'report.json', report)
     try:
         assert C.sizeof(C.c_void_p) == C.sizeof(C.c_uint64) == 8
@@ -464,7 +466,7 @@ def run(output, native_report, prepared_directory):
         assert native.verify(built) == built
         assert verify_prepared(prepared_directory)[0] == prepared
         reread_sources(output, report['source_inputs'])
-        report.update(status='PASS', host_qualified=True)
+        report.update(status='PASS', host_qualified=True, count_status='complete-all-normal-returns')
         write_json(output / 'report.json', report)
         assert verify_saved(output) == report
     except BaseException as error:
