@@ -45,6 +45,27 @@ The earlier d8df request-model MODEL_ONLY_PASS keeps its original source
 identity. Earlier request compile failures are not replaced by this source
 revision. No Python/model, compiler, subject or guest is executed here.
 
+## Integrated evidence checkpoint
+
+The integrated repository checkpoint is
+[743e0b416a26da1823256acf2aef79b146ce9bee](https://github.com/TrillionniumFoundation/HeptaKernel/commit/743e0b416a26da1823256acf2aef79b146ce9bee).
+Its complete local static evidence is retained in
+[validation/default-task-domain-vm-request-local-static-bed2a386](../validation/default-task-domain-vm-request-local-static-bed2a386/README.md).
+The archive contains all 1,281 original payload files and its manifest. All
+eleven parts reconstruct the 5,670,592-byte archive with SHA256
+`608a0b399a7d410bf21d4fcde9c29f3b7e74239f5c75e80ff61f460f756a5f84`.
+The complete 192 source inputs and 1,072 output files were independently reread.
+
+The source adoption also retains the exact first two static failures and their
+unmodified evidence. The passing source removes the remaining request wrapper
+from the complete call chain without increasing a stack limit or removing a
+provider, gate, export or source obligation.
+
+This integrated evidence establishes the immutable object pins used below.
+The ordinary host qualification requires a separate observed workflow run and
+its actual attempt, return, lifetime and complete-root readback records.
+Creating or advancing the behavior branch is not itself a successful run.
+
 ## Public entry and ordinary memory boundary
 
 Only two symbols are called by the host:
