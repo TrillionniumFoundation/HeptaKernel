@@ -1,6 +1,6 @@
-# Default-frame task authority — authored, unqualified
+# Default-frame task authority — compiled; runtime qualification pending
 
-This candidate adds an ordinary HIA owner for the actual default syscall frame and the missing exit-cleanup boundary. It retains the qualified task_pair_authority source and both complete raw-wait/terminal provider objects. There have been **zero new compiler runs, native subject calls or guests** for this source. It does not qualify default wait4, exit wake, a scheduler, TLS switching, fork or reclamation.
+This candidate adds an ordinary HIA owner for the actual default syscall frame and the missing exit-cleanup boundary. It retains the qualified task_pair_authority source and both complete raw-wait/terminal provider objects. The exact source was **COMPILED** in GitHub run49445192540/job152204420191 at commit3d70dfd59ad4ea0de20dc4e98c65f26bd525a01a. The complete compile evidence is preserved in validation/default-task-authority-compile-ci-20261215/ and was independently read back at commit7b5c46536c90e1ef8e8b7360ede46994aabf6a6b. That run made **zero new native subject calls and zero guests**. It does not qualify default wait4, exit wake, a scheduler, TLS switching, fork or reclamation.
 
 ## Owned state and frame
 
@@ -36,9 +36,9 @@ The original syscall-capture object already validates the callback's RAX-selecte
 
 ## Small ordinary qualification plan
 
-Use the existing released disjoint compiler; double compile the new caller with empty PATH and keep both original provider objects byte-for-byte. The planned graph is3 objects/16 ABI records/4 external relocations at unchanged cap24, with7 new and5 preserved exports. This inventory is authored, not measured.
+Use the existing released disjoint compiler; double compile the new caller with empty PATH and keep both original provider objects byte-for-byte. The actual compiled graph contains3 objects/16 ABI records/4 external relocations at unchanged cap24, with7 new and5 preserved exports. All6 empty-PATH compilations formed3 identical pairs. The complete ordered ordinary ABI metadata is5216bytes; both original provider objects were preserved byte-for-byte.
 
-Before any subject call, validate complete source/ABI closure, raw metadata, relocations and complete object-to-linked text; measure every new export with the unchanged static stack analyzer. Required standalone bytes remain3×(8+measured export bound)+4096≤65536. A compile-only result grants no behavior credit.
+Before any subject call, validate complete source/ABI closure, raw metadata, relocations and complete object-to-linked text; measure every new export with the unchanged static stack analyzer. Required standalone bytes remain3×(8+measured export bound)+4096≤65536. All12 export bounds passed that fixed rule. The largest measured export was dispatch:16584bytes, giving3×(16584+8)+4096=53872bytes against65536. The new subject library was linked and statically bound but never loaded with CDLL or called; original released compiler/gate loaders retained their own established behavior. A compile-only result grants no behavior credit.
 
 The normal-buffer host campaign should then compare complete config/frames/authority/hardware/process/page roots and allocation guards. Cover malformed declared lengths using sufficiently large legitimate allocations; default GPR placement; identical virtual user addresses under distinct protected CR3 values; arbitrary valid user RSP alignment; full64 incarnation/serial boundaries; wrong or stale entry observations; exact binding overlap/end checks; WNOHANG, PENDING, publish, wake, repeated ECHILD;16 versus18 cleanup; full-u32 failures; unsupported delegation; and all152 unchanged legacy frame bytes. Model supplied cleanup and hardware records remain controlled input data, not observations that real privileged code ran.
 
@@ -46,4 +46,4 @@ Use actual original wait providers for the ordinary chain. Trace each call and r
 
 Before any real runtime claim, prove the complete new image under fixed boot65536, fault16384, syscall262144 and IRQ262144 reservations and3×+4096 margins. Neither the old pair's standalone58480 nor any previous whole-image bound can substitute. The first source exposes no PIT-entry method; PIC/PIT service may remain the existing non-scheduling path until an independently bound IRQ integration is implemented.
 
-The ABI contains exact layouts, source derivation hashes and the preserved provider object identities. Twelve private functions are exact source-preserving renames from the qualified owner, seven have explicit default-frame/state changes, and seventeen are new boundary functions. All numbers remain unqualified until a native report exists.
+The ABI contains exact layouts, source derivation hashes and the preserved provider object identities. Twelve private functions are exact source-preserving renames from the qualified owner, seven have explicit default-frame/state changes, and seventeen are new boundary functions. The graph and standalone stack numbers above are actual compile-only observations. Ordinary behavior, hardware provenance, complete-image stacks and default-runtime execution remain pending. Updating this documentation creates a new source-closure identity; a future behavior candidate must freshly build and verify its own report, rather than relabel the original3d70 report.
