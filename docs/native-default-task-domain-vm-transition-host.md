@@ -1,5 +1,36 @@
 # Ordinary host qualification for conditional domain VM transitions
 
+## Current R3 identity binding and observed static prerequisite
+
+The current production package is `2100c3e1de6f0b8215dea9e0c27cafa8c03d9f68`, integrated and actually compiled at `fd33d31e6142c6984cd6453ffd46d246c44e92d9`. Its HIA is 80167 bytes, SHA256 `05cbba4ca28d14fcbe21789a268e05286e8d59b02aeaa2a09def256fca6ecaae`; its ABI is 137123 bytes, SHA256 `a86ae3ae9f9f628ea314f0f8b4864897426a686ecac4c7f0c4fa6f6450a4f9fd`. The oracle's SOURCE_CHECKPOINT names that complete production package. All semantic model functions, case generation, buffers, 6136 designed rows and lifetime rules remain unchanged.
+
+The complete actual standalone static run passed 44 object compilations, eight original gates and fifteen export bounds. Prepare requires 64672 bytes (C20184), validate 64768 (C20216), and the whole graph's maximum is 65104, within the unchanged 65536 / triple / 4096 policy. Complete original outputs are preserved at [the R3 static evidence](../validation/default-task-domain-vm-transition-local-static-r3-pass/README.md), committed in `1cea4afb2078463a9e3cde470b0308fb569ccca8`. The actual caller object is `5f1efa3c73b07f99441f75797fc1131ad5a4846cb3c0d743e6ced405d7614abf`; all seven providers equal the previously compiled complete original providers.
+
+The current oracle is 28189 bytes, SHA256 `0e99e9e237bacf8cff378c645b69d215f4d14508370f00fd889ebcfff271357d`. Cases are 44517 bytes, SHA256 `36d3bc7982b6a0290c56b06e76b1afbcc1109683da92773f4cf69e8dfece55d8`. Their only R2 changes are four oracle provenance lines and two case provenance lines. All other ten model sources remain exact.
+
+### Frozen actual eight-object identities
+
+All eight literal host pins below come from the already completed, separately preserved static run. They are frozen in source before ordinary subject loading; no tested object supplies its own expected hash. The two model-hash lines change to the identities above. Every host function and class remains byte-identical to the complete R2 host.
+
+| Object | SHA256 |
+|---|---|
+| caller | `5f1efa3c73b07f99441f75797fc1131ad5a4846cb3c0d743e6ced405d7614abf` |
+| map | `c7829e836aaf7419f9fcf3a240babbf89c14f4453bd30f9ecff3704ebdedaad9` |
+| owner | `7f33a01e310bb1f9134031e96f47b923c20e9998069d8ab776f65efb58e6eb40` |
+| pages | `e302b7c3687e6e12a050c02193689c1899ce2af2e7cccf0f29883ccf8cb8a3d7` |
+| paging | `9f147417d27aea95c423f5a7d0dee07ec4af366975094993e13949d02dbcd067` |
+| request | `63b7f40f05001e05b9c17c411452a84e354d6c91299ee89bcee7a9bb1bae439b` |
+| shadow | `615325d79697a32b44c27c26f312c4ee3dbdc7edb2a77b9e0a42134d1ca492ac` |
+| state | `75fe023fc19e516146b153b2cb0e7d8c90147ab97de467789213f876b688fca4` |
+
+Six complete static prerequisite blocks in the behavior workflow exactly match the current R3 compile workflow (66098 bytes, SHA256 `bfd930001cb10f8f466cbbed5382bc53089abb899a5fca447c55633accb2cf95`). All 36759 bytes outside those six blocks remain unchanged. The complete R3 builder is 104169 bytes, SHA256 `8c0d764975ffb6a442c1b6ddebe62b04d883a3a4ef03397e8ddea246f4abd3ea`. The full 44 / 8 / 15 / 8576 readback and all original producer checks remain prerequisites. The cold behavior job rebuilds its own complete prerequisites; the local result alone does not mark that job passed.
+
+Current ordinary preparation, actual 6136 calls and complete journal replay have not yet run at this source checkpoint. The earlier bc618/f37 MODEL_ONLY_PASS and all R2/efcb failures keep their original source identities. Standalone static success does not establish resident placement, whole-image stack fit, physical allocation/zero/retain, commit, syscall or TLS runtime qualification. Full Linux remains HOLD.
+
+## Historical R2 author description retained unchanged
+
+The remainder is the exact earlier source-author description. Its R2 hashes, PENDING pins and unexecuted statements describe that earlier checkpoint; the current identities and actual standalone static result are stated above. All ordinary-buffer semantics, required gates and evidence-preservation rules continue to apply.
+
 ## Authored status and prerequisite
 
 This package authors a complete ordinary allocated-buffer host, a narrow

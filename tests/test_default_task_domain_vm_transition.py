@@ -25,14 +25,14 @@ PREPARED_SCHEMA = "heptakernel.default-task-domain-vm-transition-prepared.v1"
 GUARD = 64
 # Freeze only after a complete actual eight-object static qualification.
 # No pin may be learned from the object being tested.
-CALLER_SHA256 = "PENDING"
-REQUEST_SHA256 = "PENDING"
-STATE_SHA256 = "PENDING"
-PAGING_SHA256 = "PENDING"
-OWNER_SHA256 = "PENDING"
-MAP_SHA256 = "PENDING"
-PAGES_SHA256 = "PENDING"
-SHADOW_SHA256 = "PENDING"
+CALLER_SHA256 = "5f1efa3c73b07f99441f75797fc1131ad5a4846cb3c0d743e6ced405d7614abf"
+REQUEST_SHA256 = "63b7f40f05001e05b9c17c411452a84e354d6c91299ee89bcee7a9bb1bae439b"
+STATE_SHA256 = "75fe023fc19e516146b153b2cb0e7d8c90147ab97de467789213f876b688fca4"
+PAGING_SHA256 = "9f147417d27aea95c423f5a7d0dee07ec4af366975094993e13949d02dbcd067"
+OWNER_SHA256 = "7f33a01e310bb1f9134031e96f47b923c20e9998069d8ab776f65efb58e6eb40"
+MAP_SHA256 = "c7829e836aaf7419f9fcf3a240babbf89c14f4453bd30f9ecff3704ebdedaad9"
+PAGES_SHA256 = "e302b7c3687e6e12a050c02193689c1899ce2af2e7cccf0f29883ccf8cb8a3d7"
+SHADOW_SHA256 = "615325d79697a32b44c27c26f312c4ee3dbdc7edb2a77b9e0a42134d1ca492ac"
 SYMBOLS = dict(zip(oracle.SIZES, native.CALLER_EXPORTS, strict=True))
 READONLY = {"prepare": (0, 1), "validate": (0, 1)}
 MODEL_EFFECTS = ("transition_prepared", "transition_validated", "current_admitted",
@@ -45,8 +45,8 @@ WORKFLOW = ROOT / ".github/workflows/native-default-task-domain-vm-transition-be
 COMPILE_WORKFLOW = ROOT / ".github/workflows/native-default-task-domain-vm-transition-compile.yml"
 COMPILE_DOC = ROOT / "docs/native-default-task-domain-vm-transition-compile.md"
 MODEL_SOURCE_SHA256 = {
-    "default_task_domain_vm_transition_oracle": "db93aefd3022fabf31b015bb4f03be9f7998939af3495c30ef8a9ab78c6c980f",
-    "default_task_domain_vm_transition_cases": "be1784a4e5465ac9668ea5ae304132c0e1ef68f451c486fa7881d8b898126810",
+    "default_task_domain_vm_transition_oracle": "0e99e9e237bacf8cff378c645b69d215f4d14508370f00fd889ebcfff271357d",
+    "default_task_domain_vm_transition_cases": "36d3bc7982b6a0290c56b06e76b1afbcc1109683da92773f4cf69e8dfece55d8",
     "default_task_domain_vm_request_oracle": "6c2fcb642f7172140757d8daaa745ac3b8880dd611876474401c093d01a9ae4f",
     "default_task_domain_vm_request_cases": "e03440a718b04023ad09508179d32eb1b3937794bb0a6f1267874a42ca8635c5",
     "default_task_domain_vm_state_oracle": "2761c513443bcfeaa752da97187d6e3138bae570e3302314750b3fe8883f9d14",

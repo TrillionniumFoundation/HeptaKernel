@@ -1,5 +1,19 @@
 # Independent ordinary VM-transition model and bounded cases
 
+## Current R3 identity binding and observed static prerequisite
+
+The current production package is `2100c3e1de6f0b8215dea9e0c27cafa8c03d9f68`, integrated and actually compiled at `fd33d31e6142c6984cd6453ffd46d246c44e92d9`. Its HIA is 80167 bytes, SHA256 `05cbba4ca28d14fcbe21789a268e05286e8d59b02aeaa2a09def256fca6ecaae`; its ABI is 137123 bytes, SHA256 `a86ae3ae9f9f628ea314f0f8b4864897426a686ecac4c7f0c4fa6f6450a4f9fd`. The oracle's SOURCE_CHECKPOINT names that complete production package. All semantic model functions, case generation, buffers, 6136 designed rows and lifetime rules remain unchanged.
+
+The complete actual standalone static run passed 44 object compilations, eight original gates and fifteen export bounds. Prepare requires 64672 bytes (C20184), validate 64768 (C20216), and the whole graph's maximum is 65104, within the unchanged 65536 / triple / 4096 policy. Complete original outputs are preserved at [the R3 static evidence](../validation/default-task-domain-vm-transition-local-static-r3-pass/README.md), committed in `1cea4afb2078463a9e3cde470b0308fb569ccca8`. The actual caller object is `5f1efa3c73b07f99441f75797fc1131ad5a4846cb3c0d743e6ced405d7614abf`; all seven providers equal the previously compiled complete original providers.
+
+The current oracle is 28189 bytes, SHA256 `0e99e9e237bacf8cff378c645b69d215f4d14508370f00fd889ebcfff271357d`. Cases are 44517 bytes, SHA256 `36d3bc7982b6a0290c56b06e76b1afbcc1109683da92773f4cf69e8dfece55d8`. Their only R2 changes are four oracle provenance lines and two case provenance lines. All other ten model sources remain exact.
+
+The current model campaign remains unexecuted at this source checkpoint. The prior bc618/f37 model evidence keeps its original source identity; no observed row count is transferred to R3.
+
+## Historical R2 model description retained unchanged
+
+The following R2 identity and unexecuted labels describe that historical revision; the current source identities are given above. Its complete semantics and case requirements remain applicable.
+
 ## Current provenance-only synchronization R2
 
 The integrated production SOURCE_CHECKPOINT is `c5dbcc5575e814807cdb9715975d95c014b3a900`; its six production inputs are byte-identical to package `eba8e9d4cf5e5ff10b74ca6ebe5066a29e94ce12`, containing the reviewed 047 PMM-path source and its synchronized ABI, builder and compile workflow. This revision changes five transition-oracle provenance assignments and two transition-case identity lines relative to the b30 source snapshot. All semantic functions/classes and the complete CaseStream implementation remain byte-identical. The other ten model files, including all four state/request oracle and case files, are exactly the b30 versions.
