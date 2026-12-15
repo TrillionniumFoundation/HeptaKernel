@@ -18,8 +18,8 @@ SOURCE=ROOT/'src/default_task_domain_vm_state.hepta'
 ABI=ROOT/'compatibility/default-task-domain-vm-state-abi.json'
 DOC=ROOT/'docs/native-default-task-domain-vm-state.md'
 SCHEMA='heptakernel.default-task-domain-vm-state-native.v1'
-SOURCE_SHA256='0502066f2b6c87930b4337fb0b0e3f9d2664c66230e8fcc20ee248575080a269'
-ABI_SHA256='4848abb4639e4b36b5e514525e0e8b8fa3a0ab39c0c7ce53c62de89f19d3f750'
+SOURCE_SHA256='13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e'
+ABI_SHA256='dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b'
 CALLER_EXPORTS=('native_default_task_domain_vm_state_init','native_default_task_domain_vm_state_check','native_default_task_domain_vm_state_stage_check')
 IMPORTS=('native_default_task_domain_paging_check','native_default_task_domain_owner_check')
 EXPORTS=CALLER_EXPORTS+paging.CALLER_EXPORTS+owner.EXPORTS
@@ -157,14 +157,14 @@ def source_binding():
         transformed.append(dict(original_function=item['original_function'],derived_function=item['function'],
             original_sha256=sha(before),derived_sha256=sha(after),complete_explicit_transformation_reconstructed=True))
     assert [row['derived_function'] for row in transformed]==['dc_state','dc_live_table']
-    names=re.findall(rb'(?m)^fn (\w+)\(',raw);assert len(names)==len(set(names))==32
+    names=re.findall(rb'(?m)^fn (\w+)\(',raw);assert len(names)==len(set(names))==33
     inherited={r['derived_function'] for r in derived+transformed}
     new={}
     for row in d['new_functions']:
         body=function_bytes(raw,row['function'])
         assert len(body)==row['bytes'] and sha(body)==row['sha256']
         new[row['function']]=dict(bytes=len(body),sha256=sha(body))
-    assert len(new)==18 and set(new)|inherited=={name.decode() for name in names}
+    assert len(new)==19 and set(new)|inherited=={name.decode() for name in names}
     exclusion={}
     for name in ('dc_config_extents','dc_config_disjoint'):
         body=function_bytes(raw,name)
