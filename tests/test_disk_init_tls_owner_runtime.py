@@ -315,7 +315,8 @@ def observe_snapshot(output,built,fixture,snapshot,events,*,save_expected):
     state=struct.unpack('<32Q',get('irq_state',256));ticks=state[1]
     assert ticks==snapshot['ticks'] and 0<ticks<=len(events)
     assert state[:1]==(1,) and state[2:6]==(1,0,ticks+1,0)
-    assert state[6:12]==(symbols['gs_descriptor'],symbols['irq_top']-160,11932,0,0,0)
+    assert state[6:12]==(symbols['gs_descriptor'],symbols['irq_top']-160,11932,0,
+                         wanted['tuple_after'][1],0)
     event=events[ticks-1]
     assert (event['vector'],event['error'],event['origin'],event['cpl'],event['cs'])==(32,0,0,3,0x43)
     assert program['symbols']['user_pause']<=event['rip']<program['symbols']['user_pause_end']
