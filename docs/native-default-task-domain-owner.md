@@ -46,6 +46,8 @@ The guard is valid only while the six initial pages and this domain's anonymous 
 
 Eighteen helper bodies are derived by exact function-definition and internal-call renames: eleven from the original anonymous-ownership source and seven from the paired-pool source. The ABI records complete source/Git/function identities. Fourteen new functions supply versioned header/record checks, exact claimed counts, publication and public routing. No old source is edited.
 
+The ABI retains the upstream domain_record verbatim. Its nested native_calls_per_successful_export=20 describes the upstream paired-pool producer, not this consumer. All three new consumer exports have zero imports and execute zero original provider calls.
+
 ## Concrete next consumers and layout
 
 The new per-domain guard can consume the same 4640-byte live/staged owner slices already used at context+4096 and context+12288. Original PMM pages, anonymous-book map and shadow-table computation interfaces remain candidates for whole-object reuse; this new source does not call them or qualify a privileged path.
