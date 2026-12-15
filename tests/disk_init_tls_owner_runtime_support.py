@@ -96,7 +96,7 @@ def user_program(output,frozen,variant):
     source=Path(base['source']['path']).read_text()
     selector_setup='    movw $0x3b,%ax\n    movw %ax,%gs\n'
     assert source.count(selector_setup)==1
-    source=source.replace(selector_setup,'    movw $0x3b,%ax\n    movw %ax,%fs\n    movw %ax,%gs\n')
+    source=source.replace(selector_setup,'tls_selectors_begin:\n    movw $0x3b,%ax\n    movw %ax,%fs\n    movw %ax,%gs\ntls_selectors_ready:\n')
     marker='user_loop:\n'
     assert source.count(marker)==1
     source=source.replace(marker,marker+'''    movl $262144,%ecx
@@ -126,9 +126,11 @@ def user_program(output,frozen,variant):
     fixture_tools.command(output,'disassemble-tls-user',['objdump','-dr',linked],commands)
     parsed=support.elf(linked.read_bytes())
     code=parsed['sections']['.text']['data']
-    symbols={name:parsed['symbols'][name]['value'] for name in base['symbols']}
+    symbol_names=tuple(base['symbols'])+('tls_selectors_begin','tls_selectors_ready')
+    symbols={name:parsed['symbols'][name]['value'] for name in symbol_names}
     assert symbols['_start']==symbols['user_page']==base['entry']
     assert symbols['user_return']==symbols['user_syscall']+2
+    assert base['entry']<=symbols['tls_selectors_begin']<symbols['tls_selectors_ready']<symbols['user_syscall']
     assert code[symbols['user_syscall']-base['entry']:symbols['user_return']-base['entry']]==b'\x0f\x05'
     assert base['entry_offset']+len(code)<=4096
     image=bytearray(Path(base['path']).read_bytes())
@@ -145,6 +147,8 @@ def user_program(output,frozen,variant):
         timer_idle_registers=seeds,timer_idle_flags=0x202,user_delay_iterations=262144,
         initial_visible_fs_selector=0x3b,initial_visible_gs_selector=0x3b,
         initial_fs_base=0,initial_gs_base=0,
+        selector_initialization_boundary='tls_selectors_ready',
+        inherited_selectors_before_explicit_initialization_qualified=False,
         fs_selector_observation_offset=FS_SELECTORS,
         commands=base['commands']+commands,
         completion='User-owned persistent loop; QMP only reads/stops/resumes/quits',
@@ -208,7 +212,7 @@ def model(program,symbols,physical_pages):
     put(owner,0,int.from_bytes(b'HKTLS001','little'),1,1,1,1,1)
     put(owner,80,*tuple_now,*tuple_now)
     put(owner,808,active)
-    serial=0;observations=[];allowed_tuples={(0,0,0,0),(0,0,0x3b,0),tuple(tuple_now)}
+    serial=0;observations=[];allowed_tuples={tuple(tuple_now)}
     copy_stage_prefix=bytes(8);owned_transports=[];set_rows=[];get_rows=[]
     for index,row in enumerate(rows):
         fill_word=((index+0x31)*0x0101010101010101)&MASK

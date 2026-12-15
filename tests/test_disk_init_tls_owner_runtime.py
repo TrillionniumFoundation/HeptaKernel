@@ -394,8 +394,17 @@ def observe_case(output,built,fixture,machine,*,save_expected):
                                    save_expected=save_expected,fault_events=fault_events)
                   for index,snapshot in enumerate(machine['snapshots'])]
     program=fixture['program'];allowed={tuple(row) for row in observations[0]['allowed_hardware_tuples']}
+    ready=program['symbols']['tls_selectors_ready'];early=[]
     for event in events:
-        assert (event['fs_base'],event['gs_base'],event['fs_selector'],event['gs_selector']) in allowed
+        assert program['entry']<=event['rip']<program['symbols']['user_pause_end']
+        if event['rip']<ready:
+            # Before the two explicit user selector loads, the original cold
+            # timer requires user GS base zero. Inherited visible selectors
+            # are retained as observations and receive no equality credit.
+            assert event['gs_base']==0
+            early.append(event)
+        else:
+            assert (event['fs_base'],event['gs_base'],event['fs_selector'],event['gs_selector']) in allowed
     work=[event for event in events
           if not(program['symbols']['user_pause']<=event['rip']<program['symbols']['user_pause_end'])]
     nonzero=[event for event in work if event['gs_base']!=0]
@@ -427,6 +436,9 @@ def observe_case(output,built,fixture,machine,*,save_expected):
         actual_legacy_getpid_requests=observations[0]['legacy_getpid_requests'],
         actual_cpl3_irqs=len(events),actual_workload_irqs=len(work),
         actual_parsed_hardware_events=len(all_events),normal_recorded_faults=len(fault_events),
+        actual_pre_initialization_irqs=len(early),
+        pre_initialization_irq_events=early,
+        inherited_selector_values_before_source_boundary_qualified=False,
         actual_nonzero_gs_workload_irqs=len(nonzero),
         additional_idle_irqs=second['ticks']-first['ticks'],
         whole_idle_preserved_intervals=preservation,
