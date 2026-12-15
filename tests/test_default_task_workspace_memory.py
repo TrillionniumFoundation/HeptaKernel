@@ -49,6 +49,37 @@ MODEL_SOURCE_SHA256 = {
 MODEL_DEPENDENCIES = tuple(ROOT / "tests" / (name + ".py") for name in MODEL_SOURCE_SHA256)
 MODEL_DOCUMENTS = (ROOT / "docs/native-default-task-pool-pair-model.md",)
 
+STATIC_BLOCK_SHA256 = {
+    "Require exact clean HEAD and materialize original producer inputs": "a285affd3bc02c95141a1565636f2284b5dd614085c0735e57315f3e6f6a3dde",
+    "Freeze complete source and tool identities without subject execution": "b4bd800d2498a4f1351163e4c86d860b4464a8d7be8cb197677c418c6a5bb21d",
+    "Reproduce all five unchanged released producers and retain command logs": "b23718d9bc4496735a03fd3fc00fdf9fbec32e9125c7162d6747ba6d962e072a",
+    "Reproduce both whole providers and statically bind the double-compiled three-object graph": "eb71a95e77af2f099b8f5efcb794c3c40f1e82052a47504e41fe7af0aa6f7017",
+    "Reread every producer and subject artifact and require same-HEAD COMPILED": "3ac88e972fd4792269be93e593826c71c274f611ab25dd82f05637a9dd40961f",
+    "Preserve complete or partial command and output identities": "470c6e933b4f1619a3a4482fc1a1033644e62c8bce080ba255fabc7a0cbfd692"
+}
+
+def verify_static_workflow_inheritance():
+    originals = COMPILE_WORKFLOW.read_bytes()
+    candidate = WORKFLOW.read_bytes()
+    def block(raw, label):
+        pattern = rb"(?m)^      - name: " + re.escape(label.encode("utf-8")) + rb"$"
+        starts = list(re.finditer(pattern, raw))
+        assert len(starts) == 1, label
+        begin = starts[0].start()
+        following = re.search(rb"(?m)^      - (?:name:|uses:)", raw[starts[0].end():])
+        end = starts[0].end() + following.start() if following else len(raw)
+        return raw[begin:end]
+    result = {}
+    assert len(STATIC_BLOCK_SHA256) == 6
+    for label, expected in STATIC_BLOCK_SHA256.items():
+        original, current = block(originals, label), block(candidate, label)
+        assert original == current and sha(current) == expected, label
+        result[label] = dict(bytes=len(current), sha256=expected, exact_original_block=True)
+    assert b'branches: ["codex/hia-task-workspace-memory-behavior-*"]' in candidate
+    assert b"if: startsWith(github.ref, 'refs/heads/codex/hia-task-workspace-memory-behavior-')" in candidate
+    return result
+
+
 def identity(path):
     """Read every file byte with bounded hashing memory and the original identity schema."""
     path = Path(path).resolve()
@@ -112,6 +143,7 @@ def source_paths():
 
 def verify_model_inputs():
     assert identity(Path(__file__)) == native.identity(Path(__file__))
+    assert len(verify_static_workflow_inheritance()) == 6
     assert oracle.SIZES == dict(admit=(16384, 24576), check=(16384, 24576, 24576))
     assert tuple(SYMBOLS) == ("admit", "check")
     assert tuple(SYMBOLS.values()) == native.CALLER_EXPORTS == (
