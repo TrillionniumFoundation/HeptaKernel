@@ -166,3 +166,48 @@ invalid-memory, protected-page or executed changed-machine-code probe is
 part of this work. The 102-object image's nonzero-GS blocker stays OPEN
 until that new integration has actual evidence. Runtime, default158 and
 general Linux acceptance remain HOLD.
+
+
+## Standalone compiler and stack interface
+
+The compile-only builder is
+`tests/disk_init_tls_timer_build_support.py`. It requires the existing
+released kernel-tlb compiler directory through `--kernel-compiler-dir`
+and a new `--output` directory. Its separate `--verify-only report.json`
+mode rereads all evidence without compiling or calling the provider.
+The authored interface is:
+
+`build(output, *, kernel_compiler_dir)` and `verify(report_or_path)`.
+
+A successful future build must report `COMPILED`, never guest or runtime
+qualification. It must reproduce two identical empty-PATH compiler
+outputs, preserve the original raw object, rename only public `f0`, and
+bind the entire original text through a sealed single-object shared link.
+The image is never loaded with a host dynamic loader. There are no typed
+ABI records and no ordinary or mixed prelink-gate claim.
+
+The symbol adaptation observer is copied from the released bootcall
+qualification's complete observer, with only its function name, the fixed
+new export equality and an equivalent local ELF parser reference changed.
+The builder checks that transformation against the complete original
+source and helper hashes. It retains every allocated/executable section,
+non-string payload, symbol value/size and empty relocation constraint.
+The only permitted removal remains GNU objcopy's exact empty,
+nonallocated `.rela.text` section. This is not text-only admission.
+
+The unchanged canonical boot-stack Analyzer evaluates the complete
+new object's reachable direct-call graph. For this standalone native
+entry, the calculation is `3 * (8 + C) + 4096 <= 65536`.
+It binds the exact decoder, full decoded instruction inventory, guard
+sites, function graph, original checker and policy; no guessed or reused
+original-timer C is accepted. The separate enclosing IRQ debt remains
+`184 + C` and is not qualified by this standalone result.
+
+The report retains and rereads the full deterministic Python/source/ABI
+closure, all fourteen preserved source fragments, compiler qualification,
+tool identities, two compiler stdout files, command records, original
+and renamed objects, linked image, decoded inventory and exact artifact
+set. Source-stage ABI counts remain source facts, while any later measured
+compile/stack result belongs to its actual source revision and retained
+report. This builder checkpoint itself has executed zero compilers,
+provider calls, images or guests.
