@@ -183,7 +183,7 @@ def execution_context(phase):
     assert os.environ.get("GITHUB_ACTIONS") == "true"
     assert os.environ["GITHUB_REPOSITORY"] == REPOSITORY
     assert os.environ["GITHUB_WORKSPACE"] == str(ORIGINAL_ROOT)
-    assert os.environ["GITHUB_REF"].startswith("refs/heads/codex/hia-tls-owner-static-continuation-")
+    assert os.environ["GITHUB_REF"].startswith("refs/heads/codex/hia-c36-static-continuation-")
     assert os.environ["GITHUB_JOB"] == phase
     assert os.environ["GITHUB_RUN_ID"].isdecimal() and os.environ["GITHUB_RUN_ATTEMPT"].isdecimal()
     commit = os.environ["GITHUB_SHA"]
