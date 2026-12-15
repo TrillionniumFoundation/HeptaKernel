@@ -76,3 +76,11 @@ GitHub04:18 UTC曾API配额403，04:48恢复后继续原连接提交。以上服
 | full-hia-closure | NOT_IMPLEMENTED |
 
 基线保持Linux7.3.4、`7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`。固定双任务、单resident init、已映射窗口或PC/Q35局部结果不能覆盖全架构、全部驱动、通用SMP/资源回收、通用进程/信号/exec、所有文件系统/网络或未修改Linux工作负载。全内核验收要按确切源码和实际运行分别闭合这些义务。
+
+## VM-request independent model: actual complete pass
+
+The exact d8df6751 request oracle and new bounded CaseStream completed MODEL_ONLY_PASS with exit 0: 4,600 rows (2,120 prepare / 2,480 validate), 26 categories, 1,296 retained-root reuses, 12,504 root IDs, 4,152 lifetimes, and 5 / 501,840-byte maximum live roots. Complete 9,200-event replay and 16,072 exact payload readbacks passed. The peer-derived 48 nonargument retirements across 32 lifetimes were confirmed from the actual journal. Root auditor process peak RSS was 91,784 KiB. No native compiler, native subject, guest or physical address access occurred.
+
+All original evidence is in validation/default-task-domain-vm-request-model-d8df6751/: 19 ordered archive parts, complete manifest, original reports/command/stdout/stderr and exact ten-model source snapshots. Archive SHA-256 is 7fe2e905ed59681e6228f18055dedb541c2420320fe48040f2a4178ea7d4f4a8. Independent source review b9682078 is retained separately. This does not promote authored native-host or transition candidates.
+
+The complete TLS BSS repair and 61 actual metadata predicate cases were separately pushed as c36d164c28c5a20becf5682b4963ba997ad7384a. The unchanged complete 103-object TLS static run 49480606898 is pending; no new TLS guest has run. Request compile run 49479035237 is pending, and VM-state ordinary behavior run 49478508248 was in progress at the last observation. Main remains 10c363047c13fc5bdb9960de4d361cd9133ea8d2. Full Linux acceptance remains HOLD.
