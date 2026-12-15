@@ -207,24 +207,18 @@ block start(boot:readbuf,record:mutbuf)
 end
 fn wm_e820_run(record:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(record:mutbuf)
-  count_at:u64 = const() {"value":16656}
-  count:u64 = call(record,count_at) {"function":"wm_work_word"}
-  width:u64 = const() {"value":24}
-  variable:u64 = int.mul.wrap(count,width)
-  fixed:u64 = const() {"value":24}
-  total:u64 = int.add.wrap(fixed,variable)
-  length:usize = int.cast(total) {"mode":"wrap"}
   call_at:u64 = const() {"value":96}
   one:u64 = const() {"value":1}
   counted:u64 = call(record,call_at,one) {"function":"wm_put"}
   request_at:usize = const() {"value":16640}
-  request:readbuf = borrow.read_range(record,request_at,length)
+  capacity:usize = const() {"value":3096}
+  request:readbuf = borrow.read_range(record,request_at,capacity)
   reply_at:usize = const() {"value":19736}
   reply_bytes:usize = const() {"value":16}
   reply:mutbuf = borrow.mut_range(record,reply_at,reply_bytes)
   unused_at:usize = const() {"value":19752}
   unused:mutbuf = borrow.mut_range(record,unused_at,reply_bytes)
-  native_status:u32 = call(request,reply,unused) {"function":"boot_native_e820"}
+  native_status:u32 = call(request,reply,unused) {"function":"wm_e820_invoke"}
   _ = loan.end(unused)
   _ = loan.end(reply)
   _ = loan.end(request)
@@ -236,26 +230,35 @@ block start(record:mutbuf)
   result:u64 = call(record,native_status,offset,failure) {"function":"wm_protocol_result"}
   ret(result)
 end
-fn wm_reservation_run(record:mutbuf) -> (u64) effects(read,write,trap) entry(start)
-block start(record:mutbuf)
-  count_at:u64 = const() {"value":19792}
-  count:u64 = call(record,count_at) {"function":"wm_work_word"}
-  width:u64 = const() {"value":16}
+fn wm_e820_invoke(request:readbuf,reply:mutbuf,unused:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,unused:mutbuf)
+  count_at:u64 = const() {"value":16}
+  count:u64 = call(request,count_at) {"function":"wm_word"}
+  width:u64 = const() {"value":24}
   variable:u64 = int.mul.wrap(count,width)
-  fixed:u64 = const() {"value":32}
+  fixed:u64 = const() {"value":24}
   total:u64 = int.add.wrap(fixed,variable)
   length:usize = int.cast(total) {"mode":"wrap"}
+  origin:usize = const() {"value":0}
+  exact:readbuf = borrow.read_range(request,origin,length)
+  result:u32 = call(exact,reply,unused) {"function":"boot_native_e820"}
+  _ = loan.end(exact)
+  ret(result)
+end
+fn wm_reservation_run(record:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(record:mutbuf)
   call_at:u64 = const() {"value":104}
   one:u64 = const() {"value":1}
   counted:u64 = call(record,call_at,one) {"function":"wm_put"}
   request_at:usize = const() {"value":19768}
-  request:readbuf = borrow.read_range(record,request_at,length)
+  capacity:usize = const() {"value":1072}
+  request:readbuf = borrow.read_range(record,request_at,capacity)
   reply_at:usize = const() {"value":20840}
   reply_bytes:usize = const() {"value":16}
   reply:mutbuf = borrow.mut_range(record,reply_at,reply_bytes)
   unused_at:usize = const() {"value":20856}
   unused:mutbuf = borrow.mut_range(record,unused_at,reply_bytes)
-  native_status:u32 = call(request,reply,unused) {"function":"boot_native_reservation"}
+  native_status:u32 = call(request,reply,unused) {"function":"wm_reservation_invoke"}
   _ = loan.end(unused)
   _ = loan.end(reply)
   _ = loan.end(request)
@@ -265,6 +268,21 @@ block start(record:mutbuf)
   offset:u64 = const() {"value":20840}
   failure:u64 = const() {"value":18446744073709551600}
   result:u64 = call(record,native_status,offset,failure) {"function":"wm_protocol_result"}
+  ret(result)
+end
+fn wm_reservation_invoke(request:readbuf,reply:mutbuf,unused:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,unused:mutbuf)
+  count_at:u64 = const() {"value":24}
+  count:u64 = call(request,count_at) {"function":"wm_word"}
+  width:u64 = const() {"value":16}
+  variable:u64 = int.mul.wrap(count,width)
+  fixed:u64 = const() {"value":32}
+  total:u64 = int.add.wrap(fixed,variable)
+  length:usize = int.cast(total) {"mode":"wrap"}
+  origin:usize = const() {"value":0}
+  exact:readbuf = borrow.read_range(request,origin,length)
+  result:u32 = call(exact,reply,unused) {"function":"boot_native_reservation"}
+  _ = loan.end(exact)
   ret(result)
 end
 fn wm_protocol_result(record:mutbuf,status:u32,reply_at:u64,five_result:u64) -> (u64) effects(read,trap) entry(start)
