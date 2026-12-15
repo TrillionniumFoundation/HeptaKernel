@@ -32,8 +32,8 @@ EXPORTS = {
     "stage_check": "native_default_task_domain_vm_state_stage_check",
 }
 ERR_INVALID, ERR_BUSY, ERR_IO, ERR_OVERFLOW = -22, -16, -5, -75
-SOURCE_SHA256 = "13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e"
-ABI_SHA256 = "dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b"
+SOURCE_SHA256 = "087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e"
+ABI_SHA256 = "ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214"
 PAGING_SOURCE_SHA256 = paging_model.SOURCE_SHA256
 OWNER_SOURCE_SHA256 = owner_model.SOURCE_SHA256
 PAGING_CHECK = "native_default_task_domain_paging_check"

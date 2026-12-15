@@ -1,0 +1,11 @@
+# R2 ordinary-host source review and actual syntax preflight
+
+This checkpoint integrates the 13 exact files from 7dc7c054. Root read the complete 55,714-byte ordinary host and independently compared all source changes against b30: five oracle identity lines, two case identity lines and two host hash lines. No semantic body changes occur in that comparison. Six complete static blocks exactly match the reviewed eba8 compile workflow; every one of the remaining 36,759 workflow bytes is identical.
+
+The actual source preflight parsed all five changed/new Python files, all nine embedded workflow Python bodies and ten shell run blocks. It loaded no model or subject and made no predictions. The first local preflight incorrectly expected one additional Python/shell block; correcting that bookkeeping assertion required no production change. The passing exact script and full identities are retained here.
+
+The unchanged designed campaign is 6,136 actual ordinary entries, 4,308 reused arguments, 14,100 allocation IDs and 4,684 lifetimes. All arguments use real complete allocated buffers; recorded physical addresses remain data. Full guards, tails, dormant roots, immutable loaded text and four journals remain required. All eight object SHA256 constants are still literal PENDING; neither this source review nor preparation can fill them from the object under test.
+
+None of the 13 changed paths belongs to the current native builder's 229-input closure. This preserves the attribution of the separately built c5 production snapshot; it does not qualify the new model or host. The new behavior workflow is saved without moving a behavior branch or executing its subjects.
+
+The first local c5 build lost its command transport during an execution-environment reconnect. After recovery no matching processes remained, its original command still said RUNNING, and the initial FAIL report had no error or final stack result. Exit code, end time and precise termination cause are unknown. Its entire 2,051-file / 56,118,529-byte source-and-partial-output record is preserved in [the interruption archive](../default-task-domain-vm-transition-local-static-c5db-interrupted/README.md), without inventing compilation/gate totals. A full new build is required.

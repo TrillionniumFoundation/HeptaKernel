@@ -2,6 +2,12 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
+## 最新普通验证程序：来源同步和语法预检通过，八对象pin仍待实际构建
+
+[完整源审阅](default-task-domain-vm-transition-r2-host-root-review/README.md)同步第二版生产身份，保留全部6136项、4308复用、14100根和4684生命周期。Root实际解析5个Python文件、9段内嵌Python和10段shell；完整host及六静态块逐字审阅，没有执行新模型或主体。所有8个native pin仍为PENDING。
+
+c5第一次本地完整构建在执行器重连期间中断，原命令停在RUNNING、退出码/结束时间未知，未产出最终栈报告。[全部中断原件](default-task-domain-vm-transition-local-static-c5db-interrupted/README.md)以13分片保留2051文件/56118529字节，不能判为静态通过或栈失败。冷CI run49507815562最近状态为queued。另[efcb冷CI](default-task-domain-vm-transition-cold-static-efcb491b-failure/README.md)已实际FAIL，并复现本地相同70528/70624栈需求；原171550字节log及API已保存。
+
 ## 最新源码增量：PMM路径再次缩帧，完整预检已通过
 
 [六文件生产修正与原始预检](default-task-domain-vm-transition-pmm-path-source-20261215/README.md)将转换、前置查询和操作改为返回后依次执行，PMM单步拆成准备、原提供者调用和完整后置核对。当前71函数中的62个旧函数逐字保留；严格builder实际正反重建旧77776字节与新79802字节。229个完整来源、全部Python AST、三个工作流各6段Python/7段shell、完整嵌套来源绑定已实际通过。HIA和完整包各有独立审阅。44次编译、8次原gate、全部15导出及65536固定预算不变；当前八对象pin仍待新的完整构建。

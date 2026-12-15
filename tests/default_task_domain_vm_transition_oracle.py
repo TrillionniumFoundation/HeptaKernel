@@ -26,15 +26,15 @@ EXPORTS = {
     "prepare": "native_default_task_domain_vm_transition_prepare",
     "validate": "native_default_task_domain_vm_transition_validate",
 }
-SOURCE_CHECKPOINT = "f37cafd2a0efbf45219bdc00e879b46dbe684adc"
-SOURCE_SHA256 = "ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2"
-SOURCE_GIT_BLOB = "4516f363b062652381aa84a145a64520d79624ad"
-ABI_SHA256 = "f4909a1aed04cc1299ece7ac3b37547652369020825ab8e553679bfde345fd51"
-ABI_GIT_BLOB = "37fa5ef4e89e298ac8ee686baea47519467c3c81"
-REQUEST_SOURCE_SHA256 = "a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614"
-REQUEST_ABI_SHA256 = "f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a"
-STATE_SOURCE_SHA256 = "13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e"
-STATE_ABI_SHA256 = "dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b"
+SOURCE_CHECKPOINT = "c5dbcc5575e814807cdb9715975d95c014b3a900"
+SOURCE_SHA256 = "0b66028cf34a63424274d0ac76aa1037d9e9e4baedd7f5a555cb9616fb132a64"
+SOURCE_GIT_BLOB = "0eeb1b7f1de01774806ee3a047d4b377ed686a2b"
+ABI_SHA256 = "55947cc10360048a93446e0ae617247dace81f06b0ab666a946e12c02b6f9073"
+ABI_GIT_BLOB = "84f171f68114cca04e28912a888af5888fc6afff"
+REQUEST_SOURCE_SHA256 = "26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9"
+REQUEST_ABI_SHA256 = "d985e3e309de22f02c6702199296deaac8ecad8278be5523bfd59a3b1795431a"
+STATE_SOURCE_SHA256 = "087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e"
+STATE_ABI_SHA256 = "ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214"
 PMM_SOURCE_SHA256 = "d54243169f450fcec9ebb4dc374a20a8c2ff31cdff49ec654c249786dbf7625c"
 PMM_SOURCE_GIT_BLOB = "05c6ff5f9a0b51c824bfe425713aac375992d8b6"
 MAP_SOURCE_SHA256 = "8957d25ab00d45aecdded792b89040804f618d493fed9e35a5c1abfa034d088a"
@@ -51,8 +51,8 @@ MODEL_DEPENDENCIES = tuple("tests/" + name + ".py" for name in (
 MODEL_SOURCE_IDENTITIES = {
     "tests/default_task_domain_vm_request_oracle.py": {
         "bytes": 11908,
-        "sha256": "d247de4af56c9fbbf1ccf49c1b339e24bc8cc39e11eedd7df28b4e664051e97e",
-        "git_blob": "f58ab053a1ab8edd9a40c9a636e9d5590cb0a811"
+        "sha256": "6c2fcb642f7172140757d8daaa745ac3b8880dd611876474401c093d01a9ae4f",
+        "git_blob": "3f1b0f89642c12e946d4548a6473a1bc97ff9ab9"
     },
     "tests/default_task_domain_vm_request_cases.py": {
         "bytes": 43707,
@@ -61,8 +61,8 @@ MODEL_SOURCE_IDENTITIES = {
     },
     "tests/default_task_domain_vm_state_oracle.py": {
         "bytes": 10722,
-        "sha256": "194884de766bcd93fbe80bae60c6eb8a4315b9a5a6a6b5ab4e6d2de0924797f3",
-        "git_blob": "82515378fdef4d7134c12b485738ba068f6d17e9"
+        "sha256": "2761c513443bcfeaa752da97187d6e3138bae570e3302314750b3fe8883f9d14",
+        "git_blob": "01810d32c3bfbf0b13da337318861c37f553ce25"
     },
     "tests/default_task_domain_vm_state_cases.py": {
         "bytes": 38877,

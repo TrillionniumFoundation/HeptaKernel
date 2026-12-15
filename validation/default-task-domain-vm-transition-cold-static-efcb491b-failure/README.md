@@ -1,0 +1,5 @@
+# efcb cold build: original failure log and APIs
+
+[Run 49502552556](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49502552556), job 152396426583, completed with failure. Setup, original inputs and all five producer reproductions succeeded. The complete graph build then reported the same fixed-stack failures as the independent local efcb run: prepare C=22,136 / required70,528 and validate C=22,168 / required70,624; fixed capacity65,536, factor3, CALL8 and reserve4,096 remain unchanged. The log reports no analysis failure and exactly the same two critical chains.
+
+The entire 171,550-byte decoded job log and returned run/job/artifact API data are preserved here. The artifact API and upload log agree on ID16862880500,26,979,505 bytes and SHA256207028d89c4dba0f69316e128b3cf8a8ddf2be40b65d4cc6eb713e9bb88a5118. Root did not separately download that outer ZIP; these API/log observations do not claim a full archive-content read. The separately complete local efcb archive retains its own exact inputs and outputs.

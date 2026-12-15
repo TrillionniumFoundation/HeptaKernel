@@ -1,5 +1,22 @@
 # Independent model for domain VM request admission
 
+## Current provenance-only synchronization
+
+The current production snapshot is `efcb491b49ed7f0d951a193c16d989cfd9253797`. This revision updates source identities only. Every semantic function and class in the six state/request/transition model files is byte-identical to the reviewed predecessor. State and request cases remain entirely unchanged; the transition case source changes only its oracle-hash assignment and top-level HIA-source assertion.
+
+| Current input | Bytes | SHA256 |
+|---|---:|---|
+| request HIA | 22785 | `26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9` |
+| request ABI | 65599 | `d985e3e309de22f02c6702199296deaac8ecad8278be5523bfd59a3b1795431a` |
+| request oracle | 11908 | `6c2fcb642f7172140757d8daaa745ac3b8880dd611876474401c093d01a9ae4f` |
+| request cases | 43707 | `e03440a718b04023ad09508179d32eb1b3937794bb0a6f1267874a42ca8635c5` |
+
+This source synchronization performed no Python/AST/model/compiler/native/guest execution and grants no new qualification. Original model and native evidence keeps its exact old source identity. In particular, the parent-provided transition MODEL_ONLY_PASS at `9fc2ff44` remains evidence for `bc618a94e5ef98d178ba30a1626170222ae20324` and production `f37cafd2a0efbf45219bdc00e879b46dbe684adc`; it is not transferred to this snapshot. Any later result must identify its actual current inputs independently.
+
+## Retained original authorship and evidence description
+
+The remainder below is retained verbatim as the original authored description, including its then-current source pins, provenance and execution status. The current source-binding table above supersedes those historical identity labels; all ordinary-byte semantics, designed cases, scope exclusions and original evidence remain intact.
+
 ## Status and scope
 
 This checkpoint contains authored Python source and a deterministic case design.
