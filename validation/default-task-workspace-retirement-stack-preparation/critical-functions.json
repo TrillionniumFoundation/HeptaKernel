@@ -1,0 +1,243 @@
+{
+  "schema": "heptakernel.default-task-workspace-retirement-stack-critical-source.v1",
+  "status": "SOURCE_READ_ONLY_NOT_COMPILED",
+  "normalization": "Complete fn through end, trimEnd only",
+  "sources": [
+    {
+      "repository": "TrillionniumFoundation/HeptaKernel",
+      "ref": "3898ab91cedf022729c9b42bac15fae7baeb63d6",
+      "path": "src/default_task_workspace_retirement.hepta",
+      "bytes": 31363,
+      "sha256": "5b95fc8ff2612325bb38ef5326920eda65f053fe6c15287d0b398383aa8d0c1b",
+      "git_blob": "f23e425ea8298b6e3ab63f6c881b7971cd84a886"
+    },
+    {
+      "repository": "TrillionniumFoundation/HeptaKernel",
+      "ref": "3cf4f7b70edb5d968dd970d9d96b7818fbca0718",
+      "path": "src/default_task_workspace_mapping.hepta",
+      "bytes": 28913,
+      "sha256": "26f81c9e464e4739b05dd2f599c7661cd70247e55a2f865e6fde39bee3e4b476",
+      "git_blob": "fd5d4bb9abd5ccb248ef6234b72709ed4fbb819b"
+    }
+  ],
+  "functions": [
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "native_default_task_workspace_retirement_check",
+      "bytes": 592,
+      "sha256": "2be1a6d668cc5d6fe2d1a4d70a887d3bdde4c64d37570f54a29725c9b28e54ee",
+      "git_blob": "4a465e468c95e3bd3ef24f5bc0e3e6c46aca8ccf",
+      "body": "fn native_default_task_workspace_retirement_check(input:readbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(input:readbuf,ramwork:mutbuf)\n  input_bytes:usize = buffer.len(input)\n  work_bytes:usize = buffer.len(ramwork)\n  shape:u64 = call(input_bytes,work_bytes) {\"function\":\"wr_shape_state\"}\n  header:u64 = call(input,shape) {\"function\":\"wr_input_header\"}\n  admitted:u64 = call(input,ramwork,header) {\"function\":\"wr_mapping\"}\n  first:u64 = call(input,admitted) {\"function\":\"wr_table0\"}\n  result:u64 = call(input,first) {\"function\":\"wr_table1\"}\n  ret(result)\nend",
+      "calls": [
+        "wr_shape_state",
+        "wr_input_header",
+        "wr_mapping",
+        "wr_table0",
+        "wr_table1"
+      ],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "native_default_task_workspace_retirement_prepare",
+      "bytes": 808,
+      "sha256": "0383f8c3a8fdb13742ec57729c16bf08733fd0047a4260988637a35e7b481afe",
+      "git_blob": "5b1127f4cf97e7dff9d86d97a355290fb4ee4f3a",
+      "body": "fn native_default_task_workspace_retirement_prepare(input:readbuf,record:mutbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(input:readbuf,record:mutbuf,ramwork:mutbuf)\n  input_bytes:usize = buffer.len(input)\n  record_bytes:usize = buffer.len(record)\n  work_bytes:usize = buffer.len(ramwork)\n  shape:u64 = call(input_bytes,record_bytes,work_bytes) {\"function\":\"wr_shape\"}\n  header:u64 = call(input,shape) {\"function\":\"wr_input_header\"}\n  admitted:u64 = call(input,ramwork,header) {\"function\":\"wr_mapping\"}\n  first:u64 = call(input,admitted) {\"function\":\"wr_table0\"}\n  second:u64 = call(input,first) {\"function\":\"wr_table1\"}\n  retired:u64 = call(input,second) {\"function\":\"wr_unmapped\"}\n  result:u64 = call(input,record,retired) {\"function\":\"wr_prepare_finish\"}\n  ret(result)\nend",
+      "calls": [
+        "wr_shape",
+        "wr_input_header",
+        "wr_mapping",
+        "wr_table0",
+        "wr_table1",
+        "wr_unmapped",
+        "wr_prepare_finish"
+      ],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "native_default_task_workspace_retirement_validate",
+      "bytes": 812,
+      "sha256": "c80ed7b1b4580a534c4bc238ff24fab7b5476e93d2c02afcfb9fe32ac9a9dce9",
+      "git_blob": "2089f7d0698a59385b0c75751b43fa9f8c8bba72",
+      "body": "fn native_default_task_workspace_retirement_validate(input:readbuf,record:readbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(input:readbuf,record:readbuf,ramwork:mutbuf)\n  input_bytes:usize = buffer.len(input)\n  record_bytes:usize = buffer.len(record)\n  work_bytes:usize = buffer.len(ramwork)\n  shape:u64 = call(input_bytes,record_bytes,work_bytes) {\"function\":\"wr_shape\"}\n  header:u64 = call(input,shape) {\"function\":\"wr_input_header\"}\n  admitted:u64 = call(input,ramwork,header) {\"function\":\"wr_mapping\"}\n  first:u64 = call(input,admitted) {\"function\":\"wr_table0\"}\n  second:u64 = call(input,first) {\"function\":\"wr_table1\"}\n  retired:u64 = call(input,second) {\"function\":\"wr_unmapped\"}\n  result:u64 = call(input,record,retired) {\"function\":\"wr_validate_finish\"}\n  ret(result)\nend",
+      "calls": [
+        "wr_shape",
+        "wr_input_header",
+        "wr_mapping",
+        "wr_table0",
+        "wr_table1",
+        "wr_unmapped",
+        "wr_validate_finish"
+      ],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "wr_shape_state",
+      "bytes": 558,
+      "sha256": "4fbeae582cabc48a93808dce6a869873a45e37dbca0af75284a34246910297c5",
+      "git_blob": "f4c67b8605fb6652d7e4b3ccd903cfed9672033e",
+      "body": "fn wr_shape_state(input_bytes:usize,work_bytes:usize) -> (u64) effects() entry(start)\nblock start(input_bytes:usize,work_bytes:usize)\n  expected_input:usize = const() {\"value\":320320}\n  expected_work:usize = const() {\"value\":24576}\n  input_ok:bool = compare.eq(input_bytes,expected_input)\n  work_ok:bool = compare.eq(work_bytes,expected_work)\n  all:bool = bool.and(input_ok,work_ok)\n  branch all valid() invalid()\nblock valid()\n  zero:u64 = const() {\"value\":0}\n  ret(zero)\nblock invalid()\n  error:u64 = const() {\"value\":18446744073709551594}\n  ret(error)\nend",
+      "calls": [],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "wr_shape",
+      "bytes": 742,
+      "sha256": "8d9fb820f36c46c14cb85e9a25deda6754ec45ced7e644925bba8013834401c9",
+      "git_blob": "aa0f0af1fff749c32384ee46022cfac2fd067302",
+      "body": "fn wr_shape(input_bytes:usize,record_bytes:usize,work_bytes:usize) -> (u64) effects() entry(start)\nblock start(input_bytes:usize,record_bytes:usize,work_bytes:usize)\n  expected_input:usize = const() {\"value\":320320}\n  expected_record:usize = const() {\"value\":369728}\n  expected_work:usize = const() {\"value\":24576}\n  input_ok:bool = compare.eq(input_bytes,expected_input)\n  record_ok:bool = compare.eq(record_bytes,expected_record)\n  work_ok:bool = compare.eq(work_bytes,expected_work)\n  first:bool = bool.and(input_ok,record_ok)\n  all:bool = bool.and(first,work_ok)\n  branch all valid() invalid()\nblock valid()\n  zero:u64 = const() {\"value\":0}\n  ret(zero)\nblock invalid()\n  error:u64 = const() {\"value\":18446744073709551594}\n  ret(error)\nend",
+      "calls": [],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "wr_input_header",
+      "bytes": 2053,
+      "sha256": "9345c83ccae4e9bd220024dfc033430b2af1ec9c936684206df15436ab69a5b1",
+      "git_blob": "73160f759a20b48c11870f51d872238597e1acfe",
+      "body": "fn wr_input_header(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)\nblock start(input:readbuf,status:u64)\n  zero:u64 = const() {\"value\":0}\n  ready:bool = compare.eq(status,zero)\n  branch ready inspect(input) refused(status)\nblock inspect(packet:readbuf)\n  at0:u64 = const() {\"value\":0}\n  actual0:u64 = call(packet,at0) {\"function\":\"wr_word\"}\n  wanted0:u64 = const() {\"value\":3544425623663692616}\n  same0:bool = compare.eq(actual0,wanted0)\n  at1:u64 = const() {\"value\":8}\n  actual1:u64 = call(packet,at1) {\"function\":\"wr_word\"}\n  wanted1:u64 = const() {\"value\":1}\n  same1:bool = compare.eq(actual1,wanted1)\n  at2:u64 = const() {\"value\":16}\n  actual2:u64 = call(packet,at2) {\"function\":\"wr_word\"}\n  wanted2:u64 = const() {\"value\":320320}\n  same2:bool = compare.eq(actual2,wanted2)\n  at3:u64 = const() {\"value\":24}\n  phase0:u64 = call(packet,at3) {\"function\":\"wr_word\"}\n  highest:u64 = const() {\"value\":2}\n  phase0_ok:bool = compare.le(phase0,highest)\n  at4:u64 = const() {\"value\":32}\n  phase1:u64 = call(packet,at4) {\"function\":\"wr_word\"}\n  phase1_ok:bool = compare.le(phase1,highest)\n  at5:u64 = const() {\"value\":40}\n  actual5:u64 = call(packet,at5) {\"function\":\"wr_word\"}\n  wanted5:u64 = const() {\"value\":24576}\n  same5:bool = compare.eq(actual5,wanted5)\n  at6:u64 = const() {\"value\":48}\n  actual6:u64 = call(packet,at6) {\"function\":\"wr_word\"}\n  same6:bool = compare.eq(actual6,highest)\n  at7:u64 = const() {\"value\":56}\n  actual7:u64 = call(packet,at7) {\"function\":\"wr_word\"}\n  wanted7:u64 = const() {\"value\":0}\n  same7:bool = compare.eq(actual7,wanted7)\n  all01:bool = bool.and(same0,same1)\n  all23:bool = bool.and(same2,phase0_ok)\n  all45:bool = bool.and(phase1_ok,same5)\n  all67:bool = bool.and(same6,same7)\n  all03:bool = bool.and(all01,all23)\n  all47:bool = bool.and(all45,all67)\n  all:bool = bool.and(all03,all47)\n  branch all accepted() invalid()\nblock accepted()\n  ok:u64 = const() {\"value\":0}\n  ret(ok)\nblock invalid()\n  error:u64 = const() {\"value\":18446744073709551594}\n  ret(error)\nblock refused(prior:u64)\n  ret(prior)\nend",
+      "calls": [
+        "wr_word",
+        "wr_word",
+        "wr_word",
+        "wr_word",
+        "wr_word",
+        "wr_word",
+        "wr_word",
+        "wr_word"
+      ],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "wr_mapping",
+      "bytes": 857,
+      "sha256": "7f22cc04b41122a585765ab576220aa01a723e1515a8ce21eb82087f2a4ea87c",
+      "git_blob": "ea0c06aca6c2501e29956076302b8bd0a7350d3f",
+      "body": "fn wr_mapping(input:readbuf,ramwork:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(input:readbuf,ramwork:mutbuf,status:u64)\n  zero:u64 = const() {\"value\":0}\n  ready:bool = compare.eq(status,zero)\n  branch ready invoke(input,ramwork) refused(status)\nblock invoke(packet:readbuf,work:mutbuf)\n  mapping_at:usize = const() {\"value\":64}\n  mapping_bytes:usize = const() {\"value\":271104}\n  mapping:readbuf = borrow.read_range(packet,mapping_at,mapping_bytes)\n  original_at:usize = const() {\"value\":320}\n  original_bytes:usize = const() {\"value\":221696}\n  original:readbuf = borrow.read_range(packet,original_at,original_bytes)\n  result:u64 = call(original,mapping,work) {\"function\":\"native_default_task_workspace_mapping_check\"}\n  _ = loan.end(original)\n  _ = loan.end(mapping)\n  ret(result)\nblock refused(prior:u64)\n  ret(prior)\nend",
+      "calls": [
+        "native_default_task_workspace_mapping_check"
+      ],
+      "loan_ends": [
+        "original",
+        "mapping"
+      ]
+    },
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "wr_table0",
+      "bytes": 733,
+      "sha256": "812cd763ba230e873084272dadc4177beee0eb4fb532e5c8beb81bc5885f1ee2",
+      "git_blob": "57b829e70bb5b4b615350b1b2f8618e6014f48a1",
+      "body": "fn wr_table0(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)\nblock start(input:readbuf,status:u64)\n  zero:u64 = const() {\"value\":0}\n  ready:bool = compare.eq(status,zero)\n  branch ready inspect(input) refused(status)\nblock inspect(packet:readbuf)\n  initial:u64 = const() {\"value\":106944}\n  mapped:u64 = const() {\"value\":222016}\n  current:u64 = const() {\"value\":271168}\n  phase_at:u64 = const() {\"value\":24}\n  same:bool = call(packet,initial,mapped,current,phase_at) {\"function\":\"wr_table_match\"}\n  branch same accepted() mismatch()\nblock accepted()\n  ok:u64 = const() {\"value\":0}\n  ret(ok)\nblock mismatch()\n  error:u64 = const() {\"value\":18446744073709551611}\n  ret(error)\nblock refused(prior:u64)\n  ret(prior)\nend",
+      "calls": [
+        "wr_table_match"
+      ],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_retirement.hepta",
+      "function": "wr_table1",
+      "bytes": 733,
+      "sha256": "5fc679bfd8ec768efe150eb89b75e48319739f766aa59e58b7e8f315568376ce",
+      "git_blob": "2ba53b56c11bb962dbda5dd590c8f0831709510a",
+      "body": "fn wr_table1(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)\nblock start(input:readbuf,status:u64)\n  zero:u64 = const() {\"value\":0}\n  ready:bool = compare.eq(status,zero)\n  branch ready inspect(input) refused(status)\nblock inspect(packet:readbuf)\n  initial:u64 = const() {\"value\":197312}\n  mapped:u64 = const() {\"value\":246592}\n  current:u64 = const() {\"value\":295744}\n  phase_at:u64 = const() {\"value\":32}\n  same:bool = call(packet,initial,mapped,current,phase_at) {\"function\":\"wr_table_match\"}\n  branch same accepted() mismatch()\nblock accepted()\n  ok:u64 = const() {\"value\":0}\n  ret(ok)\nblock mismatch()\n  error:u64 = const() {\"value\":18446744073709551611}\n  ret(error)\nblock refused(prior:u64)\n  ret(prior)\nend",
+      "calls": [
+        "wr_table_match"
+      ],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_mapping.hepta",
+      "function": "native_default_task_workspace_mapping_prepare",
+      "bytes": 716,
+      "sha256": "82af8e35fa0786b96ef888d3a9c5af82f868b216c65f5d5a72f7039b6d66acfd",
+      "git_blob": "5b007e771c174ec6296af05fcc1fd08f9e50aada",
+      "body": "fn native_default_task_workspace_mapping_prepare(input:readbuf,record:mutbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(input:readbuf,record:mutbuf,ramwork:mutbuf)\n  input_bytes:usize = buffer.len(input)\n  record_bytes:usize = buffer.len(record)\n  work_bytes:usize = buffer.len(ramwork)\n  shape:u64 = call(input_bytes,record_bytes,work_bytes) {\"function\":\"wp_shape\"}\n  task0:u64 = call(input,shape) {\"function\":\"wp_paging0\"}\n  task1:u64 = call(input,task0) {\"function\":\"wp_paging1\"}\n  pair:u64 = call(input,task1) {\"function\":\"wp_pair\"}\n  ram:u64 = call(input,ramwork,pair) {\"function\":\"wp_ram\"}\n  result:u64 = call(input,record,ram) {\"function\":\"wp_prepare_finish\"}\n  ret(result)\nend",
+      "calls": [
+        "wp_shape",
+        "wp_paging0",
+        "wp_paging1",
+        "wp_pair",
+        "wp_ram",
+        "wp_prepare_finish"
+      ],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_mapping.hepta",
+      "function": "native_default_task_workspace_mapping_check",
+      "bytes": 714,
+      "sha256": "533d61f6d8f024b1947f484fa56e610a073e01901fa1de174ae99998b192767b",
+      "git_blob": "74e0ac1bc59377f9bc5314fb25da6ff1937ddfa1",
+      "body": "fn native_default_task_workspace_mapping_check(input:readbuf,record:readbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(input:readbuf,record:readbuf,ramwork:mutbuf)\n  input_bytes:usize = buffer.len(input)\n  record_bytes:usize = buffer.len(record)\n  work_bytes:usize = buffer.len(ramwork)\n  shape:u64 = call(input_bytes,record_bytes,work_bytes) {\"function\":\"wp_shape\"}\n  task0:u64 = call(input,shape) {\"function\":\"wp_paging0\"}\n  task1:u64 = call(input,task0) {\"function\":\"wp_paging1\"}\n  pair:u64 = call(input,task1) {\"function\":\"wp_pair\"}\n  ram:u64 = call(input,ramwork,pair) {\"function\":\"wp_ram\"}\n  result:u64 = call(input,record,ram) {\"function\":\"wp_check_finish\"}\n  ret(result)\nend",
+      "calls": [
+        "wp_shape",
+        "wp_paging0",
+        "wp_paging1",
+        "wp_pair",
+        "wp_ram",
+        "wp_check_finish"
+      ],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_mapping.hepta",
+      "function": "wp_shape",
+      "bytes": 742,
+      "sha256": "8e8b998884faa20c342ed6e9147ac0cc8f89c29a2cb74b265d3617321734e682",
+      "git_blob": "cc7a41fb530c4d7eb45cfe3c07e349b21f1e577c",
+      "body": "fn wp_shape(input_bytes:usize,record_bytes:usize,work_bytes:usize) -> (u64) effects() entry(start)\nblock start(input_bytes:usize,record_bytes:usize,work_bytes:usize)\n  expected_input:usize = const() {\"value\":221696}\n  expected_record:usize = const() {\"value\":271104}\n  expected_work:usize = const() {\"value\":24576}\n  input_ok:bool = compare.eq(input_bytes,expected_input)\n  record_ok:bool = compare.eq(record_bytes,expected_record)\n  work_ok:bool = compare.eq(work_bytes,expected_work)\n  first:bool = bool.and(input_ok,record_ok)\n  all:bool = bool.and(first,work_ok)\n  branch all valid() invalid()\nblock valid()\n  zero:u64 = const() {\"value\":0}\n  ret(zero)\nblock invalid()\n  error:u64 = const() {\"value\":18446744073709551594}\n  ret(error)\nend",
+      "calls": [],
+      "loan_ends": []
+    },
+    {
+      "path": "src/default_task_workspace_mapping.hepta",
+      "function": "wp_paging0",
+      "bytes": 961,
+      "sha256": "ab2ce2b18a2fc1a17a536a90ae90c150e2380047f193ad7a751d16bba183f7b9",
+      "git_blob": "7e2fe3f1bbe04fde302a503e5b05be54dcbbff7e",
+      "body": "fn wp_paging0(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)\nblock start(input:readbuf,status:u64)\n  zero:u64 = const() {\"value\":0}\n  ready:bool = compare.eq(status,zero)\n  branch ready invoke(input) refused(status)\nblock invoke(packet:readbuf)\n  config_at:usize = const() {\"value\":40960}\n  config_bytes:usize = const() {\"value\":64}\n  config:readbuf = borrow.read_range(packet,config_at,config_bytes)\n  context_at:usize = const() {\"value\":41024}\n  context_bytes:usize = const() {\"value\":65600}\n  context:readbuf = borrow.read_range(packet,context_at,context_bytes)\n  image_at:usize = const() {\"value\":106624}\n  image_bytes:usize = const() {\"value\":24704}\n  image:readbuf = borrow.read_range(packet,image_at,image_bytes)\n  result:u64 = call(config,context,image) {\"function\":\"native_default_task_domain_paging_check\"}\n  _ = loan.end(image)\n  _ = loan.end(context)\n  _ = loan.end(config)\n  ret(result)\nblock refused(prior:u64)\n  ret(prior)\nend",
+      "calls": [
+        "native_default_task_domain_paging_check"
+      ],
+      "loan_ends": [
+        "image",
+        "context",
+        "config"
+      ]
+    },
+    {
+      "path": "src/default_task_workspace_mapping.hepta",
+      "function": "wp_paging1",
+      "bytes": 963,
+      "sha256": "6c96473cea0c8c50e1c76d0a76c72cec91f836c70e4cdd6877a3963b8a5b2645",
+      "git_blob": "eb1ee8d1039c954b12c934856cbd64eecda3e1fb",
+      "body": "fn wp_paging1(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)\nblock start(input:readbuf,status:u64)\n  zero:u64 = const() {\"value\":0}\n  ready:bool = compare.eq(status,zero)\n  branch ready invoke(input) refused(status)\nblock invoke(packet:readbuf)\n  config_at:usize = const() {\"value\":131328}\n  config_bytes:usize = const() {\"value\":64}\n  config:readbuf = borrow.read_range(packet,config_at,config_bytes)\n  context_at:usize = const() {\"value\":131392}\n  context_bytes:usize = const() {\"value\":65600}\n  context:readbuf = borrow.read_range(packet,context_at,context_bytes)\n  image_at:usize = const() {\"value\":196992}\n  image_bytes:usize = const() {\"value\":24704}\n  image:readbuf = borrow.read_range(packet,image_at,image_bytes)\n  result:u64 = call(config,context,image) {\"function\":\"native_default_task_domain_paging_check\"}\n  _ = loan.end(image)\n  _ = loan.end(context)\n  _ = loan.end(config)\n  ret(result)\nblock refused(prior:u64)\n  ret(prior)\nend",
+      "calls": [
+        "native_default_task_domain_paging_check"
+      ],
+      "loan_ends": [
+        "image",
+        "context",
+        "config"
+      ]
+    }
+  ],
+  "scope": {
+    "python_executions": 0,
+    "python_ast_executions": 0,
+    "shell_executions": 0,
+    "compiler_executions": 0,
+    "subject_entries": 0,
+    "guest_executions": 0,
+    "model_executions": 0,
+    "ref_changes": 0,
+    "production_files_changed": 0,
+    "hosted_javascript_text_and_hash_analysis_only": true
+  }
+}

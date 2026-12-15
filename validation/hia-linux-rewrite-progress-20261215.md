@@ -1,5 +1,11 @@
 # HIA Linux内核重写：本轮进展与剩余阻塞
 
+## 新增退役模块：完整14导出实测栈超限，继续缩帧
+
+[完整失败原件](default-task-workspace-retirement-first-static-failure/README.md)保存3898/545的116.714441秒、exit1：42编译/7原gate完成，7对象/20记录/7重定位/14全图导出/6624 metadata；11旧导出PASS、3退役导出FAIL，70336/70576/70576超过固定65536。210来源与全部编译输出已独立回读；13分片保存4508文件/122963615字节，原失败不重标。完整151函数映射定位调用链，保序phase拆分正在实现，尚无新栈资格。
+
+退役模型b99已获作者及独立源码审阅，32固定依赖与当前树匹配；18849案例尚未执行，7原生pins均PENDING。四个mapping错误码期望已修复；[全7940行纯准备](default-task-workspace-mapping-prepared-r2/README.md)实测114.846904秒PREPARED、0 subject，6分片保存279文件/97363930字节。新XZ host将单独准备和执行。
+
 ## 最新修复：mapping持久化来源绑定与完整静态重验通过
 
 [完整JSON稳定静态原件](default-task-workspace-mapping-json-stable-static-pass/README.md)记录单行tuple→list构造修复。原9e8498完整编译PASS，但后续磁盘回读FAIL；该历史不重标。新builder0fdb的完整28编译/6原gate/11全图导出再次62.645022秒PASS，随后独立磁盘verify-report 13.067846秒PASS；六个对象身份和全部栈结果不变。13分片完整保存4524文件/129985499字节。四个纯模型错误码期望已另行修正，完整7940行准备实际通过，后续提交将保存其完整原件；普通原生映射行为仍未执行，物理接线及完整Linux继续OPEN。

@@ -421,11 +421,11 @@ def _ram_refusals(fixtures):
     boot = pool_model.boot_fixture(((low, high - low, 1, 1), (MASK, 1, 2, 0)),
                                    initial=bytes(16384))
     variants.append(("map-malformed", _with_boot(packet, boot, trusted_record=False),
-                     -5, "e820-refusal"))
+                     -22, "e820-refusal"))
     boot = pool_model.boot_fixture(((low, high - low, 1, 1),),
                                    ((high, 0),), initial=bytes(16384))
     variants.append(("module-malformed", _with_boot(packet, boot, trusted_record=False),
-                     -5, "reservation-refusal"))
+                     -22, "reservation-refusal"))
     assert len(variants) == 12
     for label, altered, code, nested in variants:
         yield from _both("ram/" + label, "ram-preflight-and-late-effects", altered,
