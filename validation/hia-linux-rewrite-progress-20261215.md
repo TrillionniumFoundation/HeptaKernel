@@ -2,6 +2,10 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
+## 新HIA部件：工作区RAM准入，源码已审、原生资格待测
+
+[完整源码审阅](default-task-workspace-memory-source-root/README.md)新增admit/check，针对[0x61f000,0x721000)全部258页调用原E820与reservation提供者；保存完整16384字节boot并重新生成、比较全部24576字节记录。固定容量siblings与独立exact-length请求已修正初版静态借用问题；26函数中22旧函数全文不变，8继承helper可精确逆重建。只有普通输入数据准入，尚未编译或调用；实际映射、boot来源、IF/current-task租用、双方CR3及物理清零→retain仍OPEN。
+
 ## 最新完整实测：R2本地与冷CI均在相同map路径栈超限
 
 [全部原件与源码机器码映射](default-task-domain-vm-transition-local-static-c5db-failure/README.md)记录c5第三次完整本地运行166.147秒、exit1：44次编译、8次原gate、全部15导出、229来源和1868输出完整回读。13导出通过；prepare的C=20952、所需66976，validate的C=20984、所需67072，均仍超固定65536。完整221个HIA函数（71caller）的调用顺序与机器码一致。相对efcb每条路径减少3552字节，剩余关键链位于vt_map_at→vt_map→vt_map_run→vt_transition_exact→原anon_map。冷CI49507815562也已实际FAIL，完整日志独立复现相同界限。17分片保留3208载荷/85479250字节，另外分区保存第二次ENOSPC失败的全部1091输出，未混同执行身份。新普通host八pins继续PENDING。

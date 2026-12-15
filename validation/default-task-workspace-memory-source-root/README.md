@@ -1,0 +1,9 @@
+# Workspace RAM admission source increment
+
+The three-file candidate is `2b532ba6d93aa9177ff36d9ecf7fd89d3d0246e5`, with caller source SHA-256 `5dcf845ad4698685c0b9fc055e77bc38483063aee64b2354dd135e0057c9650b`. Root read every new HIA function and the ABI/documentation, obtained all fixed complete provider sources, and mechanically reversed the eight inherited helpers to their exact fixed pool-pair source. The corrected source has 26 functions, 67 blocks, 110 calls and 16 balanced loans. Twenty-two functions from the initial candidate are byte-identical; only two run bodies change and two exact-prefix invocation helpers are added.
+
+The entire proposed reservation is [0x61f000,0x721000), 258 pages, including the two adjacent pages around the 1 MiB candidate payload. Both complete original providers receive their exact length packets. All six sibling intervals are literal, disjoint ranges within the complete 24576-byte record. The successful revalidation checks the whole 16384-byte boot snapshot, independently invokes the original providers, and compares every byte of the complete 24576-byte record.
+
+The initial dynamic sibling issue was found by source review; no native failure was observed. The initial and corrected source commits retain their own identities. The ABI leaves all native object hashes pending. No compiler, subject, provider or guest was invoked by this source review. Original boot/page-table/snapshot/retirement/stack contracts remain unchanged.
+
+This is a necessary ordinary input-data precondition. Actual boot authority, mapping, exclusive workspace ownership, IF/current-task binding, both CR3 roots and physical zero-before-retain remain open. Whole-kernel acceptance remains HOLD. Independent peer review and complete three-object/four-export compilation are subsequent gates.
