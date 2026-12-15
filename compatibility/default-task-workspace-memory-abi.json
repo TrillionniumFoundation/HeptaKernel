@@ -2,10 +2,10 @@
   "schema": "heptakernel.default-task-workspace-memory-abi.v1",
   "status": "AUTHORED_UNCOMPILED_UNEXECUTED",
   "source": "src/default_task_workspace_memory.hepta",
-  "source_bytes": 37300,
-  "source_sha256": "a601fc8c921a3ca4979d674cc4e5bd432f3f257ce8f2bc65025b8a7da30dcdf6",
-  "source_git_blob_sha1": "24326944274a84cd02e7d17b7d3ebd0bb0aecadc",
-  "source_checkpoint": "a0e46dfb8dde8537b8e9a82746b532d5ff8a0aa8",
+  "source_bytes": 38130,
+  "source_sha256": "5dcf845ad4698685c0b9fc055e77bc38483063aee64b2354dd135e0057c9650b",
+  "source_git_blob_sha1": "364a969234f02b7b1ad8afad8406e64f5214bc42",
+  "source_checkpoint": "5259fec60fb57cf0ad609446f34ac7308419d79f",
   "profile": "hepta.hia.program.disjoint.v1",
   "exports": [
     {
@@ -450,7 +450,15 @@
     "no_read_of_reply_before_u32_status_check": true,
     "unused_and_capacity_tails_retained_in_full_record": true,
     "E820_behavior": "unchanged original core: enabled volatile usable RAM coverage including its union rule; any enabled forbidden overlap blocks; malformed entries and geometry preserve original protocol order",
-    "reservation_behavior": "unchanged original core: validate every supplied reservation, then reject any overlap of all258 pages; no clipped ranges"
+    "reservation_behavior": "unchanged original core: validate every supplied reservation, then reject any overlap of all258 pages; no clipped ranges",
+    "fixed_sibling_capacities": {
+      "e820": 3096,
+      "reservation": 1072,
+      "reply": 16,
+      "unused": 16
+    },
+    "exact_length_borrow_in_separate_provider_helper": true,
+    "dynamic_same_parent_sibling_range_claimed": false
   },
   "prepare": {
     "order": [
@@ -747,16 +755,30 @@
       {
         "name": "wm_e820_run",
         "derived": false,
-        "bytes": 1432,
-        "sha256": "1cc011f0e5c4810e04a75aa45ae5cb2b7695e99fab5aa3da833cacc9c386ca17",
-        "git_blob_sha1": "bafa6cc22c742a290aeff135d6c08155ca73cd18"
+        "bytes": 1164,
+        "sha256": "aecef539a27a14e046156e3d92cd6928bc52c59d7cf5815794b4a2c5f0cf41e6",
+        "git_blob_sha1": "64ea83eff2ff43904133e45483139432f262e9ee"
+      },
+      {
+        "name": "wm_e820_invoke",
+        "derived": false,
+        "bytes": 675,
+        "sha256": "063fb94648d3e45c356a33c9af2323418aa92d34b783ea19b542966e593c7146",
+        "git_blob_sha1": "d19e7a5610a47b234f0036882dcd496d0032b49b"
       },
       {
         "name": "wm_reservation_run",
         "derived": false,
-        "bytes": 1447,
-        "sha256": "912d1ad38137a137a3d62ea6ba3578a915148cdf37e0ba4ed61caba4d2661596",
-        "git_blob_sha1": "6b76e1d620abc0488c2c8cc800b2fb1d6666fb77"
+        "bytes": 1179,
+        "sha256": "172af014d08cdda2665305243634438117827d456f4a1530fdd3c131acedf07d",
+        "git_blob_sha1": "38c9013a953a28cd7855b7ac053c83a4ff2e2dbb"
+      },
+      {
+        "name": "wm_reservation_invoke",
+        "derived": false,
+        "bytes": 689,
+        "sha256": "035768bc12485136cbc59dc569a82d19c4903e97c71db4ecc6a83d15b1205976",
+        "git_blob_sha1": "d925d4101b4cbced3d101ed93a04e216702f1626"
       },
       {
         "name": "wm_protocol_result",
@@ -884,28 +906,28 @@
     "guest_executions": 0,
     "original_objects_native_pins": "PENDING_REPRODUCTION",
     "authoring_only": {
-      "functions": 24,
-      "blocks": 65,
-      "calls": 108,
+      "functions": 26,
+      "blocks": 67,
+      "calls": 110,
       "import_calls": [
         {
-          "from": "wm_e820_run",
+          "from": "wm_e820_invoke",
           "to": "boot_native_e820",
           "external": true
         },
         {
-          "from": "wm_reservation_run",
+          "from": "wm_reservation_invoke",
           "to": "boot_native_reservation",
           "external": true
         }
       ],
-      "loans": 14,
+      "loans": 16,
       "all_reachable": true,
       "acyclic": true,
       "constant_inventory": {
-        "integer": 251,
+        "integer": 255,
         "boolean": 2,
-        "total": 253,
+        "total": 257,
         "range_checked_from_exact_lexical_decimal": true
       },
       "block_local_operands_checked": true,
@@ -923,5 +945,107 @@
     "no_subject_library_load_or_execution_in_this_checkpoint": true,
     "Python_or_repository_program_execution": 0,
     "deliberate_fault_or_invalid_memory_or_modified_code_experiments": 0
+  },
+  "borrow_refactor": {
+    "previous_candidate": "267a07a1875687ca5a3a8bda1480d2cd7e62c72e",
+    "previous_source": {
+      "bytes": 37300,
+      "sha256": "a601fc8c921a3ca4979d674cc4e5bd432f3f257ce8f2bc65025b8a7da30dcdf6",
+      "git_blob_sha1": "24326944274a84cd02e7d17b7d3ebd0bb0aecadc"
+    },
+    "diagnosis": "Read-only profile review: original same-parent request length was computed, so the disjoint profile cannot prove its separation from mutable reply/unused siblings. This is not an observed native compilation failure.",
+    "changes": [
+      {
+        "function": "wm_e820_run",
+        "before": {
+          "bytes": 1432,
+          "sha256": "1cc011f0e5c4810e04a75aa45ae5cb2b7695e99fab5aa3da833cacc9c386ca17",
+          "git_blob_sha1": "bafa6cc22c742a290aeff135d6c08155ca73cd18"
+        },
+        "after": {
+          "bytes": 1164,
+          "sha256": "aecef539a27a14e046156e3d92cd6928bc52c59d7cf5815794b4a2c5f0cf41e6",
+          "git_blob_sha1": "64ea83eff2ff43904133e45483139432f262e9ee"
+        },
+        "added": "wm_e820_invoke",
+        "added_identity": {
+          "bytes": 675,
+          "sha256": "063fb94648d3e45c356a33c9af2323418aa92d34b783ea19b542966e593c7146",
+          "git_blob_sha1": "d19e7a5610a47b234f0036882dcd496d0032b49b"
+        },
+        "fixed_request_capacity": 3096,
+        "exact_provider_length": "24+24*M"
+      },
+      {
+        "function": "wm_reservation_run",
+        "before": {
+          "bytes": 1447,
+          "sha256": "912d1ad38137a137a3d62ea6ba3578a915148cdf37e0ba4ed61caba4d2661596",
+          "git_blob_sha1": "6b76e1d620abc0488c2c8cc800b2fb1d6666fb77"
+        },
+        "after": {
+          "bytes": 1179,
+          "sha256": "172af014d08cdda2665305243634438117827d456f4a1530fdd3c131acedf07d",
+          "git_blob_sha1": "38c9013a953a28cd7855b7ac053c83a4ff2e2dbb"
+        },
+        "added": "wm_reservation_invoke",
+        "added_identity": {
+          "bytes": 689,
+          "sha256": "035768bc12485136cbc59dc569a82d19c4903e97c71db4ecc6a83d15b1205976",
+          "git_blob_sha1": "d925d4101b4cbced3d101ed93a04e216702f1626"
+        },
+        "fixed_request_capacity": 1072,
+        "exact_provider_length": "32+16*(module_count+1)"
+      }
+    ],
+    "preserved_complete_functions": 22,
+    "original_pattern_source": {
+      "path": "tests/disk_init_memory_build_support.py",
+      "bytes": 59089,
+      "sha256": "1676b89f19001085cf9abe263b3fb58a61d7d3327fb37d9a5159e91b1b1f64a3",
+      "git_blob_sha1": "4b322c08a730072ba81222060b28b2515a7eab1d"
+    },
+    "original_control_flow_source": {
+      "path": "src/disk_boot_memory.hepta",
+      "bytes": 42742,
+      "sha256": "b842e24c50d3884729abd42d568061940fec94e56ce27a2c2eebeafbbee45957",
+      "git_blob_sha1": "a52cda8301585bbdf399c86126d83c97c1eb7b99"
+    },
+    "original_control_flow_functions": [
+      {
+        "name": "boot_e820_call",
+        "bytes": 1350,
+        "sha256": "8f8b2c9e038822252d6e2997c267c26405e26be417efd22e2f78b16a5f9e0a7f",
+        "git_blob_sha1": "f796c95f8a72cce92585b68292394536e4baa50e"
+      },
+      {
+        "name": "boot_e820_invoke",
+        "bytes": 600,
+        "sha256": "420e03c33506a2cde1d009a1d754475b3ab078dc141b27ed092fc6cb8095b377",
+        "git_blob_sha1": "e148774a6a8edea6c0bc1593477a368ce7f5be23"
+      },
+      {
+        "name": "boot_reservation_call",
+        "bytes": 1620,
+        "sha256": "12236659f42b55b0fed1c21543edc8a41131daa4c9631cb857cd61a11407eb3b",
+        "git_blob_sha1": "c879b4af144621809b9077a24cb6f3620d96c776"
+      },
+      {
+        "name": "boot_reservation_invoke",
+        "bytes": 614,
+        "sha256": "4eec09b7c3baaa77bc9d922a818d589cae67dca488f39d71cbf2034bcb7302ed",
+        "git_blob_sha1": "dd8554c7297044819a3917aa359f2e36b9417051"
+      }
+    ],
+    "rule": "Borrow all three siblings with literal const extents in wm_*_run; call wm_*_invoke on those disjoint independent roots; derive and borrow exact request length only inside invoke; end that read loan after original provider; then end all parent siblings before status writes.",
+    "length_reads_move_after_attempt_flag_only": true,
+    "moved_read_is_from_unchanged_exclusive_request_count": true,
+    "count_words_disjoint_from_attempt_fields": true,
+    "no_new_branch_or_error_classification_before_provider": true,
+    "exact_provider_request_lengths_unchanged": true,
+    "first_parent_write_sequence_unchanged": true,
+    "all_original_providers_and_full_replies_unchanged": true,
+    "compiler_and_original_negative_controls_unchanged": true,
+    "new_compilation_or_subject_execution": 0
   }
 }

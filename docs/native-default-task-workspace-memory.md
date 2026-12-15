@@ -3,7 +3,7 @@
 This component is authored source only. Its two exports, three-object composition,
 native stack bounds and behavior have not been compiled or executed. The source is
 `src/default_task_workspace_memory.hepta`, SHA256
-`a601fc8c921a3ca4979d674cc4e5bd432f3f257ce8f2bc65025b8a7da30dcdf6`. The exact ABI is
+`5dcf845ad4698685c0b9fc055e77bc38483063aee64b2354dd135e0057c9650b`. The exact ABI is
 `compatibility/default-task-workspace-memory-abi.json`.
 
 The component checks a necessary input-data precondition for a separately
@@ -148,6 +148,32 @@ additional success-protocol check; it does not replace or reorder the original
 nonzero return checks. Original raw u32 results and full replies remain in the
 record even when the outer result is mapped to an errno.
 
+## Fixed sibling views and exact provider lengths
+
+The first source candidate, `267a07a1875687ca5a3a8bda1480d2cd7e62c72e`,
+used a computed request length beside mutable reply and unused siblings from
+the same record root. Independent source review found that this exceeds the
+fixed disjoint profile's literal-range proof. No native compilation of that
+candidate was claimed.
+
+The corrected source follows the original boot memory call/invoke pattern.
+Each `wm_*_run` borrows the three siblings using literal capacities:
+3,096 or 1,072 bytes for the request, and 16 bytes each for reply and unused.
+The new `wm_*_invoke` receives those independent roots, reads the existing
+request count, then borrows only the exact request prefix before calling the
+complete original provider. That inner loan ends first; the outer sibling
+loans all end before parent status writes. The strict providers still receive
+their exact lengths, never the capacity.
+
+Only the two run functions change; 22 old functions remain byte-for-byte
+identical and two invoke helpers are added. The count calculation now occurs
+after the invocation counter store, reading the unchanged request count.
+The admitted count bounds and exclusive-root requirement make this calculation
+bounded and non-failing; it adds no branch or changed error priority.
+Provider calls, parent writes, full replies, early/late failure states and
+complete revalidation remain unchanged. Compiler rules and original negative
+controls are not modified. The corrected source still awaits compilation.
+
 ## Complete record layout
 
 | Offset | Size | Contents |
@@ -244,11 +270,11 @@ binding, both CR3 roots, physical zero-before-retain and whole runtime fit remai
 
 ## Evidence and next qualification
 
-The source checkpoint is `a0e46dfb8dde8537b8e9a82746b532d5ff8a0aa8`.
-Authoring-only checks found 24 reachable, acyclic HIA functions, 65 blocks,
-108 direct call sites, two external call sites and 14 explicitly closed loans.
+The source checkpoint is `5259fec60fb57cf0ad609446f34ac7308419d79f`.
+Authoring-only checks found 26 reachable, acyclic HIA functions, 67 blocks,
+110 direct call sites, two external call sites and 16 explicitly closed loans.
 All eight inherited helper bodies reverse byte-for-byte to their fixed source.
-Constants were counted from exact lexical text: 251 integers and two booleans.
+Constants were counted from exact lexical text: 255 integers and two booleans.
 These checks used hosted JavaScript on text; they are not a compiler or native
 qualification.
 
