@@ -140,3 +140,46 @@ closure before compiling the image. Gate-specific upstream inputs and
 native command evidence remain subject to its complete `verify` routine.
 The source checkpoint requires that separately authored gate implementation;
 an absent or unsuccessful gate is a hard stop, not a candidate fallback.
+
+## Separate static CI source
+
+The candidate workflow is `.github/workflows/native-hia-tls-runtime-static.yml`.
+It is included in the coordinator's exact source inventory and retained input
+copies. It can run on explicit manual dispatch or the narrow
+`codex/hia-tls-runtime-static-*` development branch. This source checkpoint
+does not create or trigger that branch.
+
+The workflow preserves the thirteen original bootstrap commands and their
+arguments, changing only checkout/output locations for this separate job.
+Both upstream checkouts remain fixed at Hepta Core
+`f33d8da316de8fdf27b504371f1a5310997ff548` and kernel
+`565ee9bb13c06e6aaf748611747617379b76c4c2`.
+All thirteen existing runtime locks and the additional TLS-call lock must
+already exist; no invocation enables candidate mode or substitutes an
+experimental compiler for an original runtime profile.
+
+The extra TLS-call producer is rebuilt in strict released mode. The additional
+typed-kernel seed comes from the complete pinned qualification archive at
+HeptaKernel `186f95939a37f129497d0369aee9e545f5a87870`, using the existing
+full archive verifier and explicit unchanged-checker relocation receipt.
+The kernel-TLS producer is freshly qualified from that exact seed and the
+original released kernel comparison compiler. Its ordinary producer tests
+are separate from the runtime's subject count.
+
+The mixed verifier receives the original Core bootstrap's genuine final
+`native-compiler-rebuilt-2` and matching bootstrap report. The original
+runtime still receives its unchanged `native-compiler` argument. There is
+no guest step or emulator installation in this job. Full native admission,
+exact-image transport/roots and all four fixed stack gates are mandatory;
+a compile, admission or budget failure stops the image qualification and
+retains every completed output.
+
+After the build, the workflow rereads the independent TLS producer evidence
+without another subject call. A fresh process invokes the complete static
+runtime verifier, binds all current source bytes to their exact Git blobs
+and fixed checkouts, and checks the exact retained artifact set. Nested
+upstream paths are classified before the containing project checkout.
+The success receipt is deliberately named
+`STATIC_GATES_PASSED_RUNTIME_HOLD`; the original matrix remains required,
+and the nonzero-user-GS timer blocker remains OPEN. No result for the draft
+versioned timer source or a future 103-object image is inferred.
