@@ -6,6 +6,10 @@
 
 [完整原件与实际结果](default-task-domain-vm-transition-local-static-r3-pass/README.md)记录 fd33d31 的219.861秒完整运行、exit0：44次编译、8次原gate、全部15导出通过，229来源与1868输出回读。prepare C=20184、所需64672；validate C=20216、所需64768；全部导出最大所需65104。原65536/三倍/4096预算不变，两条transition路径较R2各减少2304字节。完整2114载荷/59138671字节保存在13分片；完整六文件独立peer一并保存。当前subject调用为0，八host pins仍待实际对象绑定，6136条普通行为未运行，cold run 49515567291仍queued。整机四栈、resident fit及Linux整体验收保持待验证。
 
+## TLS完整静态续验源码接入，231份Python与12段shell实际预检通过
+
+[续验源码、独立peer与原始预检](tls-owner-static-continuation-root/README.md)保留c36原103对象、完整四栈、574来源和原4+62断言，以四个完整静态阶段衔接原90分钟被取消的工作。新前缀codex/hia-c36-static-continuation-*经295工作流检查只触发续验；原候选与旧TLS流程重叠的问题已修正。修正原作者程序进入runtime来源集合、producer-only导入残留及标准posix_spawn事件配对问题；未修改原BUILDING报告或放宽任何预算。root实际231次AST/12段shell检查通过，原229源码全部与c36完整Git tree核对；当前只取得源码预检，完整静态续验和TLS guest资格仍待实测。
+
 ## 新HIA部件：工作区RAM准入，源码已审、原生资格待测
 
 [完整源码审阅](default-task-workspace-memory-source-root/README.md)新增admit/check，针对[0x61f000,0x721000)全部258页调用原E820与reservation提供者；保存完整16384字节boot并重新生成、比较全部24576字节记录。固定容量siblings与独立exact-length请求已修正初版静态借用问题；26函数中22旧函数全文不变，8继承helper可精确逆重建。只有普通输入数据准入，尚未编译或调用；实际映射、boot来源、IF/current-task租用、双方CR3及物理清零→retain仍OPEN。

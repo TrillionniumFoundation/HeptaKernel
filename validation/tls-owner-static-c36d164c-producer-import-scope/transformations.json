@@ -1,0 +1,487 @@
+{
+  "base_commit": "ccc7431de35ac6a1636bdcb9d2df8879e39831f0",
+  "runner": {
+    "before": {
+      "bytes": 69551,
+      "sha256": "2252b4bfbba70a9d3ea9700e646283ae8fb1f0b22292385e0dd232a484f72aa9",
+      "git_blob": "15887fd998a25429130e886d50068c12f1e1c09c"
+    },
+    "after": {
+      "bytes": 78626,
+      "sha256": "0fc5ca1434a995e9427c38e2aa1e2d6e9c80fe3df8396820e635718cdf7001d9",
+      "git_blob": "7c82591ce019863ed23f8ad13dcbeea5928826a4"
+    },
+    "full_inverse_reconstruction": true,
+    "exact_replacements": [
+      {
+        "before": "ORIGINAL_WORKFLOW = \".github/workflows/native-hia-tls-owner-runtime-static.yml\"\n",
+        "after": "PRODUCER_ONLY_MODULE = \"prepare_x86_tls_snapshot_compiler\"\nPRODUCER_ONLY_SOURCE = \"tools/prepare_x86_tls_snapshot_compiler.py\"\nPRODUCER_ONLY_PIN = (14574, \"5b77289ab002066390d773261d9396a7a2e338052b9e45bf0e6479e2cc65edb0\",\n                     \"39e3d0e04ac91fd9a0aac31d3ef70594584f0b05\")\nORIGINAL_WORKFLOW = \".github/workflows/native-hia-tls-owner-runtime-static.yml\"\n"
+      },
+      {
+        "before": "def import_original_runtime():\n",
+        "after": "def original_project_modules():\n    result = {}\n    for name, module in sorted(sys.modules.items()):\n        value = getattr(module, \"__file__\", None)\n        if value:\n            path = Path(value).resolve()\n            if path.is_relative_to(ORIGINAL_ROOT) and not path.is_relative_to(AUTHOR_ROOT):\n                assert path.suffix == \".py\", (name, str(path))\n                result[name] = module\n    return result\n\ndef producer_only_source_binding(original):\n    # This source belongs to the original PREPARED producer, not runtime inputs.\n    assert PRODUCER_ONLY_SOURCE not in original[\"source_inputs\"]\n    source = ORIGINAL_ROOT / PRODUCER_ONLY_SOURCE\n    assert str(source) not in original[\"native\"][\"source_inputs\"]\n    full = identity(source)\n    assert tuple(full[key] for key in (\"bytes\", \"sha256\", \"git_blob\")) == PRODUCER_ONLY_PIN\n    assert run_git(ORIGINAL_ROOT, \"rev-parse\", \"HEAD\").strip().decode() == ORIGINAL_HEAD\n    tree = tree_rows(ORIGINAL_ROOT)\n    assert tree[PRODUCER_ONLY_SOURCE][\"mode\"] in (\"100644\", \"100755\")\n    assert tree[PRODUCER_ONLY_SOURCE][\"git_blob\"] == full[\"git_blob\"]\n    prepared_path = ORIGINAL_OUTPUT / \"kernel-buffer-seed/report.json\"\n    prepared_before = prepared_path.read_bytes()\n    prepared = json.loads(prepared_before)\n    assert prepared[\"schema\"] == \"heptakernel.x86-tls-snapshot-prepared-producer.v1\"\n    assert prepared[\"status\"] == \"PREPARED\"\n    assert prepared[\"preparer\"] == short_identity(source)\n    assert prepared_path.read_bytes() == prepared_before\n    return dict(source=full, repository=\"project\", commit=ORIGINAL_HEAD,\n        repository_path=PRODUCER_ONLY_SOURCE, source_provenance=\"original-PREPARED-producer-only\",\n        original_runtime_source_input=False, original_native_source_input=False,\n        original_prepared_report=identity(prepared_path), preparer=prepared[\"preparer\"])\n\ndef reread_producers_in_original_import_scope(original, scope_path):\n    # The original workflow used separate Python processes for these two steps.\n    # Restore only this one original producer-only import before the unchanged\n    # runtime verifier computes its strict sys.modules-derived source closure.\n    before = original_project_modules()\n    assert PRODUCER_ONLY_MODULE not in sys.modules\n    producer_path = (ORIGINAL_ROOT / PRODUCER_ONLY_SOURCE).resolve()\n    assert all(Path(module.__file__).resolve() != producer_path for module in before.values())\n    before_inventory = imported_source_inventory(original)\n    original_digest = sha(json_bytes(original))\n    before_path = list(sys.path)\n    evidence = dict(schema=\"heptakernel.tls-c36-producer-only-import-scope.v1\",\n        status=\"FAIL\", original_source_commit=ORIGINAL_HEAD,\n        original_workflow_steps_had_separate_python_processes=True,\n        producer_only_module=PRODUCER_ONLY_MODULE,\n        original_runtime_inputs_unchanged=False, original_module_objects_unchanged=False,\n        producer_only_module_absent_before=True, producer_only_module_absent_after=False,\n        imported_runtime_sources_before=before_inventory,\n        new_subject_calls=0, new_guest_boots=0, new_compiler_calls=0)\n    atomic_json(scope_path, evidence)\n    result = imported_producer = None\n    succeeded = False\n    try:\n        binding = producer_only_source_binding(original)\n        evidence[\"producer_only_source\"] = binding\n        atomic_json(scope_path, evidence)\n        result = reread_independent_producers()\n        after = original_project_modules()\n        assert set(after) == set(before) | {PRODUCER_ONLY_MODULE}\n        assert all(after[name] is module for name, module in before.items())\n        imported_producer = after[PRODUCER_ONLY_MODULE]\n        assert Path(imported_producer.__file__).resolve() == producer_path\n        during = {}\n        for name, module in after.items():\n            full = identity(Path(module.__file__))\n            if name == PRODUCER_ONLY_MODULE:\n                assert full == binding[\"source\"]\n                during[name] = dict(identity=full, **{\n                    key: binding[key] for key in (\"repository\", \"commit\", \"repository_path\",\n                                                  \"source_provenance\")})\n            else:\n                assert full == before_inventory[name][\"identity\"]\n                during[name] = before_inventory[name]\n        assert producer_only_source_binding(original) == binding\n        assert sha(json_bytes(original)) == original_digest\n        evidence.update(original_runtime_inputs_unchanged=True,\n            original_module_objects_unchanged=True, imported_sources_during_producer_readback=during,\n            exactly_one_producer_only_import=True, producer_imported_source=binding[\"source\"],\n            unchanged_producer_readback_return=result)\n        succeeded = True\n    except BaseException as error:\n        evidence.update(error=repr(error), exception_type=type(error).__name__,\n                        traceback=traceback.format_exc())\n        raise\n    finally:\n        try:\n            evidence[\"project_module_names_after_producer\"] = sorted(original_project_modules())\n            # No old module, module globals, source_paths function or source-input\n            # dictionary is replaced. Remove only the exact new named module.\n            current = sys.modules.get(PRODUCER_ONLY_MODULE)\n            if current is not None:\n                if imported_producer is None:\n                    # A failed original readback can stop before the success inventory.\n                    imported_producer = current\n                    evidence[\"producer_module_observed_on_failed_readback\"] = True\n                assert current is imported_producer\n                assert Path(current.__file__).resolve() == producer_path\n                assert producer_only_source_binding(original) == evidence[\"producer_only_source\"]\n                evidence[\"removed_exact_observed_module_object\"] = True\n                del sys.modules[PRODUCER_ONLY_MODULE]\n            sys.path[:] = before_path\n            restored = original_project_modules()\n            assert set(restored) == set(before)\n            assert all(restored[name] is module for name, module in before.items())\n            assert PRODUCER_ONLY_MODULE not in sys.modules\n            after_inventory = imported_source_inventory(original)\n            assert after_inventory == before_inventory\n            assert sha(json_bytes(original)) == original_digest\n            evidence.update(producer_only_module_absent_after=True,\n                original_module_objects_unchanged=True, original_sys_path_restored=True,\n                imported_runtime_sources_after=after_inventory,\n                original_runtime_inputs_unchanged=True, strict_runtime_import_inventory_restored=True)\n            if succeeded:\n                evidence[\"status\"] = \"PRODUCER_READBACK_SCOPE_RESTORED\"\n        except BaseException as cleanup_error:\n            evidence.update(status=\"FAIL\", cleanup_error=repr(cleanup_error),\n                            cleanup_exception_type=type(cleanup_error).__name__,\n                            cleanup_traceback=traceback.format_exc())\n            raise\n        finally:\n            atomic_json(scope_path, evidence)\n    assert succeeded and evidence[\"status\"] == \"PRODUCER_READBACK_SCOPE_RESTORED\"\n    assert json.loads(scope_path.read_bytes()) == evidence\n    return result\n\ndef import_original_runtime():\n"
+      },
+      {
+        "before": "        events.call(\"unchanged-three-independent-producer-readbacks\", reread_independent_producers)\n",
+        "after": "        events.call(\"unchanged-three-independent-producer-readbacks\",\n            lambda: reread_producers_in_original_import_scope(reports[\"report.json\"],\n                checkpoint / \"producer-import-scope.json\"))\n"
+      },
+      {
+        "before": "            report[\"final_workflow_readback\"] = short_identity(checkpoint / \"ci/report.json\")\n",
+        "after": "            report[\"producer_only_import_scope\"] = short_identity(checkpoint / \"producer-import-scope.json\")\n            report[\"final_workflow_readback\"] = short_identity(checkpoint / \"ci/report.json\")\n"
+      },
+      {
+        "before": "AUTHOR_ROOT = ORIGINAL_ROOT / \"build/tls-owner-continuation-author\"\n",
+        "after": "AUTHOR_ROOT = ORIGINAL_ROOT / \"build/tls-owner-continuation-author\"\nEXECUTION_PROGRAM = Path(\"/tmp/heptakernel-tls-static-continuation-execution/continue_disk_init_tls_owner_static.py\")\n"
+      },
+      {
+        "before": "    assert Path(__file__).resolve() == AUTHOR_ROOT / PROGRAM_RELATIVE\n",
+        "after": "    executing = no_symlink_path(Path(__file__))\n    assert executing == EXECUTION_PROGRAM and not executing.is_relative_to(ORIGINAL_ROOT)\n    assert stat.S_ISREG(executing.stat().st_mode) and stat.S_IMODE(executing.stat().st_mode) == 0o400\n    assert Path(sys.modules[\"__main__\"].__file__) == executing\n"
+      },
+      {
+        "before": "    return dict(author_commit=commit, author_sources=files,\n",
+        "after": "    execution_copy = identity(executing)\n    assert executing.read_bytes() == (AUTHOR_ROOT / PROGRAM_RELATIVE).read_bytes()\n    assert all(execution_copy[key] == files[PROGRAM_RELATIVE][key]\n               for key in (\"bytes\", \"sha256\", \"git_blob\"))\n    return dict(author_commit=commit, author_sources=files,\n        author_program_copy=dict(identity=execution_copy, original_author_source=files[PROGRAM_RELATIVE],\n            complete_bytes_equal=True, outside_original_root=True, no_module_file_rebinding=True),\n"
+      },
+      {
+        "before": "    for key in (\"author_commit\", \"author_sources\", \"workflow_run_id\", \"original_source_commit\",\n",
+        "after": "    for key in (\"author_commit\", \"author_sources\", \"author_program_copy\", \"workflow_run_id\", \"original_source_commit\",\n"
+      },
+      {
+        "before": "        report[\"tools\"] = events.call(\"exact-six-original-tool-identities\", check_tools)\n",
+        "after": "        write_new(diagnostics / \"executed-continuation.py\", EXECUTION_PROGRAM.read_bytes())\n        report[\"executed_source_snapshot\"] = identity(diagnostics / \"executed-continuation.py\")\n        assert all(report[\"executed_source_snapshot\"][key] == context[\"author_program_copy\"][\"identity\"][key]\n                   for key in (\"bytes\", \"sha256\", \"git_blob\"))\n        report[\"tools\"] = events.call(\"exact-six-original-tool-identities\", check_tools)\n"
+      }
+    ],
+    "unchanged_blocks": [
+      {
+        "name": "sha",
+        "bytes": 56,
+        "sha256": "166ad903d6d1b4f98706f40c535e6a84f4a6268f81640d32bb1d0f02c6857de1",
+        "git_blob": "73845a23e707891575e4b81a3acf72fac91b9897"
+      },
+      {
+        "name": "identity",
+        "bytes": 516,
+        "sha256": "f5ba71b2f2a0fe64d4fa6fe0aebf912ed0ed63d83a4ffc24581a392aba64324c",
+        "git_blob": "6156ca7baa7a09b044bbbe2a2ef9c03cc837ffeb"
+      },
+      {
+        "name": "short_identity",
+        "bytes": 119,
+        "sha256": "f7009f509303921f11226e50913536a29a9543c87df661b87f4b2531da505b85",
+        "git_blob": "563c610e088cc2a7511783cd1904f6c914fce15a"
+      },
+      {
+        "name": "json_bytes",
+        "bytes": 102,
+        "sha256": "4829aca36fd2040645e9d6cc9cf57e8c63f804009d1cd81ec346ee5c2cecfa2e",
+        "git_blob": "820584a083595bbce6517d9b29d08c9579eb3977"
+      },
+      {
+        "name": "atomic_json",
+        "bytes": 276,
+        "sha256": "2cd5e74731f0441e8817271caef0341fac7f847634ea713df64bac5dc824746e",
+        "git_blob": "c551375e818a6cb69b46a3eb47d878b89f20febf"
+      },
+      {
+        "name": "write_new",
+        "bytes": 202,
+        "sha256": "a3f13490f2465c467e8d1882ae115861a35b8003b87920bf7068817858730769",
+        "git_blob": "d5e635d7f1f0588c2dcb21dd6cc92fb4e4b1c772"
+      },
+      {
+        "name": "safe_relative",
+        "bytes": 264,
+        "sha256": "d38125864a7ea98a266efc442619ff439a5f55c23c2fa7b2c3d400c985fbc539",
+        "git_blob": "afdd6a1aead1edb76b3a54243b51363a5553440d"
+      },
+      {
+        "name": "no_symlink_path",
+        "bytes": 220,
+        "sha256": "5a7f1573b37bdb360d30cbc933a3aee2456835b614f42dff7a3638fac5641e4d",
+        "git_blob": "9f728d7cb713ed38c97469d7b48fe12945d8a0ca"
+      },
+      {
+        "name": "run_git",
+        "bytes": 183,
+        "sha256": "fe47928581820f65f66c5f6bf42a4fa6da90f2ae018b13a905a5c7b36062ae82",
+        "git_blob": "46560e2d9199c21577a38153e5275c8fdba06049"
+      },
+      {
+        "name": "tree_rows",
+        "bytes": 493,
+        "sha256": "e88aa18f27c0900103a9b03ba66a021b578b02f864912c7ab55e6faf1e6147f6",
+        "git_blob": "44924c397ddbcc0b0262e165b62cbf09c5fa043c"
+      },
+      {
+        "name": "check_tools",
+        "bytes": 414,
+        "sha256": "c56b177179df54e4fb71271102c22feda2064cd5ea4f59de15bbd5c841735bfb",
+        "git_blob": "0f336a96cda57fde2c1d57c838269ca7d8981925"
+      },
+      {
+        "name": "check_checkouts",
+        "bytes": 525,
+        "sha256": "d1d09cb7becdb47e74de1fac693f6bdd165855a60770015242cf391f62896de6",
+        "git_blob": "8581525e8a98f80dd2b344b8aef64cfc8fb43d50"
+      },
+      {
+        "name": "Events",
+        "bytes": 2794,
+        "sha256": "c72e79e91747dbd8003164f626710cec6478d308a7952eb9f98b07673980fe6c",
+        "git_blob": "c040320e969fb7afd34a8daffb3fdd8c7e74eb1d"
+      },
+      {
+        "name": "StaticOnlyAudit",
+        "bytes": 6148,
+        "sha256": "7d2f9b4db149de72b757de87c86f31b75974d74b107188780baa4cc3eaf62222",
+        "git_blob": "cf21544c5691db88543412390deb587e83090e6d"
+      },
+      {
+        "name": "NoRedirect",
+        "bytes": 147,
+        "sha256": "e415efae0ae5eb44b2a85925dd3ed2b64624344c06571a329d9e755a561dc9fe",
+        "git_blob": "fbb51a72e3f1223686af819383a64f884c8af2d5"
+      },
+      {
+        "name": "acquire_original_archive",
+        "bytes": 3291,
+        "sha256": "c38bd2d8302103d309dcbce70e63555bf8be7a3f0ecfddd9c2ea49223d4b3d91",
+        "git_blob": "fd6b15a7e54d118f50f99e47a84ca30741115f2b"
+      },
+      {
+        "name": "restore_original_archive",
+        "bytes": 3915,
+        "sha256": "31ecf475bc8a4affedf6ae7a316fe45d6dd1f7eb297118709d6136681d288c6b",
+        "git_blob": "55b12cfeadc700e2c105f303a855b01cd04a7609"
+      },
+      {
+        "name": "json_lines_gzip",
+        "bytes": 542,
+        "sha256": "720510e1178713dd36ab9c7a8740f4b1f728bc665c0c62ff79dc402b27a0bd1a",
+        "git_blob": "b2f5cb459f6d91f4a916eb5c6472c2bf6eda0bac"
+      },
+      {
+        "name": "read_original_reports",
+        "bytes": 2847,
+        "sha256": "eca51ebbb5ad87ea7d5a045e8ef128392338857f7d1437da59387d8df4c7d07c",
+        "git_blob": "707a9acbedb7543bfb29d92c3b5b775947c314a3"
+      },
+      {
+        "name": "reread_original_members",
+        "bytes": 1136,
+        "sha256": "83a170082dd6d755c61ba844853832202635ea033a94184601f60931117efbf8",
+        "git_blob": "c6674e8b05991943a4e7b529870add353093d443"
+      },
+      {
+        "name": "import_original_runtime",
+        "bytes": 334,
+        "sha256": "4b55658b41ed85253c5838b89aef2553e62d2c41291439b19bdf38bdced883a6",
+        "git_blob": "ce1d840e176735fb2ed4b438a6c99bebe5f1844f"
+      },
+      {
+        "name": "imported_source_inventory",
+        "bytes": 1211,
+        "sha256": "68fc10b3398fc4c22fdbcd203e381924bb4cf3f239635a9b103ea6da39850e61",
+        "git_blob": "93ce4639a2353690fa1b3b528d8ba82564d129c7"
+      },
+      {
+        "name": "save_state",
+        "bytes": 436,
+        "sha256": "d2aee36f1045450eb306354f62e956f60fe7f5008a0893abebadc68cbf2b3fa6",
+        "git_blob": "20b43806002c66cd108b9070fc28cf527f9af26f"
+      },
+      {
+        "name": "inflate_single",
+        "bytes": 265,
+        "sha256": "6b521074b1b6bb124ca829651617ec36765e1efb6631741c6bed0fdf4b8111e1",
+        "git_blob": "8427e1ced482ff36c36eb9c3ef8b0039b5075dd9"
+      },
+      {
+        "name": "validate_working",
+        "bytes": 1598,
+        "sha256": "aa23597cc87d2604e9aa9b57fa150008b668759e7ed972a8f1b26dfa6b7bc5ff",
+        "git_blob": "921742f279d8e8e71f988488c5609f6f45b7faaf"
+      },
+      {
+        "name": "checkpoint_manifest",
+        "bytes": 486,
+        "sha256": "1d6c006bc51ab257952caa4d4f15258994c907f8e1dd2bb36cb0fe0516eb459e",
+        "git_blob": "d6a366ac7d2e9db4afdfd7e55016efdaf6af2891"
+      },
+      {
+        "name": "no_execution_scope",
+        "bytes": 1813,
+        "sha256": "6953d58d55f0660f27e149eaad0f50ba0b64cf999bb508b55f19418ca50063b1",
+        "git_blob": "562cc72308d5c505041ad46af56f13291900e8f4"
+      },
+      {
+        "name": "reread_independent_producers",
+        "bytes": 1426,
+        "sha256": "af75f4a8fdc3ff7586fcb6f14fe6a9a6873fc6ca778f5fa735b9e7f7176e5929",
+        "git_blob": "55610a522185959783b46b60c9de729f40711d13"
+      },
+      {
+        "name": "reread_final_workflow",
+        "bytes": 11842,
+        "sha256": "15ddd6b7632d48d6aaa6567e7058363a52e51a0465bd60ad37c4d972e5dad096",
+        "git_blob": "9117b907bd4ae8c6ca52b5d71f71056a7dec7404"
+      },
+      {
+        "name": "workflow_python_body",
+        "bytes": 592,
+        "sha256": "eee59ac1349b96e354c2495a7afe36dcc3feb1f66b494e3355cf4e8b4ef25a73",
+        "git_blob": "4b61cf86d4f2b34735315093bb4ea8e8f7f9824d"
+      },
+      {
+        "name": "source_reconstruction",
+        "bytes": 1554,
+        "sha256": "6c190a54e06b1db039cb9eb11a979af9d49106d82eae9bcde96c412a084f6421",
+        "git_blob": "232994adacbc538b4a8a2bf6a3cc9c513c9b2b8a"
+      },
+      {
+        "name": "complete_first_pass",
+        "bytes": 1764,
+        "sha256": "5323f372db65311a7858c82e8dbcbed3d6d011088e6c8e65e21d22c72fc831ae",
+        "git_blob": "0fb6d57e5ef981930b2df23f25dcfd4ff3e07453"
+      },
+      {
+        "name": "proof_summary",
+        "bytes": 873,
+        "sha256": "c490468a23ea00ae0a36c7233eabd5883aae4ae52ecef4759118049cc3226a85",
+        "git_blob": "2e220737072bad164786d1f213f362dcfcdd74e0"
+      },
+      {
+        "name": "final_diagnostic_inventory",
+        "bytes": 502,
+        "sha256": "6bc99b706bc501e433349908246b2b602e178a21331d88f6c9f6dbb67ce42728",
+        "git_blob": "fd6e1a0b0330e5dce5175bb18bab465f06563d6d"
+      }
+    ],
+    "changed_blocks": [
+      {
+        "name": "execution_context",
+        "before": {
+          "bytes": 1542,
+          "sha256": "7a1db9d381886bb24da1a82bd88c345e38bbd4ba317f21acd66d1adaa74ec7e2",
+          "git_blob": "9333f88c4b4e0d77294c0c75e2805cf94b41840e"
+        },
+        "after": {
+          "bytes": 2230,
+          "sha256": "cfe934685eff0b6a16b468d9d4d8fc8c4bb59877927b3865e9d17ff20d919f10",
+          "git_blob": "2a7d9f03fd2a29ad13677555d53ab77d3347f96c"
+        }
+      },
+      {
+        "name": "check_previous",
+        "before": {
+          "bytes": 3642,
+          "sha256": "2025b4d34df6d69784daa1ff4bd6668a14a0dc4acc3e688f57dd334ad467a00a",
+          "git_blob": "bbc15369b6de38502957fca56e663be5aa168d17"
+        },
+        "after": {
+          "bytes": 3665,
+          "sha256": "74dbc468a78752f2d2f28f3ef5e5ebaa156dbe525d8b568dc731683bc30951e7",
+          "git_blob": "986a3b6415600660c6ac163c367936b9ecdcd48c"
+        }
+      },
+      {
+        "name": "complete_original_phase",
+        "before": {
+          "bytes": 1797,
+          "sha256": "fc921d0be5c98680c772e3845bd358dd2c9469e0350a1800672362d6b30f8843",
+          "git_blob": "315c2b46f647e7daf7bb45a3f88cd9c762d2b79d"
+        },
+        "after": {
+          "bytes": 1913,
+          "sha256": "1365fc469df8352edacceeebc2a77104d77874281d3181eea394cbd791913639",
+          "git_blob": "fe9fabcb539a95dded90dd182324dedc0ddcc43b"
+        }
+      },
+      {
+        "name": "main",
+        "before": {
+          "bytes": 8223,
+          "sha256": "31113ef4d97d255306032a38600adb59877dcbab18e9952a115a8563097f7b43",
+          "git_blob": "3acfb8de7cf09d8bac69bf206cf586ddd0b9b89f"
+        },
+        "after": {
+          "bytes": 8693,
+          "sha256": "c48c54905f238d69a36e13fe8e0557976fe741560b0f152451c13ad6ea8980be",
+          "git_blob": "2ac14324012f32d15c1fdac56341110d3d09cbc2"
+        }
+      }
+    ],
+    "new_blocks": [
+      {
+        "name": "original_project_modules",
+        "bytes": 420,
+        "sha256": "a97f09c69a206ba5e7be4c6ec7fbec0cd09fbaf01960fc94f76847e3eae5a203",
+        "git_blob": "e20941f8db886278414bfff9a972ad45c21a0299"
+      },
+      {
+        "name": "producer_only_source_binding",
+        "bytes": 1439,
+        "sha256": "e2eae536f6abbf1de4f6c286832065d8873afc7b3f70ad65c131fec07dfd1136",
+        "git_blob": "60420f6eb764d733aaa6ba34fd863148afd39440"
+      },
+      {
+        "name": "reread_producers_in_original_import_scope",
+        "bytes": 5507,
+        "sha256": "0c3fa2cb7e475d736d857d8be92daeadbd34ede36b12437b54783488192e975c",
+        "git_blob": "ffca2d1fd8c79307506bfe703c67b944c50c7461"
+      }
+    ],
+    "old_assertion_counts": {
+      "reread_independent_producers": 4,
+      "reread_final_workflow": 62
+    }
+  },
+  "workflow": {
+    "before": {
+      "bytes": 32828,
+      "sha256": "52aa9e17fd18bfbf716b40b3643aa314e4de1e47d2cd485e78bf6da69fa01c34",
+      "git_blob": "549c62c1a0210b7b0ea0c6ff0524442303c91db3"
+    },
+    "after": {
+      "bytes": 35684,
+      "sha256": "8d11cb525b06dde1b164021096047a048e4cdeb677a372b6b2c2635b1ce4f129",
+      "git_blob": "dacdaaaf89943cb8fdcd0f2032f4014617bf6286"
+    },
+    "exact_replacements": [
+      {
+        "before": "          python3 -I -S -B build/tls-owner-continuation-author/tools/continue_disk_init_tls_owner_static.py \\\n",
+        "after": "          test \"$(git -C build/tls-owner-continuation-author hash-object tools/continue_disk_init_tls_owner_static.py)\" = \"$(git -C build/tls-owner-continuation-author rev-parse \"$GITHUB_SHA:tools/continue_disk_init_tls_owner_static.py\")\"\n          mkdir -m 0700 /tmp/heptakernel-tls-static-continuation-execution\n          install -m 0400 build/tls-owner-continuation-author/tools/continue_disk_init_tls_owner_static.py /tmp/heptakernel-tls-static-continuation-execution/continue_disk_init_tls_owner_static.py\n          cmp --silent build/tls-owner-continuation-author/tools/continue_disk_init_tls_owner_static.py /tmp/heptakernel-tls-static-continuation-execution/continue_disk_init_tls_owner_static.py\n          python3 -I -S -B /tmp/heptakernel-tls-static-continuation-execution/continue_disk_init_tls_owner_static.py \\\n",
+        "count": 4
+      }
+    ],
+    "only_four_existing_launch_bodies_changed": true,
+    "complete_shell_blocks": [
+      {
+        "job": "bindings",
+        "step": "Install the original static observer environment",
+        "bytes": 2578,
+        "sha256": "40a35a41825158fc827afe3fa315df5f14ee9f54d79570f6c8ed686a1a1ca6de",
+        "git_blob": "b3753726ea5f33bad720bf4f5df7373382fe8d15"
+      },
+      {
+        "job": "bindings",
+        "step": "Admit the exact original and continuation Git checkouts",
+        "bytes": 578,
+        "sha256": "4bf96ec1dceecbd5c8c15316ef3518713366ecc5f3fcff6c04aa42e23de9f6b9",
+        "git_blob": "bfeddaf09a131aeb9cc6fe9a0521a51924434079"
+      },
+      {
+        "job": "bindings",
+        "step": "Run the complete bindings checks without any new subject call",
+        "bytes": 1305,
+        "sha256": "02053b4f06bae7a499b631604d64a2eb4f961cf61059f517005c1a7d230cce47",
+        "git_blob": "4617b6d48afaffab3ef93b57a8cc69548371b3aa"
+      },
+      {
+        "job": "verify-building",
+        "step": "Install the original static observer environment",
+        "bytes": 2578,
+        "sha256": "40a35a41825158fc827afe3fa315df5f14ee9f54d79570f6c8ed686a1a1ca6de",
+        "git_blob": "b3753726ea5f33bad720bf4f5df7373382fe8d15"
+      },
+      {
+        "job": "verify-building",
+        "step": "Admit the exact original and continuation Git checkouts",
+        "bytes": 578,
+        "sha256": "4bf96ec1dceecbd5c8c15316ef3518713366ecc5f3fcff6c04aa42e23de9f6b9",
+        "git_blob": "bfeddaf09a131aeb9cc6fe9a0521a51924434079"
+      },
+      {
+        "job": "verify-building",
+        "step": "Run the complete verify-building checks without any new subject call",
+        "bytes": 1369,
+        "sha256": "03fd4d44cf2ad0f155b20dda611f2d3d4731b408710ed4f3583ae893433b19be",
+        "git_blob": "8f955a8defab9786ab3fd95311bd9e508b3511c6"
+      },
+      {
+        "job": "verify-manifest",
+        "step": "Install the original static observer environment",
+        "bytes": 2578,
+        "sha256": "40a35a41825158fc827afe3fa315df5f14ee9f54d79570f6c8ed686a1a1ca6de",
+        "git_blob": "b3753726ea5f33bad720bf4f5df7373382fe8d15"
+      },
+      {
+        "job": "verify-manifest",
+        "step": "Admit the exact original and continuation Git checkouts",
+        "bytes": 578,
+        "sha256": "4bf96ec1dceecbd5c8c15316ef3518713366ecc5f3fcff6c04aa42e23de9f6b9",
+        "git_blob": "bfeddaf09a131aeb9cc6fe9a0521a51924434079"
+      },
+      {
+        "job": "verify-manifest",
+        "step": "Run the complete verify-manifest checks without any new subject call",
+        "bytes": 1390,
+        "sha256": "d35e554ae09fed36a949bea696002726206bc3628320e040ebcf3a74c588e722",
+        "git_blob": "08f498dea5602825c1956c4bafbc3f84f5533652"
+      },
+      {
+        "job": "final-readback",
+        "step": "Install the original static observer environment",
+        "bytes": 2578,
+        "sha256": "40a35a41825158fc827afe3fa315df5f14ee9f54d79570f6c8ed686a1a1ca6de",
+        "git_blob": "b3753726ea5f33bad720bf4f5df7373382fe8d15"
+      },
+      {
+        "job": "final-readback",
+        "step": "Admit the exact original and continuation Git checkouts",
+        "bytes": 578,
+        "sha256": "4bf96ec1dceecbd5c8c15316ef3518713366ecc5f3fcff6c04aa42e23de9f6b9",
+        "git_blob": "bfeddaf09a131aeb9cc6fe9a0521a51924434079"
+      },
+      {
+        "job": "final-readback",
+        "step": "Run the complete final-readback checks without any new subject call",
+        "bytes": 1386,
+        "sha256": "71ed14801b69e2f020e729001cb1fad6d9297304af04f6306b19712b9d86d7b5",
+        "git_blob": "a2b18a431eb69a60dfc17297f0d9eeb70260274a"
+      }
+    ]
+  },
+  "preflight": {
+    "before": {
+      "bytes": 13972,
+      "sha256": "7a15f062eca5ac9323bfa04a0ff165a340996b13808fd5f18f7df849525566ba",
+      "git_blob": "9b1c97edbf412bcee13c88883e6ac88bf665742a"
+    },
+    "after": {
+      "bytes": 14960,
+      "sha256": "09dd2e945bef76f583ce8d71f76081f8dc5998b224a2c0d029ab8bb23896099c",
+      "git_blob": "8825f456af7c6879f27ddb3be163ce09a5396000"
+    },
+    "exact_replacements": [
+      {
+        "before": "RUNNER_PIN = (69551, \"2252b4bfbba70a9d3ea9700e646283ae8fb1f0b22292385e0dd232a484f72aa9\")",
+        "after": "RUNNER_PIN = (78626, \"0fc5ca1434a995e9427c38e2aa1e2d6e9c80fe3df8396820e635718cdf7001d9\")"
+      },
+      {
+        "before": "INVENTORY_PIN = (51286, \"1be87751140fd1f56c2de9fca5dd3947824e515a83376199594186752ba66a17\")",
+        "after": "INVENTORY_PIN = (52876, \"ef349cb203972ae054c86e83f30deb3085eab3c359e245af28e2c65f572a3daa\")"
+      },
+      {
+        "before": "        assert inventory[\"status\"] == \"SOURCE_IDENTITIES_ONLY_NOT_IMPORTED\"\n",
+        "after": "        assert inventory[\"status\"] == \"SOURCE_IDENTITIES_ONLY_NOT_IMPORTED\"\n        provenance = inventory[\"source_provenance\"]\n        assert provenance[\"original_runtime_source_input_count\"] == 574\n        assert provenance[\"original_native_source_input_count\"] == 574\n        assert provenance[\"combined_project_source_files\"] == 229\n        assert provenance[\"runtime_project_source_files\"] == 228\n        assert provenance[\"producer_only_project_source_files\"] == 1\n        extra = \"tools/prepare_x86_tls_snapshot_compiler.py\"\n        assert set(provenance[\"producer_only_modules\"]) == {extra}\n        producer_source = provenance[\"producer_only_modules\"][extra]\n        assert producer_source[\"source\"] == inventory[\"modules\"][extra]\n        assert producer_source[\"commit\"] == ORIGINAL_HEAD\n        assert producer_source[\"original_runtime_source_input\"] is False\n        assert producer_source[\"original_native_source_input\"] is False\n        assert len(set(inventory[\"modules\"]) - {extra}) == 228\n        report[\"original_source_provenance\"] = provenance\n"
+      }
+    ],
+    "original_file_and_shell_counts_retained": [
+      231,
+      12
+    ]
+  },
+  "original_source_inventory": {
+    "only_top_level_provenance_added": true,
+    "all_229_complete_source_rows_and_import_edges_unchanged": true,
+    "runtime_members": 228,
+    "producer_only_members": 1
+  },
+  "source_only": true,
+  "ast_executed": false,
+  "shell_parser_executed": false,
+  "original_module_imports": 0,
+  "native_calls": 0,
+  "guest_boots": 0,
+  "ref_mutations": 0
+}
