@@ -1,0 +1,172 @@
+{
+  "schema": "heptakernel.default-task-authority-boundary-review.v1",
+  "status": "SOURCE_REVIEW_ONLY",
+  "reviewed_refs": {
+    "main": "10c363047c13fc5bdb9960de4d361cd9133ea8d2",
+    "qualified_task_pair": "c57f751c6952120d2e9f5f86ba6ff16d7e4659ba",
+    "tls_runtime_proposal": "19843ef597b699a38b2a28864a8074650b1c263d"
+  },
+  "source_files": 39,
+  "source_bytes": 1051102,
+  "execution": {
+    "new_compiler_processes": 0,
+    "new_native_subject_entries": 0,
+    "new_guests": 0,
+    "new_models": 0,
+    "refs_moved": 0
+  },
+  "existing_real_boundaries": {
+    "default": {
+      "raw_bytes": 160,
+      "register_offsets": {
+        "rax": 112,
+        "rdi": 72,
+        "rsi": 80,
+        "rdx": 88,
+        "r10": 40,
+        "rcx": 96,
+        "r11": 32,
+        "rip": 120,
+        "cs": 128,
+        "rflags": 136,
+        "rsp": 144,
+        "ss": 152
+      },
+      "cs": 67,
+      "ss": 59,
+      "user_text_base": 1073741824,
+      "user_stack_base": 1073750016,
+      "user_data_base": 1073758208,
+      "context_bytes": 122880,
+      "process_offset": 79280,
+      "process_bytes": 32
+    },
+    "task_pair": {
+      "raw_bytes": 160,
+      "register_offsets": {
+        "rax": 112,
+        "rdi": 64,
+        "rsi": 72,
+        "rdx": 96,
+        "r10": 40,
+        "rcx": 104,
+        "r11": 32,
+        "rip": 120,
+        "cs": 128,
+        "rflags": 136,
+        "rsp": 144,
+        "ss": 152
+      },
+      "cs": 51,
+      "ss": 59,
+      "text_extent": [
+        4194304,
+        6291456
+      ],
+      "parent_stack_top": 6299648,
+      "child_stack_top": 6303744,
+      "status_address": 6291712,
+      "authority_bytes": 1280,
+      "resources_retained": true,
+      "slot_reuse": false
+    },
+    "tls103": {
+      "single_resident_init_only": true,
+      "context_address": 4198400,
+      "owner_offset": 119200,
+      "owner_bytes": 1024,
+      "fixed_slot": 1,
+      "fixed_incarnation": 1,
+      "fixed_image_epoch": 1,
+      "scheduler_authority": false,
+      "actual_proposal_execution_claimed": false
+    }
+  },
+  "findings": [
+    {
+      "id": "default-no-wait-route",
+      "paths": [
+        "src/disk_init_usercopy_frame.hepta",
+        "src/disk_init_vm_frame.hepta",
+        "src/x86_vfs_frame_bridge.hepta",
+        "src/x86_linux_vfs_dispatch.hepta"
+      ],
+      "detail": "wait4 number61 reaches the unchanged unsupported VFS dispatch; no protected parent-child registry or wait continuation is selected."
+    },
+    {
+      "id": "exit-cleanup-is-already-real",
+      "path": "src/x86_vfs_frame_bridge.hepta",
+      "functions": [
+        "native_vfs_frame_bridge:exit_cleanup"
+      ],
+      "detail": "Original close_range dispatch executes before process32 publication. Success is bridge u32=16 AND process=(1,code&255,nr_low32,0); failure is bridge18/state2/nonzero cleanup. Do not publish a normal terminal event from the raw exit number alone."
+    },
+    {
+      "id": "capture-return-channel-reusable",
+      "path": "tools/hia_syscall_capture_overlay.py",
+      "detail": "After callback the unchanged terminal validates the RAX-selected160B frame, moves RAX to RSP, restores registers, SWAPGS and IRET. Its return check does not demand the original capture address. A future selected saved-frame pointer requires independent whole-image custody and CR3/TSS/GS/TLS handoff proof."
+    },
+    {
+      "id": "default-callback-still-forces-old-frame",
+      "path": "arch/x86_64/disk_init_boot.S",
+      "detail": "callback_finish_frame_reload_return still reloads captured_frame; process_exit still halts. Both must be separately versioned at integration, not inferred from a standalone owner."
+    },
+    {
+      "id": "qualified-pair-cannot-be-relabelled",
+      "path": "src/task_pair_authority.hepta",
+      "functions": [
+        "tp_config_check",
+        "tp_frame_check",
+        "tp_wait_provider",
+        "tp_child_exit"
+      ],
+      "detail": "Hardcoded geometry, selectors, raw register mapping and immediate terminal publication differ from the default runtime. Keep this qualified source/object unchanged; create a distinct default-frame caller using the original two wait-provider objects."
+    },
+    {
+      "id": "tls-single-init-is-not-registry",
+      "path": "src/disk_init_tls_dispatch.hepta",
+      "detail": "Fixed slot/incarnation/image_epoch1 and invocation snapshots bind one original init only. A multi-task switch needs separately versioned task binding, settled invocation ownership and actual TLS restore. Current TLS103 proposals do not grant this."
+    },
+    {
+      "id": "older-lifecycle-is-thread-fixture",
+      "path": "src/x86_task_lifecycle.hepta",
+      "detail": "The64B table activates a same-TGID worker and erases it at retirement; no incarnation, parent-child terminal ledger, resource owner or saved continuation. Existing observer used a different bounded fixture. It cannot substitute for process authority."
+    },
+    {
+      "id": "older-apic-is-not-pic-task-authority",
+      "paths": [
+        "src/x86_native_generation_task_publication.hepta",
+        "src/x86_native_terminal_dispatch.hepta"
+      ],
+      "detail": "These raw privileged CAS helpers require active APIC ISR/hardware profile and old16376-byte windows. Generations prevent some same-parity replay; they do not authenticate PID/incarnation, own resources, or prove default PIC/PIT stacks."
+    }
+  ],
+  "required_protocol": [
+    "Bootstrap binds two already-owned fixed task resources and original initial frames to distinct PID/incarnation and CR3 records; no fork/allocator/slot reuse claim.",
+    "Actual entry capture supplies hardware observations from fixed privileged instructions and protected addresses. Ordinary data checks do not authenticate their provenance.",
+    "Save the complete original default frame to the selected protected continuation before routing.",
+    "wait4 uses unchanged raw-plan and terminal-consume providers. PENDING parks the parent without a completed Linux return.",
+    "Exit begin revokes runnable/return authority before legacy cleanup; cleanup finish validates full bridge/process receipt; only then normal terminal publication.",
+    "Wake re-plans against the new ledger epoch, consumes once, writes only the admitted four status bytes and selects the saved parent continuation.",
+    "Actual destination CR3/TSS/GS/TLS and all physical roots are validated before returning its exact frame address through the unchanged capture terminal.",
+    "No restore/retry after cleanup failure or an intermediate fatal admission refusal; retained resources remain quarantined."
+  ],
+  "proof_limits": {
+    "default_wait4": false,
+    "default_exit_wake": false,
+    "general_scheduler": false,
+    "fork": false,
+    "resource_reclamation": false,
+    "tls103_task_switch": false,
+    "ordinary_values_authenticate_hardware": false
+  },
+  "fixed_policies": {
+    "ordinary_object_capacity": 24,
+    "boot_stack": 65536,
+    "fault_stack": 16384,
+    "syscall_stack": 262144,
+    "irq_stack": 262144,
+    "required_formula": "3 * measured_complete_path + 4096",
+    "reuse_standalone_as_full_image": false
+  }
+}
