@@ -1,32 +1,39 @@
 # Domain-aware anonymous VM request admission
 
-Status: **AUTHORED STACK-REDUCTION CANDIDATE, UNQUALIFIED**. The initial exact caller source (SHA256 05ee41d98be96db5e395b53291677ae8b12202af24467be3646d41d0a98835ae) was actually compiled with all four original providers and admitted by the original gate, but failed the complete fixed-stack aggregation in run 49479035237/job 152317679676. Its prepare bound C=21,192 required 67,696 bytes; validate C=22,120 required 70,480 bytes. Capacity remains 65,536 with factor 3, reserve 4,096 and external CALL 8.
+Status: **AUTHORED CURRENT-ADMISSION INLINING, UNQUALIFIED**. This revision has zero new compiler runs, native object loads, subject/provider entries or guest executions. It is a source-level reduction of the exact bed2 caller. Its public arguments, complete checks, refusal order and private byte effects are unchanged; a fresh complete graph must establish its actual bounds.
 
-The separate complete local build of exact 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed preparation at C=20,008 / required 64,144, but validation remained C=20,504 / required 65,632. All four original provider hashes remained identical. That second result is still FAIL: the validator exceeded the unchanged policy by 96 bytes. Its original objects, linked file and report remain attributed to 9ec.
+The exact baseline is [bed2a3866fc2cdb3492c8a151a2f79ae2524f94a](https://github.com/TrillionniumFoundation/HeptaKernel/commit/bed2a3866fc2cdb3492c8a151a2f79ae2524f94a), source SHA256 `a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614`. Root supplied the complete request-reference measurements from the later fe3f build: prepare C=20,008 / required 64,144 and validate C=20,024 / required 64,192, with linked-library SHA256 `7ee84e38e7973675c89b970eb27be4a78be8c65d9be0c25f9889d37bea259056`. Those are observations of the old exact caller and providers. This author did not execute or decode that native graph. Subsequent old-source host results keep that source attribution.
 
-This second reduction candidate has not been compiled, stack-measured, loaded or called. It has zero new subject, provider, physical, privileged or guest entries. Existing model results and the original failed native output remain attributed to their original source. The unchanged state/paging/owner/map references must be rebuilt and compared in the same complete graph; previous component results do not qualify this new caller.
+The earlier initial request source (SHA256 `05ee41d98be96db5e395b53291677ae8b12202af24467be3646d41d0a98835ae`) failed run 49479035237/job 152317679676 at prepare C=21,192 / required 67,696 and validate C=22,120 / required 70,480. The separate 9ec complete local build passed preparation but failed validation at C=20,504 / required 65,632. The bed2 repair removed the sole private recompute wrapper by inlining its exact work-loan/call/end sequence. All historical objects, raw failures and successful old-source evidence remain attributed to their original revisions.
 
-The component connects the complete new per-domain current-state admission to the existing anonymous-memory request provider. It handles the bounded request prefix for mmap, mprotect and munmap. It finishes at the point where the original implementation would next query the staged PMM metadata. It preserves the complete current context and produces a private, completely reproducible admission report.
+The component connects complete per-domain current-state admission to the entire original anonymous-memory request provider. It handles the bounded mmap, mprotect and munmap prefix and stops before PMM work. It produces a private reproducible admission report while retaining the entire current context. `RETURN_ONLY` records a prefix result without a mutation path; `NEXT_PMM_PREPARATION` records that the remaining transition machinery is required. Neither disposition is an actual completed syscall, physical allocation, cleared page or commit authorization.
 
-The two report dispositions have deliberately limited meanings. `RETURN_ONLY` means that the original prefix has a result requiring no subsequent mutation path. `NEXT_PMM_PREPARATION` means that the original prefix requires the remaining PMM/transition machinery. Neither disposition reports an actual completed syscall. No page is allocated, released, cleared or published by this component.
+## Exact current-admission inlining
 
-## Equivalent reductions after the two stack failures
+The current source is 22,785 bytes, SHA256 `26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9`. Relative to bed2, exactly two complete public functions change, twenty-eight complete functions remain byte-for-byte identical, no function is added, and the private `vr_current_admit` wrapper is removed after its complete effect sequence is preserved at both original caller sites.
 
-The corrected source is 22,688 bytes, SHA256 a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614. Relative to the initial source, it changes three caller functions, preserves twenty-four complete functions byte-for-byte, adds four private helpers and folds one private wrapper into its sole caller. The public ABI, original imports, one static call site per import, four complete providers, and 5/16/6/11/5,280 graph stay unchanged.
+The old 220-byte sequence consists of offset zero, length 64, a read loan from the envelope, the complete `native_default_task_domain_vm_state_check` call on that loan and the unchanged current root, then `loan.end`. Each new 289-byte copy differs only by the recorded identifier renames. The return lands in the same old public SSA result (`v1` for prepare, `v3` for validate). Its full-u64 zero comparison and refused-result branch remain exact original bytes. The entire source can be reconstructed forward and backward with those two exact substitutions and removal/restoration of the original 374-byte private helper.
 
-Both public entries perform their actual current-state check directly after preceding admission. Preparation checks shapes before current state. Validation checks shapes, header and every envelope/current snapshot byte before current state. Both call the unchanged vr_current_admit exactly once on each admitted path and return a full-u64 refusal before policy or private writes. No prior scalar or stage-consistency check substitutes for that call.
+| Boundary | Before the actual state check | After the actual state check |
+| --- | --- | --- |
+| Prepare | Original exact shape helper and branch | End config loan; original full-u64 status branch; unchanged policy and materialization |
+| Validate | Original exact shapes, header and complete envelope/current freshness | End config loan; original full-u64 status branch; unchanged bounded work loan, recomputation and full comparison |
 
-The changes separate later work from the deep current-state call:
+Each admitted public call still executes the entire original current-state provider exactly once. No scalar claim or stage-consistency result substitutes for it. There are no active input-plan or output-work loans at that invocation. The same config interval [0,64) is read-only; the whole 122,880-byte current input stays read-only. The public outputs remain untouched until original preflight success.
 
-- vr_prepare_shape contains the original eleven preparation shape instructions and returns their boolean.
-- vr_validate_admit contains the original eleven validation shape instructions followed by the unchanged header/freshness preflight, or returns the original shape error.
-- vr_prepare becomes private post-current logic: original policy, then vr_materialize. Its only paths come from public preparation or validator recomputation after actual current admission.
-- vr_materialize preserves the old stage, unchanged-owner, decision and internal-error blocks verbatim. No operation inside those blocks is reordered.
-- vr_validate_finish opens the exact original work loan [127872,255744), invokes the original private post-current preparer and ends the loan before the unchanged full-u64 result check. Its complete-comparison, success, mismatch and forwarded-error tail is byte-identical. The separate shape block stays in early admission.
+All post-current code remains byte-identical: phase/number/policy checks, private header/snapshot/request/owner writes, the entire map call and sibling-loan sequence, raw u32 storage, full reply-status check, complete owner comparison, negative/partial/count/overflow ordering, header publication and final whole-plan comparison. Early refusal still preserves the complete output, late private effects are retained, and an old stored magic plus a new nonzero result grants no renewed authority.
 
-The original vr_current_admit, provider borrow/end sequences, policy function, all publication helpers and four VM-derived helpers remain byte-identical. Only the sole-call vr_recompute wrapper is removed: its five offset/length/borrow/call/loan.end instructions are inlined with exact identifier renames into vr_validate_finish. The original 203-byte sequence becomes 189 bytes solely because the receiver variable names differ; full forward/inverse reconstruction is required. Validation opens its work loan after the read-only state call; the loan still encloses policy, materialization and private work. No payload access or mutation is removed, and neither early nor late refusal gains rollback.
+The real static import inventory changes. Sharing one private call instruction becomes two direct external call instructions, one at each public admission point. The caller still declares the same two imports and two exports, but its external relocations change from two to three; the five-object graph changes from six relocations to seven. ABI records remain sixteen, exports eleven, and metadata 5,280 bytes. This explicit extra site must be admitted and checked. Keeping the old relocation count or inventing a shared old site would misdescribe the new source.
 
-The ABI records before/after function identities and four exact extracted ranges. The builder checks preserved functions, all new hashes, the actual private-call graph, the removed wrapper identity, and the complete forward/inverse inlined sequence. These are source-equivalence checks, not measured stack savings. Every final export must still satisfy C <= 20,472, equivalent to the unchanged 3 * (C + 8) + 4,096 <= 65,536. No passing new bound is claimed before the full native result.
+## Stack rationale and pending measurement
+
+Root reported old native prologue reservations of 112 bytes for each export wrapper, 848/864 for the internal prepare/validate functions, 688 for the shared current-admission helper and 96 for the state-check export. Both old deepest chains include that helper.
+
+The fixed upstream [f33 generator](https://github.com/TrillionniumFoundation/Hepta/blob/f33d8da316de8fdf27b504371f1a5310997ff548/tools/generate_hia_selfhost.py), complete SHA256 `3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0`, reserves 16 bytes for each SSA name. Its frame expression is `(maximum_defined_name + 2) * 16 + 576`. The three fresh names in each public function therefore project a 48-byte reservation increase. The removed wrapper's 688-byte reservation, saved RBP and one CALL return contribute 704 bytes under the unchanged canonical Analyzer accounting. The old deepest path therefore projects a net reduction of 656 bytes.
+
+That calculation projects 19,352 and 19,368 for those same old paths with the old provider bytes. It is **not** a measurement of the new maximum and does not qualify the source. A different path can become deepest; concurrent separately reviewed state-provider changes require explicit identity synchronization. No compiler limit, frame formula, decoder, Analyzer, gate, stack allocation, factor 3 or reserve 4,096 changes. Every one of the eleven complete final exports must still satisfy the original `3 * (8 + C) + 4096 <= 65536` policy.
+
+The ABI retains the previous reduction contract as explicitly historical data, and records all current complete-function identities, both exact inlined sequences and inverse reconstruction. The source-only author evidence discloses self-review and zero execution. Root owns subsequent builder/model identity synchronization and actual complete qualification; the old strict builder still expects the old source and six relocations until that explicit update.
 
 ## Reused implementation and the missing seam
 
@@ -206,14 +213,14 @@ The complete planned graph retains five objects in explicit order:
 
 | Role | ABI records | External call relocations | Public exports | Metadata bytes |
 | --- | ---: | ---: | ---: | ---: |
-| New request caller | 4 | 2 | 2 | 1,312 |
+| New request caller | 4 | 3 | 2 | 1,312 |
 | Complete VM-state caller | 5 | 3 | 3 | 1,632 |
 | Complete domain-paging caller | 3 | 1 | 2 | 992 |
 | Complete domain-owner object | 3 | 0 | 3 | 992 |
 | Complete original anon-map object | 1 | 0 | 1 | 352 |
-| Total | 16 | 6 | 11 | 5,280 |
+| Total | 16 | 7 | 11 | 5,280 |
 
-These are source-derived expectations, not a measured prelink result. The existing ordinary gate capacity remains 24. The revised source has 31 functions, including the same four exact-renamed helpers. Its authoring text inventory contains 89 blocks, 78 direct source call instructions and 22 local loans. That check is not the HIA compiler, native gate, stack analyzer or execution evidence.
+These are source-derived expectations, not a measured prelink result. The existing ordinary gate capacity remains 24. The revised source has 30 functions, including the same four exact-renamed helpers. Its authoring text inventory contains 88 blocks, 470 instructions, 356 local SSA definitions, 77 direct source call instructions and 23 local loans. That check is not the HIA compiler, native gate, stack analyzer or execution evidence.
 
 The strict compile-only builder and workflow retain this complete qualification sequence:
 
@@ -233,7 +240,7 @@ Every export must satisfy:
 3 * (8 + complete native export transitive bound) + 4096 <= 65536
 ```
 
-The 127,872/255,744-byte outputs are caller-owned memory, not native stack allocations. Their being outside the native stack does not waive any call-frame cost. No previous provider bound or source estimate replaces the actual complete graph proof. The earlier VM-state failure and both failed request revisions remain evidence. Every retained reference and the revised caller must be measured again with the original fixed policy.
+The 127,872/255,744-byte outputs are caller-owned memory, not native stack allocations. Their being outside the native stack does not waive any call-frame cost. No previous provider bound or source estimate replaces the actual complete graph proof. The earlier VM-state and request failures, and the later old-source bed2 success, remain separately attributed evidence. Every retained reference and the revised caller must be measured again with the original fixed policy.
 
 A later ordinary host campaign can use only complete legitimate allocations and normal returns. It must preserve complete original inputs, output bytes, allocation tails and guards; journal actual attempts and returns before comparison; and distinguish original provider entries from controlled import fixtures. Cases should cover original policy/error precedence, all-u64 result handling, no-op versus generation exhaustion, mprotect partial errors, complete owner preservation, stale snapshots, full-plan corruption, recomputation side effects, and repeat use of the same actual allocations.
 

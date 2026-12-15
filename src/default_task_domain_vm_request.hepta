@@ -7,7 +7,11 @@ block start(envelope:readbuf,current:readbuf,plan:mutbuf)
   v0:bool = call(envelope,current,plan) {"function":"vr_prepare_shape"}
   branch v0 current_admit(envelope,current,plan) shape()
 block current_admit(q:readbuf,c:readbuf,p:mutbuf)
-  v1:u64 = call(q,c) {"function":"vr_current_admit"}
+  current_offset:usize = const() {"value":0}
+  current_bytes:usize = const() {"value":64}
+  current_config:readbuf = borrow.read_range(q,current_offset,current_bytes)
+  v1:u64 = call(current_config,c) {"function":"native_default_task_domain_vm_state_check"}
+  _ = loan.end(current_config)
   v2:u64 = const() {"value":0}
   v3:bool = compare.eq(v1,v2)
   branch v3 prepare(q,c,p) refused(v1)
@@ -27,7 +31,11 @@ block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
   v2:bool = compare.eq(v0,v1)
   branch v2 current_admit(envelope,current,bundle) refused(v0)
 block current_admit(q:readbuf,c:readbuf,p:mutbuf)
-  v3:u64 = call(q,c) {"function":"vr_current_admit"}
+  current_offset:usize = const() {"value":0}
+  current_bytes:usize = const() {"value":64}
+  current_config:readbuf = borrow.read_range(q,current_offset,current_bytes)
+  v3:u64 = call(current_config,c) {"function":"native_default_task_domain_vm_state_check"}
+  _ = loan.end(current_config)
   v4:u64 = const() {"value":0}
   v5:bool = compare.eq(v3,v4)
   branch v5 finish(q,c,p) refused(v3)
@@ -48,15 +56,6 @@ block stage(q:readbuf,c:readbuf,p:mutbuf)
   ret(v3)
 block refused(why:u64)
   ret(why)
-end
-fn vr_current_admit(envelope:readbuf,current:readbuf) -> (u64) effects(read,trap) entry(start)
-block start(envelope:readbuf,current:readbuf)
-  v0:usize = const() {"value":0}
-  v1:usize = const() {"value":64}
-  v2:readbuf = borrow.read_range(envelope,v0,v1)
-  v3:u64 = call(v2,current) {"function":"native_default_task_domain_vm_state_check"}
-  _ = loan.end(v2)
-  ret(v3)
 end
 fn vr_number(envelope:readbuf) -> (u64) effects(read,trap) entry(start)
 block start(envelope:readbuf)
