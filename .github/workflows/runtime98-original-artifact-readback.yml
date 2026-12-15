@@ -148,6 +148,16 @@ jobs:
           assert len(manifest_rows)==report['original_runtime_manifest_files']
           for row in manifest_rows.values():
               assert row['original']=={key:inventory[row['archive_member']][key] for key in ('bytes','sha256')}
+          objects=json.loads((out/'original-98-native-object-identities.json').read_bytes())
+          object_paths=runtime['native']['object_paths'];object_hashes=runtime['native']['object_sha256']
+          assert len(objects)==len(object_paths)==len(set(object_paths))==len(object_hashes)==98
+          covered={row['archive_member'] for row in manifest_rows.values()}
+          for index,(path,digest,row) in enumerate(zip(object_paths,object_hashes,objects,strict=True)):
+              assert row['index']==index and row['original_path']==path
+              assert row['sha256']==row['original_object_sha256']==digest
+              assert row['member'] in covered
+              assert {key:row[key] for key in ('bytes','sha256','CRC32')}=={
+                  key:inventory[row['member']][key] for key in ('bytes','sha256','CRC32')}
           manifest=json.loads((out/'output-files.json').read_bytes())
           assert identity(out/'output-files.json')=={key:report['output_manifest'][key] for key in ('bytes','sha256')}
           paths={str(path.relative_to(out)) for path in out.rglob('*') if path.is_file()

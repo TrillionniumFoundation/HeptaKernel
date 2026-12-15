@@ -45,7 +45,7 @@ The actual native_call_binding.stop_report target is read from the original repo
 
 All top-level runtime source_inputs are matched to their archived snapshots and the original 4ae Git tree using their actual SHA256 and Git blob bytes. The diagnostic commit does not replace the original source identity. Independent workflow readback also confirms that its checkout retained these original inputs unchanged.
 
-Every row of the runtime's original artifact manifest must match the full ZIP inventory. A separate coverage list records retained files outside that earlier manifest; later files are not silently attributed to the earlier build. All 98 original native object paths must be covered, and their original bytes, SHA256 and CRC are recorded. Old build-tool identities remain original metadata; the reader does not claim to re-read old /usr/bin binaries absent from the ZIP.
+Every row of the runtime's original artifact manifest must match the full ZIP inventory. A separate coverage list records retained files outside that earlier manifest; later files are not silently attributed to the earlier build. All 98 original native object paths must be unique and covered. Each inventory digest must also equal the corresponding entry in the original native object_sha256 array; path and hash order are checked together. Their original bytes, SHA256 and CRC are recorded, and the separate workflow independently re-reads the same complete 98-object correspondence. Old build-tool identities remain original metadata; the reader does not claim to re-read old /usr/bin binaries absent from the ZIP.
 
 ## Original static evidence stays separate from runtime qualification
 

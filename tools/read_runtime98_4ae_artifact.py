@@ -597,13 +597,17 @@ def read_runtime(reader, output, blobs, printed_preflight):
         no_claim_that_later_extra_files_belong_to_original_manifest=True))
 
     object_paths = report["native"]["object_paths"]
-    assert len(object_paths) == 98
+    object_hashes = report["native"]["object_sha256"]
+    assert len(object_paths) == len(set(object_paths)) == len(object_hashes) == 98
     objects = []
-    for index, path in enumerate(object_paths):
+    for index, (path, expected_sha) in enumerate(zip(object_paths, object_hashes, strict=True)):
+        assert isinstance(expected_sha, str) and re.fullmatch(r"[0-9a-f]{64}", expected_sha)
         row = reader.row_for(path)
         assert row["name"] in covered, ("original native object outside complete manifest", path)
+        assert row["sha256"] == expected_sha, ("original native object hash/order differs", path)
         objects.append(dict(index=index, original_path=path, member=row["name"],
-            bytes=row["bytes"], sha256=row["sha256"], CRC32=row["CRC32"]))
+            bytes=row["bytes"], sha256=row["sha256"], CRC32=row["CRC32"],
+            original_object_sha256=expected_sha))
     write_json(output / "original-98-native-object-identities.json", objects)
 
     selected_logs = []
