@@ -8,34 +8,52 @@ import native_disk_init_anon_shadow(readbuf,mutbuf,mutbuf) -> (u32) effects(read
 import native_default_task_domain_vm_state_stage_check(readbuf,readbuf) -> (u64) effects(read,trap)
 fn native_default_task_domain_vm_transition_prepare(envelope:readbuf,current:readbuf,proposal:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(envelope:readbuf,current:readbuf,proposal:mutbuf)
-  v0:usize = const() {"value":0}
-  v1:u64 = call(envelope,current,proposal) {"function":"vt_prepare_admission"}
-  v2:u64 = call(envelope,current,proposal,v0,v1) {"function":"vt_begin_at"}
-  v3:u64 = call(current,proposal,v0,v2) {"function":"vt_convert_at"}
-  v4:u64 = call(proposal,v0,v3) {"function":"vt_map_at"}
-  v5:u64 = call(proposal,v0,v4) {"function":"vt_reconcile_at"}
-  v6:u64 = call(proposal,v0,v5) {"function":"vt_query_after_at"}
-  v7:u64 = call(proposal,v0,v6) {"function":"vt_shadow_at"}
-  v8:u64 = call(proposal,v0,v7) {"function":"vt_stage_at"}
-  v9:u64 = call(proposal,v0,v8) {"function":"vt_finish_at"}
-  v10:u64 = call(proposal,v0,v2,v9) {"function":"vt_publish_at"}
-  ret(v10)
+  v0:bool = call(envelope,current,proposal) {"function":"vt_prepare_shape"}
+  branch v0 request(envelope,current,proposal) bad()
+block request(b1:readbuf,b2:readbuf,b3:mutbuf)
+  v4:usize = const() {"value":0}
+  v5:u64 = call(b3,v4) {"function":"vt_clear_at"}
+  v6:usize = const() {"value":256}
+  v7:usize = const() {"value":127872}
+  v8:mutbuf = borrow.mut_range(b3,v6,v7)
+  v9:u64 = call(b1,b2,v8) {"function":"native_default_task_domain_vm_request_prepare"}
+  _ = loan.end(v8)
+  v10:u64 = call(b2,b3,v4,v9) {"function":"vt_convert_at"}
+  v11:u64 = call(b3,v4,v10) {"function":"vt_map_at"}
+  v12:u64 = call(b3,v4,v11) {"function":"vt_reconcile_at"}
+  v13:u64 = call(b3,v4,v12) {"function":"vt_query_after_at"}
+  v14:u64 = call(b3,v4,v13) {"function":"vt_shadow_at"}
+  v15:u64 = call(b3,v4,v14) {"function":"vt_stage_at"}
+  v16:u64 = call(b3,v4,v9,v15) {"function":"vt_finalize_at"}
+  ret(v16)
+block bad()
+  v17:u64 = const() {"value":18446744073709551594}
+  ret(v17)
 end
 fn native_default_task_domain_vm_transition_validate(envelope:readbuf,current:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
-  v0:usize = const() {"value":524288}
-  v1:u64 = call(envelope,current,bundle) {"function":"vt_validate_admission"}
-  v2:u64 = call(envelope,current,bundle,v0,v1) {"function":"vt_begin_at"}
-  v3:u64 = call(current,bundle,v0,v2) {"function":"vt_convert_at"}
-  v4:u64 = call(bundle,v0,v3) {"function":"vt_map_at"}
-  v5:u64 = call(bundle,v0,v4) {"function":"vt_reconcile_at"}
-  v6:u64 = call(bundle,v0,v5) {"function":"vt_query_after_at"}
-  v7:u64 = call(bundle,v0,v6) {"function":"vt_shadow_at"}
-  v8:u64 = call(bundle,v0,v7) {"function":"vt_stage_at"}
-  v9:u64 = call(bundle,v0,v8) {"function":"vt_finish_at"}
-  v10:u64 = call(bundle,v0,v2,v9) {"function":"vt_publish_at"}
-  v11:u64 = call(bundle,v10) {"function":"vt_validate_result"}
-  ret(v11)
+  v0:u64 = call(envelope,current,bundle) {"function":"vt_validate_admission"}
+  v1:u64 = const() {"value":0}
+  v2:bool = compare.eq(v0,v1)
+  branch v2 request(envelope,current,bundle) refused(v0)
+block request(b3:readbuf,b4:readbuf,b5:mutbuf)
+  v6:usize = const() {"value":524288}
+  v7:u64 = call(b5,v6) {"function":"vt_clear_at"}
+  v8:usize = const() {"value":524544}
+  v9:usize = const() {"value":127872}
+  v10:mutbuf = borrow.mut_range(b5,v8,v9)
+  v11:u64 = call(b3,b4,v10) {"function":"native_default_task_domain_vm_request_prepare"}
+  _ = loan.end(v10)
+  v12:u64 = call(b4,b5,v6,v11) {"function":"vt_convert_at"}
+  v13:u64 = call(b5,v6,v12) {"function":"vt_map_at"}
+  v14:u64 = call(b5,v6,v13) {"function":"vt_reconcile_at"}
+  v15:u64 = call(b5,v6,v14) {"function":"vt_query_after_at"}
+  v16:u64 = call(b5,v6,v15) {"function":"vt_shadow_at"}
+  v17:u64 = call(b5,v6,v16) {"function":"vt_stage_at"}
+  v18:u64 = call(b5,v6,v11,v17) {"function":"vt_validate_finalize"}
+  ret(v18)
+block refused(b19:u64)
+  ret(b19)
 end
 fn vt_prepare_shape(q:readbuf,c:readbuf,p:mutbuf) -> (bool) effects(read,trap) entry(start)
 block start(q:readbuf,c:readbuf,p:mutbuf)
@@ -67,17 +85,6 @@ block start(q:readbuf,c:readbuf,p:mutbuf)
   v10:bool = bool.and(v6,v9)
   ret(v10)
 end
-fn vt_prepare_admission(q:readbuf,c:readbuf,p:mutbuf) -> (u64) effects(read,trap) entry(start)
-block start(q:readbuf,c:readbuf,p:mutbuf)
-  v0:bool = call(q,c,p) {"function":"vt_prepare_shape"}
-  branch v0 okay() bad()
-block okay()
-  v1:u64 = const() {"value":0}
-  ret(v1)
-block bad()
-  v2:u64 = const() {"value":18446744073709551594}
-  ret(v2)
-end
 fn vt_validate_admission(q:readbuf,c:readbuf,p:mutbuf) -> (u64) effects(read,trap) entry(start)
 block start(q:readbuf,c:readbuf,p:mutbuf)
   v0:bool = call(q,c,p) {"function":"vt_validate_shape"}
@@ -88,25 +95,6 @@ block preflight(b1:readbuf,b2:readbuf,b3:mutbuf)
 block bad()
   v5:u64 = const() {"value":18446744073709551594}
   ret(v5)
-end
-fn vt_begin_at(q:readbuf,c:readbuf,root:mutbuf,base:usize,status:u64) -> (u64) effects(read,write,trap) entry(start)
-block start(q:readbuf,c:readbuf,root:mutbuf,base:usize,status:u64)
-  v0:u64 = const() {"value":0}
-  v1:bool = compare.eq(status,v0)
-  branch v1 run(q,c,root,base) refused(status)
-block run(b2:readbuf,b3:readbuf,b4:mutbuf,b5:usize)
-  v6:usize = const() {"value":524288}
-  v7:mutbuf = borrow.mut_range(b4,b5,v6)
-  v8:u64 = call(v7) {"function":"vt_clear"}
-  v9:usize = const() {"value":256}
-  v10:usize = const() {"value":127872}
-  v11:mutbuf = borrow.mut_range(v7,v9,v10)
-  v12:u64 = call(b2,b3,v11) {"function":"native_default_task_domain_vm_request_prepare"}
-  _ = loan.end(v11)
-  _ = loan.end(v7)
-  ret(v12)
-block refused(b13:u64)
-  ret(b13)
 end
 fn vt_convert_at(c:readbuf,root:mutbuf,base:usize,status:u64) -> (u64) effects(read,write,trap) entry(start)
 block start(c:readbuf,root:mutbuf,base:usize,status:u64)
@@ -295,6 +283,26 @@ block mismatch()
   ret(v5)
 block refused(b6:u64)
   ret(b6)
+end
+fn vt_clear_at(root:mutbuf,base:usize) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,base:usize)
+  v0:usize = const() {"value":524288}
+  v1:mutbuf = borrow.mut_range(root,base,v0)
+  v2:u64 = call(v1) {"function":"vt_clear"}
+  _ = loan.end(v1)
+  ret(v2)
+end
+fn vt_finalize_at(root:mutbuf,base:usize,admission:u64,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,base:usize,admission:u64,status:u64)
+  v0:u64 = call(root,base,status) {"function":"vt_finish_at"}
+  v1:u64 = call(root,base,admission,v0) {"function":"vt_publish_at"}
+  ret(v1)
+end
+fn vt_validate_finalize(root:mutbuf,base:usize,admission:u64,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,base:usize,admission:u64,status:u64)
+  v0:u64 = call(root,base,admission,status) {"function":"vt_finalize_at"}
+  v1:u64 = call(root,v0) {"function":"vt_validate_result"}
+  ret(v1)
 end
 fn vt_context_copy(current:readbuf,p:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(current:readbuf,p:mutbuf)
