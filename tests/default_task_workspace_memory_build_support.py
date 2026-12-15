@@ -330,7 +330,7 @@ def source_binding():
         range_checked_from_exact_lexical_decimal=True)
     assert len(re.findall(rb'(?m)^block ',raw))==67
     assert len(re.findall(rb' = call\(',raw))==110
-    assert len(re.findall(rb' = borrow\.(?:read_range|mut_range)\(',raw))==16
+    assert len(re.findall(rb' = borrow\.(?:read|read_range|mut_range)\(',raw))==16
     assert raw.count(b'loan.end(')==16
     assert qualification['required_future_stack']==dict(capacity=65536,safety_factor=3,headroom=4096,
         call_return_bytes=8,all_four_whole_graph_exports_required=True,actual_bounds='UNMEASURED')
