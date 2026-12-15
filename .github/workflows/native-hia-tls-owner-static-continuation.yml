@@ -1,0 +1,434 @@
+name: Complete static continuation of the cancelled c36 TLS image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-tls-owner-static-continuation-*"]
+    paths:
+      - .github/workflows/native-hia-tls-owner-static-continuation.yml
+      - tools/continue_disk_init_tls_owner_static.py
+      - docs/native-disk-init-tls-owner-static-continuation.md
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tls-owner-static-continuation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bindings:
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' && startsWith(github.ref, 'refs/heads/codex/hia-tls-owner-static-continuation-') }}
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 90
+    outputs:
+      checkpoint_id: ${{ steps.checkpoint.outputs.artifact-id }}
+      checkpoint_sha256: ${{ steps.continue.outputs.checkpoint_sha256 }}
+    steps:
+      - name: Install the original static observer environment
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 libcom-err2=1.47.2-3+b12 libext2fs2t64=1.47.2-3+b12 libss2=1.47.2-3+b12 logsave=1.47.2-3+b12 e2fsprogs=1.47.2-3+b12 libexpat1=2.9.0-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 libpython3.13-minimal=3.13.5-2+deb13u5 python3.13-minimal=3.13.5-2+deb13u5 python3-minimal=3.13.5-1 media-types=13.0.0 netbase=6.5 libffi8=3.4.8-2 libncursesw6=6.5+20250216-2 readline-common=8.2-6 libreadline8t64=8.2-6 libpython3.13-stdlib=3.13.5-2+deb13u5 python3.13=3.13.5-2+deb13u5 libpython3-stdlib=3.13.5-1 python3=3.13.5-1 bzip2=1.0.8-6 openssl=3.5.10-1~deb13u1 ca-certificates=20250419+deb13u1 perl-modules-5.40=5.40.1-6+deb13u1 libgdbm6t64=1.24-2 libgdbm-compat4t64=1.24-2 libperl5.40=5.40.1-6+deb13u1 perl=5.40.1-6+deb13u1 xz-utils=5.8.1-1+deb13u2 libsframe1=2.44-3 binutils-common=2.44-3 libbinutils=2.44-3 libgprofng0=2.44-3 libctf-nobfd0=2.44-3 libctf0=2.44-3 libjansson4=2.14-2+b3 binutils-x86-64-linux-gnu=2.44-3 binutils=2.44-3 libc-dev-bin=2.41-12+deb13u6 linux-libc-dev=6.12.121-1 libcrypt-dev=1:4.4.38-1 rpcsvc-proto=1.4.3-1 libc6-dev=2.41-12+deb13u6 libisl23=0.27-1 libmpfr6=4.2.2-1 libmpc3=1.3.1-1+b3 cpp-14-x86-64-linux-gnu=14.2.0-19 cpp-14=14.2.0-19 cpp-x86-64-linux-gnu=4:14.2.0-1 cpp=4:14.2.0-1 libcc1-0=14.2.0-19 libgomp1=14.2.0-19 libitm1=14.2.0-19 libatomic1=14.2.0-19 libasan8=14.2.0-19 liblsan0=14.2.0-19 libtsan2=14.2.0-19 libubsan1=14.2.0-19 libhwasan0=14.2.0-19 libquadmath0=14.2.0-19 libgcc-14-dev=14.2.0-19 gcc-14-x86-64-linux-gnu=14.2.0-19 gcc-14=14.2.0-19 gcc-x86-64-linux-gnu=4:14.2.0-1 gcc=4:14.2.0-1 libstdc++-14-dev=14.2.0-19 g++-14-x86-64-linux-gnu=14.2.0-19 g++-14=14.2.0-19 g++-x86-64-linux-gnu=4:14.2.0-1 g++=4:14.2.0-1 make=4.4.1-2 libdpkg-perl=1.22.22 patch=2.8-2+deb13u1 dpkg-dev=1.22.22 build-essential=12.12 libbrotli1=1.1.0-2+deb13u1 libunistring5=1.3-2 libidn2-0=2.3.8-2 libp11-kit0=0.25.5-3 libtasn1-6=4.20.0-2+deb13u1 libgnutls30t64=3.8.9-3+deb13u4 libkrb5support0=1.21.3-5+deb13u2 libk5crypto3=1.21.3-5+deb13u2 libkeyutils1=1.6.3-6 libkrb5-3=1.21.3-5+deb13u2 libgssapi-krb5-2=1.21.3-5+deb13u2 libsasl2-modules-db=2.1.28+dfsg1-9 libsasl2-2=2.1.28+dfsg1-9 libldap2=2.6.10+dfsg-1 libnghttp2-14=1.64.0-1.1+deb13u2 libnghttp3-9=1.8.0-1 libngtcp2-16=1.11.0-1+deb13u1 libngtcp2-crypto-gnutls8=1.11.0-1+deb13u1 libpsl5t64=0.21.2-1.1+b1 librtmp1=2.4+20151223.gitfa8646d.1-2+b5 libssh2-1t64=1.11.1-1+deb13u2 libcurl3t64-gnutls=8.14.1-2+deb13u7 liberror-perl=0.17030-1 git-man=1:2.47.3-0+deb13u1 git=1:2.47.3-0+deb13u1
+      - name: Check out the exact original project
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: c36d164c28c5a20becf5682b4963ba997ad7384a
+          persist-credentials: false
+      - name: Check out the exact original Core author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+      - name: Check out the exact original kernel author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+      - name: Check out the original typed-kernel seed archive
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 186f95939a37f129497d0369aee9e545f5a87870
+          path: .toolchain/tls-runtime-seed-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/kernel-buffer-local-423908b/
+      - name: Check out the separately bound continuation author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: build/tls-owner-continuation-author
+          persist-credentials: false
+      - name: Admit the exact original and continuation Git checkouts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-runtime-seed-source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/build/tls-owner-continuation-author"
+          test "$(git rev-parse HEAD)" = c36d164c28c5a20becf5682b4963ba997ad7384a
+          test "$(git -C build/tls-owner-continuation-author rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Run the complete bindings checks without any new subject call
+        id: continue
+        shell: bash
+        env:
+          TLS_C36_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/tls-owner-static-continuation-launch
+          trap 'code=$?; printf "%s\n" "$code" > build/tls-owner-static-continuation-launch/bindings.exit-code.txt' EXIT
+          python3 -I -S -B build/tls-owner-continuation-author/tools/continue_disk_init_tls_owner_static.py \
+            --phase bindings \
+            --output build/tls-owner-static-continuation/bindings \
+            2>&1 | tee build/tls-owner-static-continuation-launch/bindings.combined.log
+      - name: Preserve complete or partial phase checkpoint
+        if: always()
+        id: checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-bindings-checkpoint
+          path: build/tls-owner-static-continuation/bindings/checkpoint/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve source, full inventories, failures and progress
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-bindings-diagnostics
+          path: |
+            build/tls-owner-static-continuation/bindings/diagnostics/
+            !build/tls-owner-static-continuation/bindings/diagnostics/original.zip
+            build/tls-owner-static-continuation-launch/bindings.combined.log
+            build/tls-owner-static-continuation-launch/bindings.exit-code.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve the downloaded original archive without changing its bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-original-archive
+          path: build/tls-owner-static-continuation/bindings/diagnostics/original.zip
+          if-no-files-found: warn
+          retention-days: 14
+
+  verify-building:
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' && startsWith(github.ref, 'refs/heads/codex/hia-tls-owner-static-continuation-') }}
+    needs: bindings
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 90
+    outputs:
+      checkpoint_id: ${{ steps.checkpoint.outputs.artifact-id }}
+      checkpoint_sha256: ${{ steps.continue.outputs.checkpoint_sha256 }}
+    steps:
+      - name: Install the original static observer environment
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 libcom-err2=1.47.2-3+b12 libext2fs2t64=1.47.2-3+b12 libss2=1.47.2-3+b12 logsave=1.47.2-3+b12 e2fsprogs=1.47.2-3+b12 libexpat1=2.9.0-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 libpython3.13-minimal=3.13.5-2+deb13u5 python3.13-minimal=3.13.5-2+deb13u5 python3-minimal=3.13.5-1 media-types=13.0.0 netbase=6.5 libffi8=3.4.8-2 libncursesw6=6.5+20250216-2 readline-common=8.2-6 libreadline8t64=8.2-6 libpython3.13-stdlib=3.13.5-2+deb13u5 python3.13=3.13.5-2+deb13u5 libpython3-stdlib=3.13.5-1 python3=3.13.5-1 bzip2=1.0.8-6 openssl=3.5.10-1~deb13u1 ca-certificates=20250419+deb13u1 perl-modules-5.40=5.40.1-6+deb13u1 libgdbm6t64=1.24-2 libgdbm-compat4t64=1.24-2 libperl5.40=5.40.1-6+deb13u1 perl=5.40.1-6+deb13u1 xz-utils=5.8.1-1+deb13u2 libsframe1=2.44-3 binutils-common=2.44-3 libbinutils=2.44-3 libgprofng0=2.44-3 libctf-nobfd0=2.44-3 libctf0=2.44-3 libjansson4=2.14-2+b3 binutils-x86-64-linux-gnu=2.44-3 binutils=2.44-3 libc-dev-bin=2.41-12+deb13u6 linux-libc-dev=6.12.121-1 libcrypt-dev=1:4.4.38-1 rpcsvc-proto=1.4.3-1 libc6-dev=2.41-12+deb13u6 libisl23=0.27-1 libmpfr6=4.2.2-1 libmpc3=1.3.1-1+b3 cpp-14-x86-64-linux-gnu=14.2.0-19 cpp-14=14.2.0-19 cpp-x86-64-linux-gnu=4:14.2.0-1 cpp=4:14.2.0-1 libcc1-0=14.2.0-19 libgomp1=14.2.0-19 libitm1=14.2.0-19 libatomic1=14.2.0-19 libasan8=14.2.0-19 liblsan0=14.2.0-19 libtsan2=14.2.0-19 libubsan1=14.2.0-19 libhwasan0=14.2.0-19 libquadmath0=14.2.0-19 libgcc-14-dev=14.2.0-19 gcc-14-x86-64-linux-gnu=14.2.0-19 gcc-14=14.2.0-19 gcc-x86-64-linux-gnu=4:14.2.0-1 gcc=4:14.2.0-1 libstdc++-14-dev=14.2.0-19 g++-14-x86-64-linux-gnu=14.2.0-19 g++-14=14.2.0-19 g++-x86-64-linux-gnu=4:14.2.0-1 g++=4:14.2.0-1 make=4.4.1-2 libdpkg-perl=1.22.22 patch=2.8-2+deb13u1 dpkg-dev=1.22.22 build-essential=12.12 libbrotli1=1.1.0-2+deb13u1 libunistring5=1.3-2 libidn2-0=2.3.8-2 libp11-kit0=0.25.5-3 libtasn1-6=4.20.0-2+deb13u1 libgnutls30t64=3.8.9-3+deb13u4 libkrb5support0=1.21.3-5+deb13u2 libk5crypto3=1.21.3-5+deb13u2 libkeyutils1=1.6.3-6 libkrb5-3=1.21.3-5+deb13u2 libgssapi-krb5-2=1.21.3-5+deb13u2 libsasl2-modules-db=2.1.28+dfsg1-9 libsasl2-2=2.1.28+dfsg1-9 libldap2=2.6.10+dfsg-1 libnghttp2-14=1.64.0-1.1+deb13u2 libnghttp3-9=1.8.0-1 libngtcp2-16=1.11.0-1+deb13u1 libngtcp2-crypto-gnutls8=1.11.0-1+deb13u1 libpsl5t64=0.21.2-1.1+b1 librtmp1=2.4+20151223.gitfa8646d.1-2+b5 libssh2-1t64=1.11.1-1+deb13u2 libcurl3t64-gnutls=8.14.1-2+deb13u7 liberror-perl=0.17030-1 git-man=1:2.47.3-0+deb13u1 git=1:2.47.3-0+deb13u1
+      - name: Check out the exact original project
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: c36d164c28c5a20becf5682b4963ba997ad7384a
+          persist-credentials: false
+      - name: Check out the exact original Core author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+      - name: Check out the exact original kernel author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+      - name: Check out the original typed-kernel seed archive
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 186f95939a37f129497d0369aee9e545f5a87870
+          path: .toolchain/tls-runtime-seed-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/kernel-buffer-local-423908b/
+      - name: Check out the separately bound continuation author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: build/tls-owner-continuation-author
+          persist-credentials: false
+      - name: Admit the exact original and continuation Git checkouts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-runtime-seed-source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/build/tls-owner-continuation-author"
+          test "$(git rev-parse HEAD)" = c36d164c28c5a20becf5682b4963ba997ad7384a
+          test "$(git -C build/tls-owner-continuation-author rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Retrieve the exact preceding complete phase checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs['bindings'].outputs.checkpoint_id }}
+          path: build/tls-owner-static-continuation-inputs/bindings
+          merge-multiple: true
+      - name: Run the complete verify-building checks without any new subject call
+        id: continue
+        shell: bash
+        env:
+          TLS_C36_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/tls-owner-static-continuation-launch
+          trap 'code=$?; printf "%s\n" "$code" > build/tls-owner-static-continuation-launch/verify-building.exit-code.txt' EXIT
+          python3 -I -S -B build/tls-owner-continuation-author/tools/continue_disk_init_tls_owner_static.py \
+            --phase verify-building \
+            --output build/tls-owner-static-continuation/verify-building \
+            --previous build/tls-owner-static-continuation-inputs/bindings \
+            --previous-manifest-sha256 '${{ needs['bindings'].outputs.checkpoint_sha256 }}' \
+            --previous-checkpoint-id '${{ needs['bindings'].outputs.checkpoint_id }}' \
+            2>&1 | tee build/tls-owner-static-continuation-launch/verify-building.combined.log
+      - name: Preserve complete or partial phase checkpoint
+        if: always()
+        id: checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-verify-building-checkpoint
+          path: build/tls-owner-static-continuation/verify-building/checkpoint/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve source, full inventories, failures and progress
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-verify-building-diagnostics
+          path: |
+            build/tls-owner-static-continuation/verify-building/diagnostics/
+            !build/tls-owner-static-continuation/verify-building/diagnostics/original.zip
+            build/tls-owner-static-continuation-launch/verify-building.combined.log
+            build/tls-owner-static-continuation-launch/verify-building.exit-code.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
+  verify-manifest:
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' && startsWith(github.ref, 'refs/heads/codex/hia-tls-owner-static-continuation-') }}
+    needs: verify-building
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 90
+    outputs:
+      checkpoint_id: ${{ steps.checkpoint.outputs.artifact-id }}
+      checkpoint_sha256: ${{ steps.continue.outputs.checkpoint_sha256 }}
+    steps:
+      - name: Install the original static observer environment
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 libcom-err2=1.47.2-3+b12 libext2fs2t64=1.47.2-3+b12 libss2=1.47.2-3+b12 logsave=1.47.2-3+b12 e2fsprogs=1.47.2-3+b12 libexpat1=2.9.0-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 libpython3.13-minimal=3.13.5-2+deb13u5 python3.13-minimal=3.13.5-2+deb13u5 python3-minimal=3.13.5-1 media-types=13.0.0 netbase=6.5 libffi8=3.4.8-2 libncursesw6=6.5+20250216-2 readline-common=8.2-6 libreadline8t64=8.2-6 libpython3.13-stdlib=3.13.5-2+deb13u5 python3.13=3.13.5-2+deb13u5 libpython3-stdlib=3.13.5-1 python3=3.13.5-1 bzip2=1.0.8-6 openssl=3.5.10-1~deb13u1 ca-certificates=20250419+deb13u1 perl-modules-5.40=5.40.1-6+deb13u1 libgdbm6t64=1.24-2 libgdbm-compat4t64=1.24-2 libperl5.40=5.40.1-6+deb13u1 perl=5.40.1-6+deb13u1 xz-utils=5.8.1-1+deb13u2 libsframe1=2.44-3 binutils-common=2.44-3 libbinutils=2.44-3 libgprofng0=2.44-3 libctf-nobfd0=2.44-3 libctf0=2.44-3 libjansson4=2.14-2+b3 binutils-x86-64-linux-gnu=2.44-3 binutils=2.44-3 libc-dev-bin=2.41-12+deb13u6 linux-libc-dev=6.12.121-1 libcrypt-dev=1:4.4.38-1 rpcsvc-proto=1.4.3-1 libc6-dev=2.41-12+deb13u6 libisl23=0.27-1 libmpfr6=4.2.2-1 libmpc3=1.3.1-1+b3 cpp-14-x86-64-linux-gnu=14.2.0-19 cpp-14=14.2.0-19 cpp-x86-64-linux-gnu=4:14.2.0-1 cpp=4:14.2.0-1 libcc1-0=14.2.0-19 libgomp1=14.2.0-19 libitm1=14.2.0-19 libatomic1=14.2.0-19 libasan8=14.2.0-19 liblsan0=14.2.0-19 libtsan2=14.2.0-19 libubsan1=14.2.0-19 libhwasan0=14.2.0-19 libquadmath0=14.2.0-19 libgcc-14-dev=14.2.0-19 gcc-14-x86-64-linux-gnu=14.2.0-19 gcc-14=14.2.0-19 gcc-x86-64-linux-gnu=4:14.2.0-1 gcc=4:14.2.0-1 libstdc++-14-dev=14.2.0-19 g++-14-x86-64-linux-gnu=14.2.0-19 g++-14=14.2.0-19 g++-x86-64-linux-gnu=4:14.2.0-1 g++=4:14.2.0-1 make=4.4.1-2 libdpkg-perl=1.22.22 patch=2.8-2+deb13u1 dpkg-dev=1.22.22 build-essential=12.12 libbrotli1=1.1.0-2+deb13u1 libunistring5=1.3-2 libidn2-0=2.3.8-2 libp11-kit0=0.25.5-3 libtasn1-6=4.20.0-2+deb13u1 libgnutls30t64=3.8.9-3+deb13u4 libkrb5support0=1.21.3-5+deb13u2 libk5crypto3=1.21.3-5+deb13u2 libkeyutils1=1.6.3-6 libkrb5-3=1.21.3-5+deb13u2 libgssapi-krb5-2=1.21.3-5+deb13u2 libsasl2-modules-db=2.1.28+dfsg1-9 libsasl2-2=2.1.28+dfsg1-9 libldap2=2.6.10+dfsg-1 libnghttp2-14=1.64.0-1.1+deb13u2 libnghttp3-9=1.8.0-1 libngtcp2-16=1.11.0-1+deb13u1 libngtcp2-crypto-gnutls8=1.11.0-1+deb13u1 libpsl5t64=0.21.2-1.1+b1 librtmp1=2.4+20151223.gitfa8646d.1-2+b5 libssh2-1t64=1.11.1-1+deb13u2 libcurl3t64-gnutls=8.14.1-2+deb13u7 liberror-perl=0.17030-1 git-man=1:2.47.3-0+deb13u1 git=1:2.47.3-0+deb13u1
+      - name: Check out the exact original project
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: c36d164c28c5a20becf5682b4963ba997ad7384a
+          persist-credentials: false
+      - name: Check out the exact original Core author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+      - name: Check out the exact original kernel author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+      - name: Check out the original typed-kernel seed archive
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 186f95939a37f129497d0369aee9e545f5a87870
+          path: .toolchain/tls-runtime-seed-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/kernel-buffer-local-423908b/
+      - name: Check out the separately bound continuation author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: build/tls-owner-continuation-author
+          persist-credentials: false
+      - name: Admit the exact original and continuation Git checkouts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-runtime-seed-source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/build/tls-owner-continuation-author"
+          test "$(git rev-parse HEAD)" = c36d164c28c5a20becf5682b4963ba997ad7384a
+          test "$(git -C build/tls-owner-continuation-author rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Retrieve the exact preceding complete phase checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs['verify-building'].outputs.checkpoint_id }}
+          path: build/tls-owner-static-continuation-inputs/verify-building
+          merge-multiple: true
+      - name: Run the complete verify-manifest checks without any new subject call
+        id: continue
+        shell: bash
+        env:
+          TLS_C36_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/tls-owner-static-continuation-launch
+          trap 'code=$?; printf "%s\n" "$code" > build/tls-owner-static-continuation-launch/verify-manifest.exit-code.txt' EXIT
+          python3 -I -S -B build/tls-owner-continuation-author/tools/continue_disk_init_tls_owner_static.py \
+            --phase verify-manifest \
+            --output build/tls-owner-static-continuation/verify-manifest \
+            --previous build/tls-owner-static-continuation-inputs/verify-building \
+            --previous-manifest-sha256 '${{ needs['verify-building'].outputs.checkpoint_sha256 }}' \
+            --previous-checkpoint-id '${{ needs['verify-building'].outputs.checkpoint_id }}' \
+            2>&1 | tee build/tls-owner-static-continuation-launch/verify-manifest.combined.log
+      - name: Preserve complete or partial phase checkpoint
+        if: always()
+        id: checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-verify-manifest-checkpoint
+          path: build/tls-owner-static-continuation/verify-manifest/checkpoint/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve source, full inventories, failures and progress
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-verify-manifest-diagnostics
+          path: |
+            build/tls-owner-static-continuation/verify-manifest/diagnostics/
+            !build/tls-owner-static-continuation/verify-manifest/diagnostics/original.zip
+            build/tls-owner-static-continuation-launch/verify-manifest.combined.log
+            build/tls-owner-static-continuation-launch/verify-manifest.exit-code.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
+  final-readback:
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' && startsWith(github.ref, 'refs/heads/codex/hia-tls-owner-static-continuation-') }}
+    needs: verify-manifest
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 90
+    outputs:
+      checkpoint_id: ${{ steps.checkpoint.outputs.artifact-id }}
+      checkpoint_sha256: ${{ steps.continue.outputs.checkpoint_sha256 }}
+    steps:
+      - name: Install the original static observer environment
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 libcom-err2=1.47.2-3+b12 libext2fs2t64=1.47.2-3+b12 libss2=1.47.2-3+b12 logsave=1.47.2-3+b12 e2fsprogs=1.47.2-3+b12 libexpat1=2.9.0-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 libpython3.13-minimal=3.13.5-2+deb13u5 python3.13-minimal=3.13.5-2+deb13u5 python3-minimal=3.13.5-1 media-types=13.0.0 netbase=6.5 libffi8=3.4.8-2 libncursesw6=6.5+20250216-2 readline-common=8.2-6 libreadline8t64=8.2-6 libpython3.13-stdlib=3.13.5-2+deb13u5 python3.13=3.13.5-2+deb13u5 libpython3-stdlib=3.13.5-1 python3=3.13.5-1 bzip2=1.0.8-6 openssl=3.5.10-1~deb13u1 ca-certificates=20250419+deb13u1 perl-modules-5.40=5.40.1-6+deb13u1 libgdbm6t64=1.24-2 libgdbm-compat4t64=1.24-2 libperl5.40=5.40.1-6+deb13u1 perl=5.40.1-6+deb13u1 xz-utils=5.8.1-1+deb13u2 libsframe1=2.44-3 binutils-common=2.44-3 libbinutils=2.44-3 libgprofng0=2.44-3 libctf-nobfd0=2.44-3 libctf0=2.44-3 libjansson4=2.14-2+b3 binutils-x86-64-linux-gnu=2.44-3 binutils=2.44-3 libc-dev-bin=2.41-12+deb13u6 linux-libc-dev=6.12.121-1 libcrypt-dev=1:4.4.38-1 rpcsvc-proto=1.4.3-1 libc6-dev=2.41-12+deb13u6 libisl23=0.27-1 libmpfr6=4.2.2-1 libmpc3=1.3.1-1+b3 cpp-14-x86-64-linux-gnu=14.2.0-19 cpp-14=14.2.0-19 cpp-x86-64-linux-gnu=4:14.2.0-1 cpp=4:14.2.0-1 libcc1-0=14.2.0-19 libgomp1=14.2.0-19 libitm1=14.2.0-19 libatomic1=14.2.0-19 libasan8=14.2.0-19 liblsan0=14.2.0-19 libtsan2=14.2.0-19 libubsan1=14.2.0-19 libhwasan0=14.2.0-19 libquadmath0=14.2.0-19 libgcc-14-dev=14.2.0-19 gcc-14-x86-64-linux-gnu=14.2.0-19 gcc-14=14.2.0-19 gcc-x86-64-linux-gnu=4:14.2.0-1 gcc=4:14.2.0-1 libstdc++-14-dev=14.2.0-19 g++-14-x86-64-linux-gnu=14.2.0-19 g++-14=14.2.0-19 g++-x86-64-linux-gnu=4:14.2.0-1 g++=4:14.2.0-1 make=4.4.1-2 libdpkg-perl=1.22.22 patch=2.8-2+deb13u1 dpkg-dev=1.22.22 build-essential=12.12 libbrotli1=1.1.0-2+deb13u1 libunistring5=1.3-2 libidn2-0=2.3.8-2 libp11-kit0=0.25.5-3 libtasn1-6=4.20.0-2+deb13u1 libgnutls30t64=3.8.9-3+deb13u4 libkrb5support0=1.21.3-5+deb13u2 libk5crypto3=1.21.3-5+deb13u2 libkeyutils1=1.6.3-6 libkrb5-3=1.21.3-5+deb13u2 libgssapi-krb5-2=1.21.3-5+deb13u2 libsasl2-modules-db=2.1.28+dfsg1-9 libsasl2-2=2.1.28+dfsg1-9 libldap2=2.6.10+dfsg-1 libnghttp2-14=1.64.0-1.1+deb13u2 libnghttp3-9=1.8.0-1 libngtcp2-16=1.11.0-1+deb13u1 libngtcp2-crypto-gnutls8=1.11.0-1+deb13u1 libpsl5t64=0.21.2-1.1+b1 librtmp1=2.4+20151223.gitfa8646d.1-2+b5 libssh2-1t64=1.11.1-1+deb13u2 libcurl3t64-gnutls=8.14.1-2+deb13u7 liberror-perl=0.17030-1 git-man=1:2.47.3-0+deb13u1 git=1:2.47.3-0+deb13u1
+      - name: Check out the exact original project
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: c36d164c28c5a20becf5682b4963ba997ad7384a
+          persist-credentials: false
+      - name: Check out the exact original Core author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+      - name: Check out the exact original kernel author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+      - name: Check out the original typed-kernel seed archive
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 186f95939a37f129497d0369aee9e545f5a87870
+          path: .toolchain/tls-runtime-seed-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/kernel-buffer-local-423908b/
+      - name: Check out the separately bound continuation author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: build/tls-owner-continuation-author
+          persist-credentials: false
+      - name: Admit the exact original and continuation Git checkouts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-runtime-seed-source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/build/tls-owner-continuation-author"
+          test "$(git rev-parse HEAD)" = c36d164c28c5a20becf5682b4963ba997ad7384a
+          test "$(git -C build/tls-owner-continuation-author rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Retrieve the exact preceding complete phase checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs['verify-manifest'].outputs.checkpoint_id }}
+          path: build/tls-owner-static-continuation-inputs/verify-manifest
+          merge-multiple: true
+      - name: Run the complete final-readback checks without any new subject call
+        id: continue
+        shell: bash
+        env:
+          TLS_C36_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/tls-owner-static-continuation-launch
+          trap 'code=$?; printf "%s\n" "$code" > build/tls-owner-static-continuation-launch/final-readback.exit-code.txt' EXIT
+          python3 -I -S -B build/tls-owner-continuation-author/tools/continue_disk_init_tls_owner_static.py \
+            --phase final-readback \
+            --output build/tls-owner-static-continuation/final-readback \
+            --previous build/tls-owner-static-continuation-inputs/verify-manifest \
+            --previous-manifest-sha256 '${{ needs['verify-manifest'].outputs.checkpoint_sha256 }}' \
+            --previous-checkpoint-id '${{ needs['verify-manifest'].outputs.checkpoint_id }}' \
+            2>&1 | tee build/tls-owner-static-continuation-launch/final-readback.combined.log
+      - name: Preserve complete or partial phase checkpoint
+        if: always()
+        id: checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-final-readback-checkpoint
+          path: build/tls-owner-static-continuation/final-readback/checkpoint/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve source, full inventories, failures and progress
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-c36-${{ github.run_id }}-${{ github.run_attempt }}-final-readback-diagnostics
+          path: |
+            build/tls-owner-static-continuation/final-readback/diagnostics/
+            !build/tls-owner-static-continuation/final-readback/diagnostics/original.zip
+            build/tls-owner-static-continuation-launch/final-readback.combined.log
+            build/tls-owner-static-continuation-launch/final-readback.exit-code.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
