@@ -1,0 +1,719 @@
+{
+  "schema": "heptakernel.tls-owner-bss-zero-metadata-validator-authoring-review.v1",
+  "status": "TEXT_REVIEWED_NOT_EXECUTED",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "parent_source_commit": "0d1042ee0df6d878d91735b8bb2dafa11617912f",
+  "parent_tree": "478ba0cadf9db17ec9f5409d9c75001da15a5d8a",
+  "author_and_text_reviewer": "toolchain_review",
+  "independence": "This agent authored the validator and performed a full text re-review. This is not an independent-author peer approval. Root reviews the exact published files before any execution.",
+  "script": {
+    "path": "tools/validate_tls_owner_bss_zero_metadata.py",
+    "bytes": 43509,
+    "sha256": "1842e125021004b4018ed56b9a3e28bfe481f0627a5da01423c00dc7ab4049d6",
+    "git_blob_sha1": "1efd2af3d10ac4e8be9db72edd3e582a378e52cb"
+  },
+  "complete_input_identities": [
+    {
+      "name": "helper_source",
+      "path": "tools/check_disk_init_tls_owner_syscall_stack.py",
+      "bytes": 52904,
+      "sha256": "05054da80bf0e1e13cabafb6d2a3e288324ebfed185a44b7fad85f5b18da0cdb",
+      "git_blob_sha1": "3a1abcc7a09a3dcc72daad829c941d89bc5d39af"
+    },
+    {
+      "name": "pure_dependency_source",
+      "path": "tools/check_hia_kernel_tls_stack.py",
+      "bytes": 33277,
+      "sha256": "5ca7c09a8a166efbf10928fa3de535ea7379de6705738e9b48a2070ecedcd895",
+      "git_blob_sha1": "94bdb929b2ae5ac9bf6b3451a5174986f29a76da"
+    },
+    {
+      "name": "metadata_cases",
+      "path": "validation/tls-owner-bss-zero-source-repair/metadata-cases.json",
+      "bytes": 30347,
+      "sha256": "48a5281cf6e0a7b196ccdf2874b915981f8d18b4317cc0181b41a6f2f4ef9e28",
+      "git_blob_sha1": "177bf5fa62174bf740bd123d46e492c05d079aed"
+    }
+  ],
+  "dependency_binding": {
+    "observer": "sha, identity, require = predecessor.sha, predecessor.identity, predecessor.require",
+    "predecessor_source": "tools/check_disk_init_tls_syscall_stack.py",
+    "predecessor_require": "sha, identity, require = stack.sha, stack.identity, stack.require",
+    "predecessor_stack": "import check_hia_kernel_tls_stack as stack",
+    "runtime_original_modules_imported": 0,
+    "pure_dependency_definitions": [
+      {
+        "name": "ProofError",
+        "bytes": 38,
+        "sha256": "461c31db34a9966e4fcb3312f90c0801151f714f560f4c1b0548138046d46ead"
+      },
+      {
+        "name": "require",
+        "ast_definition_bytes": 88,
+        "ast_definition_sha256": "159fa98b3fe46dab6eb7f31d224b1bcc5721b8521d9274e5ee87967519618eae",
+        "original_function_slice_bytes": 90,
+        "original_function_slice_sha256": "df381a0fc76f27aa9f792b8f9d50502778e05504b2713539096241a5b5e5df7b"
+      }
+    ],
+    "helper": {
+      "name": "bss_initial_zero",
+      "ast_definition_bytes": 3920,
+      "ast_definition_sha256": "46f4dda63cbda9d2da4c1e189a466ef42e6c681688e37584fdfca1eec6839cd0",
+      "original_function_slice_bytes": 3922,
+      "original_function_slice_sha256": "f0f2f653a42f6281199fe5f7edd2848cf11b44dfe87e897fceb85edbd34842ed"
+    },
+    "exact_ast_nodes_unmodified": true,
+    "no_reimplementation_of_predicate": true,
+    "namespace": "tls_bss_metadata_extraction",
+    "namespace_keys": [
+      "__builtins__",
+      "__name__",
+      "ProofError",
+      "require",
+      "bss_initial_zero"
+    ],
+    "allowed_builtins": [
+      "__build_class__",
+      "ValueError",
+      "type",
+      "int",
+      "dict",
+      "list",
+      "all",
+      "len",
+      "enumerate"
+    ],
+    "source_hash_checks_before_ast_materialization": true,
+    "ast_extra_checks": "Unique top-level undecorated exact definitions; full node-text and helper-slice hashes; fixed arguments and ValueError base; node-kind whitelist including Is; no imports/assignments from the original module selected; call whitelist only require/type/all/len/enumerate/ProofError and get/append/items.",
+    "python_builtin_compile_exec": "One Python AST module containing exactly the three pinned pure definitions is compiled with dont_inherit=True/optimize=0 and executed in the closed namespace. This is explicitly disclosed Python dynamic materialization; it is not a native/HIA/external compiler invocation.",
+    "import_surface": [
+      "from __future__ import annotations",
+      "import argparse",
+      "import ast",
+      "import builtins",
+      "from collections import Counter",
+      "import hashlib",
+      "import json",
+      "import os",
+      "from pathlib import Path",
+      "import re",
+      "import sys",
+      "import traceback"
+    ]
+  },
+  "case_contract": {
+    "counts": {
+      "all": 61,
+      "acceptances": 15,
+      "refusals": 46
+    },
+    "expected_assertions": "Pin every row's index/name/expected_result/reason and exact first ProofError message. A returned False, unrelated exception or different error message cannot satisfy REFUSE.",
+    "expected_cases": [
+      {
+        "index": 0,
+        "name": "elf64-descriptor",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 1,
+        "name": "elf64-irq-state",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 2,
+        "name": "elf64-whole-section",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 3,
+        "name": "elf64-first-byte",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 4,
+        "name": "elf64-last-byte",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 5,
+        "name": "elf64-descriptor-ending-at-tail",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 6,
+        "name": "elf32-descriptor",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 7,
+        "name": "elf32-irq-state",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 8,
+        "name": "elf32-whole-section",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 9,
+        "name": "elf32-first-byte",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 10,
+        "name": "elf32-last-byte",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 11,
+        "name": "elf32-descriptor-ending-at-tail",
+        "expected_result": "True",
+        "reason": "Complete positive target and complete .bss lie in the unique file-to-memory suffix.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 12,
+        "name": "zero-file-size-segment",
+        "expected_result": "True",
+        "reason": "No file-backed bytes are required; full BSS still has one nonempty RW memory owner.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 13,
+        "name": "nonallocated-section-overlap",
+        "expected_result": "True",
+        "reason": "A nonallocated section does not contribute an overlapping loaded file-backed range.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 14,
+        "name": "empty-allocated-file-section",
+        "expected_result": "True",
+        "reason": "An empty section has no overlapping bytes.",
+        "expected_exception_message": null
+      },
+      {
+        "index": 15,
+        "name": "unsupported-elf-width",
+        "expected_result": "REFUSE",
+        "reason": "Only 32 and 64.",
+        "expected_exception_message": "BSS zero proof requires an original ELF32/ELF64 ET_EXEC image"
+      },
+      {
+        "index": 16,
+        "name": "noninteger-elf-width",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer width.",
+        "expected_exception_message": "BSS zero proof requires an original ELF32/ELF64 ET_EXEC image"
+      },
+      {
+        "index": 17,
+        "name": "non-executable-kind",
+        "expected_result": "REFUSE",
+        "reason": "ET_EXEC only.",
+        "expected_exception_message": "BSS zero proof requires an original ELF32/ELF64 ET_EXEC image"
+      },
+      {
+        "index": 18,
+        "name": "boolean-elf-kind",
+        "expected_result": "REFUSE",
+        "reason": "Bool is not exact int.",
+        "expected_exception_message": "BSS zero proof requires an original ELF32/ELF64 ET_EXEC image"
+      },
+      {
+        "index": 19,
+        "name": "negative-target",
+        "expected_result": "REFUSE",
+        "reason": "Unsigned target.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 20,
+        "name": "zero-target-size",
+        "expected_result": "REFUSE",
+        "reason": "Positive target required.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 21,
+        "name": "negative-target-size",
+        "expected_result": "REFUSE",
+        "reason": "Positive target required.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 22,
+        "name": "boolean-target",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer target.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 23,
+        "name": "boolean-size",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer extent.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 24,
+        "name": "fractional-target",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer target.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 25,
+        "name": "fractional-size",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer extent.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 26,
+        "name": "string-target",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer target.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 27,
+        "name": "string-size",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer extent.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 28,
+        "name": "elf64-target-wrap",
+        "expected_result": "REFUSE",
+        "reason": "End exceeds 2^64.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 29,
+        "name": "elf32-target-wrap",
+        "expected_result": "REFUSE",
+        "reason": "End exceeds 2^32.",
+        "expected_exception_message": "BSS zero target is empty, negative or outside the ELF address width"
+      },
+      {
+        "index": 30,
+        "name": "target-start-before-section",
+        "expected_result": "REFUSE",
+        "reason": "Complete target must be inside .bss.",
+        "expected_exception_message": "complete BSS zero target is outside its bounded nonempty section"
+      },
+      {
+        "index": 31,
+        "name": "target-end-after-section",
+        "expected_result": "REFUSE",
+        "reason": "Complete target must be inside .bss.",
+        "expected_exception_message": "complete BSS zero target is outside its bounded nonempty section"
+      },
+      {
+        "index": 32,
+        "name": "missing-bss",
+        "expected_result": "REFUSE",
+        "reason": "Fixed named section required.",
+        "expected_exception_message": "BSS zero proof lacks the complete parsed section/load inventory"
+      },
+      {
+        "index": 33,
+        "name": "bss-file-backed-type",
+        "expected_result": "REFUSE",
+        "reason": "Exact SHT_NOBITS required.",
+        "expected_exception_message": "BSS zero source is not exactly allocated writable SHT_NOBITS"
+      },
+      {
+        "index": 34,
+        "name": "bss-not-writable",
+        "expected_result": "REFUSE",
+        "reason": "Exact flags3 required.",
+        "expected_exception_message": "BSS zero source is not exactly allocated writable SHT_NOBITS"
+      },
+      {
+        "index": 35,
+        "name": "bss-executable",
+        "expected_result": "REFUSE",
+        "reason": "Exact flags3 required.",
+        "expected_exception_message": "BSS zero source is not exactly allocated writable SHT_NOBITS"
+      },
+      {
+        "index": 36,
+        "name": "negative-bss-address",
+        "expected_result": "REFUSE",
+        "reason": "Unsigned bounded fields.",
+        "expected_exception_message": "BSS zero source is not exactly allocated writable SHT_NOBITS"
+      },
+      {
+        "index": 37,
+        "name": "empty-bss",
+        "expected_result": "REFUSE",
+        "reason": "Nonempty section required.",
+        "expected_exception_message": "complete BSS zero target is outside its bounded nonempty section"
+      },
+      {
+        "index": 38,
+        "name": "bss-wrap64",
+        "expected_result": "REFUSE",
+        "reason": "Section end bounded by width.",
+        "expected_exception_message": "complete BSS zero target is outside its bounded nonempty section"
+      },
+      {
+        "index": 39,
+        "name": "noninteger-bss-flags",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer fields.",
+        "expected_exception_message": "BSS zero source is not exactly allocated writable SHT_NOBITS"
+      },
+      {
+        "index": 40,
+        "name": "owner-executable",
+        "expected_result": "REFUSE",
+        "reason": "Exact RW without PF_X.",
+        "expected_exception_message": "complete BSS and target are not entirely in the original RW non-executable zero tail"
+      },
+      {
+        "index": 41,
+        "name": "owner-readonly",
+        "expected_result": "REFUSE",
+        "reason": "Exact RW owner.",
+        "expected_exception_message": "complete BSS and target are not entirely in the original RW non-executable zero tail"
+      },
+      {
+        "index": 42,
+        "name": "owner-not-identity",
+        "expected_result": "REFUSE",
+        "reason": "Physical and virtual start equal.",
+        "expected_exception_message": "BSS zero load is not identity mapped or has invalid file/memory extents"
+      },
+      {
+        "index": 43,
+        "name": "file-size-exceeds-memory",
+        "expected_result": "REFUSE",
+        "reason": "File size may not exceed memory.",
+        "expected_exception_message": "BSS zero load is not identity mapped or has invalid file/memory extents"
+      },
+      {
+        "index": 44,
+        "name": "negative-file-size",
+        "expected_result": "REFUSE",
+        "reason": "Unsigned filesz.",
+        "expected_exception_message": "BSS zero load fields are not bounded unsigned ELF integers"
+      },
+      {
+        "index": 45,
+        "name": "negative-memory-size",
+        "expected_result": "REFUSE",
+        "reason": "Unsigned memsz.",
+        "expected_exception_message": "BSS zero load fields are not bounded unsigned ELF integers"
+      },
+      {
+        "index": 46,
+        "name": "negative-owner-start",
+        "expected_result": "REFUSE",
+        "reason": "Unsigned start.",
+        "expected_exception_message": "BSS zero load fields are not bounded unsigned ELF integers"
+      },
+      {
+        "index": 47,
+        "name": "owner-memory-wrap64",
+        "expected_result": "REFUSE",
+        "reason": "Load end bounded by width.",
+        "expected_exception_message": "BSS zero load is not identity mapped or has invalid file/memory extents"
+      },
+      {
+        "index": 48,
+        "name": "boolean-file-size",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer filesz.",
+        "expected_exception_message": "BSS zero load fields are not bounded unsigned ELF integers"
+      },
+      {
+        "index": 49,
+        "name": "string-file-size",
+        "expected_result": "REFUSE",
+        "reason": "Exact integer filesz.",
+        "expected_exception_message": "BSS zero load fields are not bounded unsigned ELF integers"
+      },
+      {
+        "index": 50,
+        "name": "whole-bss-partly-file-backed",
+        "expected_result": "REFUSE",
+        "reason": "Target fits zero tail but earlier BSS bytes do not; must refuse.",
+        "expected_exception_message": "complete BSS and target are not entirely in the original RW non-executable zero tail"
+      },
+      {
+        "index": 51,
+        "name": "whole-bss-outside-owner",
+        "expected_result": "REFUSE",
+        "reason": "Target fits owner but full BSS does not; must refuse.",
+        "expected_exception_message": "complete BSS has no unique identity-mapped load owner"
+      },
+      {
+        "index": 52,
+        "name": "missing-owner",
+        "expected_result": "REFUSE",
+        "reason": "Unique owner absent.",
+        "expected_exception_message": "complete BSS has no unique identity-mapped load owner"
+      },
+      {
+        "index": 53,
+        "name": "duplicate-owner",
+        "expected_result": "REFUSE",
+        "reason": "Two full owners refused.",
+        "expected_exception_message": "complete BSS has no unique identity-mapped load owner"
+      },
+      {
+        "index": 54,
+        "name": "overlapping-load-inside-bss",
+        "expected_result": "REFUSE",
+        "reason": "Partial competing load overlaps entire-section interval.",
+        "expected_exception_message": "another PT_LOAD overlaps the complete BSS zero interval"
+      },
+      {
+        "index": 55,
+        "name": "overlapping-load-across-bss-start",
+        "expected_result": "REFUSE",
+        "reason": "Partial competing load crossing start refused.",
+        "expected_exception_message": "another PT_LOAD overlaps the complete BSS zero interval"
+      },
+      {
+        "index": 56,
+        "name": "allocated-file-section-inside-bss",
+        "expected_result": "REFUSE",
+        "reason": "Allocated file-backed overlap refused.",
+        "expected_exception_message": "allocated file-backed section overlaps the complete BSS zero interval: .bad"
+      },
+      {
+        "index": 57,
+        "name": "allocated-file-section-across-start",
+        "expected_result": "REFUSE",
+        "reason": "Partial file-backed overlap refused.",
+        "expected_exception_message": "allocated file-backed section overlaps the complete BSS zero interval: .bad"
+      },
+      {
+        "index": 58,
+        "name": "allocated-file-section-wrap64",
+        "expected_result": "REFUSE",
+        "reason": "Allocated file-backed extent overflow refused.",
+        "expected_exception_message": "allocated file-backed section overlaps the complete BSS zero interval: .bad"
+      },
+      {
+        "index": 59,
+        "name": "invalid-section-inventory",
+        "expected_result": "REFUSE",
+        "reason": "Complete section mapping required.",
+        "expected_exception_message": "BSS zero proof lacks the complete parsed section/load inventory"
+      },
+      {
+        "index": 60,
+        "name": "invalid-segment-inventory",
+        "expected_result": "REFUSE",
+        "reason": "Complete segment list required.",
+        "expected_exception_message": "BSS zero proof lacks the complete parsed section/load inventory"
+      }
+    ],
+    "patch_protocol": "A fresh recursively copied base is constructed per case. Only singleton integer_decimal wrappers decode to arbitrary-precision integers; ordinary strings, fractional numbers and booleans preserve their JSON types. Ordered set/delete/append use exact dictionary keys and nonnegative integer list indices.",
+    "before_after_identity": "Each instantiated input and complete post-call metadata is retained with byte count/SHA256/Git blob identity of canonical JSON. Complete before/after bytes must be identical.",
+    "coverage_limits": "The 61 authored cases exercise their exact named contract boundaries. They are not an exhaustive type/shape fuzz campaign, do not prove real ELF parsing, and do not independently exercise every guard or every malformed program-header/section shape.",
+    "oracle_independence": "Expected first refusal messages are authored from the contract. They are not learned from an actual predicate call. No actual case outcomes were produced during this authoring turn."
+  },
+  "evidence_and_failure_handling": {
+    "fresh_output_directory_required": true,
+    "retained_inputs": [
+      "complete pinned observer source",
+      "complete pinned pure-dependency source",
+      "complete original case JSON",
+      "complete validator source"
+    ],
+    "written_before_each_call": "Complete fresh metadata is appended and flushed/fsynced to journal; invocation-attempt boundary is persisted before calling the helper.",
+    "written_before_expected_checks": "Actual return or exact exception type/module/message/traceback, complete after metadata and identities are appended/fsynced and saved before semantic validation.",
+    "per_case_refusal_error_is_not_harness_failure": true,
+    "unexpected_case_errors": "Retain as FAIL, preserve full traceback, continue the remaining cases when storage remains writable.",
+    "cancellation": "BaseException interruptions remain FAIL and propagate, preserving the latest known attempted/completed boundaries. They cannot become expected refusals.",
+    "attempts_are_not_guaranteed_entries": true,
+    "expected_journal_events": 183,
+    "complete_readback": "All 61 complete result files are reread as exact canonical bytes; all three events per case are rechecked in order, including exact before/after metadata and observed refusal data; original and saved source bytes reread; every output inventory entry reread.",
+    "final_pass_requires": "61 attempted and 61 completed predicate calls, 61 successful case validations, actual counts 15 True/46 exact ProofError refusals, complete journal/source/output readback and final report readback.",
+    "partial_failures": "Outer exception path preserves a FAIL report and a complete available output inventory; preservation errors are retained rather than converted to PASS.",
+    "durable_limits": "Abrupt process termination, lost storage or failed writes may leave only the last completed durable record. Such a partial record is not a PASS. Root must require process exit zero plus the complete PASS report.",
+    "replay_additional_predicate_calls": 0,
+    "self_binding": "Validator raw source is saved and reread at runtime. Its authority is the external binding to the published Git blob, not self-authentication."
+  },
+  "static_resource_reasoning": {
+    "pinned_input_bytes": 116528,
+    "max_accepted_input_file_size": 1048576,
+    "exact_cases": 61,
+    "supplied_section_records_at_most": 4,
+    "supplied_program_header_records_at_most": 3,
+    "no_allocation_by_numeric_address_or_extent": true,
+    "parsed_source_is_text_only": true,
+    "materialized_code_definitions": 3,
+    "measured_wall_time": false,
+    "measured_peak_memory": false,
+    "resource_scope": "Finite pinned metadata and text sizes; no empirical timing/RSS claim."
+  },
+  "function_inventory": [
+    {
+      "function": "demand",
+      "bytes": 92,
+      "sha256": "65f2e0337a172acda41c9bc3f1102f371b526d21072f048b0743e78101349f44"
+    },
+    {
+      "function": "identity",
+      "bytes": 271,
+      "sha256": "c37582c7e2dd81b605f4693479d6599df447d6eeb0bc73d1bbfc55f7f3ebd058"
+    },
+    {
+      "function": "canonical",
+      "bytes": 137,
+      "sha256": "3c267179a8c41210f67cb4b46d689cfe07c8407caa9193e37f6a4a67cd917acd"
+    },
+    {
+      "function": "durable_bytes",
+      "bytes": 255,
+      "sha256": "457aa90aa0a619e65e649b1c71e9ec05860bd7077fd16c0cb90dd300551099e4"
+    },
+    {
+      "function": "write_json",
+      "bytes": 248,
+      "sha256": "44536040348fe37299022976a6530f08ff683ff7ccc8812dcd3f3fd4fb847976"
+    },
+    {
+      "function": "append_event",
+      "bytes": 208,
+      "sha256": "b25d67063889cf8024b01b894d8d7ce6ed556658e6e7a91f165c749ce1161625"
+    },
+    {
+      "function": "exception_record",
+      "bytes": 197,
+      "sha256": "aa4168799360fae2cc2787caaa26db9ca9e08d60590fdad90d1ed0641d45b7bb"
+    },
+    {
+      "function": "strict_json",
+      "bytes": 461,
+      "sha256": "59b079188d2ecf47c1ff10883f25344ff60b7da3a28a4876836c3d331c9cc096"
+    },
+    {
+      "function": "read_pinned",
+      "bytes": 400,
+      "sha256": "186788664241e70c65664f1fe6e777e7ab11670a10d8dc199a8a36d963e7730b"
+    },
+    {
+      "function": "exact_definition",
+      "bytes": 890,
+      "sha256": "d5d259bfc2a1644e02929518cdfeaebdfa9dea5bc39ed76ddc8d85d64f0ff6e1"
+    },
+    {
+      "function": "check_pure_ast",
+      "bytes": 1992,
+      "sha256": "feaad60cfc310638e49b906d5d2ee95b12a29f197856430177fda42996f6e29d"
+    },
+    {
+      "function": "extract_helper",
+      "bytes": 3419,
+      "sha256": "37113293545e0bd163f2ed7a057de9dc38a573ef695f1dcba21f4d99c6e9bb2e"
+    },
+    {
+      "function": "decode_patch_value",
+      "bytes": 715,
+      "sha256": "d029bf2c289741105e0f143920d7a7b38d7af27137287767c4940fa11b7c2057"
+    },
+    {
+      "function": "child",
+      "bytes": 323,
+      "sha256": "d08fc7168346df96e9c7ec67602efaa8042dfe7aa778de7ac324fdab7a43cc5f"
+    },
+    {
+      "function": "materialize",
+      "bytes": 1582,
+      "sha256": "5eef971d5b1fe392decdb9584be67ad4fbf7a5164643f6df551413c93d54d3ab"
+    },
+    {
+      "function": "check_design",
+      "bytes": 1889,
+      "sha256": "fca84df2480da6a73b111701325f5c25eb98f151327275adf31ae275bfa96423"
+    },
+    {
+      "function": "run_case",
+      "bytes": 4231,
+      "sha256": "1b8d02039e596a13ab772a395796d362ed1b5cd77c39696eff5ea00bf2cb07c3"
+    },
+    {
+      "function": "verify_journal",
+      "bytes": 2320,
+      "sha256": "825a54ca93a335aff2f0f48aa304e5bbee8f199620c11b351e9e924100bf38a4"
+    },
+    {
+      "function": "verify_outputs",
+      "bytes": 961,
+      "sha256": "3abaf4172d5da424d50d6671c4a8196358918797a69648409568ff346de5cee1"
+    },
+    {
+      "function": "run",
+      "bytes": 6613,
+      "sha256": "4640467f6b8dd3b91a493423dff606e2cc052a5144d77d53c681b92b152aa380"
+    },
+    {
+      "function": "main",
+      "bytes": 671,
+      "sha256": "c726c50895cb8d40ef12170e03ea5f8005c111e223588ca34245e24b1b9b1435"
+    }
+  ],
+  "checks_performed": [
+    "Read the complete helper and the actual require/ProofError definitions and the predecessor alias chain.",
+    "Compare all original input byte counts, SHA256 and Git blob IDs, including complete remote blob readback.",
+    "Read all 61 patches and map each refusal to its first exact helper guard without invoking the predicate.",
+    "Read all 21 top-level validator functions and the closed extraction namespace.",
+    "Check JSON integer/bool/string/fraction preservation and 64-bit overflow wrappers.",
+    "Check full before/after retention, failure continuation, interruption handling and attempted/completed counter distinction.",
+    "Check the literal AST whitelist includes ast.Is used by exact type comparisons.",
+    "Check no subprocess/ctypes/original-module imports or external compiler commands exist in the script.",
+    "Use hosted JavaScript only for text assembly, hashing, inventories and Git transport."
+  ],
+  "not_performed": {
+    "python_execution": 0,
+    "python_ast_parse": 0,
+    "synthetic_predicate_calls": 0,
+    "hia_compiler_executions": 0,
+    "native_subject_entries": 0,
+    "guest_executions": 0,
+    "filesystem_commands": 0,
+    "ref_changes": 0,
+    "workflow_triggers": 0
+  },
+  "qualification": {
+    "source_checkpoint_only": true,
+    "metadata_validation_qualified": false,
+    "whole_103_static_qualified": false,
+    "runtime_qualified": false,
+    "actual_zero_memory_observed": false,
+    "loader_compliance_observed": false,
+    "prior_three_tls_static_failures_preserved": true,
+    "root_execution_review_pending": true
+  }
+}
