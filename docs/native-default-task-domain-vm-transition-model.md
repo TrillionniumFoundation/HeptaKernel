@@ -1,5 +1,28 @@
 # Independent ordinary VM-transition model and bounded cases
 
+## Current provenance-only synchronization R2
+
+The integrated production SOURCE_CHECKPOINT is `c5dbcc5575e814807cdb9715975d95c014b3a900`; its six production inputs are byte-identical to package `eba8e9d4cf5e5ff10b74ca6ebe5066a29e94ce12`, containing the reviewed 047 PMM-path source and its synchronized ABI, builder and compile workflow. This revision changes five transition-oracle provenance assignments and two transition-case identity lines relative to the b30 source snapshot. All semantic functions/classes and the complete CaseStream implementation remain byte-identical. The other ten model files, including all four state/request oracle and case files, are exactly the b30 versions.
+
+| Current input | Bytes | SHA256 |
+|---|---:|---|
+| transition HIA | 79802 | `0b66028cf34a63424274d0ac76aa1037d9e9e4baedd7f5a555cb9616fb132a64` |
+| transition ABI | 110902 | `55947cc10360048a93446e0ae617247dace81f06b0ab666a946e12c02b6f9073` |
+| transition oracle | 28189 | `db93aefd3022fabf31b015bb4f03be9f7998939af3495c30ef8a9ab78c6c980f` |
+| transition cases | 44517 | `be1784a4e5465ac9668ea5ae304132c0e1ef68f451c486fa7881d8b898126810` |
+
+Independent source peers are `5b5b7722b54820f1dbcef591d743ec118e718eda` for the HIA and `c2c4702ab5e053c723ba0a6406a37950e1a65e16` for the complete production package. They found no definite source blocker but performed no native or model execution and measured no new stack bound. The new source still requires its own complete static qualification and any later behavior evidence.
+
+This synchronization performed no Python/AST/model/compiler/native/guest execution and grants no new qualification. In particular, the actual MODEL_ONLY_PASS archived at `9fc2ff44` remains attributed to `bc618a94e5ef98d178ba30a1626170222ae20324` and production `f37cafd2a0efbf45219bdc00e879b46dbe684adc`. It is not relabelled for b30, efcb or this R2 source. The efcb c14 complete static failure remains a failure.
+
+The b30 source-only predecessor is `b30a8054b12982bda70b7ec7e5c6e9b710648c3b`, production `efcb491b49ed7f0d951a193c16d989cfd9253797`. Its transition oracle SHA256 was `328977dc2ddf042b04fb4555adf9f365c820634ec3d5b57a9f4ba756c6593e15`; its cases SHA256 was `22a48d553f72b73392dbfa64f658d1f3db31905c38e70674848d2ced2fbb75e4`. Those identities and their source-only status remain preserved in that commit.
+
+All designed 6,136 rows, 4,308 reuses, 14,100 allocation IDs, 4,684 lifetimes, 32 lifetimes with 48 dormant retirements, all 26 categories and every complete before/after byte rule are unchanged. Physical addresses remain data and pending zero obligations do not authorize physical zero, publication, commit, activation or syscall completion.
+
+## Retained original authorship and evidence description
+
+The remainder below is retained verbatim as the original authored description, including its then-current source pins, provenance and execution status. The current source-binding table above supersedes those historical identity labels; all ordinary-byte semantics, designed cases, scope exclusions and original evidence remain intact.
+
 ## Authored status
 
 This package is source-only and unexecuted. It contains an independent ordinary byte oracle and a repeatable CaseStream for production checkpoint f37cafd2a0efbf45219bdc00e879b46dbe684adc. No Python campaign or AST check, HIA compilation, native call, privileged operation, guest, or reference execution was performed while authoring it. All quantities below are static design counts and future assertions.

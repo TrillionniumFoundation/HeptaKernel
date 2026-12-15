@@ -1,5 +1,22 @@
 # Independent ordinary domain VM-state model and cases
 
+## Current provenance-only synchronization
+
+The current production snapshot is `efcb491b49ed7f0d951a193c16d989cfd9253797`. This revision updates source identities only. Every semantic function and class in the six state/request/transition model files is byte-identical to the reviewed predecessor. State and request cases remain entirely unchanged; the transition case source changes only its oracle-hash assignment and top-level HIA-source assertion.
+
+| Current input | Bytes | SHA256 |
+|---|---:|---|
+| state HIA | 49989 | `087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e` |
+| state ABI | 77854 | `ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214` |
+| state oracle | 10722 | `2761c513443bcfeaa752da97187d6e3138bae570e3302314750b3fe8883f9d14` |
+| state cases | 38877 | `af7b3234e294a931789ab496224f2ab04821961bb68ce87f4c62d099199bca7a` |
+
+This source synchronization performed no Python/AST/model/compiler/native/guest execution and grants no new qualification. Original model and native evidence keeps its exact old source identity. In particular, the parent-provided transition MODEL_ONLY_PASS at `9fc2ff44` remains evidence for `bc618a94e5ef98d178ba30a1626170222ae20324` and production `f37cafd2a0efbf45219bdc00e879b46dbe684adc`; it is not transferred to this snapshot. Any later result must identify its actual current inputs independently.
+
+## Retained original authorship and evidence description
+
+The remainder below is retained verbatim as the original authored description, including its then-current source pins, provenance and execution status. The current source-binding table above supersedes those historical identity labels; all ordinary-byte semantics, designed cases, scope exclusions and original evidence remain intact.
+
 Status: **SOURCE IDENTITY UPDATE; revised package not executed by this checkpoint**. The oracle's two VM source/ABI constants now bind the shape-helper revision; its complete prediction logic and the complete case source are unchanged. The prior eight-source package has separate disk-adapted MODEL_ONLY_PASS evidence, described below. That prior result does not relabel this revised package as executed and does not qualify any native VM-state behavior.
 
 This package predicts the complete final bytes of the three ordinary VM-state entries. It never reads or interprets HIA source, imports a build helper or runner, loads a native object, calls a syscall, touches physical memory, installs a table, creates a guest, or authorizes a commit.
