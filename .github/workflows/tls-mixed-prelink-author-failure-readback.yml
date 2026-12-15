@@ -1,0 +1,113 @@
+name: Read original TLS mixed-prelink author failure
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-tls-mixed-author-artifact-*"]
+    paths:
+      - .github/workflows/tls-mixed-prelink-author-failure-readback.yml
+      - tools/read_tls_mixed_prelink_author_failure.py
+      - docs/tls-mixed-prelink-author-failure-readback.md
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: tls-mixed-prelink-author-failure-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  read-original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Bind the diagnostic checkout without executing project or archive programs
+        run: |
+          mkdir -p build/tls-mixed-author-source-state
+          git rev-parse HEAD > build/tls-mixed-author-source-state/source-commit.txt
+          test "$(cat build/tls-mixed-author-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/tls-mixed-author-source-state/before.txt
+          cat build/tls-mixed-author-source-state/before.txt
+          test ! -s build/tls-mixed-author-source-state/before.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          name='tools/read_tls_mixed_prelink_author_failure.py'
+          ast.parse(Path(name).read_bytes(),filename=name)
+          PYCODE
+      - name: Read the fixed original 936 ZIP and print its exact author stderr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -S -B tools/read_tls_mixed_prelink_author_failure.py \
+            --output build/tls-mixed-author-original-936
+      - name: Re-read original identities, all outputs and the unchanged failure scope
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/tls-mixed-author-source-state/after.txt
+          cat build/tls-mixed-author-source-state/after.txt
+          test ! -s build/tls-mixed-author-source-state/after.txt
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          out=Path('build/tls-mixed-author-original-936')
+          report=json.loads((out/'report.json').read_bytes())
+          assert report['schema']=='heptakernel.tls-mixed-prelink-original-author-failure.v1'
+          assert report['status']=='PASS' and report['source_commit']==os.environ['GITHUB_SHA']
+          assert report['original_source_commit']=='936573f924410ff471df466577b94606091c9b0a'
+          assert (report['original_run_id'],report['original_job_id'],report['original_artifact_id'])==(49435930921,152172756576,16830852492)
+          raw=(out/'original-artifact.zip').read_bytes()
+          assert len(raw)==2032526 and hashlib.sha256(raw).hexdigest()=='b9691263f580c9ab3970d0780ef3653e9dc28c29a3fc1ef9148ac61ecb3c6bb4'
+          assert report['original_author_returncode']==1 and report['original_gate_source_compiles']==0
+          assert report['original_compiled_report']['status']=='FAIL' and report['original_failure_preserved'] is True
+          assert report['original_stack_transitive_bytes'] is report['original_stack_required_bytes'] is None
+          assert report['original_bootstrap_status']=='PASS'
+          assert report['original_core_compiler']['bytes']==673903
+          assert report['original_core_compiler']['sha256']=='87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54'
+          assert report['all_members_crc_and_sha256_read'] is report['all_selected_bytes_reread'] is True
+          for key in ('new_author_invocations','new_compiler_invocations','new_disassembler_invocations',
+                      'new_native_subject_entries','new_provider_entries','new_guest_executions'):
+              assert report[key]==0
+          assert report['archive_programs_imported_or_executed'] is False
+          assert report['runtime_qualified'] is report['mixed_graph_admitted'] is False
+          assert report['full_linux_acceptance']=='HOLD'
+          original=report['original_source_inputs'];diagnostic=report['diagnostic_source_inputs']
+          assert len(original)==5 and len(diagnostic)==3
+          for name,row in {**original,**diagnostic}.items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+              assert subprocess.check_output(['git','rev-parse','HEAD:'+name],text=True).strip()==blob
+              assert subprocess.check_output(['git','cat-file','blob','HEAD:'+name])==raw
+              if name in original:
+                  assert row['git_blob']==blob
+              else:
+                  assert (out/'diagnostic-inputs'/name).read_bytes()==raw
+          selected=json.loads((out/'selected-members.json').read_bytes())
+          assert selected==report['selected_members'] and len(selected)==15
+          stderr=(out/'selected-members/build/tls-mixed-prelink-source/gate/author-0.stderr').read_bytes()
+          assert len(stderr)==2262 and hashlib.sha256(stderr).hexdigest()=='77293b69b6440c5b263a3655fac4f3e9419d20bc0c10d8a0620cb2620bd766b1'
+          assert report['original_author_stderr']==dict(bytes=len(stderr),sha256=hashlib.sha256(stderr).hexdigest())
+          paths={str(p.relative_to(out)) for p in out.rglob('*') if p.is_file() and p!=out/'report.json'}
+          assert paths==set(report['output_files'])
+          for name,row in report['output_files'].items():
+              path=out/name;raw=path.read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              assert stat.S_IMODE(path.stat().st_mode)==row['mode']
+          PYCODE
+      - name: Retain the complete original ZIP and all read-only observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-mixed-prelink-original-author-failure-${{ github.sha }}
+          path: |
+            build/tls-mixed-author-original-936/
+            build/tls-mixed-author-source-state/
+            tools/read_tls_mixed_prelink_author_failure.py
+            .github/workflows/tls-mixed-prelink-author-failure-readback.yml
+            docs/tls-mixed-prelink-author-failure-readback.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
