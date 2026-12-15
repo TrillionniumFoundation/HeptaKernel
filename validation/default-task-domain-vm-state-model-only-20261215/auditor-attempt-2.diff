@@ -1,0 +1,225 @@
+--- validation/default-task-domain-vm-state-model-only-20261215/run_model_only.py	2026-12-15 00:06:57.681092343 -0500
++++ validation/default-task-domain-vm-state-model-only-20261215/run_model_only_bounded.py	2026-12-15 00:10:24.083698774 -0500
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+-"""One authorized VM-state Python campaign self-consistency check; no subject."""
++"""One authorized VM-state model check with complete disk-backed root custody."""
+ from __future__ import annotations
+ 
+ import argparse
+@@ -8,6 +8,9 @@
+ from collections import Counter
+ from datetime import datetime, timezone
+ import hashlib
++import gzip
++import gc
++import resource
+ import importlib
+ import json
+ from pathlib import Path
+@@ -130,6 +133,105 @@
+     return rows
+ 
+ 
++
++class RootStore:
++    """Exact ordinary byte custody; compressed blocks are inert data only."""
++
++    def __init__(self, output):
++        self.root = output / "root-blocks"
++        self.root.mkdir()
++        self.put_roots = self.get_roots = 0
++
++    def put(self, raw):
++        assert isinstance(raw, bytes)
++        references = []
++        for offset in range(0, len(raw), 4096):
++            chunk = raw[offset:offset + 4096]
++            digest = hashlib.sha256(chunk).hexdigest()
++            path = self.root / (digest + ".bin.gz")
++            if path.exists():
++                encoded = path.read_bytes()
++            else:
++                encoded = gzip.compress(chunk, compresslevel=9, mtime=0)
++                with path.open("xb") as target:
++                    target.write(encoded)
++                assert path.read_bytes() == encoded
++            # Content-addressed reuse is accepted only after complete bytes agree.
++            assert gzip.decompress(encoded) == chunk
++            references.append(digest)
++        descriptor = {**identity(raw), "block_bytes": 4096, "blocks": references}
++        assert self.get(descriptor) == raw
++        self.put_roots += 1
++        return descriptor
++
++    def get(self, descriptor):
++        assert descriptor["block_bytes"] == 4096
++        result = bytearray()
++        expected_size = descriptor["bytes"]
++        assert len(descriptor["blocks"]) == (expected_size + 4095) // 4096
++        for index, digest in enumerate(descriptor["blocks"]):
++            assert isinstance(digest, str) and len(digest) == 64
++            assert set(digest) <= set("0123456789abcdef")
++            raw = gzip.decompress((self.root / (digest + ".bin.gz")).read_bytes())
++            assert hashlib.sha256(raw).hexdigest() == digest
++            assert len(raw) == min(4096, expected_size - index * 4096)
++            result.extend(raw)
++        result = bytes(result)
++        assert identity(result) == {key: descriptor[key] for key in
++                                    ("bytes", "sha256", "git_blob")}
++        self.get_roots += 1
++        return result
++
++    def finish(self, output):
++        rows = []
++        for path in sorted(self.root.iterdir()):
++            encoded = path.read_bytes()
++            raw = gzip.decompress(encoded)
++            assert 0 < len(raw) <= 4096
++            assert path.name == hashlib.sha256(raw).hexdigest() + ".bin.gz"
++            assert encoded[4:8] == bytes(4)
++            rows.append(dict(path=str(path.relative_to(output)), mode="100644",
++                             compressed=identity(encoded), uncompressed=identity(raw)))
++        manifest = dict(schema="heptakernel.model-root-blocks.v1", files=rows,
++                        file_count=len(rows), gzip_mtime=0,
++                        compressed_bytes=sum(row["compressed"]["bytes"] for row in rows),
++                        complete_uncompressed_bytes=sum(row["uncompressed"]["bytes"] for row in rows),
++                        every_block_fully_decompressed_and_hashed=True,
++                        complete_root_bytes_compared_before_acceptance=True,
++                        native_calls=0, compiler_executions=0, guest_executions=0)
++        write_json(output / "root-blocks-manifest.json", manifest)
++        return {key: value for key, value in manifest.items() if key != "files"}
++
++
++def spool_cases(rows, store, output):
++    """Retain every original row/root and release the large in-memory list."""
++    path = output / "complete-case-roots.jsonl.gz"
++    count = len(rows)
++    with path.open("xb") as binary:
++        with gzip.GzipFile(filename="", mode="wb", fileobj=binary, mtime=0) as compressed:
++            for ordinal in range(count):
++                row = rows[ordinal]
++                item = {key: value for key, value in row.items() if key != "before"}
++                item["index"] = ordinal
++                item["before_roots"] = [store.put(raw) for raw in row["before"]]
++                compressed.write((json.dumps(item, sort_keys=True) + "\n").encode("utf-8"))
++                rows[ordinal] = None
++    rows.clear()
++    gc.collect()
++    return path, count
++
++
++def iter_spooled(path, store):
++    with gzip.open(path, "rb") as source:
++        for ordinal, line in enumerate(source):
++            assert line.endswith(b"\n")
++            item = json.loads(line)
++            assert item["index"] == ordinal
++            descriptors = item.pop("before_roots")
++            item["before"] = tuple(store.get(root) for root in descriptors)
++            yield item, descriptors
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--root", type=Path, required=True)
+@@ -149,6 +251,9 @@
+         "host_qualified": False, "runtime_qualified": False,
+         "full_linux_acceptance": "HOLD",
+         "all_counts_are_python_model_only": True,
++        "complete_roots_retained_in_content_addressed_blocks": True,
++        "root_continuity_requires_complete_byte_equality": True,
++        "auditor_attempt": 2, "prior_sigkill_cause": "SIGKILL_CAUSE_UNCONFIRMED",
+         "stage_commit_authorized": False, "actual_activation": False,
+         "default_vm_syscalls_qualified": False, "fault_probes_executed": 0,
+         "subject_machine_code_executions": 0,
+@@ -187,8 +292,15 @@
+         write_json(output / "report.json", report)
+         rows, design = cases.campaign(seed)
+         write_json(output / "design.json", design)
+-        report["phase"] = "complete-model-row-recomputation"
++        report["phase"] = "serialize-complete-model-roots"
+         report["generated_model_rows"] = len(rows)
++        report["peak_rss_kib_after_campaign"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
++        write_json(output / "report.json", report)
++        block_store = RootStore(output)
++        prepared_path, rows_count = spool_cases(rows, block_store, output)
++        del rows
++        report["phase"] = "complete-model-row-recomputation"
++        report["prepared_complete_roots"] = identity(prepared_path.read_bytes())
+         write_json(output / "report.json", report)
+         by_entry, categories, result_counts = Counter(), Counter(), Counter()
+         model_paths, model_stages = Counter(), Counter()
+@@ -196,7 +308,7 @@
+         reuse_count = root_arguments = changed_roots = 0
+         inventory_path = output / "recomputed-inventory.jsonl"
+         with inventory_path.open("x", encoding="utf-8") as inventory:
+-            for ordinal, row in enumerate(rows):
++            for ordinal, (row, before_descriptors) in enumerate(iter_spooled(prepared_path, block_store)):
+                 report["current_model_row"] = {"index": ordinal, "name": row["name"]}
+                 assert row["name"] not in names
+                 names.add(row["name"])
+@@ -210,7 +322,7 @@
+                 assert reused == tuple(row["reused"])
+                 for root_id, raw in zip(ids, before_roots, strict=True):
+                     if root_id in states:
+-                        assert states[root_id] == raw, (row["name"], root_id, "model root continuity")
++                        assert block_store.get(states[root_id]) == raw, (row["name"], root_id, "model root continuity")
+                 result, after, info = model.predict(row["entry"], before_roots, lengths)
+                 assert isinstance(result, int) and 0 <= result <= model.MASK
+                 after = tuple(after)
+@@ -241,17 +353,21 @@
+                 assert canonical_info["vm_initialized"] == (row["entry"] == "init" and result == 0)
+                 assert canonical_info["vm_check_passed"] == (row["entry"] == "check" and result == 0)
+                 assert canonical_info["vm_stage_check_passed"] == (row["entry"] == "stage_check" and result == 0)
++                after_descriptors = [block_store.put(raw) for raw in after]
+                 item = {
+                     "index": ordinal, "name": row["name"], "entry": row["entry"],
+                     "category": row["category"], "lengths": lengths, "root_ids": ids,
+                     "reused": reused, "result_u64": str(result),
+                     "model_only_info": canonical_info,
++                    "before_root_blocks": before_descriptors,
++                    "after_root_blocks": after_descriptors,
+                     "roots": [{"before": identity(left), "after": identity(right)}
+                               for left, right in zip(before_roots, after, strict=True)],
+                 }
+                 inventory.write(json.dumps(item, sort_keys=True) + "\n")
+-                for root_id, raw in zip(ids, after, strict=True):
+-                    states[root_id] = raw
++                inventory.flush()
++                for root_id, descriptor in zip(ids, after_descriptors, strict=True):
++                    states[root_id] = descriptor
+                 by_entry[row["entry"]] += 1
+                 categories[row["category"]] += 1
+                 result_counts[str(result)] += 1
+@@ -261,7 +377,9 @@
+                 root_arguments += len(ids)
+                 changed_roots += sum(left != right for left, right in zip(before_roots, after, strict=True))
+                 report["model_rows_recomputed"] += 1
+-        assert len(rows) == calls == cases.EXPECTED_CALLS == design["planned_calls"]
++                if report["model_rows_recomputed"] % 128 == 0:
++                    write_json(output / "report.json", report)
++        assert rows_count == calls == cases.EXPECTED_CALLS == design["planned_calls"]
+         assert by_entry == entries == cases.EXPECTED_ENTRIES == design["by_entry"]
+         assert categories == cases.EXPECTED_CATEGORIES == design["by_category"]
+         assert reuse_count == reuses == cases.EXPECTED_REUSES == design["planned_root_reuses"]
+@@ -272,8 +390,13 @@
+         assert design["stage_consistency_does_not_authorize_commit"] is True
+         assert design["all_declared_lengths_fully_allocated"] is True
+         assert design["actual_subject_calls"] == design["actual_guest_executions"] == 0
++        block_manifest = block_store.finish(output)
+         report.update(
+             status="MODEL_ONLY_PASS", phase="complete",
++            root_block_inventory=block_manifest,
++            root_block_puts=block_store.put_roots, root_block_restores=block_store.get_roots,
++            complete_case_rows_spooled=rows_count,
++            peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+             by_entry=dict(sorted(by_entry.items())), by_category=dict(sorted(categories.items())),
+             result_u64_counts=dict(sorted(result_counts.items())),
+             model_stage_counts=dict(sorted(model_stages.items())),
+@@ -314,4 +437,3 @@
+ 
+ if __name__ == "__main__":
+     raise SystemExit(main())
+-

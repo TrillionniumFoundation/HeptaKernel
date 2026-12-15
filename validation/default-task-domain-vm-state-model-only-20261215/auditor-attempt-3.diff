@@ -1,0 +1,172 @@
+--- validation/default-task-domain-vm-state-model-only-20261215/run_model_only_bounded.py	2026-12-15 00:10:24.083698774 -0500
++++ validation/default-task-domain-vm-state-model-only-20261215/run_model_only_disk_suite.py	2026-12-15 00:14:14.037148636 -0500
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+-"""One authorized VM-state model check with complete disk-backed root custody."""
++"""VM-state model verifier with explicit runtime Suite container adaptation."""
+ from __future__ import annotations
+ 
+ import argparse
+@@ -203,20 +203,99 @@
+         return {key: value for key, value in manifest.items() if key != "files"}
+ 
+ 
++
++class DiskRootMap:
++    """Insert-ordered mapping; every root read restores complete saved bytes."""
++
++    def __init__(self, store):
++        self.store = store
++        self.descriptors = {}
++
++    def __contains__(self, key):
++        return key in self.descriptors
++
++    def __getitem__(self, key):
++        return self.store.get(self.descriptors[key])
++
++    def get(self, key, default=None):
++        return self[key] if key in self.descriptors else default
++
++    def __setitem__(self, key, raw):
++        # Python dict replacement retains the first insertion order for a root.
++        self.descriptors[key] = self.store.put(raw)
++
++    def __iter__(self):
++        return iter(self.descriptors)
++
++    def __len__(self):
++        return len(self.descriptors)
++
++
++class DiskRows:
++    """Append-only, integer-indexed sequence restoring one original row at a time."""
++
++    def __init__(self, output, store):
++        self.root = output / "case-rows"
++        self.root.mkdir()
++        self.store = store
++        self.count = 0
++
++    def append(self, row):
++        item = {key: value for key, value in row.items() if key != "before"}
++        item["index"] = self.count
++        item["before_roots"] = [self.store.put(raw) for raw in row["before"]]
++        serialized = (json.dumps(item, sort_keys=True) + "\n").encode("utf-8")
++        encoded = gzip.compress(serialized, compresslevel=9, mtime=0)
++        path = self.root / (f"{self.count:06d}.json.gz")
++        with path.open("xb") as target:
++            target.write(encoded)
++        assert gzip.decompress(path.read_bytes()) == serialized
++        self.count += 1
++
++    def _saved(self, index):
++        if not isinstance(index, int):
++            raise TypeError("model-row storage supports integer indexing only")
++        if index < 0:
++            index += self.count
++        if not 0 <= index < self.count:
++            raise IndexError(index)
++        raw = gzip.decompress((self.root / (f"{index:06d}.json.gz")).read_bytes())
++        assert raw.endswith(b"\n")
++        item = json.loads(raw)
++        assert item["index"] == index
++        return raw, item
++
++    def records(self):
++        names = sorted(path.name for path in self.root.iterdir())
++        assert names == [f"{index:06d}.json.gz" for index in range(self.count)]
++        for index in range(self.count):
++            yield self._saved(index)
++
++    def __getitem__(self, index):
++        _, saved = self._saved(index)
++        row = {key: value for key, value in saved.items() if key not in ("index", "before_roots")}
++        row["before"] = tuple(self.store.get(root) for root in saved["before_roots"])
++        for key in ("lengths", "root_ids", "reused"):
++            row[key] = tuple(row[key])
++        return row
++
++    def __iter__(self):
++        for index in range(self.count):
++            yield self[index]
++
++    def __len__(self):
++        return self.count
++
++
+ def spool_cases(rows, store, output):
+-    """Retain every original row/root and release the large in-memory list."""
++    """Consolidate the already preserved exact rows; no model call occurs."""
++    assert isinstance(rows, DiskRows) and rows.store is store
+     path = output / "complete-case-roots.jsonl.gz"
+-    count = len(rows)
+     with path.open("xb") as binary:
+         with gzip.GzipFile(filename="", mode="wb", fileobj=binary, mtime=0) as compressed:
+-            for ordinal in range(count):
+-                row = rows[ordinal]
+-                item = {key: value for key, value in row.items() if key != "before"}
+-                item["index"] = ordinal
+-                item["before_roots"] = [store.put(raw) for raw in row["before"]]
+-                compressed.write((json.dumps(item, sort_keys=True) + "\n").encode("utf-8"))
+-                rows[ordinal] = None
+-    rows.clear()
++            for raw, _ in rows.records():
++                compressed.write(raw)
++    count = len(rows)
+     gc.collect()
+     return path, count
+ 
+@@ -253,7 +332,10 @@
+         "all_counts_are_python_model_only": True,
+         "complete_roots_retained_in_content_addressed_blocks": True,
+         "root_continuity_requires_complete_byte_equality": True,
+-        "auditor_attempt": 2, "prior_sigkill_cause": "SIGKILL_CAUSE_UNCONFIRMED",
++        "auditor_attempt": 3, "prior_sigkill_cause": "SIGKILL_CAUSE_UNCONFIRMED",
++        "suite_method_logic_unchanged": True, "runtime_only_storage_factory": True,
++        "storage_adapted_campaign": True, "unadapted_campaign_execution": False,
++        "original_campaign_function_called_once_with_storage_adapter": True,
+         "stage_commit_authorized": False, "actual_activation": False,
+         "default_vm_syscalls_qualified": False, "fault_probes_executed": 0,
+         "subject_machine_code_executions": 0,
+@@ -290,13 +372,37 @@
+         report["phase"] = "campaign-generation"
+         report["campaign_invocations"] += 1
+         write_json(output / "report.json", report)
+-        rows, design = cases.campaign(seed)
++        block_store = RootStore(output)
++        original_suite = cases.Suite
++        original_add = original_suite.add
++        original_init = original_suite.__init__
++        original_campaign = cases.campaign
++        factories_used = []
++
++        def storage_factory(seed_value):
++            # The original constructor/add bodies run with explicitly adapted containers.
++            suite = original_suite(seed_value)
++            assert type(suite) is original_suite and type(suite).add is original_add
++            assert not suite.rows and not suite.states
++            assert not factories_used
++            suite.rows = DiskRows(output, block_store)
++            suite.states = DiskRootMap(block_store)
++            factories_used.append(True)
++            return suite
++
++        try:
++            cases.Suite = storage_factory
++            rows, design = original_campaign(seed)
++        finally:
++            cases.Suite = original_suite
++        assert factories_used == [True]
++        assert cases.campaign is original_campaign and cases.Suite is original_suite
++        assert original_suite.add is original_add and original_suite.__init__ is original_init
+         write_json(output / "design.json", design)
+         report["phase"] = "serialize-complete-model-roots"
+         report["generated_model_rows"] = len(rows)
+         report["peak_rss_kib_after_campaign"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+         write_json(output / "report.json", report)
+-        block_store = RootStore(output)
+         prepared_path, rows_count = spool_cases(rows, block_store, output)
+         del rows
+         report["phase"] = "complete-model-row-recomputation"
