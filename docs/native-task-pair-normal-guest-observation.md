@@ -422,6 +422,11 @@ the interpreter's RF state to clear at ordinary completion independently of
 the later SYSCALL snapshot. The direct source set stays three files and the
 enclosing native/image/observation sets stay 175/203/208.
 
+The original QEMU interrupt log is emitted before the saved frame is pushed.
+Its complete pre-entry flags are therefore converted through the same explicit
+RF-setting rule when compared with the complete captured frame. No other flag
+or register is changed, and RF remains required in that full comparison.
+
 The complete original history equality, GDT/TSS checks, trace roots and
 16-boot matrix remain unchanged. This source revision first requires a
 read-only full six-row replay of the original capture and then a fresh full

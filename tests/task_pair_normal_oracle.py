@@ -457,10 +457,11 @@ def observe(parsed,case,objdump,dumps,cpu_text,interrupt_text):
     irq=next(row for row in expected['rows'] if row['event']=='irq')
     raw=bytes.fromhex(irq['raw_hex']);event=events[0]
     assert raw[:120]==words(*(event['registers'][name] for name in REGISTERS[:15]))
-    # This user program has no repeated string instruction or fault. Its
-    # normal between-instruction IRQ keeps RF unchanged; no RF bit is ignored.
+    # Fixed QEMU logs do_interrupt_all() before do_interrupt64() pushes
+    # vector 0x20. Predict the latter's RF setting in the complete saved
+    # frame; the pre-push log and saved frame are distinct observations.
     assert (word(raw,120),word(raw,128),word(raw,136),word(raw,144),word(raw,152))==(
-        event['rip'],event['cs'],event['rflags'],event['registers']['rsp'],0x3b)
+        event['rip'],event['cs'],event['rflags']|0x10000,event['registers']['rsp'],0x3b)
     return dict(status='PASS',case=case,owner_entry_calls=expected['owner_entries'],
         init_entries=1,pit_entries=1,syscall_entries=expected['syscall_entries'],
         completed_syscall_returns=expected['completed_syscall_returns'],
