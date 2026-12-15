@@ -182,12 +182,19 @@ class UserCPU:
             flags|=int(left<right)|((left^right^result)&0x10)
             flags|=int(bool((left^right)&(left^result)&sign))<<11
         self.reg['rflags']=flags
-    def snapshot(self,hint=None,*,syscall=False,next_rip=None):
+    def snapshot(self,hint=None,*,syscall=False,next_rip=None,hardware_irq=False):
+        assert not (syscall and hardware_irq)
         r=dict(self.reg)
         if hint is not None:
             assert len(hint)==160
             r['rflags']=(r['rflags']&~self.unknown_flags)|(word(hint,136)&self.unknown_flags)
-        if syscall:r['rip']=next_rip;r['rcx']=next_rip;r['r11']=r['rflags']
+        # Fixed QEMU 10.0.13: do_interrupt64(vector 0x20, is_int=0)
+        # sets RF in the pushed frame. Predict it; never copy RF from hint.
+        if hardware_irq:r['rflags']|=0x10000
+        if syscall:
+            # Its long-mode helper explicitly removes RF from saved R11.
+            r['rflags']&=~0x10000
+            r['rip']=next_rip;r['rcx']=next_rip;r['r11']=r['rflags']
         return words(*(r[name] for name in REGISTERS))
 
     def until(self,event,sites,*,hint=None):
@@ -199,7 +206,7 @@ class UserCPU:
             assert pc!=sites['fail'],'normal program entered its failure loop'
             if event=='irq' and ((target is not None and pc==target) or
                                 (target is None and pc==sites['barrier'])):
-                return self.snapshot(hint),self.unknown_flags
+                return self.snapshot(hint,hardware_irq=True),self.unknown_flags
             signature=(pc,tuple(self.reg.values()),bytes(self.page[:0x148]))
             assert signature not in visited,('requested event unreachable',event,pc,target)
             visited.add(signature)
@@ -225,7 +232,13 @@ class UserCPU:
                 taken=(op=='jmp' or (op=='je' and bool(self.reg['rflags']&64)) or
                        (op=='jne' and not self.reg['rflags']&64))
                 if taken:self.reg['rip']=target_pc
-            else:assert op=='pause' and ins.raw==b'\xf3\x90',('unsupported user instruction',op,args)
+                # With incoming RF, QEMU disables the direct-jump fast path;
+                # both branch outcomes reach gen_eob(), which consumes RF.
+                self.reg['rflags']&=~0x10000
+            else:
+                assert op=='pause' and ins.raw==b'\xf3\x90',('unsupported user instruction',op,args)
+                # helper_pause() runs do_end_instruction() before yielding.
+                self.reg['rflags']&=~0x10000
         raise AssertionError('bounded user interpreter exhausted')
 def user_program(parsed,objdump):
     from virtio_blk_legacy_support import section_bytes_at
