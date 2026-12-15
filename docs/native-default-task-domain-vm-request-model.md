@@ -23,14 +23,14 @@ is imported by either new Python file.
 
 | Input | Bytes | Git blob or source commit | SHA256 |
 | --- | ---: | --- | --- |
-| Request HIA | 21,698 | c7d134c11e8f7cb2a3a4b435a7a90ab8caa64ba6 | 05ee41d98be96db5e395b53291677ae8b12202af24467be3646d41d0a98835ae |
-| Request ABI | 31,280 | 79e3b3c7d9d009a16dc3076f85b424110dcdcef8 | 2605d7868aba1d8f84be08616fa02c51edd3f215273b375a0307c41bc6c61f7a |
-| Request contract document | 22,198 | 96e50b0c52fcb3a6b4360223c9925e8e642c6a0b | 17412816053fee2e37df1fab0dd80f16e9e8757604744284e984d9b1951eed5e |
+| Request HIA | 22,688 | 397ef75af14d994b75ef641499bcd2492f03a166 | a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614 |
+| Request ABI | 46,211 | 2888869564efa3fa560a466c34dfd858a710a0eb | f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a |
+| Request contract document | 26,630 | 41d87e5ce3ae1f9bf814af53b6e49907125339cd | a4ef06d4706699a910030e1adfa0de1dcf9ae4b65499305fa8eaffd3a9944b2e |
 | Original phase-zero map HIA | 70,222 | 0d384efbc7d92e1ff6ffbcada1fb5be83343c2ce | 8957d25ab00d45aecdded792b89040804f618d493fed9e35a5c1abfa034d088a |
 | Old native test, read only | 27,033 | 8fb9d238776a1fb41c13445e990dffea1c3335b6 | 483eb77deae36ebdbb8e9a952f8dbf6f3d068485cc7bba38cce8924aa3a60d6a |
 
 The request source checkpoint is
-c7daaf4d7eac319ded1f8111aa972b7308db75f1. The inherited state oracle must be
+bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. The inherited state oracle must be
 the 10,722-byte two-pin version with SHA256
 194884de766bcd93fbe80bae60c6eb8a4315b9a5a6a6b5ab4e6d2de0924797f3.
 It binds the state HIA SHA256
@@ -41,6 +41,22 @@ dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b.
 The earlier VM-state MODEL_ONLY_PASS remains attributed to its original eight
 source files. The later state compilation result, including its measured stack,
 does not qualify this new request component or this new model.
+
+## Source identity synchronization
+
+This source-only revision follows the exact request stack-reduction source
+bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. It changes only the request
+oracle's SOURCE_SHA256 and ABI_SHA256 constants. The complete case stream
+and all eight inherited state, paging, owner and pool model files remain
+byte-for-byte unchanged. No model relation or case is removed or weakened.
+
+The earlier request model checkpoint is
+d8df67514a667d5391bd8ca759b03700b69fdbb2. Its observed MODEL_ONLY_PASS
+remains attributed to its original ten input files and original production
+identity. This identity synchronization performs no Python/model, compiler,
+native or guest execution and grants no new qualification. Earlier stack
+failures remain independent evidence; a later measured object identity must
+come from a complete successful static graph build.
 
 ## Public model API
 

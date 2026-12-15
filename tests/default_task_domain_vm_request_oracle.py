@@ -23,8 +23,8 @@ EXPORTS = {
     "prepare": "native_default_task_domain_vm_request_prepare",
     "validate": "native_default_task_domain_vm_request_validate",
 }
-SOURCE_SHA256 = "05ee41d98be96db5e395b53291677ae8b12202af24467be3646d41d0a98835ae"
-ABI_SHA256 = "2605d7868aba1d8f84be08616fa02c51edd3f215273b375a0307c41bc6c61f7a"
+SOURCE_SHA256 = "a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614"
+ABI_SHA256 = "f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a"
 STATE_SOURCE_SHA256 = "13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e"
 STATE_ABI_SHA256 = "dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b"
 STATE_MODEL_SHA256 = "194884de766bcd93fbe80bae60c6eb8a4315b9a5a6a6b5ab4e6d2de0924797f3"

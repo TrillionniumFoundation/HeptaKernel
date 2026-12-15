@@ -22,8 +22,8 @@ DOC=ROOT/'docs/native-default-task-domain-vm-request.md'
 SCHEMA='heptakernel.default-task-domain-vm-request-native.v1'
 MAP_SCHEMA='heptakernel.default-task-domain-vm-request-map-reference.v1'
 LINK_SCHEMA='heptakernel.default-task-domain-vm-request-static-link.v1'
-SOURCE_SHA256='8c2bf9cf0de5d65a4992a31d3dad613b81d2d752425ef4fcd4201168bf9e3771'
-ABI_SHA256='e69c910218da144d3b76655551ca750ce7a415c9824155440f92f60c6d6f068c'
+SOURCE_SHA256='a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614'
+ABI_SHA256='f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a'
 EXPECTED_STATE_SOURCE_SHA256='13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e'
 EXPECTED_STATE_ABI_SHA256='dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b'
 EXPECTED_MAP_SOURCE_SHA256='8957d25ab00d45aecdded792b89040804f618d493fed9e35a5c1abfa034d088a'
@@ -104,7 +104,7 @@ def source_binding():
     assert sha(raw)==SOURCE_SHA256 and sha(abi)==ABI_SHA256
     assert c['schema']=='heptakernel.default-task-domain-vm-request-abi.v1'
     assert (c['source'],c['source_sha256'],c['source_bytes'],len(raw),c['profile'])==(
-        str(SOURCE.relative_to(ROOT)),SOURCE_SHA256,22942,22942,'hepta.hia.program.disjoint.v1')
+        str(SOURCE.relative_to(ROOT)),SOURCE_SHA256,22688,22688,'hepta.hia.program.disjoint.v1')
     assert c['exports']==[dict(symbol=name,arguments=['readbuf','readbuf','mutbuf'],
         root_bytes=[128,122880,size],result='u64',effects=['read','write','trap'],machine_argument_words=6)
         for name,size in zip(CALLER_EXPORTS,(127872,255744),strict=True)]
@@ -188,8 +188,8 @@ def source_binding():
         body=function_bytes(raw,row['name']);assert (len(body),sha(body))==(row['bytes'],row['sha256'])
         new[row['name']]=dict(bytes=len(body),sha256=sha(body))
     names=re.findall(rb'(?m)^fn (\w+)\(',raw)
-    assert len(names)==len(set(names))==d['complete_function_count']==32
-    assert len(new)==d['new_function_count']==28
+    assert len(names)==len(set(names))==d['complete_function_count']==31
+    assert len(new)==d['new_function_count']==27
     assert set(new)|{r['derived_function'] for r in derived}=={name.decode() for name in names}
     assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+','.join(CALLER_EXPORTS).encode()+b')\n')
     assert re.findall(rb'(?m)^import (\w+)\(',raw)==[name.encode() for name in IMPORTS]
@@ -201,7 +201,7 @@ def source_binding():
     assert reduction['fixed_policy']==dict(capacity=65536,factor=3,reserve=4096,external_call_bytes=8,all_exports=11)
     assert (reduction['new_compiler_executions'],reduction['new_subject_entries'],reduction['new_guest_executions'])==(0,0,0)
     preserved=reduction['unchanged_complete_functions']
-    assert len(preserved)==25 and len({r['name'] for r in preserved})==25
+    assert len(preserved)==24 and len({r['name'] for r in preserved})==24
     for row in preserved:
         body=function_bytes(raw,row['name']);assert (len(body),sha(body))==(row['bytes'],row['sha256'])
     changed=reduction['changed_complete_functions'];added=reduction['added_complete_functions']
@@ -220,26 +220,60 @@ def source_binding():
         elif row['name']=='materialize_blocks':
             segment=body.split(b'\n',1)[1].rsplit(b'\nend',1)[0]+b'\n'
         else:
-            assert row['name']=='validate_finish_blocks'
-            segment=body.split(b'\n',1)[1].rsplit(b'\nend',1)[0]
+            assert row['name']=='validate_finish_after_prepare'
+            segment=body[body.index(b'  v15:u64'):body.rindex(b'\nend')]
         assert (len(segment),sha(segment))==(row['bytes'],row['sha256'])
         assert row['exact_original_instruction_bytes'] is True
         segments.append(dict(name=row['name'],bytes=len(segment),sha256=sha(segment)))
     assert len(segments)==4
+    removed=reduction['removed_private_functions']
+    assert len(removed)==1 and removed[0]['name']=='vr_recompute'
+    assert b'vr_recompute' not in names
+    inline=reduction['inlined_work_loan']
+    assert (inline['original_function'],inline['target_function'])==('vr_recompute','vr_validate_finish')
+    before=inline['original_function_text'].encode()
+    assert (len(before),sha(before))==(inline['original_function_bytes'],inline['original_function_sha256'])
+    assert (len(before),sha(before))==(removed[0]['bytes'],removed[0]['sha256'])
+    prior_sequence=before[before.index(b'  v0:usize'):before.index(b'  ret(v3)')]
+    target=function_bytes(raw,'vr_validate_finish')
+    target_sequence=target[target.index(b'  v0:usize'):target.index(b'  v15:u64')]
+    assert (len(prior_sequence),sha(prior_sequence))==(inline['original_sequence_bytes'],inline['original_sequence_sha256'])
+    assert (len(target_sequence),sha(target_sequence))==(inline['target_sequence_bytes'],inline['target_sequence_sha256'])
+    rename=inline['exact_identifier_renames']
+    assert rename==dict(envelope='q2',current='c2',bundle='p2',v3='v14')
+    pattern=rb'\b(?:'+b'|'.join(re.escape(name.encode()) for name in rename)+rb')\b'
+    assert re.sub(pattern,lambda match:rename[match.group().decode()].encode(),prior_sequence)==target_sequence
+    inverse={v:k for k,v in rename.items()}
+    pattern=rb'\b(?:'+b'|'.join(re.escape(name.encode()) for name in inverse)+rb')\b'
+    assert re.sub(pattern,lambda match:inverse[match.group().decode()].encode(),target_sequence)==prior_sequence
+    assert (inline['root_offset'],inline['root_bytes'])==(127872,127872)
+    for field in ('full_forward_and_inverse_equal','original_return_continues_at_original_full_u64_result_check',
+            'loan_end_before_status_branch_and_complete_compare'):
+        assert inline[field] is True
+    second=reduction['second_reduction']
+    assert second['status']=='AUTHORED_UNMEASURED'
+    assert second['preceding_source']['commit']=='9ec4739d72aa1a2f7bf71f12f9d19fbb11808990'
+    assert second['new_native_bound_unknown'] is second['no_new_subject_or_compiler_execution'] is True
+    inline_binding=dict(original_function='vr_recompute',target_function='vr_validate_finish',
+        original_sequence_bytes=len(prior_sequence),original_sequence_sha256=sha(prior_sequence),
+        target_sequence_bytes=len(target_sequence),target_sequence_sha256=sha(target_sequence),
+        exact_identifier_renames=rename,complete_forward_and_inverse_equal=True,
+        no_private_wrapper_remaining=True,work_loan_bounds=[127872,127872],
+        loan_end_before_result_check_and_full_compare=True)
     call_targets={name.decode():re.findall(rb'"function":"(\w+)"',function_bytes(raw,name.decode())) for name in names}
     actual_callers=lambda target:{name for name,targets in call_targets.items() if target.encode() in targets}
     assert actual_callers('vr_current_admit')==set(CALLER_EXPORTS)
     assert all(call_targets[name].count(b'vr_current_admit')==1 for name in CALLER_EXPORTS)
-    assert actual_callers('vr_prepare')=={CALLER_EXPORTS[0],'vr_recompute'}
-    assert actual_callers('vr_recompute')=={'vr_validate_finish'}
+    assert actual_callers('vr_prepare')=={CALLER_EXPORTS[0],'vr_validate_finish'}
+    assert 'vr_recompute' not in call_targets
     assert actual_callers('vr_validate_finish')=={CALLER_EXPORTS[1]}
     assert actual_callers('vr_materialize')=={'vr_prepare'}
     assert reduction['validation_work_loan_opened_after_readonly_current_call'] is True
     assert reduction['loan_reordering_has_no_payload_write_or_observable_byte_effect'] is True
     assert reduction['serialized_stable_roots_precondition_unchanged'] is True
-    reduction_binding=dict(contract=reduction,unchanged_complete_function_count=25,
-        changed_complete_function_count=3,added_complete_function_count=4,
-        exact_extracted_segments=segments,actual_current_callers=sorted(actual_callers('vr_current_admit')),
+    reduction_binding=dict(contract=reduction,unchanged_complete_function_count=24,
+        changed_complete_function_count=3,added_complete_function_count=4,removed_private_function_count=1,
+        inlined_work_loan_sequence=inline_binding,exact_extracted_segments=segments,actual_current_callers=sorted(actual_callers('vr_current_admit')),
         current_called_once_on_each_public_admitted_path=True,
         only_internal_control_flow_and_source_pins_changed=True,
         measured_new_stack_bounds=None)

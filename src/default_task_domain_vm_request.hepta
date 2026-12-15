@@ -409,15 +409,6 @@ block different()
   v8:bool = const() {"value":false}
   ret(v8)
 end
-fn vr_recompute(envelope:readbuf,current:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
-block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
-  v0:usize = const() {"value":127872}
-  v1:usize = const() {"value":127872}
-  v2:mutbuf = borrow.mut_range(bundle,v0,v1)
-  v3:u64 = call(envelope,current,v2) {"function":"vr_prepare"}
-  _ = loan.end(v2)
-  ret(v3)
-end
 fn vr_bundle_equal(bundle:mutbuf) -> (bool) effects(read,trap) entry(start)
 block start(bundle:mutbuf)
   v0:usize = const() {"value":0}
@@ -610,7 +601,11 @@ block internal()
 end
 fn vr_validate_finish(q2:readbuf,c2:readbuf,p2:mutbuf) -> (u64) effects(read,write,trap) entry(recompute)
 block recompute(q2:readbuf,c2:readbuf,p2:mutbuf)
-  v14:u64 = call(q2,c2,p2) {"function":"vr_recompute"}
+  v0:usize = const() {"value":127872}
+  v1:usize = const() {"value":127872}
+  v2:mutbuf = borrow.mut_range(p2,v0,v1)
+  v14:u64 = call(q2,c2,v2) {"function":"vr_prepare"}
+  _ = loan.end(v2)
   v15:u64 = const() {"value":0}
   v16:bool = compare.eq(v14,v15)
   branch v16 compare(p2) refused(v14)
