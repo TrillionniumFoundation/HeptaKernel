@@ -146,3 +146,5 @@ unchanged old regression matrix and full Linux compatibility.
 ## Failure evidence
 
 The launch intent is saved before `Popen`; it is not an execution count. A separate start record is persisted immediately after `Popen` returns successfully. A failure receipt reports confirmed QEMU starts and unconfirmed launch intents separately, preserves the number of fully completed cases and their known return count, and leaves total subject entries unknown. If a launch lacks a confirmed start record, the overall boot count is also unknown. A failed first or later case therefore cannot retain a misleading zero-boot total. These are reporting rules; no deliberate failing guest or altered subject is added.
+
+The full parsed hardware-event stream is checked at every privilege level. Any parsed vector below 32 is recorded as an exception and rejects the normal result; any other non-IRQ0 event also rejects it. The report derives its recorded-fault count from those actual events, rather than assigning a constant zero after checking CPL3 alone. This strengthens the read-only observer and adds no fault-producing input.

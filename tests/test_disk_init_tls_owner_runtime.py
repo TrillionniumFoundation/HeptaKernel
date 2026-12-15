@@ -262,7 +262,7 @@ def compare(actual,expected,label):
     return dict(bytes=len(actual),sha256=sha(actual))
 
 
-def observe_snapshot(output,built,fixture,snapshot,events,*,save_expected):
+def observe_snapshot(output,built,fixture,snapshot,events,*,save_expected,fault_events):
     symbols=built['physical_binding']['symbols'];program=fixture['program']
     at,get=memory_reader(snapshot,symbols)
     low=Path(snapshot['dumps']['low-memory']['file']['path']).read_bytes()
@@ -372,7 +372,7 @@ def observe_snapshot(output,built,fixture,snapshot,events,*,save_expected):
         old_APPLIED_record_used_as_standalone_authority=False,
         active_kernel_gs_checked_by_bound_capture_and_timer=True,
         inactive_kernel_gs_msr_independently_read_by_HMP=False,
-        hardware_irq_origin_checked=True,normal_recorded_faults=0,
+        hardware_irq_origin_checked=True,normal_recorded_faults=len(fault_events),
         allowed_hardware_tuples=wanted['allowed_hardware_tuples']),sort_keys=True))
 
 
@@ -380,14 +380,18 @@ def observe_case(output,built,fixture,machine,*,save_expected):
     raw=Path(machine['trace']['path']).read_text()
     assert identity(machine['trace']['path'])==machine['trace']
     all_events=hardware_tls_events(raw)
+    fault_events=[event for event in all_events if event['vector']<32]
+    assert not fault_events,('Recorded architectural exception at any CPL',fault_events)
+    unexpected=[event for event in all_events if event['vector']!=32]
+    assert not unexpected,('Only the admitted normal IRQ0 event is expected',unexpected)
     events=[event for event in all_events if event['vector']==32]
     assert len(re.findall(r'^Servicing hardware INT=0x20$',raw,re.M))==len(events)
     assert all(event['cpl']==3 and event['origin']==0 and event['error']==0 for event in events)
-    assert all(event['vector']==32 for event in all_events if event['cpl']==3)
+    assert len(events)==len(all_events)
     assert len(machine['snapshots'])==2
     assert len(events)==machine['snapshots'][-1]['ticks']
     observations=[observe_snapshot(output/('snapshot-'+str(index)),built,fixture,snapshot,events,
-                                   save_expected=save_expected)
+                                   save_expected=save_expected,fault_events=fault_events)
                   for index,snapshot in enumerate(machine['snapshots'])]
     program=fixture['program'];allowed={tuple(row) for row in observations[0]['allowed_hardware_tuples']}
     for event in events:
@@ -422,6 +426,7 @@ def observe_case(output,built,fixture,machine,*,save_expected):
         actual_get_requests=observations[0]['get_requests'],
         actual_legacy_getpid_requests=observations[0]['legacy_getpid_requests'],
         actual_cpl3_irqs=len(events),actual_workload_irqs=len(work),
+        actual_parsed_hardware_events=len(all_events),normal_recorded_faults=len(fault_events),
         actual_nonzero_gs_workload_irqs=len(nonzero),
         additional_idle_irqs=second['ticks']-first['ticks'],
         whole_idle_preserved_intervals=preservation,
@@ -536,7 +541,8 @@ def total_counts(results):
     observations=[row['observations'] for row in results]
     fields=('actual_syscall_returns','actual_tls_invocations','actual_set_requests',
         'actual_get_requests','actual_legacy_getpid_requests','actual_cpl3_irqs',
-        'actual_workload_irqs','actual_nonzero_gs_workload_irqs','additional_idle_irqs')
+        'actual_workload_irqs','actual_nonzero_gs_workload_irqs','additional_idle_irqs',
+        'actual_parsed_hardware_events','normal_recorded_faults')
     values={name:sum(row[name] for row in observations) for name in fields}
     values['guest_boots']=len(results)
     values['actual_cpl3_snapshots']=sum(len(row['snapshots']) for row in observations)
@@ -592,6 +598,8 @@ def verify(report_or_path):
     assert (totals['actual_syscall_returns'],totals['actual_tls_invocations'],
             totals['actual_set_requests'],totals['actual_get_requests'],
             totals['actual_legacy_getpid_requests'])==(84,72,32,40,12)
+    assert totals['normal_recorded_faults']==0
+    assert totals['actual_parsed_hardware_events']==totals['actual_cpl3_irqs']
     assert report['replay_additional_guest_boots']==report['replay_additional_subject_calls']==0
     assert report['all_sources_tools_images_and_artifacts_reread'] is True
     assert report['new_native_compiler_invocations']==0
