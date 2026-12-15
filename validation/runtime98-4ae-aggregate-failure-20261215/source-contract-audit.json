@@ -1,0 +1,39 @@
+{
+  "schema": "heptakernel.runtime98-stop-contract-source-audit.v1",
+  "status": "READ_ONLY_SOURCE_MISMATCH_CONFIRMED",
+  "source_commit": "4ae54efdf34ccb95401f1f1810d31331fe3efb00",
+  "failing_observer": {
+    "path": "tests/test_disk_init_stop_paths.py",
+    "line": 285,
+    "expected_target_symbol": "native_disk_init_stop_report",
+    "before_output_directory_creation": true,
+    "before_program_generation": true,
+    "before_qemu_launch": true
+  },
+  "producer_source": {
+    "path": "tools/build_disk_init_runtime.py",
+    "mapping": "CALLS['stop_report']=native.EXPORTS['stop_start']",
+    "call_binding": "Both unchanged linked ELF and boot ELF direct CALL bytes are decoded and must target CALLS[role].",
+    "stop_start_binding": {
+      "native_export": "native_disk_init_stop_start",
+      "provider_export": "native_disk_init_stop_report",
+      "root_bytes": [
+        512,
+        16
+      ],
+      "historical_receipt_role_retained": true
+    }
+  },
+  "assembly_source": {
+    "path": "arch/x86_64/disk_init_boot.S",
+    "label": "stop_report_call_site",
+    "direct_call": "native_disk_init_stop_start",
+    "historical_call_site_label_preserved": true
+  },
+  "conclusion": "The observer still requires the former direct terminal symbol. Current production assembly and strict producer bind the actual coordinator; the original terminal remains its separately bound provider. This is a stale observer/interface expectation, not evidence that the original terminal was removed.",
+  "evidence_boundary": "The traceback does not print the actual report field. Its expected replacement is source-derived from exact pinned assembly and producer validation; the artifact report has not been independently downloaded.",
+  "no_production_or_test_changes": true,
+  "no_repository_execution": true,
+  "new_native_executions": 0,
+  "new_guest_executions": 0
+}
