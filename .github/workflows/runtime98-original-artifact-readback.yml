@@ -1,0 +1,186 @@
+name: Read fixed original runtime98 aggregate artifact
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/runtime98-original-artifact-*"]
+    paths:
+      - .github/workflows/runtime98-original-artifact-readback.yml
+      - tools/read_runtime98_4ae_artifact.py
+      - docs/runtime98-original-artifact-readback.md
+      - validation/runtime98-4ae-aggregate-failure-20261215/job.log
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: runtime98-original-artifact-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  read-original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Bind the diagnostic checkout and parse only the new reader
+        run: |
+          mkdir -p build/runtime98-original-source-state
+          git rev-parse HEAD > build/runtime98-original-source-state/source-commit.txt
+          test "$(cat build/runtime98-original-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/runtime98-original-source-state/before.txt
+          cat build/runtime98-original-source-state/before.txt
+          test ! -s build/runtime98-original-source-state/before.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          path=Path('tools/read_runtime98_4ae_artifact.py')
+          ast.parse(path.read_bytes(),filename=str(path))
+          PYCODE
+      - name: Stream and bind the fixed 4ae ZIP as inert data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -S -B tools/read_runtime98_4ae_artifact.py \
+            --output build/runtime98-original-4ae-readback
+      - name: Independently re-read custody and preserve aggregate FAIL and skipped gates
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/runtime98-original-source-state/after.txt
+          cat build/runtime98-original-source-state/after.txt
+          test ! -s build/runtime98-original-source-state/after.txt
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,stat,subprocess,zipfile,zlib
+          from pathlib import Path
+          out=Path('build/runtime98-original-4ae-readback')
+          def stream_identity(source):
+              digest=hashlib.sha256();count=0;crc=0
+              while True:
+                  chunk=source.read(1048576)
+                  if not chunk:break
+                  count+=len(chunk);digest.update(chunk);crc=zlib.crc32(chunk,crc)
+              return dict(bytes=count,sha256=digest.hexdigest()),f'{crc&0xffffffff:08x}'
+          def identity(path):
+              with path.open('rb') as source:return stream_identity(source)[0]
+          report=json.loads((out/'readback-report.json').read_bytes())
+          assert report['schema']=='heptakernel.runtime98-original-artifact-readback.v1'
+          assert report['status']=='PASS' and report['source_commit']==os.environ['GITHUB_SHA']
+          assert report['original_source_commit']=='4ae54efdf34ccb95401f1f1810d31331fe3efb00'
+          assert (report['original_run_id'],report['original_run_attempt'],report['original_job_id'],
+              report['original_artifact_id'])==(49393941323,1,152113473475,16834766119)
+          assert report['original_aggregate_conclusion']=='failure' and report['original_full_runtime_result']=='FAIL'
+          assert report['original_step31_conclusion']==report['original_step32_conclusion']=='skipped'
+          assert report['original_failure_preserved'] is True and report['original_complete_guest_count'] is None
+          assert report['original_runtime_qualified'] is report['runtime_qualified'] is False
+          assert report['full_linux_acceptance']=='HOLD'
+          for key in ('new_author_invocations','new_compiler_invocations','new_disassembler_invocations',
+                      'new_native_subject_entries','new_provider_entries','new_guest_executions'):
+              assert report[key]==0
+          assert report['archive_programs_imported_or_executed'] is report['archived_objects_loaded'] is False
+          assert report['proofs_recomputed'] is False and report['complete_original_proofs_retained'] is True
+          assert report['original_native_objects']==report['original_native_object_identities_checked']==98
+          assert report['original_native_call_sites']==27
+          wanted=dict(bytes=1778159362,sha256='373ac8142b4a4ac8d372db8d4eba0376bbd7929e78c2df67a856de1686261172')
+          assert identity(out/'original-artifact.zip')==report['original_archive']==wanted
+          assert report['transport']['repository_token_forwarded'] is False
+          assert report['all_original_members_stream_read'] is report['complete_original_archive_retained'] is True
+          inventory={}
+          with (out/'original-member-inventory.jsonl').open() as source:
+              for line in source:
+                  row=json.loads(line);assert row['name'] not in inventory;inventory[row['name']]=row
+          assert len(inventory)==report['archive_inventory']['member_count']
+          assert sum(not row['directory'] for row in inventory.values())==report['archive_inventory']['file_count']
+          assert sum(row['bytes'] for row in inventory.values())==report['archive_inventory']['expanded_bytes']
+          assert report['archive_inventory']['every_member_CRC32_and_SHA256_checked'] is True
+          selected=json.loads((out/'selected-members.json').read_bytes())
+          assert len(selected)==report['selected_readback']['files']
+          assert sum(row['bytes'] for row in selected.values())==report['selected_readback']['bytes']
+          with zipfile.ZipFile(out/'original-artifact.zip') as archive:
+              infos=archive.infolist()
+              assert len(infos)==len(inventory) and {entry.filename for entry in infos}==set(inventory)
+              for entry in infos:
+                  row=inventory[entry.filename]
+                  assert (entry.file_size,entry.compress_size,entry.CRC,entry.external_attr)==(
+                      row['bytes'],row['compressed_bytes'],int(row['CRC32'],16),row['external_attributes'])
+              for name,row in selected.items():
+                  target=out/row['output'];wanted={key:row[key] for key in ('bytes','sha256')}
+                  assert not target.is_symlink() and stat.S_IMODE(target.stat().st_mode)==0o600
+                  assert identity(target)==wanted
+                  with archive.open(name) as stream:observed,crc=stream_identity(stream)
+                  assert observed==wanted and crc==row['CRC32']
+          member=report['original_runtime_report']['member']
+          raw=(out/selected[member]['output']).read_bytes()
+          assert len(raw)==35658974 and hashlib.sha256(raw).hexdigest()=='5fdd8c62cb96e92f0149de12cc8f34dcad45dee5a5c3461864f0cb06e33f9e04'
+          runtime=json.loads(raw)
+          assert runtime['status']=='BUILT' and runtime['runtime_qualified'] is False
+          stop=json.loads((out/'original-stop-binding-readback.json').read_bytes())
+          assert stop['actual_native_call_binding']==runtime['native_call_binding']['stop_report']
+          assert stop['actual_coordinator_binding']==runtime['native_stop_start_binding']==runtime['native_stop_report_binding']
+          assert report['actual_stop_target']==stop['actual_reported_target']==runtime['native_call_binding']['stop_report']['target_symbol']
+          assert report['actual_provider_target']==runtime['native_stop_start_binding']['provider_export']
+          assert report['old_stop_target_assertion_matches']==stop['old_test_target_matches_actual']
+          proofs=json.loads((out/'original-complete-three-stack-proofs.json').read_bytes())
+          assert proofs=={name:runtime[name] for name in ('boot_stack_proof','fault_stack_proof','syscall_exit_stack_proof')}
+          for name,expected in (('boot',(20416,65344,65536)),('fault',(3984,16048,16384)),('syscall-exit',(55984,172048,262144))):
+              proof=report['original_stack_summaries'][name]
+              assert (proof['maximum_stack_bytes'],proof['required_stack_bytes'],proof['configured_stack_bytes'])==expected
+              assert (proof['minimum_capacity_multiple'],proof['additional_reserve_bytes'])==(3,4096)
+              assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=proof['configured_stack_bytes']
+          bindings=json.loads((out/'original-source-bindings.json').read_bytes())
+          tree=json.loads((out/'api-original-tree.json').read_bytes())
+          blobs={row['path']:row for row in tree['tree'] if row['type']=='blob'}
+          assert set(bindings)==set(runtime['source_inputs']) and len(bindings)==report['original_source_input_count']
+          for name,row in bindings.items():
+              raw=(out/row['retained_file']).read_bytes()
+              assert row['original_identity']==runtime['source_inputs'][name]
+              assert len(raw)==row['original_identity']['bytes'] and hashlib.sha256(raw).hexdigest()==row['original_identity']['sha256']
+              blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+              assert blob==row['git_blob']==blobs[name]['sha'] and row['git_mode']==blobs[name]['mode']
+              assert subprocess.check_output(['git','cat-file','blob','HEAD:'+name])==raw
+          for name,row in report['source_inputs'].items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==row['git_blob']
+              assert subprocess.check_output(['git','cat-file','blob','HEAD:'+name])==raw
+              assert (out/'diagnostic-inputs'/name).read_bytes()==raw
+          manifest_rows=json.loads((out/'original-runtime-manifest-readback.json').read_bytes())
+          assert len(manifest_rows)==report['original_runtime_manifest_files']
+          for row in manifest_rows.values():
+              assert row['original']=={key:inventory[row['archive_member']][key] for key in ('bytes','sha256')}
+          objects=json.loads((out/'original-98-native-object-identities.json').read_bytes())
+          object_paths=runtime['native']['object_paths'];object_hashes=runtime['native']['object_sha256']
+          assert len(objects)==len(object_paths)==len(set(object_paths))==len(object_hashes)==98
+          covered={row['archive_member'] for row in manifest_rows.values()}
+          for index,(path,digest,row) in enumerate(zip(object_paths,object_hashes,objects,strict=True)):
+              assert row['index']==index and row['original_path']==path
+              assert row['sha256']==row['original_object_sha256']==digest
+              assert row['member'] in covered
+              assert {key:row[key] for key in ('bytes','sha256','CRC32')}=={
+                  key:inventory[row['member']][key] for key in ('bytes','sha256','CRC32')}
+          manifest=json.loads((out/'output-files.json').read_bytes())
+          assert identity(out/'output-files.json')=={key:report['output_manifest'][key] for key in ('bytes','sha256')}
+          paths={str(path.relative_to(out)) for path in out.rglob('*') if path.is_file()
+                 and path not in (out/'output-files.json',out/'readback-report.json')}
+          assert paths==set(manifest) and len(manifest)==report['output_manifest']['files']
+          for name,row in manifest.items():
+              path=out/name
+              assert not path.is_symlink() and identity(path)=={key:row[key] for key in ('bytes','sha256')}
+              assert stat.S_IMODE(path.stat().st_mode)==row['mode']
+          print('Independent original-data readback passed; aggregate FAIL and skipped gates remain unchanged.')
+          PYCODE
+      - name: Retain the complete original ZIP, partial errors and every readback output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime98-original-4ae-readback-${{ github.sha }}
+          path: |
+            build/runtime98-original-4ae-readback/
+            build/runtime98-original-source-state/
+            tools/read_runtime98_4ae_artifact.py
+            .github/workflows/runtime98-original-artifact-readback.yml
+            docs/runtime98-original-artifact-readback.md
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
