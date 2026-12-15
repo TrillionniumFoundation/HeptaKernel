@@ -2,9 +2,9 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
-## R3 map拆栈源码已通过完整预检，等待全图实测
+## R3完整原生静态验证通过，开始普通行为资格
 
-[六文件修正与原始预检](default-task-domain-vm-transition-r3-source-root/README.md)只把vt_map拆为准备、原调用和完整后置核对，70旧函数逐字不变，两个新helper加入后73函数/82loans。完整80167→79802→77776源码正反重建已实际通过；229来源绑定、三个工作流各6段Python/7段shell通过；27个其他构建函数逐字不变。44次编译、8次原gate、全部15导出和65536/三倍/4096固定预算保持。HIA独立peer、作者完整包及root审阅一起保存；八host pins仍PENDING，新C及完整原生结论等待实际运行。
+[完整原件与实际结果](default-task-domain-vm-transition-local-static-r3-pass/README.md)记录 fd33d31 的219.861秒完整运行、exit0：44次编译、8次原gate、全部15导出通过，229来源与1868输出回读。prepare C=20184、所需64672；validate C=20216、所需64768；全部导出最大所需65104。原65536/三倍/4096预算不变，两条transition路径较R2各减少2304字节。完整2114载荷/59138671字节保存在13分片；完整六文件独立peer一并保存。当前subject调用为0，八host pins仍待实际对象绑定，6136条普通行为未运行，cold run 49515567291仍queued。整机四栈、resident fit及Linux整体验收保持待验证。
 
 ## 新HIA部件：工作区RAM准入，源码已审、原生资格待测
 
