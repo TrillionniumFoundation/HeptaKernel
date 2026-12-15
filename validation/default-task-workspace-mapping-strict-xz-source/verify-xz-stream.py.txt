@@ -1,0 +1,22 @@
+def verify_xz_stream(path):
+    """Validate one complete bounded XZ member and the complete physical file."""
+    path = Path(path).resolve()
+    before = identity(path)
+    decoder = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=64 * 1024 * 1024)
+    consumed = 0
+    with path.open("rb") as stream:
+        while not decoder.eof:
+            if decoder.needs_input:
+                block = stream.read(65536)
+                assert block, "truncated or missing XZ end marker"
+                consumed += len(block)
+            else:
+                block = b""
+            decoder.decompress(block, max_length=65536)
+        assert not decoder.unused_data, "bytes or another member after XZ end"
+        assert stream.read(1) == b"", "bytes or another member after XZ end"
+    assert consumed == before["bytes"], "XZ physical byte count differs"
+    assert identity(path) == before
+    return before
+
+

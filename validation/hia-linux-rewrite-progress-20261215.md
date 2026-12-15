@@ -1,5 +1,9 @@
 # HIA Linux内核重写：本轮进展与剩余阻塞
 
+## 新增mapping普通运行器：完整严格XZ源码与本地预检通过
+
+[完整XZ预检记录](default-task-workspace-mapping-strict-xz-root-preflight/README.md)保存a6fb+ef726+e3b9来源审阅和root实际预检：11 Python、11 shell、10内嵌Python、6完整static步骤、203 native绑定和6实际pins全部通过。四份完整日志采用流式XZ，并额外严格检查单member/physical EOF/完整字节数与前后身份；原33函数区域不变，execute/replay的codec/严格验证变换已完整正反重构。全7940案例未减，新完整prepare/普通native/原件归档已启动，最终结果以后续封闭command为准。物理接线和完整Linux仍OPEN。
+
 ## 新增退役模块：完整14导出实测栈超限，继续缩帧
 
 [完整失败原件](default-task-workspace-retirement-first-static-failure/README.md)保存3898/545的116.714441秒、exit1：42编译/7原gate完成，7对象/20记录/7重定位/14全图导出/6624 metadata；11旧导出PASS、3退役导出FAIL，70336/70576/70576超过固定65536。210来源与全部编译输出已独立回读；13分片保存4508文件/122963615字节，原失败不重标。完整151函数映射定位调用链，保序phase拆分正在实现，尚无新栈资格。
