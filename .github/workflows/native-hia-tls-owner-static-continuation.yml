@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/native-hia-tls-owner-static-continuation.yml
       - tools/continue_disk_init_tls_owner_static.py
+      - tools/preflight_disk_init_tls_owner_static_continuation.py
+      - validation/tls-owner-static-c36d164c-continuation-followup/import-source-inventory.json
       - docs/native-disk-init-tls-owner-static-continuation.md
 
 permissions:
@@ -84,6 +86,8 @@ jobs:
           set -euo pipefail
           mkdir -p build/tls-owner-static-continuation-launch
           trap 'code=$?; printf "%s\n" "$code" > build/tls-owner-static-continuation-launch/bindings.exit-code.txt' EXIT
+          python3 -I -S -B build/tls-owner-continuation-author/tools/preflight_disk_init_tls_owner_static_continuation.py \
+            2>&1 | tee build/tls-owner-static-continuation-launch/bindings.preflight.log
           python3 -I -S -B build/tls-owner-continuation-author/tools/continue_disk_init_tls_owner_static.py \
             --phase bindings \
             --output build/tls-owner-static-continuation/bindings \
@@ -108,6 +112,8 @@ jobs:
             !build/tls-owner-static-continuation/bindings/diagnostics/original.zip
             build/tls-owner-static-continuation-launch/bindings.combined.log
             build/tls-owner-static-continuation-launch/bindings.exit-code.txt
+            build/tls-owner-static-continuation-launch/bindings.preflight.log
+            build/tls-owner-static-continuation-preflight/
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14

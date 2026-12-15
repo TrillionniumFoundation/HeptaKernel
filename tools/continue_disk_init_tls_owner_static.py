@@ -49,6 +49,10 @@ AUTHOR_ROOT = ORIGINAL_ROOT / "build/tls-owner-continuation-author"
 PROGRAM_RELATIVE = "tools/continue_disk_init_tls_owner_static.py"
 WORKFLOW_RELATIVE = ".github/workflows/native-hia-tls-owner-static-continuation.yml"
 DOC_RELATIVE = "docs/native-disk-init-tls-owner-static-continuation.md"
+PREFLIGHT_RELATIVE = "tools/preflight_disk_init_tls_owner_static_continuation.py"
+IMPORT_INVENTORY_RELATIVE = "validation/tls-owner-static-c36d164c-continuation-followup/import-source-inventory.json"
+AUTHOR_FILES = (PROGRAM_RELATIVE, WORKFLOW_RELATIVE, DOC_RELATIVE,
+                PREFLIGHT_RELATIVE, IMPORT_INVENTORY_RELATIVE)
 ORIGINAL_WORKFLOW = ".github/workflows/native-hia-tls-owner-runtime-static.yml"
 ORIGINAL_WORKFLOW_SHA256 = "e417ad7aecb2f6298c6e08af26565e1f3792ce6b920a6a737ef9e4a9e5246829"
 ORIGINAL_CONTAINER = "debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
@@ -185,7 +189,7 @@ def execution_context(phase):
     assert not run_git(AUTHOR_ROOT, "status", "--porcelain", "--untracked-files=all")
     tree = tree_rows(AUTHOR_ROOT)
     files = {}
-    for name in (PROGRAM_RELATIVE, WORKFLOW_RELATIVE, DOC_RELATIVE):
+    for name in AUTHOR_FILES:
         row = identity(AUTHOR_ROOT / name)
         assert tree[name]["git_blob"] == row["git_blob"]
         assert tree[name]["mode"] in ("100644", "100755")
@@ -293,6 +297,11 @@ class StaticOnlyAudit:
         self.events = events
         self.attempts = 0
         self.denied = 0
+        self.paired_posix_spawns = 0
+        self._pending_spawn = {}
+        self._execute_child_code = subprocess.Popen._execute_child.__code__
+        self._posix_spawn_code = subprocess.Popen._posix_spawn.__code__
+        self.subprocess_source = short_identity(Path(subprocess.__file__).resolve())
         self.git = str(Path(shutil.which("git") or "").resolve())
         self.observers = {self.git: "git", TOOL_PINS["nm"][0]: "nm",
                           TOOL_PINS["objdump"][0]: "objdump"}
@@ -301,6 +310,46 @@ class StaticOnlyAudit:
         self.denied += 1
         self.events.emit("forbidden-execution-blocked", audit_event=event, detail=detail)
         raise RuntimeError("Static continuation blocked " + event + ": " + detail)
+
+    @staticmethod
+    def environment_key(environment):
+        # Equality only. No environment value is written to an evidence file.
+        selected = os.environ if environment is None else environment
+        pairs = tuple(sorted((os.fsencode(key), os.fsencode(value))
+                             for key, value in selected.items()))
+        return (environment is None, pairs)
+
+    @staticmethod
+    def active_frame(code):
+        frame = sys._getframe(1)
+        while frame is not None:
+            if frame.f_code is code:
+                return frame
+            frame = frame.f_back
+        return None
+
+    def admit_paired_posix_spawn(self, arguments):
+        # A stale approval from a completed fork/Popen cannot authorize a spawn.
+        pending = self._pending_spawn.pop(threading.get_ident(), None)
+        child = self.active_frame(self._execute_child_code)
+        spawner = self.active_frame(self._posix_spawn_code)
+        if (pending is None or child is None or child is not pending["frame"]
+                or spawner is None or spawner.f_back is not child
+                or pending["cwd"] is not None
+                or subprocess.Popen._execute_child.__code__ is not self._execute_child_code
+                or subprocess.Popen._posix_spawn.__code__ is not self._posix_spawn_code):
+            self.reject("os.posix_spawn", "no matching active standard-library Popen")
+        executable, argv, environment = arguments
+        if (not isinstance(argv, (list, tuple))
+                or os.fsdecode(executable) != pending["executable"]
+                or tuple(os.fsdecode(value) for value in argv) != pending["argv"]
+                or self.environment_key(environment) != pending["environment"]):
+            self.reject("os.posix_spawn", "Popen executable, argv or environment changed")
+        self.paired_posix_spawns += 1
+        self.events.emit("static-observer-posix-spawn-paired",
+                         observer_attempt=pending["attempt"],
+                         executable=pending["executable"], argv=list(pending["argv"]),
+                         same_active_popen_frame=True, single_use=True)
 
     def __call__(self, event, arguments):
         if event == "subprocess.Popen":
@@ -329,7 +378,14 @@ class StaticOnlyAudit:
                 row = short_identity(resolved)
                 if (row["bytes"], row["sha256"]) != expected[1:]:
                     self.reject(event, "observer bytes changed")
+            child = self.active_frame(self._execute_child_code)
+            if (child is None
+                    or subprocess.Popen._execute_child.__code__ is not self._execute_child_code):
+                self.reject(event, "observer launch is not an active standard-library Popen")
             self.attempts += 1
+            self._pending_spawn[threading.get_ident()] = dict(
+                frame=child, executable=first, argv=tuple(command), cwd=cwd,
+                environment=self.environment_key(environment), attempt=self.attempts)
             self.events.emit("static-observer-launch-attempt", executable=resolved,
                              argv=command, cwd=None if cwd is None else os.fsdecode(cwd))
         elif event == "ctypes.dlopen":
@@ -337,7 +393,9 @@ class StaticOnlyAudit:
                 self.reject(event, "subject/shared-library loading is forbidden")
         elif event in ("ctypes.dlsym", "ctypes.call_function", "ctypes.call_commethod"):
             self.reject(event, "native function lookup or invocation is forbidden")
-        elif event in ("os.system", "os.exec", "os.posix_spawn", "os.spawn",
+        elif event == "os.posix_spawn":
+            self.admit_paired_posix_spawn(arguments)
+        elif event in ("os.system", "os.exec", "os.spawn",
                        "socket.connect", "socket.connect_ex"):
             self.reject(event, "not a static observer operation")
 
@@ -1106,7 +1164,8 @@ def main():
     diagnostics.mkdir()
     report = dict(schema=SCHEMA, status="RUNNING", phase=args.phase,
         completed_original_static_passes=0, phase_completed=False,
-        static_observer_launch_attempts=0, forbidden_execution_attempts_blocked=0,
+        static_observer_launch_attempts=0, paired_static_observer_posix_spawns=0,
+        forbidden_execution_attempts_blocked=0,
         original_zip=dict(bytes=ARCHIVE_BYTES, sha256=ARCHIVE_SHA256),
         qualification_requires_all_four_ordered_phases=True, **no_execution_scope())
     atomic_json(checkpoint / "report.json", report)
@@ -1117,7 +1176,7 @@ def main():
     try:
         context = events.call("continuation-author-Git-custody", lambda: execution_context(args.phase))
         report["context"] = context
-        for relative in (PROGRAM_RELATIVE, WORKFLOW_RELATIVE, DOC_RELATIVE):
+        for relative in AUTHOR_FILES:
             target = diagnostics / ("author-" + Path(relative).name)
             write_new(target, (AUTHOR_ROOT / relative).read_bytes())
         report["tools"] = events.call("exact-six-original-tool-identities", check_tools)
@@ -1136,6 +1195,7 @@ def main():
         report["completed_original_static_passes"] = ordinal
         atomic_json(checkpoint / "report.json", report)
         guard = StaticOnlyAudit(events)
+        report["standard_library_subprocess"] = guard.subprocess_source
         sys.addaudithook(guard)
         runtime = events.call("import-unchanged-static-verifiers", import_original_runtime)
         report["exact_workflow_body_reconstruction"] = events.call("original-workflow-body-reconstruction",
@@ -1187,6 +1247,7 @@ def main():
     finally:
         if guard is not None:
             report["static_observer_launch_attempts"] = guard.attempts
+            report["paired_static_observer_posix_spawns"] = guard.paired_posix_spawns
             report["forbidden_execution_attempts_blocked"] = guard.denied
         try:
             report["source_progress_journal"] = events.finish()

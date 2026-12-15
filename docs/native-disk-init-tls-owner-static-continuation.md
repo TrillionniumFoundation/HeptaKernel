@@ -51,7 +51,7 @@ Only the fourth phase can emit STATIC_CONTINUATION_PASSED_RUNTIME_HOLD, after fu
 
 The coordinator requires canonical ROOT /__w/HeptaKernel/HeptaKernel and the original project checkout c36d164c. Core remains f33d8da316de8fdf27b504371f1a5310997ff548; kernel 565ee9bb13c06e6aaf748611747617379b76c4c2; seed 186f95939a37f129497d0369aee9e545f5a87870.
 
-The new coordinator, workflow and this document are checked out separately from the actual new GITHUB_SHA under the ignored build directory. Their Git blobs and raw identities are independently recorded. The new author commit is not substituted for the original image's source commit. GITHUB_SHA is not changed.
+The new coordinator, source preflight, import-source inventory, workflow and this document are checked out separately from the actual new GITHUB_SHA under the ignored build directory. Their Git blobs and raw identities are independently recorded. The new author commit is not substituted for the original image's source commit. GITHUB_SHA is not changed.
 
 The original job log identifies this exact container:
 
@@ -102,3 +102,22 @@ Every 30 seconds a passive observer records only main-thread Python source filen
 Failures retain the full exception/traceback, progress journal, member inventory, author files, command output and partial receipt. Cancellation may leave RUNNING; successors reject it. Only finalized successful phases emit checkpoint manifest hashes. Failure counts preserve already-validated preceding phases; journals separately retain individual returned operations.
 
 The first job retains the original ZIP separately. All jobs use always() uploads for checkpoints and diagnostics, with unique names. A final static PASS still leaves runtime interrupt delivery, selected-task authority, nonzero GS behavior, default 158,the original runtime matrix and full Linux acceptance unqualified.
+
+
+## Follow-up source checks before the first continuation phase
+
+The original unexecuted candidate remains commit 71788dabefdd7aff88dbd53f931d9c3642e9bbdb. This successor fixes one source-level compatibility blocker in its additive audit hook. It does not change the original verifier, either ELF, the archive, any original report, the 31 gate observations, the 103-object set or any stack policy.
+
+In upstream CPython v3.13.5, an admitted subprocess.Popen may call os.posix_spawn from the same active Popen._execute_child invocation. The first candidate allowed the Popen event but rejected every later os.posix_spawn event. On the original Linux/glibc environment, an absolute Git executable with cwd=None can select this path. This is a source-proved incompatibility, not a newly executed failure.
+
+The correction accepts one os.posix_spawn only when the same thread has an already admitted Popen, the exact original _execute_child frame is still active, the direct _posix_spawn frame is its child, cwd is still None, and executable, complete argv and complete environment match. The permission is consumed before validation. Unmatched, repeated, stale or changed-argument spawns are rejected. A completed fork path cannot leave usable authorization. Environment values are compared only in memory and are never written to evidence. The original Git/nm/objdump allowlist and all ctypes restrictions remain unchanged.
+
+The source review followed 229 distinct project Python modules, totaling 3828685 bytes, starting at the unchanged runtime and the three producer readback modules. Every complete source matched the original native source inventory. Their import initializers contain data construction, definitions and the existing pure-text unique_block_values transformation; they do not launch a command, load a subject library or look up a foreign function. Tools and tests are namespace directories without __init__.py at c36. Function bodies capable of compiling or executing a subject remain excluded from the continuation call path and blocked by the additive audit where applicable.
+
+For the standard ctypes initialization, upstream CPython v3.13.5 creates PyDLL(None), which was already allowed. Its integer-address function-pointer constructors store addresses without going through the named-symbol lookup path, and those wrappers are not invoked by module initialization. No new exception for ctypes.dlsym, ctypes.call_function, ctypes.call_commethod or a named ctypes.dlopen is introduced. This review binds upstream source identities; the precise Debian interpreter/package bytes and actual imported behavior remain checked or observed in the future pinned job.
+
+The root agent independently decoded and hashed the complete original member inventory: 23808448 bytes, SHA 256 1c3eabff4e3bf8595ce11cc8bc41c9581e2d3796e49d5f7b7b9504c3f20f0670. Its 40355 entries contain zero explicit ZIP directory members. Exactly 20 files are outside build/tls-owner-runtime-static, and all 20 are the tracked original project files declared by the old upload step. The original project checkout supplies every one. No extra-directory creation or relaxed source comparison is needed; restore_original_archive is byte-identical to the first candidate.
+
+The bindings job now runs source preflight before the coordinator. It uses the exact pinned Python 3.13 binary and parses the new runner, the preflight itself and all 229 original import-source files: 231 complete files in total. It then extracts all twelve complete literal shell bodies, preserving their bytes and unevaluated GitHub expressions, and calls bash --noprofile --norc -n on each. Bash receives a minimal environment without BASH_ENV or ENV; it does not execute the bodies. No original verifier is imported by preflight.
+
+The first coordinator shell block contains the preflight invocation, so the workflow still has twelve shell bodies. A parsing refusal stops that job before the coordinator. Full source copies, identities, AST outcomes, all twelve shell inputs, command results, stdout/stderr and final readback are retained by always() diagnostics. SOURCE_PREFLIGHT_PASS means only actual successful parsing; it is not one of the four static passes. This author checkpoint has run neither ast.parse nor bash -n and claims no parsing result.
