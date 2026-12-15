@@ -2,9 +2,9 @@
 
 This job qualifies the ordinary files for the domain-aware request admission seam. It builds the complete five-object graph, independently reproduces all four retained providers, runs the unchanged capacity-24 native gate, binds every linked text and metadata byte, and measures all eleven complete export call graphs.
 
-The previous caller reached complete compilation and native admission but failed stack aggregation in run 49479035237/job 152317679676: prepare C=21,192/required67,696 and validate C=22,120/required70,480. The exact first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 then completed a local full static build: prepare passed at C=20,008 / required 64,144, while validate failed at C=20,504 / required 65,632. Both failure histories remain preserved. This revision is a second unexecuted source-only reduction and does not inherit the measured 9ec result. The first failure remains preserved; no new execution or passing bound is claimed. A successful job reports **COMPILED**, with zero subject-library loads, subject entry calls, physical operations or guests. It does not report mmap, munmap or mprotect as implemented by the default runtime.
+The previous caller reached complete compilation and native admission but failed stack aggregation in run 49479035237/job 152317679676: prepare C=21,192/required67,696 and validate C=22,120/required70,480. The exact first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 then completed a local full static build: prepare passed at C=20,008 / required 64,144, while validate failed at C=20,504 / required 65,632. Both failure histories remain preserved. The exact bed2 second reduction is retained as a reconstructable predecessor. The current revision inlines its complete current-admission borrowed call at the two public sites and selects the reviewed state check/stage refactor. This source-only revision inherits no previous measured stack result; no new execution or passing bound is claimed. A successful job reports **COMPILED**, with zero subject-library loads, subject entry calls, physical operations or guests. It does not report mmap, munmap or mprotect as implemented by the default runtime.
 
-The source is revised from the exact c7da source retained at ac8df22e4e0326cb305a51b238dfbc76f767daaa. It preserves the public ABI and every provider while reducing caller frames. The ABI records the source transform, original failure attribution and pending new qualification. Model/native results remain bound to their original source; a future passing compile receipt must identify this new HEAD.
+The source is revised from exact bed2 request source a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614. Its earlier c7da and 9ec reductions remain in the historical contract and are rechecked after full inverse reconstruction. The public ABI is preserved. Each provider remains a complete fresh reference at the currently declared source revision; the selected state source is explicitly revised, rather than described as byte-identical to historical f37. The ABI records the source transform, original failure attribution and pending new qualification. Model/native results remain bound to their original source; a future passing compile receipt must identify this new HEAD.
 
 ## Files and invocation
 
@@ -76,12 +76,12 @@ The builder requires fresh empty-PATH double compilation, not a predeclared expe
 |---|---:|---:|---:|
 | Original VM-state build, including paging and owner references | 3 objects / 11 records / 4 relocations | 12 | 3 |
 | Independent original anon_map build | 1 object / 1 record / 0 relocations | 2 | 1 |
-| Final request, state, paging, owner, map composition | 5 objects / 16 records / 6 relocations | 10 | 1 |
+| Final request, state, paging, owner, map composition | 5 objects / 16 records / 7 relocations | 10 | 1 |
 | Total | Five final objects, eleven final exports | 24 | 5 |
 
 These counts describe subject-object compilation and native gates. They exclude producer bootstrap/rebuild compilations and compilation of each unchanged native gate itself. Subject entry calls remain zero.
 
-The original VM-state reference invokes its unchanged strict build and verify functions. Those functions retain the independent two-object paging reference and one-object owner reference, their source derivations, their exact complete objects and all their standalone stack checks. The VM-state source is pinned to the shape-helper revision with SHA256 13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e and ABI SHA256 dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b. A prior reference result cannot substitute for this fresh same-source build.
+The complete VM-state reference uses the reviewed strict builder, including its new check/stage source reconstruction. It retains the independent two-object paging reference and one-object owner reference, their source derivations, their exact complete objects and all standalone stack checks. State source checkpoint 0f8b2e542eb958eb33d24d528136b3b5aff5cc5c has source SHA256 087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e and ABI SHA256 ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214. The matching strict builder is from 63bff1f081bc382377c802db3092269a0fcb4220. It reconstructs the entire historical 49,800-byte 13b1 state source and preserves all original derivation checks. The new state source is not claimed to produce a historical f37 object. Each final provider must match the fresh complete reference built at this same HEAD.
 
 The map reference retains the complete original src/disk_init_anon_map.hepta, SHA256 8957d25ab00d45aecdded792b89040804f618d493fed9e35a5c1abfa034d088a. The original model's readonly binding reconstructs the exact existing source adaptation from guest_anon_map, including its listed constants and public-definition rename. The new builder does not call that old model's build function, which would load a subject library. Instead it independently compiles this complete unchanged map source twice, admits the complete one-object graph, statically links it and measures its complete export.
 
@@ -91,15 +91,15 @@ The map's other modes remain in the whole object. This component invokes phase z
 
 ## Exact source and ABI custody
 
-The new caller source SHA256 is a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614. Its ABI SHA256 is f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a.
+The current caller source SHA256 is 26fd1b1e19864d0262eddaaea506e634882ee8edc1236e4f98af7952f97cb3d9. Its synchronized ABI SHA256 is d985e3e309de22f02c6702199296deaac8ecad8278be5523bfd59a3b1795431a.
 
-Source binding reconstructs all four exact inherited helpers from the fixed complete disk_init_vm_frame source. Only the explicit identifier map ac_read/ac_write/ac_work_read/ac_copy to vr_read/vr_write/vr_work_read/vr_copy is admitted. All twenty-seven new complete function bodies are independently hashed. Twelve original semantic functions are bound as reference context; the new coordinator is not described as a byte-identical extraction of the old privileged syscall.
+Source binding reconstructs all four exact inherited helpers from the fixed complete disk_init_vm_frame source. Only the explicit identifier map ac_read/ac_write/ac_work_read/ac_copy to vr_read/vr_write/vr_work_read/vr_copy is admitted. All twenty-six new complete function bodies are independently hashed. Twelve original semantic functions are bound as reference context; the new coordinator is not described as a byte-identical extraction of the old privileged syscall.
 
-The revised caller has 31 functions: 24 old bodies remain exact, three change, four helpers are added and one private wrapper is folded into its sole caller. Public entries perform the actual current-admit call after shapes and, for validation, complete header/freshness checks. Later materialization and complete-comparison work run after that deep call. The sole vr_recompute work-loan/call/end sequence is inlined into vr_validate_finish with exact identifier renames; the full-u64 result/compare tail remains byte-identical.
+The current caller has 30 functions. Relative to bed2, 28 complete bodies remain exact, only the two public entries change, and the private vr_current_admit wrapper is removed. Both public entries receive the complete original 220-byte borrowed-call sequence under exact identifier renames, producing two 289-byte sequences. Shapes and validator header/freshness checks still precede the real whole state check; its full-u64 result, loan ending and original refusal blocks retain their order. There are now two static state-call relocation sites, one on each admitted public path, plus the original map call site. This is three caller relocations and seven complete-graph relocations, without an additional state call on either path. The earlier vr_recompute-to-vr_validate_finish loan inlining remains unchanged and independently verified in the historical contract.
 
-The builder records this as source evidence with measured_new_stack_bounds=None. It checks the four exact extracted ranges, actual private current-call paths and preserved bodies. It also requires the removed wrapper identity, exact forward/inverse reconstruction of its 203-byte original loan sequence into the 189-byte receiver sequence, and loan.end before the status branch and full comparison. Actual bounds come only from the unchanged Analyzer. The private vr_prepare is now post-current logic; validation opens the work loan after its actual read-only state check. Policy, staging, provider calls and refusal order remain intact. A scalar never replaces state admission.
+The builder's verify_current_admission_inlining checks both complete inlined sequences, all 28 preserved bodies, the removed wrapper, real import sites, and exact forward/inverse reconstruction of all 22,688 bed2 source bytes. Its verify_prior_stack_reduction then applies the entire original historical guard to those reconstructed bytes: all four exact extracted ranges, the old current-call paths, the 203-to-189-byte work-loan sequence, full-u64 return checks and full comparison remain enforced. The workflow checks both returned proof layers separately. measured_new_stack_bounds remains None in source evidence; actual bounds come only from the unchanged Analyzer over the new actual linked graph. The private vr_prepare remains post-current logic, and validation opens its work loan after its actual read-only state check. No scalar replaces state admission.
 
-The fixed VM-state source binding retains its twelve exact and two explicitly transformed helpers, nineteen new helpers, original paging's six exact helpers, and owner's eighteen exact helpers. The state config's entire 24,704-byte image exclusion includes its 128-byte receipt. These source identities do not attest actual physical addresses or ownership.
+The selected VM-state source binding retains its twelve exact and two explicitly transformed helpers, twenty new helpers, original paging's six exact helpers, and owner's eighteen exact helpers. Its check_stage_frame_refactor proves complete predecessor and candidate reconstruction: 28 preserved functions, three changed, two removed, three added, 34 total functions and nine exact moved fragments. All 14 inherited functions and the 14-function initialization closure remain unchanged. Both original owner calls, loan endings and full-u64 refusal order remain checked. The state config's entire 24,704-byte image exclusion includes its 128-byte receipt. These source identities do not attest actual physical addresses or ownership.
 
 The complete source closure includes the new files, every original provider source and ABI, the original map adaptation inputs, all imported Python dependencies, released profile inputs, gate inputs and unchanged stack checker/policy. The workflow separately includes its own source, this compile document, the existing ignore file and all five producer scripts.
 
@@ -109,12 +109,12 @@ The explicit final link order is caller, state, paging, owner, map. Arbitrary ex
 
 | Role | ABI records | External relocations | Metadata bytes | Exports |
 |---|---:|---:|---:|---:|
-| Request caller | 4 | 2 | 1,312 | 2 |
+| Request caller | 4 | 3 | 1,312 | 2 |
 | Complete VM-state provider | 5 | 3 | 1,632 | 3 |
 | Complete paging provider | 3 | 1 | 992 | 2 |
 | Complete owner provider | 3 | 0 | 992 | 3 |
 | Complete original map | 1 | 0 | 352 | 1 |
-| Total | 16 | 6 | 5,280 | 11 |
+| Total | 16 | 7 | 5,280 | 11 |
 
 The capacity-24 gate still has its original object capacity, ABI-record capacity 1,024, output size 256 and workspace size 65,536. The number 24 is an object limit, not an ABI-record limit.
 
@@ -122,7 +122,7 @@ Each raw object must be the expected ELF64 little-endian x86-64 relocatable obje
 
 Original .hia.abi sections keep their complete bytes, PROGBITS type, flags zero and alignment eight. The final section must equal their concatenation in the explicit order, with exactly 5,280 bytes and no extra padding. The standalone map reference independently requires exactly 352 bytes.
 
-All original text ranges must be nonoverlapping in the final ELF. The binder reconstructs each of the six final relative call displacements from the raw relocation and final symbol, compares the complete text bytes and checks every export extent. Unresolved symbols and dynamic relocations are rejected. Owner and map have no external relocations, so their whole linked text hashes equal their original text hashes.
+All original text ranges must be nonoverlapping in the final ELF. The binder reconstructs each of the seven final relative call displacements from the raw relocation and final symbol, compares the complete text bytes and checks every export extent. Unresolved symbols and dynamic relocations are rejected. Owner and map have no external relocations, so their whole linked text hashes equal their original text hashes.
 
 Original sealed input descriptors retain seals value 15. The exact sealed bytes admitted by the original gate are the bytes passed to the linker. The complete bundle, 256-byte answer including unused tail and explicit object order, and full gate workspace are preserved and reread. Original objects are checked before and after linking.
 
