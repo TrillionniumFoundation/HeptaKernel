@@ -94,6 +94,9 @@ def user_program(output,frozen,variant):
     output=Path(output)
     base=paths.user_program(output,frozen,variant,rows=plan(variant))
     source=Path(base['source']['path']).read_text()
+    selector_setup='    movw $0x3b,%ax\n    movw %ax,%gs\n'
+    assert source.count(selector_setup)==1
+    source=source.replace(selector_setup,'    movw $0x3b,%ax\n    movw %ax,%fs\n    movw %ax,%gs\n')
     marker='user_loop:\n'
     assert source.count(marker)==1
     source=source.replace(marker,marker+'''    movl $262144,%ecx
@@ -140,7 +143,7 @@ def user_program(output,frozen,variant):
         original_program_record=identity(output/'program.json'),
         original_source=identity(base['source']['path']),
         timer_idle_registers=seeds,timer_idle_flags=0x202,user_delay_iterations=262144,
-        initial_visible_fs_selector=0,initial_visible_gs_selector=0x3b,
+        initial_visible_fs_selector=0x3b,initial_visible_gs_selector=0x3b,
         initial_fs_base=0,initial_gs_base=0,
         fs_selector_observation_offset=FS_SELECTORS,
         commands=base['commands']+commands,
@@ -200,12 +203,12 @@ def model(program,symbols,physical_pages):
     put(data,256,digest,support.USER_RSP,program['entry'],support.CODE+64,0,program['token'],
         1,support.STACK+4032)
     data[320:330]=b'/bin/init\0'
-    tuple_now=[0,0,0,0x3b]
+    tuple_now=[0,0,0x3b,0x3b]
     active=symbols['gs_descriptor']
     put(owner,0,int.from_bytes(b'HKTLS001','little'),1,1,1,1,1)
     put(owner,80,*tuple_now,*tuple_now)
     put(owner,808,active)
-    serial=0;observations=[];allowed_tuples={(0,0,0,0),tuple(tuple_now)}
+    serial=0;observations=[];allowed_tuples={(0,0,0,0),(0,0,0x3b,0),tuple(tuple_now)}
     copy_stage_prefix=bytes(8);owned_transports=[];set_rows=[];get_rows=[]
     for index,row in enumerate(rows):
         fill_word=((index+0x31)*0x0101010101010101)&MASK
@@ -299,7 +302,7 @@ def model(program,symbols,physical_pages):
     assert struct.unpack_from('<Q',owner,496)[0]==serial
     assert tuple_now[1]!=0 and tuple_now[2:]==[0,0]
     return dict(data=bytes(data),stack=bytes(stack),copy=bytes(copy),owner=bytes(owner),
-        observations=observations,tuple_after=tuple_now,allowed_hardware_tuples=sorted(allowed_tuples),
+        observations=observations,tuple_after=tuple_now,allowed_hardware_tuples=[list(value) for value in sorted(allowed_tuples)],
         current_serial=serial,set_rows=set_rows,get_rows=get_rows,
         admitted_original_usercopy_paths=owned_transports,last_staged_value=copy_stage_prefix,
         syscall_calls=len(rows),handled_tls_calls=serial,legacy_getpid_calls=len(rows)-serial,
