@@ -1,0 +1,121 @@
+name: Native HIA TLS mixed-prelink source
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-tls-dispatch-*"]
+    paths:
+      - .github/workflows/native-hia-tls-mixed-prelink-source.yml
+      - tools/author_hia_tls_mixed_prelink.py
+      - tests/disk_init_tls_mixed_prelink_support.py
+      - compatibility/hia-tls-mixed-prelink-abi.json
+      - docs/native-hia-tls-mixed-prelink.md
+      - src/hia_tls_mixed_prelink.hepta
+      - tools/author_hia_scalar_prelink.py
+      - tools/author_hia_view_prelink.py
+      - tools/hia_link_scalar_overlay.py
+      - tools/bootstrap_hia.py
+      - compatibility/hia-toolchain-lock.json
+      - tools/check_disk_init_boot_stack.py
+      - compatibility/disk-init-boot-stack-abi.json
+      - tools/hia_object_snapshot.py
+      - tests/hia_link_scalar_support.py
+      - tests/virtio_blk_legacy_support.py
+permissions:
+  contents: read
+concurrency:
+  group: native-hia-tls-mixed-prelink-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  compile-ordinary-gate:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install original native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - name: Bind the exact project and original author checkout
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          mkdir -p build/tls-mixed-prelink-source/environment
+          git rev-parse HEAD > build/tls-mixed-prelink-source/environment/source-commit.txt
+          test "$(cat build/tls-mixed-prelink-source/environment/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/tls-mixed-prelink-source/environment/source-before.txt
+          test ! -s build/tls-mixed-prelink-source/environment/source-before.txt
+          dpkg-query -W python3 binutils gcc libc6 > build/tls-mixed-prelink-source/environment/packages.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast,subprocess
+          from pathlib import Path
+          root=Path('.toolchain/hepta-core')
+          tree=ast.parse((root/'tools/hia_selfhost_contract.py').read_bytes())
+          entries=[node.value for node in tree.body if isinstance(node,ast.Assign)
+              and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)]
+          assert len(entries)==1
+          files=ast.literal_eval(entries[0])
+          assert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+          subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
+              input=''.join('/'+name+'\n' for name in files),text=True,check=True)
+          for name in ('tools/author_hia_tls_mixed_prelink.py','tests/disk_init_tls_mixed_prelink_support.py'):
+              ast.parse(Path(name).read_bytes(),filename=name)
+          PYCODE
+      - name: Reproduce the unchanged original Core compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py \
+            --root .toolchain/hepta-core \
+            --output build/tls-mixed-prelink-source/core
+      - name: Author twice and compile the ordinary verifier twice without loading it
+        run: |
+          python3 -I -S -B tests/disk_init_tls_mixed_prelink_support.py \
+            --compile-only \
+            --author-root .toolchain/hepta-core \
+            --core-compiler build/tls-mixed-prelink-source/core/native-compiler-rebuilt-2 \
+            --output build/tls-mixed-prelink-source/gate
+      - name: Require exact source readback and scoped compile receipt
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/tls-mixed-prelink-source/environment/source-after.txt
+          test ! -s build/tls-mixed-prelink-source/environment/source-after.txt
+          python3 -I -S -B - <<'PYCODE'
+          import json
+          from pathlib import Path
+          report=json.loads(Path('build/tls-mixed-prelink-source/gate/compiled-report.json').read_bytes())
+          assert report['status']=='COMPILED_STACK_BOUND'
+          assert report['identical_authoring_passes']==report['empty_PATH_identical_compiles']==2
+          assert report['native_gate_executions']==report['provider_object_executions']==report['guest_executions']==0
+          assert report['stack_proof']['required_bytes']<=65536
+          assert report['runtime_qualified'] is report['mixed_graph_admitted'] is False
+          assert report['full_linux_acceptance']=='HOLD'
+          PYCODE
+      - name: Retain complete HIA source, original compiler and object evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-hia-tls-mixed-prelink-source-${{ github.sha }}
+          path: |
+            build/tls-mixed-prelink-source/
+            tools/author_hia_tls_mixed_prelink.py
+            tests/disk_init_tls_mixed_prelink_support.py
+            compatibility/hia-tls-mixed-prelink-abi.json
+            docs/native-hia-tls-mixed-prelink.md
+            .github/workflows/native-hia-tls-mixed-prelink-source.yml
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

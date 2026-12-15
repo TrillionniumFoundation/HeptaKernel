@@ -25,3 +25,13 @@ The original authoring bounds remain 128 functions, 1,536 blocks, 8,192 operatio
 The final coordinator must require an actual native-gate receipt independently of the structural 102-object link report, then bind all original object/text/metadata bytes to both final ELFs. The gate does not prove current-task physical ownership, callback correctness or whole-image stacks. Existing boot, fault, IRQ and syscall proofs and the original regression matrix remain required under the unchanged fixed budgets and 3x+4096 policy.
 
 A separate source conflict also remains: the old timer IRQ owner requires user GS zero, whereas SET_GS admits nonzero values. A future explicit timer/GS owner interface is needed; this gate must not be used to claim nonzero-GS runtime correctness or default syscall158 qualification. Full Linux acceptance remains HOLD.
+
+## Implemented verification entry points
+
+The source workflow reproduces the original Core compiler, authors the HIA program twice, compiles it twice with empty PATH and requires exact object equality. It binds every complete instruction byte and checks the closed ordinary verifier stack using the unchanged canonical analyzer and 65,536-byte budget. This workflow does not load the verifier or any provider.
+
+The support API is `build(output, *, core_compiler, author_root, native_build)` and `verify(report, native_build)`. It obtains the reference through the original98-backed native wrapper, seals the seven objects and reference independently, and retains their complete inert byte snapshots. Only the ordinary verifier is loaded. Its host transport allocates three disjoint ordinary buffers and compares complete input bytes and all canaries before and after each call. No protected or invalid memory probes are performed.
+
+The implemented admission campaign has two complete-original inputs and 29 inert-data refusals for wire geometry, role/domain/metadata/signature/call-count mismatches, relocation custody and raw-reference equality. These are required future observations, not executed results in this source checkpoint. Every nonzero status must leave all output bytes unchanged; every success must equal the complete 256-byte expected output. The loaded verifier text must remain identical after every call.
+
+The complete gate receipt remains separate from the structural native-image binding. Its source, upstream checkout, original compiler, sealed provider bytes, original reference provenance, input/output/workspace files and observations must all be reread before a coordinator uses it. A successful gate still grants no provider execution, default158 or full-runtime qualification.
