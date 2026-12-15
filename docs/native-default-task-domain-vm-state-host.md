@@ -30,7 +30,7 @@ The new private `dc_init_shape` contains the exact eleven original length/consta
 | Paging | `9f147417d27aea95c423f5a7d0dee07ec4af366975094993e13949d02dbcd067` |
 | Owner | `7f33a01e310bb1f9134031e96f47b923c20e9998069d8ab776f65efb58e6eb40` |
 
-The earlier independent local complete build produced the identical three objects and linked library while reusing the retained original toolchain. Its separate 7058136-byte evidence archive was packaged locally, but its Git upload was interrupted when the executor went offline. Only its historical description and planned inventory are delivered with the interruption record. The remote successful compile above has its own complete job log, printed receipt and original Actions artifact `16850015835`; it does not depend on claiming the local archive was uploaded.
+The earlier independent local complete build produced the identical three objects and linked library while reusing the retained original toolchain. Its separate 7058136-byte evidence archive was packaged locally. The first Git upload was interrupted when the executor went offline; after recovery all 25 original delivery files were reread, matched to their full SHA256/Git identities, and uploaded. Reassembling all 14 original parts reproduced archive SHA256 `af3dc93dc54e6da9b80df9f58a02599c2985f8abbdd968326e4d690faec182dc`. The complete delivery is in `validation/default-task-domain-vm-state-local-static-d5182042/`; the interruption and recovery records are both retained. The remote successful compile above independently has its own complete job log, printed receipt and original Actions artifact `16850015835`.
 
 ## Public roots and complete graph
 
