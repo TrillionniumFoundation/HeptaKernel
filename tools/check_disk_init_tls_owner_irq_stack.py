@@ -45,8 +45,8 @@ SOURCE_PINS = json.loads(r'''{
     "sha256": "758d5bd3b216f9e5c3e5de5783e69e74f08a530e96f1c061251f13ed13d79db7"
   },
   "tools/check_disk_init_tls_owner_syscall_stack.py": {
-    "bytes": 32436,
-    "sha256": "4069285affe9d1b221273423baa9d3d8b9eaca2a8aaeec3ca9fa6e4f517cbe9e"
+    "bytes": 45418,
+    "sha256": "9e19a17e629cccbcab0c59e0316237a719444047655044085cec66f243a9d966"
   },
   "tools/disk_init_tls_timer_binding.py": {
     "bytes": 34368,
@@ -352,7 +352,10 @@ def prove(executable, physical, prefix_build, timer_build):
     require([row['object']['sha256'] for row in objects] ==
             [*prefix_build['object_sha256'],timer_build['provider']['object_sha256']],
             'new IRQ proof raw objects differ from the actual compiler reports')
-    roots = wiring.physical_views(images,physical,syscall_proof['entry'],syscall_proof['callback'])
+    roots = syscall.bind_owner_timer_roots(images,physical,syscall_proof['entry'],syscall_proof['callback'])
+    require(roots == syscall_proof['timer_physical_binding'] and
+            roots['inherited_syscall_roots'] == syscall_proof['tls_physical_binding'],
+            'IRQ and syscall complete versioned root observations differ')
     lock = json.loads(old_irq.LOCK.read_bytes())
     require(lock['schema'] == 'heptakernel.hia-irq-user-toolchain-lock.v1' and
             lock['terminal_text_sha256'] == '0ee90f7dc078281f7caf6f4bb96b9dc7f38642fa7f41421eade1690da5dfa583' and

@@ -3,7 +3,7 @@
 """Complete 103-object syscall proof with the unchanged 102-object call paths.
 
 The old strict whole-inventory checker is not called on an incomplete prefix.
-Its proof body is adapted by twelve explicit, source-bound transformations:
+Its proof body is adapted by thirteen explicit, source-bound transformations:
 complete inventory/composition, appended object identity, timer unreachability,
 new publication roots, exact versioned physical request, input custody and reports. Every original
 capture, native call, failure envelope, return, stack and margin rule survives.
@@ -41,7 +41,7 @@ bind_relevant_symbols = predecessor.bind_relevant_symbols
 bind_tls_reachable_graph = predecessor.bind_tls_reachable_graph
 POLICY = ROOT / 'compatibility/disk-init-tls-owner-syscall-stack-abi.json'
 DOC = ROOT / 'docs/native-disk-init-tls-timer-runtime-draft.md'
-POLICY_SHA256 = '59384b5eb31f58f0a9752cdca40737b7fc62ab1df257414cf5464e7f563cb599'
+POLICY_SHA256 = '6d12b2d1afaec8240ba73548a007f0a08a5ba8a7a041015ae188c5b55f18aaaf'
 SCHEMA = 'heptakernel.disk-init-tls-owner-syscall-stack-proof.v1'
 
 
@@ -73,7 +73,7 @@ def load_policy():
             (policy['inherited_prove']['bytes'],policy['inherited_prove']['sha256']),
             'original full syscall proof body changed')
     expected = original
-    require(len(policy['proof_body_adaptations']) == 12,
+    require(len(policy['proof_body_adaptations']) == 13,
             'complete syscall proof adapter inventory changed')
     for edit in policy['proof_body_adaptations']:
         old,new = edit['before'].encode('ascii'),edit['after'].encode('ascii')
@@ -126,6 +126,47 @@ def load_policy():
             physical['old_checker_and_symbol_table_and_images_unchanged'] and
             physical['original_constructor_publication_separately_bound'],
             'versioned physical observer scope changed')
+    root_adapters = policy['root_view_adapters']
+    require(set(root_adapters) == {'callback', 'timer'},
+            'complete owner root-view adapter inventory changed')
+    require(wiring.legacy is predecessor.previous and
+            wiring.image_binding is image_binding and
+            timer_wiring.prefix is wiring and
+            timer_wiring.image_binding is image_binding,
+            'complete owner root adapters lost their original module dependencies')
+    for key,module,path,kind,name,edits in (
+        ("callback", wiring, "tools/disk_init_tls_dispatch_binding.py", "hia-tls-owner-callback-roots-v1", "bind_owner_callback_roots", [{"before":"def physical_views(images, physical, capture, callback):","after":"def bind_owner_callback_roots(images, physical, capture, callback):","count":1},{"before":"    policy = load_policy()","after":"    policy = wiring.load_policy()","count":1},{"before":"    legacy.bind_physical(images, physical)","after":"    bind_owner_physical(images, physical)","count":1},{"before":"    inherited = legacy.bind_nonblock_roots(images, physical, capture, callback)","after":"    inherited = predecessor.previous.bind_nonblock_roots(images, physical, capture, callback)","count":1}]),
+        ("timer", timer_wiring, "tools/disk_init_tls_timer_binding.py", "hia-tls-owner-timer-roots-v1", "bind_owner_timer_roots", [{"before":"def physical_views(images, physical, capture, callback):","after":"def bind_owner_timer_roots(images, physical, capture, callback):","count":1},{"before":"    inherited = prefix.physical_views(images, physical, capture, callback)","after":"    inherited = bind_owner_callback_roots(images, physical, capture, callback)","count":1},{"before":"    bind_symbols(images, s)","after":"    timer_wiring.bind_symbols(images, s)","count":1}])):
+        row = root_adapters[key]
+        require(row['kind'] == kind and row['body_adaptations'] == edits,
+                'versioned root adapter changed an unapproved original expression')
+        require(row['original_module']['path'] == path and
+                Path(module.__file__).resolve() == ROOT/path,
+                'versioned root adapter module differs from the fixed original')
+        module_raw = (ROOT/path).read_bytes()
+        require((len(module_raw),sha(module_raw)) ==
+                (row['original_module']['bytes'],row['original_module']['sha256']),
+                'complete original root adapter module changed: '+key)
+        original_roots = timer_component._python_function(module_raw,'physical_views')
+        require(row['original_function']['name'] == 'physical_views' and
+                (len(original_roots),sha(original_roots)) ==
+                (row['original_function']['bytes'],row['original_function']['sha256']),
+                'complete original physical_views body changed: '+key)
+        expected_roots = original_roots
+        for edit in edits:
+            old_bytes,new_bytes = edit['before'].encode('ascii'),edit['after'].encode('ascii')
+            require(expected_roots.count(old_bytes) == edit['count'],
+                    'versioned physical_views has an ambiguous original anchor')
+            expected_roots = expected_roots.replace(old_bytes,new_bytes)
+        actual_roots = timer_component._python_function(Path(__file__).read_bytes(),name)
+        require(actual_roots == expected_roots and row['adapted_function']['name'] == name and
+                (len(actual_roots),sha(actual_roots)) ==
+                (row['adapted_function']['bytes'],row['adapted_function']['sha256']),
+                'versioned physical_views weakened another original root check: '+key)
+        require(row['all_original_root_range_permissions_disjointness_initial_bytes_and_report_fields_retained'] and
+                row['fixed_versioned_target_only'] and
+                row['original_modules_symbols_and_images_unchanged'],
+                'versioned physical_views preservation scope changed: '+key)
     old = predecessor.load_policy()
     require(old['total_native_objects'] == 102 and old['syscall_stack_bytes'] == 262144 and
             old['expected_derived_callback_debt'] == 224 and
@@ -190,6 +231,135 @@ def bind_owner_physical(images,physical):
         descriptor_and_stack_mapping_requires_successful_original_admission=True)
 
 
+def bind_owner_callback_roots(images, physical, capture, callback):
+    policy = wiring.load_policy()
+    bind_owner_physical(images, physical)
+    inherited = predecessor.previous.bind_nonblock_roots(images, physical, capture, callback)
+    s = physical['symbols']
+    context, end = s['system_context'], s['system_context_end']
+    owner, owner_end = context + 119200, context + 120224
+    slot, active = s['captured_frame'], s['gs_descriptor']
+    raw, raw_end = inherited['raw']['address'], s['syscall_top']
+    backing = s['user_first']
+    roots = {row['name']: row for row in physical['resident_roots']}
+    require(len(roots) == len(physical['resident_roots']), 'duplicate TLS callback resident root')
+    require(context == 0x401000 and end == context + 122880 and
+            context + 119040 + 160 == owner and owner_end < end,
+            'TLS owner does not immediately follow the unchanged NONBLOCK sidecar')
+    require(roots['system_context'] == dict(name='system_context', start=context,
+            end=end, bytes=122880, kind='system-context'), 'TLS owner has no original context parent')
+    require(roots['user_first'] == dict(name='user_first', start=backing,
+            end=backing + 8192, bytes=8192, kind='copy-window') and
+            s['user_second'] == backing + 4096 and backing % 4096 == 0,
+            'TLS copy alias lost its original full backing root')
+    require(active == s['user_context'] == s['irq_top'] and
+            s['user_context_end'] == active + 192 and slot == s['user_context_end'] and
+            0x100000 <= active <= 0x5df000 - 16 and active % 16 == 0,
+            'TLS active-GS key or protected captured-slot parent changed')
+    require(roots['captured_frame'] == dict(name='captured_frame', start=slot,
+            end=slot + 8, bytes=8, kind='mutable'), 'TLS captured slot owner changed')
+    spans = sorted(((context, end), (raw, raw_end), (backing, backing + 8192),
+                    (active, active + 192), (slot, slot + 8)))
+    require(all(left[1] <= right[0] for left, right in zip(spans, spans[1:])),
+            'TLS callback original physical roots overlap')
+    for name, size in (('boot', 65536), ('fault', 16384), ('syscall', 262144), ('irq', 262144)):
+        first, last = s[name + '_stack'], s[name + '_top']
+        require(last - first == size and first % 16 == last % 16 == 0,
+                'TLS callback original stack extent changed')
+        for lo, hi in ((context, end), (backing, backing + 8192), (active, active + 192), (slot, slot + 8)):
+            require(hi <= first or last <= lo, 'TLS callback data aliases an active stack')
+        if name != 'syscall':
+            require(raw_end <= first or last <= raw, 'TLS captured frame aliases another stack')
+    for image in images:
+        for lo, hi in spans:
+            owners = [row for row in image['segments'] if row['type'] == 1 and
+                row['physical'] <= lo < hi <= row['physical'] + row['memory_bytes']]
+            require(len(owners) == 1 and owners[0]['flags'] == 6,
+                    'TLS callback physical root lacks its unique original RW/NX load')
+        require(image_binding.section_bytes(image, owner, 1024, section='.data') == bytes(1024),
+                'protected TLS owner is not initially zero')
+    return dict(schema='heptakernel.disk-init-tls-callback-roots.v1',
+        inherited_nonblock=inherited, owner=dict(address=owner, bytes=1024,
+            context_offset=119200, initial_zero=True),
+        protected_active_gs_key=active, captured_slot=slot,
+        raw_frame=dict(address=raw, bytes=160),
+        context=dict(address=context, bytes=122880),
+        legacy_user_alias=dict(address=0x600000, bytes=4096, backing_address=backing,
+            original_backing_parent=roots['user_first']),
+        roots_pairwise_disjoint=True, owner_excludes_all_four_stacks=True,
+        new_owner_context_offset=119200,
+        original_copy_stage_remains_separately_owned=True,
+        old_provider_tail_preservation_is_separate_obligation=True,
+        actual_alias_mapping_requires_original_paging_binding=True,
+        actual_gs_authority_requires_original_setup_and_capture_binding=True,
+        physical_interval_checks_do_not_establish_current_task_authority=True,
+        exclusive_singleton_no_nmi_migration_or_async_observer_required=True,
+        initial_zero_is_not_a_registration_receipt=True,
+        runtime_qualified=False, guest_boots=0)
+
+
+def bind_owner_timer_roots(images, physical, capture, callback):
+    """Keep the callback roots and add the separately captured IRQ frame."""
+    inherited = bind_owner_callback_roots(images, physical, capture, callback)
+    s = physical['symbols']
+    timer_wiring.bind_symbols(images, s)
+    require(s['system_context'] == 0x401000 and
+            s['system_context_end'] == s['system_context'] + 122880 and
+            s['process_state'] == s['system_context'] + 79280,
+            'timer lost the fixed original system/process context')
+    owner = s['system_context'] + 119200
+    require(inherited['owner']['address'] == owner and inherited['owner']['bytes'] == 1024,
+            'timer and syscall do not observe the same protected TLS owner')
+    roots = {row['name']:row for row in physical['resident_roots']}
+    require(len(roots) == len(physical['resident_roots']), 'timer resident roots are duplicated')
+    require(roots['irq_state'] == dict(name='irq_state', start=s['irq_state'],
+        end=s['irq_state']+256, bytes=256, kind='mutable'), 'timer state parent changed')
+    require(roots['irq_stack'] == dict(name='irq_stack', start=s['irq_stack'],
+        end=s['irq_top'], bytes=262144, kind='stack'), 'timer IRQ stack parent changed')
+    require(s['gs_descriptor'] == s['user_context'] == s['irq_top'] and
+            s['user_context_end'] == s['user_context'] + 192,
+            'timer descriptor differs from the original context parent')
+    spans = [(s['system_context'],s['system_context_end']),
+             (s['irq_state'],s['irq_state']+256),
+             (s['user_context'],s['user_context_end'])]
+    ordered = sorted(spans)
+    require(all(left[1] <= right[0] for left, right in zip(ordered,ordered[1:])),
+            'timer read/write parents overlap')
+    irq_raw = s['irq_top'] - 160
+    require(s['irq_stack'] <= irq_raw and irq_raw % 16 == 0 and
+            s['irq_state'] % 16 == s['gs_descriptor'] % 16 == 0,
+            'timer frame/state/descriptor alignment changed')
+    for name, extent in (('boot',65536),('fault',16384),('syscall',262144),('irq',262144)):
+        lo, hi = s[name+'_stack'],s[name+'_top']
+        require(hi-lo == extent and lo % 16 == hi % 16 == 0, 'original stack extent changed')
+        for first,last in spans:
+            require(last <= lo or hi <= first, 'timer protected root overlaps an active stack')
+        if name != 'irq':
+            require(s['irq_top'] <= lo or hi <= irq_raw, 'IRQ raw frame aliases another stack')
+    for image in images:
+        for lo,hi in spans:
+            owners = [row for row in image['segments'] if row['type'] == 1 and
+                row['physical'] <= lo < hi <= row['physical'] + row['memory_bytes']]
+            require(len(owners) == 1 and owners[0]['flags'] == 6,
+                    'timer root lacks its unique RW/NX physical load')
+        require(image_binding.section_bytes(image,s['gs_descriptor'],192,section='.data') == bytes(192),
+                'original context is not initially empty before HIA publication')
+        require(image_binding.section_bytes(image,s['irq_state'],256,section='.data') == bytes(256),
+                'original timer state is not initially empty')
+        require(image_binding.section_bytes(image,owner,1024,section='.data') == bytes(1024),
+                'timer owner lacks the same initial zero provenance as the syscall')
+    return dict(schema='heptakernel.disk-init-tls-timer-roots.v1',
+        inherited_syscall_roots=inherited, context=dict(address=s['system_context'],bytes=122880),
+        owner=dict(address=owner,bytes=1024,context_offset=119200),
+        process=dict(address=s['process_state'],bytes=32,context_offset=79280),
+        state=dict(address=s['irq_state'],bytes=256),
+        descriptor=dict(address=s['gs_descriptor'],bytes=32,parent_bytes=192),
+        irq_frame=dict(address=irq_raw,bytes=160,parent_stack_bytes=262144),
+        roots_exclude_all_other_live_stacks=True, original_parent_roots_retained=True,
+        owner_initial_zero_is_not_registration=True, physical_intervals_do_not_create_task_authority=True,
+        actual_mapping_and_live_descriptor_require_guest=True, runtime_qualified=False)
+
+
 def input_digest(executable, physical_binding, native_build, timer_build, expected_tls_kind):
     return sha(json.dumps(dict(executable=executable,physical=physical_binding,
         native_build=native_build,timer_build=timer_build,expected_tls_kind=expected_tls_kind),
@@ -242,7 +412,7 @@ def prove(executable, physical_binding, native_build, timer_build, *, expected_t
     capture=capture_entry(instructions,s)
     callback=wiring.bind_callback(images,s,capture,instructions,expected_callback_kind,expected_nonblock_kind)
     require(callback['tls_kind'] == expected_tls_kind, 'actual callback is not the explicit TLS route')
-    tls_roots=wiring.physical_views(images,physical_binding,capture,callback)
+    tls_roots=bind_owner_callback_roots(images,physical_binding,capture,callback)
     nonblock_roots=tls_roots['inherited_nonblock']
     exit_binding=bind_exit(images,s,expected_exit_kind)
     debt=callback['derived_before_native_call_bytes']
@@ -326,7 +496,9 @@ def prove(executable, physical_binding, native_build, timer_build, *, expected_t
     require(not any(timer_first <= address < timer_last for address in analyzer.decoded_reachable),
             'IRQ-only timer unexpectedly entered the actual syscall call graph')
     timer_publication=timer_wiring.bind_publication(executable,physical_binding,native_build,timer_build)
-    timer_roots=timer_wiring.physical_views(images,physical_binding,capture,callback)
+    timer_roots=bind_owner_timer_roots(images,physical_binding,capture,callback)
+    require(timer_roots['inherited_syscall_roots'] == tls_roots,
+            'timer and syscall complete protected-root observations differ')
     require(timer_publication['request_callback'] == s[timer_wiring.ADAPTER] and
             timer_publication['original_boot_policy_with_one_callback_word']['user_context']['request_sha256'] ==
             physical['context_request_sha256'],
@@ -381,6 +553,10 @@ def prove(executable, physical_binding, native_build, timer_build, *, expected_t
         complete_image_inventory_is_103=True,predecessor_proof_not_called_with_partial_inventory=True,
         versioned_context_physical_binding='hia-tls-owner-physical-v1',
         context_request_callback=timer_wiring.ADAPTER,inherited_physical_gates_source_bound=True,
+        versioned_callback_root_binding='hia-tls-owner-callback-roots-v1',
+        versioned_timer_root_binding='hia-tls-owner-timer-roots-v1',
+        complete_root_view_body_adaptations_source_bound=True,
+        callback_and_timer_root_observations_equal=True,
         original_syscall_checker_unchanged=True,explicit_independent_tls_analyzer=True,
         canonical_checker_mutated_or_monkeypatched=False,
         unresolved_import_cost_assumed_zero=False,tls_standalone_bounds_reused=False,

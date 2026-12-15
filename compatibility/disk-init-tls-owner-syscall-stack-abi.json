@@ -14,8 +14,8 @@
     "sha256": "16ad267d1390a76913bdb9420795cdebd38e3195872d9f816a5efb8436aefc29"
   },
   "adapted_prove": {
-    "bytes": 18317,
-    "sha256": "a0fe1b7ddb26237c5da6ead918eec6ce30ba525d6b7aac8f6df6a03550d3c07b"
+    "bytes": 18722,
+    "sha256": "25ac2d42f2bddc76dcce499d84a1df59146bab20ecc4e4e3fb80a2d41b20946a"
   },
   "proof_body_adaptations": [
     {
@@ -60,7 +60,7 @@
     },
     {
       "before": "    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')",
-      "after": "    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')\n    timer_object=bound_objects[-1]\n    require(set(timer_object['exports']) == {timer_wiring.PROVIDER} and not timer_object['relocations'],\n            'syscall graph lost the unique closed new timer object')\n    timer_first=timer_object['text_base'];timer_last=timer_first+timer_object['text_bytes']\n    require(not any(timer_first <= address < timer_last for address in analyzer.decoded_reachable),\n            'IRQ-only timer unexpectedly entered the actual syscall call graph')\n    timer_publication=timer_wiring.bind_publication(executable,physical_binding,native_build,timer_build)\n    timer_roots=timer_wiring.physical_views(images,physical_binding,capture,callback)\n    require(timer_publication['request_callback'] == s[timer_wiring.ADAPTER] and\n            timer_publication['original_boot_policy_with_one_callback_word']['user_context']['request_sha256'] ==\n            physical['context_request_sha256'],\n            'versioned physical request differs from the complete constructor publication binding')",
+      "after": "    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')\n    timer_object=bound_objects[-1]\n    require(set(timer_object['exports']) == {timer_wiring.PROVIDER} and not timer_object['relocations'],\n            'syscall graph lost the unique closed new timer object')\n    timer_first=timer_object['text_base'];timer_last=timer_first+timer_object['text_bytes']\n    require(not any(timer_first <= address < timer_last for address in analyzer.decoded_reachable),\n            'IRQ-only timer unexpectedly entered the actual syscall call graph')\n    timer_publication=timer_wiring.bind_publication(executable,physical_binding,native_build,timer_build)\n    timer_roots=bind_owner_timer_roots(images,physical_binding,capture,callback)\n    require(timer_roots['inherited_syscall_roots'] == tls_roots,\n            'timer and syscall complete protected-root observations differ')\n    require(timer_publication['request_callback'] == s[timer_wiring.ADAPTER] and\n            timer_publication['original_boot_policy_with_one_callback_word']['user_context']['request_sha256'] ==\n            physical['context_request_sha256'],\n            'versioned physical request differs from the complete constructor publication binding')",
       "count": 1
     },
     {
@@ -70,12 +70,17 @@
     },
     {
       "before": "        tls_added_top_level_call_sites=3,total_top_level_call_sites=30,\n        preserved_original_native_objects=98,added_native_objects=4,",
-      "after": "        tls_added_top_level_call_sites=3,total_top_level_call_sites=31,\n        timer_added_direct_adapter_calls=1,timer_adapter_not_reachable_from_syscall=True,\n        preserved_original_native_objects=98,added_native_objects=5,\n        preserved_tls_prefix_native_objects=102,appended_raw_timer_objects=1,\n        timer_publication_binding=timer_publication,timer_physical_binding=timer_roots,\n        timer_whole_object=timer_object,semantic_tls_prefix_inventory=102,\n        complete_image_inventory_is_103=True,predecessor_proof_not_called_with_partial_inventory=True,\n        versioned_context_physical_binding='hia-tls-owner-physical-v1',\n        context_request_callback=timer_wiring.ADAPTER,inherited_physical_gates_source_bound=True,",
+      "after": "        tls_added_top_level_call_sites=3,total_top_level_call_sites=31,\n        timer_added_direct_adapter_calls=1,timer_adapter_not_reachable_from_syscall=True,\n        preserved_original_native_objects=98,added_native_objects=5,\n        preserved_tls_prefix_native_objects=102,appended_raw_timer_objects=1,\n        timer_publication_binding=timer_publication,timer_physical_binding=timer_roots,\n        timer_whole_object=timer_object,semantic_tls_prefix_inventory=102,\n        complete_image_inventory_is_103=True,predecessor_proof_not_called_with_partial_inventory=True,\n        versioned_context_physical_binding='hia-tls-owner-physical-v1',\n        context_request_callback=timer_wiring.ADAPTER,inherited_physical_gates_source_bound=True,\n        versioned_callback_root_binding='hia-tls-owner-callback-roots-v1',\n        versioned_timer_root_binding='hia-tls-owner-timer-roots-v1',\n        complete_root_view_body_adaptations_source_bound=True,\n        callback_and_timer_root_observations_equal=True,",
       "count": 1
     },
     {
       "before": "        original_boot_fault_irq_proofs_separately_required=True,",
       "after": "        original_boot_fault_irq_proofs_separately_required=True,\n        new_owner_irq_and_IF_exclusion_proofs_separately_required=True,",
+      "count": 1
+    },
+    {
+      "before": "    tls_roots=wiring.physical_views(images,physical_binding,capture,callback)",
+      "after": "    tls_roots=bind_owner_callback_roots(images,physical_binding,capture,callback)",
       "count": 1
     }
   ],
@@ -142,5 +147,90 @@
     "all_original_root_extent_disjointness_and_loaded_byte_checks_retained": true,
     "old_checker_and_symbol_table_and_images_unchanged": true,
     "original_constructor_publication_separately_bound": true
+  },
+  "root_view_adapters": {
+    "callback": {
+      "kind": "hia-tls-owner-callback-roots-v1",
+      "original_module": {
+        "path": "tools/disk_init_tls_dispatch_binding.py",
+        "git_blob_sha1": "55b538b1a0bd2c248f8eafa94ccdc614f873af09",
+        "bytes": 33592,
+        "sha256": "c7018886121b34a11feb69781c654aba825c6ba528e6b9c56334bbbd716d93c8"
+      },
+      "original_function": {
+        "name": "physical_views",
+        "bytes": 4401,
+        "sha256": "a7e675bb7d52bfef4f5b81e4e661823238eb2457d909276567f1762b4e1aad7c"
+      },
+      "adapted_function": {
+        "name": "bind_owner_callback_roots",
+        "bytes": 4432,
+        "sha256": "a0cf9dac6d7f99d6b07334484fc94088d6aec33a73cc0c5ae5499a694b39a84d"
+      },
+      "body_adaptations": [
+        {
+          "before": "def physical_views(images, physical, capture, callback):",
+          "after": "def bind_owner_callback_roots(images, physical, capture, callback):",
+          "count": 1
+        },
+        {
+          "before": "    policy = load_policy()",
+          "after": "    policy = wiring.load_policy()",
+          "count": 1
+        },
+        {
+          "before": "    legacy.bind_physical(images, physical)",
+          "after": "    bind_owner_physical(images, physical)",
+          "count": 1
+        },
+        {
+          "before": "    inherited = legacy.bind_nonblock_roots(images, physical, capture, callback)",
+          "after": "    inherited = predecessor.previous.bind_nonblock_roots(images, physical, capture, callback)",
+          "count": 1
+        }
+      ],
+      "all_original_root_range_permissions_disjointness_initial_bytes_and_report_fields_retained": true,
+      "fixed_versioned_target_only": true,
+      "original_modules_symbols_and_images_unchanged": true
+    },
+    "timer": {
+      "kind": "hia-tls-owner-timer-roots-v1",
+      "original_module": {
+        "path": "tools/disk_init_tls_timer_binding.py",
+        "git_blob_sha1": "e34d316837374b001f279eb92a52823a334cf077",
+        "bytes": 34368,
+        "sha256": "37211df8e4b0cba8f61eb06dc038058fdebdeecaf69596076c79c63942d08d3a"
+      },
+      "original_function": {
+        "name": "physical_views",
+        "bytes": 4161,
+        "sha256": "2daa31a7e3f8012e70704a70a42090927a664d38d112b794ea103e047f370bb2"
+      },
+      "adapted_function": {
+        "name": "bind_owner_timer_roots",
+        "bytes": 4186,
+        "sha256": "a99d164fd5be592b8bac35f425ef150aa13184d360fb0b787fdc20a9b26232d3"
+      },
+      "body_adaptations": [
+        {
+          "before": "def physical_views(images, physical, capture, callback):",
+          "after": "def bind_owner_timer_roots(images, physical, capture, callback):",
+          "count": 1
+        },
+        {
+          "before": "    inherited = prefix.physical_views(images, physical, capture, callback)",
+          "after": "    inherited = bind_owner_callback_roots(images, physical, capture, callback)",
+          "count": 1
+        },
+        {
+          "before": "    bind_symbols(images, s)",
+          "after": "    timer_wiring.bind_symbols(images, s)",
+          "count": 1
+        }
+      ],
+      "all_original_root_range_permissions_disjointness_initial_bytes_and_report_fields_retained": true,
+      "fixed_versioned_target_only": true,
+      "original_modules_symbols_and_images_unchanged": true
+    }
   }
 }

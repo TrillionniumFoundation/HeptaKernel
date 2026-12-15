@@ -127,7 +127,7 @@ protected-page or executed altered-code probe is introduced.
 ## Complete syscall and IRQ observers
 
 `tools/check_disk_init_tls_owner_syscall_stack.py` retains the complete
-original syscall proof body through twelve explicit source transformations,
+original syscall proof body through thirteen explicit source transformations,
 recorded in its independent ABI. They change the actual inventory from
 102 to 103, bind the extra raw object and new publication roots, prohibit
 that IRQ-only object from entering any syscall path, include its input
@@ -252,3 +252,51 @@ original 98 syscall checker (blob
 timer target occurrence, in the complete physical function adapted above.
 These are source-call and literal-constraint findings. They do not predict the
 result or duration of a replacement complete static run.
+
+## Corrected run and complete transitive physical-root repair
+
+The corrected source `ccd1f59a`, run 49451344882 / job 152225328460,
+also failed step 18. Steps 19/20 were skipped and the complete artifact was
+retained. The original failure and this new failure remain separate. The new
+trace reached `wiring.physical_views` after the direct versioned physical
+observer had completed; that shared helper still called the old 80-byte
+request binder. The earlier review of direct timer-target comparisons had
+missed this transitive call and the timer root helper's delegation to it.
+
+The independent 103 syscall module now defines two additional fixed helpers:
+
+- `bind_owner_callback_roots` reproduces the complete 4,401-byte original
+  callback `physical_views` body. Four unique textual substitutions change
+  its name, qualify the same original policy reader and NONBLOCK helper, and
+  select the existing strict `bind_owner_physical`.
+- `bind_owner_timer_roots` reproduces the complete 4,161-byte original timer
+  `physical_views` body. Three unique substitutions change its name, qualify
+  the same original symbol binder and select the fixed callback-root helper.
+
+The policy pins both original whole modules and both complete old/new function
+bodies, including exact substitutions. It also requires the original module
+relationships (`wiring.legacy`, the predecessor, shared image binder and
+timer prefix) to agree. No caller can supply an alternative checker; no old
+module, symbol table or image is rewritten. Every original extent, permission,
+stack exclusion, initially-zero byte check and output field is retained.
+
+Both root calls in the syscall proof and the IRQ root call now take this
+fixed route. Independent repeated callback/timer and IRQ/syscall observations
+must match as complete dictionaries. The original 102 `prove` entry points
+and the old shared `physical_views` entry points remain unchanged and are not
+called on the new 103 image. Preserved 98-image verification continues using
+its actual original images.
+
+The complete 30-entry control-binding table was followed again, including
+local helper calls. Only boot-policy and timer-start require versioned timer
+publication targets; those existing replacements remain mandatory. Original
+context-start only binds the 80-byte root and transport; original NONBLOCK,
+setup, completion and fault/boot checks add no hidden old-timer request
+comparison. The detailed source identities, function hashes, substitutions
+and final-image call edges are retained in the accompanying repair review.
+
+This is a source repair with static text reconstruction only. No new decoder,
+compiler, gate, subject or guest has been run for it. The existing fixed stack
+budgets, whole-object checks, complete mixed native gate and final rereads are
+unchanged. Another complete workflow must actually pass before any normal TLS
+guest qualification can use this successor.
