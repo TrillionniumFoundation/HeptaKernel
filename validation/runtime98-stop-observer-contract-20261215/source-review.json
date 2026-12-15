@@ -1,0 +1,179 @@
+{
+  "schema": "heptakernel.runtime98-stop-observer-static-review.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "base_commit": "4ae54efdf34ccb95401f1f1810d31331fe3efb00",
+  "original_failure_evidence": "3e976daf912eb7e5304973317bb942f2713a99d0",
+  "original_run_id": 49393941323,
+  "original_job_id": 152113473475,
+  "sources": [
+    {
+      "path": "tests/test_disk_init_stop_paths.py",
+      "bytes": 22692,
+      "sha256": "b2713af68522b0bffb06bd49ad84c57774a99ce4c456d95528240592e2837d18",
+      "git_blob": "d16b998b8a5fb4f468d190c2a35884d245b5c493"
+    },
+    {
+      "path": "tools/build_disk_init_runtime.py",
+      "bytes": 189961,
+      "sha256": "a69ad1e216f4b3e205d271251c4eb14c239cfbafbb1a4a19d1997c813987ff56",
+      "git_blob": "eb8c9612cd4a60f5d5d0c110918b91e5b803e29d"
+    },
+    {
+      "path": "arch/x86_64/disk_init_boot.S",
+      "bytes": 23753,
+      "sha256": "3aa52eb3118ca783887151ac736ec84b472216861ae0dd0769bf259262393522",
+      "git_blob": "6624ab550e46b3db95960b7dcfda7b535c8352c4"
+    },
+    {
+      "path": "tests/disk_init_runtime_support.py",
+      "bytes": 74358,
+      "sha256": "9111b74f841232e112f9cfd5a475cb780634b4a95728ada0c6d06d2aab6dd571",
+      "git_blob": "4540d705d7ec0c66839d08c68a771f5398707770"
+    },
+    {
+      "path": "src/disk_init_fault_publish.hepta",
+      "bytes": 7394,
+      "sha256": "b8c099fd510fde33218c5dba184433af61a3a3b4043d53e83a663f4253ab7d79",
+      "git_blob": "59039112cbc996d08aa44ee3c02641919c02fa73"
+    },
+    {
+      "path": "src/disk_init_stop_start.hepta",
+      "bytes": 5094,
+      "sha256": "4739d39e0e54bb90c9179f19180eaf910c423f3b4d0a7cc49a308391ed5311fe",
+      "git_blob": "a58b323c9e8a687b9923ff333d02a1472aa619ce"
+    },
+    {
+      "path": "src/disk_init_stop_report.hepta",
+      "bytes": 4091,
+      "sha256": "a4f1ab68ee152ccc259927acec70e159a05ea4f470f0e42299a781d24a0e83e4",
+      "git_blob": "12bcb7232d4e6ce3e8ddaf21d479b201e14ed75b"
+    },
+    {
+      "path": "tests/disk_init_fault_publish_build_support.py",
+      "bytes": 14562,
+      "sha256": "d80299566ec97085a762d9ad99da9754cabdbc67b174479541f963b452cd2d6d",
+      "git_blob": "7f19fd42b6055ca0e4ff027462cc1cceca51c95a"
+    },
+    {
+      "path": "tests/disk_init_stop_start_build_support.py",
+      "bytes": 23420,
+      "sha256": "7ef114ed84794872bc1c75faab335a4ad13dc6fe8ad117bf345e8fe4872f2f61",
+      "git_blob": "c361114d237c13b81613f6b8e21b7b6723a34591"
+    },
+    {
+      "path": "tests/disk_init_stop_start_runtime_build_support.py",
+      "bytes": 13930,
+      "sha256": "0ada34490aafe2a56dccca3cac075b0019023381410804045e829499b870fafc",
+      "git_blob": "a9859b2e0a530805a1a45026341f800290df0fd4"
+    },
+    {
+      "path": "compatibility/disk-init-fault-publish-abi.json",
+      "bytes": 4543,
+      "sha256": "447b93692ad8cad886750a276e1e244a1165d2d64fb90595f6213c7e3a232010",
+      "git_blob": "673f842e85ee5118170de376811e917a62e8e86b"
+    },
+    {
+      "path": "compatibility/disk-init-stop-start-abi.json",
+      "bytes": 2922,
+      "sha256": "3e0f7ec749d630f0767cf139ac5ccc7512eba4c4cb1724ff3c59e3658bf3b77e",
+      "git_blob": "443103680959d156befc4cb1ed3a45c03e76e003"
+    }
+  ],
+  "mappings": [
+    {
+      "observer": "main direct stop-report target",
+      "classification": "STALE_INTERFACE_EXPECTATION",
+      "current": "stop_report_call_site -> native_disk_init_stop_start; bound original provider native_disk_init_stop_report",
+      "candidate": "Require both coordinator and original provider, historical receipt equality, exact roots and stack/status transport."
+    },
+    {
+      "observer": "176-byte saved frame and fault_top-176 RSP",
+      "classification": "RETAINED_SOURCE_CONTRACT",
+      "current": "Original 15 GPR saves plus normalized vector/error plus CPU frame remain 176 bytes. The new 32-byte control prefix is released before fatal_status."
+    },
+    {
+      "observer": "fault_record 256 bytes",
+      "classification": "RETAINED_LAYOUT_NEW_PUBLISHER",
+      "current": "HIA copies capture[32:208] to record[0:176], capture[0:32] to record[176:208], preserving the final48 bytes. The assembly-attribution label is corrected; byte expectation is unchanged."
+    },
+    {
+      "observer": "packed diagnostic and runtime phase/status/stopped",
+      "classification": "RETAINED_VALUES_NEW_OWNERS",
+      "current": "Publisher writes phase15 and returns (vector*2^32 mod2^64)|error; coordinator preserves full diagnostic at24, writes stopped1 at120, increments report count, invokes original reporter and stores its separate full result."
+    },
+    {
+      "observer": "wrapper saved R12 and exact halted RSP",
+      "classification": "RETAINED_SOURCE_CONTRACT",
+      "current": "After prefix release, PUSH R12 records F-8, R12 captures it, AND RSP,-16 selects F-16, CALL stores return atF-24; MOV R12,RSP/POP R12 restore F."
+    },
+    {
+      "observer": "stop_report_call_return at wrapper_call_rsp-8",
+      "classification": "RETAINED_LABEL_DIFFERENT_CALLEE",
+      "current": "The historical label is still immediately after the current direct coordinator CALL. It does not claim observation of the terminal provider's own return address."
+    },
+    {
+      "observer": "halted callee-saved registers",
+      "classification": "RETAINED_ABI_EXPECTATION_PENDING_DYNAMIC_OBSERVATION",
+      "current": "Assembly saves all incoming GPRs before control-register scratch use. Both completed HIA calls retain the published SysV callee-save ABI. The actual register equality assertion remains unchanged."
+    },
+    {
+      "observer": "lower8192 fault-stack bytes untouched",
+      "classification": "RETAINED_WITH_STRICT_STATIC_BUDGET",
+      "current": "Current bound3984, required16048<=16384; unchanged3x+4096 policy implies maximum<=4096. The lower8192-byte actual comparison remains unchanged."
+    },
+    {
+      "observer": "zero syscall stack and captured frame; initial VFS/user roots",
+      "classification": "RETAINED_PRE_SYSCALL_SCOPE",
+      "current": "Existing stimuli act before their first syscall. No new callback, lifecycle, descriptor, mapping, disk or root comparison is removed or relaxed."
+    },
+    {
+      "observer": "TSS/IDT, activation, CR3/PIC/timer/user-context/ELF pages",
+      "classification": "RETAINED_ORIGINAL_INDEPENDENT_OBSERVERS",
+      "current": "Existing observers and complete comparisons remain byte-identical. Timer may have delivered before the event, as already allowed; the runtime98 provider still requires user GS base0."
+    },
+    {
+      "observer": "immutable runtime load bytes and 66-byte debug message",
+      "classification": "RETAINED_FULL_COMPARISON",
+      "current": "Original formatter remains complete and bound. The exact phase/status message and full read-only load comparison remain unchanged."
+    }
+  ],
+  "source_preservation": {
+    "user_program_exact": true,
+    "hardware_exception_exact": true,
+    "observe_exact_except_two_attribution_labels": true,
+    "normal_runtime_source_changed": false,
+    "original_assertions_removed": 1,
+    "replacement_is_strict_current_call_and_original_provider_binding": true,
+    "new_execution": false
+  },
+  "candidate_test": {
+    "path": "tests/test_disk_init_stop_paths.py",
+    "bytes": 24306,
+    "sha256": "d56fe0c1cf08807b81e9f7c88690774a82d6fe57b1c0f04a83c9af8c17c07b2c",
+    "git_blob": "f9d7ed688d80bfccc18fb403a3d63fc71ca51a00"
+  },
+  "actual_prior_static_bound": {
+    "source": "Original4ae log; not execution of candidate",
+    "maximum_stack_bytes": 3984,
+    "required_stack_bytes": 16048,
+    "capacity": 16384,
+    "multiplier": 3,
+    "reserve": 4096
+  },
+  "remaining": {
+    "syntax_or_ast_executed": false,
+    "new_compilation": false,
+    "new_native_calls": 0,
+    "new_guest_boots": 0,
+    "new_probes": false,
+    "post_fix_dynamic_outcome": "PENDING_NOT_EXECUTED",
+    "full_runtime98_acceptance": "HOLD",
+    "refs_changed": false,
+    "workflows_triggered": false
+  },
+  "limitations": [
+    "Source compatibility does not prove a future dynamic campaign passes.",
+    "The complete original4ae artifact has not been independently unpacked; source mappings do not invent unprinted runtime-report fields.",
+    "This candidate changes interface checks and attribution only. Existing stimuli are not generated, run, expanded or newly triggered here."
+  ]
+}
