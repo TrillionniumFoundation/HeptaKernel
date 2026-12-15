@@ -188,7 +188,7 @@ def observe(output, built, fixture, machine):
     assert len(frame) == 176
     controls = words(cpu['cr2'], cpu['cr3'], cpu['cr0'], cpu['cr4'])
     record = frame + controls + bytes(48)
-    support.compare(get('fault_record', 256), record, 'complete raw assembly fault record, including unused tail')
+    support.compare(get('fault_record', 256), record, 'complete HIA-published raw fault record, including unused tail')
     fault_rsp = symbols['fault_top'] - len(frame)
     assert symbols['fault_top'] - symbols['fault_stack'] == 16384 and fault_rsp % 16 == 0
     assert cpu['rsp'] == fault_rsp, ('exact pre-wrapper RSP restored', cpu['rsp'], fault_rsp)
@@ -198,7 +198,7 @@ def observe(output, built, fixture, machine):
     wrapper_call_rsp = (fault_rsp - 8) & ~15
     support.compare(at(fault_rsp - 8, 8), words(program['registers']['r12']), 'wrapper saved original R12')
     support.compare(at(wrapper_call_rsp - 8, 8), words(symbols['stop_report_call_return']),
-                    'return address below a 16-byte-aligned reporter call stack')
+                    'coordinator return address below its 16-byte-aligned call stack')
     support.compare(get('fault_stack', 8192), bytes(8192), 'lower half of private IST stack remains untouched')
     support.compare(get('syscall_stack', 262144), bytes(262144), 'no syscall stack use before ordinary exception')
     support.compare(get('captured_frame', 8), bytes(8), 'no captured syscall frame')
@@ -282,7 +282,28 @@ def main():
     built = support.runtime.verify_runtime(args.runtime_report)
     assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
     assert built['stop_report_owned_by_hia'] and not built['stop_formatting_in_assembly']
-    assert built['native_call_binding']['stop_report']['target_symbol'] == 'native_disk_init_stop_report'
+    # The assembly call site now enters the HIA coordinator. Its original
+    # reporting terminal remains separately bound inside the coordinator.
+    stop_binding = built['native_stop_start_binding']
+    assert stop_binding == built['native_stop_report_binding']
+    assert (built['native_call_binding']['stop_report']['target_symbol']
+            == stop_binding['native_export'] == 'native_disk_init_stop_start')
+    assert stop_binding['provider_export'] == 'native_disk_init_stop_report'
+    assert stop_binding['root_bytes'] == [512, 16]
+    assert stop_binding['original_rsp_and_r12_restored'] and stop_binding['call_stack_alignment'] == 16
+    assert stop_binding['status_argument_register'] == 'r8' and stop_binding['status_bits'] == 64
+    # The existing 176-byte frame and 256-byte recorded layout are preserved
+    # by the publisher after a temporary 32-byte control-register prefix.
+    publication = built['native_fault_publish_binding']
+    assert (built['native_call_binding']['fault_publish']['target_symbol']
+            == publication['native_export'] == 'native_disk_init_fault_publish')
+    assert publication['root_bytes'] == [208, 256, 512]
+    assert publication['original_saved_frame_bytes'] == 176
+    assert publication['temporary_control_bytes'] == 32 and publication['before_call_stack_bytes'] == 208
+    assert publication['release_before_fatal_status_bytes'] == 32
+    assert publication['diagnostic_unchanged_to_original_stop_start']
+    assert publication['original_fatal_status_entry_debt_restored']
+    assert publication['status_guard'] is False
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema='heptakernel.disk-init-stop-paths-qualification.v1', status='FAIL',
@@ -321,7 +342,9 @@ def main():
                       all_inputs_frozen_monotonic_ns=frozen,
                       program_generation_after_runtime_and_observer_freeze=True,
                       native_call_binding=built['native_call_binding']['stop_report'],
-                      native_stop_report_binding=built['native_stop_report_binding'])
+                      native_stop_report_binding=built['native_stop_report_binding'],
+                      native_stop_start_binding=stop_binding,
+                      native_fault_publish_binding=publication)
         support.write_json(output / 'runtime-build-reference.json', dict(
             report=report['runtime_report'], image=report['runtime_image'],
             manifest=built['artifact_manifest'], native_sources=len(built['native']['source_inputs']),
