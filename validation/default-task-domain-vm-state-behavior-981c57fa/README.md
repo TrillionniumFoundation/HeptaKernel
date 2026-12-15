@@ -1,0 +1,11 @@
+# Actual VM-state ordinary host pass
+
+[Run 49478508248](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49478508248), job 152315903220, completed SUCCESS on exact source 981c57fab1db488237aec1b9ece8a0b30d81441a. run.json, jobs.json, artifacts.json and job.log are complete retrieved API/log text; ci-receipt.json is the exact complete receipt captured from the job log.
+
+The actual subject run completed 4,461 calls: 269 init, 2,403 check and 1,789 stage. It recorded 2,636 same-root reuses, 6,555 distinct allocations and 25 categories. Complete before/after payload accounting is 1,110,491,456 bytes, plus 2,352,896 guard bytes. Full saved-call replay passed with zero new subject calls.
+
+The same-HEAD static prerequisite rebuilt all five released producers, completed 12 object compiles and three original gates, then bound three complete subject objects, eleven metadata records, four relocations, all eight exports and 3,616 metadata bytes. The complete text is 160,198 bytes, SHA-256 ca10144826a4f837f437f6433dfcae95aa6b3255d53299e6b6a608416aac9133. The original 177,016-byte library SHA-256 is b214c2ae8ce2e218c9fb1d86a7c1ac9c08392f39da3c7e81b42bd14d30bc8858. The sealed memfd loader and all original provider objects remain intact. All eight complete standalone stack checks passed under the original budget.
+
+CI re-read 3,900 output files totaling 825,486,039 bytes and bound 183 native / 195 host source inputs to its exact HEAD. The 711,305,129-byte outer artifact 16851888059 has API SHA-256 c5aec235179959cc04cdfa3ad4c4cc0479c93803eeddc05e274cd41e584d2836. Root has not downloaded that outer ZIP; complete runtime output replay and inventory readback are evidenced by the exact CI receipt and full log. No claim of an additional root-side 711 MB artifact read is made.
+
+These ordinary valid-allocation calls qualify the model's supplied logical state behavior. Imported original-provider call counts were not independently instrumented. Guest entries, physical page accesses, deliberate faults, protected-memory probes and modified-machine-code executions are zero. Runtime, physical ownership, scheduler, general Linux VM and full-image stack qualification remain open; full Linux acceptance remains HOLD.
