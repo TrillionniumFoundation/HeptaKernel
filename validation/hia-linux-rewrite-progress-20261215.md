@@ -2,6 +2,10 @@
 
 整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
 
+## 最新完成：transition 6136行纯模型完整回放
+
+[原始完整证据](default-task-domain-vm-transition-model-bc618-local/README.md)记录bc618模型/f37生产身份的实际MODEL_ONLY_PASS：单次CaseStream、6136显式预测、12272日志事件严格EOF、4308复用、14100根身份、4684生命周期、48个dormant根先完整回读后退休。19298唯一payload共10729712780原始字节已完整解码核对，压缩46250961字节；回放新增预测与native/guest执行均为0。34分片保留19374原始文件/123224892字节，归档SHA-256为 `7c9de0941ecd21465bd7be1bb9452776c37de2fc74ababa585a7e4d80b4c6076`。资格属于固定模型与数据关系，新HIA缩帧仍需完整静态和普通行为实测。
+
 ## 最新完成：request 冷构建与普通行为通过
 
 原提交657106的[冷CI 49490518384](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49490518384)实际成功：五套原producer、24次对象编译、5次原gate、全部11导出固定栈、4600次普通调用和完整回放均通过。2120 prepare/2480 validate，1296复用、12504分配身份、4152生命周期；完整payload回放3016437208字节，guard3532800字节，另有dormant完整回读。
