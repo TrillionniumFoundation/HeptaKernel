@@ -6,10 +6,11 @@ This checkpoint authors a normal allocated-buffer runner and an isolated
 behavior workflow. It does not execute the request model, compiler, native
 subject or guest, and it does not move a repository ref.
 
-All five object pins are deliberately PENDING. The runner refuses to load a
-subject library until every pin has been replaced with a lowercase 64-digit
-SHA256 from separately reviewed actual request-graph compilation evidence.
-It never learns or accepts a missing pin from the artifact it is testing.
+The five object pins now come from root's reported complete LOCAL static PASS
+for bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. This source change records that
+result; it does not re-execute or independently re-observe the local build.
+The runner still requires every fixed lowercase 64-digit SHA256 before loading
+and never learns or accepts a missing pin from the artifact it is testing.
 
 The 4,600-entry campaign is designed, not yet observed. No host or runtime
 qualification is awarded by this source checkpoint. The independent model and
@@ -29,7 +30,10 @@ bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. Its source-only changes are
 the request oracle's two production identity constants, the runner's one
 immutable hash for that oracle, the six complete static workflow blocks,
 and their source documentation. All runner logic, request cases and eight
-inherited model files remain unchanged. All five object pins remain PENDING.
+inherited model files remain unchanged. Those five object pins remained PENDING
+in synchronization checkpoint 9b8405e05a3cdcb77ef3ef4c698f7d9c781625b9.
+This successor replaces only those five constants from the actual local static
+result and documents that provenance. No complete runner definition changes.
 
 The strict builder source used for synchronization is blob
 ed0269f343365c4375677c1d2bd979eff6979596. The original compile workflow is
@@ -113,19 +117,45 @@ The host retains the actual strict report rather than inventing object hashes
 or bounds. Full-image boot, fault, syscall and IRQ proofs remain a separate
 requirement. These ordinary calls do not qualify a live VM or default syscall.
 
-## PENDING object pins
+## Object pins from the complete local static build
 
-The five independent constants are CALLER_SHA256, STATE_SHA256,
-PAGING_SHA256, OWNER_SHA256 and MAP_SHA256. Each currently contains an explicit
-PENDING marker. object_pins requires exactly five 64-digit lowercase hashes
-in the original LINK_ORDER. Both run and verify_saved require these pins, and
-the complete graph's object hash array must equal them in order.
+Root reported the actual complete bed2 build as exit 0 after 91.158846 seconds,
+with 192 source inputs, no new producer bootstrap, zero subject calls and zero
+guest executions. The complete graph's 24 object compilations and five
+original gate calls remain distinct from those zero subject-call counters.
+These facts are recorded from root's report and are not a new execution by
+this author.
 
-Preparation is allowed to describe the pure model without a native pin.
-Actual loading is not. A later source patch replacing the markers must cite
-the real strict report, preserve all other reviewed behavior and produce its
-own current source identity. The old state-object measurements alone do not
-supply the new request caller's identity.
+| Role | Actual object SHA256 |
+| --- | --- |
+| caller | `cc891224570f18b37bf254b55dbda61cd5e0a4cf154304661574a60f21ca5c14` |
+| state | `4ca74bd3aefedc88bd9df7d8db1614e518948586cf7b97ed87353cb569bf6d98` |
+| paging | `9f147417d27aea95c423f5a7d0dee07ec4af366975094993e13949d02dbcd067` |
+| owner | `7f33a01e310bb1f9134031e96f47b923c20e9998069d8ab776f65efb58e6eb40` |
+| map | `c7829e836aaf7419f9fcf3a240babbf89c14f4453bd30f9ecff3704ebdedaad9` |
+
+The five constants are CALLER_SHA256, STATE_SHA256, PAGING_SHA256,
+OWNER_SHA256 and MAP_SHA256. object_pins still requires exactly five
+64-digit lowercase hashes in the original LINK_ORDER. Both run and
+verify_saved require these pins, and the complete graph's object hash array
+must equal them in order.
+
+All eleven local fixed-stack entries passed the unchanged 65,536-byte rule.
+The reported request prepare bound is C=20,008 with requirement 64,144 bytes;
+validate is C=20,024 with requirement 64,192 bytes. The maximum remains the
+original state-init export, C=20,328 with requirement 65,104 bytes.
+The reported complete shared library is 240,312 bytes with SHA256
+`7ee84e38e7973675c89b970eb27be4a78be8c65d9be0c25f9889d37bea259056`.
+The existing builder and host continue to verify their full current reports,
+all whole objects and loaded text; these values do not replace those checks.
+
+The cold same-HEAD behavior CI remains pending. Its unchanged six static
+blocks must rebuild all five released producers, reproduce the independent
+reference graphs, compile the full request graph, execute the original gates
+and reread all eleven stack bounds before the ordinary host can run.
+This local result supplies the five explicit object pins; it is not a cold CI,
+ordinary host, runtime or guest PASS. No separate redundant cold compile run
+is added by this source change.
 
 ## Lifecycle protocol and bounded retention
 

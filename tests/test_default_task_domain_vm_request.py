@@ -22,11 +22,11 @@ import default_task_domain_vm_request_oracle as oracle
 SCHEMA = "heptakernel.default-task-domain-vm-request-host.v1"
 PREPARED_SCHEMA = "heptakernel.default-task-domain-vm-request-prepared.v1"
 GUARD = 64
-CALLER_SHA256 = "__PENDING_ACTUAL_VM_REQUEST_CALLER_OBJECT_SHA256__"
-STATE_SHA256 = "__PENDING_ACTUAL_VM_REQUEST_STATE_OBJECT_SHA256__"
-PAGING_SHA256 = "__PENDING_ACTUAL_VM_REQUEST_PAGING_OBJECT_SHA256__"
-OWNER_SHA256 = "__PENDING_ACTUAL_VM_REQUEST_OWNER_OBJECT_SHA256__"
-MAP_SHA256 = "__PENDING_ACTUAL_VM_REQUEST_MAP_OBJECT_SHA256__"
+CALLER_SHA256 = "cc891224570f18b37bf254b55dbda61cd5e0a4cf154304661574a60f21ca5c14"
+STATE_SHA256 = "4ca74bd3aefedc88bd9df7d8db1614e518948586cf7b97ed87353cb569bf6d98"
+PAGING_SHA256 = "9f147417d27aea95c423f5a7d0dee07ec4af366975094993e13949d02dbcd067"
+OWNER_SHA256 = "7f33a01e310bb1f9134031e96f47b923c20e9998069d8ab776f65efb58e6eb40"
+MAP_SHA256 = "c7829e836aaf7419f9fcf3a240babbf89c14f4453bd30f9ecff3704ebdedaad9"
 SYMBOLS = dict(zip(oracle.SIZES, native.CALLER_EXPORTS, strict=True))
 READONLY = {"prepare": (0, 1), "validate": (0, 1)}
 MODEL_EFFECTS = ("request_prepared", "request_validated", "current_admitted",
