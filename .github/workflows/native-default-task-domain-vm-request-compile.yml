@@ -273,7 +273,21 @@ jobs:
           assert source_binding['complete_original_four_provider_sources_preserved'] is True
           assert source_binding['expected_original_object_hashes_not_fabricated'] is True
           assert len(source_binding['exact_derived_functions'])==4
-          assert len(source_binding['new_function_identities'])==24
+          assert len(source_binding['new_function_identities'])==27
+          reduction=source_binding['stack_reduction_binding']
+          assert (reduction['unchanged_complete_function_count'],reduction['changed_complete_function_count'],
+              reduction['added_complete_function_count'],reduction['removed_private_function_count'])==(24,3,4,1)
+          assert len(reduction['exact_extracted_segments'])==4
+          inline=reduction['inlined_work_loan_sequence']
+          assert (inline['original_function'],inline['target_function'])==('vr_recompute','vr_validate_finish')
+          assert (inline['original_sequence_bytes'],inline['target_sequence_bytes'])==(203,189)
+          assert inline['complete_forward_and_inverse_equal'] is inline['no_private_wrapper_remaining'] is True
+          assert inline['work_loan_bounds']==[127872,127872]
+          assert inline['loan_end_before_result_check_and_full_compare'] is True
+          assert reduction['actual_current_callers']==sorted(native.CALLER_EXPORTS)
+          assert reduction['current_called_once_on_each_public_admitted_path'] is True
+          assert reduction['only_internal_control_flow_and_source_pins_changed'] is True
+          assert reduction['measured_new_stack_bounds'] is None
           assert len(source_binding['original_semantic_function_identities'])==12
           assert source_binding['full_current_bytes_preserved']==122880 and source_binding['full_private_owner_bytes']==4640
           assert source_binding['validator_input_plan_preserved'] is source_binding['validator_work_half_writable'] is True
@@ -445,7 +459,7 @@ jobs:
               reference_compile_breakdown=built['reference_compile_breakdown'],
               ordinary_graph=dict(objects=5,records=16,relocations=6,capacity=24),
               new_callers=1,complete_subject_objects_bound=5,original_provider_objects_in_new_graph=4,
-              exports=11,preserved_provider_exports=9,exact_derived_helper_bodies=4,new_caller_function_bodies=24,
+              exports=11,preserved_provider_exports=9,exact_derived_helper_bodies=4,new_caller_function_bodies=27,request_stack_source_reduction=reduction,
               original_vm_semantic_functions_bound=12,
               original_state_exact_derived_helper_bodies=12,original_state_transformed_complete_helper_bodies=2,
               original_state_new_function_bodies=19,original_paging_exact_derived_helper_bodies=6,

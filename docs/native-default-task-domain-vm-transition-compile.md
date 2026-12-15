@@ -2,11 +2,11 @@
 
 This candidate builds and inspects the complete ordinary VM transition graph. It preserves the existing request, state, paging, owner, anonymous-map, PMM-pages and anonymous-shadow providers as whole objects. It adds two transition exports, admits eight objects through the original capacity-24 native gate, binds their entire linked text and metadata, and analyzes all fifteen complete export paths.
 
-These qualification files are authored and unexecuted. No new compiler, gate, subject entry, provider entry or guest execution is asserted by this checkpoint. A successful future job reports **COMPILED**. Ordinary behavior, physical allocation, page clearing, live mapping publication, task activation and default mmap/munmap/mprotect remain separate, unqualified work.
+This transition qualification workflow is authored and unexecuted. Its source update runs no compiler, gate, subject entry, provider entry or guest. The separate root-reported request measurement below is prior reference evidence. A successful future job reports **COMPILED**. Ordinary behavior, physical allocation, page clearing, live mapping publication, task activation and default mmap/munmap/mprotect remain separate, unqualified work.
 
-The original request dependency has since produced a real fixed-stack failure in run 49479035237/job 152317679676, as reported by root: prepare C=21,192 requires 67,696 bytes, and validate C=22,120 requires 70,480 bytes. This source checkpoint retains that exact dependency and cannot obtain COMPILED until an independently reviewed request-source reduction and dependent pins are adopted. No capacity change or provider removal is allowed. The transition graph itself has not been compiled or analyzed yet.
+The original request dependency has since produced a real fixed-stack failure in run 49479035237/job 152317679676, as reported by root: prepare C=21,192 requires 67,696 bytes, and validate C=22,120 requires 70,480 bytes. The first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed prepare at C=20,008 but failed validate at C=20,504 / required 65,632. Root then completed the full local static build of bed2: all 11 request-graph exports passed, prepare C=20,008 / required 64,144, validate C=20,024 / required 64,192, and maximum state init C=20,328 / required 65,104. All four original provider hashes remained unchanged. That separate build had zero subject/guest entries and zero new producer bootstraps. These request-reference measurements do not qualify the complete transition graph, which remains unmeasured. This revision pins the complete request source at bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. It must first reproduce that complete reference successfully before the final graph can obtain COMPILED. No capacity change or provider removal is allowed. The transition graph itself has not been compiled or analyzed yet.
 
-The HIA source, ABI and semantic document remain unchanged from f96f67010828c8d5c333d931869723dfae08f843. Their authored qualification fields describe that source checkpoint. A future same-HEAD CI receipt records actual compilation without rewriting historical zero-execution fields.
+The HIA source remains unchanged from f96f67010828c8d5c333d931869723dfae08f843. The ABI and documents refresh the complete request source, ABI and builder identities, retaining all six derived request helper bodies and every transition instruction. The source qualification fields remain zero-execution history. A future same-HEAD CI receipt must report actual compilation for these exact inputs.
 
 ## Files and invocation
 
@@ -73,7 +73,9 @@ Core B1/B2/B3 and both empty-PATH standalone rebuilds, Kernel's original validat
 
 ## Construction and exact counts
 
-The builder first calls the complete unchanged request builder. Its 53,758-byte source is fixed to SHA256 615f8ec087216eeba6b3d0d72509e1052e7d86311bb11a9b338ae761a4f4be0c. That builder recreates its own owner, paging, state and map references, then its complete five-object graph.
+The builder first calls the complete request builder pinned at bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. Its 60,099-byte source is fixed to SHA256 d801d2e4fc53699de7ef326756d5436d8e994096254756bb68ccb09bad69bae2. That builder recreates its own owner, paging, state and map references, then its complete five-object graph.
+
+The request source now has 31 complete functions: 24 original bodies are unchanged, three caller bodies change, four private helpers are added and one private recompute wrapper is folded into its sole caller. Its own strict binding verifies those identities, four exact extracted instruction segments and a real current-admit call on both public paths. The transition source-binding and final receipt retain this reduction record without treating its source assertions as measured stack results. The original 24-compile/5-gate request pipeline and all of its eleven export checks remain intact.
 
 This builder next independently compiles and admits the whole PMM-pages object and the whole anonymous-shadow object. Finally it compiles all eight final objects twice. The seven retained final objects must equal the fresh references byte-for-byte.
 
@@ -135,7 +137,7 @@ Two exports are new; thirteen original exports remain. The inherited request val
 
 ## Whole-source and adaptation binding
 
-The transition source is 72,681 bytes, SHA256 ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2. Its ABI is 48,229 bytes, SHA256 e352eca9d8f5057c3396d2dc5324f7af89085dd6a06ec39d496cbb032d85659b. The builder verifies both complete files, twelve provider-file identities and three derivation source-file identities by size, SHA256 and Git blob identity.
+The transition source is 72,681 bytes, SHA256 ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2. Its revised ABI is 52,033 bytes, SHA256 f4909a1aed04cc1299ece7ac3b37547652369020825ab8e553679bfde345fd51. The builder verifies both complete files, twelve provider-file identities and three derivation source-file identities by size, SHA256 and Git blob identity.
 
 All twelve complete derived functions are reconstructed from their fixed source bodies using the ABI's exact whole-identifier mappings. Each replacement occurrence count is checked. Inversion must reproduce every original function byte. Forty-three new function bodies are independently hashed; together the two disjoint inventories must cover exactly fifty-five unique source definitions.
 
@@ -145,7 +147,7 @@ The PMM source remains src/pmm_multi_arena.hepta, 64,581 bytes, SHA256 d54243169
 
 The full default shadow source remains 48,940 bytes, SHA256 ac27706cba785171bcec24c4f8a2face853f54e29e4c5e014b9bdee8e4f5d9ba. Its original anonymous-model binding verifies the full adaptation and existing fixed-window constants against the older source. The new builder never calls the old model component's build or host loader.
 
-The unchanged request builder recursively checks its full state/paging/owner chain and map adaptation. Reference object hashes come from fresh compiles; unobserved object hashes are not supplied as purported evidence.
+The pinned request builder recursively checks its full state/paging/owner chain and map adaptation. Reference object hashes come from fresh compiles; unobserved object hashes are not supplied as purported evidence.
 
 ## Original gate and file-only link
 

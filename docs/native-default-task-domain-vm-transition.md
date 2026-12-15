@@ -10,6 +10,16 @@ It does not clear physical pages, publish a page table, commit a live owner, upd
 
 This separation is necessary because the original privileged `ac_allocate` performs **allocate page i → real zero page i → retain its address → allocate page i+1**. The new ordinary component computes a private look-ahead resource plan with unresolved zero obligations. It does not claim that removing `ac_zero` preserved the original physical execution or failure order.
 
+## Request dependency revision
+
+The transition HIA remains byte-identical to f96f67010828c8d5c333d931869723dfae08f843. This ABI revision pins the complete request caller and its strict builder to source candidate bed2a3866fc2cdb3492c8a151a2f79ae2524f94a, with author review ea384ae5e31d5633f795ab9ece434351a5938c5c. The request source is 22,688 bytes, SHA256 a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614; its ABI SHA256 is f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a.
+
+That request change preserves both public ABIs and ordinary byte outcomes. It moves the actual complete current admission out of heavy private materialization frames and folds only the sole bounded recompute wrapper into the existing validator continuation. Every admitted public path still makes the real current check once, after its original shape and freshness checks and before the original policy or writes. All six request helper bodies derived into this transition module remain byte-identical; their source-file identities and refs are refreshed without changing any transition instruction.
+
+The preceding request source failed its real complete-stack qualification: prepare C=21,192 required 67,696 and validate C=22,120 required 70,480 in run 49479035237/job 152317679676. The first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed prepare at C=20,008 but failed validate at C=20,504 / required 65,632. Root then completed the full local static build of bed2: all 11 request-graph exports passed, prepare C=20,008 / required 64,144, validate C=20,024 / required 64,192, and maximum state init C=20,328 / required 65,104. All four original provider hashes remained unchanged. That separate build had zero subject/guest entries and zero new producer bootstraps. These request-reference measurements do not qualify the complete transition graph, which remains unmeasured. Reference success, full 15-export stack acceptance and later behavior must be established against the new source; old model results and failed native output keep their old identity. The fixed 65,536 / factor 3 / reserve 4,096 / CALL 8 policy, complete provider inventory and original gate remain unchanged.
+
+The ABI also separates its authoring constant inventory accurately: 584 integer constants and 9 boolean constants, 593 total. This corrects an evidence label only; the exact HIA bytes are unchanged. No compiler or subject was executed for this metadata/dependency update.
+
 ## Interface
 
 Both exports use the original ordinary disjoint borrowed-view profile. There are no privileged imports, pointer extraction operations, raw-address loads, or hardware instructions.
@@ -160,7 +170,7 @@ All unlisted private-context bytes are preserved. The validator compares every b
 
 ## Request and resource conversion
 
-Public shape failures preserve every root. Once shapes pass, the source clears the entire private proposal and invokes the unchanged original request preparer. If that provider refuses, the exact full-u64 result is returned, outer magic stays zero, and any private inner effects already performed remain. This contract intentionally does not promise that a late refusal restores previous private bytes.
+Public shape failures preserve every root. Once shapes pass, the source clears the entire private proposal and invokes the complete pinned request preparer. If that provider refuses, the exact full-u64 result is returned, outer magic stays zero, and any private inner effects already performed remain. This contract intentionally does not promise that a late refusal restores previous private bytes.
 
 After successful original request preparation, the caller copies the complete current context and seeds the header. An original RETURN_ONLY result is retained without any PMM invocation. The planned next generation is zero for such an outcome; no resource conversion is implied.
 

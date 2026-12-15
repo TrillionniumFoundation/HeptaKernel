@@ -286,9 +286,19 @@ jobs:
                   'resident_fit_proved','full_image_four_stack_proofs_done'):
               assert source_binding[field] is False
           request_source=source_binding['original_request_source_binding']
-          assert len(request_source['exact_derived_functions'])==4 and len(request_source['new_function_identities'])==24
+          assert len(request_source['exact_derived_functions'])==4 and len(request_source['new_function_identities'])==27
           assert len(request_source['original_semantic_function_identities'])==12
           assert request_source['complete_original_four_provider_sources_preserved'] is True
+          assert source_binding['request_dependency_revision']==source_binding['contract']['request_dependency_revision']
+          reduction=source_binding['request_stack_reduction']
+          assert reduction==request_source['stack_reduction_binding']
+          assert (reduction['unchanged_complete_function_count'],reduction['changed_complete_function_count'],
+              reduction['added_complete_function_count'],reduction['removed_private_function_count'])==(24,3,4,1)
+          assert reduction['actual_current_callers']==sorted(native.request.CALLER_EXPORTS)
+          assert reduction['current_called_once_on_each_public_admitted_path'] is True
+          assert reduction['measured_new_stack_bounds'] is None
+          assert reduction['inlined_work_loan_sequence']['complete_forward_and_inverse_equal'] is True
+          assert reduction['inlined_work_loan_sequence']['work_loan_bounds']==[127872,127872]
           state_source=request_source['original_state_source_binding']
           assert len(state_source['exact_derived_functions'])==12
           assert len(state_source['explicitly_transformed_functions'])==2
@@ -496,13 +506,15 @@ jobs:
               new_callers=1,complete_subject_objects_bound=8,original_provider_objects_in_new_graph=7,
               exports=15,preserved_provider_exports=13,complete_metadata_bytes=8576,
               exact_derived_helper_bodies=12,new_caller_function_bodies=43,
-              original_request_exact_derived_helper_bodies=4,original_request_new_function_bodies=24,
+              original_request_exact_derived_helper_bodies=4,original_request_new_function_bodies=27,
               original_vm_semantic_functions_bound=12,
               original_state_exact_derived_helper_bodies=12,original_state_transformed_complete_helper_bodies=2,
               original_state_new_function_bodies=19,original_paging_exact_derived_helper_bodies=6,
               original_owner_exact_derived_helper_bodies=18,original_consumer_sources_preserved=6,
               original_request_reference_report=request_reference['report'],original_request_reference_gate=request_gate,
               original_request_builder=source_binding['original_request_builder'],
+              request_dependency_revision=source_binding['request_dependency_revision'],
+              request_stack_source_reduction=reduction,
               original_state_reference_report=state_reference['report'],original_state_reference_gate=state_gate,
               original_map_reference_report=map_reference['report'],original_map_reference_gate=map_gate,
               original_paging_reference_report=paging_reference['report'],original_paging_reference_gate=paging_gate,

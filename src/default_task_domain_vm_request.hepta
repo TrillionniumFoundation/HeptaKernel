@@ -4,98 +4,48 @@ import native_default_task_domain_vm_state_check(readbuf,readbuf) -> (u64) effec
 import native_disk_init_anon_map(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 fn native_default_task_domain_vm_request_prepare(envelope:readbuf,current:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(envelope:readbuf,current:readbuf,plan:mutbuf)
-  v0:usize = buffer.len(envelope)
-  v1:usize = const() {"value":128}
-  v2:bool = compare.eq(v0,v1)
-  v3:usize = buffer.len(current)
-  v4:usize = const() {"value":122880}
-  v5:bool = compare.eq(v3,v4)
-  v6:bool = bool.and(v2,v5)
-  v7:usize = buffer.len(plan)
-  v8:usize = const() {"value":127872}
-  v9:bool = compare.eq(v7,v8)
-  v10:bool = bool.and(v6,v9)
-  branch v10 admit(envelope,current,plan) shape()
-block admit(q:readbuf,c:readbuf,p:mutbuf)
-  v11:u64 = call(q,c,p) {"function":"vr_prepare"}
-  ret(v11)
+  v0:bool = call(envelope,current,plan) {"function":"vr_prepare_shape"}
+  branch v0 current_admit(envelope,current,plan) shape()
+block current_admit(q:readbuf,c:readbuf,p:mutbuf)
+  v1:u64 = call(q,c) {"function":"vr_current_admit"}
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 prepare(q,c,p) refused(v1)
+block prepare(q2:readbuf,c2:readbuf,p2:mutbuf)
+  v4:u64 = call(q2,c2,p2) {"function":"vr_prepare"}
+  ret(v4)
 block shape()
-  v12:u64 = const() {"value":18446744073709551594}
-  ret(v12)
+  v5:u64 = const() {"value":18446744073709551594}
+  ret(v5)
+block refused(why:u64)
+  ret(why)
 end
 fn native_default_task_domain_vm_request_validate(envelope:readbuf,current:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
-  v0:usize = buffer.len(envelope)
-  v1:usize = const() {"value":128}
+  v0:u64 = call(envelope,current,bundle) {"function":"vr_validate_admit"}
+  v1:u64 = const() {"value":0}
   v2:bool = compare.eq(v0,v1)
-  v3:usize = buffer.len(current)
-  v4:usize = const() {"value":122880}
+  branch v2 current_admit(envelope,current,bundle) refused(v0)
+block current_admit(q:readbuf,c:readbuf,p:mutbuf)
+  v3:u64 = call(q,c) {"function":"vr_current_admit"}
+  v4:u64 = const() {"value":0}
   v5:bool = compare.eq(v3,v4)
-  v6:bool = bool.and(v2,v5)
-  v7:usize = buffer.len(bundle)
-  v8:usize = const() {"value":255744}
-  v9:bool = compare.eq(v7,v8)
-  v10:bool = bool.and(v6,v9)
-  branch v10 preflight(envelope,current,bundle) shape()
-block preflight(q:readbuf,c:readbuf,p:mutbuf)
-  v11:u64 = call(q,c,p) {"function":"vr_validation_preflight"}
-  v12:u64 = const() {"value":0}
-  v13:bool = compare.eq(v11,v12)
-  branch v13 recompute(q,c,p) refused(v11)
-block recompute(q2:readbuf,c2:readbuf,p2:mutbuf)
-  v14:u64 = call(q2,c2,p2) {"function":"vr_recompute"}
-  v15:u64 = const() {"value":0}
-  v16:bool = compare.eq(v14,v15)
-  branch v16 compare(p2) refused(v14)
-block compare(p3:mutbuf)
-  v17:bool = call(p3) {"function":"vr_bundle_equal"}
-  branch v17 okay() mismatch()
-block okay()
-  v18:u64 = const() {"value":0}
-  ret(v18)
-block shape()
-  v19:u64 = const() {"value":18446744073709551594}
-  ret(v19)
-block mismatch()
-  v20:u64 = const() {"value":18446744073709551611}
-  ret(v20)
+  branch v5 finish(q,c,p) refused(v3)
+block finish(q2:readbuf,c2:readbuf,p2:mutbuf)
+  v6:u64 = call(q2,c2,p2) {"function":"vr_validate_finish"}
+  ret(v6)
 block refused(why:u64)
   ret(why)
 end
 fn vr_prepare(envelope:readbuf,current:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(envelope:readbuf,current:readbuf,plan:mutbuf)
-  v0:u64 = call(envelope,current) {"function":"vr_current_admit"}
+  v0:u64 = call(envelope) {"function":"vr_policy"}
   v1:u64 = const() {"value":0}
   v2:bool = compare.eq(v0,v1)
-  branch v2 policy(envelope,current,plan) refused(v0)
-block policy(q:readbuf,c:readbuf,p:mutbuf)
-  v3:u64 = call(q) {"function":"vr_policy"}
-  v4:u64 = const() {"value":0}
-  v5:bool = compare.eq(v3,v4)
-  branch v5 stage(q,c,p) refused(v3)
-block stage(q2:readbuf,c2:readbuf,p2:mutbuf)
-  v6:u64 = call(q2,c2,p2) {"function":"vr_stage"}
-  v7:u32 = call(p2) {"function":"vr_invoke"}
-  v8:u64 = int.cast(v7) {"mode":"wrap"}
-  v9:u64 = const() {"value":80}
-  v10:u64 = call(p2,v9,v8) {"function":"vr_write"}
-  v11:u64 = const() {"value":123200}
-  v12:u64 = call(p2,v11) {"function":"vr_work_read"}
-  v13:u64 = const() {"value":0}
-  v14:bool = compare.eq(v8,v13)
-  v15:u64 = const() {"value":0}
-  v16:bool = compare.eq(v12,v15)
-  v17:bool = bool.and(v14,v16)
-  branch v17 unchanged(p2) internal()
-block unchanged(p3:mutbuf)
-  v18:bool = call(p3) {"function":"vr_owner_unchanged"}
-  branch v18 decision(p3) internal()
-block decision(p4:mutbuf)
-  v19:u64 = call(p4) {"function":"vr_decide"}
-  ret(v19)
-block internal()
-  v20:u64 = const() {"value":18446744073709551611}
-  ret(v20)
+  branch v2 stage(envelope,current,plan) refused(v0)
+block stage(q:readbuf,c:readbuf,p:mutbuf)
+  v3:u64 = call(q,c,p) {"function":"vr_materialize"}
+  ret(v3)
 block refused(why:u64)
   ret(why)
 end
@@ -459,15 +409,6 @@ block different()
   v8:bool = const() {"value":false}
   ret(v8)
 end
-fn vr_recompute(envelope:readbuf,current:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
-block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
-  v0:usize = const() {"value":127872}
-  v1:usize = const() {"value":127872}
-  v2:mutbuf = borrow.mut_range(bundle,v0,v1)
-  v3:u64 = call(envelope,current,v2) {"function":"vr_prepare"}
-  _ = loan.end(v2)
-  ret(v3)
-end
 fn vr_bundle_equal(bundle:mutbuf) -> (bool) effects(read,trap) entry(start)
 block start(bundle:mutbuf)
   v0:usize = const() {"value":0}
@@ -596,4 +537,87 @@ block octet(os:readbuf,ot:mutbuf,oi:usize)
 block done()
   ac_copy__v7:u64 = const() {"value":0}
   ret(ac_copy__v7)
+end
+fn vr_prepare_shape(envelope:readbuf,current:readbuf,plan:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,plan:mutbuf)
+  v0:usize = buffer.len(envelope)
+  v1:usize = const() {"value":128}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(current)
+  v4:usize = const() {"value":122880}
+  v5:bool = compare.eq(v3,v4)
+  v6:bool = bool.and(v2,v5)
+  v7:usize = buffer.len(plan)
+  v8:usize = const() {"value":127872}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = bool.and(v6,v9)
+  ret(v10)
+end
+fn vr_validate_admit(envelope:readbuf,current:readbuf,bundle:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
+  v0:usize = buffer.len(envelope)
+  v1:usize = const() {"value":128}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(current)
+  v4:usize = const() {"value":122880}
+  v5:bool = compare.eq(v3,v4)
+  v6:bool = bool.and(v2,v5)
+  v7:usize = buffer.len(bundle)
+  v8:usize = const() {"value":255744}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = bool.and(v6,v9)
+  branch v10 preflight(envelope,current,bundle) shape()
+block preflight(q:readbuf,c:readbuf,p:mutbuf)
+  v11:u64 = call(q,c,p) {"function":"vr_validation_preflight"}
+  ret(v11)
+block shape()
+  v12:u64 = const() {"value":18446744073709551594}
+  ret(v12)
+end
+fn vr_materialize(q2:readbuf,c2:readbuf,p2:mutbuf) -> (u64) effects(read,write,trap) entry(stage)
+block stage(q2:readbuf,c2:readbuf,p2:mutbuf)
+  v6:u64 = call(q2,c2,p2) {"function":"vr_stage"}
+  v7:u32 = call(p2) {"function":"vr_invoke"}
+  v8:u64 = int.cast(v7) {"mode":"wrap"}
+  v9:u64 = const() {"value":80}
+  v10:u64 = call(p2,v9,v8) {"function":"vr_write"}
+  v11:u64 = const() {"value":123200}
+  v12:u64 = call(p2,v11) {"function":"vr_work_read"}
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.eq(v8,v13)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(v12,v15)
+  v17:bool = bool.and(v14,v16)
+  branch v17 unchanged(p2) internal()
+block unchanged(p3:mutbuf)
+  v18:bool = call(p3) {"function":"vr_owner_unchanged"}
+  branch v18 decision(p3) internal()
+block decision(p4:mutbuf)
+  v19:u64 = call(p4) {"function":"vr_decide"}
+  ret(v19)
+block internal()
+  v20:u64 = const() {"value":18446744073709551611}
+  ret(v20)
+end
+fn vr_validate_finish(q2:readbuf,c2:readbuf,p2:mutbuf) -> (u64) effects(read,write,trap) entry(recompute)
+block recompute(q2:readbuf,c2:readbuf,p2:mutbuf)
+  v0:usize = const() {"value":127872}
+  v1:usize = const() {"value":127872}
+  v2:mutbuf = borrow.mut_range(p2,v0,v1)
+  v14:u64 = call(q2,c2,v2) {"function":"vr_prepare"}
+  _ = loan.end(v2)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 compare(p2) refused(v14)
+block compare(p3:mutbuf)
+  v17:bool = call(p3) {"function":"vr_bundle_equal"}
+  branch v17 okay() mismatch()
+block okay()
+  v18:u64 = const() {"value":0}
+  ret(v18)
+block mismatch()
+  v20:u64 = const() {"value":18446744073709551611}
+  ret(v20)
+block refused(why:u64)
+  ret(why)
 end

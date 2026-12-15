@@ -24,10 +24,10 @@ SCHEMA='heptakernel.default-task-domain-vm-transition-native.v1'
 PROVIDER_SCHEMA='heptakernel.default-task-domain-vm-transition-provider-reference.v1'
 LINK_SCHEMA='heptakernel.default-task-domain-vm-transition-static-link.v1'
 SOURCE_SHA256='ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2'
-ABI_SHA256='e352eca9d8f5057c3396d2dc5324f7af89085dd6a06ec39d496cbb032d85659b'
-REQUEST_BUILDER_SHA256='615f8ec087216eeba6b3d0d72509e1052e7d86311bb11a9b338ae761a4f4be0c'
-REQUEST_SOURCE_SHA256='05ee41d98be96db5e395b53291677ae8b12202af24467be3646d41d0a98835ae'
-REQUEST_ABI_SHA256='2605d7868aba1d8f84be08616fa02c51edd3f215273b375a0307c41bc6c61f7a'
+ABI_SHA256='f4909a1aed04cc1299ece7ac3b37547652369020825ab8e553679bfde345fd51'
+REQUEST_BUILDER_SHA256='d801d2e4fc53699de7ef326756d5436d8e994096254756bb68ccb09bad69bae2'
+REQUEST_SOURCE_SHA256='a48d77d22c3bc8e250e5a54f2fd1b0866ae83a3f2be9365e0900501a378b2614'
+REQUEST_ABI_SHA256='f383bacab745e3d9f9182ffbde82613427bb59be959b24fd3c00775f032d510a'
 PMM_SOURCE_SHA256='d54243169f450fcec9ebb4dc374a20a8c2ff31cdff49ec654c249786dbf7625c'
 PMM_ADAPTED_SHA256='92e3be9e0cb4244aef5840b6f66bb95f7f7da31bc2e422e1801103f9d342976c'
 SHADOW_SOURCE_SHA256='ac27706cba785171bcec24c4f8a2face853f54e29e4c5e014b9bdee8e4f5d9ba'
@@ -185,6 +185,28 @@ def source_binding():
     assert sha(Path(request.__file__).read_bytes())==REQUEST_BUILDER_SHA256
     original_request=request.source_binding()
     assert original_request['source']['sha256']==REQUEST_SOURCE_SHA256 and original_request['abi']['sha256']==REQUEST_ABI_SHA256
+    dependency=c['request_dependency_revision']
+    assert dependency['schema']=='heptakernel.default-task-domain-vm-transition-request-dependency.v1'
+    assert dependency['source_candidate']=='bed2a3866fc2cdb3492c8a151a2f79ae2524f94a'
+    assert dependency['original_transition_package']=='f96f67010828c8d5c333d931869723dfae08f843'
+    assert dependency['request_reference_builder']['sha256']==REQUEST_BUILDER_SHA256
+    assert dependency['request_reference_builder']['bytes']==len(Path(request.__file__).read_bytes())
+    for field in ('transition_hia_bytes_unchanged','six_request_derived_complete_helpers_unchanged',
+            'seven_retained_provider_objects_must_be_freshly_reproduced',
+            'request_public_abi_and_byte_semantics_preserved','request_actual_current_admission_still_required_once',
+            'new_reference_bound_not_claimed_by_this_source_update','transition_complete_all15_export_bounds_unknown',
+            'no_threshold_or_capacity_change'):
+        assert dependency[field] is True
+    assert (dependency['refreshed_dependency_subject_entries'],dependency['new_native_compiler_runs'],
+        dependency['new_guest_executions'])==(0,0,0)
+    reduction=original_request['stack_reduction_binding']
+    assert (reduction['unchanged_complete_function_count'],reduction['changed_complete_function_count'],
+        reduction['added_complete_function_count'],reduction['removed_private_function_count'])==(24,3,4,1)
+    assert reduction['actual_current_callers']==sorted(request.CALLER_EXPORTS)
+    assert reduction['current_called_once_on_each_public_admitted_path'] is True
+    assert reduction['measured_new_stack_bounds'] is None
+    assert reduction['inlined_work_loan_sequence']['complete_forward_and_inverse_equal'] is True
+    assert reduction['inlined_work_loan_sequence']['work_loan_bounds']==[127872,127872]
     providers={row['path']:source_row(row) for row in c['provider_source_identities']}
     assert len(providers)==len(c['provider_source_identities'])==12
     pages=provider_source_binding('pages');shadow=provider_source_binding('shadow')
@@ -275,6 +297,7 @@ def source_binding():
         PMM_pages_whole_reference=1,anon_shadow_whole_reference=1,final_eight_objects=1,total=8)
     return dict(source=identity(SOURCE),abi=identity(ABI),doc=identity(DOC),contract=c,
         original_request_source_binding=original_request,original_request_builder=identity(Path(request.__file__)),
+        request_dependency_revision=dependency,request_stack_reduction=reduction,
         provider_source_identities=providers,standalone_provider_source_bindings=dict(pages=pages,shadow=shadow),
         derivation_source_identities=original_sources,exact_derived_functions=derived,new_function_identities=new,
         legacy_zero_source=legacy_zero,complete_original_seven_provider_sources_preserved=True,
