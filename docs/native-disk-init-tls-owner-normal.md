@@ -1,10 +1,10 @@
 # Normal resident-init TLS and IRQ campaign — source checkpoint
 
-This checkpoint authors a normal request generator and independent byte
-oracle for the complete 103-object owner-aware timer candidate. It has not
+This checkpoint authors a normal request generator, independent byte oracle
+and two-boundary read-only observer for the complete 103-object owner-aware
+timer candidate. It has not
 assembled a user program, executed a kernel provider, booted a guest, or
-established a runtime qualification. The normal observer/runner is still
-being authored. The already successful standalone timer compile and the
+established a runtime qualification. The complete runner is source-only. The already successful standalone timer compile and the
 independent SET terminal campaign keep their original attribution.
 
 ## Required predecessor
@@ -31,9 +31,10 @@ domain, and ten GET calls, five per domain. The intended later matrix is
 PC/Q35 times two independently assembled user images. Thus 84 returns and
 72 TLS invocations are planned, not observed.
 
-Both images start with the existing legal user GS selector 0x3b and a zero
-FS selector. The first successful SET_GS must clear the actual user GS
-selector. The sequence changes each base, repeats a SET value, resets each
+Both images explicitly load the existing legal user data selector 0x3b
+into FS and GS before the first callback. The first successful SET in each
+domain must clear that actual selector. No direct FS/GS selector write occurs
+after protected-owner registration. The sequence changes each base, repeats a SET value, resets each
 base to zero, and finishes with nonzero FS and GS bases. All nonzero bases
 are inside the existing fully allocated 16 KiB user DATA view. No access
 through an arbitrary FS/GS-relative pointer is introduced.
@@ -58,7 +59,7 @@ tests/disk_init_tls_owner_runtime_support.py reuses only the existing
 normal user ELF/allocation transport. It adds a bounded user-owned delay,
 a visible FS-selector observation, and a final stable register/flags loop.
 The runtime never reads the observer's completion token or an IRQ quota.
-The normal runner will use external read-only QMP observation plus
+The normal runner uses external read-only QMP observation plus
 stop/resume/quit. It will not import or call the old timer corruption
 campaign.
 
@@ -80,7 +81,7 @@ intermediates; only actual externally saved owner snapshots may count as
 observations. A current return and the corresponding serial remain
 necessary; an old APPLIED record is not independently authoritative.
 
-At each of two final CPL3 stops the forthcoming observer must compare the
+At each of two final CPL3 stops the observer compares the
 complete owner and user roots, actual user FS/GS bases and selectors,
 the original resident descriptor, final raw frame and all idle GPRs.
 Between those stops the same machine must service additional real IRQ0
@@ -109,3 +110,45 @@ arch-prctl operations, arbitrary user selector/FSGSBASE changes, nested
 interrupts, NMI/SMI/migration/SMP, fault recovery and full Linux acceptance
 remain outside this normal campaign. The complete old matrix is
 preserved and still needs its own actual results.
+
+## Runner and readback
+
+The source runner is tests/test_disk_init_tls_owner_runtime.py. Its only
+execution entry requires an already verified STATIC_BUILT 103-object
+runtime report, the exact pinned QEMU wrapper/binary, and a fresh output
+directory. It does not compile another native HIA object. It assembles
+only fresh normal user input programs and creates their ext2 disks.
+
+The complete four-case run has no filtered PASS mode. It retains full QMP
+requests, hardware traces, both complete memory snapshots, every expected
+root and model journal, fresh user source/object/ELF, tool/source identities
+and a manifest of every output file except the self-referential top-level
+report/manifest. Nested case reports are included. Actual syscall counts
+come from the observed user counter after exact journal comparison; the
+protected invocation count comes from actual owner memory after complete
+owner comparison. IRQ totals come from the original hardware trace and
+the actual timer counter.
+
+The --verify path rereads the complete original static runtime, native
+gate, four stack proofs, current and saved source inputs, tools, disk/user
+inputs, QMP log, all artifacts and every saved observation. It reconstructs
+the same independent byte model without writing new expected files or
+starting a QEMU process. The report keeps replay guest and subject counts
+at zero. The second snapshot only adds an observation and IRQ-liveness
+comparison; it does not double-count the already completed syscalls.
+
+Even a future normal PASS leaves runtime_qualified and
+default158_qualified false. Separate fields distinguish the bounded
+resident-init four-option normal subset and nonzero-user-GS timer subset
+from general task ownership, unknown options, image replacement, the
+unchanged old regression matrix and full Linux compatibility.
+
+## Failure evidence
+
+The launch intent is saved before `Popen`; it is not an execution count. A separate start record is persisted immediately after `Popen` returns successfully. A failure receipt reports confirmed QEMU starts and unconfirmed launch intents separately, preserves the number of fully completed cases and their known return count, and leaves total subject entries unknown. If a launch lacks a confirmed start record, the overall boot count is also unknown. A failed first or later case therefore cannot retain a misleading zero-boot total. These are reporting rules; no deliberate failing guest or altered subject is added.
+
+The full parsed hardware-event stream is checked at every privilege level. Any parsed vector below 32 is recorded as an exception and rejects the normal result; any other non-IRQ0 event also rejects it. The report derives its recorded-fault count from those actual events, rather than assigning a constant zero after checking CPL3 alone. This strengthens the read-only observer and adds no fault-producing input.
+
+## Explicit selector initialization boundary
+
+The generated ordinary user ELF names `tls_selectors_begin` and `tls_selectors_ready` around its two legal FS/GS loads. The original bootstrap does not explicitly initialize inherited visible FS, so hardware IRQs before `tls_selectors_ready` are retained separately and do not receive a claimed inherited-selector equality result. They must remain inside the initial ordinary user prefix and have zero user GS base, as required by the original cold-owner timer path. From `tls_selectors_ready` onward, every IRQ tuple must match a state derived from the exact normal request sequence. Both final snapshots still require the complete modeled FS/GS tuple, all GPRs and the full roots. This boundary does not admit arbitrary changes after initialization or protected-owner registration, and the new labels add no kernel instruction or test control.
