@@ -108,7 +108,8 @@ def load_policy():
     require((c['original_timer_export'], c['new_timer_export'], c['adapter_export']) ==
             ('native_disk_init_timer_irq', PROVIDER, ADAPTER), 'timer export changed')
     require(c['adapter_labels'] == list(LABELS) and c['adapter_label_offsets'] == list(OFFSETS) and
-            c['adapter_machine_bytes'] == 21, 'timer adapter shape changed')
+            c['adapter_machine_bytes'] == 21 and c['adapter_symbol_info'] == 16,
+            'timer adapter shape or explicit assembly symbol kind changed')
     require(c['preserved_sources'] == PRESERVED_SOURCES, 'timer predecessor source identities changed')
     require(c['context'] == dict(address=0x401000, bytes=122880, owner_offset=119200,
         owner_bytes=1024, process_offset=79280, process_bytes=32, read_only_to_new_timer=True),
@@ -152,9 +153,9 @@ def source_binding():
                 component.git_blob(raw) == row['git_blob'], 'timer predecessor changed: ' + path)
     fragment = FRAGMENT.read_bytes()
     require(str(FRAGMENT.relative_to(ROOT)) == c['adapter_source'] and
-            len(fragment) == c['adapter_source_bytes'] == 652 and
+            len(fragment) == c['adapter_source_bytes'] == 650 and
             sha(fragment) == c['adapter_source_sha256'] ==
-                'b3c1d6902205091582bc4e82714e9acf2d311c1429ef525422a83d946cea96db',
+                'f63ee2105d37946c5d2b062430c847d5e1739e27e60e06791a1c571ab7b2ffb1',
             'timer adapter source changed')
     expected_helpers = {}
     for old_name, new_name in (('boot_policy_binding','boot_policy_binding'),
@@ -189,9 +190,9 @@ def source_binding():
     generated = before.replace(ORIGINAL_REQUEST, replaced, 1)
     generated = generated.replace(HALT_AND_RODATA,
         HALT_AND_RODATA.replace(RODATA, fragment + RODATA, 1), 1)
-    require(len(generated) == generation['generated_bytes'] == 25721 and
+    require(len(generated) == generation['generated_bytes'] == 25719 and
             sha(generated) == generation['generated_sha256'] ==
-                'd0c486d15a6b97917de78cfe9367e7cc193991b335208fd359300f0a24b2a7b3',
+                '0ba6ef07620c3eb1834d2590d3ed5a950cf49b92326da3308b431229bcdc6333',
             'timer generated boot source changed outside the two explicit edits')
     return dict(kind=KIND, policy=identity(POLICY), fragment=identity(FRAGMENT),
         source_prefix=inherited, component_source=component_binding,
@@ -227,8 +228,8 @@ def bind_symbols(images, symbols):
         require(all(image['symbols'][name]['section'] == image['sections']['.text']['index']
                     for name in code), 'timer code symbol left the bound text section')
         row = image['symbols'][ADAPTER]
-        require(row['info'] == 18 and row['other'] == 0 and row['size'] == 21,
-                'timer adapter is not its complete public function symbol')
+        require(row['info'] == 16 and row['other'] == 0 and row['size'] == 21,
+                'timer adapter is not its exact assembly NOTYPE label and extent')
     return {name:symbols[name] for name in sorted(required)}
 
 
@@ -255,7 +256,8 @@ def bind_adapter(images, symbols):
                  row['physical'] <= start < start + 21 <= row['physical'] + row['memory_bytes']]
         require(len(loads) == 1 and loads[0]['flags'] == 5,
                 'timer adapter is not in the unique original RX load')
-    return dict(kind=KIND, symbol=ADAPTER, address=start, bytes=21, bytes_hex=body.hex(),
+    return dict(kind=KIND, symbol=ADAPTER, symbol_info=16, assembly_label_not_native_export=True,
+        address=start, bytes=21, bytes_hex=body.hex(),
         sha256=sha(body), label_binding=names, provider=PROVIDER,
         context_argument=symbols['system_context'], argument_register='rdx',
         original_frame_state_registers_unchanged=['rdi','rsi'],
@@ -423,24 +425,6 @@ def compose_native_binding(prefix_build, timer_build, linked, image):
         original_zero_user_gs_timer_object_retained=True,
         tls_timer_runtime_qualified=False, tls_timer_guest_boots=0,
         tls_timer_default158_qualified=False)
-
-
-def prefix_executable(executable, prefix_build, timer_build):
-    """An explicit prefix observation for the unchanged 102-object checker.
-
-    The files are the actual 103-object images; only the named native inventory
-    is the independently bound prefix. This must not be reported as complete
-    103-object admission. The new coordinator binds all 103 and separately
-    proves the additional IRQ-only object and adapter.
-    """
-    expected = compose_native_binding(prefix_build, timer_build,
-        executable['linked']['path'], executable['image']['path'])
-    require(executable['executable_binding'] == expected, 'timer executable lost complete 103-object binding')
-    observed = dict(executable)
-    observed['executable_binding'] = expected['tls_dispatch_prefix_native_binding']
-    require(observed['linked'] == executable['linked'] and observed['image'] == executable['image'],
-            'prefix observation changed actual image identities')
-    return observed
 
 
 def physical_views(images, physical, capture, callback):

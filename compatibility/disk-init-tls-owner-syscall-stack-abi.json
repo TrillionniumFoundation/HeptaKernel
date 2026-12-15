@@ -1,0 +1,103 @@
+{
+  "schema": "heptakernel.disk-init-tls-owner-syscall-stack-abi.v1",
+  "status": "STATIC_PROOF_SOURCE_DRAFT",
+  "kind": "hia-tls-owner-timer-irq-v1",
+  "native_objects": 103,
+  "preserved_tls_prefix_native_objects": 102,
+  "inherited_checker": {
+    "path": "tools/check_disk_init_tls_syscall_stack.py",
+    "bytes": 26701,
+    "sha256": "758d5bd3b216f9e5c3e5de5783e69e74f08a530e96f1c061251f13ed13d79db7"
+  },
+  "inherited_prove": {
+    "bytes": 15925,
+    "sha256": "16ad267d1390a76913bdb9420795cdebd38e3195872d9f816a5efb8436aefc29"
+  },
+  "adapted_prove": {
+    "bytes": 17798,
+    "sha256": "defe94516a5be7379f4cead54b7e8875325eb4c672de0e7eae3a93b9dc4df5f2"
+  },
+  "proof_body_adaptations": [
+    {
+      "before": "def prove(executable, physical_binding, native_build, *, expected_tls_kind=wiring.KIND):",
+      "after": "def prove(executable, physical_binding, native_build, timer_build, *, expected_tls_kind=wiring.KIND):",
+      "count": 1
+    },
+    {
+      "before": "\"\"\"Bound the complete original linked graph; no legacy TLS fallback exists.\"\"\"",
+      "after": "\"\"\"Prove the complete 103-object image with the unchanged actual syscall paths.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "before_digest = input_digest(executable, physical_binding, native_build, expected_tls_kind)",
+      "after": "before_digest = input_digest(executable, physical_binding, native_build, timer_build, expected_tls_kind)",
+      "count": 1
+    },
+    {
+      "before": "    native.verify_build(native_build)\n    actual_native_binding = native.linked_binding(native_build,\n        executable['linked']['path'], executable['image']['path'])",
+      "after": "    native.verify_build(native_build)\n    timer_component.verify(timer_build)\n    actual_native_binding = timer_wiring.compose_native_binding(native_build, timer_build,\n        executable['linked']['path'], executable['image']['path'])",
+      "count": 1
+    },
+    {
+      "before": "    require(len(rows) == policy['total_native_objects'] == 102,\n            'TLS syscall proof requires the complete 102-object image')",
+      "after": "    require(len(rows) == policy['total_native_objects'] == 103,\n            'TLS owner syscall proof requires the complete 103-object image')",
+      "count": 1
+    },
+    {
+      "before": "            [str(Path(path).resolve()) for path in native_build['object_paths']] and\n            [row['object']['sha256'] for row in bound_objects] == native_build['object_sha256'],\n            'TLS syscall native order differs from original98 plus the exact four additions')",
+      "after": "            [*[str(Path(path).resolve()) for path in native_build['object_paths']],\n             str(Path(timer_build['provider']['path']).resolve())] and\n            [row['object']['sha256'] for row in bound_objects] ==\n            [*native_build['object_sha256'],timer_build['provider']['object_sha256']],\n            'TLS owner syscall native order differs from original102 plus the new timer')",
+      "count": 1
+    },
+    {
+      "before": "    tls_graph = bind_tls_reachable_graph(analyzer, bound_objects, s, callback, gate_inputs)",
+      "after": "    # Semantic seven-object TLS attribution uses the exact preserved 102-row prefix.\n    # The full native image inventory was already checked as all 103 rows above.\n    tls_graph = bind_tls_reachable_graph(analyzer, bound_objects[:102], s, callback, gate_inputs)",
+      "count": 1
+    },
+    {
+      "before": "    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')",
+      "after": "    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')\n    timer_object=bound_objects[-1]\n    require(set(timer_object['exports']) == {timer_wiring.PROVIDER} and not timer_object['relocations'],\n            'syscall graph lost the unique closed new timer object')\n    timer_first=timer_object['text_base'];timer_last=timer_first+timer_object['text_bytes']\n    require(not any(timer_first <= address < timer_last for address in analyzer.decoded_reachable),\n            'IRQ-only timer unexpectedly entered the actual syscall call graph')\n    timer_publication=timer_wiring.bind_publication(executable,physical_binding,native_build,timer_build)\n    timer_roots=timer_wiring.physical_views(images,physical_binding,capture,callback)",
+      "count": 1
+    },
+    {
+      "before": "    native.verify_build(native_build)\n    require(input_digest(executable, physical_binding, native_build, expected_tls_kind) == before_digest,",
+      "after": "    native.verify_build(native_build)\n    timer_component.verify(timer_build)\n    require(timer_wiring.compose_native_binding(native_build,timer_build,\n            executable['linked']['path'],executable['image']['path']) == actual_native_binding,\n            'complete timer image binding changed during syscall proof')\n    require(input_digest(executable, physical_binding, native_build, timer_build, expected_tls_kind) == before_digest,",
+      "count": 1
+    },
+    {
+      "before": "        tls_added_top_level_call_sites=3,total_top_level_call_sites=30,\n        preserved_original_native_objects=98,added_native_objects=4,",
+      "after": "        tls_added_top_level_call_sites=3,total_top_level_call_sites=31,\n        timer_added_direct_adapter_calls=1,timer_adapter_not_reachable_from_syscall=True,\n        preserved_original_native_objects=98,added_native_objects=5,\n        preserved_tls_prefix_native_objects=102,appended_raw_timer_objects=1,\n        timer_publication_binding=timer_publication,timer_physical_binding=timer_roots,\n        timer_whole_object=timer_object,semantic_tls_prefix_inventory=102,\n        complete_image_inventory_is_103=True,predecessor_proof_not_called_with_partial_inventory=True,",
+      "count": 1
+    },
+    {
+      "before": "        original_boot_fault_irq_proofs_separately_required=True,",
+      "after": "        original_boot_fault_irq_proofs_separately_required=True,\n        new_owner_irq_and_IF_exclusion_proofs_separately_required=True,",
+      "count": 1
+    }
+  ],
+  "timer_binding": {
+    "path": "tools/disk_init_tls_timer_binding.py",
+    "bytes": 34368,
+    "sha256": "37211df8e4b0cba8f61eb06dc038058fdebdeecaf69596076c79c63942d08d3a"
+  },
+  "syscall_stack_bytes": 262144,
+  "initial_stack_bytes": 224,
+  "minimum_capacity_multiple": 3,
+  "additional_reserve_bytes": 4096,
+  "exact_semantic_TLS_objects": 7,
+  "typed_records": 17,
+  "external_relocations": 8,
+  "whole_native_inventory_checked_before_semantic_prefix": true,
+  "old_checker_or_policy_modified": false,
+  "new_timer_must_be_unreachable_from_syscall": true,
+  "scope": {
+    "source_only": true,
+    "proof_executed": false,
+    "provider_calls": 0,
+    "guest_boots": 0,
+    "old_partial_inventory_pass_claim": false,
+    "current_task_authority_proved": false,
+    "runtime_qualified": false,
+    "default158_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}

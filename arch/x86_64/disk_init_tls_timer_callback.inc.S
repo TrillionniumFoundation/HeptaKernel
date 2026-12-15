@@ -3,7 +3,7 @@
  * No owner state is inferred here; the complete new HIA provider validates it.
  */
 .globl native_disk_init_tls_irq_callback
-.type native_disk_init_tls_irq_callback,@function
+.type native_disk_init_tls_irq_callback,@notype
 native_disk_init_tls_irq_callback:
     subq $8,%rsp
 tls_irq_context_site:
