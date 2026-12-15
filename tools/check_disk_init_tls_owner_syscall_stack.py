@@ -3,9 +3,9 @@
 """Complete 103-object syscall proof with the unchanged 102-object call paths.
 
 The old strict whole-inventory checker is not called on an incomplete prefix.
-Its proof body is adapted by eleven explicit, source-bound transformations:
+Its proof body is adapted by twelve explicit, source-bound transformations:
 complete inventory/composition, appended object identity, timer unreachability,
-new publication roots, input custody, and accurate report fields. Every original
+new publication roots, exact versioned physical request, input custody and reports. Every original
 capture, native call, failure envelope, return, stack and margin rule survives.
 No subject or changed executable is run by this static observer.
 """
@@ -15,6 +15,7 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import struct
 import sys
 
 if sys.flags.optimize or not __debug__:
@@ -34,13 +35,13 @@ CAPTURE_EXPORT, BRIDGE_EXPORT = predecessor.CAPTURE_EXPORT, predecessor.BRIDGE_E
 OBSERVER_EXPORT, PUBLISHER_EXPORT = predecessor.OBSERVER_EXPORT, predecessor.PUBLISHER_EXPORT
 COMPLETION_EXPORT, NONBLOCK_EXPORTS = predecessor.COMPLETION_EXPORT, predecessor.NONBLOCK_EXPORTS
 capture_entry, bind_original_objects = predecessor.capture_entry, predecessor.bind_original_objects
-bind_capture_lock, bind_physical = predecessor.bind_capture_lock, predecessor.bind_physical
+bind_capture_lock = predecessor.bind_capture_lock
 bind_setup, bind_exit = predecessor.bind_setup, predecessor.bind_exit
 bind_relevant_symbols = predecessor.bind_relevant_symbols
 bind_tls_reachable_graph = predecessor.bind_tls_reachable_graph
 POLICY = ROOT / 'compatibility/disk-init-tls-owner-syscall-stack-abi.json'
 DOC = ROOT / 'docs/native-disk-init-tls-timer-runtime-draft.md'
-POLICY_SHA256 = '7fc71117e63be012abed65eaf4806103dfea2743624583b5c61fa6a79176431c'
+POLICY_SHA256 = '59384b5eb31f58f0a9752cdca40737b7fc62ab1df257414cf5464e7f563cb599'
 SCHEMA = 'heptakernel.disk-init-tls-owner-syscall-stack-proof.v1'
 
 
@@ -72,7 +73,7 @@ def load_policy():
             (policy['inherited_prove']['bytes'],policy['inherited_prove']['sha256']),
             'original full syscall proof body changed')
     expected = original
-    require(len(policy['proof_body_adaptations']) == 11,
+    require(len(policy['proof_body_adaptations']) == 12,
             'complete syscall proof adapter inventory changed')
     for edit in policy['proof_body_adaptations']:
         old,new = edit['before'].encode('ascii'),edit['after'].encode('ascii')
@@ -83,6 +84,48 @@ def load_policy():
     require(actual == expected and (len(actual),sha(actual)) ==
             (policy['adapted_prove']['bytes'],policy['adapted_prove']['sha256']),
             'complete syscall proof changed another original gate or instruction rule')
+    physical = policy['physical_binding_adapter']
+    require(physical['kind'] == 'hia-tls-owner-physical-v1' and
+            (physical['request_bytes'],physical['changed_word_index'],physical['changed_word_offset'],
+             physical['other_request_words_preserved']) == (80,8,64,9) and
+            physical['expected_callback'] == timer_wiring.ADAPTER,
+            'versioned physical request contract changed')
+    previous_file = ROOT/physical['original_checker']['path']
+    require(Path(predecessor.previous.__file__).resolve() == previous_file and
+            physical['original_checker']['path'] == 'tools/check_disk_init_syscall_exit_stack.py',
+            'versioned physical observer does not use the original full checker')
+    original_file = previous_file.read_bytes()
+    require((len(original_file),sha(original_file)) ==
+            (physical['original_checker']['bytes'],physical['original_checker']['sha256']),
+            'original physical checker bytes changed')
+    original_physical = timer_component._python_function(original_file,'bind_physical')
+    require((len(original_physical),sha(original_physical)) ==
+            (physical['original_function']['bytes'],physical['original_function']['sha256']) and
+            physical['original_function']['name'] == 'bind_physical',
+            'original complete physical observer body changed')
+    require(physical['body_adaptations'] == [
+        dict(before='def bind_physical(images,physical):',
+             after='def bind_owner_physical(images,physical):',count=1),
+        dict(before="s['native_disk_init_timer_irq'],s['irq_state'])",
+             after="s[timer_wiring.ADAPTER],s['irq_state'])",count=1)],
+            'physical observer changed more than its name and exact timer target')
+    expected_physical = original_physical
+    for edit in physical['body_adaptations']:
+        old_bytes,new_bytes = edit['before'].encode('ascii'),edit['after'].encode('ascii')
+        require(expected_physical.count(old_bytes) == edit['count'],
+                'physical observer adaptation has an ambiguous original anchor')
+        expected_physical = expected_physical.replace(old_bytes,new_bytes)
+    actual_physical = timer_component._python_function(
+        Path(__file__).read_bytes(),'bind_owner_physical')
+    require(actual_physical == expected_physical and
+            (len(actual_physical),sha(actual_physical)) ==
+            (physical['adapted_function']['bytes'],physical['adapted_function']['sha256']) and
+            physical['adapted_function']['name'] == 'bind_owner_physical',
+            'versioned physical observer weakened another original check')
+    require(physical['all_original_root_extent_disjointness_and_loaded_byte_checks_retained'] and
+            physical['old_checker_and_symbol_table_and_images_unchanged'] and
+            physical['original_constructor_publication_separately_bound'],
+            'versioned physical observer scope changed')
     old = predecessor.load_policy()
     require(old['total_native_objects'] == 102 and old['syscall_stack_bytes'] == 262144 and
             old['expected_derived_callback_debt'] == 224 and
@@ -98,6 +141,53 @@ def load_policy():
     # Only this independent policy view changes the actual inventory count.
     # No old module, policy object, function or executable is mutated.
     return dict(old,total_native_objects=103,owner_irq_policy=policy)
+
+
+def bind_owner_physical(images,physical):
+    """Reuse strict loaded-image checks and add the exact syscall roots."""
+    all_roots=image_binding.bind_physical(images,physical)
+    s=physical['symbols'];roots={row['name']:row for row in physical['resident_roots']}
+    require(s['syscall_top']-s['syscall_stack']==262144 and
+            s['syscall_top']%16==s['syscall_stack']%16==0, 'syscall stack extent or alignment changed')
+    require(s['runtime_state']==s['exec_fetch_context'] and
+            s['exec_fetch_context_end']==s['runtime_state']+512, 'runtime root changed')
+    require(s['process_state']==s['frame_bridge_context']+13680==
+            s['system_context']+79280 and
+            s['frame_bridge_context_end']==s['process_state']+32 and
+            s['system_context_end']==s['system_context']+122880, 'process root moved')
+    require(roots['system_context']==dict(name='system_context',start=s['system_context'],
+            end=s['system_context']+122880,bytes=122880,kind='system-context'),
+            'process root lacks its original resident owner')
+    require(s['gs_descriptor']==s['user_context'] and
+            s['initial_frame']==s['user_context']+32 and
+            s['user_context_end']==s['user_context']+192, 'GS descriptor/frame layout changed')
+    require(roots['user_context']==dict(name='user_context',start=s['user_context'],
+            end=s['user_context']+192,bytes=192,kind='mutable'), 'GS root extent changed')
+    require(roots['user_context_request']==dict(name='user_context_request',start=s['user_context_request'],
+            end=s['user_context_request']+80,bytes=80,kind='readonly'), 'context request owner changed')
+    views=[dict(name='process',address=s['process_state'],bytes=32,readonly=True),
+           dict(name='runtime',address=s['runtime_state'],bytes=512,readonly=False),
+           dict(name='gs_descriptor',address=s['gs_descriptor'],bytes=32,readonly=False),
+           dict(name='captured_slot',address=s['captured_frame'],bytes=8,readonly=False)]
+    require(s['captured_frame']==s['user_context_end'] and
+            roots['captured_frame']==dict(name='captured_frame',start=s['captured_frame'],
+                end=s['captured_frame']+8,bytes=8,kind='mutable'), 'captured-frame slot root changed')
+    spans=sorted((row['address'],row['address']+row['bytes']) for row in views)
+    require(all(left[1]<=right[0] for left,right in zip(spans,spans[1:])), 'syscall roots overlap')
+    for stack_row in all_roots['stacks']:
+        require(all(end<=stack_row['address'] or stack_row['top']<=start for start,end in spans),
+                'entry/publication root aliases an active stack')
+    request=struct.pack('<10Q',2,s['__kernel_start'],s['__kernel_end'],
+        s['syscall_callback'],s['syscall_stack'],s['syscall_top'],s['user_context'],0,
+        s[timer_wiring.ADAPTER],s['irq_state'])
+    for image in images:
+        require(image_binding.section_bytes(image,s['user_context_request'],80,section='.rodata')==request,
+                'context constructor request or callback/stack target changed')
+    return dict(syscall_stack=dict(address=s['syscall_stack'],top=s['syscall_top'],bytes=262144),
+        views=views,all_resident_roots_checked=all_roots['provided_resident_roots_bound'],
+        context_request_bytes=80,context_request_sha256=sha(request),
+        original_context_constructor_required=True,all_four_stacks_excluded_from_views=True,
+        descriptor_and_stack_mapping_requires_successful_original_admission=True)
 
 
 def input_digest(executable, physical_binding, native_build, timer_build, expected_tls_kind):
@@ -126,7 +216,7 @@ def prove(executable, physical_binding, native_build, timer_build, *, expected_t
     require(len(rows) == policy['total_native_objects'] == 103,
             'TLS owner syscall proof requires the complete 103-object image')
     symbols.update(wiring.bind_symbols(images, s))
-    physical=bind_physical(images,physical_binding)
+    physical=bind_owner_physical(images,physical_binding)
     spans,names,bound_text=image_binding.bind_native(images,rows,s)
     bound_objects=bind_original_objects(images,rows,s)
     require([row['object']['path'] for row in bound_objects] ==
@@ -237,6 +327,10 @@ def prove(executable, physical_binding, native_build, timer_build, *, expected_t
             'IRQ-only timer unexpectedly entered the actual syscall call graph')
     timer_publication=timer_wiring.bind_publication(executable,physical_binding,native_build,timer_build)
     timer_roots=timer_wiring.physical_views(images,physical_binding,capture,callback)
+    require(timer_publication['request_callback'] == s[timer_wiring.ADAPTER] and
+            timer_publication['original_boot_policy_with_one_callback_word']['user_context']['request_sha256'] ==
+            physical['context_request_sha256'],
+            'versioned physical request differs from the complete constructor publication binding')
     bounds=dict(capture_and_guard=capture['maximum_before_callback'],
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),
         nonblock_begin=debt+(8+nonblock_begin['bytes'] if nonblock_begin else 0),
@@ -285,6 +379,8 @@ def prove(executable, physical_binding, native_build, timer_build, *, expected_t
         timer_publication_binding=timer_publication,timer_physical_binding=timer_roots,
         timer_whole_object=timer_object,semantic_tls_prefix_inventory=102,
         complete_image_inventory_is_103=True,predecessor_proof_not_called_with_partial_inventory=True,
+        versioned_context_physical_binding='hia-tls-owner-physical-v1',
+        context_request_callback=timer_wiring.ADAPTER,inherited_physical_gates_source_bound=True,
         original_syscall_checker_unchanged=True,explicit_independent_tls_analyzer=True,
         canonical_checker_mutated_or_monkeypatched=False,
         unresolved_import_cost_assumed_zero=False,tls_standalone_bounds_reused=False,
