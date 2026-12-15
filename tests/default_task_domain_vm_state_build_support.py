@@ -18,8 +18,8 @@ SOURCE=ROOT/'src/default_task_domain_vm_state.hepta'
 ABI=ROOT/'compatibility/default-task-domain-vm-state-abi.json'
 DOC=ROOT/'docs/native-default-task-domain-vm-state.md'
 SCHEMA='heptakernel.default-task-domain-vm-state-native.v1'
-SOURCE_SHA256='13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e'
-ABI_SHA256='dc7a97ef1b3fc5d6b2e603a129d9cea00f1bc83cb8f1e67326ae5aaf00febf7b'
+SOURCE_SHA256='087042c4adb6a4e8d15a8f52b962334a94d71154f35503c75f3e1ee75204522e'
+ABI_SHA256='ebc35b4fc58f9e33bb52a442dcf494a3cbf08d7b32b6013c3e87db62119b4214'
 CALLER_EXPORTS=('native_default_task_domain_vm_state_init','native_default_task_domain_vm_state_check','native_default_task_domain_vm_state_stage_check')
 IMPORTS=('native_default_task_domain_paging_check','native_default_task_domain_owner_check')
 EXPORTS=CALLER_EXPORTS+paging.CALLER_EXPORTS+owner.EXPORTS
@@ -62,6 +62,155 @@ def function_bytes(raw,name):
     assert start is not None,name
     end=raw.find(b'\nfn ',start.start()+1)
     return raw[start.start():len(raw) if end<0 else end].rstrip()
+
+def check_stage_frame_refactor(raw,contract):
+    """Reconstruct the complete fixed predecessor and every changed HIA body."""
+    r=contract['derivation']['check_stage_frame_reduction'];recipe=r['reconstruction']
+    assert r['schema']=='heptakernel.default-task-domain-vm-state-check-frame-refactor.v1'
+    assert r['predecessor_commit']=='fe3f64cc127fb49acb3c44c65b00292d8ec4cca4'
+    assert r['predecessor_source']==dict(bytes=49800,
+        sha256='13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e',
+        git_blob_sha1='2a3526d838a3e1e5e4c602daa763f8ebef884934')
+    changed={'native_default_task_domain_vm_state_check','native_default_task_domain_vm_state_stage_check','dc_admit'}
+    removed={'dc_owner_live','dc_owner_stage'}
+    added=('dc_check_shape','dc_stage_after_current','dc_stage_relation')
+    assert set(recipe['changed_predecessor_bodies'])==changed
+    assert set(recipe['removed_predecessor_bodies'])==removed
+    order=recipe['original_function_order']
+    assert len(order)==len(set(order))==33
+    names=re.findall(rb'(?m)^fn (\w+)\(',raw)
+    assert len(names)==len(set(names))==34
+    current={name.decode():function_bytes(raw,name.decode()) for name in names}
+    assert set(current)==set(order)-removed|set(added)
+    assert raw[:raw.index(b'\nfn ')+1]==recipe['original_header'].encode()
+    prior={}
+    for name in order:
+        if name in changed:prior[name]=recipe['changed_predecessor_bodies'][name].encode()
+        elif name in removed:prior[name]=recipe['removed_predecessor_bodies'][name].encode()
+        else:prior[name]=current[name]
+    predecessor=recipe['original_header'].encode()+b'\n'.join(prior[name] for name in order)+b'\n'
+    assert len(predecessor)==49800 and sha(predecessor)==r['predecessor_source']['sha256']
+    for name in order:assert function_bytes(predecessor,name)==prior[name]
+    def rename(body,mapping):
+        return re.sub(rb'\b[A-Za-z_]\w*\b',lambda match:mapping.get(match[0].decode(),match[0].decode()).encode(),body)
+    def block(body,name):
+        match=re.search(rb'(?m)^block '+name.encode()+rb'\([^\n]*\)\n([\s\S]*?)(?=^block |^end$)',body)
+        assert match is not None,name
+        return match[1].rstrip()
+    def once(body,before,after):
+        assert body.count(before)==1
+        return body.replace(before,after)
+    old_check=prior['native_default_task_domain_vm_state_check']
+    old_stage=prior['native_default_task_domain_vm_state_stage_check']
+    shape=b'\n'.join(old_check.splitlines()[2:9])
+    assert shape==b'\n'.join(old_stage.splitlines()[2:9])
+    live=b'\n'.join(prior['dc_owner_live'].splitlines()[2:-2])
+    staged=b'\n'.join(prior['dc_owner_stage'].splitlines()[2:-2])
+    live_map=dict(v0='v4',v1='admit_domain_at',v2='admit_domain_bytes',v3='admit_domain',
+        v4='admit_owner_at',v5='admit_owner_bytes',v6='admit_owner',v7='v5')
+    stage_map=dict(v0='v5',v1='v6',v2='v7',v3='v8',v4='v9',v5='v10',v6='v11',v7='v12')
+    live_inline=rename(live,live_map);stage_inline=rename(staged,stage_map)
+    expected={}
+    expected['dc_check_shape']=(b'fn dc_check_shape(v0:readbuf,v1:readbuf) -> (bool) effects() entry(start)\n'
+        b'block start(v0:readbuf,v1:readbuf)\n'+shape+b'\n  ret(v8)\nend')
+    expected['dc_admit']=once(prior['dc_admit'],
+        b'  v5:u64 = call(v4) {"function":"dc_owner_live"}',live_inline)
+    expected['native_default_task_domain_vm_state_check']=(
+        b'fn native_default_task_domain_vm_state_check(v0:readbuf,v1:readbuf) -> (u64) effects(read,trap) entry(start)\n'
+        b'block start(v0:readbuf,v1:readbuf)\n'
+        b'  v2:bool = call(v0,v1) {"function":"dc_check_shape"}\n'
+        b'  branch v2 admit(v0,v1) shape()\nblock admit(v3:readbuf,v4:readbuf)\n'
+        +rename(block(old_check,'admit'),dict(v9='v3',v10='v4',v11='v5'))
+        +b'\nblock shape()\n'+rename(block(old_check,'shape'),dict(v12='v6'))+b'\nend')
+    expected['native_default_task_domain_vm_state_stage_check']=(
+        b'fn native_default_task_domain_vm_state_stage_check(v0:readbuf,v1:readbuf) -> (u64) effects(read,trap) entry(start)\n'
+        b'block start(v0:readbuf,v1:readbuf)\n'
+        b'  v2:bool = call(v0,v1) {"function":"dc_check_shape"}\n'
+        b'  branch v2 admit(v0,v1) shape()\nblock admit(v3:readbuf,v4:readbuf)\n'
+        +rename(block(old_stage,'admit'),dict(v9='v3',v10='v4',v11='v5',v12='v6',v13='v7',headroom='stage'))
+        +b'\nblock stage(v8:readbuf)\n  v9:u64 = call(v8) {"function":"dc_stage_after_current"}\n  ret(v9)'
+        +b'\nblock shape()\n'+rename(block(old_stage,'shape'),dict(v33='v10'))
+        +b'\nblock refused(v11:u64)\n'+rename(block(old_stage,'refused'),dict(v37='v11'))+b'\nend')
+    headroom=rename(block(old_stage,'headroom'),dict(v14='v0',v15='v1',v16='v2',v17='v3',v18='v4'))
+    stage_owner=rename(block(old_stage,'owner'),dict(v19='v5',v20='v12',v21='v13',v22='v14',generation='relation'))
+    stage_owner=once(stage_owner,b'  v12:u64 = call(v5) {"function":"dc_owner_stage"}',stage_inline)
+    expected['dc_stage_after_current']=(
+        b'fn dc_stage_after_current(v0:readbuf) -> (u64) effects(read,trap) entry(start)\nblock start(v0:readbuf)\n'
+        +headroom+b'\nblock owner(v5:readbuf)\n'+stage_owner
+        +b'\nblock relation(v15:readbuf)\n  v16:u64 = call(v15) {"function":"dc_stage_relation"}\n  ret(v16)'
+        +b'\nblock overflow()\n'+rename(block(old_stage,'overflow'),dict(v34='v17'))
+        +b'\nblock refused(v18:u64)\n'+rename(block(old_stage,'refused'),dict(v37='v18'))+b'\nend')
+    generation=rename(block(old_stage,'generation'),dict(v23='v0',v24='v1',v25='v2',v26='v3',v27='v4',v28='v5',v29='v6',v30='v7'))
+    table=rename(block(old_stage,'table'),dict(v31='v8',v32='v9'))
+    expected['dc_stage_relation']=(
+        b'fn dc_stage_relation(v0:readbuf) -> (u64) effects(read,trap) entry(start)\nblock start(v0:readbuf)\n'
+        +generation+b'\nblock table(v8:readbuf)\n'+table
+        +b'\nblock internal()\n'+rename(block(old_stage,'internal'),dict(v35='v10'))
+        +b'\nblock ok()\n'+rename(block(old_stage,'ok'),dict(v36='v11'))+b'\nend')
+    assert set(expected)==changed|set(added)
+    for name,body in expected.items():assert current[name]==body,name
+    reconstructed=(recipe['original_header'].encode()
+        +b'\n'.join(expected.get(name,prior[name]) for name in order if name not in removed)
+        +b'\n'+b'\n'.join(expected[name] for name in added)+b'\n')
+    assert reconstructed==raw
+    expected_fragments=[
+        ('shared exact seven-instruction shape',shape,shape,{}),
+        ('inline original current-owner entire borrowed call',live,live_inline,live_map),
+        ('inline original candidate-owner entire borrowed call',staged,stage_inline,stage_map),
+        ('complete generation headroom including branch',block(old_stage,'headroom'),headroom,
+            dict(v14='v0',v15='v1',v16='v2',v17='v3',v18='v4')),
+        ('complete next-generation relation including branch',block(old_stage,'generation'),generation,
+            dict(v23='v0',v24='v1',v25='v2',v26='v3',v27='v4',v28='v5',v29='v6',v30='v7')),
+        ('original opposite-bank checker and selection',block(old_stage,'table'),table,dict(v31='v8',v32='v9')),
+        ('original generation overflow',block(old_stage,'overflow'),
+            block(current['dc_stage_after_current'],'overflow'),dict(v34='v17')),
+        ('original relation mismatch',block(old_stage,'internal'),
+            block(current['dc_stage_relation'],'internal'),dict(v35='v10')),
+        ('original stage success',block(old_stage,'ok'),
+            block(current['dc_stage_relation'],'ok'),dict(v36='v11'))]
+    assert len(recipe['exact_fragments'])==len(expected_fragments)==9
+    for row,(label,before,after,mapping) in zip(recipe['exact_fragments'],expected_fragments,strict=True):
+        assert row['name']==label and row['rename_map']==mapping
+        assert row['original'].encode()==before and row['actual'].encode()==after
+        assert rename(before,mapping)==after and row['exact_text_reconstructed'] is True
+        for field,body in (('original_identity',before),('actual_identity',after)):
+            assert row[field]['bytes']==len(body) and row[field]['sha256']==sha(body)
+    preserved=set(order)-changed-removed
+    assert len(preserved)==28 and all(current[name]==prior[name] for name in preserved)
+    assert r['original_function_count']==33 and r['function_count']==34
+    assert {row['function'] for row in r['original_complete_functions_preserved']}==preserved
+    for row in r['original_complete_functions_preserved']:
+        assert row['bytes']==len(current[row['function']]) and row['sha256']==sha(current[row['function']])
+    for field,wanted in (('changed_functions',changed),('removed_private_functions',removed)):
+        assert {row['name'] for row in r[field]}==wanted
+        for row in r[field]:
+            assert row['before']==dict(bytes=len(prior[row['name']]),sha256=sha(prior[row['name']]))
+            assert row['after']==(None if field=='removed_private_functions' else
+                dict(bytes=len(current[row['name']]),sha256=sha(current[row['name']])))
+    assert {row['function'] for row in r['added_private_functions']}==set(added)
+    for row in r['added_private_functions']:
+        assert row['bytes']==len(current[row['function']]) and row['sha256']==sha(current[row['function']])
+    inherited={row['function'] for row in contract['derivation']['exact_functions']
+        +contract['derivation']['explicitly_changed_functions']}
+    assert len(inherited)==14 and inherited<=preserved
+    init_closure=set();pending=[CALLER_EXPORTS[0]]
+    while pending:
+        name=pending.pop()
+        if name in init_closure:continue
+        init_closure.add(name);assert current[name]==prior[name]
+        pending.extend(callee.decode() for callee in re.findall(rb'"function":"(\w+)"',prior[name])
+            if callee.decode() in prior)
+    assert len(init_closure)==14
+    assert raw.count(b'{"function":"dc_stage_after_current"}')==1
+    assert raw.count(b'{"function":"dc_stage_relation"}')==1
+    assert contract['imports'][1]['call_sites']==['dc_admit','dc_stage_after_current']
+    return dict(predecessor_source_sha256=sha(predecessor),predecessor_bytes=len(predecessor),
+        complete_predecessor_reconstructed=True,complete_candidate_reconstructed=True,
+        preserved_complete_functions=28,changed_complete_functions=3,removed_private_functions=2,
+        added_private_functions=3,total_functions=34,exact_moved_fragments=9,
+        inherited_complete_functions_unchanged=14,init_local_functions_unchanged=sorted(init_closure),
+        original_owner_calls_and_loan_end_order_preserved=True,full_u64_first_refusal_order_preserved=True,
+        stage_success_is_commit_authorization=False,source_refactor_grants_execution_credit=False)
 
 def source_binding():
     raw=SOURCE.read_bytes();abi=ABI.read_bytes();c=json.loads(abi)
@@ -157,14 +306,14 @@ def source_binding():
         transformed.append(dict(original_function=item['original_function'],derived_function=item['function'],
             original_sha256=sha(before),derived_sha256=sha(after),complete_explicit_transformation_reconstructed=True))
     assert [row['derived_function'] for row in transformed]==['dc_state','dc_live_table']
-    names=re.findall(rb'(?m)^fn (\w+)\(',raw);assert len(names)==len(set(names))==33
+    names=re.findall(rb'(?m)^fn (\w+)\(',raw);assert len(names)==len(set(names))==34
     inherited={r['derived_function'] for r in derived+transformed}
     new={}
     for row in d['new_functions']:
         body=function_bytes(raw,row['function'])
         assert len(body)==row['bytes'] and sha(body)==row['sha256']
         new[row['function']]=dict(bytes=len(body),sha256=sha(body))
-    assert len(new)==19 and set(new)|inherited=={name.decode() for name in names}
+    assert len(new)==20 and set(new)|inherited=={name.decode() for name in names}
     exclusion={}
     for name in ('dc_config_extents','dc_config_disjoint'):
         body=function_bytes(raw,name)
@@ -173,10 +322,11 @@ def source_binding():
     assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+','.join(CALLER_EXPORTS).encode()+b')\n')
     assert re.findall(rb'(?m)^import (\w+)\(',raw)==[name.encode() for name in IMPORTS]
     assert [raw.count(b'{"function":"'+name.encode()+b'"}') for name in IMPORTS]==[1,2]
+    frame_revision=check_stage_frame_refactor(raw,c)
     return dict(source=identity(SOURCE),abi=identity(ABI),doc=identity(DOC),contract=c,
         original_paging_source_binding=original,exact_derived_functions=derived,
         explicitly_transformed_functions=transformed,new_function_identities=new,
-        complete_image_and_receipt_exclusion=exclusion,
+        complete_image_and_receipt_exclusion=exclusion,check_stage_frame_refactor=frame_revision,
         complete_original_paging_and_owner_sources_preserved=True,
         expected_original_object_hashes_not_fabricated=True,old_consumer_sources_unchanged=True,
         current_and_candidate_are_alternative_states=True,stage_success_is_commit_authorization=False,

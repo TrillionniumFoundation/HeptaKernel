@@ -1,6 +1,6 @@
 # Domain VM-state compile-only qualification
 
-Status: source stack fix pending a fresh complete compile-only run. The preceding source failed its init stack gate in run 49468801983: native bound 20,488 plus return slot 8 gives `3 * 20,496 + 4,096 = 65,584`, above the fixed 65,536 allocation. The original failure is retained. This revision only extracts the original shape instructions into a private helper that returns before the paging chain; it has no new native or subject result.
+Status: current/stage source frame refactor pending a fresh complete compile-only result. The earlier init failure in run 49468801983 remains retained: C = 20,488 required 65,584 bytes under the unchanged 65,536-byte policy. The init shape fix and complete init call closure are preserved by this later revision. Parent-reported complete transition bounds still failed at prepare C = 23,704 / required 75,232 and validate C = 24,632 / required 78,016. This source refactor has no new compiler, stack, native or subject result.
 
 The [compile-only workflow](../.github/workflows/native-default-task-domain-vm-state-compile.yml) qualifies the complete ordinary VM-state graph at one exact repository HEAD. It retains the original released producers and native gate. The new subject library is never loaded or called. Its configuration, current-state and candidate-stage semantics are defined in [the component contract](native-default-task-domain-vm-state.md).
 
@@ -35,7 +35,11 @@ Complete source and ABI identities are fixed, while emitted object hashes come f
 
 ## Complete source, metadata and text
 
-The builder checks the entire new source and ABI, both original providers, and the full original VM source. It reconstructs twelve exact-renamed helper bodies and two explicitly transformed complete bodies. Nineteen new function bodies are independently hashed. The additional private shape helper retains the original eleven length-check instructions; all post-shape init blocks and the other thirty-one original bodies are unchanged.
+The builder checks the entire new source and ABI, both original providers, and the full original VM source. The original twelve exact-renamed helper bodies and two explicitly transformed complete bodies remain fully reconstructed. Twenty new-origin function bodies are independently hashed, giving 34 complete functions. The earlier init helper and its complete local call closure remain unchanged.
+
+A new text-only source-binding guard reconstructs all 49,800 bytes of the fixed predecessor source, whose SHA256 is 13b1d5eb9032bfa6da5333da353cb043e0e17d66fd6d3e4ac8783401576e031e. It uses the 28 byte-identical retained functions and the complete three changed/two removed predecessor bodies carried in the pinned ABI. It then derives all six changed/added candidate bodies directly from exact old blocks and the explicit small control-flow wrappers, reconstructs the entire new source and compares it byte for byte. Nine original instruction fragments, every original init-local function, all inherited helpers, owner-call arguments, loan-end order and full-u64 refusal ordering are retained.
+
+The strict builder's other ten complete functions are unchanged. Only two source/ABI pins, the new function totals, the source-binding guard invocation and its returned evidence change. Its ordinary subject library is still never loaded or called. The workflow checks and records the complete reconstruction and 28 preserved / 3 changed / 2 removed / 3 added counts. All original producer commands, qualification readback, object admission, static linking, complete text, eight full stack graphs, failure preservation and fixed budgets remain required.
 
 The state transformation preserves every original generation, bank, count, free-page and history condition. The new config helpers preserve the complete 24,704-byte image exclusion, including its 128-byte receipt. These source facts do not prove actual physical identity.
 
