@@ -342,13 +342,16 @@ def lookup(name, values):
 
 
 def exact_records():
-    lines = ['def allowed_record(s:readbuf, row:u64, r:u64) -> u64:']
+    dispatch = ['def allowed_record(s:readbuf, row:u64, r:u64) -> u64:']
+    helpers = []
+    serial = 0
     for role, records in enumerate(RECORDS):
         for ordinal, (kind, name, parameters, result, effects, calls) in enumerate(records):
+            helper = 'allowed_record_' + str(serial)
+            dispatch += [f'    if row == {256 + role * 192} and uint(s, r + 296, 8) == {ordinal + 2}:',
+                         f'        return {helper}(s, r)']
             raw = name.encode('ascii')
-            tests = [f'row == {256 + role * 192}',
-                     f'uint(s, r + 296, 8) == {ordinal + 2}',
-                     f'uint(s, r, 8) == {kind}',
+            tests = [f'uint(s, r, 8) == {kind}',
                      f'uint(s, r + 8, 8) == {len(raw)}',
                      f'uint(s, r + 16, 8) == {len(parameters)}',
                      f'uint(s, r + 24, 8) == {result}',
@@ -357,9 +360,13 @@ def exact_records():
             tests += [f'uint(s, r + {40 + i*8}, 8) == {value}'
                       for i, value in enumerate(parameters)]
             tests += chunks(raw, 'r + 168')
-            lines += ['    if ' + ' and '.join(tests) + ':', '        return 1']
-    lines += ['    return 0', '']
-    return '\n'.join(lines)
+            helpers += [f'def {helper}(s:readbuf, r:u64) -> u64:',
+                        '    if ' + ' and '.join(tests) + ':',
+                        '        return 1', '    return 0', '']
+            serial += 1
+    assert serial == 17
+    dispatch += ['    return 0', '']
+    return '\n'.join(dispatch + helpers)
 
 
 def name_table(name):
@@ -438,11 +445,28 @@ def main():
         machine_code_authored_by_python=False, native_gate_executions=0,
         privileged_provider_executions=0, guest_executions=0,
         runtime_qualified=False, full_linux_acceptance='HOLD')
+    rendered = wire.decode('utf-8')
+    definitions = list(re.finditer(r'^fn ([A-Za-z_][A-Za-z_0-9]*)\(', rendered, re.M))
+    assert len(definitions) == len(document['functions'])
+    function_limits = []
+    for index, (match, function) in enumerate(zip(definitions, document['functions'], strict=True)):
+        end = definitions[index + 1].start() if index + 1 < len(definitions) else len(rendered)
+        identifiers = set(re.findall(r'(?<![A-Za-z_0-9])([A-Za-z_][A-Za-z_0-9]*):[A-Za-z_][A-Za-z_0-9]*',
+                                     rendered[match.start():end]))
+        assert match[1] == function['name']
+        function_limits.append(dict(name=match[1], blocks=len(function['blocks']),
+            instructions=sum(len(block['ops']) for block in function['blocks']),
+            distinct_ssa_names=len(identifiers)))
+    shape['function_limits'] = function_limits
+    shape['maximum_blocks_per_function'] = max(row['blocks'] for row in function_limits)
+    shape['maximum_ssa_names_per_function'] = max(row['distinct_ssa_names'] for row in function_limits)
     (args.output / 'prelink.hepta').write_bytes(wire)
     (args.output / 'authoring-source.txt').write_bytes(text.encode('utf-8'))
     (args.output / 'authoring-report.json').write_text(json.dumps(shape, indent=2, sort_keys=True) + '\n')
     assert shape['functions'] <= 128 and shape['blocks'] <= 1536 and shape['instructions'] <= 8192, shape
     assert shape['maximum_block_parameters'] <= 16, shape
+    assert shape['maximum_blocks_per_function'] <= 256, shape
+    assert shape['maximum_ssa_names_per_function'] <= 2048, shape
     print(json.dumps(shape, sort_keys=True))
 
 

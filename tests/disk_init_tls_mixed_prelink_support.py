@@ -161,6 +161,8 @@ def compile_gate(output, *, core_compiler, author_root):
         assert shape['source_bytes'] == len(source) and shape['source_sha256'] == sha(source)
         assert shape['functions'] <= 128 and shape['blocks'] <= 1536 and shape['instructions'] <= 8192
         assert shape['maximum_block_parameters'] <= 16
+        assert shape['maximum_blocks_per_function'] <= 256
+        assert shape['maximum_ssa_names_per_function'] <= 2048
         assert source.startswith(b'hia-asm.v1 hepta.hia.program.v8 selfhost_elf\n')
         assert not re.findall(rb'^import ',source,re.M) and b'x86.' not in source
         native = [command(output, 'compile-' + str(i), [core_compiler], data=source, environment={'PATH':''})
