@@ -28,73 +28,32 @@ block refused(v28:u64)
 end
 fn native_default_task_domain_vm_state_check(v0:readbuf,v1:readbuf) -> (u64) effects(read,trap) entry(start)
 block start(v0:readbuf,v1:readbuf)
-  v2:usize = buffer.len(v0)
-  v3:usize = const() {"value":64}
-  v4:bool = compare.eq(v2,v3)
-  v5:usize = buffer.len(v1)
-  v6:usize = const() {"value":122880}
-  v7:bool = compare.eq(v5,v6)
-  v8:bool = bool.and(v4,v7)
-  branch v8 admit(v0,v1) shape()
-block admit(v9:readbuf,v10:readbuf)
-  v11:u64 = call(v9,v10) {"function":"dc_admit"}
-  ret(v11)
+  v2:bool = call(v0,v1) {"function":"dc_check_shape"}
+  branch v2 admit(v0,v1) shape()
+block admit(v3:readbuf,v4:readbuf)
+  v5:u64 = call(v3,v4) {"function":"dc_admit"}
+  ret(v5)
 block shape()
-  v12:u64 = const() {"value":18446744073709551594}
-  ret(v12)
+  v6:u64 = const() {"value":18446744073709551594}
+  ret(v6)
 end
 fn native_default_task_domain_vm_state_stage_check(v0:readbuf,v1:readbuf) -> (u64) effects(read,trap) entry(start)
 block start(v0:readbuf,v1:readbuf)
-  v2:usize = buffer.len(v0)
-  v3:usize = const() {"value":64}
-  v4:bool = compare.eq(v2,v3)
-  v5:usize = buffer.len(v1)
-  v6:usize = const() {"value":122880}
+  v2:bool = call(v0,v1) {"function":"dc_check_shape"}
+  branch v2 admit(v0,v1) shape()
+block admit(v3:readbuf,v4:readbuf)
+  v5:u64 = call(v3,v4) {"function":"dc_admit"}
+  v6:u64 = const() {"value":0}
   v7:bool = compare.eq(v5,v6)
-  v8:bool = bool.and(v4,v7)
-  branch v8 admit(v0,v1) shape()
-block admit(v9:readbuf,v10:readbuf)
-  v11:u64 = call(v9,v10) {"function":"dc_admit"}
-  v12:u64 = const() {"value":0}
-  v13:bool = compare.eq(v11,v12)
-  branch v13 headroom(v10) refused(v11)
-block headroom(v14:readbuf)
-  v15:u64 = const() {"value":272}
-  v16:u64 = call(v14,v15) {"function":"dc_word"}
-  v17:u64 = const() {"value":18446744073709551615}
-  v18:bool = compare.lt(v16,v17)
-  branch v18 owner(v14) overflow()
-block owner(v19:readbuf)
-  v20:u64 = call(v19) {"function":"dc_owner_stage"}
-  v21:u64 = const() {"value":0}
-  v22:bool = compare.eq(v20,v21)
-  branch v22 generation(v19) refused(v20)
-block generation(v23:readbuf)
-  v24:u64 = const() {"value":272}
-  v25:u64 = call(v23,v24) {"function":"dc_word"}
-  v26:u64 = const() {"value":16400}
-  v27:u64 = call(v23,v26) {"function":"dc_word"}
-  v28:u64 = const() {"value":1}
-  v29:u64 = int.add.wrap(v25,v28)
-  v30:bool = compare.eq(v27,v29)
-  branch v30 table(v23) internal()
-block table(v31:readbuf)
-  v32:bool = call(v31) {"function":"dc_stage_table"}
-  branch v32 ok() internal()
+  branch v7 stage(v4) refused(v5)
+block stage(v8:readbuf)
+  v9:u64 = call(v8) {"function":"dc_stage_after_current"}
+  ret(v9)
 block shape()
-  v33:u64 = const() {"value":18446744073709551594}
-  ret(v33)
-block overflow()
-  v34:u64 = const() {"value":18446744073709551541}
-  ret(v34)
-block internal()
-  v35:u64 = const() {"value":18446744073709551611}
-  ret(v35)
-block ok()
-  v36:u64 = const() {"value":0}
-  ret(v36)
-block refused(v37:u64)
-  ret(v37)
+  v10:u64 = const() {"value":18446744073709551594}
+  ret(v10)
+block refused(v11:u64)
+  ret(v11)
 end
 fn dc_config_read(bytes:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
 block start(bytes:readbuf,at:usize)
@@ -978,32 +937,6 @@ block invalid()
   v27:bool = const() {"value":false}
   ret(v27)
 end
-fn dc_owner_live(v0:readbuf) -> (u64) effects(read,trap) entry(start)
-block start(v0:readbuf)
-  v1:usize = const() {"value":40960}
-  v2:usize = const() {"value":16384}
-  v3:readbuf = borrow.read_range(v0,v1,v2)
-  v4:usize = const() {"value":4096}
-  v5:usize = const() {"value":4640}
-  v6:readbuf = borrow.read_range(v0,v4,v5)
-  v7:u64 = call(v3,v6) {"function":"native_default_task_domain_owner_check"}
-  _ = loan.end(v6)
-  _ = loan.end(v3)
-  ret(v7)
-end
-fn dc_owner_stage(v0:readbuf) -> (u64) effects(read,trap) entry(start)
-block start(v0:readbuf)
-  v1:usize = const() {"value":40960}
-  v2:usize = const() {"value":16384}
-  v3:readbuf = borrow.read_range(v0,v1,v2)
-  v4:usize = const() {"value":12288}
-  v5:usize = const() {"value":4640}
-  v6:readbuf = borrow.read_range(v0,v4,v5)
-  v7:u64 = call(v3,v6) {"function":"native_default_task_domain_owner_check"}
-  _ = loan.end(v6)
-  _ = loan.end(v3)
-  ret(v7)
-end
 fn dc_header(v0:readbuf,v1:readbuf) -> (bool) effects(read,trap) entry(start)
 block start(v0:readbuf,v1:readbuf)
   v2:usize = const() {"value":40960}
@@ -1035,7 +968,15 @@ block start(v0:readbuf,v1:readbuf)
   v2:bool = call(v0) {"function":"dc_config"}
   branch v2 owner(v0,v1) invalid()
 block owner(v3:readbuf,v4:readbuf)
-  v5:u64 = call(v4) {"function":"dc_owner_live"}
+  admit_domain_at:usize = const() {"value":40960}
+  admit_domain_bytes:usize = const() {"value":16384}
+  admit_domain:readbuf = borrow.read_range(v4,admit_domain_at,admit_domain_bytes)
+  admit_owner_at:usize = const() {"value":4096}
+  admit_owner_bytes:usize = const() {"value":4640}
+  admit_owner:readbuf = borrow.read_range(v4,admit_owner_at,admit_owner_bytes)
+  v5:u64 = call(admit_domain,admit_owner) {"function":"native_default_task_domain_owner_check"}
+  _ = loan.end(admit_owner)
+  _ = loan.end(admit_domain)
   v6:u64 = const() {"value":0}
   v7:bool = compare.eq(v5,v6)
   branch v7 header(v3,v4) return_status(v5)
@@ -1202,4 +1143,64 @@ block start(v0:readbuf,v1:readbuf,v2:mutbuf)
   v12:bool = bool.and(v5,v8)
   v13:bool = bool.and(v12,v11)
   ret(v13)
+end
+fn dc_check_shape(v0:readbuf,v1:readbuf) -> (bool) effects() entry(start)
+block start(v0:readbuf,v1:readbuf)
+  v2:usize = buffer.len(v0)
+  v3:usize = const() {"value":64}
+  v4:bool = compare.eq(v2,v3)
+  v5:usize = buffer.len(v1)
+  v6:usize = const() {"value":122880}
+  v7:bool = compare.eq(v5,v6)
+  v8:bool = bool.and(v4,v7)
+  ret(v8)
+end
+fn dc_stage_after_current(v0:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(v0:readbuf)
+  v1:u64 = const() {"value":272}
+  v2:u64 = call(v0,v1) {"function":"dc_word"}
+  v3:u64 = const() {"value":18446744073709551615}
+  v4:bool = compare.lt(v2,v3)
+  branch v4 owner(v0) overflow()
+block owner(v5:readbuf)
+  v6:usize = const() {"value":40960}
+  v7:usize = const() {"value":16384}
+  v8:readbuf = borrow.read_range(v5,v6,v7)
+  v9:usize = const() {"value":12288}
+  v10:usize = const() {"value":4640}
+  v11:readbuf = borrow.read_range(v5,v9,v10)
+  v12:u64 = call(v8,v11) {"function":"native_default_task_domain_owner_check"}
+  _ = loan.end(v11)
+  _ = loan.end(v8)
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.eq(v12,v13)
+  branch v14 relation(v5) refused(v12)
+block relation(v15:readbuf)
+  v16:u64 = call(v15) {"function":"dc_stage_relation"}
+  ret(v16)
+block overflow()
+  v17:u64 = const() {"value":18446744073709551541}
+  ret(v17)
+block refused(v18:u64)
+  ret(v18)
+end
+fn dc_stage_relation(v0:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(v0:readbuf)
+  v1:u64 = const() {"value":272}
+  v2:u64 = call(v0,v1) {"function":"dc_word"}
+  v3:u64 = const() {"value":16400}
+  v4:u64 = call(v0,v3) {"function":"dc_word"}
+  v5:u64 = const() {"value":1}
+  v6:u64 = int.add.wrap(v2,v5)
+  v7:bool = compare.eq(v4,v6)
+  branch v7 table(v0) internal()
+block table(v8:readbuf)
+  v9:bool = call(v8) {"function":"dc_stage_table"}
+  branch v9 ok() internal()
+block internal()
+  v10:u64 = const() {"value":18446744073709551611}
+  ret(v10)
+block ok()
+  v11:u64 = const() {"value":0}
+  ret(v11)
 end
