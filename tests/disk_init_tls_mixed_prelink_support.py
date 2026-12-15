@@ -107,7 +107,10 @@ def native_stack(raw, decoder):
     bound = analyzer.function(entry['value'])
     assert bound['return_sites'] > 0 and not analyzer.handoff_sites
     required = 3 * (8 + bound['bytes']) + 4096
-    assert required <= 65536
+    assert required <= 65536, dict(configured_bytes=65536,
+        transitive_bytes=bound['bytes'], caller_return_bytes=8,
+        required_bytes=required, chain=bound['chain'], root=bound,
+        functions=[dict(row) for _,row in sorted(analyzer.functions.items())])
     return dict(status='PASS', configured_bytes=65536, entry=entry['value'],
         transitive_bytes=bound['bytes'], caller_return_bytes=8,
         minimum_capacity_multiple=policy['minimum_capacity_multiple'],

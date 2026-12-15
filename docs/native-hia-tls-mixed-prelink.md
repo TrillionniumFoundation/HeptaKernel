@@ -1,6 +1,6 @@
 # Separate TLS mixed-contract native prelink gate
 
-This checkpoint authors an ordinary HIA verifier for the exact seven-object TLS closure. It does not change the existing ordinary capacity24 gate or treat the 102-object runtime as one ordinary graph. The source generator emits HIA; it does not emit machine code. Native compilation and admission have not yet occurred at this checkpoint.
+This checkpoint authors an ordinary HIA verifier for the exact seven-object TLS closure. It does not change the existing ordinary capacity24 gate or treat the 102-object runtime as one ordinary graph. The source generator emits HIA; it does not emit machine code. The earlier 646d8bbf object compiled but failed the unchanged ordinary stack gate. The source restructuring in this checkpoint has not yet been regenerated, compiled or executed; it does not inherit a successful stack or admission result.
 
 ## Exact closure
 
@@ -39,3 +39,30 @@ The complete gate receipt remains separate from the structural native-image bind
 ## Per-function Core limits
 
 The original Core also requires at most 256 blocks and 2,048 distinct interned SSA names in each function. The initial combined record predicate was too large for that unchanged per-function block domain even though its whole-program authoring limits passed. The predicate is now factored into a role/ordinal dispatcher and seventeen small exact-record helpers. Every original field/name/signature/call-count comparison remains required, and each actual emitted function receives explicit block/instruction/identifier measurements. Whole-program and per-function limits remain unchanged. The first failed compile and its empty stdout/stderr remain separate original evidence; fresh compiler acceptance is still required.
+
+
+## Measured stack failure and source restructuring
+
+The fixed-artifact readback at source
+[7c681bfa](https://github.com/TrillionniumFoundation/HeptaKernel/commit/7c681bfa1c0b79abe4fe6101095da7cbe89c4f8d)
+completed in [run 49429481878](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49429481878).
+It read the complete original 646d8bbf archive and decoded its existing object with the original canonical analyzer. It did not regenerate HIA, compile or execute the gate, load a provider, or boot a guest. The original gate has 50 reachable native functions including its public wrapper, with a transitive entry bound of 40,552 bytes. The unchanged calculation is:
+
+`3 * (8 + 40552) + 4096 = 125776 > 65536`.
+
+The original 646d8bbf source therefore remains a failed stack qualification. Its two identical compiled objects and the successful diagnostic are separate observations. The diagnostic and original failure receipts are retained in `validation/tls-mixed-artifact-readback-7c681bfa-20261215/` and `validation/tls-mixed-prelink-stack-fail-646d8bbf-20261215/` respectively. Private function names are not ELF symbols; the recorded source labels are derived by matching all ordered original HIA calls to the complete native call graph.
+
+This checkpoint changes source call structure to release completed frames before later phases:
+
+- The top-level entry performs admission, raw-reference validation, resolution, topology and final count checks in the original order. Successful output publication is a separate helper containing the original output statements.
+- Admission retains all seven object and reference-tail geometry checks. It returns after saving the original raw/reference locations; the entry then invokes the unchanged raw-object validator.
+- A small typed-object coordinator calls header, section, record and relocation validation in order, then updates the original aggregate record count. The header returns before those later phases. The section-table offset is reread from the same immutable input only after header acceptance.
+- Each record runs its original prefix and loader-name exclusion, its exact role/ordinal predicate, and its original suffix in order. The suffix rereads kind, size and arity from the immutable input. Original failure codes, symbol checks, signature checks and record publication remain in place.
+- The six role dispatchers read their ordinal once. All seventeen exact-record helpers retain every original field and name comparison, using an immediate zero return on each mismatch. Six section-name helpers similarly retain each complete original byte comparison.
+- Loader exclusion is mechanically extracted from the existing fourteen predicate clauses. The author reconstructs and compares the complete original function literal before factoring its existing comparisons into length and case helpers. It does not introduce a second list of excluded names.
+
+The raw validator, resolver, topology algorithm, exact seven-role ABI, seventeen records, eight relocations and all output/workspace bounds remain unchanged. Refusal still leaves the complete output untouched. Extra field reads use the same read-only input; no additional workspace or output publication is introduced.
+
+The original Core, canonical analyzer, 128/1536/8192/16 whole-program bounds, 256-block and 2048-name per-function bounds, 65,536-byte stack and `3 * (8 + C) + 4096` calculation remain mandatory. The support assertion now includes the measured entry bound, required bytes, critical chain and full analyzed function inventory in a future failure, so a failed budget cannot discard those diagnostics.
+
+Only source text and literal-preservation checks were performed while authoring this checkpoint. Actual regenerated function/block/instruction/name counts, two empty-PATH compiles, object equality and the new native stack bound remain pending. The two-positive/29-refusal admission campaign also remains pending. No native gate, privileged provider or guest execution is credited, and full Linux acceptance remains HOLD.

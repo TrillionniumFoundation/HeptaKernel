@@ -59,6 +59,9 @@ def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     result = admit_objects(s, w)
     if result != 0:
         return result
+    result = raw_object(s, w)
+    if result != 0:
+        return result
     result = resolve(s, w)
     if result != 0:
         return result
@@ -67,6 +70,9 @@ def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
         return result
     if get(w, 0) != 17 or get(w, 8) != 8 or get(w, 24) != 1:
         return 14
+    return publish_output(o, w)
+
+def publish_output(o:mutbuf, w:mutbuf) -> u32:
     fill_range(o, 0, 256, 0)
     put(o, 0, OUTPUT_MAGIC)
     put(o, 8, 1)
@@ -93,7 +99,7 @@ def admit_objects(s:readbuf, w:mutbuf) -> u64:
         if start != cursor or size < 64 or size > 1048576 or within(length(s), start, size) == 0:
             return 2
         if i < 6:
-            result = object_header(s, w, 256 + i * 192, start, size)
+            result = typed_object(s, w, 256 + i * 192, start, size)
             if result != 0:
                 return result
         else:
@@ -108,7 +114,7 @@ def admit_objects(s:readbuf, w:mutbuf) -> u64:
         return 2
     put(w, 32, cursor)
     put(w, 40, size)
-    return raw_object(s, w)
+    return 0
 '''
 
 RAW = r'''
@@ -341,15 +347,140 @@ def lookup(name, values):
     return '\n'.join(lines)
 
 
+
+def function_text(text, name):
+    pattern = re.compile(r'^def ' + re.escape(name) + r'\(.*?(?=^def |\Z)', re.M | re.S)
+    matches = list(pattern.finditer(text))
+    assert len(matches) == 1, name
+    return matches[0].group().rstrip('\n') + '\n'
+
+
+def split_typed_stages(text):
+    # Return from the large header frame before the following unchanged checks.
+    header = function_text(text, 'object_header')
+    tail = '''    result = object_sections(s, w, row, sh)
+    if result != 0:
+        return result
+    result = object_records(s, w, row)
+    if result != 0:
+        return result
+    result = object_relocations(s, w, row)
+    if result != 0:
+        return result
+    put(w, 0, get(w, 0) + get(w, row + 88))
+    return 0
+'''
+    assert header.endswith(tail)
+    stripped = header[:-len(tail)] + '    return 0\n'
+    wrapper = '''def typed_object(s:readbuf, w:mutbuf, row:u64, start:u64, size:u64) -> u64:
+    result = object_header(s, w, row, start, size)
+    if result != 0:
+        return result
+    sh = start + uint(s, start + 40, 8)
+''' + tail
+    text = replace_function(text, 'object_header', stripped + '\n' + wrapper)
+    return text
+
+
+def split_record_stages(text):
+    # The prefix, exact allow-list and suffix retain the original error order.
+    original = function_text(text, 'record')
+    pivot = '''    if loader_hook(s, r) != 0 or allowed_record(s, row, r) == 0:
+        return 5
+'''
+    assert original.count(pivot) == 1
+    head, tail = original.split(pivot)
+    prefix = head.replace('def record(', 'def record_prefix(', 1)
+    prefix += '    if loader_hook(s, r) != 0:\n        return 5\n    return 0\n'
+    suffix = '''def record_suffix(s:readbuf, w:mutbuf, row:u64, r:u64, sym:u64, cursor:u64) -> u64:
+    kind = uint(s, r, 8)
+    size = uint(s, r + 8, 8)
+    arity = uint(s, r + 16, 8)
+''' + tail
+    text = replace_function(text, 'record', prefix + '\n' + suffix)
+    old = '''        result = record(s, w, row, r, sym, cursor, i)
+        if result != 0:
+            return result
+'''
+    new = '''        result = record_prefix(s, w, row, r, sym, cursor, i)
+        if result != 0:
+            return result
+        if allowed_record(s, row, r) == 0:
+            return 5
+        result = record_suffix(s, w, row, r, sym, cursor)
+        if result != 0:
+            return result
+'''
+    return once(text, old, new)
+
+
+
+def split_loader_hook(text):
+    # Extract the complete existing fourteen-name predicate; never maintain
+    # a second ban list. Exact literal reconstruction binds every old case.
+    original = function_text(text, 'loader_hook')
+    predicates = re.findall(r'^    if ([^\n]+):\n        return 1\n', original, re.M)
+    reconstructed = 'def loader_hook(s:readbuf, r:u64) -> u64:\n'
+    reconstructed += ''.join('    if ' + condition + ':\n        return 1\n'
+                             for condition in predicates)
+    reconstructed += '    return 0\n'
+    assert len(predicates) == 14 and reconstructed == original
+    groups = {}
+    cases = []
+    for ordinal, condition in enumerate(predicates):
+        comparisons = condition.split(' and ')
+        length = re.fullmatch(r'uint\(s, r \+ 8, 8\) == ([0-9]+)', comparisons[0])
+        assert length and len(comparisons) > 1
+        size = int(length[1])
+        cursor = 0
+        for comparison in comparisons[1:]:
+            chunk = re.fullmatch(r'uint\(s, r \+ ([0-9]+), ([1-8])\) == ([0-9]+)',
+                                 comparison)
+            assert chunk
+            at, count, value = map(int, chunk.groups())
+            assert at == 168 + cursor and count == min(8, size - cursor)
+            assert 0 <= value < 1 << (count * 8)
+            cursor += count
+        assert cursor == size
+        groups.setdefault(size, []).append(ordinal)
+        cases.append(comparisons[1:])
+    lines = ['def loader_hook(s:readbuf, r:u64) -> u64:',
+             '    size = uint(s, r + 8, 8)']
+    for size in groups:
+        lines += [f'    if size == {size}:',
+                  f'        return loader_hook_length_{size}(s, r)']
+    lines += ['    return 0', '']
+    for size, ordinals in groups.items():
+        lines += [f'def loader_hook_length_{size}(s:readbuf, r:u64) -> u64:']
+        for ordinal in ordinals:
+            lines += [f'    if loader_hook_case_{ordinal}(s, r) != 0:',
+                      '        return 1']
+        lines += ['    return 0', '']
+    for ordinal, comparisons in enumerate(cases):
+        lines += [f'def loader_hook_case_{ordinal}(s:readbuf, r:u64) -> u64:']
+        for comparison in comparisons:
+            assert comparison.count(' == ') == 1
+            lines += ['    if ' + comparison.replace(' == ', ' != ') + ':',
+                      '        return 0']
+        lines += ['    return 1', '']
+    return replace_function(text, 'loader_hook', '\n'.join(lines))
+
+
 def exact_records():
     dispatch = ['def allowed_record(s:readbuf, row:u64, r:u64) -> u64:']
+    roles = []
     helpers = []
     serial = 0
     for role, records in enumerate(RECORDS):
+        role_helper = 'allowed_record_role_' + str(role)
+        dispatch += [f'    if row == {256 + role * 192}:',
+                     f'        return {role_helper}(s, r)']
+        role_lines = [f'def {role_helper}(s:readbuf, r:u64) -> u64:',
+                      '    ordinal = uint(s, r + 296, 8)']
         for ordinal, (kind, name, parameters, result, effects, calls) in enumerate(records):
             helper = 'allowed_record_' + str(serial)
-            dispatch += [f'    if row == {256 + role * 192} and uint(s, r + 296, 8) == {ordinal + 2}:',
-                         f'        return {helper}(s, r)']
+            role_lines += [f'    if ordinal == {ordinal + 2}:',
+                           f'        return {helper}(s, r)']
             raw = name.encode('ascii')
             tests = [f'uint(s, r, 8) == {kind}',
                      f'uint(s, r + 8, 8) == {len(raw)}',
@@ -360,13 +491,18 @@ def exact_records():
             tests += [f'uint(s, r + {40 + i*8}, 8) == {value}'
                       for i, value in enumerate(parameters)]
             tests += chunks(raw, 'r + 168')
-            helpers += [f'def {helper}(s:readbuf, r:u64) -> u64:',
-                        '    if ' + ' and '.join(tests) + ':',
-                        '        return 1', '    return 0', '']
+            helpers += [f'def {helper}(s:readbuf, r:u64) -> u64:']
+            for comparison in tests:
+                assert comparison.count(' == ') == 1
+                helpers += ['    if ' + comparison.replace(' == ', ' != ') + ':',
+                            '        return 0']
+            helpers += ['    return 1', '']
             serial += 1
+        role_lines += ['    return 0', '']
+        roles += role_lines
     assert serial == 17
     dispatch += ['    return 0', '']
-    return '\n'.join(dispatch + helpers)
+    return '\n'.join(dispatch + roles + helpers)
 
 
 def name_table(name):
@@ -374,12 +510,20 @@ def name_table(name):
 
 
 def exact_sections():
-    lines = ['def section_names(s:readbuf, at:u64, row:u64) -> u64:']
+    dispatch = ['def section_names(s:readbuf, at:u64, row:u64) -> u64:']
+    helpers = []
     for i, (name, _) in enumerate(METADATA):
-        tests = [f'row == {256 + i * 192}'] + chunks(name_table(name), 'at')
-        lines += ['    if ' + ' and '.join(tests) + ':', '        return 1']
-    lines += ['    return 0', '']
-    return '\n'.join(lines)
+        helper = 'section_names_' + str(i)
+        dispatch += [f'    if row == {256 + i * 192}:',
+                     f'        return {helper}(s, at)']
+        helpers += [f'def {helper}(s:readbuf, at:u64) -> u64:']
+        for comparison in chunks(name_table(name), 'at'):
+            assert comparison.count(' == ') == 1
+            helpers += ['    if ' + comparison.replace(' == ', ' != ') + ':',
+                        '        return 0']
+        helpers += ['    return 1', '']
+    dispatch += ['    return 0', '']
+    return '\n'.join(dispatch + helpers)
 
 
 def source():
@@ -403,6 +547,9 @@ def source():
     section_text = match.group().replace('69', 'names_size(row)')
     section_text = once(section_text, 'section_names(s, names)', 'section_names(s, names, row)')
     text = text[:match.start()] + section_text + text[match.end():]
+    text = split_typed_stages(text)
+    text = split_record_stages(text)
+    text = split_loader_hook(text)
     text += '\n' + RAW.strip() + '\n\n'
     text += lookup('metadata_magic', [int.from_bytes(magic, 'little') for _, magic in METADATA]) + '\n'
     text += lookup('contract_code', CONTRACTS) + '\n'
