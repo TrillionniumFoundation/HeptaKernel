@@ -283,7 +283,11 @@ double-compile and bind every complete object, inspect all four exported stack
 paths and retain complete failure artifacts. Subsequent behavior qualification
 must use only fully allocated ordinary buffers, complete payload/tail/guard
 readback and actual call journals. It must cover preflight preservation,
-high-bit original u32 returns in bounded normal fixtures, E820-before-module
-refusal, complete snapshot freshness, and every late private state. No fault,
-protected-memory, illegal-pointer or modified-machine-code experiments are
-needed or authorized by this component.
+E820-before-module refusal, complete snapshot freshness, and every late
+private state. The complete original providers return their declared small
+protocol constants. High-bit u32 provider replies are not reachable original
+coverage and must not be manufactured by replacing a provider or modifying
+machine code. Full-width comparison and zero-extension are bound by the
+source; this checkpoint claims no executed high-bit provider response.
+No fault, protected-memory, illegal-pointer or modified-machine-code
+experiments are needed or authorized by this component.

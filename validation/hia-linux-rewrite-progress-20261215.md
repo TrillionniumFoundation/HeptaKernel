@@ -1,6 +1,22 @@
 # HIA Linux内核重写：本轮进展与剩余阻塞
 
-整体验收仍为 **HOLD**，完整重写标志为false。以下区分已实际验证的部件、已保存的源码和仍未闭合的全内核义务。
+整体验收仍为 **HOLD**，完整重写标志为false。先列当前实际结果；后面的历史检查点仅适用于各自来源和当时状态。
+
+## 当前已通过：R3完整6136次普通行为与全量回放
+
+[完整实际原件](default-task-domain-vm-transition-local-host-r3-pass/README.md)记录1b4c0c的单次完整运行：exit0、698.752778秒、6136次尝试和正常返回；1444 prepare / 4692 validate，4308根复用、14100分配身份、4684生命周期。全部live/dormant字节、guard、实际地址和四日志严格EOF回放通过。41分片封存813文件/430723387字节；完整纯准备另以5分片保存。13份Python、10段shell、9段内嵌Python和6个完整静态步骤已预检，229原native来源保持精确一致。R3已实际取得44编译/8gate/15导出固定栈和普通行为资格；物理分配、清零→retain、原子发布、双任务激活及完整Linux验收仍OPEN。
+
+## 当前已通过：工作区RAM准入完整原生编译与四导出栈
+
+[完整静态原件](default-task-workspace-memory-local-static-pass/README.md)记录643a51 actual exit0、12.647004秒：10编译、3原gate、3对象/6记录/2重定位/4导出/2016 metadata；四个完整导出栈全部通过，最大check C=10344、所需35152，固定65536/三倍/4096/8不变。173绑定来源逐一匹配Git，147份Python/7段shell/6段内嵌Python预检通过。4分片保存1111文件/23370453字节，包括初次缺两原provider源文件的materialization失败和修正后的完整运行。RAM subject/guest行为尚待验证；实际RAM来源、租用、映射和物理清零顺序仍OPEN。
+
+## 当前TLS：源码预检通过，完整103对象/四栈续验仍待实测
+
+231份Python和12段shell实际预检保存在[tls-owner-static-continuation-root](tls-owner-static-continuation-root/README.md)，独立prefix peer现已接入。新前缀codex/hia-c36-static-continuation-*经本批完整296工作流选择核对，仅专用续验工作流匹配该分支。原四完整阶段、四栈和103对象均不缩减。[历史API原件](r3-tls-scheduling-api-observation-20261215/README.md)区分R3 queued与TLS当时无注册run。文档更新构成实质fast-forward，是否产生新run须另以API确认；TLS guest资格仍未通过。
+
+## 历史检查点说明
+
+以下旧阶段的“最新”“待编译”“pin待定”和“未运行”均描述当时来源，不覆盖上方当前实测结果。
 
 ## R3完整原生静态验证通过，开始普通行为资格
 

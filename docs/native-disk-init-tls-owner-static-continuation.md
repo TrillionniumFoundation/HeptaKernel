@@ -1,6 +1,16 @@
 # Static continuation of the cancelled c36 TLS owner image
 
-Status: **AUTHORED, NOT EXECUTED**. This coordinator and dedicated workflow have not been parsed by Python, executed, or used to run a native observer in this author checkpoint. There is no new static PASS. Authoring made zero compiler, gate, provider, runtime subject or guest calls.
+Status: **SOURCE PREFLIGHT PASSED; COMPLETE STATIC CONTINUATION PENDING**. The published coordinator and workflow at `19c7368ce01635ecedf7878e41b788a717cc90e9`, integrated by `1abe7d6c0d5b6e573f9e306b1cb7bdcb53271a24`, received the root's complete 231-file Python AST and twelve-shell-body checks. These local source checks used Python 3.12.16; actual continuation still requires the original pinned Python 3.13 binary and observer environment. None of the four complete original static phases or a TLS guest is credited by source checks.
+
+## Current source and dispatch boundary
+
+The dedicated branch prefix is `codex/hia-c36-static-continuation-*`. The correction and independent peer `269c2b36e1c7d346b9e44153da31cf1ed61e73f9` preserve all twelve shell bodies, four phase operations and original stack/source requirements. Legacy TLS workflows remain unchanged. The current complete selection catalogue contains 296 workflows and is preserved under `validation/native-integration-r3-workspace-ram-20261215/`.
+
+The first branch-preflight materialization omitted the workflow's terminal newline and failed byte identity. Root retained that failed attempt, restored the exact committed bytes, and reran all 231 Python and twelve shell checks successfully. No candidate check was weakened.
+
+The preserved API sequence containing 2026-12-15 10:32:18 UTC found the dedicated ref at `1abe7d6` but no registered run/check/suite. It separately found a real queued R3 compile run. These historical observations are in `validation/r3-tls-scheduling-api-observation-20261215/` and do not establish scheduling cause or current mutable state. This documentation update and complete prefix-peer evidence form a substantive fast-forward for the continuation ref. Ref or selector success alone is not workflow completion.
+
+The author-time “not executed” statements below describe their historical checkpoints. Current source-preflight evidence is in `validation/tls-owner-static-continuation-root/`. Full 103-object, four-stack continuation remains a separate required result.
 
 The candidate continues the unfinished static obligations of one fixed archive. It preserves the cancelled run and its incomplete report. It does not rebuild the 103 objects, relink either image, repeat the 31 ordinary gate calls or start a guest.
 

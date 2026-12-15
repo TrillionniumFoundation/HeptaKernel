@@ -1,0 +1,5 @@
+function select(catalog,paths,branches){
+ const glob=p=>{if(typeof p!=="string"||/[!\[\]?+]/.test(p))throw Error("unsupported glob "+p);let s="^";for(let i=0;i<p.length;i++){const c=p[i];if(c==="*"){if(p[i+1]==="*"){i++;if(p[i+1]==="/"){i++;s+="(?:.*/)?";}else s+=".*";}else s+="[^/]*";}else s+=("\\.^$+?()[]{}|".includes(c)?"\\":"")+c;}return new RegExp(s+"$");};
+ const decisions={};for(const branch of branches)decisions[branch]=catalog.map(w=>{const p=w.push;if(!w.push_present)return{path:w.path,sha:w.sha,selected:false};if(p)for(const k of Object.keys(p))if(!["branches","paths","tags"].includes(k))throw Error("unknown "+k);const branchMatches=p?.branches?p.branches.some(x=>glob(x).test(branch)):!p?.tags,hit=p?.paths?paths.filter(f=>p.paths.some(x=>glob(x).test(f))):paths;return{path:w.path,sha:w.sha,branch_matches:branchMatches,path_matches:hit.length>0,selected:branchMatches&&hit.length>0};});
+ return{workflow_count:catalog.length,changed_files:paths,selected:Object.fromEntries(branches.map(b=>[b,decisions[b].filter(x=>x.selected).map(x=>x.path)])),decisions};
+}
