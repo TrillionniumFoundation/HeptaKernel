@@ -1,6 +1,8 @@
 # Read-only replay of the original task-pair IRQ history
 
-Status: authored diagnostic. This source has not yet executed. It reuses one
+Status: revised paired-spawn diagnostic pending execution. The original replay
+025e0a50 reached its first decoder but was refused before launching objdump.
+Its text/RF model step passed. This revision reuses one
 already captured normal guest and does not run a compiler, native owner, emulator
 or another guest. A later PASS is limited to this original capture; the separate
 eight-case PC/Q35 normal matrix still needs all sixteen fresh boots.
@@ -141,8 +143,14 @@ calls. The original report still has FAIL and an unknown owner-entry count.
 
 A Python audit hook permits subprocess creation only for the exact original
 objdump executable, exact decoding arguments, and an immutable temporary copy
-of those original 385 user bytes. Other subprocess calls, process creation and
-native-library loading are rejected. Data-only refusal copies never become
+of those original 385 user bytes. One pending authorization pairs the exact
+subprocess.Popen event with its single CPython internal os.posix_spawn event.
+Both events must use the same executable, complete arguments and env=None;
+the complete effective environment is compared in memory and never recorded.
+The second event consumes the token before validation, rereads the original
+executable and input, and records only a sanitized receipt. Unpaired,
+duplicate or differing spawn events fail. Environment mutation, all other
+subprocess/process creation and native-library loading remain rejected. Data-only refusal copies never become
 ELF images or executable mappings. No QEMU or compiler is installed by this
 workflow.
 
@@ -180,3 +188,20 @@ Even a successful replay leaves runtime_qualified,
 bounded_task_pair_runtime_qualified and default_wait4_qualified false, and
 full_linux_acceptance HOLD. A new complete sixteen-boot normal run, with its
 own source identity and complete readback, remains a separate required gate.
+
+## Paired-spawn source and original refusal
+
+The first read-only replay run 49432923017 failed because CPython 3.13.5
+emitted both subprocess.Popen and os.posix_spawn for the same approved
+objdump call. No disassembler process started and neither strict history
+completed. The original failure and full primary files are retained under
+validation/task-pair-irq-replay-first-failure-20261215/.
+
+Fixed CPython commit 6cb20a219a860eaf687b2d968b41c480c7461909 establishes
+the exact event parameters. Lib/subprocess.py emits the four-field Popen
+event, then passes the same env argument to _posix_spawn. Modules/posixmodule.c
+accepts env=None, retains the inherited environment, and emits the three-field
+spawn event before calling libc. The revised success receipt requires seven
+one-to-one spawn authorizations, in original Popen order, with no pending token.
+Failure counts distinguish Popen attempts from accepted internal spawn events;
+accepting an audit event alone does not claim process completion.

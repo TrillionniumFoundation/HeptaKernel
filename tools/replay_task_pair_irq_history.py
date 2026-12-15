@@ -175,18 +175,39 @@ def run(output,original_root,objdump):
 
             allowed_prefix=[str(objdump),'-D','-z','-w','-b','binary','-m','i386:x86-64',
                 '-M','intel','--insn-width=16','--adjust-vma=4194304']
+            spawn_tokens=[];spawn_rows=[]
             def audit(event,args):
                 if event=='subprocess.Popen':
+                    assert not spawn_tokens, 'unconsumed disassembler authorization'
                     executable,arguments,cwd,environment=args
                     assert Path(executable).resolve()==objdump and list(arguments[:-1])==allowed_prefix
                     assert cwd is None and environment is None and identity(objdump)==tool_before
                     source=Path(arguments[-1])
                     assert source.name=='text.bin' and source.parent.name.startswith('hepta-boot-stack-')
                     assert source.read_bytes()==user
+                    # CPython 3.13.5 forwards this same None env to its internal
+                    # os.posix_spawn audit event. Keep values private in memory.
+                    spawn_tokens.append((executable,tuple(arguments),environment,dict(os.environ)))
                     subprocess_rows.append(dict(arguments=list(arguments),tool=tool_before,
                         input_bytes=len(user),input_sha256=sha(user),immutable_user_bytes_only=True))
                     write_json(output/'readonly-disassembler-attempts.json',subprocess_rows)
-                elif event in ('os.system','os.exec','os.posix_spawn','os.fork','os.forkpty',
+                elif event=='os.posix_spawn':
+                    assert len(spawn_tokens)==1, 'unpaired disassembler spawn'
+                    permitted=spawn_tokens.pop()  # consume exactly once, also on refusal
+                    executable,arguments,environment=args
+                    assert (executable,tuple(arguments),environment)==permitted[:3], 'spawn differs from Popen'
+                    assert environment is None and dict(os.environ)==permitted[3], 'spawn environment changed'
+                    assert Path(executable).resolve()==objdump and identity(objdump)==tool_before
+                    assert list(arguments[:-1])==allowed_prefix
+                    source=Path(arguments[-1])
+                    assert source.name=='text.bin' and source.parent.name.startswith('hepta-boot-stack-')
+                    assert source.read_bytes()==user
+                    spawn_rows.append(dict(popen_ordinal=len(subprocess_rows),tool=tool_before,
+                        arguments=list(arguments),input_bytes=len(user),input_sha256=sha(user),
+                        inherited_environment_unchanged=True,environment_values_recorded=False,
+                        single_use_authorization_consumed=True))
+                    write_json(output/'paired-posix-spawn-authorizations.json',spawn_rows)
+                elif event in ('os.system','os.exec','os.fork','os.forkpty','os.putenv','os.unsetenv',
                                'ctypes.dlopen','ctypes.dlsym'):
                     raise AssertionError(('subject execution forbidden',event))
             sys.addaudithook(audit)
@@ -241,6 +262,8 @@ def run(output,original_root,objdump):
                 else:raise AssertionError(('missing required saved RF admitted',name))
                 assert sha(trace)=='f6925d38c4d07d5757d55e5812f04427e507d92e3cabb28eb3cbfb7093d84b2d'
             assert len(controls)==3 and len(history_calls)==6 and len(subprocess_rows)==7
+            assert len(spawn_rows)==7 and not spawn_tokens
+            assert [row['popen_ordinal'] for row in spawn_rows]==list(range(1,8))
             write_json(output/'RF-data-refusals.json',controls)
             assert identity(objdump)==tool_before
             assert sha(linked)==attempt['linked']['sha256'] and sha(converted)==attempt['image']['sha256']
@@ -263,6 +286,7 @@ def run(output,original_root,objdump):
             complete_original_history_passed=True,complete_original_posthalt_observation_passed=True,
             replayed_trace_rows=6,replayed_owner_entry_calls=7,replayed_completed_syscall_returns=3,
             pure_history_invocations=6,readonly_disassembler_invocations=7,
+            readonly_spawn_authorizations=7,unpaired_or_duplicate_spawns_allowed=False,
             RF_data_refusal_controls=3,ignored_RF_bits=0,
             logical_AF_is_only_undefined_flag_observation=True,
             strict_full_history_comparison_unchanged=True,original_input_files_unchanged=True,
@@ -283,7 +307,7 @@ def run(output,original_root,objdump):
             'original_failure_reproduced','complete_original_history_passed',
             'complete_original_posthalt_observation_passed','replayed_trace_rows',
             'replayed_owner_entry_calls','replayed_completed_syscall_returns',
-            'pure_history_invocations','readonly_disassembler_invocations','RF_data_refusal_controls',
+            'pure_history_invocations','readonly_disassembler_invocations','readonly_spawn_authorizations','RF_data_refusal_controls',
             'ignored_RF_bits','logical_AF_is_only_undefined_flag_observation',
             'original_input_files_unchanged','actual_GDT_TSS_IDT_page_tables_loaded_sections_and_final_roots_checked',
             'new_compiler_invocations','new_native_subject_entries','new_guest_executions',
@@ -292,7 +316,8 @@ def run(output,original_root,objdump):
         return result
     except BaseException as error:
         result.update(status='FAIL',error=repr(error),pure_history_invocations=len(history_calls),
-            readonly_disassembler_attempts=len(subprocess_rows))
+            readonly_disassembler_attempts=len(subprocess_rows),
+            readonly_spawn_authorizations=len(spawn_rows) if 'spawn_rows' in locals() else 0)
         write_json(output/'history-invocations.json',history_calls)
         write_json(output/'report.json',result)
         raise
