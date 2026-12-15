@@ -55,3 +55,14 @@ proofs, complete callback IF-exclusion proof, original regression matrix
 and normal CPL3 timer/SET_GS guests remain separate requirements.
 Task authority, nonzero-GS runtime compatibility, default syscall158 and
 general Linux acceptance stay unqualified.
+
+## Required workflow identity
+
+The existence of this workflow in a commit, or successful creation of a
+branch, does not establish that a compile run occurred. Record the actual
+`Native HIA TLS timer compile only` run for the exact source commit and
+branch, its job, and the final conclusion. Successful producer or caller
+workflows at the same commit do not qualify this standalone timer.
+Until that dedicated result exists, compilation, native stack measurement
+and source/output readback remain pending. A later matching-path push must
+preserve the complete released-compiler pipeline and its original budget.
