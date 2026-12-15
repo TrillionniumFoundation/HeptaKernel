@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Pure-text TR parsing and exact UTF-8 file custody; no native execution."""
+"""Pure TR, UTF-8 custody and fixed-QEMU RF modeling; no native execution."""
 from __future__ import annotations
-import argparse,hashlib,json,sys,tempfile
+import argparse,hashlib,json,struct,sys,tempfile
 from pathlib import Path
 if sys.flags.optimize or not __debug__:raise SystemExit('Assertions required')
 ROOT=Path(__file__).resolve().parents[1]
@@ -112,6 +112,73 @@ def check_persistence():
                 row['bytes_after_hex']=after.hex();rows.append(row)
     return rows
 
+
+def check_rf_model():
+    """Pure frame/data interpretation; never execute fixture machine bytes."""
+    prior=bytes.fromhex('61616161000000000000000000000000515151510000000041414141000000004602000000000000000000000000000000000000000000000000000000000000ffffffffffffffff00016000000000000020600000000000000000000000000001000000000000003c0040000000000000000000000000003c004000000000003300000000000000460200000000000000206000000000003b00000000000000')
+    observed=bytes.fromhex('61616161000000000000000000000000515151510000000041414141000000004602000000000000000000000000000000000000000000000000000000000000ffffffffffffffff00016000000000000020600000000000000000000000000001000000000000003c0040000000000000000000000000003c004000000000003300000000000000460201000000000000206000000000003b00000000000000')
+    assert len(prior)==len(observed)==160
+    assert hashlib.sha256(observed).hexdigest()=='8494550ee200d35b91a21b0f690a7f8eb7fb9daa3c8728d41488b3a6faaf8aef'
+    rows=[]
+    def frame(flags,rip=None):
+        value=bytearray(prior);struct.pack_into('<Q',value,136,flags)
+        if rip is not None:struct.pack_into('<Q',value,120,rip)
+        return bytes(value)
+    def save(name,before,actual,expected,*,steps=0,hint=None,remaining_flags=None):
+        assert actual==expected,(name,actual.hex(),expected.hex())
+        rows.append(dict(name=name,before_hex=before.hex(),actual_hex=actual.hex(),
+            expected_hex=expected.hex(),hint_hex=None if hint is None else hint.hex(),
+            interpreted_user_instructions=steps,
+            remaining_flags=None if remaining_flags is None else f'0x{remaining_flags:016x}'))
+    cpu=oracle.UserCPU(prior,{},bytearray(12288))
+    save('original-immediate-IRQ-frame',prior,cpu.snapshot(hardware_irq=True),observed)
+    for flags in (0x202,0x246,0x286,0xa03,0x10202,0x10246):
+        before=frame(flags)
+        for event in ('irq','syscall'):
+            cpu=oracle.UserCPU(before,{},bytearray(12288));expected=bytearray(before)
+            wanted=(flags|0x10000) if event=='irq' else (flags&~0x10000)
+            struct.pack_into('<Q',expected,136,wanted)
+            if event=='syscall':
+                struct.pack_into('<Q',expected,32,wanted)
+                struct.pack_into('<Q',expected,104,0x400040)
+                struct.pack_into('<Q',expected,120,0x400040)
+            actual=cpu.snapshot(hardware_irq=event=='irq',syscall=event=='syscall',next_rip=0x400040)
+            save(f'{event}-flags-{flags:x}',before,actual,bytes(expected))
+    for af in (0,1):
+        for rf in (0,1):
+            before=frame(0x246);hint=bytearray(before)
+            # The existing AF exception stays exact. RF and defined CF in
+            # this supplied hint cannot become authoritative model values.
+            struct.pack_into('<Q',hint,136,(0x247&~0x10)|(af<<4)|(rf<<16))
+            cpu=oracle.UserCPU(before,{},bytearray(12288));cpu.unknown_flags=0x10
+            expected=frame((0x246&~0x10)|(af<<4)|0x10000)
+            save(f'IRQ-hint-AF{af}-RF{rf}',before,cpu.snapshot(bytes(hint),hardware_irq=True),
+                expected,hint=bytes(hint))
+    Instruction=oracle.decode_engine.Instruction
+    controls=(('je-taken','je',b'\x74\x02',0x10246,0x400004),
+        ('je-not-taken','je',b'\x74\x02',0x10206,0x400002),
+        ('jne-taken','jne',b'\x75\x02',0x10206,0x400004),
+        ('jne-not-taken','jne',b'\x75\x02',0x10246,0x400002),
+        ('jmp','jmp',b'\xeb\x02',0x10246,0x400004),
+        ('pause','pause',b'\xf3\x90',0x10246,0x400002))
+    for name,op,raw,flags,site in controls:
+        before=frame(flags,0x400000)
+        code={0x400000:Instruction(0x400000,raw,op,'' if op=='pause' else '0x400004'),
+            0x400002:Instruction(0x400002,b'\x0f\x05','syscall',''),
+            0x400004:Instruction(0x400004,b'\x0f\x05','syscall','')}
+        cpu=oracle.UserCPU(before,code,bytearray(12288))
+        actual,undefined=cpu.until('wait',dict(wait=site,fail=0x500000))
+        assert undefined==0 and cpu.steps==2
+        assert cpu.reg['rflags']==flags&~0x10000,(name,'ordinary completion did not consume RF')
+        expected=bytearray(before)
+        for at,value in ((32,flags&~0x10000),(104,site+2),(120,site+2),(136,flags&~0x10000)):
+            struct.pack_into('<Q',expected,at,value)
+        save('ordinary-'+name,before,actual,bytes(expected),steps=cpu.steps,
+            remaining_flags=cpu.reg['rflags'])
+    assert len(rows)==23 and len({row['name'] for row in rows})==23
+    assert sum(row['interpreted_user_instructions'] for row in rows)==12
+    return rows
+
 def identity(path):
     p=Path(path).resolve();raw=p.read_bytes()
     return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
@@ -129,10 +196,12 @@ def build(output):
     rows=check_text()
     write_json(output/'cases.json',rows)
     write_json(output/'persistence-cases.json',check_persistence())
+    write_json(output/'rf-model-cases.json',check_rf_model())
     assert source_inputs()==before
     report=dict(schema=SCHEMA,status='PASS',source_inputs=before,
         accepted_text_cases=4,rejected_text_cases=33,
         accepted_persistence_cases=4,rejected_persistence_cases=4,
+        rf_model_complete_frame_cases=23,rf_model_interpreted_instructions=12,rf_from_observed_hint=False,
         fixed_qemu_commit='98f88efe8f07067667b8d9b1a5ce9551d34036c1',
         original_run_id=49410446648,original_artifact_id=16816879800,
         persistence_original_run_id=49418708122,persistence_original_artifact_id=16822306552,
@@ -141,7 +210,7 @@ def build(output):
         original_qmp_member='build/task-pair-normal-guests/guests/pc/p0-s0-e60/qmp.jsonl',
         original_register_text_sha256='e86499380dd3ce08511f18486f6a8ae62f335dc8591f201542c044d1196a699b',
         displayed_TR_flags=0x8900,hidden_cache_type=9,live_GDT_type_required_separately=11,
-        source_scope='Three direct parser/custody test sources; the enclosing guest receipt binds its complete source closure.',
+        source_scope='Three direct parser/custody/RF-model sources; the enclosing guest receipt binds its complete source closure.',
         memory_descriptor_checks_executed=False,
         new_compiler_invocations=0,new_native_subject_entries=0,new_guest_executions=0,
         new_fault_executions=0,new_protected_memory_probes=0,new_modified_machine_code_executions=0,
@@ -170,6 +239,9 @@ def verify(output):
         assert identity(output/name)==row
     assert json.loads((output/'cases.json').read_bytes())==check_text()
     assert json.loads((output/'persistence-cases.json').read_bytes())==check_persistence()
+    assert report['rf_model_complete_frame_cases']==23 and report['rf_model_interpreted_instructions']==12
+    assert report['rf_from_observed_hint'] is False
+    assert json.loads((output/'rf-model-cases.json').read_bytes())==check_rf_model()
     for key in ('new_compiler_invocations','new_native_subject_entries','new_guest_executions',
                 'new_fault_executions','new_protected_memory_probes','new_modified_machine_code_executions'):
         assert report[key]==0
@@ -177,6 +249,7 @@ def verify(output):
     assert report['full_linux_acceptance']=='HOLD' and p.read_bytes()==original
     return dict(status='PASS',accepted_text_cases=4,rejected_text_cases=33,
         accepted_persistence_cases=4,rejected_persistence_cases=4,
+        rf_model_complete_frame_cases=23,rf_model_interpreted_instructions=12,rf_from_observed_hint=False,
         new_compiler_invocations=0,new_native_subject_entries=0,new_guest_executions=0)
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
