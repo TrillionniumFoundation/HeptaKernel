@@ -129,13 +129,14 @@ def compile_gate(output, *, core_compiler, author_root):
         runtime_qualified=False, full_linux_acceptance='HOLD')
     try:
         before = source_rows()
+        tools = {name: identity(Path(shutil.which(name) or '').resolve()) for name in ('ld','nm','objdump','git')}
+        tools['python'] = identity(Path(sys.executable).resolve())
         upstream = upstream_rows(author_root)
         compiler = identity(core_compiler)
         assert compiler['sha256'] == CORE_SHA
         abi = json.loads(ABI.read_bytes())
         assert abi['source_author_sha256'] == identity(AUTHOR)['sha256']
         assert abi['schema'] == 'heptakernel.hia-tls-mixed-prelink-abi.v1'
-        tools = {name: identity(Path(shutil.which(name) or '').resolve()) for name in ('ld','nm','objdump')}
         bootstrap_path = core_compiler.parent / 'bootstrap-report.json'
         bootstrap = json.loads(bootstrap_path.read_bytes())
         assert bootstrap['schema'] == 'heptakernel.hia-bootstrap.v1' and bootstrap['status'] == 'PASS'
