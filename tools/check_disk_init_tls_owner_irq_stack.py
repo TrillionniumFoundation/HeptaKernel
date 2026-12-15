@@ -45,8 +45,8 @@ SOURCE_PINS = json.loads(r'''{
     "sha256": "758d5bd3b216f9e5c3e5de5783e69e74f08a530e96f1c061251f13ed13d79db7"
   },
   "tools/check_disk_init_tls_owner_syscall_stack.py": {
-    "bytes": 45418,
-    "sha256": "9e19a17e629cccbcab0c59e0316237a719444047655044085cec66f243a9d966"
+    "bytes": 52904,
+    "sha256": "05054da80bf0e1e13cabafb6d2a3e288324ebfed185a44b7fad85f5b18da0cdb"
   },
   "tools/disk_init_tls_timer_binding.py": {
     "bytes": 34368,

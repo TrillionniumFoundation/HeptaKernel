@@ -300,3 +300,84 @@ compiler, gate, subject or guest has been run for it. The existing fixed stack
 budgets, whole-object checks, complete mixed native gate and final rereads are
 unchanged. Another complete workflow must actually pass before any normal TLS
 guest qualification can use this successor.
+
+## Third complete static failure and strict ELF initial-zero repair
+
+The next complete source `e78209c921a60287c8f4548c0891d72ca0a34123`,
+run 49461498574 / job 152259427426, failed step 18 at the original context
+zero check in `bind_owner_timer_roots`; final steps 19 and 20 were skipped.
+The reported error was `bound bytes outside .data`. The first c738 failure,
+the second ccd1 failure and this third failure remain distinct failures.
+The third run's original evidence is retained under
+`validation/tls-owner-static-e78209c9-failure/`. This source candidate does
+not replace any of those records with a successful result.
+
+The fixed original boot source already declares `user_context` /
+`gs_descriptor` (32-byte descriptor plus 160-byte frame) and `irq_state`
+(256 bytes) inside `.bss,"aw",@nobits`. The original linker places that
+complete section in `.bss (NOLOAD) :data`. The protected TLS owner remains
+the same 1,024-byte subview at system-context offset 119,200 in `.data`.
+
+| Fixed original input | Bytes | SHA-256 | Git blob |
+| --- | ---: | --- | --- |
+| arch/x86_64/disk_init_boot.S | 23753 | 3aa52eb3118ca783887151ac736ec84b472216861ae0dd0769bf259262393522 | 6624ab550e46b3db95960b7dcfda7b535c8352c4 |
+| arch/x86_64/disk_init_boot.ld | 1253 | ee8ada7082b91ff73c91c83c1c2ccc93a85688b34459373251d24fbd4a024dd9 | 074e5ca10b8700afc4e05ca3fca7ed14a8da75dc |
+
+The unchanged image binder still reads both complete original ELF64 and ELF32
+files, compares their full native inventories and allocated sections, checks
+their identical load maps, and binds every file-backed section to its actual
+PT_LOAD bytes. It already requires two nonoverlapping identity-mapped loads
+with flags 5 and 6. Those checks alone do not establish that NOBITS lies after
+the file-backed prefix. The new helper adds that missing requirement.
+
+`bss_initial_zero(image,address,size)` is a pure metadata predicate in the
+new owner-syscall observer. It accepts only ELF32/ELF64 ET_EXEC descriptions,
+exact integer fields, a positive nonwrapping target and a nonempty section
+named `.bss` with type 8 and flags 3. The complete target must lie in that
+section. The entire section must belong to one identity-mapped PT_LOAD with
+exact flags 6 and valid file/memory extents. Both the entire section and the
+target must lie in its interval from physical address plus file size through
+physical address plus memory size. Any overlap of that complete section with
+another load or an allocated file-backed section is refused. All integer
+fields and interval ends remain bounded by the actual ELF address width.
+
+This is an inference from [ELF gABI, Program Loading, section 7.2
+PT_LOAD](https://gabi.xinuos.com/v42/elf/07-pheader.html): the memory suffix
+beyond the file prefix is defined to start at zero. Section 7.5 explains that
+NOBITS contributes memory without corresponding section file bytes; its type
+alone does not prove placement in that suffix. Applying this rule here
+requires the actual loader to implement that contract. The helper does not
+read absent file bytes, create a substitute zero buffer, observe live memory,
+verify loader compliance or prove that no intervening write occurred. Flags 6
+describe the requested ELF load permissions; actual hardware mappings and
+permissions remain separate runtime premises.
+
+The timer-root adapter now has one additional unique textual substitution
+covering only the adjacent descriptor and IRQ-state zero checks. Their
+complete 192/256-byte requirements use the new predicate. The original
+1,024-byte owner comparison against actual `.data` bytes remains unchanged
+in both callback and timer observers. Every original root extent, alignment,
+load permission, pairwise separation, four-stack exclusion and result field
+also remains.
+
+The syscall policy records the complete helper body identity, both original
+boot/linker identities, the two exact target extents and the conditional
+scope. Its loader reconstructs the entire original timer-root function using
+the previous three substitutions plus this one exact substitution, then
+compares the complete resulting body and hash. The original timer and callback
+binding modules remain unchanged. The existing 13 proof-body, four callback
+and two physical-binding substitutions are byte-for-byte unchanged.
+
+The IRQ observer and its policy change only the mirrored prerequisite
+identity of the new syscall observer. The terminal function, IF exclusion,
+full 103-object inventory, two complete images, independent 31-entry mixed
+gate, all four stack capacities and the original multiplier 3 plus 4,096-byte
+reserve remain unchanged. No workflow or producer source changes here.
+
+This checkpoint is authored source and hosted text reconstruction only.
+The metadata boundary-case document is a design for later pure Python
+verification, not an executed test. No new Python checker, compiler, decoder,
+native gate, provider or guest has run for this repair. A fresh complete
+103-object static workflow must pass before the normal TLS guest path can
+receive any qualification. Initial zero is neither registration nor current
+task authority.

@@ -41,7 +41,7 @@ bind_relevant_symbols = predecessor.bind_relevant_symbols
 bind_tls_reachable_graph = predecessor.bind_tls_reachable_graph
 POLICY = ROOT / 'compatibility/disk-init-tls-owner-syscall-stack-abi.json'
 DOC = ROOT / 'docs/native-disk-init-tls-timer-runtime-draft.md'
-POLICY_SHA256 = '6d12b2d1afaec8240ba73548a007f0a08a5ba8a7a041015ae188c5b55f18aaaf'
+POLICY_SHA256 = 'b93081d85db347905f9f3d78860ec54320e25df5f6d36c3c9734e601b8143802'
 SCHEMA = 'heptakernel.disk-init-tls-owner-syscall-stack-proof.v1'
 
 
@@ -136,7 +136,7 @@ def load_policy():
             'complete owner root adapters lost their original module dependencies')
     for key,module,path,kind,name,edits in (
         ("callback", wiring, "tools/disk_init_tls_dispatch_binding.py", "hia-tls-owner-callback-roots-v1", "bind_owner_callback_roots", [{"before":"def physical_views(images, physical, capture, callback):","after":"def bind_owner_callback_roots(images, physical, capture, callback):","count":1},{"before":"    policy = load_policy()","after":"    policy = wiring.load_policy()","count":1},{"before":"    legacy.bind_physical(images, physical)","after":"    bind_owner_physical(images, physical)","count":1},{"before":"    inherited = legacy.bind_nonblock_roots(images, physical, capture, callback)","after":"    inherited = predecessor.previous.bind_nonblock_roots(images, physical, capture, callback)","count":1}]),
-        ("timer", timer_wiring, "tools/disk_init_tls_timer_binding.py", "hia-tls-owner-timer-roots-v1", "bind_owner_timer_roots", [{"before":"def physical_views(images, physical, capture, callback):","after":"def bind_owner_timer_roots(images, physical, capture, callback):","count":1},{"before":"    inherited = prefix.physical_views(images, physical, capture, callback)","after":"    inherited = bind_owner_callback_roots(images, physical, capture, callback)","count":1},{"before":"    bind_symbols(images, s)","after":"    timer_wiring.bind_symbols(images, s)","count":1}])):
+        ("timer", timer_wiring, "tools/disk_init_tls_timer_binding.py", "hia-tls-owner-timer-roots-v1", "bind_owner_timer_roots", [{"before":"def physical_views(images, physical, capture, callback):","after":"def bind_owner_timer_roots(images, physical, capture, callback):","count":1},{"before":"    inherited = prefix.physical_views(images, physical, capture, callback)","after":"    inherited = bind_owner_callback_roots(images, physical, capture, callback)","count":1},{"before":"    bind_symbols(images, s)","after":"    timer_wiring.bind_symbols(images, s)","count":1},{"before":"        require(image_binding.section_bytes(image,s['gs_descriptor'],192,section='.data') == bytes(192),\n                'original context is not initially empty before HIA publication')\n        require(image_binding.section_bytes(image,s['irq_state'],256,section='.data') == bytes(256),\n                'original timer state is not initially empty')","after":"        require(bss_initial_zero(image,s['gs_descriptor'],192),\n                'original context is not initially empty before HIA publication')\n        require(bss_initial_zero(image,s['irq_state'],256),\n                'original timer state is not initially empty')","count":1}])):
         row = root_adapters[key]
         require(row['kind'] == kind and row['body_adaptations'] == edits,
                 'versioned root adapter changed an unapproved original expression')
@@ -164,9 +164,51 @@ def load_policy():
                 (row['adapted_function']['bytes'],row['adapted_function']['sha256']),
                 'versioned physical_views weakened another original root check: '+key)
         require(row['all_original_root_range_permissions_disjointness_initial_bytes_and_report_fields_retained'] and
-                row['fixed_versioned_target_only'] and
+                (row['fixed_versioned_target_only'] is True if key == 'callback' else
+                 row['fixed_versioned_target_only'] is False and
+                 row['fixed_versioned_target_and_bss_zero_contract_only'] is True and
+                 row['complete_bss_zero_requirements_preserved_by_load_semantics'] is True) and
                 row['original_modules_symbols_and_images_unchanged'],
                 'versioned physical_views preservation scope changed: '+key)
+    zero = policy['bss_initial_zero']
+    require(zero['schema'] == 'heptakernel.disk-init-tls-owner-bss-initial-zero.v1' and
+            (zero['section_name'],zero['section_type'],zero['section_flags'],
+             zero['segment_type'],zero['segment_flags'],zero['elf_kind']) ==
+            ('.bss',8,3,1,6,2) and zero['image_bits'] == [64,32] and
+            zero['targets'] == dict(gs_descriptor=192,irq_state=256),
+            'BSS initial-zero contract changed its fixed sources or extents')
+    helper = timer_component._python_function(Path(__file__).read_bytes(),'bss_initial_zero')
+    require(zero['helper']['name'] == 'bss_initial_zero' and
+            (len(helper),sha(helper)) == (zero['helper']['bytes'],zero['helper']['sha256']),
+            'complete BSS initial-zero helper changed')
+    require(all(zero[name] is True for name in (
+            'complete_target_inside_whole_bss','complete_bss_inside_zero_tail',
+            'unique_identity_rw_nonexecutable_PT_LOAD',
+            'bounded_unsigned_fields_and_nonwrapping_extents',
+            'no_other_PT_LOAD_overlaps_whole_bss',
+            'no_allocated_file_backed_section_overlaps_whole_bss',
+            'original_both_image_and_physical_root_binders_required')) and
+            zero['original_data_owner_zero_read_unchanged'] ==
+            dict(section='.data',context_offset=119200,bytes=1024),
+            'BSS initial-zero proof weakened an original physical or loaded-data gate')
+    source_pins = zero['original_source_pins']
+    require(set(source_pins) ==
+            {'arch/x86_64/disk_init_boot.S','arch/x86_64/disk_init_boot.ld'} and
+            image_binding.BOOT == ROOT/'arch/x86_64/disk_init_boot.S' and
+            image_binding.LINKER == ROOT/'arch/x86_64/disk_init_boot.ld',
+            'BSS declaration or linker is not the original fixed runtime input')
+    for path,row in source_pins.items():
+        source_raw = (ROOT/path).read_bytes()
+        require((len(source_raw),sha(source_raw)) == (row['bytes'],row['sha256']),
+                'original BSS declaration or linker source changed: '+path)
+    require(zero['scope'] == dict(pure_static_metadata_proof=True,
+            file_bytes_read_as_zero=False,live_memory_observed=False,
+            actual_loader_compliance_observed=False,loader_compliance_external_precondition=True,
+            no_intervening_writes_external_precondition=True,
+            actual_permissions_and_mapping_external_precondition=True,
+            initial_zero_is_registration=False,current_task_authority_proved=False,
+            native_executions=0,guest_executions=0,runtime_qualified=False),
+            'BSS metadata proof was promoted into a hardware or execution claim')
     old = predecessor.load_policy()
     require(old['total_native_objects'] == 102 and old['syscall_stack_bytes'] == 262144 and
             old['expected_derived_callback_debt'] == 224 and
@@ -298,6 +340,74 @@ def bind_owner_callback_roots(images, physical, capture, callback):
         runtime_qualified=False, guest_boots=0)
 
 
+def bss_initial_zero(image, address, size):
+    """Prove initial zero from PT_LOAD metadata, conditional on loader compliance.
+
+    No file byte or live memory is read here. The caller separately binds both
+    complete original images and their physical roots. Actual loading, mappings
+    and absence of intervening writes remain runtime premises.
+    """
+    require(type(image['bits']) is int and image['bits'] in (32, 64) and
+            type(image['kind']) is int and image['kind'] == 2,
+            'BSS zero proof requires an original ELF32/ELF64 ET_EXEC image')
+    limit = 1 << image['bits']
+    require(type(address) is int and type(size) is int and
+            0 <= address < address + size <= limit,
+            'BSS zero target is empty, negative or outside the ELF address width')
+    sections, segments = image['sections'], image['segments']
+    require(type(sections) is dict and type(segments) is list and '.bss' in sections,
+            'BSS zero proof lacks the complete parsed section/load inventory')
+    bss = sections['.bss']
+    fields = ('type', 'flags', 'address', 'size')
+    require(type(bss) is dict and
+            all(type(bss.get(name)) is int and 0 <= bss[name] < limit for name in fields) and
+            bss['type'] == 8 and bss['flags'] == 3,
+            'BSS zero source is not exactly allocated writable SHT_NOBITS')
+    first, last = bss['address'], bss['address'] + bss['size']
+    require(0 <= first < last <= limit and first <= address < address + size <= last,
+            'complete BSS zero target is outside its bounded nonempty section')
+    loads = []
+    for row in segments:
+        require(type(row) is dict and type(row.get('type')) is int,
+                'BSS zero proof has an invalid program-header record')
+        if row['type'] != 1:
+            continue
+        fields = ('flags', 'address', 'physical', 'file_bytes', 'memory_bytes')
+        require(all(type(row.get(name)) is int and 0 <= row[name] < limit for name in fields),
+                'BSS zero load fields are not bounded unsigned ELF integers')
+        require(row['address'] == row['physical'] and
+                0 <= row['file_bytes'] <= row['memory_bytes'] and
+                row['physical'] + row['memory_bytes'] <= limit,
+                'BSS zero load is not identity mapped or has invalid file/memory extents')
+        loads.append(row)
+    owners = [index for index, row in enumerate(loads)
+              if row['physical'] <= first < last <= row['physical'] + row['memory_bytes']]
+    require(len(owners) == 1, 'complete BSS has no unique identity-mapped load owner')
+    owner_index = owners[0]
+    owner = loads[owner_index]
+    zero_first = owner['physical'] + owner['file_bytes']
+    zero_last = owner['physical'] + owner['memory_bytes']
+    require(owner['flags'] == 6 and
+            zero_first <= first < last <= zero_last and
+            zero_first <= address < address + size <= zero_last,
+            'complete BSS and target are not entirely in the original RW non-executable zero tail')
+    for index, row in enumerate(loads):
+        if index != owner_index:
+            require(row['physical'] + row['memory_bytes'] <= first or
+                    last <= row['physical'],
+                    'another PT_LOAD overlaps the complete BSS zero interval')
+    for name, row in sections.items():
+        fields = ('type', 'flags', 'address', 'size')
+        require(type(row) is dict and
+                all(type(row.get(field)) is int and 0 <= row[field] < limit for field in fields),
+                'BSS zero proof has invalid allocated-section metadata')
+        if row['flags'] & 2 and row['type'] != 8 and row['size']:
+            lo, hi = row['address'], row['address'] + row['size']
+            require(lo < hi <= limit and (hi <= first or last <= lo),
+                    'allocated file-backed section overlaps the complete BSS zero interval: ' + name)
+    return True
+
+
 def bind_owner_timer_roots(images, physical, capture, callback):
     """Keep the callback roots and add the separately captured IRQ frame."""
     inherited = bind_owner_callback_roots(images, physical, capture, callback)
@@ -342,9 +452,9 @@ def bind_owner_timer_roots(images, physical, capture, callback):
                 row['physical'] <= lo < hi <= row['physical'] + row['memory_bytes']]
             require(len(owners) == 1 and owners[0]['flags'] == 6,
                     'timer root lacks its unique RW/NX physical load')
-        require(image_binding.section_bytes(image,s['gs_descriptor'],192,section='.data') == bytes(192),
+        require(bss_initial_zero(image,s['gs_descriptor'],192),
                 'original context is not initially empty before HIA publication')
-        require(image_binding.section_bytes(image,s['irq_state'],256,section='.data') == bytes(256),
+        require(bss_initial_zero(image,s['irq_state'],256),
                 'original timer state is not initially empty')
         require(image_binding.section_bytes(image,owner,1024,section='.data') == bytes(1024),
                 'timer owner lacks the same initial zero provenance as the syscall')

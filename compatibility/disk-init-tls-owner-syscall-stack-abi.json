@@ -208,8 +208,8 @@
       },
       "adapted_function": {
         "name": "bind_owner_timer_roots",
-        "bytes": 4186,
-        "sha256": "a99d164fd5be592b8bac35f425ef150aa13184d360fb0b787fdc20a9b26232d3"
+        "bytes": 4104,
+        "sha256": "370955174d2b2a0b0494f058446c4cc52e30304e9a34e354e500892154013b1e"
       },
       "body_adaptations": [
         {
@@ -226,11 +226,83 @@
           "before": "    bind_symbols(images, s)",
           "after": "    timer_wiring.bind_symbols(images, s)",
           "count": 1
+        },
+        {
+          "before": "        require(image_binding.section_bytes(image,s['gs_descriptor'],192,section='.data') == bytes(192),\n                'original context is not initially empty before HIA publication')\n        require(image_binding.section_bytes(image,s['irq_state'],256,section='.data') == bytes(256),\n                'original timer state is not initially empty')",
+          "after": "        require(bss_initial_zero(image,s['gs_descriptor'],192),\n                'original context is not initially empty before HIA publication')\n        require(bss_initial_zero(image,s['irq_state'],256),\n                'original timer state is not initially empty')",
+          "count": 1
         }
       ],
       "all_original_root_range_permissions_disjointness_initial_bytes_and_report_fields_retained": true,
-      "fixed_versioned_target_only": true,
-      "original_modules_symbols_and_images_unchanged": true
+      "fixed_versioned_target_only": false,
+      "original_modules_symbols_and_images_unchanged": true,
+      "fixed_versioned_target_and_bss_zero_contract_only": true,
+      "complete_bss_zero_requirements_preserved_by_load_semantics": true
+    }
+  },
+  "bss_initial_zero": {
+    "schema": "heptakernel.disk-init-tls-owner-bss-initial-zero.v1",
+    "helper": {
+      "name": "bss_initial_zero",
+      "bytes": 3922,
+      "sha256": "f0f2f653a42f6281199fe5f7edd2848cf11b44dfe87e897fceb85edbd34842ed"
+    },
+    "section_name": ".bss",
+    "section_type": 8,
+    "section_flags": 3,
+    "segment_type": 1,
+    "segment_flags": 6,
+    "elf_kind": 2,
+    "image_bits": [
+      64,
+      32
+    ],
+    "targets": {
+      "gs_descriptor": 192,
+      "irq_state": 256
+    },
+    "complete_target_inside_whole_bss": true,
+    "complete_bss_inside_zero_tail": true,
+    "unique_identity_rw_nonexecutable_PT_LOAD": true,
+    "bounded_unsigned_fields_and_nonwrapping_extents": true,
+    "no_other_PT_LOAD_overlaps_whole_bss": true,
+    "no_allocated_file_backed_section_overlaps_whole_bss": true,
+    "original_both_image_and_physical_root_binders_required": true,
+    "original_data_owner_zero_read_unchanged": {
+      "section": ".data",
+      "context_offset": 119200,
+      "bytes": 1024
+    },
+    "original_source_pins": {
+      "arch/x86_64/disk_init_boot.S": {
+        "bytes": 23753,
+        "sha256": "3aa52eb3118ca783887151ac736ec84b472216861ae0dd0769bf259262393522",
+        "git_blob_sha1": "6624ab550e46b3db95960b7dcfda7b535c8352c4"
+      },
+      "arch/x86_64/disk_init_boot.ld": {
+        "bytes": 1253,
+        "sha256": "ee8ada7082b91ff73c91c83c1c2ccc93a85688b34459373251d24fbd4a024dd9",
+        "git_blob_sha1": "074e5ca10b8700afc4e05ca3fca7ed14a8da75dc"
+      }
+    },
+    "primary_reference": {
+      "url": "https://gabi.xinuos.com/v42/elf/07-pheader.html",
+      "section": "7.2 PT_LOAD; 7.5 Segment Contents",
+      "inference": "Only the PT_LOAD memory tail after file_bytes is defined to start zero. NOBITS type alone is insufficient. Applying this rule to the admitted identity mapping is conditional on loader compliance."
+    },
+    "scope": {
+      "pure_static_metadata_proof": true,
+      "file_bytes_read_as_zero": false,
+      "live_memory_observed": false,
+      "actual_loader_compliance_observed": false,
+      "loader_compliance_external_precondition": true,
+      "no_intervening_writes_external_precondition": true,
+      "actual_permissions_and_mapping_external_precondition": true,
+      "initial_zero_is_registration": false,
+      "current_task_authority_proved": false,
+      "native_executions": 0,
+      "guest_executions": 0,
+      "runtime_qualified": false
     }
   }
 }
