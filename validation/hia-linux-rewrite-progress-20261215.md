@@ -10,7 +10,15 @@
 | 门禁栈容量 | 同一真实运行 | C=19,752；3×(8+C)+4,096=63,376≤65,536，余2,160；原限额不变 |
 | 独立timer对象 | [ccdef896 / run49436265143](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49436265143) | 原kernel作者完整双编译；C=5,112，所需19,456≤65,536 |
 | 当前main源码基线上的正常双任务 | [1fd8f69 / run49440432569](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49440432569) | PC/Q35×8案例；16启动、120真实入口、56返回、104完整轨迹、8阻塞父任务恢复、16子任务终止 |
+| 默认帧任务 authority 原生编译 | [3d70dfd / run49445192540](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49445192540) | 五套原 producer 全通过；3对象、16 ABI记录、4重定位、cap24，三个对象各双编译，12个导出完整静态栈全部通过 |
+| 双域配对页池原生编译 | [50d0e1d / run49456695197](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49456695197) | 五套原producer、3对象/6记录/2重定位、每个对象各双编译（共6次）、2016字节完整metadata及4个完整导出栈全部通过；0新subject/guest |
+| 默认帧任务 authority 普通行为 | [0a90f8f / run49452322050](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49452322050) | 7,827实际普通返回、2,592根复用、14,538完整分配范围、38,096,718字节payload与4,385,280字节guards全回放；0guest/真实硬件观察 |
+| 配对页池普通行为 | [aefbc213 / run49458214659](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49458214659) | 1636实际返回（754 init/882 validate）、420复用/4488分配；390493768 payload与1256448 guard字节全回放 |
+| 版本化owner编译/行为 | [49459443231](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49459443231)、[49466881393](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49466881393) | 1对象/3记录/0重定位/3导出；2381实际返回（93 init/2137 check/151 pair）、232复用/4681分配；111648256 payload与1257728 guard字节全回放 |
+| 初始分页编译/行为 | [49466516908](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49466516908)、[49468421003](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49468421003) | 2对象/6记录/1重定位/5导出；4724实际返回（653 init/4071 check）、6730复用/7442分配；854250560 payload与3628032 guard字节全回放 |
+| owner/paging纯模型 | [10fdccf7](https://github.com/TrillionniumFoundation/HeptaKernel/commit/10fdccf714692f1b7ad6c74cd3b127a81c65bd6b) | 完整2381/4724模型行与根连续性PASS；38原证据含完整压缩库存，0native/0compiler/0guest |
 | 双任务源码闭包 | ccd8及1fd8实测 | 原生/镜像/观察输入175/203/208；192项共同输入相同，仅增加16实现文件，保留main原有246个独有文件 |
+| Runtime98原产物只读回读 | [eafdc2e / run49450336629](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49450336629) | 固定1,778,159,362字节ZIP、94,876成员、原35,658,974字节报告、486源码与98有序对象全部实际回读；明确旧stop断言与实际协调器不一致，原aggregate仍FAIL |
 | 原作者失败诊断 | [1a4dd61 / run49437559405](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49437559405) | 原ZIP61成员与15选取原件回读；936原FAIL、0次成功编译、未知C保持原值 |
 
 1fd8是独立新运行，没有与旧c57的计数相加。新证据保存在 `validation/task-pair-normal-main-base-1fd8-ci-20261215/`。资格只覆盖保留资源、不复用槽位的双任务正常流程。
@@ -24,13 +32,23 @@
 
 8张镜像全部通过。新矩阵为0故意故障、0保护探针、0修改机器码执行、0特权host执行、0观察到的异常。原provider数量来自绑定调用流，未冒充独立入口计数。75,355,534字节artifact由原upload日志与API绑定；根审阅者已读完整API日志、精确输出和源码身份，没有另下载外层ZIP。
 
-## 正在闭合的直接阻塞
+## 当前直接阻塞与原始失败
 
-1. **完整103对象静态镜像。** [c73812f / run49439467862](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49439467862)仍待最终真实结果。全部103对象、两种ELF、31项普通门禁调用（2接受/29惰性数据拒绝）、四栈和完整条件IF证明必须同时成立。前置原工具链、strict TLS-call、原typed seed和745项KTLS成功不替代最终资格。
-2. **正常TLS用户态观察。** 2d482已保存请求/字节模型，40afcdb后继保存runner并显式初始化FS/GS selector为0x3b。计划每镜像21返回（18TLS+3原getpid），PC/Q35×2变体共84返回；实际新guest仍为0。两次真实CPL3停点间须观察至少8个新增IRQ并核对非零GS下完整owner、用户根、寄存器和执行文本。源码checkpoint不计运行资格。
-3. **默认帧与真实退出清理接线。** f6fd681保存独立HIA authority、ABI和文档，ab8e4c3保存严格builder。默认RDI/RSI/RDX/RCX偏移72/80/88/96、CS0x43，退出开始/原清理完成/唤醒分离，原wait两对象完整保留。新源码尚未原生编译。普通数据比较不能认证硬件来源；CR3/TSS/GS/TLS、受保护continuation、原VFS委派与四栈接线仍需实证。该首版仅SYSCALL和零用户TLS，不宣称通用调度/PIT切换。
-4. **Runtime98完整流程。** 原run49393941323继续aggregate，后续positional provider与最终receipt尚待完成；没有取消、重启、缩小矩阵或借用main87结果。
-5. **main自动执行范围。** 当前窄分支只触发原完整task-pair工作流；相同源码差异推main会命中55份，其中8份存在已确认的额外故障/保护内存执行路径。280份工作流、182变化路径、498段run文本及具体源证据已保存。这不是55项均被审批拒绝的声明；旧streaming-SHA/heap-ownership直接引用未发现，普通SHA压缩/digest是不同组件。main及原触发器、权限和验收门槛保持，功能工作继续在验证范围明确的分支推进。
+**VM-state固定栈。** 源前沿a936已推完整HIA、ABI、严格builder、工作流和全文peer/root审查。三入口处理122880字节context、两份4640字节owner与每银行512表项；先原paging检查、再全目标空值检查、最后写owner/header/state及magic。stage一致性不授权提交。首次[49468801983](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49468801983)实际FAIL：1–9成功，第10固定栈拒绝init，C=20488、外CALL8、3×+4096需65584，比原65536多48；第11最终receipt跳过。完整API/169051字节log保留在validation/default-task-domain-vm-state-compile-a9368107/。artifact16846148143为18361848字节；3490文件/96533881字节部分输出不能计作COMPILED。等价修复e280把原11条shape指令移到独立helper，在paging前返回；其余31函数、14派生、原检查与写入顺序不变。完整逆变换已逐字还原原源码，builder只有两个pin及两个函数计数更新，workflow只有两个新函数计数更新；固定栈/3倍/4096和完整图不改变。新源码尚待完整CI实测。
+
+**VM模型与下一层请求。** 设计4461案例（269 init/2403 check/1789 stage）、2636复用、6555根、9191参数、25类。前两次纯Python验证exit137，原因未确认；完整原件、残片及归档保留。第三版构造期磁盘存储已获root和独立peer全文审查并实际MODEL_ONLY_PASS：4461行/2636复用/6555根/9191参数/25类全部完成，峰RSS72572KiB，八模型源before/after逐字相同，全部9184块完整解压回读。报告SHA f78747e7c2a2c22f57fefec2f4e4f04bc5f714e079dfbe82865cf132538e1ab1，明确storage_adapted=true/unadapted=false，0native/compiler/guest。环境短暂断线发生在本次启动前，恢复后单次完成；两个137原失败与原因未确认的记录保留。VM普通runner三对象pin仍PENDING。后续请求预备层只到原匿名请求admission与staged owner构造，真实PMM/清零/发布仍待实现。
+
+**分页与owner的普通资格。** owner源7bed与paging源10fd的实际行为均全SUCCESS；每个实际返回、全部连续分配、guard和精确u64均完成journal回放，回放没有新增调用。分页完整加载text112886字节，SHA0eb266a8a362b19cbe7a478b88a05bfb7dd077aa196ca61dddb02b10598723b4，原126032字节库SHA dc44ebaf99d08097b65ccc10348c602754b3d8a3c3f70efdbe87b1f333be4dc4不变。原CI回读179 native/189 host输入与3667输出649232300字节。原owner对象7f33a01e…、paging对象9f147417…均由真实完整编译锁定；完整六个compile块保持。普通记录检查不认证boot/firmware来源、受保护domain、唯一live-owner、真实物理分配或cleanup。真实双context/独立copy窗口/父状态alias、CR3/TSS/GS/TLS、bridge前后绑定、受保护continuation、原VFS和完整四栈仍未闭合；host witness仍是数据。
+
+**TLS完整103静态。** 原[c738失败](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49439467862)为physical旧80字节请求仍绑定timer_irq，而新生成器发布tls_irq_callback；第一次严格适配[ccd失败](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49451344882)为wiring.physical_views间接返回旧binder。原证据分别保留c3d0aa5和6a61759。进一步e782保留16原源码/26函数段及全部provider、比较、工作流和四栈，用唯一2/4/3/13文本变换绑定新完整physical检查。[49461498574](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49461498574)现已实际FAIL：1–17成功，第18在bind_owner_timer_roots对gs_descriptor读取192字节.data时报告bound bytes outside .data，19/20跳过。原第三份失败正在归档，检查器与实际布局绑定尚待修复；[TLS-call49461498576](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49461498576)已SUCCESS，不替代103对象/两ELF/31普通gate/四栈/完整IF证明。正常TLS guest源码226a6fe仅保存，设计4启动/8 CPL3停点/84返回仍是设计值；新正常guest为0，等待完整静态PASS。
+
+**Runtime98原失败。** [49393941323](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49393941323)第30 aggregate因stop旧符号断言FAIL，31/32 skipped，总guest未知。适配5435930只保存源码，0新执行。只读证据84578b2核完整ZIP、94876成员/9155772738展开字节、486源码/19283 manifest/98有序对象与两ELF：0x101017的e837142200真实指向0x322453 stop_start，底层stop_report保留。没有重跑完整或部分故障矩阵，90条PASS打印不能改为90项目标完成。原作者1a4dd61的936 FAIL/0成功编译/未知C继续保留。
+
+## 提交、服务与触发范围
+
+GitHub04:18 UTC曾API配额403，04:48恢复后继续原连接提交。以上服务时间来自原回执，旧queued状态按实际结果更新。owner源码/行为7bed、paging源码/行为10fd、VM源码/首次compile a936的原执行分支均保留其准确HEAD；新证据推进source前沿。原外层ZIP没有由root重复下载，原API/log/打印receipt与CI内部回读的范围分别写明。原compiler/gate原生loader保留，subject未加载不等于整个job零原生。
+
+完整恢复287份workflow的2866793源码字节及1079515原on字节并核Git身份；270有push、17无push，57不限branch但限path。过滤库随10fd保存。加入新paging/VM流程的完整检查确认source分支命中0，专用compile/behavior仅命中对应完整新流程。旧main差异会命中55份流程，其中8存在已确认额外故障/保护路径，并非55项均被拒绝。main/旧触发器/权限不改。旧streaming-SHA和heap-ownership被自动审查拒绝的执行没有重试或交给其他agent。没有创建按小时续研任务，不以运行时长或模型库存代替实现完成。
 
 ## 全内核范围
 

@@ -1,6 +1,8 @@
 # Ordinary initial domain-paging behavior
 
-Status: **AUTHORED; complete graph compiled, native behavior pending**. Both object hashes are fixed from the complete paging compile-only result for source `bed88c8669b9febed72872e59d2311e6e5ed2cdc`, [run 49466516908](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49466516908), job `152276179910`. The paging caller is `9f147417d27aea95c423f5a7d0dee07ec4af366975094993e13949d02dbcd067`; the complete original owner is `7f33a01e310bb1f9134031e96f47b923c20e9998069d8ab776f65efb58e6eb40`. Original replies, the full job log and its receipt are retained in `validation/default-task-domain-paging-compile-bed88c86/`. Preparation must use the final source HEAD.
+Status: **HOST PASS for exact source `10fdccf714692f1b7ad6c74cd3b127a81c65bd6b`**. [Run 49468421003](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49468421003), job `152282456732`, completed 4724 attempted and returned calls: 653 init and 4071 check. All 6730 root reuses retained 7442 actual allocations. Complete data-only replay checked 854250560 payload bytes and 3628032 guard bytes with zero additional subject calls. Original API replies, the entire job log and original printed receipt are retained in `validation/default-task-domain-paging-behavior-10fdccf7/`. Physical and runtime qualification remain false; full Linux acceptance remains HOLD.
+
+Both object hashes are fixed from the complete paging compile-only result for source `bed88c8669b9febed72872e59d2311e6e5ed2cdc`, [run 49466516908](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49466516908), job `152276179910`. The paging caller is `9f147417d27aea95c423f5a7d0dee07ec4af366975094993e13949d02dbcd067`; the complete original owner is `7f33a01e310bb1f9134031e96f47b923c20e9998069d8ab776f65efb58e6eb40`. Original compile replies, the full job log and its receipt are retained in `validation/default-task-domain-paging-compile-bed88c86/`. Preparation and qualification use the same executing source HEAD.
 
 ## Subject and complete graph
 
@@ -12,7 +14,7 @@ The strict builder reproduces the standalone owner reference twice, then double-
 
 ## Independent model and actual allocation histories
 
-The independent oracle builds hierarchical page tables with ordinary byte arrays; it never interprets HIA. The design has 4724 calls (653 init, 4071 check), 14172 root arguments, 6730 reuses and 7442 distinct allocations across 17 categories. These are design counts until complete actual native journals establish them. See `native-default-task-domain-paging-model.md` for the full inventory.
+The independent oracle builds hierarchical page tables with ordinary byte arrays; it never interprets HIA. The design has 4724 calls (653 init, 4071 check), 14172 root arguments, 6730 reuses and 7442 distinct allocations across 17 categories. The completed run above established those counts from its full actual native journals. Partial later runs cannot inherit them. See `native-default-task-domain-paging-model.md` for the full inventory.
 
 The source closure explicitly includes the new oracle/cases plus owner oracle/cases and pool oracle/cases. The model import path is empty or `native_default_task_domain_owner_check`; `observed_import_calls` remains false. Model attribution is not independently instrumented native provider evidence.
 

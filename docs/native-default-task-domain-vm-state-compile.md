@@ -1,6 +1,6 @@
 # Domain VM-state compile-only qualification
 
-Status: authored workflow and builder; no CI run or native result is claimed for this component.
+Status: source stack fix pending a fresh complete compile-only run. The preceding source failed its init stack gate in run 49468801983: native bound 20,488 plus return slot 8 gives `3 * 20,496 + 4,096 = 65,584`, above the fixed 65,536 allocation. The original failure is retained. This revision only extracts the original shape instructions into a private helper that returns before the paging chain; it has no new native or subject result.
 
 The [compile-only workflow](../.github/workflows/native-default-task-domain-vm-state-compile.yml) qualifies the complete ordinary VM-state graph at one exact repository HEAD. It retains the original released producers and native gate. The new subject library is never loaded or called. Its configuration, current-state and candidate-stage semantics are defined in [the component contract](native-default-task-domain-vm-state.md).
 
@@ -35,7 +35,7 @@ Complete source and ABI identities are fixed, while emitted object hashes come f
 
 ## Complete source, metadata and text
 
-The builder checks the entire new source and ABI, both original providers, and the full original VM source. It reconstructs twelve exact-renamed helper bodies and two explicitly transformed complete bodies. Eighteen new function bodies are independently hashed.
+The builder checks the entire new source and ABI, both original providers, and the full original VM source. It reconstructs twelve exact-renamed helper bodies and two explicitly transformed complete bodies. Nineteen new function bodies are independently hashed. The additional private shape helper retains the original eleven length-check instructions; all post-shape init blocks and the other thirty-one original bodies are unchanged.
 
 The state transformation preserves every original generation, bank, count, free-page and history condition. The new config helpers preserve the complete 24,704-byte image exclusion, including its 128-byte receipt. These source facts do not prove actual physical identity.
 

@@ -1,10 +1,18 @@
 # Default-task domain VM configuration and state admission
 
-Status: **AUTHORED, UNQUALIFIED**. This document accompanies an ordinary HIA source candidate. The candidate has not been compiled, linked, stack-measured, loaded, or called. There are no new provider entries, physical page accesses, privileged operations, or guests. The existing paired-pool compile result belongs to its own source and does not qualify this component.
+Status: **SOURCE STACK FIX, UNQUALIFIED**. The preceding source (`0502066f2b6c87930b4337fb0b0e3f9d2664c66230e8fcc20ee248575080a269`) reached the native stack gate in [run 49468801983](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49468801983). The init export measured a complete native bound of 20,488 bytes; its external return slot makes 20,496, and `3 * 20,496 + 4,096 = 65,584` exceeds the unchanged 65,536-byte allocation by 48 bytes. That run failed and remains failed. This source revision has not been compiled, stack-measured, loaded, or called. There are no new subject entries, physical page accesses, privileged operations, or guests.
 
 The component establishes the versioned configuration and logical VM state that the new per-task domains require. It reuses the complete initial-paging and domain-owner objects, and carries the existing generation, selected-bank, free-page, and operation-history checks into the new domain layout. It leaves the old single-domain VM and usercopy sources unchanged.
 
 The three public entries operate on owned buffers. Their physical address fields are checked numbers. A successful result does not prove that those numbers name the actual buffers, that a table is installed, or that a task owns a physical allocation. Those facts remain obligations of the future complete runtime image and its protected task authority.
+
+## Shape preflight frame reduction
+
+The init entry now calls `dc_init_shape` before entering its original `paging` block. This private helper contains the original eleven `buffer.len`, constant, comparison and boolean-AND instructions in their original order and returns the same `v13` predicate. It reads no payload and writes no bytes. The public entry contains ten fewer scalar SSA definitions; the exact native frame change is still pending measurement.
+
+The helper returns before the complete paging call begins, so its frame is not simultaneously active with that later provider chain. Every original post-shape init block is byte-identical, including shape refusal, full-width paging refusal forwarding, all-zero-target admission, owner copy, header and state writes, and the two final magic writes. The other thirty-one original function bodies, including all fourteen inherited bodies, are unchanged. There are still three public exports, two imported symbols and three external call sites. The native graph, provider objects, gate, stack formula and allocation are unchanged.
+
+All eight exports must be measured again using the complete newly linked graph. Source instruction counts and the old failing bound do not establish the new bound. No stack capacity, multiplier, reserve or refusal is relaxed by this change.
 
 ## Source and complete object composition
 
@@ -21,7 +29,7 @@ The intended native composition retains the complete [domain-paging source](../s
 
 The expected metadata extent is 3,616 bytes: 1,632 for the new caller and 992 for each original object. A strict builder must bind the original admission, actual object bytes, all complete text, all relocation targets, and every original metadata section. Successful structural admission cannot stand in for whole-source or whole-object custody.
 
-The source audit currently covers thirty-two functions, 183 blocks, 766 instructions, 121 source call instructions, and twenty-four literal borrowed views. The audit checks source text signatures, types, declared effects, SSA and disjoint mutable sibling intervals. It is a JavaScript authoring check, not the released HIA compiler or the native gate.
+The source audit currently covers thirty-three functions, 184 blocks, 767 instructions, 122 source call instructions, and twenty-four literal borrowed views. The audit checks source text signatures, types, declared effects, SSA and disjoint mutable sibling intervals. It is a JavaScript authoring check, not the released HIA compiler or the native gate.
 
 ## Public roots and result
 
@@ -150,7 +158,7 @@ Two additional complete helpers have fully enumerated transforms:
 - `ac_state` becomes `dc_state`, with the two old read-only roots consolidated to the admitted domain, five exact used/arena/free offsets updated, and the new magic. Every original generation/bank/history/count condition remains.
 - `ac_live_table` becomes read-only `dc_live_table`, with read-only parameter types and calls to the new read-only word helper. Its selected-bank branches and exact book/table ranges remain.
 
-The ABI records full original source identities, complete original and derived function hashes, and every replacement. Function hashes use trimEnd on the whole `fn ... end` body and no other normalization. The eighteen new helpers/public entries are separately hashed. The new read-only word helper is not mislabeled as an unchanged old mutable-view helper.
+The ABI records full original source identities, complete original and derived function hashes, and every replacement. Function hashes use trimEnd on the whole `fn ... end` body and no other normalization. The nineteen new helpers/public entries are separately hashed. The new read-only word helper is not mislabeled as an unchanged old mutable-view helper.
 
 The original VM source remains SHA256 58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774. Its original exports and privileged call graph remain unchanged. The new component contains no raw pointer, privilege, atomic, physical-memory or register-access operation.
 

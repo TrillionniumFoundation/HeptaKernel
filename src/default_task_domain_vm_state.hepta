@@ -4,17 +4,7 @@ import native_default_task_domain_paging_check(readbuf,readbuf,readbuf) -> (u64)
 import native_default_task_domain_owner_check(readbuf,readbuf) -> (u64) effects(read,trap)
 fn native_default_task_domain_vm_state_init(v0:readbuf,v1:readbuf,v2:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(v0:readbuf,v1:readbuf,v2:mutbuf)
-  v3:usize = buffer.len(v0)
-  v4:usize = const() {"value":64}
-  v5:bool = compare.eq(v3,v4)
-  v6:usize = buffer.len(v1)
-  v7:usize = const() {"value":24704}
-  v8:bool = compare.eq(v6,v7)
-  v9:usize = buffer.len(v2)
-  v10:usize = const() {"value":122880}
-  v11:bool = compare.eq(v9,v10)
-  v12:bool = bool.and(v5,v8)
-  v13:bool = bool.and(v12,v11)
+  v13:bool = call(v0,v1,v2) {"function":"dc_init_shape"}
   branch v13 paging(v0,v1,v2) shape()
 block paging(v14:readbuf,v15:readbuf,v16:mutbuf)
   v17:u64 = call(v14,v15,v16) {"function":"dc_initial_paging"}
@@ -1197,4 +1187,19 @@ block first(v13:readbuf)
   _ = loan.end(v19)
   _ = loan.end(v16)
   ret(v20)
+end
+fn dc_init_shape(v0:readbuf,v1:readbuf,v2:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(v0:readbuf,v1:readbuf,v2:mutbuf)
+  v3:usize = buffer.len(v0)
+  v4:usize = const() {"value":64}
+  v5:bool = compare.eq(v3,v4)
+  v6:usize = buffer.len(v1)
+  v7:usize = const() {"value":24704}
+  v8:bool = compare.eq(v6,v7)
+  v9:usize = buffer.len(v2)
+  v10:usize = const() {"value":122880}
+  v11:bool = compare.eq(v9,v10)
+  v12:bool = bool.and(v5,v8)
+  v13:bool = bool.and(v12,v11)
+  ret(v13)
 end

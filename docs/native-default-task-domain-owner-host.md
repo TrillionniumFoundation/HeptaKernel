@@ -1,7 +1,17 @@
 # Ordinary domain-owner behavior qualification
 
-Status: **AUTHORED; the complete subject compiled successfully; native behavior
-has not been observed at this checkpoint.** The runner is specific to the new
+Status: **HOST PASS for the exact source and ordinary allocations below.**
+[Run 49466881393](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49466881393),
+job `152277380803`, completed successfully for source
+`7bedef715b77498803e8db47192e0faf4ca9eaa2`. It observed 2381 attempted and
+returned calls: 93 domain_init, 2137 domain_check and 151 pair_check. The 232
+root reuses retained 4681 real allocations. Data-only replay checked all
+111648256 payload bytes and 1257728 guard bytes with zero additional calls.
+The complete original API replies, job log and receipt are retained in
+`validation/default-task-domain-owner-behavior-7bedef71/`. Runtime and physical
+qualification remain false; full Linux acceptance remains HOLD.
+
+The runner is specific to the new
 versioned task-domain owner. Its literal object SHA-256 is
 `7f33a01e310bb1f9134031e96f47b923c20e9998069d8ab776f65efb58e6eb40`,
 observed in the complete compile-only result for source
@@ -9,8 +19,8 @@ observed in the complete compile-only result for source
 [run 49459443231](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49459443231),
 job `152252584727`. Original API replies, the entire job log and its static
 receipt are retained in `validation/default-task-domain-owner-compile-71a480fa/`.
-A design inventory or a paired-pool result does not qualify this different
-subject's behavior.
+The owner result above comes from this subject's completed native journal;
+its model inventory and the separate paired-pool result have their own scope.
 
 ## Subject and complete graph
 
