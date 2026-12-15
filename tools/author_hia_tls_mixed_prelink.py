@@ -355,6 +355,33 @@ def function_text(text, name):
     return matches[0].group().rstrip('\n') + '\n'
 
 
+def split_compile_geometry(text):
+    # Finish the original three read-only admission checks before later frames.
+    original = function_text(text, 'compile')
+    signature = 'def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:\n'
+    checks = '''    if length(o) != 256 or length(w) != 65536:
+        return 1
+    if length(s) < 656 or length(s) > 16777216:
+        return 2
+    if uint(s, 0, 8) != INPUT_MAGIC or uint(s, 8, 8) != 1 or uint(s, 16, 8) != 7:
+        return 2
+'''
+    assert original.startswith(signature + checks)
+    rest = original[len(signature + checks):]
+    assert rest.startswith('    fill_range(w, 0, 65536, 0)\n')
+    admission = '''    result = bundle_geometry(s, o, w)
+    if result != 0:
+        return result
+'''
+    entry = signature + admission + rest
+    helper_signature = signature.replace('def compile(', 'def bundle_geometry(', 1)
+    geometry = helper_signature + checks + '    return 0\n'
+    reconstructed = signature + geometry[len(helper_signature):-len('    return 0\n')]
+    reconstructed += entry[len(signature + admission):]
+    assert reconstructed == original
+    return replace_function(text, 'compile', entry + '\n' + geometry)
+
+
 def split_typed_stages(text):
     # Return from the large header frame before the following unchanged checks.
     header = function_text(text, 'object_header')
@@ -391,13 +418,28 @@ def split_record_stages(text):
     assert original.count(pivot) == 1
     head, tail = original.split(pivot)
     prefix = head.replace('def record(', 'def record_prefix(', 1)
-    prefix += '    if loader_hook(s, r) != 0:\n        return 5\n    return 0\n'
+    prefix += '    return 0\n'
     suffix = '''def record_suffix(s:readbuf, w:mutbuf, row:u64, r:u64, sym:u64, cursor:u64) -> u64:
     kind = uint(s, r, 8)
     size = uint(s, r + 8, 8)
     arity = uint(s, r + 16, 8)
 ''' + tail
-    text = replace_function(text, 'record', prefix + '\n' + suffix)
+    # Release the field/parameter frame before the original name-byte loop.
+    name_pivot = '    i = 0\n    while i < size:\n'
+    assert suffix.count(name_pivot) == 1
+    fields, name_body = suffix.split(name_pivot)
+    field_checks = fields + '    return 0\n'
+    name_header = '''def record_name(s:readbuf, w:mutbuf, row:u64, r:u64, cursor:u64) -> u64:
+    size = uint(s, r + 8, 8)
+    i = 0
+    value = 0
+    while i < size:
+'''
+    name_checks = name_header + name_body
+    reconstructed = field_checks[:-len('    return 0\n')] + name_pivot
+    reconstructed += name_checks[len(name_header):]
+    assert reconstructed == suffix
+    text = replace_function(text, 'record', prefix + '\n' + field_checks + '\n' + name_checks)
     old = '''        result = record(s, w, row, r, sym, cursor, i)
         if result != 0:
             return result
@@ -405,9 +447,14 @@ def split_record_stages(text):
     new = '''        result = record_prefix(s, w, row, r, sym, cursor, i)
         if result != 0:
             return result
+        if loader_hook(s, r) != 0:
+            return 5
         if allowed_record(s, row, r) == 0:
             return 5
         result = record_suffix(s, w, row, r, sym, cursor)
+        if result != 0:
+            return result
+        result = record_name(s, w, row, r, cursor)
         if result != 0:
             return result
 '''
@@ -530,6 +577,7 @@ def source():
     assert sum(map(len, RECORDS)) == 17
     assert sum(record[-1] for records in RECORDS for record in records) == 8
     text = replace_function(views.source(), 'compile', COMPILE)
+    text = split_compile_geometry(text)
     text = replace_function(text, 'resolve', RESOLVE)
     text = replace_function(text, 'section_names', exact_sections())
     old_magic = str(int.from_bytes(b'HIALVW01', 'little'))

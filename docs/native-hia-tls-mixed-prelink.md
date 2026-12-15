@@ -65,4 +65,39 @@ The raw validator, resolver, topology algorithm, exact seven-role ABI, seventeen
 
 The original Core, canonical analyzer, 128/1536/8192/16 whole-program bounds, 256-block and 2048-name per-function bounds, 65,536-byte stack and `3 * (8 + C) + 4096` calculation remain mandatory. The support assertion now includes the measured entry bound, required bytes, critical chain and full analyzed function inventory in a future failure, so a failed budget cannot discard those diagnostics.
 
-Only source text and literal-preservation checks were performed while authoring this checkpoint. Actual regenerated function/block/instruction/name counts, two empty-PATH compiles, object equality and the new native stack bound remain pending. The two-positive/29-refusal admission campaign also remains pending. No native gate, privileged provider or guest execution is credited, and full Linux acceptance remains HOLD.
+At the time of that first restructuring checkpoint, only source text and literal-preservation checks had been performed. Its later compile-only result is recorded below. The two-positive/29-refusal admission campaign remains pending. No native gate, privileged provider or guest execution is credited, and full Linux acceptance remains HOLD.
+
+
+## Measured follow-up and sequential-frame correction
+
+The first restructuring was compiled at source
+[6aaf1f65](https://github.com/TrillionniumFoundation/HeptaKernel/commit/6aaf1f6576008b68afb4625ec369d57133b98bbe)
+in [run 49432157341](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49432157341),
+[job 152159776530](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49432157341/job/152159776530).
+The original Core bootstrap, both authoring passes, both empty-PATH compiles and exact object equality passed. The unchanged stack assertion then failed with 87 reachable native functions, including the public wrapper:
+
+`C = 21160; 3 * (8 + C) + 4096 = 67600 > 65536`.
+
+This is a compile-only failure, with zero gate, provider or guest calls. The retained failure log is 189,368 bytes with SHA256
+`b1b46884903c92bef69f17dcc0df5c3791afd4ce133fb2826864229ca9b0ed71`.
+Its full assertion records the entry bound, all native function bounds and call edges. The previous 40,552-byte bound and this 21,160-byte bound belong to their respective original objects; neither is the result of the following source correction.
+
+Three paths in that measured object require attention. Source labels below are derived from the ordered source/native call mapping; they are not private names supplied by the ELF symbol table.
+
+| Measured path in the failed object | Parent debt at the relevant call | Child transitive bound | Full entry path bound | Original budget calculation |
+| --- | ---: | ---: | ---: | ---: |
+| `object_records -> record_prefix -> loader_hook` | 3,736 | 9,320 | 21,160 | 67,600 |
+| `object_records -> record_suffix` | 3,736 | 8,920 | 20,760 | 66,400 |
+| `typed_object -> object_sections` | 1,464 | 12,792 | 20,888 | 66,784 |
+
+Each full entry path includes the actual enclosing frames and call-return debt in that same failed object. These values identify the measured overlapping frames. They do not predict the bound of a newly compiled candidate.
+
+The correction releases three completed frames in the existing refusal order:
+
+1. `record_prefix` returns immediately after the original pre-loader checks. `object_records` then calls the unchanged loader exclusion, the exact role/ordinal predicate, the field/parameter suffix and the name suffix sequentially. Loader refusal still returns 5 before the exact predicate is considered.
+2. The original suffix is split at its name-byte loop. The field/parameter helper finishes first. `record_name` then rereads the already validated size from the same immutable input and performs the original symbol-name comparison, identifier grammar and final NUL check. The author reconstructs the complete old suffix literal and requires equality before emitting either helper. No symbol, effect, parameter, name or error-code check is removed or reordered.
+3. `bundle_geometry` contains the first three original entry checks, with exactly the same `readbuf/mutbuf/mutbuf` parameters, limits and return codes. It returns before workspace clearing and admission begin, releasing the shared entry's length/header-check frame contribution for all later paths, including section validation. The author reconstructs the old entry from the moved check literal and unchanged remaining statements and requires exact equality.
+
+The existing loader-name list, all exact-record and section-name comparisons, typed-object phase order, raw-reference validation, resolver, topology, count checks and output publication remain unchanged. The support module retains the complete diagnostic assertion and all previous gates. The compiler and its 128/1536/8192/16 whole-program limits, 256-block/2048-name per-function limits, all buffer bounds, the 65,536-byte stack and `3 * (8 + C) + 4096` remain unchanged.
+
+This follow-up is an authored source candidate. Text-level reconstruction and call-order review do not constitute HIA generation, compilation, native stack measurement or execution. Fresh authoring limits, both compiles, object equality and the actual new stack bound remain pending. Any expected reduction is a structural expectation only. The complete two-positive/29-refusal ordinary gate campaign, mixed graph qualification and runtime qualification remain pending; default158 and full Linux acceptance remain HOLD.
