@@ -1,0 +1,179 @@
+{
+  "schema": "heptakernel.ram-streaming-preservation-independent-peer.v1",
+  "review_kind": "Complete source-only independent review of original preservation script and specification",
+  "status": "REVIEW_COMPLETE_WITH_R2_BINDING_REQUIREMENTS",
+  "target_commit": "ba5d4d923c4339cb1e8431787906fedf58a743b5",
+  "target_tree": "1db9205edc19da45b0e0f1dd036d0d310cbd44e7",
+  "reviewer": "ci_validation_review",
+  "source_files": [
+    {
+      "path": "validation/default-task-workspace-memory-local-behavior-observation/execution-source/preserve-streaming.py",
+      "bytes": 5773,
+      "sha256": "59cab53714024c19c8417846375238ed7c4170acf7c043c4507efc10b36a3df5",
+      "git_blob": "5e3a6792e519ceb2cbbe0b8ad1b22ca7afdd2120"
+    },
+    {
+      "path": "validation/default-task-workspace-memory-local-behavior-observation/execution-source/streaming-preservation-spec.json",
+      "bytes": 4880,
+      "sha256": "2978fa6aa63c7feff1eaa9e940c011f969c3d271ae0bc869b9eb573cc9667faa",
+      "git_blob": "61bfff1ae17206197670d99f5a1384c675e0f4a3"
+    }
+  ],
+  "execution": {
+    "shell": 0,
+    "python": 0,
+    "ast": 0,
+    "imports": 0,
+    "model": 0,
+    "compiler": 0,
+    "native": 0,
+    "guest": 0,
+    "refs_moved": 0,
+    "dispatches": 0
+  },
+  "historical_scope": {
+    "original_spec_is_r1": true,
+    "r1_raw_journals_were_lost_after_executor_replacement": true,
+    "loss_statement_source": "Parent task and commit ba5d4d923c4339cb1e8431787906fedf58a743b5 explicitly retain R1 observation while leaving complete raw custody open.",
+    "r1_receipts_are_not_reclassified_as_r2": true,
+    "r2_requires_new_run_outputs_and_qualification": true,
+    "actual_r2_execution_or_preservation_not_observed_by_reviewer": true
+  },
+  "complete_read_findings": [
+    {
+      "topic": "Payload streaming",
+      "finding": "Regular source files are hashed with 65536-byte reads, then fed directly to tarfile from file streams. Parts are at most 524288 bytes. Source payloads and whole journals are not accumulated in Python byte arrays. Filename/identity lists and the JSON manifest do grow with the inventory; metadata buffering is not a fixed RSS guarantee."
+    },
+    {
+      "topic": "Inventory",
+      "finding": "Six fixed groups enumerate all regular files recursively in sorted order. Discovered symlinks are rejected, explicit files must be regular, and all archive names must be unique. The script and the supplied spec are included. The fixed output/archive paths are outside all six source groups. Empty directories and nonregular filesystem objects are not an archived payload contract."
+    },
+    {
+      "topic": "Stable file identity",
+      "finding": "The file digest includes exact length, SHA-256 and Git blob SHA-1. A read checks size/mtime/ctime before and after. Before and after tar insertion, the file is rehashed against its inventory identity; source mode is checked after insertion."
+    },
+    {
+      "topic": "Archive readback",
+      "finding": "Every tar payload is reread to EOF and matched to the inventory length/SHA-256/Git blob and permission mode. The uncompressed MANIFEST.json must match the exact canonical JSON bytes and mode 0644, appear once, and all expected payload entries must be exhausted. No artifact program or ELF is imported or executed."
+    },
+    {
+      "topic": "Whole archive and parts",
+      "finding": "The completed xz archive is hashed in full. Every numbered part is written and independently reread against its length/SHA-256/Git blob. A second full streaming concatenation of the ordered parts must reproduce the whole archive's length and both hashes. This binds bytes and ordering without constructing a second whole archive in memory."
+    },
+    {
+      "topic": "Failure retention inside main try",
+      "finding": "Progress is written before inventory and after each archive entry. Caught failures retain stage, repr(error) and traceback, then re-raise. Partial archive and partial parts are not deleted. There is no cleanup of original source payloads in this script."
+    }
+  ],
+  "required_bindings": [
+    {
+      "id": "R1",
+      "priority": "Required before using this specification for R2",
+      "source_lines": [
+        34,
+        69
+      ],
+      "finding": "The script copies qualification and references directly from the spec. The original spec hardcodes R1 PASS, 5209 calls, 135.36631857400062 elapsed seconds, original complete_readback and source/peer references. The script does not parse or cross-check host/report.json or command.json. Its preservation PASS therefore does not independently qualify R2.",
+      "required_change": "Keep the original spec unchanged as R1 evidence. Build a distinct R2 spec only from the completed R2 original report/command and bind their complete identities. Use distinct R2 paths and preserve failures before deciding qualification.",
+      "parent_response": "Root states a new sequential R2 runner will read this run's prepare/host report and command after completion, construct qualification, preserve their identities and use fresh *-r2 outputs. That new source was not supplied in this review and is not claimed verified."
+    },
+    {
+      "id": "R2",
+      "priority": "Required cross-binding for coherent exposed evidence",
+      "source_lines": [
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78
+      ],
+      "finding": "An exposed report is copied after the archive is sealed. The final comparison checks current source against exposed destination, but neither is checked against the earlier archived entry. A source change after archive creation would allow a different exposed report to accompany an archive while preservation still reports PASS. This is a source-level missing association, not a claim that any existing report changed.",
+      "required_change": "Resolve each exposed local_path to its original inventory entry and require both source and destination identity equal that archived entry. Reject exposure of a file absent from the manifest unless separately declared and bound.",
+      "affected_mappings": [
+        {
+          "exposed_path": "host-report.json",
+          "local_path": "/tmp/heptakernel-ram-host/report.json",
+          "archived_path": "host/report.json",
+          "source_is_in_manifest_by_current_spec": true,
+          "explicit_archive_entry_crosscheck_in_script": false
+        },
+        {
+          "exposed_path": "prepared-report.json",
+          "local_path": "/tmp/heptakernel-ram-prepared/report.json",
+          "archived_path": "prepared/report.json",
+          "source_is_in_manifest_by_current_spec": true,
+          "explicit_archive_entry_crosscheck_in_script": false
+        },
+        {
+          "exposed_path": "preflight-report.json",
+          "local_path": "/tmp/heptakernel-ram-host-preflight/report.json",
+          "archived_path": "preflight/report.json",
+          "source_is_in_manifest_by_current_spec": true,
+          "explicit_archive_entry_crosscheck_in_script": false
+        },
+        {
+          "exposed_path": "host-command.json",
+          "local_path": "/tmp/heptakernel-ram-host-command/command.json",
+          "archived_path": "host-command/command.json",
+          "source_is_in_manifest_by_current_spec": true,
+          "explicit_archive_entry_crosscheck_in_script": false
+        },
+        {
+          "exposed_path": "prepare-command.json",
+          "local_path": "/tmp/heptakernel-ram-prepare-command/command.json",
+          "archived_path": "prepare-command/command.json",
+          "source_is_in_manifest_by_current_spec": true,
+          "explicit_archive_entry_crosscheck_in_script": false
+        },
+        {
+          "exposed_path": "r3-verified-cleanup-receipt.json",
+          "local_path": "/tmp/heptakernel-r3-verified-cleanup-receipt.json",
+          "archived_path": "execution-source/r3-verified-cleanup-receipt.json",
+          "source_is_in_manifest_by_current_spec": true,
+          "explicit_archive_entry_crosscheck_in_script": false
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "priority": "Retention precondition; fresh R2 paths address the concrete reuse",
+      "source_lines": [
+        18,
+        36
+      ],
+      "finding": "The delivery directory refuses preexistence, but tarfile opens the archive in write mode with no prior archive-existence refusal. A reused archive path can overwrite an earlier archive even when the delivery directory is new.",
+      "required_change": "Require a fresh attempt-specific archive path, preferably enforce exclusive creation, and retain previous partial or complete artifacts. Root's announced distinct R2 paths meet the naming intent; the original script itself does not enforce archive freshness."
+    }
+  ],
+  "explicit_limits": [
+    {
+      "topic": "Source-set completeness",
+      "detail": "The initial file population is not re-enumerated at the end. File digests detect changes to inventoried files during their reads, not a newly added pathname after inventory. Run only after the producing commands have finished and closed all journals, with immutable source/output roots, or compare a final pathname/mode inventory."
+    },
+    {
+      "topic": "Ancillary compressed manifest",
+      "detail": "complete-manifest.json.gz is deterministic with mtime=0, but the written gzip is not decompressed and compared with the exact uncompressed manifest. The uncompressed manifest inside the tar archive is fully compared. A minimal gzip readback would bind the exposed convenience copy to the already-verified manifest."
+    },
+    {
+      "topic": "Modes",
+      "detail": "Original regular-file modes are recorded and verified in the tar. The exposed delivery copies are checked for bytes only, their original modes are neither copied nor included in delivery.json. Interpret the mode guarantee as applying to archived payloads."
+    },
+    {
+      "topic": "Control-file completion",
+      "detail": "Spec parsing, delivery-directory creation and the first progress write occur before the main try. Abrupt process termination is not catchable. PASS is written before delivery.json is produced. A consumer must require the final command exit and complete delivery inventory/readback; an isolated progress status is insufficient."
+    },
+    {
+      "topic": "Cryptographic versus paired comparison",
+      "detail": "Source and archived payload streams are read completely and compared by exact length plus SHA-256 and Git blob SHA-1. They are not compared in a simultaneous pairwise byte loop. The embedded manifest is compared by exact byte equality."
+    },
+    {
+      "topic": "Data preservation versus execution",
+      "detail": "This helper binds the files it receives. It does not rerun host journals, assert the reported native counts, establish source Git closure, certify actual hardware, or recover lost R1 journals. Those remain separate run and readback evidence."
+    }
+  ],
+  "conclusion": "The large-payload archive/part pipeline is streaming and binds all inventoried regular-file content and modes. R2 must supply its own qualification and immutable input set. Exposed report copies should be tied to the original archive inventory before declaring a single coherent delivery.",
+  "source_references_are_exact": true
+}
