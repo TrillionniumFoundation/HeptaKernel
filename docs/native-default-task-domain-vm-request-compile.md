@@ -2,9 +2,9 @@
 
 This job qualifies the ordinary files for the domain-aware request admission seam. It builds the complete five-object graph, independently reproduces all four retained providers, runs the unchanged capacity-24 native gate, binds every linked text and metadata byte, and measures all eleven complete export call graphs.
 
-The new builder and workflow are authored candidates. No execution of this new job is claimed here. A successful job reports **COMPILED**, with zero subject-library loads, subject entry calls, physical operations or guests. It does not report mmap, munmap or mprotect as implemented by the default runtime.
+The previous caller reached complete compilation and native admission but failed stack aggregation in run 49479035237/job 152317679676: prepare C=21,192/required67,696 and validate C=22,120/required70,480. This revision is an unexecuted source-only stack-reduction candidate. The first failure remains preserved; no new execution or passing bound is claimed. A successful job reports **COMPILED**, with zero subject-library loads, subject entry calls, physical operations or guests. It does not report mmap, munmap or mprotect as implemented by the default runtime.
 
-The production source, ABI and semantic document remain the exact three files from commit c7daaf4d7eac319ded1f8111aa972b7308db75f1. The ABI's authored/pending qualification fields record that source checkpoint; observed compilation belongs to a new same-HEAD report. The builder does not turn those historical fields into measured results.
+The source is revised from the exact c7da source retained at ac8df22e4e0326cb305a51b238dfbc76f767daaa. It preserves the public ABI and every provider while reducing caller frames. The ABI records the source transform, original failure attribution and pending new qualification. Model/native results remain bound to their original source; a future passing compile receipt must identify this new HEAD.
 
 ## Files and invocation
 
@@ -91,9 +91,13 @@ The map's other modes remain in the whole object. This component invokes phase z
 
 ## Exact source and ABI custody
 
-The new caller source SHA256 is 05ee41d98be96db5e395b53291677ae8b12202af24467be3646d41d0a98835ae. Its ABI SHA256 is 2605d7868aba1d8f84be08616fa02c51edd3f215273b375a0307c41bc6c61f7a.
+The new caller source SHA256 is 8c2bf9cf0de5d65a4992a31d3dad613b81d2d752425ef4fcd4201168bf9e3771. Its ABI SHA256 is e69c910218da144d3b76655551ca750ce7a415c9824155440f92f60c6d6f068c.
 
-Source binding reconstructs all four exact inherited helpers from the fixed complete disk_init_vm_frame source. Only the explicit identifier map ac_read/ac_write/ac_work_read/ac_copy to vr_read/vr_write/vr_work_read/vr_copy is admitted. All twenty-four new complete function bodies are independently hashed. Twelve original semantic functions are bound as reference context; the new coordinator is not described as a byte-identical extraction of the old privileged syscall.
+Source binding reconstructs all four exact inherited helpers from the fixed complete disk_init_vm_frame source. Only the explicit identifier map ac_read/ac_write/ac_work_read/ac_copy to vr_read/vr_write/vr_work_read/vr_copy is admitted. All twenty-eight new complete function bodies are independently hashed. Twelve original semantic functions are bound as reference context; the new coordinator is not described as a byte-identical extraction of the old privileged syscall.
+
+The revised caller has 32 functions: 25 old bodies remain exact, three change and four helpers are added. Public entries perform the actual current-admit call after shapes and, for validation, complete header/freshness checks. Later materialization and validator recompute/compare blocks are extracted without instruction changes, so their frames no longer enclose that deep call.
+
+The builder records this as source evidence with measured_new_stack_bounds=None. It checks the four extracted ranges, actual private current-call paths and preserved bodies. Actual bounds come only from the unchanged Analyzer. The private vr_prepare is now post-current logic; validation opens the work loan after its actual read-only state check. Policy, staging, provider calls and refusal order remain intact. A scalar never replaces state admission.
 
 The fixed VM-state source binding retains its twelve exact and two explicitly transformed helpers, nineteen new helpers, original paging's six exact helpers, and owner's eighteen exact helpers. The state config's entire 24,704-byte image exclusion includes its 128-byte receipt. These source identities do not attest actual physical addresses or ownership.
 
