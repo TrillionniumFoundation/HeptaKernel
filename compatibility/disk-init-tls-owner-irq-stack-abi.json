@@ -1,0 +1,99 @@
+{
+  "schema": "heptakernel.disk-init-tls-owner-irq-stack-abi.v1",
+  "status": "STATIC_PROOF_SOURCE_DRAFT",
+  "kind": "hia-tls-owner-timer-irq-v1",
+  "native_objects": 103,
+  "preserved_prefix_objects": 102,
+  "irq_stack_bytes": 262144,
+  "minimum_capacity_multiple": 3,
+  "additional_reserve_bytes": 4096,
+  "hardware_frame_bytes": 40,
+  "saved_gpr_bytes": 120,
+  "flags_peak_bytes": 168,
+  "terminal_to_adapter_return_bytes": 8,
+  "adapter_alignment_bytes": 8,
+  "adapter_to_provider_return_bytes": 8,
+  "complete_irq_formula": "max(168, 184 + actual provider C)",
+  "source_pins": {
+    "tools/check_disk_init_tls_irq_stack.py": {
+      "bytes": 19107,
+      "sha256": "12a33613d17531b50e01f413af6600262b2d45d881b638442c4dcf5260d9df95"
+    },
+    "tools/check_disk_init_tls_syscall_stack.py": {
+      "bytes": 26701,
+      "sha256": "758d5bd3b216f9e5c3e5de5783e69e74f08a530e96f1c061251f13ed13d79db7"
+    },
+    "tools/check_disk_init_tls_owner_syscall_stack.py": {
+      "bytes": 25453,
+      "sha256": "c46340e361a4cdbf17ed1801c5b2618da72a4cb0fa21cf5185897048088bc0ba"
+    },
+    "tools/disk_init_tls_timer_binding.py": {
+      "bytes": 34368,
+      "sha256": "37211df8e4b0cba8f61eb06dc038058fdebdeecaf69596076c79c63942d08d3a"
+    },
+    "tools/check_disk_init_boot_stack.py": {
+      "bytes": 32251,
+      "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37"
+    },
+    "tools/check_hia_kernel_tls_stack.py": {
+      "bytes": 33277,
+      "sha256": "5ca7c09a8a166efbf10928fa3de535ea7379de6705738e9b48a2070ecedcd895"
+    }
+  },
+  "terminal_helper": {
+    "function": "terminal_bound",
+    "bytes": 6441,
+    "sha256": "2e6d0f4a96397af19baa81ee8e202214902110cf7fb66d36a8821cddb6f41024",
+    "body_unchanged": true,
+    "own_callback_export": "native_disk_init_tls_irq_callback",
+    "old_module_mutated": false
+  },
+  "interrupt_exclusion": {
+    "required_fmask": 292608,
+    "required_mask": 1536,
+    "syscall_native_entries": "every actual reachable entry in the complete preserved syscall proof",
+    "all_bound_native_objects": 103,
+    "added_timer_must_be_unreachable_from_syscall": true,
+    "original_capture_one_final_iretq_only": true,
+    "callback_assembly_start": "syscall_callback",
+    "callback_assembly_end": "halt_forever+4",
+    "forbidden_before_final_capture_return": [
+      "sti",
+      "popf",
+      "popfd",
+      "popfq",
+      "iret",
+      "iretd",
+      "iretq",
+      "sysret",
+      "sysretd",
+      "sysretq",
+      "sysexit",
+      "sysenter",
+      "syscall"
+    ],
+    "no_scheduling_from_dispatch_epoch_or_cache": true,
+    "complete_syscall_inventory": 103,
+    "preserved_tls_prefix_native_objects": 102
+  },
+  "required_external_preconditions": [
+    "original successful hardware GS/MSR/IDT/TSS/paging initialization",
+    "single BSP and exclusive protected roots",
+    "no NMI, nested IRQ or further fault, migration, SMP or concurrent writers",
+    "user execution obeys the bounded selector and FSGSBASE contract",
+    "immutable executable and bound provider bytes",
+    "only the original CPL3 IRQ0 hardware path and original final capture return"
+  ],
+  "scope": {
+    "source_only": true,
+    "proof_executed": false,
+    "provider_calls": 0,
+    "guest_boots": 0,
+    "actual_interrupt_delivery_qualified": false,
+    "current_task_authority_proved": false,
+    "nonzero_SET_GS_timer_runtime_qualified": false,
+    "default158_qualified": false,
+    "runtime_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
