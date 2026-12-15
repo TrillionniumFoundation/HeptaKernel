@@ -29,6 +29,7 @@ sha, identity, elf = native.sha, native.identity, native.image_elf
 write_json = original.write_json
 DOC = ROOT / 'docs/native-disk-init-tls-runtime-static.md'
 OLD_WORKFLOW = ROOT / '.github/workflows/native-ext2-vfs-syscall.yml'
+STATIC_WORKFLOW = ROOT / '.github/workflows/native-hia-tls-runtime-static.yml'
 SCHEMA = 'heptakernel.disk-init-tls-runtime-static.v1'
 ORIGINAL_BUILDER_SHA256 = 'a69ad1e216f4b3e205d271251c4eb14c239cfbafbb1a4a19d1997c813987ff56'
 EXTRA_ARGUMENTS = ('tlscall-compiler-dir', 'kernel-buffer-compiler',
@@ -73,7 +74,7 @@ def source_paths():
     return sorted(set(original.runtime_source_paths()) | set(native.source_paths()) |
         set(wiring.source_paths()) | set(syscall_stack.source_paths()) |
         set(irq_stack.source_paths()) | set(mixed_gate.source_paths()) |
-        {Path(__file__).resolve(), DOC, OLD_WORKFLOW})
+        {Path(__file__).resolve(), DOC, OLD_WORKFLOW, STATIC_WORKFLOW})
 
 
 def source_contract():
@@ -85,6 +86,7 @@ def source_contract():
     assert all(callable(getattr(original, name)) for name in PRESERVED_BINDINGS.values())
     return dict(original_builder=require_source, original_boot=wiring.source_binding(),
         original_regression_workflow=identity(OLD_WORKFLOW),
+        static_candidate_workflow=identity(STATIC_WORKFLOW),
         original_make=identity(ROOT / 'tools/disk_init_runtime.mk'),
         original_binding_functions=PRESERVED_BINDINGS,
         changed_adjacency_bindings=list(REPLACED_CALLBACK_BINDINGS),

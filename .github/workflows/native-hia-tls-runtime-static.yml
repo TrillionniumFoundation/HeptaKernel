@@ -1,0 +1,412 @@
+name: Native HIA TLS runtime static image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-tls-runtime-static-*"]
+    paths:
+      - .github/workflows/**
+      - Makefile
+      - arch/**
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+      - docs/**
+      - validation/kernel-buffer-local-423908b/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-hia-tls-runtime-static-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-static-image:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 90
+    steps:
+      - name: Install native static-build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3 e2fsprogs xz-utils
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Read the exact original Core author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+      - name: Read the exact original kernel author source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+      - name: Read the qualified typed-kernel seed archive
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 186f95939a37f129497d0369aee9e545f5a87870
+          path: .toolchain/tls-runtime-seed-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/kernel-buffer-local-423908b/
+      - name: Bind all four revisions and record the clean environment
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-runtime-seed-source"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .toolchain/hepta-core rev-parse HEAD)" = f33d8da316de8fdf27b504371f1a5310997ff548
+          test "$(git -C .toolchain/hepta-kernel rev-parse HEAD)" = 565ee9bb13c06e6aaf748611747617379b76c4c2
+          test "$(git -C .toolchain/tls-runtime-seed-source rev-parse HEAD)" = 186f95939a37f129497d0369aee9e545f5a87870
+          mkdir -p build/tls-runtime-static/environment
+          git rev-parse HEAD > build/tls-runtime-static/environment/source-commit.txt
+          git status --porcelain --untracked-files=all > build/tls-runtime-static/environment/source-before.txt
+          test ! -s build/tls-runtime-static/environment/source-before.txt
+          git diff --exit-code
+          python3 --version > build/tls-runtime-static/environment/python-version.txt
+          ld --version > build/tls-runtime-static/environment/ld-version.txt
+          dpkg-query -W python3 binutils gcc libc6 e2fsprogs xz-utils > build/tls-runtime-static/environment/packages.txt
+      - name: Require all frozen runtime profiles and inspect source syntax
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          locks = [
+              'hia-toolchain-lock.json', 'hia-kernel-toolchain-lock.json',
+              'hia-link-views-toolchain-lock.json', 'hia-link-subviews-toolchain-lock.json',
+              'hia-link-disjoint-toolchain-lock.json', 'hia-syscall-capture-toolchain-lock.json',
+              'hia-user-frame-toolchain-lock.json', 'hia-irq-user-toolchain-lock.json',
+              'hia-vm-views-toolchain-lock.json', 'hia-user-views-toolchain-lock.json',
+              'hia-anoncall/toolchain-lock.json', 'hia-bootcall/toolchain-lock.json',
+              'hia-compact/toolchain-lock.json', 'hia-tlscall/toolchain-lock.json']
+          assert len(locks) == len(set(locks)) == 14
+          for name in locks:
+              assert (Path('compatibility') / name).is_file(), name
+          for name in ('tools/build_disk_init_tls_runtime.py',
+              'tools/check_disk_init_tls_syscall_stack.py',
+              'tools/check_disk_init_tls_irq_stack.py',
+              'tools/disk_init_tls_dispatch_binding.py',
+              'tests/disk_init_tls_dispatch_runtime_build_support.py',
+              'tests/disk_init_tls_mixed_prelink_support.py'):
+              ast.parse(Path(name).read_bytes(), filename=name)
+          PYCODE
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/tls-runtime-static/profiles/core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/tls-runtime-static/profiles/kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler --output build/tls-runtime-static/profiles/views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler --output build/tls-runtime-static/profiles/subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler --output build/tls-runtime-static/profiles/disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .toolchain/hepta-kernel --base-compiler-dir build/tls-runtime-static/profiles/kernel-compiler --output build/tls-runtime-static/profiles/capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .toolchain/hepta-kernel --base-compiler-dir build/tls-runtime-static/profiles/kernel-compiler --output build/tls-runtime-static/profiles/frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .toolchain/hepta-kernel --base-compiler-dir build/tls-runtime-static/profiles/kernel-compiler --output build/tls-runtime-static/profiles/irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler \
+            --views-compiler-dir build/tls-runtime-static/profiles/views-compiler \
+            --subviews-compiler-dir build/tls-runtime-static/profiles/subviews-compiler \
+            --disjoint-compiler-dir build/tls-runtime-static/profiles/disjoint-compiler \
+            --core-compiler build/tls-runtime-static/profiles/core-compiler/native-compiler \
+            --output build/tls-runtime-static/profiles/vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler \
+            --views-compiler-dir build/tls-runtime-static/profiles/views-compiler \
+            --subviews-compiler-dir build/tls-runtime-static/profiles/subviews-compiler \
+            --disjoint-compiler-dir build/tls-runtime-static/profiles/disjoint-compiler \
+            --core-compiler build/tls-runtime-static/profiles/core-compiler/native-compiler \
+            --output build/tls-runtime-static/profiles/user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler \
+            --views-compiler-dir build/tls-runtime-static/profiles/views-compiler \
+            --subviews-compiler-dir build/tls-runtime-static/profiles/subviews-compiler \
+            --disjoint-compiler-dir build/tls-runtime-static/profiles/disjoint-compiler \
+            --vm-views-compiler-dir build/tls-runtime-static/profiles/vm-views-compiler \
+            --user-views-compiler-dir build/tls-runtime-static/profiles/user-views-compiler \
+            --core-compiler build/tls-runtime-static/profiles/core-compiler/native-compiler \
+            --output build/tls-runtime-static/profiles/anoncall-compiler
+      - name: Reproduce the released privileged-call and compact-call compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia_bootcall.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler \
+            --views-compiler-dir build/tls-runtime-static/profiles/views-compiler \
+            --subviews-compiler-dir build/tls-runtime-static/profiles/subviews-compiler \
+            --disjoint-compiler-dir build/tls-runtime-static/profiles/disjoint-compiler \
+            --vm-views-compiler-dir build/tls-runtime-static/profiles/vm-views-compiler \
+            --user-views-compiler-dir build/tls-runtime-static/profiles/user-views-compiler \
+            --anoncall-compiler-dir build/tls-runtime-static/profiles/anoncall-compiler \
+            --core-compiler build/tls-runtime-static/profiles/core-compiler/native-compiler \
+            --output build/tls-runtime-static/profiles/bootcall-compiler
+          python3 -B tools/bootstrap_hia_compact.py \
+            --root .toolchain/hepta-core \
+            --disjoint-compiler-dir build/tls-runtime-static/profiles/disjoint-compiler \
+            --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler \
+            --core-compiler build/tls-runtime-static/profiles/core-compiler/native-compiler \
+            --output build/tls-runtime-static/profiles/compact-compiler
+      - name: Strictly reproduce the frozen TLS-call producer
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_tlscall.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler \
+            --disjoint-compiler-dir build/tls-runtime-static/profiles/disjoint-compiler \
+            --output build/tls-runtime-static/tlscall
+      - name: Reread the complete qualified typed-kernel producer archive
+        run: |
+          python3 -I -S -B tools/prepare_x86_tls_snapshot_compiler.py \
+            --release-checkout .toolchain/tls-runtime-seed-source \
+            --output build/tls-runtime-static/kernel-buffer-seed
+      - name: Qualify the additional kernel-TLS producer with original comparison inputs
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_kernel_tls.py \
+            --upstream .toolchain/hepta-kernel \
+            --producer build/tls-runtime-static/kernel-buffer-seed/compiler-3 \
+            --kernel-compiler build/tls-runtime-static/profiles/kernel-compiler/compiler-rebuilt-2 \
+            --output build/tls-runtime-static/kernel-tls
+      - name: Build the separate full image and require native mixed admission and four fixed stacks
+        run: |
+          python3 -I -S -B tools/build_disk_init_tls_runtime.py \
+            --core-compiler build/tls-runtime-static/profiles/core-compiler/native-compiler \
+            --kernel-compiler-dir build/tls-runtime-static/profiles/kernel-compiler \
+            --views-compiler-dir build/tls-runtime-static/profiles/views-compiler \
+            --subviews-compiler-dir build/tls-runtime-static/profiles/subviews-compiler \
+            --disjoint-compiler-dir build/tls-runtime-static/profiles/disjoint-compiler \
+            --capture-compiler-dir build/tls-runtime-static/profiles/capture-compiler \
+            --user-frame-compiler-dir build/tls-runtime-static/profiles/frame-compiler \
+            --irq-compiler-dir build/tls-runtime-static/profiles/irq-compiler \
+            --vm-views-compiler-dir build/tls-runtime-static/profiles/vm-views-compiler \
+            --user-views-compiler-dir build/tls-runtime-static/profiles/user-views-compiler \
+            --anoncall-compiler-dir build/tls-runtime-static/profiles/anoncall-compiler \
+            --bootcall-compiler-dir build/tls-runtime-static/profiles/bootcall-compiler \
+            --compact-compiler-dir build/tls-runtime-static/profiles/compact-compiler \
+            --tlscall-compiler-dir build/tls-runtime-static/tlscall \
+            --kernel-buffer-compiler build/tls-runtime-static/kernel-buffer-seed/compiler-3 \
+            --kernel-tls-compiler-report build/tls-runtime-static/kernel-tls/report.json \
+            --mixed-gate-author-root .toolchain/hepta-core \
+            --mixed-gate-core-compiler build/tls-runtime-static/profiles/core-compiler/native-compiler-rebuilt-2 \
+            --output build/tls-runtime-static/runtime
+      - name: Reread independent TLS producers without another subject call
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tools').resolve()),str(Path('tests').resolve())]
+          import bootstrap_hia_tlscall as tlscall
+          import bootstrap_hia_kernel_tls as ktls
+          import prepare_x86_tls_snapshot_compiler as prepared
+          root=Path('build/tls-runtime-static')
+          caller=tlscall.validate_compiler(root/'tlscall')
+          seed=prepared.verify_prepared(root/'kernel-buffer-seed/report.json')
+          producer=ktls.verify(root/'kernel-tls/report.json')
+          assert seed['compiler_invocations']==seed['host_subject_calls']==seed['guest_executions']==0
+          assert producer['all_four_native_compilers_byte_identical'] is True
+          assert producer['normal_subjects']['native_subject_calls']==745
+          assert producer['privileged_subject_executions']==producer['guest_executions']==0
+          result=dict(status='READBACK_ONLY',new_compiler_or_subject_calls=0,
+              tlscall_release=caller,seed_compiler=seed['compiler'],kernel_tls_compiler=producer['compiler'],
+              seed_prepare_report=str((root/'kernel-buffer-seed/report.json').resolve()),
+              kernel_tls_report=str((root/'kernel-tls/report.json').resolve()),
+              tlscall_directory=str((root/'tlscall').resolve()),
+              runtime_qualified=False,default158_qualified=False)
+          (root/'producer-readback.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(result,sort_keys=True))
+          PYCODE
+      - name: Reread the complete image, every gate, source Git blobs and retained artifacts
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,shutil,subprocess,sys
+          from pathlib import Path
+          project=Path('.').resolve()
+          sys.path[:0]=[str(project/'tools'),str(project/'tests')]
+          import build_disk_init_tls_runtime as runtime
+          output=project/'build/tls-runtime-static'
+          path=output/'runtime/report.json'
+          before=path.read_bytes()
+          built=runtime.verify_runtime(path)
+          assert built['status']=='STATIC_BUILT'
+          assert built['runtime_qualified'] is built['default158_qualified'] is False
+          assert built['full_linux_acceptance']=='HOLD'
+          assert built['runtime_subject_calls']==built['privileged_host_executions']==built['guest_boots']==0
+          assert built['original_runtime_matrix_execution_credit'] is False
+          assert built['native_linked_object_count']==102 and built['prior_native_object_count']==98
+          assert built['top_level_native_call_sites']==30 and built['prior_top_level_native_call_sites']==27
+          bindings=built['static_bindings']
+          assert len(bindings['original_control_bindings'])==30
+          assert len(bindings['native_call_binding'])==30
+          assert bindings['original_runtime_matrix_execution_still_required'] is True
+          assert bindings['actual_runtime_or_guest_execution_credit'] is False
+          assert built['native_mixed_prelink_report']==runtime.identity(output/'runtime/mixed-prelink/report.json')
+          gate=built['native_mixed_prelink']
+          assert gate['native_gate_pass'] is gate['complete_original_reference_bound'] is True
+          assert (gate['object_count'],gate['typed_record_count'],gate['external_relocations'])==(7,17,8)
+          assert (gate['actual_mixed_gate_entries'],gate['positive_admissions'],gate['inert_data_refusals'])==(31,2,29)
+          assert gate['provider_objects_loaded'] is False
+          assert gate['provider_object_executions']==gate['guest_executions']==0
+          assert gate['compiled_gate']['native_gate_executions']==0
+          assert gate['compiled_gate']['mixed_graph_admitted'] is False
+          assert built['executable']['executable_binding']['tls_mixed_prelink_gate_qualified'] is False
+          assert bindings['native_mixed_gate_receipt_kept_separate'] is True
+          proof_names={'boot':('boot_stack_proof',65536),'fault':('fault_stack_proof',16384),
+              'syscall':('syscall_stack_proof',262144),'irq':('irq_stack_proof',262144)}
+          proofs={}
+          for name,(key,extent) in proof_names.items():
+              proof=bindings[key]
+              assert proof['status']=='PASS' and proof['configured_stack_bytes']==extent
+              assert proof['native_regions']==102 and proof['runtime_qualified'] is False
+              assert (proof['minimum_capacity_multiple'],proof['additional_reserve_bytes'])==(3,4096)
+              assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=extent
+              assert proof['images']=={key:built['executable'][key] for key in ('linked','image')}
+              proofs[name]={field:proof[field] for field in ('schema','maximum_stack_bytes',
+                  'required_stack_bytes','configured_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')}
+          irq=bindings['irq_stack_proof']
+          assert irq['required_inactive_user_gs_base']==0 and irq['compatible_with_nonzero_user_gs'] is False
+          assert len(built['known_semantic_blockers'])==1
+          blocker=built['known_semantic_blockers'][0]
+          assert blocker['id']=='original-timer-requires-zero-inactive-user-gs' and blocker['status']=='OPEN'
+          assert blocker['irq_disabled_to_hide_conflict'] is False
+          assert built['nonzero_SET_GS_timer_runtime_qualified'] is False
+          git=Path(shutil.which('git') or '').resolve()
+          assert git.is_file()
+          observer_tools={'git':runtime.identity(git),'python':runtime.identity(Path(sys.executable).resolve())}
+          assert observer_tools['python']==built['tools']['python']
+          roots=[
+              ('core',project/'.toolchain/hepta-core','f33d8da316de8fdf27b504371f1a5310997ff548'),
+              ('kernel',project/'.toolchain/hepta-kernel','565ee9bb13c06e6aaf748611747617379b76c4c2'),
+              ('seed',project/'.toolchain/tls-runtime-seed-source','186f95939a37f129497d0369aee9e545f5a87870'),
+              ('project',project,os.environ['GITHUB_SHA'])]
+          revisions={}
+          trees={}
+          for name,root,pin in roots:
+              actual=subprocess.check_output([str(git),'-C',str(root),'rev-parse','HEAD']).strip().decode()
+              assert actual==pin,(name,actual,pin)
+              status=subprocess.check_output([str(git),'-C',str(root),'status','--porcelain','--untracked-files=all'])
+              (output/'environment'/(name+'-after.txt')).write_bytes(status)
+              assert not status,(name,status.decode(errors='replace'))
+              revisions[name]=dict(path=str(root),commit=pin,strict_clean=True)
+              rows=subprocess.check_output([str(git),'-C',str(root),'ls-tree','-rz','--full-tree','HEAD'])
+              tree={}
+              for entry in rows.split(b'\0'):
+                  if entry:
+                      head,relative=entry.split(b'\t',1)
+                      mode,kind,digest=head.split()
+                      if kind==b'blob':
+                          tree[relative.decode()]=dict(mode=mode.decode(),git_blob=digest.decode())
+              trees[name]=tree
+          assert '.github/workflows/native-hia-tls-runtime-static.yml' in built['source_inputs']
+          current_paths={str(value.relative_to(project)):value for value in runtime.source_paths()}
+          assert set(current_paths)==set(built['source_inputs'])
+          source_rows={}
+          for relative,value in sorted(current_paths.items()):
+              raw=value.read_bytes()
+              assert runtime.identity(value)==built['source_inputs'][relative]
+              assert (output/'runtime/inputs'/relative).read_bytes()==raw
+              matches=[(name,root,pin) for name,root,pin in roots if value.is_relative_to(root)]
+              assert matches
+              name,root,pin=matches[0]
+              local=str(value.relative_to(root))
+              blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+              assert trees[name][local]['mode'] in ('100644','100755')
+              assert trees[name][local]['git_blob']==blob,(name,local)
+              source_rows[relative]=dict(identity=runtime.identity(value),
+                  repository=name,revision=pin,repository_path=local,git_blob=blob)
+          ci=output/'ci'
+          ci.mkdir()
+          source_path=ci/'source-binding.json'
+          source_path.write_text(json.dumps(dict(source_commit=os.environ['GITHUB_SHA'],
+              revisions=revisions,inputs=source_rows),indent=2,sort_keys=True)+'\n')
+          readback=json.loads((output/'producer-readback.json').read_bytes())
+          assert readback['status']=='READBACK_ONLY' and readback['new_compiler_or_subject_calls']==0
+          assert readback['tlscall_release']['released'] is True
+          assert readback['runtime_qualified'] is readback['default158_qualified'] is False
+          inventory_path=ci/'artifact-manifest.json'
+          receipt_path=ci/'report.json'
+          excluded={inventory_path,receipt_path}
+          inventory={str(value.relative_to(output)):runtime.identity(value)
+              for value in sorted(output.rglob('*')) if value.is_file() and value not in excluded}
+          inventory_path.write_text(json.dumps(inventory,indent=2,sort_keys=True)+'\n')
+          assert json.loads(inventory_path.read_bytes())==inventory
+          assert set(inventory)=={str(value.relative_to(output)) for value in output.rglob('*')
+              if value.is_file() and value not in excluded}
+          for relative,wanted in inventory.items():
+              assert runtime.identity(output/relative)==wanted
+          for relative,row in source_rows.items():
+              assert runtime.identity(current_paths[relative])==row['identity']
+          assert path.read_bytes()==before
+          assert observer_tools=={'git':runtime.identity(git),'python':runtime.identity(Path(sys.executable).resolve())}
+          result=dict(schema='heptakernel.disk-init-tls-runtime-static-ci.v1',
+              status='STATIC_GATES_PASSED_RUNTIME_HOLD',
+              source_commit=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],
+              run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],job=os.environ['GITHUB_JOB'],
+              runtime_report=runtime.identity(path),native_report=built['native_report'],
+              link_report=built['link_report'],physical_report=built['physical_report'],
+              images={key:built['executable'][key] for key in ('linked','image')},
+              original_released_runtime_profile_arguments=13,
+              tlscall_release=readback['tlscall_release'],
+              kernel_buffer_seed_report=runtime.identity(output/'kernel-buffer-seed/report.json'),
+              kernel_tls_producer_report=runtime.identity(output/'kernel-tls/report.json'),
+              independent_producer_readback=runtime.identity(output/'producer-readback.json'),
+              original_runtime_core=runtime.identity(output/'profiles/core-compiler/native-compiler'),
+              mixed_gate_final_core=runtime.identity(output/'profiles/core-compiler/native-compiler-rebuilt-2'),
+              mixed_prelink_report=built['native_mixed_prelink_report'],
+              mixed_gate_admission=dict(objects=7,typed_records=17,external_relocations=8,
+                  ordinary_entries=gate['actual_mixed_gate_entries'],
+                  positive_admissions=gate['positive_admissions'],inert_data_refusals=gate['inert_data_refusals'],
+                  original_raw_reference_bound=True,provider_objects_loaded=False),
+              native_objects=102,preserved_original_objects=98,top_level_call_sites=30,
+              preserved_original_call_sites=27,retained_control_bindings=30,
+              whole_image_stack_proofs=proofs,
+              source_binding=runtime.identity(source_path),source_inputs=len(source_rows),
+              artifact_manifest=runtime.identity(inventory_path),artifacts=len(inventory),
+              observer_tools=observer_tools,
+              original_matrix_workflow=built['source_contract']['original_regression_workflow'],
+              original_matrix_make=built['source_contract']['original_make'],
+              original_runtime_matrix_executed_by_this_job=False,
+              ordinary_compiler_and_gate_counts_are_not_runtime_calls=True,
+              runtime_subject_calls=0,privileged_host_executions=0,guest_boots=0,
+              changed_image_executions=0,runtime_hardware_fault_probes=0,
+              default_kernel_replaced=False,default158_qualified=False,runtime_qualified=False,
+              original_irq_zero_user_gs_condition_retained=True,
+              nonzero_SET_GS_timer_runtime_qualified=False,
+              known_semantic_blockers=built['known_semantic_blockers'],full_linux_acceptance='HOLD')
+          receipt_path.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+          assert json.loads(receipt_path.read_bytes())==result
+          print('TLS_RUNTIME_STATIC_CI_RECEIPT_BEGIN')
+          print(json.dumps(result,sort_keys=True))
+          print('TLS_RUNTIME_STATIC_CI_RECEIPT_END')
+          PYCODE
+      - name: Retain every compiler, original provider, gate, image and source receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-hia-tls-runtime-static-${{ github.sha }}
+          path: |
+            build/tls-runtime-static/
+            tools/build_disk_init_tls_runtime.py
+            tools/check_disk_init_tls_syscall_stack.py
+            tools/check_disk_init_tls_irq_stack.py
+            tools/disk_init_tls_dispatch_binding.py
+            tests/disk_init_tls_dispatch_runtime_build_support.py
+            tests/disk_init_tls_mixed_prelink_support.py
+            .github/workflows/native-hia-tls-runtime-static.yml
+            docs/native-disk-init-tls-runtime-static.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
