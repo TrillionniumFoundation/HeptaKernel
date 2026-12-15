@@ -104,3 +104,17 @@ Exact bed2a3866fc2cdb3492c8a151a2f79ae2524f94a completed COMPILED, exit 0, in 91
 The full local build completed 24 object compilations / 5 original gates, bound 192 source inputs and all four unchanged providers, and performed zero new released-producer bootstraps. Root re-read all reported sources and 1,072 output files / 25,895,068 bytes. All 1,281 original evidence files / 49,399,277 payload bytes are preserved in validation/default-task-domain-vm-request-local-static-bed2a386/: 11 parts, 5,670,592 archive bytes, SHA-256 608a0b399a7d410bf21d4fcde9c29f3b7e74239f5c75e80ff61f460f756a5f84. Subject loads/calls, physical operations and guests remain zero.
 
 The ordinary request host pins the five actual objects and identity-updated independent oracle; runner body and case behavior are unchanged. Six complete static prerequisite blocks are byte-identical to the revised compile workflow and rebuild all five producers at the same HEAD before ordinary calls. The planned 4,600 host entries remain unobserved until the host workflow succeeds. That job includes complete cold static qualification; no redundant separate cold compile is launched. Full Linux acceptance remains HOLD.
+
+## 已接入源码：完整 VM transition 与独立模型
+
+本次接入 f37cafd2 的完整 transition、bc618a94 的当前独立模型，以及 fefe723c、54e597b7、01206097 的独立源码审查。生产 HIA 共 55 个函数、72,681 字节，保留完整 request/state/paging/owner/map/PMM-pages/shadow 七个原提供者。当前 request 六份生产文件精确保持 bed2，十个已有模型文件精确保持 657106a8。
+
+构建门禁要求完整八对象、26 条 ABI 记录、12 个重定位、15 个导出和 8,576 字节 metadata；原参考与最终图共 44 次对象编译、8 次原 gate。所有 15 个导出都须分别完成完整调用图分析，并满足原有 `3 × (C + 8) + 4096 ≤ 65536`。本次接入尚未执行该构建，不声明栈通过。
+
+新增 proposal 保存最多 64 步 PMM 操作，每步完整 4,096 字节变化后元数据，并保留尝试与接受计数、失败私有变化、完整 owner 核对、shadow 和 stage 检查。prepare 的普通缓冲区为 524,288 字节，validate 的两半 bundle 为 1,048,576 字节；比较覆盖全部 proposal、快照、未使用记录及 padding。物理页清零、实际发布、commit、syscall 完成仍不获得资格，原 allocate → zero → retain 顺序仍待接入。
+
+独立模型设计为 6,136 条（1,444 prepare、4,692 validate）、4,308 次根复用、14,100 个分配身份和 4,684 段生命周期；其中 32 段保留并退役 48 个非当前参数根。峰值为 5 个活根、1,294,672 字节 payload。这些是设计计数，尚非本次模型运行或 native 调用结果。
+
+请求层普通 host 已观察到 [run 49490518384](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49490518384)，源提交 657106a8，检查时处于队列。完整 TLS 静态构建 [run 49480606898](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49480606898) 仍在第 18 步；两者均未在本记录中记为通过。
+
+整仓 full Linux 仍为 HOLD：422 个 syscall 中 38 IN_PROGRESS、384 NOT_IMPLEMENTED，347 项源义务与 17 个整体验收门禁继续保留。源码接入和审查通过不改变这些整体验收状态。

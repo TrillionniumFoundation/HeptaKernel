@@ -1,0 +1,220 @@
+# Strict domain VM transition compilation
+
+This candidate builds and inspects the complete ordinary VM transition graph. It preserves the existing request, state, paging, owner, anonymous-map, PMM-pages and anonymous-shadow providers as whole objects. It adds two transition exports, admits eight objects through the original capacity-24 native gate, binds their entire linked text and metadata, and analyzes all fifteen complete export paths.
+
+This transition qualification workflow is authored and unexecuted. Its source update runs no compiler, gate, subject entry, provider entry or guest. The separate root-reported request measurement below is prior reference evidence. A successful future job reports **COMPILED**. Ordinary behavior, physical allocation, page clearing, live mapping publication, task activation and default mmap/munmap/mprotect remain separate, unqualified work.
+
+The original request dependency has since produced a real fixed-stack failure in run 49479035237/job 152317679676, as reported by root: prepare C=21,192 requires 67,696 bytes, and validate C=22,120 requires 70,480 bytes. The first reduction at 9ec4739d72aa1a2f7bf71f12f9d19fbb11808990 passed prepare at C=20,008 but failed validate at C=20,504 / required 65,632. Root then completed the full local static build of bed2: all 11 request-graph exports passed, prepare C=20,008 / required 64,144, validate C=20,024 / required 64,192, and maximum state init C=20,328 / required 65,104. All four original provider hashes remained unchanged. That separate build had zero subject/guest entries and zero new producer bootstraps. These request-reference measurements do not qualify the complete transition graph, which remains unmeasured. This revision pins the complete request source at bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. It must first reproduce that complete reference successfully before the final graph can obtain COMPILED. No capacity change or provider removal is allowed. The transition graph itself has not been compiled or analyzed yet.
+
+The HIA source remains unchanged from f96f67010828c8d5c333d931869723dfae08f843. The ABI and documents refresh the complete request source, ABI and builder identities, retaining all six derived request helper bodies and every transition instruction. The source qualification fields remain zero-execution history. A future same-HEAD CI receipt must report actual compilation for these exact inputs.
+
+## Files and invocation
+
+The three new files are:
+
+- tests/default_task_domain_vm_transition_build_support.py
+- .github/workflows/native-default-task-domain-vm-transition-compile.yml
+- docs/native-default-task-domain-vm-transition-compile.md
+
+The unchanged subject is src/default_task_domain_vm_transition.hepta, with compatibility/default-task-domain-vm-transition-abi.json and docs/native-default-task-domain-vm-transition.md.
+
+The API is:
+
+~~~python
+build(output, *,
+      core_compiler,
+      disjoint_compiler_dir,
+      views_compiler_dir)
+verify(result)
+compile_source(output, compiler, source, *,
+               name="default-task-domain-vm-transition")
+~~~
+
+The complete build command is:
+
+~~~sh
+python3 -I -S -B tests/default_task_domain_vm_transition_build_support.py \
+  --core-compiler build/core-compiler/native-compiler \
+  --disjoint-compiler-dir build/link-disjoint-compiler \
+  --views-compiler-dir build/link-views-compiler \
+  --output build/default-task-domain-vm-transition-native
+~~~
+
+The mutually exclusive reread command is:
+
+~~~sh
+python3 -I -S -B tests/default_task_domain_vm_transition_build_support.py \
+  --verify-report build/default-task-domain-vm-transition-native/report.json
+~~~
+
+Rereading rechecks complete source, tool, compiler, gate, snapshot, object, linked-file and output identities and recomputes the static export bounds. It neither recompiles nor loads or calls a subject library. Static analysis invokes the original disassembler as a file-processing tool.
+
+Output directories must be fresh. The full reference builders run in independent child directories. No report paths or compiler identities are rewritten to reuse an old subject result.
+
+## Narrow trigger and unchanged producers
+
+Push execution requires codex/hia-task-domain-vm-transition-compile-*. Manual workflow_dispatch execution is also constrained by the job's identical branch-prefix guard. There is no main or pull-request trigger. A source-only branch does not authorize this job.
+
+Push path filters include this workflow and src/**, compatibility/**, tools/**, tests/** and docs/**. A validation-only evidence change cannot trigger it. This file does not modify other workflows or claim that their branch filters were audited by this candidate.
+
+The original timeout stays 45 minutes, cancel-in-progress is false and permission is contents:read. Upstream checkouts remain under existing ignored .toolchain paths. No source-cleanliness exception or broad ignore is added.
+
+| Producer | Fixed source or predecessor | Output |
+|---|---|---|
+| Core | Hepta f33d8da316de8fdf27b504371f1a5310997ff548 | build/core-compiler |
+| Kernel | Hepta 565ee9bb13c06e6aaf748611747617379b76c4c2 | build/kernel-compiler |
+| Link views | Original Core source and Kernel producer | build/link-views-compiler |
+| Link subviews | Original Core source and Kernel producer | build/link-subviews-compiler |
+| Disjoint | Original Core source and Kernel producer | build/link-disjoint-compiler |
+
+The complete producer command block remains 907 bytes, SHA256 5155898c98e73a2dc16c8d5d18259e8ce1c82d148dfe990f8337be7d73a5833f. The producer-qualification block remains 3,428 bytes, SHA256 b28d07c16bb94d55435b154a1207466cdccc51a70e55fa39a6f796681ee67e6a. Both are byte-identical to the request compile workflow at 5935919b7f9a2695d0f61bf9ef6fcfaecfbe9684.
+
+Core B1/B2/B3 and both empty-PATH standalone rebuilds, Kernel's original validator, and all four native images of each views/subviews/disjoint successor retain their existing checks and released locks. No proposed lock, enlarged capacity or weaker qualification mode is introduced.
+
+## Construction and exact counts
+
+The builder first calls the complete request builder pinned at bed2a3866fc2cdb3492c8a151a2f79ae2524f94a. Its 60,099-byte source is fixed to SHA256 d801d2e4fc53699de7ef326756d5436d8e994096254756bb68ccb09bad69bae2. That builder recreates its own owner, paging, state and map references, then its complete five-object graph.
+
+The request source now has 31 complete functions: 24 original bodies are unchanged, three caller bodies change, four private helpers are added and one private recompute wrapper is folded into its sole caller. Its own strict binding verifies those identities, four exact extracted instruction segments and a real current-admit call on both public paths. The transition source-binding and final receipt retain this reduction record without treating its source assertions as measured stack results. The original 24-compile/5-gate request pipeline and all of its eleven export checks remain intact.
+
+This builder next independently compiles and admits the whole PMM-pages object and the whole anonymous-shadow object. Finally it compiles all eight final objects twice. The seven retained final objects must equal the fresh references byte-for-byte.
+
+| Admitted graph, in order | Fresh objects | Object compiles | ABI records | Relocations | Original gate calls |
+|---|---:|---:|---:|---:|---:|
+| Request reference: owner | 1 | 2 | 3 | 0 | 1 |
+| Request reference: paging + owner | 2 | 4 | 6 | 1 | 1 |
+| Request reference: state + paging + owner | 3 | 6 | 11 | 4 | 1 |
+| Request reference: whole map | 1 | 2 | 1 | 0 | 1 |
+| Request reference: complete request graph | 5 | 10 | 16 | 6 | 1 |
+| Independent whole PMM pages | 1 | 2 | 1 | 0 | 1 |
+| Independent whole shadow | 1 | 2 | 1 | 0 | 1 |
+| Final complete transition graph | 8 | 16 | 26 | 12 | 1 |
+| Total | 22 | 44 | — | — | 8 |
+
+The inherited request reference contributes 24 object compilations and 5 gates. Independent provider references contribute 4 compilations and 2 gates. The final graph contributes 16 compilations and 1 gate. Reference and final compilations therefore sum to 28 + 16 = 44.
+
+These are subject-object compilation counts, excluding the five producer bootstraps and the gate's own compilation and qualification. They are not the entire job's compiler invocation count. Original gate execution is separate from subject execution. All forty-four subject-object compilations use the existing empty-PATH double-compile helper; both complete stdout objects must equal the saved object and both stderr files must be empty.
+
+The count_inventory report follows explicit reference reports and enumerates 22 distinct object paths and 44 distinct generation stdout/stderr pairs. It rereads every source/object pair and records eight separate gate inputs and outputs. It derives 44/8 from the graph sequence 1,2,3,1,5,1,1,8 and these actual files, rather than trusting only declared totals. Repeated static verification is not counted as subject execution.
+
+## Final graph and all exports
+
+The final link order is explicit; the report's caller role names the transition object.
+
+| Role | ABI records | Relocations | Exports | Metadata bytes |
+|---|---:|---:|---:|---:|
+| caller: transition | 8 | 6 | 2 | 2,592 |
+| request | 4 | 2 | 2 | 1,312 |
+| state | 5 | 3 | 3 | 1,632 |
+| paging | 3 | 1 | 2 | 992 |
+| owner | 3 | 0 | 3 | 992 |
+| map | 1 | 0 | 1 | 352 |
+| pages | 1 | 0 | 1 | 352 |
+| shadow | 1 | 0 | 1 | 352 |
+| Total | 26 | 12 | 15 | 8,576 |
+
+Each object uses ordinary contract 1. The original gate's object capacity is 24 and ABI-record capacity is 1,024. The contract does not invent a limit of twenty-four ABI records.
+
+All fifteen exports are retained and analyzed:
+
+- native_default_task_domain_vm_transition_prepare
+- native_default_task_domain_vm_transition_validate
+- native_default_task_domain_vm_request_prepare
+- native_default_task_domain_vm_request_validate
+- native_default_task_domain_vm_state_init
+- native_default_task_domain_vm_state_check
+- native_default_task_domain_vm_state_stage_check
+- native_default_task_domain_paging_init
+- native_default_task_domain_paging_check
+- native_default_task_domain_owner_init
+- native_default_task_domain_owner_check
+- native_default_task_pair_owner_check
+- native_disk_init_anon_map
+- native_disk_init_pmm_pages
+- native_disk_init_anon_shadow
+
+Two exports are new; thirteen original exports remain. The inherited request validator and state initializer remain even when the transition caller does not invoke them. No provider function or export is sliced away to lower an unfavorable bound.
+
+## Whole-source and adaptation binding
+
+The transition source is 72,681 bytes, SHA256 ab913b9f3f524518de3795026aadd4fabcb5fc9cc7c5672c9d0937b257ad48a2. Its revised ABI is 52,033 bytes, SHA256 f4909a1aed04cc1299ece7ac3b37547652369020825ab8e553679bfde345fd51. The builder verifies both complete files, twelve provider-file identities and three derivation source-file identities by size, SHA256 and Git blob identity.
+
+All twelve complete derived functions are reconstructed from their fixed source bodies using the ABI's exact whole-identifier mappings. Each replacement occurrence count is checked. Inversion must reproduce every original function byte. Forty-three new function bodies are independently hashed; together the two disjoint inventories must cover exactly fifty-five unique source definitions.
+
+This covers the original PMM reply checks, map-transition exactness checks, mprotect preservation, live/stage check, shadow preparation and full 4,096-byte metadata transition predicate. The private shadow-call adapter retains the whole original export; it does not provide a reduced shadow implementation. Function inheritance does not replace whole-object custody.
+
+The PMM source remains src/pmm_multi_arena.hepta, 64,581 bytes, SHA256 d54243169f450fcec9ebb4dc374a20a8c2ff31cdff49ec654c249786dbf7625c. The original disk_init_pmm_build_support.adapted_source('pages') supplies only the source transformation. Independently checking its output allows only the program header, export declaration and first public definition's name to change. Inversion recovers the complete original, and all fourteen functions remain. Adapted source size is 64,639 bytes, SHA256 92e3be9e0cb4244aef5840b6f66bb95f7f7da31bc2e422e1801103f9d342976c.
+
+The full default shadow source remains 48,940 bytes, SHA256 ac27706cba785171bcec24c4f8a2face853f54e29e4c5e014b9bdee8e4f5d9ba. Its original anonymous-model binding verifies the full adaptation and existing fixed-window constants against the older source. The new builder never calls the old model component's build or host loader.
+
+The pinned request builder recursively checks its full state/paging/owner chain and map adaptation. Reference object hashes come from fresh compiles; unobserved object hashes are not supplied as purported evidence.
+
+## Original gate and file-only link
+
+Every admitted graph uses the unchanged capacity-24 native gate. The original sealed-object helper applies all four Linux memfd seals, value 15. The gate bundle and linked input descriptors refer to those same immutable object bytes.
+
+The entire 256-byte gate output is retained and reread. Its magic, graph counts, object order and zero tail are checked. The gate's original object, loaded gate text, released lock, compiler hash, complete input/output and workspace remain bound.
+
+The original gate's fixed native loader and existing compiler qualification loaders are permitted. There is no whole-job “zero CDLL” claim. The restriction is on subject libraries: the final transition library and all subject references are never loaded through CDLL or exposed as host-callable exports. Subject executions remain zero.
+
+After admission, ld -shared --no-undefined -Bsymbolic links the sealed objects. nm must find no undefined symbols. The verifier requires ELF64 ET_DYN/machine 62 and rejects dynamic relocations. It reconstructs each complete linked text using only declared R_X86_64_PLT32 relocations, exact target symbols, E8 call opcodes and -4 addends. All export addresses/sizes and nonoverlapping whole-text intervals are checked.
+
+The no-import owner, map, pages and shadow texts must equal their raw originals exactly. The complete .hia.abi section must equal the eight original sections concatenated in explicit order, with PROGBITS type, flags 0, alignment 8, size 8,576 and no extra bytes. These are linked-file observations. No loaded-subject-text or runtime result is invented.
+
+## Aggregate complete-export stack proof
+
+The unchanged original decoder, Analyzer, alignment checks, call graph and policy compute each complete transitive export bound C. The Analyzer still receives capacity 65,536. Every accepted export must satisfy:
+
+~~~text
+complete standalone peak = C + 8
+required stack bytes     = 3 * (C + 8) + 4096
+required stack bytes    <= 65536
+~~~
+
+The 8 bytes account for the external call return slot. The multiplier and reserve are fixed. No original provider, call or unfavorable export is omitted; a caller-only bound is not substituted.
+
+A fresh Analyzer is used for each export. Successful analysis records the complete bound, reachable-function count and critical chain after requiring a real return path and no handoff. An analysis exception is saved with available partial function addresses; a complete bound above policy is saved as a separate policy failure. Both failures allow the remaining declared exports to be attempted.
+
+Only after all fifteen attempts does the final collector aggregate and reject these failures. A common decoder or input-identity failure still fails immediately and is not presented as fifteen completed analyses. Interruptions are not converted into successful proof.
+
+Each attempt updates standalone-stack.json. The caller report copies that partial or complete JSON even when aggregate rejection raises. “All declared analyses attempted” and “all complete export graphs analyzed” are distinct fields. A PASS requires fifteen complete analyses, empty analysis_failures and policy_failures, and every row's status PASS. Verification recomputes the entire report.
+
+The worst export and numeric bounds are future measurements. They are not copied from earlier state, request, PMM or shadow components. Independent reference graphs retain their own unchanged proofs.
+
+This proof is standalone. Future image work must include actual outer call frames and the fixed boot 65,536, fault 16,384, syscall 262,144 and IRQ 262,144 banks, with the same multiplier and reserve. A previous state's remaining policy margin is not automatically available native frame space.
+
+## Buffer and physical-operation boundaries
+
+Preparation takes a 524,288-byte ordinary mutable proposal. Validation takes a 1,048,576-byte bundle and writes its second 524,288-byte half after preflight. Both also take a read-only 128-byte envelope and complete read-only 122,880-byte current context. These interface extents do not prove suitable disjoint resident memory exists.
+
+The source retains the complete request plan, current snapshot, private context, two full PMM count records, up to sixty-four PMM step records, complete before/after metadata and unresolved per-page zero obligations. Validation recomputes through the whole graph and compares every proposal byte, including snapshots, unused rows and padding. A nonzero return cannot authorize an old or late READY work copy.
+
+Those requirements are source-bound here, not behavior-tested. No subject preparation is called; PMM, map and shadow provider entries are zero. The compiler and static Analyzer processing a provider object do not count as executing that provider.
+
+Even eventual ordinary proposal success keeps zero_completed, physical publication, live commit and actual syscall completion zero. The original ac_zero terminal is not in this ordinary graph. Computing later allocations and obligations does not implement the original physical allocate→zero→retain ordering. The original zero source remains a scope dependency and is never called.
+
+Future integration must prove selected-task authority, actual domain/current roots, exclusive transaction ownership, physical clearing, first-refusal fail-stop behavior, page-table publication and commit. This candidate neither establishes resident fit nor changes old VM/usercopy guards to admit its buffers. Stage consistency is not commit authorization.
+
+## Complete closure and failure artifacts
+
+Before producers run, CI requires HEAD == GITHUB_SHA, an empty git status and no prohibited qualification environment overrides. It freezes source_binding, complete recursive source_paths, CI inputs, upstream source identities and tool binaries. That future CI step parses every Python input for syntax; this authoring checkpoint claims no such execution.
+
+The builder snapshots every source file. Its closure includes the complete request chain, original PMM source-adapter dependencies, map/shadow adaptation chain, zero-source scope dependency, decoder, policy, gate and compiler validators. Python import dependencies are traversed statically. Verification requires the exact source-path set, rejecting missing or extra declared source rows.
+
+On success, CI rereads all five producer reports, the final graph, all reference graphs, every tool and every output file. Each source/CI input's Git blob is compared to the actual HEAD tree. The ending worktree must remain clean and at GITHUB_SHA.
+
+The final same-HEAD receipt requires 8 objects, 26 records, 12 relocations, 15 exports, 8,576 metadata bytes, 44 subject-object compiles, 8 original gates and all fifteen complete stack paths. It records the complete accounting inventory and reference identities. COMPILED does not become a behavior PASS or runtime qualification.
+
+Failure retention includes original command stdout/stderr, existing compiler images and objects, full source snapshots, reference reports, gate bundles/workspaces, linker logs, complete or partial stack receipts and the caller's failure report. The always step inventories existing artifacts without inferring completed compile or subject counts from partial files. The always upload includes entire producer/component directories and source-state, commands, preflight, environment, CI and preservation outputs.
+
+| Report | Schema | Successful status |
+|---|---|---|
+| Final native graph | heptakernel.default-task-domain-vm-transition-native.v1 | COMPILED |
+| Provider reference | heptakernel.default-task-domain-vm-transition-provider-reference.v1 | COMPILED |
+| Static link | heptakernel.default-task-domain-vm-transition-static-link.v1 | STATIC_LINKED |
+| Export stack | heptakernel.default-task-domain-vm-transition-stack.v1 | PASS |
+| Source preflight | heptakernel.default-task-domain-vm-transition-compile-preflight.v1 | PREPARED |
+| Same-HEAD receipt | heptakernel.default-task-domain-vm-transition-compile-ci.v1 | COMPILED |
+| Existing artifact inventory | heptakernel.default-task-domain-vm-transition-preserved-output.v1 | PRESERVED |
+
+PRESERVED means existing files were inventoried. It does not override failure or supply a missing same-HEAD success receipt. Root controls publication and execution. This candidate changes no ref.
