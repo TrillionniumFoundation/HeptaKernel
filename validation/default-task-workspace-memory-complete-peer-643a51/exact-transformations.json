@@ -1,0 +1,63 @@
+{
+  "schema": "heptakernel.workspace-memory-compile-peer-transformations.v1",
+  "compiler_or_subject_execution": false,
+  "builder": {
+    "old_candidate": "cbd545c8e896f5a7b8cb0468056061f3478d228c",
+    "new_candidate": "643a51ca73a87a8327b30503228314e295f80972",
+    "before": "assert len(re.findall(rb' = borrow\\.(?:read_range|mut_range)\\(',raw))==16",
+    "after": "assert len(re.findall(rb' = borrow\\.(?:read|read_range|mut_range)\\(',raw))==16",
+    "exact_one_occurrence_each": true,
+    "complete_forward_and_inverse_equal": true,
+    "bytes_added": 5,
+    "current_identity": {
+      "path": "tests/default_task_workspace_memory_build_support.py",
+      "bytes": 67684,
+      "sha256": "43189778ac4d48cea7ac2e7cca4be2187935f3d3025d98b6510f13f8df1deea7",
+      "git_blob": "f7825f24f78c49a2a6a1af2acde5904daab17159"
+    },
+    "old_identity": {
+      "bytes": 67679,
+      "sha256": "b091d9468f564f82f8bc9ea6edc1844a62e7d4371d447c2c3b2dc16535355016",
+      "git_blob": "146456a4c53832c18e3c3aef94f1ec1f89921cf5"
+    },
+    "unchanged_complete_definitions": 30,
+    "changed_complete_definitions": [
+      "source_binding"
+    ],
+    "other_five_production_path_blobs_unchanged_from_predecessor": true
+  },
+  "source_document": {
+    "commit": "a82e8fe44d6a319c9ee7e0b5842abfd137d13910",
+    "old_identity": {
+      "bytes": 15307,
+      "sha256": "08d65ac9113a0d7aab225b55efeb7926ff2fe874b11e31216e6fc96462d3c767",
+      "git_blob_sha1": "eb40129ebd8570965a6214e76d99da13b1248daa"
+    },
+    "new_identity": {
+      "bytes": 15604,
+      "sha256": "61b93ddfa001a93d357bdd7be937aaeacb3eec3ce5207c2e0831510d83c0bcaf",
+      "git_blob_sha1": "711373775b2b0e1476dfeca04958bb4230cf0611"
+    },
+    "exact_replacement": {
+      "before": "high-bit original u32 returns in bounded normal fixtures, E820-before-module\nrefusal, complete snapshot freshness, and every late private state. No fault,\nprotected-memory, illegal-pointer or modified-machine-code experiments are\nneeded or authorized by this component.\n",
+      "after": "E820-before-module refusal, complete snapshot freshness, and every late\nprivate state. The complete original providers return their declared small\nprotocol constants. High-bit u32 provider replies are not reachable original\ncoverage and must not be manufactured by replacing a provider or modifying\nmachine code. Full-width comparison and zero-extension are bound by the\nsource; this checkpoint claims no executed high-bit provider response.\nNo fault, protected-memory, illegal-pointer or modified-machine-code\nexperiments are needed or authorized by this component.\n"
+    },
+    "entire_inverse_equal": true
+  },
+  "producer_commands": {
+    "name": "commands",
+    "bytes": 907,
+    "sha256": "5155898c98e73a2dc16c8d5d18259e8ce1c82d148dfe990f8337be7d73a5833f",
+    "exact_equal": true,
+    "original_bytes": 907,
+    "original_sha256": "5155898c98e73a2dc16c8d5d18259e8ce1c82d148dfe990f8337be7d73a5833f",
+    "text": "          commands=[\n              ('01-core',['tools/bootstrap_hia.py','--root','.toolchain/hepta-core','--output','build/core-compiler']),\n              ('02-kernel',['tools/bootstrap_hia_kernel.py','--root','.toolchain/hepta-kernel','--output','build/kernel-compiler']),\n              ('03-views',['tools/bootstrap_hia_link_views.py','--root','.toolchain/hepta-core',\n                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-views-compiler']),\n              ('04-subviews',['tools/bootstrap_hia_link_subviews.py','--root','.toolchain/hepta-core',\n                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-subviews-compiler']),\n              ('05-disjoint',['tools/bootstrap_hia_link_disjoint.py','--root','.toolchain/hepta-core',\n                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-disjoint-compiler'])]\n"
+  },
+  "producer_qualification": {
+    "name": "complete_qualification",
+    "bytes": 3428,
+    "sha256": "b28d07c16bb94d55435b154a1207466cdccc51a70e55fa39a6f796681ee67e6a",
+    "exact_equal": true,
+    "text": "          producer_reports={}\n          core_report=read('build/core-compiler/bootstrap-report.json','heptakernel.hia-bootstrap.v1','PASS')\n          assert core_report['source']==upstream['core']\n          assert core_report['toolchain_lock_sha256']==native.sha(core.LOCK.read_bytes())\n          assert core_report['compiler_source_sha256']==core_lock['compiler_source_sha256']\n          assert core_report['native_compiler_sha256']==core_lock['compiler_sha256']\n          assert [r['generation'] for r in core_report['native_generations']]==['B1','B2','B3']\n          for row in core_report['native_generations']:\n              raw=(Path('build/core-compiler')/(row['generation']+'.image.bin')).read_bytes()\n              assert native.sha(raw)==row['image_sha256']==core_lock['B1_B2_B3_sha256']\n              assert len(raw)==row['image_bytes']\n          assert [r['generation'] for r in core_report['standalone_rebuilds']]==[1,2]\n          for row in core_report['standalone_rebuilds']:\n              assert row['environment']==dict(PATH='') and row['exit_code']==0\n              assert row['sha256']==core_lock['compiler_sha256']\n          for name in ('native-compiler','native-compiler-rebuilt-1','native-compiler-rebuilt-2'):\n              assert native.sha((Path('build/core-compiler')/name).read_bytes())==core_lock['compiler_sha256']\n          producer_reports['core']=dict(report=native.identity('build/core-compiler/bootstrap-report.json'),\n              compiler=native.identity('build/core-compiler/native-compiler'),\n              native_generations=core_report['native_generations'],empty_PATH_rebuilds=core_report['standalone_rebuilds'])\n          kernel_report=read('build/kernel-compiler/kernel-bootstrap-report.json','heptakernel.hia-kernel-bootstrap.v1','PASS')\n          kernel_verified=kernel.validate_compiler(Path('build/kernel-compiler'))\n          assert kernel_report['source']==upstream['kernel'] and kernel_report['returncode']==0\n          assert kernel_report['compiler']==kernel_verified\n          producer_reports['kernel']=dict(report=native.identity('build/kernel-compiler/kernel-bootstrap-report.json'),\n              qualification_report=native.identity('build/kernel-compiler/report.json'),validated=kernel_verified)\n          for label,module,directory in (('views',views,'build/link-views-compiler'),\n                  ('subviews',subviews,'build/link-subviews-compiler'),('disjoint',disjoint,'build/link-disjoint-compiler')):\n              verified=module.validate_compiler(Path(directory))\n              report=read(Path(directory)/'report.json','heptakernel.hia-link-'+label+'-bootstrap.v1','PASS')\n              assert report['upstream']==module.validate_upstream(Path('.toolchain/hepta-core'))\n              assert report['producer_sha256']==kernel_lock['compiler_sha256']\n              assert report['native_successor_rebuilds']==3 and report['all_four_native_executables_byte_identical'] is True\n              assert report['source_and_producer_reread_unchanged'] is True\n              for name,expected in report['source_inputs'].items():assert native.sha(Path(name).read_bytes())==expected\n              producer_reports[label]=dict(report=native.identity(Path(directory)/'report.json'),\n                  compiler=native.identity(Path(directory)/'compiler-rebuilt-2'),validated=verified)\n          assert set(producer_reports)=={'core','kernel','views','subviews','disjoint'}\n"
+  }
+}
