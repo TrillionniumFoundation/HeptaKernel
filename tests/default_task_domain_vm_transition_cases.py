@@ -23,7 +23,7 @@ word, words = model.u64, model.words
 changed, toggled = model.state_model.changed, model.state_model.toggled
 DEFAULT_SEED = bytes.fromhex("b463e11572ff394b832dc936c4509edce09834c2d7568dbf4171d0a9bb12e663")
 PROTOCOL = "heptakernel.ordinary-retained-lifetime-stream.v1"
-ORACLE_SHA256 = "0e99e9e237bacf8cff378c645b69d215f4d14508370f00fd889ebcfff271357d"
+ORACLE_SHA256 = "a44c7dc4f94e27c6d649835faac7b88d8f4151486a695b25cdb9c507f8ea4f99"
 assert model.SOURCE_SHA256 == "05cbba4ca28d14fcbe21789a268e05286e8d59b02aeaa2a09def256fca6ecaae"
 EXPECTED_STATUS = "DESIGNED_NOT_EXECUTED"
 EXPECTED_CALLS = 6136

@@ -45,8 +45,8 @@ WORKFLOW = ROOT / ".github/workflows/native-default-task-domain-vm-transition-be
 COMPILE_WORKFLOW = ROOT / ".github/workflows/native-default-task-domain-vm-transition-compile.yml"
 COMPILE_DOC = ROOT / "docs/native-default-task-domain-vm-transition-compile.md"
 MODEL_SOURCE_SHA256 = {
-    "default_task_domain_vm_transition_oracle": "0e99e9e237bacf8cff378c645b69d215f4d14508370f00fd889ebcfff271357d",
-    "default_task_domain_vm_transition_cases": "36d3bc7982b6a0290c56b06e76b1afbcc1109683da92773f4cf69e8dfece55d8",
+    "default_task_domain_vm_transition_oracle": "a44c7dc4f94e27c6d649835faac7b88d8f4151486a695b25cdb9c507f8ea4f99",
+    "default_task_domain_vm_transition_cases": "093918eb332800ebc43703821db4426f0c334ff7eef91bc973249201777f60d9",
     "default_task_domain_vm_request_oracle": "6c2fcb642f7172140757d8daaa745ac3b8880dd611876474401c093d01a9ae4f",
     "default_task_domain_vm_request_cases": "e03440a718b04023ad09508179d32eb1b3937794bb0a6f1267874a42ca8635c5",
     "default_task_domain_vm_state_oracle": "2761c513443bcfeaa752da97187d6e3138bae570e3302314750b3fe8883f9d14",

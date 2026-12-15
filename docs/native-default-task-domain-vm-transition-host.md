@@ -6,7 +6,7 @@ The current production package is `2100c3e1de6f0b8215dea9e0c27cafa8c03d9f68`, in
 
 The complete actual standalone static run passed 44 object compilations, eight original gates and fifteen export bounds. Prepare requires 64672 bytes (C20184), validate 64768 (C20216), and the whole graph's maximum is 65104, within the unchanged 65536 / triple / 4096 policy. Complete original outputs are preserved at [the R3 static evidence](../validation/default-task-domain-vm-transition-local-static-r3-pass/README.md), committed in `1cea4afb2078463a9e3cde470b0308fb569ccca8`. The actual caller object is `5f1efa3c73b07f99441f75797fc1131ad5a4846cb3c0d743e6ced405d7614abf`; all seven providers equal the previously compiled complete original providers.
 
-The current oracle is 28189 bytes, SHA256 `0e99e9e237bacf8cff378c645b69d215f4d14508370f00fd889ebcfff271357d`. Cases are 44517 bytes, SHA256 `36d3bc7982b6a0290c56b06e76b1afbcc1109683da92773f4cf69e8dfece55d8`. Their only R2 changes are four oracle provenance lines and two case provenance lines. All other ten model sources remain exact.
+The current oracle is 28189 bytes, SHA256 `a44c7dc4f94e27c6d649835faac7b88d8f4151486a695b25cdb9c507f8ea4f99`. Cases are 44517 bytes, SHA256 `093918eb332800ebc43703821db4426f0c334ff7eef91bc973249201777f60d9`. Their only R2 changes are five oracle provenance lines and two case provenance lines. All other ten model sources remain exact.
 
 ### Frozen actual eight-object identities
 
