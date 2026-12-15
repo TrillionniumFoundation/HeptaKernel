@@ -371,7 +371,7 @@ def _prepare_work(boot, decoded):
         for offset, value in ((8, 1), (16, slot), (24, low), (32, high),
                               (72, maps), (80, modules + 1), (88, 6), (96, PAGE), (104, 2)):
             put64(domain, offset, value)
-        request = (words(1, 1, low, high, maps, modules + 1, 0, 0)
+        request = (words(1, 0, low, high, maps, modules + 1, 0, 0)
                    + bytes(boot[3800:3800 + 24 * maps])
                    + words(0, WINDOWS[0][0])
                    + bytes(boot[10032:10032 + 16 * modules]))
