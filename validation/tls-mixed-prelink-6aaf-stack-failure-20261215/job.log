@@ -1,0 +1,1432 @@
+﻿2026-12-15T00:46:29.3902589Z Current runner version: '2.338.2'
+2026-12-15T00:46:29.3929912Z ##[group]Runner Image Provisioner
+2026-12-15T00:46:29.3931104Z Hosted Compute Agent
+2026-12-15T00:46:29.3931748Z Version: 20261111.635
+2026-12-15T00:46:29.3932485Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-15T00:46:29.3933396Z Build Date: 2026-11-11T01:49:01Z
+2026-12-15T00:46:29.3934143Z Worker ID: {66f1372c-14fd-4c39-b970-28db5fc2132b}
+2026-12-15T00:46:29.3934970Z Region: westus
+2026-12-15T00:46:29.3935557Z Cloud: Azure
+2026-12-15T00:46:29.3936235Z ##[endgroup]
+2026-12-15T00:46:29.3938055Z ##[group]Operating System
+2026-12-15T00:46:29.3939049Z Ubuntu
+2026-12-15T00:46:29.3939762Z 24.04.5
+2026-12-15T00:46:29.3940320Z LTS
+2026-12-15T00:46:29.3940853Z ##[endgroup]
+2026-12-15T00:46:29.3941549Z ##[group]Runner Image
+2026-12-15T00:46:29.3942176Z Image: ubuntu-24.04
+2026-12-15T00:46:29.3942808Z Version: 20261129.29.1
+2026-12-15T00:46:29.3944168Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-15T00:46:29.3945915Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-15T00:46:29.3946957Z ##[endgroup]
+2026-12-15T00:46:29.3948183Z ##[group]GITHUB_TOKEN Permissions
+2026-12-15T00:46:29.3950682Z Contents: read
+2026-12-15T00:46:29.3951485Z Metadata: read
+2026-12-15T00:46:29.3952071Z ##[endgroup]
+2026-12-15T00:46:29.3954245Z Secret source: Actions
+2026-12-15T00:46:29.3955312Z Cache mode: write
+2026-12-15T00:46:29.3956039Z Prepare workflow directory
+2026-12-15T00:46:29.4392949Z Prepare all required actions
+2026-12-15T00:46:29.4463004Z Getting action download info
+2026-12-15T00:46:29.9109532Z Download action repository 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803' (SHA:d23441a48e516b6c34aea4fa41551a30e30af803)
+2026-12-15T00:46:30.0494047Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-15T00:46:30.2765568Z Complete job name: compile-ordinary-gate
+2026-12-15T00:46:30.3492828Z ##[group]Checking docker version
+2026-12-15T00:46:30.3513064Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+2026-12-15T00:46:30.4803963Z '1.48'
+2026-12-15T00:46:30.4824144Z Docker daemon API version: '1.48'
+2026-12-15T00:46:30.4825533Z ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+2026-12-15T00:46:30.5075700Z '1.48'
+2026-12-15T00:46:30.5094334Z Docker client API version: '1.48'
+2026-12-15T00:46:30.5099839Z ##[endgroup]
+2026-12-15T00:46:30.5103125Z ##[group]Clean up resources from previous jobs
+2026-12-15T00:46:30.5108947Z ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=c88aca"
+2026-12-15T00:46:30.5286541Z ##[command]/usr/bin/docker network prune --force --filter "label=c88aca"
+2026-12-15T00:46:30.5461281Z ##[endgroup]
+2026-12-15T00:46:30.5461960Z ##[group]Create local container network
+2026-12-15T00:46:30.5474138Z ##[command]/usr/bin/docker network create --label c88aca github_network_89a85785716047028ecb4b7fa20d8b19
+2026-12-15T00:46:30.6097026Z 91a889faeafc4f2a8d621365c76fc6e96c606982e10ad43f3be4752ee1709033
+2026-12-15T00:46:30.6125321Z ##[endgroup]
+2026-12-15T00:46:30.6151502Z ##[group]Starting job container
+2026-12-15T00:46:30.6173108Z ##[command]/usr/bin/docker pull debian:trixie-slim
+2026-12-15T00:46:31.5731473Z trixie-slim: Pulling from library/debian
+2026-12-15T00:46:31.8378504Z 40748add9f4f: Pulling fs layer
+2026-12-15T00:46:32.1621405Z 40748add9f4f: Verifying Checksum
+2026-12-15T00:46:32.1622337Z 40748add9f4f: Download complete
+2026-12-15T00:46:33.1205712Z 40748add9f4f: Pull complete
+2026-12-15T00:46:33.1281790Z Digest: sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+2026-12-15T00:46:33.1283551Z Status: Downloaded newer image for debian:trixie-slim
+2026-12-15T00:46:33.1285511Z docker.io/library/debian:trixie-slim
+2026-12-15T00:46:33.1375031Z ##[command]/usr/bin/docker create --name 38f0b4e5830e43338bb4c700f8b68d1b_debiantrixieslim_777a19 --label c88aca --workdir /__w/HeptaKernel/HeptaKernel --network github_network_89a85785716047028ecb4b7fa20d8b19  -e "HOME=/github/home" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work":"/__w" -v "/home/runner/actions-runner/cached/2.338.2/externals":"/__e":ro -v "/home/runner/work/_temp":"/__w/_temp" -v "/home/runner/work/_actions":"/__w/_actions" -v "/opt/hostedtoolcache":"/__t" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" --entrypoint "tail" debian:trixie-slim "-f" "/dev/null"
+2026-12-15T00:46:33.2388545Z da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c
+2026-12-15T00:46:33.2418545Z ##[command]/usr/bin/docker start da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c
+2026-12-15T00:46:33.4776587Z da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c
+2026-12-15T00:46:33.4800396Z ##[command]/usr/bin/docker ps --all --filter id=da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+2026-12-15T00:46:33.4962063Z da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c Up Less than a second
+2026-12-15T00:46:33.4990471Z ##[command]/usr/bin/docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c
+2026-12-15T00:46:33.5170339Z HOME=/github/home
+2026-12-15T00:46:33.5171649Z GITHUB_ACTIONS=true
+2026-12-15T00:46:33.5172472Z CI=true
+2026-12-15T00:46:33.5173311Z PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+2026-12-15T00:46:33.5191996Z ##[endgroup]
+2026-12-15T00:46:33.5202270Z ##[group]Waiting for all services to be ready
+2026-12-15T00:46:33.5204131Z ##[endgroup]
+2026-12-15T00:46:33.5447318Z ##[group]Run apt-get update
+2026-12-15T00:46:33.5447903Z [36;1mapt-get update[0m
+2026-12-15T00:46:33.5448481Z [36;1mapt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3[0m
+2026-12-15T00:46:33.5452808Z shell: sh -e {0}
+2026-12-15T00:46:33.5453390Z ##[endgroup]
+2026-12-15T00:46:33.6522516Z Get:1 http://deb.debian.org/debian trixie InRelease [140 kB]
+2026-12-15T00:46:33.6627045Z Get:2 http://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+2026-12-15T00:46:33.6628131Z Get:3 http://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+2026-12-15T00:46:33.6787882Z Get:4 http://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+2026-12-15T00:46:33.7253923Z Get:5 http://deb.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
+2026-12-15T00:46:33.7267934Z Get:6 http://deb.debian.org/debian-security trixie-security/main amd64 Packages [329 kB]
+2026-12-15T00:46:34.4099319Z Fetched 10.2 MB in 1s (13.3 MB/s)
+2026-12-15T00:46:34.9756426Z Reading package lists...
+2026-12-15T00:46:35.5531467Z Reading package lists...
+2026-12-15T00:46:35.7289259Z Building dependency tree...
+2026-12-15T00:46:35.7289881Z Reading state information...
+2026-12-15T00:46:35.9132494Z The following additional packages will be installed:
+2026-12-15T00:46:35.9133395Z   binutils-common binutils-x86-64-linux-gnu bzip2 cpp cpp-14
+2026-12-15T00:46:35.9137245Z   cpp-14-x86-64-linux-gnu cpp-x86-64-linux-gnu dpkg-dev g++ g++-14
+2026-12-15T00:46:35.9139019Z   g++-14-x86-64-linux-gnu g++-x86-64-linux-gnu gcc gcc-14
+2026-12-15T00:46:35.9140700Z   gcc-14-x86-64-linux-gnu gcc-x86-64-linux-gnu git-man libasan8 libatomic1
+2026-12-15T00:46:35.9244891Z   libbinutils libbrotli1 libc-bin libc-dev-bin libc6 libc6-dev libcc1-0
+2026-12-15T00:46:35.9245918Z   libcom-err2 libcrypt-dev libctf-nobfd0 libctf0 libcurl3t64-gnutls
+2026-12-15T00:46:35.9246697Z   libdpkg-perl liberror-perl libexpat1 libffi8 libgcc-14-dev
+2026-12-15T00:46:35.9247512Z   libgdbm-compat4t64 libgdbm6t64 libgnutls30t64 libgomp1 libgprofng0
+2026-12-15T00:46:35.9248308Z   libgssapi-krb5-2 libhwasan0 libidn2-0 libisl23 libitm1 libjansson4
+2026-12-15T00:46:35.9249847Z   libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0 libldap2 liblsan0
+2026-12-15T00:46:35.9251116Z   libmpc3 libmpfr6 libncursesw6 libnghttp2-14 libnghttp3-9 libngtcp2-16
+2026-12-15T00:46:35.9252331Z   libngtcp2-crypto-gnutls8 libp11-kit0 libperl5.40 libpsl5t64
+2026-12-15T00:46:35.9253013Z   libpython3-stdlib libpython3.13-minimal libpython3.13-stdlib libquadmath0
+2026-12-15T00:46:35.9253733Z   libreadline8t64 librtmp1 libsasl2-2 libsasl2-modules-db libsframe1
+2026-12-15T00:46:35.9254456Z   libssh2-1t64 libssl3t64 libstdc++-14-dev libtasn1-6 libtsan2 libubsan1
+2026-12-15T00:46:35.9255113Z   libunistring5 linux-libc-dev make media-types netbase openssl
+2026-12-15T00:46:35.9255785Z   openssl-provider-legacy patch perl perl-modules-5.40 python3-minimal
+2026-12-15T00:46:35.9256512Z   python3.13 python3.13-minimal readline-common rpcsvc-proto xz-utils
+2026-12-15T00:46:35.9257038Z Suggested packages:
+2026-12-15T00:46:35.9257516Z   binutils-doc gprofng-gui binutils-gold bzip2-doc cpp-doc gcc-14-locales
+2026-12-15T00:46:35.9258182Z   cpp-14-doc debian-keyring debian-tag2upload-keyring g++-multilib
+2026-12-15T00:46:35.9259029Z   g++-14-multilib gcc-14-doc gcc-multilib manpages-dev autoconf automake
+2026-12-15T00:46:35.9259689Z   libtool flex bison gdb gcc-doc gcc-14-multilib gdb-x86-64-linux-gnu
+2026-12-15T00:46:35.9260416Z   gettext-base git-doc git-email git-gui gitk gitweb git-cvs git-mediawiki
+2026-12-15T00:46:35.9261206Z   git-svn libc-devtools glibc-doc sq | sqop | rsop | gosop | pgpainless-cli
+2026-12-15T00:46:35.9261944Z   | gpg-sq | gnupg sensible-utils bzr gdbm-l10n gnutls-bin krb5-doc krb5-user
+2026-12-15T00:46:35.9262554Z   libstdc++-14-doc make-doc ed diffutils-doc perl-doc
+2026-12-15T00:46:35.9263102Z   libterm-readline-gnu-perl | libterm-readline-perl-perl
+2026-12-15T00:46:35.9264037Z   libtap-harness-archive-perl python3-doc python3-tk python3-venv
+2026-12-15T00:46:35.9264709Z   python3.13-venv python3.13-doc binfmt-support readline-doc
+2026-12-15T00:46:35.9265236Z Recommended packages:
+2026-12-15T00:46:35.9265695Z   fakeroot sq | sqop | rsop | gosop | pgpainless-cli | gpg-sq | gnupg
+2026-12-15T00:46:35.9266497Z   libalgorithm-merge-perl less ssh-client manpages manpages-dev
+2026-12-15T00:46:35.9267319Z   libfile-fcntllock-perl liblocale-gettext-perl krb5-locales libldap-common
+2026-12-15T00:46:35.9267923Z   libgpm2 publicsuffix libsasl2-modules
+2026-12-15T00:46:36.3026053Z The following NEW packages will be installed:
+2026-12-15T00:46:36.3026882Z   binutils binutils-common binutils-x86-64-linux-gnu build-essential bzip2
+2026-12-15T00:46:36.3027755Z   ca-certificates cpp cpp-14 cpp-14-x86-64-linux-gnu cpp-x86-64-linux-gnu
+2026-12-15T00:46:36.3028863Z   dpkg-dev g++ g++-14 g++-14-x86-64-linux-gnu g++-x86-64-linux-gnu gcc gcc-14
+2026-12-15T00:46:36.3029674Z   gcc-14-x86-64-linux-gnu gcc-x86-64-linux-gnu git git-man libasan8 libatomic1
+2026-12-15T00:46:36.3030915Z   libbinutils libbrotli1 libc-dev-bin libc6-dev libcc1-0 libcom-err2
+2026-12-15T00:46:36.3032379Z   libcrypt-dev libctf-nobfd0 libctf0 libcurl3t64-gnutls libdpkg-perl
+2026-12-15T00:46:36.3033245Z   liberror-perl libexpat1 libffi8 libgcc-14-dev libgdbm-compat4t64 libgdbm6t64
+2026-12-15T00:46:36.3034135Z   libgnutls30t64 libgomp1 libgprofng0 libgssapi-krb5-2 libhwasan0 libidn2-0
+2026-12-15T00:46:36.3035029Z   libisl23 libitm1 libjansson4 libk5crypto3 libkeyutils1 libkrb5-3
+2026-12-15T00:46:36.3035819Z   libkrb5support0 libldap2 liblsan0 libmpc3 libmpfr6 libncursesw6
+2026-12-15T00:46:36.3036685Z   libnghttp2-14 libnghttp3-9 libngtcp2-16 libngtcp2-crypto-gnutls8 libp11-kit0
+2026-12-15T00:46:36.3037529Z   libperl5.40 libpsl5t64 libpython3-stdlib libpython3.13-minimal
+2026-12-15T00:46:36.3049703Z   libpython3.13-stdlib libquadmath0 libreadline8t64 librtmp1 libsasl2-2
+2026-12-15T00:46:36.3050657Z   libsasl2-modules-db libsframe1 libssh2-1t64 libstdc++-14-dev libtasn1-6
+2026-12-15T00:46:36.3051568Z   libtsan2 libubsan1 libunistring5 linux-libc-dev make media-types netbase
+2026-12-15T00:46:36.3052477Z   openssl patch perl perl-modules-5.40 python3 python3-minimal python3.13
+2026-12-15T00:46:36.3053267Z   python3.13-minimal readline-common rpcsvc-proto xz-utils
+2026-12-15T00:46:36.3068937Z The following packages will be upgraded:
+2026-12-15T00:46:36.3079598Z   libc-bin libc6 libssl3t64 openssl-provider-legacy
+2026-12-15T00:46:36.3373510Z 4 upgraded, 95 newly installed, 0 to remove and 3 not upgraded.
+2026-12-15T00:46:36.3374222Z Need to get 113 MB of archives.
+2026-12-15T00:46:36.3374866Z After this operation, 431 MB of additional disk space will be used.
+2026-12-15T00:46:36.3376159Z Get:1 http://deb.debian.org/debian-security trixie-security/main amd64 libc6 amd64 2.41-12+deb13u6 [2853 kB]
+2026-12-15T00:46:36.3480408Z Get:2 http://deb.debian.org/debian-security trixie-security/main amd64 libc-bin amd64 2.41-12+deb13u6 [640 kB]
+2026-12-15T00:46:36.3498927Z Get:3 http://deb.debian.org/debian trixie/main amd64 libexpat1 amd64 2.9.0-1~deb13u1 [126 kB]
+2026-12-15T00:46:36.3506488Z Get:4 http://deb.debian.org/debian-security trixie-security/main amd64 openssl-provider-legacy amd64 3.5.10-1~deb13u1 [326 kB]
+2026-12-15T00:46:36.3552272Z Get:5 http://deb.debian.org/debian-security trixie-security/main amd64 libssl3t64 amd64 3.5.10-1~deb13u1 [2472 kB]
+2026-12-15T00:46:36.3640666Z Get:6 http://deb.debian.org/debian trixie/main amd64 libpython3.13-minimal amd64 3.13.5-2+deb13u5 [863 kB]
+2026-12-15T00:46:36.3674558Z Get:7 http://deb.debian.org/debian trixie/main amd64 python3.13-minimal amd64 3.13.5-2+deb13u5 [2225 kB]
+2026-12-15T00:46:36.3764291Z Get:8 http://deb.debian.org/debian trixie/main amd64 python3-minimal amd64 3.13.5-1 [27.2 kB]
+2026-12-15T00:46:36.3766049Z Get:9 http://deb.debian.org/debian trixie/main amd64 media-types all 13.0.0 [29.3 kB]
+2026-12-15T00:46:36.3768000Z Get:10 http://deb.debian.org/debian trixie/main amd64 netbase all 6.5 [12.4 kB]
+2026-12-15T00:46:36.3770800Z Get:11 http://deb.debian.org/debian trixie/main amd64 libffi8 amd64 3.4.8-2 [24.1 kB]
+2026-12-15T00:46:36.3776288Z Get:12 http://deb.debian.org/debian trixie/main amd64 libncursesw6 amd64 6.5+20250216-2 [135 kB]
+2026-12-15T00:46:36.3780075Z Get:13 http://deb.debian.org/debian trixie/main amd64 readline-common all 8.2-6 [69.4 kB]
+2026-12-15T00:46:36.3783969Z Get:14 http://deb.debian.org/debian trixie/main amd64 libreadline8t64 amd64 8.2-6 [169 kB]
+2026-12-15T00:46:36.3794698Z Get:15 http://deb.debian.org/debian trixie/main amd64 libpython3.13-stdlib amd64 3.13.5-2+deb13u5 [1959 kB]
+2026-12-15T00:46:36.3869820Z Get:16 http://deb.debian.org/debian trixie/main amd64 python3.13 amd64 3.13.5-2+deb13u5 [757 kB]
+2026-12-15T00:46:36.3897978Z Get:17 http://deb.debian.org/debian trixie/main amd64 libpython3-stdlib amd64 3.13.5-1 [10.2 kB]
+2026-12-15T00:46:36.3905619Z Get:18 http://deb.debian.org/debian trixie/main amd64 python3 amd64 3.13.5-1 [28.2 kB]
+2026-12-15T00:46:36.3924419Z Get:19 http://deb.debian.org/debian trixie/main amd64 bzip2 amd64 1.0.8-6 [40.5 kB]
+2026-12-15T00:46:36.3928224Z Get:20 http://deb.debian.org/debian-security trixie-security/main amd64 openssl amd64 3.5.10-1~deb13u1 [1524 kB]
+2026-12-15T00:46:36.3945867Z Get:21 http://deb.debian.org/debian trixie/main amd64 ca-certificates all 20250419+deb13u1 [161 kB]
+2026-12-15T00:46:36.3956789Z Get:22 http://deb.debian.org/debian trixie/main amd64 perl-modules-5.40 all 5.40.1-6+deb13u1 [3014 kB]
+2026-12-15T00:46:36.4058041Z Get:23 http://deb.debian.org/debian trixie/main amd64 libgdbm6t64 amd64 1.24-2 [75.2 kB]
+2026-12-15T00:46:36.4071702Z Get:24 http://deb.debian.org/debian trixie/main amd64 libgdbm-compat4t64 amd64 1.24-2 [50.3 kB]
+2026-12-15T00:46:36.4073310Z Get:25 http://deb.debian.org/debian trixie/main amd64 libperl5.40 amd64 5.40.1-6+deb13u1 [4326 kB]
+2026-12-15T00:46:36.4264962Z Get:26 http://deb.debian.org/debian trixie/main amd64 perl amd64 5.40.1-6+deb13u1 [268 kB]
+2026-12-15T00:46:36.4278955Z Get:27 http://deb.debian.org/debian trixie/main amd64 xz-utils amd64 5.8.1-1+deb13u2 [660 kB]
+2026-12-15T00:46:36.4307034Z Get:28 http://deb.debian.org/debian trixie/main amd64 libsframe1 amd64 2.44-3 [78.4 kB]
+2026-12-15T00:46:36.4313531Z Get:29 http://deb.debian.org/debian trixie/main amd64 binutils-common amd64 2.44-3 [2509 kB]
+2026-12-15T00:46:36.4396569Z Get:30 http://deb.debian.org/debian trixie/main amd64 libbinutils amd64 2.44-3 [534 kB]
+2026-12-15T00:46:36.4425640Z Get:31 http://deb.debian.org/debian trixie/main amd64 libgprofng0 amd64 2.44-3 [808 kB]
+2026-12-15T00:46:36.4462524Z Get:32 http://deb.debian.org/debian trixie/main amd64 libctf-nobfd0 amd64 2.44-3 [156 kB]
+2026-12-15T00:46:36.4474284Z Get:33 http://deb.debian.org/debian trixie/main amd64 libctf0 amd64 2.44-3 [88.6 kB]
+2026-12-15T00:46:36.4482346Z Get:34 http://deb.debian.org/debian trixie/main amd64 libjansson4 amd64 2.14-2+b3 [39.8 kB]
+2026-12-15T00:46:36.4490777Z Get:35 http://deb.debian.org/debian trixie/main amd64 binutils-x86-64-linux-gnu amd64 2.44-3 [1014 kB]
+2026-12-15T00:46:36.4541602Z Get:36 http://deb.debian.org/debian trixie/main amd64 binutils amd64 2.44-3 [265 kB]
+2026-12-15T00:46:36.4557898Z Get:37 http://deb.debian.org/debian-security trixie-security/main amd64 libc-dev-bin amd64 2.41-12+deb13u6 [61.0 kB]
+2026-12-15T00:46:36.4562119Z Get:38 http://deb.debian.org/debian-security trixie-security/main amd64 linux-libc-dev all 6.12.121-1 [3173 kB]
+2026-12-15T00:46:36.4648744Z Get:39 http://deb.debian.org/debian trixie/main amd64 libcrypt-dev amd64 1:4.4.38-1 [119 kB]
+2026-12-15T00:46:36.4657401Z Get:40 http://deb.debian.org/debian trixie/main amd64 rpcsvc-proto amd64 1.4.3-1 [63.3 kB]
+2026-12-15T00:46:36.4665274Z Get:41 http://deb.debian.org/debian-security trixie-security/main amd64 libc6-dev amd64 2.41-12+deb13u6 [1993 kB]
+2026-12-15T00:46:36.4709248Z Get:42 http://deb.debian.org/debian trixie/main amd64 libisl23 amd64 0.27-1 [659 kB]
+2026-12-15T00:46:36.4753391Z Get:43 http://deb.debian.org/debian trixie/main amd64 libmpfr6 amd64 4.2.2-1 [729 kB]
+2026-12-15T00:46:36.4791315Z Get:44 http://deb.debian.org/debian trixie/main amd64 libmpc3 amd64 1.3.1-1+b3 [52.2 kB]
+2026-12-15T00:46:36.4820466Z Get:45 http://deb.debian.org/debian trixie/main amd64 cpp-14-x86-64-linux-gnu amd64 14.2.0-19 [11.0 MB]
+2026-12-15T00:46:36.5295815Z Get:46 http://deb.debian.org/debian trixie/main amd64 cpp-14 amd64 14.2.0-19 [1280 B]
+2026-12-15T00:46:36.5297909Z Get:47 http://deb.debian.org/debian trixie/main amd64 cpp-x86-64-linux-gnu amd64 4:14.2.0-1 [4840 B]
+2026-12-15T00:46:36.5300113Z Get:48 http://deb.debian.org/debian trixie/main amd64 cpp amd64 4:14.2.0-1 [1568 B]
+2026-12-15T00:46:36.5305312Z Get:49 http://deb.debian.org/debian trixie/main amd64 libcc1-0 amd64 14.2.0-19 [42.8 kB]
+2026-12-15T00:46:36.5306627Z Get:50 http://deb.debian.org/debian trixie/main amd64 libgomp1 amd64 14.2.0-19 [137 kB]
+2026-12-15T00:46:36.5314507Z Get:51 http://deb.debian.org/debian trixie/main amd64 libitm1 amd64 14.2.0-19 [26.0 kB]
+2026-12-15T00:46:36.5315595Z Get:52 http://deb.debian.org/debian trixie/main amd64 libatomic1 amd64 14.2.0-19 [9308 B]
+2026-12-15T00:46:36.5321286Z Get:53 http://deb.debian.org/debian trixie/main amd64 libasan8 amd64 14.2.0-19 [2725 kB]
+2026-12-15T00:46:36.5431134Z Get:54 http://deb.debian.org/debian trixie/main amd64 liblsan0 amd64 14.2.0-19 [1204 kB]
+2026-12-15T00:46:36.5718194Z Get:55 http://deb.debian.org/debian trixie/main amd64 libtsan2 amd64 14.2.0-19 [2460 kB]
+2026-12-15T00:46:36.5811665Z Get:56 http://deb.debian.org/debian trixie/main amd64 libubsan1 amd64 14.2.0-19 [1074 kB]
+2026-12-15T00:46:36.5851007Z Get:57 http://deb.debian.org/debian trixie/main amd64 libhwasan0 amd64 14.2.0-19 [1488 kB]
+2026-12-15T00:46:36.5903379Z Get:58 http://deb.debian.org/debian trixie/main amd64 libquadmath0 amd64 14.2.0-19 [145 kB]
+2026-12-15T00:46:36.5913393Z Get:59 http://deb.debian.org/debian trixie/main amd64 libgcc-14-dev amd64 14.2.0-19 [2672 kB]
+2026-12-15T00:46:36.6003447Z Get:60 http://deb.debian.org/debian trixie/main amd64 gcc-14-x86-64-linux-gnu amd64 14.2.0-19 [21.4 MB]
+2026-12-15T00:46:36.6791172Z Get:61 http://deb.debian.org/debian trixie/main amd64 gcc-14 amd64 14.2.0-19 [540 kB]
+2026-12-15T00:46:36.6811336Z Get:62 http://deb.debian.org/debian trixie/main amd64 gcc-x86-64-linux-gnu amd64 4:14.2.0-1 [1436 B]
+2026-12-15T00:46:36.6823770Z Get:63 http://deb.debian.org/debian trixie/main amd64 gcc amd64 4:14.2.0-1 [5136 B]
+2026-12-15T00:46:36.6825496Z Get:64 http://deb.debian.org/debian trixie/main amd64 libstdc++-14-dev amd64 14.2.0-19 [2376 kB]
+2026-12-15T00:46:36.6909019Z Get:65 http://deb.debian.org/debian trixie/main amd64 g++-14-x86-64-linux-gnu amd64 14.2.0-19 [12.1 MB]
+2026-12-15T00:46:36.7302753Z Get:66 http://deb.debian.org/debian trixie/main amd64 g++-14 amd64 14.2.0-19 [22.5 kB]
+2026-12-15T00:46:36.7304591Z Get:67 http://deb.debian.org/debian trixie/main amd64 g++-x86-64-linux-gnu amd64 4:14.2.0-1 [1200 B]
+2026-12-15T00:46:36.7307690Z Get:68 http://deb.debian.org/debian trixie/main amd64 g++ amd64 4:14.2.0-1 [1344 B]
+2026-12-15T00:46:36.7309806Z Get:69 http://deb.debian.org/debian trixie/main amd64 make amd64 4.4.1-2 [463 kB]
+2026-12-15T00:46:36.7327830Z Get:70 http://deb.debian.org/debian trixie/main amd64 libdpkg-perl all 1.22.22 [651 kB]
+2026-12-15T00:46:36.7352660Z Get:71 http://deb.debian.org/debian trixie/main amd64 patch amd64 2.8-2+deb13u1 [134 kB]
+2026-12-15T00:46:36.7367605Z Get:72 http://deb.debian.org/debian trixie/main amd64 dpkg-dev all 1.22.22 [1337 kB]
+2026-12-15T00:46:36.7413841Z Get:73 http://deb.debian.org/debian trixie/main amd64 build-essential amd64 12.12 [4624 B]
+2026-12-15T00:46:36.7417596Z Get:74 http://deb.debian.org/debian trixie/main amd64 libbrotli1 amd64 1.1.0-2+deb13u1 [304 kB]
+2026-12-15T00:46:36.7427543Z Get:75 http://deb.debian.org/debian trixie/main amd64 libunistring5 amd64 1.3-2 [477 kB]
+2026-12-15T00:46:36.7444728Z Get:76 http://deb.debian.org/debian trixie/main amd64 libidn2-0 amd64 2.3.8-2 [109 kB]
+2026-12-15T00:46:36.7450707Z Get:77 http://deb.debian.org/debian trixie/main amd64 libp11-kit0 amd64 0.25.5-3 [425 kB]
+2026-12-15T00:46:36.7468430Z Get:78 http://deb.debian.org/debian trixie/main amd64 libtasn1-6 amd64 4.20.0-2+deb13u1 [50.1 kB]
+2026-12-15T00:46:36.7481709Z Get:79 http://deb.debian.org/debian trixie/main amd64 libgnutls30t64 amd64 3.8.9-3+deb13u4 [1469 kB]
+2026-12-15T00:46:36.7523884Z Get:80 http://deb.debian.org/debian-security trixie-security/main amd64 libkrb5support0 amd64 1.21.3-5+deb13u2 [34.0 kB]
+2026-12-15T00:46:36.7530626Z Get:81 http://deb.debian.org/debian trixie/main amd64 libcom-err2 amd64 1.47.2-3+b12 [25.0 kB]
+2026-12-15T00:46:36.7532523Z Get:82 http://deb.debian.org/debian-security trixie-security/main amd64 libk5crypto3 amd64 1.21.3-5+deb13u2 [82.0 kB]
+2026-12-15T00:46:36.7543626Z Get:83 http://deb.debian.org/debian trixie/main amd64 libkeyutils1 amd64 1.6.3-6 [9456 B]
+2026-12-15T00:46:36.7545582Z Get:84 http://deb.debian.org/debian-security trixie-security/main amd64 libkrb5-3 amd64 1.21.3-5+deb13u2 [328 kB]
+2026-12-15T00:46:36.7553955Z Get:85 http://deb.debian.org/debian-security trixie-security/main amd64 libgssapi-krb5-2 amd64 1.21.3-5+deb13u2 [139 kB]
+2026-12-15T00:46:36.7555713Z Get:86 http://deb.debian.org/debian trixie/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg1-9 [19.8 kB]
+2026-12-15T00:46:36.7558215Z Get:87 http://deb.debian.org/debian trixie/main amd64 libsasl2-2 amd64 2.1.28+dfsg1-9 [57.5 kB]
+2026-12-15T00:46:36.7564235Z Get:88 http://deb.debian.org/debian trixie/main amd64 libldap2 amd64 2.6.10+dfsg-1 [194 kB]
+2026-12-15T00:46:36.7573077Z Get:89 http://deb.debian.org/debian trixie/main amd64 libnghttp2-14 amd64 1.64.0-1.1+deb13u2 [75.4 kB]
+2026-12-15T00:46:36.7578851Z Get:90 http://deb.debian.org/debian trixie/main amd64 libnghttp3-9 amd64 1.8.0-1 [67.7 kB]
+2026-12-15T00:46:36.7583837Z Get:91 http://deb.debian.org/debian trixie/main amd64 libngtcp2-16 amd64 1.11.0-1+deb13u1 [132 kB]
+2026-12-15T00:46:36.7592234Z Get:92 http://deb.debian.org/debian trixie/main amd64 libngtcp2-crypto-gnutls8 amd64 1.11.0-1+deb13u1 [29.5 kB]
+2026-12-15T00:46:36.7594907Z Get:93 http://deb.debian.org/debian trixie/main amd64 libpsl5t64 amd64 0.21.2-1.1+b1 [57.2 kB]
+2026-12-15T00:46:36.7597508Z Get:94 http://deb.debian.org/debian trixie/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2+b5 [58.8 kB]
+2026-12-15T00:46:36.7601525Z Get:95 http://deb.debian.org/debian trixie/main amd64 libssh2-1t64 amd64 1.11.1-1+deb13u2 [245 kB]
+2026-12-15T00:46:36.7613448Z Get:96 http://deb.debian.org/debian trixie/main amd64 libcurl3t64-gnutls amd64 8.14.1-2+deb13u7 [385 kB]
+2026-12-15T00:46:36.7630771Z Get:97 http://deb.debian.org/debian trixie/main amd64 liberror-perl all 0.17030-1 [26.9 kB]
+2026-12-15T00:46:36.7632676Z Get:98 http://deb.debian.org/debian trixie/main amd64 git-man all 1:2.47.3-0+deb13u1 [2205 kB]
+2026-12-15T00:46:36.7709683Z Get:99 http://deb.debian.org/debian trixie/main amd64 git amd64 1:2.47.3-0+deb13u1 [8862 kB]
+2026-12-15T00:46:36.9431819Z debconf: unable to initialize frontend: Dialog
+2026-12-15T00:46:36.9432734Z debconf: (TERM is not set, so the dialog frontend is not usable.)
+2026-12-15T00:46:36.9433286Z debconf: falling back to frontend: Readline
+2026-12-15T00:46:36.9441393Z debconf: unable to initialize frontend: Readline
+2026-12-15T00:46:36.9459356Z debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 99.)
+2026-12-15T00:46:36.9461958Z debconf: falling back to frontend: Teletype
+2026-12-15T00:46:36.9483266Z debconf: unable to initialize frontend: Teletype
+2026-12-15T00:46:36.9484001Z debconf: (This frontend requires a controlling tty.)
+2026-12-15T00:46:36.9484713Z debconf: falling back to frontend: Noninteractive
+2026-12-15T00:46:39.1443270Z Preconfiguring packages ...
+2026-12-15T00:46:39.2053953Z Fetched 113 MB in 0s (237 MB/s)
+2026-12-15T00:46:39.2243222Z (Reading database ... 
+2026-12-15T00:46:39.2244236Z (Reading database ... 5%
+2026-12-15T00:46:39.2244968Z (Reading database ... 10%
+2026-12-15T00:46:39.2245596Z (Reading database ... 15%
+2026-12-15T00:46:39.2246188Z (Reading database ... 20%
+2026-12-15T00:46:39.2246662Z (Reading database ... 25%
+2026-12-15T00:46:39.2247136Z (Reading database ... 30%
+2026-12-15T00:46:39.2247603Z (Reading database ... 35%
+2026-12-15T00:46:39.2248066Z (Reading database ... 40%
+2026-12-15T00:46:39.2248523Z (Reading database ... 45%
+2026-12-15T00:46:39.2249137Z (Reading database ... 50%
+2026-12-15T00:46:39.2249601Z (Reading database ... 55%
+2026-12-15T00:46:39.2250049Z (Reading database ... 60%
+2026-12-15T00:46:39.2250499Z (Reading database ... 65%
+2026-12-15T00:46:39.2260146Z (Reading database ... 70%
+2026-12-15T00:46:39.2265403Z (Reading database ... 75%
+2026-12-15T00:46:39.2269062Z (Reading database ... 80%
+2026-12-15T00:46:39.2272330Z (Reading database ... 85%
+2026-12-15T00:46:39.2274936Z (Reading database ... 90%
+2026-12-15T00:46:39.2283634Z (Reading database ... 95%
+2026-12-15T00:46:39.2284260Z (Reading database ... 100%
+2026-12-15T00:46:39.2285125Z (Reading database ... 4950 files and directories currently installed.)
+2026-12-15T00:46:39.2290498Z Preparing to unpack .../libc6_2.41-12+deb13u6_amd64.deb ...
+2026-12-15T00:46:39.2970342Z debconf: unable to initialize frontend: Dialog
+2026-12-15T00:46:39.2971244Z debconf: (TERM is not set, so the dialog frontend is not usable.)
+2026-12-15T00:46:39.2972090Z debconf: falling back to frontend: Readline
+2026-12-15T00:46:39.2973053Z debconf: unable to initialize frontend: Readline
+2026-12-15T00:46:39.2978080Z debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8.)
+2026-12-15T00:46:39.2981573Z debconf: falling back to frontend: Teletype
+2026-12-15T00:46:39.3021500Z debconf: unable to initialize frontend: Teletype
+2026-12-15T00:46:39.3022169Z debconf: (This frontend requires a controlling tty.)
+2026-12-15T00:46:39.3023216Z debconf: falling back to frontend: Noninteractive
+2026-12-15T00:46:39.3415440Z Unpacking libc6:amd64 (2.41-12+deb13u6) over (2.41-12+deb13u5) ...
+2026-12-15T00:46:39.6640385Z Setting up libc6:amd64 (2.41-12+deb13u6) ...
+2026-12-15T00:46:39.7280946Z debconf: unable to initialize frontend: Dialog
+2026-12-15T00:46:39.7282596Z debconf: (TERM is not set, so the dialog frontend is not usable.)
+2026-12-15T00:46:39.7284025Z debconf: falling back to frontend: Readline
+2026-12-15T00:46:39.7284665Z debconf: unable to initialize frontend: Readline
+2026-12-15T00:46:39.7287767Z debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8.)
+2026-12-15T00:46:39.7291149Z debconf: falling back to frontend: Teletype
+2026-12-15T00:46:39.7328229Z debconf: unable to initialize frontend: Teletype
+2026-12-15T00:46:39.7329062Z debconf: (This frontend requires a controlling tty.)
+2026-12-15T00:46:39.7329568Z debconf: falling back to frontend: Noninteractive
+2026-12-15T00:46:39.7771469Z (Reading database ... 
+2026-12-15T00:46:39.7772172Z (Reading database ... 5%
+2026-12-15T00:46:39.7772782Z (Reading database ... 10%
+2026-12-15T00:46:39.7773377Z (Reading database ... 15%
+2026-12-15T00:46:39.7773963Z (Reading database ... 20%
+2026-12-15T00:46:39.7774541Z (Reading database ... 25%
+2026-12-15T00:46:39.7775121Z (Reading database ... 30%
+2026-12-15T00:46:39.7775702Z (Reading database ... 35%
+2026-12-15T00:46:39.7776572Z (Reading database ... 40%
+2026-12-15T00:46:39.7776946Z (Reading database ... 45%
+2026-12-15T00:46:39.7777302Z (Reading database ... 50%
+2026-12-15T00:46:39.7777654Z (Reading database ... 55%
+2026-12-15T00:46:39.7778008Z (Reading database ... 60%
+2026-12-15T00:46:39.7778377Z (Reading database ... 65%
+2026-12-15T00:46:39.7790358Z (Reading database ... 70%
+2026-12-15T00:46:39.7794548Z (Reading database ... 75%
+2026-12-15T00:46:39.7796960Z (Reading database ... 80%
+2026-12-15T00:46:39.7800860Z (Reading database ... 85%
+2026-12-15T00:46:39.7803843Z (Reading database ... 90%
+2026-12-15T00:46:39.7813000Z (Reading database ... 95%
+2026-12-15T00:46:39.7813466Z (Reading database ... 100%
+2026-12-15T00:46:39.7814026Z (Reading database ... 4950 files and directories currently installed.)
+2026-12-15T00:46:39.7819328Z Preparing to unpack .../libc-bin_2.41-12+deb13u6_amd64.deb ...
+2026-12-15T00:46:39.7845845Z Unpacking libc-bin (2.41-12+deb13u6) over (2.41-12+deb13u5) ...
+2026-12-15T00:46:39.8404277Z Setting up libc-bin (2.41-12+deb13u6) ...
+2026-12-15T00:46:39.8719586Z Selecting previously unselected package libexpat1:amd64.
+2026-12-15T00:46:39.8727903Z (Reading database ... 
+2026-12-15T00:46:39.8728996Z (Reading database ... 5%
+2026-12-15T00:46:39.8729765Z (Reading database ... 10%
+2026-12-15T00:46:39.8730323Z (Reading database ... 15%
+2026-12-15T00:46:39.8730806Z (Reading database ... 20%
+2026-12-15T00:46:39.8731268Z (Reading database ... 25%
+2026-12-15T00:46:39.8731729Z (Reading database ... 30%
+2026-12-15T00:46:39.8732215Z (Reading database ... 35%
+2026-12-15T00:46:39.8732849Z (Reading database ... 40%
+2026-12-15T00:46:39.8733302Z (Reading database ... 45%
+2026-12-15T00:46:39.8733759Z (Reading database ... 50%
+2026-12-15T00:46:39.8734217Z (Reading database ... 55%
+2026-12-15T00:46:39.8734680Z (Reading database ... 60%
+2026-12-15T00:46:39.8735127Z (Reading database ... 65%
+2026-12-15T00:46:39.8746997Z (Reading database ... 70%
+2026-12-15T00:46:39.8752213Z (Reading database ... 75%
+2026-12-15T00:46:39.8755079Z (Reading database ... 80%
+2026-12-15T00:46:39.8758920Z (Reading database ... 85%
+2026-12-15T00:46:39.8762008Z (Reading database ... 90%
+2026-12-15T00:46:39.8770769Z (Reading database ... 95%
+2026-12-15T00:46:39.8771289Z (Reading database ... 100%
+2026-12-15T00:46:39.8772107Z (Reading database ... 4950 files and directories currently installed.)
+2026-12-15T00:46:39.8776690Z Preparing to unpack .../libexpat1_2.9.0-1~deb13u1_amd64.deb ...
+2026-12-15T00:46:39.8794217Z Unpacking libexpat1:amd64 (2.9.0-1~deb13u1) ...
+2026-12-15T00:46:39.8978058Z Preparing to unpack .../openssl-provider-legacy_3.5.10-1~deb13u1_amd64.deb ...
+2026-12-15T00:46:39.9002033Z Unpacking openssl-provider-legacy (3.5.10-1~deb13u1) over (3.5.9-1~deb13u1) ...
+2026-12-15T00:46:39.9218897Z Setting up openssl-provider-legacy (3.5.10-1~deb13u1) ...
+2026-12-15T00:46:39.9409949Z (Reading database ... 
+2026-12-15T00:46:39.9410670Z (Reading database ... 5%
+2026-12-15T00:46:39.9411172Z (Reading database ... 10%
+2026-12-15T00:46:39.9411695Z (Reading database ... 15%
+2026-12-15T00:46:39.9412152Z (Reading database ... 20%
+2026-12-15T00:46:39.9412609Z (Reading database ... 25%
+2026-12-15T00:46:39.9413077Z (Reading database ... 30%
+2026-12-15T00:46:39.9413537Z (Reading database ... 35%
+2026-12-15T00:46:39.9413993Z (Reading database ... 40%
+2026-12-15T00:46:39.9414469Z (Reading database ... 45%
+2026-12-15T00:46:39.9414922Z (Reading database ... 50%
+2026-12-15T00:46:39.9415380Z (Reading database ... 55%
+2026-12-15T00:46:39.9415834Z (Reading database ... 60%
+2026-12-15T00:46:39.9416292Z (Reading database ... 65%
+2026-12-15T00:46:39.9428389Z (Reading database ... 70%
+2026-12-15T00:46:39.9432425Z (Reading database ... 75%
+2026-12-15T00:46:39.9435082Z (Reading database ... 80%
+2026-12-15T00:46:39.9438404Z (Reading database ... 85%
+2026-12-15T00:46:39.9441412Z (Reading database ... 90%
+2026-12-15T00:46:39.9450475Z (Reading database ... 95%
+2026-12-15T00:46:39.9450909Z (Reading database ... 100%
+2026-12-15T00:46:39.9451774Z (Reading database ... 4959 files and directories currently installed.)
+2026-12-15T00:46:39.9457696Z Preparing to unpack .../libssl3t64_3.5.10-1~deb13u1_amd64.deb ...
+2026-12-15T00:46:39.9482346Z Unpacking libssl3t64:amd64 (3.5.10-1~deb13u1) over (3.5.9-1~deb13u1) ...
+2026-12-15T00:46:40.0680581Z Setting up libssl3t64:amd64 (3.5.10-1~deb13u1) ...
+2026-12-15T00:46:40.0876937Z Selecting previously unselected package libpython3.13-minimal:amd64.
+2026-12-15T00:46:40.0885051Z (Reading database ... 
+2026-12-15T00:46:40.0886004Z (Reading database ... 5%
+2026-12-15T00:46:40.0886617Z (Reading database ... 10%
+2026-12-15T00:46:40.0887136Z (Reading database ... 15%
+2026-12-15T00:46:40.0887639Z (Reading database ... 20%
+2026-12-15T00:46:40.0888125Z (Reading database ... 25%
+2026-12-15T00:46:40.0888951Z (Reading database ... 30%
+2026-12-15T00:46:40.0889690Z (Reading database ... 35%
+2026-12-15T00:46:40.0890195Z (Reading database ... 40%
+2026-12-15T00:46:40.0890683Z (Reading database ... 45%
+2026-12-15T00:46:40.0891207Z (Reading database ... 50%
+2026-12-15T00:46:40.0891732Z (Reading database ... 55%
+2026-12-15T00:46:40.0892273Z (Reading database ... 60%
+2026-12-15T00:46:40.0892758Z (Reading database ... 65%
+2026-12-15T00:46:40.0902528Z (Reading database ... 70%
+2026-12-15T00:46:40.0906847Z (Reading database ... 75%
+2026-12-15T00:46:40.0909581Z (Reading database ... 80%
+2026-12-15T00:46:40.0913331Z (Reading database ... 85%
+2026-12-15T00:46:40.0916313Z (Reading database ... 90%
+2026-12-15T00:46:40.0925202Z (Reading database ... 95%
+2026-12-15T00:46:40.0925710Z (Reading database ... 100%
+2026-12-15T00:46:40.0926365Z (Reading database ... 4959 files and directories currently installed.)
+2026-12-15T00:46:40.0932765Z Preparing to unpack .../libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-15T00:46:40.0942818Z Unpacking libpython3.13-minimal:amd64 (3.13.5-2+deb13u5) ...
+2026-12-15T00:46:40.1648819Z Selecting previously unselected package python3.13-minimal.
+2026-12-15T00:46:40.1660132Z Preparing to unpack .../python3.13-minimal_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-15T00:46:40.1695694Z Unpacking python3.13-minimal (3.13.5-2+deb13u5) ...
+2026-12-15T00:46:40.2794500Z Setting up libpython3.13-minimal:amd64 (3.13.5-2+deb13u5) ...
+2026-12-15T00:46:40.2835868Z Setting up libexpat1:amd64 (2.9.0-1~deb13u1) ...
+2026-12-15T00:46:40.2857924Z Setting up python3.13-minimal (3.13.5-2+deb13u5) ...
+2026-12-15T00:46:40.9492291Z Selecting previously unselected package python3-minimal.
+2026-12-15T00:46:40.9499852Z (Reading database ... 
+2026-12-15T00:46:40.9500410Z (Reading database ... 5%
+2026-12-15T00:46:40.9500955Z (Reading database ... 10%
+2026-12-15T00:46:40.9501491Z (Reading database ... 15%
+2026-12-15T00:46:40.9501931Z (Reading database ... 20%
+2026-12-15T00:46:40.9502312Z (Reading database ... 25%
+2026-12-15T00:46:40.9502626Z (Reading database ... 30%
+2026-12-15T00:46:40.9502937Z (Reading database ... 35%
+2026-12-15T00:46:40.9503258Z (Reading database ... 40%
+2026-12-15T00:46:40.9503574Z (Reading database ... 45%
+2026-12-15T00:46:40.9503893Z (Reading database ... 50%
+2026-12-15T00:46:40.9504230Z (Reading database ... 55%
+2026-12-15T00:46:40.9504542Z (Reading database ... 60%
+2026-12-15T00:46:40.9504853Z (Reading database ... 65%
+2026-12-15T00:46:40.9518491Z (Reading database ... 70%
+2026-12-15T00:46:40.9523263Z (Reading database ... 75%
+2026-12-15T00:46:40.9525995Z (Reading database ... 80%
+2026-12-15T00:46:40.9530103Z (Reading database ... 85%
+2026-12-15T00:46:40.9533012Z (Reading database ... 90%
+2026-12-15T00:46:40.9541006Z (Reading database ... 95%
+2026-12-15T00:46:40.9541523Z (Reading database ... 100%
+2026-12-15T00:46:40.9542081Z (Reading database ... 5284 files and directories currently installed.)
+2026-12-15T00:46:40.9547832Z Preparing to unpack .../0-python3-minimal_3.13.5-1_amd64.deb ...
+2026-12-15T00:46:40.9556959Z Unpacking python3-minimal (3.13.5-1) ...
+2026-12-15T00:46:40.9697047Z Selecting previously unselected package media-types.
+2026-12-15T00:46:40.9706717Z Preparing to unpack .../1-media-types_13.0.0_all.deb ...
+2026-12-15T00:46:40.9716519Z Unpacking media-types (13.0.0) ...
+2026-12-15T00:46:40.9913196Z Selecting previously unselected package netbase.
+2026-12-15T00:46:40.9923942Z Preparing to unpack .../2-netbase_6.5_all.deb ...
+2026-12-15T00:46:40.9934126Z Unpacking netbase (6.5) ...
+2026-12-15T00:46:41.0074355Z Selecting previously unselected package libffi8:amd64.
+2026-12-15T00:46:41.0101242Z Preparing to unpack .../3-libffi8_3.4.8-2_amd64.deb ...
+2026-12-15T00:46:41.0101652Z Unpacking libffi8:amd64 (3.4.8-2) ...
+2026-12-15T00:46:41.0237819Z Selecting previously unselected package libncursesw6:amd64.
+2026-12-15T00:46:41.0248942Z Preparing to unpack .../4-libncursesw6_6.5+20250216-2_amd64.deb ...
+2026-12-15T00:46:41.0257723Z Unpacking libncursesw6:amd64 (6.5+20250216-2) ...
+2026-12-15T00:46:41.0442077Z Selecting previously unselected package readline-common.
+2026-12-15T00:46:41.0454129Z Preparing to unpack .../5-readline-common_8.2-6_all.deb ...
+2026-12-15T00:46:41.0466404Z Unpacking readline-common (8.2-6) ...
+2026-12-15T00:46:41.0625100Z Selecting previously unselected package libreadline8t64:amd64.
+2026-12-15T00:46:41.0636546Z Preparing to unpack .../6-libreadline8t64_8.2-6_amd64.deb ...
+2026-12-15T00:46:41.0678421Z Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8 to /lib/x86_64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'
+2026-12-15T00:46:41.0717070Z Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8.2 to /lib/x86_64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'
+2026-12-15T00:46:41.0751244Z Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8 to /lib/x86_64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'
+2026-12-15T00:46:41.0786690Z Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8.2 to /lib/x86_64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'
+2026-12-15T00:46:41.0805534Z Unpacking libreadline8t64:amd64 (8.2-6) ...
+2026-12-15T00:46:41.1074469Z Selecting previously unselected package libpython3.13-stdlib:amd64.
+2026-12-15T00:46:41.1084914Z Preparing to unpack .../7-libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-15T00:46:41.1096345Z Unpacking libpython3.13-stdlib:amd64 (3.13.5-2+deb13u5) ...
+2026-12-15T00:46:41.2253488Z Selecting previously unselected package python3.13.
+2026-12-15T00:46:41.2265997Z Preparing to unpack .../8-python3.13_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-15T00:46:41.2276827Z Unpacking python3.13 (3.13.5-2+deb13u5) ...
+2026-12-15T00:46:41.2460465Z Selecting previously unselected package libpython3-stdlib:amd64.
+2026-12-15T00:46:41.2472341Z Preparing to unpack .../9-libpython3-stdlib_3.13.5-1_amd64.deb ...
+2026-12-15T00:46:41.2480064Z Unpacking libpython3-stdlib:amd64 (3.13.5-1) ...
+2026-12-15T00:46:41.2684350Z Setting up python3-minimal (3.13.5-1) ...
+2026-12-15T00:46:41.3982363Z Selecting previously unselected package python3.
+2026-12-15T00:46:41.3991841Z (Reading database ... 
+2026-12-15T00:46:41.3992602Z (Reading database ... 5%
+2026-12-15T00:46:41.3993247Z (Reading database ... 10%
+2026-12-15T00:46:41.3993900Z (Reading database ... 15%
+2026-12-15T00:46:41.3994494Z (Reading database ... 20%
+2026-12-15T00:46:41.3995087Z (Reading database ... 25%
+2026-12-15T00:46:41.3995677Z (Reading database ... 30%
+2026-12-15T00:46:41.3996260Z (Reading database ... 35%
+2026-12-15T00:46:41.3996849Z (Reading database ... 40%
+2026-12-15T00:46:41.3997380Z (Reading database ... 45%
+2026-12-15T00:46:41.3997849Z (Reading database ... 50%
+2026-12-15T00:46:41.3998298Z (Reading database ... 55%
+2026-12-15T00:46:41.3998958Z (Reading database ... 60%
+2026-12-15T00:46:41.3999399Z (Reading database ... 65%
+2026-12-15T00:46:41.4010965Z (Reading database ... 70%
+2026-12-15T00:46:41.4016894Z (Reading database ... 75%
+2026-12-15T00:46:41.4020091Z (Reading database ... 80%
+2026-12-15T00:46:41.4023501Z (Reading database ... 85%
+2026-12-15T00:46:41.4027682Z (Reading database ... 90%
+2026-12-15T00:46:41.4035752Z (Reading database ... 95%
+2026-12-15T00:46:41.4036358Z (Reading database ... 100%
+2026-12-15T00:46:41.4037701Z (Reading database ... 5792 files and directories currently installed.)
+2026-12-15T00:46:41.4043273Z Preparing to unpack .../00-python3_3.13.5-1_amd64.deb ...
+2026-12-15T00:46:41.4079009Z Unpacking python3 (3.13.5-1) ...
+2026-12-15T00:46:41.4230302Z Selecting previously unselected package bzip2.
+2026-12-15T00:46:41.4241303Z Preparing to unpack .../01-bzip2_1.0.8-6_amd64.deb ...
+2026-12-15T00:46:41.4249368Z Unpacking bzip2 (1.0.8-6) ...
+2026-12-15T00:46:41.4405446Z Selecting previously unselected package openssl.
+2026-12-15T00:46:41.4416588Z Preparing to unpack .../02-openssl_3.5.10-1~deb13u1_amd64.deb ...
+2026-12-15T00:46:41.4425169Z Unpacking openssl (3.5.10-1~deb13u1) ...
+2026-12-15T00:46:41.5007919Z Selecting previously unselected package ca-certificates.
+2026-12-15T00:46:41.5020046Z Preparing to unpack .../03-ca-certificates_20250419+deb13u1_all.deb ...
+2026-12-15T00:46:41.5028080Z Unpacking ca-certificates (20250419+deb13u1) ...
+2026-12-15T00:46:41.5431093Z Selecting previously unselected package perl-modules-5.40.
+2026-12-15T00:46:41.5444883Z Preparing to unpack .../04-perl-modules-5.40_5.40.1-6+deb13u1_all.deb ...
+2026-12-15T00:46:41.5456589Z Unpacking perl-modules-5.40 (5.40.1-6+deb13u1) ...
+2026-12-15T00:46:41.8022346Z Selecting previously unselected package libgdbm6t64:amd64.
+2026-12-15T00:46:41.8038512Z Preparing to unpack .../05-libgdbm6t64_1.24-2_amd64.deb ...
+2026-12-15T00:46:41.8046731Z Unpacking libgdbm6t64:amd64 (1.24-2) ...
+2026-12-15T00:46:41.8207425Z Selecting previously unselected package libgdbm-compat4t64:amd64.
+2026-12-15T00:46:41.8220471Z Preparing to unpack .../06-libgdbm-compat4t64_1.24-2_amd64.deb ...
+2026-12-15T00:46:41.8231142Z Unpacking libgdbm-compat4t64:amd64 (1.24-2) ...
+2026-12-15T00:46:41.8382861Z Selecting previously unselected package libperl5.40:amd64.
+2026-12-15T00:46:41.8396713Z Preparing to unpack .../07-libperl5.40_5.40.1-6+deb13u1_amd64.deb ...
+2026-12-15T00:46:41.8406926Z Unpacking libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+2026-12-15T00:46:42.0630461Z Selecting previously unselected package perl.
+2026-12-15T00:46:42.0646095Z Preparing to unpack .../08-perl_5.40.1-6+deb13u1_amd64.deb ...
+2026-12-15T00:46:42.0654675Z Unpacking perl (5.40.1-6+deb13u1) ...
+2026-12-15T00:46:42.0906162Z Selecting previously unselected package xz-utils.
+2026-12-15T00:46:42.0922197Z Preparing to unpack .../09-xz-utils_5.8.1-1+deb13u2_amd64.deb ...
+2026-12-15T00:46:42.0931956Z Unpacking xz-utils (5.8.1-1+deb13u2) ...
+2026-12-15T00:46:42.1260116Z Selecting previously unselected package libsframe1:amd64.
+2026-12-15T00:46:42.1274681Z Preparing to unpack .../10-libsframe1_2.44-3_amd64.deb ...
+2026-12-15T00:46:42.1283804Z Unpacking libsframe1:amd64 (2.44-3) ...
+2026-12-15T00:46:42.1436256Z Selecting previously unselected package binutils-common:amd64.
+2026-12-15T00:46:42.1451117Z Preparing to unpack .../11-binutils-common_2.44-3_amd64.deb ...
+2026-12-15T00:46:42.1458539Z Unpacking binutils-common:amd64 (2.44-3) ...
+2026-12-15T00:46:42.2696751Z Selecting previously unselected package libbinutils:amd64.
+2026-12-15T00:46:42.2711944Z Preparing to unpack .../12-libbinutils_2.44-3_amd64.deb ...
+2026-12-15T00:46:42.2720320Z Unpacking libbinutils:amd64 (2.44-3) ...
+2026-12-15T00:46:42.3116951Z Selecting previously unselected package libgprofng0:amd64.
+2026-12-15T00:46:42.3133003Z Preparing to unpack .../13-libgprofng0_2.44-3_amd64.deb ...
+2026-12-15T00:46:42.3141810Z Unpacking libgprofng0:amd64 (2.44-3) ...
+2026-12-15T00:46:42.3665308Z Selecting previously unselected package libctf-nobfd0:amd64.
+2026-12-15T00:46:42.3680207Z Preparing to unpack .../14-libctf-nobfd0_2.44-3_amd64.deb ...
+2026-12-15T00:46:42.3690496Z Unpacking libctf-nobfd0:amd64 (2.44-3) ...
+2026-12-15T00:46:42.3885044Z Selecting previously unselected package libctf0:amd64.
+2026-12-15T00:46:42.3900871Z Preparing to unpack .../15-libctf0_2.44-3_amd64.deb ...
+2026-12-15T00:46:42.3909852Z Unpacking libctf0:amd64 (2.44-3) ...
+2026-12-15T00:46:42.4078426Z Selecting previously unselected package libjansson4:amd64.
+2026-12-15T00:46:42.4092630Z Preparing to unpack .../16-libjansson4_2.14-2+b3_amd64.deb ...
+2026-12-15T00:46:42.4102316Z Unpacking libjansson4:amd64 (2.14-2+b3) ...
+2026-12-15T00:46:42.4240694Z Selecting previously unselected package binutils-x86-64-linux-gnu.
+2026-12-15T00:46:42.4255695Z Preparing to unpack .../17-binutils-x86-64-linux-gnu_2.44-3_amd64.deb ...
+2026-12-15T00:46:42.4265696Z Unpacking binutils-x86-64-linux-gnu (2.44-3) ...
+2026-12-15T00:46:42.5101292Z Selecting previously unselected package binutils.
+2026-12-15T00:46:42.5115865Z Preparing to unpack .../18-binutils_2.44-3_amd64.deb ...
+2026-12-15T00:46:42.5149849Z Unpacking binutils (2.44-3) ...
+2026-12-15T00:46:42.5404285Z Selecting previously unselected package libc-dev-bin.
+2026-12-15T00:46:42.5421823Z Preparing to unpack .../19-libc-dev-bin_2.41-12+deb13u6_amd64.deb ...
+2026-12-15T00:46:42.5432439Z Unpacking libc-dev-bin (2.41-12+deb13u6) ...
+2026-12-15T00:46:42.5584099Z Selecting previously unselected package linux-libc-dev.
+2026-12-15T00:46:42.5600761Z Preparing to unpack .../20-linux-libc-dev_6.12.121-1_all.deb ...
+2026-12-15T00:46:42.5609550Z Unpacking linux-libc-dev (6.12.121-1) ...
+2026-12-15T00:46:42.8793093Z Selecting previously unselected package libcrypt-dev:amd64.
+2026-12-15T00:46:42.8816340Z Preparing to unpack .../21-libcrypt-dev_1%3a4.4.38-1_amd64.deb ...
+2026-12-15T00:46:42.8875828Z Unpacking libcrypt-dev:amd64 (1:4.4.38-1) ...
+2026-12-15T00:46:42.9055465Z Selecting previously unselected package rpcsvc-proto.
+2026-12-15T00:46:42.9072825Z Preparing to unpack .../22-rpcsvc-proto_1.4.3-1_amd64.deb ...
+2026-12-15T00:46:42.9082244Z Unpacking rpcsvc-proto (1.4.3-1) ...
+2026-12-15T00:46:42.9267248Z Selecting previously unselected package libc6-dev:amd64.
+2026-12-15T00:46:42.9286813Z Preparing to unpack .../23-libc6-dev_2.41-12+deb13u6_amd64.deb ...
+2026-12-15T00:46:42.9295644Z Unpacking libc6-dev:amd64 (2.41-12+deb13u6) ...
+2026-12-15T00:46:43.0481134Z Selecting previously unselected package libisl23:amd64.
+2026-12-15T00:46:43.0499775Z Preparing to unpack .../24-libisl23_0.27-1_amd64.deb ...
+2026-12-15T00:46:43.0509556Z Unpacking libisl23:amd64 (0.27-1) ...
+2026-12-15T00:46:43.0955419Z Selecting previously unselected package libmpfr6:amd64.
+2026-12-15T00:46:43.0974144Z Preparing to unpack .../25-libmpfr6_4.2.2-1_amd64.deb ...
+2026-12-15T00:46:43.0985329Z Unpacking libmpfr6:amd64 (4.2.2-1) ...
+2026-12-15T00:46:43.1285726Z Selecting previously unselected package libmpc3:amd64.
+2026-12-15T00:46:43.1303062Z Preparing to unpack .../26-libmpc3_1.3.1-1+b3_amd64.deb ...
+2026-12-15T00:46:43.1310862Z Unpacking libmpc3:amd64 (1.3.1-1+b3) ...
+2026-12-15T00:46:43.1449001Z Selecting previously unselected package cpp-14-x86-64-linux-gnu.
+2026-12-15T00:46:43.1466962Z Preparing to unpack .../27-cpp-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.1474650Z Unpacking cpp-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-15T00:46:43.5441103Z Selecting previously unselected package cpp-14.
+2026-12-15T00:46:43.5458504Z Preparing to unpack .../28-cpp-14_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.5467085Z Unpacking cpp-14 (14.2.0-19) ...
+2026-12-15T00:46:43.5582625Z Selecting previously unselected package cpp-x86-64-linux-gnu.
+2026-12-15T00:46:43.5600678Z Preparing to unpack .../29-cpp-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+2026-12-15T00:46:43.5609946Z Unpacking cpp-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-15T00:46:43.5756160Z Selecting previously unselected package cpp.
+2026-12-15T00:46:43.5774372Z Preparing to unpack .../30-cpp_4%3a14.2.0-1_amd64.deb ...
+2026-12-15T00:46:43.5826471Z Unpacking cpp (4:14.2.0-1) ...
+2026-12-15T00:46:43.5962972Z Selecting previously unselected package libcc1-0:amd64.
+2026-12-15T00:46:43.5981923Z Preparing to unpack .../31-libcc1-0_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.5989943Z Unpacking libcc1-0:amd64 (14.2.0-19) ...
+2026-12-15T00:46:43.6148205Z Selecting previously unselected package libgomp1:amd64.
+2026-12-15T00:46:43.6167942Z Preparing to unpack .../32-libgomp1_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.6175628Z Unpacking libgomp1:amd64 (14.2.0-19) ...
+2026-12-15T00:46:43.6377508Z Selecting previously unselected package libitm1:amd64.
+2026-12-15T00:46:43.6396594Z Preparing to unpack .../33-libitm1_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.6435473Z Unpacking libitm1:amd64 (14.2.0-19) ...
+2026-12-15T00:46:43.6591726Z Selecting previously unselected package libatomic1:amd64.
+2026-12-15T00:46:43.6611506Z Preparing to unpack .../34-libatomic1_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.6620396Z Unpacking libatomic1:amd64 (14.2.0-19) ...
+2026-12-15T00:46:43.6764720Z Selecting previously unselected package libasan8:amd64.
+2026-12-15T00:46:43.6784603Z Preparing to unpack .../35-libasan8_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.6792700Z Unpacking libasan8:amd64 (14.2.0-19) ...
+2026-12-15T00:46:43.8155862Z Selecting previously unselected package liblsan0:amd64.
+2026-12-15T00:46:43.8175140Z Preparing to unpack .../36-liblsan0_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.8183937Z Unpacking liblsan0:amd64 (14.2.0-19) ...
+2026-12-15T00:46:43.8869521Z Selecting previously unselected package libtsan2:amd64.
+2026-12-15T00:46:43.8888063Z Preparing to unpack .../37-libtsan2_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:43.8897360Z Unpacking libtsan2:amd64 (14.2.0-19) ...
+2026-12-15T00:46:44.0185684Z Selecting previously unselected package libubsan1:amd64.
+2026-12-15T00:46:44.0186511Z Preparing to unpack .../38-libubsan1_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:44.0194624Z Unpacking libubsan1:amd64 (14.2.0-19) ...
+2026-12-15T00:46:44.0828410Z Selecting previously unselected package libhwasan0:amd64.
+2026-12-15T00:46:44.0848000Z Preparing to unpack .../39-libhwasan0_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:44.0856816Z Unpacking libhwasan0:amd64 (14.2.0-19) ...
+2026-12-15T00:46:44.1635663Z Selecting previously unselected package libquadmath0:amd64.
+2026-12-15T00:46:44.1653344Z Preparing to unpack .../40-libquadmath0_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:44.1662409Z Unpacking libquadmath0:amd64 (14.2.0-19) ...
+2026-12-15T00:46:44.1836687Z Selecting previously unselected package libgcc-14-dev:amd64.
+2026-12-15T00:46:44.1854456Z Preparing to unpack .../41-libgcc-14-dev_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:44.1862450Z Unpacking libgcc-14-dev:amd64 (14.2.0-19) ...
+2026-12-15T00:46:44.3109031Z Selecting previously unselected package gcc-14-x86-64-linux-gnu.
+2026-12-15T00:46:44.3127117Z Preparing to unpack .../42-gcc-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:44.3133810Z Unpacking gcc-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-15T00:46:44.8267855Z Selecting previously unselected package gcc-14.
+2026-12-15T00:46:44.8285388Z Preparing to unpack .../43-gcc-14_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:44.8292632Z Unpacking gcc-14 (14.2.0-19) ...
+2026-12-15T00:46:44.8500512Z Selecting previously unselected package gcc-x86-64-linux-gnu.
+2026-12-15T00:46:44.8520807Z Preparing to unpack .../44-gcc-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+2026-12-15T00:46:44.8529427Z Unpacking gcc-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-15T00:46:44.8673219Z Selecting previously unselected package gcc.
+2026-12-15T00:46:44.8691960Z Preparing to unpack .../45-gcc_4%3a14.2.0-1_amd64.deb ...
+2026-12-15T00:46:44.8699601Z Unpacking gcc (4:14.2.0-1) ...
+2026-12-15T00:46:44.8844052Z Selecting previously unselected package libstdc++-14-dev:amd64.
+2026-12-15T00:46:44.8861967Z Preparing to unpack .../46-libstdc++-14-dev_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:44.8870474Z Unpacking libstdc++-14-dev:amd64 (14.2.0-19) ...
+2026-12-15T00:46:45.0615718Z Selecting previously unselected package g++-14-x86-64-linux-gnu.
+2026-12-15T00:46:45.0637319Z Preparing to unpack .../47-g++-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:45.0646006Z Unpacking g++-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-15T00:46:45.4542804Z Selecting previously unselected package g++-14.
+2026-12-15T00:46:45.4561462Z Preparing to unpack .../48-g++-14_14.2.0-19_amd64.deb ...
+2026-12-15T00:46:45.4569013Z Unpacking g++-14 (14.2.0-19) ...
+2026-12-15T00:46:45.4693654Z Selecting previously unselected package g++-x86-64-linux-gnu.
+2026-12-15T00:46:45.4712455Z Preparing to unpack .../49-g++-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+2026-12-15T00:46:45.4720010Z Unpacking g++-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-15T00:46:45.4844228Z Selecting previously unselected package g++.
+2026-12-15T00:46:45.4862804Z Preparing to unpack .../50-g++_4%3a14.2.0-1_amd64.deb ...
+2026-12-15T00:46:45.4870445Z Unpacking g++ (4:14.2.0-1) ...
+2026-12-15T00:46:45.4988414Z Selecting previously unselected package make.
+2026-12-15T00:46:45.5007481Z Preparing to unpack .../51-make_4.4.1-2_amd64.deb ...
+2026-12-15T00:46:45.5015464Z Unpacking make (4.4.1-2) ...
+2026-12-15T00:46:45.5313507Z Selecting previously unselected package libdpkg-perl.
+2026-12-15T00:46:45.5332816Z Preparing to unpack .../52-libdpkg-perl_1.22.22_all.deb ...
+2026-12-15T00:46:45.5340851Z Unpacking libdpkg-perl (1.22.22) ...
+2026-12-15T00:46:45.5746684Z Selecting previously unselected package patch.
+2026-12-15T00:46:45.5766882Z Preparing to unpack .../53-patch_2.8-2+deb13u1_amd64.deb ...
+2026-12-15T00:46:45.5775141Z Unpacking patch (2.8-2+deb13u1) ...
+2026-12-15T00:46:45.5949511Z Selecting previously unselected package dpkg-dev.
+2026-12-15T00:46:45.5969269Z Preparing to unpack .../54-dpkg-dev_1.22.22_all.deb ...
+2026-12-15T00:46:45.5976327Z Unpacking dpkg-dev (1.22.22) ...
+2026-12-15T00:46:45.6471116Z Selecting previously unselected package build-essential.
+2026-12-15T00:46:45.6491461Z Preparing to unpack .../55-build-essential_12.12_amd64.deb ...
+2026-12-15T00:46:45.6499755Z Unpacking build-essential (12.12) ...
+2026-12-15T00:46:45.6647027Z Selecting previously unselected package libbrotli1:amd64.
+2026-12-15T00:46:45.6668413Z Preparing to unpack .../56-libbrotli1_1.1.0-2+deb13u1_amd64.deb ...
+2026-12-15T00:46:45.6676202Z Unpacking libbrotli1:amd64 (1.1.0-2+deb13u1) ...
+2026-12-15T00:46:45.7012150Z Selecting previously unselected package libunistring5:amd64.
+2026-12-15T00:46:45.7033221Z Preparing to unpack .../57-libunistring5_1.3-2_amd64.deb ...
+2026-12-15T00:46:45.7041447Z Unpacking libunistring5:amd64 (1.3-2) ...
+2026-12-15T00:46:45.7424510Z Selecting previously unselected package libidn2-0:amd64.
+2026-12-15T00:46:45.7445291Z Preparing to unpack .../58-libidn2-0_2.3.8-2_amd64.deb ...
+2026-12-15T00:46:45.7453959Z Unpacking libidn2-0:amd64 (2.3.8-2) ...
+2026-12-15T00:46:45.7656842Z Selecting previously unselected package libp11-kit0:amd64.
+2026-12-15T00:46:45.7677743Z Preparing to unpack .../59-libp11-kit0_0.25.5-3_amd64.deb ...
+2026-12-15T00:46:45.7691892Z Unpacking libp11-kit0:amd64 (0.25.5-3) ...
+2026-12-15T00:46:45.7997953Z Selecting previously unselected package libtasn1-6:amd64.
+2026-12-15T00:46:45.8018895Z Preparing to unpack .../60-libtasn1-6_4.20.0-2+deb13u1_amd64.deb ...
+2026-12-15T00:46:45.8027415Z Unpacking libtasn1-6:amd64 (4.20.0-2+deb13u1) ...
+2026-12-15T00:46:45.8190530Z Selecting previously unselected package libgnutls30t64:amd64.
+2026-12-15T00:46:45.8210034Z Preparing to unpack .../61-libgnutls30t64_3.8.9-3+deb13u4_amd64.deb ...
+2026-12-15T00:46:45.8217531Z Unpacking libgnutls30t64:amd64 (3.8.9-3+deb13u4) ...
+2026-12-15T00:46:45.8784501Z Selecting previously unselected package libkrb5support0:amd64.
+2026-12-15T00:46:45.8804512Z Preparing to unpack .../62-libkrb5support0_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-15T00:46:45.8812371Z Unpacking libkrb5support0:amd64 (1.21.3-5+deb13u2) ...
+2026-12-15T00:46:45.8965678Z Selecting previously unselected package libcom-err2:amd64.
+2026-12-15T00:46:45.8986325Z Preparing to unpack .../63-libcom-err2_1.47.2-3+b12_amd64.deb ...
+2026-12-15T00:46:45.8994880Z Unpacking libcom-err2:amd64 (1.47.2-3+b12) ...
+2026-12-15T00:46:45.9166102Z Selecting previously unselected package libk5crypto3:amd64.
+2026-12-15T00:46:45.9186360Z Preparing to unpack .../64-libk5crypto3_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-15T00:46:45.9196091Z Unpacking libk5crypto3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-15T00:46:45.9370965Z Selecting previously unselected package libkeyutils1:amd64.
+2026-12-15T00:46:45.9389962Z Preparing to unpack .../65-libkeyutils1_1.6.3-6_amd64.deb ...
+2026-12-15T00:46:45.9397961Z Unpacking libkeyutils1:amd64 (1.6.3-6) ...
+2026-12-15T00:46:45.9545128Z Selecting previously unselected package libkrb5-3:amd64.
+2026-12-15T00:46:45.9564675Z Preparing to unpack .../66-libkrb5-3_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-15T00:46:45.9572136Z Unpacking libkrb5-3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-15T00:46:45.9854389Z Selecting previously unselected package libgssapi-krb5-2:amd64.
+2026-12-15T00:46:45.9874137Z Preparing to unpack .../67-libgssapi-krb5-2_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-15T00:46:45.9882013Z Unpacking libgssapi-krb5-2:amd64 (1.21.3-5+deb13u2) ...
+2026-12-15T00:46:46.0065471Z Selecting previously unselected package libsasl2-modules-db:amd64.
+2026-12-15T00:46:46.0086530Z Preparing to unpack .../68-libsasl2-modules-db_2.1.28+dfsg1-9_amd64.deb ...
+2026-12-15T00:46:46.0094581Z Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg1-9) ...
+2026-12-15T00:46:46.0330581Z Selecting previously unselected package libsasl2-2:amd64.
+2026-12-15T00:46:46.0350981Z Preparing to unpack .../69-libsasl2-2_2.1.28+dfsg1-9_amd64.deb ...
+2026-12-15T00:46:46.0360428Z Unpacking libsasl2-2:amd64 (2.1.28+dfsg1-9) ...
+2026-12-15T00:46:46.0522617Z Selecting previously unselected package libldap2:amd64.
+2026-12-15T00:46:46.0549219Z Preparing to unpack .../70-libldap2_2.6.10+dfsg-1_amd64.deb ...
+2026-12-15T00:46:46.0557139Z Unpacking libldap2:amd64 (2.6.10+dfsg-1) ...
+2026-12-15T00:46:46.0775582Z Selecting previously unselected package libnghttp2-14:amd64.
+2026-12-15T00:46:46.0798969Z Preparing to unpack .../71-libnghttp2-14_1.64.0-1.1+deb13u2_amd64.deb ...
+2026-12-15T00:46:46.0806577Z Unpacking libnghttp2-14:amd64 (1.64.0-1.1+deb13u2) ...
+2026-12-15T00:46:46.0983137Z Selecting previously unselected package libnghttp3-9:amd64.
+2026-12-15T00:46:46.1002387Z Preparing to unpack .../72-libnghttp3-9_1.8.0-1_amd64.deb ...
+2026-12-15T00:46:46.1011010Z Unpacking libnghttp3-9:amd64 (1.8.0-1) ...
+2026-12-15T00:46:46.1179933Z Selecting previously unselected package libngtcp2-16:amd64.
+2026-12-15T00:46:46.1200244Z Preparing to unpack .../73-libngtcp2-16_1.11.0-1+deb13u1_amd64.deb ...
+2026-12-15T00:46:46.1208431Z Unpacking libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+2026-12-15T00:46:46.1405951Z Selecting previously unselected package libngtcp2-crypto-gnutls8:amd64.
+2026-12-15T00:46:46.1426329Z Preparing to unpack .../74-libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_amd64.deb ...
+2026-12-15T00:46:46.1436612Z Unpacking libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+2026-12-15T00:46:46.1598885Z Selecting previously unselected package libpsl5t64:amd64.
+2026-12-15T00:46:46.1620479Z Preparing to unpack .../75-libpsl5t64_0.21.2-1.1+b1_amd64.deb ...
+2026-12-15T00:46:46.1629272Z Unpacking libpsl5t64:amd64 (0.21.2-1.1+b1) ...
+2026-12-15T00:46:46.1803041Z Selecting previously unselected package librtmp1:amd64.
+2026-12-15T00:46:46.1826285Z Preparing to unpack .../76-librtmp1_2.4+20151223.gitfa8646d.1-2+b5_amd64.deb ...
+2026-12-15T00:46:46.1836600Z Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b5) ...
+2026-12-15T00:46:46.2021718Z Selecting previously unselected package libssh2-1t64:amd64.
+2026-12-15T00:46:46.2045069Z Preparing to unpack .../77-libssh2-1t64_1.11.1-1+deb13u2_amd64.deb ...
+2026-12-15T00:46:46.2054728Z Unpacking libssh2-1t64:amd64 (1.11.1-1+deb13u2) ...
+2026-12-15T00:46:46.2260937Z Selecting previously unselected package libcurl3t64-gnutls:amd64.
+2026-12-15T00:46:46.2281910Z Preparing to unpack .../78-libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb ...
+2026-12-15T00:46:46.2288971Z Unpacking libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+2026-12-15T00:46:46.2561249Z Selecting previously unselected package liberror-perl.
+2026-12-15T00:46:46.2581624Z Preparing to unpack .../79-liberror-perl_0.17030-1_all.deb ...
+2026-12-15T00:46:46.2589096Z Unpacking liberror-perl (0.17030-1) ...
+2026-12-15T00:46:46.2725819Z Selecting previously unselected package git-man.
+2026-12-15T00:46:46.2745359Z Preparing to unpack .../80-git-man_1%3a2.47.3-0+deb13u1_all.deb ...
+2026-12-15T00:46:46.2753857Z Unpacking git-man (1:2.47.3-0+deb13u1) ...
+2026-12-15T00:46:46.3267011Z Selecting previously unselected package git.
+2026-12-15T00:46:46.3287142Z Preparing to unpack .../81-git_1%3a2.47.3-0+deb13u1_amd64.deb ...
+2026-12-15T00:46:46.3340010Z Unpacking git (1:2.47.3-0+deb13u1) ...
+2026-12-15T00:46:46.6269783Z Setting up media-types (13.0.0) ...
+2026-12-15T00:46:46.6299842Z Setting up libkeyutils1:amd64 (1.6.3-6) ...
+2026-12-15T00:46:46.6319128Z Setting up libgdbm6t64:amd64 (1.24-2) ...
+2026-12-15T00:46:46.6344021Z Setting up libgdbm-compat4t64:amd64 (1.24-2) ...
+2026-12-15T00:46:46.6364613Z Setting up libbrotli1:amd64 (1.1.0-2+deb13u1) ...
+2026-12-15T00:46:46.6386493Z Setting up binutils-common:amd64 (2.44-3) ...
+2026-12-15T00:46:46.6407768Z Setting up libnghttp2-14:amd64 (1.64.0-1.1+deb13u2) ...
+2026-12-15T00:46:46.6429016Z Setting up linux-libc-dev (6.12.121-1) ...
+2026-12-15T00:46:46.6451637Z Setting up libctf-nobfd0:amd64 (2.44-3) ...
+2026-12-15T00:46:46.6472358Z Setting up libcom-err2:amd64 (1.47.2-3+b12) ...
+2026-12-15T00:46:46.6499123Z Setting up libgomp1:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.6522200Z Setting up bzip2 (1.0.8-6) ...
+2026-12-15T00:46:46.6546312Z Setting up libsframe1:amd64 (2.44-3) ...
+2026-12-15T00:46:46.6566761Z Setting up libjansson4:amd64 (2.14-2+b3) ...
+2026-12-15T00:46:46.6585036Z Setting up libkrb5support0:amd64 (1.21.3-5+deb13u2) ...
+2026-12-15T00:46:46.6603100Z Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg1-9) ...
+2026-12-15T00:46:46.6623417Z Setting up rpcsvc-proto (1.4.3-1) ...
+2026-12-15T00:46:46.6644458Z Setting up make (4.4.1-2) ...
+2026-12-15T00:46:46.6667578Z Setting up libmpfr6:amd64 (4.2.2-1) ...
+2026-12-15T00:46:46.6702160Z Setting up xz-utils (5.8.1-1+deb13u2) ...
+2026-12-15T00:46:46.6741486Z update-alternatives: using /usr/bin/xz to provide /usr/bin/lzma (lzma) in auto mode
+2026-12-15T00:46:46.6744742Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzma.1.gz because associated file /usr/share/man/man1/xz.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6748477Z update-alternatives: warning: skip creation of /usr/share/man/man1/unlzma.1.gz because associated file /usr/share/man/man1/unxz.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6752331Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzcat.1.gz because associated file /usr/share/man/man1/xzcat.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6756212Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzmore.1.gz because associated file /usr/share/man/man1/xzmore.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6758545Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzless.1.gz because associated file /usr/share/man/man1/xzless.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6760663Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzdiff.1.gz because associated file /usr/share/man/man1/xzdiff.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6762158Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzcmp.1.gz because associated file /usr/share/man/man1/xzcmp.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6763477Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzgrep.1.gz because associated file /usr/share/man/man1/xzgrep.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6765031Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzegrep.1.gz because associated file /usr/share/man/man1/xzegrep.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6766354Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzfgrep.1.gz because associated file /usr/share/man/man1/xzfgrep.1.gz (of link group lzma) doesn't exist
+2026-12-15T00:46:46.6784467Z Setting up libquadmath0:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.6807574Z Setting up libunistring5:amd64 (1.3-2) ...
+2026-12-15T00:46:46.6837810Z Setting up libmpc3:amd64 (1.3.1-1+b3) ...
+2026-12-15T00:46:46.6861365Z Setting up libatomic1:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.6886778Z Setting up patch (2.8-2+deb13u1) ...
+2026-12-15T00:46:46.6908769Z Setting up libncursesw6:amd64 (6.5+20250216-2) ...
+2026-12-15T00:46:46.6932395Z Setting up libk5crypto3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-15T00:46:46.6998830Z Setting up libsasl2-2:amd64 (2.1.28+dfsg1-9) ...
+2026-12-15T00:46:46.7022385Z Setting up libnghttp3-9:amd64 (1.8.0-1) ...
+2026-12-15T00:46:46.7046643Z Setting up libubsan1:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.7067743Z Setting up libffi8:amd64 (3.4.8-2) ...
+2026-12-15T00:46:46.7096118Z Setting up perl-modules-5.40 (5.40.1-6+deb13u1) ...
+2026-12-15T00:46:46.7116394Z Setting up libhwasan0:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.7138947Z Setting up libcrypt-dev:amd64 (1:4.4.38-1) ...
+2026-12-15T00:46:46.7210291Z Setting up libasan8:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.7232609Z Setting up libtasn1-6:amd64 (4.20.0-2+deb13u1) ...
+2026-12-15T00:46:46.7256349Z Setting up git-man (1:2.47.3-0+deb13u1) ...
+2026-12-15T00:46:46.7279029Z Setting up netbase (6.5) ...
+2026-12-15T00:46:46.7355943Z Setting up libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+2026-12-15T00:46:46.7379184Z Setting up libkrb5-3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-15T00:46:46.7399914Z Setting up libssh2-1t64:amd64 (1.11.1-1+deb13u2) ...
+2026-12-15T00:46:46.7447703Z Setting up libtsan2:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.7468345Z Setting up libbinutils:amd64 (2.44-3) ...
+2026-12-15T00:46:46.7490877Z Setting up libisl23:amd64 (0.27-1) ...
+2026-12-15T00:46:46.7510492Z Setting up libc-dev-bin (2.41-12+deb13u6) ...
+2026-12-15T00:46:46.7531710Z Setting up openssl (3.5.10-1~deb13u1) ...
+2026-12-15T00:46:46.7572668Z Setting up readline-common (8.2-6) ...
+2026-12-15T00:46:46.7614548Z Setting up libcc1-0:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.7635205Z Setting up libldap2:amd64 (2.6.10+dfsg-1) ...
+2026-12-15T00:46:46.7656197Z Setting up liblsan0:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.7679639Z Setting up libitm1:amd64 (14.2.0-19) ...
+2026-12-15T00:46:46.7701722Z Setting up libctf0:amd64 (2.44-3) ...
+2026-12-15T00:46:46.7722844Z Setting up libidn2-0:amd64 (2.3.8-2) ...
+2026-12-15T00:46:46.7747603Z Setting up libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+2026-12-15T00:46:46.7770143Z Setting up ca-certificates (20250419+deb13u1) ...
+2026-12-15T00:46:46.8449924Z debconf: unable to initialize frontend: Dialog
+2026-12-15T00:46:46.8451257Z debconf: (TERM is not set, so the dialog frontend is not usable.)
+2026-12-15T00:46:46.8452050Z debconf: falling back to frontend: Readline
+2026-12-15T00:46:46.8514547Z debconf: unable to initialize frontend: Readline
+2026-12-15T00:46:46.8515417Z debconf: (This frontend requires a controlling tty.)
+2026-12-15T00:46:46.8516194Z debconf: falling back to frontend: Teletype
+2026-12-15T00:46:46.8556611Z debconf: unable to initialize frontend: Teletype
+2026-12-15T00:46:46.8557164Z debconf: (This frontend requires a controlling tty.)
+2026-12-15T00:46:46.8557666Z debconf: falling back to frontend: Noninteractive
+2026-12-15T00:46:47.2545058Z Updating certificates in /etc/ssl/certs...
+2026-12-15T00:46:47.8150408Z 148 added, 0 removed; done.
+2026-12-15T00:46:47.8360158Z Setting up perl (5.40.1-6+deb13u1) ...
+2026-12-15T00:46:47.8417892Z Setting up libgprofng0:amd64 (2.44-3) ...
+2026-12-15T00:46:47.8445991Z Setting up libp11-kit0:amd64 (0.25.5-3) ...
+2026-12-15T00:46:47.8468793Z Setting up libgssapi-krb5-2:amd64 (1.21.3-5+deb13u2) ...
+2026-12-15T00:46:47.8503026Z Setting up cpp-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-15T00:46:47.8527751Z Setting up libdpkg-perl (1.22.22) ...
+2026-12-15T00:46:47.8552666Z Setting up cpp-14 (14.2.0-19) ...
+2026-12-15T00:46:47.8579514Z Setting up libreadline8t64:amd64 (8.2-6) ...
+2026-12-15T00:46:47.8605887Z Setting up libc6-dev:amd64 (2.41-12+deb13u6) ...
+2026-12-15T00:46:47.8632794Z Setting up libgcc-14-dev:amd64 (14.2.0-19) ...
+2026-12-15T00:46:47.8657977Z Setting up libstdc++-14-dev:amd64 (14.2.0-19) ...
+2026-12-15T00:46:47.8683693Z Setting up libpython3.13-stdlib:amd64 (3.13.5-2+deb13u5) ...
+2026-12-15T00:46:47.8710297Z Setting up libpython3-stdlib:amd64 (3.13.5-1) ...
+2026-12-15T00:46:47.8735400Z Setting up binutils-x86-64-linux-gnu (2.44-3) ...
+2026-12-15T00:46:47.8760491Z Setting up cpp-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-15T00:46:47.8782699Z Setting up libgnutls30t64:amd64 (3.8.9-3+deb13u4) ...
+2026-12-15T00:46:47.8804936Z Setting up python3.13 (3.13.5-2+deb13u5) ...
+2026-12-15T00:46:48.6169058Z Setting up libpsl5t64:amd64 (0.21.2-1.1+b1) ...
+2026-12-15T00:46:48.6196241Z Setting up python3 (3.13.5-1) ...
+2026-12-15T00:46:48.6253912Z running python rtupdate hooks for python3.13...
+2026-12-15T00:46:48.6255344Z running python post-rtupdate hooks for python3.13...
+2026-12-15T00:46:48.7075139Z Setting up binutils (2.44-3) ...
+2026-12-15T00:46:48.7110770Z Setting up dpkg-dev (1.22.22) ...
+2026-12-15T00:46:48.7150859Z Setting up liberror-perl (0.17030-1) ...
+2026-12-15T00:46:48.7173853Z Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b5) ...
+2026-12-15T00:46:48.7219496Z Setting up cpp (4:14.2.0-1) ...
+2026-12-15T00:46:48.7314026Z Setting up gcc-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-15T00:46:48.7569883Z Setting up libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+2026-12-15T00:46:48.7590839Z Setting up gcc-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-15T00:46:48.7610116Z Setting up libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+2026-12-15T00:46:48.7628102Z Setting up gcc-14 (14.2.0-19) ...
+2026-12-15T00:46:48.7648155Z Setting up git (1:2.47.3-0+deb13u1) ...
+2026-12-15T00:46:48.7723662Z Setting up g++-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-15T00:46:48.7744747Z Setting up g++-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-15T00:46:48.7766481Z Setting up g++-14 (14.2.0-19) ...
+2026-12-15T00:46:48.7785267Z Setting up gcc (4:14.2.0-1) ...
+2026-12-15T00:46:48.7872622Z Setting up g++ (4:14.2.0-1) ...
+2026-12-15T00:46:48.7904723Z update-alternatives: using /usr/bin/g++ to provide /usr/bin/c++ (c++) in auto mode
+2026-12-15T00:46:48.7920529Z Setting up build-essential (12.12) ...
+2026-12-15T00:46:48.7944057Z Processing triggers for libc-bin (2.41-12+deb13u6) ...
+2026-12-15T00:46:48.8044697Z Processing triggers for ca-certificates (20250419+deb13u1) ...
+2026-12-15T00:46:48.8085770Z Updating certificates in /etc/ssl/certs...
+2026-12-15T00:46:49.2571452Z 0 added, 0 removed; done.
+2026-12-15T00:46:49.2572243Z Running hooks in /etc/ca-certificates/update.d...
+2026-12-15T00:46:49.2580193Z done.
+2026-12-15T00:46:49.3309456Z ##[group]Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+2026-12-15T00:46:49.3309910Z with:
+2026-12-15T00:46:49.3310143Z   persist-credentials: false
+2026-12-15T00:46:49.3310478Z   repository: TrillionniumFoundation/HeptaKernel
+2026-12-15T00:46:49.3313384Z   token: ***
+2026-12-15T00:46:49.3313612Z   ssh-strict: true
+2026-12-15T00:46:49.3313845Z   ssh-user: git
+2026-12-15T00:46:49.3314056Z   clean: true
+2026-12-15T00:46:49.3314287Z   sparse-checkout-cone-mode: true
+2026-12-15T00:46:49.3314575Z   fetch-depth: 1
+2026-12-15T00:46:49.3314790Z   fetch-tags: false
+2026-12-15T00:46:49.3315016Z   show-progress: true
+2026-12-15T00:46:49.3315242Z   lfs: false
+2026-12-15T00:46:49.3315446Z   submodules: false
+2026-12-15T00:46:49.3315674Z   set-safe-directory: true
+2026-12-15T00:46:49.3315968Z   allow-unsafe-pr-checkout: false
+2026-12-15T00:46:49.3316249Z ##[endgroup]
+2026-12-15T00:46:49.3365837Z ##[command]/usr/bin/docker exec  da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c sh -c "cat /etc/*release | grep ^ID"
+2026-12-15T00:46:49.8199333Z Syncing repository: TrillionniumFoundation/HeptaKernel
+2026-12-15T00:46:49.8201853Z ##[group]Getting Git version info
+2026-12-15T00:46:49.8202532Z Working directory is '/__w/HeptaKernel/HeptaKernel'
+2026-12-15T00:46:49.8203544Z [command]/usr/bin/git version
+2026-12-15T00:46:49.8203994Z git version 2.47.3
+2026-12-15T00:46:49.8226689Z ##[endgroup]
+2026-12-15T00:46:49.8249217Z Temporarily overriding HOME='/__w/_temp/fa76c75f-8c4a-4291-bb41-ed42f8d2703f' before making global git config changes
+2026-12-15T00:46:49.8250502Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-15T00:46:49.8253953Z [command]/usr/bin/git config --global --add safe.directory /__w/HeptaKernel/HeptaKernel
+2026-12-15T00:46:49.8301831Z Deleting the contents of '/__w/HeptaKernel/HeptaKernel'
+2026-12-15T00:46:49.8306966Z ##[group]Determining repository object format
+2026-12-15T00:46:49.8310196Z ##[endgroup]
+2026-12-15T00:46:49.8311363Z ##[group]Initializing the repository
+2026-12-15T00:46:49.8315416Z [command]/usr/bin/git init /__w/HeptaKernel/HeptaKernel
+2026-12-15T00:46:49.8366573Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-15T00:46:49.8371467Z hint: is subject to change. To configure the initial branch name to use in all
+2026-12-15T00:46:49.8373027Z hint: of your new repositories, which will suppress this warning, call:
+2026-12-15T00:46:49.8374080Z hint:
+2026-12-15T00:46:49.8374581Z hint: 	git config --global init.defaultBranch <name>
+2026-12-15T00:46:49.8375082Z hint:
+2026-12-15T00:46:49.8375541Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-15T00:46:49.8376227Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-15T00:46:49.8376814Z hint:
+2026-12-15T00:46:49.8377207Z hint: 	git branch -m <name>
+2026-12-15T00:46:49.8377740Z Initialized empty Git repository in /__w/HeptaKernel/HeptaKernel/.git/
+2026-12-15T00:46:49.8391705Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/HeptaKernel
+2026-12-15T00:46:49.8434779Z ##[endgroup]
+2026-12-15T00:46:49.8435708Z ##[group]Disabling automatic garbage collection
+2026-12-15T00:46:49.8440621Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-15T00:46:49.8478068Z ##[endgroup]
+2026-12-15T00:46:49.8479834Z ##[group]Setting up auth
+2026-12-15T00:46:49.8480649Z Removing SSH command configuration
+2026-12-15T00:46:49.8489229Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T00:46:49.8530793Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T00:46:49.8900256Z Removing HTTP extra header
+2026-12-15T00:46:49.8901424Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T00:46:49.8951259Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T00:46:49.9213532Z Removing includeIf entries pointing to credentials config files
+2026-12-15T00:46:49.9221232Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T00:46:49.9271580Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T00:46:49.9527724Z [command]/usr/bin/git config --file /__w/_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-15T00:46:49.9583186Z [command]/usr/bin/git config --local includeIf.gitdir:/__w/HeptaKernel/HeptaKernel/.git.path /__w/_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:46:49.9629385Z [command]/usr/bin/git config --local includeIf.gitdir:/__w/HeptaKernel/HeptaKernel/.git/worktrees/*.path /__w/_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:46:49.9673390Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:46:49.9717260Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:46:49.9755525Z ##[endgroup]
+2026-12-15T00:46:49.9755999Z ##[group]Fetching the repository
+2026-12-15T00:46:49.9766810Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +6aaf1f6576008b68afb4625ec369d57133b98bbe:refs/remotes/origin/codex/hia-tls-dispatch-20261214
+2026-12-15T00:47:08.2911097Z From https://github.com/TrillionniumFoundation/HeptaKernel
+2026-12-15T00:47:08.2911961Z  * [new ref]         6aaf1f6576008b68afb4625ec369d57133b98bbe -> origin/codex/hia-tls-dispatch-20261214
+2026-12-15T00:47:08.2943561Z [command]/usr/bin/git branch --list --remote origin/codex/hia-tls-dispatch-20261214
+2026-12-15T00:47:08.2981043Z   origin/codex/hia-tls-dispatch-20261214
+2026-12-15T00:47:08.2991659Z [command]/usr/bin/git rev-parse refs/remotes/origin/codex/hia-tls-dispatch-20261214
+2026-12-15T00:47:08.3025365Z 6aaf1f6576008b68afb4625ec369d57133b98bbe
+2026-12-15T00:47:08.3030118Z ##[endgroup]
+2026-12-15T00:47:08.3030772Z ##[group]Determining the checkout info
+2026-12-15T00:47:08.3032178Z ##[endgroup]
+2026-12-15T00:47:08.3037825Z [command]/usr/bin/git sparse-checkout disable
+2026-12-15T00:47:08.3098013Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-15T00:47:08.3135072Z ##[group]Checking out the ref
+2026-12-15T00:47:08.3139914Z [command]/usr/bin/git checkout --progress --force -B codex/hia-tls-dispatch-20261214 refs/remotes/origin/codex/hia-tls-dispatch-20261214
+2026-12-15T00:47:09.3533187Z Updating files:  70% (4219/6020)
+2026-12-15T00:47:09.3898430Z Updating files:  71% (4275/6020)
+2026-12-15T00:47:09.4219526Z Updating files:  72% (4335/6020)
+2026-12-15T00:47:09.4379144Z Updating files:  73% (4395/6020)
+2026-12-15T00:47:09.4561461Z Updating files:  74% (4455/6020)
+2026-12-15T00:47:09.4740852Z Updating files:  75% (4515/6020)
+2026-12-15T00:47:09.5601738Z Updating files:  76% (4576/6020)
+2026-12-15T00:47:09.5829574Z Updating files:  77% (4636/6020)
+2026-12-15T00:47:09.6056591Z Updating files:  78% (4696/6020)
+2026-12-15T00:47:09.6558018Z Updating files:  79% (4756/6020)
+2026-12-15T00:47:09.7115958Z Updating files:  80% (4816/6020)
+2026-12-15T00:47:09.7540735Z Updating files:  81% (4877/6020)
+2026-12-15T00:47:09.8119181Z Updating files:  82% (4937/6020)
+2026-12-15T00:47:09.8721355Z Updating files:  83% (4997/6020)
+2026-12-15T00:47:09.9017837Z Updating files:  84% (5057/6020)
+2026-12-15T00:47:09.9352498Z Updating files:  85% (5117/6020)
+2026-12-15T00:47:09.9563545Z Updating files:  86% (5178/6020)
+2026-12-15T00:47:09.9645682Z Updating files:  87% (5238/6020)
+2026-12-15T00:47:09.9884830Z Updating files:  88% (5298/6020)
+2026-12-15T00:47:10.0194647Z Updating files:  89% (5358/6020)
+2026-12-15T00:47:10.0931896Z Updating files:  90% (5418/6020)
+2026-12-15T00:47:10.1950962Z Updating files:  91% (5479/6020)
+2026-12-15T00:47:10.2508299Z Updating files:  92% (5539/6020)
+2026-12-15T00:47:10.2795258Z Updating files:  93% (5599/6020)
+2026-12-15T00:47:10.2919994Z Updating files:  94% (5659/6020)
+2026-12-15T00:47:10.3009306Z Updating files:  95% (5719/6020)
+2026-12-15T00:47:10.3076682Z Updating files:  96% (5780/6020)
+2026-12-15T00:47:10.3231138Z Updating files:  97% (5840/6020)
+2026-12-15T00:47:10.3251065Z Updating files:  97% (5888/6020)
+2026-12-15T00:47:10.3404764Z Updating files:  98% (5900/6020)
+2026-12-15T00:47:10.3485248Z Updating files:  99% (5960/6020)
+2026-12-15T00:47:10.3485883Z Updating files: 100% (6020/6020)
+2026-12-15T00:47:10.3486413Z Updating files: 100% (6020/6020), done.
+2026-12-15T00:47:10.3553273Z Switched to a new branch 'codex/hia-tls-dispatch-20261214'
+2026-12-15T00:47:10.3557656Z branch 'codex/hia-tls-dispatch-20261214' set up to track 'origin/codex/hia-tls-dispatch-20261214'.
+2026-12-15T00:47:10.4005768Z ##[endgroup]
+2026-12-15T00:47:10.4063204Z [command]/usr/bin/git log -1 --format=%H
+2026-12-15T00:47:10.4103689Z 6aaf1f6576008b68afb4625ec369d57133b98bbe
+2026-12-15T00:47:10.4115297Z ##[group]Removing auth
+2026-12-15T00:47:10.4116599Z Removing SSH command configuration
+2026-12-15T00:47:10.4120201Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T00:47:10.4175452Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T00:47:10.4435400Z Removing HTTP extra header
+2026-12-15T00:47:10.4439731Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T00:47:10.4484617Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T00:47:10.4729900Z Removing includeIf entries pointing to credentials config files
+2026-12-15T00:47:10.4740304Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T00:47:10.4771524Z includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git.path
+2026-12-15T00:47:10.4772436Z includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git/worktrees/*.path
+2026-12-15T00:47:10.4773215Z includeif.gitdir:/github/workspace/.git.path
+2026-12-15T00:47:10.4773892Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-15T00:47:10.4784134Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git.path
+2026-12-15T00:47:10.4820050Z /__w/_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:47:10.4832322Z [command]/usr/bin/git config --local --unset includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git.path /__w/_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:47:10.4877158Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git/worktrees/*.path
+2026-12-15T00:47:10.4913529Z /__w/_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:47:10.4920032Z [command]/usr/bin/git config --local --unset includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git/worktrees/*.path /__w/_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:47:10.4962663Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-15T00:47:10.5001010Z /github/runner_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:47:10.5003954Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:47:10.5042707Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-15T00:47:10.5073931Z /github/runner_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:47:10.5091311Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config
+2026-12-15T00:47:10.5133632Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T00:47:10.5381160Z Removing credentials config '/__w/_temp/git-credentials-7ab60870-bb3b-413e-8f0a-c758894dd397.config'
+2026-12-15T00:47:10.5441658Z ##[endgroup]
+2026-12-15T00:47:10.5700262Z ##[group]Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+2026-12-15T00:47:10.5700669Z with:
+2026-12-15T00:47:10.5700911Z   repository: TrillionniumFoundation/Hepta
+2026-12-15T00:47:10.5701243Z   ref: f33d8da316de8fdf27b504371f1a5310997ff548
+2026-12-15T00:47:10.5701555Z   path: .toolchain/hepta-core
+2026-12-15T00:47:10.5701812Z   persist-credentials: false
+2026-12-15T00:47:10.5702070Z   sparse-checkout-cone-mode: false
+2026-12-15T00:47:10.5702558Z   sparse-checkout: *.py
+/examples/hia_bootstrap/selfhost.hepta
+/docs/HIA_SELFHOST_CORE_SUPPORT.json
+
+2026-12-15T00:47:10.5705264Z   token: ***
+2026-12-15T00:47:10.5705475Z   ssh-strict: true
+2026-12-15T00:47:10.5705680Z   ssh-user: git
+2026-12-15T00:47:10.5705868Z   clean: true
+2026-12-15T00:47:10.5706055Z   fetch-depth: 1
+2026-12-15T00:47:10.5706252Z   fetch-tags: false
+2026-12-15T00:47:10.5706463Z   show-progress: true
+2026-12-15T00:47:10.5706674Z   lfs: false
+2026-12-15T00:47:10.5706866Z   submodules: false
+2026-12-15T00:47:10.5707111Z   set-safe-directory: true
+2026-12-15T00:47:10.5707364Z   allow-unsafe-pr-checkout: false
+2026-12-15T00:47:10.5707627Z ##[endgroup]
+2026-12-15T00:47:10.5715969Z ##[command]/usr/bin/docker exec  da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c sh -c "cat /etc/*release | grep ^ID"
+2026-12-15T00:47:10.7675781Z Syncing repository: TrillionniumFoundation/Hepta
+2026-12-15T00:47:10.7706364Z ##[group]Getting Git version info
+2026-12-15T00:47:10.7707490Z Working directory is '/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core'
+2026-12-15T00:47:10.7719889Z [command]/usr/bin/git version
+2026-12-15T00:47:10.7770126Z git version 2.47.3
+2026-12-15T00:47:10.7821360Z ##[endgroup]
+2026-12-15T00:47:10.7839962Z Temporarily overriding HOME='/__w/_temp/1d93254c-f004-4d7a-b0a2-ddbab66a321b' before making global git config changes
+2026-12-15T00:47:10.7842238Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-15T00:47:10.7845596Z [command]/usr/bin/git config --global --add safe.directory /__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core
+2026-12-15T00:47:10.7885639Z ##[group]Determining repository object format
+2026-12-15T00:47:10.7890029Z ##[endgroup]
+2026-12-15T00:47:10.7890958Z ##[group]Initializing the repository
+2026-12-15T00:47:10.7895062Z [command]/usr/bin/git init /__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core
+2026-12-15T00:47:10.7956182Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-15T00:47:10.7959255Z hint: is subject to change. To configure the initial branch name to use in all
+2026-12-15T00:47:10.7960434Z hint: of your new repositories, which will suppress this warning, call:
+2026-12-15T00:47:10.7961141Z hint:
+2026-12-15T00:47:10.7961607Z hint: 	git config --global init.defaultBranch <name>
+2026-12-15T00:47:10.7962188Z hint:
+2026-12-15T00:47:10.7962719Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-15T00:47:10.7963716Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-15T00:47:10.7964456Z hint:
+2026-12-15T00:47:10.7964867Z hint: 	git branch -m <name>
+2026-12-15T00:47:10.7965688Z Initialized empty Git repository in /__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git/
+2026-12-15T00:47:10.7974365Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/Hepta
+2026-12-15T00:47:10.8020792Z ##[endgroup]
+2026-12-15T00:47:10.8021414Z ##[group]Disabling automatic garbage collection
+2026-12-15T00:47:10.8024296Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-15T00:47:10.8066461Z ##[endgroup]
+2026-12-15T00:47:10.8067182Z ##[group]Setting up auth
+2026-12-15T00:47:10.8067608Z Removing SSH command configuration
+2026-12-15T00:47:10.8074335Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T00:47:10.8116733Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T00:47:10.8428304Z Removing HTTP extra header
+2026-12-15T00:47:10.8429413Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T00:47:10.8482711Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T00:47:10.8763542Z Removing includeIf entries pointing to credentials config files
+2026-12-15T00:47:10.8766203Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T00:47:10.8816381Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T00:47:10.9079939Z [command]/usr/bin/git config --file /__w/_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-15T00:47:10.9136443Z [command]/usr/bin/git config --local includeIf.gitdir:/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git.path /__w/_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:10.9184977Z [command]/usr/bin/git config --local includeIf.gitdir:/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git/worktrees/*.path /__w/_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:10.9230036Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.toolchain/hepta-core/.git.path /github/runner_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:10.9272846Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.toolchain/hepta-core/.git/worktrees/*.path /github/runner_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:10.9311135Z ##[endgroup]
+2026-12-15T00:47:10.9311654Z ##[group]Fetching the repository
+2026-12-15T00:47:10.9321041Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin f33d8da316de8fdf27b504371f1a5310997ff548
+2026-12-15T00:47:11.3409140Z From https://github.com/TrillionniumFoundation/Hepta
+2026-12-15T00:47:11.3410189Z  * branch            f33d8da316de8fdf27b504371f1a5310997ff548 -> FETCH_HEAD
+2026-12-15T00:47:11.3437564Z [command]/usr/bin/git rev-parse --verify --quiet f33d8da316de8fdf27b504371f1a5310997ff548^{object}
+2026-12-15T00:47:11.3472166Z f33d8da316de8fdf27b504371f1a5310997ff548
+2026-12-15T00:47:11.3482822Z ##[endgroup]
+2026-12-15T00:47:11.3483577Z ##[group]Determining the checkout info
+2026-12-15T00:47:11.3484415Z ##[endgroup]
+2026-12-15T00:47:11.3485155Z ##[group]Setting up sparse checkout
+2026-12-15T00:47:11.3486194Z [command]/usr/bin/git config core.sparseCheckout true
+2026-12-15T00:47:11.3529595Z [command]/usr/bin/git rev-parse --git-path info/sparse-checkout
+2026-12-15T00:47:11.3561705Z .git/info/sparse-checkout
+2026-12-15T00:47:11.3571325Z ##[endgroup]
+2026-12-15T00:47:11.3572135Z ##[group]Checking out the ref
+2026-12-15T00:47:11.3583734Z [command]/usr/bin/git checkout --progress --force f33d8da316de8fdf27b504371f1a5310997ff548
+2026-12-15T00:47:13.0200176Z Updating files:   0% (2/1152)
+2026-12-15T00:47:13.0233128Z Updating files:   1% (12/1152)
+2026-12-15T00:47:13.0242227Z Updating files:   2% (24/1152)
+2026-12-15T00:47:13.0252439Z Updating files:   3% (35/1152)
+2026-12-15T00:47:13.0259627Z Updating files:   4% (47/1152)
+2026-12-15T00:47:13.0273819Z Updating files:   5% (58/1152)
+2026-12-15T00:47:13.0286260Z Updating files:   6% (70/1152)
+2026-12-15T00:47:13.0306322Z Updating files:   7% (81/1152)
+2026-12-15T00:47:13.0318121Z Updating files:   8% (93/1152)
+2026-12-15T00:47:13.0329898Z Updating files:   9% (104/1152)
+2026-12-15T00:47:13.0338820Z Updating files:  10% (116/1152)
+2026-12-15T00:47:13.0354123Z Updating files:  11% (127/1152)
+2026-12-15T00:47:13.0364007Z Updating files:  12% (139/1152)
+2026-12-15T00:47:13.0373674Z Updating files:  13% (150/1152)
+2026-12-15T00:47:13.0383369Z Updating files:  14% (162/1152)
+2026-12-15T00:47:13.0395347Z Updating files:  15% (173/1152)
+2026-12-15T00:47:13.0409562Z Updating files:  16% (185/1152)
+2026-12-15T00:47:13.0427373Z Updating files:  17% (196/1152)
+2026-12-15T00:47:13.0438293Z Updating files:  18% (208/1152)
+2026-12-15T00:47:13.0454104Z Updating files:  19% (219/1152)
+2026-12-15T00:47:13.0464955Z Updating files:  20% (231/1152)
+2026-12-15T00:47:13.0483730Z Updating files:  21% (242/1152)
+2026-12-15T00:47:13.0496301Z Updating files:  22% (254/1152)
+2026-12-15T00:47:13.0508555Z Updating files:  23% (265/1152)
+2026-12-15T00:47:13.0521567Z Updating files:  24% (277/1152)
+2026-12-15T00:47:13.0533521Z Updating files:  25% (288/1152)
+2026-12-15T00:47:13.0543138Z Updating files:  26% (300/1152)
+2026-12-15T00:47:13.0553828Z Updating files:  27% (312/1152)
+2026-12-15T00:47:13.0566857Z Updating files:  28% (323/1152)
+2026-12-15T00:47:13.0577078Z Updating files:  29% (335/1152)
+2026-12-15T00:47:13.0588743Z Updating files:  30% (346/1152)
+2026-12-15T00:47:13.0598869Z Updating files:  31% (358/1152)
+2026-12-15T00:47:13.0608986Z Updating files:  32% (369/1152)
+2026-12-15T00:47:13.0622906Z Updating files:  33% (381/1152)
+2026-12-15T00:47:13.0634760Z Updating files:  34% (392/1152)
+2026-12-15T00:47:13.0646763Z Updating files:  35% (404/1152)
+2026-12-15T00:47:13.0662228Z Updating files:  36% (415/1152)
+2026-12-15T00:47:13.0674379Z Updating files:  37% (427/1152)
+2026-12-15T00:47:13.0684144Z Updating files:  38% (438/1152)
+2026-12-15T00:47:13.0695500Z Updating files:  39% (450/1152)
+2026-12-15T00:47:13.0708200Z Updating files:  40% (461/1152)
+2026-12-15T00:47:13.0718136Z Updating files:  41% (473/1152)
+2026-12-15T00:47:13.0726810Z Updating files:  42% (484/1152)
+2026-12-15T00:47:13.0735724Z Updating files:  43% (496/1152)
+2026-12-15T00:47:13.0744247Z Updating files:  44% (507/1152)
+2026-12-15T00:47:13.0755540Z Updating files:  45% (519/1152)
+2026-12-15T00:47:13.0769325Z Updating files:  46% (530/1152)
+2026-12-15T00:47:13.0779141Z Updating files:  47% (542/1152)
+2026-12-15T00:47:13.0789871Z Updating files:  48% (553/1152)
+2026-12-15T00:47:13.0799334Z Updating files:  49% (565/1152)
+2026-12-15T00:47:13.0810465Z Updating files:  50% (576/1152)
+2026-12-15T00:47:13.0821983Z Updating files:  51% (588/1152)
+2026-12-15T00:47:13.0832244Z Updating files:  52% (600/1152)
+2026-12-15T00:47:13.0845207Z Updating files:  53% (611/1152)
+2026-12-15T00:47:13.0855219Z Updating files:  54% (623/1152)
+2026-12-15T00:47:13.0868479Z Updating files:  55% (634/1152)
+2026-12-15T00:47:13.0879355Z Updating files:  56% (646/1152)
+2026-12-15T00:47:13.0892459Z Updating files:  57% (657/1152)
+2026-12-15T00:47:13.0903244Z Updating files:  58% (669/1152)
+2026-12-15T00:47:13.0915775Z Updating files:  59% (680/1152)
+2026-12-15T00:47:13.0926238Z Updating files:  60% (692/1152)
+2026-12-15T00:47:13.0936468Z Updating files:  61% (703/1152)
+2026-12-15T00:47:13.0950152Z Updating files:  62% (715/1152)
+2026-12-15T00:47:13.0959139Z Updating files:  63% (726/1152)
+2026-12-15T00:47:13.0972946Z Updating files:  64% (738/1152)
+2026-12-15T00:47:13.0982811Z Updating files:  65% (749/1152)
+2026-12-15T00:47:13.0992842Z Updating files:  66% (761/1152)
+2026-12-15T00:47:13.1005537Z Updating files:  67% (772/1152)
+2026-12-15T00:47:13.1014523Z Updating files:  68% (784/1152)
+2026-12-15T00:47:13.1022105Z Updating files:  69% (795/1152)
+2026-12-15T00:47:13.1029594Z Updating files:  70% (807/1152)
+2026-12-15T00:47:13.1036860Z Updating files:  71% (818/1152)
+2026-12-15T00:47:13.1049474Z Updating files:  72% (830/1152)
+2026-12-15T00:47:13.1052699Z Updating files:  73% (841/1152)
+2026-12-15T00:47:13.1062199Z Updating files:  74% (853/1152)
+2026-12-15T00:47:13.1073984Z Updating files:  75% (864/1152)
+2026-12-15T00:47:13.1088805Z Updating files:  76% (876/1152)
+2026-12-15T00:47:13.1102871Z Updating files:  77% (888/1152)
+2026-12-15T00:47:13.1114915Z Updating files:  78% (899/1152)
+2026-12-15T00:47:13.1125970Z Updating files:  79% (911/1152)
+2026-12-15T00:47:13.1140942Z Updating files:  80% (922/1152)
+2026-12-15T00:47:13.1153395Z Updating files:  81% (934/1152)
+2026-12-15T00:47:13.1165244Z Updating files:  82% (945/1152)
+2026-12-15T00:47:13.1176025Z Updating files:  83% (957/1152)
+2026-12-15T00:47:13.1186861Z Updating files:  84% (968/1152)
+2026-12-15T00:47:13.1206989Z Updating files:  85% (980/1152)
+2026-12-15T00:47:13.1219998Z Updating files:  86% (991/1152)
+2026-12-15T00:47:13.1229046Z Updating files:  87% (1003/1152)
+2026-12-15T00:47:13.1241362Z Updating files:  88% (1014/1152)
+2026-12-15T00:47:13.1254651Z Updating files:  89% (1026/1152)
+2026-12-15T00:47:13.1270858Z Updating files:  90% (1037/1152)
+2026-12-15T00:47:13.1281701Z Updating files:  91% (1049/1152)
+2026-12-15T00:47:13.1296474Z Updating files:  92% (1060/1152)
+2026-12-15T00:47:13.1309899Z Updating files:  93% (1072/1152)
+2026-12-15T00:47:13.1328236Z Updating files:  94% (1083/1152)
+2026-12-15T00:47:13.1343039Z Updating files:  95% (1095/1152)
+2026-12-15T00:47:13.1358360Z Updating files:  96% (1106/1152)
+2026-12-15T00:47:13.1372366Z Updating files:  97% (1118/1152)
+2026-12-15T00:47:13.1386631Z Updating files:  98% (1129/1152)
+2026-12-15T00:47:13.1398729Z Updating files:  99% (1141/1152)
+2026-12-15T00:47:13.1399384Z Updating files: 100% (1152/1152)
+2026-12-15T00:47:13.1400051Z Updating files: 100% (1152/1152), done.
+2026-12-15T00:47:13.1431325Z Note: switching to 'f33d8da316de8fdf27b504371f1a5310997ff548'.
+2026-12-15T00:47:13.1431834Z 
+2026-12-15T00:47:13.1432206Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-15T00:47:13.1433092Z changes and commit them, and you can discard any commits you make in this
+2026-12-15T00:47:13.1433972Z state without impacting any branches by switching back to a branch.
+2026-12-15T00:47:13.1434492Z 
+2026-12-15T00:47:13.1434816Z If you want to create a new branch to retain commits you create, you may
+2026-12-15T00:47:13.1435675Z do so (now or later) by using -c with the switch command. Example:
+2026-12-15T00:47:13.1436140Z 
+2026-12-15T00:47:13.1436322Z   git switch -c <new-branch-name>
+2026-12-15T00:47:13.1436673Z 
+2026-12-15T00:47:13.1436871Z Or undo this operation with:
+2026-12-15T00:47:13.1437166Z 
+2026-12-15T00:47:13.1437317Z   git switch -
+2026-12-15T00:47:13.1437557Z 
+2026-12-15T00:47:13.1437936Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-15T00:47:13.1438847Z 
+2026-12-15T00:47:13.1439464Z HEAD is now at f33d8da Prepare locked Rust dependencies before unchanged offline native caller gates
+2026-12-15T00:47:13.1446087Z ##[endgroup]
+2026-12-15T00:47:13.1496913Z [command]/usr/bin/git log -1 --format=%H
+2026-12-15T00:47:13.1534012Z f33d8da316de8fdf27b504371f1a5310997ff548
+2026-12-15T00:47:13.1544437Z ##[group]Removing auth
+2026-12-15T00:47:13.1545037Z Removing SSH command configuration
+2026-12-15T00:47:13.1548345Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T00:47:13.1587678Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T00:47:13.1831468Z Removing HTTP extra header
+2026-12-15T00:47:13.1835322Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T00:47:13.1877034Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T00:47:13.2116543Z Removing includeIf entries pointing to credentials config files
+2026-12-15T00:47:13.2119823Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T00:47:13.2155722Z includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git.path
+2026-12-15T00:47:13.2157116Z includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git/worktrees/*.path
+2026-12-15T00:47:13.2158117Z includeif.gitdir:/github/workspace/.toolchain/hepta-core/.git.path
+2026-12-15T00:47:13.2159945Z includeif.gitdir:/github/workspace/.toolchain/hepta-core/.git/worktrees/*.path
+2026-12-15T00:47:13.2165856Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git.path
+2026-12-15T00:47:13.2198394Z /__w/_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:13.2209812Z [command]/usr/bin/git config --local --unset includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git.path /__w/_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:13.2253250Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git/worktrees/*.path
+2026-12-15T00:47:13.2285426Z /__w/_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:13.2300882Z [command]/usr/bin/git config --local --unset includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core/.git/worktrees/*.path /__w/_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:13.2344397Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.toolchain/hepta-core/.git.path
+2026-12-15T00:47:13.2375889Z /github/runner_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:13.2385438Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.toolchain/hepta-core/.git.path /github/runner_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:13.2429574Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.toolchain/hepta-core/.git/worktrees/*.path
+2026-12-15T00:47:13.2460112Z /github/runner_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:13.2469521Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.toolchain/hepta-core/.git/worktrees/*.path /github/runner_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config
+2026-12-15T00:47:13.2512152Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T00:47:13.2748418Z Removing credentials config '/__w/_temp/git-credentials-7335b286-8332-40bd-b7a1-ac44fbf2fd9a.config'
+2026-12-15T00:47:13.2761663Z ##[endgroup]
+2026-12-15T00:47:13.2948065Z ##[group]Run git config --global --add safe.directory "$GITHUB_WORKSPACE"
+2026-12-15T00:47:13.2949050Z [36;1mgit config --global --add safe.directory "$GITHUB_WORKSPACE"[0m
+2026-12-15T00:47:13.2949757Z [36;1mgit config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"[0m
+2026-12-15T00:47:13.2950443Z [36;1mmkdir -p build/tls-mixed-prelink-source/environment[0m
+2026-12-15T00:47:13.2951115Z [36;1mgit rev-parse HEAD > build/tls-mixed-prelink-source/environment/source-commit.txt[0m
+2026-12-15T00:47:13.2951967Z [36;1mtest "$(cat build/tls-mixed-prelink-source/environment/source-commit.txt)" = "$GITHUB_SHA"[0m
+2026-12-15T00:47:13.2952611Z [36;1mgit diff --exit-code[0m
+2026-12-15T00:47:13.2953281Z [36;1mgit status --porcelain --untracked-files=all > build/tls-mixed-prelink-source/environment/source-before.txt[0m
+2026-12-15T00:47:13.2954433Z [36;1mtest ! -s build/tls-mixed-prelink-source/environment/source-before.txt[0m
+2026-12-15T00:47:13.2955324Z [36;1mdpkg-query -W python3 binutils gcc libc6 > build/tls-mixed-prelink-source/environment/packages.txt[0m
+2026-12-15T00:47:13.2956020Z [36;1mpython3 -I -S -B - <<'PYCODE'[0m
+2026-12-15T00:47:13.2956378Z [36;1mimport ast,subprocess[0m
+2026-12-15T00:47:13.2956690Z [36;1mfrom pathlib import Path[0m
+2026-12-15T00:47:13.2957027Z [36;1mroot=Path('.toolchain/hepta-core')[0m
+2026-12-15T00:47:13.2957502Z [36;1mtree=ast.parse((root/'tools/hia_selfhost_contract.py').read_bytes())[0m
+2026-12-15T00:47:13.2958135Z [36;1mentries=[node.value for node in tree.body if isinstance(node,ast.Assign)[0m
+2026-12-15T00:47:13.2959160Z [36;1m    and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)][0m
+2026-12-15T00:47:13.2959756Z [36;1massert len(entries)==1[0m
+2026-12-15T00:47:13.2960092Z [36;1mfiles=ast.literal_eval(entries[0])[0m
+2026-12-15T00:47:13.2960743Z [36;1massert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)[0m
+2026-12-15T00:47:13.2961563Z [36;1msubprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],[0m
+2026-12-15T00:47:13.2962160Z [36;1m    input=''.join('/'+name+'\n' for name in files),text=True,check=True)[0m
+2026-12-15T00:47:13.2962895Z [36;1mfor name in ('tools/author_hia_tls_mixed_prelink.py','tests/disk_init_tls_mixed_prelink_support.py'):[0m
+2026-12-15T00:47:13.2963572Z [36;1m    ast.parse(Path(name).read_bytes(),filename=name)[0m
+2026-12-15T00:47:13.2963956Z [36;1mPYCODE[0m
+2026-12-15T00:47:13.2964311Z shell: sh -e {0}
+2026-12-15T00:47:13.2964547Z ##[endgroup]
+2026-12-15T00:47:16.3992123Z ##[group]Run python3 -I -S -B tools/bootstrap_hia.py \
+2026-12-15T00:47:16.3992603Z [36;1mpython3 -I -S -B tools/bootstrap_hia.py \[0m
+2026-12-15T00:47:16.3992969Z [36;1m  --root .toolchain/hepta-core \[0m
+2026-12-15T00:47:16.3993343Z [36;1m  --output build/tls-mixed-prelink-source/core[0m
+2026-12-15T00:47:16.3993799Z shell: sh -e {0}
+2026-12-15T00:47:16.3994019Z ##[endgroup]
+2026-12-15T00:47:25.4534985Z {
+2026-12-15T00:47:25.4535401Z   "B0": {
+2026-12-15T00:47:25.4536016Z     "image_sha256": "1ec66146a42a8b51ac9a436e42b524505ada72cfb5385fc73c9da350b232a1e9",
+2026-12-15T00:47:25.4536766Z     "receipt": "B0.receipt.json",
+2026-12-15T00:47:25.4537190Z     "requires_GNU_ld": true,
+2026-12-15T00:47:25.4537585Z     "requires_Python": true
+2026-12-15T00:47:25.4537945Z   },
+2026-12-15T00:47:25.4538292Z   "compiler_correctness_formally_proved": false,
+2026-12-15T00:47:25.4539286Z   "compiler_source_sha256": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627",
+2026-12-15T00:47:25.4542191Z   "elapsed_seconds": 8.963190005000001,
+2026-12-15T00:47:25.4542911Z   "full_upstream_cold_qualification": false,
+2026-12-15T00:47:25.4543571Z   "kernel_full_linux_closure": false,
+2026-12-15T00:47:25.4544174Z   "native_compiler_bytes": 673903,
+2026-12-15T00:47:25.4545083Z   "native_compiler_sha256": "87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54",
+2026-12-15T00:47:25.4546072Z   "native_generations": [
+2026-12-15T00:47:25.4546519Z     {
+2026-12-15T00:47:25.4546860Z       "generation": "B1",
+2026-12-15T00:47:25.4547295Z       "image_bytes": 673413,
+2026-12-15T00:47:25.4548024Z       "image_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+2026-12-15T00:47:25.4549043Z       "receipt": "B1.receipt.json"
+2026-12-15T00:47:25.4549510Z     },
+2026-12-15T00:47:25.4549839Z     {
+2026-12-15T00:47:25.4550202Z       "generation": "B2",
+2026-12-15T00:47:25.4550668Z       "image_bytes": 673413,
+2026-12-15T00:47:25.4551440Z       "image_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+2026-12-15T00:47:25.4552343Z       "receipt": "B2.receipt.json"
+2026-12-15T00:47:25.4552826Z     },
+2026-12-15T00:47:25.4553176Z     {
+2026-12-15T00:47:25.4553552Z       "generation": "B3",
+2026-12-15T00:47:25.4553982Z       "image_bytes": 673413,
+2026-12-15T00:47:25.4555087Z       "image_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+2026-12-15T00:47:25.4555968Z       "receipt": "B3.receipt.json"
+2026-12-15T00:47:25.4556436Z     }
+2026-12-15T00:47:25.4556757Z   ],
+2026-12-15T00:47:25.4557373Z   "output": "/__w/HeptaKernel/HeptaKernel/build/tls-mixed-prelink-source/core",
+2026-12-15T00:47:25.4558308Z   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.41",
+2026-12-15T00:47:25.4559407Z   "python": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+2026-12-15T00:47:25.4560092Z   "schema": "heptakernel.hia-bootstrap.v1",
+2026-12-15T00:47:25.4560677Z   "source": {
+2026-12-15T00:47:25.4561184Z     "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+2026-12-15T00:47:25.4561938Z     "tree": "378bc0dc613befc7006f1514bd2229357ae0d07c",
+2026-12-15T00:47:25.4562606Z     "worktree_clean": true
+2026-12-15T00:47:25.4563093Z   },
+2026-12-15T00:47:25.4563696Z   "source_root": "/__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core",
+2026-12-15T00:47:25.4564520Z   "standalone_rebuilds": [
+2026-12-15T00:47:25.4564897Z     {
+2026-12-15T00:47:25.4565196Z       "environment": {
+2026-12-15T00:47:25.4565540Z         "PATH": ""
+2026-12-15T00:47:25.4565842Z       },
+2026-12-15T00:47:25.4566133Z       "exit_code": 0,
+2026-12-15T00:47:25.4566501Z       "generation": 1,
+2026-12-15T00:47:25.4567131Z       "sha256": "87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54"
+2026-12-15T00:47:25.4567870Z     },
+2026-12-15T00:47:25.4568280Z     {
+2026-12-15T00:47:25.4569066Z       "environment": {
+2026-12-15T00:47:25.4569491Z         "PATH": ""
+2026-12-15T00:47:25.4569976Z       },
+2026-12-15T00:47:25.4570475Z       "exit_code": 0,
+2026-12-15T00:47:25.4571192Z       "generation": 2,
+2026-12-15T00:47:25.4572083Z       "sha256": "87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54"
+2026-12-15T00:47:25.4572869Z     }
+2026-12-15T00:47:25.4573314Z   ],
+2026-12-15T00:47:25.4573898Z   "status": "PASS",
+2026-12-15T00:47:25.4589777Z   "toolchain_lock_sha256": "d1a2c7ca6c87b0159ffcc10216588f6b02dbfb4de7f5e364aff5b78793d6f420"
+2026-12-15T00:47:25.4590664Z }
+2026-12-15T00:47:25.4783478Z ##[group]Run python3 -I -S -B tests/disk_init_tls_mixed_prelink_support.py \
+2026-12-15T00:47:25.4784487Z [36;1mpython3 -I -S -B tests/disk_init_tls_mixed_prelink_support.py \[0m
+2026-12-15T00:47:25.4785191Z [36;1m  --compile-only \[0m
+2026-12-15T00:47:25.4785717Z [36;1m  --author-root .toolchain/hepta-core \[0m
+2026-12-15T00:47:25.4786612Z [36;1m  --core-compiler build/tls-mixed-prelink-source/core/native-compiler-rebuilt-2 \[0m
+2026-12-15T00:47:25.4787605Z [36;1m  --output build/tls-mixed-prelink-source/gate[0m
+2026-12-15T00:47:25.4788354Z shell: sh -e {0}
+2026-12-15T00:47:25.4788945Z ##[endgroup]
+2026-12-15T00:47:30.3147701Z Traceback (most recent call last):
+2026-12-15T00:47:30.3153116Z   File "/__w/HeptaKernel/HeptaKernel/tests/disk_init_tls_mixed_prelink_support.py", line 560, in <module>
+2026-12-15T00:47:30.3154133Z     main()
+2026-12-15T00:47:30.3154708Z     ~~~~^^
+2026-12-15T00:47:30.3155543Z   File "/__w/HeptaKernel/HeptaKernel/tests/disk_init_tls_mixed_prelink_support.py", line 540, in main
+2026-12-15T00:47:30.3156742Z     report = compile_gate(args.output,core_compiler=args.core_compiler,author_root=args.author_root)
+2026-12-15T00:47:30.3157979Z   File "/__w/HeptaKernel/HeptaKernel/tests/disk_init_tls_mixed_prelink_support.py", line 186, in compile_gate
+2026-12-15T00:47:30.3159135Z     proof = native_stack(raw, tools['objdump']['path'])
+2026-12-15T00:47:30.3160063Z   File "/__w/HeptaKernel/HeptaKernel/tests/disk_init_tls_mixed_prelink_support.py", line 110, in native_stack
+2026-12-15T00:47:30.3161031Z     assert required <= 65536, dict(configured_bytes=65536,
+2026-12-15T00:47:30.3161634Z            ^^^^^^^^^^^^^^^^^
+2026-12-15T00:47:30.3354229Z AssertionError: {'configured_bytes': 65536, 'transitive_bytes': 21160, 'caller_return_bytes': 8, 'required_bytes': 67600, 'chain': [0, 78, 11361, 50287, 70934, 79022, 160817, 167726, 174920, 19493, 19129], 'root': {'start': 0, 'mode': 'native', 'bytes': 21160, 'chain': [0, 78, 11361, 50287, 70934, 79022, 160817, 167726, 174920, 19493, 19129], 'instructions': 15, 'return_sites': 1, 'calls': [{'address': 64, 'target': 78, 'caller_debt': 72, 'bound': 21160}]}, 'functions': [{'start': 0, 'mode': 'native', 'bytes': 21160, 'chain': [0, 78, 11361, 50287, 70934, 79022, 160817, 167726, 174920, 19493, 19129], 'instructions': 15, 'return_sites': 1, 'calls': [{'address': 64, 'target': 78, 'caller_debt': 72, 'bound': 21160}]}, {'start': 78, 'mode': 'native', 'bytes': 21080, 'chain': [78, 11361, 50287, 70934, 79022, 160817, 167726, 174920, 19493, 19129], 'instructions': 1369, 'return_sites': 9, 'calls': [{'address': 2606, 'target': 19493, 'caller_debt': 3320, 'bound': 5448}, {'address': 4855, 'target': 22274, 'caller_debt': 3320, 'bound': 4344}, {'address': 4944, 'target': 11361, 'caller_debt': 3320, 'bound': 21080}, {'address': 5492, 'target': 176470, 'caller_debt': 3320, 'bound': 18744}, {'address': 6057, 'target': 122537, 'caller_debt': 3320, 'bound': 10872}, {'address': 6594, 'target': 132513, 'caller_debt': 3320, 'bound': 6856}, {'address': 7162, 'target': 21351, 'caller_debt': 3320, 'bound': 4328}, {'address': 9159, 'target': 9201, 'caller_debt': 3320, 'bound': 5704}, {'address': 8404, 'target': 21351, 'caller_debt': 3320, 'bound': 4328}, {'address': 7691, 'target': 21351, 'caller_debt': 3320, 'bound': 4328}, {'address': 3910, 'target': 19493, 'caller_debt': 3320, 'bound': 5448}, {'address': 3149, 'target': 19493, 'caller_debt': 3320, 'bound': 5448}]}, {'start': 9201, 'mode': 'native', 'bytes': 2376, 'chain': [9201, 22274], 'instructions': 322, 'return_sites': 1, 'calls': [{'address': 9522, 'target': 22274, 'caller_debt': 1352, 'bound': 2376}, {'address': 9645, 'target': 22274, 'caller_debt': 1352, 'bound': 2376}, {'address': 9768, 'target': 22274, 'caller_debt': 1352, 'bound': 2376}, {'address': 9860, 'target': 21351, 'caller_debt': 1352, 'bound': 2360}, {'address': 9949, 'target': 22274, 'caller_debt': 1352, 'bound': 2376}, {'address': 10041, 'target': 21351, 'caller_debt': 1352, 'bound': 2360}, {'address': 10130, 'target': 22274, 'caller_debt': 1352, 'bound': 2376}, {'address': 10236, 'target': 22274, 'caller_debt': 1352, 'bound': 2376}, {'address': 10342, 'target': 22274, 'caller_debt': 1352, 'bound': 2376}, {'address': 11011, 'target': 21351, 'caller_debt': 1352, 'bound': 2360}, {'address': 11100, 'target': 22274, 'caller_debt': 1352, 'bound': 2376}]}, {'start': 11361, 'mode': 'native', 'bytes': 17752, 'chain': [11361, 50287, 70934, 79022, 160817, 167726, 174920, 19493, 19129], 'instructions': 1148, 'return_sites': 5, 'calls': [{'address': 12197, 'target': 19493, 'caller_debt': 3208, 'bound': 5336}, {'address': 12327, 'target': 19493, 'caller_debt': 3208, 'bound': 5336}, {'address': 16650, 'target': 50287, 'caller_debt': 3208, 'bound': 17752}, {'address': 17165, 'target': 22274, 'caller_debt': 3208, 'bound': 4232}, {'address': 17271, 'target': 22274, 'caller_debt': 3208, 'bound': 4232}, {'address': 15209, 'target': 19129, 'caller_debt': 3208, 'bound': 3992}, {'address': 12982, 'target': 19493, 'caller_debt': 3208, 'bound': 5336}, {'address': 13074, 'target': 21351, 'caller_debt': 3208, 'bound': 4216}, {'address': 18964, 'target': 22274, 'caller_debt': 3208, 'bound': 4232}, {'address': 19070, 'target': 22274, 'caller_debt': 3208, 'bound': 4232}, {'address': 17836, 'target': 19129, 'caller_debt': 3208, 'bound': 3992}]}, {'start': 19129, 'mode': 'native', 'bytes': 776, 'chain': [19129], 'instructions': 63, 'return_sites': 2, 'calls': []}, {'start': 19493, 'mode': 'native', 'bytes': 2120, 'chain': [19493, 19129], 'instructions': 286, 'return_sites': 2, 'calls': [{'address': 19980, 'target': 19129, 'caller_debt': 1336, 'bound': 2120}]}, {'start': 21351, 'mode': 'native', 'bytes': 1000, 'chain': [21351], 'instructions': 145, 'return_sites': 1, 'calls': []}, {'start': 22274, 'mode': 'native', 'bytes': 1016, 'chain': [22274], 'instructions': 148, 'return_sites': 1, 'calls': []}, {'start': 23222, 'mode': 'native', 'bytes': 2008, 'chain': [23222, 19129], 'instructions': 233, 'return_sites': 3, 'calls': [{'address': 23384, 'target': 19129, 'caller_debt': 1224, 'bound': 2008}]}, {'start': 24726, 'mode': 'native', 'bytes': 5320, 'chain': [24726, 19493, 19129], 'instructions': 996, 'return_sites': 5, 'calls': [{'address': 25003, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 26680, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 28268, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 29643, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 30794, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 31193, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 30182, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 28919, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 27415, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}, {'address': 25805, 'target': 19493, 'caller_debt': 3192, 'bound': 5320}]}, {'start': 31423, 'mode': 'native', 'bytes': 9480, 'chain': [31423, 19493, 19129], 'instructions': 2802, 'return_sites': 16, 'calls': [{'address': 31641, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 33061, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 34498, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 35935, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 36027, 'target': 19129, 'caller_debt': 7352, 'bound': 8136}, {'address': 36688, 'target': 23222, 'caller_debt': 7352, 'bound': 9368}, {'address': 37226, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 37356, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 37527, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 37698, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 37787, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 37958, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 38071, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 38242, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 38355, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 38526, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 38615, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 38769, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 38882, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 39053, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 39142, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 39313, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 39426, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 39542, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 39631, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 39706, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 41187, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 41317, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 41392, 'target': 19129, 'caller_debt': 7352, 'bound': 8136}, {'address': 41960, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 42076, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 42151, 'target': 19129, 'caller_debt': 7352, 'bound': 8136}, {'address': 42719, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 42835, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 42910, 'target': 19129, 'caller_debt': 7352, 'bound': 8136}, {'address': 43478, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 43608, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 43683, 'target': 19129, 'caller_debt': 7352, 'bound': 8136}, {'address': 44223, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 44732, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 44838, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 44885, 'target': 224374, 'caller_debt': 7352, 'bound': 8376}, {'address': 46261, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 46408, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 46958, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 47105, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 47194, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 47269, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 47316, 'target': 226134, 'caller_debt': 7352, 'bound': 8376}, {'address': 49394, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 49527, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 50098, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 50228, 'target': 22274, 'caller_debt': 7352, 'bound': 8376}, {'address': 48537, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 48646, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 47783, 'target': 226134, 'caller_debt': 7352, 'bound': 8376}, {'address': 45421, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 45551, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 40315, 'target': 21351, 'caller_debt': 7352, 'bound': 8360}, {'address': 40390, 'target': 19129, 'caller_debt': 7352, 'bound': 8136}, {'address': 35138, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}, {'address': 33701, 'target': 23222, 'caller_debt': 7352, 'bound': 9368}, {'address': 32264, 'target': 19493, 'caller_debt': 7352, 'bound': 9480}]}, {'start': 50287, 'mode': 'native', 'bytes': 14536, 'chain': [50287, 70934, 79022, 160817, 167726, 174920, 19493, 19129], 'instructions': 398, 'return_sites': 5, 'calls': [{'address': 50519, 'target': 31423, 'caller_debt': 1464, 'bound': 10952}, {'address': 51070, 'target': 19493, 'caller_debt': 1464, 'bound': 3592}, {'address': 51211, 'target': 52908, 'caller_debt': 1464, 'bound': 14264}, {'address': 51690, 'target': 70934, 'caller_debt': 1464, 'bound': 14536}, {'address': 52169, 'target': 102943, 'caller_debt': 1464, 'bound': 9000}, {'address': 52637, 'target': 21351, 'caller_debt': 1464, 'bound': 2472}, {'address': 52753, 'target': 21351, 'caller_debt': 1464, 'bound': 2472}, {'address': 52866, 'target': 22274, 'caller_debt': 1464, 'bound': 2488}]}, {'start': 52908, 'mode': 'native', 'bytes': 12792, 'chain': [52908, 137355, 139619, 19493, 19129], 'instructions': 2523, 'return_sites': 19, 'calls': [{'address': 53081, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 53272, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 53507, 'target': 24726, 'caller_debt': 7208, 'bound': 12536}, {'address': 54027, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 54184, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 54851, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 54991, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 55114, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 55227, 'target': 23222, 'caller_debt': 7208, 'bound': 9224}, {'address': 55856, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 55996, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 56273, 'target': 24726, 'caller_debt': 7208, 'bound': 12536}, {'address': 56793, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 56909, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 57025, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 57611, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 59419, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 59535, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 59675, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 59746, 'target': 227014, 'caller_debt': 7208, 'bound': 8232}, {'address': 59821, 'target': 19129, 'caller_debt': 7208, 'bound': 7992}, {'address': 60433, 'target': 227014, 'caller_debt': 7208, 'bound': 8232}, {'address': 60651, 'target': 24726, 'caller_debt': 7208, 'bound': 12536}, {'address': 61172, 'target': 137355, 'caller_debt': 7208, 'bound': 12792}, {'address': 61784, 'target': 227014, 'caller_debt': 7208, 'bound': 8232}, {'address': 62009, 'target': 24726, 'caller_debt': 7208, 'bound': 12536}, {'address': 62557, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 62652, 'target': 227014, 'caller_debt': 7208, 'bound': 8232}, {'address': 63237, 'target': 227014, 'caller_debt': 7208, 'bound': 8232}, {'address': 63377, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 63448, 'target': 227014, 'caller_debt': 7208, 'bound': 8232}, {'address': 63561, 'target': 23222, 'caller_debt': 7208, 'bound': 9224}, {'address': 64098, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 64769, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 64909, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 65178, 'target': 24726, 'caller_debt': 7208, 'bound': 12536}, {'address': 65698, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 65814, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 65930, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 66566, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 66723, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 67007, 'target': 24726, 'caller_debt': 7208, 'bound': 12536}, {'address': 67499, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 67656, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 68186, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 68292, 'target': 23222, 'caller_debt': 7208, 'bound': 9224}, {'address': 68773, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 68920, 'target': 19493, 'caller_debt': 7208, 'bound': 9336}, {'address': 69389, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 69519, 'target': 23222, 'caller_debt': 7208, 'bound': 9224}, {'address': 58312, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 58452, 'target': 21351, 'caller_debt': 7208, 'bound': 8216}, {'address': 58670, 'target': 24726, 'caller_debt': 7208, 'bound': 12536}]}, {'start': 69822, 'mode': 'native', 'bytes': 1208, 'chain': [69822], 'instructions': 190, 'return_sites': 4, 'calls': []}, {'start': 70934, 'mode': 'native', 'bytes': 13064, 'chain': [70934, 79022, 160817, 167726, 174920, 19493, 19129], 'instructions': 1209, 'return_sites': 7, 'calls': [{'address': 71157, 'target': 21351, 'caller_debt': 3736, 'bound': 4744}, {'address': 71802, 'target': 21351, 'caller_debt': 3736, 'bound': 4744}, {'address': 72422, 'target': 21351, 'caller_debt': 3736, 'bound': 4744}, {'address': 72628, 'target': 21351, 'caller_debt': 3736, 'bound': 4744}, {'address': 72894, 'target': 79022, 'caller_debt': 3736, 'bound': 13064}, {'address': 73908, 'target': 227894, 'caller_debt': 3736, 'bound': 12200}, {'address': 74586, 'target': 86647, 'caller_debt': 3736, 'bound': 12664}, {'address': 75208, 'target': 19493, 'caller_debt': 3736, 'bound': 5864}, {'address': 77711, 'target': 21351, 'caller_debt': 3736, 'bound': 4744}, {'address': 77890, 'target': 22274, 'caller_debt': 3736, 'bound': 4760}, {'address': 77982, 'target': 21351, 'caller_debt': 3736, 'bound': 4744}, {'address': 78144, 'target': 22274, 'caller_debt': 3736, 'bound': 4760}, {'address': 78274, 'target': 19493, 'caller_debt': 3736, 'bound': 5864}, {'address': 78736, 'target': 21351, 'caller_debt': 3736, 'bound': 4744}]}, {'start': 79022, 'mode': 'native', 'bytes': 9320, 'chain': [79022, 160817, 167726, 174920, 19493, 19129], 'instructions': 1141, 'return_sites': 7, 'calls': [{'address': 79257, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}, {'address': 79370, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}, {'address': 79500, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}, {'address': 80452, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}, {'address': 80530, 'target': 69822, 'caller_debt': 3512, 'bound': 4728}, {'address': 82327, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}, {'address': 84011, 'target': 21351, 'caller_debt': 3512, 'bound': 4520}, {'address': 84127, 'target': 19129, 'caller_debt': 3512, 'bound': 4296}, {'address': 84682, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}, {'address': 86066, 'target': 23222, 'caller_debt': 3512, 'bound': 5528}, {'address': 86506, 'target': 160817, 'caller_debt': 3512, 'bound': 9320}, {'address': 85277, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}, {'address': 83103, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}, {'address': 83150, 'target': 225254, 'caller_debt': 3512, 'bound': 4536}, {'address': 81321, 'target': 19493, 'caller_debt': 3512, 'bound': 5640}]}, {'start': 86647, 'mode': 'native', 'bytes': 8920, 'chain': [86647, 19493, 19129], 'instructions': 2431, 'return_sites': 10, 'calls': [{'address': 86879, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 86992, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 87122, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 87902, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 90483, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 96114, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 97194, 'target': 69822, 'caller_debt': 6792, 'bound': 8008}, {'address': 100134, 'target': 21351, 'caller_debt': 6792, 'bound': 7800}, {'address': 100815, 'target': 21351, 'caller_debt': 6792, 'bound': 7800}, {'address': 91263, 'target': 23222, 'caller_debt': 6792, 'bound': 8808}, {'address': 89518, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 88710, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 93137, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 93886, 'target': 21351, 'caller_debt': 6792, 'bound': 7800}, {'address': 94016, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 94146, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}, {'address': 94221, 'target': 19129, 'caller_debt': 6792, 'bound': 7576}, {'address': 92172, 'target': 19493, 'caller_debt': 6792, 'bound': 8920}]}, {'start': 102943, 'mode': 'native', 'bytes': 7528, 'chain': [102943, 19493, 19129], 'instructions': 1951, 'return_sites': 8, 'calls': [{'address': 103361, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 103869, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 103961, 'target': 19129, 'caller_debt': 5400, 'bound': 6184}, {'address': 104688, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 104818, 'target': 19493, 'caller_debt': 5400, 'bound': 7528}, {'address': 104893, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 105064, 'target': 19493, 'caller_debt': 5400, 'bound': 7528}, {'address': 105139, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 105276, 'target': 19493, 'caller_debt': 5400, 'bound': 7528}, {'address': 111031, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 112782, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 113036, 'target': 19493, 'caller_debt': 5400, 'bound': 7528}, {'address': 113618, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 113865, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 113995, 'target': 22274, 'caller_debt': 5400, 'bound': 6424}, {'address': 114087, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 114200, 'target': 22274, 'caller_debt': 5400, 'bound': 6424}, {'address': 111830, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 111960, 'target': 19493, 'caller_debt': 5400, 'bound': 7528}, {'address': 109513, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 109605, 'target': 19129, 'caller_debt': 5400, 'bound': 6184}, {'address': 107634, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 105980, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 106151, 'target': 19493, 'caller_debt': 5400, 'bound': 7528}, {'address': 114541, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 115010, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 115216, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 115291, 'target': 21351, 'caller_debt': 5400, 'bound': 6408}, {'address': 115438, 'target': 19493, 'caller_debt': 5400, 'bound': 7528}]}, {'start': 116087, 'mode': 'native', 'bytes': 3528, 'chain': [116087, 19493, 19129], 'instructions': 297, 'return_sites': 3, 'calls': [{'address': 116276, 'target': 19493, 'caller_debt': 1400, 'bound': 3528}, {'address': 116389, 'target': 19493, 'caller_debt': 1400, 'bound': 3528}]}, {'start': 117995, 'mode': 'native', 'bytes': 3208, 'chain': [117995, 19493, 19129], 'instructions': 193, 'return_sites': 2, 'calls': [{'address': 118615, 'target': 19493, 'caller_debt': 1080, 'bound': 3208}, {'address': 118728, 'target': 19493, 'caller_debt': 1080, 'bound': 3208}]}, {'start': 119265, 'mode': 'native', 'bytes': 1928, 'chain': [119265], 'instructions': 489, 'return_sites': 1, 'calls': []}, {'start': 122537, 'mode': 'native', 'bytes': 7544, 'chain': [122537, 116087, 19493, 19129], 'instructions': 1476, 'return_sites': 6, 'calls': [{'address': 122850, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 123316, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 123694, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 124328, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 124434, 'target': 19493, 'caller_debt': 4008, 'bound': 6136}, {'address': 125615, 'target': 116087, 'caller_debt': 4008, 'bound': 7544}, {'address': 125117, 'target': 19493, 'caller_debt': 4008, 'bound': 6136}, {'address': 127470, 'target': 324979, 'caller_debt': 4008, 'bound': 7416}, {'address': 130200, 'target': 22274, 'caller_debt': 4008, 'bound': 5032}, {'address': 130323, 'target': 119265, 'caller_debt': 4008, 'bound': 5944}, {'address': 129473, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 128761, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 130735, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 130824, 'target': 117995, 'caller_debt': 4008, 'bound': 7224}, {'address': 131389, 'target': 22274, 'caller_debt': 4008, 'bound': 5032}, {'address': 131505, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 131670, 'target': 21351, 'caller_debt': 4008, 'bound': 5016}, {'address': 131759, 'target': 119265, 'caller_debt': 4008, 'bound': 5944}]}, {'start': 132513, 'mode': 'native', 'bytes': 3528, 'chain': [132513, 22274], 'instructions': 732, 'return_sites': 2, 'calls': [{'address': 132742, 'target': 21351, 'caller_debt': 2504, 'bound': 3512}, {'address': 133232, 'target': 21351, 'caller_debt': 2504, 'bound': 3512}, {'address': 134543, 'target': 21351, 'caller_debt': 2504, 'bound': 3512}, {'address': 136941, 'target': 22274, 'caller_debt': 2504, 'bound': 3528}]}, {'start': 137355, 'mode': 'native', 'bytes': 5576, 'chain': [137355, 139619, 19493, 19129], 'instructions': 354, 'return_sites': 7, 'calls': [{'address': 137758, 'target': 139619, 'caller_debt': 1400, 'bound': 5576}, {'address': 138125, 'target': 143152, 'caller_debt': 1400, 'bound': 5576}, {'address': 138492, 'target': 146685, 'caller_debt': 1400, 'bound': 5576}, {'address': 138859, 'target': 150218, 'caller_debt': 1400, 'bound': 5576}, {'address': 139226, 'target': 153751, 'caller_debt': 1400, 'bound': 5576}, {'address': 139537, 'target': 157284, 'caller_debt': 1400, 'bound': 5576}]}, {'start': 139619, 'mode': 'native', 'bytes': 4168, 'chain': [139619, 19493, 19129], 'instructions': 541, 'return_sites': 9, 'calls': [{'address': 139811, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 140194, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 140594, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 140994, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 141394, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 141794, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 142194, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 142594, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 142994, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}]}, {'start': 143152, 'mode': 'native', 'bytes': 4168, 'chain': [143152, 19493, 19129], 'instructions': 541, 'return_sites': 9, 'calls': [{'address': 143344, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 143727, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 144127, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 144527, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 144927, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 145327, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 145727, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 146127, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 146527, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}]}, {'start': 146685, 'mode': 'native', 'bytes': 4168, 'chain': [146685, 19493, 19129], 'instructions': 541, 'return_sites': 9, 'calls': [{'address': 146877, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 147260, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 147660, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 148060, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 148460, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 148860, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 149260, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 149660, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 150060, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}]}, {'start': 150218, 'mode': 'native', 'bytes': 4168, 'chain': [150218, 19493, 19129], 'instructions': 541, 'return_sites': 9, 'calls': [{'address': 150410, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 150793, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 151193, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 151593, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 151993, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 152393, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 152793, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 153193, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 153593, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}]}, {'start': 153751, 'mode': 'native', 'bytes': 4168, 'chain': [153751, 19493, 19129], 'instructions': 541, 'return_sites': 9, 'calls': [{'address': 153943, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 154326, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 154726, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 155126, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 155526, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 155926, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 156326, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 156726, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 157126, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}]}, {'start': 157284, 'mode': 'native', 'bytes': 4168, 'chain': [157284, 19493, 19129], 'instructions': 541, 'return_sites': 9, 'calls': [{'address': 157476, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 157859, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 158259, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 158659, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 159059, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 159459, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 159859, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 160259, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}, {'address': 160659, 'target': 19493, 'caller_debt': 2040, 'bound': 4168}]}, {'start': 160817, 'mode': 'native', 'bytes': 5800, 'chain': [160817, 167726, 174920, 19493, 19129], 'instructions': 485, 'return_sites': 9, 'calls': [{'address': 160992, 'target': 19493, 'caller_debt': 1688, 'bound': 3816}, {'address': 161336, 'target': 163931, 'caller_debt': 1688, 'bound': 5544}, {'address': 161703, 'target': 164848, 'caller_debt': 1688, 'bound': 5656}, {'address': 162070, 'target': 166093, 'caller_debt': 1688, 'bound': 5320}, {'address': 162437, 'target': 166354, 'caller_debt': 1688, 'bound': 5320}, {'address': 162804, 'target': 166615, 'caller_debt': 1688, 'bound': 5592}, {'address': 163171, 'target': 167204, 'caller_debt': 1688, 'bound': 5480}, {'address': 163538, 'target': 167465, 'caller_debt': 1688, 'bound': 5784}, {'address': 163849, 'target': 167726, 'caller_debt': 1688, 'bound': 5800}]}, {'start': 163931, 'mode': 'native', 'bytes': 3848, 'chain': [163931, 167987, 19493, 19129], 'instructions': 145, 'return_sites': 3, 'calls': [{'address': 164051, 'target': 167987, 'caller_debt': 936, 'bound': 3848}, {'address': 164379, 'target': 170437, 'caller_debt': 936, 'bound': 3848}, {'address': 164707, 'target': 170787, 'caller_debt': 936, 'bound': 3848}]}, {'start': 164848, 'mode': 'native', 'bytes': 3960, 'chain': [164848, 168337, 19493, 19129], 'instructions': 196, 'return_sites': 4, 'calls': [{'address': 164968, 'target': 168337, 'caller_debt': 1048, 'bound': 3960}, {'address': 165296, 'target': 168687, 'caller_debt': 1048, 'bound': 3960}, {'address': 165624, 'target': 169387, 'caller_debt': 1048, 'bound': 3960}, {'address': 165952, 'target': 169737, 'caller_debt': 1048, 'bound': 3960}]}, {'start': 166093, 'mode': 'native', 'bytes': 3624, 'chain': [166093, 169037, 19493, 19129], 'instructions': 43, 'return_sites': 1, 'calls': [{'address': 166213, 'target': 169037, 'caller_debt': 712, 'bound': 3624}]}, {'start': 166354, 'mode': 'native', 'bytes': 3624, 'chain': [166354, 170087, 19493, 19129], 'instructions': 43, 'return_sites': 1, 'calls': [{'address': 166474, 'target': 170087, 'caller_debt': 712, 'bound': 3624}]}, {'start': 166615, 'mode': 'native', 'bytes': 3896, 'chain': [166615, 171137, 19493, 19129], 'instructions': 94, 'return_sites': 2, 'calls': [{'address': 166735, 'target': 171137, 'caller_debt': 824, 'bound': 3896}, {'address': 167063, 'target': 171887, 'caller_debt': 824, 'bound': 3896}]}, {'start': 167204, 'mode': 'native', 'bytes': 3784, 'chain': [167204, 172637, 19493, 19129], 'instructions': 43, 'return_sites': 1, 'calls': [{'address': 167324, 'target': 172637, 'caller_debt': 712, 'bound': 3784}]}, {'start': 167465, 'mode': 'native', 'bytes': 4088, 'chain': [167465, 173387, 19493, 19129], 'instructions': 43, 'return_sites': 1, 'calls': [{'address': 167585, 'target': 173387, 'caller_debt': 712, 'bound': 4088}]}, {'start': 167726, 'mode': 'native', 'bytes': 4104, 'chain': [167726, 174920, 19493, 19129], 'instructions': 43, 'return_sites': 1, 'calls': [{'address': 167846, 'target': 174920, 'caller_debt': 712, 'bound': 4104}]}, {'start': 167987, 'mode': 'native', 'bytes': 2904, 'chain': [167987, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 168179, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 168337, 'mode': 'native', 'bytes': 2904, 'chain': [168337, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 168529, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 168687, 'mode': 'native', 'bytes': 2904, 'chain': [168687, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 168879, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 169037, 'mode': 'native', 'bytes': 2904, 'chain': [169037, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 169229, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 169387, 'mode': 'native', 'bytes': 2904, 'chain': [169387, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 169579, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 169737, 'mode': 'native', 'bytes': 2904, 'chain': [169737, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 169929, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 170087, 'mode': 'native', 'bytes': 2904, 'chain': [170087, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 170279, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 170437, 'mode': 'native', 'bytes': 2904, 'chain': [170437, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 170629, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 170787, 'mode': 'native', 'bytes': 2904, 'chain': [170787, 19493, 19129], 'instructions': 55, 'return_sites': 1, 'calls': [{'address': 170979, 'target': 19493, 'caller_debt': 776, 'bound': 2904}]}, {'start': 171137, 'mode': 'native', 'bytes': 3064, 'chain': [171137, 19493, 19129], 'instructions': 116, 'return_sites': 2, 'calls': [{'address': 171329, 'target': 19493, 'caller_debt': 936, 'bound': 3064}, {'address': 171729, 'target': 19493, 'caller_debt': 936, 'bound': 3064}]}, {'start': 171887, 'mode': 'native', 'bytes': 3064, 'chain': [171887, 19493, 19129], 'instructions': 116, 'return_sites': 2, 'calls': [{'address': 172079, 'target': 19493, 'caller_debt': 936, 'bound': 3064}, {'address': 172479, 'target': 19493, 'caller_debt': 936, 'bound': 3064}]}, {'start': 172637, 'mode': 'native', 'bytes': 3064, 'chain': [172637, 19493, 19129], 'instructions': 116, 'return_sites': 2, 'calls': [{'address': 172829, 'target': 19493, 'caller_debt': 936, 'bound': 3064}, {'address': 173229, 'target': 19493, 'caller_debt': 936, 'bound': 3064}]}, {'start': 173387, 'mode': 'native', 'bytes': 3368, 'chain': [173387, 19493, 19129], 'instructions': 236, 'return_sites': 4, 'calls': [{'address': 173579, 'target': 19493, 'caller_debt': 1240, 'bound': 3368}, {'address': 173979, 'target': 19493, 'caller_debt': 1240, 'bound': 3368}, {'address': 174379, 'target': 19493, 'caller_debt': 1240, 'bound': 3368}, {'address': 174779, 'target': 19493, 'caller_debt': 1240, 'bound': 3368}]}, {'start': 174920, 'mode': 'native', 'bytes': 3384, 'chain': [174920, 19493, 19129], 'instructions': 238, 'return_sites': 4, 'calls': [{'address': 175112, 'target': 19493, 'caller_debt': 1256, 'bound': 3384}, {'address': 175512, 'target': 19493, 'caller_debt': 1256, 'bound': 3384}, {'address': 175912, 'target': 19493, 'caller_debt': 1256, 'bound': 3384}, {'address': 176312, 'target': 19493, 'caller_debt': 1256, 'bound': 3384}]}, {'start': 176470, 'mode': 'native', 'bytes': 15416, 'chain': [176470, 209579, 217749, 324979, 19493, 19129], 'instructions': 2101, 'return_sites': 13, 'calls': [{'address': 176632, 'target': 21351, 'caller_debt': 5672, 'bound': 6680}, {'address': 176724, 'target': 21351, 'caller_debt': 5672, 'bound': 6680}, {'address': 176816, 'target': 21351, 'caller_debt': 5672, 'bound': 6680}, {'address': 178194, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 179812, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 181137, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 182462, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 182592, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 182739, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 183571, 'target': 19129, 'caller_debt': 5672, 'bound': 6456}, {'address': 184288, 'target': 23222, 'caller_debt': 5672, 'bound': 7688}, {'address': 184961, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 186605, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 188346, 'target': 22274, 'caller_debt': 5672, 'bound': 6696}, {'address': 188452, 'target': 22274, 'caller_debt': 5672, 'bound': 6696}, {'address': 188616, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 188729, 'target': 22274, 'caller_debt': 5672, 'bound': 6696}, {'address': 188876, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 188965, 'target': 22274, 'caller_debt': 5672, 'bound': 6696}, {'address': 189040, 'target': 21351, 'caller_debt': 5672, 'bound': 6680}, {'address': 189535, 'target': 191622, 'caller_debt': 5672, 'bound': 14648}, {'address': 189972, 'target': 209579, 'caller_debt': 5672, 'bound': 15416}, {'address': 190443, 'target': 22274, 'caller_debt': 5672, 'bound': 6696}, {'address': 187329, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 187459, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 187534, 'target': 19129, 'caller_debt': 5672, 'bound': 6456}, {'address': 185696, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 181721, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}, {'address': 180396, 'target': 23222, 'caller_debt': 5672, 'bound': 7688}, {'address': 179071, 'target': 19493, 'caller_debt': 5672, 'bound': 7800}]}, {'start': 190502, 'mode': 'native', 'bytes': 1064, 'chain': [190502], 'instructions': 174, 'return_sites': 2, 'calls': []}, {'start': 191622, 'mode': 'native', 'bytes': 8968, 'chain': [191622, 19493, 19129], 'instructions': 2661, 'return_sites': 12, 'calls': [{'address': 191963, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 192363, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 192535, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 192648, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 192795, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 192887, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 194893, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 195009, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 195122, 'target': 190502, 'caller_debt': 6840, 'bound': 7912}, {'address': 195691, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 195783, 'target': 19129, 'caller_debt': 6840, 'bound': 7624}, {'address': 196424, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 196554, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 200121, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 202906, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 204328, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 204524, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 206056, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 207864, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 208011, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 208124, 'target': 22274, 'caller_debt': 6840, 'bound': 7864}, {'address': 208230, 'target': 22274, 'caller_debt': 6840, 'bound': 7864}, {'address': 208322, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 208435, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 208548, 'target': 22274, 'caller_debt': 6840, 'bound': 7864}, {'address': 208695, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 208784, 'target': 22274, 'caller_debt': 6840, 'bound': 7864}, {'address': 206697, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 206844, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 206974, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 207049, 'target': 19129, 'caller_debt': 6840, 'bound': 7624}, {'address': 205203, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 203547, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 201613, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 200761, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 197644, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 197791, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 197866, 'target': 19129, 'caller_debt': 6840, 'bound': 7624}, {'address': 194039, 'target': 19493, 'caller_debt': 6840, 'bound': 8968}, {'address': 193567, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}, {'address': 209207, 'target': 21351, 'caller_debt': 6840, 'bound': 7848}]}, {'start': 209579, 'mode': 'native', 'bytes': 9736, 'chain': [209579, 217749, 324979, 19493, 19129], 'instructions': 1213, 'return_sites': 7, 'calls': [{'address': 209730, 'target': 21351, 'caller_debt': 3432, 'bound': 4440}, {'address': 209836, 'target': 23222, 'caller_debt': 3432, 'bound': 5448}, {'address': 210472, 'target': 21351, 'caller_debt': 3432, 'bound': 4440}, {'address': 210928, 'target': 21351, 'caller_debt': 3432, 'bound': 4440}, {'address': 211020, 'target': 19129, 'caller_debt': 3432, 'bound': 4216}, {'address': 211644, 'target': 21351, 'caller_debt': 3432, 'bound': 4440}, {'address': 211815, 'target': 19493, 'caller_debt': 3432, 'bound': 5560}, {'address': 211962, 'target': 19493, 'caller_debt': 3432, 'bound': 5560}, {'address': 212092, 'target': 19493, 'caller_debt': 3432, 'bound': 5560}, {'address': 215051, 'target': 19493, 'caller_debt': 3432, 'bound': 5560}, {'address': 216147, 'target': 23222, 'caller_debt': 3432, 'bound': 5448}, {'address': 216898, 'target': 217749, 'caller_debt': 3432, 'bound': 9736}, {'address': 213679, 'target': 21351, 'caller_debt': 3432, 'bound': 4440}]}, {'start': 217749, 'mode': 'native', 'bytes': 6296, 'chain': [217749, 324979, 19493, 19129], 'instructions': 981, 'return_sites': 6, 'calls': [{'address': 217942, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 218034, 'target': 21351, 'caller_debt': 2888, 'bound': 3896}, {'address': 218126, 'target': 19129, 'caller_debt': 2888, 'bound': 3672}, {'address': 218639, 'target': 21351, 'caller_debt': 2888, 'bound': 3896}, {'address': 218738, 'target': 324979, 'caller_debt': 2888, 'bound': 6296}, {'address': 219223, 'target': 21351, 'caller_debt': 2888, 'bound': 3896}, {'address': 219419, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 220686, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 220778, 'target': 21351, 'caller_debt': 2888, 'bound': 3896}, {'address': 220870, 'target': 19129, 'caller_debt': 2888, 'bound': 3672}, {'address': 222298, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 223819, 'target': 21351, 'caller_debt': 2888, 'bound': 3896}, {'address': 223966, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 224079, 'target': 22274, 'caller_debt': 2888, 'bound': 3912}, {'address': 224226, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 224315, 'target': 22274, 'caller_debt': 2888, 'bound': 3912}, {'address': 222854, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 222967, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 223097, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 223172, 'target': 19129, 'caller_debt': 2888, 'bound': 3672}, {'address': 221427, 'target': 21351, 'caller_debt': 2888, 'bound': 3896}, {'address': 221557, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}, {'address': 219986, 'target': 19493, 'caller_debt': 2888, 'bound': 5016}]}, {'start': 224374, 'mode': 'native', 'bytes': 1016, 'chain': [224374], 'instructions': 150, 'return_sites': 6, 'calls': []}, {'start': 225254, 'mode': 'native', 'bytes': 1016, 'chain': [225254], 'instructions': 150, 'return_sites': 6, 'calls': []}, {'start': 226134, 'mode': 'native', 'bytes': 1016, 'chain': [226134], 'instructions': 150, 'return_sites': 6, 'calls': []}, {'start': 227014, 'mode': 'native', 'bytes': 1016, 'chain': [227014], 'instructions': 150, 'return_sites': 6, 'calls': []}, {'start': 227894, 'mode': 'native', 'bytes': 8456, 'chain': [227894, 230158, 272582, 19493, 19129], 'instructions': 354, 'return_sites': 7, 'calls': [{'address': 228297, 'target': 230158, 'caller_debt': 1400, 'bound': 8456}, {'address': 228664, 'target': 234023, 'caller_debt': 1400, 'bound': 6600}, {'address': 229031, 'target': 234585, 'caller_debt': 1400, 'bound': 7256}, {'address': 229398, 'target': 235147, 'caller_debt': 1400, 'bound': 7432}, {'address': 229765, 'target': 236076, 'caller_debt': 1400, 'bound': 7240}, {'address': 230076, 'target': 237005, 'caller_debt': 1400, 'bound': 7112}]}, {'start': 230158, 'mode': 'native', 'bytes': 7048, 'chain': [230158, 272582, 19493, 19129], 'instructions': 601, 'return_sites': 11, 'calls': [{'address': 230350, 'target': 19493, 'caller_debt': 1960, 'bound': 4088}, {'address': 230694, 'target': 237567, 'caller_debt': 1960, 'bound': 6696}, {'address': 231061, 'target': 242406, 'caller_debt': 1960, 'bound': 6696}, {'address': 231428, 'target': 247245, 'caller_debt': 1960, 'bound': 6856}, {'address': 231795, 'target': 252484, 'caller_debt': 1960, 'bound': 6856}, {'address': 232162, 'target': 257723, 'caller_debt': 1960, 'bound': 6344}, {'address': 232529, 'target': 261721, 'caller_debt': 1960, 'bound': 7000}, {'address': 232896, 'target': 267343, 'caller_debt': 1960, 'bound': 6856}, {'address': 233263, 'target': 272582, 'caller_debt': 1960, 'bound': 7048}, {'address': 233630, 'target': 278262, 'caller_debt': 1960, 'bound': 6856}, {'address': 233941, 'target': 283501, 'caller_debt': 1960, 'bound': 6840}]}, {'start': 234023, 'mode': 'native', 'bytes': 5192, 'chain': [234023, 288723, 19493, 19129], 'instructions': 88, 'return_sites': 2, 'calls': [{'address': 234215, 'target': 19493, 'caller_debt': 808, 'bound': 2936}, {'address': 234503, 'target': 288723, 'caller_debt': 808, 'bound': 5192}]}, {'start': 234585, 'mode': 'native', 'bytes': 5848, 'chain': [234585, 292721, 19493, 19129], 'instructions': 88, 'return_sites': 2, 'calls': [{'address': 234777, 'target': 19493, 'caller_debt': 808, 'bound': 2936}, {'address': 235065, 'target': 292721, 'caller_debt': 808, 'bound': 5848}]}, {'start': 235147, 'mode': 'native', 'bytes': 6024, 'chain': [235147, 303582, 19493, 19129], 'instructions': 145, 'return_sites': 3, 'calls': [{'address': 235339, 'target': 19493, 'caller_debt': 936, 'bound': 3064}, {'address': 235683, 'target': 298343, 'caller_debt': 936, 'bound': 5832}, {'address': 235994, 'target': 303582, 'caller_debt': 936, 'bound': 6024}]}, {'start': 236076, 'mode': 'native', 'bytes': 5832, 'chain': [236076, 309262, 19493, 19129], 'instructions': 145, 'return_sites': 3, 'calls': [{'address': 236268, 'target': 19493, 'caller_debt': 936, 'bound': 3064}, {'address': 236612, 'target': 309262, 'caller_debt': 936, 'bound': 5832}, {'address': 236923, 'target': 314501, 'caller_debt': 936, 'bound': 5832}]}, {'start': 237005, 'mode': 'native', 'bytes': 5704, 'chain': [237005, 319740, 19493, 19129], 'instructions': 88, 'return_sites': 2, 'calls': [{'address': 237197, 'target': 19493, 'caller_debt': 808, 'bound': 2936}, {'address': 237485, 'target': 319740, 'caller_debt': 808, 'bound': 5704}]}, {'start': 237567, 'mode': 'native', 'bytes': 4728, 'chain': [237567, 19493, 19129], 'instructions': 740, 'return_sites': 12, 'calls': [{'address': 237718, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 238101, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 238501, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 238901, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 239301, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 239701, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 240101, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 240501, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 240942, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 241366, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 241807, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 242248, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}]}, {'start': 242406, 'mode': 'native', 'bytes': 4728, 'chain': [242406, 19493, 19129], 'instructions': 740, 'return_sites': 12, 'calls': [{'address': 242557, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 242940, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 243340, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 243740, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 244140, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 244540, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 244940, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 245340, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 245781, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 246205, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 246646, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}, {'address': 247087, 'target': 19493, 'caller_debt': 2600, 'bound': 4728}]}, {'start': 247245, 'mode': 'native', 'bytes': 4888, 'chain': [247245, 19493, 19129], 'instructions': 801, 'return_sites': 13, 'calls': [{'address': 247396, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 247779, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 248179, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 248579, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 248979, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 249379, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 249779, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 250179, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 250579, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 251020, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 251444, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 251885, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 252326, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}]}, {'start': 252484, 'mode': 'native', 'bytes': 4888, 'chain': [252484, 19493, 19129], 'instructions': 801, 'return_sites': 13, 'calls': [{'address': 252635, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 253018, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 253418, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 253818, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 254218, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 254618, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 255018, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 255418, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 255818, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 256259, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 256683, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 257124, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 257565, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}]}, {'start': 257723, 'mode': 'native', 'bytes': 4376, 'chain': [257723, 19493, 19129], 'instructions': 612, 'return_sites': 10, 'calls': [{'address': 257874, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 258257, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 258657, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 259057, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 259457, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 259857, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 260257, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 260698, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 261122, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 261563, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}]}, {'start': 261721, 'mode': 'native', 'bytes': 5032, 'chain': [261721, 19493, 19129], 'instructions': 860, 'return_sites': 14, 'calls': [{'address': 261872, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 262255, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 262655, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 263055, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 263455, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 263855, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 264255, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 264655, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 265055, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 265455, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 265896, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 266320, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 266761, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 267202, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}]}, {'start': 267343, 'mode': 'native', 'bytes': 4888, 'chain': [267343, 19493, 19129], 'instructions': 801, 'return_sites': 13, 'calls': [{'address': 267494, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 267877, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 268277, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 268677, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 269077, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 269477, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 269877, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 270277, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 270677, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 271118, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 271542, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 271983, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 272424, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}]}, {'start': 272582, 'mode': 'native', 'bytes': 5080, 'chain': [272582, 19493, 19129], 'instructions': 868, 'return_sites': 14, 'calls': [{'address': 272733, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 273116, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 273516, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 273916, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 274316, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 274716, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 275116, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 275516, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 275916, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 276357, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 276781, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 277222, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 277663, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 278104, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}]}, {'start': 278262, 'mode': 'native', 'bytes': 4888, 'chain': [278262, 19493, 19129], 'instructions': 801, 'return_sites': 13, 'calls': [{'address': 278413, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 278796, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 279196, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 279596, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 279996, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 280396, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 280796, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 281196, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 281596, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 282037, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 282461, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 282902, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 283343, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}]}, {'start': 283501, 'mode': 'native', 'bytes': 4872, 'chain': [283501, 19493, 19129], 'instructions': 799, 'return_sites': 13, 'calls': [{'address': 283652, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 284035, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 284435, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 284835, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 285235, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 285635, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 286035, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 286435, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 286835, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 287276, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 287700, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 288141, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}, {'address': 288582, 'target': 19493, 'caller_debt': 2744, 'bound': 4872}]}, {'start': 288723, 'mode': 'native', 'bytes': 4376, 'chain': [288723, 19493, 19129], 'instructions': 612, 'return_sites': 10, 'calls': [{'address': 288874, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 289257, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 289657, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 290057, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 290457, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 290857, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 291257, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 291698, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 292122, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}, {'address': 292563, 'target': 19493, 'caller_debt': 2248, 'bound': 4376}]}, {'start': 292721, 'mode': 'native', 'bytes': 5032, 'chain': [292721, 19493, 19129], 'instructions': 860, 'return_sites': 14, 'calls': [{'address': 292872, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 293255, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 293655, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 294055, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 294455, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 294855, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 295255, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 295655, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 296055, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 296455, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 296896, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 297320, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 297761, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}, {'address': 298202, 'target': 19493, 'caller_debt': 2904, 'bound': 5032}]}, {'start': 298343, 'mode': 'native', 'bytes': 4888, 'chain': [298343, 19493, 19129], 'instructions': 801, 'return_sites': 13, 'calls': [{'address': 298494, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 298877, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 299277, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 299677, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 300077, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 300477, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 300877, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 301277, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 301677, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 302118, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 302542, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 302983, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 303424, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}]}, {'start': 303582, 'mode': 'native', 'bytes': 5080, 'chain': [303582, 19493, 19129], 'instructions': 868, 'return_sites': 14, 'calls': [{'address': 303733, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 304116, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 304516, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 304916, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 305316, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 305716, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 306116, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 306516, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 306916, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 307357, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 307781, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 308222, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 308663, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}, {'address': 309104, 'target': 19493, 'caller_debt': 2952, 'bound': 5080}]}, {'start': 309262, 'mode': 'native', 'bytes': 4888, 'chain': [309262, 19493, 19129], 'instructions': 801, 'return_sites': 13, 'calls': [{'address': 309413, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 309796, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 310196, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 310596, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 310996, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 311396, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 311796, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 312196, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 312596, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 313037, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 313461, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 313902, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 314343, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}]}, {'start': 314501, 'mode': 'native', 'bytes': 4888, 'chain': [314501, 19493, 19129], 'instructions': 801, 'return_sites': 13, 'calls': [{'address': 314652, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 315035, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 315435, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 315835, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 316235, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 316635, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 317035, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 317435, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 317835, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 318276, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 318700, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 319141, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 319582, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}]}, {'start': 319740, 'mode': 'native', 'bytes': 4888, 'chain': [319740, 19493, 19129], 'instructions': 801, 'return_sites': 13, 'calls': [{'address': 319891, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 320274, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 320674, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 321074, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 321474, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 321874, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 322274, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 322674, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 323074, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 323515, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 323939, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 324380, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}, {'address': 324821, 'target': 19493, 'caller_debt': 2760, 'bound': 4888}]}, {'start': 324979, 'mode': 'native', 'bytes': 3400, 'chain': [324979, 19493, 19129], 'instructions': 282, 'return_sites': 1, 'calls': [{'address': 325171, 'target': 19493, 'caller_debt': 1272, 'bound': 3400}, {'address': 325570, 'target': 19493, 'caller_debt': 1272, 'bound': 3400}, {'address': 326103, 'target': 19493, 'caller_debt': 1272, 'bound': 3400}, {'address': 326608, 'target': 19493, 'caller_debt': 1272, 'bound': 3400}]}]}
+2026-12-15T00:47:30.3576504Z ##[error]Process completed with exit code 1.
+2026-12-15T00:47:30.3676135Z ##[group]Run actions/upload-artifact@v4
+2026-12-15T00:47:30.3676473Z with:
+2026-12-15T00:47:30.3676897Z   name: native-hia-tls-mixed-prelink-source-6aaf1f6576008b68afb4625ec369d57133b98bbe
+2026-12-15T00:47:30.3678393Z   path: build/tls-mixed-prelink-source/
+tools/author_hia_tls_mixed_prelink.py
+tests/disk_init_tls_mixed_prelink_support.py
+compatibility/hia-tls-mixed-prelink-abi.json
+docs/native-hia-tls-mixed-prelink.md
+.github/workflows/native-hia-tls-mixed-prelink-source.yml
+
+2026-12-15T00:47:30.3679920Z   include-hidden-files: true
+2026-12-15T00:47:30.3680194Z   if-no-files-found: error
+2026-12-15T00:47:30.3680445Z   retention-days: 14
+2026-12-15T00:47:30.3680679Z   compression-level: 6
+2026-12-15T00:47:30.3680917Z   overwrite: false
+2026-12-15T00:47:30.3681135Z ##[endgroup]
+2026-12-15T00:47:30.3686333Z ##[command]/usr/bin/docker exec  da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c sh -c "cat /etc/*release | grep ^ID"
+2026-12-15T00:47:30.6662391Z (node:4558) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-15T00:47:30.6663715Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-15T00:47:30.7024891Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-15T00:47:30.7031738Z The least common ancestor is /__w/HeptaKernel/HeptaKernel. This will be the root directory of the artifact
+2026-12-15T00:47:30.7040250Z With the provided path, there will be 80 files uploaded
+2026-12-15T00:47:30.7041633Z Artifact name is valid!
+2026-12-15T00:47:30.7042296Z Root directory input is valid!
+2026-12-15T00:47:31.1295505Z Beginning upload of artifact content to blob storage
+2026-12-15T00:47:31.6239795Z (node:4558) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-15T00:47:32.3804544Z Uploaded bytes 2286505
+2026-12-15T00:47:32.4600684Z Finished uploading artifact content to blob storage!
+2026-12-15T00:47:32.4601852Z SHA256 digest of uploaded artifact zip is 36683f4fea7c7326c39cd9d4033f0b776ed5aaffb8d379c4b5b3d3e03b7420bb
+2026-12-15T00:47:32.4603363Z Finalizing artifact upload
+2026-12-15T00:47:32.8518135Z Artifact native-hia-tls-mixed-prelink-source-6aaf1f6576008b68afb4625ec369d57133b98bbe.zip successfully finalized. Artifact ID 16829318296
+2026-12-15T00:47:32.8520904Z Artifact native-hia-tls-mixed-prelink-source-6aaf1f6576008b68afb4625ec369d57133b98bbe has been successfully uploaded! Final size is 2286505 bytes. Artifact ID is 16829318296
+2026-12-15T00:47:32.8525596Z Artifact download URL: https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49432157341/artifacts/16829318296
+2026-12-15T00:47:32.8811958Z Post job cleanup.
+2026-12-15T00:47:32.8820836Z ##[command]/usr/bin/docker exec  da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c sh -c "cat /etc/*release | grep ^ID"
+2026-12-15T00:47:33.0870042Z [command]/usr/bin/git version
+2026-12-15T00:47:33.0939982Z git version 2.47.3
+2026-12-15T00:47:33.0980022Z Copying '/github/home/.gitconfig' to '/__w/_temp/ff06cfb9-1306-4e0a-95b2-bd4c2ee09677/.gitconfig'
+2026-12-15T00:47:33.0991906Z Temporarily overriding HOME='/__w/_temp/ff06cfb9-1306-4e0a-95b2-bd4c2ee09677' before making global git config changes
+2026-12-15T00:47:33.1004762Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-15T00:47:33.1006620Z [command]/usr/bin/git config --global --add safe.directory /__w/HeptaKernel/HeptaKernel/.toolchain/hepta-core
+2026-12-15T00:47:33.1053576Z Removing SSH command configuration
+2026-12-15T00:47:33.1064304Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T00:47:33.1126084Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T00:47:33.1553453Z Removing HTTP extra header
+2026-12-15T00:47:33.1578330Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T00:47:33.1648235Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T00:47:33.1921764Z Removing includeIf entries pointing to credentials config files
+2026-12-15T00:47:33.1925199Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T00:47:33.1977124Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T00:47:33.2479417Z Post job cleanup.
+2026-12-15T00:47:33.2487393Z ##[command]/usr/bin/docker exec  da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c sh -c "cat /etc/*release | grep ^ID"
+2026-12-15T00:47:33.4531813Z [command]/usr/bin/git version
+2026-12-15T00:47:33.4592486Z git version 2.47.3
+2026-12-15T00:47:33.4632273Z Copying '/github/home/.gitconfig' to '/__w/_temp/25a74a7b-b612-4fa4-84ee-e8741aee21b6/.gitconfig'
+2026-12-15T00:47:33.4645984Z Temporarily overriding HOME='/__w/_temp/25a74a7b-b612-4fa4-84ee-e8741aee21b6' before making global git config changes
+2026-12-15T00:47:33.4647503Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-15T00:47:33.4652108Z [command]/usr/bin/git config --global --add safe.directory /__w/HeptaKernel/HeptaKernel
+2026-12-15T00:47:33.4688805Z Removing SSH command configuration
+2026-12-15T00:47:33.4695125Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T00:47:33.4738161Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T00:47:33.5066453Z Removing HTTP extra header
+2026-12-15T00:47:33.5067263Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T00:47:33.5119323Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T00:47:33.5396700Z Removing includeIf entries pointing to credentials config files
+2026-12-15T00:47:33.5404046Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T00:47:33.5447389Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T00:47:33.5907380Z Stop and remove container: 38f0b4e5830e43338bb4c700f8b68d1b_debiantrixieslim_777a19
+2026-12-15T00:47:33.5913270Z ##[command]/usr/bin/docker rm --force da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c
+2026-12-15T00:47:37.5334706Z da1f476bee796707df569214fd5550f00c355222b86ac20159889705472ed99c
+2026-12-15T00:47:37.5374260Z Remove container network: github_network_89a85785716047028ecb4b7fa20d8b19
+2026-12-15T00:47:37.5379326Z ##[command]/usr/bin/docker network rm github_network_89a85785716047028ecb4b7fa20d8b19
+2026-12-15T00:47:37.6375890Z github_network_89a85785716047028ecb4b7fa20d8b19
+2026-12-15T00:47:37.6463441Z Cleaning up orphan processes
+2026-12-15T00:47:37.6930102Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
