@@ -10,6 +10,7 @@
 | 门禁栈容量 | 同一真实运行 | C=19,752；3×(8+C)+4,096=63,376≤65,536，余2,160；原限额不变 |
 | 独立timer对象 | [ccdef896 / run49436265143](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49436265143) | 原kernel作者完整双编译；C=5,112，所需19,456≤65,536 |
 | 当前main源码基线上的正常双任务 | [1fd8f69 / run49440432569](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49440432569) | PC/Q35×8案例；16启动、120真实入口、56返回、104完整轨迹、8阻塞父任务恢复、16子任务终止 |
+| 默认帧任务 authority 原生编译 | [3d70dfd / run49445192540](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49445192540) | 五套原 producer 全通过；3对象、16 ABI记录、4重定位、cap24，三个对象各双编译，12个导出完整静态栈全部通过 |
 | 双任务源码闭包 | ccd8及1fd8实测 | 原生/镜像/观察输入175/203/208；192项共同输入相同，仅增加16实现文件，保留main原有246个独有文件 |
 | 原作者失败诊断 | [1a4dd61 / run49437559405](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49437559405) | 原ZIP61成员与15选取原件回读；936原FAIL、0次成功编译、未知C保持原值 |
 
@@ -27,10 +28,14 @@
 ## 正在闭合的直接阻塞
 
 1. **完整103对象静态镜像。** [c73812f / run49439467862](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49439467862)仍待最终真实结果。全部103对象、两种ELF、31项普通门禁调用（2接受/29惰性数据拒绝）、四栈和完整条件IF证明必须同时成立。前置原工具链、strict TLS-call、原typed seed和745项KTLS成功不替代最终资格。
-2. **正常TLS用户态观察。** 2d482已保存请求/字节模型，40afcdb后继保存runner并显式初始化FS/GS selector为0x3b。计划每镜像21返回（18TLS+3原getpid），PC/Q35×2变体共84返回；实际新guest仍为0。两次真实CPL3停点间须观察至少8个新增IRQ并核对非零GS下完整owner、用户根、寄存器和执行文本。源码checkpoint不计运行资格。
-3. **默认帧与真实退出清理接线。** f6fd681保存独立HIA authority、ABI和文档，ab8e4c3保存严格builder。默认RDI/RSI/RDX/RCX偏移72/80/88/96、CS0x43，退出开始/原清理完成/唤醒分离，原wait两对象完整保留。新源码尚未原生编译。普通数据比较不能认证硬件来源；CR3/TSS/GS/TLS、受保护continuation、原VFS委派与四栈接线仍需实证。该首版仅SYSCALL和零用户TLS，不宣称通用调度/PIT切换。
-4. **Runtime98完整流程。** 原run49393941323继续aggregate，后续positional provider与最终receipt尚待完成；没有取消、重启、缩小矩阵或借用main87结果。
+2. **正常TLS用户态观察。** [226a6fe](https://github.com/TrillionniumFoundation/HeptaKernel/commit/226a6fe9ebbc6c6092bb5671971179c5184de510)已推完整独立字节模型、正常runner、CI回读器和窄分支工作流。保留原103静态步骤的23,557字节全文，所有前置门通过后才允许PC/Q35×2变体运行；计划4启动、8次CPL3停点、84返回（72 TLS与12原getpid），实际新正常guest仍为0。真实GS状态、所有CPL异常事件、启动失败计数及显式FS/GS初始化边界均已核对。两个停点间每例至少8个新增IRQ，完整owner、用户根、寄存器和执行文本必须一致。源码审查不授运行资格。
+3. **默认帧与真实退出清理接线。** [3d70dfd](https://github.com/TrillionniumFoundation/HeptaKernel/commit/3d70dfd59ad4ea0de20dc4e98c65f26bd525a01a)的实际编译流程已全成功，原始回执为COMPILED。新调用方对象SHA256为0321ea4b158f16129aeee26becd862b01ef03be01800950cc0fd01cb2ff462a5，完整text 82,877字节；原wait两对象f557704e…与dbbb8256…保持。最大dispatch导出C=16,584，加外CALL后16,592，3×+4,096=53,872≤65,536，余11,664。177个组件输入、8个CI输入、3,074个输出文件共85,263,278字节经过原CI回读，根审阅者独立核对完整API日志、原打印回执和12组栈公式；外层ZIP未另下载。新subject库未动态加载，0新subject/0guest。下一门是合法已分配buffer的独立全根行为验证；CR3/TSS/GS/TLS真实来源、受保护continuation、原VFS委派与完整四栈接线仍未闭合。首版仅SYSCALL和零用户TLS，通用调度/PIT切换仍待实现。
+4. **Runtime98完整流程。** [原run49393941323](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49393941323)已FAIL：第30步aggregate在test_disk_init_stop_paths.py旧直接终止符号断言处失败，第31 positional与第32最终receipt被跳过。该断言在本组程序生成与guest启动之前，不是360分钟超时。完整312,300字节API日志、289条逐行JSON、97项原始请求库存与8项源码绑定已保存在[480ec9e](https://github.com/TrillionniumFoundation/HeptaKernel/commit/480ec9e5673cd8f4e99e740e2f4249aab617222a)；90条PASS打印不计作90个目标完成。严格接口适配候选[5435930](https://github.com/TrillionniumFoundation/HeptaKernel/commit/54359304b12141502c8cef59b7371b441a63b670)保留原病例和全部比较，只补充当前HIA协调器、原terminal及完整frame/stack/root绑定；仅源码已推、0新执行，完整动态资格仍HOLD。原1.78GB ZIP尚未独立逐成员回读，原报告的实际目标字段仍待只读artifact验证。
 5. **main自动执行范围。** 当前窄分支只触发原完整task-pair工作流；相同源码差异推main会命中55份，其中8份存在已确认的额外故障/保护内存执行路径。280份工作流、182变化路径、498段run文本及具体源证据已保存。这不是55项均被审批拒绝的声明；旧streaming-SHA/heap-ownership直接引用未发现，普通SHA压缩/digest是不同组件。main及原触发器、权限和验收门槛保持，功能工作继续在验证范围明确的分支推进。
+
+## 本次通过后的剩余行为义务
+
+默认任务authority的7个公开入口已经形成可重复构建的原生代码。下一轮普通缓冲区验证需要覆盖完整初始化、捕获、身份/让出、原wait PENDING、退出前撤销可运行资格、原清理完成、发布、唤醒/消费、重复ECHILD和原VFS委派完成。硬件witness在host阶段仍是输入数据；只有后续真实受保护捕获与完整镜像证据才能认证其来源。已经通过的编译和静态栈结果保持原资格范围。
 
 ## 全内核范围
 
