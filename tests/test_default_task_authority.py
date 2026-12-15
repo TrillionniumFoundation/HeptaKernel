@@ -385,6 +385,8 @@ def scope():
     return dict(runtime_qualified=False, default_wait4_qualified=False, default_exit_qualified=False,
         fork_qualified=False, resource_reclamation_qualified=False, scheduler_qualified=False,
         hardware_observation_provenance_qualified=False, physical_cleanup_qualified=False,
+        cleanup_failure_retry_safety_qualified=False, wake_failure_retry_safety_qualified=False,
+        negative_cleanup_record_reuse_is_data_only=True,
         intermediate_publication_observed=False, atomic_ownership_qualified=False,
         actual_privileged_bridge_calls=0, actual_hardware_observations=0,
         actual_task_terminations=0, actual_wait_syscalls=0, actual_user_copyouts=0,

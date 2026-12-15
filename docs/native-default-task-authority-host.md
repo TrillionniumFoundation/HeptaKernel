@@ -46,6 +46,11 @@ remain bound in the same admitted three-object library.
 The64complete histories retain actual allocations across init, selected frame,
 WNOHANG, PENDING or yield, child identity, exit begin, bridge18 refusal, bridge16
 cleanup record, separate wake, reap, repeated ECHILD, and final parent cleanup.
+The bridge18 refusal followed by a separately supplied bridge16 record in the
+host histories tests refusal preservation on the same allocation. It does not
+authorize a runtime cleanup retry: a future hardware caller must still fail-stop
+on cleanup or wake failure. Both records here are controlled input data.
+
 An additional640cleanup/wake pairs cover both exit numbers, every low8exit code
 and every high64-bit bit position. The combined inventory requires2592uses of
 previously allocated roots with unchanged addresses and the previous actual
