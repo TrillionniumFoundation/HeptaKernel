@@ -1,0 +1,125 @@
+name: Read original TLS mixed-prelink failure artifacts
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-tls-mixed-artifact-*"]
+    paths:
+      - .github/workflows/tls-mixed-prelink-artifact-readback.yml
+      - tools/diagnose_tls_mixed_prelink_artifact.py
+      - docs/tls-mixed-prelink-original-artifact-diagnostic.md
+      - tools/check_disk_init_boot_stack.py
+      - tests/virtio_blk_legacy_support.py
+      - tests/test_disk_init_boot_stack.py
+      - compatibility/disk-init-boot-stack-abi.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: tls-mixed-prelink-artifact-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  read-original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Bind diagnostic source and ordinary read-only decoder
+        run: |
+          mkdir -p build/tls-mixed-artifact-source-state
+          git rev-parse HEAD > build/tls-mixed-artifact-source-state/source-commit.txt
+          test "$(cat build/tls-mixed-artifact-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/tls-mixed-artifact-source-state/before.txt
+          cat build/tls-mixed-artifact-source-state/before.txt
+          test ! -s build/tls-mixed-artifact-source-state/before.txt
+          command -v objdump
+          objdump --version > build/tls-mixed-artifact-source-state/objdump-version.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          name='tools/diagnose_tls_mixed_prelink_artifact.py'
+          ast.parse(Path(name).read_bytes(),filename=name)
+          PYCODE
+      - name: Read exact 646 ZIP and compute original static stack bound without loading it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -S -B tools/diagnose_tls_mixed_prelink_artifact.py \
+            --case 646 --output build/tls-mixed-artifact-646
+      - name: Read exact e774 ZIP and inventory original generated HIA text
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -S -B tools/diagnose_tls_mixed_prelink_artifact.py \
+            --case e774 --output build/tls-mixed-artifact-e774
+      - name: Re-read complete diagnostics while preserving original failures
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/tls-mixed-artifact-source-state/after.txt
+          cat build/tls-mixed-artifact-source-state/after.txt
+          test ! -s build/tls-mixed-artifact-source-state/after.txt
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json
+          from pathlib import Path
+          cases={
+              'e774':('e77430300014d0b97c82c5414e040a3a8e3ed90b',49425910567,152138088917,16827111435,2160692,'8da5144d4377e9bff3e969dd877ecb14dd18cccc9c5fd22030b0c95dad7a0027',1),
+              '646':('646d8bbfae7a0e175b73e4ef15ea305b5559a248',49427734743,152144447924,16827163280,2321590,'b3148cbf7e28832960ca7855e4c4491139bbd9c1c26b08438306e17d4e828f4e',2)}
+          for case,(head,run,job,artifact,size,digest,compiles) in cases.items():
+              out=Path('build/tls-mixed-artifact-'+case)
+              report=json.loads((out/'report.json').read_bytes())
+              assert report['schema']=='heptakernel.tls-mixed-prelink-original-failure-artifact.v1'
+              assert report['status']=='PASS' and report['diagnostic_source_commit']==Path('build/tls-mixed-artifact-source-state/source-commit.txt').read_text().strip()
+              assert report['original_source_commit']==head
+              assert (report['original_run_id'],report['original_job_id'],report['original_artifact_id'])==(run,job,artifact)
+              raw=(out/'original-artifact.zip').read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+              assert report['original_compiled_report']['status']=='FAIL'
+              assert report['original_source_authorings']==2 and report['original_gate_source_compiles']==compiles
+              assert report['all_members_crc_and_sha256_read'] is True
+              for key in ('new_compiler_invocations','new_native_subject_entries','new_guest_executions',
+                  'new_fault_executions','new_protected_memory_probes','new_modified_machine_code_executions',
+                  'original_native_gate_executions','original_provider_object_executions','original_guest_executions'):
+                  assert report[key]==0
+              assert report['runtime_qualified'] is report['mixed_graph_admitted'] is False
+              assert report['full_linux_acceptance']=='HOLD'
+              if case=='646':
+                  proof=report['original_stack_diagnostic']
+                  assert proof==json.loads((out/'original-stack-diagnostic.json').read_bytes())
+                  assert proof['configured_bytes']==65536 and proof['minimum_capacity_multiple']==3
+                  assert proof['additional_reserve_bytes']==4096 and proof['caller_return_bytes']==8
+                  assert proof['required_bytes']==3*(8+proof['transitive_bytes'])+4096>65536
+                  assert proof['ordinary_gate_qualified'] is proof['original_assertion_satisfied'] is False
+                  assert proof['canonical_decode_invocations']==proof['retained_identical_objdump_invocations']==1
+              else:
+                  assert report['original_stack_diagnostic'] is None
+                  assert report['original_compiler_internal_first_rejection']=='UNKNOWN'
+              assert len(report['source_inputs'])==7
+              for name,row in report['source_inputs'].items():
+                  raw=Path(name).read_bytes()
+                  assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+                  assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==row['git_blob_sha']
+                  assert (out/'inputs'/name).read_bytes()==raw
+              paths={str(p.relative_to(out)) for p in out.rglob('*') if p.is_file() and p!=out/'report.json'}
+              assert paths==set(report['output_files'])
+              for name,row in report['output_files'].items():
+                  raw=(out/name).read_bytes()
+                  assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+          PYCODE
+      - name: Retain both complete original ZIPs and every read-only observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tls-mixed-prelink-original-artifacts-${{ github.sha }}
+          path: |
+            build/tls-mixed-artifact-646/
+            build/tls-mixed-artifact-e774/
+            build/tls-mixed-artifact-source-state/
+            tools/diagnose_tls_mixed_prelink_artifact.py
+            .github/workflows/tls-mixed-prelink-artifact-readback.yml
+            docs/tls-mixed-prelink-original-artifact-diagnostic.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
