@@ -25,3 +25,12 @@ No Python AST, Bash parser, compiler, gate, subject or guest was run during this
 - import-source-graph.json: full source identities and lexical import/initializer review.
 
 Only the future actual four-phase continuation can qualify the full static result. Parsing alone does not.
+
+
+## Later import-scope correction
+
+The combined 229-file inventory contains 228 original runtime/native source members and one original-PREPARED-producer-only file. The erroneous all-229 membership statement is corrected in source-review.json while preserving its historical ccc7431 candidate identities and spawn-pairing reconstruction.
+
+Further review also found that the executing continuation __main__ file would be collected from its author directory beneath the old project root. The successor runs a complete Git-bound, byte-identical copy from a fixed outside-root path without changing __file__. It separately records actual use of the one producer-only module, then restores only that module's original absence before unchanged runtime checks. The old 574-entry reports and source_paths bodies are intact.
+
+The complete successor review is in ../tls-owner-static-c36d164c-producer-import-scope/. Upstream CPython v3.13.5 passes env=None unchanged to the os.posix_spawn audit event. A contrary later inference was withdrawn; the reviewed environment pairing remains unchanged. No parsing, original import, native or guest execution occurred during this correction.

@@ -46,6 +46,7 @@ ORIGINAL_ROOT = Path("/__w/HeptaKernel/HeptaKernel")
 ORIGINAL_OUTPUT = ORIGINAL_ROOT / "build/tls-owner-runtime-static"
 RUNTIME_OUTPUT = ORIGINAL_OUTPUT / "runtime"
 AUTHOR_ROOT = ORIGINAL_ROOT / "build/tls-owner-continuation-author"
+EXECUTION_PROGRAM = Path("/tmp/heptakernel-tls-static-continuation-execution/continue_disk_init_tls_owner_static.py")
 PROGRAM_RELATIVE = "tools/continue_disk_init_tls_owner_static.py"
 WORKFLOW_RELATIVE = ".github/workflows/native-hia-tls-owner-static-continuation.yml"
 DOC_RELATIVE = "docs/native-disk-init-tls-owner-static-continuation.md"
@@ -53,6 +54,10 @@ PREFLIGHT_RELATIVE = "tools/preflight_disk_init_tls_owner_static_continuation.py
 IMPORT_INVENTORY_RELATIVE = "validation/tls-owner-static-c36d164c-continuation-followup/import-source-inventory.json"
 AUTHOR_FILES = (PROGRAM_RELATIVE, WORKFLOW_RELATIVE, DOC_RELATIVE,
                 PREFLIGHT_RELATIVE, IMPORT_INVENTORY_RELATIVE)
+PRODUCER_ONLY_MODULE = "prepare_x86_tls_snapshot_compiler"
+PRODUCER_ONLY_SOURCE = "tools/prepare_x86_tls_snapshot_compiler.py"
+PRODUCER_ONLY_PIN = (14574, "5b77289ab002066390d773261d9396a7a2e338052b9e45bf0e6479e2cc65edb0",
+                     "39e3d0e04ac91fd9a0aac31d3ef70594584f0b05")
 ORIGINAL_WORKFLOW = ".github/workflows/native-hia-tls-owner-runtime-static.yml"
 ORIGINAL_WORKFLOW_SHA256 = "e417ad7aecb2f6298c6e08af26565e1f3792ce6b920a6a737ef9e4a9e5246829"
 ORIGINAL_CONTAINER = "debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
@@ -184,7 +189,10 @@ def execution_context(phase):
     commit = os.environ["GITHUB_SHA"]
     assert re.fullmatch("[0-9a-f]{40}", commit)
     assert Path.cwd() == ORIGINAL_ROOT and no_symlink_path(ORIGINAL_ROOT).is_dir()
-    assert Path(__file__).resolve() == AUTHOR_ROOT / PROGRAM_RELATIVE
+    executing = no_symlink_path(Path(__file__))
+    assert executing == EXECUTION_PROGRAM and not executing.is_relative_to(ORIGINAL_ROOT)
+    assert stat.S_ISREG(executing.stat().st_mode) and stat.S_IMODE(executing.stat().st_mode) == 0o400
+    assert Path(sys.modules["__main__"].__file__) == executing
     assert run_git(AUTHOR_ROOT, "rev-parse", "HEAD").decode().strip() == commit
     assert not run_git(AUTHOR_ROOT, "status", "--porcelain", "--untracked-files=all")
     tree = tree_rows(AUTHOR_ROOT)
@@ -194,7 +202,13 @@ def execution_context(phase):
         assert tree[name]["git_blob"] == row["git_blob"]
         assert tree[name]["mode"] in ("100644", "100755")
         files[name] = row
+    execution_copy = identity(executing)
+    assert executing.read_bytes() == (AUTHOR_ROOT / PROGRAM_RELATIVE).read_bytes()
+    assert all(execution_copy[key] == files[PROGRAM_RELATIVE][key]
+               for key in ("bytes", "sha256", "git_blob"))
     return dict(author_commit=commit, author_sources=files,
+        author_program_copy=dict(identity=execution_copy, original_author_source=files[PROGRAM_RELATIVE],
+            complete_bytes_equal=True, outside_original_root=True, no_module_file_rebinding=True),
         workflow_run_id=os.environ["GITHUB_RUN_ID"], workflow_run_attempt=os.environ["GITHUB_RUN_ATTEMPT"],
         workflow_job=os.environ["GITHUB_JOB"], phase=phase,
         original_source_commit=ORIGINAL_HEAD, original_run_id=ORIGINAL_RUN,
@@ -622,6 +636,135 @@ def reread_original_members(members, additions):
                 permitted_new_work_copy_files=sorted(additions),
                 cancelled_runtime_report_unchanged=True)
 
+def original_project_modules():
+    result = {}
+    for name, module in sorted(sys.modules.items()):
+        value = getattr(module, "__file__", None)
+        if value:
+            path = Path(value).resolve()
+            if path.is_relative_to(ORIGINAL_ROOT) and not path.is_relative_to(AUTHOR_ROOT):
+                assert path.suffix == ".py", (name, str(path))
+                result[name] = module
+    return result
+
+def producer_only_source_binding(original):
+    # This source belongs to the original PREPARED producer, not runtime inputs.
+    assert PRODUCER_ONLY_SOURCE not in original["source_inputs"]
+    source = ORIGINAL_ROOT / PRODUCER_ONLY_SOURCE
+    assert str(source) not in original["native"]["source_inputs"]
+    full = identity(source)
+    assert tuple(full[key] for key in ("bytes", "sha256", "git_blob")) == PRODUCER_ONLY_PIN
+    assert run_git(ORIGINAL_ROOT, "rev-parse", "HEAD").strip().decode() == ORIGINAL_HEAD
+    tree = tree_rows(ORIGINAL_ROOT)
+    assert tree[PRODUCER_ONLY_SOURCE]["mode"] in ("100644", "100755")
+    assert tree[PRODUCER_ONLY_SOURCE]["git_blob"] == full["git_blob"]
+    prepared_path = ORIGINAL_OUTPUT / "kernel-buffer-seed/report.json"
+    prepared_before = prepared_path.read_bytes()
+    prepared = json.loads(prepared_before)
+    assert prepared["schema"] == "heptakernel.x86-tls-snapshot-prepared-producer.v1"
+    assert prepared["status"] == "PREPARED"
+    assert prepared["preparer"] == short_identity(source)
+    assert prepared_path.read_bytes() == prepared_before
+    return dict(source=full, repository="project", commit=ORIGINAL_HEAD,
+        repository_path=PRODUCER_ONLY_SOURCE, source_provenance="original-PREPARED-producer-only",
+        original_runtime_source_input=False, original_native_source_input=False,
+        original_prepared_report=identity(prepared_path), preparer=prepared["preparer"])
+
+def reread_producers_in_original_import_scope(original, scope_path):
+    # The original workflow used separate Python processes for these two steps.
+    # Restore only this one original producer-only import before the unchanged
+    # runtime verifier computes its strict sys.modules-derived source closure.
+    before = original_project_modules()
+    assert PRODUCER_ONLY_MODULE not in sys.modules
+    producer_path = (ORIGINAL_ROOT / PRODUCER_ONLY_SOURCE).resolve()
+    assert all(Path(module.__file__).resolve() != producer_path for module in before.values())
+    before_inventory = imported_source_inventory(original)
+    original_digest = sha(json_bytes(original))
+    before_path = list(sys.path)
+    evidence = dict(schema="heptakernel.tls-c36-producer-only-import-scope.v1",
+        status="FAIL", original_source_commit=ORIGINAL_HEAD,
+        original_workflow_steps_had_separate_python_processes=True,
+        producer_only_module=PRODUCER_ONLY_MODULE,
+        original_runtime_inputs_unchanged=False, original_module_objects_unchanged=False,
+        producer_only_module_absent_before=True, producer_only_module_absent_after=False,
+        imported_runtime_sources_before=before_inventory,
+        new_subject_calls=0, new_guest_boots=0, new_compiler_calls=0)
+    atomic_json(scope_path, evidence)
+    result = imported_producer = None
+    succeeded = False
+    try:
+        binding = producer_only_source_binding(original)
+        evidence["producer_only_source"] = binding
+        atomic_json(scope_path, evidence)
+        result = reread_independent_producers()
+        after = original_project_modules()
+        assert set(after) == set(before) | {PRODUCER_ONLY_MODULE}
+        assert all(after[name] is module for name, module in before.items())
+        imported_producer = after[PRODUCER_ONLY_MODULE]
+        assert Path(imported_producer.__file__).resolve() == producer_path
+        during = {}
+        for name, module in after.items():
+            full = identity(Path(module.__file__))
+            if name == PRODUCER_ONLY_MODULE:
+                assert full == binding["source"]
+                during[name] = dict(identity=full, **{
+                    key: binding[key] for key in ("repository", "commit", "repository_path",
+                                                  "source_provenance")})
+            else:
+                assert full == before_inventory[name]["identity"]
+                during[name] = before_inventory[name]
+        assert producer_only_source_binding(original) == binding
+        assert sha(json_bytes(original)) == original_digest
+        evidence.update(original_runtime_inputs_unchanged=True,
+            original_module_objects_unchanged=True, imported_sources_during_producer_readback=during,
+            exactly_one_producer_only_import=True, producer_imported_source=binding["source"],
+            unchanged_producer_readback_return=result)
+        succeeded = True
+    except BaseException as error:
+        evidence.update(error=repr(error), exception_type=type(error).__name__,
+                        traceback=traceback.format_exc())
+        raise
+    finally:
+        try:
+            evidence["project_module_names_after_producer"] = sorted(original_project_modules())
+            # No old module, module globals, source_paths function or source-input
+            # dictionary is replaced. Remove only the exact new named module.
+            current = sys.modules.get(PRODUCER_ONLY_MODULE)
+            if current is not None:
+                if imported_producer is None:
+                    # A failed original readback can stop before the success inventory.
+                    imported_producer = current
+                    evidence["producer_module_observed_on_failed_readback"] = True
+                assert current is imported_producer
+                assert Path(current.__file__).resolve() == producer_path
+                assert producer_only_source_binding(original) == evidence["producer_only_source"]
+                evidence["removed_exact_observed_module_object"] = True
+                del sys.modules[PRODUCER_ONLY_MODULE]
+            sys.path[:] = before_path
+            restored = original_project_modules()
+            assert set(restored) == set(before)
+            assert all(restored[name] is module for name, module in before.items())
+            assert PRODUCER_ONLY_MODULE not in sys.modules
+            after_inventory = imported_source_inventory(original)
+            assert after_inventory == before_inventory
+            assert sha(json_bytes(original)) == original_digest
+            evidence.update(producer_only_module_absent_after=True,
+                original_module_objects_unchanged=True, original_sys_path_restored=True,
+                imported_runtime_sources_after=after_inventory,
+                original_runtime_inputs_unchanged=True, strict_runtime_import_inventory_restored=True)
+            if succeeded:
+                evidence["status"] = "PRODUCER_READBACK_SCOPE_RESTORED"
+        except BaseException as cleanup_error:
+            evidence.update(status="FAIL", cleanup_error=repr(cleanup_error),
+                            cleanup_exception_type=type(cleanup_error).__name__,
+                            cleanup_traceback=traceback.format_exc())
+            raise
+        finally:
+            atomic_json(scope_path, evidence)
+    assert succeeded and evidence["status"] == "PRODUCER_READBACK_SCOPE_RESTORED"
+    assert json.loads(scope_path.read_bytes()) == evidence
+    return result
+
 def import_original_runtime():
     sys.path[:0] = [str(ORIGINAL_ROOT / "tools"), str(ORIGINAL_ROOT / "tests")]
     import build_disk_init_tls_owner_runtime as runtime
@@ -738,7 +881,7 @@ def check_previous(args, context, original):
     assert prior["completed_original_static_passes"] == ordinal
     old_context = prior["context"]
     assert old_context["phase"] == old_context["workflow_job"] == prior["phase"]
-    for key in ("author_commit", "author_sources", "workflow_run_id", "original_source_commit",
+    for key in ("author_commit", "author_sources", "author_program_copy", "workflow_run_id", "original_source_commit",
                 "original_run_id", "original_job_id", "original_run_conclusion", "fixed_container"):
         assert old_context[key] == context[key], key
     assert int(old_context["workflow_run_attempt"]) <= int(context["workflow_run_attempt"])
@@ -1112,7 +1255,9 @@ def complete_original_phase(runtime, reports, working, args, checkpoint, events)
         assert not (ORIGINAL_OUTPUT / "producer-readback.json").exists()
         for name, _, _ in CHECKOUTS:
             assert not (ORIGINAL_OUTPUT / "environment" / (name + "-after.txt")).exists()
-        events.call("unchanged-three-independent-producer-readbacks", reread_independent_producers)
+        events.call("unchanged-three-independent-producer-readbacks",
+            lambda: reread_producers_in_original_import_scope(reports["report.json"],
+                checkpoint / "producer-import-scope.json"))
         result = events.call("complete-original-final-workflow-readback",
             lambda: reread_final_workflow(working, checkpoint / "ci",
                 args.previous.resolve() / "working-report.json.gz"))
@@ -1179,6 +1324,10 @@ def main():
         for relative in AUTHOR_FILES:
             target = diagnostics / ("author-" + Path(relative).name)
             write_new(target, (AUTHOR_ROOT / relative).read_bytes())
+        write_new(diagnostics / "executed-continuation.py", EXECUTION_PROGRAM.read_bytes())
+        report["executed_source_snapshot"] = identity(diagnostics / "executed-continuation.py")
+        assert all(report["executed_source_snapshot"][key] == context["author_program_copy"]["identity"][key]
+                   for key in ("bytes", "sha256", "git_blob"))
         report["tools"] = events.call("exact-six-original-tool-identities", check_tools)
         report["checkouts"] = events.call("exact-four-original-checkouts", check_checkouts)
         archive, acquisition = events.call("fixed-original-archive-acquisition",
@@ -1215,6 +1364,7 @@ def main():
         if ordinal == 3:
             additions.append("producer-readback.json")
             additions += ["environment/" + name + "-after.txt" for name, _, _ in CHECKOUTS]
+            report["producer_only_import_scope"] = short_identity(checkpoint / "producer-import-scope.json")
             report["final_workflow_readback"] = short_identity(checkpoint / "ci/report.json")
             assert final_readback is not None
             assert final_readback["source_commit"] == ORIGINAL_HEAD

@@ -29,8 +29,8 @@ RUNNER = "tools/continue_disk_init_tls_owner_static.py"
 PROGRAM = "tools/preflight_disk_init_tls_owner_static_continuation.py"
 WORKFLOW = ".github/workflows/native-hia-tls-owner-static-continuation.yml"
 INVENTORY = "validation/tls-owner-static-c36d164c-continuation-followup/import-source-inventory.json"
-RUNNER_PIN = (69551, "2252b4bfbba70a9d3ea9700e646283ae8fb1f0b22292385e0dd232a484f72aa9")
-INVENTORY_PIN = (51286, "1be87751140fd1f56c2de9fca5dd3947824e515a83376199594186752ba66a17")
+RUNNER_PIN = (78626, "0fc5ca1434a995e9427c38e2aa1e2d6e9c80fe3df8396820e635718cdf7001d9")
+INVENTORY_PIN = (52876, "ef349cb203972ae054c86e83f30deb3085eab3c359e245af28e2c65f572a3daa")
 PYTHON_PIN = (6832784, "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9")
 ORIGINAL_HEAD = "c36d164c28c5a20becf5682b4963ba997ad7384a"
 PHASES = ("bindings", "verify-building", "verify-manifest", "final-readback")
@@ -212,6 +212,21 @@ def main():
         assert inventory["original_source_commit"] == ORIGINAL_HEAD
         assert inventory["project_module_count"] == len(inventory["modules"]) == 229
         assert inventory["status"] == "SOURCE_IDENTITIES_ONLY_NOT_IMPORTED"
+        provenance = inventory["source_provenance"]
+        assert provenance["original_runtime_source_input_count"] == 574
+        assert provenance["original_native_source_input_count"] == 574
+        assert provenance["combined_project_source_files"] == 229
+        assert provenance["runtime_project_source_files"] == 228
+        assert provenance["producer_only_project_source_files"] == 1
+        extra = "tools/prepare_x86_tls_snapshot_compiler.py"
+        assert set(provenance["producer_only_modules"]) == {extra}
+        producer_source = provenance["producer_only_modules"][extra]
+        assert producer_source["source"] == inventory["modules"][extra]
+        assert producer_source["commit"] == ORIGINAL_HEAD
+        assert producer_source["original_runtime_source_input"] is False
+        assert producer_source["original_native_source_input"] is False
+        assert len(set(inventory["modules"]) - {extra}) == 228
+        report["original_source_provenance"] = provenance
         for name in (PROGRAM, RUNNER):
             path = AUTHOR / name
             raw = save_input(path, "author/" + name, inputs)
