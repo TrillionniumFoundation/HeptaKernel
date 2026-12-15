@@ -1,0 +1,754 @@
+
+def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(o) != 256 or length(w) != 65536:
+        return 1
+    if length(s) < 656 or length(s) > 16777216:
+        return 2
+    if uint(s, 0, 8) != 3544417896966998344 or uint(s, 8, 8) != 1 or uint(s, 16, 8) != 7:
+        return 2
+    fill_range(w, 0, 65536, 0)
+    put(w, 16, 7)
+    result = admit_objects(s, w)
+    if result != 0:
+        return result
+    result = resolve(s, w)
+    if result != 0:
+        return result
+    result = topology(w)
+    if result != 0:
+        return result
+    if get(w, 0) != 17 or get(w, 8) != 8 or get(w, 24) != 1:
+        return 14
+    fill_range(o, 0, 256, 0)
+    put(o, 0, 3544420095990253896)
+    put(o, 8, 1)
+    put(o, 16, 7)
+    put(o, 24, get(w, 0))
+    put(o, 32, get(w, 8))
+    put(o, 40, 1)
+    put(o, 48, 7)
+    i = 0
+    while i < 7:
+        put(o, 64 + i * 8, get(w, 42000 + i * 8))
+        i = i + 1
+    return 0
+
+def admit_objects(s:readbuf, w:mutbuf) -> u64:
+    i = 0
+    cursor = 144
+    start = 0
+    size = 0
+    result = 0
+    while i < 7:
+        start = uint(s, 32 + i * 16, 8)
+        size = uint(s, 40 + i * 16, 8)
+        if start != cursor or size < 64 or size > 1048576 or within(length(s), start, size) == 0:
+            return 2
+        if i < 6:
+            result = object_header(s, w, 256 + i * 192, start, size)
+            if result != 0:
+                return result
+        else:
+            put(w, 1408, start)
+            put(w, 1416, size)
+        cursor = cursor + size
+        i = i + 1
+    size = uint(s, 24, 8)
+    if size != get(w, 1416) or within(length(s), cursor, size) == 0:
+        return 12
+    if cursor + size != length(s):
+        return 2
+    put(w, 32, cursor)
+    put(w, 40, size)
+    return raw_object(s, w)
+
+def within(total:u64, start:u64, size:u64) -> u64:
+    if start <= total:
+        if size <= total - start:
+            return 1
+    return 0
+
+def uint(s:readbuf, at:u64, size:u64) -> u64:
+    if size > 8 or within(length(s), at, size) == 0:
+        return 0
+    value = 0
+    i = 0
+    while i < size:
+        value = value | (byte(s, at + i) << (i * 8))
+        i = i + 1
+    return value
+
+def get(w:mutbuf, at:u64) -> u64:
+    value = 0
+    i = 0
+    while i < 8:
+        value = value | (byte(w, at + i) << (i * 8))
+        i = i + 1
+    return value
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    i = 0
+    while i < 8:
+        store(w, at + i, (value >> (i * 8)) & 255)
+        i = i + 1
+    return 0
+
+def zeros(s:readbuf, at:u64, size:u64) -> u64:
+    if within(length(s), at, size) == 0:
+        return 0
+    i = 0
+    while i < size:
+        if byte(s, at + i) != 0:
+            return 0
+        i = i + 1
+    return 1
+
+def section(s:readbuf, at:u64, name:u64, typ:u64, flags:u64, offset:u64, size:u64, link:u64, info:u64, alignment:u64, stride:u64) -> u64:
+    if uint(s, at, 4) != name or uint(s, at + 4, 4) != typ:
+        return 0
+    if uint(s, at + 8, 8) != flags or uint(s, at + 16, 8) != 0:
+        return 0
+    if uint(s, at + 24, 8) != offset or uint(s, at + 32, 8) != size:
+        return 0
+    if uint(s, at + 40, 4) != link or uint(s, at + 44, 4) != info:
+        return 0
+    if uint(s, at + 48, 8) != alignment or uint(s, at + 56, 8) != stride:
+        return 0
+    return 1
+
+def object_header(s:readbuf, w:mutbuf, row:u64, start:u64, size:u64) -> u64:
+    if uint(s, start, 8) != 282584257676671 or uint(s, start + 8, 8) != 0:
+        return 3
+    if uint(s, start + 16, 8) != 4299030529 or zeros(s, start + 24, 16) == 0:
+        return 3
+    if uint(s, start + 48, 8) != 274877906944 or uint(s, start + 56, 8) != 1125934270775296:
+        return 3
+    sh = uint(s, start + 40, 8)
+    if within(size, sh, 512) == 0 or sh + 512 != size:
+        return 3
+    sh = sh + start
+    if zeros(s, sh, 64) == 0:
+        return 4
+    put(w, row, start)
+    put(w, row + 8, size)
+    put(w, row + 16, start + 64)
+    put(w, row + 24, uint(s, sh + 96, 8))
+    put(w, row + 32, start + uint(s, sh + 152, 8))
+    put(w, row + 48, start + uint(s, sh + 216, 8))
+    put(w, row + 56, uint(s, sh + 224, 8))
+    put(w, row + 64, start + uint(s, sh + 408, 8))
+    put(w, row + 72, uint(s, sh + 416, 8))
+    put(w, row + 80, start + uint(s, sh + 472, 8))
+    put(w, row + 96, get(w, 0))
+    if get(w, row + 24) == 0 or within(size, 64, get(w, row + 24)) == 0:
+        return 4
+    if within(size, uint(s, sh + 152, 8), uint(s, sh + 160, 8)) == 0:
+        return 4
+    if within(size, uint(s, sh + 216, 8), get(w, row + 56)) == 0:
+        return 4
+    if within(size, uint(s, sh + 408, 8), get(w, row + 72)) == 0:
+        return 4
+    if within(size, uint(s, sh + 472, 8), uint(s, sh + 480, 8)) == 0:
+        return 4
+    if uint(s, sh + 480, 8) < 32:
+        return 5
+    if uint(s, get(w, row + 80), 8) != metadata_magic(row) or uint(s, get(w, row + 80) + 8, 8) != 1:
+        return 5
+    if uint(s, get(w, row + 80) + 24, 8) != 320:
+        return 5
+    put(w, row + 88, uint(s, get(w, row + 80) + 16, 8))
+    if get(w, row + 88) != record_count(row) or record_count(row) == 0 or get(w, row + 88) > 1024 - get(w, 0):
+        return 5
+    if uint(s, sh + 480, 8) != 32 + get(w, row + 88) * 320:
+        return 5
+    put(w, row + 40, get(w, row + 88) + 2)
+    result = object_sections(s, w, row, sh)
+    if result != 0:
+        return result
+    result = object_records(s, w, row)
+    if result != 0:
+        return result
+    result = object_relocations(s, w, row)
+    if result != 0:
+        return result
+    put(w, 0, get(w, 0) + get(w, row + 88))
+    return 0
+
+def object_sections(s:readbuf, w:mutbuf, row:u64, sh:u64) -> u64:
+    base = get(w, row)
+    if section(s, sh + 64, 1, 1, 6, 64, get(w, row + 24), 0, 0, 16, 0) == 0:
+        return 4
+    if get(w, row + 32) - base != (64 + get(w, row + 24) + 7) & 18446744073709551608:
+        return 4
+    if zeros(s, base + 64 + get(w, row + 24), get(w, row + 32) - base - 64 - get(w, row + 24)) == 0:
+        return 4
+    if section(s, sh + 128, 7, 2, 0, get(w, row + 32) - base, get(w, row + 40) * 24, 3, 2, 8, 24) == 0:
+        return 4
+    if get(w, row + 48) != get(w, row + 32) + get(w, row + 40) * 24:
+        return 4
+    if get(w, row + 56) == 0 or section(s, sh + 192, 15, 3, 0, get(w, row + 48) - base, get(w, row + 56), 0, 0, 1, 0) == 0:
+        return 4
+    names = get(w, row + 48) + get(w, row + 56)
+    if within(get(w, row + 8), names - base, names_size(row)) == 0:
+        return 4
+    if section(s, sh + 256, 23, 3, 0, names - base, names_size(row), 0, 0, 1, 0) == 0:
+        return 4
+    if section_names(s, names, row) == 0:
+        return 4
+    if section(s, sh + 320, 33, 1, 0, names - base + names_size(row), 0, 0, 0, 1, 0) == 0:
+        return 4
+    if get(w, row + 64) - base != (names - base + names_size(row) + 7) & 18446744073709551608:
+        return 4
+    if zeros(s, names + names_size(row), get(w, row + 64) - names - names_size(row)) == 0:
+        return 4
+    if get(w, row + 72) > 8192 * 24:
+        return 4
+    if section(s, sh + 384, 49, 4, 0, get(w, row + 64) - base, get(w, row + 72), 2, 1, 8, 24) == 0:
+        return 4
+    if get(w, row + 80) != get(w, row + 64) + get(w, row + 72):
+        return 4
+    if section(s, sh + 448, 60, 1, 0, get(w, row + 80) - base, 32 + get(w, row + 88) * 320, 0, 0, 8, 0) == 0:
+        return 4
+    if sh != get(w, row + 80) + 32 + get(w, row + 88) * 320:
+        return 4
+    if zeros(s, get(w, row + 32), 24) == 0:
+        return 6
+    if uint(s, get(w, row + 32) + 24, 8) != 281487861612544 or zeros(s, get(w, row + 32) + 32, 16) == 0:
+        return 6
+    return 0
+
+def scalar(typ:u64, parameter:u64) -> u64:
+    if parameter == 1 and (typ == 6 or typ == 7):
+        return 1
+    if typ >= 1 and typ <= 5:
+        return 1
+    if typ >= 10 and typ <= 15:
+        return 1
+    if parameter == 0 and (typ == 0 or typ == 16):
+        return 1
+    return 0
+
+def object_records(s:readbuf, w:mutbuf, row:u64) -> u64:
+    i = 0
+    cursor = 1
+    imports = 0
+    exports = 0
+    r = 0
+    sym = 0
+    result = 0
+    if byte(s, get(w, row + 48)) != 0:
+        return 6
+    while i < get(w, row + 88):
+        r = get(w, row + 80) + 32 + i * 320
+        sym = get(w, row + 32) + (i + 2) * 24
+        result = record(s, w, row, r, sym, cursor, i)
+        if result != 0:
+            return result
+        if uint(s, r, 8) == 1:
+            imports = imports + 1
+        else:
+            if imports != 0:
+                return 5
+            exports = exports + 1
+        if imports > 64 or exports > 128:
+            return 5
+        put(w, 4096 + (get(w, row + 96) + i) * 32, r)
+        put(w, 4104 + (get(w, row + 96) + i) * 32, row)
+        cursor = cursor + uint(s, r + 8, 8) + 1
+        i = i + 1
+    if exports == 0 or cursor != get(w, row + 56):
+        return 5
+    return 0
+
+def record(s:readbuf, w:mutbuf, row:u64, r:u64, sym:u64, cursor:u64, local:u64) -> u64:
+    kind = uint(s, r, 8)
+    size = uint(s, r + 8, 8)
+    arity = uint(s, r + 16, 8)
+    if (kind != 1 and kind != 2) or size == 0 or size > 128 or arity > 6:
+        return 5
+    if scalar(uint(s, r + 24, 8), 0) == 0 or (uint(s, r + 32, 8) & 18446744073709551553) != 0:
+        return 5
+    if uint(s, r + 296, 8) != local + 2 or uint(s, r + 312, 8) != contract_code(row):
+        return 5
+    if within(get(w, row + 56), cursor, size + 1) == 0:
+        return 6
+    if uint(s, sym, 4) != cursor or uint(s, sym + 4, 2) != 18:
+        return 6
+    if zeros(s, r + 168 + size, 128 - size) == 0:
+        return 5
+    if loader_hook(s, r) != 0 or allowed_record(s, row, r) == 0:
+        return 5
+    if kind == 1:
+        if uint(s, r + 304, 8) == 0 or uint(s, r + 304, 8) > 8192:
+            return 5
+        if uint(s, sym + 6, 2) != 0 or zeros(s, sym + 8, 16) == 0:
+            return 6
+    else:
+        if uint(s, r + 304, 8) != 0 or uint(s, sym + 6, 2) != 1:
+            return 6
+        if uint(s, sym + 16, 8) == 0 or within(get(w, row + 24), uint(s, sym + 8, 8), uint(s, sym + 16, 8)) == 0:
+            return 6
+    i = 0
+    value = 0
+    words = 0
+    while i < 16:
+        value = uint(s, r + 40 + i * 8, 8)
+        if i < arity:
+            if scalar(value, 1) == 0:
+                return 5
+            words = words + 1
+            if value == 6 or value == 7:
+                words = words + 1
+            if words > 6:
+                return 5
+        else:
+            if value != 0:
+                return 5
+        i = i + 1
+    i = 0
+    while i < size:
+        value = byte(s, r + 168 + i)
+        if value != byte(s, get(w, row + 48) + cursor + i):
+            return 6
+        if (value < 65 or value > 90) and (value < 97 or value > 122) and value != 95:
+            if i == 0 or value < 48 or value > 57:
+                return 5
+        i = i + 1
+    if byte(s, get(w, row + 48) + cursor + size) != 0:
+        return 6
+    return 0
+
+def object_relocations(s:readbuf, w:mutbuf, row:u64) -> u64:
+    at = 0
+    previous = 0
+    offset = 0
+    symbol = 0
+    r = 0
+    while at < get(w, row + 72):
+        if within(get(w, row + 72), at, 24) == 0:
+            return 7
+        offset = uint(s, get(w, row + 64) + at, 8)
+        symbol = uint(s, get(w, row + 64) + at + 12, 4)
+        if uint(s, get(w, row + 64) + at + 8, 4) != 4 or uint(s, get(w, row + 64) + at + 16, 8) != 18446744073709551612:
+            return 7
+        if symbol < 2 or symbol >= get(w, row + 40) or offset == 0 or within(get(w, row + 24), offset, 4) == 0:
+            return 7
+        if at != 0 and offset <= previous + 3:
+            return 7
+        if byte(s, get(w, row + 16) + offset - 1) != 232 or uint(s, get(w, row + 16) + offset, 4) != 0:
+            return 7
+        r = get(w, row + 80) + 32 + (symbol - 2) * 320
+        if uint(s, r, 8) != 1:
+            return 7
+        r = 4096 + (get(w, row + 96) + symbol - 2) * 32
+        put(w, r + 24, get(w, r + 24) + 1)
+        put(w, 8, get(w, 8) + 1)
+        previous = offset
+        at = at + 24
+    at = 0
+    while at < get(w, row + 88):
+        r = 4096 + (get(w, row + 96) + at) * 32
+        if get(w, r + 24) != uint(s, get(w, r) + 304, 8):
+            return 7
+        at = at + 1
+    return 0
+
+def same_name(s:readbuf, first:u64, second:u64) -> u64:
+    size = uint(s, first + 8, 8)
+    if size != uint(s, second + 8, 8):
+        return 0
+    i = 0
+    while i < size:
+        if byte(s, first + 168 + i) != byte(s, second + 168 + i):
+            return 0
+        i = i + 1
+    return 1
+
+def same_signature(s:readbuf, first:u64, second:u64) -> u64:
+    i = 16
+    while i < 168:
+        if uint(s, first + i, 8) != uint(s, second + i, 8):
+            return 0
+        i = i + 8
+    return 1
+
+def add_edge(w:mutbuf, first:u64, second:u64) -> u64:
+    i = 0
+    j = 0
+    found = 0
+    while i < 7:
+        if first == 256 + i * 192:
+            j = 0
+            while j < 7:
+                if second == 256 + j * 192:
+                    store(w, 40960 + i * 16 + j, 1)
+                    found = found + 1
+                j = j + 1
+        i = i + 1
+    if found != 1:
+        return 10
+    return 0
+
+def resolve(s:readbuf, w:mutbuf) -> u64:
+    i = 0
+    j = 0
+    first = 0
+    second = 0
+    found = 0
+    result = 0
+    while i < get(w, 0):
+        first = get(w, 4096 + i * 32)
+        found = 0
+        j = 0
+        while j < get(w, 0):
+            second = get(w, 4096 + j * 32)
+            if uint(s, second, 8) == 2 and same_name(s, first, second) == 1:
+                if found != 0:
+                    return 9
+                found = j + 1
+            j = j + 1
+        if uint(s, first, 8) == 1:
+            if raw_name(s, first + 168) == 1:
+                if found != 0 or get(w, 24) != 1 or get(w, 4104 + i * 32) != 256:
+                    return 12
+                put(w, 4112 + i * 32, 18446744073709551615)
+                result = add_edge(w, 256, 1408)
+            else:
+                if found == 0:
+                    return 10
+                second = get(w, 4096 + (found - 1) * 32)
+                if same_signature(s, first, second) == 0:
+                    return 8
+                put(w, 4112 + i * 32, found)
+                result = add_edge(w, get(w, 4104 + i * 32),
+                                  get(w, 4104 + (found - 1) * 32))
+            if result != 0:
+                return result
+        i = i + 1
+    return 0
+
+def topology(w:mutbuf) -> u64:
+    finished = 0
+    changed = 0
+    i = 0
+    j = 0
+    ready = 0
+    while finished < get(w, 16):
+        changed = 0
+        i = 0
+        while i < get(w, 16):
+            if byte(w, 41900 + i) == 0:
+                ready = 1
+                j = 0
+                while j < get(w, 16):
+                    if byte(w, 40960 + i * 16 + j) != 0 and byte(w, 41900 + j) == 0:
+                        ready = 0
+                    j = j + 1
+                if ready == 1:
+                    store(w, 41900 + i, 1)
+                    put(w, 42000 + finished * 8, i)
+                    finished = finished + 1
+                    changed = 1
+            i = i + 1
+        if changed == 0:
+            return 11
+    return 0
+
+def section_names(s:readbuf, at:u64, row:u64) -> u64:
+    if row == 256 and uint(s, at + 0, 8) == 3314777386191695360 and uint(s, at + 8, 8) == 3314757496449366387 and uint(s, at + 16, 8) == 3314757496449692787 and uint(s, at + 24, 8) == 7089075323386685555 and uint(s, at + 32, 8) == 5129148576381677056 and uint(s, at + 40, 8) == 7738135737529095502 and uint(s, at + 48, 8) == 8371735875514674688 and uint(s, at + 56, 8) == 7019256041019045989 and uint(s, at + 64, 7) == 115871261619246:
+        return 1
+    if row == 448 and uint(s, at + 0, 8) == 3314777386191695360 and uint(s, at + 8, 8) == 3314757496449366387 and uint(s, at + 16, 8) == 3314757496449692787 and uint(s, at + 24, 8) == 7089075323386685555 and uint(s, at + 32, 8) == 5129148576381677056 and uint(s, at + 40, 8) == 7738135737529095502 and uint(s, at + 48, 8) == 8371735875514674688 and uint(s, at + 56, 8) == 7019256041019045989 and uint(s, at + 64, 6) == 440056048430:
+        return 1
+    if row == 640 and uint(s, at + 0, 8) == 3314777386191695360 and uint(s, at + 8, 8) == 3314757496449366387 and uint(s, at + 16, 8) == 3314757496449692787 and uint(s, at + 24, 8) == 7089075323386685555 and uint(s, at + 32, 8) == 5129148576381677056 and uint(s, at + 40, 8) == 7738135737529095502 and uint(s, at + 48, 8) == 8371735875514674688 and uint(s, at + 56, 8) == 7019256041019045989 and uint(s, at + 64, 6) == 495740807982:
+        return 1
+    if row == 832 and uint(s, at + 0, 8) == 3314777386191695360 and uint(s, at + 8, 8) == 3314757496449366387 and uint(s, at + 16, 8) == 3314757496449692787 and uint(s, at + 24, 8) == 7089075323386685555 and uint(s, at + 32, 8) == 5129148576381677056 and uint(s, at + 40, 8) == 7738135737529095502 and uint(s, at + 48, 8) == 8371735875514674688 and uint(s, at + 56, 8) == 7019256041019045989 and uint(s, at + 64, 5) == 1768055086:
+        return 1
+    if row == 1024 and uint(s, at + 0, 8) == 3314777386191695360 and uint(s, at + 8, 8) == 3314757496449366387 and uint(s, at + 16, 8) == 3314757496449692787 and uint(s, at + 24, 8) == 7089075323386685555 and uint(s, at + 32, 8) == 5129148576381677056 and uint(s, at + 40, 8) == 7738135737529095502 and uint(s, at + 48, 8) == 8371735875514674688 and uint(s, at + 56, 8) == 7019256041019045989 and uint(s, at + 64, 5) == 1768055086:
+        return 1
+    if row == 1216 and uint(s, at + 0, 8) == 3314777386191695360 and uint(s, at + 8, 8) == 3314757496449366387 and uint(s, at + 16, 8) == 3314757496449692787 and uint(s, at + 24, 8) == 7089075323386685555 and uint(s, at + 32, 8) == 5129148576381677056 and uint(s, at + 40, 8) == 7738135737529095502 and uint(s, at + 48, 8) == 8371735875514674688 and uint(s, at + 56, 8) == 7019256041019045989 and uint(s, at + 64, 5) == 1768055086:
+        return 1
+    return 0
+
+def loader_hook(s:readbuf, r:u64) -> u64:
+    if uint(s, r + 8, 8) == 5 and uint(s, r + 168, 5) == 500136108641:
+        return 1
+    if uint(s, r + 8, 8) == 6 and uint(s, r + 168, 6) == 109330211561827:
+        return 1
+    if uint(s, r + 8, 8) == 6 and uint(s, r + 168, 6) == 109330211561837:
+        return 1
+    if uint(s, r + 8, 8) == 4 and uint(s, r + 168, 4) == 1701147238:
+        return 1
+    if uint(s, r + 8, 8) == 6 and uint(s, r + 168, 6) == 127979077068141:
+        return 1
+    if uint(s, r + 8, 8) == 6 and uint(s, r + 168, 6) == 133523611411821:
+        return 1
+    if uint(s, r + 8, 8) == 7 and uint(s, r + 168, 7) == 28559193597109613:
+        return 1
+    if uint(s, r + 8, 8) == 5 and uint(s, r + 168, 5) == 499985049951:
+        return 1
+    if uint(s, r + 8, 8) == 5 and uint(s, r + 168, 5) == 452823967327:
+        return 1
+    if uint(s, r + 8, 8) == 14 and uint(s, r + 168, 8) == 8313484862005141343 and uint(s, r + 176, 6) == 104863580184948:
+        return 1
+    if uint(s, r + 8, 8) == 14 and uint(s, r + 168, 8) == 7594862693843165023 and uint(s, r + 176, 6) == 111576429125998:
+        return 1
+    if uint(s, r + 8, 8) == 12 and uint(s, r + 168, 8) == 7018964951538884447 and uint(s, r + 176, 4) == 1701602414:
+        return 1
+    if uint(s, r + 8, 8) == 25 and uint(s, r + 168, 8) == 7450486912199182687 and uint(s, r + 176, 8) == 4849625224053027689 and uint(s, r + 184, 8) == 7809911718920744812 and uint(s, r + 192, 1) == 101:
+        return 1
+    if uint(s, r + 8, 8) == 27 and uint(s, r + 168, 8) == 8243105053453601119 and uint(s, r + 176, 8) == 6085037597357860709 and uint(s, r + 184, 8) == 7013342044712878925 and uint(s, r + 192, 3) == 6646882:
+        return 1
+    return 0
+
+def raw_object(s:readbuf, w:mutbuf) -> u64:
+    start = get(w, 1408)
+    size = get(w, 1416)
+    reference = get(w, 32)
+    i = 0
+    while i < size:
+        if byte(s, start + i) != byte(s, reference + i):
+            return 12
+        i = i + 1
+    if uint(s, start, 8) != 282584257676671 or uint(s, start + 8, 8) != 0:
+        return 13
+    if uint(s, start + 16, 8) != 4299030529 or zeros(s, start + 24, 16) == 0:
+        return 13
+    if uint(s, start + 48, 8) != 274877906944 or uint(s, start + 56, 4) != 4194304:
+        return 13
+    count = uint(s, start + 60, 2)
+    names = uint(s, start + 62, 2)
+    table = uint(s, start + 40, 8)
+    if count < 5 or count > 16 or names == 0 or names >= count:
+        return 13
+    if table < 64 or within(size, table, count * 64) == 0 or table + count * 64 != size:
+        return 13
+    table = start + table
+    if zeros(s, table, 64) == 0:
+        return 13
+    names = table + names * 64
+    if uint(s, names + 4, 4) != 3 or uint(s, names + 8, 8) != 0:
+        return 13
+    if uint(s, names + 32, 8) == 0 or within(size, uint(s, names + 24, 8), uint(s, names + 32, 8)) == 0:
+        return 13
+    put(w, 1512, table)
+    put(w, 1520, count)
+    put(w, 1528, start + uint(s, names + 24, 8))
+    put(w, 1536, uint(s, names + 32, 8))
+    if byte(s, get(w, 1528)) != 0:
+        return 13
+    result = raw_sections(s, w)
+    if result != 0:
+        return result
+    result = raw_symbols(s, w)
+    if result != 0:
+        return result
+    put(w, 24, 1)
+    return 0
+
+def raw_name_end(s:readbuf, at:u64, size:u64) -> u64:
+    i = 0
+    while i < size:
+        if byte(s, at + i) == 0:
+            return 1
+        i = i + 1
+    return 0
+
+def raw_sections(s:readbuf, w:mutbuf) -> u64:
+    i = 1
+    at = 0
+    name = 0
+    kind = 0
+    link = 0
+    strings = 0
+    size = 0
+    while i < get(w, 1520):
+        at = get(w, 1512) + i * 64
+        name = uint(s, at, 4)
+        kind = uint(s, at + 4, 4)
+        size = uint(s, at + 32, 8)
+        if name >= get(w, 1536) or uint(s, at + 16, 8) != 0:
+            return 13
+        if raw_name_end(s, get(w, 1528) + name, get(w, 1536) - name) == 0:
+            return 13
+        if within(get(w, 1536), name, 5) == 1:
+            if uint(s, get(w, 1528) + name, 5) == 199202793518:
+                return 13
+        if kind == 8 or within(get(w, 1416), uint(s, at + 24, 8), size) == 0:
+            return 13
+        if (kind == 4 or kind == 9) and size != 0:
+            return 13
+        if kind == 11:
+            return 13
+        if kind == 2:
+            if get(w, 1440) != 0 or uint(s, at + 56, 8) != 24 or uint(s, at + 8, 8) != 0:
+                return 13
+            if size < 48 or size > 4096:
+                return 13
+            link = uint(s, at + 40, 4)
+            if link == 0 or link >= get(w, 1520):
+                return 13
+            strings = get(w, 1512) + link * 64
+            if uint(s, strings + 4, 4) != 3 or uint(s, strings + 8, 8) != 0:
+                return 13
+            if uint(s, strings + 32, 8) == 0 or within(get(w, 1416), uint(s, strings + 24, 8), uint(s, strings + 32, 8)) == 0:
+                return 13
+            put(w, 1440, get(w, 1408) + uint(s, at + 24, 8))
+            put(w, 1448, size)
+            put(w, 1456, get(w, 1408) + uint(s, strings + 24, 8))
+            put(w, 1464, uint(s, strings + 32, 8))
+        i = i + 1
+    if get(w, 1440) == 0 or byte(s, get(w, 1456)) != 0:
+        return 13
+    return 0
+
+def raw_symbols(s:readbuf, w:mutbuf) -> u64:
+    if zeros(s, get(w, 1440), 24) == 0:
+        return 13
+    cursor = 24
+    symbol = 0
+    info = 0
+    section_index = 0
+    exports = 0
+    result = 0
+    while cursor < get(w, 1448):
+        if within(get(w, 1448), cursor, 24) == 0:
+            return 13
+        symbol = get(w, 1440) + cursor
+        info = uint(s, symbol + 4, 1)
+        section_index = uint(s, symbol + 6, 2)
+        if uint(s, symbol + 5, 1) != 0 or section_index == 0 or section_index >= get(w, 1520):
+            return 13
+        if info == 3:
+            if uint(s, symbol, 4) != 0 or zeros(s, symbol + 8, 16) == 0:
+                return 13
+        else:
+            if info != 18 or exports != 0:
+                return 13
+            result = raw_export_symbol(s, w, symbol, section_index)
+            if result != 0:
+                return result
+            exports = exports + 1
+        cursor = cursor + 24
+    if exports != 1:
+        return 13
+    return 0
+
+def raw_export_symbol(s:readbuf, w:mutbuf, symbol:u64, section_index:u64) -> u64:
+    name = uint(s, symbol, 4)
+    if within(get(w, 1464), name, 26) == 0:
+        return 13
+    if raw_name(s, get(w, 1456) + name) == 0:
+        return 13
+    section_at = get(w, 1512) + section_index * 64
+    if uint(s, section_at + 4, 4) != 1 or uint(s, section_at + 8, 8) != 6:
+        return 13
+    name = uint(s, section_at, 4)
+    if within(get(w, 1536), name, 6) == 0 or uint(s, get(w, 1528) + name, 6) != 500236121134:
+        return 13
+    if uint(s, symbol + 16, 8) == 0 or within(uint(s, section_at + 32, 8), uint(s, symbol + 8, 8), uint(s, symbol + 16, 8)) == 0:
+        return 13
+    put(w, 1424, get(w, 1408) + uint(s, section_at + 24, 8))
+    put(w, 1432, uint(s, section_at + 32, 8))
+    return 0
+
+def metadata_magic(row:u64) -> u64:
+    if row == 256:
+        return 3544406901850720584
+    if row == 448:
+        return 3544410157284936008
+    if row == 640:
+        return 3544416831664113992
+    if row == 832:
+        return 3544428934898731336
+    if row == 1024:
+        return 3544428934898731336
+    if row == 1216:
+        return 3544428934898731336
+    return 0
+
+def contract_code(row:u64) -> u64:
+    if row == 256:
+        return 9
+    if row == 448:
+        return 7
+    if row == 640:
+        return 8
+    if row == 832:
+        return 1
+    if row == 1024:
+        return 1
+    if row == 1216:
+        return 1
+    return 0
+
+def record_count(row:u64) -> u64:
+    if row == 256:
+        return 10
+    if row == 448:
+        return 1
+    if row == 640:
+        return 1
+    if row == 832:
+        return 2
+    if row == 1024:
+        return 2
+    if row == 1216:
+        return 1
+    return 0
+
+def names_size(row:u64) -> u64:
+    if row == 256:
+        return 71
+    if row == 448:
+        return 70
+    if row == 640:
+        return 70
+    if row == 832:
+        return 69
+    if row == 1024:
+        return 69
+    if row == 1216:
+        return 69
+    return 0
+
+def allowed_record(s:readbuf, row:u64, r:u64) -> u64:
+    if row == 256 and uint(s, r + 296, 8) == 2 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 32 and uint(s, r + 16, 8) == 2 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 30 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 7 and uint(s, r + 48, 8) == 1 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 7959953322149704799 and uint(s, r + 168 + 24, 8) == 8390876208524391013:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 3 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 32 and uint(s, r + 16, 8) == 2 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 30 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 7 and uint(s, r + 48, 8) == 1 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 7959953322149704799 and uint(s, r + 168 + 24, 8) == 8243122710467539557:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 4 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 29 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 62 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 7 and uint(s, r + 48, 8) == 7 and uint(s, r + 56, 8) == 7 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8316288548037489759 and uint(s, r + 168 + 24, 5) == 448345170288:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 5 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 29 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 14 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 7 and uint(s, r + 48, 8) == 7 and uint(s, r + 56, 8) == 3 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 7885630734158558303 and uint(s, r + 168 + 24, 5) == 435744500848:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 6 and uint(s, r, 8) == 1 and uint(s, r + 8, 8) == 23 and uint(s, r + 16, 8) == 1 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 28 and uint(s, r + 304, 8) == 2 and uint(s, r + 40, 8) == 7 and uint(s, r + 168 + 0, 8) == 8673762966588645742 and uint(s, r + 168 + 8, 8) == 8313490346795284024 and uint(s, r + 168 + 16, 7) == 32773591702462830:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 7 and uint(s, r, 8) == 1 and uint(s, r + 8, 8) == 25 and uint(s, r + 16, 8) == 4 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 62 and uint(s, r + 304, 8) == 1 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 7 and uint(s, r + 56, 8) == 3 and uint(s, r + 64, 8) == 1 and uint(s, r + 168 + 0, 8) == 8673762966588645742 and uint(s, r + 168 + 8, 8) == 8313490346795284024 and uint(s, r + 168 + 16, 8) == 7596848471619892325 and uint(s, r + 168 + 24, 1) == 116:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 8 and uint(s, r, 8) == 1 and uint(s, r + 8, 8) == 32 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 14 and uint(s, r + 304, 8) == 1 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 7 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8246195819665056095 and uint(s, r + 168 + 24, 8) == 7953757646806086755:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 9 and uint(s, r, 8) == 1 and uint(s, r + 8, 8) == 36 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 10 and uint(s, r + 304, 8) == 1 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 6 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8246195819665056095 and uint(s, r + 168 + 24, 8) == 7596553832502162531 and uint(s, r + 168 + 32, 4) == 1702125924:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 10 and uint(s, r, 8) == 1 and uint(s, r + 8, 8) == 30 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 14 and uint(s, r + 304, 8) == 1 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 7 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8101803597642298719 and uint(s, r + 168 + 24, 6) == 121364710186873:
+        return 1
+    if row == 256 and uint(s, r + 296, 8) == 11 and uint(s, r, 8) == 1 and uint(s, r + 8, 8) == 25 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 30 and uint(s, r + 304, 8) == 1 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 7 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8101803597642298719 and uint(s, r + 168 + 24, 1) == 121:
+        return 1
+    if row == 448 and uint(s, r + 296, 8) == 2 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 23 and uint(s, r + 16, 8) == 1 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 28 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 7 and uint(s, r + 168 + 0, 8) == 8673762966588645742 and uint(s, r + 168 + 8, 8) == 8313490346795284024 and uint(s, r + 168 + 16, 7) == 32773591702462830:
+        return 1
+    if row == 640 and uint(s, r + 296, 8) == 2 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 25 and uint(s, r + 16, 8) == 4 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 62 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 7 and uint(s, r + 56, 8) == 3 and uint(s, r + 64, 8) == 1 and uint(s, r + 168 + 0, 8) == 8673762966588645742 and uint(s, r + 168 + 8, 8) == 8313490346795284024 and uint(s, r + 168 + 16, 8) == 7596848471619892325 and uint(s, r + 168 + 24, 1) == 116:
+        return 1
+    if row == 832 and uint(s, r + 296, 8) == 2 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 32 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 14 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 7 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8246195819665056095 and uint(s, r + 168 + 24, 8) == 7953757646806086755:
+        return 1
+    if row == 832 and uint(s, r + 296, 8) == 3 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 36 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 10 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 6 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8246195819665056095 and uint(s, r + 168 + 24, 8) == 7596553832502162531 and uint(s, r + 168 + 32, 4) == 1702125924:
+        return 1
+    if row == 1024 and uint(s, r + 296, 8) == 2 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 30 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 14 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 7 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8101803597642298719 and uint(s, r + 168 + 24, 6) == 121364710186873:
+        return 1
+    if row == 1024 and uint(s, r + 296, 8) == 3 and uint(s, r, 8) == 1 and uint(s, r + 8, 8) == 31 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 10 and uint(s, r + 304, 8) == 1 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 6 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8606202340848853343 and uint(s, r + 168 + 24, 7) == 31641094725985646:
+        return 1
+    if row == 1216 and uint(s, r + 296, 8) == 2 and uint(s, r, 8) == 2 and uint(s, r + 8, 8) == 31 and uint(s, r + 16, 8) == 3 and uint(s, r + 24, 8) == 1 and uint(s, r + 32, 8) == 10 and uint(s, r + 304, 8) == 0 and uint(s, r + 40, 8) == 6 and uint(s, r + 48, 8) == 6 and uint(s, r + 56, 8) == 6 and uint(s, r + 168 + 0, 8) == 7232611085830087022 and uint(s, r + 168 + 8, 8) == 8388357179805758313 and uint(s, r + 168 + 16, 8) == 8606202340848853343 and uint(s, r + 168 + 24, 7) == 31641094725985646:
+        return 1
+    return 0
+
+def raw_name(s:readbuf, at:u64) -> u64:
+    if uint(s, at + 0, 8) == 7232611085830087022 and uint(s, at + 8, 8) == 8388357179805758313 and uint(s, at + 16, 8) == 8101803597642298719 and uint(s, at + 24, 2) == 121:
+        return 1
+    return 0
