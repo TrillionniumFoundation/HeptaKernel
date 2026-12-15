@@ -21,11 +21,15 @@ from test_x86_virtio_blk_legacy import QEMU_SHA256,command,executable
 sha,identity,words,write_json=support.sha,support.identity,support.words,support.write_json
 SCHEMA='heptakernel.disk-init-tls-owner-normal.v1'
 DOC=ROOT/'docs/native-disk-init-tls-owner-normal.md'
+CI_FILES={ROOT/'tools/record_disk_init_tls_owner_normal_ci.py',
+    ROOT/'tools/archive_qualified_qemu.py',
+    ROOT/'.github/workflows/native-hia-tls-owner-runtime-normal.yml',
+    ROOT/'docs/native-disk-init-tls-owner-normal-ci.md'}
 
 
 def source_paths():
     selected=set(runtime.source_paths())|{Path(__file__).resolve(),
-        Path(oracle.__file__).resolve(),DOC,support.disk.USER_PROGRAM_TEMPLATE}
+        Path(oracle.__file__).resolve(),DOC,support.disk.USER_PROGRAM_TEMPLATE}|CI_FILES
     pending=[path for path in selected if path.suffix=='.py'];visited=set()
     while pending:
         path=pending.pop()
