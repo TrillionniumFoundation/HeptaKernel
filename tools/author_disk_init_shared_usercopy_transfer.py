@@ -329,7 +329,7 @@ def compose():
             authored_functions=[name for name in parsed if name not in RETAINED],
             retained_functions={name:dict(bytes=len(original[name]),sha256=sha(original[name])) for name in RETAINED},
             input_identities={str(p.relative_to(ROOT)):dict(bytes=p.stat().st_size,sha256=sha(p.read_bytes()))
-                for p in (LEGACY,LEGACY_ABI,PREDECESSOR_AUTHOR,predecessor.ORIGINAL,PLANNER,PLANNER_ABI,SHARED)}))
+                for p in (LEGACY,LEGACY_ABI,PREDECESSOR_AUTHOR,predecessor.ORIGINAL,predecessor.PLANNER,PLANNER,PLANNER_ABI,SHARED)}))
     return source,contract
 
 

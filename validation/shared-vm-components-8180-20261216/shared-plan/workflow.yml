@@ -1,0 +1,146 @@
+name: Qualify HIA shared heap and anonymous user-copy plans
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-shared-usercopy-*"]
+    paths:
+      - .github/workflows/native-hia-shared-usercopy-plan.yml
+      - Makefile
+      - src/**
+      - compatibility/**
+      - tests/**
+      - tools/**
+      - docs/native-disk-init-shared-usercopy-plan.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-shared-usercopy-plan.yml
+      - Makefile
+      - src/**
+      - compatibility/**
+      - tests/**
+      - tools/**
+      - docs/native-disk-init-shared-usercopy-plan.md
+permissions:
+  contents: read
+concurrency:
+  group: native-shared-usercopy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-hia-shared-usercopy-plan:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'), Path('.toolchain/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Validate shared planner sources and exact regenerated ABI
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, json
+          from pathlib import Path
+          for path in ('tools/author_disk_init_shared_usercopy_plan.py',
+                       'tests/disk_init_shared_usercopy_plan_build_support.py',
+                       'tests/test_disk_init_shared_usercopy_plan.py',
+                       'tests/record_shared_usercopy_plan_ci.py'):
+              ast.parse(Path(path).read_bytes(), filename=path)
+          abi = json.loads(Path('compatibility/disk-init-shared-usercopy-plan-abi.json').read_bytes())
+          assert abi['schema'] == 'heptakernel.disk-init-shared-usercopy-plan-abi.v2'
+          assert abi['root_bytes'] == [64, 65600, 192]
+          assert abi['scope']['default_runtime_integrated'] is False
+          assert abi['scope']['physical_capacity_increased'] is False
+          assert abi['scope']['physical_memory_access'] is False
+          assert abi['heap']['actual_pt0_observed'] is False
+          PYCODE
+          python3 -I -S -B tools/author_disk_init_shared_usercopy_plan.py --check
+      - name: Compile and qualify complete shared ownership snapshots
+        run: |
+          make test-native-disk-init-shared-usercopy-plan \
+            PYTHON="python3 -I -S -B" \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
+      - name: Independently replay all saved ordinary roots and bind source
+        run: python3 -I -S -B tests/record_shared_usercopy_plan_ci.py
+      - name: Preserve exact native graph and complete saved-root observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-shared-usercopy-${{ github.sha }}
+          path: |
+            build/core-compiler
+            build/kernel-compiler
+            build/link-views-compiler
+            build/link-subviews-compiler
+            build/link-disjoint-compiler
+            build/shared-usercopy-host
+            build/shared-usercopy-ci
+            .github/workflows/native-hia-shared-usercopy-plan.yml
+            tools/shared_usercopy.mk
+            tools/author_disk_init_shared_usercopy_plan.py
+            src/disk_init_shared_usercopy_plan.hepta
+            compatibility/disk-init-shared-usercopy-plan-abi.json
+            tests/disk_init_shared_usercopy_plan_build_support.py
+            tests/test_disk_init_shared_usercopy_plan.py
+            tests/record_shared_usercopy_plan_ci.py
+            docs/native-disk-init-shared-usercopy-plan.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
