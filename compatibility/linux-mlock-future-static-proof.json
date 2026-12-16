@@ -1,0 +1,394 @@
+{
+  "abi": "compatibility/linux-mlock-future-abi.json",
+  "abi_sha256": "02aded105f117c9abf550244f9dffff2fdb99c1100f4f18d1dc058cf1b35b77f",
+  "cases": [
+    {
+      "condition": "not V",
+      "linux_correspondence": "outside the authenticated Boolean transport domain; no Linux equivalence asserted",
+      "source_path": [
+        "begin",
+        "denied"
+      ],
+      "source_path_instructions": 7,
+      "source_result": "0"
+    },
+    {
+      "condition": "V and not L",
+      "linux_numeric_result": "true, without consulting the capability result or page budget",
+      "source_path": [
+        "begin",
+        "locked_state",
+        "allowed"
+      ],
+      "source_path_instructions": 10,
+      "source_result": "1"
+    },
+    {
+      "condition": "V and L and C",
+      "linux_numeric_result": "true, without consulting the page budget",
+      "source_path": [
+        "begin",
+        "locked_state",
+        "capability",
+        "allowed"
+      ],
+      "source_path_instructions": 13,
+      "source_result": "1"
+    },
+    {
+      "condition": "V and L and not C and T <= Q",
+      "linux_numeric_result": "true",
+      "source_path": [
+        "begin",
+        "locked_state",
+        "capability",
+        "budget",
+        "allowed"
+      ],
+      "source_path_instructions": 19,
+      "source_result": "1"
+    },
+    {
+      "condition": "V and L and not C and T > Q",
+      "linux_numeric_result": "false",
+      "source_path": [
+        "begin",
+        "locked_state",
+        "capability",
+        "budget",
+        "denied"
+      ],
+      "source_path_instructions": 19,
+      "source_result": "0"
+    }
+  ],
+  "compiler_semantics_basis": {
+    "checked_shift_lines": [
+      693,
+      712
+    ],
+    "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+    "effect_coverage": "tools/hia_selfhost_effects.py:49-53",
+    "effect_table": "tools/hia_selfhost_effects.py:10-14",
+    "files": [
+      {
+        "bytes": 86483,
+        "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+        "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+        "path": "tools/generate_hia_selfhost.py",
+        "repository": "TrillionniumFoundation/Hepta",
+        "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+      },
+      {
+        "bytes": 13948,
+        "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+        "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+        "path": "tools/hia_selfhost_effects.py",
+        "repository": "TrillionniumFoundation/Hepta",
+        "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf"
+      },
+      {
+        "bytes": 6932,
+        "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+        "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+        "path": "tools/hia_selfhost_exports.py",
+        "repository": "TrillionniumFoundation/Hepta",
+        "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382"
+      }
+    ],
+    "repository": "TrillionniumFoundation/Hepta",
+    "scalar_overlay": "tools/hia_link_scalar_overlay.py:364-366",
+    "unsigned_compare_lines": [
+      621,
+      653
+    ],
+    "wrapping_add_lines": [
+      654,
+      670
+    ]
+  },
+  "definitions": {
+    "C": "cap_ipc_lock == 1",
+    "L": "is_vma_locked == 1",
+    "M": "2^64",
+    "N": "floor(bytes / 4096)",
+    "Q": "floor(memlock_soft_bytes / 4096)",
+    "T": "(N + locked_vm_pages) mod M",
+    "V": "is_vma_locked <= 1 and cap_ipc_lock <= 1 (unsigned)"
+  },
+  "limitations": [
+    "No proof of native compiler correctness, emitted object semantics, or native stack bounds.",
+    "No authentication of capability, VMA lock state, process identity, or resource/MM ownership.",
+    "No live read, permission check, synchronization, or update of locked_vm or RLIMIT_MEMLOCK.",
+    "No get_unmapped_area, address-range search, VMA expansion, faulting, page population, or physical lock accounting.",
+    "No check_brk_limits replacement, shared-VM route, syscall-12 qualification, or broader Linux qualification."
+  ],
+  "method": "Exact canonical source identity, a nonexecuting syntax/type/CFG walk, symbolic substitution, and exhaustive branch partition. No HIA evaluator, compiler, subject, machine-byte construction, or native execution.",
+  "native_compilations": 0,
+  "native_libraries_loaded": 0,
+  "qualification": {
+    "capability_authentication_performed": false,
+    "check_brk_limits_implemented": false,
+    "concurrent_snapshot_qualified": false,
+    "full_hia_rewrite_complete": false,
+    "full_linux_acceptance": "HOLD",
+    "full_runtime_stack_qualified": false,
+    "get_unmapped_area_implemented": false,
+    "guest_executions": 0,
+    "linux_reference_executions": 0,
+    "locked_vm_accounting_updated": false,
+    "mm_owner_implemented": false,
+    "native_compilation": false,
+    "native_entries_executed": 0,
+    "native_libraries_loaded": 0,
+    "native_prelink_entries_executed": 0,
+    "page_population_performed": false,
+    "physical_effects_qualified": false,
+    "process_identity_authenticated": false,
+    "resource_limit_owner_implemented": false,
+    "runtime_activation": false,
+    "status": "AUTHORED_SOURCE_ONLY",
+    "syscall_12_qualified": false,
+    "vm_locked_authentication_performed": false
+  },
+  "quantification": "For every pair of authenticated facts in {0,1} and every three u64 byte/page inputs. Other fact encodings receive the separately specified transport refusal 0.",
+  "reasoning": [
+    "Because both fact words are u64, comparing each with 1 accepts exactly the encodings 0 and 1. This proves shape only, not capability, process, or VMA provenance.",
+    "The source branch partition is disjoint and exhaustive: noncanonical facts, unlocked, locked with capability, and locked without capability split by T<=Q versus T>Q.",
+    "On canonical facts, the first two shortcuts match the original !is_vma_locked || capable(CAP_IPC_LOCK) relation. This component consumes a supplied result and does not perform the capability operation.",
+    "The fixed original Linux types are unsigned long for bytes, locked_pages, limit_pages, and mm->locked_vm; unsigned long is 64 bits only under the stated LP64 architecture scope.",
+    "For unsigned u64, a logical right shift by 12 equals floor division by 4096. The source applies that shift before adding the existing page count.",
+    "The subsequent unsigned addition wraps modulo 2^64 in both the pinned C expression and int.add.wrap. No nonoverflow premise, saturation, or overflow refusal is introduced.",
+    "The soft byte limit is shifted down independently. Equality is admitted and fractional pages are truncated, not rounded upward.",
+    "UINT64_MAX is shifted to 2^52-1 and compared normally. There is no separate infinity shortcut.",
+    "Both checked shift operands are the same literal u64 12, and 0<=12<64. Thus the shift-count trap condition is unreachable in the declared source semantics, while the required trap effect remains declared.",
+    "Every structural path reaches a return and there are no loops, calls, imports, memory roots, loads, stores, ownership operations, or privileged operations."
+  ],
+  "runtime_activation": false,
+  "schema": "heptakernel.linux-mlock-future-static-proof.v1",
+  "scope": "Source-level numeric equivalence to the pinned helper for authenticated canonical Boolean facts, LP64 unsigned-long values, and PAGE_SHIFT=12.",
+  "source": "src/linux_mlock_future.hepta",
+  "source_graph": {
+    "all_blocks_reachable": true,
+    "all_operands_and_edges_type_checked": true,
+    "block_parameter_counts": {
+      "allowed": 0,
+      "begin": 5,
+      "budget": 3,
+      "capability": 4,
+      "denied": 0,
+      "locked_state": 5
+    },
+    "checked_shifts": [
+      {
+        "block": "budget",
+        "count": 12,
+        "count_operand": "page_shift",
+        "effect": 8,
+        "input": "budget_bytes",
+        "result": "requested_pages",
+        "width": 64
+      },
+      {
+        "block": "budget",
+        "count": 12,
+        "count_operand": "page_shift",
+        "effect": 8,
+        "input": "budget_limit_bytes",
+        "result": "limit_pages",
+        "width": 64
+      }
+    ],
+    "edges": [
+      {
+        "arguments": [
+          "is_vma_locked",
+          "cap_ipc_lock",
+          "bytes",
+          "locked_vm_pages",
+          "memlock_soft_bytes"
+        ],
+        "source": "begin",
+        "target": "locked_state"
+      },
+      {
+        "arguments": [],
+        "source": "begin",
+        "target": "denied"
+      },
+      {
+        "arguments": [],
+        "source": "locked_state",
+        "target": "allowed"
+      },
+      {
+        "arguments": [
+          "checked_cap",
+          "checked_bytes",
+          "checked_pages",
+          "checked_limit"
+        ],
+        "source": "locked_state",
+        "target": "capability"
+      },
+      {
+        "arguments": [],
+        "source": "capability",
+        "target": "allowed"
+      },
+      {
+        "arguments": [
+          "locked_bytes",
+          "locked_pages",
+          "locked_limit"
+        ],
+        "source": "capability",
+        "target": "budget"
+      },
+      {
+        "arguments": [],
+        "source": "budget",
+        "target": "allowed"
+      },
+      {
+        "arguments": [],
+        "source": "budget",
+        "target": "denied"
+      }
+    ],
+    "loops": 0,
+    "paths": [
+      {
+        "blocks": [
+          "begin",
+          "locked_state",
+          "allowed"
+        ],
+        "instructions": 10
+      },
+      {
+        "blocks": [
+          "begin",
+          "locked_state",
+          "capability",
+          "allowed"
+        ],
+        "instructions": 13
+      },
+      {
+        "blocks": [
+          "begin",
+          "locked_state",
+          "capability",
+          "budget",
+          "allowed"
+        ],
+        "instructions": 19
+      },
+      {
+        "blocks": [
+          "begin",
+          "locked_state",
+          "capability",
+          "budget",
+          "denied"
+        ],
+        "instructions": 19
+      },
+      {
+        "blocks": [
+          "begin",
+          "denied"
+        ],
+        "instructions": 7
+      }
+    ],
+    "source_instructions_evaluated": 0,
+    "structure": {
+      "blocks": 6,
+      "calls": 0,
+      "effects": [
+        "trap"
+      ],
+      "functions": 1,
+      "imports": 0,
+      "maximum_source_path_instructions": 19,
+      "memory_operations": 0,
+      "terminators": 6,
+      "total_instructions": 21,
+      "value_instructions": 15
+    }
+  },
+  "source_inputs": [
+    {
+      "bytes": 2379,
+      "git_blob": "2dc048e20e4c208c0eccb1bf280792bbc342ef08",
+      "path": "compatibility/hia-link-scalar-toolchain-lock.json",
+      "sha256": "ce37257bbe76a22bf02bf22b6472b3185d2903ae23ea449c688539faa53b89bb"
+    },
+    {
+      "bytes": 2595,
+      "git_blob": "dabc591ebc7ecb40cb4a6760d783b44412428b89",
+      "path": "compatibility/linux-source-lock.json",
+      "sha256": "6ad81e258afdd275df6b51739cea1ea47230879921179c44873d7940121bae27"
+    },
+    {
+      "bytes": 17992,
+      "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+      "path": "tools/hia_link_scalar_overlay.py",
+      "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872"
+    },
+    {
+      "bytes": 15932,
+      "git_blob": "740b1343364c1261042d190feb98a0c408fc9d3f",
+      "path": "docs/native-hia-scalar-link.md",
+      "sha256": "c214cab74b7c76e5d182879f92f5c60a8f998e53f200baae86eb4e8f1db1ed1f"
+    }
+  ],
+  "source_sha256": "52e150669185d41dfeb4a46dd00dfc7b46ec77d5c6668909e4d2dda2075cd809",
+  "source_structure": {
+    "blocks": 6,
+    "calls": 0,
+    "effects": [
+      "trap"
+    ],
+    "functions": 1,
+    "imports": 0,
+    "maximum_source_path_instructions": 19,
+    "memory_operations": 0,
+    "terminators": 6,
+    "total_instructions": 21,
+    "value_instructions": 15
+  },
+  "source_substitutions": [
+    {
+      "formula": "V",
+      "source_value": "encoding_valid"
+    },
+    {
+      "formula": "not L, under V",
+      "source_value": "is_unlocked"
+    },
+    {
+      "formula": "C, under V and L",
+      "source_value": "cap_permitted"
+    },
+    {
+      "formula": "N",
+      "source_value": "requested_pages"
+    },
+    {
+      "formula": "T",
+      "source_value": "total_locked_pages"
+    },
+    {
+      "formula": "Q",
+      "source_value": "limit_pages"
+    },
+    {
+      "formula": "T <= Q (unsigned)",
+      "source_value": "within_limit"
+    }
+  ],
+  "subject_entries_executed": 0
+}

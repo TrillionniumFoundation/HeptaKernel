@@ -1,0 +1,328 @@
+{
+  "boolean_fact_contract": {
+    "authority_required_before_use": true,
+    "canonical_capability_encoding_required_even_if_unlocked": true,
+    "canonical_values": [
+      0,
+      1
+    ],
+    "encoding_validation_authenticates_permission": false,
+    "encoding_validation_authenticates_vma_state": false,
+    "no_capability_call_or_flag_load": true,
+    "noncanonical_result": 0,
+    "unlocked_shortcut_does_not_use_capability_result": true
+  },
+  "calling_convention": {
+    "architecture_scope": "x86_64 LP64, PAGE_SHIFT=12; not x32/ILP32 or a different base page size",
+    "arguments": [
+      "rdi",
+      "rsi",
+      "rdx",
+      "rcx",
+      "r8"
+    ],
+    "c_bool_abi_identity_claimed": false,
+    "linux_errno_result": false,
+    "result": "rax",
+    "result_meaning": "Full-width numeric Boolean decision: 0 refuses, 1 permits this isolated check only.",
+    "target": "ELF64 x86-64 SysV scalar"
+  },
+  "checked_shift_contract": {
+    "count": 2,
+    "declared_effect": "trap",
+    "direction": "logical right",
+    "effect_bit": 8,
+    "fixed_count": 12,
+    "fixed_count_is_below_width": true,
+    "native_trap_behavior_qualified": false,
+    "operand_type": "u64",
+    "operation": "int.shr.checked",
+    "trap_unreachable_under_declared_source_semantics": true,
+    "width": 64
+  },
+  "compiler_contract": {
+    "compiler_or_lock_modified": false,
+    "compiler_sha256": "399b766d97008563dcc2d1d504b4c1f056e5ea9e79ced34fe869f01a53427936",
+    "compiler_source_sha256": "5f0ad3e98b3587ee8ffd95886f0c8daea1e84081025aa086e96f159c04d52bf7",
+    "core_authoring_commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+    "instruction_effect_basis": "int.shr.checked requires effect 8 in the pinned original effects table.",
+    "lock": "compatibility/hia-link-scalar-toolchain-lock.json",
+    "lock_git_blob_sha": "2dc048e20e4c208c0eccb1bf280792bbc342ef08",
+    "maximum_scalar_parameters": 6,
+    "scalar_overlay_effect_admission": "The frozen overlay refuses allocation bit 1; it does not refuse trap bit 8.",
+    "source_expressibility_only": true,
+    "source_semantics_files": [
+      {
+        "bytes": 86483,
+        "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+        "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+        "path": "tools/generate_hia_selfhost.py",
+        "repository": "TrillionniumFoundation/Hepta",
+        "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+      },
+      {
+        "bytes": 13948,
+        "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+        "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+        "path": "tools/hia_selfhost_effects.py",
+        "repository": "TrillionniumFoundation/Hepta",
+        "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf"
+      },
+      {
+        "bytes": 6932,
+        "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+        "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+        "path": "tools/hia_selfhost_exports.py",
+        "repository": "TrillionniumFoundation/Hepta",
+        "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382"
+      }
+    ]
+  },
+  "decision_order": [
+    "reject noncanonical Boolean encodings with 0",
+    "if is_vma_locked == 0 return 1",
+    "if cap_ipc_lock == 1 return 1",
+    "shift bytes right by 12",
+    "add locked_vm_pages modulo 2^64",
+    "shift memlock_soft_bytes right by 12",
+    "return 1 exactly when the unsigned total is <= the unsigned limit"
+  ],
+  "effects": [
+    "trap"
+  ],
+  "exports": [
+    "native_linux_mlock_future_ok"
+  ],
+  "future_call_contract": {
+    "actual_linux_signature": "bool mlock_future_ok(const struct mm_struct *mm, bool is_vma_locked, unsigned long bytes)",
+    "call_sequence": [
+      "capture mm and is_def_locked from def_vma_flags",
+      "perform get_unmapped_area(NULL, addr, len, 0, MAP_FIXED)",
+      "return any mapped-area error before the mlock check",
+      "invoke mlock_future_ok(mm, is_def_locked, len)",
+      "convert the Boolean result to 0 or -EAGAIN in check_brk_limits"
+    ],
+    "check_brk_limits_lines": [
+      103,
+      115
+    ],
+    "enclosing_brk_behavior": "The raw brk syscall routes a nonzero check_brk_limits result to its existing failure path; this component does not return a break address or install a mapping.",
+    "facts_custody": "The caller supplies authenticated capability and VMA state facts plus a stable, same-operation mm locked-page count and current-process RLIMIT_MEMLOCK soft byte limit. A 0/1 value alone is not authority.",
+    "growth_call_lines": [
+      182,
+      183
+    ],
+    "helper_lines": [
+      231,
+      246
+    ],
+    "linux_source": "mm/mmap.c",
+    "no_runtime_route": true
+  },
+  "imports": [],
+  "linux_basis": {
+    "cap_ipc_lock_number": 14,
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "bytes": 51299,
+        "git_blob": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77",
+        "path": "mm/mmap.c",
+        "sha256": "8e51fb1c10fee6943c9edc26b72952137b4098b00cc050ea1e6ade6e27197feb"
+      },
+      {
+        "bytes": 65335,
+        "git_blob": "f3e5a2fadbe5b78e61d7fe47392919eac0b1e7bf",
+        "path": "include/linux/mm_types.h",
+        "sha256": "3f3687985aff94dfa0301edc45158905d13944bed310f3697e65ed61848f0e99"
+      },
+      {
+        "bytes": 22597,
+        "git_blob": "bfb84f025b67719bac12a8dda018f557f313b3aa",
+        "path": "include/linux/sched/signal.h",
+        "sha256": "c578b619167db857516b69950debfa0191ad34a8c55638c5cab7a6423c0724ef"
+      },
+      {
+        "bytes": 1887,
+        "git_blob": "f12db7a0da643b6488391c955644b8321a707358",
+        "path": "include/uapi/asm-generic/resource.h",
+        "sha256": "ff487485f1e1b56fa1f4199272288f9984956b9f6b33e56a88544bf87093284d"
+      },
+      {
+        "bytes": 13673,
+        "git_blob": "06f206faee0415bdc3c575d39f6d6da915b52f13",
+        "path": "include/uapi/linux/capability.h",
+        "sha256": "f1fd0b53a4c6236fd172fcc8544d98ecaa73f5a6d6ba808892c14077bed125b4"
+      },
+      {
+        "bytes": 321,
+        "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+      },
+      {
+        "bytes": 2007,
+        "git_blob": "3e0801a0f7823b971a535efe56663d4bfef99f20",
+        "path": "arch/x86/include/asm/page_types.h",
+        "sha256": "7bec65914fd4050a4d8b76bab92026ef1bd8d7debdb200d486ef6ea601229c89"
+      },
+      {
+        "bytes": 814,
+        "git_blob": "bc47186c07fc9c97c6a8286256dd7e4b3b923c8f",
+        "path": "include/vdso/page.h",
+        "sha256": "fa583d2a3e6097cc91c569552d971e5320f775feeeda99fb11bb9a664a014596"
+      },
+      {
+        "bytes": 105882,
+        "git_blob": "15fd9ec5ecacb76a6dce6a99aaf0808c2e23ff63",
+        "path": "arch/x86/Kconfig",
+        "sha256": "936da05210edf71a42bfb22ff0b7db793f90439f14e8002667e1dddbd69b6a7d"
+      },
+      {
+        "bytes": 57217,
+        "git_blob": "45c65777236231a11cb1f6f306281d40f4d9c36b",
+        "path": "arch/Kconfig",
+        "sha256": "5c944f4b65d67890941c1b1c61fcc65fb0d8f3c97a0978bca979ee7fde0eadd6"
+      }
+    ],
+    "function": "mlock_future_ok",
+    "repository": "gregkh/linux",
+    "rlimit_memlock_index": 8
+  },
+  "machine_argument_words": 5,
+  "memory_roots": [],
+  "metadata": {
+    "expected_section_bytes": 352,
+    "exports": [
+      {
+        "call_sites": 0,
+        "effects": 8,
+        "kind": 2,
+        "name": "native_linux_mlock_future_ok",
+        "parameters": [
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      }
+    ],
+    "imports": [],
+    "magic": "HIALNK01",
+    "record_count": 1,
+    "record_stride": 320,
+    "section": ".hia.abi",
+    "status": "EXPECTED_FROM_RELEASED_CONTRACT_NOT_OBSERVED",
+    "version": 1
+  },
+  "numeric_contract": {
+    "arithmetic": "unsigned addition modulo 2^64",
+    "budget_test": "locked_total <= limit_pages",
+    "comparisons": "unsigned",
+    "equality_allowed": true,
+    "infinity_after_shift_u64_decimal": "4503599627370495",
+    "infinity_shortcut": false,
+    "infinity_u64_decimal": "18446744073709551615",
+    "invalid_fact_encoding_is_additional_transport_refusal": true,
+    "limit_pages": "memlock_soft_bytes >> 12",
+    "locked_total": "((bytes >> 12) + locked_vm_pages) mod 2^64",
+    "overflow_refusal": false,
+    "page_bytes": 4096,
+    "page_shift": 12,
+    "requested_pages": "bytes >> 12",
+    "round_up": false,
+    "saturation": false,
+    "shift_before_add": true,
+    "word_bits": 64
+  },
+  "parameters": [
+    {
+      "linux_value": "caller-authenticated bool is_vma_locked, encoded as 0 or 1",
+      "name": "is_vma_locked",
+      "type": "u64",
+      "units": "boolean_fact"
+    },
+    {
+      "linux_value": "caller-authenticated result of capable(CAP_IPC_LOCK), encoded as 0 or 1",
+      "name": "cap_ipc_lock",
+      "type": "u64",
+      "units": "boolean_fact"
+    },
+    {
+      "linux_value": "unsigned long bytes",
+      "name": "bytes",
+      "type": "u64",
+      "units": "bytes"
+    },
+    {
+      "linux_value": "mm->locked_vm (unsigned long)",
+      "name": "locked_vm_pages",
+      "type": "u64",
+      "units": "pages"
+    },
+    {
+      "linux_value": "rlimit(RLIMIT_MEMLOCK), the current process soft limit",
+      "name": "memlock_soft_bytes",
+      "type": "u64",
+      "units": "bytes"
+    }
+  ],
+  "profile": "hepta.hia.program.link-scalar.v1",
+  "qualification": {
+    "capability_authentication_performed": false,
+    "check_brk_limits_implemented": false,
+    "concurrent_snapshot_qualified": false,
+    "full_hia_rewrite_complete": false,
+    "full_linux_acceptance": "HOLD",
+    "full_runtime_stack_qualified": false,
+    "get_unmapped_area_implemented": false,
+    "guest_executions": 0,
+    "linux_reference_executions": 0,
+    "locked_vm_accounting_updated": false,
+    "mm_owner_implemented": false,
+    "native_compilation": false,
+    "native_entries_executed": 0,
+    "native_libraries_loaded": 0,
+    "native_prelink_entries_executed": 0,
+    "page_population_performed": false,
+    "physical_effects_qualified": false,
+    "process_identity_authenticated": false,
+    "resource_limit_owner_implemented": false,
+    "runtime_activation": false,
+    "status": "AUTHORED_SOURCE_ONLY",
+    "syscall_12_qualified": false,
+    "vm_locked_authentication_performed": false
+  },
+  "result": "u64",
+  "schema": "heptakernel.linux-mlock-future-abi.v1",
+  "source": "src/linux_mlock_future.hepta",
+  "source_inputs": [
+    {
+      "bytes": 2379,
+      "git_blob": "2dc048e20e4c208c0eccb1bf280792bbc342ef08",
+      "path": "compatibility/hia-link-scalar-toolchain-lock.json",
+      "sha256": "ce37257bbe76a22bf02bf22b6472b3185d2903ae23ea449c688539faa53b89bb"
+    },
+    {
+      "bytes": 2595,
+      "git_blob": "dabc591ebc7ecb40cb4a6760d783b44412428b89",
+      "path": "compatibility/linux-source-lock.json",
+      "sha256": "6ad81e258afdd275df6b51739cea1ea47230879921179c44873d7940121bae27"
+    },
+    {
+      "bytes": 17992,
+      "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+      "path": "tools/hia_link_scalar_overlay.py",
+      "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872"
+    },
+    {
+      "bytes": 15932,
+      "git_blob": "740b1343364c1261042d190feb98a0c408fc9d3f",
+      "path": "docs/native-hia-scalar-link.md",
+      "sha256": "c214cab74b7c76e5d182879f92f5c60a8f998e53f200baae86eb4e8f1db1ed1f"
+    }
+  ],
+  "source_sha256": "52e150669185d41dfeb4a46dd00dfc7b46ec77d5c6668909e4d2dda2075cd809"
+}
