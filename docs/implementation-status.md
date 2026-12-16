@@ -2,9 +2,53 @@
 
 The target remains the complete Linux 7.3.4 source, behavior, ABI, architecture
 and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
-gates, 422 x86 syscall-table obligations and 347 source-family obligations remain
+gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
+
+## Current main qualification and component-branch scope
+
+Main source `9560c8d8749f97778419fe5cd3d1002035f1d492` passed the complete
+**79-target runtime matrix** in the earlier [run 49731462142](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49731462142).
+The [retained receipt and readback](../validation/exit-publication-full-matrix-8180-20261216/README.md)
+bind that same exact source SHA to **89 native objects**, 88 preserved
+predecessors and 430 source inputs. Main was promoted to that qualified SHA.
+New jobs triggered by the main push have separate completion requirements;
+this record does not claim that those reruns or all other main jobs passed.
+
+The 89-object graph includes the original HIA fault and terminal-exit publishers.
+Its first-entry fault and terminal-exit stack proofs retain their bounded
+contracts. Complete ordinary callback/IRET return qualification, general fault
+recovery, nested entry and general Linux process semantics remain open.
+The 87-object / 71-target results below are historical receipts attributed to
+their original source commits; their counts are not new execution credit.
+
+The separate `codex/hia-shared-vm-8180` component branch at
+`126b8ea6b2a41528c1f13c7352194abd2fbd2e51` adds [heap prerequisites](native-disk-init-brk-components.md)
+and an inactive [shared VM coordinator](native-disk-init-shared-vm-coordinator.md).
+The initializer, plan/finish, combined-owner validator and exact heap shadow
+have bounded ordinary-buffer receipts. The publisher's receipt covers native
+compilation, text binding and standalone stack analysis. Coordinator source
+checks and the [static component-stack gate](native-disk-init-shared-vm-component-stack.md)
+do not establish transaction execution. These additional shared-VM/heap
+components are not part of main `9560c8d`; main retains its earlier standalone
+brk plan/finish component. Physical zeroing/publication/transfer, real syscall 12,
+process binding and complete caller/runtime qualification remain open.
+
+The component-branch [coverage ledger](../compatibility/coverage.json) marks
+`brk` as `IN_PROGRESS` for this bounded component preparation: **39 syscall
+rows are in progress and 383 are not implemented**. No complete syscall
+obligation is accepted. The older main ledger at `9560c8d` still has 38 and 384;
+these source-specific classifications do not mean that all related HIA code
+is absent or that a completed syscall is available.
+
+All **17 whole-system gates, 422 x86 syscall-table rows and 347 source-family
+obligations** remain pending as complete obligations. The 422 rows are 339
+common, 47 native-64 and 36 x32-specific entries, with 386 distinct names;
+the x32-specific entries do not enumerate the complete x32 ABI. These inventories
+are not completion percentages or an exhaustive count of remaining behavior.
+`inventory_complete=false`, `full_rewrite_complete=false`, and full Linux
+acceptance remains **HOLD**.
 
 ## Qualified TLS-call compiler and ordinary argument transport
 
@@ -58,19 +102,19 @@ by the frozen nested lock and the fresh strict released validation. This
 qualification contains zero real privileged provider calls, zero real TLS
 operations, zero usercopy transfers and zero guests. Actual TLS ownership,
 the mixed privileged native prelink gate, default syscall 158 and full runtime
-integration remain pending. The default runtime remains the qualified
-87-object route. All 17 whole-system gates, 422 x86 syscall obligations and
+integration remain pending. The default runtime at this component's source checkpoint was the qualified
+87-object route. All 17 whole-system gates, 422 x86 syscall-table rows and
 347 source-family obligations remain pending; full Linux acceptance is
 **HOLD**, and `full_hia_rewrite_complete` remains false.
 
-## Complete default-runtime CI after wait4 component adoption
+## Historical default-runtime CI after wait4 component adoption
 
 Source `2ae686c3fb7ebea54d5c58483dc6008b838fdec0` completed
 [run 49377033399](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49377033399)
 successfully from 20:26:42 to 22:32:04 UTC on 2026-12-14.
 All 34 reported steps succeeded, including the complete ordered 71-target
 runtime matrix, the separate positional-provider gate and the final receipt.
-The default image still contains 87 native objects, preserves 86 predecessor
+The image at that source contains 87 native objects, preserves 86 predecessor
 objects and 64 VM dependencies, and reports 406 source inputs. The image SHA-256
 is `d76c78aba7e085125d89c64ae3cf592641620a7225e207f2337d77f6c9e37f8f`;
 the boot-stack requirement remains 65,056 of 65,536 bytes under the unchanged
@@ -119,8 +163,8 @@ remain intact; their execution counts are not added to the CI campaign.
 This qualifies the bounded normal CPL0 component under its explicit kernel-GS,
 IF/DF and exclusion assumptions. Trusted task ownership, cache/plan consumption,
 default `arch_prctl(158)`, asynchronous observers, fault recovery and real hardware
-coverage remain unfinished. The default integrated runtime remains the qualified
-87-object checkpoint; full Linux acceptance stays **HOLD**.
+coverage remain unfinished. This component's source checkpoint used the qualified
+87-object runtime; full Linux acceptance stays **HOLD**.
 
 ## Qualified normal native TLS base commit
 
@@ -148,7 +192,7 @@ component still requires a zero selected selector; the separate SET component
 above qualifies zero and valid data-selector-16 clearing. Task-cache commit,
 pending-plan consumption, migration/NMI authority and default `arch_prctl(158)`
 remain unfinished. Local and CI execution counts are separate.
-The completed default runtime remains the 87-object checkpoint; full Linux
+This component retains its historical 87-object runtime context; full Linux
 acceptance remains **HOLD**.
 
 ## Qualified raw wait4 request planning
@@ -177,7 +221,7 @@ and its original evidence retain their separate attribution.
 
 This qualifies raw request interpretation and private planning. Default
 `wait4(61)`, actual task termination, scheduler block/wakeup, resource reclamation
-and user copyout remain unfinished. The completed default runtime remains the
+and user copyout remain unfinished. This component's historical runtime context is the
 87-object checkpoint below; full Linux acceptance remains **HOLD**.
 
 ## Qualified normal native TLS snapshot
@@ -224,10 +268,10 @@ local and CI counts are not added together.
 All original HIA compiler bytes, published locks and capacity/stack policies
 remain unchanged. The full runtime workflow retains the running ref's job on
 later pushes, so an in-flight exact-source qualification is not canceled.
-The 87-object completed checkpoint below remains the default runtime result;
-the separate 98-object integration still requires its own full qualification.
+The 87-object checkpoint below is historical; the current main qualification
+is identified above. The separate 98-object integration needs its own evidence.
 
-## Current native boot: completed main 87-object revalidation
+## Historical main 87-object revalidation
 
 Main source `cc58073ab279f8ad483cfa2938867a76d5f2f04d` has now completed
 all **71 runtime Make targets** and the following **9,762-call** positional-provider
@@ -281,9 +325,9 @@ These observations add no default HeptaKernel TLS or wait4 syscall qualification
 The separate [98-object candidate failure](../validation/runtime98-ecda-failure-20261214/README.md)
 is retained exactly: 41 matrix targets passed, one failed on the removed
 `paging_reload_arguments_site` name, and 55 lack completion evidence.
-The repaired candidate `714ab7997fd5f64596843139509744251c3f663d`
-is undergoing a new complete run; it has not replaced main's qualified runtime.
-All **17 whole-system gates**, **422 x86 syscall obligations** and **347
+That checkpoint recorded candidate `714ab7997fd5f64596843139509744251c3f663d`
+as requiring a new complete run before any replacement of its qualified main runtime.
+All **17 whole-system gates**, **422 x86 syscall-table rows** and **347
 source-family obligations** remain pending. Full Linux acceptance remains **HOLD**.
 
 ## Released compact borrowed-view compiler
@@ -303,7 +347,7 @@ includes the actual downloaded artifact, exact lock bytes and validator report.
 All 17 predecessor locks and the 10,000-instruction compiler ceiling are
 preserved; the observed successor uses 9,991 instructions. Main requires the
 frozen lock and uses an independent workflow/ref concurrency group. This
-compiler integration leaves the qualified 87-object runtime unchanged.
+compiler integration preserved its qualified 87-object runtime checkpoint.
 Consumer image stack bounds and guest behavior require their own validation;
 this host result adds no Linux acceptance credit.
 
@@ -323,7 +367,7 @@ stack requirement is **23,680 of 65,536 bytes**. The
 [actual CI receipt and complete log](../validation/nonblock-host-20261214/README.md)
 keep privileged calls and guest executions at zero. Main's standalone
 workflow now covers its source dependencies on main, pull requests and
-manual runs. This addition leaves the qualified 87-object image unchanged;
+manual runs. That addition preserved the qualified 87-object image;
 the separate 96-object runtime still requires its complete matrix and
 callback-stack qualification.
 
@@ -345,7 +389,7 @@ Independent saved-trace replay compares 838,684 payload bytes and
 [original artifact/dependency audit](../validation/callback-finish-main-promotion-20261214/README.md)
 remain separately attributed. Their calls are not added to this run.
 
-Main retains its 87-object runtime. This terminal-state host qualification
+At that source checkpoint, main retained its 87-object runtime. This host qualification
 does not establish intermediate publication order, pointer provenance,
 architectural syscall return or the later runtime98 image.
 The new main archive identity is observed in both the API and uploader log;
@@ -383,9 +427,9 @@ revalidates private CLOEXEC/release state while preserving the live canonical
 snapshot. Its 1,120 provider admissions are path classifications already within
 the owner-call inventory, not additional instrumented entries.
 
-ELF-derived initial brk, physical heap ownership and page publication, exec
-image/vector materialization and atomic replacement, NONBLOCK-sidecar freshness,
-and default syscall 12/59 routing remain pending. Both campaigns have zero
+Runtime integration of ELF-derived initial brk, physical heap ownership and
+page publication, exec image/vector materialization and atomic replacement,
+NONBLOCK-sidecar freshness, and default syscall 12/59 routing remain pending. Both campaigns have zero
 physical backend, actual syscall, privileged-host and guest executions. The
 fixed runtime and stack policies remain unchanged; full Linux acceptance is
 **HOLD**, with no whole-system, syscall or source-family obligation closed.
@@ -519,12 +563,13 @@ Its measured callback/bridge maximum is **55,984 bytes**, requiring
 **172,048 of the existing 262,144-byte syscall stack** under the unchanged
 threefold margin plus 4,096-byte reserve. This receipt covers the original
 assembly publication exit only, with zero guest or changed-image executions.
-Later HIA exits, ordinary user return, IRQ/nested entry and the current
-87-object integration retain separate qualification requirements.
+That original 86-object receipt does not qualify later HIA exits, ordinary
+user return or IRQ/nested entry. The current main terminal-exit qualification
+is recorded separately above.
 
 The associated four accepted and forty rejected text fixtures qualify the
-objdump-header repair. Main now applies that minimal repair to its own
-87-object builder: only the uniquely bound file header is excluded from
+objdump-header repair. The 87-object checkpoint applied that minimal repair:
+only the uniquely bound file header is excluded from
 the unchanged instruction patterns. Raw disassembly and relocation checks
 remain complete. The main workflow runs the text gate before native builds.
 
@@ -566,9 +611,12 @@ observations bring the total to 265 native entries, not 265 normal returns.
 The one-object graph has one ABI record and no relocations; measured standalone
 stack capacity is **10,432 of 65,536 bytes**.
 
-Full logs, source identities and receipts are retained with both component
-checkpoints. The exit result does not yet qualify its 94/95/96-object runtime
-integration, callback stack or complete CPL3 exit. The most recent qualified runtime checkpoint is the 87-object image recorded above. Full Linux acceptance remains **HOLD**.
+Full logs, source identities and receipts retain both component checkpoints.
+These standalone results do not qualify the historical 94/95/96-object runtime
+candidates. The current 89-object main campaign above separately qualifies
+terminal-exit publication and its stack composition. Complete ordinary
+callback/IRET return and general Linux process exit remain open; full Linux
+acceptance remains **HOLD**.
 
 ## Qualified standalone HIA callback observation
 
@@ -585,7 +633,8 @@ Complete logs, source identities, raw receipts and artifact identities are
 This host result establishes the observer's bounded publication contract.
 Actual architectural entry, captured-frame and RSP provenance, physical root
 ownership, callback stack, ordinary user return and runtime qualification
-remain separate obligations. The most recent qualified runtime checkpoint contains 87 objects.
+remain separate obligations for this component. The current main qualification
+is recorded above.
 
 ## Qualified standalone HIA fault-record publication
 
@@ -598,10 +647,12 @@ the unchanged capacity 24; standalone required stack is **10,768 bytes**.
 
 The [complete evidence](../validation/fault-publish-20261214/README.md)
 binds the source, original log, complete-root replay and artifact identities.
-Actual architectural fault entries, control-register reads, privileged host
-calls and guest executions are zero. Intermediate publication order, physical
-provenance, the 16 KiB fault path and runtime integration remain unqualified.
-This standalone component leaves the runtime at its 87-object checkpoint.
+In that standalone campaign, actual architectural fault entries,
+control-register reads, privileged host calls and guest executions are zero.
+Those observations do not establish intermediate publication order or physical
+provenance. First-entry fault-path and runtime integration are covered only by
+the separately bound current main campaign above; general fault recovery and
+nested entry remain unqualified.
 
 ## Qualified native boot-call compiler and standalone coordinators
 
@@ -626,8 +677,8 @@ logs are retained with their source commits. Original privileged terminal
 bodies are bound statically; host campaigns use controlled imports. Actual
 privileged-terminal execution and guest execution in these campaigns remain
 zero. Runtime ownership, hardware transitions, complete stack bounds and the
-whole mixed image retain their own requirements. The most recent qualified runtime remains
-the 87-object checkpoint; full Linux acceptance remains **HOLD**.
+whole mixed image require their own evidence. The current main qualification
+is recorded above; full Linux acceptance remains **HOLD**.
 
 ## Preserved validation artifacts
 
@@ -2026,7 +2077,7 @@ local execution evidence and remote CI status are reported separately.
 
 The fresh closure report in `validation/main-status-20261206/` records **260
 HIA sources and 37 non-HIA target source files under src/arch**. All **17
-whole-system gates and all 422 complete syscall-table obligations remain
+whole-system gates and all 422 syscall-table obligations remain
 pending**. Sixteen x86-64 rows carry bounded IN_PROGRESS subsets; neither
 those subsets nor a component PASS closes a full Linux gate.
 
@@ -2061,7 +2112,7 @@ receipt and receives no passing credit. Shared IRQ, bursts, MSI/MSI-X, SMP,
 guest sockets and physical devices remain open.
 
 The post-INTx closure receipt records 262 HIA sources and 37 non-HIA target
-source files, with all 17 full gates and 422 complete syscall obligations
+source files, with all 17 full gates and 422 syscall-table obligations
 still pending. The earlier 260-source receipt above remains historical.
 
 The repeated-exec integration from checkpoint `0a9774f` adopts full native
@@ -2102,7 +2153,7 @@ composition with the IRQ service remain open. The actual Linux socket route
 remains BLOCKED by the recorded netlink EPERM; raw-frame peer validation does
 not provide socket-ABI evidence. The fresh closure receipt records 263 HIA
 source files and 38 non-HIA target source files, with all 17 full gates and
-422 complete syscall obligations still pending.
+422 syscall-table obligations still pending.
 
 ## Seven-protocol native endpoint
 
@@ -2142,7 +2193,7 @@ artifacts are in `validation/native-tcp6-intx-20261207/`. This closes the
 bounded IRQ/TCP composition gap while preserving exclusive, single-frame-in-
 flight ownership. Concurrent RX/TX coalescing, bursts, shared IRQs, timers,
 sockets and physical hardware remain open. Counts remain 264 HIA and 38
-non-HIA target sources; all 17 full gates and 422 full syscall rows are pending.
+non-HIA target sources; all 17 full gates and 422 syscall-table rows are pending.
 
 ## Native raw SYSCALL capture profile
 
@@ -2170,7 +2221,7 @@ Descriptor/stack mappings, nonalias and selected-frame lifetime remain caller
 preconditions. The existing VFS assembly entry is not replaced here; general
 IRQ/NMI composition, page-fault capture, SMP and physical hardware remain open.
 There are now 265 HIA and 38 non-HIA target source files; all 17 full gates
-and 422 complete syscall obligations remain pending.
+and 422 syscall-table obligations remain pending.
 
 ## Bounded native readv/writev
 
@@ -2195,7 +2246,7 @@ and 4096-byte file capacity. The existing assembly entry remains. General VFS,
 mappings, allocator failures, concurrency and compat ABIs are open. The source
 audit targets Linux 7.3.4; the executed host oracle is 6.18.64. There are 266 HIA
 and 39 non-HIA target files, with 18 syscall rows recording partial progress.
-All 17 full gates and all 422 complete syscall obligations remain pending.
+All 17 full gates and all 422 syscall-table obligations remain pending.
 
 ## Complete tracked Linux source identities
 
@@ -2239,7 +2290,7 @@ lower bound of `max(0, delta-1)*58976` cycles. Expired OUT or pending IRR0
 returns busy and cannot arm a timer. Automatic retransmission, an upper bound
 on service delay, natural Linux RX/TX coalescing, sockets and physical devices
 remain open. There are now 267 HIA and 39 non-HIA target source files; all
-17 whole-system gates and 422 complete syscall obligations remain pending.
+17 whole-system gates and 422 syscall-table obligations remain pending.
 
 ## Actual Linux TCP socket peer
 
@@ -2449,7 +2500,7 @@ The subsequent e1000 tree is
 `c9d8d6fa29e37f7fdf384e3fd53d8362d5544804`. An isolated Git archive of that
 tree was checked without concurrent working-copy changes. It contains **233
 HIA sources and 19 non-HIA target files under src/arch**. All **17 whole-system
-gates and 422 complete syscall obligations remain pending**. The command exits
+gates and 422 syscall-table obligations remain pending**. The command exits
 2/HOLD, recorded in `validation/full-closure-2e2ecf7-20261204.json`. Auxiliary
 assembly fixtures also remain explicit non-HIA execution/observation bridges.
 
@@ -2501,7 +2552,7 @@ in `validation/native-vfs-syscall-capture-20261207/`. The Makefile and workflow
 are separately bound after execution; a submitted remote workflow is not a
 local execution receipt. Mixed IRQ/NMI composition, TLS/process replacement,
 exec-context integration and physical hardware remain open. All 17 full gates
-and 422 complete syscall obligations remain pending.
+and 422 syscall-table obligations remain pending.
 
 ## Native TCP6 deadline and retransmission ownership
 
@@ -2565,7 +2616,7 @@ syscalls remain open. All full Linux gates remain HOLD.
 The source tree at `8fa487d98af046108f1df56164eadfa3d9821f72` contains 272
 HIA sources and 40 non-HIA target source files. A separate exact-tree closure
 run excludes concurrent uncommitted work and retains all 17 full gates and
-422 complete syscall rows as pending. The progress-only ledger refresh adds
+422 syscall-table rows as pending. The progress-only ledger refresh adds
 the native VFS, timer and coalesced-INTx receipts without changing any gate or
 syscall status. Its report is in
 `validation/native-integration-checkpoint-20261207/`.
@@ -2739,7 +2790,7 @@ The subsequent exact-tree progress checkpoint at
 non-HIA target source files. Its isolated Git-object materialization excludes
 all parallel unpublished work. The updated ledger records the five scalar,
 device, lifecycle, Linux-recovery and flags increments without promoting any
-gate or syscall status. All 17 full gates, 422 complete syscall rows and full
+gate or syscall status. All 17 full gates, 422 syscall-table rows and full
 source-family obligations remain pending. The unchanged closure regression
 rejects twelve malformed manifests and holds a false completion declaration.
 See `validation/native-integration-checkpoint-20261207-v2/`.
@@ -3008,7 +3059,7 @@ target sources. `validation/native-integration-checkpoint-20261207-v3/`
 materializes 389 exact published Git files and one explicit progress-ledger
 override. Parallel exec-IO, positional-IO and scalar-linker work is excluded.
 The unchanged closure checker and its malformed/false-completion controls
-retain HOLD for all 17 full gates, 422 complete syscall rows and 347 source-family
+retain HOLD for all 17 full gates, 422 syscall-table rows and 347 source-family
 obligations. No full status or target scope is relaxed.
 
 ## Native HIA scalar object linking
