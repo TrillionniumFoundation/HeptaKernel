@@ -1,0 +1,49 @@
+name: Read back the qualified runtime 90 evidence archive
+
+on:
+  push:
+    branches: [codex/hia-shared-vm-8180]
+    paths:
+      - .github/workflows/runtime-ci-evidence-export.yml
+      - tools/export_runtime_ci_evidence.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read-existing-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Download the fixed successful run without executing its artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/runtime-evidence-input
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257 > build/runtime-evidence-input/run.json
+          gh api 'repos/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257/jobs?per_page=100' > build/runtime-evidence-input/jobs.json
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/artifacts/17003328898 > build/runtime-evidence-input/artifact.json
+          gh api 'repos/TrillionniumFoundation/HeptaKernel/contents/.github/workflows/native-ext2-vfs-syscall.yml?ref=255dbe3992576596bbbf57732f1fc01cb13714db' --jq .content | base64 --decode > build/runtime-evidence-input/source-workflow.yml
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/artifacts/17003328898/zip > build/runtime-evidence-input/archive.zip
+      - name: Hash every member and bind reports to the successful source run
+        run: |
+          python3 -I tools/export_runtime_ci_evidence.py \
+            --archive build/runtime-evidence-input/archive.zip \
+            --run build/runtime-evidence-input/run.json \
+            --jobs build/runtime-evidence-input/jobs.json \
+            --artifact build/runtime-evidence-input/artifact.json \
+            --source-workflow build/runtime-evidence-input/source-workflow.yml \
+            --output build/runtime-evidence-export
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qualified-runtime90-readback-${{ github.sha }}
+          path: build/runtime-evidence-export/
+          if-no-files-found: error
+          retention-days: 30
