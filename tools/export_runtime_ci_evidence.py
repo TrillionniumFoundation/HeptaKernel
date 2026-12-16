@@ -45,7 +45,13 @@ def read_json(path):
 
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
+    raw = (json.dumps(value, indent=2, sort_keys=True) + '\n').encode('utf-8')
+    try:
+        path.write_bytes(raw)
+        require(path.read_bytes() == raw, 'JSON output readback differs: ' + path.name)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
 
 
 def main():
@@ -54,7 +60,10 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     args = parser.parse_args()
     require(not args.output.exists(), 'output must be new')
-    run, jobs, artifact = map(read_json, (args.run, args.jobs, args.artifact))
+    input_paths = {'api-run.json': args.run, 'api-jobs.json': args.jobs,
+                   'api-artifact.json': args.artifact, 'source-workflow.yml': args.source_workflow}
+    input_bytes = {name: path.read_bytes() for name, path in input_paths.items()}
+    run, jobs, artifact = (json.loads(input_bytes[name]) for name in ('api-run.json', 'api-jobs.json', 'api-artifact.json'))
     require(run['id'] == RUN_ID and run['head_sha'] == SOURCE, 'wrong source run')
     require(run['event'] == 'push' and run['run_attempt'] == 1, 'wrong event or attempt')
     require(run['status'] == 'completed' and run['conclusion'] == 'success', 'run did not succeed')
@@ -71,7 +80,7 @@ def main():
     require(artifact['workflow_run']['id'] == RUN_ID and artifact['workflow_run']['head_sha'] == SOURCE, 'artifact source mismatch')
     archive_identity = identity(args.archive)
     require(archive_identity == dict(bytes=ARCHIVE_BYTES, sha256=ARCHIVE_SHA256), 'archive byte mismatch')
-    workflow_raw = args.source_workflow.read_bytes()
+    workflow_raw = input_bytes['source-workflow.yml']
     require(hashlib.sha1(b'blob ' + str(len(workflow_raw)).encode() + b'\0' + workflow_raw).hexdigest() == WORKFLOW_BLOB, 'qualified source workflow differs')
     workflow = workflow_raw.decode('utf-8')
     literals = re.findall(r'requested_runtime_targets=(\[[^\n]*\])', workflow)
@@ -115,6 +124,8 @@ def main():
                     sink.close()
             require(count == info.file_size, 'truncated member')
             row = dict(path=name, bytes=count, sha256=h.hexdigest(), crc32=f'{info.CRC:08x}', compressed_bytes=info.compress_size, retained=keep)
+            if keep:
+                require(identity(dest) == dict(bytes=count, sha256=row['sha256']), 'retained output readback differs: ' + name)
             index.append(row)
             table[name] = row
             if keep:
@@ -175,12 +186,17 @@ def main():
             receipt_identity_readbacks=readbacks, source_inputs=receipt['source_inputs'],
             source_workflow=identity(args.source_workflow), full_linux_acceptance='HOLD', full_hia_rewrite_complete=False,
             actions_performed=dict(archive_member_reads=len(index), artifact_file_executions=0, native_library_loads=0, guest_executions=0, compiler_invocations=0),
+            retained_outputs_reread_identical=True, metadata_copied_from_first_verified_bytes=True,
             limits=['Readback of an existing CI run; no new runtime replay.',
                 'The 82 bounded targets do not establish general Linux compatibility or ordinary architectural callback return.',
                 'All members are hashed; reports and environment files are retained in this export.'])
+    require(identity(args.archive) == archive_identity, 'archive changed during analysis')
     write_json(args.output / 'archive-index.json', index)
-    for name, path in (('api-run.json', args.run), ('api-jobs.json', args.jobs), ('api-artifact.json', args.artifact), ('source-workflow.yml', args.source_workflow)):
-        (args.output / name).write_bytes(path.read_bytes())
+    for name, raw in input_bytes.items():
+        require(input_paths[name].read_bytes() == raw, 'metadata input changed: ' + name)
+        output_path = args.output / name
+        output_path.write_bytes(raw)
+        require(output_path.read_bytes() == raw, 'metadata output differs: ' + name)
     write_json(args.output / 'readback.json', summary)
     print(json.dumps({k: summary[k] for k in ('status', 'source_commit', 'regular_members_hashed', 'retained_report_and_environment_files', 'retained_bytes', 'runtime_target_count', 'native_object_count', 'actions_performed')}, sort_keys=True))
 
