@@ -1,6 +1,6 @@
 # Heap initialization and one shared ownership set
 
-The first two heap prerequisites are native HIA components with reproducible
+The first three heap prerequisites are native HIA components with reproducible
 ordinary-buffer qualification. The initializer derives the current fixed
 ELF profile's initial break. The combined owner checks that the official PMM
 bitmap is exactly the union of six retained initial frames, mmap frames, and
@@ -12,6 +12,7 @@ heap frames. The default disk runtime and syscall routing are unchanged.
 | --- | --- | --- |
 | Initial state | 32-byte accepted-range record, 64-byte mutable state, byte ceiling | Initial break 0x40008000; candidate arena ends at 0x40048000 |
 | Original plan and finish | Existing 64-byte state and 128-byte plan | Byte-granular requests and exact page spans; unchanged protocol |
+| Exact heap shadow | 1280-byte transition record, 32-byte reply, 4096-byte private candidate | Validate all plan words and both heap books, then stage only heap entries |
 | Shared ownership | Original 12288-byte pool, original 12288-byte claim, 5184-byte combined state | Exactly one physical pool accounted for by both 64-slot books |
 
 The initializer requires the same immutable accepted ELF as the loader. Its
@@ -26,7 +27,7 @@ readonly root bytes and their surrounding canaries. See the [combined owner cont
 
 ## Qualification counts
 
-Each complete campaign executes the following unchanged native entries:
+Each complete campaign records the following native entries and controls:
 
 | Entry | Calls and normal returns | Attribution |
 | --- | ---: | --- |
@@ -34,6 +35,8 @@ Each complete campaign executes the following unchanged native entries:
 | Original plan | 60 | Query, same-page change, grow, shrink and refusal |
 | Original finish | 240 | Four full-width outcome values per plan |
 | Combined owner | 1365 | 713 accepted, 652 refused |
+| Original heap shadow | 3308 | 3300 campaign calls and 8 original witnesses |
+| Separate numeric shadow controls | 8 | All detected by comparison with the independent model |
 
 The combined-owner total includes 924 prior fixture cases executed through
 the **new** export: 280 contract cases and 644 authored lifetime snapshots.
@@ -46,9 +49,14 @@ ordinary data; they do not allocate or release physical pages.
 The initializer campaign compares 108980 complete payload bytes and 213760
 guard bytes. Shared ownership compares 40553060 complete readonly payload
 bytes and 262080 guard bytes. The CI recorder independently rereads the saved
-roots and canaries and re-evaluates both reference models without adding
+roots and canaries and re-evaluates the reference models without adding
 native calls. It retains the exact source commit and requires a clean tracked
-tree for a CI receipt.
+tree for a CI receipt. The shadow campaign compares 17932958 payload bytes
+and 1273344 guard bytes across 3316 normal returns. It covers all 16 plan
+words, all 8 state words, all 64 first-slot positions and every span length
+from 1 through 64 pages. Its 8 controls change ordinary numeric logic in
+separate objects and perform no page-table publication. The complete suite
+therefore has 5516 normal returns: 5508 original calls and 8 numeric controls.
 
 The recorder also requires the complete expected ownership source inventory,
 including the retained fixture/model dependencies. An additional readback can
@@ -63,14 +71,18 @@ providers. The unchanged stack analyzer finds a transitive function bound of
 eight bytes: its caller-before-CALL peak is 14896 bytes. Applying the original
 `3 * peak + 4096` policy gives a standalone requirement of 48784 bytes.
 
+The shadow component has a 10024-byte export bound, or 10032 bytes including
+its external CALL. Its standalone requirement is 34192 bytes under the same
+unchanged policy.
+
 A later coordinator at stack debt D must account for `D + 8 + 14888` and then
 analyze its entire actual call graph. This component measurement grants no
 runtime or syscall-stack qualification. The fixed stack policy is unchanged.
 
 ## Reproduction
 
-Use fresh output directories. The Make entry builds both ordinary objects,
-the unchanged plan/finish object, executes the two host campaigns, and performs
+Use fresh output directories. The Make entry builds the ordinary components and
+the unchanged plan/finish object, executes the three host campaigns, and performs
 the read-only combined-owner stack analysis:
 
 ```sh

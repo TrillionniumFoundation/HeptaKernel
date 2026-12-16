@@ -20,6 +20,8 @@ import disk_init_brk_plan_build_support as plan_native
 import disk_init_combined_ownership_build_support as owner_native
 import test_disk_init_brk_init as init_host
 import test_disk_init_combined_ownership as owner_host
+import disk_init_brk_shadow_build_support as shadow_native
+import test_disk_init_brk_shadow as shadow_host
 
 
 def reread_inputs(host, output):
@@ -85,6 +87,52 @@ def owner_trace(host):
                 old_native_export_calls=0, side_by_side_old_native_comparisons=0)
 
 
+def verify_shadow(native_report, host, native_identity, host_path):
+    built = shadow_native.verify(native_report)
+    assert host['schema'] == 'heptakernel.disk-init-brk-shadow-host.v1'
+    assert host['status'] == 'PASS' and host['native_report'] == native_identity
+    assert Path(host['output']).resolve() == host_path.parent
+    expected_inputs = {str(path.relative_to(ROOT)) for path in shadow_native.source_paths()}
+    assert set(host['source_inputs']) == expected_inputs
+    reread_inputs(host, Path(host['output']))
+    assert host['source_input_count'] == len(expected_inputs)
+    assert init_native.identity(host['python']['path']) == host['python']
+    for row in host['artifacts'].values():
+        assert init_native.identity(row['path']) == row
+    replay = shadow_host.replay(Path(host['output']))
+    assert replay == host['replay']
+    assert host['attempted_calls'] == host['normal_return_calls'] == replay['normal_return_calls'] == 3316
+    assert replay['kinds'] == {'original-campaign': 3300,
+                               'original-control-witness': 8, 'compiled-control': 8}
+    assert replay['native_calls_added'] == replay['physical_backend_calls_added'] == 0
+    assert replay['guest_executions_added'] == 0
+    assert replay['first_changed_slots'] == list(range(64))
+    assert replay['changed_page_counts'] == list(range(1, 65))
+    assert replay['complete_payload_bytes_compared'] == 17932958
+    assert replay['complete_guard_bytes_compared'] == 1273344
+    shadow_host.verify_controls(host['compiled_controls'])
+    for row in host['compiled_controls'].values():
+        assert row['ordinary_numeric_control_only'] is True
+        assert row['runtime_qualified'] is False
+        assert row['caller']['compiler_sha256'] == built['compilers']['disjoint']['sha256']
+        assert row['caller']['empty_PATH_identical_compiles'] == 2
+        gate = row['graph']['prelink']
+        assert (gate['objects'], gate['records'], gate['relocations'], gate['code']) == (1, 1, 0, 0)
+        assert gate['admitted_object_sha256'] == [row['caller']['object_sha256']]
+    assert host['native_text_binding'] == shadow_native.text_binding(
+        built['caller'], built['shared_library']['path'])
+    assert built['stack']['required_stack_bytes'] <= built['stack']['fixed_stack_bytes'] == 65536
+    for key in ('runtime_qualified', 'physical_ownership_qualified', 'physical_commit_qualified',
+                'syscall_12_qualified', 'hardware_page_table_written', 'full_runtime_stack_qualified'):
+        assert host[key] is False
+    for key in ('linux_brk_calls', 'physical_backend_calls', 'privileged_host_executions',
+                'guest_executions', 'deliberate_memory_faults', 'invalid_memory_probes',
+                'protected_memory_probes', 'machine_code_mutations'):
+        assert host[key] == 0
+    assert host['full_linux_acceptance'] == 'HOLD'
+    return replay, built['stack']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--outputs-root', type=Path, default=ROOT/'build')
@@ -96,7 +144,7 @@ def main():
     base = args.outputs_root.resolve()
     paths = {name: base/name/'report.json' for name in
              ('brk-init-native', 'brk-init-plan-native', 'brk-init-host',
-              'combined-owner-host', 'combined-owner-stack')}
+              'combined-owner-host', 'combined-owner-stack', 'brk-shadow-native', 'brk-shadow-host')}
     reports = {name: json.loads(path.read_bytes()) for name, path in paths.items()}
     identities = {name: init_native.identity(path) for name, path in paths.items()}
     initial = init_native.verify(reports['brk-init-native'])
@@ -156,6 +204,8 @@ def main():
         assert owned[key] == 0
     assert host['syscall_12_qualified'] is host['physical_commit_qualified'] is False
     assert owned['physical_capacity_increased'] is False
+    shadow_replay, shadow_stack = verify_shadow(reports['brk-shadow-native'],
+        reports['brk-shadow-host'], identities['brk-shadow-native'], paths['brk-shadow-host'])
     head, clean = None, False
     if not args.local_only:
         head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -164,11 +214,13 @@ def main():
                                 capture_output=True, check=True)
         assert status.stdout == b'' and status.stderr == b''
         clean = True
-    receipt = dict(schema='heptakernel.brk-components-qualification.v1', status='PASS',
+    receipt = dict(schema='heptakernel.brk-components-qualification.v2', status='PASS',
         source_commit=head, strict_clean_git_tree=clean, local_only=args.local_only,
         reports=identities, initializer_trace_readback=replay, ownership_trace_readback=union_replay,
         complete_ownership_source_inventory_bound=True,
-        total_native_calls=835+1365, native_calls_added_by_recorder=0,
+        shadow_trace_readback=shadow_replay, shadow_standalone_stack=shadow_stack,
+        total_native_calls=835+1365+3316, original_native_calls=835+1365+3308,
+        compiled_numeric_control_calls=8, native_calls_added_by_recorder=0,
         combined_owner_stack=dict(function_bytes=measured['maximum_function_stack_bytes'],
             caller_pre_call_bytes=measured['maximum_from_caller_pre_call_bytes'],
             required_standalone_bytes=measured['required_from_caller_pre_call_bytes']),

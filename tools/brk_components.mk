@@ -36,3 +36,18 @@ check-native-disk-init-combined-ownership-stack: test-native-disk-init-combined-
 	  --output "$(DISK_INIT_COMBINED_OWNER_STACK_OUTPUT)/report.json"
 
 test-native-brk-components: test-native-disk-init-brk-init check-native-disk-init-combined-ownership-stack
+
+DISK_INIT_BRK_SHADOW_NATIVE_OUTPUT ?= build/brk-shadow-native
+DISK_INIT_BRK_SHADOW_HOST_OUTPUT ?= build/brk-shadow-host
+
+.PHONY: test-native-disk-init-brk-shadow
+test-native-disk-init-brk-shadow:
+	$(PYTHON) -B tests/disk_init_brk_shadow_build_support.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DISK_INIT_BRK_SHADOW_NATIVE_OUTPUT)"
+	$(PYTHON) -B tests/test_disk_init_brk_shadow.py \
+	  --native-report "$(DISK_INIT_BRK_SHADOW_NATIVE_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_BRK_SHADOW_HOST_OUTPUT)"
+
+test-native-brk-components: test-native-disk-init-brk-shadow
