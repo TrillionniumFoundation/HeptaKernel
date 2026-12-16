@@ -1,0 +1,34 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_task_owner_start)
+import native_disk_init_task_owner_preflight(readbuf,readbuf,readbuf) -> (u32) effects(read,trap)
+import native_disk_init_context_start(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_task_owner_publish(readbuf,readbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_task_owner_start(request:readbuf,late:mutbuf,owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,late:mutbuf,owner:mutbuf)
+  read_late:readbuf = borrow.read(late)
+  read_owner:readbuf = borrow.read(owner)
+  checked:u32 = call(request,read_late,read_owner) {"function":"native_disk_init_task_owner_preflight"}
+  _ = loan.end(read_owner)
+  _ = loan.end(read_late)
+  zero:u32 = const() {"value":0}
+  allowed:bool = compare.eq(checked,zero)
+  branch allowed invoke(request,late,owner) refused(checked)
+block refused(status:u32)
+  wide:u64 = int.cast(status) {"mode":"wrap"}
+  base:u64 = const() {"value":65536}
+  result:u64 = int.add.wrap(wide,base)
+  ret(result)
+block invoke(r:readbuf,l:mutbuf,o:mutbuf)
+  status64:u64 = call(r,l) {"function":"native_disk_init_context_start"}
+  zero64:u64 = const() {"value":0}
+  okay:bool = compare.eq(status64,zero64)
+  branch okay publish(r,l,o) provider_refused(status64)
+block provider_refused(diagnostic:u64)
+  ret(diagnostic)
+block publish(r1:readbuf,l1:mutbuf,o1:mutbuf)
+  stable:readbuf = borrow.read(l1)
+  done:u32 = call(r1,stable,o1) {"function":"native_disk_init_task_owner_publish"}
+  _ = loan.end(stable)
+  returned:u64 = int.cast(done) {"mode":"wrap"}
+  ret(returned)
+end
