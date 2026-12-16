@@ -1,0 +1,206 @@
+name: Compile pure HIA Linux mmap-hint scalar
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-shared-vm-*"]
+    paths:
+      - .github/workflows/native-hia-linux-mmap-hint.yml
+      - src/linux_mmap_hint.hepta
+      - compatibility/linux-mmap-hint-*
+      - compatibility/linux-source-lock.json
+      - compatibility/hia-*
+      - tools/author_linux_mmap_hint.py
+      - tools/check_linux_mmap_hint_compile.py
+      - tools/bootstrap_hia*
+      - tools/hia_*
+      - docs/linux-mmap-hint.md
+      - docs/native-hia-scalar-link.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-linux-mmap-hint.yml
+      - src/linux_mmap_hint.hepta
+      - compatibility/linux-mmap-hint-*
+      - compatibility/linux-source-lock.json
+      - compatibility/hia-*
+      - tools/author_linux_mmap_hint.py
+      - tools/check_linux_mmap_hint_compile.py
+      - tools/bootstrap_hia*
+      - tools/hia_*
+      - docs/linux-mmap-hint.md
+      - docs/native-hia-scalar-link.md
+permissions:
+  contents: read
+concurrency:
+  group: native-linux-mmap-hint-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-hia-linux-mmap-hint:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'), Path('.toolchain/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce the unchanged scalar-link compiler lock
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_scalar.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --output build/link-scalar-compiler
+      - name: Check the exact pure integer source and proof record
+        run: |
+          python3 -I -S -B tools/author_linux_mmap_hint.py --check
+      - name: Compile twice and bind the original scalar object without calling it
+        run: |
+          python3 -I -S -B tools/check_linux_mmap_hint_compile.py \
+            --scalar-compiler-dir build/link-scalar-compiler \
+            --output build/linux-mmap-hint-native
+      - name: Bind original scalar compilation to the exact clean source
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json, os, re, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          import check_linux_mmap_hint_compile as check
+          def unique(pairs):
+              out = {}
+              for key, value in pairs:
+                  assert key not in out, ('duplicate JSON member', key)
+                  out[key] = value
+              return out
+          def strict_source():
+              expected = os.environ['GITHUB_SHA']
+              assert re.fullmatch('[0-9a-f]{40}', expected)
+              observed = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+              assert observed == expected
+              state = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=all'],
+                  check=True, capture_output=True)
+              assert state.stdout == state.stderr == b''
+              return expected
+          head = strict_source()
+          path = Path('build/linux-mmap-hint-native/report.json').resolve()
+          original = check.identity(path)
+          result = json.loads(path.read_bytes(), object_pairs_hook=unique)
+          assert result['schema'] == 'heptakernel.linux-mmap-hint-compile.v1'
+          assert result['status'] == 'PASS'
+          assert result['native_compilations'] == 2
+          assert result['complete_input_readback'] is True
+          assert result['command_streams_reread_unchanged'] is True
+          assert result['identical_empty_PATH_compiles'] == 2
+          assert result['text_binding']['complete_text_identical'] is True
+          assert result['text_binding']['complete_abi_identical'] is True
+          for name in ('subject_entries_executed', 'native_prelink_entries_executed',
+                       'native_libraries_loaded', 'guest_executions', 'privileged_executions'):
+              assert type(result[name]) is int and result[name] == 0
+          expected = {str(p.relative_to(check.ROOT)) for p in check.source_paths()}
+          assert set(result['source_inputs']) == expected
+          for name, row in result['source_inputs'].items():
+              assert check.identity(check.ROOT / name) == row
+          assert check.inventory_tree(result['scalar_compiler_directory']) == result['compiler_inputs']
+          for group in ('compiler_inputs', 'tools'):
+              assert result[group]
+              for row in result[group].values():
+                  assert check.identity(row['path']) == row
+          actual = {str(p.relative_to(path.parent)) for p in path.parent.rglob('*')
+                    if p.is_file() and p != path}
+          assert set(result['artifact_inventory']) == actual
+          for name, row in result['artifact_inventory'].items():
+              assert check.identity(path.parent / name) == row
+          assert check.identity(path) == original
+          assert strict_source() == head
+          receipt = dict(schema='heptakernel.linux-mmap-hint-compile-ci.v1',
+              status='PASS', source_commit=head, strict_clean_git_tree=True,
+              scope='original scalar compilation and static linked-object binding',
+              build_report=original, source_inputs=len(expected),
+              compiler_inputs=len(result['compiler_inputs']), tools=len(result['tools']),
+              saved_artifacts=len(actual), complete_inventory_reread=True,
+              original_object=result['original_object'], analysis_elf=result['analysis_elf'],
+              metadata=result['metadata'], text_binding=result['text_binding'],
+              native_compilations=2, subject_entries_executed=0, native_libraries_loaded=0,
+              native_prelink_entries_executed=0, privileged_executions=0, guest_executions=0,
+              runtime_activation=False, runtime_qualified=False, syscall_9_qualified=False,
+              physical_mapping_qualified=False, full_hia_rewrite_complete=False,
+              full_linux_acceptance='HOLD')
+          target = Path('build/linux-mmap-hint-ci/report.json')
+          assert not target.exists()
+          target.parent.mkdir(parents=True, exist_ok=True)
+          try:
+              target.write_text(json.dumps(receipt, indent=2, sort_keys=True)+'\n')
+              assert json.loads(target.read_bytes(), object_pairs_hook=unique) == receipt
+              assert strict_source() == head
+          except BaseException:
+              target.unlink(missing_ok=True)
+              raise
+          print(json.dumps(receipt, sort_keys=True))
+          PYCODE
+      - name: Preserve the exact scalar compilation and static artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-linux-mmap-hint-${{ github.sha }}
+          path: |
+            build/core-compiler
+            build/kernel-compiler
+            build/link-scalar-compiler
+            build/linux-mmap-hint-native
+            build/linux-mmap-hint-ci
+            .github/workflows/native-hia-linux-mmap-hint.yml
+            tools/check_linux_mmap_hint_compile.py
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+
