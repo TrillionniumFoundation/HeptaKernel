@@ -63,7 +63,8 @@ python3 -B tests/test_disk_init_fault_publish_transport.py \
 python3 -B tests/test_disk_init_fault_publish_runtime_binding.py \
   --runtime-report RUNTIME_REPORT --output BINDING_OUTPUT
 python3 -B tests/test_disk_init_fault_stack.py \
-  --runtime-report RUNTIME_REPORT --output STACK_OUTPUT
+  --runtime-report RUNTIME_REPORT --output STACK_OUTPUT \
+  --capture-kind hia-fault-publish-v1
 ```
 
 The transport test copies the production ordinary argument/call/restore block
