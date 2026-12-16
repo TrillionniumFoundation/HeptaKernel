@@ -15,3 +15,9 @@ The publisher and transfer jobs recompile their HIA sources using the unchanged 
 This commit also completes the transfer author's explicit input inventory by adding the original `src/disk_init_usercopy_plan.hepta` dependency read by `predecessor.compose()`. The compile builder already listed that source. Regenerating the source and ABI preserved all 46,736 HIA source bytes and SHA-256 `77e6828a99ef052b560fe746ed076ad2bc283ac4235e53e7172a0a7ff9432aad`; the author and generated ABI changed. The original transfer job above qualifies its recorded source commit only. A fresh job is required for this updated metadata tree.
 
 `full_hia_rewrite_complete=false`; `full_linux_acceptance=HOLD`. Shared coordinator transactions, actual syscall 12 integration, composed runtime stack, real physical publication and transfer, and complete runtime qualification remain separate obligations.
+
+## Complete transfer inventory follow-up
+
+The exact source tree `8be1c5a2596eb02c3776af09280aa6266a9c6c20` now has a successful fresh transfer compilation receipt in [shared-transfer-complete-inventory](shared-transfer-complete-inventory/independent-readback.json). The intervening tree stopped at its old fixed ABI hash before compilation; the builder now binds the regenerated ABI and rereads all eight author inputs. Both the HIA source and the 33,575-byte original native object match the prior successful transfer job. Its standalone requirement remains 37,504 / 65,536 bytes, with zero subject calls. Runtime and physical-transfer qualification remain open.
+
+The shared VM coordinator source checks are recorded separately in `shared-vm-source-structure.json` and `shared-vm-independent-source-review.json`. They are pure source checks. The delivered coordinator builder and workflow compile and inspect objects only; they do not deliver or execute a new transaction-call campaign. Whole-runtime stack and native transaction qualification remain open.

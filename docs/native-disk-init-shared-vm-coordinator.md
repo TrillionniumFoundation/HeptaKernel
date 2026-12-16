@@ -21,8 +21,9 @@ The native coordinator object must be rebuilt. Retained HIA bodies do not
 establish byte-identical native objects. The ordinary provider objects remain
 separately compiled and bound by their original source identities. The builder
 selects seven ordinary objects supplying eight imported exports from provider
-reports containing nine objects. The VM caller and separately named arithmetic
-terminal doubles are additional objects in the optional ordinary host graph.
+reports containing nine objects. The VM caller is compiled as a separate
+original object. The delivered builder performs source, metadata and object
+checks; it does not link or execute a transaction campaign.
 
 The caller has three exports, each taking readbuf[12288] pool,
 readbuf[12288] original claim, and mutbuf[40960] context, returning u64. These
@@ -188,13 +189,16 @@ return value. Counters are written at caller-side call and validated-return
 sites. They are historical data for the last admitted brk attempt; later
 anonymous operations intentionally leave that receipt unchanged.
 
-The ordinary campaign binds real original initializer, plan/finish, PMM,
-map, combined-ownership, anonymous-shadow and heap-shadow objects. Its
-publication and zero terminals are explicitly named arithmetic doubles.
-Caller-recorded reachability and return counters can be checked against an
-independent oracle, but these doubles establish neither physical zeroing nor
-page-table/TLB effects. The ordinary builder does not compile or load the
-actual privileged publisher or zero objects.
+The compile-only builder binds the original initializer, plan/finish, PMM,
+map, combined-ownership, anonymous-shadow and heap-shadow objects. It executes
+the unchanged compiler and ordinary metadata admission gate, and verifies all
+original object identities and VM-view metadata. It never calls the coordinator
+or either privileged terminal, and does not compile or load the actual
+publisher or zero objects. The new native transaction call campaign remains
+unqualified and is not delivered by this change. Caller receipt fields and
+ordering described above are source contracts, not observed transaction
+outcomes. Static source checks establish neither physical zeroing nor
+page-table/TLB effects.
 
 Before runtime activation, the exact physical publisher and zero owner,
 all combined-owner PMM consumers, version-2 usercopy creation/consumption,
