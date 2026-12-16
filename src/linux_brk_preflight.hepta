@@ -1,0 +1,23 @@
+hia-asm.v1 hepta.hia.program.link-scalar.v1 selfhost_elf
+exports(native_linux_brk_preflight)
+fn native_linux_brk_preflight(new_brk:u64,min_brk:u64,start_brk:u64,end_data:u64,start_data:u64,rlim:u64) -> (u64) effects() entry(begin)
+block begin(new_brk:u64,min_brk:u64,start_brk:u64,end_data:u64,start_data:u64,rlim:u64)
+  below_minimum:bool = compare.lt(new_brk,min_brk)
+  branch below_minimum refuse() check_limit(rlim,new_brk,start_brk,end_data,start_data)
+block check_limit(limit_rlim:u64,limit_new:u64,limit_start:u64,limit_end_data:u64,limit_start_data:u64)
+  infinity:u64 = const() {"value":18446744073709551615}
+  finite:bool = compare.lt(limit_rlim,infinity)
+  branch finite limited(limit_rlim,limit_new,limit_start,limit_end_data,limit_start_data) accept()
+block limited(limited_rlim:u64,limited_new:u64,limited_start:u64,limited_end_data:u64,limited_start_data:u64)
+  heap_bytes:u64 = int.sub.wrap(limited_new,limited_start)
+  data_bytes:u64 = int.sub.wrap(limited_end_data,limited_start_data)
+  total_bytes:u64 = int.add.wrap(heap_bytes,data_bytes)
+  exceeded:bool = compare.gt(total_bytes,limited_rlim)
+  branch exceeded refuse() accept()
+block refuse()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+block accept()
+  admitted:u64 = const() {"value":1}
+  ret(admitted)
+end

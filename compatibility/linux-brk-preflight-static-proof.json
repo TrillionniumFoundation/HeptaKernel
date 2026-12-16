@@ -1,0 +1,115 @@
+{
+  "abi": "compatibility/linux-brk-preflight-abi.json",
+  "abi_sha256": "e9daa94a9175047dd75730f619dcffaf13adfd6c62b6887291730543b804449d",
+  "cases": [
+    {
+      "condition": "B",
+      "result": "0",
+      "source_path": [
+        "begin",
+        "refuse"
+      ]
+    },
+    {
+      "condition": "!B and !F",
+      "result": "1",
+      "source_path": [
+        "begin",
+        "check_limit",
+        "accept"
+      ]
+    },
+    {
+      "condition": "!B and F and G",
+      "result": "0",
+      "source_path": [
+        "begin",
+        "check_limit",
+        "limited",
+        "refuse"
+      ]
+    },
+    {
+      "condition": "!B and F and !G",
+      "result": "1",
+      "source_path": [
+        "begin",
+        "check_limit",
+        "limited",
+        "accept"
+      ]
+    }
+  ],
+  "definitions": {
+    "B": "new_brk < min_brk",
+    "F": "rlim < M-1",
+    "G": "U > rlim",
+    "M": "2^64",
+    "U": "((new_brk-start_brk)+(end_data-start_data)) mod M"
+  },
+  "limitations": [
+    "No proof of the native compiler or emitted object is supplied by this source derivation.",
+    "No process metadata acquisition, synchronization, ownership or resource-limit permission check.",
+    "No computation of CONFIG_COMPAT_BRK, randomization or authoritative min_brk.",
+    "No later Linux VMA collision, allocation, locked-memory or physical publication checks.",
+    "No current coordinator or syscall dispatch change and no full Linux acceptance."
+  ],
+  "linux_basis": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "git_blob_sha": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77",
+        "lines": [
+          132,
+          155
+        ],
+        "path": "mm/mmap.c",
+        "purpose": "minimum, raw-byte limit, then page alignment"
+      },
+      {
+        "git_blob_sha": "dd09c438fa23ec8d3980ece2e8d833a3c5598f48",
+        "lines": [
+          4221,
+          4233
+        ],
+        "path": "include/linux/mm.h",
+        "purpose": "finite unsigned-long data-limit relation"
+      }
+    ],
+    "functions": [
+      "SYSCALL_DEFINE1(brk)",
+      "check_data_rlimit"
+    ],
+    "repository": "gregkh/linux"
+  },
+  "method": "Fixed canonical syntax and direct symbolic substitution; no source or native execution.",
+  "native_compilations": 0,
+  "native_libraries_loaded": 0,
+  "quantification": "All six u64 arguments, with no hidden range-order or nonwrapping premise.",
+  "reasoning": [
+    "B and !B partition all inputs. The minimum refusal occurs before computing the data-limit relation.",
+    "For u64 rlim, !F means exactly M-1. Finite F and infinite !F partition every admitted minimum.",
+    "The two u64 subtractions and one addition preserve modulo-M unsigned-long arithmetic.",
+    "G and !G partition every finite-limit case, including finite equality and high-bit inputs.",
+    "All four source paths terminate in the stated 0-or-1 decision, with no page or shrink bypass.",
+    "This matches reaching Linux PAGE_ALIGN after lines 142-153, conditional on the caller's snapshots."
+  ],
+  "runtime_activation": false,
+  "schema": "heptakernel.linux-brk-preflight-static-proof.v1",
+  "scope": "Source-level complete early-decision relation under HIA u64 semantics.",
+  "source": "src/linux_brk_preflight.hepta",
+  "source_sha256": "782457a8fdedeba59842f4e8118f87ef516e0d9e00604af3af4c534517520017",
+  "source_structure": {
+    "blocks": 5,
+    "calls": 0,
+    "effects": [],
+    "functions": 1,
+    "imports": 0,
+    "maximum_source_path_instructions": 12,
+    "memory_operations": 0,
+    "terminators": 5,
+    "total_instructions": 14,
+    "value_instructions": 9
+  },
+  "subject_entries_executed": 0
+}
