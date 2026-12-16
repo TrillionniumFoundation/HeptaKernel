@@ -14,6 +14,7 @@ on:
       - tools/bootstrap_hia*
       - tools/hia_*
       - docs/linux-data-rlimit.md
+      - docs/native-hia-scalar-link.md
   pull_request:
     paths:
       - .github/workflows/native-hia-linux-data-rlimit.yml
@@ -26,6 +27,7 @@ on:
       - tools/bootstrap_hia*
       - tools/hia_*
       - docs/linux-data-rlimit.md
+      - docs/native-hia-scalar-link.md
 permissions:
   contents: read
 concurrency:
@@ -147,6 +149,7 @@ jobs:
           assert set(result['source_inputs']) == expected
           for name, row in result['source_inputs'].items():
               assert check.identity(check.ROOT / name) == row
+          assert check.inventory_tree(result['scalar_compiler_directory']) == result['compiler_inputs']
           for group in ('compiler_inputs', 'tools'):
               assert result[group]
               for row in result[group].values():
