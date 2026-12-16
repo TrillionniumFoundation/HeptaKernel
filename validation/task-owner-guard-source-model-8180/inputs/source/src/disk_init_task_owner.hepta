@@ -1,0 +1,652 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_disk_init_task_owner_preflight,native_disk_init_task_owner_publish,native_disk_init_task_owner_retire)
+fn native_disk_init_task_owner_preflight(request:readbuf,late:readbuf,owner:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(request:readbuf,late:readbuf,owner:readbuf)
+  rn:usize = buffer.len(request)
+  ln:usize = buffer.len(late)
+  on:usize = buffer.len(owner)
+  rw:usize = const() {"value":80}
+  lw:usize = const() {"value":1280}
+  ow:usize = const() {"value":128}
+  re:bool = compare.eq(rn,rw)
+  le:bool = compare.eq(ln,lw)
+  oe:bool = compare.eq(on,ow)
+  first:bool = bool.and(re,le)
+  all:bool = bool.and(first,oe)
+  branch all request_check(request,late,owner) bad_shape()
+block request_check(r:readbuf,l:readbuf,o:readbuf)
+  valid:bool = call(r) {"function":"context_request_valid"}
+  branch valid late_binding(r,l,o) bad_request()
+block late_binding(r1:readbuf,l1:readbuf,o1:readbuf)
+  valid1:bool = call(r1) {"function":"owner_late_binding_valid"}
+  branch valid1 startup(r1,l1,o1) bad_late_binding()
+block startup(r2:readbuf,l2:readbuf,o2:readbuf)
+  valid2:bool = call(l2) {"function":"owner_startup_valid"}
+  branch valid2 context_empty(l2,o2) bad_startup()
+block context_empty(l3:readbuf,o3:readbuf)
+  zero_at:usize = const() {"value":0}
+  span:usize = const() {"value":200}
+  empty:bool = call(l3,zero_at,span) {"function":"owner_zero"}
+  branch empty target_empty(l3,o3) dirty_context()
+block target_empty(l4:readbuf,o4:readbuf)
+  first4:usize = const() {"value":0}
+  size4:usize = const() {"value":128}
+  empty4:bool = call(o4,first4,size4) {"function":"owner_zero"}
+  branch empty4 observation_empty(l4) busy_owner()
+block observation_empty(l5:readbuf)
+  first5:usize = const() {"value":1264}
+  size5:usize = const() {"value":16}
+  empty5:bool = call(l5,first5,size5) {"function":"owner_zero"}
+  branch empty5 success() dirty_observations()
+block success()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+block bad_shape()
+  s1:u32 = const() {"value":1}
+  ret(s1)
+block bad_request()
+  s2:u32 = const() {"value":2}
+  ret(s2)
+block bad_startup()
+  s3:u32 = const() {"value":3}
+  ret(s3)
+block dirty_context()
+  s4:u32 = const() {"value":4}
+  ret(s4)
+block busy_owner()
+  s5:u32 = const() {"value":5}
+  ret(s5)
+block dirty_observations()
+  s6:u32 = const() {"value":6}
+  ret(s6)
+block bad_late_binding()
+  s7:u32 = const() {"value":7}
+  ret(s7)
+end
+fn owner_late_binding_valid(request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(request:readbuf)
+  end_at:usize = const() {"value":16}
+  context_at:usize = const() {"value":48}
+  stack_at:usize = const() {"value":32}
+  top_at:usize = const() {"value":40}
+  callback_at:usize = const() {"value":24}
+  irq_callback_at:usize = const() {"value":64}
+  irq_state_at:usize = const() {"value":72}
+  end:u64 = call(request,end_at) {"function":"context_read"}
+  base:u64 = call(request,context_at) {"function":"context_read"}
+  stack:u64 = call(request,stack_at) {"function":"context_read"}
+  top:u64 = call(request,top_at) {"function":"context_read"}
+  callback:u64 = call(request,callback_at) {"function":"context_read"}
+  irq_callback:u64 = call(request,irq_callback_at) {"function":"context_read"}
+  irq_state:u64 = call(request,irq_state_at) {"function":"context_read"}
+  span:u64 = const() {"value":1280}
+  maximum:u64 = int.sub.wrap(end,span)
+  fits:bool = compare.le(base,maximum)
+  branch fits disjoint(base,stack,top,callback,irq_callback,irq_state) invalid()
+block disjoint(b:u64,s:u64,t:u64,c:u64,ic:u64,is:u64)
+  span1:u64 = const() {"value":1280}
+  last:u64 = int.add.wrap(b,span1)
+  irq_span:u64 = const() {"value":256}
+  irq_last:u64 = int.add.wrap(is,irq_span)
+  stack_before:bool = compare.le(t,b)
+  stack_after:bool = compare.ge(s,last)
+  stack_clear:bool = bool.or(stack_before,stack_after)
+  callback_before:bool = compare.lt(c,b)
+  callback_after:bool = compare.ge(c,last)
+  callback_clear:bool = bool.or(callback_before,callback_after)
+  irq_callback_before:bool = compare.lt(ic,b)
+  irq_callback_after:bool = compare.ge(ic,last)
+  irq_callback_clear:bool = bool.or(irq_callback_before,irq_callback_after)
+  irq_before:bool = compare.le(irq_last,b)
+  irq_after:bool = compare.ge(is,last)
+  irq_clear:bool = bool.or(irq_before,irq_after)
+  a:bool = bool.and(stack_clear,callback_clear)
+  b1:bool = bool.and(irq_callback_clear,irq_clear)
+  good:bool = bool.and(a,b1)
+  ret(good)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn owner_startup_word(late:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(late:readbuf,offset:usize)
+  base:usize = const() {"value":464}
+  at:usize = int.add.wrap(base,offset)
+  value:u64 = call(late,at) {"function":"context_read"}
+  ret(value)
+end
+fn owner_zero(root:readbuf,first:usize,count:usize) -> (bool) effects(read,trap) entry(start)
+block start(root:readbuf,first:usize,count:usize)
+  z:usize = const() {"value":0}
+  jump loop(root,first,count,z)
+block loop(r:readbuf,f:usize,n:usize,i:usize)
+  more:bool = compare.lt(i,n)
+  branch more byte(r,f,n,i) valid()
+block byte(r1:readbuf,f1:usize,n1:usize,i1:usize)
+  at:usize = int.add.wrap(f1,i1)
+  b:u8 = buffer.load(r1,at)
+  zero:u8 = const() {"value":0}
+  empty:bool = compare.eq(b,zero)
+  branch empty advance(r1,f1,n1,i1) invalid()
+block advance(r2:readbuf,f2:usize,n2:usize,i2:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(i2,one)
+  jump loop(r2,f2,n2,next)
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn native_disk_init_task_owner_publish(request:readbuf,late:readbuf,owner:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(request:readbuf,late:readbuf,owner:mutbuf)
+  context_at:usize = const() {"value":48}
+  stack_at:usize = const() {"value":32}
+  top_at:usize = const() {"value":40}
+  callback_at:usize = const() {"value":24}
+  entry_at:usize = const() {"value":464}
+  rsp_at:usize = const() {"value":536}
+  context:u64 = call(request,context_at) {"function":"context_read"}
+  stack:u64 = call(request,stack_at) {"function":"context_read"}
+  top:u64 = call(request,top_at) {"function":"context_read"}
+  callback:u64 = call(request,callback_at) {"function":"context_read"}
+  entry:u64 = call(late,entry_at) {"function":"context_read"}
+  rsp:u64 = call(late,rsp_at) {"function":"context_read"}
+  frame_offset:u64 = const() {"value":32}
+  slot_offset:u64 = const() {"value":192}
+  frame:u64 = int.add.wrap(context,frame_offset)
+  slot:u64 = int.add.wrap(context,slot_offset)
+  jump commit(owner,context,stack,top,slot,callback,frame,entry,rsp)
+block commit(o:mutbuf,c:u64,s:u64,t:u64,cs:u64,cb:u64,f:u64,ip:u64,sp:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  at8:usize = const() {"value":8}
+  wrote8:u32 = call(o,at8,one) {"function":"owner_write"}
+  at16:usize = const() {"value":16}
+  wrote16:u32 = call(o,at16,one) {"function":"owner_write"}
+  at24:usize = const() {"value":24}
+  wrote24:u32 = call(o,at24,one) {"function":"owner_write"}
+  at32:usize = const() {"value":32}
+  wrote32:u32 = call(o,at32,one) {"function":"owner_write"}
+  at40:usize = const() {"value":40}
+  wrote40:u32 = call(o,at40,one) {"function":"owner_write"}
+  at48:usize = const() {"value":48}
+  wrote48:u32 = call(o,at48,zero) {"function":"owner_write"}
+  at56:usize = const() {"value":56}
+  wrote56:u32 = call(o,at56,zero) {"function":"owner_write"}
+  at64:usize = const() {"value":64}
+  wrote64:u32 = call(o,at64,c) {"function":"owner_write"}
+  at72:usize = const() {"value":72}
+  wrote72:u32 = call(o,at72,s) {"function":"owner_write"}
+  at80:usize = const() {"value":80}
+  wrote80:u32 = call(o,at80,t) {"function":"owner_write"}
+  at88:usize = const() {"value":88}
+  wrote88:u32 = call(o,at88,cs) {"function":"owner_write"}
+  at96:usize = const() {"value":96}
+  wrote96:u32 = call(o,at96,cb) {"function":"owner_write"}
+  at104:usize = const() {"value":104}
+  wrote104:u32 = call(o,at104,f) {"function":"owner_write"}
+  at112:usize = const() {"value":112}
+  wrote112:u32 = call(o,at112,ip) {"function":"owner_write"}
+  at120:usize = const() {"value":120}
+  wrote120:u32 = call(o,at120,sp) {"function":"owner_write"}
+  magic:u64 = const() {"value":3544428904968177992}
+  at0:usize = const() {"value":0}
+  wrote0:u32 = call(o,at0,magic) {"function":"owner_write"}
+  ok:u32 = const() {"value":0}
+  ret(ok)
+end
+fn owner_write(root:mutbuf,offset:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(root:mutbuf,offset:usize,value:u64)
+  z:usize = const() {"value":0}
+  jump loop(root,offset,value,z)
+block loop(r:mutbuf,o:usize,v:u64,i:usize)
+  bound:usize = const() {"value":8}
+  more:bool = compare.lt(i,bound)
+  branch more byte(r,o,v,i) done()
+block byte(r1:mutbuf,o1:usize,v1:u64,i1:usize)
+  at:usize = int.add.wrap(o1,i1)
+  eight:usize = const() {"value":8}
+  bits:usize = int.mul.wrap(i1,eight)
+  shift:u64 = int.cast(bits) {"mode":"wrap"}
+  part:u64 = int.shr.checked(v1,shift)
+  octet:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(r1,at,octet)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(i1,one)
+  jump loop(r1,o1,v1,next)
+block done()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+end
+fn native_disk_init_task_owner_retire(expected:readbuf,terminal:readbuf,current:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(expected:readbuf,terminal:readbuf,current:mutbuf)
+  en:usize = buffer.len(expected)
+  tn:usize = buffer.len(terminal)
+  cn:usize = buffer.len(current)
+  owner_size:usize = const() {"value":128}
+  terminal_size:usize = const() {"value":32}
+  ee:bool = compare.eq(en,owner_size)
+  te:bool = compare.eq(tn,terminal_size)
+  ce:bool = compare.eq(cn,owner_size)
+  pair:bool = bool.and(ee,te)
+  shape:bool = bool.and(pair,ce)
+  branch shape expected_check(expected,terminal,current) bad_shape()
+block expected_check(e:readbuf,t:readbuf,c:mutbuf)
+  valid:bool = call(e) {"function":"owner_bound_record_valid"}
+  branch valid compare_current(e,t,c) invalid_expected()
+block compare_current(e1:readbuf,t1:readbuf,c1:mutbuf)
+  same:bool = call(e1,c1) {"function":"owner_expected_matches"}
+  branch same terminal_check(t1,c1) stale()
+block terminal_check(t2:readbuf,c2:mutbuf)
+  stopped:bool = call(t2) {"function":"owner_terminal_valid"}
+  branch stopped commit(c2) invalid_terminal()
+block commit(c3:mutbuf)
+  state_at:usize = const() {"value":16}
+  terminal_state:u64 = const() {"value":2}
+  written:u32 = call(c3,state_at,terminal_state) {"function":"owner_write"}
+  ok:u32 = const() {"value":0}
+  ret(ok)
+block bad_shape()
+  s1:u32 = const() {"value":1}
+  ret(s1)
+block invalid_expected()
+  s8:u32 = const() {"value":8}
+  ret(s8)
+block stale()
+  s9:u32 = const() {"value":9}
+  ret(s9)
+block invalid_terminal()
+  s10:u32 = const() {"value":10}
+  ret(s10)
+end
+fn owner_expected_matches(expected:readbuf,current:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(expected:readbuf,current:mutbuf)
+  z:usize = const() {"value":0}
+  jump loop(expected,current,z)
+block loop(e:readbuf,c:mutbuf,i:usize)
+  bound:usize = const() {"value":128}
+  more:bool = compare.lt(i,bound)
+  branch more byte(e,c,i) valid()
+block byte(e1:readbuf,c1:mutbuf,i1:usize)
+  a:u8 = buffer.load(e1,i1)
+  b:u8 = buffer.load(c1,i1)
+  same:bool = compare.eq(a,b)
+  branch same advance(e1,c1,i1) invalid()
+block advance(e2:readbuf,c2:mutbuf,i2:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(i2,one)
+  jump loop(e2,c2,next)
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn owner_terminal_valid(terminal:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(terminal:readbuf)
+  p0:usize = const() {"value":0}
+  p8:usize = const() {"value":8}
+  p16:usize = const() {"value":16}
+  p24:usize = const() {"value":24}
+  state:u64 = call(terminal,p0) {"function":"context_read"}
+  status:u64 = call(terminal,p8) {"function":"context_read"}
+  number:u64 = call(terminal,p16) {"function":"context_read"}
+  cleanup:u64 = call(terminal,p24) {"function":"context_read"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  byte_max:u64 = const() {"value":255}
+  exit_thread:u64 = const() {"value":60}
+  exit_group:u64 = const() {"value":231}
+  cleaned:bool = compare.eq(cleanup,zero)
+  failed:bool = compare.ne(cleanup,zero)
+  success_state:bool = compare.eq(state,one)
+  failure_state:bool = compare.eq(state,two)
+  good_success:bool = bool.and(cleaned,success_state)
+  good_failure:bool = bool.and(failed,failure_state)
+  terminal_state:bool = bool.or(good_success,good_failure)
+  bounded_status:bool = compare.le(status,byte_max)
+  thread:bool = compare.eq(number,exit_thread)
+  group:bool = compare.eq(number,exit_group)
+  recognized:bool = bool.or(thread,group)
+  a:bool = bool.and(terminal_state,bounded_status)
+  valid:bool = bool.and(a,recognized)
+  ret(valid)
+end
+fn owner_bound_record_valid(record:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(record:readbuf)
+  p0:usize = const() {"value":0}
+  w0:u64 = call(record,p0) {"function":"context_read"}
+  p8:usize = const() {"value":8}
+  w8:u64 = call(record,p8) {"function":"context_read"}
+  p16:usize = const() {"value":16}
+  w16:u64 = call(record,p16) {"function":"context_read"}
+  p24:usize = const() {"value":24}
+  w24:u64 = call(record,p24) {"function":"context_read"}
+  p32:usize = const() {"value":32}
+  w32:u64 = call(record,p32) {"function":"context_read"}
+  p40:usize = const() {"value":40}
+  w40:u64 = call(record,p40) {"function":"context_read"}
+  p48:usize = const() {"value":48}
+  w48:u64 = call(record,p48) {"function":"context_read"}
+  p56:usize = const() {"value":56}
+  w56:u64 = call(record,p56) {"function":"context_read"}
+  p64:usize = const() {"value":64}
+  w64:u64 = call(record,p64) {"function":"context_read"}
+  p72:usize = const() {"value":72}
+  w72:u64 = call(record,p72) {"function":"context_read"}
+  p80:usize = const() {"value":80}
+  w80:u64 = call(record,p80) {"function":"context_read"}
+  p88:usize = const() {"value":88}
+  w88:u64 = call(record,p88) {"function":"context_read"}
+  p96:usize = const() {"value":96}
+  w96:u64 = call(record,p96) {"function":"context_read"}
+  p104:usize = const() {"value":104}
+  w104:u64 = call(record,p104) {"function":"context_read"}
+  p112:usize = const() {"value":112}
+  w112:u64 = call(record,p112) {"function":"context_read"}
+  p120:usize = const() {"value":120}
+  w120:u64 = call(record,p120) {"function":"context_read"}
+  magic_word:u64 = const() {"value":3544428904968177992}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  magic_ok:bool = compare.eq(w0,magic_word)
+  version_ok:bool = compare.eq(w8,one)
+  state_ok:bool = compare.eq(w16,one)
+  incarnation_ok:bool = compare.eq(w24,one)
+  tid_ok:bool = compare.eq(w32,one)
+  tgid_ok:bool = compare.eq(w40,one)
+  ppid_ok:bool = compare.eq(w48,zero)
+  parent_ok:bool = compare.eq(w56,zero)
+  h0:bool = bool.and(magic_ok,version_ok)
+  h1:bool = bool.and(state_ok,incarnation_ok)
+  h2:bool = bool.and(tid_ok,tgid_ok)
+  h3:bool = bool.and(ppid_ok,parent_ok)
+  h4:bool = bool.and(h0,h1)
+  h5:bool = bool.and(h2,h3)
+  header:bool = bool.and(h4,h5)
+  branch header geometry(w64,w72,w80,w88,w96,w104,w112,w120) invalid()
+block geometry(context:u64,stack:u64,top:u64,slot:u64,callback:u64,frame:u64,entry:u64,rsp:u64)
+  low:u64 = const() {"value":1048576}
+  high:u64 = const() {"value":6156288}
+  latest:u64 = const() {"value":6155008}
+  mask:u64 = const() {"value":15}
+  z:u64 = const() {"value":0}
+  context_low:bool = compare.ge(context,low)
+  context_high:bool = compare.le(context,latest)
+  stack_low:bool = compare.ge(stack,low)
+  top_high:bool = compare.le(top,high)
+  stack_order:bool = compare.gt(top,stack)
+  context_bits:u64 = bit.and(context,mask)
+  stack_bits:u64 = bit.and(stack,mask)
+  top_bits:u64 = bit.and(top,mask)
+  context_aligned:bool = compare.eq(context_bits,z)
+  stack_aligned:bool = compare.eq(stack_bits,z)
+  top_aligned:bool = compare.eq(top_bits,z)
+  a0:bool = bool.and(context_low,context_high)
+  a1:bool = bool.and(stack_low,top_high)
+  a2:bool = bool.and(stack_order,context_aligned)
+  a3:bool = bool.and(stack_aligned,top_aligned)
+  a4:bool = bool.and(a0,a1)
+  a5:bool = bool.and(a2,a3)
+  valid:bool = bool.and(a4,a5)
+  branch valid relations(context,stack,top,slot,callback,frame,entry,rsp) invalid()
+block relations(c:u64,s:u64,t:u64,cs:u64,cb:u64,f:u64,ip:u64,sp:u64)
+  context_span:u64 = const() {"value":1280}
+  frame_at:u64 = const() {"value":32}
+  slot_at:u64 = const() {"value":192}
+  stack_span:u64 = const() {"value":262144}
+  low1:u64 = const() {"value":1048576}
+  high1:u64 = const() {"value":6156288}
+  code_first:u64 = const() {"value":1073741824}
+  code_last:u64 = const() {"value":1073745920}
+  expected_rsp:u64 = const() {"value":1073753920}
+  last:u64 = int.add.wrap(c,context_span)
+  expected_frame:u64 = int.add.wrap(c,frame_at)
+  expected_slot:u64 = int.add.wrap(c,slot_at)
+  actual_stack:u64 = int.sub.wrap(t,s)
+  frame_ok:bool = compare.eq(f,expected_frame)
+  slot_ok:bool = compare.eq(cs,expected_slot)
+  stack_ok:bool = compare.eq(actual_stack,stack_span)
+  stack_before:bool = compare.le(t,c)
+  stack_after:bool = compare.ge(s,last)
+  separate:bool = bool.or(stack_before,stack_after)
+  callback_low:bool = compare.ge(cb,low1)
+  callback_high:bool = compare.lt(cb,high1)
+  callback_left:bool = compare.lt(cb,c)
+  callback_right:bool = compare.ge(cb,last)
+  context_outside:bool = bool.or(callback_left,callback_right)
+  callback_stack_left:bool = compare.lt(cb,s)
+  callback_stack_right:bool = compare.ge(cb,t)
+  stack_outside:bool = bool.or(callback_stack_left,callback_stack_right)
+  entry_low:bool = compare.ge(ip,code_first)
+  entry_high:bool = compare.lt(ip,code_last)
+  rsp_ok:bool = compare.eq(sp,expected_rsp)
+  b0:bool = bool.and(frame_ok,slot_ok)
+  b1:bool = bool.and(stack_ok,separate)
+  b2:bool = bool.and(callback_low,callback_high)
+  b3:bool = bool.and(context_outside,stack_outside)
+  b4:bool = bool.and(entry_low,entry_high)
+  b5:bool = bool.and(b0,b1)
+  b6:bool = bool.and(b2,b3)
+  b7:bool = bool.and(b4,rsp_ok)
+  b8:bool = bool.and(b5,b6)
+  good:bool = bool.and(b8,b7)
+  ret(good)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn context_read(source:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,offset:usize)
+  index:usize = const() {"value":0}
+  value:u64 = const() {"value":0}
+  jump loop(source,offset,index,value)
+block loop(s:readbuf,at:usize,i:usize,v:u64)
+  size:usize = const() {"value":8}
+  more:bool = compare.lt(i,size)
+  branch more octet(s,at,i,v) done(v)
+block octet(s1:readbuf,at1:usize,i1:usize,v1:u64)
+  target:usize = int.add.wrap(at1,i1)
+  byte:u8 = buffer.load(s1,target)
+  low:u64 = int.cast(byte) {"mode":"wrap"}
+  eight:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(i1,eight)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(low,shift)
+  next_value:u64 = bit.or(v1,shifted)
+  one:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(i1,one)
+  jump loop(s1,at1,next_index,next_value)
+block done(result:u64)
+  ret(result)
+end
+fn context_request_valid(request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(request:readbuf)
+  version_at:usize = const() {"value":0}
+  version:u64 = call(request,version_at) {"function":"context_read"}
+  start_at:usize = const() {"value":8}
+  start:u64 = call(request,start_at) {"function":"context_read"}
+  end_at:usize = const() {"value":16}
+  end:u64 = call(request,end_at) {"function":"context_read"}
+  callback_at:usize = const() {"value":24}
+  callback:u64 = call(request,callback_at) {"function":"context_read"}
+  stack_base_at:usize = const() {"value":32}
+  stack_base:u64 = call(request,stack_base_at) {"function":"context_read"}
+  stack_top_at:usize = const() {"value":40}
+  stack_top:u64 = call(request,stack_top_at) {"function":"context_read"}
+  context_base_at:usize = const() {"value":48}
+  context_base:u64 = call(request,context_base_at) {"function":"context_read"}
+  reserved_at:usize = const() {"value":56}
+  reserved:u64 = call(request,reserved_at) {"function":"context_read"}
+  irq_callback_at:usize = const() {"value":64}
+  irq_callback:u64 = call(request,irq_callback_at) {"function":"context_read"}
+  irq_state_at:usize = const() {"value":72}
+  irq_state:u64 = call(request,irq_state_at) {"function":"context_read"}
+  required_version:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  required_start:u64 = const() {"value":1048576}
+  maximum_end:u64 = const() {"value":6156288}
+  page_mask:u64 = const() {"value":4095}
+  align_mask:u64 = const() {"value":15}
+  stack_size:u64 = const() {"value":262144}
+  context_size:u64 = const() {"value":192}
+  irq_state_size:u64 = const() {"value":256}
+  end_low:u64 = bit.and(end,page_mask)
+  version_ok:bool = compare.eq(version,required_version)
+  reserved_ok:bool = compare.eq(reserved,zero)
+  start_ok:bool = compare.eq(start,required_start)
+  end_after:bool = compare.gt(end,start)
+  end_bounded:bool = compare.le(end,maximum_end)
+  end_aligned:bool = compare.eq(end_low,zero)
+  header0:bool = bool.and(version_ok,reserved_ok)
+  header1:bool = bool.and(header0,start_ok)
+  header2:bool = bool.and(header1,end_after)
+  header3:bool = bool.and(header2,end_bounded)
+  header_ok:bool = bool.and(header3,end_aligned)
+  callback_lower:bool = compare.ge(callback,start)
+  callback_upper:bool = compare.lt(callback,end)
+  callback_ok:bool = bool.and(callback_lower,callback_upper)
+  stack_lower:bool = compare.ge(stack_base,start)
+  stack_upper:bool = compare.le(stack_top,end)
+  stack_order:bool = compare.gt(stack_top,stack_base)
+  stack_extent:u64 = int.sub.wrap(stack_top,stack_base)
+  stack_extent_ok:bool = compare.eq(stack_extent,stack_size)
+  stack_base_low:u64 = bit.and(stack_base,align_mask)
+  stack_top_low:u64 = bit.and(stack_top,align_mask)
+  stack_base_aligned:bool = compare.eq(stack_base_low,zero)
+  stack_top_aligned:bool = compare.eq(stack_top_low,zero)
+  stack0:bool = bool.and(stack_lower,stack_upper)
+  stack1:bool = bool.and(stack0,stack_order)
+  stack2:bool = bool.and(stack1,stack_extent_ok)
+  stack3:bool = bool.and(stack2,stack_base_aligned)
+  stack_ok:bool = bool.and(stack3,stack_top_aligned)
+  context_lower:bool = compare.ge(context_base,start)
+  context_upper:bool = compare.lt(context_base,end)
+  context_available:u64 = int.sub.wrap(end,context_base)
+  context_fits:bool = compare.ge(context_available,context_size)
+  context_low:u64 = bit.and(context_base,align_mask)
+  context_aligned:bool = compare.eq(context_low,zero)
+  context_end:u64 = int.add.wrap(context_base,context_size)
+  context0:bool = bool.and(context_lower,context_upper)
+  context1:bool = bool.and(context0,context_fits)
+  context_ok:bool = bool.and(context1,context_aligned)
+  context_before_stack:bool = compare.le(context_end,stack_base)
+  stack_before_context:bool = compare.le(stack_top,context_base)
+  roots_disjoint:bool = bool.or(context_before_stack,stack_before_context)
+  callback_before_stack:bool = compare.lt(callback,stack_base)
+  callback_after_stack:bool = compare.ge(callback,stack_top)
+  callback_outside_stack:bool = bool.or(callback_before_stack,callback_after_stack)
+  callback_before_context:bool = compare.lt(callback,context_base)
+  callback_after_context:bool = compare.ge(callback,context_end)
+  callback_outside_context:bool = bool.or(callback_before_context,callback_after_context)
+  irq_callback_lower:bool = compare.ge(irq_callback,start)
+  irq_callback_upper:bool = compare.lt(irq_callback,end)
+  irq_callback_ok:bool = bool.and(irq_callback_lower,irq_callback_upper)
+  irq_callback_before_stack:bool = compare.lt(irq_callback,stack_base)
+  irq_callback_after_stack:bool = compare.ge(irq_callback,stack_top)
+  irq_callback_outside_stack:bool = bool.or(irq_callback_before_stack,irq_callback_after_stack)
+  irq_callback_before_context:bool = compare.lt(irq_callback,context_base)
+  irq_callback_after_context:bool = compare.ge(irq_callback,context_end)
+  irq_callback_outside_context:bool = bool.or(irq_callback_before_context,irq_callback_after_context)
+  irq_state_lower:bool = compare.ge(irq_state,start)
+  irq_state_upper:bool = compare.lt(irq_state,end)
+  irq_state_available:u64 = int.sub.wrap(end,irq_state)
+  irq_state_fits:bool = compare.ge(irq_state_available,irq_state_size)
+  irq_state_low:u64 = bit.and(irq_state,align_mask)
+  irq_state_aligned:bool = compare.eq(irq_state_low,zero)
+  irq_state_end:u64 = int.add.wrap(irq_state,irq_state_size)
+  irq_state0:bool = bool.and(irq_state_lower,irq_state_upper)
+  irq_state1:bool = bool.and(irq_state0,irq_state_fits)
+  irq_state_ok:bool = bool.and(irq_state1,irq_state_aligned)
+  irq_state_before_context:bool = compare.le(irq_state_end,context_base)
+  context_before_irq_state:bool = compare.le(context_end,irq_state)
+  irq_context_disjoint:bool = bool.or(irq_state_before_context,context_before_irq_state)
+  irq_state_before_stack:bool = compare.le(irq_state_end,stack_base)
+  stack_before_irq_state:bool = compare.le(stack_top,irq_state)
+  irq_stack_disjoint:bool = bool.or(irq_state_before_stack,stack_before_irq_state)
+  callback_before_irq_state:bool = compare.lt(callback,irq_state)
+  callback_after_irq_state:bool = compare.ge(callback,irq_state_end)
+  callback_outside_irq_state:bool = bool.or(callback_before_irq_state,callback_after_irq_state)
+  irq_callback_before_irq_state:bool = compare.lt(irq_callback,irq_state)
+  irq_callback_after_irq_state:bool = compare.ge(irq_callback,irq_state_end)
+  irq_callback_outside_irq_state:bool = bool.or(irq_callback_before_irq_state,irq_callback_after_irq_state)
+  all0:bool = bool.and(header_ok,callback_ok)
+  all1:bool = bool.and(all0,stack_ok)
+  all2:bool = bool.and(all1,context_ok)
+  all3:bool = bool.and(all2,roots_disjoint)
+  all4:bool = bool.and(all3,callback_outside_stack)
+  all5:bool = bool.and(all4,callback_outside_context)
+  all6:bool = bool.and(all5,irq_callback_ok)
+  all7:bool = bool.and(all6,irq_callback_outside_stack)
+  all8:bool = bool.and(all7,irq_callback_outside_context)
+  all9:bool = bool.and(all8,irq_state_ok)
+  all10:bool = bool.and(all9,irq_context_disjoint)
+  all11:bool = bool.and(all10,irq_stack_disjoint)
+  all12:bool = bool.and(all11,callback_outside_irq_state)
+  all_ok:bool = bool.and(all12,irq_callback_outside_irq_state)
+  ret(all_ok)
+end
+fn owner_startup_valid(startup:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(startup:readbuf)
+  entry_at:usize = const() {"value":0}
+  entry:u64 = call(startup,entry_at) {"function":"owner_startup_word"}
+  phoff_at:usize = const() {"value":8}
+  phoff:u64 = call(startup,phoff_at) {"function":"owner_startup_word"}
+  phentsize_at:usize = const() {"value":16}
+  phentsize:u64 = call(startup,phentsize_at) {"function":"owner_startup_word"}
+  phnum_at:usize = const() {"value":24}
+  phnum:u64 = call(startup,phnum_at) {"function":"owner_startup_word"}
+  stack_base_at:usize = const() {"value":32}
+  stack_base:u64 = call(startup,stack_base_at) {"function":"owner_startup_word"}
+  stack_entry_at:usize = const() {"value":40}
+  stack_entry:u64 = call(startup,stack_entry_at) {"function":"owner_startup_word"}
+  phdr_at:usize = const() {"value":48}
+  phdr:u64 = call(startup,phdr_at) {"function":"owner_startup_word"}
+  stack_phentsize_at:usize = const() {"value":56}
+  stack_phentsize:u64 = call(startup,stack_phentsize_at) {"function":"owner_startup_word"}
+  stack_phnum_at:usize = const() {"value":64}
+  stack_phnum:u64 = call(startup,stack_phnum_at) {"function":"owner_startup_word"}
+  rsp_at:usize = const() {"value":72}
+  rsp:u64 = call(startup,rsp_at) {"function":"owner_startup_word"}
+  published_at:usize = const() {"value":80}
+  published:u64 = call(startup,published_at) {"function":"owner_startup_word"}
+  code_base:u64 = const() {"value":1073741824}
+  code_end:u64 = const() {"value":1073745920}
+  entry_low:bool = compare.ge(entry,code_base)
+  entry_high:bool = compare.lt(entry,code_end)
+  entry_ok:bool = bool.and(entry_low,entry_high)
+  entry_same:bool = compare.eq(stack_entry,entry)
+  required_phoff:u64 = const() {"value":64}
+  phoff_ok:bool = compare.eq(phoff,required_phoff)
+  required_phentsize:u64 = const() {"value":56}
+  phentsize_ok:bool = compare.eq(phentsize,required_phentsize)
+  required_phnum:u64 = const() {"value":2}
+  phnum_ok:bool = compare.eq(phnum,required_phnum)
+  required_stack_base:u64 = const() {"value":1073750016}
+  stack_base_ok:bool = compare.eq(stack_base,required_stack_base)
+  required_phdr:u64 = const() {"value":1073741888}
+  phdr_ok:bool = compare.eq(phdr,required_phdr)
+  required_stack_phentsize:u64 = const() {"value":56}
+  stack_phentsize_ok:bool = compare.eq(stack_phentsize,required_stack_phentsize)
+  required_stack_phnum:u64 = const() {"value":2}
+  stack_phnum_ok:bool = compare.eq(stack_phnum,required_stack_phnum)
+  required_rsp:u64 = const() {"value":1073753920}
+  rsp_ok:bool = compare.eq(rsp,required_rsp)
+  required_published:u64 = const() {"value":192}
+  published_ok:bool = compare.eq(published,required_published)
+  bound0:bool = bool.and(entry_ok,entry_same)
+  bound1:bool = bool.and(bound0,phoff_ok)
+  bound2:bool = bool.and(bound1,phentsize_ok)
+  bound3:bool = bool.and(bound2,phnum_ok)
+  bound4:bool = bool.and(bound3,stack_base_ok)
+  bound5:bool = bool.and(bound4,phdr_ok)
+  bound6:bool = bool.and(bound5,stack_phentsize_ok)
+  bound7:bool = bool.and(bound6,stack_phnum_ok)
+  bound8:bool = bool.and(bound7,rsp_ok)
+  bound9:bool = bool.and(bound8,published_ok)
+  ret(bound9)
+end
