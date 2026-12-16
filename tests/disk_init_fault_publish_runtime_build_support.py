@@ -123,6 +123,21 @@ def verify_build(built):
         assert sha(Path(path).read_bytes())==digest
     return built
 
+def native_metadata_offset(built,object_path):
+    """Locate one ABI payload in the complete sealed native object order."""
+    offset=0
+    for path,digest in zip(built['object_paths'],built['object_sha256'],strict=True):
+        raw=Path(path).read_bytes();assert sha(raw)==digest
+        metadata=object_elf(raw)['sections'].get('.hia.abi')
+        if metadata is not None:
+            alignment=max(1,metadata['alignment'])
+            assert alignment&(alignment-1)==0
+            offset=(offset+alignment-1)&-alignment
+            if path==object_path:return offset
+            offset+=metadata['size']
+        else:assert path!=object_path
+    raise AssertionError(('native ABI object not retained',object_path))
+
 def fault_publish_graph_text_binding(built,final):
     """Bind the complete unmodified object text and ABI in a final ELF image."""
     row=built['fault_publish']['caller']
@@ -132,14 +147,15 @@ def fault_publish_graph_text_binding(built,final):
     assert symbol['info']==18 and symbol['other']==0 and symbol['section']==final['sections']['.text']['index']
     address=symbol['value']-export['value']
     assert disk.block.section_bytes_at(final,address,section['size'])==section['data']
-    # This object is linked last; its unrelocated metadata must remain complete.
     metadata=parsed['sections']['.hia.abi'];loaded=final['sections']['.hia.abi']
+    offset=native_metadata_offset(built,row['path'])
     assert loaded['type']==1 and loaded['flags']==0 and loaded['alignment']==8
-    assert loaded['size']>=metadata['size'] and loaded['data'][-metadata['size']:]==metadata['data']
+    assert offset+metadata['size']<=loaded['size']
+    assert loaded['data'][offset:offset+metadata['size']]==metadata['data']
     return {EXPORT:dict(path=row['path'],object_sha256=sha(raw),text_base=address,
         text_bytes=section['size'],original_text_sha256=sha(section['data']),
         loaded_text_sha256=sha(section['data']),exports={EXPORT:symbol['value']},relocations=[],
-        metadata_section='.hia.abi',metadata_bytes=metadata['size'],
+        metadata_section='.hia.abi',metadata_offset=offset,metadata_bytes=metadata['size'],
         metadata_sha256=sha(metadata['data']),abi_records=records)}
 
 def linked_binding(built,linked,image):

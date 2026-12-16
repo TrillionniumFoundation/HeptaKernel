@@ -153,8 +153,19 @@ jobs:
           assert controls['runtime_qualified'] is False and controls['full_linux_acceptance']=='HOLD'
           assert controls['capture_path_kind']=='hia-fault-publish-v1'
           assert controls['runtime_report']==identity('build/fault-stack-runtime/report.json')
-          assert built['native_linked_object_count']==built['native']['linked_object_count']==88
-          assert built['native']['fault_publish_existing_objects_unchanged']==87
+          native=built['native']
+          assert built['native_linked_object_count']==native['linked_object_count']==89
+          assert native['linked_object_count'] == 89
+          assert native['exit_publish_existing_objects_unchanged'] == 88
+          assert native['fault_publish_existing_objects_unchanged'] == 87
+          fault_layer_receipt = native['preserved_fault_publish_runtime_report']
+          assert identity(fault_layer_receipt['path']) == fault_layer_receipt
+          fault_layer = json.loads(Path(fault_layer_receipt['path']).read_bytes())
+          assert fault_layer['linked_object_count'] == 88
+          assert fault_layer['fault_publish_existing_objects_unchanged'] == 87
+          assert native['object_paths'][:88] == fault_layer['object_paths']
+          assert native['object_sha256'][:88] == fault_layer['object_sha256']
+          assert native['fault_publish_report'] == fault_layer['fault_publish_report']
           assert identity(controls['proof']['path'])==controls['proof']
           proof=json.loads(Path(controls['proof']['path']).read_bytes())
           assert proof==built['fault_stack_proof']
@@ -174,7 +185,10 @@ jobs:
           assert controls['required_stack_bytes']==3*controls['maximum_stack_bytes']+4096<=16384
           summary=dict(schema='heptakernel.disk-init-fault-stack-ci.v2',status='PASS',
               source_commit=os.environ['GITHUB_SHA'],native_object_count=built['native_linked_object_count'],
-              preserved_predecessor_objects=built['native']['fault_publish_existing_objects_unchanged'],
+              preserved_predecessor_objects=native['exit_publish_existing_objects_unchanged'],
+              fault_publication_layer_native_objects=fault_layer['linked_object_count'],
+              preserved_fault_predecessor_objects=fault_layer['fault_publish_existing_objects_unchanged'],
+              preserved_fault_runtime_report=fault_layer_receipt,
               runtime_report=identity('build/fault-stack-runtime/report.json'),
               controls_report=identity('build/fault-stack-controls/report.json'),
               proof_report=controls['proof'],capture_path_kind=proof['capture_path_kind'],

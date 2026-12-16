@@ -21,6 +21,10 @@ DISK_INIT_ANON_START_TEST_OUTPUT ?= build/disk-init-anon-start-host
 DISK_INIT_ANON_START_BINDING_TEST_OUTPUT ?= build/disk-init-anon-start-binding
 DISK_INIT_PAGING_START_TEST_OUTPUT ?= build/disk-init-paging-start-host
 DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT ?= build/disk-init-paging-start-binding
+DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT ?= build/disk-init-exit-publish-host
+DISK_INIT_EXIT_PUBLISH_TRANSPORT_TEST_OUTPUT ?= build/disk-init-exit-publish-transport
+DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-exit-publish-binding
+DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT ?= build/disk-init-syscall-exit-stack-host
 DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT ?= build/disk-init-fault-publish-host
 DISK_INIT_FAULT_PUBLISH_TRANSPORT_TEST_OUTPUT ?= build/disk-init-fault-publish-transport
 DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-fault-publish-binding
@@ -84,6 +88,28 @@ DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT ?= build/disk-init-anon-zero-readers
 define disk_init_component_report
 "$$($(PYTHON) -c 'import functools,json,sys; print(functools.reduce(dict.__getitem__,sys.argv[2].split("."),json.load(open(sys.argv[1]))["native"])["path"])' "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" "$(1)")"
 endef
+
+.PHONY: test-native-disk-init-exit-publish test-disk-init-exit-publish-transport test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack
+test-native-disk-init-exit-publish: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_exit_publish.py \
+	  --native-report $(call disk_init_component_report,exit_publish_report) \
+	  --output "$(DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT)"
+
+test-disk-init-exit-publish-transport: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_exit_publish_transport.py \
+	  --native-report $(call disk_init_component_report,exit_publish_report) \
+	  --output "$(DISK_INIT_EXIT_PUBLISH_TRANSPORT_TEST_OUTPUT)"
+
+test-disk-init-exit-publish-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_exit_publish_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT)"
+
+test-disk-init-syscall-exit-stack: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_syscall_exit_stack.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --exit-kind hia-exit-publish-v1 \
+	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding
 test-native-disk-init-fault-publish: disk-init-runtime

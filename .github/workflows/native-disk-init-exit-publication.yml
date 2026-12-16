@@ -1,0 +1,343 @@
+name: Focused native exit publication and guest qualification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-ext2-fault-publish-*", "codex/hia-ext2-exit-publish-*", "codex/hia-exit-publish-*"]
+    paths:
+      - .github/workflows/native-disk-init-exit-publication.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-exit-publication:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 180
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/exit-publication-environment
+          git rev-parse HEAD > build/exit-publication-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          sha256sum .github/workflows/native-disk-init-exit-publication.yml > build/exit-publication-environment/workflow-sha256.txt
+          qemu-system-x86_64 --version > build/exit-publication-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/exit-publication-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/exit-publication-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-exit-publication-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/exit-publication-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/exit-publication-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/exit-publication-kernel-compiler --output build/exit-publication-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/exit-publication-kernel-compiler --output build/exit-publication-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/exit-publication-kernel-compiler --output build/exit-publication-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/exit-publication-kernel-compiler --output build/exit-publication-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/exit-publication-kernel-compiler --output build/exit-publication-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/exit-publication-kernel-compiler --output build/exit-publication-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/exit-publication-kernel-compiler \
+            --views-compiler-dir build/exit-publication-views-compiler \
+            --subviews-compiler-dir build/exit-publication-subviews-compiler \
+            --disjoint-compiler-dir build/exit-publication-disjoint-compiler \
+            --core-compiler build/exit-publication-core-compiler/native-compiler \
+            --output build/exit-publication-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/exit-publication-kernel-compiler \
+            --views-compiler-dir build/exit-publication-views-compiler \
+            --subviews-compiler-dir build/exit-publication-subviews-compiler \
+            --disjoint-compiler-dir build/exit-publication-disjoint-compiler \
+            --core-compiler build/exit-publication-core-compiler/native-compiler \
+            --output build/exit-publication-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/exit-publication-kernel-compiler \
+            --views-compiler-dir build/exit-publication-views-compiler \
+            --subviews-compiler-dir build/exit-publication-subviews-compiler \
+            --disjoint-compiler-dir build/exit-publication-disjoint-compiler \
+            --vm-views-compiler-dir build/exit-publication-vm-views-compiler \
+            --user-views-compiler-dir build/exit-publication-user-views-compiler \
+            --core-compiler build/exit-publication-core-compiler/native-compiler \
+            --output build/exit-publication-anoncall-compiler
+      - name: Build a fresh 89-object image and run the seven exit campaigns
+        run: |
+          test ! -e build/exit-publication-runtime
+          test ! -L build/exit-publication-runtime
+          make test-native-disk-init-exit-publish test-disk-init-exit-publish-transport test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/exit-publication-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/exit-publication-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/exit-publication-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/exit-publication-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/exit-publication-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/exit-publication-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/exit-publication-frame-compiler \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/exit-publication-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/exit-publication-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/exit-publication-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/exit-publication-anoncall-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            DISK_INIT_RUNTIME_OUTPUT=build/exit-publication-runtime \
+            DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT=build/exit-publication-host \
+            DISK_INIT_EXIT_PUBLISH_TRANSPORT_TEST_OUTPUT=build/exit-publication-transport \
+            DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT=build/exit-publication-binding \
+            DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/exit-publication-stack \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/exit-publication-normal \
+            DISK_INIT_PROCESS_TEST_OUTPUT=build/exit-publication-process \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/exit-publication-readonly
+      - name: Bind native exit publication and every guest to the exact fresh image
+        run: |
+          python3 -B tools/build_disk_init_runtime.py --verify-only build/exit-publication-runtime/report.json
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          def identity(path):
+              path = Path(path).resolve()
+              raw = path.read_bytes()
+              return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+          def passed_report(path):
+              receipt = identity(path)
+              report = json.loads(Path(receipt['path']).read_bytes())
+              assert report['status'] == 'PASS'
+              return report, receipt
+
+          runtime_path = Path('build/exit-publication-runtime/report.json')
+          runtime_identity = identity(runtime_path)
+          built = json.loads(runtime_path.read_bytes())
+          assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
+          native = built['native']
+          assert built['native_linked_object_count'] == 89
+          assert native['linked_object_count'] == 89
+          assert native['exit_publish_existing_objects_unchanged'] == 88
+          assert native['fault_publish_existing_objects_unchanged'] == 87
+          fault_layer_receipt = native['preserved_fault_publish_runtime_report']
+          assert identity(fault_layer_receipt['path']) == fault_layer_receipt
+          fault_layer = json.loads(Path(fault_layer_receipt['path']).read_bytes())
+          assert fault_layer['linked_object_count'] == 88
+          assert fault_layer['fault_publish_existing_objects_unchanged'] == 87
+          assert native['object_paths'][:88] == fault_layer['object_paths']
+          assert native['object_sha256'][:88] == fault_layer['object_sha256']
+          assert native['fault_publish_report'] == fault_layer['fault_publish_report']
+          for key in ('linked', 'image'):
+              assert identity(built['executable'][key]['path']) == built['executable'][key]
+          for relative, receipt in built['source_inputs'].items():
+              assert identity(relative) == receipt
+              captured = Path(built['output']) / 'inputs' / relative
+              raw = captured.read_bytes()
+              assert len(raw) == receipt['bytes'] and hashlib.sha256(raw).hexdigest() == receipt['sha256']
+
+          exit_host, exit_host_receipt = passed_report('build/exit-publication-host/report.json')
+          exit_transport, exit_transport_receipt = passed_report('build/exit-publication-transport/report.json')
+          exit_binding, exit_binding_receipt = passed_report('build/exit-publication-binding/report.json')
+          syscall_controls, syscall_controls_receipt = passed_report('build/exit-publication-stack/report.json')
+          assert exit_host['schema'] == 'heptakernel.disk-init-exit-publish-host.v1'
+          assert exit_transport['schema'] == 'heptakernel.disk-init-exit-publish-transport.v1'
+          assert exit_binding['schema'] == 'heptakernel.disk-init-exit-publish-runtime-binding.v1'
+          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v1'
+          exit_component = native['exit_publish_report']
+          assert identity(exit_component['path']) == exit_component
+          assert exit_host['native_report'] == exit_transport['native_report'] == exit_component
+          assert exit_host['unmodified_coordinator_entries'] == 240
+          assert exit_host['unmodified_normal_returns'] == 238
+          assert exit_host['unmodified_fault_observation_entries'] == 2
+          assert exit_host['compiled_normal_return_controls'] == 22
+          assert exit_host['compiled_order_fault_controls'] == 3
+          assert exit_host['compiled_variant_entries'] == 25
+          assert exit_host['total_native_coordinator_calls'] == 265
+          assert exit_host['guest_executions'] == 0 and exit_host['privileged_operations'] is False
+          assert exit_transport['native_entries'] == exit_transport['normal_host_returns'] == 227
+          assert exit_transport['ordinary_transport_calls'] == 216 and exit_transport['shape_refusal_calls'] == 11
+          assert exit_transport['native_entries'] == exit_transport['ordinary_transport_calls'] + exit_transport['shape_refusal_calls']
+          assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
+          assert exit_binding['component_report'] == exit_component
+          assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
+          assert exit_binding['rejected_controls'] == 53
+          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 47
+          assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
+          assert identity(syscall_controls['proof']['path']) == syscall_controls['proof']
+          syscall_proof = json.loads(Path(syscall_controls['proof']['path']).read_bytes())
+          assert syscall_proof == built['syscall_exit_stack_proof'] == exit_binding['syscall_exit_stack_proof']
+          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v1'
+          assert syscall_proof['status'] == 'PASS'
+          assert syscall_proof['actual_exit_kind'] == syscall_proof['expected_exit_kind'] == 'hia-exit-publish-v1'
+          assert syscall_proof['configured_stack_bytes'] == syscall_proof['evaluated_stack_bytes'] == 262144
+          assert syscall_proof['initial_stack_bytes'] == 224
+          assert syscall_proof['captured_frame_bytes'] == 160 and syscall_proof['callback_entry_debt'] == 168
+          assert syscall_proof['callback_local_bytes'] == 56
+          assert syscall_proof['minimum_capacity_multiple'] == 3 and syscall_proof['additional_reserve_bytes'] == 4096
+          assert syscall_proof['required_stack_bytes'] == 3 * syscall_proof['maximum_stack_bytes'] + 4096 <= 262144
+          assert syscall_proof['all_reachable_native_calls_analyzed'] is True
+          assert syscall_proof['return_addresses_included'] is True
+          assert syscall_proof['raw_frame_root_preserves_parent_call_frame'] is True
+          assert syscall_proof['ordinary_user_return_qualified'] is False
+          assert syscall_proof['images'] == {key:built['executable'][key] for key in ('linked', 'image')}
+          boot = built['boot_stack_proof']
+          fault = built['fault_stack_proof']
+          assert boot['status'] == fault['status'] == 'PASS'
+          assert boot['configured_stack_bytes'] == 65536 and fault['configured_stack_bytes'] == 16384
+          assert boot['minimum_capacity_multiple'] == fault['minimum_capacity_multiple'] == 3
+          assert boot['additional_reserve_bytes'] == fault['additional_reserve_bytes'] == 4096
+          assert boot['required_stack_bytes'] <= 65536 and fault['required_stack_bytes'] <= 16384
+          assert fault['capture_path_kind'] == 'hia-fault-publish-v1'
+
+          guest_specs = (
+              ('normal', 'heptakernel.disk-init-runtime-qualification.v1', 12, 'runtime_qualified'),
+              ('process', 'heptakernel.disk-init-process-qualification.v1', 6, 'process_runtime_qualified'),
+              ('readonly', 'heptakernel.disk-init-runtime-qualification.v1', 12, 'runtime_qualified'),
+          )
+          guests, guest_reports = {}, {}
+          for name, schema, count, qualified_key in guest_specs:
+              report, receipt = passed_report('build/exit-publication-' + name + '/report.json')
+              assert report['schema'] == schema and report[qualified_key] is True
+              assert report['runtime_report'] == runtime_identity
+              assert report['runtime_image'] == built['executable']['image']
+              assert report['boots'] == len(report['results']) == count
+              assert all(row['status'] == 'PASS' for row in report['results'])
+              assert report['full_linux_acceptance'] == 'HOLD'
+              guest_reports[name] = report
+              guests[name] = dict(report=receipt, actual_guest_executions=count,
+                  actual_syscalls=report['actual_syscalls'], completed_returns=report['completed_returns'],
+                  qualification=qualified_key)
+          for name, readonly in (('normal', False), ('readonly', True)):
+              assert guest_reports[name]['readonly_media'] is readonly
+              assert guest_reports[name]['development_filtered'] is False
+              assert guest_reports[name]['successful_programs'] == 4
+          assert sum(row['actual_guest_executions'] for row in guests.values()) == 30
+
+          qemu_identity = identity('/usr/bin/qemu-system-x86_64')
+          assert qemu_identity['sha256'] == 'd3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
+          requested_targets = ["test-native-disk-init-exit-publish","test-disk-init-exit-publish-transport","test-disk-init-exit-publish-binding","test-disk-init-syscall-exit-stack","test-disk-init-runtime","test-disk-init-process","test-disk-init-runtime-readonly"]
+          summary = dict(schema='heptakernel.disk-init-exit-publication-ci.v1', status='PASS',
+              scope='four native exit host/static campaigns and complete normal, process and readonly guest campaigns',
+              requested_targets=requested_targets, source_commit=os.environ['GITHUB_SHA'],
+              workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+              workflow=identity('.github/workflows/native-disk-init-exit-publication.yml'),
+              runtime_report=runtime_identity, runtime_image=built['executable']['image'],
+              native_object_count=89, preserved_predecessor_objects=88,
+              fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
+              preserved_fault_runtime_report=fault_layer_receipt,
+              source_inputs=len(built['source_inputs']), ordinary_graph_sizes=native['ordinary_graph_sizes'],
+              exit_publish_component=exit_component, host_report=exit_host_receipt,
+              transport_report=exit_transport_receipt, binding_report=exit_binding_receipt,
+              syscall_stack_controls_report=syscall_controls_receipt,
+              syscall_stack_proof_report=syscall_controls['proof'],
+              host_calls={key:exit_host[key] for key in ('unmodified_coordinator_entries',
+                  'unmodified_normal_returns','unmodified_fault_observation_entries',
+                  'compiled_normal_return_controls','compiled_order_fault_controls',
+                  'compiled_variant_entries','total_native_coordinator_calls','guest_executions')},
+              transport_calls={key:exit_transport[key] for key in ('ordinary_transport_calls',
+                  'shape_refusal_calls','native_entries','normal_host_returns')},
+              binding_rejection_controls=exit_binding['rejected_controls'],
+              syscall_stack_rejection_controls=47, actual_exit_kind=syscall_proof['actual_exit_kind'],
+              syscall_stack={key:syscall_proof[key] for key in ('configured_stack_bytes','maximum_stack_bytes',
+                  'required_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
+              boot_stack={key:boot[key] for key in ('configured_stack_bytes','required_stack_bytes',
+                  'minimum_capacity_multiple','additional_reserve_bytes')},
+              fault_stack={key:fault[key] for key in ('configured_stack_bytes','required_stack_bytes',
+                  'minimum_capacity_multiple','additional_reserve_bytes')},
+              guest_campaigns=guests, actual_guest_executions=30,
+              actual_syscalls=sum(row['actual_syscalls'] for row in guests.values()),
+              completed_returns=sum(row['completed_returns'] for row in guests.values()),
+              ordinary_user_return_stack_qualified=syscall_proof['ordinary_user_return_qualified'],
+              qemu_binary=qemu_identity,
+              qualified_qemu_archive=identity('build/qualified-qemu/qualified-qemu-runtime.tar.gz'),
+              qualified_qemu_receipt=identity('build/qualified-qemu/receipt.json'),
+              fresh_runtime_built_for_this_workflow=True, all_reports_bound_to_one_runtime=True,
+              complete_runtime_matrix_qualified=False, full_linux_acceptance='HOLD',
+              full_hia_rewrite_complete=False)
+          output = Path('build/exit-publication-ci')
+          output.mkdir()
+          (output / 'report.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(summary, sort_keys=True))
+          PYCODE
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Preserve the exact image, reports, guest observations and compilers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-exit-publication-${{ github.sha }}
+          include-hidden-files: true
+          path: |
+            build/exit-publication-environment/
+            build/exit-publication-*-compiler/
+            build/exit-publication-runtime/
+            build/exit-publication-host/
+            build/exit-publication-transport/
+            build/exit-publication-binding/
+            build/exit-publication-stack/
+            build/exit-publication-normal/
+            build/exit-publication-process/
+            build/exit-publication-readonly/
+            build/exit-publication-ci/
+          if-no-files-found: error
+          retention-days: 7

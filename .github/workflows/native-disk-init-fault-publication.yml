@@ -120,7 +120,7 @@ jobs:
             --user-views-compiler-dir build/fault-publication-user-views-compiler \
             --core-compiler build/fault-publication-core-compiler/native-compiler \
             --output build/fault-publication-anoncall-compiler
-      - name: Build a fresh 88-object image and run the nine focused campaigns
+      - name: Build a fresh 89-object image and run the nine focused campaigns
         run: |
           test ! -e build/fault-publication-runtime
           test ! -L build/fault-publication-runtime
@@ -179,8 +179,18 @@ jobs:
           built = json.loads(runtime_path.read_bytes())
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
-          assert built['native_linked_object_count'] == native['linked_object_count'] == 88
+          assert built['native_linked_object_count'] == native['linked_object_count'] == 89
+          assert native['linked_object_count'] == 89
+          assert native['exit_publish_existing_objects_unchanged'] == 88
           assert native['fault_publish_existing_objects_unchanged'] == 87
+          fault_layer_receipt = native['preserved_fault_publish_runtime_report']
+          assert identity(fault_layer_receipt['path']) == fault_layer_receipt
+          fault_layer = json.loads(Path(fault_layer_receipt['path']).read_bytes())
+          assert fault_layer['linked_object_count'] == 88
+          assert fault_layer['fault_publish_existing_objects_unchanged'] == 87
+          assert native['object_paths'][:88] == fault_layer['object_paths']
+          assert native['object_sha256'][:88] == fault_layer['object_sha256']
+          assert native['fault_publish_report'] == fault_layer['fault_publish_report']
           assert native['paging_start_existing_objects_unchanged'] == 86
           for key in ('linked', 'image'):
               assert identity(built['executable'][key]['path']) == built['executable'][key]
@@ -213,6 +223,7 @@ jobs:
           assert binding['component_report'] == component
           assert binding['rejected_controls'] == len(binding['controls']) == 37
           assert binding['native_object_count'] == 88 and binding['preserved_predecessor_objects'] == 87
+          assert binding['current_native_object_count'] == 89
           assert binding['native_executions'] == binding['qemu_boots'] == binding['changed_image_executions'] == 0
           assert binding['production_transport_binding'] == built['native_fault_publish_binding']
           assert controls['capture_path_kind'] == 'hia-fault-publish-v1'
@@ -263,7 +274,7 @@ jobs:
               guest_reports[name] = report
               guests[name] = dict(report=receipt, actual_guest_executions=expected_count,
                   actual_syscalls=report['actual_syscalls'], qualification=qualified_key)
-          assert guest_reports['stop-paths']['unchanged_native_object_count'] == 88
+          assert guest_reports['stop-paths']['unchanged_native_object_count'] == 89
           assert guest_reports['stop-paths']['delivered_exceptions'] == guest_reports['stop-paths']['native_stop_report_calls'] == 4
           assert guest_reports['mprotect-faults']['delivered_page_faults'] == guest_reports['mprotect-faults']['native_stop_report_calls'] == 4
           assert guest_reports['mprotect-faults']['actual_syscalls'] == guest_reports['mprotect-faults']['completed_returns'] == 8
@@ -283,7 +294,9 @@ jobs:
               workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
               workflow=identity('.github/workflows/native-disk-init-fault-publication.yml'),
               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
-              native_object_count=88, preserved_predecessor_objects=87,
+              native_object_count=89, preserved_predecessor_objects=88,
+              fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
+              preserved_fault_runtime_report=fault_layer_receipt,
               preserved_paging_predecessor_objects=86, source_inputs=len(built['source_inputs']),
               ordinary_graph_sizes=native['ordinary_graph_sizes'], fault_publish_component=component,
               host_report=host_id, transport_report=transport_id, binding_report=binding_id,

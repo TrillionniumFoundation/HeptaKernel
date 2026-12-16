@@ -21,6 +21,17 @@ import disk_init_fault_publish_runtime_build_support as owner
 ABI = ROOT / 'compatibility/disk-init-fault-publish-runtime-abi.json'
 
 
+def fault_publish_layer(current):
+    if current['schema']==owner.SCHEMA:
+        return current
+    receipt=current['preserved_fault_publish_runtime_report']
+    raw=Path(receipt['path']).read_bytes()
+    assert len(raw)==receipt['bytes'] and owner.sha(raw)==receipt['sha256']
+    layer=json.loads(raw)
+    assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==88
+    return layer
+
+
 def reject(name, action, controls):
     try:
         action()
@@ -40,7 +51,8 @@ def run(runtime_report, output):
     try:
         built = json.loads(runtime_report.read_bytes())
         runtime.verify_runtime(built)
-        layer = built['native']
+        layer = fault_publish_layer(built['native'])
+        owner.verify_build(layer)
         assert layer['schema'] == owner.SCHEMA and layer['linked_object_count'] == 88
         predecessor = owner.read_preserved_runtime(layer)
         assert predecessor['linked_object_count'] == 87
@@ -124,7 +136,7 @@ def run(runtime_report, output):
                 changed_path = corrupt(label, address)
                 reject(str(image['bits']) + '-' + label,
                        lambda: owner.fault_publish_graph_text_binding(layer, runtime.elf(changed_path.read_bytes())), controls)
-            changed_path = corrupt('native-metadata', image['sections']['.hia.abi']['size'] - 1,
+            changed_path = corrupt('native-metadata', native_row['metadata_offset'] + native_row['metadata_bytes'] - 1,
                                    section_name='.hia.abi', section_offset=True)
             reject(str(image['bits']) + '-native-metadata',
                    lambda: owner.fault_publish_graph_text_binding(layer, runtime.elf(changed_path.read_bytes())), controls)
@@ -142,7 +154,8 @@ def run(runtime_report, output):
             assert owner.sha((Path(built['output']) / 'inputs' / name).read_bytes()) == receipt['sha256']
         assert runtime.fault_publish_binding(*paths, symbols) == binding
         result.update(status='PASS', rejected_controls=len(controls), controls=controls,
-            native_object_count=88, preserved_predecessor_objects=87, closed_graph_objects=1,
+            native_object_count=88, current_native_object_count=built['native']['linked_object_count'],
+            preserved_predecessor_objects=87, closed_graph_objects=1,
             closed_graph_abi_records=1, closed_graph_relocations=0, gate_capacity=24,
             predecessor_report=layer['preserved_paging_start_runtime_report'],
             component_report=layer['fault_publish_report'], production_transport_binding=binding,
