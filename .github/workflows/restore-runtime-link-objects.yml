@@ -1,0 +1,51 @@
+name: Restore original HIA runtime objects as data
+
+on:
+  push:
+    branches: [codex/hia-shared-vm-8180]
+    paths:
+      - .github/workflows/restore-runtime-link-objects.yml
+      - tools/restore_runtime_link_objects.py
+      - compatibility/runtime-object-restore-members.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restore-existing-objects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Download the fixed original archive as data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/runtime-object-restore-input
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257 > build/runtime-object-restore-input/run.json
+          gh api 'repos/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257/jobs?per_page=100' > build/runtime-object-restore-input/jobs.json
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/artifacts/17003328898 > build/runtime-object-restore-input/artifact.json
+          gh api 'repos/TrillionniumFoundation/HeptaKernel/contents/.github/workflows/native-ext2-vfs-syscall.yml?ref=255dbe3992576596bbbf57732f1fc01cb13714db' --jq .content | base64 --decode > build/runtime-object-restore-input/source-workflow.yml
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/artifacts/17003328898/zip > build/runtime-object-restore-input/archive.zip
+      - name: Verify original archive and ninety unchanged objects
+        run: |
+          python3 -I -S -B tools/restore_runtime_link_objects.py \
+            --archive build/runtime-object-restore-input/archive.zip \
+            --run build/runtime-object-restore-input/run.json \
+            --jobs build/runtime-object-restore-input/jobs.json \
+            --artifact build/runtime-object-restore-input/artifact.json \
+            --source-workflow build/runtime-object-restore-input/source-workflow.yml \
+            --selection compatibility/runtime-object-restore-members.json \
+            --output build/runtime-object-restore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-runtime-objects-${{ github.sha }}
+          path: build/runtime-object-restore/
+          if-no-files-found: error
+          retention-days: 30
