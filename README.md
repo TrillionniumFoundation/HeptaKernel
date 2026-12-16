@@ -16,51 +16,60 @@ The [memory admission integration guide](docs/linux-memory-admission-components.
 connects the latest HIA components and evidence to the remaining process/MM
 ownership and active-runtime requirements.
 
-## Current main qualification and component-branch scope
+## Current runtime qualification and component scope
 
-Main source `9560c8d8749f97778419fe5cd3d1002035f1d492` passed the complete
-**79-target runtime matrix** in the earlier [run 49731462142](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49731462142).
-The [retained receipt and readback](validation/exit-publication-full-matrix-8180-20261216/README.md)
-bind that same exact source SHA to **89 native objects**, 88 preserved
-predecessors and 430 source inputs. Main was promoted to that qualified SHA.
-New jobs triggered by the main push have separate completion requirements;
-this record does not claim that those reruns or all other main jobs passed.
+Runtime source `255dbe3992576596bbbf57732f1fc01cb13714db` passed the complete
+**82-target runtime matrix** in [run 49768412257](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257).
+All 34 job steps completed successfully, including provider restoration,
+the final coordinated-runtime receipt and artifact upload. The
+[retained original log, receipt and source readback](validation/callback-observe-full-matrix-8180-20261216/qualified-240-minute-run/README.md)
+bind that exact source to **90 native objects**, 89 preserved predecessors
+and 437 source inputs. Main was fast-forwarded to this qualified source.
+This documentation/evidence update leaves the runtime source files unchanged.
 
-The 89-object graph includes the original HIA fault and terminal-exit publishers.
-Its first-entry fault and terminal-exit stack proofs retain their bounded
-contracts. Complete ordinary callback/IRET return qualification, general fault
-recovery, nested entry and general Linux process semantics remain open.
-The 87-object / 71-target results below are historical receipts attributed to
-their original source commits; their counts are not new execution credit.
+The 82 requested targets and their order were retained when the job budget
+was increased from 180 to 240 minutes. The previous incomplete run is retained
+as historical evidence. The successful receipt records required/configured
+stack sizes of 65,056/65,536 bytes for boot, 12,448/16,384 for fault and
+172,048/262,144 for syscall under the original capacity policy.
 
-The separate `codex/hia-shared-vm-8180` component branch at
-`126b8ea6b2a41528c1f13c7352194abd2fbd2e51` adds [heap prerequisites](docs/native-disk-init-brk-components.md)
-and an inactive [shared VM coordinator](docs/native-disk-init-shared-vm-coordinator.md).
-The initializer, plan/finish, combined-owner validator and exact heap shadow
-have bounded ordinary-buffer receipts. The publisher's receipt covers native
-compilation, text binding and standalone stack analysis. Coordinator source
-checks and the [static component-stack gate](docs/native-disk-init-shared-vm-component-stack.md)
-do not establish transaction execution. The exact source at `126b8ea6` has now
-passed [native compilation and the ten-object static stack gate](validation/shared-vm-components-8180-20261216/coordinator-compile-static/README.md):
-all three component entries fit their intended existing stack budgets under
-the unchanged policy, with zero subject entries or native-library loads.
-Actual external caller debt and runtime qualification remain open. These additional shared-VM/heap
-components are not part of main `9560c8d`; main retains its earlier standalone
-brk plan/finish component. Physical zeroing/publication/transfer, real syscall 12,
-process binding and complete caller/runtime qualification remain open.
+The receipt was read from its complete JSON output in the original job log.
+The original ZIP's identity is recorded from GitHub; independent whole-archive
+export is tracked separately and was still queued at this documentation update.
+Only the original completed run receives runtime execution credit. New jobs
+triggered by a main push have their own statuses; this record does not claim
+that all other main workflows or reruns have passed.
 
-The component-branch [coverage ledger](compatibility/coverage.json) marks
-`brk` as `IN_PROGRESS` for this bounded component preparation: **39 syscall
-rows are in progress and 383 are not implemented**. No complete syscall
-obligation is accepted. The older main ledger at `9560c8d` still has 38 and 384;
-these source-specific classifications do not mean that all related HIA code
-is absent or that a completed syscall is available.
+The 90-object graph adds HIA callback observation to the original fault and
+terminal-exit publishers. Complete ordinary callback/IRET return qualification,
+general fault recovery, nested entry and general Linux process semantics remain
+open. Earlier 89-object/79-target and 87-object/71-target results below remain
+attributed to their own historical sources.
 
-All **17 whole-system gates, 422 x86 syscall-table rows and 347 source-family
-obligations** remain pending as complete obligations. The 422 rows are 339
-common, 47 native-64 and 36 x32-specific entries, with 386 distinct names;
-the x32-specific entries do not enumerate the complete x32 ABI. These inventories
-are not completion percentages or an exhaustive count of remaining behavior.
+The [heap prerequisites](docs/native-disk-init-brk-components.md) and
+[inactive shared VM coordinator](docs/native-disk-init-shared-vm-coordinator.md)
+are present in this source lineage. Their separate component receipts cover
+bounded ordinary buffers or original compilation and static stack analysis.
+The exact component source `126b8ea6` passed the
+[ten-object compile/static gate](validation/shared-vm-components-8180-20261216/coordinator-compile-static/README.md)
+with zero subject entries or native-library loads. Their external caller debt,
+physical zeroing/publication/transfer, process binding and complete runtime
+qualification remain open; their presence does not activate syscall 12.
+
+Further HIA data-limit, brk-preflight, mmap-hint, ELF-accounting, resource-snapshot
+and mlock component work is retained on `codex/hia-shared-vm-8180`.
+The [memory admission integration guide](https://github.com/TrillionniumFoundation/HeptaKernel/blob/e813060e6d7382ab11c5ecdf618b1cc1f9435ea1/docs/linux-memory-admission-components.md)
+connects those source-bound results to the missing process/MM ownership,
+coherent policy capture and active-runtime requirements.
+
+The [coverage ledger](compatibility/coverage.json) records **39 syscall rows
+in progress and 383 not implemented**; `brk` remains bounded preparation.
+No complete syscall obligation is accepted. All **17 whole-system gates,
+422 x86 syscall-table rows and 347 source-family obligations** remain pending
+as complete obligations. The syscall rows comprise 339 common, 47 native-64
+and 36 x32-specific entries, with 386 distinct names. The special x32 rows are
+not the complete x32 ABI. These overlapping inventories are not completion
+percentages or an exhaustive count of behavior.
 `inventory_complete=false`, `full_rewrite_complete=false`, and full Linux
 acceptance remains **HOLD**.
 
