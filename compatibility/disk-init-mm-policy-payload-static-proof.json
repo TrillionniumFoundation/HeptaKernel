@@ -1,0 +1,1323 @@
+{
+  "ELF_and_brk_derivation": {
+    "accounting_expression": {
+      "end_data": "max(code p_vaddr + p_filesz, data p_vaddr + p_filesz)",
+      "memory_end": "max(code p_vaddr + p_memsz, data p_vaddr + p_memsz)",
+      "start_brk": "PAGE_ALIGN(memory_end) within the fixed ET_EXEC/zero-bias/nonrandomized profile",
+      "start_data": "max(code p_vaddr, data p_vaddr)"
+    },
+    "brk_absolute_ceiling_not_reinterpreted_as_RLIMIT_DATA": true,
+    "brk_absolute_ceiling_retained": true,
+    "complete_input_required": true,
+    "file_and_memory_ends_derived_separately": true,
+    "fixed_values": {
+      "arena_end": 1074036736,
+      "arena_start": 1073774592,
+      "memory_end": 1073774592,
+      "start_brk": 1073774592,
+      "start_data": 1073758208
+    },
+    "no_resource_admission_decision": true,
+    "soft_below_current_usage_allowed": true,
+    "unsigned_pair_order_only": true,
+    "zero_and_u64_max_limits_retained": true
+  },
+  "abi_sha256": "e0dda8e18f5153f7c40e40bb37113964b24be8fb8ac05e936b63418ed56bb303",
+  "baseline": {
+    "heptakernel_commit": "ca1ff26fa72498891a666b31bd0fc8cc703a75b3",
+    "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
+  },
+  "caller_preconditions": [
+    "All declared roots are stable resident allocations throughout the entire synchronous call.",
+    "Readonly roots may alias each other; mutable output is disjoint from both inputs and active frames.",
+    "The caller owns output exclusively and admits no concurrent observer or writer during byte stores.",
+    "A future trusted producer supplies observations from the same pinned task/MM and matching limit/MM-accounting owners under one continuing serialization protocol.",
+    "Complete ELF byte admission does not establish which process/MM owns the image; that association requires the real executable/lifetime owner.",
+    "Observed generation values and canonical default_locked encoding are data consistency fields, not kernel credentials, locks or proof of freshness.",
+    "No default capability or locking fact is supplied; locked_vm is not inferred from heap/mmap/PMM occupancy.",
+    "The private format validator establishes format only; only the public builder checks the complete ELF bytes."
+  ],
+  "checks": {
+    "calls_and_control_flow_edges_type_checked": true,
+    "declared_effects_checked": true,
+    "every_SSA_operand_resolved": true,
+    "every_function_block_structurally_reachable": true,
+    "frozen_dependencies_exact": true,
+    "no_external_imports": true,
+    "original_brk_validator_recovered_by_reversing_adapter": true,
+    "original_brk_word_reader_byte_identical": true,
+    "private_reuse_helper_is_not_additional_export": true,
+    "public_export_unique": true,
+    "public_machine_argument_words": 6,
+    "recursive_calls": false,
+    "released_compiler_capacity_unchanged": true,
+    "retained_original_ELF_helpers_byte_identical": true,
+    "source_profile_unchanged": true,
+    "unsupported_subview_operators": false
+  },
+  "generation_derivation": {
+    "active_expression": "(anonymous_generation - 1) & 1",
+    "both_book_generations_nonzero": true,
+    "epoch_increments": 0,
+    "existing_VM_projection_only": true,
+    "full_owner_union_not_checked": true,
+    "heap_generation_le_brk_epoch": true,
+    "heap_generation_one_implies_initial_break": true,
+    "mapping_expression": "anonymous_generation + (heap_generation - 1)",
+    "mapping_sum_nonwrapping": true,
+    "maximum_valid_epochs_readable": true,
+    "separate_private_association_epoch_not_present_in_payload": true,
+    "stale_live_owner_not_detected_by_format": true
+  },
+  "interval_derivation": [
+    {
+      "consequence": "base + 136 + 7 <= root_length - 1; every reader addition is nonwrapping",
+      "extent": 144,
+      "largest_byte_offset": 143,
+      "largest_word_offset": 136,
+      "name": "observation packet",
+      "preceding_guards": [
+        "root_length >= 144",
+        "base <= root_length - 144"
+      ]
+    },
+    {
+      "ELF_word_offsets": [
+        0,
+        8,
+        16,
+        24,
+        32,
+        40
+      ],
+      "consequence": "base + 48 is nonwrapping and its complete 144-byte observation interval remains in the root",
+      "extent": 192,
+      "largest_byte_offset": 191,
+      "name": "payload format",
+      "observation_interval": [
+        48,
+        144
+      ],
+      "preceding_guards": [
+        "root_length >= 192",
+        "base <= root_length - 192"
+      ]
+    },
+    {
+      "consequence": "all copied bytes are within admitted roots; loop terminates at 144 without wrap",
+      "increment": 1,
+      "index_initial": 0,
+      "index_limit_exclusive": 144,
+      "input_extent": 144,
+      "input_indices": [
+        0,
+        143
+      ],
+      "name": "public observation copy",
+      "output_extent": 192,
+      "output_indices": [
+        48,
+        191
+      ],
+      "output_prefix": 48
+    },
+    {
+      "byte_index_initial": 0,
+      "byte_index_limit_exclusive": 8,
+      "consequence": "eight retained byte reads reconstruct one little-endian u64 under the enclosing interval guard",
+      "increment": 1,
+      "maximum_shift": 56,
+      "name": "retained word reader",
+      "shift_multiplier": 8
+    },
+    {
+      "consequence": "all original file-span and segment admission checks precede the original publisher on the same input root",
+      "image_maximum": 65536,
+      "image_minimum": 176,
+      "name": "complete ELF image",
+      "retained_accounting_publisher": true,
+      "retained_admission": true,
+      "retained_fixed_header_profile": true,
+      "retained_layout": true
+    }
+  ],
+  "private_helper_identities": {
+    "brk_read_word": {
+      "bytes": 1208,
+      "sha256": "9522ad08f431ca46741a01b39e15e2485671b94eb7c28de262f8ab960c3ceacf"
+    },
+    "mm_policy_brk_valid_state": {
+      "bytes": 3522,
+      "sha256": "643c99a885a9c1846c90e108091741764e2ebd09962e8211f0f0d7e7fad948ad"
+    },
+    "mm_policy_observations_validate": {
+      "bytes": 6018,
+      "sha256": "41b7313221836fd2e6a7409c3bec9cca02365d7188b403112937afd9acc6a780"
+    },
+    "mm_policy_payload_format_validate": {
+      "bytes": 3140,
+      "sha256": "76de9b39b01ca4489dafb46ba3817e69b1db596f02c0160d35c4a57e0868368d"
+    },
+    "mm_policy_read_word": {
+      "bytes": 277,
+      "sha256": "98bc970b4efbb3eb52e15fa801433e47bc428e25d0412c3d0489d7d6967fdb2c"
+    }
+  },
+  "producer_mapping": [
+    {
+      "existing": "disk_init_elf_accounting complete readonly image",
+      "field": "complete image",
+      "missing": "actual selected task/MM executable association and lifetime pin"
+    },
+    {
+      "existing": "shared VM context [752,816)",
+      "field": "brk64",
+      "missing": "same-MM authenticated context and continuing serialization"
+    },
+    {
+      "existing": "context offsets 360/272/8752/280",
+      "field": "global/anonymous/heap/active",
+      "missing": "complete owner/context validation; these values alone carry no ownership"
+    },
+    {
+      "existing": "explicit supplied limits; no live group-limit owner in this ABI",
+      "field": "DATA/MEMLOCK pairs",
+      "missing": "current task limit-owner resolution, lifetime and update serialization"
+    },
+    {
+      "existing": "explicit observations only",
+      "field": "locked_vm_pages/default_locked",
+      "missing": "real MM accounting/default-VMA-flags producer"
+    },
+    {
+      "existing": "complete task-terminal ledger128",
+      "field": "task incarnation",
+      "missing": "actual active-task binding and MM lifetime ownership"
+    },
+    {
+      "existing": "state/status/syscall/cleanup only",
+      "field": "process32",
+      "missing": "task identity, incarnation, MM and policy-owner roots"
+    }
+  ],
+  "publication_derivation": {
+    "first_public_write_stage": "publish",
+    "full_observation_packet_not_captured_before_first_store": true,
+    "hardware_fault_rollback_not_established": true,
+    "magic_is_not_atomic_publication": true,
+    "observations_are_copied_under_continuing_stability": true,
+    "observations_checked_before_ELF_admission": true,
+    "ordinary_refusal_precedes_all_output_stores": true,
+    "original_output_need_not_be_zero": true,
+    "output_bytes_written": 192,
+    "post_store_status": "Both publication routines return u32 zero only under the admitted stable allocation preconditions.",
+    "public_call_sequence": [
+      "mm_policy_observations_validate",
+      "elf_accounting_admit",
+      "elf_accounting_header_profile",
+      "layout_policy",
+      "elf_accounting_publish",
+      "mm_policy_copy_observations"
+    ],
+    "public_calls_by_block": [
+      {
+        "block": "observations",
+        "callee": "mm_policy_observations_validate"
+      },
+      {
+        "block": "admission",
+        "callee": "elf_accounting_admit"
+      },
+      {
+        "block": "header",
+        "callee": "elf_accounting_header_profile"
+      },
+      {
+        "block": "layout",
+        "callee": "layout_policy"
+      },
+      {
+        "block": "publish",
+        "callee": "elf_accounting_publish"
+      },
+      {
+        "block": "publish",
+        "callee": "mm_policy_copy_observations"
+      }
+    ],
+    "readonly_input_names": [
+      "image",
+      "observed"
+    ],
+    "store_owner_functions": [
+      "elf_accounting_store64",
+      "mm_policy_copy_observations"
+    ],
+    "successful_output_intervals": [
+      [
+        0,
+        48
+      ],
+      [
+        48,
+        144
+      ]
+    ]
+  },
+  "retained": {
+    "adapted_brk_validator_sha256": "643c99a885a9c1846c90e108091741764e2ebd09962e8211f0f0d7e7fad948ad",
+    "brk_adaptation": "Definition/entry receive base:usize; eight calls pass base through mm_policy_read_word. Every original field predicate, constant and CFG edge is unchanged.",
+    "brk_adaptation_reversed_exactly": true,
+    "brk_source": "src/disk_init_brk_plan.hepta",
+    "elf_source": "src/disk_init_elf_accounting.hepta",
+    "original_brk_validator_sha256": "d97eb632d453745da96396e7d757f3634d07d42d9c0e6bba810637706e40a28b",
+    "original_public_entry_replaced": true,
+    "original_public_entry_sha256": "6805754d598098d0d5faa9e203e2784d0a75e70da3dece05a53e40741bac44b0",
+    "original_reader_sha256": "9522ad08f431ca46741a01b39e15e2485671b94eb7c28de262f8ab960c3ceacf",
+    "original_reader_unchanged": true,
+    "public_entry_delta": "New root shapes/observation gate precede the same complete ELF admission/header/layout; original publisher writes the first 48 bytes of the larger output.",
+    "unchanged_elf_helpers": {
+      "elf_accounting_admit": "9207d196e532c94588f527b092aadeb85e3eff9ec915c3176c90b6768ef2f7c2",
+      "elf_accounting_header_profile": "eb8a0283304097253f9feed5760904cf0d9800c5adeea635e5636ee11fdf1ee1",
+      "elf_accounting_publish": "617f3f2d3eed6259098efc3729f06bbef5ffc8b22db9ffd8fee8ec69e98c434c",
+      "elf_accounting_store64": "3c50060acc092d8c22b44be9d49bd44ec562c6526e97f5218caff9ee67f37f4f",
+      "layout_policy": "a8895fa637eb3875d430941771f6f3ba5e7ffd55d03672a1f2b903f9dc5c7108",
+      "layout_read": "0f59267c5cc116471c2a84b145cac71fb907b0ef165223be72be1de9eeb05ec8",
+      "read16": "2efec33a9b20079694c31a9a6ba29e6bc181c580e0cc465f910998a95f9f420e",
+      "read32": "c2c20d97c4501b25987fba40bc8e53b699ca6f01cd76c0346777a217956aae69",
+      "read64": "db7d5b61b7a46cec0c8fc79ca6b04e937f50c762698a3735bc9c79068696b5c4"
+    }
+  },
+  "schema": "heptakernel.disk-init-mm-policy-payload-static-proof.v1",
+  "scope": {
+    "actual_MM_identity_implemented": false,
+    "actual_default_locked_producer_implemented": false,
+    "actual_locked_vm_producer_implemented": false,
+    "architectural_return_qualified": false,
+    "atomic_publication_qualified": false,
+    "capability_authentication_performed": false,
+    "concurrent_snapshot_qualified": false,
+    "full_linux_acceptance": "HOLD",
+    "full_runtime_stack_qualified": false,
+    "guest_executions": 0,
+    "lifetime_reference_owner_implemented": false,
+    "live_limit_generation_available": false,
+    "native_compilation": false,
+    "native_entries_executed": 0,
+    "native_libraries_loaded": 0,
+    "native_prelink_entries_executed": 0,
+    "physical_effects_qualified": false,
+    "physical_ownership_qualified": false,
+    "privileged_executions": 0,
+    "process_identity_authenticated": false,
+    "real_current_task_resolver_implemented": false,
+    "resource_limit_enforcement": false,
+    "runtime_activation": false,
+    "same_task_MM_live_association_authenticated": false,
+    "shared_vm_integrated": false,
+    "source_and_static_derivation_only": true,
+    "syscall_12_qualified": false
+  },
+  "source": "src/disk_init_mm_policy_payload.hepta",
+  "source_graph": {
+    "all_blocks_reachable": true,
+    "all_calls_and_edges_type_checked": true,
+    "blocks": 98,
+    "calls": [
+      {
+        "block": "observations",
+        "callee": "mm_policy_observations_validate",
+        "caller": "native_disk_init_mm_policy_payload"
+      },
+      {
+        "block": "admission",
+        "callee": "elf_accounting_admit",
+        "caller": "native_disk_init_mm_policy_payload"
+      },
+      {
+        "block": "header",
+        "callee": "elf_accounting_header_profile",
+        "caller": "native_disk_init_mm_policy_payload"
+      },
+      {
+        "block": "layout",
+        "callee": "layout_policy",
+        "caller": "native_disk_init_mm_policy_payload"
+      },
+      {
+        "block": "publish",
+        "callee": "elf_accounting_publish",
+        "caller": "native_disk_init_mm_policy_payload"
+      },
+      {
+        "block": "publish",
+        "callee": "mm_policy_copy_observations",
+        "caller": "native_disk_init_mm_policy_payload"
+      },
+      {
+        "block": "brk",
+        "callee": "mm_policy_brk_valid_state",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "fixed",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "fixed",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "fixed",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "limits",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "limits",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "limits",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "limits",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "generations",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "generations",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "generations",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "generations",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "generation_math",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "generation_math",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "locking",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_observations_validate"
+      },
+      {
+        "block": "accounting",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_payload_format_validate"
+      },
+      {
+        "block": "accounting",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_payload_format_validate"
+      },
+      {
+        "block": "accounting",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_payload_format_validate"
+      },
+      {
+        "block": "accounting",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_payload_format_validate"
+      },
+      {
+        "block": "accounting",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_payload_format_validate"
+      },
+      {
+        "block": "accounting",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_payload_format_validate"
+      },
+      {
+        "block": "observations",
+        "callee": "mm_policy_observations_validate",
+        "caller": "mm_policy_payload_format_validate"
+      },
+      {
+        "block": "start",
+        "callee": "brk_read_word",
+        "caller": "mm_policy_read_word"
+      },
+      {
+        "block": "start",
+        "callee": "read64",
+        "caller": "elf_accounting_header_profile"
+      },
+      {
+        "block": "start",
+        "callee": "read16",
+        "caller": "elf_accounting_header_profile"
+      },
+      {
+        "block": "start",
+        "callee": "read16",
+        "caller": "elf_accounting_header_profile"
+      },
+      {
+        "block": "start",
+        "callee": "read64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "start",
+        "callee": "read64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "start",
+        "callee": "read64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "start",
+        "callee": "read64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "start",
+        "callee": "read64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "start",
+        "callee": "read64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "publish",
+        "callee": "elf_accounting_store64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "publish",
+        "callee": "elf_accounting_store64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "publish",
+        "callee": "elf_accounting_store64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "publish",
+        "callee": "elf_accounting_store64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "publish",
+        "callee": "elf_accounting_store64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "publish",
+        "callee": "elf_accounting_store64",
+        "caller": "elf_accounting_publish"
+      },
+      {
+        "block": "machine",
+        "callee": "read16",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "machine",
+        "callee": "read16",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "machine",
+        "callee": "read32",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "sizes",
+        "callee": "read16",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "sizes",
+        "callee": "read16",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "sizes",
+        "callee": "read16",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "entry",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "bounds",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "read_ph",
+        "callee": "read32",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "read_load",
+        "callee": "read32",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "read_load",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "read_load",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "read_load",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "read_load",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "read_load",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "overlap_outer_ph",
+        "callee": "read32",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "overlap_current",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "overlap_current",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "overlap_prev",
+        "callee": "read32",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "overlap_compare",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "overlap_compare",
+        "callee": "read64",
+        "caller": "elf_accounting_admit"
+      },
+      {
+        "block": "start",
+        "callee": "read16",
+        "caller": "read32"
+      },
+      {
+        "block": "start",
+        "callee": "read16",
+        "caller": "read32"
+      },
+      {
+        "block": "start",
+        "callee": "read32",
+        "caller": "read64"
+      },
+      {
+        "block": "start",
+        "callee": "read32",
+        "caller": "read64"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "layout_read",
+        "caller": "layout_policy"
+      },
+      {
+        "block": "start",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_brk_valid_state"
+      },
+      {
+        "block": "start",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_brk_valid_state"
+      },
+      {
+        "block": "start",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_brk_valid_state"
+      },
+      {
+        "block": "start",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_brk_valid_state"
+      },
+      {
+        "block": "start",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_brk_valid_state"
+      },
+      {
+        "block": "start",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_brk_valid_state"
+      },
+      {
+        "block": "start",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_brk_valid_state"
+      },
+      {
+        "block": "start",
+        "callee": "mm_policy_read_word",
+        "caller": "mm_policy_brk_valid_state"
+      }
+    ],
+    "control_flow_edges": 100,
+    "edges": [
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "start",
+        "target": "observations"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "start",
+        "target": "shape_refusal"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "observations",
+        "target": "admission"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "observations",
+        "target": "propagated_refusal"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "admission",
+        "target": "header"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "admission",
+        "target": "propagated_refusal"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "header",
+        "target": "layout"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "header",
+        "target": "header_refusal"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "layout",
+        "target": "publish"
+      },
+      {
+        "function": "native_disk_init_mm_policy_payload",
+        "source": "layout",
+        "target": "layout_refusal"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "start",
+        "target": "room"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "start",
+        "target": "bad_shape"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "room",
+        "target": "brk"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "room",
+        "target": "bad_shape"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "brk",
+        "target": "fixed"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "brk",
+        "target": "bad_brk"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "fixed",
+        "target": "limits"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "fixed",
+        "target": "bad_brk"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "limits",
+        "target": "generations"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "limits",
+        "target": "bad_limits"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "generations",
+        "target": "generation_math"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "generations",
+        "target": "bad_vm"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "generation_math",
+        "target": "locking"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "generation_math",
+        "target": "bad_vm"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "locking",
+        "target": "valid"
+      },
+      {
+        "function": "mm_policy_observations_validate",
+        "source": "locking",
+        "target": "bad_locking"
+      },
+      {
+        "function": "mm_policy_payload_format_validate",
+        "source": "start",
+        "target": "room"
+      },
+      {
+        "function": "mm_policy_payload_format_validate",
+        "source": "start",
+        "target": "bad_shape"
+      },
+      {
+        "function": "mm_policy_payload_format_validate",
+        "source": "room",
+        "target": "accounting"
+      },
+      {
+        "function": "mm_policy_payload_format_validate",
+        "source": "room",
+        "target": "bad_shape"
+      },
+      {
+        "function": "mm_policy_payload_format_validate",
+        "source": "accounting",
+        "target": "observations"
+      },
+      {
+        "function": "mm_policy_payload_format_validate",
+        "source": "accounting",
+        "target": "bad_accounting"
+      },
+      {
+        "function": "mm_policy_copy_observations",
+        "source": "start",
+        "target": "loop"
+      },
+      {
+        "function": "mm_policy_copy_observations",
+        "source": "loop",
+        "target": "byte"
+      },
+      {
+        "function": "mm_policy_copy_observations",
+        "source": "loop",
+        "target": "done"
+      },
+      {
+        "function": "mm_policy_copy_observations",
+        "source": "byte",
+        "target": "loop"
+      },
+      {
+        "function": "elf_accounting_publish",
+        "source": "start",
+        "target": "publish"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "start",
+        "target": "magic"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "start",
+        "target": "bad_short"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "magic",
+        "target": "ident"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "magic",
+        "target": "bad_magic"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "ident",
+        "target": "osabi"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "ident",
+        "target": "bad_ident"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "osabi",
+        "target": "machine"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "osabi",
+        "target": "bad_ident"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "machine",
+        "target": "sizes"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "machine",
+        "target": "bad_machine"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "sizes",
+        "target": "entry"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "sizes",
+        "target": "bad_sizes"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "entry",
+        "target": "bounds"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "entry",
+        "target": "bad_entry"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "bounds",
+        "target": "fit"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "bounds",
+        "target": "bad_bounds"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "fit",
+        "target": "scan_init"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "fit",
+        "target": "bad_bounds"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "scan_init",
+        "target": "scan"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "scan",
+        "target": "read_ph"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "scan",
+        "target": "finish"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "read_ph",
+        "target": "read_load"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "read_ph",
+        "target": "skip_type"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "skip_type",
+        "target": "bad_interp"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "skip_type",
+        "target": "advance"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "read_load",
+        "target": "load_shape"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "read_load",
+        "target": "bad_flags"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "load_shape",
+        "target": "align_check"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "load_shape",
+        "target": "bad_geometry"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "align_check",
+        "target": "entry_cover"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "align_check",
+        "target": "bad_geometry"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "entry_cover",
+        "target": "advance"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "advance",
+        "target": "scan"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "finish",
+        "target": "final_entry"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "finish",
+        "target": "bad_no_load"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "final_entry",
+        "target": "overlap_begin"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "final_entry",
+        "target": "bad_no_entry"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_begin",
+        "target": "overlap_outer"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_outer",
+        "target": "overlap_outer_ph"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_outer",
+        "target": "accepted"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_outer_ph",
+        "target": "overlap_current"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_outer_ph",
+        "target": "overlap_advance"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_current",
+        "target": "overlap_inner"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_inner",
+        "target": "overlap_prev"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_inner",
+        "target": "overlap_advance"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_prev",
+        "target": "overlap_compare"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_prev",
+        "target": "overlap_inner_next"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_compare",
+        "target": "bad_overlap"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_compare",
+        "target": "overlap_inner_next"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_inner_next",
+        "target": "overlap_inner"
+      },
+      {
+        "function": "elf_accounting_admit",
+        "source": "overlap_advance",
+        "target": "overlap_outer"
+      },
+      {
+        "function": "layout_read",
+        "source": "start",
+        "target": "loop"
+      },
+      {
+        "function": "layout_read",
+        "source": "loop",
+        "target": "octet"
+      },
+      {
+        "function": "layout_read",
+        "source": "loop",
+        "target": "done"
+      },
+      {
+        "function": "layout_read",
+        "source": "octet",
+        "target": "loop"
+      },
+      {
+        "function": "elf_accounting_store64",
+        "source": "start",
+        "target": "loop"
+      },
+      {
+        "function": "elf_accounting_store64",
+        "source": "loop",
+        "target": "octet"
+      },
+      {
+        "function": "elf_accounting_store64",
+        "source": "loop",
+        "target": "done"
+      },
+      {
+        "function": "elf_accounting_store64",
+        "source": "octet",
+        "target": "loop"
+      },
+      {
+        "function": "brk_read_word",
+        "source": "start",
+        "target": "loop"
+      },
+      {
+        "function": "brk_read_word",
+        "source": "loop",
+        "target": "byte"
+      },
+      {
+        "function": "brk_read_word",
+        "source": "loop",
+        "target": "done"
+      },
+      {
+        "function": "brk_read_word",
+        "source": "byte",
+        "target": "loop"
+      }
+    ],
+    "external_imports": 0,
+    "function_names": [
+      "native_disk_init_mm_policy_payload",
+      "mm_policy_observations_validate",
+      "mm_policy_payload_format_validate",
+      "mm_policy_read_word",
+      "mm_policy_copy_observations",
+      "elf_accounting_header_profile",
+      "elf_accounting_publish",
+      "elf_accounting_admit",
+      "read16",
+      "read32",
+      "read64",
+      "layout_policy",
+      "layout_read",
+      "elf_accounting_store64",
+      "mm_policy_brk_valid_state",
+      "brk_read_word"
+    ],
+    "functions": 16,
+    "indented_statement_lines": 797,
+    "local_call_sites": 89,
+    "public_reachable_function_names": [
+      "brk_read_word",
+      "elf_accounting_admit",
+      "elf_accounting_header_profile",
+      "elf_accounting_publish",
+      "elf_accounting_store64",
+      "layout_policy",
+      "layout_read",
+      "mm_policy_brk_valid_state",
+      "mm_policy_copy_observations",
+      "mm_policy_observations_validate",
+      "mm_policy_read_word",
+      "native_disk_init_mm_policy_payload",
+      "read16",
+      "read32",
+      "read64"
+    ],
+    "recursive_source_calls": false,
+    "reuse_only_function_names": [
+      "mm_policy_payload_format_validate"
+    ],
+    "typed_instructions": 699
+  },
+  "source_sha256": "4ec25ede8ea0310e5cdea856f8c0c10ec143d4f9d0d908721990bb4b92f7acbb",
+  "status": "SOURCE_STATIC_DERIVATION_ONLY"
+}
