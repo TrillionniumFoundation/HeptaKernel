@@ -1,0 +1,153 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_brk_init)
+fn native_disk_init_brk_init(load_ranges:readbuf,state:mutbuf,resource_limit:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(load_ranges:readbuf,state:mutbuf,resource_limit:u64)
+  ranges_length:usize = buffer.len(load_ranges)
+  state_length:usize = buffer.len(state)
+  ranges_bytes:usize = const() {"value":32}
+  state_bytes:usize = const() {"value":64}
+  ranges_shape:bool = compare.eq(ranges_length,ranges_bytes)
+  state_shape:bool = compare.eq(state_length,state_bytes)
+  shape_ok:bool = bool.and(ranges_shape,state_shape)
+  branch shape_ok profile(load_ranges,state,resource_limit) shape_refused()
+block profile(profile_ranges:readbuf,profile_state:mutbuf,profile_limit:u64)
+  range_profile_ok:bool = call(profile_ranges) {"function":"brk_init_ranges_valid"}
+  branch range_profile_ok derive(profile_ranges,profile_state,profile_limit) integrity_refused()
+block derive(derive_ranges:readbuf,derive_state:mutbuf,derive_limit:u64)
+  admitted_end:u64 = call(derive_ranges) {"function":"brk_init_max_end"}
+  round_add:u64 = const() {"value":4095}
+  round_mask:u64 = const() {"value":18446744073709547520}
+  rounded:u64 = int.add.wrap(admitted_end,round_add)
+  initial_break:u64 = bit.and(rounded,round_mask)
+  arena_bytes:u64 = const() {"value":262144}
+  arena_end:u64 = int.add.wrap(initial_break,arena_bytes)
+  task_limit:u64 = const() {"value":140737488351232}
+  one_page:u64 = const() {"value":4096}
+  round_no_wrap:bool = compare.ge(rounded,admitted_end)
+  initial_above_low_page:bool = compare.ge(initial_break,one_page)
+  arena_no_wrap:bool = compare.gt(arena_end,initial_break)
+  arena_in_task:bool = compare.le(arena_end,task_limit)
+  limit_above_initial:bool = compare.ge(derive_limit,initial_break)
+  limit_below_end:bool = compare.le(derive_limit,arena_end)
+  geometry_0:bool = bool.and(round_no_wrap,initial_above_low_page)
+  geometry_1:bool = bool.and(geometry_0,arena_no_wrap)
+  geometry_2:bool = bool.and(geometry_1,arena_in_task)
+  geometry_3:bool = bool.and(geometry_2,limit_above_initial)
+  geometry_ok:bool = bool.and(geometry_3,limit_below_end)
+  branch geometry_ok publish(derive_state,initial_break,arena_end,derive_limit) integrity_refused()
+block publish(publish_state:mutbuf,publish_initial:u64,publish_end:u64,publish_limit:u64)
+  published:u64 = call(publish_state,publish_initial,publish_end,publish_limit) {"function":"brk_init_publish"}
+  ret(published)
+block shape_refused()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+block integrity_refused()
+  integrity_error:u64 = const() {"value":18446744073709551611}
+  ret(integrity_error)
+end
+fn brk_init_ranges_valid(ranges:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(ranges:readbuf)
+  code_start_at:usize = const() {"value":0}
+  code_start:u64 = call(ranges,code_start_at) {"function":"brk_init_read_word"}
+  code_end_at:usize = const() {"value":8}
+  code_end:u64 = call(ranges,code_end_at) {"function":"brk_init_read_word"}
+  data_start_at:usize = const() {"value":16}
+  data_start:u64 = call(ranges,data_start_at) {"function":"brk_init_read_word"}
+  data_end_at:usize = const() {"value":24}
+  data_end:u64 = call(ranges,data_end_at) {"function":"brk_init_read_word"}
+  expected_code_start:u64 = const() {"value":1073741824}
+  expected_code_end:u64 = const() {"value":1073745920}
+  expected_data_start:u64 = const() {"value":1073758208}
+  expected_data_end:u64 = const() {"value":1073774592}
+  code_start_ok:bool = compare.eq(code_start,expected_code_start)
+  code_end_ok:bool = compare.eq(code_end,expected_code_end)
+  data_start_ok:bool = compare.eq(data_start,expected_data_start)
+  data_end_ok:bool = compare.eq(data_end,expected_data_end)
+  code_ok:bool = bool.and(code_start_ok,code_end_ok)
+  data_ok:bool = bool.and(data_start_ok,data_end_ok)
+  profile_ok:bool = bool.and(code_ok,data_ok)
+  ret(profile_ok)
+end
+fn brk_init_max_end(ranges:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(ranges:readbuf)
+  first_end_at:usize = const() {"value":8}
+  first_end:u64 = call(ranges,first_end_at) {"function":"brk_init_read_word"}
+  second_end_at:usize = const() {"value":24}
+  second_end:u64 = call(ranges,second_end_at) {"function":"brk_init_read_word"}
+  first_is_greater:bool = compare.gt(first_end,second_end)
+  branch first_is_greater first(first_end) second(second_end)
+block first(first_value:u64)
+  ret(first_value)
+block second(second_value:u64)
+  ret(second_value)
+end
+fn brk_init_publish(state:mutbuf,initial:u64,end:u64,limit:u64) -> (u64) effects(write,trap) entry(start)
+block start(state:mutbuf,initial:u64,end:u64,limit:u64)
+  magic_at:usize = const() {"value":0}
+  magic:u64 = const() {"value":3544415723411556680}
+  magic_written:u32 = call(state,magic_at,magic) {"function":"brk_init_write_word"}
+  version_at:usize = const() {"value":8}
+  one:u64 = const() {"value":1}
+  version_written:u32 = call(state,version_at,one) {"function":"brk_init_write_word"}
+  epoch_at:usize = const() {"value":16}
+  epoch_written:u32 = call(state,epoch_at,one) {"function":"brk_init_write_word"}
+  minimum_at:usize = const() {"value":24}
+  minimum_written:u32 = call(state,minimum_at,initial) {"function":"brk_init_write_word"}
+  current_at:usize = const() {"value":32}
+  current_written:u32 = call(state,current_at,initial) {"function":"brk_init_write_word"}
+  limit_at:usize = const() {"value":40}
+  limit_written:u32 = call(state,limit_at,limit) {"function":"brk_init_write_word"}
+  start_at:usize = const() {"value":48}
+  start_written:u32 = call(state,start_at,initial) {"function":"brk_init_write_word"}
+  end_at:usize = const() {"value":56}
+  end_written:u32 = call(state,end_at,end) {"function":"brk_init_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn brk_init_read_word(bytes:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,at:usize)
+  zero:usize = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(bytes,at,zero,empty)
+block loop(loop_bytes:readbuf,loop_at:usize,index:usize,value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(loop_bytes,loop_at,index,value) done(value)
+block octet(octet_bytes:readbuf,octet_at:usize,octet_index:usize,octet_value:u64)
+  position:usize = int.add.wrap(octet_at,octet_index)
+  byte:u8 = buffer.load(octet_bytes,position)
+  widened:u64 = int.cast(byte) {"mode":"wrap"}
+  number:u64 = int.cast(octet_index) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(number,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  assembled:u64 = bit.or(octet_value,shifted)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_at,next,assembled)
+block done(result:u64)
+  ret(result)
+end
+fn brk_init_write_word(bytes:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,at:usize,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,value,zero)
+block loop(loop_bytes:mutbuf,loop_at:usize,loop_value:u64,index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(loop_bytes,loop_at,loop_value,index) done()
+block octet(octet_bytes:mutbuf,octet_at:usize,octet_value:u64,octet_index:u64)
+  index_size:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_at,index_size)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shr.checked(octet_value,shift)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(octet_bytes,position,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_at,octet_value,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
