@@ -1,0 +1,214 @@
+name: Compile inactive shared HIA VM coordinator
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-shared-vm-*"]
+    paths:
+      - .github/workflows/native-hia-shared-vm-build.yml
+      - src/**
+      - compatibility/**
+      - tests/**
+      - tools/**
+      - docs/native-disk-init-shared-vm-coordinator.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-shared-vm-build.yml
+      - src/**
+      - compatibility/**
+      - tests/**
+      - tools/**
+      - docs/native-disk-init-shared-vm-coordinator.md
+permissions:
+  contents: read
+concurrency:
+  group: native-shared-vm-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-hia-shared-vm-build:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'), Path('.toolchain/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Reproduce the unchanged VM-view caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_vm_views.py \
+            --root .toolchain/hepta-core \
+            --core-compiler build/core-compiler/native-compiler \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --output build/vm-views-compiler
+      - name: Check exact shared coordinator source and explicit inactive contract
+        run: |
+          python3 -I -S -B tools/author_disk_init_shared_vm_coordinator.py --check
+          python3 -I -S -B - <<'PYCODE'
+          import ast, json
+          from pathlib import Path
+          for path in ('tests/disk_init_shared_vm_coordinator_build_support.py',
+                       'tests/record_shared_vm_build_ci.py'):
+              ast.parse(Path(path).read_bytes(), filename=path)
+          wire = json.loads(Path('compatibility/disk-init-shared-vm-coordinator-contract.json').read_bytes())
+          assert wire['host_scope']['candidate_privileged_objects_loaded'] is False
+          assert wire['host_scope']['runtime_route_installed'] is False
+          PYCODE
+      - name: Compile shared coordinator with the original ordinary providers
+        run: |
+          python3 -I -S -B tests/disk_init_shared_vm_coordinator_build_support.py \
+            --output build/shared-vm-native \
+            --core-compiler build/core-compiler/native-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --kernel-compiler-dir build/kernel-compiler \
+            --vm-views-compiler-dir build/vm-views-compiler
+      - name: Bind compiled caller and original provider identities to the clean source
+        run: |
+          python3 -I -S -B tests/record_shared_vm_build_ci.py \
+            --build-report build/shared-vm-native/report.json \
+            --output build/shared-vm-build-ci/report.json
+      - name: Compile the inactive original heap publisher for static composition
+        run: |
+          python3 -I -S -B tests/disk_init_brk_publish_build_support.py \
+            --kernel-compiler-dir build/kernel-compiler \
+            --output build/shared-vm-publisher-native
+      - name: Statically bind and measure the actual component call graph
+        run: |
+          python3 -I -S -B tools/check_disk_init_shared_vm_component_stack.py \
+            --coordinator-report build/shared-vm-native/report.json \
+            --publisher-report build/shared-vm-publisher-native/report.json \
+            --output build/shared-vm-component-stack
+      - name: Bind static component bounds to the clean source commit
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json, sys
+          from pathlib import Path
+          sys.path[:0] = ['tests', 'tools']
+          import record_shared_vm_build_ci as recorder
+          import check_disk_init_shared_vm_component_stack as checker
+          head = recorder.strict_source()
+          path = Path('build/shared-vm-component-stack/report.json').resolve()
+          identity = checker.identity(path)
+          result = recorder.decode(path.read_bytes())
+          assert result['schema'] == checker.SCHEMA and result['status'] == 'PASS'
+          assert result['output'] == str(path.parent)
+          for name in ('subject_native_calls', 'coordinator_entries', 'publisher_entries', 'zero_entries',
+                       'privileged_executions', 'guest_executions', 'native_libraries_loaded', 'modified_runtime_images'):
+              assert type(result[name]) is int and result[name] == 0
+          for name in ('full_runtime_stack_proved', 'runtime_qualified', 'runtime_route_installed',
+                       'physical_zeroing_qualified', 'physical_publication_qualified',
+                       'architectural_return_proved', 'caller_stack_debt_proved'):
+              assert result[name] is False
+          assert result['native_object_count'] == 10
+          assert result['complete_original_object_text_bound'] is True
+          assert result['complete_vm_metadata_and_relocations_bound'] is True
+          assert result['every_source_tool_and_object_reread'] is True
+          policy = checker.stack.load_policy()
+          assert result['policy_contract'] == policy
+          for name, row in result['entries'].items():
+              assert row['with_one_call_return_bytes'] == row['function_stack_bytes'] + 8
+              assert row['required_stack_bytes'] == (row['with_one_call_return_bytes']
+                  * policy['minimum_capacity_multiple'] + policy['additional_reserve_bytes'])
+              assert row['intended_budget_fits'] is True
+          expected = {str(p.relative_to(checker.ROOT)) for p in checker.source_paths()}
+          assert set(result['source_inputs']) == expected
+          for name, row in result['source_inputs'].items():
+              assert checker.identity(checker.ROOT/name) == row
+          actual = {str(p.relative_to(path.parent)) for p in path.parent.rglob('*') if p.is_file() and p != path}
+          assert actual == set(result['artifacts'])
+          for name, row in result['artifacts'].items():
+              assert checker.identity(path.parent/name) == row
+          assert checker.identity(path) == identity
+          assert recorder.strict_source() == head
+          print(json.dumps(dict(schema='heptakernel.shared-vm-component-stack-ci.v1', status='PASS',
+              source_commit=head, strict_clean_git_tree=True, static_report=identity,
+              checker=checker.identity(Path(checker.__file__)), policy=result['policy'],
+              native_object_count=10, entries=result['entries'],
+              source_inputs=len(expected), saved_artifacts=len(actual),
+              complete_source_and_artifact_inventory_reread=True,
+              subject_native_calls=0, native_libraries_loaded=0, privileged_executions=0,
+              guest_executions=0, modified_runtime_images=0, caller_stack_debt_proved=False,
+              full_runtime_stack_proved=False, runtime_qualified=False,
+              physical_zeroing_qualified=False, physical_publication_qualified=False,
+              full_hia_rewrite_complete=False, full_linux_acceptance='HOLD'), sort_keys=True))
+          PYCODE
+      - name: Preserve exact inactive caller and original ordinary providers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-shared-vm-build-${{ github.sha }}
+          path: |
+            build/core-compiler
+            build/kernel-compiler
+            build/link-views-compiler
+            build/link-subviews-compiler
+            build/link-disjoint-compiler
+            build/vm-views-compiler
+            build/shared-vm-native
+            build/shared-vm-build-ci
+            build/shared-vm-publisher-native
+            build/shared-vm-component-stack
+            .github/workflows/native-hia-shared-vm-build.yml
+            tests/record_shared_vm_build_ci.py
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

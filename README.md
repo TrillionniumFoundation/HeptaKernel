@@ -36,7 +36,11 @@ The initializer, plan/finish, combined-owner validator and exact heap shadow
 have bounded ordinary-buffer receipts. The publisher's receipt covers native
 compilation, text binding and standalone stack analysis. Coordinator source
 checks and the [static component-stack gate](docs/native-disk-init-shared-vm-component-stack.md)
-do not establish transaction execution. These additional shared-VM/heap
+do not establish transaction execution. The exact source at `126b8ea6` has now
+passed [native compilation and the ten-object static stack gate](validation/shared-vm-components-8180-20261216/coordinator-compile-static/README.md):
+all three component entries fit their intended existing stack budgets under
+the unchanged policy, with zero subject entries or native-library loads.
+Actual external caller debt and runtime qualification remain open. These additional shared-VM/heap
 components are not part of main `9560c8d`; main retains its earlier standalone
 brk plan/finish component. Physical zeroing/publication/transfer, real syscall 12,
 process binding and complete caller/runtime qualification remain open.
