@@ -1,0 +1,160 @@
+{
+  "calling_convention": {
+    "arguments": [
+      "rdi",
+      "rsi",
+      "rdx",
+      "rcx",
+      "r8"
+    ],
+    "linux_architecture_scope": "x86_64 LP64, not x32/ILP32",
+    "result": "rax",
+    "return_conversion": "Convert the signed C int value 0 or -ENOSPC numerically to u64; do not equate this export with the C int32 register ABI.",
+    "target": "ELF64 x86-64 SysV scalar"
+  },
+  "compiler_contract": {
+    "compiler_sha256": "399b766d97008563dcc2d1d504b4c1f056e5ea9e79ced34fe869f01a53427936",
+    "core_authoring_commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+    "lock": "compatibility/hia-link-scalar-toolchain-lock.json",
+    "lock_git_blob_sha": "2dc048e20e4c208c0eccb1bf280792bbc342ef08",
+    "maximum_scalar_parameters": 6,
+    "profile": "hepta.hia.program.link-scalar.v1"
+  },
+  "effects": [],
+  "exports": [
+    "native_linux_check_data_rlimit"
+  ],
+  "imports": [],
+  "linux_basis": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "git_blob_sha": "dd09c438fa23ec8d3980ece2e8d833a3c5598f48",
+        "path": "include/linux/mm.h",
+        "purpose": "check_data_rlimit, lines 4221-4233"
+      },
+      {
+        "git_blob_sha": "4fdbc0c3f31546dd43e163218e3c2686fa2b3182",
+        "path": "include/linux/resource.h",
+        "purpose": "include of uapi/linux/resource.h"
+      },
+      {
+        "git_blob_sha": "4fc22908bc0901ea401a1a99899de9b2d1be9ed6",
+        "path": "include/uapi/linux/resource.h",
+        "purpose": "asm/resource.h and RLIM64_INFINITY"
+      },
+      {
+        "git_blob_sha": "f12db7a0da643b6488391c955644b8321a707358",
+        "path": "include/uapi/asm-generic/resource.h",
+        "purpose": "RLIMIT_DATA=2 and RLIM_INFINITY=(~0UL)"
+      },
+      {
+        "git_blob_sha": "5d72c84588388793d0d54a21b8252c48af3347d6",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+        "purpose": "64-bit unsigned long for x86_64 without ILP32"
+      },
+      {
+        "git_blob_sha": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+        "path": "include/uapi/asm-generic/errno-base.h",
+        "purpose": "ENOSPC=28"
+      },
+      {
+        "git_blob_sha": "ebb180aac74e310c6b03b3eb0acfee3e8ffa45c8",
+        "path": "include/uapi/asm-generic/Kbuild",
+        "purpose": "mandatory generic resource.h and errno.h"
+      }
+    ],
+    "function": "check_data_rlimit",
+    "repository": "gregkh/linux"
+  },
+  "machine_argument_words": 5,
+  "memory_roots": [],
+  "metadata": {
+    "exports": [
+      {
+        "call_sites": 0,
+        "effects": 0,
+        "kind": 2,
+        "name": "native_linux_check_data_rlimit",
+        "parameters": [
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      }
+    ],
+    "imports": [],
+    "magic": "HIALNK01",
+    "record_count": 1,
+    "section": ".hia.abi",
+    "version": 1
+  },
+  "numeric_contract": {
+    "arithmetic": "unsigned addition and subtraction modulo 2^64",
+    "comparisons": "unsigned",
+    "equality_is_allowed": true,
+    "finite_limit_test": "rlim < UINT64_MAX",
+    "infinity_u64_decimal": "18446744073709551615",
+    "overflow_or_underflow_refusal": false,
+    "page_alignment_checks": false,
+    "range_order_checks": false,
+    "refusal_test": "finite_limit && used > rlim",
+    "used_expression": "((new_brk - start_brk) + (end_data - start_data)) mod 2^64",
+    "word_bits": 64
+  },
+  "parameters": [
+    {
+      "linux_parameter": "rlim",
+      "name": "rlim",
+      "type": "u64"
+    },
+    {
+      "linux_parameter": "new",
+      "name": "new_brk",
+      "type": "u64"
+    },
+    {
+      "linux_parameter": "start",
+      "name": "start_brk",
+      "type": "u64"
+    },
+    {
+      "linux_parameter": "end_data",
+      "name": "end_data",
+      "type": "u64"
+    },
+    {
+      "linux_parameter": "start_data",
+      "name": "start_data",
+      "type": "u64"
+    }
+  ],
+  "profile": "hepta.hia.program.link-scalar.v1",
+  "qualification": {
+    "full_linux_compatibility": false,
+    "guest_executions": 0,
+    "native_compilation": false,
+    "runtime_activation": false,
+    "status": "AUTHORED_SOURCE_ONLY",
+    "subject_entries_executed": 0
+  },
+  "result": "u64",
+  "returns": {
+    "limit_exceeded": {
+      "linux_errno": "ENOSPC",
+      "linux_int_code": -28,
+      "u64_decimal": "18446744073709551588",
+      "u64_hex": "0xffffffffffffffe4"
+    },
+    "success": {
+      "linux_int_code": 0,
+      "u64_decimal": "0"
+    }
+  },
+  "schema": "heptakernel.linux-data-rlimit-abi.v1",
+  "source": "src/linux_data_rlimit.hepta",
+  "source_sha256": "e57c72c53ee1d91111ed009d3ba7560db0116509c1cd885323936d658c356da8"
+}

@@ -1,0 +1,129 @@
+{
+  "abi": "compatibility/linux-data-rlimit-abi.json",
+  "abi_sha256": "f2828ae132c49e5491eb50f7d19b9925a8146dbbdfa76005921bb96879b7b19d",
+  "cases": [
+    {
+      "condition": "rlim = M-1",
+      "linux_result_as_u64": "0",
+      "source_path": [
+        "begin",
+        "accept"
+      ],
+      "source_result": "0"
+    },
+    {
+      "condition": "rlim < M-1 and U > rlim",
+      "linux_result_as_u64": "M-28",
+      "source_path": [
+        "begin",
+        "limited",
+        "refuse"
+      ],
+      "source_result": "M-28"
+    },
+    {
+      "condition": "rlim < M-1 and U <= rlim",
+      "linux_result_as_u64": "0",
+      "source_path": [
+        "begin",
+        "limited",
+        "accept"
+      ],
+      "source_result": "0"
+    }
+  ],
+  "compiler_semantics_basis": {
+    "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+    "export_wrapper_source": "tools/hia_selfhost_exports.py",
+    "repository": "TrillionniumFoundation/Hepta",
+    "source": "tools/generate_hia_selfhost.py",
+    "typed_unsigned_compare_lines": [
+      621,
+      653
+    ],
+    "wrapping_arithmetic_lines": [
+      654,
+      670
+    ]
+  },
+  "definitions": {
+    "D": "(end_data-start_data) mod M",
+    "ENOSPC": 28,
+    "H": "(new_brk-start_brk) mod M",
+    "M": "2^64",
+    "MAX": "M-1",
+    "U": "(H+D) mod M"
+  },
+  "limitations": [
+    "No proof of native compiler correctness or emitted machine bytes.",
+    "No native object, call, stack, or runtime evidence.",
+    "No acquisition, synchronization, authorization, or update of a process resource limit.",
+    "No min_brk, COMPAT_BRK, ASLR, address-range, or page-alignment policy.",
+    "No physical heap, mapping, memory-accounting, ownership, or publication qualification.",
+    "No change to the current shared coordinator or its trusted byte-ceiling contract."
+  ],
+  "method": "Exact canonical source identity and structure, followed by direct symbolic substitution and complete branch partition. No source evaluator, native entry, or machine-code execution.",
+  "native_compilations": 0,
+  "native_libraries_loaded": 0,
+  "quantification": "All five u64 arguments, without hidden ordering or nonwrapping premises.",
+  "reasoning": [
+    "For rlim in [0,M-1], the outer cases rlim=M-1 and rlim<M-1 are disjoint and exhaustive.",
+    "Both subtractions and their sum have unsigned-long width 64 in the scoped Linux helper and u64 wrap semantics in HIA.",
+    "(H+D) mod M equals (new_brk-start_brk+end_data-start_data) mod M; carry and borrow do not create a refusal condition.",
+    "Unsigned U>rlim and U<=rlim partition every finite-limit case, including equality and high-bit values.",
+    "The C helper's signed int -28 converts to u64 as M-28, which is the exact authored refusal constant.",
+    "Every branch ends in one of two returns; there are no loops, imports, calls, pointers, memory operations, or effects."
+  ],
+  "runtime_activation": false,
+  "schema": "heptakernel.linux-data-rlimit-static-proof.v1",
+  "scope": "Source-level numeric relation only, conditional on the declared HIA u64 operation semantics.",
+  "source": "src/linux_data_rlimit.hepta",
+  "source_sha256": "e57c72c53ee1d91111ed009d3ba7560db0116509c1cd885323936d658c356da8",
+  "source_structure": {
+    "blocks": 4,
+    "calls": 0,
+    "effects": [],
+    "functions": 1,
+    "imports": 0,
+    "maximum_source_path_instructions": 10,
+    "memory_operations": 0,
+    "terminators": 4,
+    "total_instructions": 12,
+    "value_instructions": 8
+  },
+  "source_substitutions": [
+    {
+      "formula": "M-1",
+      "source_value": "infinity"
+    },
+    {
+      "formula": "rlim < M-1",
+      "source_value": "finite"
+    },
+    {
+      "formula": "H",
+      "source_value": "heap_bytes"
+    },
+    {
+      "formula": "D",
+      "source_value": "data_bytes"
+    },
+    {
+      "formula": "U",
+      "source_value": "total_bytes"
+    },
+    {
+      "formula": "U > rlim",
+      "source_value": "exceeded"
+    },
+    {
+      "formula": "M-28",
+      "source_value": "no_space"
+    },
+    {
+      "formula": "0",
+      "source_value": "success"
+    }
+  ],
+  "subject_entries_executed": 0
+}
