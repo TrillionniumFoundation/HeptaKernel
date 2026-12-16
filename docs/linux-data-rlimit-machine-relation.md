@@ -1,5 +1,7 @@
 # Static machine relation for the original RLIMIT_DATA object
 
+This document preserves the standalone result published in commit `6c9a646e84ea4c1dfdc83e5392e9eaff110edc23`. Its original checker and report identities remain historical evidence. The current entry delegates to the shared core described under “Shared-core continuation” below; that continuation has its own measured receipt.
+
 The checker in `tools/check_linux_data_rlimit_machine.py` establishes a **conditional, mechanically checked symbolic relation for one exact original object**. It decodes the object's complete 602-byte text, follows its public wrapper and private implementation, and compares every resulting symbolic return with the frozen five-scalar formula. It does not load the object, execute a subject entry, invoke a compiler or linker, or alter the object.
 
 This is an executable check relative to an explicit, narrow x86-64 model. The Python checker and that model are part of the trusted base; neither has been verified in a proof assistant. The word “proof” below refers to the finite symbolic derivation and its stated premises, not a formally verified implementation of all x86 semantics.
@@ -150,6 +152,20 @@ The report contains the original complete text hex, decoded instruction rows, di
 
 This evidence closes a machine-byte relation for the supplied scalar primitive under the stated model. Process resource-limit ownership, locking, task state, RLIMIT_DATA policy integration, physical heap effects, full caller-stack qualification and full Linux acceptance remain separate obligations.
 
+## Shared-core continuation
+
+The current `tools/check_linux_data_rlimit_machine.py` is a fixed 614-byte entry into `tools/hia_linux_scalar_machine.py`. The shared core also handles the separately pinned mmap-hint object. It contains exactly two fixed profiles with their formulas and byte identities; users cannot provide a formula, opcode rule, semantic callback or evaluation hook.
+
+The core used for the continuation is 47,021 bytes, SHA256 `401f60218252fd71cfde3da06423a968f5dde8439d136bfa9baf74e67b1ad913`, Git blob `d38b5a5f9c24a3bc6a74c713fa716032a25682d2`. The data entry is SHA256 `39f66ed892d1e64e6177276b071ab8404a7e392885281f0fd65a24e2ea05d16e`, Git blob `9b39660282b76e25eed18502b12e975bf9aec067`.
+
+The fresh shared-core data report is 157,276 bytes, SHA256 `f56e46b25236aa14b3d8971c8cd31357c5119807efbea99f74491acd5085301b`. Its `object_binding`, `original_complete_text_hex`, `instruction_decoding` and **complete `relation` object, including every path and memory journal**, compare exactly equal to the retained standalone report. The added core-source identity increases this invocation's final input/tool/output readback from 107 to 108 files. All original two-receipt, source, compiler-generation, object, metadata, control-flow, flag, memory, stack, coverage and output-readback conditions remain in force.
+
+Seventeen utility, memory, control-word and inspection functions have unchanged ASTs relative to the reviewed standalone. The only added machine encodings are the mmap object's 64-bit AND and SETNE AL; the fixed data object uses neither. The direct CALL check additionally binds the call-site offset to its fixed profile.
+
+Both small entries refuse an existing bytecode cache for the shared core and disable new cache writes before importing it. The core checks the exact fixed entry template and binds both source identities. The interpreter and standard library remain in the explicit trusted base.
+
+Use `python3 -I` with the existing CLI for the current shared entry. Checking the historical standalone itself requires its historical checkout. Neither invocation calls a subject entry, invokes a compiler or linker, runs a guest, or loads a subject native library. These are separately attributed static receipts for the same exact original object.
+
 ## References
 
 [1] Pinned Linux source: [check_data_rlimit in include/linux/mm.h](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/mm.h). The frozen source-level ABI and proof also bind the LP64 type, RLIM_INFINITY and ENOSPC definitions.
@@ -157,4 +173,3 @@ This evidence closes a machine-byte relation for the supplied scalar primitive u
 [2] [System V AMD64 ABI, version 1.0](https://raw.githubusercontent.com/wiki/hjl-tools/x86-psabi/x86-64-psABI-1.0.pdf), section 3.2: register assignments, preserved registers and stack alignment.
 
 [3] [Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 2B, revision 088](https://cdrdv2-public.intel.com/858447/253667-088-sdm-vol-2b.pdf), MOVZX and instruction semantics; [Volume 1](https://cdrdv2-public.intel.com/812382/253665-sdm-vol-1.pdf) for the long-mode register model and conditional instruction overview. These specifications inform the explicitly trusted finite model; the checker is not a verified implementation of the manuals.
-
