@@ -1,0 +1,737 @@
+{
+  "abi": "compatibility/task-mm-policy-lifetime-abi.json",
+  "abi_sha256": "f55ca51533002c14be1c6b7ad06be632a959af4e0b845824e48455da5b2fb8b8",
+  "anti_replay_scope": {
+    "exhaustion": "replace and invalidate at MAX return6 without any target mutation",
+    "not_prevented": [
+      "external record reset/reuse",
+      "forged expected and proposed bytes",
+      "concurrent writers",
+      "task/MM identity replacement",
+      "unsynchronized mixed snapshots"
+    ],
+    "prevents_under_preconditions": "using an old exact record after a successful local replacement/invalidation",
+    "tombstone": "never accepted as a live expected record or all-zero init target"
+  },
+  "byte_bounds": [
+    {
+      "bytes": [
+        0,
+        352
+      ],
+      "iteration": "0 <= i < 352",
+      "operation": "init target zero scan",
+      "root": "current352"
+    },
+    {
+      "bytes": [
+        0,
+        352
+      ],
+      "iteration": "0 <= i < 352",
+      "operation": "complete expected compare",
+      "roots": [
+        "expected352",
+        "current352"
+      ]
+    },
+    {
+      "expected_bytes": [
+        32,
+        160
+      ],
+      "iteration": "0 <= i < 128",
+      "operation": "ledger compare",
+      "proposed_bytes": [
+        0,
+        128
+      ]
+    },
+    {
+      "iteration": "0 <= i < 320",
+      "operation": "copy proposed",
+      "source_bytes": [
+        0,
+        320
+      ],
+      "target_bytes": [
+        32,
+        352
+      ]
+    },
+    {
+      "maximum_end": 32,
+      "offsets": [
+        0,
+        8,
+        16,
+        24
+      ],
+      "operation": "record header stores",
+      "word_bytes": 8
+    },
+    {
+      "actual_root_bytes": [
+        320,
+        352
+      ],
+      "highest_read_end": 160,
+      "operation": "canonical ledger reads",
+      "original_bytes": [
+        0,
+        128
+      ],
+      "prefixes": [
+        0,
+        32
+      ]
+    },
+    {
+      "exact_lengths": [
+        320,
+        352
+      ],
+      "extent": 192,
+      "guard": "len >= extent then base <= len - extent",
+      "operation": "payload helpers",
+      "prefixes": [
+        128,
+        160
+      ]
+    },
+    {
+      "expected_payload_base": 160,
+      "maximum_end_in_record": 328,
+      "maximum_relative_word_offset": 160,
+      "operation": "continuity word reads",
+      "proposed_payload_base": 128,
+      "word_bytes": 8
+    }
+  ],
+  "caller_obligations": [
+    "Authenticate the actual task identity, current-frame association and lifetime before supplying its ledger.",
+    "Hold one real task/MM policy guard across capture, compare, bytewise mutation and any use of a returned snapshot.",
+    "Bind the complete ELF admission and all brk, limits, mapping and lock observations to that same live MM.",
+    "Provide actual DATA/MEMLOCK limits, locked_vm_pages and default_locked facts; no synthesized defaults.",
+    "Provide canonical live ledger with the real PID/incarnation and registry history; no pointer-derived credentials.",
+    "Keep one allocation exclusively owned and stable; do not zero, restore, reuse or rebind it while stale references exist.",
+    "Enforce policy-change permissions externally; successful component status is only a metadata transition.",
+    "Before a future snapshot is used, bind current real live ledger plus association generation/full record under that guard."
+  ],
+  "continuity_derivation": {
+    "ELF48_and_geometry": "same bounded association cannot change its admitted accounting record or fixed brk geometry",
+    "VM_equation": "global = anon + (heap - 1), after anon <= MAX - (heap - 1); active=(anon-1)&1",
+    "brk_same_epoch": "retained successful changes advance epoch; equal epoch therefore requires all64 old bytes unchanged",
+    "byte_only_change": "brk epoch may advance while both mapping generations and global remain unchanged",
+    "incomplete": "monotonic metadata neither proves actual state coherence nor observes physical PTEs, occupied sets or permissions",
+    "limits": "each soft/hard pair remains unsigned ordered; zero, MAX and limits below usage remain representable",
+    "skipped_observations": "allow increases greater than1; no invented equality between brk and heap generations",
+    "source_for_VM": "compatibility/disk-init-shared-vm-v2.json and disk-init-shared-vm-coordinator-contract.json",
+    "source_for_brk": "src/disk_init_brk_plan.hepta: brk_decision refuses changes at MAX; brk_commit only writes offsets32 and16"
+  },
+  "copied_functions": {
+    "brk_read_word": {
+      "byte_identical": true,
+      "bytes": 1208,
+      "git_blob": "1d62d48f69acade34aa69b79bcdc9381f2f75e85",
+      "sha256": "9522ad08f431ca46741a01b39e15e2485671b94eb7c28de262f8ab960c3ceacf",
+      "source": "src/disk_init_mm_policy_payload.hepta"
+    },
+    "mm_policy_brk_valid_state": {
+      "byte_identical": true,
+      "bytes": 3522,
+      "git_blob": "9d4f2bba75d64ac724ea68c1055a8e1bc15a3e32",
+      "sha256": "643c99a885a9c1846c90e108091741764e2ebd09962e8211f0f0d7e7fad948ad",
+      "source": "src/disk_init_mm_policy_payload.hepta"
+    },
+    "mm_policy_observations_validate": {
+      "byte_identical": true,
+      "bytes": 6018,
+      "git_blob": "533f7df6bedaf58950c290a1b0da8cf323a07e37",
+      "sha256": "41b7313221836fd2e6a7409c3bec9cca02365d7188b403112937afd9acc6a780",
+      "source": "src/disk_init_mm_policy_payload.hepta"
+    },
+    "mm_policy_payload_format_validate": {
+      "byte_identical": true,
+      "bytes": 3140,
+      "git_blob": "17896c9e41d8f99a9f18d61310d17fe70228089f",
+      "sha256": "76de9b39b01ca4489dafb46ba3817e69b1db596f02c0160d35c4a57e0868368d",
+      "source": "src/disk_init_mm_policy_payload.hepta"
+    },
+    "mm_policy_read_word": {
+      "byte_identical": true,
+      "bytes": 277,
+      "git_blob": "a06e18c6d1057ac6d87e8433066f525116659970",
+      "sha256": "98bc970b4efbb3eb52e15fa801433e47bc428e25d0412c3d0489d7d6967fdb2c",
+      "source": "src/disk_init_mm_policy_payload.hepta"
+    },
+    "tw_read": {
+      "byte_identical": true,
+      "bytes": 964,
+      "git_blob": "d114acf73aaea2acf1ebc8b5b86b910b68830852",
+      "sha256": "73eee33468c25193f239a6c6ec95cbf2aa03185e48de897e5c220ca3d203649d",
+      "source": "src/task_terminal_wait.hepta"
+    },
+    "tw_write": {
+      "byte_identical": true,
+      "bytes": 949,
+      "git_blob": "8b2ee60df47c03d7050b96a7b015a10add55b0aa",
+      "sha256": "72142663d964f590fcdc4bcf59d89ba2c7cc646818d7b860fbb6051a6eb33e21",
+      "source": "src/task_terminal_wait.hepta"
+    },
+    "tw_zero": {
+      "byte_identical": true,
+      "bytes": 1018,
+      "git_blob": "7e84e0921b0931a3fdc2ef791f07b780e678cf7e",
+      "sha256": "99742c6d1d8da36aecdb89427326985917271a59b643c09087e8d2403743b75d",
+      "source": "src/task_terminal_wait.hepta"
+    }
+  },
+  "dependencies": {
+    "compatibility/disk-init-brk-plan-abi.json": {
+      "bytes": 8553,
+      "git_blob": "98488b3cd8f1dc1740e8c037fdeac8f939b8187e",
+      "sha256": "22d3d9d764f6d14896134ffb40d11598c00f5b0935dd41f510655a38e5aa30b1"
+    },
+    "compatibility/disk-init-elf-accounting-abi.json": {
+      "bytes": 10136,
+      "git_blob": "a99484286d24d7c8a8a65c470ea187e4677856f3",
+      "sha256": "91693f06872285b0a6fa23bbe5aba4e1f64914ef94d120c62c0603ee9963cd07"
+    },
+    "compatibility/disk-init-exit-publish-abi.json": {
+      "bytes": 2040,
+      "git_blob": "53846bd15d75648c3eaea9d0e3de4e8abd656353",
+      "sha256": "478f19f11d7f58839c66dae26e2e47c1c95928b0ea20fc17ae1ea8b7faf71121"
+    },
+    "compatibility/disk-init-mm-policy-payload-abi.json": {
+      "bytes": 18569,
+      "git_blob": "c00260d0697caa0fe2ad576f0b0d31c4e53c1169",
+      "sha256": "e0dda8e18f5153f7c40e40bb37113964b24be8fb8ac05e936b63418ed56bb303"
+    },
+    "compatibility/disk-init-shared-vm-coordinator-contract.json": {
+      "bytes": 10785,
+      "git_blob": "80652761c06583c9b2c590777d1b789b06f7a1c4",
+      "sha256": "3831852810f8e696d43fb1ec937eb69246c083a8dade11164b434df28ae65e3c"
+    },
+    "compatibility/disk-init-shared-vm-v2.json": {
+      "bytes": 3484,
+      "git_blob": "c105b91ba8ba7ee3dadf2f460b0ae74981a3969a",
+      "sha256": "da5ca5224f70c3230b9d625ac7b54bd3d3620603ac211ceb1e8a82476b74460a"
+    },
+    "compatibility/disk-init-user-context-abi.json": {
+      "bytes": 3203,
+      "git_blob": "2c000c03318e167ca5d43b0ce44298250f16b912",
+      "sha256": "6a7f7b7f97bbec20efa2851737ac8c3f6646f075966c66566a9cfa9afc6820b5"
+    },
+    "compatibility/hia-link-views-toolchain-lock.json": {
+      "bytes": 2823,
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67"
+    },
+    "compatibility/task-terminal-wait-abi.json": {
+      "bytes": 7285,
+      "git_blob": "8f58387d296d8013efe3cdc8336e96a2c5e209c8",
+      "sha256": "5adde66fd226165e619d8390e669c90e7f9b3f2a5e4dd84107c8d9418509b0fd"
+    },
+    "src/disk_init_brk_plan.hepta": {
+      "bytes": 23253,
+      "git_blob": "8e21f07008993d3a0522e86b69d9a23bc49e0f21",
+      "sha256": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29"
+    },
+    "src/disk_init_mm_policy_payload.hepta": {
+      "bytes": 48007,
+      "git_blob": "1bac77bc92323f375e7e7fe0fe8924078b16ceb1",
+      "sha256": "4ec25ede8ea0310e5cdea856f8c0c10ec143d4f9d0d908721990bb4b92f7acbb"
+    },
+    "src/task_terminal_wait.hepta": {
+      "bytes": 37192,
+      "git_blob": "4e3b888353dc359f717af19304c7177f189d80a3",
+      "sha256": "04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669"
+    },
+    "tools/hia_link_views_overlay.py": {
+      "bytes": 13305,
+      "git_blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+      "sha256": "81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b"
+    }
+  },
+  "ledger_adaptation": {
+    "adapted": {
+      "bytes": 7881,
+      "git_blob": "956fdfb881437955c26a0a760fc371adfb38facc",
+      "sha256": "9662ce092bfd579c1b2e037b4733e2f50161ee25f318c8f69848d9fc5b9c44b8"
+    },
+    "adapted_name": "mpl_ledger_valid",
+    "inverse_adaptation_byte_identical": true,
+    "new_predicates": false,
+    "original": {
+      "bytes": 6828,
+      "git_blob": "8d901edc42f82b56fe34fa028b42c2e0fbd383eb",
+      "sha256": "c57a3a2fa688f20fc2107d47ed2c642cc3726a9c33d78716fa0a85e18ad41829"
+    },
+    "original_name": "tw_ledger_valid",
+    "prefix_domain": [
+      0,
+      32
+    ],
+    "preserved_original_task_authority_preconditions": true,
+    "source": "src/task_terminal_wait.hepta"
+  },
+  "loop_arguments": [
+    "Zero and equality loops start at i=0, test an unsigned bound before loading, and add1 only for i<bound.",
+    "The copy loop writes exactly 320 one-byte destinations [32,352); all its indices are below352.",
+    "Retained tw_read/tw_write and brk_read_word execute eight lanes with shifts0,8,...,56.",
+    "The retained ledger zero helper scans the exact original bounded empty-ledger range, only with prefix0 or32.",
+    "No dynamic address, subview, retained borrow, allocation, external call, recursion or privileged opcode is emitted."
+  ],
+  "machine_or_compiler_correctness_proved": false,
+  "mathematical_scope": [
+    "Assume the documented source operators, byte-view bounds, fixed-width arithmetic and caller alias/stability contract.",
+    "Each target store is confined to a public commit phase dominated by all stated validation blocks.",
+    "Every status-bearing refusal precedes all target stores and preserves all 352 bytes.",
+    "A checked nonzero generation below UINT64_MAX has an exact nonwrapping u64 successor.",
+    "A complete expected352 match binds all previously saved bytes under exclusive stable access; it is not an atomic primitive."
+  ],
+  "native_metadata": {
+    "export_records": 3,
+    "external_call_sites": 0,
+    "header_bytes": 32,
+    "import_records": 0,
+    "magic": "HIALVW01",
+    "record_bytes": 320,
+    "status": "EXPECTED_FROM_RELEASED_SOURCE_ABI_NOT_NATIVE_OBSERVATION",
+    "total_bytes": 992,
+    "version": 1
+  },
+  "proof_kind": "conditional manual source derivation plus deterministic syntactic/type/CFG checks",
+  "public_commit_boundaries": {
+    "native_task_mm_policy_init": {
+      "actual_commit_dominators": [
+        "commit",
+        "empty",
+        "ledger",
+        "payload",
+        "start"
+      ],
+      "commit_block": "commit",
+      "commit_predecessors": [
+        "empty"
+      ],
+      "every_write_capable_public_call_in_commit": true,
+      "required_dominating_blocks": [
+        "start",
+        "ledger",
+        "payload",
+        "empty"
+      ],
+      "write_capable_calls": [
+        "mpl_copy_proposed",
+        "tw_write",
+        "tw_write",
+        "tw_write",
+        "tw_write"
+      ]
+    },
+    "native_task_mm_policy_invalidate": {
+      "actual_commit_dominators": [
+        "commit",
+        "current",
+        "expected",
+        "headroom",
+        "start"
+      ],
+      "commit_block": "commit",
+      "commit_predecessors": [
+        "headroom"
+      ],
+      "every_write_capable_public_call_in_commit": true,
+      "required_dominating_blocks": [
+        "start",
+        "expected",
+        "current",
+        "headroom"
+      ],
+      "write_capable_calls": [
+        "tw_write",
+        "tw_write"
+      ]
+    },
+    "native_task_mm_policy_replace": {
+      "actual_commit_dominators": [
+        "commit",
+        "continuity",
+        "current",
+        "expected",
+        "headroom",
+        "ledger",
+        "payload",
+        "start"
+      ],
+      "commit_block": "commit",
+      "commit_predecessors": [
+        "headroom"
+      ],
+      "every_write_capable_public_call_in_commit": true,
+      "required_dominating_blocks": [
+        "start",
+        "expected",
+        "current",
+        "ledger",
+        "payload",
+        "continuity",
+        "headroom"
+      ],
+      "write_capable_calls": [
+        "mpl_copy_proposed",
+        "tw_write"
+      ]
+    }
+  },
+  "schema": "heptakernel.task-mm-policy-lifetime-static-derivation.v1",
+  "scope": {
+    "author_executes_hia_source": false,
+    "full_linux_acceptance": "HOLD",
+    "guest_executions": 0,
+    "independent_source_model": "SEPARATE_PENDING_RECEIPT",
+    "kernel_lifetime_or_synchronization_implemented": false,
+    "linker_invocations": 0,
+    "live_snapshot_coherence_established": false,
+    "native_compiler_invocations": 0,
+    "native_libraries_loaded": 0,
+    "native_subject_calls": 0,
+    "prelink_entries_executed": 0,
+    "privileged_executions": 0,
+    "qualification": "SOURCE_ONLY_STATIC_STRUCTURE_AND_MANUAL_DERIVATION",
+    "runtime_activation": false,
+    "source_model_is_native_execution": false,
+    "task_or_mm_authority_established": false
+  },
+  "source": "src/task_mm_policy_lifetime.hepta",
+  "source_bytes": 45999,
+  "source_sha256": "9d28b7565d246945355a14868d102bd81ca817feb31fd1511843ad0be40a0739",
+  "static_inventory": {
+    "all_names_types_and_cfg_edges_checked": true,
+    "call_graph": {
+      "brk_read_word": [],
+      "mm_policy_brk_valid_state": [
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word"
+      ],
+      "mm_policy_observations_validate": [
+        "mm_policy_brk_valid_state",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word"
+      ],
+      "mm_policy_payload_format_validate": [
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_read_word",
+        "mm_policy_observations_validate"
+      ],
+      "mm_policy_read_word": [
+        "brk_read_word"
+      ],
+      "mpl_copy_proposed": [],
+      "mpl_expected_matches_current": [],
+      "mpl_ledger_valid": [
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_zero",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word",
+        "mpl_ledger_word"
+      ],
+      "mpl_ledger_word": [
+        "tw_read"
+      ],
+      "mpl_ledger_zero": [
+        "tw_zero"
+      ],
+      "mpl_live_record_valid": [
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "mpl_ledger_valid",
+        "tw_read",
+        "mm_policy_payload_format_validate"
+      ],
+      "mpl_payload_continuity": [
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read",
+        "tw_read"
+      ],
+      "mpl_proposed_ledger_matches": [],
+      "mpl_target_zero": [],
+      "native_task_mm_policy_init": [
+        "mpl_ledger_valid",
+        "tw_read",
+        "mm_policy_payload_format_validate",
+        "mpl_target_zero",
+        "mpl_copy_proposed",
+        "tw_write",
+        "tw_write",
+        "tw_write",
+        "tw_write"
+      ],
+      "native_task_mm_policy_invalidate": [
+        "mpl_live_record_valid",
+        "mpl_expected_matches_current",
+        "tw_read",
+        "tw_read",
+        "tw_write",
+        "tw_write"
+      ],
+      "native_task_mm_policy_replace": [
+        "mpl_live_record_valid",
+        "mpl_expected_matches_current",
+        "mpl_proposed_ledger_matches",
+        "mm_policy_payload_format_validate",
+        "mpl_payload_continuity",
+        "tw_read",
+        "tw_read",
+        "mpl_copy_proposed",
+        "tw_write"
+      ],
+      "tw_read": [],
+      "tw_write": [],
+      "tw_zero": []
+    },
+    "counts": {
+      "blocks": 118,
+      "buffer_load_sites": 9,
+      "buffer_store_sites": 2,
+      "functions": 20,
+      "local_call_sites": 145,
+      "terminators": 118,
+      "total_instructions": 828,
+      "typed_cfg_edges": 116,
+      "value_instructions": 710
+    },
+    "exports": [
+      {
+        "effects": [
+          "read",
+          "write",
+          "trap"
+        ],
+        "effects_mask": 14,
+        "machine_argument_words": 4,
+        "name": "native_task_mm_policy_init",
+        "parameters": [
+          "readbuf",
+          "mutbuf"
+        ],
+        "parameters_type_ids": [
+          6,
+          7
+        ],
+        "result": "u32",
+        "result_type_id": 3,
+        "root_bytes": [
+          320,
+          352
+        ],
+        "view_contract": 1
+      },
+      {
+        "effects": [
+          "read",
+          "write",
+          "trap"
+        ],
+        "effects_mask": 14,
+        "machine_argument_words": 6,
+        "name": "native_task_mm_policy_replace",
+        "parameters": [
+          "readbuf",
+          "readbuf",
+          "mutbuf"
+        ],
+        "parameters_type_ids": [
+          6,
+          6,
+          7
+        ],
+        "result": "u32",
+        "result_type_id": 3,
+        "root_bytes": [
+          320,
+          352,
+          352
+        ],
+        "view_contract": 1
+      },
+      {
+        "effects": [
+          "read",
+          "write",
+          "trap"
+        ],
+        "effects_mask": 14,
+        "machine_argument_words": 4,
+        "name": "native_task_mm_policy_invalidate",
+        "parameters": [
+          "readbuf",
+          "mutbuf"
+        ],
+        "parameters_type_ids": [
+          6,
+          7
+        ],
+        "result": "u32",
+        "result_type_id": 3,
+        "root_bytes": [
+          352,
+          352
+        ],
+        "view_contract": 1
+      }
+    ],
+    "function_order": [
+      "native_task_mm_policy_init",
+      "native_task_mm_policy_replace",
+      "native_task_mm_policy_invalidate",
+      "mpl_live_record_valid",
+      "mpl_target_zero",
+      "mpl_expected_matches_current",
+      "mpl_proposed_ledger_matches",
+      "mpl_payload_continuity",
+      "mpl_copy_proposed",
+      "mpl_ledger_word",
+      "mpl_ledger_zero",
+      "mpl_ledger_valid",
+      "tw_zero",
+      "tw_read",
+      "tw_write",
+      "mm_policy_payload_format_validate",
+      "mm_policy_observations_validate",
+      "mm_policy_brk_valid_state",
+      "mm_policy_read_word",
+      "brk_read_word"
+    ],
+    "operator_counts": {
+      "bit.and": 4,
+      "bit.or": 2,
+      "bool.and": 83,
+      "bool.not": 1,
+      "bool.or": 2,
+      "buffer.len": 10,
+      "buffer.load": 9,
+      "buffer.store": 2,
+      "call": 145,
+      "compare.eq": 74,
+      "compare.ge": 10,
+      "compare.gt": 8,
+      "compare.le": 17,
+      "compare.lt": 10,
+      "compare.ne": 5,
+      "const": 282,
+      "int.add.wrap": 21,
+      "int.cast": 13,
+      "int.mul.wrap": 3,
+      "int.shl.checked": 2,
+      "int.shr.checked": 1,
+      "int.sub.wrap": 6
+    },
+    "source_instructions_executed": 0
+  },
+  "task_identity_derivation": {
+    "canonical_validator": "exact tw_ledger_valid predicates/CFG with only an inverse-checked base offset transport",
+    "live_requirement": "child_state word80 in proposed ledger / word112 in record equals1",
+    "replacement": "all128 ledger bytes, including registry epoch and both PID/incarnation pairs, remain identical",
+    "source_identity_limits": "the retained ledger format itself assumes authenticated, exclusive external ownership"
+  }
+}
