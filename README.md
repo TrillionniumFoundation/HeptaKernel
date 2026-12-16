@@ -25,7 +25,8 @@ the final coordinated-runtime receipt and artifact upload. The
 [retained original log, receipt and source readback](validation/callback-observe-full-matrix-8180-20261216/qualified-240-minute-run/README.md)
 bind that exact source to **90 native objects**, 89 preserved predecessors
 and 437 source inputs. Main was fast-forwarded to this qualified source.
-This documentation/evidence update leaves the runtime source files unchanged.
+Subsequent inactive component additions have their own source, compilation
+and model qualifications. The runtime result belongs to the exact source above.
 
 The 82 requested targets and their order were retained when the job budget
 was increased from 180 to 240 minutes. The previous incomplete run is retained
@@ -33,9 +34,12 @@ as historical evidence. The successful receipt records required/configured
 stack sizes of 65,056/65,536 bytes for boot, 12,448/16,384 for fault and
 172,048/262,144 for syscall under the original capacity policy.
 
-The receipt was read from its complete JSON output in the original job log.
-The original ZIP's identity is recorded from GitHub; independent whole-archive
-export is tracked separately and was still queued at this documentation update.
+The [complete archive readback](validation/callback-observe-full-matrix-8180-20261216/archive-readback/README.md)
+now preserves the original artifact receipt as well as its logged JSON.
+Read-only exporter run 49904942363 hashed all 94,712 original archive members.
+An independent local readback verified the complete 125 MB export and all 430
+retained reports/environment files, including the 90-object build report.
+These readbacks execute no kernel component and add no runtime execution credit.
 Only the original completed run receives runtime execution credit. New jobs
 triggered by a main push have their own statuses; this record does not claim
 that all other main workflows or reruns have passed.
@@ -61,6 +65,17 @@ and mlock component work is retained on `codex/hia-shared-vm-8180`.
 The [memory admission integration guide](https://github.com/TrillionniumFoundation/HeptaKernel/blob/e813060e6d7382ab11c5ecdf618b1cc1f9435ea1/docs/linux-memory-admission-components.md)
 connects those source-bound results to the missing process/MM ownership,
 coherent policy capture and active-runtime requirements.
+
+The new [192-byte MM-policy payload](docs/disk-init-mm-policy-payload.md)
+passes the fixed original views compiler twice with identical complete objects
+and static text/ABI binding; its [local compile receipt](validation/mm-policy-payload-8180-20261216/compile-local/report.json)
+records zero subject, native-library, prelink or guest entries. Its new CI
+workflow has a separate status. The [352-byte task/MM association lifecycle](docs/task-mm-policy-lifetime.md)
+provides initialization, complete-record replacement and retained invalidation;
+its source and independent review are retained before any compiler qualification.
+The [bounded HIA source model](docs/mm-policy-source-model.md) records 575
+snapshot and 1,478 payload cases with exact raw receipts. None of these metadata
+components supplies the missing real current-task resolver, MM pin or policy guard.
 
 The [coverage ledger](compatibility/coverage.json) records **39 syscall rows
 in progress and 383 not implemented**; `brk` remains bounded preparation.
