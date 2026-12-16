@@ -1,0 +1,378 @@
+name: Focused native callback observation and guest qualification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-ext2-callback-observe-*", "codex/hia-ext2-exit-publish-*", "codex/hia-callback-observe-*"]
+    paths:
+      - .github/workflows/native-disk-init-callback-observe.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-callback-observe:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 180
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/callback-observe-environment
+          git rev-parse HEAD > build/callback-observe-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          sha256sum .github/workflows/native-disk-init-callback-observe.yml > build/callback-observe-environment/workflow-sha256.txt
+          qemu-system-x86_64 --version > build/callback-observe-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/callback-observe-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/callback-observe-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-callback-observe-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/callback-observe-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/callback-observe-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/callback-observe-kernel-compiler --output build/callback-observe-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/callback-observe-kernel-compiler --output build/callback-observe-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/callback-observe-kernel-compiler --output build/callback-observe-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/callback-observe-kernel-compiler --output build/callback-observe-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/callback-observe-kernel-compiler --output build/callback-observe-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/callback-observe-kernel-compiler --output build/callback-observe-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/callback-observe-kernel-compiler \
+            --views-compiler-dir build/callback-observe-views-compiler \
+            --subviews-compiler-dir build/callback-observe-subviews-compiler \
+            --disjoint-compiler-dir build/callback-observe-disjoint-compiler \
+            --core-compiler build/callback-observe-core-compiler/native-compiler \
+            --output build/callback-observe-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/callback-observe-kernel-compiler \
+            --views-compiler-dir build/callback-observe-views-compiler \
+            --subviews-compiler-dir build/callback-observe-subviews-compiler \
+            --disjoint-compiler-dir build/callback-observe-disjoint-compiler \
+            --core-compiler build/callback-observe-core-compiler/native-compiler \
+            --output build/callback-observe-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/callback-observe-kernel-compiler \
+            --views-compiler-dir build/callback-observe-views-compiler \
+            --subviews-compiler-dir build/callback-observe-subviews-compiler \
+            --disjoint-compiler-dir build/callback-observe-disjoint-compiler \
+            --vm-views-compiler-dir build/callback-observe-vm-views-compiler \
+            --user-views-compiler-dir build/callback-observe-user-views-compiler \
+            --core-compiler build/callback-observe-core-compiler/native-compiler \
+            --output build/callback-observe-anoncall-compiler
+      - name: Build a fresh 90-object image and run the seven observer campaigns
+        run: |
+          test ! -e build/callback-observe-runtime
+          test ! -L build/callback-observe-runtime
+          make test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/callback-observe-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/callback-observe-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/callback-observe-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/callback-observe-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/callback-observe-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/callback-observe-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/callback-observe-frame-compiler \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/callback-observe-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/callback-observe-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/callback-observe-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/callback-observe-anoncall-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            DISK_INIT_RUNTIME_OUTPUT=build/callback-observe-runtime \
+            DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT=build/callback-observe-host \
+            DISK_INIT_CALLBACK_OBSERVE_TRANSPORT_TEST_OUTPUT=build/callback-observe-transport \
+            DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT=build/callback-observe-binding \
+            DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/callback-observe-stack \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/callback-observe-normal \
+            DISK_INIT_PROCESS_TEST_OUTPUT=build/callback-observe-process \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/callback-observe-readonly
+      - name: Bind native callback observation and every guest to the exact fresh image
+        run: |
+          python3 -B tools/build_disk_init_runtime.py --verify-only build/callback-observe-runtime/report.json
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          def identity(path):
+              path = Path(path).resolve()
+              raw = path.read_bytes()
+              return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+          def passed_report(path):
+              receipt = identity(path)
+              report = json.loads(Path(receipt['path']).read_bytes())
+              assert report['status'] == 'PASS'
+              return report, receipt
+
+          runtime_path = Path('build/callback-observe-runtime/report.json')
+          runtime_identity = identity(runtime_path)
+          built = json.loads(runtime_path.read_bytes())
+          assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
+          native = built['native']
+          assert built['native_linked_object_count'] == 90
+          assert native['linked_object_count'] == 90
+          assert native['callback_observe_existing_objects_unchanged'] == 89
+          exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+          assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+          exit_layer = json.loads(Path(exit_layer_receipt['path']).read_bytes())
+          assert exit_layer['linked_object_count'] == 89
+          assert exit_layer['exit_publish_existing_objects_unchanged'] == 88
+          assert native['object_paths'][:89] == exit_layer['object_paths']
+          assert native['object_sha256'][:89] == exit_layer['object_sha256']
+          assert native['exit_publish_report'] == exit_layer['exit_publish_report']
+          assert native['exit_publish_existing_objects_unchanged'] == 88
+          assert native['fault_publish_existing_objects_unchanged'] == 87
+          fault_layer_receipt = native['preserved_fault_publish_runtime_report']
+          assert identity(fault_layer_receipt['path']) == fault_layer_receipt
+          fault_layer = json.loads(Path(fault_layer_receipt['path']).read_bytes())
+          assert fault_layer['linked_object_count'] == 88
+          assert fault_layer['fault_publish_existing_objects_unchanged'] == 87
+          assert native['object_paths'][:88] == fault_layer['object_paths']
+          assert native['object_sha256'][:88] == fault_layer['object_sha256']
+          assert native['fault_publish_report'] == fault_layer['fault_publish_report']
+          for key in ('linked', 'image'):
+              assert identity(built['executable'][key]['path']) == built['executable'][key]
+          for relative, receipt in built['source_inputs'].items():
+              assert identity(relative) == receipt
+              captured = Path(built['output']) / 'inputs' / relative
+              raw = captured.read_bytes()
+              assert len(raw) == receipt['bytes'] and hashlib.sha256(raw).hexdigest() == receipt['sha256']
+
+          syscall_controls, syscall_controls_receipt = passed_report('build/callback-observe-stack/report.json')
+          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v2'
+          assert syscall_controls['runtime_report'] == runtime_identity
+          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 57
+          assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
+          assert syscall_controls['actual_callback_kind'] == syscall_controls['expected_callback_kind'] == 'hia-callback-observe-v1'
+          assert identity(syscall_controls['proof']['path']) == syscall_controls['proof']
+          syscall_proof = json.loads(Path(syscall_controls['proof']['path']).read_bytes())
+          assert syscall_proof == built['syscall_exit_stack_proof']
+          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v2'
+          assert syscall_proof['status'] == 'PASS'
+          assert syscall_proof['actual_exit_kind'] == syscall_proof['expected_exit_kind'] == 'hia-exit-publish-v1'
+          assert syscall_proof['actual_callback_kind'] == syscall_proof['expected_callback_kind'] == 'hia-callback-observe-v1'
+          assert syscall_proof['required_fault_capture_kind'] == 'hia-fault-publish-v1'
+          assert syscall_proof['observer_transitive_bound_bytes'] > 0
+          assert syscall_proof['component_bounds']['callback_observation'] == 224 + 8 + syscall_proof['observer_transitive_bound_bytes']
+          assert syscall_proof['configured_stack_bytes'] == syscall_proof['evaluated_stack_bytes'] == 262144
+          assert syscall_proof['initial_stack_bytes'] == 224
+          assert syscall_proof['captured_frame_bytes'] == 160 and syscall_proof['callback_entry_debt'] == 168
+          assert syscall_proof['callback_local_bytes'] == 56
+          assert syscall_proof['minimum_capacity_multiple'] == 3 and syscall_proof['additional_reserve_bytes'] == 4096
+          assert syscall_proof['required_stack_bytes'] == 3 * syscall_proof['maximum_stack_bytes'] + 4096 <= 262144
+          assert syscall_proof['all_reachable_native_calls_analyzed'] is True
+          assert syscall_proof['return_addresses_included'] is True
+          assert syscall_proof['raw_frame_root_preserves_parent_call_frame'] is True
+          assert syscall_proof['ordinary_user_return_qualified'] is False
+          assert syscall_proof['images'] == {key:built['executable'][key] for key in ('linked', 'image')}
+
+          observer_host, observer_host_receipt = passed_report('build/callback-observe-host/report.json')
+          observer_transport, observer_transport_receipt = passed_report('build/callback-observe-transport/report.json')
+          observer_binding, observer_binding_receipt = passed_report('build/callback-observe-binding/report.json')
+          assert observer_host['schema'] == 'heptakernel.disk-init-callback-observe-host.v1'
+          assert observer_transport['schema'] == 'heptakernel.disk-init-callback-observe-transport.v1'
+          assert observer_binding['schema'] == 'heptakernel.disk-init-callback-observe-runtime-binding.v1'
+          observer_component = native['callback_observe_report']
+          assert identity(observer_component['path']) == observer_component
+          assert observer_host['native_report'] == observer_transport['native_report'] == observer_component
+          assert observer_host['unmodified_coordinator_entries'] == 1330
+          assert observer_host['unmodified_normal_returns'] == 1326
+          assert observer_host['unmodified_fault_observation_entries'] == 4
+          assert observer_host['compiled_normal_return_entries'] == 36
+          assert observer_host['compiled_order_fault_entries'] == 4
+          assert observer_host['compiled_variant_entries'] == 40
+          assert observer_host['total_native_coordinator_entries'] == 1370
+          assert observer_host['total_normal_returns'] == 1362 and observer_host['total_deliberate_host_faults'] == 8
+          assert observer_host['guest_executions'] == observer_host['privileged_host_executions'] == 0
+          assert observer_transport['native_entries'] == observer_transport['normal_host_returns'] == 96
+          assert observer_transport['privileged_calls'] == observer_transport['frame_bridge_calls'] == observer_transport['guest_executions'] == 0
+          assert observer_transport['production_callback_prefix_copied_verbatim'] is True
+          assert observer_transport['expected_rsp_derived_before_callback_call'] is True
+          assert observer_binding['runtime_report'] == runtime_identity
+          assert observer_binding['native_object_count'] == observer_binding['current_native_object_count'] == 90
+          assert observer_binding['preserved_predecessor_objects'] == 89
+          assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
+          assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
+          assert observer_binding['transport'] == built['native_callback_observe_binding']
+          assert observer_binding['physical'] == built['physical_binding']['native_callback_observe_containment']
+          assert observer_binding['physical']['all_four_active_stacks_excluded'] is True
+          assert observer_binding['physical']['new_resident_roots'] == 0
+          assert observer_binding['native_observer_source'] == native['callback_observe']['binding']['source']
+          assert observer_binding['original_provider_objects_unchanged'] is True
+          assert observer_binding['syscall_stack'] == {key:syscall_proof[key] for key in (
+              'initial_stack_bytes','maximum_stack_bytes','required_stack_bytes','configured_stack_bytes')}
+          assert syscall_proof['callback']['observer_scalar_frame'] == built['physical_binding']['symbols']['syscall_top'] - 160
+          assert syscall_proof['callback']['observer_scalar_rsp'] == built['physical_binding']['symbols']['syscall_top'] - 224
+          boot = built['boot_stack_proof']
+          fault = built['fault_stack_proof']
+          assert boot['status'] == fault['status'] == 'PASS'
+          assert boot['configured_stack_bytes'] == 65536 and fault['configured_stack_bytes'] == 16384
+          assert boot['minimum_capacity_multiple'] == fault['minimum_capacity_multiple'] == 3
+          assert boot['additional_reserve_bytes'] == fault['additional_reserve_bytes'] == 4096
+          assert boot['required_stack_bytes'] <= 65536 and fault['required_stack_bytes'] <= 16384
+          assert fault['capture_path_kind'] == 'hia-fault-publish-v1'
+
+          guest_specs = (
+              ('normal', 'heptakernel.disk-init-runtime-qualification.v1', 12, 'runtime_qualified'),
+              ('process', 'heptakernel.disk-init-process-qualification.v1', 6, 'process_runtime_qualified'),
+              ('readonly', 'heptakernel.disk-init-runtime-qualification.v1', 12, 'runtime_qualified'),
+          )
+          guests, guest_reports = {}, {}
+          for name, schema, count, qualified_key in guest_specs:
+              report, receipt = passed_report('build/callback-observe-' + name + '/report.json')
+              assert report['schema'] == schema and report[qualified_key] is True
+              assert report['runtime_report'] == runtime_identity
+              assert report['runtime_image'] == built['executable']['image']
+              assert report['boots'] == len(report['results']) == count
+              assert all(row['status'] == 'PASS' for row in report['results'])
+              assert report['full_linux_acceptance'] == 'HOLD'
+              guest_reports[name] = report
+              guests[name] = dict(report=receipt, actual_guest_executions=count,
+                  actual_syscalls=report['actual_syscalls'], completed_returns=report['completed_returns'],
+                  qualification=qualified_key)
+          for name, readonly in (('normal', False), ('readonly', True)):
+              assert guest_reports[name]['readonly_media'] is readonly
+              assert guest_reports[name]['development_filtered'] is False
+              assert guest_reports[name]['successful_programs'] == 4
+          assert sum(row['actual_guest_executions'] for row in guests.values()) == 30
+
+          qemu_identity = identity('/usr/bin/qemu-system-x86_64')
+          assert qemu_identity['sha256'] == 'd3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
+          requested_targets = ["test-native-disk-init-callback-observe","test-disk-init-callback-observe-transport","test-disk-init-callback-observe-binding","test-disk-init-syscall-exit-stack","test-disk-init-runtime","test-disk-init-process","test-disk-init-runtime-readonly"]
+          summary = dict(schema='heptakernel.disk-init-callback-observe-ci.v1', status='PASS',
+              scope='three native observer campaigns, shared terminal syscall stack proof and complete normal, process and readonly guest campaigns',
+              requested_targets=requested_targets, source_commit=os.environ['GITHUB_SHA'],
+              workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+              workflow=identity('.github/workflows/native-disk-init-callback-observe.yml'),
+              runtime_report=runtime_identity, runtime_image=built['executable']['image'],
+              native_object_count=90, preserved_predecessor_objects=89,
+              exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
+              preserved_exit_runtime_report=exit_layer_receipt,
+              fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
+              preserved_fault_runtime_report=fault_layer_receipt,
+              source_inputs=len(built['source_inputs']), ordinary_graph_sizes=native['ordinary_graph_sizes'],
+              callback_observe_component=observer_component, host_report=observer_host_receipt,
+              transport_report=observer_transport_receipt, binding_report=observer_binding_receipt,
+              syscall_stack_controls_report=syscall_controls_receipt,
+              syscall_stack_proof_report=syscall_controls['proof'],
+              host_calls={key:observer_host[key] for key in ('unmodified_coordinator_entries',
+                  'unmodified_normal_returns','unmodified_fault_observation_entries',
+                  'compiled_normal_return_entries','compiled_order_fault_entries',
+                  'compiled_variant_entries','total_native_coordinator_entries',
+                  'total_normal_returns','total_deliberate_host_faults','guest_executions')},
+              transport_calls={key:observer_transport[key] for key in ('native_entries',
+                  'normal_host_returns','payload_bytes_compared','guard_bytes_compared',
+                  'frame_bridge_calls','guest_executions')},
+              binding_rejection_controls=observer_binding['rejected_controls'],
+              syscall_stack_rejection_controls=57, actual_exit_kind=syscall_proof['actual_exit_kind'],
+              actual_callback_kind=syscall_proof['actual_callback_kind'],
+              required_fault_capture_kind=syscall_proof['required_fault_capture_kind'],
+              syscall_stack={key:syscall_proof[key] for key in ('configured_stack_bytes','maximum_stack_bytes',
+                  'required_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
+              boot_stack={key:boot[key] for key in ('configured_stack_bytes','required_stack_bytes',
+                  'minimum_capacity_multiple','additional_reserve_bytes')},
+              fault_stack={key:fault[key] for key in ('configured_stack_bytes','required_stack_bytes',
+                  'minimum_capacity_multiple','additional_reserve_bytes')},
+              guest_campaigns=guests, actual_guest_executions=30,
+              actual_syscalls=sum(row['actual_syscalls'] for row in guests.values()),
+              completed_returns=sum(row['completed_returns'] for row in guests.values()),
+              ordinary_user_return_stack_qualified=syscall_proof['ordinary_user_return_qualified'],
+              qemu_binary=qemu_identity,
+              qualified_qemu_archive=identity('build/qualified-qemu/qualified-qemu-runtime.tar.gz'),
+              qualified_qemu_receipt=identity('build/qualified-qemu/receipt.json'),
+              fresh_runtime_built_for_this_workflow=True, all_reports_bound_to_one_runtime=True,
+              complete_runtime_matrix_qualified=False, full_linux_acceptance='HOLD',
+              full_hia_rewrite_complete=False)
+          output = Path('build/callback-observe-ci')
+          output.mkdir()
+          (output / 'report.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(summary, sort_keys=True))
+          PYCODE
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Preserve the exact image, reports, guest observations and compilers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-callback-observe-${{ github.sha }}
+          include-hidden-files: true
+          path: |
+            build/callback-observe-environment/
+            build/callback-observe-*-compiler/
+            build/callback-observe-runtime/
+            build/callback-observe-host/
+            build/callback-observe-transport/
+            build/callback-observe-binding/
+            build/callback-observe-stack/
+            build/callback-observe-normal/
+            build/callback-observe-process/
+            build/callback-observe-readonly/
+            build/callback-observe-ci/
+          if-no-files-found: error
+          retention-days: 7
