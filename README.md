@@ -12,6 +12,10 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+The [memory admission integration guide](docs/linux-memory-admission-components.md)
+connects the latest HIA components and evidence to the remaining process/MM
+ownership and active-runtime requirements.
+
 ## Current main qualification and component-branch scope
 
 Main source `9560c8d8749f97778419fe5cd3d1002035f1d492` passed the complete
