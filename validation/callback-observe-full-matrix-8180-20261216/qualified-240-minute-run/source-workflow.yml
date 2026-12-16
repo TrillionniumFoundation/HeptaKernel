@@ -1,0 +1,619 @@
+name: Native ext2 disk files through actual VFS syscalls
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-ext2-*"]
+    paths:
+      - .github/workflows/native-ext2-vfs-syscall.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+  pull_request:
+    paths:
+      - .github/workflows/native-ext2-vfs-syscall.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Preserve the running exact-source matrix while later pushes queue.
+  cancel-in-progress: false
+
+jobs:
+  native-ext2-vfs-syscall:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    # Run 49736201799 reached the last of 82 targets at the 180-minute limit.
+    # Keep the complete matrix and allow budget for the final guest campaign.
+    timeout-minutes: 240
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/ext2-syscall-environment
+          git rev-parse HEAD > build/ext2-syscall-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          qemu-system-x86_64 --version > build/ext2-syscall-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-syscall-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-syscall-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reject malformed descriptor observations and accept raw QMP line endings
+        run: python3 -B tests/test_disk_init_activation_observer.py
+      - name: Check loader-alias model against current physical layout
+        run: python3 -B tests/test_disk_init_loader_alias_retire_reference.py
+      - name: Validate exact objdump header and unchanged instruction policy
+        run: |
+          python3 -I -S -B tests/test_disk_init_runtime_disassembly.py \
+            --output build/runtime-disassembly-policy/report.json
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ext2-syscall-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ext2-syscall-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-irq-compiler
+      - name: Qualify HIA initial-stack coordination with original and controlled providers
+        run: |
+          python3 -B tests/disk_init_stack_start_build_support.py \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --output build/disk-init-stack-start-component
+          python3 -B tests/test_disk_init_stack_start.py \
+            --native-report build/disk-init-stack-start-component/report.json \
+            --output build/disk-init-stack-start-component-host
+      - name: Qualify HIA initial-context coordination with original and controlled providers
+        run: |
+          python3 -B tests/disk_init_context_start_build_support.py \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --output build/disk-init-context-start-component
+          python3 -B tests/test_disk_init_context_start.py \
+            --native-report build/disk-init-context-start-component/report.json \
+            --output build/disk-init-context-start-component-host
+      - name: Qualify HIA page coordination with original and controlled providers
+        run: |
+          python3 -B tests/disk_init_pages_start_build_support.py \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --output build/disk-init-pages-start-component
+          python3 -B tests/test_disk_init_pages_start.py \
+            --native-report build/disk-init-pages-start-component/report.json \
+            --output build/disk-init-pages-start-component-host
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --vm-views-compiler-dir build/ext2-syscall-vm-views-compiler \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-anoncall-compiler
+      - name: Qualify owned-buffer caller ordering and physical transport
+        run: |
+          python3 -B tests/disk_init_usercopy_frame_build_support.py \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --output build/disk-init-usercopy-frame-native
+          python3 -B tests/test_disk_init_usercopy_frame.py \
+            --native-report build/disk-init-usercopy-frame-native/report.json \
+            --output build/disk-init-usercopy-frame-ordering
+          python3 -B tests/disk_init_usercopy_transfer_build_support.py \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --output build/disk-init-usercopy-transfer-native
+          python3 -B tests/test_disk_init_usercopy_transfer.py \
+            --transfer-report build/disk-init-usercopy-transfer-native/report.json \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --qemu /usr/bin/qemu-system-x86_64 \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/disk-init-usercopy-transfer-guest
+      - name: Qualify native CR3 reload, PIC masking and stop reporting
+        run: |
+          make test-native-cr3-reload test-native-pic-mask-all test-disk-init-pic-observer test-native-stop-report \
+            PYTHON=python3 \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_CR3_RELOAD_TEST_OUTPUT=build/native-cr3-reload \
+            NATIVE_STOP_REPORT_TEST_OUTPUT=build/native-stop-report
+      - name: Read actual ext2 files through CPL3 syscalls
+        run: |
+          make test-native-ext2-vfs-syscall \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_EXT2_VFS_SYSCALL_OUTPUT=build/ext2-vfs-syscall-guest
+      - name: Qualify native ELF metadata publication
+        run: |
+          make test-native-elf64-load-metadata \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            NATIVE_ELF64_LOAD_METADATA_OUTPUT=build/elf64-load-metadata-host
+      - name: Qualify the HIA VFS bridge and disk-loaded programs
+        run: |
+          make test-native-ext2-vfs-bridge-host test-native-ext2-vfs-bridge test-native-ext2-vfs-disk-exec \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_EXT2_VFS_BRIDGE_HOST_OUTPUT=build/ext2-vfs-bridge-host \
+            NATIVE_EXT2_VFS_BRIDGE_OUTPUT=build/ext2-vfs-bridge-guest \
+            NATIVE_EXT2_VFS_DISK_EXEC_OUTPUT=build/ext2-vfs-disk-exec-guest
+      - name: Observe the pinned Linux descriptor ioctl reference
+        run: |
+          python3 -B tools/prepare_linux_shmem_reference.py --output build/pinned-linux-shmem-cloexec
+          python3 -B tests/linux_owned_cloexec_reference.py \
+            --repository . --kernel-build build/pinned-linux-shmem-cloexec \
+            --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/linux-owned-cloexec-reference
+      - name: Qualify actual boot memory admission and the standalone disk runtime
+        run: |
+          make test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-transport test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding test-disk-init-fault-stack test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 \
+            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
+            DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
+            DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT=build/disk-init-callback-observe-host \
+            DISK_INIT_CALLBACK_OBSERVE_TRANSPORT_TEST_OUTPUT=build/disk-init-callback-observe-transport \
+            DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT=build/disk-init-callback-observe-binding \
+            DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT=build/disk-init-exit-publish-host \
+            DISK_INIT_EXIT_PUBLISH_TRANSPORT_TEST_OUTPUT=build/disk-init-exit-publish-transport \
+            DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT=build/disk-init-exit-publish-binding \
+            DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/disk-init-syscall-exit-stack-host \
+            DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT=build/disk-init-fault-publish-host \
+            DISK_INIT_FAULT_PUBLISH_TRANSPORT_TEST_OUTPUT=build/disk-init-fault-publish-transport \
+            DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT=build/disk-init-fault-publish-binding \
+            DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/disk-init-fault-stack-host \
+            VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
+            DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/disk-init-runtime-readonly-guest \
+            DISK_INIT_USER_CONTEXT_TEST_OUTPUT=build/disk-init-user-context-host \
+            DISK_INIT_ELF_LAYOUT_TEST_OUTPUT=build/disk-init-elf-layout-host \
+            DISK_INIT_START_STACK_TEST_OUTPUT=build/disk-init-start-stack-host \
+            DISK_INIT_PROCESS_TEST_OUTPUT=build/disk-init-process-guest \
+            DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/disk-init-stop-paths
+      - name: Qualify positional provider state and original request restoration
+        run: |
+          disk_init_provider_report="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["native"]["usercopy_providers_report"]["path"])' build/disk-init-runtime/report.json)"
+          python3 -B tests/test_disk_init_pio_providers.py \
+            --provider-report "$disk_init_provider_report" \
+            --output build/disk-init-pio-providers-host
+      - name: Record the exact coordinated runtime receipt
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          def identity(path):
+              path = Path(path).resolve()
+              raw = path.read_bytes()
+              return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          def passed_report(path):
+              path = Path(path).resolve()
+              raw = path.read_bytes()
+              report = json.loads(raw)
+              assert report['status'] == 'PASS'
+              return report, dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          path = Path('build/disk-init-runtime/report.json')
+          raw = path.read_bytes()
+          built = json.loads(raw)
+          image = built['executable']['image']
+          image_bytes = Path(image['path']).read_bytes()
+          assert len(image_bytes) == image['bytes']
+          assert hashlib.sha256(image_bytes).hexdigest() == image['sha256']
+          assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
+          native = built['native']
+          runtime_identity = identity(path)
+          assert native['linked_object_count'] == 90
+          assert native['callback_observe_existing_objects_unchanged'] == 89
+          exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+          assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+          exit_layer = json.loads(Path(exit_layer_receipt['path']).read_bytes())
+          assert exit_layer['linked_object_count'] == 89
+          assert exit_layer['exit_publish_existing_objects_unchanged'] == 88
+          assert native['object_paths'][:89] == exit_layer['object_paths']
+          assert native['object_sha256'][:89] == exit_layer['object_sha256']
+          assert native['exit_publish_report'] == exit_layer['exit_publish_report']
+          assert native['exit_publish_existing_objects_unchanged'] == 88
+          assert native['fault_publish_existing_objects_unchanged'] == 87
+          fault_layer_receipt = native['preserved_fault_publish_runtime_report']
+          assert identity(fault_layer_receipt['path']) == fault_layer_receipt
+          fault_layer = json.loads(Path(fault_layer_receipt['path']).read_bytes())
+          assert fault_layer['linked_object_count'] == 88
+          assert fault_layer['fault_publish_existing_objects_unchanged'] == 87
+          assert native['object_paths'][:88] == fault_layer['object_paths']
+          assert native['object_sha256'][:88] == fault_layer['object_sha256']
+          assert native['fault_publish_report'] == fault_layer['fault_publish_report']
+          host = json.loads(Path('build/disk-init-anon-start-host/report.json').read_bytes())
+          binding = json.loads(Path('build/disk-init-anon-start-binding/report.json').read_bytes())
+          assert host['status'] == binding['status'] == 'PASS'
+          paging_host = json.loads(Path('build/disk-init-paging-start-host/report.json').read_bytes())
+          paging_binding = json.loads(Path('build/disk-init-paging-start-binding/report.json').read_bytes())
+          assert paging_host['status'] == paging_binding['status'] == 'PASS'
+          exit_host, exit_host_receipt = passed_report('build/disk-init-exit-publish-host/report.json')
+          exit_transport, exit_transport_receipt = passed_report('build/disk-init-exit-publish-transport/report.json')
+          exit_binding, exit_binding_receipt = passed_report('build/disk-init-exit-publish-binding/report.json')
+          syscall_controls, syscall_controls_receipt = passed_report('build/disk-init-syscall-exit-stack-host/report.json')
+          assert exit_host['schema'] == 'heptakernel.disk-init-exit-publish-host.v1'
+          assert exit_transport['schema'] == 'heptakernel.disk-init-exit-publish-transport.v1'
+          assert exit_binding['schema'] == 'heptakernel.disk-init-exit-publish-runtime-binding.v1'
+          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v2'
+          exit_component = native['exit_publish_report']
+          assert identity(exit_component['path']) == exit_component
+          assert exit_host['native_report'] == exit_transport['native_report'] == exit_component
+          assert exit_host['unmodified_coordinator_entries'] == 240
+          assert exit_host['unmodified_normal_returns'] == 238
+          assert exit_host['unmodified_fault_observation_entries'] == 2
+          assert exit_host['compiled_normal_return_controls'] == 22
+          assert exit_host['compiled_order_fault_controls'] == 3
+          assert exit_host['compiled_variant_entries'] == 25
+          assert exit_host['total_native_coordinator_calls'] == 265
+          assert exit_host['guest_executions'] == 0 and exit_host['privileged_operations'] is False
+          assert exit_transport['native_entries'] == exit_transport['normal_host_returns'] == 227
+          assert exit_transport['ordinary_transport_calls'] == 216 and exit_transport['shape_refusal_calls'] == 11
+          assert exit_transport['native_entries'] == exit_transport['ordinary_transport_calls'] + exit_transport['shape_refusal_calls']
+          assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
+          assert exit_binding['component_report'] == exit_component
+          assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
+          assert exit_binding['current_native_object_count'] == 90
+          assert exit_binding['rejected_controls'] == 53
+          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 57
+          assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
+          assert syscall_controls['actual_callback_kind'] == syscall_controls['expected_callback_kind'] == 'hia-callback-observe-v1'
+          assert identity(syscall_controls['proof']['path']) == syscall_controls['proof']
+          syscall_proof = json.loads(Path(syscall_controls['proof']['path']).read_bytes())
+          assert syscall_proof == built['syscall_exit_stack_proof'] == exit_binding['syscall_exit_stack_proof']
+          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v2'
+          assert syscall_proof['status'] == 'PASS'
+          assert syscall_proof['actual_exit_kind'] == syscall_proof['expected_exit_kind'] == 'hia-exit-publish-v1'
+          assert syscall_proof['actual_callback_kind'] == syscall_proof['expected_callback_kind'] == 'hia-callback-observe-v1'
+          assert syscall_proof['required_fault_capture_kind'] == 'hia-fault-publish-v1'
+          assert syscall_proof['observer_transitive_bound_bytes'] > 0
+          assert syscall_proof['component_bounds']['callback_observation'] == 224 + 8 + syscall_proof['observer_transitive_bound_bytes']
+          assert syscall_proof['configured_stack_bytes'] == syscall_proof['evaluated_stack_bytes'] == 262144
+          assert syscall_proof['initial_stack_bytes'] == 224
+          assert syscall_proof['captured_frame_bytes'] == 160 and syscall_proof['callback_entry_debt'] == 168
+          assert syscall_proof['callback_local_bytes'] == 56
+          assert syscall_proof['minimum_capacity_multiple'] == 3 and syscall_proof['additional_reserve_bytes'] == 4096
+          assert syscall_proof['required_stack_bytes'] == 3 * syscall_proof['maximum_stack_bytes'] + 4096 <= 262144
+          assert syscall_proof['all_reachable_native_calls_analyzed'] is True
+          assert syscall_proof['return_addresses_included'] is True
+          assert syscall_proof['raw_frame_root_preserves_parent_call_frame'] is True
+          assert syscall_proof['ordinary_user_return_qualified'] is False
+          assert syscall_proof['images'] == {key:built['executable'][key] for key in ('linked', 'image')}
+          observer_host, observer_host_receipt = passed_report('build/disk-init-callback-observe-host/report.json')
+          observer_transport, observer_transport_receipt = passed_report('build/disk-init-callback-observe-transport/report.json')
+          observer_binding, observer_binding_receipt = passed_report('build/disk-init-callback-observe-binding/report.json')
+          assert observer_host['schema'] == 'heptakernel.disk-init-callback-observe-host.v1'
+          assert observer_transport['schema'] == 'heptakernel.disk-init-callback-observe-transport.v1'
+          assert observer_binding['schema'] == 'heptakernel.disk-init-callback-observe-runtime-binding.v1'
+          observer_component = native['callback_observe_report']
+          assert identity(observer_component['path']) == observer_component
+          assert observer_host['native_report'] == observer_transport['native_report'] == observer_component
+          assert observer_host['unmodified_coordinator_entries'] == 1330
+          assert observer_host['unmodified_normal_returns'] == 1326
+          assert observer_host['unmodified_fault_observation_entries'] == 4
+          assert observer_host['compiled_normal_return_entries'] == 36
+          assert observer_host['compiled_order_fault_entries'] == 4
+          assert observer_host['compiled_variant_entries'] == 40
+          assert observer_host['total_native_coordinator_entries'] == 1370
+          assert observer_host['total_normal_returns'] == 1362 and observer_host['total_deliberate_host_faults'] == 8
+          assert observer_host['guest_executions'] == observer_host['privileged_host_executions'] == 0
+          assert observer_transport['native_entries'] == observer_transport['normal_host_returns'] == 96
+          assert observer_transport['privileged_calls'] == observer_transport['frame_bridge_calls'] == observer_transport['guest_executions'] == 0
+          assert observer_transport['production_callback_prefix_copied_verbatim'] is True
+          assert observer_transport['expected_rsp_derived_before_callback_call'] is True
+          assert observer_binding['runtime_report'] == runtime_identity
+          assert observer_binding['native_object_count'] == observer_binding['current_native_object_count'] == 90
+          assert observer_binding['preserved_predecessor_objects'] == 89
+          assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
+          assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
+          assert observer_binding['transport'] == built['native_callback_observe_binding']
+          assert observer_binding['physical'] == built['physical_binding']['native_callback_observe_containment']
+          assert observer_binding['physical']['all_four_active_stacks_excluded'] is True
+          assert observer_binding['physical']['new_resident_roots'] == 0
+          assert observer_binding['native_observer_source'] == native['callback_observe']['binding']['source']
+          assert observer_binding['original_provider_objects_unchanged'] is True
+          assert observer_binding['syscall_stack'] == {key:syscall_proof[key] for key in (
+              'initial_stack_bytes','maximum_stack_bytes','required_stack_bytes','configured_stack_bytes')}
+          assert syscall_proof['callback']['observer_scalar_frame'] == built['physical_binding']['symbols']['syscall_top'] - 160
+          assert syscall_proof['callback']['observer_scalar_rsp'] == built['physical_binding']['symbols']['syscall_top'] - 224
+          fault_host, fault_host_receipt = passed_report('build/disk-init-fault-publish-host/report.json')
+          fault_transport, fault_transport_receipt = passed_report('build/disk-init-fault-publish-transport/report.json')
+          fault_binding, fault_binding_receipt = passed_report('build/disk-init-fault-publish-binding/report.json')
+          fault_stack_controls, fault_stack_controls_receipt = passed_report('build/disk-init-fault-stack-host/report.json')
+          assert fault_host['native_report'] == native['fault_publish_report']
+          assert fault_host['unmodified_coordinator_calls'] == 446
+          assert fault_host['compiled_normal_return_calls'] == 32
+          assert fault_host['total_native_coordinator_calls'] == 478
+          assert fault_stack_controls['schema'] == 'heptakernel.disk-init-fault-stack-controls.v2'
+          assert fault_stack_controls['capture_path_kind'] == 'hia-fault-publish-v1'
+          assert fault_stack_controls['rejection_controls'] == 40
+          assert fault_binding['native_object_count'] == 88
+          assert fault_binding['current_native_object_count'] == 90
+          assert fault_binding['preserved_predecessor_objects'] == 87
+          assert fault_binding['runtime_report'] == runtime_identity
+          assert fault_binding['component_report'] == fault_layer['fault_publish_report']
+          assert native['paging_start_existing_objects_unchanged'] == 86
+          stack = built['boot_stack_proof']
+          fault_stack = built['fault_stack_proof']
+          assert fault_stack['schema'] == 'heptakernel.disk-init-fault-stack-proof.v2'
+          assert fault_stack['status'] == 'PASS'
+          assert fault_stack['capture_path_kind'] == 'hia-fault-publish-v1'
+          report = dict(schema='heptakernel.coordinated-runtime-ci-receipt.v1',
+              status='OBSERVED_AFTER_COMPLETE_RUNTIME_MATRIX',
+              runtime_target_count=82,
+              requested_runtime_targets=["test-native-disk-init-callback-observe","test-disk-init-callback-observe-transport","test-disk-init-callback-observe-binding","test-native-disk-init-exit-publish","test-disk-init-exit-publish-transport","test-disk-init-exit-publish-binding","test-disk-init-syscall-exit-stack","test-native-disk-init-fault-publish","test-disk-init-fault-publish-transport","test-disk-init-fault-publish-binding","test-disk-init-fault-stack","test-disk-init-paging-start-binding","test-native-disk-init-paging-start","test-disk-init-anon-start-binding","test-native-disk-init-anon-start","test-disk-init-pages-start-binding","test-disk-init-context-start-binding","test-disk-init-stack-start-binding","test-disk-init-resource-layout","test-disk-init-arena-entry","test-disk-init-boot-stack","test-native-disk-init-exec-fetch","test-native-disk-init-exec-prepare","test-native-disk-init-exec-start","test-disk-init-exec-start-binding","test-disk-init-exec-fetch-runtime","test-native-disk-boot-memory","test-native-disk-init-user-paging","test-native-disk-init-descriptors","test-native-disk-init-elf-pages","test-native-disk-init-user-context","test-native-disk-init-elf-layout","test-native-disk-init-start-stack","test-native-vfs-fstat","test-disk-init-runtime-cache","test-native-vfs-frame-bridge","test-disk-init-runtime","test-disk-init-runtime-readonly","test-disk-init-process","test-disk-init-cr3-refusal","test-disk-init-stop-paths","test-disk-init-timer","test-native-disk-init-pmm","test-native-disk-init-memory-admit","test-disk-init-memory-admit-binding","test-native-disk-init-memory-start","test-disk-init-memory-start-binding","test-native-disk-init-user-memory-claim","test-disk-init-pmm-runtime","test-disk-init-loader-alias-retire-reference","test-disk-init-loader-alias-retire-refusal","test-native-disk-init-anon-model","test-native-disk-init-anon-ownership","test-native-disk-init-anon-coordinator","test-native-disk-init-anon-zero-readers","test-disk-init-anon-runtime","test-disk-init-mprotect-runtime","test-disk-init-mprotect-faults","test-native-disk-init-usercopy-plan","test-native-vfs-path-stat","test-native-vfs-newfstatat","test-disk-init-path-stat-runtime","test-disk-init-newfstatat-runtime","test-disk-init-usercopy-runtime","test-disk-init-owned-fstat-runtime","test-disk-init-owned-pio-runtime","test-disk-init-owned-stat-runtime","test-disk-init-owned-stat-metadata","test-disk-init-owned-path-caller","test-disk-init-owned-path-runtime","test-disk-init-owned-open-caller","test-disk-init-owned-open-runtime","test-disk-init-owned-iovec-caller","test-disk-init-owned-iovec-runtime","test-disk-init-owned-piov-caller","test-disk-init-owned-piov-runtime","test-disk-init-owned-piov2-caller","test-disk-init-owned-piov2-runtime","test-disk-init-owned-fionread-caller","test-disk-init-owned-fionread-runtime","test-disk-init-ioctl-cloexec-caller","test-disk-init-ioctl-cloexec-runtime"],
+              source_commit=os.environ['GITHUB_SHA'],
+              build_report_sha256=hashlib.sha256(raw).hexdigest(),
+              image=image, native_object_count=native['linked_object_count'],
+              preserved_predecessor_objects=native['callback_observe_existing_objects_unchanged'],
+              preserved_exit_predecessor_objects=native['exit_publish_existing_objects_unchanged'],
+              preserved_exit_runtime_report=exit_layer_receipt,
+              preserved_fault_predecessor_objects=native['fault_publish_existing_objects_unchanged'],
+              preserved_fault_runtime_report=fault_layer_receipt,
+              preserved_paging_predecessor_objects=native['paging_start_existing_objects_unchanged'],
+              preserved_vm_dependency_objects=native['anon_start_preserved_vm_dependency_objects'],
+              source_inputs=len(built['source_inputs']),
+              ordinary_graph_sizes=native['ordinary_graph_sizes'],
+              boot_stack={key:stack[key] for key in ('configured_stack_bytes',
+                  'required_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
+              anon_start_host={key:host[key] for key in ('actual_coordinator_calls',
+                  'observed_controlled_import_calls','controlled_shape_refusals',
+                  'compiled_normal_return_controls','actual_privileged_provider_calls','guest_executions')},
+              anon_start_binding_controls=binding['rejected_controls'],
+              paging_start_host={key:paging_host[key] for key in ('actual_coordinator_calls',
+                  'original_provider_admitted_calls','observed_controlled_import_calls',
+                  'original_graph_shape_refusals','controlled_graph_shape_refusals',
+                  'compiled_normal_return_controls','guest_executions')},
+              paging_start_binding_controls=paging_binding['rejected_controls'],
+              callback_observe_component=observer_component,
+              callback_observe_host={key:observer_host[key] for key in ('unmodified_coordinator_entries',
+                  'unmodified_normal_returns','unmodified_fault_observation_entries',
+                  'compiled_normal_return_entries','compiled_order_fault_entries','compiled_variant_entries',
+                  'total_native_coordinator_entries','total_normal_returns','total_deliberate_host_faults','guest_executions')},
+              callback_observe_host_report=observer_host_receipt,
+              callback_observe_transport_report=observer_transport_receipt,
+              callback_observe_transport_returns=observer_transport['normal_host_returns'],
+              callback_observe_binding_report=observer_binding_receipt,
+              callback_observe_binding_controls=observer_binding['rejected_controls'],
+              exit_publish_component=exit_component,
+              exit_publish_host={key:exit_host[key] for key in ('unmodified_coordinator_entries',
+                  'unmodified_normal_returns','unmodified_fault_observation_entries',
+                  'compiled_normal_return_controls','compiled_order_fault_controls',
+                  'compiled_variant_entries','total_native_coordinator_calls','guest_executions')},
+              exit_publish_transport={key:exit_transport[key] for key in ('ordinary_transport_calls',
+                  'shape_refusal_calls','native_entries','normal_host_returns')},
+              exit_publish_host_report=exit_host_receipt,
+              exit_publish_transport_report=exit_transport_receipt,
+              exit_publish_binding_report=exit_binding_receipt,
+              exit_publish_binding_controls=exit_binding['rejected_controls'],
+              syscall_exit_stack_controls_report=syscall_controls_receipt,
+              syscall_exit_stack_controls=syscall_controls['rejection_controls'],
+              syscall_exit_stack_proof_report=syscall_controls['proof'],
+              syscall_exit_stack={key:syscall_proof[key] for key in ('configured_stack_bytes',
+                  'maximum_stack_bytes','required_stack_bytes','minimum_capacity_multiple',
+                  'additional_reserve_bytes','actual_exit_kind','actual_callback_kind','required_fault_capture_kind')},
+              fault_publish_component=native['fault_publish_report'],
+              fault_publish_host={key:fault_host[key] for key in ('unmodified_coordinator_calls',
+                  'unmodified_admitted_shape_returns','unmodified_shape_refusals',
+                  'compiled_normal_return_calls','total_native_coordinator_calls',
+                  'actual_fault_entries','guest_executions')},
+              fault_publish_host_report=fault_host_receipt,
+              fault_publish_transport_report=fault_transport_receipt,
+              fault_publish_binding_report=fault_binding_receipt,
+              fault_stack_controls_report=fault_stack_controls_receipt,
+              fault_stack={key:fault_stack[key] for key in ('configured_stack_bytes',
+                  'required_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
+              full_linux_acceptance='HOLD', full_hia_rewrite_complete=False)
+          output = Path('build/disk-init-coordination-summary')
+          output.mkdir()
+          (output / 'report.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(report, sort_keys=True))
+          PYCODE
+          git diff --exit-code
+          git diff --cached --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ext2-vfs-syscall-${{ github.sha }}
+          include-hidden-files: true
+          path: |
+            build/ext2-syscall-environment/
+            build/pinned-linux-shmem-cloexec/
+            build/linux-owned-cloexec-reference/
+            build/disk-init-usercopy-*/
+            build/disk-init-owned-fstat-*/
+            build/disk-init-owned-pio-*/
+            build/disk-init-owned-stat-*/
+            build/disk-init-owned-open-*/
+            build/disk-init-owned-iovec-*/
+            build/disk-init-owned-piov-*/
+            build/disk-init-owned-piov2-*/
+            build/disk-init-pio-providers-*/
+            build/ext2-syscall-*-compiler/
+            build/ext2-vfs-syscall-guest/
+            build/ext2-vfs-bridge-host/
+            build/ext2-vfs-bridge-guest/
+            build/elf64-load-metadata-host/
+            build/ext2-vfs-disk-exec-guest/
+            build/disk-boot-memory-host/
+            build/disk-init-runtime/
+            build/vfs-frame-bridge-host/
+            build/vfs-fstat-host/
+            build/disk-init-user-paging-host/
+            build/disk-init-descriptor-host/
+            build/disk-init-elf-pages-host/
+            build/disk-init-user-context-host/
+            build/disk-init-runtime-cache-test/
+            build/disk-init-resource-layout-controls/
+            build/disk-init-arena-entry-guest/
+            build/disk-init-boot-stack-host/
+            build/disk-init-callback-observe-host/
+            build/disk-init-callback-observe-transport/
+            build/disk-init-callback-observe-binding/
+            build/disk-init-exit-publish-host/
+            build/disk-init-exit-publish-transport/
+            build/disk-init-exit-publish-binding/
+            build/disk-init-syscall-exit-stack-host/
+            build/disk-init-fault-publish-host/
+            build/disk-init-fault-publish-transport/
+            build/disk-init-fault-publish-binding/
+            build/disk-init-fault-stack-host/
+            build/disk-init-stack-start-component/
+            build/disk-init-stack-start-component-host/
+            build/disk-init-stack-start-binding/
+            build/disk-init-context-start-component/
+            build/disk-init-context-start-component-host/
+            build/disk-init-context-start-binding/
+            build/disk-init-pages-start-component/
+            build/disk-init-pages-start-component-host/
+            build/disk-init-pages-start-binding/
+            build/disk-init-paging-start-host/
+            build/disk-init-paging-start-binding/
+            build/disk-init-anon-start-host/
+            build/disk-init-anon-start-binding/
+            build/disk-init-coordination-summary/
+            build/runtime-disassembly-policy/
+            build/disk-init-exec-fetch-host/
+            build/disk-init-exec-fetch-guest/
+            build/disk-init-runtime-guest/
+            build/disk-init-runtime-readonly-guest/
+            build/disk-init-elf-layout-host/
+            build/disk-init-start-stack-host/
+            build/disk-init-process-guest/
+            build/native-cr3-reload/
+            build/native-pic-mask-all/
+            build/disk-init-cr3-refusal/
+            build/native-stop-report/
+            build/disk-init-stop-paths/
+            build/disk-init-timer/
+            build/disk-init-pmm-host/
+            build/disk-init-user-memory-claim-host/
+            build/disk-init-pmm-runtime/
+            build/disk-init-loader-alias-retire-reference/
+            build/disk-init-loader-alias-retire-refusal/
+            build/disk-init-anon-model-host/
+            build/disk-init-anon-ownership-host/
+            build/disk-init-anon-coordinator-host/
+            build/disk-init-anon-zero-readers/
+            build/disk-init-anon-runtime-guest/
+            build/disk-init-mprotect-runtime-guest/
+            build/disk-init-mprotect-faults/
+            build/disk-init-usercopy-plan-host/
+            build/vfs-path-stat-host/
+            build/vfs-newfstatat-host/
+            build/disk-init-path-stat-runtime-guest/
+            build/disk-init-newfstatat-runtime-guest/
+          if-no-files-found: error
+          retention-days: 7
