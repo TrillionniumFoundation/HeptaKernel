@@ -24,7 +24,7 @@ import build_disk_init_runtime as runtime
 import check_disk_init_boot_stack as stack
 import check_disk_init_fault_stack as fault
 
-SCHEMA = 'heptakernel.disk-init-fault-stack-controls.v1'
+SCHEMA = 'heptakernel.disk-init-fault-stack-controls.v2'
 
 
 def write_json(path, value):
@@ -92,7 +92,8 @@ def changed_images(output, name, executable, patches, *, refresh_native_hashes=T
 
 
 def reject(output, name, executable, physical, *, patches=(), reason=None,
-           refresh_native_hashes=True, both=True, physical_change=None, executable_change=None):
+           refresh_native_hashes=True, both=True, physical_change=None, executable_change=None,
+           capture_kind=fault.CAPTURE_KINDS[0]):
     changed = changed_images(output, name, executable, patches,
                              refresh_native_hashes=refresh_native_hashes, both=both)
     binding = copy.deepcopy(physical)
@@ -104,7 +105,7 @@ def reject(output, name, executable, physical, *, patches=(), reason=None,
     write_json(directory / 'physical-binding.json', binding)
     write_json(directory / 'executable.json', changed)
     try:
-        fault.prove(changed, binding)
+        fault.prove(changed, binding, expected_capture_kind=capture_kind)
     except stack.ProofError as error:
         observed = str(error)
         if reason is not None:
@@ -125,11 +126,12 @@ def reject(output, name, executable, physical, *, patches=(), reason=None,
     return result
 
 
-def run_controls(runtime_report, output):
+def run_controls(runtime_report, output, *, capture_kind=fault.CAPTURE_KINDS[0]):
     runtime_report = Path(runtime_report).resolve()
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     result = dict(schema=SCHEMA, status='FAIL', output=str(output),
+        capture_path_kind=capture_kind,
         runtime_qualified=False, full_linux_acceptance='HOLD',
         qemu_boots=0, altered_image_executions=0,
         nested_fault_recovery_qualified=False, interrupt_or_nmi_qualified=False)
@@ -150,11 +152,13 @@ def run_controls(runtime_report, output):
         tool = Path(shutil.which('objdump') or '').resolve()
         assert tool.is_file()
         tools = dict(objdump=stack.identity(tool), python=stack.identity(Path(sys.executable).resolve()))
-        baseline = fault.prove(executable, physical)
+        baseline = fault.prove(executable, physical, expected_capture_kind=capture_kind)
         write_json(output / 'proof.json', baseline)
         assert baseline['status'] == 'PASS'
         assert baseline['initial_stack_bytes'] == 5 * 8 + 2 * 8 + 15 * 8 == 176
-        assert baseline['maximum_stack_bytes'] == 176 + baseline['fatal_transitive_bound_bytes']
+        assert baseline['capture_path_kind'] == capture_kind
+        assert baseline['maximum_stack_bytes'] == max(
+            176 + baseline['fatal_transitive_bound_bytes'], baseline['publication_maximum_stack_bytes'])
         assert baseline['required_stack_bytes'] == 3 * baseline['maximum_stack_bytes'] + 4096 <= 16384
         assert symbols['fault_top'] - symbols['fault_stack'] == 16384
         assert len(baseline['stubs']) == 256
@@ -166,7 +170,7 @@ def run_controls(runtime_report, output):
         def patch(name, address, after, *, before=None, **kwargs):
             expected = raw_at(executable, address, len(after)) if before is None else before
             controls.append(reject(output, name, executable, physical,
-                patches=[(address, expected, after)], **kwargs))
+                patches=[(address, expected, after)], capture_kind=capture_kind, **kwargs))
         def part(name):
             row = parts[name]
             raw = bytes.fromhex(row['hex'])
@@ -207,47 +211,83 @@ def run_controls(runtime_report, output):
         patch('prefix-wrong-last-register', at, b'\x41\x56', before=b'\x41\x57')
         at, raw = part('clear_direction')
         patch('prefix-reversed-direction', at, b'\xfd', before=b'\xfc')
-        at, raw = part('snapshot_source')
-        patch('prefix-wrong-copy-source', at, b'\x48\x89\xee', before=b'\x48\x89\xe6')
-        at, raw = part('record_destination')
-        assert raw[:3] == b'\x48\x8d\x3d' and len(raw) == 7
-        displacement = struct.unpack_from('<i', raw, 3)[0]
-        patch('prefix-wrong-record-destination', at + 3, struct.pack('<i', displacement + 8), before=raw[3:])
-        at, raw = part('snapshot_words')
-        assert raw == b'\xb9\x16\x00\x00\x00'
-        patch('prefix-short-frame-copy', at + 1, struct.pack('<I', 21), before=struct.pack('<I', 22))
-        at, raw = part('copy_frame')
-        assert raw == b'\xf3\x48\xa5'
-        patch('prefix-wrong-frame-copy-width', at, b'\xf3\x90\xa5', before=raw)
-        at, raw = part('read_cr2')
-        patch('prefix-wrong-control-register', at, b'\x0f\x20\xd8', before=b'\x0f\x20\xd0')
-        for register in ('cr2', 'cr3', 'cr0', 'cr4'):
-            at, raw = part('save_' + register)
-            assert raw[:3] == b'\x48\x89\x05' and len(raw) == 7
+        if capture_kind == fault.CAPTURE_KINDS[0]:
+            at, raw = part('snapshot_source')
+            patch('prefix-wrong-copy-source', at, b'\x48\x89\xee', before=b'\x48\x89\xe6')
+            at, raw = part('record_destination')
+            assert raw[:3] == b'\x48\x8d\x3d' and len(raw) == 7
             displacement = struct.unpack_from('<i', raw, 3)[0]
-            patch('prefix-wrong-' + register + '-slot', at + 3,
-                  struct.pack('<i', displacement + 8), before=raw[3:])
-        at, raw = part('publish_phase')
-        assert raw[:3] == b'\x48\xc7\x05' and len(raw) == 11
-        assert raw[-4:] == struct.pack('<I', 15)
-        patch('prefix-wrong-fatal-phase', at + 7, struct.pack('<I', 14), before=raw[-4:])
-        for label, amount in (('load_vector', 8), ('or_error', -8)):
-            at, raw = part(label)
-            assert len(raw) == 7
-            displacement = struct.unpack_from('<i', raw, 3)[0]
-            patch('prefix-wrong-' + label.replace('_', '-'), at + 3,
-                  struct.pack('<i', displacement + amount), before=raw[3:])
-        at, raw = part('shift_vector')
-        assert raw == b'\x48\xc1\xe0\x20'
-        patch('prefix-narrow-vector-shift', at + 3, b'\x1f', before=b'\x20')
+            patch('prefix-wrong-record-destination', at + 3, struct.pack('<i', displacement + 8), before=raw[3:])
+            at, raw = part('snapshot_words')
+            assert raw == b'\xb9\x16\x00\x00\x00'
+            patch('prefix-short-frame-copy', at + 1, struct.pack('<I', 21), before=struct.pack('<I', 22))
+            at, raw = part('copy_frame')
+            assert raw == b'\xf3\x48\xa5'
+            patch('prefix-wrong-frame-copy-width', at, b'\xf3\x90\xa5', before=raw)
+            at, raw = part('read_cr2')
+            patch('prefix-wrong-control-register', at, b'\x0f\x20\xd8', before=b'\x0f\x20\xd0')
+            for register in ('cr2', 'cr3', 'cr0', 'cr4'):
+                at, raw = part('save_' + register)
+                assert raw[:3] == b'\x48\x89\x05' and len(raw) == 7
+                displacement = struct.unpack_from('<i', raw, 3)[0]
+                patch('prefix-wrong-' + register + '-slot', at + 3,
+                      struct.pack('<i', displacement + 8), before=raw[3:])
+            at, raw = part('publish_phase')
+            assert raw[:3] == b'\x48\xc7\x05' and len(raw) == 11
+            assert raw[-4:] == struct.pack('<I', 15)
+            patch('prefix-wrong-fatal-phase', at + 7, struct.pack('<I', 14), before=raw[-4:])
+            for label, amount in (('load_vector', 8), ('or_error', -8)):
+                at, raw = part(label)
+                assert len(raw) == 7
+                displacement = struct.unpack_from('<i', raw, 3)[0]
+                patch('prefix-wrong-' + label.replace('_', '-'), at + 3,
+                      struct.pack('<i', displacement + amount), before=raw[3:])
+            at, raw = part('shift_vector')
+            assert raw == b'\x48\xc1\xe0\x20'
+            patch('prefix-narrow-vector-shift', at + 3, b'\x1f', before=b'\x20')
+        else:
+            assert baseline['native_capture_call']['caller_debt'] == 208
+            assert baseline['publication_maximum_stack_bytes'] == (
+                176 + 32 + 8 + baseline['publisher_transitive_bound_bytes'])
+            assert baseline['fatal_prefix']['bytes'] == 82
+            for register in ('cr4', 'cr0', 'cr3', 'cr2'):
+                at, raw = part('read_' + register)
+                other = bytes.fromhex('0f 20 d8' if register == 'cr2' else '0f 20 d0')
+                patch('prefix-wrong-' + register + '-read', at, other, before=raw)
+                at, raw = part('push_' + register)
+                patch('prefix-missing-' + register + '-push', at, b'\x90', before=b'\x50')
+            at, raw = part('capture_source')
+            patch('prefix-wrong-capture-source', at, bytes.fromhex('48 89 ef'), before=raw)
+            for label, width, count in (('capture_bytes', 1, 208), ('record_bytes', 1, 256),
+                                        ('runtime_bytes', 2, 512)):
+                at, raw = part(label)
+                assert raw[width:] == struct.pack('<I', count)
+                patch('prefix-short-' + label.replace('_', '-'), at + width,
+                      struct.pack('<I', count - 1), before=raw[width:])
+            for label in ('record_destination', 'runtime_destination'):
+                at, raw = part(label)
+                assert len(raw) == 7
+                displacement = struct.unpack_from('<i', raw, 3)[0]
+                patch('prefix-wrong-' + label.replace('_', '-'), at + 3,
+                      struct.pack('<i', displacement + 8), before=raw[3:])
+            at, raw = part('publisher_call')
+            assert len(raw) == 5 and raw[0] == 0xe8
+            patch('prefix-wrong-native-publisher', at + 1,
+                  struct.pack('<i', symbols['native_disk_init_stop_report'] - (at + 5)), before=raw[1:])
+            at, raw = part('restore_controls')
+            assert raw == bytes.fromhex('48 83 c4 20')
+            patch('prefix-incomplete-control-release', at + 3, b'\x18', before=b'\x20')
+            patch('prefix-clobbered-diagnostic', at + 2, b'\xc0', before=b'\xc4')
         patch('fatal-enables-interrupts', symbols['fatal_status'], b'\xfb', before=b'\xfa')
         patch('halt-replaced-with-nop', symbols['halt_forever'] + 1, b'\x90', before=b'\xf4')
         patch('halt-loop-target-changed', symbols['halt_forever'] + 3, b'\xfb', before=b'\xfc')
         # A copied, consistently renamed physical symbol still must agree with
         # both ELF symbol tables. This tests the binding rather than capacity.
         controls.append(reject(output, 'fault-top-symbol-mismatch', executable, physical,
+            capture_kind=capture_kind,
             physical_change=lambda value: value['symbols'].__setitem__('fault_top', symbols['fault_top'] + 16)))
         controls.append(reject(output, 'fault-record-symbol-mismatch', executable, physical,
+            capture_kind=capture_kind,
             physical_change=lambda value: value['symbols'].__setitem__('fault_record', symbols['fault_record'] + 16)))
         patch('elf-container-text-divergence', symbols['fatal_status'], b'\x90',
               before=b'\xfa', both=False)
@@ -275,7 +315,23 @@ def run_controls(runtime_report, output):
         patch('changed-native-frame-stale-text-binding', frame_at, struct.pack('<I', old_frame + 16),
               before=struct.pack('<I', old_frame), refresh_native_hashes=False,
               reason='bound native text changed')
-        assert len(controls) == 32 and len({row['name'] for row in controls}) == 32
+        if capture_kind == fault.CAPTURE_KINDS[1]:
+            publisher_at = symbols[fault.PUBLISH_EXPORT]
+            prefix = raw_at(executable, publisher_at, 11)
+            assert prefix[:7] == bytes.fromhex('554889e54881ec')
+            old = struct.unpack_from('<I', prefix, 7)[0]
+            assert 0 < old < 4096 and old % 16 == 0
+            patch('publisher-frame-insufficient-margin', publisher_at + 7, struct.pack('<I', 8192),
+                  before=struct.pack('<I', old), reason='fault stack lacks required transitive-bound margin')
+            patch('publisher-frame-exhausts-stack', publisher_at + 7, struct.pack('<I', 16384),
+                  before=struct.pack('<I', old), reason='stack extent exhausted')
+            patch('publisher-frame-stale-text-binding', publisher_at + 7, struct.pack('<I', old + 16),
+                  before=struct.pack('<I', old), refresh_native_hashes=False,
+                  reason='bound native text changed')
+            controls.append(reject(output, 'wrong-capture-kind', executable, physical,
+                                   capture_kind=fault.CAPTURE_KINDS[0]))
+        expected_controls = 40 if capture_kind == fault.CAPTURE_KINDS[1] else 32
+        assert len(controls) == expected_controls and len({row['name'] for row in controls}) == expected_controls
         assert all(row['status'] == 'REJECT' and row['changed_images_executed'] == 0 for row in controls)
         assert runtime_report.read_bytes() == original_report
         assert {str(path.relative_to(ROOT)) for path in source_paths()} == set(inputs)
@@ -313,8 +369,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-report', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--capture-kind', choices=fault.CAPTURE_KINDS, default=fault.CAPTURE_KINDS[0])
     args = parser.parse_args()
-    result = run_controls(args.runtime_report, args.output)
+    result = run_controls(args.runtime_report, args.output, capture_kind=args.capture_kind)
     print(json.dumps({key: result[key] for key in (
         'status', 'rejection_controls', 'initial_stack_bytes', 'fatal_transitive_bound_bytes',
         'maximum_stack_bytes', 'required_stack_bytes', 'reserved_stack_bytes',

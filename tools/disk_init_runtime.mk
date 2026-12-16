@@ -21,6 +21,9 @@ DISK_INIT_ANON_START_TEST_OUTPUT ?= build/disk-init-anon-start-host
 DISK_INIT_ANON_START_BINDING_TEST_OUTPUT ?= build/disk-init-anon-start-binding
 DISK_INIT_PAGING_START_TEST_OUTPUT ?= build/disk-init-paging-start-host
 DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT ?= build/disk-init-paging-start-binding
+DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT ?= build/disk-init-fault-publish-host
+DISK_INIT_FAULT_PUBLISH_TRANSPORT_TEST_OUTPUT ?= build/disk-init-fault-publish-transport
+DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-fault-publish-binding
 DISK_INIT_RESOURCE_LAYOUT_TEST_OUTPUT ?= build/disk-init-resource-layout-controls
 VFS_FRAME_BRIDGE_TEST_OUTPUT ?= build/vfs-frame-bridge-host
 DISK_INIT_ELF_LAYOUT_TEST_OUTPUT ?= build/disk-init-elf-layout-host
@@ -81,6 +84,22 @@ DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT ?= build/disk-init-anon-zero-readers
 define disk_init_component_report
 "$$($(PYTHON) -c 'import functools,json,sys; print(functools.reduce(dict.__getitem__,sys.argv[2].split("."),json.load(open(sys.argv[1]))["native"])["path"])' "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" "$(1)")"
 endef
+
+.PHONY: test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding
+test-native-disk-init-fault-publish: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_publish.py \
+	  --native-report $(call disk_init_component_report,fault_publish_report) \
+	  --output "$(DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT)"
+
+test-disk-init-fault-publish-transport: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_publish_transport.py \
+	  --native-report $(call disk_init_component_report,fault_publish_report) \
+	  --output "$(DISK_INIT_FAULT_PUBLISH_TRANSPORT_TEST_OUTPUT)"
+
+test-disk-init-fault-publish-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_fault_publish_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-anon-zero-readers
 test-native-disk-init-anon-zero-readers:
@@ -608,4 +627,5 @@ DISK_INIT_FAULT_STACK_TEST_OUTPUT ?= build/disk-init-fault-stack-host
 test-disk-init-fault-stack: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_fault_stack.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --capture-kind hia-fault-publish-v1 \
 	  --output "$(DISK_INIT_FAULT_STACK_TEST_OUTPUT)"

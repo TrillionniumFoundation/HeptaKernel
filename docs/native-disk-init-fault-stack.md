@@ -1,5 +1,21 @@
 # Independent first-entry IST1 stack proof
 
+## Native publication in the current default runtime
+
+The v2 proof requires an explicit capture selection. `original-assembly-capture-v1` retains the original 111-byte prefix described below. The current runtime selects `hia-fault-publish-v1`, binding the complete 82-byte caller and original HIA publisher in both final ELF encodings. An earlier capture selection cannot silently accept the native image.
+
+The native prefix retains the 176-byte architectural frame and pushes CR4, CR0, CR3 and CR2 to form `[CR2, CR3, CR0, CR4, frame176]`. Six register words pass the capture208, record256 and runtime512 views. The exact CALL targets `native_disk_init_fault_publish`; `ADD RSP,32` restores the original stop-entry stack without changing the full-width diagnostic in RAX. HIA owns the record copy, control-word publication, phase and diagnostic computation.
+
+The unmodified Analyzer measures the publisher and stop graphs separately. The publisher returns and the temporary control words are released before the stop graph executes. Therefore the whole-stack policy is:
+
+`maximum = max(176 + 32 + 8 + publisher_transitive_bound, 176 + fatal_transitive_bound)`
+
+`required = 3 * maximum + 4096 <= 16384`
+
+The proof records both peaks, the 208-byte caller debt, return address and restored 176-byte debt. The main build and its verifier both require this proof. The native static campaign defines 40 controls, including publisher capacity, exact argument/call/restoration bindings and rejection of the wrong capture selection. The original selection retains its 32 controls. Altered images remain data and are never executed; actual successful counts belong to each run's receipt.
+
+## Original capture and preserved entry contract
+
 This checker adds a separate capacity proof for the fixed 16 KiB fault stack. The existing 64 KiB boot-stack checker and policy remain unchanged. The proof follows the exact loaded fatal-status call graph, including any HIA stop coordinator added later, while retaining the original stop-report terminal as a bound native object.
 
 The checker distinguishes the original direct stop-report envelope from the later HIA stop-start envelope in its report. Each image needs its own fresh proof; success for the original path supplies no result for a changed coordinator.
@@ -80,6 +96,7 @@ The checker performs baseline runtime verification before proving an image:
 ```sh
 python3 -I -S -B tools/check_disk_init_fault_stack.py \
   --runtime-report build/disk-init-runtime/report.json \
+  --capture-kind hia-fault-publish-v1 \
   --output build/disk-init-fault-stack/proof.json
 ```
 
@@ -88,6 +105,7 @@ The static campaign uses the same runtime report:
 ```sh
 python3 -I -S -B tests/test_disk_init_fault_stack.py \
   --runtime-report build/disk-init-runtime/report.json \
+  --capture-kind hia-fault-publish-v1 \
   --output build/disk-init-fault-stack-controls
 ```
 

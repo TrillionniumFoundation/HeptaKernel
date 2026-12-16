@@ -451,22 +451,28 @@ fatal_trap:
     pushq %r14
     pushq %r15
     cld
-    movq %rsp,%rsi
-    leaq fault_record(%rip),%rdi
-    movl $22,%ecx
-    rep movsq
-    movq %cr2,%rax
-    movq %rax,fault_record+176(%rip)
-    movq %cr3,%rax
-    movq %rax,fault_record+184(%rip)
-    movq %cr0,%rax
-    movq %rax,fault_record+192(%rip)
+    /* The original saved frame remains intact. Four temporary words extend
+     * its readonly capture with CR2, CR3, CR0 and CR4 for the HIA publisher. */
     movq %cr4,%rax
-    movq %rax,fault_record+200(%rip)
-    PHASE 15
-    movq fault_record+120(%rip),%rax
-    shlq $32,%rax
-    orq fault_record+128(%rip),%rax
+    pushq %rax
+    movq %cr0,%rax
+    pushq %rax
+    movq %cr3,%rax
+    pushq %rax
+    movq %cr2,%rax
+    pushq %rax
+fault_publish_arguments_site:
+    movq %rsp,%rdi
+    movl $208,%esi
+    leaq fault_record(%rip),%rdx
+    movl $256,%ecx
+    leaq exec_fetch_context(%rip),%r8
+    movl $512,%r9d
+fault_publish_call_site:
+    call native_disk_init_fault_publish
+fault_publish_call_return:
+    addq $32,%rsp
+fault_publish_restore_return:
 fatal_status:
     cli
     movq %rax,runtime_state+3*8(%rip)

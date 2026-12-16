@@ -70,6 +70,9 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
           mkdir -p build/ext2-syscall-environment
           git rev-parse HEAD > build/ext2-syscall-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
           qemu-system-x86_64 --version > build/ext2-syscall-environment/qemu-version.txt
           sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-syscall-environment/qemu-sha256.txt
           dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-syscall-environment/packages.txt
@@ -138,27 +141,51 @@ jobs:
           import hashlib,json,os
           from pathlib import Path
           def identity(path):
-              raw=Path(path).read_bytes()
+              path=Path(path).resolve()
+              raw=path.read_bytes()
               return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
           built=json.loads(Path('build/fault-stack-runtime/report.json').read_bytes())
           controls=json.loads(Path('build/fault-stack-controls/report.json').read_bytes())
-          assert controls['schema']=='heptakernel.disk-init-fault-stack-controls.v1'
-          assert controls['status']=='PASS' and controls['rejection_controls']==32
+          assert controls['schema']=='heptakernel.disk-init-fault-stack-controls.v2'
+          assert controls['status']=='PASS'
+          assert controls['rejection_controls']==len(controls['controls'])==40
           assert controls['qemu_boots']==0 and controls['altered_image_executions']==0
           assert controls['runtime_qualified'] is False and controls['full_linux_acceptance']=='HOLD'
+          assert controls['capture_path_kind']=='hia-fault-publish-v1'
+          assert controls['runtime_report']==identity('build/fault-stack-runtime/report.json')
+          assert built['native_linked_object_count']==built['native']['linked_object_count']==88
+          assert built['native']['fault_publish_existing_objects_unchanged']==87
+          assert identity(controls['proof']['path'])==controls['proof']
+          proof=json.loads(Path(controls['proof']['path']).read_bytes())
+          assert proof==built['fault_stack_proof']
+          assert proof['schema']=='heptakernel.disk-init-fault-stack-proof.v2'
+          assert proof['status']=='PASS' and proof['capture_path_kind']=='hia-fault-publish-v1'
+          publisher=proof['native_capture_call']
+          assert publisher['target_name']=='native_disk_init_fault_publish'
+          assert publisher['caller_debt']==208 and publisher['return_address_bytes']==8
+          assert publisher['restored_fatal_entry_bytes']==176
+          assert publisher['native_transitive_bound_bytes']==proof['publisher_transitive_bound_bytes']
+          assert proof['publication_maximum_stack_bytes']==208+8+proof['publisher_transitive_bound_bytes']
+          assert proof['publication_and_stop_frames_live_sequentially'] is True
           assert controls['initial_stack_bytes']==176
-          assert controls['maximum_stack_bytes']==176+controls['fatal_transitive_bound_bytes']
+          assert controls['maximum_stack_bytes']==proof['maximum_stack_bytes']==max(
+              176+controls['fatal_transitive_bound_bytes'],proof['publication_maximum_stack_bytes'])
+          assert controls['required_stack_bytes']==proof['required_stack_bytes']
           assert controls['required_stack_bytes']==3*controls['maximum_stack_bytes']+4096<=16384
-          summary=dict(schema='heptakernel.disk-init-fault-stack-ci.v1',status='PASS',
+          summary=dict(schema='heptakernel.disk-init-fault-stack-ci.v2',status='PASS',
               source_commit=os.environ['GITHUB_SHA'],native_object_count=built['native_linked_object_count'],
+              preserved_predecessor_objects=built['native']['fault_publish_existing_objects_unchanged'],
               runtime_report=identity('build/fault-stack-runtime/report.json'),
               controls_report=identity('build/fault-stack-controls/report.json'),
+              proof_report=controls['proof'],capture_path_kind=proof['capture_path_kind'],
+              native_capture_call=publisher,
+              publication_maximum_stack_bytes=proof['publication_maximum_stack_bytes'],
               checker=identity('tools/check_disk_init_fault_stack.py'),
               contract=identity('compatibility/disk-init-fault-stack-abi.json'),
               initial_stack_bytes=176,fatal_transitive_bound_bytes=controls['fatal_transitive_bound_bytes'],
               maximum_stack_bytes=controls['maximum_stack_bytes'],
               required_stack_bytes=controls['required_stack_bytes'],reserved_stack_bytes=16384,
-              rejected_controls=32,qemu_boots=0,altered_image_executions=0,
+              rejected_controls=controls['rejection_controls'],qemu_boots=0,altered_image_executions=0,
               runtime_qualified=False,full_linux_acceptance='HOLD',
               applies_to_first_nonreentrant_ist1_fault_only=True,
               nested_fault_or_recovery_qualified=False)
@@ -167,6 +194,8 @@ jobs:
           (output/'report.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
           print(json.dumps(summary,sort_keys=True))
           PYCODE
+          git diff --exit-code
+          git diff --cached --exit-code
       - name: Preserve complete native image, static controls and compiler artifacts
         if: always()
         uses: actions/upload-artifact@v4

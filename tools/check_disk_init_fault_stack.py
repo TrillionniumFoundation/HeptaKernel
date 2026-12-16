@@ -33,6 +33,11 @@ GPRS = ('rax', 'rbx', 'rcx', 'rdx', 'rsi', 'rdi', 'rbp',
         'r8', 'r9', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15')
 STACKS = dict(boot=65536, fault=16384, syscall=262144, irq=262144)
 INITIAL_BYTES = 176
+CAPTURE_KINDS = ('original-assembly-capture-v1', 'hia-fault-publish-v1')
+PUBLISH_EXPORT = 'native_disk_init_fault_publish'
+PUBLISH_LABELS = ('fault_publish_arguments_site', 'fault_publish_call_site',
+                  'fault_publish_call_return', 'fault_publish_restore_return')
+CONTROL_BYTES = 32
 SDM_URL = 'https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf'
 
 
@@ -41,6 +46,8 @@ def source_paths():
         Path(__file__).resolve(), POLICY, BOOT, LINKER,
         ROOT / 'tools/build_disk_init_runtime.py',
         ROOT / 'tests/test_disk_init_fault_stack.py',
+        ROOT / 'src/disk_init_fault_publish.hepta',
+        ROOT / 'compatibility/disk-init-fault-publish-runtime-abi.json',
         ROOT / 'docs/native-disk-init-fault-stack.md'}
 
 
@@ -138,6 +145,58 @@ def fatal_prefix(symbols):
                 record_bytes_written=208, snapshot_bytes=176)
 
 
+def native_fatal_prefix(symbols):
+    """Bind the entire hardware capture, six ABI words, call and restoration.
+
+    Four control-register reads remain the architecture boundary. The original
+    HIA object owns the 176-byte frame copy, control-word publication, phase and
+    full-width diagnostic. The 32 temporary bytes are below the untouched
+    saved architectural frame and are released before the stop path.
+    """
+    base = symbols['fatal_trap']
+    code, parts = bytearray(), {}
+    def emit(name, raw, **extra):
+        require(name not in parts, 'duplicate native fatal-prefix part')
+        parts[name] = dict(address=base + len(code), bytes=len(raw), hex=bytes(raw).hex(), **extra)
+        code.extend(raw)
+    def relative(name, opcode, target):
+        following = base + len(code) + len(opcode) + 4
+        displacement = target - following
+        require(-(1 << 31) <= displacement < 1 << 31, 'native fault target out of range')
+        emit(name, opcode + struct.pack('<i', displacement), target=target)
+    for register in GPRS:
+        index = boot_stack.REG64.index(register)
+        emit('push_' + register, (b'\x41' if index >= 8 else b'') + bytes([0x50 + index % 8]))
+    emit('clear_direction', b'\xfc')
+    for register, opcode in (('cr4', '0f 20 e0'), ('cr0', '0f 20 c0'),
+                             ('cr3', '0f 20 d8'), ('cr2', '0f 20 d0')):
+        emit('read_' + register, bytes.fromhex(opcode))
+        emit('push_' + register, b'\x50')
+    require(base + len(code) == symbols['fault_publish_arguments_site'],
+            'native fault argument label changed')
+    emit('capture_source', bytes.fromhex('48 89 e7'))
+    emit('capture_bytes', b'\xbe' + struct.pack('<I', 208))
+    relative('record_destination', bytes.fromhex('48 8d 15'), symbols['fault_record'])
+    emit('record_bytes', b'\xb9' + struct.pack('<I', 256))
+    relative('runtime_destination', bytes.fromhex('4c 8d 05'), symbols['exec_fetch_context'])
+    emit('runtime_bytes', b'\x41\xb9' + struct.pack('<I', 512))
+    require(base + len(code) == symbols['fault_publish_call_site'],
+            'native fault call label changed')
+    relative('publisher_call', b'\xe8', symbols[PUBLISH_EXPORT])
+    require(base + len(code) == symbols['fault_publish_call_return'],
+            'native fault call-return label changed')
+    emit('restore_controls', bytes.fromhex('48 83 c4 20'))
+    require(base + len(code) == symbols['fault_publish_restore_return'] == symbols['fatal_status'],
+            'native fault restore does not fall through exactly to fatal_status')
+    require(len(code) == 82, 'unexpected independently constructed native fatal-prefix size')
+    return dict(site=base, end=base + len(code), bytes=len(code), hex=bytes(code).hex(),
+        sha256=sha(bytes(code)), parts=parts, stack_bytes=120 + CONTROL_BYTES,
+        temporary_control_bytes=CONTROL_BYTES, capture_bytes=208, machine_argument_words=6,
+        capture_offsets=dict(cr2=0, cr3=8, cr0=16, cr4=24, frame=32),
+        record_bytes_written=208, snapshot_bytes=176, full_u64_diagnostic_preserved=True,
+        assembly_fault_state_publications=False, restored_stack_bytes=INITIAL_BYTES)
+
+
 def bind_stubs(parsed, symbols):
     """Accept only exact GAS constant pushes and a direct branch to fatal_trap."""
     rows = []
@@ -217,7 +276,7 @@ def bind_images(executable, symbols):
     return images, raw_images, bindings[0]['native']
 
 
-def bind_symbols(images, physical):
+def bind_symbols(images, physical, capture_kind):
     symbols = physical['symbols']
     names = {'_start', 'long64', 'boot_flow_end', 'syscall_callback', 'fatal_trap', 'fatal_status',
         'halt_forever', 'stop_report_arguments_site', 'stop_report_call_site', 'stop_report_call_return',
@@ -229,6 +288,9 @@ def bind_symbols(images, physical):
     names.update(stem + suffix for stem in STACKS for suffix in ('_stack', '_top'))
     names.update('trap_' + str(number) for number in range(256))
     names.update(row['name'] for row in physical['resident_roots'])
+    if capture_kind == CAPTURE_KINDS[1]:
+        names.update(PUBLISH_LABELS)
+        names.add(PUBLISH_EXPORT)
     require(names <= set(symbols), 'missing fault proof symbol in physical binding')
     for image in images:
         require(names <= set(image['symbols']), 'missing fault proof symbol in linked image')
@@ -249,6 +311,9 @@ def bind_symbols(images, physical):
                 'halt_forever', 'stop_report_arguments_site', 'stop_report_call_site', 'stop_report_call_return',
                 'stop_report_restore_return', 'native_disk_init_irq_user', 'native_disk_init_stop_report'}
         code.update('trap_' + str(number) for number in range(256))
+        if capture_kind == CAPTURE_KINDS[1]:
+            code.update(PUBLISH_LABELS)
+            code.add(PUBLISH_EXPORT)
         require(all(image['symbols'][name]['section'] == text_index for name in code),
                 'fault code symbol is outside loaded text')
     return {name: symbols[name] for name in sorted(names)}
@@ -355,7 +420,7 @@ def bind_native(images, rows, symbols):
     return spans, named_addresses, bound
 
 
-def prove(executable, physical_binding):
+def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[0]):
     """Low-level static proof; first verify the original baseline runtime.
 
     Negative controls call this layer with copied images and fresh image/native
@@ -363,6 +428,7 @@ def prove(executable, physical_binding):
     """
     source_before = {str(path.relative_to(ROOT)): identity(path) for path in sorted(source_paths())}
     policy = load_policy()
+    require(expected_capture_kind in CAPTURE_KINDS, 'unsupported fault capture selection')
     symbols = physical_binding['symbols']
     required_symbols = {'_start', '__kernel_start', '__kernel_end', 'fatal_trap', 'fatal_status',
                         'halt_forever', 'fault_stack', 'fault_top'}
@@ -370,11 +436,12 @@ def prove(executable, physical_binding):
     input_digest = sha(json.dumps(dict(executable=executable, physical=physical_binding),
                                  sort_keys=True, separators=(',', ':')).encode())
     images, raw_images, native_rows = bind_images(executable, symbols)
-    symbol_binding = bind_symbols(images, physical_binding)
+    symbol_binding = bind_symbols(images, physical_binding, expected_capture_kind)
     physical = bind_physical(images, physical_binding)
     stubs = bind_stubs(images[0], symbols)
     require(bind_stubs(images[1], symbols) == stubs, 'fault stubs differ between images')
-    prefix = fatal_prefix(symbols)
+    prefix = (native_fatal_prefix(symbols) if expected_capture_kind == CAPTURE_KINDS[1]
+              else fatal_prefix(symbols))
     for image in images:
         require(section_bytes(image, prefix['site'], prefix['bytes']) == bytes.fromhex(prefix['hex']),
                 'fatal capture prefix byte binding failed')
@@ -406,6 +473,28 @@ def prove(executable, physical_binding):
             'fault stop envelope calls an unqualified coordinator')
     fatal_path_kind = ('original-direct-stop-report-v1' if direct_name == 'native_disk_init_stop_report'
                        else 'hia-stop-start-v1')
+    # Capture and stop execute sequentially: the original native publisher
+    # returns and the exact prefix releases its 32 control bytes before the
+    # stop envelope runs. Compute both complete peaks, never sum independent
+    # function peaks and never omit the caller's hardware/saved frame debt.
+    publisher, capture_call = None, None
+    publication_maximum = INITIAL_BYTES
+    if expected_capture_kind == CAPTURE_KINDS[1]:
+        require(names.get(symbols[PUBLISH_EXPORT]) == PUBLISH_EXPORT,
+                'original native fault publisher missing from complete inventory')
+        publisher = analyzer.function(symbols[PUBLISH_EXPORT], 'native')
+        require(publisher['return_sites'] > 0 and not analyzer.handoff_sites,
+                'native fault publisher does not return through the bound caller')
+        require((INITIAL_BYTES + CONTROL_BYTES) % 16 == 0,
+                'native fault publisher call is unaligned')
+        publication_maximum = INITIAL_BYTES + CONTROL_BYTES + 8 + publisher['bytes']
+        capture_call = dict(address=symbols['fault_publish_call_site'],
+            target=symbols[PUBLISH_EXPORT], target_name=PUBLISH_EXPORT,
+            return_address=symbols['fault_publish_call_return'],
+            caller_debt=INITIAL_BYTES + CONTROL_BYTES,
+            return_address_bytes=8, native_transitive_bound_bytes=publisher['bytes'],
+            maximum_stack_bytes=publication_maximum,
+            restored_fatal_entry_bytes=INITIAL_BYTES)
     reachable_exports = {names[address] for address, mode in analyzer.functions
                          if mode == 'native' and address in names}
     require('native_disk_init_stop_report' in reachable_exports,
@@ -413,7 +502,7 @@ def prove(executable, physical_binding):
     require({symbols['halt_forever'], symbols['halt_forever'] + 1,
              symbols['halt_forever'] + 2} <= analyzer.decoded_reachable,
             'fault path does not retain the exact unconditional halt loop')
-    maximum = INITIAL_BYTES + root['bytes']
+    maximum = max(INITIAL_BYTES + root['bytes'], publication_maximum)
     required = maximum * policy['minimum_capacity_multiple'] + policy['additional_reserve_bytes']
     require(required <= 16384, 'fault stack lacks required transitive-bound margin')
     require(identity(objdump) == decoder_before and identity(Path(sys.executable).resolve()) == python_before,
@@ -429,9 +518,15 @@ def prove(executable, physical_binding):
             'fault in-memory image or physical receipt changed')
     functions = [{**row, 'name': names.get(address, 'fatal_status' if address == start else 'function@' + hex(address))}
                  for (address, mode), row in sorted(analyzer.functions.items())]
-    return dict(schema='heptakernel.disk-init-fault-stack-proof.v1', status='PASS',
+    longest_chain = (publisher['chain'] if publisher is not None and
+                     publication_maximum > INITIAL_BYTES + root['bytes'] else root['chain'])
+    return dict(schema='heptakernel.disk-init-fault-stack-proof.v2', status='PASS',
         scope=policy['scope'], baseline_runtime_verification_required=True,
         fatal_path_kind=fatal_path_kind, fatal_root_call=dict(call, target_name=direct_name),
+        capture_path_kind=expected_capture_kind, native_capture_call=capture_call,
+        publisher_transitive_bound_bytes=publisher['bytes'] if publisher is not None else 0,
+        publication_maximum_stack_bytes=publication_maximum,
+        publication_and_stop_frames_live_sequentially=True,
         original_stop_report_reachable=True,
         runtime_qualified=False, full_linux_acceptance='HOLD', qemu_boots=0,
         guest_executions=0, privileged_host_executions=0, changed_image_executions=0,
@@ -450,7 +545,7 @@ def prove(executable, physical_binding):
         functions=functions, reachable_functions=len(functions),
         reachable_instructions=len(analyzer.decoded_reachable),
         longest_path=[names.get(address, 'fatal_status' if address == start else 'function@' + hex(address))
-                      for address in root['chain']],
+                      for address in longest_chain],
         synchronous_trap_sites=sorted(analyzer.trap_sites),
         further_exception_is_precondition_violation=True, handoff_sites=[],
         indirect_calls=0, recursive_calls=0, unknown_instructions=0,
@@ -465,13 +560,14 @@ def prove(executable, physical_binding):
         checker=source_before[str(Path(__file__).resolve().relative_to(ROOT))],
         policy=source_before[str(POLICY.relative_to(ROOT))], all_inputs_reread=True)
 
-def qualify(runtime_report):
+def qualify(runtime_report, *, expected_capture_kind=CAPTURE_KINDS[0]):
     """Verify the full original runtime before the additional fault proof."""
     import build_disk_init_runtime as runtime
     runtime_report = Path(runtime_report).resolve()
     before = runtime_report.read_bytes()
     verified = runtime.verify_runtime(runtime_report)
-    result = prove(verified['executable'], verified['physical_binding'])
+    result = prove(verified['executable'], verified['physical_binding'],
+                   expected_capture_kind=expected_capture_kind)
     require(runtime_report.read_bytes() == before, 'runtime report changed during fault qualification')
     for relative, receipt in verified['source_inputs'].items():
         require(identity(ROOT / relative) == receipt, 'runtime source changed during fault qualification')
@@ -488,11 +584,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-report', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--capture-kind', choices=CAPTURE_KINDS, default=CAPTURE_KINDS[0])
     args = parser.parse_args()
-    result = dict(schema='heptakernel.disk-init-fault-stack-proof.v1', status='FAIL',
+    result = dict(schema='heptakernel.disk-init-fault-stack-proof.v2', status='FAIL',
                   runtime_qualified=False, guest_executions=0, full_linux_acceptance='HOLD')
     try:
-        result = qualify(args.runtime_report)
+        result = qualify(args.runtime_report, expected_capture_kind=args.capture_kind)
     except BaseException as error:
         result.update(status='FAIL', error=repr(error))
         raise
