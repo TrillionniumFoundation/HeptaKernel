@@ -67,15 +67,32 @@ connects those source-bound results to the missing process/MM ownership,
 coherent policy capture and active-runtime requirements.
 
 The new [192-byte MM-policy payload](docs/disk-init-mm-policy-payload.md)
-passes the fixed original views compiler twice with identical complete objects
-and static text/ABI binding; its [local compile receipt](validation/mm-policy-payload-8180-20261216/compile-local/report.json)
-records zero subject, native-library, prelink or guest entries. Its new CI
-workflow has a separate status. The [352-byte task/MM association lifecycle](docs/task-mm-policy-lifetime.md)
-provides initialization, complete-record replacement and retained invalidation;
-its source and independent review are retained before any compiler qualification.
+passed [compile CI 49914605125](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49914605125)
+at source `522a4f3f`. The [352-byte task/MM association lifecycle](docs/task-mm-policy-lifetime.md)
+passed [compile CI 49916548732](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49916548732)
+at source `8771a7a4`, retaining all three ordered ABI exports. Each job ran the
+fixed original compiler twice, obtained identical objects, and bound complete
+static text and ABI without subject, library, prelink or guest entries.
+The complete [payload](validation/mm-policy-payload-8180-20261216/compile-ci/)
+and [lifecycle](validation/task-mm-policy-lifetime-8180-20261216/compile-ci/)
+archives were independently downloaded and every member read; both original
+objects equal their retained local originals.
+
+The [payload component stack bound](docs/mm-policy-payload-stack.md) is 11,696
+bytes including its incoming CALL and requires 39,184 bytes under the original
+capacity policy. Its public closure and separately retained private formatter
+are distinguished; actual enclosing callers and exception stacks remain open.
 The [bounded HIA source model](docs/mm-policy-source-model.md) records 575
-snapshot and 1,478 payload cases with exact raw receipts. None of these metadata
-components supplies the missing real current-task resolver, MM pin or policy guard.
+snapshot and 1,478 payload cases. The [lifecycle source model](docs/task-mm-policy-lifetime-source-model.md)
+adds 2,532 calls in complete PASS receipts, including six explicit identity-boundary
+refusals and 17 persistent-storage steps. Its earlier one-call analysis-driver
+failure is retained separately.
+
+The lifecycle association admits live-child ledgers only. Default init currently
+returns PID 1 and parent PID 0, which that ledger correctly refuses. The default
+VM also retains v1 ownership and publication layouts. Independent init identity
+production and a coherent v2 VM producer/consumer migration are therefore required;
+these metadata components do not yet supply a current-task resolver, MM pin or guard.
 
 The [coverage ledger](compatibility/coverage.json) records **39 syscall rows
 in progress and 383 not implemented**; `brk` remains bounded preparation.
@@ -2120,3 +2137,4 @@ those broader obligations. The exact source and CI receipts are linked from
 
 Kernel implementation authored here uses GPL-2.0-only. Reference files under
 `third_party/linux/` retain their upstream notices; see [NOTICE](NOTICE).
+
