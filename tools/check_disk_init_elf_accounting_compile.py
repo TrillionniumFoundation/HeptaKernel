@@ -34,19 +34,22 @@ PROFILE = "hepta.hia.program.link-views.v1"
 COMPILER_SHA = "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4"
 COMPILER_BYTES = 810457
 LINUX_COMMIT = "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
-FROZEN = json.loads("{\"src/elf64_load_segments.hepta\":\"607b1f1af00a972c09d718a6f7873e44216274c9\",\"src/elf64_load_metadata.hepta\":\"edbd921a220ecae9ddf7effca59472ee37108b7b\",\"src/disk_init_elf_layout.hepta\":\"4a2b548c1ede31769f1f0da78a6e83add19e0766\",\"compatibility/disk-init-elf-layout-abi.json\":\"c48983168391ff8c44e13efb5b13bf6670e43fa5\",\"src/disk_init_brk_init.hepta\":\"3e09b82e35decf63b9c1f32eb66fb0635a2326c1\",\"compatibility/disk-init-brk-init-abi.json\":\"bf57b0b5cd2f10914dea51a78d6f9c5c4c8b79d1\",\"compatibility/elf64-load-metadata-abi.json\":\"506062a061799bc27d90acda2fdbdb7c5bc95f48\",\"compatibility/linux-source-lock.json\":\"dabc591ebc7ecb40cb4a6760d783b44412428b89\",\"compatibility/hia-link-views-toolchain-lock.json\":\"7e6827c207e0cb5755d9f49c5389c14a1163dc3e\",\"src/disk_init_elf_accounting.hepta\":\"23fe59204a9e81c0a0f4ba15a53c42299bfa0752\",\"compatibility/disk-init-elf-accounting-abi.json\":\"a99484286d24d7c8a8a65c470ea187e4677856f3\",\"compatibility/disk-init-elf-accounting-static-proof.json\":\"f93f0bae24ad2ea49b29968879f5d1a5e0f2c566\",\"docs/disk-init-elf-accounting.md\":\"4cb85e04f01a36ed05f18848f0e6db799b5e9bd5\",\"tools/author_disk_init_elf_accounting.py\":\"641352ec1593f20349f90435b3da1cc93c151ad8\",\"tools/bootstrap_hia_link_views.py\":\"d1ff192c44aea76f14f6cd563109c5f4d3919457\",\"tools/hia_link_views_overlay.py\":\"3b0ec64518bfa5b52eeb11fd8fafe14bad0728db\",\"tools/hia_link_scalar_overlay.py\":\"6fff5b8c428dc19e03d46b1f9bcfbc885e651275\",\"tools/hia_linux_scalar_compile.py\":\"bd702f94be035a39a27ad648c22f5412c9da7834\"}")
+FROZEN = json.loads("{\"src/elf64_load_segments.hepta\":\"607b1f1af00a972c09d718a6f7873e44216274c9\",\"src/elf64_load_metadata.hepta\":\"edbd921a220ecae9ddf7effca59472ee37108b7b\",\"src/disk_init_elf_layout.hepta\":\"4a2b548c1ede31769f1f0da78a6e83add19e0766\",\"compatibility/disk-init-elf-layout-abi.json\":\"c48983168391ff8c44e13efb5b13bf6670e43fa5\",\"src/disk_init_brk_init.hepta\":\"3e09b82e35decf63b9c1f32eb66fb0635a2326c1\",\"compatibility/disk-init-brk-init-abi.json\":\"bf57b0b5cd2f10914dea51a78d6f9c5c4c8b79d1\",\"compatibility/elf64-load-metadata-abi.json\":\"506062a061799bc27d90acda2fdbdb7c5bc95f48\",\"compatibility/linux-source-lock.json\":\"dabc591ebc7ecb40cb4a6760d783b44412428b89\",\"compatibility/hia-link-views-toolchain-lock.json\":\"7e6827c207e0cb5755d9f49c5389c14a1163dc3e\",\"src/disk_init_elf_accounting.hepta\":\"23fe59204a9e81c0a0f4ba15a53c42299bfa0752\",\"compatibility/disk-init-elf-accounting-abi.json\":\"a99484286d24d7c8a8a65c470ea187e4677856f3\",\"compatibility/disk-init-elf-accounting-static-proof.json\":\"f93f0bae24ad2ea49b29968879f5d1a5e0f2c566\",\"docs/disk-init-elf-accounting.md\":\"4cb85e04f01a36ed05f18848f0e6db799b5e9bd5\",\"tools/author_disk_init_elf_accounting.py\":\"641352ec1593f20349f90435b3da1cc93c151ad8\",\"tools/bootstrap_hia_link_views.py\":\"d1ff192c44aea76f14f6cd563109c5f4d3919457\",\"tools/hia_link_views_overlay.py\":\"3b0ec64518bfa5b52eeb11fd8fafe14bad0728db\",\"tools/hia_link_scalar_overlay.py\":\"6fff5b8c428dc19e03d46b1f9bcfbc885e651275\",\"tools/hia_linux_scalar_compile.py\":\"038dbfc4f29edbac9016a25a4f3d798b3ed589d7\"}")
 SOURCE_PATHS = tuple(sorted({*FROZEN, CHECKER, WORKFLOW}))
 SHARED_PATH = ROOT / "tools/hia_linux_scalar_compile.py"
-SHARED_SHA = "453963f16cfa99e7b7b6ce3307aaddbf68d89f3e1503a6fdbfe98dabf32ca2ba"
-if SHARED_PATH.is_symlink() or hashlib.sha256(SHARED_PATH.read_bytes()).hexdigest() != SHARED_SHA:
+SHARED_SHA = "18555d93facf50382078019d89292ce3d9b496ea326188631db948238945e4dd"
+if SHARED_PATH.is_symlink() or not SHARED_PATH.is_file():
+    raise SystemExit("regular read-only helper source required")
+_shared_raw = SHARED_PATH.read_bytes()
+if hashlib.sha256(_shared_raw).hexdigest() != SHARED_SHA:
     raise SystemExit("frozen read-only helper source changed")
 _shared_spec = importlib.util.spec_from_file_location(
     "_elf_accounting_readonly_helpers", SHARED_PATH)
-if _shared_spec is None or _shared_spec.loader is None:
+if _shared_spec is None:
     raise SystemExit("read-only helper loader unavailable")
 _helpers = importlib.util.module_from_spec(_shared_spec)
 sys.modules[_shared_spec.name] = _helpers
-_shared_spec.loader.exec_module(_helpers)
+exec(compile(_shared_raw, str(SHARED_PATH), "exec", dont_inherit=True), _helpers.__dict__)
 if _helpers.ROOT != ROOT:
     raise SystemExit("read-only helper root mismatch")
 need = _helpers.need
@@ -279,11 +282,21 @@ def build(output, views_directory, report):
     need(compiler_inputs, "empty compiler inventory")
     report["compiler_inputs"] = compiler_inputs
     report["views_compiler_directory"] = str(views_directory)
+    bootstrap_path = ROOT / "tools/bootstrap_hia_link_views.py"
+    bootstrap_raw = file_bytes(bootstrap_path)
+    need(sha(bootstrap_raw) == sources["tools/bootstrap_hia_link_views.py"]["sha256"],
+         "bootstrap execution bytes differ from frozen source")
     spec = importlib.util.spec_from_file_location(
-        "elf_accounting_locked_views_bootstrap", ROOT / "tools/bootstrap_hia_link_views.py")
-    need(spec is not None and spec.loader is not None, "bootstrap loader")
+        "elf_accounting_locked_views_bootstrap", bootstrap_path)
+    need(spec is not None, "bootstrap module specification")
     bootstrap = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(bootstrap)
+    sys.modules[spec.name] = bootstrap
+    exec(compile(bootstrap_raw, str(bootstrap_path), "exec", dont_inherit=True),
+         bootstrap.__dict__)
+    report["bootstrap_source_execution"] = dict(
+        path=str(bootstrap_path), sha256=sha(bootstrap_raw),
+        git_blob=git_blob(bootstrap_raw), mode="verified-python-source-bytes",
+        bytecode_cache_used=False)
     report["compiler_qualification"] = bootstrap.validate_compiler(views_directory)
     compiler = views_directory / "compiler-rebuilt-2"
     need(identity(compiler)["sha256"] == COMPILER_SHA and identity(compiler)["bytes"] == COMPILER_BYTES,

@@ -447,11 +447,21 @@ def build(output, scalar_directory, report, *, component):
     need(compiler_inputs, "empty compiler inventory")
     report["compiler_inputs"] = compiler_inputs
     report["scalar_compiler_directory"] = str(scalar_directory)
+    bootstrap_path = ROOT / "tools/bootstrap_hia_link_scalar.py"
+    bootstrap_raw = file_bytes(bootstrap_path)
+    need(sha(bootstrap_raw) == sources["tools/bootstrap_hia_link_scalar.py"]["sha256"],
+         "bootstrap execution bytes differ from frozen source")
     spec = importlib.util.spec_from_file_location(
-        component.stem + "_locked_bootstrap", ROOT / "tools/bootstrap_hia_link_scalar.py")
-    need(spec is not None and spec.loader is not None, "bootstrap loader")
+        component.stem + "_locked_bootstrap", bootstrap_path)
+    need(spec is not None, "bootstrap module specification")
     bootstrap = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(bootstrap)
+    sys.modules[spec.name] = bootstrap
+    exec(compile(bootstrap_raw, str(bootstrap_path), "exec", dont_inherit=True),
+         bootstrap.__dict__)
+    report["bootstrap_source_execution"] = dict(
+        path=str(bootstrap_path), sha256=sha(bootstrap_raw),
+        git_blob=git_blob(bootstrap_raw), mode="verified-python-source-bytes",
+        bytecode_cache_used=False)
     report["compiler_qualification"] = bootstrap.validate_compiler(scalar_directory)
     compiler = scalar_directory / "compiler-rebuilt-2"
     need(identity(compiler)["sha256"] == COMPILER_SHA and identity(compiler)["bytes"] == 762835,

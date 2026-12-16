@@ -2,11 +2,23 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Compile the unchanged Linux data-limit scalar through the fixed shared gate."""
 from pathlib import Path
+import hashlib
+import importlib.util
 import sys
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import hia_linux_scalar_compile as shared
+_shared_path = Path(__file__).resolve().parent / "hia_linux_scalar_compile.py"
+if _shared_path.is_symlink() or not _shared_path.is_file():
+    raise SystemExit("regular shared checker source required")
+_shared_raw = _shared_path.read_bytes()
+if hashlib.sha256(_shared_raw).hexdigest() != "18555d93facf50382078019d89292ce3d9b496ea326188631db948238945e4dd":
+    raise SystemExit("frozen shared checker source changed")
+_shared_spec = importlib.util.spec_from_file_location("hia_linux_scalar_compile", _shared_path)
+if _shared_spec is None:
+    raise SystemExit("shared checker module specification")
+shared = importlib.util.module_from_spec(_shared_spec)
+sys.modules[_shared_spec.name] = shared
+exec(compile(_shared_raw, str(_shared_path), "exec", dont_inherit=True), shared.__dict__)
 
 COMPONENT = shared.FrozenComponent(
     stem="linux_data_rlimit",

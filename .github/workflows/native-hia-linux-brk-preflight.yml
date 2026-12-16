@@ -111,10 +111,8 @@ jobs:
       - name: Bind original scalar compilation to the exact clean source
         run: |
           python3 -I -S -B - <<'PYCODE'
-          import json, os, re, subprocess, sys
+          import hashlib, importlib.util, json, os, re, subprocess, sys
           from pathlib import Path
-          sys.path.insert(0, 'tools')
-          import check_linux_brk_preflight_compile as check
           def unique(pairs):
               out = {}
               for key, value in pairs:
@@ -131,12 +129,30 @@ jobs:
               assert state.stdout == state.stderr == b''
               return expected
           head = strict_source()
+          checker_relative = 'tools/check_linux_brk_preflight_compile.py'
+          checker_path = Path(checker_relative).resolve()
+          assert checker_path.is_file() and not checker_path.is_symlink()
+          checker_bytes = checker_path.read_bytes()
+          expected_blob = subprocess.check_output(
+              ['git', 'rev-parse', 'HEAD:' + checker_relative], text=True).strip()
+          assert re.fullmatch('[0-9a-f]{40}', expected_blob)
+          actual_blob = hashlib.sha1(
+              b'blob ' + str(len(checker_bytes)).encode('ascii') + b'\0' + checker_bytes).hexdigest()
+          assert actual_blob == expected_blob
+          checker_spec = importlib.util.spec_from_file_location('ci_linux_brk_preflight_compile', checker_path)
+          assert checker_spec is not None
+          check = importlib.util.module_from_spec(checker_spec)
+          sys.modules[checker_spec.name] = check
+          exec(compile(checker_bytes, str(checker_path), 'exec', dont_inherit=True), check.__dict__)
           path = Path('build/linux-brk-preflight-native/report.json').resolve()
           original = check.identity(path)
           result = json.loads(path.read_bytes(), object_pairs_hook=unique)
           assert result['schema'] == 'heptakernel.linux-brk-preflight-compile.v1'
           assert result['status'] == 'PASS'
           assert result['native_compilations'] == 2
+          assert result['bootstrap_source_execution']['mode'] == 'verified-python-source-bytes'
+          assert result['bootstrap_source_execution']['bytecode_cache_used'] is False
+          assert result['bootstrap_source_execution']['sha256'] == result['source_inputs']['tools/bootstrap_hia_link_scalar.py']['sha256']
           assert result['complete_input_readback'] is True
           assert result['command_streams_reread_unchanged'] is True
           assert result['identical_empty_PATH_compiles'] == 2
