@@ -26,7 +26,7 @@ EFFECTS=dict(privilege=16,read=2,write=4,trap=8)
 IDENTITIES=json.loads(r'''{
   "legacy": "d093be67087e2a7c25a88b3669de11d2ca306ea4f597cfeb4952adbfa20c8504",
   "brk_plan": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29",
-  "source": "dbb58acbfb8a4b897e3457cc6374baffb2288478f1fc60c40d0be7a285e91bf0",
+  "source": "34374d2c10796fd8090998484b062b99cdb248922be7c58d4558a8c0da7e55ba",
   "wire": "3831852810f8e696d43fb1ec937eb69246c083a8dade11164b434df28ae65e3c",
   "shared": "da5ca5224f70c3230b9d625ac7b54bd3d3620603ac211ceb1e8a82476b74460a"
 }''')
@@ -1408,13 +1408,15 @@ def compose():
         clones[name]=value.replace(recipe['before'],recipe['after'])
     brk_bodies=bodies(brk)
     helper_original={name:brk_bodies[name] for name in ('brk_valid_state','brk_read_word')}
-    helpers='\n'.join(helper_original.values())
+    helpers=''.join(helper_original.values())
     for name in helper_original:helpers=re.sub(r'\b'+name+r'\b','sc_'+name,helpers)
     specifications={**contract['ordinary_imports'],**contract['privileged_imports']}
     header='hia-asm.v1 '+PROFILE+' selfhost_elf\nexports('+','.join(contract['exports'].values())+')\n'
     header+='\n'.join('import '+name+'('+','.join(spec['parameters'])+') -> ('+spec['result']+') effects('+','.join(spec['effects'])+')' for name,spec in specifications.items())+'\n'
-    text=header+'\n'.join(current[n].rstrip()+'\n' for n in order)+'\n'+AUTHORED.rstrip()+'\n\n'+'\n'.join(s.rstrip()+'\n' for s in clones.values())+'\n'+helpers
+    text=header+''.join(current[n].rstrip()+'\n' for n in order)+AUTHORED.rstrip()+'\n'+''.join(s.rstrip()+'\n' for s in clones.values())+helpers
     source=text.encode()
+    assert source.endswith(b'\n') and b'\r' not in source, 'noncanonical HIA line ending'
+    assert all(line.strip() for line in source.splitlines()), 'empty HIA source line'
     assert sha(source)==IDENTITIES['source'],'coordinator source changed'
     generated=bodies(source);assert len(generated)==64
     assert len(bodies(AUTHORED))==24 and len(clones)==3

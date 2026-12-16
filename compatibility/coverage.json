@@ -5203,10 +5203,35 @@
       "name": "brk",
       "entry": "sys_brk",
       "extra": [],
-      "status": "NOT_IMPLEMENTED",
+      "status": "IN_PROGRESS",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
-      "implementation_paths": [],
-      "evidence": []
+      "implementation_paths": [
+        "src/disk_init_brk_init.hepta",
+        "src/disk_init_brk_plan.hepta",
+        "src/disk_init_brk_shadow.hepta",
+        "src/disk_init_brk_publish.hepta",
+        "src/disk_init_combined_ownership.hepta",
+        "src/disk_init_shared_vm_coordinator.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/native-progress-8180-20261216/brk-components/receipt.json",
+          "sha256": "d4ab1dfc456945866decdaf72a3566818075e6a30db94beabb022ba32c533d2d"
+        },
+        {
+          "path": "validation/native-progress-8180-20261216/brk-shadow/receipt.json",
+          "sha256": "67d33c0633b39ef006dea3d72b9e3b43e3380b45a68871b0e7375512385250b6"
+        },
+        {
+          "path": "validation/shared-vm-components-8180-20261216/heap-publish/receipt.json",
+          "sha256": "7636379d8f4ab3364f52217eda7460cfb829ac9677a608b977870e174740d661"
+        },
+        {
+          "path": "validation/shared-vm-components-8180-20261216/shared-vm-source-structure.json",
+          "sha256": "59cdfb766242aba9bd82936c84e04bcb751cd9539f18202b2b3ef245ee020fd8"
+        }
+      ],
+      "verified_subset": "Bounded component preparation: the original ELF-anchored initializer, plan/finish, combined-owner validator and heap shadow have ordinary native component receipts. The inactive physical publisher has an exact native compile/text binding and standalone stack receipt. The shared v2 coordinator source contains initialization, retained anonymous paths and brk transaction preparation with the complete 5184-byte owner union. Its source contract and static borrowed-view review do not qualify transaction execution. The actual syscall12 route, physical publication/zeroing/transfer, full caller stack, concurrent/general process semantics, and complete Linux brk behavior remain unqualified."
     },
     {
       "number": 13,

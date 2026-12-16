@@ -13,11 +13,10 @@ on:
   pull_request:
     paths:
       - .github/workflows/native-hia-shared-vm-build.yml
-      - src/disk_init_shared_vm_coordinator.hepta
-      - compatibility/disk-init-shared-vm-coordinator-*.json
-      - tests/disk_init_shared_vm_coordinator_build_support.py
-      - tests/record_shared_vm_build_ci.py
-      - tools/author_disk_init_shared_vm_coordinator.py
+      - src/**
+      - compatibility/**
+      - tests/**
+      - tools/**
       - docs/native-disk-init-shared-vm-coordinator.md
 permissions:
   contents: read
@@ -127,6 +126,71 @@ jobs:
           python3 -I -S -B tests/record_shared_vm_build_ci.py \
             --build-report build/shared-vm-native/report.json \
             --output build/shared-vm-build-ci/report.json
+      - name: Compile the inactive original heap publisher for static composition
+        run: |
+          python3 -I -S -B tests/disk_init_brk_publish_build_support.py \
+            --kernel-compiler-dir build/kernel-compiler \
+            --output build/shared-vm-publisher-native
+      - name: Statically bind and measure the actual component call graph
+        run: |
+          python3 -I -S -B tools/check_disk_init_shared_vm_component_stack.py \
+            --coordinator-report build/shared-vm-native/report.json \
+            --publisher-report build/shared-vm-publisher-native/report.json \
+            --output build/shared-vm-component-stack
+      - name: Bind static component bounds to the clean source commit
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json, sys
+          from pathlib import Path
+          sys.path[:0] = ['tests', 'tools']
+          import record_shared_vm_build_ci as recorder
+          import check_disk_init_shared_vm_component_stack as checker
+          head = recorder.strict_source()
+          path = Path('build/shared-vm-component-stack/report.json').resolve()
+          identity = checker.identity(path)
+          result = recorder.decode(path.read_bytes())
+          assert result['schema'] == checker.SCHEMA and result['status'] == 'PASS'
+          assert result['output'] == str(path.parent)
+          for name in ('subject_native_calls', 'coordinator_entries', 'publisher_entries', 'zero_entries',
+                       'privileged_executions', 'guest_executions', 'native_libraries_loaded', 'modified_runtime_images'):
+              assert type(result[name]) is int and result[name] == 0
+          for name in ('full_runtime_stack_proved', 'runtime_qualified', 'runtime_route_installed',
+                       'physical_zeroing_qualified', 'physical_publication_qualified',
+                       'architectural_return_proved', 'caller_stack_debt_proved'):
+              assert result[name] is False
+          assert result['native_object_count'] == 10
+          assert result['complete_original_object_text_bound'] is True
+          assert result['complete_vm_metadata_and_relocations_bound'] is True
+          assert result['every_source_tool_and_object_reread'] is True
+          policy = checker.stack.load_policy()
+          assert result['policy_contract'] == policy
+          for name, row in result['entries'].items():
+              assert row['with_one_call_return_bytes'] == row['function_stack_bytes'] + 8
+              assert row['required_stack_bytes'] == (row['with_one_call_return_bytes']
+                  * policy['minimum_capacity_multiple'] + policy['additional_reserve_bytes'])
+              assert row['intended_budget_fits'] is True
+          expected = {str(p.relative_to(checker.ROOT)) for p in checker.source_paths()}
+          assert set(result['source_inputs']) == expected
+          for name, row in result['source_inputs'].items():
+              assert checker.identity(checker.ROOT/name) == row
+          actual = {str(p.relative_to(path.parent)) for p in path.parent.rglob('*') if p.is_file() and p != path}
+          assert actual == set(result['artifacts'])
+          for name, row in result['artifacts'].items():
+              assert checker.identity(path.parent/name) == row
+          assert checker.identity(path) == identity
+          assert recorder.strict_source() == head
+          print(json.dumps(dict(schema='heptakernel.shared-vm-component-stack-ci.v1', status='PASS',
+              source_commit=head, strict_clean_git_tree=True, static_report=identity,
+              checker=checker.identity(Path(checker.__file__)), policy=result['policy'],
+              native_object_count=10, entries=result['entries'],
+              source_inputs=len(expected), saved_artifacts=len(actual),
+              complete_source_and_artifact_inventory_reread=True,
+              subject_native_calls=0, native_libraries_loaded=0, privileged_executions=0,
+              guest_executions=0, modified_runtime_images=0, caller_stack_debt_proved=False,
+              full_runtime_stack_proved=False, runtime_qualified=False,
+              physical_zeroing_qualified=False, physical_publication_qualified=False,
+              full_hia_rewrite_complete=False, full_linux_acceptance='HOLD'), sort_keys=True))
+          PYCODE
       - name: Preserve exact inactive caller and original ordinary providers
         if: always()
         uses: actions/upload-artifact@v4
@@ -141,6 +205,8 @@ jobs:
             build/vm-views-compiler
             build/shared-vm-native
             build/shared-vm-build-ci
+            build/shared-vm-publisher-native
+            build/shared-vm-component-stack
             .github/workflows/native-hia-shared-vm-build.yml
             tests/record_shared_vm_build_ci.py
           include-hidden-files: true

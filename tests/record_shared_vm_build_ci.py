@@ -106,9 +106,13 @@ def main():
         unified_mixed_profile_native_gate=False,full_runtime_stack_proved=False,
         full_hia_rewrite_complete=False,full_linux_acceptance='HOLD')
     target.parent.mkdir(parents=True,exist_ok=True)
-    support.write_json(target,receipt)
-    assert decode(target.read_bytes())==receipt
-    assert strict_source()==head
+    try:
+        support.write_json(target,receipt)
+        assert decode(target.read_bytes())==receipt
+        assert strict_source()==head
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
     print(json.dumps(receipt,sort_keys=True))
 
 
