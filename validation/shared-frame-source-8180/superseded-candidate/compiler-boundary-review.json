@@ -1,0 +1,63 @@
+{
+  "schema": "heptakernel.shared-frames-compiler-boundary-review.v1",
+  "status": "CURRENT_RELEASED_PROFILE_ADMISSION_BLOCKED",
+  "source_semantic_review_git_blob": "d0e5c90b969302cd50ac9065661b2e88b683e6fe",
+  "fixed_candidate_sources": {
+    "VM_frame": "59e28f9e10c57ef2bcc5ecb85e2679a7c11d4287",
+    "usercopy_frame": "e68bdc02d90550828b8c2e44f253ac5e806041f8"
+  },
+  "toolchain_basis_commit": "8771a7a47eb671643df4e5fc942f5c2f2db99771",
+  "sources": [
+    {
+      "path": "tools/hia_vm_views_overlay.py",
+      "git_blob": "2e070db2beb39ae3cb7757adc8e79e5ca92041ad",
+      "bytes": 9417,
+      "sha256": "8845d538ab3c07436f87cf90352f35de85b9518ff0e0d153b6ee140621dac86f",
+      "locations": "29-31 and 80-91"
+    },
+    {
+      "path": "tools/hia_user_views_overlay.py",
+      "git_blob": "41e97fc17ad51e97996dbea3cea1fae9279ef978",
+      "bytes": 2688,
+      "sha256": "1ee46a5e374760c123cf7de04ca92aba83de92b309b112d2f4eff235da998037",
+      "locations": "22-28 and 38-57"
+    },
+    {
+      "path": "tools/vm_views_contract.py",
+      "git_blob": "30323355710870075cb8793e573262cd9f5afaf1",
+      "bytes": 7283,
+      "sha256": "08ad1afdeaf23813e9292679ec0234d59baf8283dc592fcfd126ed93a3d1c509",
+      "locations": "25-27 and 79-82"
+    }
+  ],
+  "findings": [
+    {
+      "component": "VM frame",
+      "detail": "Both native_disk_init_shared_anon_syscall and native_disk_init_brk_syscall imports carry privilege, but vmviews permits only native_disk_init_anon_publish and native_disk_init_anon_zero. The generated compiler's unknown privileged-import path returns fail85."
+    },
+    {
+      "component": "Usercopy frame",
+      "detail": "native_disk_init_shared_vm_frame carries privilege, but userviews permits only native_disk_init_usercopy and native_disk_init_vm_frame. Its shared overlay retains the same unknown privileged-import rejection. The stable transfer alias alone is insufficient to admit the renamed VM import."
+    },
+    {
+      "component": "Static object contract",
+      "detail": "vm_views_contract also requires imports outside its two TERMINALS to have no privilege bit. This independent contract must remain satisfied."
+    }
+  ],
+  "qualification": "This is direct source inspection of the fixed overlays and candidate signatures, not an observed compiler run. The earlier conditional source semantic review remains valid; these exact candidate modules cannot be credited with current-profile compiler admission.",
+  "boundaries": [
+    "No overlay, compiler, lock, effect or source bytes were modified.",
+    "No import of these Python modules, compiler, linker, HIA/native entry, library or guest execution occurred.",
+    "Any later composition requires a separate exact source/ABI/metadata/capacity review; a simple rename does not bind the required provider body."
+  ],
+  "reviewer_execution_counts": {
+    "author": 0,
+    "overlay_import": 0,
+    "compiler": 0,
+    "linker": 0,
+    "HIA_source_entry": 0,
+    "native_subject": 0,
+    "native_library": 0,
+    "guest": 0
+  }
+}
