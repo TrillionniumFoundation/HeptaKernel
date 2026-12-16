@@ -1,0 +1,132 @@
+{
+  "abi": "compatibility/linux-mmap-hint-abi.json",
+  "abi_sha256": "c3831204292b6510dc39ba3da591dc0a6f236efb610f33fa84ffd4cc16447855",
+  "cases": [
+    {
+      "condition": "H = 0",
+      "linux_numeric_result": "0",
+      "source_path": [
+        "begin",
+        "keep"
+      ],
+      "source_path_instructions": 6,
+      "source_result": "H = 0"
+    },
+    {
+      "condition": "H != 0 and H < mmap_min_addr",
+      "linux_numeric_result": "A",
+      "source_path": [
+        "begin",
+        "lower",
+        "raise_min"
+      ],
+      "source_path_instructions": 11,
+      "source_result": "A"
+    },
+    {
+      "condition": "H != 0 and H >= mmap_min_addr",
+      "linux_numeric_result": "H",
+      "source_path": [
+        "begin",
+        "lower",
+        "keep"
+      ],
+      "source_path_instructions": 8,
+      "source_result": "H"
+    }
+  ],
+  "compiler_semantics_basis": {
+    "bitwise_and_lines": [
+      678,
+      681
+    ],
+    "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+    "export_wrapper_source": "tools/hia_selfhost_exports.py",
+    "repository": "TrillionniumFoundation/Hepta",
+    "source": "tools/generate_hia_selfhost.py",
+    "typed_unsigned_compare_lines": [
+      621,
+      653
+    ],
+    "wrapping_arithmetic_lines": [
+      654,
+      670
+    ]
+  },
+  "definitions": {
+    "A": "((mmap_min_addr + P - 1) mod M) & MASK",
+    "H": "hint & MASK",
+    "M": "2^64",
+    "MASK": "M-P",
+    "P": "4096"
+  },
+  "limitations": [
+    "No proof of native compiler correctness or emitted machine bytes.",
+    "No native object, entry, stack, or runtime evidence.",
+    "No read, authentication, update, or synchronization of mmap_min_addr.",
+    "No flags preprocessing, MAP_FIXED or MAP_FIXED_NOREPLACE implementation.",
+    "No free-area search, address-space bounds, security hook, VMA, page table, mapping, or physical ownership qualification.",
+    "No modification to existing anonymous owners, the brk contract, or the shared VM coordinator."
+  ],
+  "method": "Exact canonical source identity and structure, direct symbolic substitution, and exhaustive branch partition. No source evaluator, compiler, native entry, or machine-code execution.",
+  "native_compilations": 0,
+  "native_libraries_loaded": 0,
+  "quantification": "All pairs of u64 inputs; no hidden alignment, canonical-address, minimum-order, or nonwrapping premise.",
+  "reasoning": [
+    "Masking happens before the zero test, so original hints 0..4095 all follow the zero path.",
+    "For each H, H=0 and H!=0 are disjoint and exhaustive.",
+    "For nonzero H, the unsigned relations H<mmap_min_addr and H>=mmap_min_addr partition every remaining input pair, with equality in the unchanged branch.",
+    "In the adjusted branch, PAGE_ALIGN is the typed unsigned addition of 4095 followed by AND with the 64-bit page mask; the HIA operations compute exactly the same modulo 2^64 result.",
+    "Under the scoped x86_64 ABI, the original zero-pointer comparison tests whether the unsigned hint is zero and does not dereference it.",
+    "Every path reaches a return; there are no loops, calls, imports, loads, stores, borrowed views, or effects.",
+    "The source-level helper is a future non-fixed mmap stage; the fixed-flag predicate remains an explicit caller obligation and is not silently supplied by this component."
+  ],
+  "runtime_activation": false,
+  "schema": "heptakernel.linux-mmap-hint-static-proof.v1",
+  "scope": "Source-level numeric equivalence to the pinned helper for a fixed mmap_min_addr value, conditional on declared HIA u64 semantics and LP64 4 KiB constants.",
+  "source": "src/linux_mmap_hint.hepta",
+  "source_sha256": "2f6e1b117ff7919d9d235a28f812efff8abda0dc68e52fb73ba6a60f8cbdf8cf",
+  "source_structure": {
+    "blocks": 4,
+    "calls": 0,
+    "effects": [],
+    "functions": 1,
+    "imports": 0,
+    "maximum_source_path_instructions": 11,
+    "memory_operations": 0,
+    "terminators": 4,
+    "total_instructions": 12,
+    "value_instructions": 8
+  },
+  "source_substitutions": [
+    {
+      "formula": "MASK",
+      "source_value": "page_mask"
+    },
+    {
+      "formula": "H",
+      "source_value": "floored_hint"
+    },
+    {
+      "formula": "H != 0",
+      "source_value": "nonzero"
+    },
+    {
+      "formula": "H < mmap_min_addr (unsigned), reached only if H != 0",
+      "source_value": "below"
+    },
+    {
+      "formula": "P-1",
+      "source_value": "page_bias"
+    },
+    {
+      "formula": "(mmap_min_addr+P-1) mod M",
+      "source_value": "raised"
+    },
+    {
+      "formula": "A",
+      "source_value": "rounded_minimum"
+    }
+  ],
+  "subject_entries_executed": 0
+}

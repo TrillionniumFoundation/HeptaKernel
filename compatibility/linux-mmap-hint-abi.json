@@ -1,0 +1,163 @@
+{
+  "calling_convention": {
+    "architecture_scope": "x86_64 LP64, 4 KiB pages; not x32/ILP32 or another page size",
+    "arguments": [
+      "rdi",
+      "rsi"
+    ],
+    "result": "rax",
+    "result_meaning": "Numeric address hint only; not a mapping, pointer dereference, address admission, or errno.",
+    "target": "ELF64 x86-64 SysV scalar"
+  },
+  "compiler_contract": {
+    "compiler_sha256": "399b766d97008563dcc2d1d504b4c1f056e5ea9e79ced34fe869f01a53427936",
+    "core_authoring_commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+    "lock": "compatibility/hia-link-scalar-toolchain-lock.json",
+    "lock_git_blob_sha": "2dc048e20e4c208c0eccb1bf280792bbc342ef08",
+    "maximum_scalar_parameters": 6,
+    "profile": "hepta.hia.program.link-scalar.v1"
+  },
+  "effects": [],
+  "exports": [
+    "native_linux_round_hint_to_min"
+  ],
+  "future_call_contract": {
+    "call_condition": "Invoke the hint helper only if MAP_FIXED is absent after that preprocessing.",
+    "fixed_flag_preprocessing": "Linux first promotes MAP_FIXED_NOREPLACE to MAP_FIXED.",
+    "flags_are_parameters": false,
+    "linux_call_site": "mm/mmap.c:364-369",
+    "minimum_value_custody": "Caller supplies a fixed mmap_min_addr value; this pure component does not read or synchronize the global configuration.",
+    "runtime_route_enabled": false
+  },
+  "imports": [],
+  "linux_basis": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "git_blob_sha": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77",
+        "path": "mm/mmap.c",
+        "purpose": "round_hint_to_min lines222-229; non-fixed call site lines364-369"
+      },
+      {
+        "git_blob_sha": "dd09c438fa23ec8d3980ece2e8d833a3c5598f48",
+        "path": "include/linux/mm.h",
+        "purpose": "PAGE_ALIGN definition line225"
+      },
+      {
+        "git_blob_sha": "3e0801a0f7823b971a535efe56663d4bfef99f20",
+        "path": "arch/x86/include/asm/page_types.h",
+        "purpose": "includes vdso/page.h"
+      },
+      {
+        "git_blob_sha": "bc47186c07fc9c97c6a8286256dd7e4b3b923c8f",
+        "path": "include/vdso/page.h",
+        "purpose": "CONFIG_PAGE_SHIFT-based PAGE_SIZE and 64-bit PAGE_MASK"
+      },
+      {
+        "git_blob_sha": "55debf105a5d610c592e5c53a4153018ea1ae2c6",
+        "path": "include/linux/align.h",
+        "purpose": "includes vdso/align.h"
+      },
+      {
+        "git_blob_sha": "02dd8626b5c5aa59d2ee0b15799b6e9adb343f65",
+        "path": "include/vdso/align.h",
+        "purpose": "ALIGN definition line8"
+      },
+      {
+        "git_blob_sha": "94b385ad438d3c0e1f120c89a9147cdbac1166b3",
+        "path": "include/vdso/const.h",
+        "purpose": "includes uapi/linux/const.h"
+      },
+      {
+        "git_blob_sha": "565f309b9df8b158b8c5f91ccec25b55e957480d",
+        "path": "include/uapi/linux/const.h",
+        "purpose": "typed unsigned __ALIGN_KERNEL and __ALIGN_KERNEL_MASK lines48-49"
+      },
+      {
+        "git_blob_sha": "15fd9ec5ecacb76a6dce6a99aaf0808c2e23ff63",
+        "path": "arch/x86/Kconfig",
+        "purpose": "HAVE_PAGE_SIZE_4KB selection line279"
+      },
+      {
+        "git_blob_sha": "45c65777236231a11cb1f6f306281d40f4d9c36b",
+        "path": "arch/Kconfig",
+        "purpose": "PAGE_SIZE_4KB and PAGE_SHIFT=12"
+      },
+      {
+        "git_blob_sha": "5d72c84588388793d0d54a21b8252c48af3347d6",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+        "purpose": "LP64 unsigned-long width; x32 excluded"
+      }
+    ],
+    "function": "round_hint_to_min",
+    "repository": "gregkh/linux"
+  },
+  "machine_argument_words": 2,
+  "memory_roots": [],
+  "metadata": {
+    "expected_section_bytes": 352,
+    "exports": [
+      {
+        "call_sites": 0,
+        "effects": 0,
+        "kind": 2,
+        "name": "native_linux_round_hint_to_min",
+        "parameters": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      }
+    ],
+    "imports": [],
+    "magic": "HIALNK01",
+    "record_count": 1,
+    "record_stride": 320,
+    "section": ".hia.abi",
+    "version": 1
+  },
+  "numeric_contract": {
+    "adjusted_result": "((mmap_min_addr + 4095) mod 2^64) & PAGE_MASK",
+    "all_u64_inputs_have_a_numeric_result": true,
+    "arithmetic": "unsigned addition modulo 2^64",
+    "comparisons": "unsigned",
+    "equality_preserves_floored_hint": true,
+    "first_operation": "floored_hint = hint & PAGE_MASK",
+    "minimum_test": "floored_hint < mmap_min_addr, only after floored_hint != 0",
+    "overflow_refusal": false,
+    "page_bias_u64_decimal": "4095",
+    "page_bytes": 4096,
+    "page_mask_u64_decimal": "18446744073709547520",
+    "page_mask_u64_hex": "0xfffffffffffff000",
+    "page_shift": 12,
+    "saturation": false,
+    "unchanged_result": "floored_hint",
+    "word_bits": 64,
+    "zero_test": "Test floored_hint, not the original hint"
+  },
+  "parameters": [
+    {
+      "linux_value": "unsigned long hint",
+      "name": "hint",
+      "type": "u64"
+    },
+    {
+      "linux_value": "fixed value of the global mmap_min_addr used by the helper",
+      "name": "mmap_min_addr",
+      "type": "u64"
+    }
+  ],
+  "profile": "hepta.hia.program.link-scalar.v1",
+  "qualification": {
+    "full_linux_compatibility": false,
+    "guest_executions": 0,
+    "native_compilation": false,
+    "runtime_activation": false,
+    "status": "AUTHORED_SOURCE_ONLY",
+    "subject_entries_executed": 0
+  },
+  "result": "u64",
+  "schema": "heptakernel.linux-mmap-hint-abi.v1",
+  "source": "src/linux_mmap_hint.hepta",
+  "source_sha256": "2f6e1b117ff7919d9d235a28f812efff8abda0dc68e52fb73ba6a60f8cbdf8cf"
+}
