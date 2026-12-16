@@ -1,0 +1,106 @@
+{
+  "ast_review": {
+    "all_sources_parse": true,
+    "all_top_level_non_function_AST_nodes_unchanged": true,
+    "changed_function_definitions": [
+      "main",
+      "write_json"
+    ],
+    "original_fixed_source_and_archive_constants_unchanged": true,
+    "original_target_order_and_receipt_object_checks_preserved": true,
+    "unchanged_function_definitions": [
+      "check_refs",
+      "identity",
+      "read_json",
+      "require",
+      "resolve"
+    ]
+  },
+  "baseline": {
+    "bytes": 11113,
+    "git_blob": "9c435ab5ad5bdc00006ba3a302616536a0d1b9c0",
+    "path": "tools/export_runtime_ci_evidence.py",
+    "sha256": "4ec8d0d3b0c6c81b913e2ae7966a16c2e47e39d0b7e814bc554e8b30ed546218"
+  },
+  "closed_finding": {
+    "checks": [
+      {
+        "finding": "API and source-workflow raw bytes are captured once; parsed API data and fixed workflow Git hash derive from those exact buffers.",
+        "lines": "63-66,83-84"
+      },
+      {
+        "finding": "Every retained archive member is closed and rehashed from the output path; output bytes and SHA256 must equal the streamed source row before that row is accepted.",
+        "lines": "124-128"
+      },
+      {
+        "finding": "The complete archive identity is recomputed after member processing and must equal the initially pinned archive identity.",
+        "lines": "193"
+      },
+      {
+        "finding": "Every metadata input must still equal its initial raw buffer; the exact initial buffer is copied and read back byte for byte.",
+        "lines": "195-199"
+      },
+      {
+        "finding": "Both JSON outputs are serialized once, written, and read back byte for byte. Any write/self-read failure unlinks that output and propagates failure.",
+        "lines": "46-54,194,200"
+      },
+      {
+        "finding": "The PASS readback JSON is written only after archive, retained outputs, index and metadata copy checks. The final write uses the same self-read/failure-cleanup helper.",
+        "lines": "193-201"
+      }
+    ],
+    "name": "Retained and metadata output custody",
+    "status": "CLOSED_BY_STATIC_SOURCE_REVIEW"
+  },
+  "execution_scope": {
+    "archive_opens": 0,
+    "compiler_invocations": 0,
+    "exporter_runs": 0,
+    "guest_runs": 0,
+    "linker_invocations": 0,
+    "native_library_loads": 0,
+    "ref_changes": 0,
+    "review_method": "Read-only exact source bytes, Python AST parsing and textual diff; no import or execution of exporter or artifact contents.",
+    "subject_entries": 0
+  },
+  "limits": [
+    "This is a source review, not an observed successful export job.",
+    "The exporter reads evidence from an existing fixed CI run and does not replay the runtime campaign.",
+    "The existing 82 bounded targets and exported evidence do not establish full Linux compatibility or ordinary architectural callback return.",
+    "Write/readback checks establish equality at their check points; no claim of immutable storage after successful completion."
+  ],
+  "remaining_blocking_findings": [],
+  "reviewer": "hia_toolchain_audit",
+  "schema": "heptakernel.runtime-ci-evidence-export-static-review.v1",
+  "source_custody": {
+    "baseline_remote_blob_read_back": true,
+    "candidate_local_bytes_read_back": true,
+    "candidate_remote_blob_read_back": false,
+    "candidate_remote_note": "Candidate identity was independently computed from exact local bytes; root owns publishing the source. This review is itself preserved as an unreferenced blob."
+  },
+  "status": "STATIC_REVIEW_PASS",
+  "subject": {
+    "bytes": 12034,
+    "git_blob": "9b9aebc07759c9079bbac9d4aecbe998931badad",
+    "path": "tools/export_runtime_ci_evidence.py",
+    "sha256": "e809da00d61d898c7c2a1804df2f3fd791de25f7cf4935b218eb55965869c12b"
+  },
+  "unchanged_source_pins": {
+    "archive_bytes": 1092055190,
+    "archive_sha256": "d77680877407856bbf4115d3fda20751deb4f50b7529771b537c179444eafe36",
+    "artifact_id": 17003328898,
+    "job_id": 153320641648,
+    "native_object_count": 90,
+    "preserved_predecessor_objects": 89,
+    "qualified_source_workflow_blob": "2157b40f2c22487f40c2cc595445ac5a197ddf95",
+    "run_id": 49768412257,
+    "runtime_target_count": 82,
+    "source_commit": "255dbe3992576596bbbf57732f1fc01cb13714db"
+  },
+  "workflow": {
+    "bytes": 2334,
+    "git_blob": "acf13c45d14c8a6c3f40bdc0c3333c00f8b51d1d",
+    "path": ".github/workflows/runtime-ci-evidence-export.yml",
+    "sha256": "fb3b30f81087fd96d93e80fbf9fbf099d956a93e8edb48a36b72b7efb3e5690a"
+  }
+}
