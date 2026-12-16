@@ -1,0 +1,291 @@
+{
+  "caller_preconditions": [
+    "Both complete views are actually resident stable allocations with declared extents; mutable record is disjoint from image and live native frames.",
+    "The same image bytes remain immutable for the entire synchronous call.",
+    "The caller exclusively owns record; no concurrent observer or writer is admitted during its byte stores.",
+    "A later process or exec owner must separately bind this checked image and record to the relevant process; this component authenticates bytes and layout, not that ownership.",
+    "A later consumer retains start_brk independently of changing current break and separately obtains the current RLIMIT_DATA value."
+  ],
+  "compiler": {
+    "actual_compilation_qualified": false,
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "existing_limits": {
+      "blocks": 1536,
+      "functions": 128,
+      "instructions": 8192
+    },
+    "lock": "compatibility/hia-link-views-toolchain-lock.json",
+    "lock_replaced": false,
+    "source_counts": {
+      "blocks": 67,
+      "functions": 10,
+      "indented_statement_lines": 563,
+      "local_call_sites": 56
+    },
+    "source_expressibility_only": true
+  },
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "export": "native_disk_init_elf_accounting",
+  "external_imports": [],
+  "fixed_profile": {
+    "brk_randomization": false,
+    "code": {
+      "flags": 5,
+      "memsz": 4096,
+      "offset": 0,
+      "vaddr": 1073741824
+    },
+    "data": {
+      "flags": 6,
+      "memsz": 16384,
+      "offset": 4096,
+      "vaddr": 1073758208
+    },
+    "elf_memory_end": 1073774592,
+    "elf_type": 2,
+    "end_data": "0x40004000 + admitted data p_filesz",
+    "load_bias": 0,
+    "p_filesz_substituted_with_p_memsz": false,
+    "page_bytes": 4096,
+    "pt_load_count": 2,
+    "start_brk": 1073774592,
+    "start_data": 1073758208
+  },
+  "input": {
+    "complete_retained_admission_required": true,
+    "image_bytes": [
+      176,
+      65536
+    ],
+    "kind": "same complete immutable ELF bytes",
+    "supplied_numeric_accounting_values": false
+  },
+  "linux_basis": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": {
+      "fs/binfmt_elf.c": {
+        "bytes": 58434,
+        "git_blob": "06d0df1053823eef18c714584d6215570c510cfd",
+        "sha256": "4bd3f3734c2b1941fd9e43439ae3d0eb02d62f9d3044678afa9a29a069de25c6"
+      },
+      "include/linux/mm.h": {
+        "bytes": 172434,
+        "git_blob": "dd09c438fa23ec8d3980ece2e8d833a3c5598f48",
+        "sha256": "c294397b9973040f9431604ad4088c957ac7101c777a8e4be91d0ea3f2a37e80"
+      },
+      "mm/mmap.c": {
+        "bytes": 51299,
+        "git_blob": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77",
+        "sha256": "8e51fb1c10fee6943c9edc26b72952137b4098b00cc050ea1e6ade6e27197feb"
+      }
+    },
+    "primary_function": "load_elf_binary",
+    "repository": "gregkh/linux",
+    "semantic_subset": "fixed ET_EXEC, two PT_LOAD records, zero bias, no randomized break"
+  },
+  "machine_argument_words": 4,
+  "parameters": [
+    "readbuf",
+    "mutbuf"
+  ],
+  "profile": "hepta.hia.program.link-views.v1",
+  "record": {
+    "bytes": 48,
+    "encoding": "little-endian-u64",
+    "failure_preserves_all_record_bytes": true,
+    "fields": [
+      {
+        "ascii": "HIELFAC1",
+        "name": "magic",
+        "offset": 0,
+        "type": "u64",
+        "value": 3549752701481208136
+      },
+      {
+        "name": "version",
+        "offset": 8,
+        "type": "u64",
+        "value": 1
+      },
+      {
+        "expression": "max(PT_LOAD.p_vaddr)",
+        "name": "start_data",
+        "offset": 16,
+        "type": "u64"
+      },
+      {
+        "expression": "max(PT_LOAD.p_vaddr + PT_LOAD.p_filesz)",
+        "name": "end_data",
+        "offset": 24,
+        "type": "u64"
+      },
+      {
+        "expression": "PAGE_ALIGN(max(PT_LOAD.p_vaddr + PT_LOAD.p_memsz))",
+        "name": "start_brk",
+        "offset": 32,
+        "type": "u64"
+      },
+      {
+        "expression": "max(PT_LOAD.p_vaddr + PT_LOAD.p_memsz)",
+        "name": "elf_memory_end",
+        "offset": 40,
+        "type": "u64"
+      }
+    ],
+    "includes_current_break": false,
+    "success_writes_every_record_byte": true
+  },
+  "result": "u32",
+  "retained": {
+    "complete_admission": {
+      "adapted_entry_sha256": "9207d196e532c94588f527b092aadeb85e3eff9ec915c3176c90b6768ef2f7c2",
+      "mutable_formals_unused": true,
+      "original_entry_sha256": "86a472bcd617725d0a50bf9010d15350b3bb814f9946774a8361254a54e0f7c0",
+      "source": "src/elf64_load_segments.hepta",
+      "transformation": "rename first function; remove unused reply/scratch formals from its signature and entry block only",
+      "unchanged_entry_tail_sha256": "9a4cff1bd76aa2d4aa433226d49de08ade19a7c7cbaed4764246f58d56c03050",
+      "unchanged_helpers": {
+        "read16": "2efec33a9b20079694c31a9a6ba29e6bc181c580e0cc465f910998a95f9f420e",
+        "read32": "c2c20d97c4501b25987fba40bc8e53b699ca6f01cd76c0346777a217956aae69",
+        "read64": "db7d5b61b7a46cec0c8fc79ca6b04e937f50c762698a3735bc9c79068696b5c4"
+      }
+    },
+    "fixed_layout": {
+      "equality_binding_replaced_by": "all fields read from the same immutable complete image",
+      "fixed_header_constraints": [
+        [
+          "e_phoff",
+          32,
+          8,
+          64
+        ],
+        [
+          "e_phentsize",
+          54,
+          2,
+          56
+        ],
+        [
+          "e_phnum",
+          56,
+          2,
+          2
+        ]
+      ],
+      "separate_metadata_root": false,
+      "source": "src/disk_init_elf_layout.hepta",
+      "unchanged_functions": {
+        "layout_policy": "a8895fa637eb3875d430941771f6f3ba5e7ffd55d03672a1f2b903f9dc5c7108",
+        "layout_read": "0f59267c5cc116471c2a84b145cac71fb907b0ef165223be72be1de9eeb05ec8"
+      }
+    },
+    "writer": {
+      "adapted_sha256": "3c50060acc092d8c22b44be9d49bd44ec562c6526e97f5218caff9ee67f37f4f",
+      "original_function": "metadata_store64",
+      "original_sha256": "db4b734b92e55f4618f2a247ea6e3e73610bc7f400e4388cf41e0725671c9ade",
+      "private_function": "elf_accounting_store64",
+      "source": "src/elf64_load_metadata.hepta",
+      "transformation": "rename function definition only"
+    }
+  },
+  "schema": "heptakernel.disk-init-elf-accounting-abi.v1",
+  "scope": {
+    "full_hia_rewrite_complete": false,
+    "full_linux_acceptance": "HOLD",
+    "full_runtime_stack_qualified": false,
+    "guest_executions": 0,
+    "linux_reference_executions": 0,
+    "native_compilation": false,
+    "native_entries_executed": 0,
+    "native_libraries_loaded": 0,
+    "native_prelink_entries_executed": 0,
+    "physical_effects_qualified": false,
+    "physical_ownership_qualified": false,
+    "privileged_executions": 0,
+    "process_image_identity_authenticated": false,
+    "rlimit_data_enforced": false,
+    "shared_vm_integrated": false,
+    "syscall_12_qualified": false,
+    "whole_record_atomicity_qualified": false
+  },
+  "source": "src/disk_init_elf_accounting.hepta",
+  "source_inputs": {
+    "compatibility/disk-init-brk-init-abi.json": {
+      "bytes": 6174,
+      "git_blob": "bf57b0b5cd2f10914dea51a78d6f9c5c4c8b79d1",
+      "path": "compatibility/disk-init-brk-init-abi.json",
+      "sha256": "206444255633e4a37ee6eb6e54d23f7febda053b228042438b2b40fa1d74a27b"
+    },
+    "compatibility/disk-init-elf-layout-abi.json": {
+      "bytes": 1554,
+      "git_blob": "c48983168391ff8c44e13efb5b13bf6670e43fa5",
+      "path": "compatibility/disk-init-elf-layout-abi.json",
+      "sha256": "fa3699e9be35d56e3aadf58a8fa6b0d26d28af611404b4137e90b14066f759a1"
+    },
+    "compatibility/elf64-load-metadata-abi.json": {
+      "bytes": 2316,
+      "git_blob": "506062a061799bc27d90acda2fdbdb7c5bc95f48",
+      "path": "compatibility/elf64-load-metadata-abi.json",
+      "sha256": "c2615b758da2bdbb315ffd5d0a934671d505d1d478467f9605d0a3ac301a0b0b"
+    },
+    "compatibility/hia-link-views-toolchain-lock.json": {
+      "bytes": 2823,
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "path": "compatibility/hia-link-views-toolchain-lock.json",
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67"
+    },
+    "compatibility/linux-source-lock.json": {
+      "bytes": 2595,
+      "git_blob": "dabc591ebc7ecb40cb4a6760d783b44412428b89",
+      "path": "compatibility/linux-source-lock.json",
+      "sha256": "6ad81e258afdd275df6b51739cea1ea47230879921179c44873d7940121bae27"
+    },
+    "src/disk_init_brk_init.hepta": {
+      "bytes": 7902,
+      "git_blob": "3e09b82e35decf63b9c1f32eb66fb0635a2326c1",
+      "path": "src/disk_init_brk_init.hepta",
+      "sha256": "0fea32fde69df97b44509bba692397e95bf6c92c6e89bde75d73655cbfb89a82"
+    },
+    "src/disk_init_elf_layout.hepta": {
+      "bytes": 10647,
+      "git_blob": "4a2b548c1ede31769f1f0da78a6e83add19e0766",
+      "path": "src/disk_init_elf_layout.hepta",
+      "sha256": "8b666a7ac0ae2d0421f2fd175fa4dfd5053a40b8b4145c3adc923ee65d5794a6"
+    },
+    "src/elf64_load_metadata.hepta": {
+      "bytes": 22798,
+      "git_blob": "edbd921a220ecae9ddf7effca59472ee37108b7b",
+      "path": "src/elf64_load_metadata.hepta",
+      "sha256": "d43ba3291340e7302dd6b0925e5884a48ff78bde3a4abc35977a45d3bd207014"
+    },
+    "src/elf64_load_segments.hepta": {
+      "bytes": 20058,
+      "git_blob": "607b1f1af00a972c09d718a6f7873e44216274c9",
+      "path": "src/elf64_load_segments.hepta",
+      "sha256": "0e553469db062e70bda7b11e3e9a758c3c111fbff8b881260bce4a5ceca63a6a"
+    }
+  },
+  "source_sha256": "4607ebb87f303e7e63d9bc6422879d75de478079266a6e5faaa4deba804bc543",
+  "status": "AUTHORED_SOURCE_AND_STATIC_DERIVATION_ONLY",
+  "status_codes": {
+    "elf_admission": "unchanged u32 values 1 through 13",
+    "fixed_layout": 65,
+    "fixed_program_headers": 64,
+    "shape": 32,
+    "statuses_are_linux_errno": false,
+    "success": 0
+  },
+  "validation_order": [
+    "shape",
+    "complete retained ELF admission",
+    "fixed header geometry",
+    "unchanged layout policy",
+    "read all accounting inputs",
+    "derive all output values",
+    "publish six bounded words"
+  ]
+}
