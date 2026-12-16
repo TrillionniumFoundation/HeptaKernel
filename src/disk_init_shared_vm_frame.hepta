@@ -1,5 +1,5 @@
 hia-asm.v1 hepta.hia.program.vmviews.v1 selfhost_elf
-exports(native_disk_init_shared_anon_init,native_disk_init_shared_anon_syscall,native_disk_init_brk_syscall,native_disk_init_vm_frame)
+exports(native_disk_init_shared_anon_init,native_disk_init_shared_anon_syscall,native_disk_init_brk_syscall,native_disk_init_vm_frame,native_disk_init_anon_init)
 import native_disk_init_combined_ownership(readbuf,readbuf,readbuf) -> (u64) effects(read,trap)
 import native_disk_init_pmm_pages(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
 import native_disk_init_anon_map(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
@@ -3527,4 +3527,9 @@ block start(raw:mutbuf,context:mutbuf)
   _ = loan.end(route_v111)
   _ = loan.end(route_v108)
   ret(route_v112)
+end
+fn native_disk_init_anon_init(pool:readbuf,claim:readbuf,context:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(pool:readbuf,claim:readbuf,context:mutbuf)
+  status:u64 = call(pool,claim,context) {"function":"native_disk_init_shared_anon_init"}
+  ret(status)
 end

@@ -3,7 +3,9 @@
 Two inactive HIA sources connect the original frame transports to the frozen
 shared v2 components. The VM source implements the existing public
 `native_disk_init_vm_frame` role and contains the entire v2 coordinator in the
-same object. The usercopy source exports
+same object. It also implements the existing `native_disk_init_anon_init`
+initializer role as one local call to that frozen shared initializer.
+The usercopy source exports
 `native_disk_init_shared_usercopy_frame` and keeps its original typed call to
 that stable VM-frame role. The original v1 files and the default runtime graph
 remain unchanged.
@@ -22,10 +24,12 @@ are preserved; this observation is not presented as a new compiler execution.
 
 The current source starts with all 194,048 bytes of the frozen coordinator
 `6b55d9d7baa7cb4a9b60c09351446335a36e4700`, subject only to two declaration
-changes: extend its export list with `native_disk_init_vm_frame`, and append
+changes: extend its export list with `native_disk_init_vm_frame` and
+`native_disk_init_anon_init`, and append
 the ordinary `native_vfs_frame_bridge` import. All 64 coordinator function
 bodies remain byte-identical. The author then appends the five original
-`vf_*` helper bodies and the revised frame route. Removing that suffix and
+`vf_*` helper bodies, the revised frame route and the five-line initializer
+wrapper. Removing that suffix and
 reversing the two declaration changes recovers the complete coordinator
 source byte-for-byte, including its original ten imports and three exports.
 
@@ -52,9 +56,95 @@ tables. The expected producer bytes remain:
 | --- | ---: | --- |
 | VM views | 885855 | `e8f98924d8bef0afab70db03a9dc8db6f729724b64da0606b76dc55f2742290b` |
 | User views | 885245 | `8451ca285c6eba5f79db672b3ed110d23ccec55d3ebf9807545d555f08397d5a` |
+| Retained anoncall caller | 880186 | `73196576952764fbe49bc92a97fd451590a05608049008692fbf4260d739d594` |
 
 This is a source declaration check, not a claim that those compilers have
 accepted the new complete modules.
+
+## Stable initializer role and the unchanged caller
+
+The released anoncall profile admits only
+`native_disk_init_anon_init(readbuf,readbuf,mutbuf)->u64`, with effects mask30
+and six machine words. Its original overlay, contract observer, qualifier and
+release lock are fixed inputs. Both the qualifier and lock explicitly state
+`actual_terminal_bodies_bound_here:false` and `runtime_binding_required:true`.
+The profile establishes the exact transport role; the actual provider body
+and physical behavior require a separate runtime binding.
+
+The new public initializer implements that same role. It passes all three
+views, in their original order, to the complete same-object
+`native_disk_init_shared_anon_init` and returns its full u64 result. It adds
+no root read, root write, extra gate, status remapping, caller credential or
+privileged import. The original v2 initializer remains byte-identical.
+
+The original 5,244-byte `disk_init_anon_start.hepta` is also a fixed input.
+All three of its functions have been read and structurally inventoried. Its
+only pre-entry gates compare the two root lengths with65600 and16. On shape
+refusal it returns u64(-22) before writing anything. Otherwise it reads the
+old counter at observation0, increments it modulo2^64, publishes that count,
+and borrows exactly these three sibling views:
+
+| Provider argument | Owner-root offset | Length | Borrow |
+| --- | ---: | ---: | --- |
+| pool | 40960 | 12288 | read |
+| retained claim | 53312 | 12288 | read |
+| VM context | 0 | 40960 | mutable |
+
+The caller then invokes the stable initializer, ends context, claim and pool
+loans, writes the full returned u64 at observation8 and returns the same
+value. The old status word remains until the provider returns. The 16-byte
+observation is an external, disjoint count/status record; it is not a phase
+record. The caller does not inspect a configuration magic/version and does
+not contain a v1 gate. It therefore does not need a source modification to
+transport a seeded v2 owner envelope. This is source compatibility, not an
+observation that an existing compiled caller was linked or entered here.
+
+The frozen seed changes exactly `[0,16)`, `[184,248)` and `[1168,1208)` of
+the65600-byte owner root. All changes lie inside the existing mutable
+context. It preserves official PMM metadata4096..8192, pool, paging header,
+retained claim, publication128, brk64, both live books and both anonymous
+tables. Thus it does not conflict with the caller's read-only roots or the
+shared initializer's initial-empty gates. Numeric configuration addresses
+still do not prove the actual physical root addresses or their ownership.
+
+The original boot order is memory admission/claim, paging publication and
+CR3 reload, fetch/ELF prepare, page construction, loader-alias retirement,
+anonymous initialization, user stack construction and context construction.
+A future source integration must place the seed after successful alias
+retirement and guard its result before calling the original anon_start.
+The seed must receive the same immutable `elf_file` prefix selected by the
+actual file size at `runtime_state+160`, and a separately supplied admitted
+absolute address ceiling. The prefix's capacity and the byte ceiling are
+not process resource limits or authenticated policy. No boot call is added
+by this source revision.
+
+After the seed, the unchanged shared initializer stages official PMM metadata
+and both generation1 books. It runs the original brk initializer into private
+state1216, validates the whole staged5184-byte combined owner union against
+the original pool and retained claim, and performs the existing real initial
+publication call. Only its full-u64 zero result selects the official commit:
+5184 bytes are copied to4096 and the prepared brk64 to752, then v2 publication
+records global epoch1 and heap_live0. The six original physical claims and
+both64-slot books still share the unchanged physical capacity. Seed0 is
+configuration preparation; it is not publication or initializer success.
+Private work can change on a later initializer refusal, and this revision
+does not add outer zeroing, rollback or a new retry protocol.
+
+The original `disk_init_anon_start_build_support.py` binds a different v1
+provider source hash, ten VM metadata records and eleven relocations. It is
+preserved as a fixed input and must not be reused as qualification of this
+v2 provider. A new binder must retain the complete original caller object,
+its two contract5 records and single call relocation, and separately bind
+the unique new contract3 initializer export, all sixteen new provider
+records, whole provider text, declared calls and full dependency graph.
+Source name/signature agreement alone cannot satisfy that obligation.
+
+The reviewed four-export source remains preserved as blob
+`203fcd1f32bc790982aa93789e1be76cd9e20812`, with independent review
+`970c85e53b12ae4c50454f17ff2a3dde1388fb1a`. Removing the sole new wrapper and
+export recovers every one of its219429 bytes. All70 earlier function bodies
+are unchanged. The entire170242-byte usercopy source is also unchanged;
+only its new ABI binds the revised VM provider identity.
 
 ## Public roots and dispatch
 
@@ -62,6 +152,7 @@ accepted the new complete modules.
 | --- | --- | --- |
 | `native_disk_init_vm_frame` | mutbuf160 / mutbuf4096 / mutbuf81920 | u32 |
 | Three retained shared coordinator exports | readbuf12288 / readbuf12288 / mutbuf40960 | u64 |
+| `native_disk_init_anon_init` | readbuf12288 / readbuf12288 / mutbuf40960 | u64 |
 | `native_disk_init_shared_usercopy_frame` | mutbuf160 / mutbuf4096 / mutbuf122880 | u32 |
 
 Every public record has six register words. This foreign ABI constraint is
@@ -123,6 +214,9 @@ declared source identity and subsequently verified object and linked text.
   with this v2 context; it must not be linked into this graph.
 * All three shared coordinator exports already belong to the composed VM
   source. Its standalone coordinator object must not be added a second time.
+* The retained anoncall caller's stable initializer import must resolve to
+  this exact v2 wrapper. The original v1 provider with the same name is not
+  compatible with the seeded v2 configuration and must be excluded.
 * The usercopy transfer alias must bind uniquely to the frozen v2 transfer.
   The old v1 transfer shares its name and parameter shape but not the v2
   ownership, global-epoch and plan contract.
@@ -136,19 +230,20 @@ privileged function is made acceptable by merely renaming its import.
 
 ## Source and expected metadata inventory
 
-The deterministic author binds eighteen complete original component,
-profile and lock inputs. Its output preserves all 64 coordinator bodies and
-five frame helpers, and checks complete inverses for the coordinator source,
-VM route and original usercopy module.
+The deterministic author binds twenty-eight complete component, profile,
+lock, caller, old-binder, seed and boot inputs. Its output preserves all64
+coordinator bodies and five frame helpers, checks complete inverses for the
+coordinator source, VM route and original usercopy module, and recovers the
+entire preceding four-export source after removing the initializer extension.
 
 | Source | Bytes | Functions | Blocks | Source calls | Imports | Value instructions |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Composed VM frame | 219429 | 70 | 282 | 594 | 11 | 2813 |
+| Composed VM frame and initializer | 219748 | 71 | 283 | 595 | 11 | 2814 |
 | Shared usercopy frame | 170242 | 28 | 232 | 411 | 19 | 2102 |
 
 | Expected metadata | Exports | Imports | Records | Section bytes | External CALL relocations |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `.hia.vabi`, HIAVMW01, contract 3 | 4 | 11 | 15 | 4832 | 19 |
+| `.hia.vabi`, HIAVMW01, contract 3 | 5 | 11 | 16 | 5152 | 19 |
 | `.hia.uabi`, HIAUVW01, contract 4 | 1 | 19 | 20 | 6432 | 35 |
 
 These metadata counts are derived from the complete source declarations and

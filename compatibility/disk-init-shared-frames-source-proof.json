@@ -870,6 +870,12 @@
         ],
         "edges": []
       },
+      "native_disk_init_anon_init": {
+        "blocks": [
+          "start"
+        ],
+        "edges": []
+      },
       "native_disk_init_brk_syscall": {
         "blocks": [
           "start",
@@ -2283,6 +2289,9 @@
       "bc_transition": [
         "ac_transition_exact"
       ],
+      "native_disk_init_anon_init": [
+        "native_disk_init_shared_anon_init"
+      ],
       "native_disk_init_brk_syscall": [
         "ac_config",
         "ac_owner_live",
@@ -2544,13 +2553,13 @@
       "vf_write_word": []
     },
     "counts": {
-      "blocks": 282,
-      "calls": 594,
-      "functions": 70,
+      "blocks": 283,
+      "calls": 595,
+      "functions": 71,
       "imports": 11,
-      "terminators": 282,
+      "terminators": 283,
       "typed_CFG_edges": 287,
-      "value_instructions": 2813
+      "value_instructions": 2814
     },
     "function_order": [
       "native_disk_init_shared_anon_init",
@@ -2622,7 +2631,8 @@
       "vf_read_frame",
       "vf_write_word",
       "native_disk_init_vm_frame",
-      "vf_adapter_apply"
+      "vf_adapter_apply",
+      "native_disk_init_anon_init"
     ],
     "import_signatures": {
       "native_disk_init_anon_map": "import native_disk_init_anon_map(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)",
@@ -2641,8 +2651,18 @@
   },
   "VM_metadata_expectation": {
     "contract": 3,
-    "expected_metadata_bytes": 4832,
+    "expected_metadata_bytes": 5152,
     "exports": {
+      "native_disk_init_anon_init": {
+        "call_sites": 0,
+        "effects": 30,
+        "parameters": [
+          6,
+          6,
+          7
+        ],
+        "result": 1
+      },
       "native_disk_init_brk_syscall": {
         "call_sites": 0,
         "effects": 30,
@@ -2800,13 +2820,14 @@
     "magic": "HIAVMW01",
     "metadata_has_not_been_compiled_or_observed": true,
     "record_bytes": 320,
-    "records": 15,
+    "records": 16,
     "section": ".hia.vabi",
     "source_export_order": [
       "native_disk_init_shared_anon_init",
       "native_disk_init_shared_anon_syscall",
       "native_disk_init_brk_syscall",
-      "native_disk_init_vm_frame"
+      "native_disk_init_vm_frame",
+      "native_disk_init_anon_init"
     ],
     "source_import_order": [
       "native_disk_init_combined_ownership",
@@ -2824,13 +2845,26 @@
   },
   "conditional_claims": [
     "Under the original stable/disjoint/resident-root and exclusive execution preconditions, the unchanged frame helpers preserve original argument and result transport.",
-    "All 64 frozen v2 coordinator function bodies and declarations are recovered byte-for-byte after reversing the two header edits and removing the appended frame suffix.",
+    "All 64 frozen v2 coordinator function bodies and declarations are recovered byte-for-byte after reversing the export/import additions and removing the appended frame and initializer suffixes.",
     "For masked number 9, 10 or 11 the exact existing shared anonymous provider is selected; for 12 the existing shared brk provider is selected; all other numbers keep the ordinary route.",
     "The sole new pathname envelope includes heap candidates; actual ownership and page permission decisions remain with the matching original v2 planner and transfer.",
-    "The source imports retain the original exact privileged ABI roles without changing the compiler/profile/allowlist/effect declarations; actual v2 provider bodies still require separate exact object and graph binding."
+    "The source imports retain the original exact privileged ABI roles without changing the compiler/profile/allowlist/effect declarations; actual v2 provider bodies still require separate exact object and graph binding.",
+    "All 70 functions from the reviewed four-export source are unchanged; only one stable initializer export and its single local call/return function are added.",
+    "The original anon_start caller has no v1 configuration gate. Its two shape checks, wrap counter, complete read/read/mutable borrowed roots, loan endings and full-u64 observation transport are compatible with the seeded owner envelope.",
+    "A new exact contract-five caller to contract-three v2 provider binder remains required; original whole caller bytes and the new whole provider graph must be independently retained before any activation."
   ],
   "coordinator_bodies_count": 64,
   "dependencies": {
+    "arch/x86_64/disk_init_boot.S": {
+      "bytes": 22101,
+      "git_blob": "1d47d0f3d0ad61a241a55cf111b840a7236d21a5",
+      "sha256": "6f7a99506b8b09f75a577c0a24078073077e515ff686ba341ab2f99e5a71ea0f"
+    },
+    "compatibility/disk-init-anon-start-abi.json": {
+      "bytes": 2657,
+      "git_blob": "0c6936799b8c82d883fe43b032f06e6fb63b1d32",
+      "sha256": "5ba555b7730bf2d020b7cf3ee443639f2d8eaed6cdb9393b5c69099afa2e64c4"
+    },
     "compatibility/disk-init-shared-usercopy-plan-abi.json": {
       "bytes": 17049,
       "git_blob": "3285c198944e18b4748ad07316ce5ae26b725d91",
@@ -2851,6 +2885,11 @@
       "git_blob": "80652761c06583c9b2c590777d1b789b06f7a1c4",
       "sha256": "3831852810f8e696d43fb1ec937eb69246c083a8dade11164b434df28ae65e3c"
     },
+    "compatibility/disk-init-shared-vm-seed-abi.json": {
+      "bytes": 16619,
+      "git_blob": "5c0196869bb4c6440c5cbe38f9187684728dcc77",
+      "sha256": "fdb5da3774fc625f608ead6fe77c4876e6da89b6f498ffef7a43f59009526e4e"
+    },
     "compatibility/disk-init-usercopy-frame-abi.json": {
       "bytes": 21355,
       "git_blob": "73ad94f84b2250f1043ba546b6d8dddc31e235c4",
@@ -2861,6 +2900,11 @@
       "git_blob": "7f2f91e05ca5d057aac616de257df21fa5c71ab9",
       "sha256": "151ff5f6b375cc3f16f8ef1ba2f55e11e4b7efbf4d92bb09c041f7b8978b1367"
     },
+    "compatibility/hia-anoncall/toolchain-lock.json": {
+      "bytes": 57739,
+      "git_blob": "38008ca75056e2218c7b1b9b639fd850468148e7",
+      "sha256": "aafaee84b1a9e4a7a5563a53c70d785ba025df04f554de03ba1c8728b46e41e8"
+    },
     "compatibility/hia-user-views-toolchain-lock.json": {
       "bytes": 63600,
       "git_blob": "15489480105ca0f78c735527f211e81139d49a10",
@@ -2870,6 +2914,11 @@
       "bytes": 63954,
       "git_blob": "765e65820585c25c1eb308ffc884d109d7d09671",
       "sha256": "485dd8295dcdbda2c5b39bf19bfb38e8c9500c5e9caad05ee315d0fcbd731ae8"
+    },
+    "src/disk_init_anon_start.hepta": {
+      "bytes": 5244,
+      "git_blob": "57ae8e6be7e864619db6ddd259dcd0826b65e881",
+      "sha256": "fe49863909dbea08cf2825a8c5a1b6e6d0968af7b47ec62ad8c79d6644ee1954"
     },
     "src/disk_init_shared_usercopy_plan.hepta": {
       "bytes": 83136,
@@ -2886,6 +2935,11 @@
       "git_blob": "6b55d9d7baa7cb4a9b60c09351446335a36e4700",
       "sha256": "34374d2c10796fd8090998484b062b99cdb248922be7c58d4558a8c0da7e55ba"
     },
+    "src/disk_init_shared_vm_seed.hepta": {
+      "bytes": 54706,
+      "git_blob": "55575752a972bad512dfb0aec52dc80260ca6d60",
+      "sha256": "386827d27d1348e06662ff5b9ba66661fe0471d503868f9e34a78b8aaee56e8b"
+    },
     "src/disk_init_usercopy_frame.hepta": {
       "bytes": 170186,
       "git_blob": "65163288758ac3dd23f0c9714516d0688e9a75c1",
@@ -2896,10 +2950,30 @@
       "git_blob": "824a8ca2161d7bf76bf7c36019674cada39736cd",
       "sha256": "58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774"
     },
+    "tests/disk_init_anon_start_build_support.py": {
+      "bytes": 12864,
+      "git_blob": "3d18c8a1bbb89e00885eba53fa6053e5851a0e51",
+      "sha256": "839ba973f1b612ebcddcee97daa7a67a1c541eba31d1bd21d048d0e0c746838b"
+    },
+    "tests/test_hia_anoncall.py": {
+      "bytes": 17355,
+      "git_blob": "751f88712f493bed3845b50aa1285de862f75597",
+      "sha256": "24e71f488049bf038735c53e973319bcd56d1361d0cd9419289ed56e87bb7d8f"
+    },
     "tests/test_hia_user_views.py": {
       "bytes": 17313,
       "git_blob": "f2a060d67f8e5263c227338346d8209b34808c99",
       "sha256": "0b14943527dbdf16a068eb0105de7aad1757460e46355f339e65df3c8ab6a9ea"
+    },
+    "tools/anoncall_contract.py": {
+      "bytes": 7224,
+      "git_blob": "55c8d95c459fa6cf33d20a08de25830895309565",
+      "sha256": "806851a3622af65f43e73be812eb70e7213c8057301c1d8e7ce84d8c68554738"
+    },
+    "tools/hia_anoncall_overlay.py": {
+      "bytes": 1946,
+      "git_blob": "c59ea71c6834d1e28f2b55ee9f2ebbaf2b7e5157",
+      "sha256": "44740d335f42e039f449677036acb96decc1afec64ebd755b32057f857de28b0"
     },
     "tools/hia_user_views_overlay.py": {
       "bytes": 2688,
@@ -2924,6 +2998,34 @@
   },
   "full_linux_acceptance": "HOLD",
   "guest_runs": 0,
+  "initializer_source_derivation": {
+    "all_70_prior_function_bodies_unchanged": true,
+    "complete_prior_VM_source_recovered_by_removing_wrapper_and_export": true,
+    "new_external_privileged_imports": false,
+    "only_new_function": "native_disk_init_anon_init",
+    "original_anoncall_caller_and_boot_sources_unchanged": true,
+    "original_compiler_profiles_and_locks_unchanged": true,
+    "prior_four_export_review": "970c85e53b12ae4c50454f17ff2a3dde1388fb1a",
+    "prior_four_export_source": {
+      "bytes": 219429,
+      "git_blob": "203fcd1f32bc790982aa93789e1be76cd9e20812",
+      "sha256": "27e93c4bf2fce4889b6c4b87df375d811d2dbcee207d47fc33b668fcc44d0412"
+    },
+    "prior_usercopy_source": {
+      "bytes": 170242,
+      "git_blob": "bae4a9d44c89b20ffa9851e30ee228e59d11bce2",
+      "sha256": "7b0921f713660c011596998a707e57138ed709be518441121c53e5c49cadbcef"
+    },
+    "prior_usercopy_source_entirely_unchanged": true,
+    "wrapper_has_no_additional_root_reads_writes_or_gates": true,
+    "wrapper_has_one_call_and_full_u64_return": true,
+    "wrapper_identity": {
+      "bytes": 292,
+      "git_blob": "60bde41077ea9b3ce9d038e804a97c495c859597",
+      "sha256": "8e9242bedc1fc8c025194266ccb99593c2e05246a1205a1d3f2e2a174b9e5255"
+    },
+    "wrapper_local_callee": "native_disk_init_shared_anon_init"
+  },
   "native_compiler_invocations": 0,
   "native_library_loads": 0,
   "native_prelink_entries": 0,
@@ -2956,6 +3058,49 @@
       },
       "result": "u32",
       "same_name_is_not_qualification": true
+    },
+    "stable_initializer_role": {
+      "actual_provider_body_bound_by_profile": false,
+      "compiler_bytes": 880186,
+      "compiler_sha256": "73196576952764fbe49bc92a97fd451590a05608049008692fbf4260d739d594",
+      "contract": {
+        "bytes": 7224,
+        "git_blob": "55c8d95c459fa6cf33d20a08de25830895309565",
+        "sha256": "806851a3622af65f43e73be812eb70e7213c8057301c1d8e7ce84d8c68554738"
+      },
+      "exact_role": {
+        "native_disk_init_anon_init": {
+          "effects": 30,
+          "parameters": [
+            6,
+            6,
+            7
+          ],
+          "result": 1,
+          "scalar_words": 6
+        }
+      },
+      "lock": {
+        "bytes": 57739,
+        "git_blob": "38008ca75056e2218c7b1b9b639fd850468148e7",
+        "sha256": "aafaee84b1a9e4a7a5563a53c70d785ba025df04f554de03ba1c8728b46e41e8"
+      },
+      "overlay": {
+        "bytes": 1946,
+        "git_blob": "c59ea71c6834d1e28f2b55ee9f2ebbaf2b7e5157",
+        "sha256": "44740d335f42e039f449677036acb96decc1afec64ebd755b32057f857de28b0"
+      },
+      "qualifier": {
+        "bytes": 17355,
+        "git_blob": "751f88712f493bed3845b50aa1285de862f75597",
+        "sha256": "24e71f488049bf038735c53e973319bcd56d1361d0cd9419289ed56e87bb7d8f"
+      },
+      "qualifier_function": {
+        "bytes": 364,
+        "git_blob": "bd114c0796a08479ad97c36662bae19556d3561f",
+        "sha256": "df1ff481b622ec7bc98cb1a1de2c7b2a6b801542b073c82fa8d0ccc40ca5421a"
+      },
+      "runtime_binding_required": true
     },
     "user": {
       "compiler_acceptance_not_measured": true,
@@ -3033,7 +3178,7 @@
   "retained_transfer_import_calls": 5,
   "runtime_qualified": false,
   "same_object_coordinator": true,
-  "schema": "heptakernel.shared-frames-conditional-source-derivation.v2",
+  "schema": "heptakernel.shared-frames-conditional-source-derivation.v3",
   "source_argument_flow": {
     "all_range_loans_ended_before_result_publication": true,
     "arguments_saved_offsets": [
@@ -3065,13 +3210,287 @@
       "sha256": "7b0921f713660c011596998a707e57138ed709be518441121c53e5c49cadbcef"
     },
     "src/disk_init_shared_vm_frame.hepta": {
-      "bytes": 219429,
-      "git_blob": "203fcd1f32bc790982aa93789e1be76cd9e20812",
-      "sha256": "27e93c4bf2fce4889b6c4b87df375d811d2dbcee207d47fc33b668fcc44d0412"
+      "bytes": 219748,
+      "git_blob": "975bce3a9f52088cfe7e2e9dbd2a0ec1503813f3",
+      "sha256": "8b8f6c06e2be2dce4ca9a6979f1c99149b9ed10f63df2be7f4732301ad4c6a51"
     }
   },
   "stable_VM_frame_import_and_call_unchanged": true,
   "stable_VM_frame_symbol_occurrences": 2,
+  "stable_initializer_role_and_original_caller_compatibility": {
+    "compiler_invocations": 0,
+    "default_runtime_activation": false,
+    "effects": 30,
+    "initialization_sequence": {
+      "argument_order_unchanged": true,
+      "boot_source": {
+        "bytes": 22101,
+        "git_blob": "1d47d0f3d0ad61a241a55cf111b840a7236d21a5",
+        "sha256": "6f7a99506b8b09f75a577c0a24078073077e515ff686ba341ab2f99e5a71ea0f"
+      },
+      "full_u64_zero_publication_required_before_official_commit": true,
+      "future_seed_position": "after successful loader-alias retirement; before the original anon_start call",
+      "no_outer_zeroing_or_rollback_added": true,
+      "official_brk_commit": [
+        752,
+        64
+      ],
+      "official_combined_owner_commit": [
+        4096,
+        5184
+      ],
+      "original_boot_markers_in_order": [
+        "memory_start_guard_return:",
+        "paging_cr3_reload_return:",
+        "exec_start_guard_return:",
+        "elf_pages_guard_return:",
+        "loader_alias_retire_guard_return:",
+        "anon_init_arguments_site:",
+        "anon_init_guard_return:",
+        "stack_guard_return:",
+        "user_context_call_site:"
+      ],
+      "physical_capacity_not_increased": true,
+      "private_brk_state": [
+        1216,
+        64
+      ],
+      "seed_return_zero_is_not_initializer_or_runtime_success": true,
+      "six_original_claims_and_both_books_still_require_original_combined_validator": true,
+      "staged_combined_ownership": [
+        12288,
+        5184
+      ],
+      "wrapper_local_target": "native_disk_init_shared_anon_init"
+    },
+    "machine_argument_words": 6,
+    "name": "native_disk_init_anon_init",
+    "old_binder": {
+      "identity": {
+        "bytes": 12864,
+        "git_blob": "3d18c8a1bbb89e00885eba53fa6053e5851a0e51",
+        "sha256": "839ba973f1b612ebcddcee97daa7a67a1c541eba31d1bd21d048d0e0c746838b"
+      },
+      "new_v2_binder_required": true,
+      "old_binder_not_modified_or_reused_as_v2_qualification": true,
+      "pinned_old_provider": {
+        "abi_records": 10,
+        "contract": 3,
+        "exports": [
+          "native_disk_init_anon_init",
+          "native_disk_init_anon_syscall",
+          "native_disk_init_vm_frame"
+        ],
+        "imports": 7,
+        "magic": "HIAVMW01",
+        "profile": "hepta.hia.program.vmviews.v1",
+        "rel32_calls": 11,
+        "section": ".hia.vabi",
+        "source": "src/disk_init_vm_frame.hepta",
+        "source_sha256": "58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774",
+        "whole_object_preserved": true
+      }
+    },
+    "original_caller": {
+      "ABI": {
+        "bytes": 2657,
+        "git_blob": "0c6936799b8c82d883fe43b032f06e6fb63b1d32",
+        "sha256": "5ba555b7730bf2d020b7cf3ee443639f2d8eaed6cdb9393b5c69099afa2e64c4"
+      },
+      "all_three_loans_ended_before_status_publication": true,
+      "complete_functions": {
+        "anon_start_read_word": {
+          "bytes": 1592,
+          "git_blob": "18787047abc48960bbe4a1992a5a32ff4e41f931",
+          "sha256": "157a1be1aa67e6969574b365b9fad1136a5fd71b29cf1bd0b5c2bb5bc1a2fb7e"
+        },
+        "anon_start_write_word": {
+          "bytes": 1539,
+          "git_blob": "fdc2b58eeaaf70927f372718597ae1ae721efd3c",
+          "sha256": "9137137592983c550c070bb3fb462d3f3b29abd7a920d5a113586d4ec224f9eb"
+        },
+        "native_disk_init_anon_start": {
+          "bytes": 1920,
+          "git_blob": "c173470f3717c2ceb99798d9fd15a9a400e7b461",
+          "sha256": "98b4863cde286c569555c106431e1e4bd1bce1aa167c880c7fd4252172a13e87"
+        }
+      },
+      "configuration_version_checked_by_caller": false,
+      "counter_u64_wrap": true,
+      "full_u64_provider_return_stored_and_returned": true,
+      "identity": {
+        "bytes": 5244,
+        "git_blob": "57ae8e6be7e864619db6ddd259dcd0826b65e881",
+        "sha256": "fe49863909dbea08cf2825a8c5a1b6e6d0968af7b47ec62ad8c79d6644ee1954"
+      },
+      "observation_fields": {
+        "calls": 0,
+        "status": 8
+      },
+      "old_caller_object_not_recompiled_or_observed_here": true,
+      "old_caller_source_not_modified": true,
+      "phase_field_written_by_caller": false,
+      "previous_status_retained_until_provider_return": true,
+      "root_bytes": [
+        65600,
+        16
+      ],
+      "shape_refusal_before_counter_increment": true,
+      "source": "src/disk_init_anon_start.hepta",
+      "source_counts": {
+        "blocks": 12,
+        "calls": 4,
+        "functions": 3,
+        "imports": 1,
+        "terminators": 12,
+        "typed_CFG_edges": 11,
+        "value_instructions": 55
+      },
+      "system_regions": {
+        "claim": [
+          53312,
+          12288
+        ],
+        "context": [
+          0,
+          40960
+        ],
+        "paging_header": [
+          53248,
+          64
+        ],
+        "pool": [
+          40960,
+          12288
+        ]
+      }
+    },
+    "original_compiler_role": {
+      "actual_provider_body_bound_by_profile": false,
+      "compiler_bytes": 880186,
+      "compiler_sha256": "73196576952764fbe49bc92a97fd451590a05608049008692fbf4260d739d594",
+      "contract": {
+        "bytes": 7224,
+        "git_blob": "55c8d95c459fa6cf33d20a08de25830895309565",
+        "sha256": "806851a3622af65f43e73be812eb70e7213c8057301c1d8e7ce84d8c68554738"
+      },
+      "exact_role": {
+        "native_disk_init_anon_init": {
+          "effects": 30,
+          "parameters": [
+            6,
+            6,
+            7
+          ],
+          "result": 1,
+          "scalar_words": 6
+        }
+      },
+      "lock": {
+        "bytes": 57739,
+        "git_blob": "38008ca75056e2218c7b1b9b639fd850468148e7",
+        "sha256": "aafaee84b1a9e4a7a5563a53c70d785ba025df04f554de03ba1c8728b46e41e8"
+      },
+      "overlay": {
+        "bytes": 1946,
+        "git_blob": "c59ea71c6834d1e28f2b55ee9f2ebbaf2b7e5157",
+        "sha256": "44740d335f42e039f449677036acb96decc1afec64ebd755b32057f857de28b0"
+      },
+      "qualifier": {
+        "bytes": 17355,
+        "git_blob": "751f88712f493bed3845b50aa1285de862f75597",
+        "sha256": "24e71f488049bf038735c53e973319bcd56d1361d0cd9419289ed56e87bb7d8f"
+      },
+      "qualifier_function": {
+        "bytes": 364,
+        "git_blob": "bd114c0796a08479ad97c36662bae19556d3561f",
+        "sha256": "df1ff481b622ec7bc98cb1a1de2c7b2a6b801542b073c82fa8d0ccc40ca5421a"
+      },
+      "runtime_binding_required": true
+    },
+    "parameters": [
+      "readbuf",
+      "readbuf",
+      "mutbuf"
+    ],
+    "required_new_binding": {
+      "caller_contract": 5,
+      "complete_new_provider_source_object_text_metadata_and_dependency_graph_must_be_bound": true,
+      "effects": 30,
+      "exact_parameters": [
+        6,
+        6,
+        7
+      ],
+      "machine_argument_words": 6,
+      "original_caller_full_text_metadata_and_single_relocation_must_be_retained": true,
+      "original_caller_object_preservation_not_yet_observed": true,
+      "provider_contract": 3,
+      "result": 1,
+      "runtime_stack_and_physical_publication_unqualified": true,
+      "unique_v2_provider_required": true
+    },
+    "result": "u64",
+    "same_symbol_alone_is_not_authority_or_qualification": true,
+    "seed_compatibility": {
+      "absolute_ceiling_is_not_RLIMIT_DATA": true,
+      "exact_seed_written_intervals": [
+        [
+          0,
+          16
+        ],
+        [
+          184,
+          64
+        ],
+        [
+          1168,
+          40
+        ]
+      ],
+      "initial_empty_gate_intervals_not_touched_by_seed": [
+        [
+          256,
+          128
+        ],
+        [
+          8192,
+          1088
+        ],
+        [
+          752,
+          64
+        ],
+        [
+          32768,
+          8192
+        ]
+      ],
+      "observation16_is_external_and_must_be_disjoint": true,
+      "official_metadata_pool_paging_header_claim_preserved": true,
+      "same_ELF_prefix_required": {
+        "actual_file_size_source": "runtime_state+160",
+        "allocated_image_capacity": 65536,
+        "caller_must_bind_same_prepared_and_loaded_image": true,
+        "image_base": "startup+1256 == elf_file",
+        "image_view_bytes": "actual file_size, not capacity",
+        "prior_pages_source": "src/disk_init_pages_start.hepta: pages_start_prefix uses envelope40+file_size",
+        "source": "src/disk_init_exec_start.hepta: exec_start_prepare/prefix"
+      },
+      "seed_ABI": {
+        "bytes": 16619,
+        "git_blob": "5c0196869bb4c6440c5cbe38f9187684728dcc77",
+        "sha256": "fdb5da3774fc625f608ead6fe77c4876e6da89b6f498ffef7a43f59009526e4e"
+      },
+      "seed_source": {
+        "bytes": 54706,
+        "git_blob": "55575752a972bad512dfb0aec52dc80260ca6d60",
+        "sha256": "386827d27d1348e06662ff5b9ba66661fe0471d503868f9e34a78b8aaee56e8b"
+      },
+      "unchanged_envelope_and_borrow_shapes": true
+    },
+    "subject_entries": 0
+  },
   "status": "SOURCE_DERIVATION_AND_STRUCTURAL_CHECK_PASS",
   "subject_entries": 0,
   "superseded_independent_import_candidate": {

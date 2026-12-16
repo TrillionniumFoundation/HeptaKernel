@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Derive inactive shared-VM frame consumers from complete frozen HIA sources.
+"""Derive inactive shared-VM frame and initializer roles from frozen HIA sources.
 
 This is source authoring and structural checking only. No compiler, generated
 object, provider, native library, prelink entry or guest is invoked.
@@ -33,8 +33,19 @@ PINS = {
  'tests/test_hia_user_views.py':'f2a060d67f8e5263c227338346d8209b34808c99',
  'compatibility/hia-vm-views-toolchain-lock.json':'765e65820585c25c1eb308ffc884d109d7d09671',
  'compatibility/hia-user-views-toolchain-lock.json':'15489480105ca0f78c735527f211e81139d49a10',
+ 'src/disk_init_anon_start.hepta':'57ae8e6be7e864619db6ddd259dcd0826b65e881',
+ 'compatibility/disk-init-anon-start-abi.json':'0c6936799b8c82d883fe43b032f06e6fb63b1d32',
+ 'tools/hia_anoncall_overlay.py':'c59ea71c6834d1e28f2b55ee9f2ebbaf2b7e5157',
+ 'tools/anoncall_contract.py':'55c8d95c459fa6cf33d20a08de25830895309565',
+ 'tests/test_hia_anoncall.py':'751f88712f493bed3845b50aa1285de862f75597',
+ 'compatibility/hia-anoncall/toolchain-lock.json':'38008ca75056e2218c7b1b9b639fd850468148e7',
+ 'tests/disk_init_anon_start_build_support.py':'3d18c8a1bbb89e00885eba53fa6053e5851a0e51',
+ 'arch/x86_64/disk_init_boot.S':'1d47d0f3d0ad61a241a55cf111b840a7236d21a5',
+ 'src/disk_init_shared_vm_seed.hepta':'55575752a972bad512dfb0aec52dc80260ca6d60',
+ 'compatibility/disk-init-shared-vm-seed-abi.json':'5c0196869bb4c6440c5cbe38f9187684728dcc77',
 }
 VM_EXPORT='native_disk_init_vm_frame'
+INIT_EXPORT='native_disk_init_anon_init'
 UC_EXPORT='native_disk_init_shared_usercopy_frame'
 RENAME={
  'native_disk_init_usercopy_frame':UC_EXPORT,
@@ -46,6 +57,14 @@ HELPERS=['vf_adapter','vf_read_req','vf_read_frame','vf_write_word','vf_adapter_
 COORDINATOR_EXPORTS=['native_disk_init_shared_anon_init','native_disk_init_shared_anon_syscall','native_disk_init_brk_syscall']
 TYPE_IDS={'u64':1,'usize':2,'u32':3,'readbuf':6,'mutbuf':7}
 EFFECT_BITS={'read':2,'write':4,'trap':8,'privilege':16}
+PRIOR_COMPOSED_VM={'bytes':219429,'sha256':'27e93c4bf2fce4889b6c4b87df375d811d2dbcee207d47fc33b668fcc44d0412','git_blob':'203fcd1f32bc790982aa93789e1be76cd9e20812'}
+PRIOR_COMPOSED_UC={'bytes':170242,'sha256':'7b0921f713660c011596998a707e57138ed709be518441121c53e5c49cadbcef','git_blob':'bae4a9d44c89b20ffa9851e30ee228e59d11bce2'}
+INITIALIZER_WRAPPER='''fn native_disk_init_anon_init(pool:readbuf,claim:readbuf,context:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(pool:readbuf,claim:readbuf,context:mutbuf)
+  status:u64 = call(pool,claim,context) {"function":"native_disk_init_shared_anon_init"}
+  ret(status)
+end
+'''
 
 def require(ok,detail):
  if not ok:raise ValueError(detail)
@@ -202,6 +221,118 @@ def original_profile_binding(inputs,vm_contract,uc_contract):
   'actual_v2_provider_requires_separate_source_object_graph_binding':True,'same_name_is_not_qualification':True}
  return observations
 
+def original_initializer_binding(inputs,vm_contract):
+ """Bind the old caller's whole source and stable role, without running it."""
+ caller_path='src/disk_init_anon_start.hepta'
+ caller_source=inputs[caller_path].decode('ascii');caller_functions=functions(caller_source)
+ require(list(caller_functions)==['native_disk_init_anon_start','anon_start_read_word','anon_start_write_word'],'complete original caller function set')
+ caller_stats=inventory(caller_source)
+ require(caller_stats['call_graph']=={'native_disk_init_anon_start':['anon_start_read_word','anon_start_write_word',INIT_EXPORT,'anon_start_write_word'],
+   'anon_start_read_word':[],'anon_start_write_word':[]},'complete original caller call graph')
+ caller_abi=json.loads(inputs['compatibility/disk-init-anon-start-abi.json'])
+ require(caller_abi['source_sha256']==identity(inputs[caller_path])['sha256'],'original caller whole source hash')
+ require(caller_abi['exact_root_bytes']==[65600,16] and caller_abi['observation_fields']=={'calls':0,'status':8},'original two roots and both observation words')
+ regions={'context':[0,40960],'pool':[40960,12288],'paging_header':[53248,64],'claim':[53312,12288]}
+ require(caller_abi['system_regions']==regions and caller_abi['provider_root_bytes']==[12288,12288,40960],'complete original sibling root geometry')
+ require(caller_abi['provider']==INIT_EXPORT and caller_abi['provider_parameters']==['readbuf','readbuf','mutbuf']
+   and caller_abi['provider_result']=='full u64 preserved without truncation or remapping','unchanged typed initializer transport')
+ require(caller_abi['counter_increment']=='u64 wrap immediately before provider' and caller_abi['shape_refusal']==-22,'counter and shape status')
+ require(all(caller_abi[k] is True for k in ('shape_refusal_before_any_write','previous_status_preserved_until_provider_returns',
+   'read_provider_roots_unchanged','paging_header_untouched','no_outer_zeroing_or_rollback')),'original caller mutation boundary')
+ main=caller_functions['native_disk_init_anon_start']
+ ordered=['  branch shapes_ok begin(system,observation) invalid()\n',
+  '  count:u64 = call(begin_observation,count_at) {"function":"anon_start_read_word"}\n',
+  '  next:u64 = int.add.wrap(count,one)\n',
+  '  counted:u32 = call(begin_observation,count_at,next) {"function":"anon_start_write_word"}\n',
+  '  pool:readbuf = borrow.read_range(init_system,pool_at,pool_bytes)\n',
+  '  claim:readbuf = borrow.read_range(init_system,claim_at,claim_bytes)\n',
+  '  context:mutbuf = borrow.mut_range(init_system,context_at,context_bytes)\n',
+  '  status:u64 = call(pool,claim,context) {"function":"native_disk_init_anon_init"}\n',
+  '  _ = loan.end(context)\n','  _ = loan.end(claim)\n','  _ = loan.end(pool)\n',
+  '  stored:u32 = call(init_observation,status_at,status) {"function":"anon_start_write_word"}\n','  ret(status)\n']
+ require(all(main.count(line)==1 for line in ordered),'exact old caller transport statements')
+ require([main.index(line) for line in ordered]==sorted(main.index(line) for line in ordered),'original counter/call/loan/status order')
+ require('buffer.load(' not in main and 'buffer.store(' not in main,'caller main does not inspect configuration or directly write owner state')
+ require(caller_stats['import_signatures']=={INIT_EXPORT:'import native_disk_init_anon_init(readbuf,readbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)'},'one original initializer import')
+ signature=([6,6,7],1,30)
+ require(literal_assignment(inputs['tools/anoncall_contract.py'],'TERMINALS')=={INIT_EXPORT:signature},'original contract-five terminal table')
+ require(literal_assignment(inputs['tools/hia_anoncall_overlay.py'],'PRIVILEGED_IMPORTS')=={INIT_EXPORT:(6,6,7)}
+   and literal_assignment(inputs['tools/hia_anoncall_overlay.py'],'PRIVILEGED_RESULTS')=={INIT_EXPORT:1},'unchanged original anoncall compiler role')
+ lock=json.loads(inputs['compatibility/hia-anoncall/toolchain-lock.json'])
+ expected={INIT_EXPORT:{'parameters':[6,6,7],'result':1,'effects':30,'scalar_words':6}}
+ require(lock['profile']=='hepta.hia.program.anoncall.v1' and lock['privileged_imports']==expected,'original released initializer import lock')
+ qualification=lock['qualification']['terminal_source_binding']
+ require(qualification=={'profile':'hepta.hia.program.anoncall.v1','exact_imports':expected,
+   'physical_ownership_proved_by_compiler':False,'actual_terminal_bodies_bound_here':False,'runtime_binding_required':True},'role contract does not bind actual provider body')
+ qualifier=inputs['tests/test_hia_anoncall.py'].decode();tree=ast.parse(qualifier)
+ node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='terminal_source_binding')
+ qualified_body='\n'.join(qualifier.splitlines()[node.lineno-1:node.end_lineno])+'\n'
+ require(all(s in qualified_body for s in ('actual_terminal_bodies_bound_here=False','physical_ownership_proved_by_compiler=False','runtime_binding_required=True')),'original qualifier preserves separate runtime obligations')
+ require(vm_contract['exports'][INIT_EXPORT]=={'parameters':[6,6,7],'result':1,'effects':30,'call_sites':0},'new same-role contract-three export')
+ old_provider=caller_abi['provider_object'];old_binder=inputs['tests/disk_init_anon_start_build_support.py'].decode()
+ require(old_provider['source_sha256']=='58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774'
+   and old_provider['abi_records']==10 and old_provider['rel32_calls']==11,'original binder is tied to the old provider')
+ require(old_provider['source_sha256'] in old_binder and "len(original['records'])==10" in old_binder
+   and "len(original['relocations'])==11" in old_binder,'old runtime binder cannot qualify the new provider')
+ seed_path='src/disk_init_shared_vm_seed.hepta';seed=json.loads(inputs['compatibility/disk-init-shared-vm-seed-abi.json'])
+ require(seed['source_sha256']==identity(inputs[seed_path])['sha256'],'fixed seed source and ABI')
+ geometry=seed['declared_owner_geometry']
+ require(geometry['envelope_bytes']==65600 and all(geometry[k]==v for k,v in regions.items()),'seed and caller have identical complete owner envelope')
+ written=seed['success']['exact_written_ranges']
+ require(written==[[0,16],[184,64],[1168,40]],'exact original seed output intervals')
+ untouched_initial_gates=[[256,128],[8192,1088],[752,64],[32768,8192]]
+ protected=[[4096,4096],regions['pool'],regions['paging_header'],regions['claim']]+untouched_initial_gates
+ require(all(0<=at<at+n<=40960 for at,n in written),'seed changes lie within the original mutable context')
+ require(all(at+n<=p or p+m<=at for at,n in written for p,m in protected),'seed does not modify original read roots, PMM or initial-empty gates')
+ require(seed['success']['untouched_live_fields']['publication']==[256,128]
+   and seed['following_owner']=='native_disk_init_shared_anon_init(pool12288,claim12288,context40960)','seed is preparation only')
+ coordinator=functions(inputs['src/disk_init_shared_vm_coordinator.hepta'].decode())
+ init=coordinator['native_disk_init_shared_anon_init']
+ require(re.findall(r'\{"function":"(\w+)"\}',init)==['ac_config','ac_initial_empty','sc_initial_stage','ac_owner_stage','ac_read','ac_read','ac_read','ac_publish','ac_initial_commit'],'original complete shared initializer stage order')
+ require('"value":5184' in coordinator['ac_owner_stage'] and '"function":"native_disk_init_combined_ownership"' in coordinator['ac_owner_stage'],'full staged owner union checked')
+ require('"function":"native_disk_init_brk_init"' in coordinator['sc_initial_stage'] and '"value":1216' in coordinator['sc_initial_stage'],'private brk initialization retained')
+ require('branch native_disk_init_anon_init__v31 commit(' in init and ' internal()' in init,'full-u64 publication-success gate before commit')
+ boot=inputs['arch/x86_64/disk_init_boot.S'].decode()
+ markers=['memory_start_guard_return:','paging_cr3_reload_return:','exec_start_guard_return:',
+   'elf_pages_guard_return:','loader_alias_retire_guard_return:','anon_init_arguments_site:',
+   'anon_init_guard_return:','stack_guard_return:','user_context_call_site:']
+ require(all(boot.count(m)==1 for m in markers) and [boot.index(m) for m in markers]==sorted(boot.index(m) for m in markers),'original boot order is fixed')
+ require('call native_disk_init_shared_vm_seed' not in boot and 'call native_disk_init_anon_start' in boot,'no new boot route is installed')
+ return {'name':INIT_EXPORT,'parameters':['readbuf','readbuf','mutbuf'],'result':'u64','effects':30,'machine_argument_words':6,
+   'original_caller':{'source':caller_path,'identity':identity(inputs[caller_path]),'ABI':identity(inputs['compatibility/disk-init-anon-start-abi.json']),
+    'complete_functions':{n:identity(b.encode()) for n,b in caller_functions.items()},'source_counts':caller_stats['counts'],
+    'root_bytes':[65600,16],'system_regions':regions,'observation_fields':{'calls':0,'status':8},
+    'configuration_version_checked_by_caller':False,'phase_field_written_by_caller':False,
+    'shape_refusal_before_counter_increment':True,'counter_u64_wrap':True,'previous_status_retained_until_provider_return':True,
+    'full_u64_provider_return_stored_and_returned':True,'all_three_loans_ended_before_status_publication':True,
+    'old_caller_source_not_modified':True,'old_caller_object_not_recompiled_or_observed_here':True},
+   'original_compiler_role':{'overlay':identity(inputs['tools/hia_anoncall_overlay.py']),
+    'contract':identity(inputs['tools/anoncall_contract.py']),'qualifier':identity(inputs['tests/test_hia_anoncall.py']),
+    'qualifier_function':identity(qualified_body.encode()),'lock':identity(inputs['compatibility/hia-anoncall/toolchain-lock.json']),
+    'compiler_sha256':lock['compiler_sha256'],'compiler_bytes':lock['compiler_bytes'],
+    'exact_role':expected,'actual_provider_body_bound_by_profile':False,'runtime_binding_required':True},
+   'seed_compatibility':{'seed_source':identity(inputs[seed_path]),'seed_ABI':identity(inputs['compatibility/disk-init-shared-vm-seed-abi.json']),
+    'unchanged_envelope_and_borrow_shapes':True,'exact_seed_written_intervals':written,
+    'initial_empty_gate_intervals_not_touched_by_seed':untouched_initial_gates,
+    'official_metadata_pool_paging_header_claim_preserved':True,'observation16_is_external_and_must_be_disjoint':True,
+    'same_ELF_prefix_required':seed['current_default_ELF_transport'],'absolute_ceiling_is_not_RLIMIT_DATA':True},
+   'initialization_sequence':{'wrapper_local_target':'native_disk_init_shared_anon_init','argument_order_unchanged':True,
+    'private_brk_state':[1216,64],'staged_combined_ownership':[12288,5184],
+    'full_u64_zero_publication_required_before_official_commit':True,
+    'official_combined_owner_commit':[4096,5184],'official_brk_commit':[752,64],
+    'physical_capacity_not_increased':True,'six_original_claims_and_both_books_still_require_original_combined_validator':True,
+    'boot_source':identity(inputs['arch/x86_64/disk_init_boot.S']),'original_boot_markers_in_order':markers,
+    'future_seed_position':'after successful loader-alias retirement; before the original anon_start call',
+    'seed_return_zero_is_not_initializer_or_runtime_success':True,'no_outer_zeroing_or_rollback_added':True},
+   'old_binder':{'identity':identity(inputs['tests/disk_init_anon_start_build_support.py']),
+    'pinned_old_provider':old_provider,'new_v2_binder_required':True,'old_binder_not_modified_or_reused_as_v2_qualification':True},
+   'required_new_binding':{'caller_contract':5,'provider_contract':3,'exact_parameters':[6,6,7],
+    'result':1,'effects':30,'machine_argument_words':6,'unique_v2_provider_required':True,
+    'original_caller_full_text_metadata_and_single_relocation_must_be_retained':True,
+    'complete_new_provider_source_object_text_metadata_and_dependency_graph_must_be_bound':True,
+    'original_caller_object_preservation_not_yet_observed':True,'runtime_stack_and_physical_publication_unqualified':True},
+   'same_symbol_alone_is_not_authority_or_qualification':True,'compiler_invocations':0,'subject_entries':0,'default_runtime_activation':False}
+
 def generate(inputs):
  text={n:b.decode('ascii') for n,b in inputs.items() if n.endswith('.hepta')}
  original_vm=text['src/disk_init_vm_frame.hepta'];original_uc=text['src/disk_init_usercopy_frame.hepta']
@@ -209,7 +340,7 @@ def generate(inputs):
  coordinator_source=text['src/disk_init_shared_vm_coordinator.hepta']
  coordinator=functions(coordinator_source)
  require(len(coordinator)==64,'complete original 64-function v2 coordinator')
- require(not (set(coordinator)&(set(HELPERS)|{VM_EXPORT})),'no private or public function collision')
+ require(not (set(coordinator)&(set(HELPERS)|{VM_EXPORT,INIT_EXPORT})),'no private or public function collision')
  frame=vm_functions['native_disk_init_vm_frame']
  old_number='  branch route_v23 process(nraw,ncontext) ordinary(nraw,nuser,ncontext)\n'
  new_number=('  shared_brk_number:u64 = const() {"value":12}\n'
@@ -251,6 +382,14 @@ def generate(inputs):
  inverse=frame
  inverse=once(inverse,dispatch+anon+brk,old_execute);inverse=once(inverse,new_number,old_number)
  require(inverse==vm_functions['native_disk_init_vm_frame'],'complete original VM route inverse equality')
+ prior_vm=vm
+ require(identity(prior_vm.encode())==PRIOR_COMPOSED_VM,'complete frozen four-export source recovered before extension')
+ initializer_exports='exports('+','.join(COORDINATOR_EXPORTS+[VM_EXPORT,INIT_EXPORT])+')\n'
+ vm=once(prior_vm,new_exports,initializer_exports)+INITIALIZER_WRAPPER
+ inverse_prior=once(vm[:-len(INITIALIZER_WRAPPER)],initializer_exports,new_exports)
+ require(inverse_prior==prior_vm and identity(inverse_prior.encode())==PRIOR_COMPOSED_VM,'complete four-export source inverse equality')
+ require(all(functions(vm)[name]==body for name,body in functions(prior_vm).items()),'all 70 prior composed function bodies unchanged')
+ require(functions(vm)[INIT_EXPORT]==INITIALIZER_WRAPPER,'only the fixed local initializer wrapper was appended')
  uc=original_uc
  rename_counts={}
  for old,new in RENAME.items():
@@ -264,6 +403,7 @@ def generate(inputs):
  inverse_uc=once(uc,NEW_PATH_BOUND,OLD_PATH_BOUND)
  for old,new in reversed(list(RENAME.items())):inverse_uc=re.sub(r'\b'+re.escape(new)+r'\b',old,inverse_uc)
  require(inverse_uc==original_uc,'complete original usercopy inverse equality')
+ require(identity(uc.encode())==PRIOR_COMPOSED_UC,'entire prior usercopy source unchanged by initializer extension')
  require(uc.count('{"function":"native_disk_init_usercopy"}')==5,'five unchanged typed transfer calls')
  plan_abi=json.loads(inputs['compatibility/disk-init-shared-usercopy-plan-abi.json'])
  transfer_abi=json.loads(inputs['compatibility/disk-init-shared-usercopy-transfer-abi.json'])
@@ -276,24 +416,34 @@ def generate(inputs):
  coordinator_stats=inventory(coordinator_source)
  expected_vm_imports={**coordinator_stats['import_signatures'],'native_vfs_frame_bridge':bridge_import.rstrip('\n')}
  require(vm_stats['import_signatures']==expected_vm_imports,'complete unchanged coordinator imports plus one ordinary frame bridge')
- require(vm_stats['counts']['functions']==70 and vm_stats['counts']['imports']==11,'complete composed function and import counts')
+ require(vm_stats['counts']['functions']==71 and vm_stats['counts']['imports']==11,'complete composed function and import counts')
  vm_contract=source_contract(vm,vm_stats,'.hia.vabi','HIAVMW01',3)
  uc_contract=source_contract(uc,uc_stats,'.hia.uabi','HIAUVW01',4)
  coordinator_contract=json.loads(inputs['compatibility/disk-init-shared-vm-coordinator-abi.json'])['metadata']
  require({name:vm_contract['imports'][name] for name in coordinator_contract['imports']}==coordinator_contract['imports'],'every original coordinator import shape and count unchanged')
  require({name:vm_contract['exports'][name] for name in COORDINATOR_EXPORTS}==coordinator_contract['exports'],'every original coordinator export shape unchanged')
- require(vm_contract['external_calls']==19 and vm_contract['records']==15,'exact composed VM metadata and relocation counts')
+ require(vm_contract['external_calls']==19 and vm_contract['records']==16 and vm_contract['expected_metadata_bytes']==5152,'exact composed VM metadata and relocation counts')
  require(vm_contract['exports'][VM_EXPORT]=={'parameters':[7,7,7],'result':3,'effects':30,'call_sites':0},'stable frame export shape')
  require(uc_contract['imports'][VM_EXPORT]=={'parameters':[7,7,7],'result':3,'effects':30,'call_sites':1},'stable frame import shape and one site')
  profile_binding=original_profile_binding(inputs,vm_contract,uc_contract)
+ initializer_binding=original_initializer_binding(inputs,vm_contract)
+ profile_binding['stable_initializer_role']=initializer_binding['original_compiler_role']
+ initializer_derivation={'prior_four_export_source':PRIOR_COMPOSED_VM,'prior_usercopy_source':PRIOR_COMPOSED_UC,
+    'prior_four_export_review':'970c85e53b12ae4c50454f17ff2a3dde1388fb1a',
+    'complete_prior_VM_source_recovered_by_removing_wrapper_and_export':True,
+    'all_70_prior_function_bodies_unchanged':True,'prior_usercopy_source_entirely_unchanged':True,
+    'only_new_function':INIT_EXPORT,'wrapper_identity':identity(INITIALIZER_WRAPPER.encode()),
+    'wrapper_local_callee':'native_disk_init_shared_anon_init','wrapper_has_one_call_and_full_u64_return':True,
+    'wrapper_has_no_additional_root_reads_writes_or_gates':True,'new_external_privileged_imports':False,
+    'original_anoncall_caller_and_boot_sources_unchanged':True,'original_compiler_profiles_and_locks_unchanged':True}
  frozen_helpers={n:identity(vm_functions[n].encode()) for n in HELPERS}
  frozen_coordinator_functions={n:identity(body.encode()) for n,body in coordinator.items()}
  dependency_ids={n:identity(b) for n,b in sorted(inputs.items())}
  vm_path='src/disk_init_shared_vm_frame.hepta';uc_path='src/disk_init_shared_usercopy_frame.hepta'
  vm_abi=copy.deepcopy(json.loads(inputs['compatibility/disk-init-vm-frame-abi.json']))
- vm_abi.update(schema='heptakernel.disk-init-shared-vm-frame-abi.v2',source=vm_path,
+ vm_abi.update(schema='heptakernel.disk-init-shared-vm-frame-abi.v3',source=vm_path,
    source_sha256=identity(vm.encode())['sha256'],export=VM_EXPORT,vm_numbers=[9,10,11,12],
-   exports=COORDINATOR_EXPORTS+[VM_EXPORT],context_version=2,
+    exports=COORDINATOR_EXPORTS+[VM_EXPORT,INIT_EXPORT],context_version=2,
    coordinator_internal_same_object=True,new_privileged_imports=False,
    route_body_sha256=identity(frame.encode())['sha256'],runtime_qualified=False,
    coordinator={'source':'src/disk_init_shared_vm_coordinator.hepta',
@@ -302,7 +452,7 @@ def generate(inputs):
     'internal_route_calls':['native_disk_init_shared_anon_syscall','native_disk_init_brk_syscall'],
     'same_object_exports':COORDINATOR_EXPORTS,'function_count':64,'bodies_unchanged':True,
     'bodies_copied_into_frame':True,'complete_original_source_recovered_by_inverse':True,
-    'header_changes':['append stable VM-frame export','append one ordinary VFS frame import'],
+     'header_changes':['append stable VM-frame export','append stable initializer export','append one ordinary VFS frame import'],
     'separate_coordinator_object_must_not_be_linked':True,
     'complete_provider_binding_required_before_activation':True},
    brk_route={'number':12,'request_bytes_are_raw_saved_RDI':True,'full_u64_result_preserved':True,
@@ -312,7 +462,8 @@ def generate(inputs):
     'subject_entries':0,'native_prelink_qualified':False,'full_caller_stack_qualified':False},
    metadata=vm_contract,source_counts=vm_stats['counts'],original_profile_binding=profile_binding['vm'],
    stable_frame_role=profile_binding['stable_frame_role'],
-   provider_resolution_policy={'required_unique_export_owners':{name:vm_path for name in COORDINATOR_EXPORTS+[VM_EXPORT]},
+    stable_initializer_role=initializer_binding,initializer_source_derivation=initializer_derivation,
+    provider_resolution_policy={'required_unique_export_owners':{name:vm_path for name in COORDINATOR_EXPORTS+[VM_EXPORT,INIT_EXPORT]},
     'required_provider_source_identity':identity(vm.encode()),
     'incompatible_provider_sources':['src/disk_init_vm_frame.hepta','src/disk_init_shared_vm_coordinator.hepta'],
     'v1_same_name_body_must_not_satisfy_v2_import':True,'exact_object_and_linked_text_binding_required':True,
@@ -323,10 +474,12 @@ def generate(inputs):
   'Syscall 12 dispatches existing bounded brk preparation; Linux data-limit, mmap and locking admission remain to be composed.',
   'Default runtime wiring and every existing v1 module remain unchanged.',
   'The original stable frame ABI role is retained; its name alone does not qualify this v2 implementation.',
-  'All 64 coordinator bodies are part of this object. A second standalone coordinator object or the v1 VM frame must not be added to the same graph.']
+   'All 64 coordinator bodies are part of this object. A second standalone coordinator object or the v1 VM frame must not be added to the same graph.',
+   'The unchanged anoncall caller is source-compatible after successful seed preparation, but its old binder fixes a different provider source and must not be reused as v2 qualification.',
+   'The new stable initializer wrapper keeps the complete full-u64 local call; seed success, provider success and a live initialized v2 runtime remain separate obligations.']
  uc_abi=copy.deepcopy(json.loads(inputs['compatibility/disk-init-usercopy-frame-abi.json']))
  old_wrapper=uc_abi.pop('wrapper_sha256',None)
- uc_abi.update(schema='heptakernel.disk-init-shared-usercopy-frame-abi.v2',source=uc_path,
+ uc_abi.update(schema='heptakernel.disk-init-shared-usercopy-frame-abi.v3',source=uc_path,
    source_sha256=identity(uc.encode())['sha256'],export=UC_EXPORT,
    legacy_and_other_syscall_provider=VM_EXPORT,context_version=2,runtime_qualified=False,native_prelink_gate=False,
    ordinary_providers_unchanged=False,retained_vfs_providers_unchanged=True,
@@ -354,7 +507,7 @@ def generate(inputs):
   'The stable VM-frame and unchanged transfer imports must resolve uniquely to their frozen v2 providers; v1 objects with the same names are incompatible.',
   'Retained VFS/vector component facts describe source lineage and do not qualify the new composed runtime object graph.',
   'No source-copy transformation establishes runtime task/MM identity or permits default activation.']
- proof={'schema':'heptakernel.shared-frames-conditional-source-derivation.v2','status':'SOURCE_DERIVATION_AND_STRUCTURAL_CHECK_PASS',
+ proof={'schema':'heptakernel.shared-frames-conditional-source-derivation.v3','status':'SOURCE_DERIVATION_AND_STRUCTURAL_CHECK_PASS',
   'dependencies':dependency_ids,'source_bindings':{vm_path:identity(vm.encode()),uc_path:identity(uc.encode())},
   'unchanged_VM_helpers':frozen_helpers,'original_VM_route_fully_recovered_by_inverse':True,
   'unchanged_coordinator_functions':frozen_coordinator_functions,
@@ -366,6 +519,8 @@ def generate(inputs):
   'VM_inventory':vm_stats,'usercopy_inventory':uc_stats,
   'VM_metadata_expectation':vm_contract,'usercopy_metadata_expectation':uc_contract,
   'original_profile_declaration_binding':profile_binding,
+   'initializer_source_derivation':initializer_derivation,
+   'stable_initializer_role_and_original_caller_compatibility':initializer_binding,
   'superseded_independent_import_candidate':{
    'VM_source_sha256':'347bd0bb8cd488d73acfc3559f2aeb3892ce2068a72b9447832a9688d0cac3cf',
    'usercopy_source_sha256':'5a1ac15d6d241c4bb1bee39dd5c4c988371000ef95946daf5870bf98efceb689',
@@ -379,10 +534,13 @@ def generate(inputs):
    'process32_offset':79280,'capture_before_provider':True,'one_selected_coordinator_call_on_VM_dispatch':True,
    'all_range_loans_ended_before_result_publication':True,'full_u64_coordinator_result_written_without_narrowing':True},
   'conditional_claims':['Under the original stable/disjoint/resident-root and exclusive execution preconditions, the unchanged frame helpers preserve original argument and result transport.',
-    'All 64 frozen v2 coordinator function bodies and declarations are recovered byte-for-byte after reversing the two header edits and removing the appended frame suffix.',
+     'All 64 frozen v2 coordinator function bodies and declarations are recovered byte-for-byte after reversing the export/import additions and removing the appended frame and initializer suffixes.',
     'For masked number 9, 10 or 11 the exact existing shared anonymous provider is selected; for 12 the existing shared brk provider is selected; all other numbers keep the ordinary route.',
     'The sole new pathname envelope includes heap candidates; actual ownership and page permission decisions remain with the matching original v2 planner and transfer.',
-    'The source imports retain the original exact privileged ABI roles without changing the compiler/profile/allowlist/effect declarations; actual v2 provider bodies still require separate exact object and graph binding.'],
+     'The source imports retain the original exact privileged ABI roles without changing the compiler/profile/allowlist/effect declarations; actual v2 provider bodies still require separate exact object and graph binding.',
+     'All 70 functions from the reviewed four-export source are unchanged; only one stable initializer export and its single local call/return function are added.',
+     'The original anon_start caller has no v1 configuration gate. Its two shape checks, wrap counter, complete read/read/mutable borrowed roots, loan endings and full-u64 observation transport are compatible with the seeded owner envelope.',
+     'A new exact contract-five caller to contract-three v2 provider binder remains required; original whole caller bytes and the new whole provider graph must be independently retained before any activation.'],
   'not_proved':['HIA compiler acceptance or machine correctness','native prelink and exact provider resolution','physical transaction and fault recovery',
     'kernel current-task/MM authority and locking','full caller and architectural stack','default runtime activation','general Linux syscall semantics'],
   'native_compiler_invocations':0,'subject_entries':0,'native_library_loads':0,'native_prelink_entries':0,'guest_runs':0,
@@ -412,7 +570,7 @@ def main():
   for name,b in outputs.items():
    p=out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);require(p.read_bytes()==b,'written output changed')
  for name,b in inputs.items():require((root/name).read_bytes()==b,'input changed during authoring')
- result={'schema':'heptakernel.shared-frames-source-author-receipt.v2','status':'PASS','mode':'check' if args.check else 'author',
+ result={'schema':'heptakernel.shared-frames-source-author-receipt.v3','status':'PASS','mode':'check' if args.check else 'author',
   'author':identity(Path(__file__).read_bytes()),'inputs':{n:identity(b) for n,b in inputs.items()},
   'outputs':{n:identity(b) for n,b in outputs.items()},'VM_counts':proof['VM_inventory']['counts'],
   'usercopy_counts':proof['usercopy_inventory']['counts'],'source_files_read_back_complete':True,
@@ -420,6 +578,8 @@ def main():
   'VM_external_calls':proof['VM_metadata_expectation']['external_calls'],
   'usercopy_metadata_records':proof['usercopy_metadata_expectation']['records'],
   'usercopy_external_calls':proof['usercopy_metadata_expectation']['external_calls'],
+   'prior_four_export_source_recovered_exactly':True,'stable_initializer_export':INIT_EXPORT,
+   'old_anoncall_caller_source_compatible_without_modification':True,'new_v2_runtime_binder_required':True,
   'native_compiler_invocations':0,'subject_entries':0,'runtime_activation':False}
  if not args.check:
   receipt_bytes=(json.dumps(result,indent=2,sort_keys=True)+'\n').encode()
