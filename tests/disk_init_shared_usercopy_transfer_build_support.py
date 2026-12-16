@@ -18,7 +18,7 @@ ABI=ROOT/'compatibility/disk-init-shared-usercopy-transfer-abi.json'
 EXPORT='native_disk_init_usercopy'
 SCHEMA='heptakernel.disk-init-shared-usercopy-transfer-native.v2'
 SOURCE_SHA256='77e6828a99ef052b560fe746ed076ad2bc283ac4235e53e7172a0a7ff9432aad'
-ABI_SHA256='3092d750c28a149139ee450bdd371ea02084c8fdf18fcaf82601f0ea1dabec85'
+ABI_SHA256='170c3f1b96c84a5ebb9afe0edeb7257411b844778dffc83ac06b5277067e88ea'
 
 def own_source_paths():
     return {Path(__file__).resolve(),SOURCE,ABI,Path(author.__file__).resolve(),
@@ -51,6 +51,13 @@ def source_binding():
     assert sha(raw)==SOURCE_SHA256 and sha(abi)==ABI_SHA256
     generated,generated_abi=author.compose()
     assert generated==raw and (json.dumps(generated_abi,indent=2,sort_keys=True)+'\n').encode()==abi
+    expected_inputs={str(p.relative_to(ROOT)) for p in (author.LEGACY,author.LEGACY_ABI,
+        author.PREDECESSOR_AUTHOR,author.predecessor.ORIGINAL,author.predecessor.PLANNER,
+        author.PLANNER,author.PLANNER_ABI,author.SHARED)}
+    assert set(contract['authoring']['input_identities'])==expected_inputs
+    for name,row in contract['authoring']['input_identities'].items():
+        data=(ROOT/name).read_bytes()
+        assert row==dict(bytes=len(data),sha256=sha(data))
     assert contract['schema']=='heptakernel.disk-init-shared-usercopy-transfer-abi.v2'
     assert contract['source_sha256']==SOURCE_SHA256 and contract['linked_export']==EXPORT
     assert contract['profile']=='hepta.hia.program.kernel-tlb.v1'
