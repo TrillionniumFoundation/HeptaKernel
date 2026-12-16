@@ -3477,3 +3477,5 @@ include tools/usercopy.mk
 
 include tools/irq_user.mk
 include tools/hia_tls_prelink.mk
+
+include tools/shared_usercopy.mk
