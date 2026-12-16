@@ -1,0 +1,88 @@
+{
+  "executions": {
+    "compiler": 0,
+    "guest": 0,
+    "linker": 0,
+    "native_subject": 0
+  },
+  "references": [
+    {
+      "excerpt_sha256": "610221724b56bdbb4b585a2a876bf773ff0e621acf2f55c12c937d3c60c15d68",
+      "first_line": 334,
+      "last_line": 373,
+      "purpose": "Parallel edge arguments copied through temporaries before block parameters.",
+      "text": "def edge(s:readbuf, o:mutbuf, w:mutbuf, arm:u64) -> u64:\n    separated(w)\n    b = expect(s, w, 258)\n    adjacent(w)\n    fbase = FBASE + get(w, 72) * FSTRIDE\n    bid = get(w, fbase + 8) + b\n    if b == get(w, fbase + 264) or b >= 256 or bid >= get(w, 712):\n        return fail(w, 18)\n    bb = BBASE + bid * BSTRIDE\n    n = args(s, w, 1)\n    loan_transfer(w, bid, n)\n    account_nodes(w, 4 + n)\n    if get(w, 48) == 0:\n        put(w, BBASE + get(w, 88) * BSTRIDE + 288 + arm * 8, bid)\n    else:\n        if b >= get(w, fbase + 16) or n != get(w, bb + 8):\n            return fail(w, 19)\n        i = 0\n        v = 0\n        t = 0\n        while i < n:\n            v = get(w, ARGS + i * 8)\n            t = variable(w, v)\n            if t != get(w, bb + 40 + i * 16):\n                fail(w, 20)\n            copy_argument(o, w, v, i, t)\n            i = i + 1\n        i = 0\n        while i < n:\n            v = get(w, bb + 32 + i * 16)\n            t = get(w, bb + 40 + i * 16)\n            mem(o, w, 139, 0, 5, 0 - frame(w) + i * 16)\n            store_var(o, w, v, 0)\n            if t >= 6 and t <= 9:\n                mem(o, w, 139, 0, 5, 0 - frame(w) + i * 16 + 8)\n                store_var(o, w, v, 1)\n            i = i + 1\n        emit(o, w, 233)\n        relocation(o, w, 2, bid)\n    return 0\n"
+    },
+    {
+      "excerpt_sha256": "c535af428b9993cac70b1aa8777f4e371734eb2e9a77b4954b0670f488f9aef7",
+      "first_line": 495,
+      "last_line": 511,
+      "purpose": "Integer cast wrap mode dispatch.",
+      "text": "            if op == @int.cast@:\n                account_nodes(w, 1)\n                separated(w)\n                expect(s, w, 123)\n                expect(s, w, @mode@)\n                expect(s, w, 58)\n                if get(w, 8) == @checked@:\n                    x = 1\n                    require_effects(w, 8)\n                    next_token(s, w)\n                else:\n                    expect(s, w, @wrap@)\n                expect(s, w, 125)\n                if n != 1 or integer_type(at) != 1 or integer_type(t) != 1:\n                    fail(w, 26)\n                load_var(o, w, 0, a, 0)\n                cast_integer(o, w, t, x, at)\n"
+    },
+    {
+      "excerpt_sha256": "26e0864f5f0ad5d51a240e7ccafddacd95772d15503265b33ea04a13e6d651b6",
+      "first_line": 539,
+      "last_line": 594,
+      "purpose": "Typed buffer length/load/store and offset-before-access bounds.",
+      "text": "def operation(o:mutbuf, w:mutbuf, op:u64, n:u64, a:u64, b:u64, at:u64, bt:u64, t:u64) -> u64:\n    if op == @select@:\n        return select_scalar(o, w, n, a, b, at, bt, t)\n    if op == @buffer.len@:\n        if n != 1 or at < 6 or at > 8 or t != 2:\n            fail(w, 28)\n        load_var(o, w, 0, a, 1)\n        return 0\n    if op == @buffer.swap@:\n        loan_access(w, a)\n        if n != 3 or t != 0 or at != 7 or bt != 2 or variable(w, get(w, ARGS + 16)) != 2:\n            fail(w, 57)\n        load_var(o, w, 1, b, 0)\n        load_var(o, w, 2, a, 1)\n        # cmp rcx, rdx; jb +2; ud2; nop. Both checks precede all memory access.\n        emit8(o, w, 10379406269396105544)\n        load_var(o, w, 6, get(w, ARGS + 16), 0)\n        emit8(o, w, 10379406269396433224)\n        load_var(o, w, 0, a, 0)\n        # add rcx, rax; add rsi, rax; movzx edx, [rcx]; mov al, [rsi];\n        # mov [rcx], al; mov [rsi], dl; nop. All value slots stay in memory.\n        emit8(o, w, 13118921948371419464)\n        emit8(o, w, 10382635531107731985)\n        return 0\n    if op == @buffer.load@ or op == @buffer.store@:\n        loan_access(w, a)\n        if (at != 6 and at != 7) or bt != 2:\n            fail(w, 29)\n        if op == @buffer.load@:\n            if n != 2 or t != 4:\n                fail(w, 30)\n        else:\n            if n != 3 or t != 0 or at != 7 or variable(w, get(w, ARGS + 16)) != 4:\n                fail(w, 30)\n        load_var(o, w, 1, b, 0)\n        load_var(o, w, 2, a, 1)\n        emit(o, w, 72)\n        emit(o, w, 57)\n        emit(o, w, 209)\n        emit(o, w, 114)\n        emit(o, w, 2)\n        emit(o, w, 15)\n        emit(o, w, 11)\n        load_var(o, w, 0, a, 0)\n        emit(o, w, 72)\n        emit(o, w, 1)\n        emit(o, w, 200)\n        if op == @buffer.load@:\n            emit(o, w, 15)\n            emit(o, w, 182)\n            emit(o, w, 0)\n        else:\n            load_var(o, w, 2, get(w, ARGS + 16), 0)\n            emit(o, w, 136)\n            emit(o, w, 16)\n        return 0\n"
+    },
+    {
+      "excerpt_sha256": "2c34b7e2978d3125c53d5751ad84ec453d37277cd5df9afe954c3062b19792b0",
+      "first_line": 595,
+      "last_line": 701,
+      "purpose": "Boolean not, unsigned comparisons, wrapping arithmetic, checked shift count followed by normalization.",
+      "text": "    load_var(o, w, 0, a, 0)\n    if op == @bool.not@:\n        if n != 1 or at != 5 or t != 5:\n            fail(w, 31)\n        emit(o, w, 72)\n        emit(o, w, 131)\n        emit(o, w, 240)\n        emit(o, w, 1)\n        return 0\n    if n != 2:\n        fail(w, 32)\n    load_var(o, w, 1, b, 0)\n    if op >= @compare.eq@ and op <= @compare.ge@:\n        if (integer_type(at) != 1 and (at != 5 or (op != @compare.eq@ and op != @compare.ne@))) or at != bt or t != 5:\n            fail(w, 33)\n        emit(o, w, 72)\n        emit(o, w, 57)\n        emit(o, w, 200)\n        cond = 148\n        if op == @compare.ne@:\n            cond = 149\n        if op == @compare.lt@:\n            cond = 146\n        if op == @compare.le@:\n            cond = 150\n        if op == @compare.gt@:\n            cond = 151\n        if op == @compare.ge@:\n            cond = 147\n        if signed_type(at) == 1:\n            if op == @compare.lt@:\n                cond = 156\n            if op == @compare.le@:\n                cond = 158\n            if op == @compare.gt@:\n                cond = 159\n            if op == @compare.ge@:\n                cond = 157\n        emit(o, w, 15)\n        emit(o, w, cond)\n        emit(o, w, 192)\n        emit(o, w, 15)\n        emit(o, w, 182)\n        emit(o, w, 192)\n        return 0\n    if at != bt or t != at or t == 0:\n        fail(w, 34)\n    if op == @bool.and@ or op == @bool.or@:\n        if t != 5:\n            fail(w, 35)\n    else:\n        if integer_type(t) != 1:\n            fail(w, 35)\n    if op == @int.add.wrap@:\n        emit(o, w, 72)\n        emit(o, w, 1)\n        emit(o, w, 200)\n    else:\n        if op == @int.sub.wrap@:\n            emit(o, w, 72)\n            emit(o, w, 41)\n            emit(o, w, 200)\n        else:\n            if op == @int.mul.wrap@:\n                emit(o, w, 72)\n                emit(o, w, 15)\n                emit(o, w, 175)\n                emit(o, w, 193)\n            else:\n                if op == @bit.and@ or op == @bool.and@:\n                    emit(o, w, 72)\n                    emit(o, w, 33)\n                    emit(o, w, 200)\n                else:\n                    if op == @bit.or@ or op == @bool.or@:\n                        emit(o, w, 72)\n                        emit(o, w, 9)\n                        emit(o, w, 200)\n                    else:\n                        if op == @bit.xor@:\n                            emit(o, w, 72)\n                            emit(o, w, 49)\n                            emit(o, w, 200)\n                        else:\n                            if op == @int.shl.checked@ or op == @int.shr.checked@:\n                                width = integer_width(t)\n                                emit(o, w, 72)\n                                emit(o, w, 131)\n                                emit(o, w, 249)\n                                emit(o, w, width)\n                                emit(o, w, 114)\n                                emit(o, w, 2)\n                                emit(o, w, 15)\n                                emit(o, w, 11)\n                                emit(o, w, 72)\n                                emit(o, w, 211)\n                                if op == @int.shl.checked@:\n                                    emit(o, w, 224)\n                                else:\n                                    if signed_type(t) == 1:\n                                        emit(o, w, 248)\n                                    else:\n                                        emit(o, w, 232)\n                            else:\n                                fail(w, 36)\n    normalize(o, w, t)\n    return 0\n"
+    },
+    {
+      "excerpt_sha256": "ca262c7dd284dfb11b147f7fb6e823c05d876e637bdb76baf0549a4f47053d72",
+      "first_line": 923,
+      "last_line": 948,
+      "purpose": "u8/u16/u32 and bool normalization.",
+      "text": "def normalize(o:mutbuf, w:mutbuf, t:u64) -> u64:\n    if t == 14:\n        emit_bytes(o, w, 3233681224, 4)\n    if t == 15:\n        emit_bytes(o, w, 3233746760, 4)\n    if t == 13:\n        emit_bytes(o, w, 12608328, 3)\n    if t == 16:\n        emit_bytes(o, w, 49201, 2)\n    if t == 4:\n        emit(o, w, 72)\n        emit(o, w, 37)\n        emit4(o, w, 255)\n    if t == 10:\n        emit(o, w, 72)\n        emit(o, w, 37)\n        emit4(o, w, 65535)\n    if t == 3:\n        emit(o, w, 137)\n        emit(o, w, 192)\n    if t == 5:\n        emit(o, w, 72)\n        emit(o, w, 131)\n        emit(o, w, 224)\n        emit(o, w, 1)\n    return 0\n"
+    },
+    {
+      "excerpt_sha256": "e4adb65510c1e5fb217f9fab9ba26eb5a916c9f097e993459e6980f998a073f4",
+      "first_line": 1364,
+      "last_line": 1380,
+      "purpose": "select(condition,true,false) on normalized scalar slots.",
+      "text": "def select_scalar(o:mutbuf, w:mutbuf, n:u64, a:u64, b:u64, at:u64, bt:u64, t:u64) -> u64:\n    if n != 3 or at != 5 or scalar_type(bt) != 1 or t != bt or variable(w, get(w, ARGS + 16)) != bt:\n        fail(w, 60)\n    # Core select(cond, true_value, false_value). Full-width moves preserve\n    # the already-normalized scalar slots, including u64/usize high bits.\n    load_var(o, w, 2, a, 0)\n    load_var(o, w, 1, b, 0)\n    load_var(o, w, 0, get(w, ARGS + 16), 0)\n    # test rdx, rdx; cmovne rax, rcx\n    emit(o, w, 72)\n    emit(o, w, 133)\n    emit(o, w, 210)\n    emit(o, w, 72)\n    emit(o, w, 15)\n    emit(o, w, 69)\n    emit(o, w, 193)\n    return 0\n"
+    },
+    {
+      "excerpt_sha256": "cafdf461e0a907e72aeaaf2bee55d590d2f4f02c8dce1734612ffd5e76780bf1",
+      "first_line": 1488,
+      "last_line": 1562,
+      "purpose": "Loan access, ancestry, borrow and completion guards.",
+      "text": "def loan_access(w:mutbuf, v:u64) -> u64:\n    if get(w, 264) == 0 or get(w, 280) == 0:\n        return 0\n    interned_count = get(w, 480)\n    i = 0\n    # Every live SSA identity was interned by read_value_name(). Slots\n    # outside this current-function count retain type zero after table reset\n    # and cannot satisfy loan_live(), including with dirty initial workspace.\n    while i < interned_count:\n        if loan_live(w, i) == 1 and get(w, CAPBASE + i * 24 + 8) == v + 1:\n            return fail(w, 62)\n        i = i + 1\n    return 0\n\ndef loan_ancestor(w:mutbuf, candidate:u64, source:u64) -> u64:\n    cursor = source + 1\n    depth = 0\n    while cursor != 0 and depth < 2048:\n        if cursor == candidate + 1:\n            return 1\n        cursor = get(w, CAPBASE + (cursor - 1) * 24 + 8)\n        depth = depth + 1\n    if cursor != 0:\n        fail(w, 62)\n    return 0\n\ndef loan_operation(w:mutbuf, op:u64, n:u64, a:u64, at:u64, t:u64) -> u64:\n    if n != 1 or at < 6 or at > 8:\n        return fail(w, 62)\n    if op == @loan.end@:\n        if t != 0 or at > 7:\n            return fail(w, 62)\n        if get(w, 264) == 1:\n            if get(w, CAPBASE + a * 24 + 8) == 0:\n                return fail(w, 62)\n            loan_access(w, a)\n            put(w, CAPBASE + a * 24 + 16, 0)\n            put(w, 280, get(w, 280) - 1)\n        return 0\n    if op == @borrow.read@:\n        if t != 6:\n            return fail(w, 62)\n    else:\n        if op != @borrow.mut@ or (at != 7 and at != 8) or t != 7:\n            return fail(w, 62)\n    return loan_borrow(w, a, t)\n\ndef loan_produce(w:mutbuf, v:u64, a:u64) -> u64:\n    store(w, ORIGINBASE + v, byte(w, ORIGINBASE + a))\n    put(w, CAPBASE + v * 24, get(w, CAPBASE + a * 24))\n    put(w, CAPBASE + v * 24 + 8, a + 1)\n    put(w, 280, get(w, 280) + 1)\n    return 0\n\ndef loan_borrow(w:mutbuf, a:u64, t:u64) -> u64:\n    if get(w, 264) == 0 or get(w, 280) == 0:\n        return 0\n    interned_count = get(w, 480)\n    i = 0\n    root = get(w, CAPBASE + a * 24)\n    # Every live SSA identity was interned by read_value_name(). Slots\n    # outside this current-function count retain type zero after table reset\n    # and cannot satisfy loan_live(), including with dirty initial workspace.\n    while i < interned_count:\n        if loan_live(w, i) == 1 and get(w, CAPBASE + i * 24) == root:\n            if loan_ancestor(w, i, a) == 0:\n                if t == 7 or get(w, VBASE + i * 16) == 7:\n                    return fail(w, 62)\n        i = i + 1\n    return 0\n\ndef loan_finish(w:mutbuf) -> u64:\n    if get(w, 264) == 1 and (get(w, 280) != 0 or get(w, 352) != 0):\n        return fail(w, 62)\n    return 0\n"
+    },
+    {
+      "excerpt_sha256": "199f73693ac4d1865eb4d742b7bb30daabc88478ed0c4c487b7aba0b897aa85c",
+      "first_line": 2149,
+      "last_line": 2164,
+      "purpose": "Wrapping integer casts normalize the target width.",
+      "text": "def cast_integer(o:mutbuf, w:mutbuf, t:u64, checked:u64, at:u64) -> u64:\n    if checked == 1:\n        if signed_type(at) != signed_type(t):\n            # Reject a negative mathematical source or an unsigned source\n            # beyond signed64 before a sign-changing cast can preserve bits.\n            emit_bytes(o, w, 3112728050828616, 7)\n        # Scalar slots are canonically sign/zero extended. Keep the full source in\n        # rcx, normalize the result, then require equality before later effects.\n        # The preceding sign guard prevents same-bit sign-changing false matches.\n        emit_bytes(o, w, 12683592, 3)\n        normalize(o, w, t)\n        # cmp rax,rcx; je +2; ud2\n        emit_bytes(o, w, 3112727967447368, 7)\n        return 0\n    normalize(o, w, t)\n    return 0\n"
+    },
+    {
+      "excerpt_sha256": "acd16d95348dccb7f70ad595f25adcc9f0ae58a6876871b7f4fabedf2228d8f5",
+      "first_line": 2330,
+      "last_line": 2338,
+      "purpose": "Target integer widths, including unsigned usize/u64=64.",
+      "text": "def integer_width(t:u64) -> u64:\n    width = 64\n    if t == 4 or t == 14:\n        width = 8\n    if t == 10 or t == 15:\n        width = 16\n    if t == 3 or t == 13:\n        width = 32\n    return width\n"
+    }
+  ],
+  "schema": "heptakernel.mm-policy-source-model-lowering-references.v1",
+  "scope": [
+    "These references support the chosen bounded source-model operations, not compiler/native equivalence.",
+    "The model rejects a broad set of unsupported syntax/effects; it is not a full static effect checker.",
+    "Range-loan model controls are not a claim that the released link-views compiler admits those fixtures; native range-loan behavior is unqualified.",
+    "Frozen snapshot and payload use the operations separately checked in their source inventories."
+  ],
+  "source": {
+    "bytes": 112764,
+    "git_blob": "834634b9b6b07982aac32a084620ca3c4ba36b6b",
+    "path": "/workspace/scratch/8180d1087e74/heptakernel-8180/local-rechecks/disk_init_data_rlimit_snapshot-compile-v1/inputs/views-compiler/candidate/authoring-source.txt",
+    "sha256": "a1c1ec408e1213c5b1effbdbca3c174ef8fcf36d984749f9b6d5f3b36c7da1a0"
+  },
+  "source_role": "Retained compiler authoring-source data from the independent snapshot compile-only receipt; read only, never executed by this audit.",
+  "status": "READ_ONLY_REFERENCE_BINDING"
+}

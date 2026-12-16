@@ -1,0 +1,85 @@
+{
+  "checked_frozen_dependencies": 12,
+  "files": {
+    "compatibility/disk-init-mm-policy-payload-abi.json": {
+      "bytes": 18569,
+      "git_blob": "c00260d0697caa0fe2ad576f0b0d31c4e53c1169",
+      "sha256": "e0dda8e18f5153f7c40e40bb37113964b24be8fb8ac05e936b63418ed56bb303"
+    },
+    "compatibility/disk-init-mm-policy-payload-static-proof.json": {
+      "bytes": 37751,
+      "git_blob": "429b1821fcb3c1aaa72be6b500739fad2b0e033e",
+      "sha256": "0b21277f69c1711fcdb1c6f2486e15998eb32c410f7a08c63cf1ab3534d01c21"
+    },
+    "docs/disk-init-mm-policy-payload.md": {
+      "bytes": 15037,
+      "git_blob": "77b838136642a11f7231c5c52be6103187655a29",
+      "sha256": "eaa8b0032e4851a847bf79d0fd1ec93f521de103d13a71295bdb87b5b43ad610"
+    },
+    "src/disk_init_mm_policy_payload.hepta": {
+      "bytes": 48007,
+      "git_blob": "1bac77bc92323f375e7e7fe0fe8924078b16ceb1",
+      "sha256": "4ec25ede8ea0310e5cdea856f8c0c10ec143d4f9d0d908721990bb4b92f7acbb"
+    },
+    "tools/author_disk_init_mm_policy_payload.py": {
+      "bytes": 71308,
+      "git_blob": "f7bd535a8cab1b5349c8d74eb8a1705c563378c3",
+      "sha256": "ae8164004685e604a1c1d998979307553420f40827af47529e03e093c86ea5fb"
+    }
+  },
+  "independent_source_model_evidence": {
+    "cases_blob": "0af52a59adf4646578f22e6c38ab704481b682ea",
+    "driver_blob": "595e7d86152a18ba4cf63792ba8a0ac47469399e",
+    "export_model_calls": 1478,
+    "meaning": "Separate enumerated source-model observations, not native qualification or an all-input proof.",
+    "model_blob": "17640f77dd5ccaeb1a67042ca2006145cf1b286d",
+    "refusals": 960,
+    "report_blob": "baf10d03e2f3c6a7de14442eb99c4d58b293dc09",
+    "successes": 518
+  },
+  "independent_source_reconstruction": {
+    "AUTHORED_literal_plus_original_helpers_exact": true,
+    "author_AST_parsed_without_import_or_execution": true,
+    "brk_predicate_adaptation_reversed_exactly": true,
+    "brk_read_call_sites_changed_only_for_private_base": 8,
+    "documentation_literal_with_exact_hash_and_count_substitutions_matches": true,
+    "nine_original_ELF_helper_bodies_identical": true,
+    "original_brk_reader_identical": true
+  },
+  "remaining_blocking_findings": [],
+  "review_execution_scope": {
+    "author_invocations": 0,
+    "compiler_invocations": 0,
+    "guest_runs": 0,
+    "linker_invocations": 0,
+    "native_library_loads": 0,
+    "native_subject_entries": 0,
+    "ref_changes": 0
+  },
+  "reviewer": "hia_toolchain_audit",
+  "schema": "heptakernel.mm-policy-payload-independent-review.v1",
+  "source_contract_review": [
+    "All public root shape checks precede payload reads. Observation validation precedes complete retained ELF admission, exact headers and original layout admission.",
+    "All ordinary refusal branches precede both publishers; the success suffix writes the six ELF words and copies observations[0:144] to payload[48:192] with bounded byte operations.",
+    "The private format validator checks root length before subtracting its 192-byte extent, then base <= length-192 before deriving the 144-byte observation subinterval. It validates format only and is not the public ELF admission path.",
+    "RLIMIT_DATA and MEMLOCK pairs are full unsigned byte amounts, checked only as soft <= hard; brk ceiling remains an address, locked_vm remains a full-u64 page count.",
+    "The global epoch uses anonymous+(heap-1), explicitly tests remaining unsigned room, and independently checks anonymous parity, heap<=byte-epoch and initial-heap/current-break consistency.",
+    "No capability, guard or current-task token is fabricated. ABI/doc explicitly retain external image/task/MM association, real producers, lifetime pinning, synchronization and exclusivity prerequisites."
+  ],
+  "status": "STATIC_REVIEW_PASS",
+  "structure": {
+    "blocks": 98,
+    "control_flow_edges": 100,
+    "functions": 16,
+    "indented_statement_lines": 797,
+    "local_call_sites": 89,
+    "typed_instructions": 699
+  },
+  "unimplemented_authority_boundary": [
+    "Real current-task resolver and lifetime reference acquisition",
+    "Authenticated same-task MM and executable association",
+    "Authoritative stable limit-pair, locked_vm and default_locked producers",
+    "Real synchronization held across capture, publication and later use",
+    "Permission/capability checks for policy mutation and actual resource-limit enforcement"
+  ]
+}
