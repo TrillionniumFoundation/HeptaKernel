@@ -1,0 +1,543 @@
+{
+  "bounds": {
+    "limit_read_word_offsets": [
+      0,
+      8
+    ],
+    "maximum_limit_byte": 15,
+    "maximum_output_byte": 103,
+    "maximum_state_byte": 63,
+    "output_word_offsets": [
+      0,
+      8,
+      16,
+      24,
+      32,
+      40,
+      48,
+      56,
+      64,
+      72,
+      80,
+      88,
+      96
+    ],
+    "retained_word_read_then_write_preserves_every_bit": true,
+    "shifts": [
+      0,
+      56
+    ],
+    "state_read_word_offsets": [
+      0,
+      8,
+      16,
+      24,
+      32,
+      40,
+      48,
+      56
+    ],
+    "word_bytes": 8,
+    "word_loop_index": [
+      0,
+      7
+    ]
+  },
+  "derivation": [
+    {
+      "basis": "The start block contains only lengths/constants/boolean operations and branches to failure or the retained validator.",
+      "id": "shape-first"
+    },
+    {
+      "basis": "All validator instructions and its reader/writer are identical to the pinned brk source after reversible private identifier renames.",
+      "id": "retained-state-admission"
+    },
+    {
+      "basis": "The only limit-value comparison is unsigned soft <= hard; neither value participates in address or usage arithmetic.",
+      "id": "limit-order-only"
+    },
+    {
+      "basis": "For any admitted brk state, soft=hard=0 satisfies the only limit predicate, irrespective of current allocation; this is a symbolic source consequence, not a native run.",
+      "id": "low-limit-representable"
+    },
+    {
+      "basis": "UINT64_MAX is copied as a full u64; unsigned pair ordering permits infinite hard and permits infinite soft exactly when hard is also infinite.",
+      "id": "infinity"
+    },
+    {
+      "basis": "The export reads both limit words and every state word before its first writer call; no input payload is read after that call.",
+      "id": "capture-before-publication"
+    },
+    {
+      "basis": "The thirteen output word offsets are exactly 0,8,...,96, and every state/limit word is bound to its named read value.",
+      "id": "complete-word-binding"
+    },
+    {
+      "basis": "All three refusal blocks return private scalar constants without writer calls; the only writer calls belong to the capture block after admission.",
+      "id": "refusal-preservation"
+    },
+    {
+      "basis": "The pinned terminal process and user-entry context ABIs contain no resource-limit owner; neither a synthetic process identifier nor a limit generation is invented.",
+      "id": "process-scope"
+    }
+  ],
+  "limit_laws": {
+    "bytes_and_addresses_are_distinct": true,
+    "current_data_usage_computed": false,
+    "finite_soft_below_current_usage_representable": true,
+    "infinity_is_preserved_without_normalization": true,
+    "infinity_u64_decimal": "18446744073709551615",
+    "limit_check_primitive_invoked": false,
+    "page_alignment_or_address_ceiling_conversion": false,
+    "soft_and_hard_compared_unsigned": true,
+    "soft_must_cover_absolute_ceiling": false,
+    "soft_must_cover_current_break_address": false,
+    "soft_must_cover_current_usage": false,
+    "soft_must_not_exceed_hard": true,
+    "zero_soft_and_hard_representable": true
+  },
+  "no_actual_execution": true,
+  "output_bindings": [
+    {
+      "bytes": 8,
+      "offset": 24,
+      "value": "capture_soft"
+    },
+    {
+      "bytes": 8,
+      "offset": 32,
+      "value": "capture_hard"
+    },
+    {
+      "bytes": 8,
+      "offset": 40,
+      "value": "capture_magic"
+    },
+    {
+      "bytes": 8,
+      "offset": 48,
+      "value": "capture_version"
+    },
+    {
+      "bytes": 8,
+      "offset": 56,
+      "value": "capture_epoch"
+    },
+    {
+      "bytes": 8,
+      "offset": 64,
+      "value": "capture_minimum_break"
+    },
+    {
+      "bytes": 8,
+      "offset": 72,
+      "value": "capture_current_break"
+    },
+    {
+      "bytes": 8,
+      "offset": 80,
+      "value": "capture_absolute_address_ceiling"
+    },
+    {
+      "bytes": 8,
+      "offset": 88,
+      "value": "capture_arena_start"
+    },
+    {
+      "bytes": 8,
+      "offset": 96,
+      "value": "capture_arena_end"
+    },
+    {
+      "bytes": 8,
+      "offset": 8,
+      "value": "snapshot_version"
+    },
+    {
+      "bytes": 8,
+      "offset": 16,
+      "value": "snapshot_resource"
+    },
+    {
+      "bytes": 8,
+      "offset": 0,
+      "value": "snapshot_magic"
+    }
+  ],
+  "retained_functions": {
+    "brk_read_word": {
+      "adapted_sha256": "bf21e610053fc2e391b5dfb4d803571c94058ce6904edbcb3cdabb3f731dd617",
+      "original_sha256": "9522ad08f431ca46741a01b39e15e2485671b94eb7c28de262f8ab960c3ceacf",
+      "private_name": "data_rlimit_read_word",
+      "transformation": "private definition/call identifiers only; all instructions unchanged"
+    },
+    "brk_valid_state": {
+      "adapted_sha256": "dedf6aa09d8c8d096727c80b04845a82c44b5539eca20f8e9df790a69bbcbed3",
+      "original_sha256": "d97eb632d453745da96396e7d757f3634d07d42d9c0e6bba810637706e40a28b",
+      "private_name": "data_rlimit_valid_brk_state",
+      "transformation": "private definition/call identifiers only; all instructions unchanged"
+    },
+    "brk_write_word": {
+      "adapted_sha256": "fd3412c7192bc795e088dd609933d70f546ffab022f2fcff98c35fc709c1fb89",
+      "original_sha256": "a9e3f0237cdc2e0e4b3773544550240de27963d9f1d0199378d671d43f55c2c0",
+      "private_name": "data_rlimit_write_word",
+      "transformation": "private definition/call identifiers only; all instructions unchanged"
+    }
+  },
+  "schema": "heptakernel.disk-init-data-rlimit-snapshot-static-derivation.v1",
+  "scope": {
+    "architectural_return_qualified": false,
+    "atomic_record_publication_qualified": false,
+    "capability_checks_performed": false,
+    "concurrent_snapshot_qualified": false,
+    "elf_accounting_bound": false,
+    "full_hia_rewrite_complete": false,
+    "full_linux_acceptance": "HOLD",
+    "full_runtime_stack_qualified": false,
+    "guest_executions": 0,
+    "linux_reference_executions": 0,
+    "live_limit_generation_available": false,
+    "native_buffer_behavior_qualified": false,
+    "native_compilation": false,
+    "native_entries_executed": 0,
+    "native_libraries_loaded": 0,
+    "native_prelink_entries_executed": 0,
+    "physical_effects_qualified": false,
+    "physical_ownership_qualified": false,
+    "privileged_executions": 0,
+    "process_identity_authenticated": false,
+    "process_limit_mutation_performed": false,
+    "resource_limit_owner_implemented": false,
+    "rlimit_data_enforced": false,
+    "runtime_activation": false,
+    "shared_vm_integrated": false,
+    "syscall_12_qualified": false,
+    "task_lifetime_pinned": false
+  },
+  "shape": {
+    "input_lengths": [
+      64,
+      16
+    ],
+    "output_length": 104,
+    "payload_reads_before_shapes": false
+  },
+  "source": {
+    "bytes": 11830,
+    "git_blob": "5f0de1dd78f4189aa21054321212dd1a2181a488",
+    "path": "src/disk_init_data_rlimit_snapshot.hepta",
+    "sha256": "58c4dcf6b7065334667b771da213e9be1ebccc1bac2ae7536209bfcac19feaf7"
+  },
+  "source_commit_basis": "6b9906981fa80ff82287fc8769d16dbf447d8fcb",
+  "source_graph": {
+    "all_blocks_reachable": true,
+    "all_calls_and_edges_type_checked": true,
+    "blocks": 16,
+    "calls": [
+      {
+        "block": "shaped",
+        "callee": "data_rlimit_valid_brk_state",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "limits_admission",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "limits_admission",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_read_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "capture",
+        "callee": "data_rlimit_write_word",
+        "caller": "native_disk_init_data_rlimit_snapshot"
+      },
+      {
+        "block": "start",
+        "callee": "data_rlimit_read_word",
+        "caller": "data_rlimit_valid_brk_state"
+      },
+      {
+        "block": "start",
+        "callee": "data_rlimit_read_word",
+        "caller": "data_rlimit_valid_brk_state"
+      },
+      {
+        "block": "start",
+        "callee": "data_rlimit_read_word",
+        "caller": "data_rlimit_valid_brk_state"
+      },
+      {
+        "block": "start",
+        "callee": "data_rlimit_read_word",
+        "caller": "data_rlimit_valid_brk_state"
+      },
+      {
+        "block": "start",
+        "callee": "data_rlimit_read_word",
+        "caller": "data_rlimit_valid_brk_state"
+      },
+      {
+        "block": "start",
+        "callee": "data_rlimit_read_word",
+        "caller": "data_rlimit_valid_brk_state"
+      },
+      {
+        "block": "start",
+        "callee": "data_rlimit_read_word",
+        "caller": "data_rlimit_valid_brk_state"
+      },
+      {
+        "block": "start",
+        "callee": "data_rlimit_read_word",
+        "caller": "data_rlimit_valid_brk_state"
+      }
+    ],
+    "control_flow_edges": 14,
+    "edges": [
+      {
+        "function": "native_disk_init_data_rlimit_snapshot",
+        "source": "start",
+        "target": "shaped"
+      },
+      {
+        "function": "native_disk_init_data_rlimit_snapshot",
+        "source": "start",
+        "target": "shape_refused"
+      },
+      {
+        "function": "native_disk_init_data_rlimit_snapshot",
+        "source": "shaped",
+        "target": "limits_admission"
+      },
+      {
+        "function": "native_disk_init_data_rlimit_snapshot",
+        "source": "shaped",
+        "target": "state_refused"
+      },
+      {
+        "function": "native_disk_init_data_rlimit_snapshot",
+        "source": "limits_admission",
+        "target": "capture"
+      },
+      {
+        "function": "native_disk_init_data_rlimit_snapshot",
+        "source": "limits_admission",
+        "target": "limits_refused"
+      },
+      {
+        "function": "data_rlimit_read_word",
+        "source": "start",
+        "target": "loop"
+      },
+      {
+        "function": "data_rlimit_read_word",
+        "source": "loop",
+        "target": "byte"
+      },
+      {
+        "function": "data_rlimit_read_word",
+        "source": "loop",
+        "target": "done"
+      },
+      {
+        "function": "data_rlimit_read_word",
+        "source": "byte",
+        "target": "loop"
+      },
+      {
+        "function": "data_rlimit_write_word",
+        "source": "start",
+        "target": "loop"
+      },
+      {
+        "function": "data_rlimit_write_word",
+        "source": "loop",
+        "target": "byte"
+      },
+      {
+        "function": "data_rlimit_write_word",
+        "source": "loop",
+        "target": "done"
+      },
+      {
+        "function": "data_rlimit_write_word",
+        "source": "byte",
+        "target": "loop"
+      }
+    ],
+    "external_imports": 0,
+    "function_names": [
+      "native_disk_init_data_rlimit_snapshot",
+      "data_rlimit_valid_brk_state",
+      "data_rlimit_read_word",
+      "data_rlimit_write_word"
+    ],
+    "functions": 4,
+    "indented_statement_lines": 160,
+    "local_call_sites": 32,
+    "recursive_source_calls": false,
+    "typed_instructions": 144
+  },
+  "source_inputs": [
+    {
+      "bytes": 23253,
+      "git_blob": "8e21f07008993d3a0522e86b69d9a23bc49e0f21",
+      "path": "src/disk_init_brk_plan.hepta",
+      "sha256": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29"
+    },
+    {
+      "bytes": 8553,
+      "git_blob": "98488b3cd8f1dc1740e8c037fdeac8f939b8187e",
+      "path": "compatibility/disk-init-brk-plan-abi.json",
+      "sha256": "22d3d9d764f6d14896134ffb40d11598c00f5b0935dd41f510655a38e5aa30b1"
+    },
+    {
+      "bytes": 2040,
+      "git_blob": "53846bd15d75648c3eaea9d0e3de4e8abd656353",
+      "path": "compatibility/disk-init-exit-publish-abi.json",
+      "sha256": "478f19f11d7f58839c66dae26e2e47c1c95928b0ea20fc17ae1ea8b7faf71121"
+    },
+    {
+      "bytes": 3203,
+      "git_blob": "2c000c03318e167ca5d43b0ce44298250f16b912",
+      "path": "compatibility/disk-init-user-context-abi.json",
+      "sha256": "6a7f7b7f97bbec20efa2851737ac8c3f6646f075966c66566a9cfa9afc6820b5"
+    },
+    {
+      "bytes": 4658,
+      "git_blob": "fc6c86ad6656d093cadca9bbce75b5b03971b1d4",
+      "path": "compatibility/linux-data-rlimit-abi.json",
+      "sha256": "f2828ae132c49e5491eb50f7d19b9925a8146dbbdfa76005921bb96879b7b19d"
+    },
+    {
+      "bytes": 2595,
+      "git_blob": "dabc591ebc7ecb40cb4a6760d783b44412428b89",
+      "path": "compatibility/linux-source-lock.json",
+      "sha256": "6ad81e258afdd275df6b51739cea1ea47230879921179c44873d7940121bae27"
+    },
+    {
+      "bytes": 2823,
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "path": "compatibility/hia-link-views-toolchain-lock.json",
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67"
+    }
+  ],
+  "source_success_path": {
+    "all_payload_reads_before_first_write": true,
+    "all_validation_before_first_write": true,
+    "capture_word_reads": 10,
+    "counts_are_static_derivations_not_executed_calls": true,
+    "no_fallible_decision_after_first_write": true,
+    "original_output_bytes": 104,
+    "original_readonly_input_bytes": 80,
+    "payload_byte_loads": 144,
+    "payload_byte_stores": 104,
+    "resident_disjoint_view_preconditions_required": true,
+    "total_word_reads": 18,
+    "validator_word_reads": 8
+  },
+  "status": "SOURCE_DERIVATION_ONLY"
+}
