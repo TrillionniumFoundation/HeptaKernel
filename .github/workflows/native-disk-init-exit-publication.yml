@@ -120,7 +120,7 @@ jobs:
             --user-views-compiler-dir build/exit-publication-user-views-compiler \
             --core-compiler build/exit-publication-core-compiler/native-compiler \
             --output build/exit-publication-anoncall-compiler
-      - name: Build a fresh 89-object image and run the seven exit campaigns
+      - name: Build a fresh 90-object image and run the seven exit campaigns
         run: |
           test ! -e build/exit-publication-runtime
           test ! -L build/exit-publication-runtime
@@ -175,8 +175,17 @@ jobs:
           built = json.loads(runtime_path.read_bytes())
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
-          assert built['native_linked_object_count'] == 89
-          assert native['linked_object_count'] == 89
+          assert built['native_linked_object_count'] == 90
+          assert native['linked_object_count'] == 90
+          assert native['callback_observe_existing_objects_unchanged'] == 89
+          exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+          assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+          exit_layer = json.loads(Path(exit_layer_receipt['path']).read_bytes())
+          assert exit_layer['linked_object_count'] == 89
+          assert exit_layer['exit_publish_existing_objects_unchanged'] == 88
+          assert native['object_paths'][:89] == exit_layer['object_paths']
+          assert native['object_sha256'][:89] == exit_layer['object_sha256']
+          assert native['exit_publish_report'] == exit_layer['exit_publish_report']
           assert native['exit_publish_existing_objects_unchanged'] == 88
           assert native['fault_publish_existing_objects_unchanged'] == 87
           fault_layer_receipt = native['preserved_fault_publish_runtime_report']
@@ -202,7 +211,7 @@ jobs:
           assert exit_host['schema'] == 'heptakernel.disk-init-exit-publish-host.v1'
           assert exit_transport['schema'] == 'heptakernel.disk-init-exit-publish-transport.v1'
           assert exit_binding['schema'] == 'heptakernel.disk-init-exit-publish-runtime-binding.v1'
-          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v1'
+          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v2'
           exit_component = native['exit_publish_report']
           assert identity(exit_component['path']) == exit_component
           assert exit_host['native_report'] == exit_transport['native_report'] == exit_component
@@ -220,15 +229,21 @@ jobs:
           assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
           assert exit_binding['component_report'] == exit_component
           assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
+          assert exit_binding['current_native_object_count'] == 90
           assert exit_binding['rejected_controls'] == 53
-          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 47
+          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 57
           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
+          assert syscall_controls['actual_callback_kind'] == syscall_controls['expected_callback_kind'] == 'hia-callback-observe-v1'
           assert identity(syscall_controls['proof']['path']) == syscall_controls['proof']
           syscall_proof = json.loads(Path(syscall_controls['proof']['path']).read_bytes())
           assert syscall_proof == built['syscall_exit_stack_proof'] == exit_binding['syscall_exit_stack_proof']
-          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v1'
+          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v2'
           assert syscall_proof['status'] == 'PASS'
           assert syscall_proof['actual_exit_kind'] == syscall_proof['expected_exit_kind'] == 'hia-exit-publish-v1'
+          assert syscall_proof['actual_callback_kind'] == syscall_proof['expected_callback_kind'] == 'hia-callback-observe-v1'
+          assert syscall_proof['required_fault_capture_kind'] == 'hia-fault-publish-v1'
+          assert syscall_proof['observer_transitive_bound_bytes'] > 0
+          assert syscall_proof['component_bounds']['callback_observation'] == 224 + 8 + syscall_proof['observer_transitive_bound_bytes']
           assert syscall_proof['configured_stack_bytes'] == syscall_proof['evaluated_stack_bytes'] == 262144
           assert syscall_proof['initial_stack_bytes'] == 224
           assert syscall_proof['captured_frame_bytes'] == 160 and syscall_proof['callback_entry_debt'] == 168
@@ -282,7 +297,9 @@ jobs:
               workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
               workflow=identity('.github/workflows/native-disk-init-exit-publication.yml'),
               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
-              native_object_count=89, preserved_predecessor_objects=88,
+              native_object_count=90, preserved_predecessor_objects=89,
+              exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
+              preserved_exit_runtime_report=exit_layer_receipt,
               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
               preserved_fault_runtime_report=fault_layer_receipt,
               source_inputs=len(built['source_inputs']), ordinary_graph_sizes=native['ordinary_graph_sizes'],
@@ -297,7 +314,9 @@ jobs:
               transport_calls={key:exit_transport[key] for key in ('ordinary_transport_calls',
                   'shape_refusal_calls','native_entries','normal_host_returns')},
               binding_rejection_controls=exit_binding['rejected_controls'],
-              syscall_stack_rejection_controls=47, actual_exit_kind=syscall_proof['actual_exit_kind'],
+              syscall_stack_rejection_controls=57, actual_exit_kind=syscall_proof['actual_exit_kind'],
+              actual_callback_kind=syscall_proof['actual_callback_kind'],
+              required_fault_capture_kind=syscall_proof['required_fault_capture_kind'],
               syscall_stack={key:syscall_proof[key] for key in ('configured_stack_bytes','maximum_stack_bytes',
                   'required_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
               boot_stack={key:boot[key] for key in ('configured_stack_bytes','required_stack_bytes',

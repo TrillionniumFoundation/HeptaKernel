@@ -154,8 +154,17 @@ jobs:
           assert controls['capture_path_kind']=='hia-fault-publish-v1'
           assert controls['runtime_report']==identity('build/fault-stack-runtime/report.json')
           native=built['native']
-          assert built['native_linked_object_count']==native['linked_object_count']==89
-          assert native['linked_object_count'] == 89
+          assert built['native_linked_object_count']==native['linked_object_count']==90
+          assert native['linked_object_count'] == 90
+          assert native['callback_observe_existing_objects_unchanged'] == 89
+          exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+          assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+          exit_layer = json.loads(Path(exit_layer_receipt['path']).read_bytes())
+          assert exit_layer['linked_object_count'] == 89
+          assert exit_layer['exit_publish_existing_objects_unchanged'] == 88
+          assert native['object_paths'][:89] == exit_layer['object_paths']
+          assert native['object_sha256'][:89] == exit_layer['object_sha256']
+          assert native['exit_publish_report'] == exit_layer['exit_publish_report']
           assert native['exit_publish_existing_objects_unchanged'] == 88
           assert native['fault_publish_existing_objects_unchanged'] == 87
           fault_layer_receipt = native['preserved_fault_publish_runtime_report']
@@ -185,7 +194,10 @@ jobs:
           assert controls['required_stack_bytes']==3*controls['maximum_stack_bytes']+4096<=16384
           summary=dict(schema='heptakernel.disk-init-fault-stack-ci.v2',status='PASS',
               source_commit=os.environ['GITHUB_SHA'],native_object_count=built['native_linked_object_count'],
-              preserved_predecessor_objects=native['exit_publish_existing_objects_unchanged'],
+              preserved_predecessor_objects=native['callback_observe_existing_objects_unchanged'],
+              exit_publication_layer_native_objects=exit_layer['linked_object_count'],
+              preserved_exit_predecessor_objects=exit_layer['exit_publish_existing_objects_unchanged'],
+              preserved_exit_runtime_report=exit_layer_receipt,
               fault_publication_layer_native_objects=fault_layer['linked_object_count'],
               preserved_fault_predecessor_objects=fault_layer['fault_publish_existing_objects_unchanged'],
               preserved_fault_runtime_report=fault_layer_receipt,

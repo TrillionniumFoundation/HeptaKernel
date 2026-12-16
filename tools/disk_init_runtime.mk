@@ -21,6 +21,9 @@ DISK_INIT_ANON_START_TEST_OUTPUT ?= build/disk-init-anon-start-host
 DISK_INIT_ANON_START_BINDING_TEST_OUTPUT ?= build/disk-init-anon-start-binding
 DISK_INIT_PAGING_START_TEST_OUTPUT ?= build/disk-init-paging-start-host
 DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT ?= build/disk-init-paging-start-binding
+DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT ?= build/disk-init-callback-observe-host
+DISK_INIT_CALLBACK_OBSERVE_TRANSPORT_TEST_OUTPUT ?= build/disk-init-callback-observe-transport
+DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-callback-observe-binding
 DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT ?= build/disk-init-exit-publish-host
 DISK_INIT_EXIT_PUBLISH_TRANSPORT_TEST_OUTPUT ?= build/disk-init-exit-publish-transport
 DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-exit-publish-binding
@@ -89,6 +92,22 @@ define disk_init_component_report
 "$$($(PYTHON) -c 'import functools,json,sys; print(functools.reduce(dict.__getitem__,sys.argv[2].split("."),json.load(open(sys.argv[1]))["native"])["path"])' "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" "$(1)")"
 endef
 
+.PHONY: test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding
+test-native-disk-init-callback-observe: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_observe.py \
+	  --native-report $(call disk_init_component_report,callback_observe_report) \
+	  --output "$(DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT)"
+
+test-disk-init-callback-observe-transport: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_observe_transport.py \
+	  --native-report $(call disk_init_component_report,callback_observe_report) \
+	  --output "$(DISK_INIT_CALLBACK_OBSERVE_TRANSPORT_TEST_OUTPUT)"
+
+test-disk-init-callback-observe-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_observe_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT)"
+
 .PHONY: test-native-disk-init-exit-publish test-disk-init-exit-publish-transport test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack
 test-native-disk-init-exit-publish: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_exit_publish.py \
@@ -109,6 +128,7 @@ test-disk-init-syscall-exit-stack: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_syscall_exit_stack.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --exit-kind hia-exit-publish-v1 \
+	  --callback-kind hia-callback-observe-v1 \
 	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding
