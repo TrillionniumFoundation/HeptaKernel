@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared, closed-profile static relation for two exact original scalar objects.
+"""Shared, closed-profile static relation for three exact original scalar objects.
 
 Reads ordinary files and asks objdump to decode bytes. It never loads a subject
 library, runs a subject entry, compiles, links, or edits code. Formula profiles
@@ -76,7 +76,8 @@ PROFILES = json.loads(r'''{
     ],
     "call_site": 588,
     "stack_depth": 1048,
-    "archive_prefix": "build/linux-data-rlimit-native/"
+    "archive_prefix": "build/linux-data-rlimit-native/",
+    "return_paths": 3
   },
   "linux-mmap-hint": {
     "slug": "linux-mmap-hint",
@@ -127,7 +128,65 @@ PROFILES = json.loads(r'''{
     ],
     "call_site": 572,
     "stack_depth": 968,
-    "archive_prefix": "build/linux-mmap-hint-native/"
+    "archive_prefix": "build/linux-mmap-hint-native/",
+    "return_paths": 3
+  },
+  "linux-brk-preflight": {
+    "slug": "linux-brk-preflight",
+    "schema": "heptakernel.linux-brk-preflight-machine-relation.v1",
+    "compile_schema": "heptakernel.linux-brk-preflight-compile.v1",
+    "wrapper": "check_linux_brk_preflight_machine.py",
+    "export": "native_linux_brk_preflight",
+    "arguments": [
+      "new_brk",
+      "min_brk",
+      "start_brk",
+      "end_data",
+      "start_data",
+      "rlim"
+    ],
+    "object_bytes": 1928,
+    "object_sha256": "46cc4efd32a54ef3f6f20634e69b56ab64ebf6620854080dd0f374ecfdbfeb22",
+    "text_bytes": 822,
+    "text_sha256": "2845da4f461c1d1ad2f47b5efe638100c09e056cea4a9bbb9432b2ba2ec58db7",
+    "abi_bytes_sha256": "9433870ceea5bf1f52b8ac0fd34007537e7b7ee98b5eb1dd75131ed443de8d74",
+    "source_bytes": 1290,
+    "source_sha256": "782457a8fdedeba59842f4e8118f87ef516e0d9e00604af3af4c534517520017",
+    "abi_path": "compatibility/linux-brk-preflight-abi.json",
+    "proof_path": "compatibility/linux-brk-preflight-static-proof.json",
+    "source_pins": {
+      "tools/author_linux_brk_preflight.py": {
+        "bytes": 12397,
+        "sha256": "625d659cde2662e9c23da900a22d87124a52e13cf3a395e16857f2c0a7db4efa"
+      },
+      "src/linux_brk_preflight.hepta": {
+        "bytes": 1290,
+        "sha256": "782457a8fdedeba59842f4e8118f87ef516e0d9e00604af3af4c534517520017"
+      },
+      "compatibility/linux-brk-preflight-abi.json": {
+        "bytes": 4336,
+        "sha256": "e9daa94a9175047dd75730f619dcffaf13adfd6c62b6887291730543b804449d"
+      },
+      "compatibility/linux-brk-preflight-static-proof.json": {
+        "bytes": 3663,
+        "sha256": "76d87dcafe0c981b74ba3f46bedebe66be1ab7906b5bf7ea4b065e5de216c55b"
+      },
+      "docs/linux-brk-preflight.md": {
+        "bytes": 4704,
+        "sha256": "f23b48a3ef1b05279df70d1401bde3f76932cc26bbe034a93d7ed9a735c565b7"
+      }
+    },
+    "entry": 723,
+    "instructions": 139,
+    "branch_sites": [
+      146,
+      359,
+      627
+    ],
+    "call_site": 808,
+    "stack_depth": 1176,
+    "archive_prefix": "build/linux-brk-preflight-native/",
+    "return_paths": 4
   }
 }''')
 
@@ -136,7 +195,7 @@ MASK = M - 1
 REGISTERS = ("rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp",
              "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15")
 CALLEE_SAVED = ("rbx", "rbp", "r12", "r13", "r14", "r15")
-ARG_REGS = ("rdi", "rsi", "rdx", "rcx", "r8")
+ARG_REGS = ("rdi", "rsi", "rdx", "rcx", "r8", "r9")
 
 
 def require(condition, message):
@@ -354,6 +413,7 @@ def decode(text, profile):
         (b"\x48\x89\xd0", "mov", ("rax", "rdx")),
         (b"\x48\x89\xc8", "mov", ("rax", "rcx")),
         (b"\x4c\x89\xc0", "mov", ("rax", "r8")),
+        (b"\x4c\x89\xc8", "mov", ("rax", "r9")),
         (b"\xc9", "leave", ()),
         (b"\xc3", "ret", ()),
     ]
@@ -542,6 +602,22 @@ def expected_relation(profile):
                       below_minimum_predicate=show(below),
                       rounded_minimum_u64_expression=show(rounded),
                       exhaustive_partition=["not N", "N and not B", "N and B"])
+    elif profile["slug"] == "linux-brk-preflight":
+        below = ("ult64", args[0], args[1])
+        finite = ("ult64", args[5], u64(MASK))
+        used = ("add64", ("sub64", args[0], args[2]), ("sub64", args[3], args[4]))
+        exceeded = ("ugt64", used, args[5])
+        leaves = {
+            (below,): u64(0),
+            (not_predicate(below), not_predicate(finite)): u64(1),
+            (not_predicate(below), finite, not_predicate(exceeded)): u64(1),
+            (not_predicate(below), finite, exceeded): u64(0),
+        }
+        fields = dict(below_minimum_predicate=show(below),
+                      finite_predicate=show(finite), used_u64_expression=show(used),
+                      exceeded_predicate=show(exceeded),
+                      exhaustive_partition=["B", "not B and not F",
+                                            "not B and F and not G", "not B and F and G"])
     else:
         raise ValueError("unsupported frozen formula profile")
     return fields, leaves
@@ -686,7 +762,8 @@ def symbolic_paths(decoded, profile):
                 raise ValueError("unsupported semantic operation " + op)
             state["pc"] = next_pc
     formula_fields, expected = expected_relation(profile)
-    require(len(leaves) == len(expected) == 3, "missing or additional return path")
+    require(len(leaves) == len(expected) == profile["return_paths"],
+            "missing or additional return path")
     actual = {}
     covered = set()
     rows = []
@@ -794,12 +871,13 @@ def public_instruction(row):
     return result
 
 
-def wrapper_source(profile):
-    return "#!/usr/bin/env python3\n\"\"\"Static exact-object relation; no subject execution.\"\"\"\nfrom importlib.util import cache_from_source\nfrom pathlib import Path\nimport sys\n\nanalysis_dir = Path(__file__).resolve().parent\nanalysis_source = analysis_dir / \"hia_linux_scalar_machine.py\"\nif Path(cache_from_source(str(analysis_source))).exists():\n    raise SystemExit(\"Existing analysis-core bytecode cache is not admitted.\")\nsys.dont_write_bytecode = True\nsys.path.insert(0, str(analysis_dir))\nfrom hia_linux_scalar_machine import main\n\nif __name__ == \"__main__\":\n    raise SystemExit(main(\"__PROFILE__\", Path(__file__)))\n".replace("__PROFILE__", profile["slug"])
+def wrapper_source(profile, core_sha256):
+    return "#!/usr/bin/env python3\n\"\"\"Run only pinned Python analysis bytes; never execute a subject.\"\"\"\nimport hashlib\nfrom pathlib import Path\n\nCORE_SHA256 = \"__CORE_SHA256__\"\nanalysis_source = Path(__file__).resolve().with_name(\"hia_linux_scalar_machine.py\")\nanalysis_bytes = analysis_source.read_bytes()\nif hashlib.sha256(analysis_bytes).hexdigest() != CORE_SHA256:\n    raise SystemExit(\"Analysis-core source hash mismatch.\")\nanalysis_globals = {\n    \"__file__\": str(analysis_source),\n    \"__name__\": \"hia_linux_scalar_machine_verified\",\n}\nexec(compile(analysis_bytes, str(analysis_source), \"exec\",\n             flags=0, dont_inherit=True, optimize=0), analysis_globals)\n\nif __name__ == \"__main__\":\n    raise SystemExit(analysis_globals[\"main\"](\n        \"__PROFILE__\", Path(__file__), analysis_bytes))\n".replace("__PROFILE__", profile["slug"]).replace("__CORE_SHA256__", core_sha256)
 
 
-def main(profile_name, checker_path):
+def main(profile_name, checker_path, verified_core_bytes):
     require(profile_name in PROFILES, "unknown fixed component profile")
+    require(type(verified_core_bytes) is bytes, "immutable verified analysis bytes required")
     profile = copy.deepcopy(PROFILES[profile_name])
     SCHEMA = profile["schema"]
     arity = len(profile["arguments"])
@@ -834,11 +912,13 @@ def main(profile_name, checker_path):
                   formally_verified_checker_or_full_x86_model=False)
     try:
         core_path = Path(__file__).resolve()
-        read_bound(core_path, ledger)
+        require(read_bound(core_path, ledger) == verified_core_bytes,
+                "executed analysis bytes differ from the source file")
+        core_sha256 = sha(verified_core_bytes)
         checker_path = Path(checker_path).resolve()
         require(checker_path.name == profile["wrapper"]
                 and checker_path.parent == core_path.parent, "fixed wrapper location")
-        require(read_bound(checker_path, ledger) == wrapper_source(profile).encode(),
+        require(read_bound(checker_path, ledger) == wrapper_source(profile, core_sha256).encode(),
                 "fixed wrapper source differs")
         read_bound(Path(sys.executable), ledger)
         ci_object, ci_receipt = verify_inventory(ci, ledger, profile)
@@ -866,6 +946,11 @@ def main(profile_name, checker_path):
             preconditions=preconditions, limitations=LIMITATIONS,
             python_runtime=dict(executable=identity(Path(sys.executable)), version=sys.version),
             checker=identity(checker_path), analysis_core=identity(core_path),
+            analysis_core_loading=dict(
+                method="pinned immutable Python source bytes, directly compiled and executed",
+                source_bytes=len(verified_core_bytes), source_sha256=core_sha256,
+                core_bytecode_cache_lookup=False, python_analysis_source_compilations=1,
+                verified_buffer_matches_source_file=True),
             component=profile["slug"], ci_archive_binding=archive_binding,
             all_inputs_and_tools_reread_unchanged=True,
              saved_disassembly_outputs_reread_unchanged=True,

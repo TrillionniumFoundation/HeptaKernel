@@ -1,5 +1,19 @@
 # Static machine relation for the original mmap-hint object
 
+## Current verified-source continuation
+
+The three-profile core `7e98daf8b3cde83c59f76d150f78b10fac9058ff` and fixed entry `88407ae1f62af54ca5cbe095e62ff2891ee11b64` have a new actual static `PASS`. The complete 151,473-byte report has SHA256 `06ef48b70ee79e9512218270cd7f82c8bc0d198d0b7ae6f64a6c2a998a9b60ca` and Git blob `1f60aa03adbe357f56e520749d5888f69a6e93cb`. It is retained at `validation/linux-scalar-machine-verified-loading-8180/mmap/report.json`.
+
+The result still covers 586 bytes, 100 instructions and three paths with lengths 49, 85 and 71 modeled steps in report order. The component depth remains 968 bytes, or 976 bytes including the incoming return word. Complete `object_binding`, `original_complete_text_hex`, `instruction_decoding` and `relation` sections equal the earlier shared-core report `58f6be082873e5228ce6a27051a9fc352382adab`, including all path and memory journals.
+
+The new receipt binds CI run `49773193128`, source commit `dcd136b4b1cfef7d89c0909468bcae7c98613dd1`, and a fresh independent local compile receipt. All five original source pins, both locks, all four compiler generations and the original object remain unchanged. The same original CI ZIP SHA256 `efe495d12afb35cfd40b96e9e69b16365e9c7fda4cb86a6c8ab666bb4dd50794` is retained; all 51 selected native-component members compare byte for byte.
+
+Final identity readback covers 111 files. The fixed loader uses the exact immutable SHA256-verified Python analysis buffer, with no core bytecode-cache lookup. One Python analysis-source compilation is explicitly separate from zero HIA compiler, native linker, subject-entry, subject-library and guest invocations. See [the loading boundary](linux-scalar-machine-loading.md) and [the third-profile relation](linux-brk-preflight-machine-relation.md).
+
+## Historical two-profile checkpoint and common relation
+
+The following retained measurements and core identities describe the earlier `d38b5a5f9c24a3bc6a74c713fa716032a25682d2` checkpoint. They remain historical evidence and are not rewritten as results of the new loader.
+
 The fixed entry `tools/check_linux_mmap_hint_machine.py` uses `tools/hia_linux_scalar_machine.py` to establish a **conditional, mechanically checked symbolic relation for one exact original object**. The retained invocation covers every byte and instruction of its public wrapper and private implementation. All three ordinary-return paths match the frozen two-scalar formula.
 
 This is a finite symbolic derivation under explicit x86-64, SysV and stack premises. The Python implementation and its narrow instruction model are trusted; they have not been verified in a proof assistant. The checker does not load a subject native library, execute a subject entry, compile, link or modify an object.

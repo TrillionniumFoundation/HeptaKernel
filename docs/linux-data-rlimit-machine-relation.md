@@ -1,6 +1,18 @@
 # Static machine relation for the original RLIMIT_DATA object
 
-This document preserves the standalone result published in commit `6c9a646e84ea4c1dfdc83e5392e9eaff110edc23`. Its original checker and report identities remain historical evidence. The current entry delegates to the shared core described under “Shared-core continuation” below; that continuation has its own measured receipt.
+## Current verified-source continuation
+
+The three-profile core `7e98daf8b3cde83c59f76d150f78b10fac9058ff` and fixed entry `6030f2d872b285bd5421eedf646c2ec96575b148` have a new actual static `PASS`. The complete 162,444-byte report has SHA256 `e65187cb6a9eda03e18a3d564d3ee625a360d986137fd30ae114bbd1cd89bbda` and Git blob `2fb197e929c99f538490e0c7d8d139a0925afd31`. It is retained at `validation/linux-scalar-machine-verified-loading-8180/data/report.json`.
+
+The result still covers 602 bytes, 104 instructions and three paths of 53, 95 and 95 modeled steps. Its component stack depth remains 1,048 bytes, or 1,056 bytes including the incoming return word. Complete `object_binding`, `original_complete_text_hex`, `instruction_decoding` and `relation` sections equal the earlier shared-core report `338f9ff05b8714198b817513ee8c38f81781378f`, including all path and memory journals.
+
+This new receipt uses shared-data CI run `49773192304`, source commit `dcd136b4b1cfef7d89c0909468bcae7c98613dd1`, and a fresh independent local compile receipt. The earlier source commit is not silently relabeled: all five frozen source pins, both locks, all four compiler generations and the exact original object were checked unchanged before this analysis. The original CI ZIP SHA256 is `d140f8d02507cb469f9cf3d5f0a0b3d6ee1faeec2e73b56611d87d1be215261d`; its 51 selected native-component members match the retained CI tree.
+
+Final identity readback covers 111 files. The fixed loader reads, hashes and directly compiles/executes the same immutable Python analysis-source bytes; it does not perform a core bytecode-cache lookup. The report records one Python analysis-source compilation and zero HIA compiler, native linker, subject-entry, subject-library or guest invocations. See [the loading boundary](linux-scalar-machine-loading.md) and [the third-profile relation](linux-brk-preflight-machine-relation.md).
+
+## Historical checkpoints and common relation
+
+This document preserves the standalone result published in commit `6c9a646e84ea4c1dfdc83e5392e9eaff110edc23`. Its original checker and report identities remain historical evidence. The historical two-profile entry delegates to the shared core described under “Shared-core continuation” below; that continuation has its own measured receipt.
 
 The checker in `tools/check_linux_data_rlimit_machine.py` establishes a **conditional, mechanically checked symbolic relation for one exact original object**. It decodes the object's complete 602-byte text, follows its public wrapper and private implementation, and compares every resulting symbolic return with the frozen five-scalar formula. It does not load the object, execute a subject entry, invoke a compiler or linker, or alter the object.
 

@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Static exact-object relation; no subject execution."""
-from importlib.util import cache_from_source
+"""Run only pinned Python analysis bytes; never execute a subject."""
+import hashlib
 from pathlib import Path
-import sys
 
-analysis_dir = Path(__file__).resolve().parent
-analysis_source = analysis_dir / "hia_linux_scalar_machine.py"
-if Path(cache_from_source(str(analysis_source))).exists():
-    raise SystemExit("Existing analysis-core bytecode cache is not admitted.")
-sys.dont_write_bytecode = True
-sys.path.insert(0, str(analysis_dir))
-from hia_linux_scalar_machine import main
+CORE_SHA256 = "a9325953ea558519cabf0bbeaca87fa2fbc097cd9c75fcf850642dbb9dd6a8e2"
+analysis_source = Path(__file__).resolve().with_name("hia_linux_scalar_machine.py")
+analysis_bytes = analysis_source.read_bytes()
+if hashlib.sha256(analysis_bytes).hexdigest() != CORE_SHA256:
+    raise SystemExit("Analysis-core source hash mismatch.")
+analysis_globals = {
+    "__file__": str(analysis_source),
+    "__name__": "hia_linux_scalar_machine_verified",
+}
+exec(compile(analysis_bytes, str(analysis_source), "exec",
+             flags=0, dont_inherit=True, optimize=0), analysis_globals)
 
 if __name__ == "__main__":
-    raise SystemExit(main("linux-data-rlimit", Path(__file__)))
+    raise SystemExit(analysis_globals["main"](
+        "linux-data-rlimit", Path(__file__), analysis_bytes))
