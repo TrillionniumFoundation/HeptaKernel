@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Derive inactive shared-VM frame and initializer roles from frozen HIA sources.
+"""Derive inactive shared-VM frame, initializer and usercopy ABI roles.
 
 This is source authoring and structural checking only. No compiler, generated
 object, provider, native library, prelink entry or guest is invoked.
@@ -47,6 +47,7 @@ PINS = {
 VM_EXPORT='native_disk_init_vm_frame'
 INIT_EXPORT='native_disk_init_anon_init'
 UC_EXPORT='native_disk_init_shared_usercopy_frame'
+UC_STABLE_EXPORT='native_disk_init_usercopy_frame'
 RENAME={
  'native_disk_init_usercopy_frame':UC_EXPORT,
  'native_disk_init_usercopy_plan':'native_disk_init_shared_usercopy_plan',
@@ -59,9 +60,16 @@ TYPE_IDS={'u64':1,'usize':2,'u32':3,'readbuf':6,'mutbuf':7}
 EFFECT_BITS={'read':2,'write':4,'trap':8,'privilege':16}
 PRIOR_COMPOSED_VM={'bytes':219429,'sha256':'27e93c4bf2fce4889b6c4b87df375d811d2dbcee207d47fc33b668fcc44d0412','git_blob':'203fcd1f32bc790982aa93789e1be76cd9e20812'}
 PRIOR_COMPOSED_UC={'bytes':170242,'sha256':'7b0921f713660c011596998a707e57138ed709be518441121c53e5c49cadbcef','git_blob':'bae4a9d44c89b20ffa9851e30ee228e59d11bce2'}
+PRIOR_INITIALIZER_VM={'bytes':219748,'sha256':'8b8f6c06e2be2dce4ca9a6979f1c99149b9ed10f63df2be7f4732301ad4c6a51','git_blob':'975bce3a9f52088cfe7e2e9dbd2a0ec1503813f3'}
 INITIALIZER_WRAPPER='''fn native_disk_init_anon_init(pool:readbuf,claim:readbuf,context:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
 block start(pool:readbuf,claim:readbuf,context:mutbuf)
   status:u64 = call(pool,claim,context) {"function":"native_disk_init_shared_anon_init"}
+  ret(status)
+end
+'''
+USERCOPY_ROLE_WRAPPER='''fn native_disk_init_usercopy_frame(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u32) effects(privilege,read,write,trap) entry(start)
+block start(raw:mutbuf,user:mutbuf,context:mutbuf)
+  status:u32 = call(raw,user,context) {"function":"native_disk_init_shared_usercopy_frame"}
   ret(status)
 end
 '''
@@ -333,6 +341,43 @@ def original_initializer_binding(inputs,vm_contract):
     'original_caller_object_preservation_not_yet_observed':True,'runtime_stack_and_physical_publication_unqualified':True},
    'same_symbol_alone_is_not_authority_or_qualification':True,'compiler_invocations':0,'subject_entries':0,'default_runtime_activation':False}
 
+def original_usercopy_call_binding(inputs,uc_contract):
+ assembly=inputs['arch/x86_64/disk_init_boot.S'].decode('ascii')
+ arguments='''bridge_arguments_site:
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    movl $COPY_BASE,%edx
+    movl $4096,%ecx
+    leaq system_context(%rip),%r8
+    movl $122880,%r9d
+bridge_call_site:
+    call native_disk_init_usercopy_frame
+bridge_call_return:
+    cmpl $16,%eax
+    je process_exit
+    testl %eax,%eax
+    jne fatal_status
+'''
+ require(assembly.count(arguments)==1,'complete original frame call and result guard')
+ require(len(re.findall(r'^\s+call native_disk_init_usercopy_frame$',assembly,re.M))==1,'unique original usercopy frame call')
+ signature={'parameters':[7,7,7],'result':3,'effects':30,'call_sites':0}
+ require(uc_contract['exports'][UC_EXPORT]==uc_contract['exports'][UC_STABLE_EXPORT]==signature,'identical stable and implementation signatures')
+ original=json.loads(inputs['compatibility/disk-init-usercopy-frame-abi.json'])
+ require(original['root_bytes']==[160,4096,122880] and original['export']==UC_STABLE_EXPORT,'original root sizes and exported role')
+ return {'original_assembly_git_blob':PINS['arch/x86_64/disk_init_boot.S'],
+   'original_call_and_guard_source':identity(arguments.encode()),'original_call_count':1,
+   'export':UC_STABLE_EXPORT,'local_callee':UC_EXPORT,'signature':signature,
+   'root_bytes':[160,4096,122880],'argument_registers':['rdi','rsi','rdx','rcx','r8','r9'],
+   'outer_control_result_bits':32,'original_control_result_consumed_in_EAX':True,
+   'original_status_16_exit_zero_continue_other_fatal_preserved':True,
+   'full_u64_syscall_result_remains_in_original_raw_frame_offset112':True,
+   'wrapper_has_one_local_call_and_same_u32_return':True,
+   'new_imports_root_access_or_additional_gates':False,
+   'unique_v2_object_must_replace_old_v1_usercopy_frame_object':True,
+   'full_actual_callsite_object_text_relocation_and_stack_binding_required':True,
+   'source_name_agreement_alone_qualifies_runtime':False,
+   'assembly_source_changed':False,'runtime_activation':False}
+
 def generate(inputs):
  text={n:b.decode('ascii') for n,b in inputs.items() if n.endswith('.hepta')}
  original_vm=text['src/disk_init_vm_frame.hepta'];original_uc=text['src/disk_init_usercopy_frame.hepta']
@@ -390,6 +435,7 @@ def generate(inputs):
  require(inverse_prior==prior_vm and identity(inverse_prior.encode())==PRIOR_COMPOSED_VM,'complete four-export source inverse equality')
  require(all(functions(vm)[name]==body for name,body in functions(prior_vm).items()),'all 70 prior composed function bodies unchanged')
  require(functions(vm)[INIT_EXPORT]==INITIALIZER_WRAPPER,'only the fixed local initializer wrapper was appended')
+ require(identity(vm.encode())==PRIOR_INITIALIZER_VM,'entire reviewed five-export VM source remains unchanged')
  uc=original_uc
  rename_counts={}
  for old,new in RENAME.items():
@@ -404,6 +450,15 @@ def generate(inputs):
  for old,new in reversed(list(RENAME.items())):inverse_uc=re.sub(r'\b'+re.escape(new)+r'\b',old,inverse_uc)
  require(inverse_uc==original_uc,'complete original usercopy inverse equality')
  require(identity(uc.encode())==PRIOR_COMPOSED_UC,'entire prior usercopy source unchanged by initializer extension')
+ prior_uc=uc
+ prior_uc_exports='exports('+UC_EXPORT+')\n'
+ stable_uc_exports='exports('+UC_EXPORT+','+UC_STABLE_EXPORT+')\n'
+ require(UC_STABLE_EXPORT not in functions(prior_uc),'new stable role does not collide')
+ uc=once(prior_uc,prior_uc_exports,stable_uc_exports)+USERCOPY_ROLE_WRAPPER
+ recovered_uc=once(uc[:-len(USERCOPY_ROLE_WRAPPER)],stable_uc_exports,prior_uc_exports)
+ require(recovered_uc==prior_uc and identity(recovered_uc.encode())==PRIOR_COMPOSED_UC,'entire preceding usercopy source recovered by wrapper inverse')
+ require(all(functions(uc)[name]==body for name,body in functions(prior_uc).items()),'all 28 preceding usercopy function bodies unchanged')
+ require(functions(uc)[UC_STABLE_EXPORT]==USERCOPY_ROLE_WRAPPER,'only the fixed usercopy role wrapper appended')
  require(uc.count('{"function":"native_disk_init_usercopy"}')==5,'five unchanged typed transfer calls')
  plan_abi=json.loads(inputs['compatibility/disk-init-shared-usercopy-plan-abi.json'])
  transfer_abi=json.loads(inputs['compatibility/disk-init-shared-usercopy-transfer-abi.json'])
@@ -425,13 +480,16 @@ def generate(inputs):
  require(vm_contract['external_calls']==19 and vm_contract['records']==16 and vm_contract['expected_metadata_bytes']==5152,'exact composed VM metadata and relocation counts')
  require(vm_contract['exports'][VM_EXPORT]=={'parameters':[7,7,7],'result':3,'effects':30,'call_sites':0},'stable frame export shape')
  require(uc_contract['imports'][VM_EXPORT]=={'parameters':[7,7,7],'result':3,'effects':30,'call_sites':1},'stable frame import shape and one site')
+ require(uc_contract['records']==21 and uc_contract['expected_metadata_bytes']==6752 and uc_contract['external_calls']==35,'exact two-export usercopy metadata')
+ require(uc_stats['counts']=={'functions':29,'imports':19,'blocks':233,'value_instructions':2103,'terminators':233,'calls':412,'typed_CFG_edges':289},'exact usercopy wrapper source counts')
  profile_binding=original_profile_binding(inputs,vm_contract,uc_contract)
  initializer_binding=original_initializer_binding(inputs,vm_contract)
+ usercopy_call_binding=original_usercopy_call_binding(inputs,uc_contract)
  profile_binding['stable_initializer_role']=initializer_binding['original_compiler_role']
  initializer_derivation={'prior_four_export_source':PRIOR_COMPOSED_VM,'prior_usercopy_source':PRIOR_COMPOSED_UC,
     'prior_four_export_review':'970c85e53b12ae4c50454f17ff2a3dde1388fb1a',
     'complete_prior_VM_source_recovered_by_removing_wrapper_and_export':True,
-    'all_70_prior_function_bodies_unchanged':True,'prior_usercopy_source_entirely_unchanged':True,
+    'all_70_prior_function_bodies_unchanged':True,'prior_usercopy_source_before_stable_role_extension_entirely_unchanged':True,
     'only_new_function':INIT_EXPORT,'wrapper_identity':identity(INITIALIZER_WRAPPER.encode()),
     'wrapper_local_callee':'native_disk_init_shared_anon_init','wrapper_has_one_call_and_full_u64_return':True,
     'wrapper_has_no_additional_root_reads_writes_or_gates':True,'new_external_privileged_imports':False,
@@ -441,7 +499,7 @@ def generate(inputs):
  dependency_ids={n:identity(b) for n,b in sorted(inputs.items())}
  vm_path='src/disk_init_shared_vm_frame.hepta';uc_path='src/disk_init_shared_usercopy_frame.hepta'
  vm_abi=copy.deepcopy(json.loads(inputs['compatibility/disk-init-vm-frame-abi.json']))
- vm_abi.update(schema='heptakernel.disk-init-shared-vm-frame-abi.v3',source=vm_path,
+ vm_abi.update(schema='heptakernel.disk-init-shared-vm-frame-abi.v4',source=vm_path,
    source_sha256=identity(vm.encode())['sha256'],export=VM_EXPORT,vm_numbers=[9,10,11,12],
     exports=COORDINATOR_EXPORTS+[VM_EXPORT,INIT_EXPORT],context_version=2,
    coordinator_internal_same_object=True,new_privileged_imports=False,
@@ -479,12 +537,16 @@ def generate(inputs):
    'The new stable initializer wrapper keeps the complete full-u64 local call; seed success, provider success and a live initialized v2 runtime remain separate obligations.']
  uc_abi=copy.deepcopy(json.loads(inputs['compatibility/disk-init-usercopy-frame-abi.json']))
  old_wrapper=uc_abi.pop('wrapper_sha256',None)
- uc_abi.update(schema='heptakernel.disk-init-shared-usercopy-frame-abi.v3',source=uc_path,
-   source_sha256=identity(uc.encode())['sha256'],export=UC_EXPORT,
+ uc_abi.update(schema='heptakernel.disk-init-shared-usercopy-frame-abi.v4',source=uc_path,
+   source_sha256=identity(uc.encode())['sha256'],export=UC_EXPORT,exports=[UC_EXPORT,UC_STABLE_EXPORT],
+   stable_usercopy_role=usercopy_call_binding,
    legacy_and_other_syscall_provider=VM_EXPORT,context_version=2,runtime_qualified=False,native_prelink_gate=False,
    ordinary_providers_unchanged=False,retained_vfs_providers_unchanged=True,
    ordinary_planner_replaced_by_frozen_v2_component=True,
    source_derivation={'complete_inverse_equals_original':True,'original_git_blob':PINS['src/disk_init_usercopy_frame.hepta'],
+     'inverse_first_removes_stable_role_wrapper_and_export':True,
+     'preceding_shared_source':PRIOR_COMPOSED_UC,'all_28_preceding_function_bodies_unchanged':True,
+     'stable_wrapper_identity':identity(USERCOPY_ROLE_WRAPPER.encode()),
      'symbol_map':RENAME,'symbol_occurrences':rename_counts,'one_pathname_upper_bound_change':[1073774592,1074036736],
      'stable_VM_frame_import_and_call_unchanged':True,'stable_VM_frame_symbol_occurrences':2,
      'original_wrapper_sha256_for_provenance_only':old_wrapper},
@@ -506,14 +568,22 @@ def generate(inputs):
  uc_abi['limits'] += ['The expanded pathname window is only a candidate routing envelope; the v2 planner still verifies actual page ownership, holes and permissions.',
   'The stable VM-frame and unchanged transfer imports must resolve uniquely to their frozen v2 providers; v1 objects with the same names are incompatible.',
   'Retained VFS/vector component facts describe source lineage and do not qualify the new composed runtime object graph.',
+  'The stable usercopy frame role forwards one local call with the unchanged three views and u32 control result. Original assembly and actual caller text/relocations still require exact final binding.',
+  'The old v1 usercopy frame object must not coexist with this module in the selected graph; both usercopy exports have one unique v2 owner.',
   'No source-copy transformation establishes runtime task/MM identity or permits default activation.']
- proof={'schema':'heptakernel.shared-frames-conditional-source-derivation.v3','status':'SOURCE_DERIVATION_AND_STRUCTURAL_CHECK_PASS',
+ proof={'schema':'heptakernel.shared-frames-conditional-source-derivation.v4','status':'SOURCE_DERIVATION_AND_STRUCTURAL_CHECK_PASS',
   'dependencies':dependency_ids,'source_bindings':{vm_path:identity(vm.encode()),uc_path:identity(uc.encode())},
   'unchanged_VM_helpers':frozen_helpers,'original_VM_route_fully_recovered_by_inverse':True,
   'unchanged_coordinator_functions':frozen_coordinator_functions,
   'original_coordinator_whole_source_recovered_by_inverse':True,
   'coordinator_bodies_count':64,'same_object_coordinator':True,
   'original_usercopy_fully_recovered_by_inverse':True,'usercopy_symbol_occurrences':rename_counts,
+  'entire_five_export_VM_source_unchanged':True,'preceding_five_export_VM_source':PRIOR_INITIALIZER_VM,
+  'stable_usercopy_role_and_original_caller_compatibility':usercopy_call_binding,
+  'usercopy_stable_wrapper_derivation':{'preceding_source':PRIOR_COMPOSED_UC,
+    'remove_wrapper_and_export_recovers_complete_preceding_source':True,
+    'all_28_preceding_function_bodies_unchanged':True,'only_new_function':UC_STABLE_EXPORT,
+    'wrapper_identity':identity(USERCOPY_ROLE_WRAPPER.encode()),'new_imports':0},
   'stable_VM_frame_import_and_call_unchanged':True,'stable_VM_frame_symbol_occurrences':2,
   'usercopy_pathname_upper_bound_changes':1,'retained_transfer_import_calls':5,
   'VM_inventory':vm_stats,'usercopy_inventory':uc_stats,
@@ -539,6 +609,8 @@ def generate(inputs):
     'The sole new pathname envelope includes heap candidates; actual ownership and page permission decisions remain with the matching original v2 planner and transfer.',
      'The source imports retain the original exact privileged ABI roles without changing the compiler/profile/allowlist/effect declarations; actual v2 provider bodies still require separate exact object and graph binding.',
      'All 70 functions from the reviewed four-export source are unchanged; only one stable initializer export and its single local call/return function are added.',
+     'The complete reviewed five-export VM source is unchanged. The usercopy extension adds one stable export and local call/return wrapper; all 28 preceding function bodies and 35 external calls are unchanged.',
+     'The original assembly passes the same three view roots in six registers and consumes the same u32 control result. The full-u64 syscall result remains in the original saved-frame field.',
      'The original anon_start caller has no v1 configuration gate. Its two shape checks, wrap counter, complete read/read/mutable borrowed roots, loan endings and full-u64 observation transport are compatible with the seeded owner envelope.',
      'A new exact contract-five caller to contract-three v2 provider binder remains required; original whole caller bytes and the new whole provider graph must be independently retained before any activation.'],
   'not_proved':['HIA compiler acceptance or machine correctness','native prelink and exact provider resolution','physical transaction and fault recovery',
@@ -570,7 +642,7 @@ def main():
   for name,b in outputs.items():
    p=out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);require(p.read_bytes()==b,'written output changed')
  for name,b in inputs.items():require((root/name).read_bytes()==b,'input changed during authoring')
- result={'schema':'heptakernel.shared-frames-source-author-receipt.v3','status':'PASS','mode':'check' if args.check else 'author',
+ result={'schema':'heptakernel.shared-frames-source-author-receipt.v4','status':'PASS','mode':'check' if args.check else 'author',
   'author':identity(Path(__file__).read_bytes()),'inputs':{n:identity(b) for n,b in inputs.items()},
   'outputs':{n:identity(b) for n,b in outputs.items()},'VM_counts':proof['VM_inventory']['counts'],
   'usercopy_counts':proof['usercopy_inventory']['counts'],'source_files_read_back_complete':True,
@@ -580,6 +652,7 @@ def main():
   'usercopy_external_calls':proof['usercopy_metadata_expectation']['external_calls'],
    'prior_four_export_source_recovered_exactly':True,'stable_initializer_export':INIT_EXPORT,
    'old_anoncall_caller_source_compatible_without_modification':True,'new_v2_runtime_binder_required':True,
+   'stable_usercopy_export':UC_STABLE_EXPORT,'original_assembly_usercopy_call_source_compatible':True,
   'native_compiler_invocations':0,'subject_entries':0,'runtime_activation':False}
  if not args.check:
   receipt_bytes=(json.dumps(result,indent=2,sort_keys=True)+'\n').encode()

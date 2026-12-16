@@ -1,5 +1,5 @@
 hia-asm.v1 hepta.hia.program.userviews.v1 selfhost_elf
-exports(native_disk_init_shared_usercopy_frame)
+exports(native_disk_init_shared_usercopy_frame,native_disk_init_usercopy_frame)
 import native_disk_init_vm_frame(mutbuf,mutbuf,mutbuf) -> (u32) effects(privilege,read,write,trap)
 import native_disk_init_shared_usercopy_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
 import vfs_write_preflight(readbuf,mutbuf) -> (u64) effects(read,trap)
@@ -2640,4 +2640,9 @@ block metadata(ucb_metadata_context:mutbuf,ucb_metadata_inode:usize,ucb_metadata
 block fault()
   route_v242:u64 = const() {"value":18446744073709551602}
   ret(route_v242)
+end
+fn native_disk_init_usercopy_frame(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u32) effects(privilege,read,write,trap) entry(start)
+block start(raw:mutbuf,user:mutbuf,context:mutbuf)
+  status:u32 = call(raw,user,context) {"function":"native_disk_init_shared_usercopy_frame"}
+  ret(status)
 end
