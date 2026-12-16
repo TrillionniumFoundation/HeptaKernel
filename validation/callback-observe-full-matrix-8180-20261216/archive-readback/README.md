@@ -1,0 +1,11 @@
+# Readback of the qualified runtime90 archive
+
+The runtime qualification remains source `255dbe3992576596bbbf57732f1fc01cb13714db`, original run [49768412257](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257). This directory adds a read-only artifact check; it does not represent another runtime execution.
+
+[Exporter run 49904942363](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49904942363) completed successfully at source `7dba635e5e27fec896161eec948c4ef2ae1423ab`. The frozen exporter verified all 1,092,055,190 archive bytes against SHA-256 `d77680877407856bbf4115d3fda20751deb4f50b7529771b537c179444eafe36`, hashed all 94,712 regular members, and checked the ordered 82 targets and 90 original object identities. It exported all 430 report/environment files and the complete member index.
+
+The [export artifact](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49904942363/artifacts/17051182867) is 125,157,212 bytes, SHA-256 `239451e223b19265ae78d7b2ce6d02ab33fb5dc0ef3f202443a4415743748ae4`. Its reported expiration is 2027-01-15 21:33:38 UTC. The independent local reader verified that complete ZIP digest, then streamed and hashed every retained file: 942,571,771 uncompressed bytes. The 31,356,330-byte complete index and 30,745,892-byte build report remain in that artifact; their exact identities are in `independent-readback.json`.
+
+`receipt.json` is the original 11,538-byte artifact receipt, with SHA-256 `7bde6e77f10b7d1d3f011ff1a3c828dfb9e28f4415178bfd8926e7e513e507e2`. Its parsed JSON equals the prior exact logged receipt; different whitespace accounts for their different file identities. `readback.json` is the complete exporter report. `api-*.json` are the original run metadata retained by the exporter; `export-api-*.json` and `export-job.log` describe the new read-only exporter run. Raw source workflow bytes remain unchanged.
+
+The original 1.09 GB ZIP was hashed in exporter CI. The independent local reader downloaded the complete 125 MB export, not the original ZIP. It executed no compiler, artifact entry, native library or guest. The 82-target runtime scope, callback-observe scope, remaining ordinary architectural-return gap and full-Linux `HOLD` are unchanged.
