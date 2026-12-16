@@ -1,0 +1,173 @@
+name: Native HIA owned TLS SET composition
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-tls-*"]
+    paths:
+      - .github/workflows/native-disk-init-tls-set.yml
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+      - docs/native-disk-init-tls-*.md
+      - docs/native-hia-tls-prelink.md
+  pull_request:
+    paths:
+      - .github/workflows/native-disk-init-tls-set.yml
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+      - docs/native-disk-init-tls-*.md
+      - docs/native-hia-tls-prelink.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-disk-init-tls-set-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-owner-and-set:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 60
+    steps:
+      - name: Install the qualified normal-boot emulator and native tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 xz-utils \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -I -S -B -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Read the pinned ordinary compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/tls-owned-core-source
+          persist-credentials: false
+      - name: Read the pinned privileged compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/tls-owned-kernel-source
+          persist-credentials: false
+      - name: Read the durable qualified typed-buffer seed archive
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 186f95939a37f129497d0369aee9e545f5a87870
+          path: .toolchain/tls-owned-seed-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/kernel-buffer-local-423908b/
+      - name: Bind exact source commits and execution tools
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-owned-core-source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-owned-kernel-source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-owned-seed-source"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .toolchain/tls-owned-core-source rev-parse HEAD)" = f33d8da316de8fdf27b504371f1a5310997ff548
+          test "$(git -C .toolchain/tls-owned-kernel-source rev-parse HEAD)" = 565ee9bb13c06e6aaf748611747617379b76c4c2
+          test "$(git -C .toolchain/tls-owned-seed-source rev-parse HEAD)" = 186f95939a37f129497d0369aee9e545f5a87870
+          git diff --exit-code
+          mkdir -p build/tls-owned/environment
+          git rev-parse HEAD > build/tls-owned/environment/source-commit.txt
+          git status --porcelain --untracked-files=all > build/tls-owned/environment/source-before.txt
+          test ! -s build/tls-owned/environment/source-before.txt
+          python3 --version > build/tls-owned/environment/python-version.txt
+          ld --version > build/tls-owned/environment/ld-version.txt
+          /usr/bin/qemu-system-x86_64 --version > build/tls-owned/environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/tls-owned/environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 binutils gcc libc6 > build/tls-owned/environment/packages.txt
+      - name: Rebuild the released ordinary, disjoint and TLS-call producers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py \
+            --root .toolchain/tls-owned-core-source --output build/tls-owned/core
+          python3 -I -S -B tools/bootstrap_hia_kernel.py \
+            --root .toolchain/tls-owned-kernel-source --output build/tls-owned/kernel
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py \
+            --root .toolchain/tls-owned-core-source \
+            --kernel-compiler-dir build/tls-owned/kernel --output build/tls-owned/disjoint
+          python3 -I -S -B tools/bootstrap_hia_tlscall.py \
+            --root .toolchain/tls-owned-core-source \
+            --kernel-compiler-dir build/tls-owned/kernel \
+            --disjoint-compiler-dir build/tls-owned/disjoint --output build/tls-owned/tlscall
+      - name: Rebuild the qualified typed privileged producer
+        run: |
+          python3 -I -S -B tools/prepare_x86_tls_snapshot_compiler.py \
+            --release-checkout .toolchain/tls-owned-seed-source --output build/tls-owned/seed
+          python3 -I -S -B tools/bootstrap_hia_kernel_tls.py \
+            --upstream .toolchain/tls-owned-kernel-source \
+            --producer build/tls-owned/seed/compiler-3 \
+            --kernel-compiler build/tls-owned/kernel/compiler-rebuilt-2 \
+            --output build/tls-owned/kernel-tls
+      - name: Qualify original-profile native prelink admission and refusal
+        run: |
+          python3 -I -S -B tests/test_hia_tls_prelink.py \
+            --core-compiler build/tls-owned/core/native-compiler \
+            --ordinary-compiler build/tls-owned/disjoint/compiler-rebuilt-2 \
+            --tlscall-compiler build/tls-owned/tlscall/compiler-rebuilt-2 \
+            --tls-compiler build/tls-owned/kernel-tls/compiler-3 \
+            --output build/tls-owned/prelink
+      - name: Build the ordinary owner and verify complete transaction effects
+        run: |
+          python3 -I -S -B tests/disk_init_tls_owner_build_support.py \
+            --core-compiler build/tls-owned/core/native-compiler \
+            --disjoint-compiler-dir build/tls-owned/disjoint --output build/tls-owned/owner-native
+          python3 -I -S -B tests/test_disk_init_tls_owner.py \
+            --native-report build/tls-owned/owner-native/report.json --output build/tls-owned/owner-host
+      - name: Build the original privileged terminals and five-object HIA SET graph
+        run: |
+          python3 -I -S -B tests/x86_tls_snapshot_build_support.py \
+            --compiler build/tls-owned/seed/compiler-3 --output build/tls-owned/snapshot-native
+          python3 -I -S -B tests/x86_tls_set_commit_build_support.py \
+            --compiler-report build/tls-owned/kernel-tls/report.json --output build/tls-owned/set-native
+          python3 -I -S -B tests/disk_init_tls_set_build_support.py \
+            --owner-native-report build/tls-owned/owner-native/report.json \
+            --snapshot-native-report build/tls-owned/snapshot-native/report.json \
+            --set-native-report build/tls-owned/set-native/report.json \
+            --tlscall-compiler-dir build/tls-owned/tlscall \
+            --core-compiler build/tls-owned/core/native-compiler --output build/tls-owned/coordinator-native
+      - name: Observe current-return and stale-receipt handling through ordinary doubles
+        run: |
+          python3 -I -S -B tests/test_disk_init_tls_set_host.py \
+            --native-report build/tls-owned/coordinator-native/report.json \
+            --snapshot-compiler build/tls-owned/seed/compiler-3 \
+            --set-compiler build/tls-owned/kernel-tls/compiler-3 \
+            --output build/tls-owned/coordinator-host
+      - name: Execute the original SET composition in normal PC and Q35 guests
+        run: |
+          python3 -I -S -B tests/test_disk_init_tls_set_normal.py \
+            --native-report build/tls-owned/coordinator-native/report.json \
+            --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/tls-owned/coordinator-normal
+      - name: Reread complete source and retained output bindings
+        run: |
+          python3 -I -S -B tools/record_disk_init_tls_set_ci.py \
+            --campaign build/tls-owned --output build/tls-owned-ci
+          git diff --exit-code
+      - name: Retain original compiler, host, guest and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-hia-owned-tls-set-${{ github.sha }}
+          path: |
+            build/tls-owned/
+            build/tls-owned-ci/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

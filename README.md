@@ -12,6 +12,43 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Owned TLS SET composition: original HIA graph qualified on PC and Q35
+
+The [native mixed TLS prelink gate](docs/native-hia-tls-prelink.md),
+[exclusive TLS owner](docs/native-disk-init-tls-owner.md), and
+[SET coordinator](docs/native-disk-init-tls-set.md) now form one native HIA
+call graph. It retains the original request planner, hardware snapshot and
+selector-clearing SET objects with their separate ABI contracts. Five objects,
+18 ABI records and eight external relocations pass native admission; sealed
+object snapshots are used by both admission and linking. Complete original
+text and metadata are checked after linking.
+
+The [normal hardware campaign](docs/native-disk-init-tls-set-normal.md) executes
+192 coordinator entries in two PC/Q35 boots: eight successful initializations,
+72 applied SETs (40 FS and 32 GS), and 112 logical refusals. It checks 384
+before/after hardware observations, 393,216 complete root bytes and 36,864 guard
+and spare bytes. All 72 successful transactions advance the owner generation.
+The complete fixture and original graph require 45,808 of 65,536 stack bytes
+under the unchanged three-times-stack plus 4,096-byte reserve rule.
+
+Separate ordinary campaigns execute 7,733 owner calls and 236 coordinator calls
+with explicitly identified data-only provider doubles. They cover immutable
+request/plan binding, stale generations, full-width current failure returns,
+retained older APPLIED receipts, receipt mismatch and same-allocation reuse.
+The mixed admission campaign executes 40 native gate calls. Counts from these
+four campaigns remain separately attributed in
+[the complete retained evidence](validation/tls-set-owned-20261215/summary.json).
+The dedicated `native-disk-init-tls-set.yml` workflow rebuilds the released
+producers and repeats all four campaigns, retaining original failure artifacts.
+
+This qualifies the exclusive synchronous CPL0 component with the documented
+kernel-GS, resident-root and caller-authority preconditions. Default syscall
+158 still requires runtime task authority, the GET user-copy path and IRQ
+integration that supports nonzero user GS. Production asynchronous ownership,
+failed-owner recovery and full Linux acceptance remain open. All 17
+whole-system gates, 422 syscall obligations and 347 source-family obligations
+remain pending; `full_hia_rewrite_complete` remains false.
+
 The separate [shared OFD flag reference](docs/native-ofd-flags-linux-reference.md)
 passes 604 fixtures on the Linux host and pinned PC/Q35 kernels, totaling
 3,624 tested Linux calls. It binds shared O_NONBLOCK/O_APPEND, independent
@@ -67,9 +104,10 @@ The original profile manifest remains byte-identical to the qualified source;
 its draft-stage annotations record provenance. Released status is established
 by the frozen nested lock and the fresh strict released validation. This
 qualification contains zero real privileged provider calls, zero real TLS
-operations, zero usercopy transfers and zero guests. Actual TLS ownership,
-the mixed privileged native prelink gate, default syscall 158 and full runtime
-integration remain pending. The default runtime remains the qualified
+operations, zero usercopy transfers and zero guests. The separately qualified
+TLS owner and mixed privileged native prelink gate are described above.
+Default syscall 158 and full TLS runtime integration remain pending. The
+default runtime remains the qualified
 87-object route. All 17 whole-system gates, 422 x86 syscall obligations and
 347 source-family obligations remain pending; full Linux acceptance is
 **HOLD**, and `full_hia_rewrite_complete` remains false.

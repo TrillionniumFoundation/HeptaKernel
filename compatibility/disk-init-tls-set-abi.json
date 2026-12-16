@@ -1,0 +1,217 @@
+{
+  "exports": {
+    "native_disk_init_tls_set": {
+      "effects": 62,
+      "parameters": [
+        "mutbuf"
+      ],
+      "result": "u64"
+    },
+    "native_disk_init_tls_set_initialize": {
+      "effects": 30,
+      "parameters": [
+        "mutbuf"
+      ],
+      "result": "u64"
+    }
+  },
+  "external_preconditions": [
+    "CPL0, kernel GS active, and original snapshot/SET terminal preconditions hold.",
+    "The root is resident, exclusive, fully allocated and disjoint from code, stacks and other live objects.",
+    "Binding task/incarnation/CPU/epoch/active-GS identities are authenticated by the caller.",
+    "One authority excludes scheduling, migration, conflicting updates and asynchronous observers for the full call.",
+    "A hardware snapshot must match the cached owner snapshot before SET; external hardware changes require separate recovery.",
+    "Any failed completion prevents architectural return until hardware/task consistency is established."
+  ],
+  "graph": {
+    "abi_records": 18,
+    "external_relocations": 8,
+    "native_gate_capacity": 24,
+    "objects": 5
+  },
+  "imports": {
+    "native_disk_init_arch_prctl_plan": {
+      "call_sites": 1,
+      "effects": 14,
+      "parameters": [
+        6,
+        6,
+        7
+      ],
+      "result": 1
+    },
+    "native_disk_init_tls_begin": {
+      "call_sites": 1,
+      "effects": 14,
+      "parameters": [
+        6,
+        6,
+        7
+      ],
+      "result": 1
+    },
+    "native_disk_init_tls_complete": {
+      "call_sites": 1,
+      "effects": 14,
+      "parameters": [
+        6,
+        6,
+        7
+      ],
+      "result": 1
+    },
+    "native_disk_init_tls_initialize": {
+      "call_sites": 1,
+      "effects": 14,
+      "parameters": [
+        6,
+        6,
+        7
+      ],
+      "result": 1
+    },
+    "native_disk_init_tls_validate": {
+      "call_sites": 1,
+      "effects": 10,
+      "parameters": [
+        6,
+        6,
+        6
+      ],
+      "result": 1
+    },
+    "native_x86_tls_set_commit": {
+      "call_sites": 1,
+      "effects": 62,
+      "parameters": [
+        6,
+        7,
+        3,
+        1
+      ],
+      "result": 1
+    },
+    "native_x86_tls_snapshot": {
+      "call_sites": 1,
+      "effects": 28,
+      "parameters": [
+        7
+      ],
+      "result": 1
+    }
+  },
+  "intervals": {
+    "binding": [
+      0,
+      64
+    ],
+    "evidence": [
+      720,
+      200
+    ],
+    "evidence_binding": [
+      720,
+      64
+    ],
+    "evidence_receipt": [
+      784,
+      128
+    ],
+    "material": [
+      64,
+      208
+    ],
+    "owner": [
+      272,
+      320
+    ],
+    "plan": [
+      112,
+      160
+    ],
+    "receipt": [
+      592,
+      128
+    ],
+    "request": [
+      64,
+      16
+    ],
+    "snapshot": [
+      80,
+      32
+    ]
+  },
+  "metadata_contract": 9,
+  "ordering": [
+    "original_hardware_snapshot",
+    "original_canonical_plan",
+    "owner_begin",
+    "copy_actual_pending_generation_to_binding",
+    "owner_validate",
+    "original_hardware_SET",
+    "copy_current_binding_receipt_and_full_return",
+    "owner_complete",
+    "publish_full_status"
+  ],
+  "original_sources": {
+    "disk_init_arch_prctl_plan": {
+      "path": "src/disk_init_arch_prctl_plan.hepta",
+      "sha256": "bb76c87937f7f7d1238c7ffadae50fa614c6f6cfc0c782f746614cb85d882b62"
+    },
+    "disk_init_tls_owner": {
+      "path": "src/disk_init_tls_owner.hepta",
+      "sha256": "cec7e42c33c0d07ac30b15089ddf7181ca4d1490d077b94944c1689109d02b3b"
+    },
+    "x86_tls_set_commit": {
+      "path": "src/x86_tls_set_commit.hepta",
+      "sha256": "1b66ca0049bdf8339c60597eab20ed3a2c3f662acf0dedd2cb088d78f8607c14"
+    },
+    "x86_tls_snapshot": {
+      "path": "src/x86_tls_snapshot.hepta",
+      "sha256": "ddc13750cf337643baec9f07e05a1cd02df2124bf6c5e092ca43368ff86c4366"
+    }
+  },
+  "preserved_tail": [
+    928,
+    96
+  ],
+  "profile": "hepta.hia.program.tlscall.v1",
+  "provider_return_offset": 912,
+  "result_offset": 920,
+  "retained_helpers": {
+    "ts_read": {
+      "only_private_name_changed": true,
+      "original": "ap_read",
+      "original_bytes": 1843,
+      "original_sha256": "8101085c25b99023f9319098aec9c01687b80d857aea6f7a256fa536eec9cde0"
+    },
+    "ts_write": {
+      "only_private_name_changed": true,
+      "original": "ap_write",
+      "original_bytes": 1766,
+      "original_sha256": "4ca29c4516ff69dd361d1a5239096632c87fe791e90e1805c943e33ed1d96131"
+    }
+  },
+  "root_bytes": 1024,
+  "rules": {
+    "canonical_plan_pending_words_preserved": true,
+    "current_provider_return_not_narrowed": true,
+    "owner_never_reset": true,
+    "raw_request_option_preserved": true,
+    "shape_refusal_preserves_entire_root": true,
+    "successful_begin_updates_binding_generation": true,
+    "terminal_receipt_unchanged_by_coordinator": true
+  },
+  "schema": "heptakernel.disk-init-tls-set-abi.v1",
+  "scope": {
+    "GET_copyout": false,
+    "asynchronous_entry_qualified": false,
+    "default_syscall_158": false,
+    "full_linux_acceptance": "HOLD",
+    "physical_task_identity_proved": false,
+    "production_runtime_qualified": false
+  },
+  "source": "src/disk_init_tls_set.hepta",
+  "source_sha256": "70e94e1f17ce9137f4c0bb2e089383be8f96203c52012ed79c8fc3dce3a5967d"
+}
