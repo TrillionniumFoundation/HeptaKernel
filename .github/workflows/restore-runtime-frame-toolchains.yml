@@ -1,0 +1,51 @@
+name: Restore original VM and user frame toolchain evidence
+
+on:
+  push:
+    branches: [codex/hia-shared-vm-8180]
+    paths:
+      - .github/workflows/restore-runtime-frame-toolchains.yml
+      - tools/restore_runtime_frame_toolchains.py
+      - compatibility/runtime-frame-toolchain-restore-members.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restore-existing-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Download the fixed original archive as data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/frame-toolchain-restore-input
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257 > build/frame-toolchain-restore-input/run.json
+          gh api 'repos/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257/jobs?per_page=100' > build/frame-toolchain-restore-input/jobs.json
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/artifacts/17003328898 > build/frame-toolchain-restore-input/artifact.json
+          gh api 'repos/TrillionniumFoundation/HeptaKernel/contents/.github/workflows/native-ext2-vfs-syscall.yml?ref=255dbe3992576596bbbf57732f1fc01cb13714db' --jq .content | base64 --decode > build/frame-toolchain-restore-input/source-workflow.yml
+          gh api repos/TrillionniumFoundation/HeptaKernel/actions/artifacts/17003328898/zip > build/frame-toolchain-restore-input/archive.zip
+      - name: Verify original bytes and restore two complete toolchain directories
+        run: |
+          python3 -I tools/restore_runtime_frame_toolchains.py \
+            --archive build/frame-toolchain-restore-input/archive.zip \
+            --run build/frame-toolchain-restore-input/run.json \
+            --jobs build/frame-toolchain-restore-input/jobs.json \
+            --artifact build/frame-toolchain-restore-input/artifact.json \
+            --source-workflow build/frame-toolchain-restore-input/source-workflow.yml \
+            --selection compatibility/runtime-frame-toolchain-restore-members.json \
+            --output build/frame-toolchain-restore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-frame-toolchains-${{ github.sha }}
+          path: build/frame-toolchain-restore/
+          if-no-files-found: error
+          retention-days: 30
