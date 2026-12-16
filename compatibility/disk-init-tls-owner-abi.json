@@ -1,0 +1,226 @@
+{
+  "binding_words": [
+    "version",
+    "task",
+    "incarnation",
+    "cpu",
+    "ownership_epoch",
+    "expected_generation",
+    "active_kernel_gs",
+    "reserved_zero"
+  ],
+  "byte_order": "little-endian",
+  "completion_evidence": {
+    "binding": [
+      0,
+      64
+    ],
+    "bytes": 200,
+    "full_u64_provider_return": 192,
+    "receipt": [
+      64,
+      128
+    ]
+  },
+  "exports": [
+    {
+      "effect_bits": 14,
+      "name": "native_disk_init_tls_initialize",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        64,
+        32,
+        320
+      ]
+    },
+    {
+      "effect_bits": 14,
+      "name": "native_disk_init_tls_begin",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        64,
+        208,
+        320
+      ]
+    },
+    {
+      "effect_bits": 10,
+      "name": "native_disk_init_tls_validate",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "readbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        64,
+        208,
+        320
+      ]
+    },
+    {
+      "effect_bits": 14,
+      "name": "native_disk_init_tls_complete",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        200,
+        208,
+        320
+      ]
+    }
+  ],
+  "external_preconditions": [
+    "The three declared roots are fully allocated, pairwise disjoint and exclusively owned.",
+    "The caller authenticates the current task/incarnation/CPU/ownership epoch and active kernel GS.",
+    "Initialization uses an authoritative complete hardware snapshot, including hidden selector bases.",
+    "One owner excludes migration, scheduling, reentrancy and conflicting updates for the full transaction.",
+    "The validated material remains immutable from begin through the actual provider and completion.",
+    "Completion receives the actual current invocation return and receipt, not caller-invented evidence.",
+    "No asynchronous or partial-store observers are admitted; publication is bytewise ordinary HIA.",
+    "Any failed completion prevents runtime return until separate recovery proves hardware/task consistency."
+  ],
+  "graph": {
+    "abi_records": 7,
+    "external_relocations": 1,
+    "native_gate_capacity": 24,
+    "objects": 2,
+    "ordinary_contract": 1
+  },
+  "imports": [
+    {
+      "effect_bits": 10,
+      "name": "native_disk_init_arch_prctl_validate",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "readbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        16,
+        32,
+        160
+      ]
+    }
+  ],
+  "material": {
+    "bytes": 208,
+    "plan": [
+      48,
+      160
+    ],
+    "request": [
+      0,
+      16
+    ],
+    "snapshot": [
+      16,
+      32
+    ]
+  },
+  "original_planner": {
+    "canonical_plan_mutated": false,
+    "complete_provider_object_preserved": true,
+    "sha256": "bb76c87937f7f7d1238c7ffadae50fa614c6f6cfc0c782f746614cb85d882b62",
+    "source": "src/disk_init_arch_prctl_plan.hepta"
+  },
+  "owner": {
+    "bytes": 320,
+    "fields": {
+      "active_kernel_gs": 56,
+      "cached_snapshot": [
+        64,
+        32
+      ],
+      "cpu": 32,
+      "frozen_material": [
+        96,
+        208
+      ],
+      "generation": 48,
+      "incarnation": 24,
+      "last_status": 304,
+      "ownership_epoch": 40,
+      "phase": 8,
+      "reserved_zero": 312,
+      "task": 16,
+      "version": 0
+    },
+    "generation_wrap_allowed": false,
+    "phases": {
+      "COMPLETE": 2,
+      "FAILED": 3,
+      "IDLE": 0,
+      "PENDING": 1
+    }
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "retained_helpers": {
+    "tls_read": {
+      "bytes": 1843,
+      "only_function_name_renamed": true,
+      "sha256": "8101085c25b99023f9319098aec9c01687b80d857aea6f7a256fa536eec9cde0",
+      "source_function": "ap_read"
+    },
+    "tls_write": {
+      "bytes": 1766,
+      "only_function_name_renamed": true,
+      "sha256": "4ca29c4516ff69dd361d1a5239096632c87fe791e90e1805c943e33ed1d96131",
+      "source_function": "ap_write"
+    }
+  },
+  "rules": {
+    "begin_checks_original_validator": true,
+    "begin_requires_snapshot_equal_cached_authoritative_snapshot": true,
+    "canonical_plan_pending_words_immutable": true,
+    "complete_or_failed_consumes_generation_once": true,
+    "every_complete_receipt_word_checked": true,
+    "failed_owner_requires_external_recovery": true,
+    "full_u64_zero_provider_return_required": true,
+    "initialize_requires_entire_zero_owner": true,
+    "nonzero_provider_result_ignores_old_receipt": true
+  },
+  "schema": "heptakernel.disk-init-tls-owner-abi.v1",
+  "scope": {
+    "GET_copyout": false,
+    "SET_FS_and_SET_GS": true,
+    "concurrent_atomic_ownership": false,
+    "default_syscall_158": false,
+    "fault_recovery": false,
+    "full_linux_acceptance": "HOLD",
+    "hardware_access": false,
+    "ordinary_data_only": true,
+    "physical_task_authentication": false,
+    "runtime_qualified": false
+  },
+  "source": "src/disk_init_tls_owner.hepta",
+  "source_sha256": "cec7e42c33c0d07ac30b15089ddf7181ca4d1490d077b94944c1689109d02b3b",
+  "statuses": {
+    "SET_base_denied": -1,
+    "busy": -16,
+    "failed_owner_or_receipt_mismatch": -5,
+    "generation_exhausted": -75,
+    "invalid_shape_or_format": -22,
+    "pending_last_status": -115,
+    "stale_identity_material_or_phase": -116,
+    "success": 0,
+    "unsupported_GET": -95,
+    "unsupported_original_option": 1
+  },
+  "word_bytes": 8
+}

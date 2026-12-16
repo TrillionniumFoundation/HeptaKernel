@@ -70,10 +70,11 @@ def ordinary(name, target=None, parameter='u64'):
             f'block start(value:{parameter})\n' + body + '  ret(answer)\nend\n').encode()
 
 
-def compile_one(directory, name, compiler, source):
+def compile_one(directory, name, compiler, source, *, expected_compiler_sha256):
     path = directory / (name + '.o')
     (directory / (name + '.hepta')).write_bytes(source)
     before = sha(Path(compiler).read_bytes())
+    assert before == expected_compiler_sha256, 'selected producer differs from qualified producer'
     result = subprocess.run([str(Path(compiler).resolve())], input=source,
                             env={'PATH': ''}, capture_output=True, timeout=120)
     (directory / (name + '.stdout')).write_bytes(result.stdout)
@@ -103,12 +104,21 @@ def main():
         tlscall=bootstrap_hia_tlscall.validate_compiler(args.tlscall_compiler.resolve().parent),
         tls=dict(path=str(tls_compiler), compiler_sha256=sha(tls_compiler.read_bytes()),
                  report_sha256=sha((tls_compiler.parent / 'report.json').read_bytes())))
+    for name, executable in (('ordinary', args.ordinary_compiler), ('tlscall', args.tlscall_compiler)):
+        assert sha(executable.read_bytes()) == qualifications[name]['compiler_sha256'], name
+    qualified_digests = {str(executable.resolve()): qualifications[name]['compiler_sha256']
+                        for name, executable in (('ordinary', args.ordinary_compiler),
+                          ('tlscall', args.tlscall_compiler), ('tls', args.tls_compiler))}
+
+    def compile(name, executable, source):
+        return compile_one(out, name, executable, source,
+                           expected_compiler_sha256=qualified_digests[str(executable.resolve())])
     (out / 'gate').mkdir()
     library, gate, gate_receipt = gate_support.load_gate(out / 'gate', args.core_compiler)
-    paths = [compile_one(out, 'caller', args.tlscall_compiler, PROBE),
-             compile_one(out, 'snapshot', args.tls_compiler, (ROOT / 'src/x86_tls_snapshot.hepta').read_bytes()),
-             compile_one(out, 'set', args.tls_compiler, (ROOT / 'src/x86_tls_set_commit.hepta').read_bytes()),
-             compile_one(out, 'identity', args.ordinary_compiler, ordinary('tls_identity'))]
+    paths = [compile('caller', args.tlscall_compiler, PROBE),
+             compile('snapshot', args.tls_compiler, (ROOT / 'src/x86_tls_snapshot.hepta').read_bytes()),
+             compile('set', args.tls_compiler, (ROOT / 'src/x86_tls_set_commit.hepta').read_bytes()),
+             compile('identity', args.ordinary_compiler, ordinary('tls_identity'))]
     raws = [path.read_bytes() for path in paths]
     kernel_buffer_contract.inspect_object(raws[1], exports={'native_x86_tls_snapshot': ([7], 1, 28, 0)})
     kernel_tls_contract.inspect_object(raws[2], exports={'native_x86_tls_set_commit': ([6, 7, 3, 1], 1, 62, 0)})
@@ -135,14 +145,14 @@ def main():
         gate_support.inspect_order(selected, output)
     observe('missing-snapshot', gate_support.bundle([raws[0], raws[2], raws[3]]), 10)
     observe('duplicate-provider', gate_support.bundle(raws + [raws[1]]), 9)
-    wrong = compile_one(out, 'wrong-signature', args.ordinary_compiler, ordinary('tls_identity', parameter='u32'))
+    wrong = compile('wrong-signature', args.ordinary_compiler, ordinary('tls_identity', parameter='u32'))
     observe('wrong-signature', gate_support.bundle(raws[:3] + [wrong.read_bytes()]), 8)
-    cycle = [compile_one(out, 'cycle-' + name, args.ordinary_compiler, ordinary(name, target)).read_bytes()
+    cycle = [compile('cycle-' + name, args.ordinary_compiler, ordinary(name, target)).read_bytes()
              for name, target in [('cycle_a', 'cycle_b'), ('cycle_b', 'cycle_a')]]
     observe('dependency-cycle', gate_support.bundle(cycle), 11)
     multi = ordinary('export_a').replace(b'exports(export_a)', b'exports(export_a,export_b)')
     multi += b'fn export_b' + ordinary('export_b').split(b'fn export_b', 1)[1]
-    pair = compile_one(out, 'two-exports', args.ordinary_compiler, multi).read_bytes()
+    pair = compile('two-exports', args.ordinary_compiler, multi).read_bytes()
     observe('two-exports', gate_support.bundle([pair]), 0)
     parsed = elf(pair)
     changed = bytearray(pair)
@@ -151,7 +161,7 @@ def main():
     struct.pack_into('<QQ', changed, parsed['sections']['.symtab']['offset'] + 24 * symbol_index + 8,
                      first['value'], first['size'])
     observe('overlapping-exports', gate_support.bundle([bytes(changed)]), 6)
-    extras = [compile_one(out, f'extra-{i}', args.ordinary_compiler, ordinary(f'extra_{i}')).read_bytes()
+    extras = [compile(f'extra-{i}', args.ordinary_compiler, ordinary(f'extra_{i}')).read_bytes()
               for i in range(21)]
     output = observe('capacity-24', gate_support.bundle(raws + extras[:20]), 0)
     gate_support.inspect_order(raws + extras[:20], output)
@@ -177,6 +187,9 @@ def main():
         observe(label, gate_support.bundle([bytes(changed)] + raws[1:]), 5)
     linked = gate_support.link_graph(out / 'linked', paths, [sha(raw) for raw in raws],
                                     args.core_compiler, 'tls_link_probe')
+    for receipt_path in out.glob('*.receipt.json'):
+        receipt = json.loads(receipt_path.read_bytes())
+        assert receipt['compiler_sha256'] == qualified_digests[receipt['command'][0]]
     image = (out / 'linked/graph.elf').read_bytes()
     altered = bytearray(image)
     altered[elf(image)['sections']['.text']['offset']] ^= 1
