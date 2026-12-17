@@ -1,0 +1,110 @@
+# INACTIVE TEMPLATE. Root activates this exact source after independent review.
+name: Recover three existing per-CPU objects as saved data
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - .github/workflows/existing-percpu-objects-recovery.yml
+      - tools/recover_existing_percpu_objects_ci.py
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/add/api-artifacts.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/add/api-jobs.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/add/api-run.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/add/observer.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/add/outer-manifest.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/add/parent.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/add/restoration.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/ancestors/original-inner-recovery-70352.py.txt
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/ancestors/original-model-ci-1db.py.txt
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/ancestors/original-zip-recovery-6f.py.txt
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/read/api-artifacts.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/read/api-jobs.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/read/api-run.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/read/observer.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/read/outer-manifest.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/read/parent.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/read/restoration.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/sum/api-artifacts.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/sum/api-jobs.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/sum/api-run.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/sum/observer.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/sum/outer-manifest.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/sum/parent.json
+      - validation/existing-percpu-objects-recovery-source-8180/inputs/sum/restoration.json
+      - validation/existing-percpu-objects-recovery-source-8180/source-inputs.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: existing-percpu-objects-recovery-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  recover-existing-artifact:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [read, add, sum]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Check exact clean tracked source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Download one fixed existing artifact and recover only original saved bytes
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECOVERY_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export EXPECTED_ENTRY_GIT_BLOB="$(git rev-parse HEAD:tools/recover_existing_percpu_objects_ci.py)"
+          export EXPECTED_WORKFLOW_GIT_BLOB="$(git rev-parse HEAD:.github/workflows/existing-percpu-objects-recovery.yml)"
+          python -I -S -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import sys
+          path = Path("tools/recover_existing_percpu_objects_ci.py").resolve(strict=True)
+          raw = path.read_bytes()
+          observed = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+          if observed != os.environ["EXPECTED_ENTRY_GIT_BLOB"]:
+              raise SystemExit("CI entry differs from its exact HEAD Git blob")
+          case = os.environ["RECOVERY_CASE"]
+          if case not in ("read", "add", "sum"):
+              raise SystemExit("fixed artifact case required")
+          output = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True) / ("heptakernel-existing-percpu-objects-" + case)
+          sys.argv = [str(path), "--case", case, "--output", str(output)]
+          namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
+          exec(compile(raw, str(path), "exec", dont_inherit=True), namespace)
+          PY
+      - name: Recheck exact tracked source after the attempt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Preserve the complete downloaded original ZIP and the recovery evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: existing-percpu-objects-recovery-${{ matrix.case }}
+          path: ${{ runner.temp }}/heptakernel-existing-percpu-objects-${{ matrix.case }}/
+          retention-days: 14
+          include-hidden-files: true
+          if-no-files-found: error
