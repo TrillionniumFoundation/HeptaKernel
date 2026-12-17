@@ -99,6 +99,10 @@ The [98-object accounting graph adapter](docs/disk-init-vm-account-analysis.md) 
 
 The [anonymous-map outlining candidate](docs/disk-init-anon-map-outlined.md) splits its large source function into a dispatcher and two private functions. Root review reconstructs all 70,222 original bytes from the candidate, with the original ABI and five helpers retained. Nonzero-operation paths add eight read-only request accesses under the existing stable-root contract. The candidate has not yet run through the source model or original compiler; separate owner branches also remain above the boot capacity.
 
+The [brk MLOCK entry decomposition](docs/disk-init-brk-mlock-stack-vm-frame.md) adds 23 private HIA helpers and removes 51 unused block parameters. Independent reviews recover all 44,718 original entry bytes and verify the other 91 function bodies unchanged, including all 43 borrows and loan ends. The candidate fits the original VM compiler's 128-name limit; the ordinary link-views source model does not accept this VM profile. Its uncompiled whole-root prediction with old children is still 74,224 bytes against the 65,536-byte boot budget. Original author, VM compiler and actual composed-stack qualification remain pending.
+
+The reviewed [anonymous-map source-model campaign](docs/disk-init-anon-map-outlined-source-model.md) and [exact-linker dependency preflight](docs/exact-original-linker-dependencies.md) have been pushed to development-branch workflows. Their results must be retained and reviewed independently. The dependency preflight reads canonical library bytes without invoking the linker or qualifying a new graph.
+
 | HIA component | Retained result | Scope |
 | --- | --- | --- |
 | [Mlock and expansion component stacks](docs/disk-init-brk-mlock-component-stack.md) | Required capacities 32,896 / 82,432 / 12,208 bytes for admission, composed syscall and expansion | Three closures in the exact 96-object image; original Analyzer and unchanged policy; actual outer caller remains unbound |
