@@ -20,6 +20,8 @@ ownership and active-runtime requirements.
 
 ### Shared-VM and initial-task component progress
 
+The [counter-sum saved-data reviewer](docs/linux-percpu-counter-sum-saved-data-review.md) now has independent and root source review. It checks the retained original records using an independent signed64-plus-signed32 integer sum, one final modulo64 result and final-only positive clamp. The original66-member archive, full guarded allocations, ordered byte access and4068-event attempt ledger stay intact. Actual evidence binding and the saved-data run are the next steps; the HIA source model is not rerun by this reader.
+
 The [four-original-compiler results](validation/disk-init-stack-decomposed-sharded-original-compile-ci-50043118057/README.md) now include the complete41,088-byte ordinary object and199,848-byte VM object. Each original compiler produced two identical outputs. Independent byte review checks the complete ELF layout and VM seven-export/eleven-import/nineteen-CALL contract. Root custody verifies all1,020 original ZIP members and18 nested archives, recovering987 canonical files plus16 same-byte role aliases. The actual98-object link and five-root stack result remain the next gates.
 
 The [counter-compare campaign](docs/linux-percpu-counter-compare-source-model.md) now has independent and root source review. It fixes the original17640 model and25 complete inputs, preserves19 original definitions and adds independent signed-integer checks for strict rough thresholds, wrapped unsigned32 products, full64-bit exact ordering and the required precise-sum fallback. Its2207 ordinary cases and6 alias cases are an unexecuted finite plan; actual model results remain pending the separately reviewed CI.
