@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE_ONLY pure-data acceptance of fixed hweight SMT/native stdout.
+
+No source, solver, compiler, interpreter or native executable is loaded or run.
+The integrated validation collector may call these definitions after retaining
+the exact original streams. The SMT S-expression reader is only an output-data
+reader for 18 bounded responses, not an HIA or C parser.
+"""
+import hashlib
+import json
+import re
+
+QUERIES = (
+    "P8_bit_sum", "P8_result_bound", "P16_bit_sum", "P16_result_bound",
+    "P32_bit_sum", "P32_result_bound", "P64_bit_sum", "P64_result_bound",
+    "P8_high_bits_independent", "P16_high_bits_independent",
+    "P32_fast_multiplier", "P64_fast_multiplier", "P64_split_fast", "P64_split_slow",
+    "N8_wrong_result_mask", "N16_wrong_result_mask", "N64_wrong_truncation",
+    "N32_wrong_multiplier",
+)
+NEGATIVE_VALUES = (
+    (32, ("x32", "(hia8 x32)", "(bvand (hia8 x32) (_ bv7 32))", "(bits8 x32)"),
+     (255, 8, 0, 8)),
+    (32, ("x32", "(hia16 x32)", "(bvand (hia16 x32) (_ bv15 32))", "(bits16 x32)"),
+     (65535, 16, 0, 16)),
+    (64, ("x64", "((_ zero_extend 32) (hia32 ((_ extract 31 0) x64)))", "(bits64 x64)"),
+     (4294967296, 0, 1)),
+    (32, ("x32", "(wrong32_multiplier x32)", "(bits32 x32)"),
+     (2147483648, 0, 1)),
+)
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+
+def read_sexpressions(raw):
+    need(isinstance(raw,bytes) and len(raw)<=1024*1024, "bounded solver output")
+    text=raw.decode("ascii")
+    tokens=re.findall(r'"[^"\r\n]*"|[()]|[^\s()"]+',text)
+    # Any quote must belong to a complete simple echo token; the frozen labels
+    # never contain escapes. Rejoin after removing whitespace outside strings.
+    normalized=re.sub(r'\s+','',text)
+    need("".join(tokens).replace(" ","")==normalized, "complete solver token coverage")
+    need(len(tokens)<=4096, "bounded solver token count")
+    position=0
+    def parse(depth=0):
+        nonlocal position
+        need(depth<=32 and position<len(tokens), "bounded complete S-expression")
+        token=tokens[position];position+=1
+        if token=="(":
+            values=[]
+            while position<len(tokens) and tokens[position]!=")":
+                values.append(parse(depth+1))
+            need(position<len(tokens) and tokens[position]==")", "closed S-expression")
+            position+=1
+            return values
+        need(token!=")", "unmatched closing parenthesis")
+        return token[1:-1] if token.startswith('"') and token.endswith('"') else token
+    values=[]
+    while position<len(tokens):
+        values.append(parse())
+    return values
+
+def canonical_term(value):
+    if isinstance(value,str):
+        return value
+    need(isinstance(value,list) and value, "nonempty output expression")
+    return "("+" ".join(canonical_term(item) for item in value)+")"
+
+def bitvector_value(value,width):
+    if isinstance(value,str) and re.fullmatch(r"#x[0-9a-f]+",value):
+        need(len(value)==2+width//4, "exact hexadecimal bitvector width")
+        return int(value[2:],16)
+    if isinstance(value,str) and re.fullmatch(r"#b[01]+",value):
+        need(len(value)==2+width, "exact binary bitvector width")
+        return int(value[2:],2)
+    need(isinstance(value,list) and len(value)==3 and value[0]=="_"
+         and isinstance(value[1],str) and re.fullmatch(r"bv[0-9]+",value[1])
+         and value[2]==str(width), "explicit decimal bitvector width")
+    result=int(value[1][2:])
+    need(result<(1<<width), "decimal bitvector in range")
+    return result
+
+def verify_smt_stdout(stdout,stderr):
+    need(stderr==b"", "solver stderr must be empty")
+    values=read_sexpressions(stdout)
+    position=0
+    observations=[]
+    for index,name in enumerate(QUERIES):
+        need(position+2<=len(values) and values[position]==name,
+             "exact solver query marker order: "+name)
+        result=values[position+1];position+=2
+        expected="unsat" if index<14 else "sat"
+        need(result==expected, "query failed, unknown or unexpected result: "+name)
+        row={"query":name,"result":result}
+        if index>=14:
+            width,terms,wanted=NEGATIVE_VALUES[index-14]
+            need(position<len(values), "negative-control value response")
+            pairs=values[position];position+=1
+            need(isinstance(pairs,list) and len(pairs)==len(terms), "complete negative-control values")
+            decoded=[]
+            for pair,term,expected_value in zip(pairs,terms,wanted):
+                need(isinstance(pair,list) and len(pair)==2
+                     and canonical_term(pair[0])==term, "exact returned negative-control term")
+                observed=bitvector_value(pair[1],width)
+                need(observed==expected_value, "fixed wrong-function witness value")
+                decoded.append({"term":term,"width":width,"value_hex":format(observed,"0"+str(width//4)+"x")})
+            row["values"]=decoded
+        observations.append(row)
+    need(position==len(values), "no extra solver output or hidden errors")
+    return {"schema":"heptakernel.linux-sw-hweight-SMT-results.v1",
+            "status":"ALL_COUNTEREXAMPLE_QUERIES_ACCEPTED",
+            "stdout":identity(stdout),"stderr":identity(stderr),
+            "query_count":18,"unsat":14,"negative_controls_sat":4,
+            "queries":observations,"source_or_compiler_execution_performed_by_reader":False}
+
+def verify_native_stdout(stdout,stderr):
+    need(stderr==b"" and len(stdout)<=1024*1024, "bounded native result and empty stderr")
+    def pairs(items):
+        value={}
+        for key,item in items:
+            need(key not in value, "duplicate native receipt key")
+            value[key]=item
+        return value
+    def reject(value):
+        raise ValueError("nonfinite native JSON token: "+value)
+    row=json.loads(stdout,object_pairs_hook=pairs,parse_constant=reject)
+    fields={"schema","status","data_model","cases32","cases64","hia_calls",
+            "reference_calls","negative_controls_detected","checksum_hex",
+            "ILP32_native_ABI_qualified","kernel_runtime_qualified"}
+    need(isinstance(row,dict) and set(row)==fields, "complete exact native receipt shape")
+    need(row["schema"]=="heptakernel.linux-sw-hweight-native-abi.v1"
+         and row["status"]=="NATIVE_ABI_PASS" and row["data_model"]=="LP64",
+         "actual native C ABI receipt")
+    for key,value in {"cases32":593376,"cases64":165680,"hia_calls":1945808,
+                      "reference_calls":7783232,"negative_controls_detected":4}.items():
+        need(type(row[key]) is int and row[key]==value, "complete native case accounting: "+key)
+    need(isinstance(row["checksum_hex"],str) and re.fullmatch(r"[0-9a-f]{16}",row["checksum_hex"])
+         and row["ILP32_native_ABI_qualified"] is False and row["kernel_runtime_qualified"] is False,
+         "finite LP64-only validation boundary")
+    return {"schema":"heptakernel.linux-sw-hweight-native-results-readback.v1",
+            "status":"ORIGINAL_NATIVE_RECEIPT_ACCEPTED",
+            "stdout":identity(stdout),"stderr":identity(stderr),"original_receipt":row,
+            "native_execution_performed_by_reader":False}
