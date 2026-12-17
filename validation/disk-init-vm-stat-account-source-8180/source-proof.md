@@ -86,3 +86,13 @@ Known preparation source-frame estimates are thin2136,before2440,after1352. The 
 ## Actual validation remains pending
 
 New graph authored expectation:99objects/111exports/96imports/136CALL. The two hex metadata files are predictions only. Module compilation can observe real typed signatures, ELF and relocation counts without waiting for full graph assembly. The subsequent original ld/ELF/Analyzer chain must use actual new objects, preserve every unrelated original object, and cover all thirteen roots. Original98/five-root results do not qualify the changed graph. Independent page-set and ordinary adapter/provider tests must not execute privileged VM publishers.
+
+## Original compiler refusal and narrow SSA repair
+
+The preserved original e8f attempt on adapter 37716969b18a58e700b2010f4892d743160d0707 returned exit 2 on its first call; both original streams were empty and its second call did not start. The complete raw receipt is db29edc515c8982d98aae81a4060578a27fb0191. This failed attempt remains history.
+
+A complete text read of the original compiler shows that value names are interned within a function, and define rejects a type slot already defined. account_count_book declared zero in both begin and slot. The revised adapter e6850b0382555fde44ed9669895bf5b385f4fdbf changes only the slot declaration and its comparison operand to slot_zero. All 18 other complete functions and every operation, literal value, call target, branch, memory range, effect and public signature are unchanged. The whole source is recovered by one inverse context replacement. The combined five complete patches also recover the original initial adapter.
+
+The linked ABI and transaction contract change only the adapter's byte count, SHA256 and Git blob identity. The independent extension layout and guards, initial eight-page membership, original disabled provider, final VM source b10942238a89053b0f0e9d1beb08f600d7f0525f and both expected metadata files stay unchanged. The renamed declaration adds one distinct source-name slot, so a textual frame estimate that counted the invalid duplicate once grows by 16 bytes in account_count_book. It is not a measured new machine frame or a 13-root bound.
+
+The new source has not been compiled, interpreted or run in this repair step. Original compiler limits, graph readers, linker and stack policy remain fixed. A successful original recompile and the complete new graph/13-root Analyzer evidence are still required. The internal fail-38 source path is a static diagnosis; the original process emitted no diagnostic code beyond exit 2.

@@ -18,7 +18,12 @@ copy pages. PROT_NONE pages remain occupied mapped pages.
 and [compile observer review](../validation/vm-stat-account-runtime-integration-8180/compile-independent-review.json)
 record the exact source boundaries. The original compiler, original pure object
 observers, per-call 120-second limit and 65,536-byte boot-stack limit are retained.
-Actual new objects and behavior results are pending.
+The final VM source now passes two identical original-e8f compilations and the
+original metadata observer, producing a 205,896-byte object. The adapter's first
+attempt was refused with exit2 and empty streams. Its duplicate SSA declaration
+is corrected by a two-token rename; only that corrected adapter is selected for
+the next original compilation. Complete failed and successful artifacts are
+retained. New runtime and 13-root stack qualification remain pending.
 
 Further same-object outlining reduces the known source-derived maximum from
 71,440 bytes in the first candidate, through 66,064 in the second, to 65,104

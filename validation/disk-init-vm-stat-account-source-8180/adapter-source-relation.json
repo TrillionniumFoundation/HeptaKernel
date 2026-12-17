@@ -7,11 +7,11 @@
     "git_blob": "37182ebb60bd73a98cbc5ac1a679fce3cd9111e5"
   },
   "corrected_candidate": {
-    "bytes": 30439,
-    "sha256": "6cfef442d9af867ae382fd8b40e3ef4952101a4e4045ee0cf9416bc63b4a0212",
-    "git_blob": "37716969b18a58e700b2010f4892d743160d0707"
+    "bytes": 30449,
+    "sha256": "fb3266914da0726a6e15d088b4db87bb0a3fc898f16b29f4ab3be3d3e02aa402",
+    "git_blob": "e6850b0382555fde44ed9669895bf5b385f4fdbf"
   },
-  "finding": "Historical public commit lacked admission and kind2 selected staged anonymous book. The final source admits commit before all writes and uses live anonymous state for the heap transaction.",
+  "finding": "Historical public commit lacked admission and kind2 selected staged anonymous book. The final source admits commit before all writes and uses live anonymous state for the heap transaction. The preserved original compiler then refused the prior corrected draft. account_count_book declared zero twice in one function; the final candidate renames only the slot-local constant declaration and its comparison use to slot_zero.",
   "literal_patches": [
     {
       "before": "  branch exact copy_values(context) refused()\nblock copy_values(commit_context:mutbuf)\n",
@@ -29,6 +29,10 @@
       "before": "",
       "after": "fn account_commit_admit(context:mutbuf) -> (bool) effects(read,trap) entry(begin)\nblock begin(context:mutbuf)\n  ready_at:usize = const() {\"value\":1392}\n  ready:u64 = call(context,ready_at) {\"function\":\"paging_read_mut\"}\n  one:u64 = const() {\"value\":1}\n  ready_valid:bool = compare.eq(ready,one)\n  source_at:usize = const() {\"value\":1376}\n  source:u64 = call(context,source_at) {\"function\":\"paging_read_mut\"}\n  maximum:u64 = const() {\"value\":18446744073709551615}\n  source_room:bool = compare.lt(source,maximum)\n  target_at:usize = const() {\"value\":1384}\n  target:u64 = call(context,target_at) {\"function\":\"paging_read_mut\"}\n  expected_target:u64 = int.add.wrap(source,one)\n  target_valid:bool = compare.eq(target,expected_target)\n  global_at:usize = const() {\"value\":360}\n  global:u64 = call(context,global_at) {\"function\":\"paging_read_mut\"}\n  publication_advanced:bool = compare.eq(global,target)\n  kind_at:usize = const() {\"value\":1400}\n  kind:u64 = call(context,kind_at) {\"function\":\"paging_read_mut\"}\n  maximum_kind:u64 = const() {\"value\":2}\n  kind_valid:bool = compare.le(kind,maximum_kind)\n  a:bool = bool.and(ready_valid,source_room)\n  b:bool = bool.and(a,target_valid)\n  c:bool = bool.and(b,publication_advanced)\n  header_valid:bool = bool.and(c,kind_valid)\n  branch header_valid kind_gate(context,source,kind) no()\nblock kind_gate(kind_context:mutbuf,kind_source:u64,kind_value:u64)\n  zero:u64 = const() {\"value\":0}\n  initial:bool = compare.eq(kind_value,zero)\n  branch initial initial_gate(kind_context,kind_source) live_gate(kind_context,kind_source)\nblock initial_gate(initial_context:mutbuf,initial_source:u64)\n  initial_zero:u64 = const() {\"value\":0}\n  source_zero:bool = compare.eq(initial_source,initial_zero)\n  official_at:usize = const() {\"value\":1280}\n  official_size:usize = const() {\"value\":64}\n  official_zero:bool = call(initial_context,official_at,official_size) {\"function\":\"account_is_zero\"}\n  initial_valid:bool = bool.and(source_zero,official_zero)\n  branch initial_valid payload_gate(initial_context) no()\nblock live_gate(live_context:mutbuf,live_source:u64)\n  live_zero:u64 = const() {\"value\":0}\n  source_nonzero:bool = compare.gt(live_source,live_zero)\n  magic_at:usize = const() {\"value\":1312}\n  magic:u64 = call(live_context,magic_at) {\"function\":\"paging_read_mut\"}\n  expected_magic:u64 = const() {\"value\":3688522042565282632}\n  magic_valid:bool = compare.eq(magic,expected_magic)\n  profile_at:usize = const() {\"value\":1328}\n  profile:u64 = call(live_context,profile_at) {\"function\":\"paging_read_mut\"}\n  profile_valid:bool = compare.eq(profile,live_zero)\n  version_at:usize = const() {\"value\":1336}\n  version:u64 = call(live_context,version_at) {\"function\":\"paging_read_mut\"}\n  expected_version:u64 = const() {\"value\":3}\n  version_valid:bool = compare.eq(version,expected_version)\n  epoch_at:usize = const() {\"value\":1320}\n  epoch:u64 = call(live_context,epoch_at) {\"function\":\"paging_read_mut\"}\n  epoch_valid:bool = compare.eq(epoch,live_source)\n  live_a:bool = bool.and(source_nonzero,magic_valid)\n  live_b:bool = bool.and(live_a,profile_valid)\n  live_c:bool = bool.and(live_b,version_valid)\n  live_valid:bool = bool.and(live_c,epoch_valid)\n  branch live_valid old_gate(live_context) no()\nblock old_gate(old_context:mutbuf)\n  official_base:usize = const() {\"value\":1280}\n  old_base:usize = const() {\"value\":1488}\n  old_size:usize = const() {\"value\":32}\n  old_equal:bool = call(old_context,official_base,old_base,old_size) {\"function\":\"account_equal\"}\n  branch old_equal payload_gate(old_context) no()\nblock payload_gate(payload_context:mutbuf)\n  staged_base:usize = const() {\"value\":1344}\n  expected_base:usize = const() {\"value\":1520}\n  payload_size:usize = const() {\"value\":32}\n  payload_equal:bool = call(payload_context,staged_base,expected_base,payload_size) {\"function\":\"account_equal\"}\n  ret(payload_equal)\nblock no()\n  refused:bool = const() {\"value\":false}\n  ret(refused)\nend\n",
       "operation": "append"
+    },
+    {
+      "before": "  frame:u64 = call(slot_context,frame_at) {\"function\":\"paging_read_mut\"}\n  zero:u64 = const() {\"value\":0}\n  empty:bool = compare.eq(frame,zero)",
+      "after": "  frame:u64 = call(slot_context,frame_at) {\"function\":\"paging_read_mut\"}\n  slot_zero:u64 = const() {\"value\":0}\n  empty:bool = compare.eq(frame,slot_zero)"
     }
   ],
   "forward_exact": true,
@@ -50,7 +54,7 @@
       "source": "fn paging_write(bytes:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)\nblock start(bytes:mutbuf,at:usize,value:u64)\n  zero:u64 = const() {\"value\":0}\n  jump loop(bytes,at,value,zero)\nblock loop(loop_bytes:mutbuf,base:usize,data:u64,index:u64)\n  count:u64 = const() {\"value\":8}\n  more:bool = compare.lt(index,count)\n  branch more octet(loop_bytes,base,data,index) done()\nblock octet(octet_bytes:mutbuf,octet_base:usize,octet_data:u64,octet_index:u64)\n  at_index:usize = int.cast(octet_index) {\"mode\":\"wrap\"}\n  position:usize = int.add.wrap(octet_base,at_index)\n  eight:u64 = const() {\"value\":8}\n  shift:u64 = int.mul.wrap(octet_index,eight)\n  shifted:u64 = int.shr.checked(octet_data,shift)\n  byte:u8 = int.cast(shifted) {\"mode\":\"wrap\"}\n  _ = buffer.store(octet_bytes,position,byte)\n  one:u64 = const() {\"value\":1}\n  next:u64 = int.add.wrap(octet_index,one)\n  jump loop(octet_bytes,octet_base,octet_data,next)\nblock done()\n  success:u32 = const() {\"value\":0}\n  ret(success)\nend\n"
     }
   ],
-  "all_other_initial_definitions_unchanged": true,
+  "all_other_initial_definitions_unchanged": false,
   "scope": {
     "HIA_AST_calls": 0,
     "HIA_execution": 0,
@@ -59,5 +63,41 @@
     "Analyzer_calls": 0,
     "native_entries": 0,
     "new_actual_result": null
-  }
+  },
+  "prior_refused_candidate": {
+    "bytes": 30439,
+    "sha256": "6cfef442d9af867ae382fd8b40e3ef4952101a4e4045ee0cf9416bc63b4a0212",
+    "git_blob": "37716969b18a58e700b2010f4892d743160d0707"
+  },
+  "prior_original_compiler_report": {
+    "bytes": 6953,
+    "sha256": "2226b7464615b9c66bb0e5488ae4e6c4cb13030fcf8e7003536bc03bb9412ef9",
+    "git_blob": "db29edc515c8982d98aae81a4060578a27fb0191"
+  },
+  "unchanged_since_prior_refused_candidate": [
+    "native_disk_init_vm_account_stage",
+    "native_disk_init_vm_account_commit",
+    "account_admit",
+    "account_begin",
+    "account_projection",
+    "account_store_projection",
+    "account_reconcile",
+    "account_delta_apply",
+    "account_unclassified",
+    "account_apply",
+    "account_prepare_header",
+    "account_copy",
+    "account_zero",
+    "account_is_zero",
+    "account_equal",
+    "paging_read_mut",
+    "paging_write",
+    "account_commit_admit"
+  ],
+  "same_expected_metadata_hex": {
+    "bytes": 1985,
+    "sha256": "3c682f6439283755a9910d2964945d7951ea71cbb16b9fc25b488d23f2a50005",
+    "git_blob": "9c5cce33f15122c6ccdc3eba14b9d5b700ff81fc"
+  },
+  "internal_error_diagnosis": "The source-only trace of read_value_name and define reaches fail(w,38) for repeated SSA definitions. The original actual stdout/stderr are empty, so the internal error code was not observed from the process."
 }
