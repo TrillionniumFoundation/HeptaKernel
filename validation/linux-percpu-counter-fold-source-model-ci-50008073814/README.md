@@ -1,0 +1,7 @@
+# Actual per-CPU counter fold source-model evidence
+
+Run [50008073814](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50008073814), job `154150440182`, completed successfully at source `b6a30b24854a1d8fb31a109e1782fc4e63a3859f`. The unchanged original `17640` ordinary bytearray model, driven once by frozen `ca17ac`, observed **1,793 ordinary source entries and returns**, plus **three separate refusals before entry**. The process exited 0 in 1.916715 seconds under the original 2,400-second bound.
+
+`original-model-report.json` and `original-ci-report.json` retain the original bytes. `evidence.tar.gz` and its exact canonical base64 transport contain all 63 original regular files, including all 28 CI source copies, all 25 model source copies, all 30 model artifacts, and the original invocation receipts and streams. The complete job log contains all four declared exports. Root verified every part, complete export digest, gzip CRC, tar member identity and mode, both inventory sets, and the fixed source catalog; details are in `root-custody-review.json`. No independent numeric model was run during this recovery.
+
+The saved-data reviewer remains a separate prerequisite. Its binding will use this exact archive and both original reports. Original compilation, live protected counter observations and publication, and general SMP/IRQ/migration behavior still require their own results. This ordinary source-model result does not activate a runtime or close full Linux acceptance.
