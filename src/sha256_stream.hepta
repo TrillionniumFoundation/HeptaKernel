@@ -1,0 +1,388 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_sha256_stream_init,native_sha256_stream_update,native_sha256_stream_final)
+import native_sha256_compress(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_sha256_stream_init(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf)
+  size:usize = buffer.len(context)
+  wanted:usize = const() {"value":384}
+  valid:bool = compare.eq(size,wanted)
+  first:usize = const() {"value":0}
+  branch valid clear(context,first) invalid()
+block clear(clear_context:mutbuf,index:usize)
+  end:usize = const() {"value":384}
+  more:bool = compare.lt(index,end)
+  branch more byte(clear_context,index) install(clear_context)
+block byte(byte_context:mutbuf,byte_index:usize)
+  zero:u8 = const() {"value":0}
+  _ = buffer.store(byte_context,byte_index,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump clear(byte_context,next)
+block install(install_context:mutbuf)
+  installed:u32 = call(install_context) {"function":"sha256_stream_install_iv"}
+  magic_at:usize = const() {"value":368}
+  magic:u64 = const() {"value":3554244133030220616}
+  magic_written:u32 = call(install_context,magic_at,magic) {"function":"sha256_stream_write_le64"}
+  phase_at:usize = const() {"value":376}
+  active:u64 = const() {"value":1}
+  phase_written:u32 = call(install_context,phase_at,active) {"function":"sha256_stream_write_le64"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn native_sha256_stream_update(message:readbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(message:readbuf,context:mutbuf)
+  context_size:usize = buffer.len(context)
+  context_wanted:usize = const() {"value":384}
+  shape_ok:bool = compare.eq(context_size,context_wanted)
+  branch shape_ok validate(message,context) invalid()
+block validate(valid_message:readbuf,valid_context:mutbuf)
+  metadata_ok:bool = call(valid_context) {"function":"sha256_stream_active"}
+  branch metadata_ok length(valid_message,valid_context) invalid()
+block length(length_message:readbuf,length_context:mutbuf)
+  input_size:usize = buffer.len(length_message)
+  input_length:u64 = int.cast(input_size) {"mode":"wrap"}
+  total_at:usize = const() {"value":352}
+  total:u64 = call(length_context,total_at) {"function":"sha256_stream_read_le64"}
+  maximum:u64 = const() {"value":2305843009213693951}
+  available:u64 = int.sub.wrap(maximum,total)
+  fits:bool = compare.le(input_length,available)
+  branch fits begin(length_message,length_context,input_size,total) overflow()
+block begin(begin_message:readbuf,begin_context:mutbuf,begin_size:usize,begin_total:u64)
+  zero_size:usize = const() {"value":0}
+  empty:bool = compare.eq(begin_size,zero_size)
+  branch empty success() prepare(begin_message,begin_context,begin_size,begin_total)
+block prepare(prepare_message:readbuf,prepare_context:mutbuf,prepare_size:usize,prepare_total:u64)
+  phase_at:usize = const() {"value":376}
+  failed:u64 = const() {"value":3}
+  phase_written:u32 = call(prepare_context,phase_at,failed) {"function":"sha256_stream_write_le64"}
+  buffered_at:usize = const() {"value":360}
+  buffered:u64 = call(prepare_context,buffered_at) {"function":"sha256_stream_read_le64"}
+  initial_fill:usize = int.cast(buffered) {"mode":"wrap"}
+  initial:usize = const() {"value":0}
+  jump loop(prepare_message,prepare_context,prepare_size,prepare_total,initial,initial_fill)
+block loop(loop_message:readbuf,loop_context:mutbuf,loop_size:usize,loop_total:u64,offset:usize,fill:usize)
+  more:bool = compare.lt(offset,loop_size)
+  branch more byte(loop_message,loop_context,loop_size,loop_total,offset,fill) publish(loop_context,loop_size,loop_total,fill)
+block byte(byte_message:readbuf,byte_context:mutbuf,byte_size:usize,byte_total:u64,byte_offset:usize,byte_fill:usize)
+  value:u8 = buffer.load(byte_message,byte_offset)
+  _ = buffer.store(byte_context,byte_fill,value)
+  one:usize = const() {"value":1}
+  next_offset:usize = int.add.wrap(byte_offset,one)
+  next_fill:usize = int.add.wrap(byte_fill,one)
+  block_size:usize = const() {"value":64}
+  full:bool = compare.eq(next_fill,block_size)
+  branch full compress(byte_message,byte_context,byte_size,byte_total,next_offset) loop(byte_message,byte_context,byte_size,byte_total,next_offset,next_fill)
+block compress(compress_message:readbuf,compress_context:mutbuf,compress_size:usize,compress_total:u64,compress_offset:usize)
+  status:u64 = call(compress_context) {"function":"sha256_stream_compress_current"}
+  zero_status:u64 = const() {"value":0}
+  accepted:bool = compare.eq(status,zero_status)
+  branch accepted clear(compress_message,compress_context,compress_size,compress_total,compress_offset) refused(status)
+block clear(clear_message:readbuf,clear_context:mutbuf,clear_size:usize,clear_total:u64,clear_offset:usize)
+  first:usize = const() {"value":0}
+  cleared:u32 = call(clear_context,first) {"function":"sha256_stream_clear_from"}
+  jump loop(clear_message,clear_context,clear_size,clear_total,clear_offset,first)
+block publish(publish_context:mutbuf,publish_size:usize,publish_total:u64,publish_fill:usize)
+  published_length:u64 = int.cast(publish_size) {"mode":"wrap"}
+  new_total:u64 = int.add.wrap(publish_total,published_length)
+  published_buffered:u64 = int.cast(publish_fill) {"mode":"wrap"}
+  published_total_at:usize = const() {"value":352}
+  published_buffered_at:usize = const() {"value":360}
+  published_phase_at:usize = const() {"value":376}
+  active:u64 = const() {"value":1}
+  total_written:u32 = call(publish_context,published_total_at,new_total) {"function":"sha256_stream_write_le64"}
+  buffered_written:u32 = call(publish_context,published_buffered_at,published_buffered) {"function":"sha256_stream_write_le64"}
+  published_phase_written:u32 = call(publish_context,published_phase_at,active) {"function":"sha256_stream_write_le64"}
+  jump success()
+block success()
+  success:u64 = const() {"value":0}
+  ret(success)
+block refused(provider_status:u64)
+  ret(provider_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+block overflow()
+  overflow_error:u64 = const() {"value":18446744073709551541}
+  ret(overflow_error)
+end
+fn native_sha256_stream_final(digest:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(digest:mutbuf,context:mutbuf)
+  digest_size:usize = buffer.len(digest)
+  context_size:usize = buffer.len(context)
+  digest_wanted:usize = const() {"value":32}
+  context_wanted:usize = const() {"value":384}
+  digest_ok:bool = compare.eq(digest_size,digest_wanted)
+  context_ok:bool = compare.eq(context_size,context_wanted)
+  shape_ok:bool = bool.and(digest_ok,context_ok)
+  branch shape_ok validate(digest,context) invalid()
+block validate(valid_digest:mutbuf,valid_context:mutbuf)
+  metadata_ok:bool = call(valid_context) {"function":"sha256_stream_active"}
+  branch metadata_ok prepare(valid_digest,valid_context) invalid()
+block prepare(prepare_digest:mutbuf,prepare_context:mutbuf)
+  phase_at:usize = const() {"value":376}
+  failed:u64 = const() {"value":3}
+  phase_written:u32 = call(prepare_context,phase_at,failed) {"function":"sha256_stream_write_le64"}
+  buffered_at:usize = const() {"value":360}
+  buffered:u64 = call(prepare_context,buffered_at) {"function":"sha256_stream_read_le64"}
+  fill:usize = int.cast(buffered) {"mode":"wrap"}
+  cleared:u32 = call(prepare_context,fill) {"function":"sha256_stream_clear_from"}
+  marker:u8 = const() {"value":128}
+  _ = buffer.store(prepare_context,fill,marker)
+  length_field_at:usize = const() {"value":56}
+  one_block:bool = compare.lt(fill,length_field_at)
+  branch one_block last_block(prepare_digest,prepare_context) overflow_block(prepare_digest,prepare_context)
+block overflow_block(overflow_digest:mutbuf,overflow_context:mutbuf)
+  overflow_status:u64 = call(overflow_context) {"function":"sha256_stream_compress_current"}
+  zero:u64 = const() {"value":0}
+  accepted:bool = compare.eq(overflow_status,zero)
+  branch accepted clear_last(overflow_digest,overflow_context) refused(overflow_status)
+block clear_last(clear_digest:mutbuf,clear_context:mutbuf)
+  first:usize = const() {"value":0}
+  cleared_last:u32 = call(clear_context,first) {"function":"sha256_stream_clear_from"}
+  jump last_block(clear_digest,clear_context)
+block last_block(last_digest:mutbuf,last_context:mutbuf)
+  total_at:usize = const() {"value":352}
+  total:u64 = call(last_context,total_at) {"function":"sha256_stream_read_le64"}
+  length:usize = int.cast(total) {"mode":"wrap"}
+  length_written:u32 = call(last_context,length) {"function":"sha256_stream_write_bit_length"}
+  final_status:u64 = call(last_context) {"function":"sha256_stream_compress_current"}
+  last_zero:u64 = const() {"value":0}
+  last_accepted:bool = compare.eq(final_status,last_zero)
+  branch last_accepted publish(last_digest,last_context) refused(final_status)
+block publish(publish_digest:mutbuf,publish_context:mutbuf)
+  published:u32 = call(publish_digest,publish_context) {"function":"sha256_stream_publish"}
+  published_phase_at:usize = const() {"value":376}
+  finalized:u64 = const() {"value":2}
+  published_phase_written:u32 = call(publish_context,published_phase_at,finalized) {"function":"sha256_stream_write_le64"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block refused(provider_status:u64)
+  ret(provider_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn sha256_stream_active(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  total_at:usize = const() {"value":352}
+  buffered_at:usize = const() {"value":360}
+  magic_at:usize = const() {"value":368}
+  phase_at:usize = const() {"value":376}
+  total:u64 = call(context,total_at) {"function":"sha256_stream_read_le64"}
+  buffered:u64 = call(context,buffered_at) {"function":"sha256_stream_read_le64"}
+  magic:u64 = call(context,magic_at) {"function":"sha256_stream_read_le64"}
+  phase:u64 = call(context,phase_at) {"function":"sha256_stream_read_le64"}
+  expected_magic:u64 = const() {"value":3554244133030220616}
+  active:u64 = const() {"value":1}
+  limit:u64 = const() {"value":2305843009213693952}
+  tail_mask:u64 = const() {"value":63}
+  tail:u64 = bit.and(total,tail_mask)
+  total_ok:bool = compare.lt(total,limit)
+  buffered_ok:bool = compare.eq(buffered,tail)
+  magic_ok:bool = compare.eq(magic,expected_magic)
+  phase_ok:bool = compare.eq(phase,active)
+  counts_ok:bool = bool.and(total_ok,buffered_ok)
+  identity_ok:bool = bool.and(magic_ok,phase_ok)
+  valid:bool = bool.and(counts_ok,identity_ok)
+  ret(valid)
+end
+fn sha256_stream_compress_current(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf)
+  block_at:usize = const() {"value":0}
+  block_size:usize = const() {"value":64}
+  state_at:usize = const() {"value":64}
+  state_size:usize = const() {"value":32}
+  schedule_at:usize = const() {"value":96}
+  schedule_size:usize = const() {"value":256}
+  block:readbuf = borrow.read_range(context,block_at,block_size)
+  state:mutbuf = borrow.mut_range(context,state_at,state_size)
+  schedule:mutbuf = borrow.mut_range(context,schedule_at,schedule_size)
+  status:u64 = call(block,state,schedule) {"function":"native_sha256_compress"}
+  _ = loan.end(schedule)
+  _ = loan.end(state)
+  _ = loan.end(block)
+  ret(status)
+end
+fn sha256_stream_clear_from(context:mutbuf,first:usize) -> (u32) effects(write,trap) entry(start)
+block start(context:mutbuf,first:usize)
+  jump loop(context,first)
+block loop(loop_context:mutbuf,index:usize)
+  end:usize = const() {"value":64}
+  more:bool = compare.lt(index,end)
+  branch more byte(loop_context,index) done()
+block byte(byte_context:mutbuf,byte_index:usize)
+  zero:u8 = const() {"value":0}
+  _ = buffer.store(byte_context,byte_index,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_context,next)
+block done()
+  cleared:u32 = const() {"value":0}
+  ret(cleared)
+end
+fn sha256_stream_read_le64(context:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(context:mutbuf,at:usize)
+  first:usize = const() {"value":0}
+  initial:u64 = const() {"value":0}
+  jump loop(context,at,first,initial)
+block loop(loop_context:mutbuf,loop_at:usize,index:usize,accumulator:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more byte(loop_context,loop_at,index,accumulator) done(accumulator)
+block byte(byte_context:mutbuf,byte_at:usize,byte_index:usize,byte_accumulator:u64)
+  source:usize = int.add.wrap(byte_at,byte_index)
+  value:u8 = buffer.load(byte_context,source)
+  wide:u64 = int.cast(value) {"mode":"wrap"}
+  stride:usize = const() {"value":8}
+  shift_index:usize = int.mul.wrap(byte_index,stride)
+  shift:u64 = int.cast(shift_index) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(byte_accumulator,shifted)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_context,byte_at,next,combined)
+block done(result:u64)
+  ret(result)
+end
+fn sha256_stream_write_le64(context:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(context:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(context,at,value,first)
+block loop(loop_context:mutbuf,loop_at:usize,loop_value:u64,index:usize)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more byte(loop_context,loop_at,loop_value,index) done()
+block byte(byte_context:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  stride:usize = const() {"value":8}
+  shift_index:usize = int.mul.wrap(byte_index,stride)
+  shift:u64 = int.cast(shift_index) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(byte_value,shift)
+  value_byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  destination:usize = int.add.wrap(byte_at,byte_index)
+  _ = buffer.store(byte_context,destination,value_byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_context,byte_at,byte_value,next)
+block done()
+  stored:u32 = const() {"value":0}
+  ret(stored)
+end
+fn sha256_stream_install_iv(scratch:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(scratch:mutbuf)
+  iv_at0:usize = const() {"value":64}
+  iv0:u64 = const() {"value":1779033703}
+  iv_written0:u32 = call(scratch,iv_at0,iv0) {"function":"sha256_stream_write_le32"}
+  iv_at1:usize = const() {"value":68}
+  iv1:u64 = const() {"value":3144134277}
+  iv_written1:u32 = call(scratch,iv_at1,iv1) {"function":"sha256_stream_write_le32"}
+  iv_at2:usize = const() {"value":72}
+  iv2:u64 = const() {"value":1013904242}
+  iv_written2:u32 = call(scratch,iv_at2,iv2) {"function":"sha256_stream_write_le32"}
+  iv_at3:usize = const() {"value":76}
+  iv3:u64 = const() {"value":2773480762}
+  iv_written3:u32 = call(scratch,iv_at3,iv3) {"function":"sha256_stream_write_le32"}
+  iv_at4:usize = const() {"value":80}
+  iv4:u64 = const() {"value":1359893119}
+  iv_written4:u32 = call(scratch,iv_at4,iv4) {"function":"sha256_stream_write_le32"}
+  iv_at5:usize = const() {"value":84}
+  iv5:u64 = const() {"value":2600822924}
+  iv_written5:u32 = call(scratch,iv_at5,iv5) {"function":"sha256_stream_write_le32"}
+  iv_at6:usize = const() {"value":88}
+  iv6:u64 = const() {"value":528734635}
+  iv_written6:u32 = call(scratch,iv_at6,iv6) {"function":"sha256_stream_write_le32"}
+  iv_at7:usize = const() {"value":92}
+  iv7:u64 = const() {"value":1541459225}
+  iv_written7:u32 = call(scratch,iv_at7,iv7) {"function":"sha256_stream_write_le32"}
+  installed:u32 = const() {"value":0}
+  ret(installed)
+end
+fn sha256_stream_write_le32(scratch:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(scratch:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(scratch,at,value,first)
+block loop(loop_scratch:mutbuf,loop_at:usize,loop_value:u64,index:usize)
+  width:usize = const() {"value":4}
+  more:bool = compare.lt(index,width)
+  branch more byte(loop_scratch,loop_at,loop_value,index) done()
+block byte(byte_scratch:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  stride:usize = const() {"value":8}
+  shift_index:usize = int.mul.wrap(byte_index,stride)
+  shift:u64 = int.cast(shift_index) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(byte_value,shift)
+  value_byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  destination:usize = int.add.wrap(byte_at,byte_index)
+  _ = buffer.store(byte_scratch,destination,value_byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_scratch,byte_at,byte_value,next)
+block done()
+  stored:u32 = const() {"value":0}
+  ret(stored)
+end
+fn sha256_stream_write_bit_length(scratch:mutbuf,length:usize) -> (u32) effects(write,trap) entry(start)
+block start(scratch:mutbuf,length:usize)
+  byte_count:u64 = int.cast(length) {"mode":"wrap"}
+  bits_per_byte:u64 = const() {"value":8}
+  bit_count:u64 = int.mul.wrap(byte_count,bits_per_byte)
+  first:usize = const() {"value":0}
+  jump loop(scratch,bit_count,first)
+block loop(loop_scratch:mutbuf,loop_bits:u64,index:usize)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more byte(loop_scratch,loop_bits,index) done()
+block byte(byte_scratch:mutbuf,byte_bits:u64,byte_index:usize)
+  last:usize = const() {"value":7}
+  reversed:usize = int.sub.wrap(last,byte_index)
+  stride:usize = const() {"value":8}
+  shift_index:usize = int.mul.wrap(reversed,stride)
+  shift:u64 = int.cast(shift_index) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(byte_bits,shift)
+  value_byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  field_at:usize = const() {"value":56}
+  destination:usize = int.add.wrap(field_at,byte_index)
+  _ = buffer.store(byte_scratch,destination,value_byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_scratch,byte_bits,next)
+block done()
+  stored:u32 = const() {"value":0}
+  ret(stored)
+end
+fn sha256_stream_publish(digest:mutbuf,scratch:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(digest:mutbuf,scratch:mutbuf)
+  first_word:usize = const() {"value":0}
+  jump words(digest,scratch,first_word)
+block words(word_digest:mutbuf,word_scratch:mutbuf,word_index:usize)
+  word_count:usize = const() {"value":8}
+  more_words:bool = compare.lt(word_index,word_count)
+  first_byte:usize = const() {"value":0}
+  branch more_words bytes(word_digest,word_scratch,word_index,first_byte) done()
+block bytes(loop_digest:mutbuf,loop_scratch:mutbuf,loop_word:usize,byte_index:usize)
+  word_bytes:usize = const() {"value":4}
+  more_bytes:bool = compare.lt(byte_index,word_bytes)
+  branch more_bytes byte(loop_digest,loop_scratch,loop_word,byte_index) next_word(loop_digest,loop_scratch,loop_word)
+block byte(byte_digest:mutbuf,byte_scratch:mutbuf,byte_word:usize,in_word:usize)
+  stride:usize = const() {"value":4}
+  word_at:usize = int.mul.wrap(byte_word,stride)
+  last_byte:usize = const() {"value":3}
+  reversed:usize = int.sub.wrap(last_byte,in_word)
+  state_byte:usize = int.add.wrap(word_at,reversed)
+  state_at:usize = const() {"value":64}
+  source_at:usize = int.add.wrap(state_at,state_byte)
+  value:u8 = buffer.load(byte_scratch,source_at)
+  destination:usize = int.add.wrap(word_at,in_word)
+  _ = buffer.store(byte_digest,destination,value)
+  one_byte:usize = const() {"value":1}
+  next_byte:usize = int.add.wrap(in_word,one_byte)
+  jump bytes(byte_digest,byte_scratch,byte_word,next_byte)
+block next_word(next_digest:mutbuf,next_scratch:mutbuf,previous_word:usize)
+  one_word:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(previous_word,one_word)
+  jump words(next_digest,next_scratch,next_index)
+block done()
+  published:u32 = const() {"value":0}
+  ret(published)
+end
