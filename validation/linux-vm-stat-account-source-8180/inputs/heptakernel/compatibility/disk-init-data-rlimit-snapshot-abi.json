@@ -1,0 +1,380 @@
+{
+  "caller_preconditions": [
+    "Complete declared views are stable resident allocations; the mutable snapshot is disjoint from both input views and active native frames.",
+    "The authoritative process and memory owner supplies a matching limit pair and brk state and keeps both immutable throughout the complete call.",
+    "The caller owns the output exclusively and admits no concurrent observer or writer while byte stores are in progress.",
+    "The brk epoch is not a resource-limit generation; a later consumer must separately establish freshness and same-process association.",
+    "Permission to mutate a live limit pair, including any hard-limit increase, is outside this read-only snapshot contract."
+  ],
+  "compiler": {
+    "capacity_unchanged": true,
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "limits": {
+      "blocks": 1536,
+      "functions": 128,
+      "instructions": 8192
+    },
+    "lock": "compatibility/hia-link-views-toolchain-lock.json",
+    "source_counts": {
+      "blocks": 16,
+      "functions": 4,
+      "indented_statement_lines": 160,
+      "local_call_sites": 32
+    },
+    "source_expressibility_only": true
+  },
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "exact_root_bytes": [
+    64,
+    16,
+    104
+  ],
+  "export": "native_disk_init_data_rlimit_snapshot",
+  "imports": [],
+  "limit_input": {
+    "bytes": 16,
+    "encoding": "little-endian-u64",
+    "fields": {
+      "rlim_cur": 0,
+      "rlim_max": 8
+    },
+    "linux_architecture": "x86_64 LP64, not x32/ILP32",
+    "pair_is_not_an_authorized_setrlimit_request": true
+  },
+  "linux_basis": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "bytes": 74599,
+        "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442",
+        "path": "kernel/sys.c",
+        "sha256": "bfe454bcaac293a9ffc64947bde56916624b573caafe0e90f7ae45269c55122e"
+      },
+      {
+        "bytes": 2610,
+        "git_blob": "4fc22908bc0901ea401a1a99899de9b2d1be9ed6",
+        "path": "include/uapi/linux/resource.h",
+        "sha256": "42f158b8dbdb7ad125a7d8c294e58a7f1a0a14107522fbaa2bb7fd92f1ba1922"
+      },
+      {
+        "bytes": 1887,
+        "git_blob": "f12db7a0da643b6488391c955644b8321a707358",
+        "path": "include/uapi/asm-generic/resource.h",
+        "sha256": "ff487485f1e1b56fa1f4199272288f9984956b9f6b33e56a88544bf87093284d"
+      },
+      {
+        "bytes": 321,
+        "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+      },
+      {
+        "bytes": 172434,
+        "git_blob": "dd09c438fa23ec8d3980ece2e8d833a3c5598f48",
+        "path": "include/linux/mm.h",
+        "sha256": "c294397b9973040f9431604ad4088c957ac7101c777a8e4be91d0ea3f2a37e80"
+      }
+    ],
+    "functions": [
+      "do_prlimit",
+      "check_data_rlimit"
+    ],
+    "repository": "gregkh/linux"
+  },
+  "local_source_call_sites": 32,
+  "machine_argument_words": 6,
+  "metadata_expected_not_observed": {
+    "contract": 1,
+    "effects": 14,
+    "external_call_sites": 0,
+    "kind": 2,
+    "magic": "HIALVW01",
+    "parameters": [
+      6,
+      6,
+      7
+    ],
+    "record_count": 1,
+    "result": 3,
+    "section": ".hia.abi",
+    "version": 1
+  },
+  "parameters": [
+    "readbuf",
+    "readbuf",
+    "mutbuf"
+  ],
+  "profile": "hepta.hia.program.link-views.v1",
+  "result": "u32",
+  "retained": {
+    "functions": {
+      "brk_read_word": {
+        "adapted_sha256": "bf21e610053fc2e391b5dfb4d803571c94058ce6904edbcb3cdabb3f731dd617",
+        "original_sha256": "9522ad08f431ca46741a01b39e15e2485671b94eb7c28de262f8ab960c3ceacf",
+        "private_name": "data_rlimit_read_word",
+        "transformation": "private definition/call identifiers only; all instructions unchanged"
+      },
+      "brk_valid_state": {
+        "adapted_sha256": "dedf6aa09d8c8d096727c80b04845a82c44b5539eca20f8e9df790a69bbcbed3",
+        "original_sha256": "d97eb632d453745da96396e7d757f3634d07d42d9c0e6bba810637706e40a28b",
+        "private_name": "data_rlimit_valid_brk_state",
+        "transformation": "private definition/call identifiers only; all instructions unchanged"
+      },
+      "brk_write_word": {
+        "adapted_sha256": "fd3412c7192bc795e088dd609933d70f546ffab022f2fcff98c35fc709c1fb89",
+        "original_sha256": "a9e3f0237cdc2e0e4b3773544550240de27963d9f1d0199378d671d43f55c2c0",
+        "private_name": "data_rlimit_write_word",
+        "transformation": "private definition/call identifiers only; all instructions unchanged"
+      }
+    },
+    "source": "src/disk_init_brk_plan.hepta"
+  },
+  "schema": "heptakernel.disk-init-data-rlimit-snapshot-abi.v1",
+  "scope": {
+    "architectural_return_qualified": false,
+    "atomic_record_publication_qualified": false,
+    "capability_checks_performed": false,
+    "concurrent_snapshot_qualified": false,
+    "elf_accounting_bound": false,
+    "full_hia_rewrite_complete": false,
+    "full_linux_acceptance": "HOLD",
+    "full_runtime_stack_qualified": false,
+    "guest_executions": 0,
+    "linux_reference_executions": 0,
+    "live_limit_generation_available": false,
+    "native_buffer_behavior_qualified": false,
+    "native_compilation": false,
+    "native_entries_executed": 0,
+    "native_libraries_loaded": 0,
+    "native_prelink_entries_executed": 0,
+    "physical_effects_qualified": false,
+    "physical_ownership_qualified": false,
+    "privileged_executions": 0,
+    "process_identity_authenticated": false,
+    "process_limit_mutation_performed": false,
+    "resource_limit_owner_implemented": false,
+    "rlimit_data_enforced": false,
+    "runtime_activation": false,
+    "shared_vm_integrated": false,
+    "syscall_12_qualified": false,
+    "task_lifetime_pinned": false
+  },
+  "semantics": {
+    "bytes_and_addresses_are_distinct": true,
+    "current_data_usage_computed": false,
+    "finite_soft_below_current_usage_representable": true,
+    "infinity_is_preserved_without_normalization": true,
+    "infinity_u64_decimal": "18446744073709551615",
+    "limit_check_primitive_invoked": false,
+    "page_alignment_or_address_ceiling_conversion": false,
+    "soft_and_hard_compared_unsigned": true,
+    "soft_must_cover_absolute_ceiling": false,
+    "soft_must_cover_current_break_address": false,
+    "soft_must_cover_current_usage": false,
+    "soft_must_not_exceed_hard": true,
+    "zero_soft_and_hard_representable": true
+  },
+  "snapshot": {
+    "bytes": 104,
+    "complete_brk_subrecord": {
+      "all_bytes_preserved": true,
+      "bytes": 64,
+      "offset": 40
+    },
+    "discriminator_written_last": true,
+    "encoding": "little-endian-u64",
+    "failure_preserves_all_bytes": true,
+    "fields": [
+      {
+        "ascii": "HIRLDAT1",
+        "bytes": 8,
+        "name": "magic",
+        "offset": 0,
+        "value": 3554537767496206664
+      },
+      {
+        "bytes": 8,
+        "name": "version",
+        "offset": 8,
+        "value": 1
+      },
+      {
+        "bytes": 8,
+        "linux_name": "RLIMIT_DATA",
+        "name": "resource",
+        "offset": 16,
+        "value": 2
+      },
+      {
+        "bytes": 8,
+        "name": "soft_limit_bytes",
+        "offset": 24,
+        "source": "limits[0:8]",
+        "units": "bytes"
+      },
+      {
+        "bytes": 8,
+        "name": "hard_limit_bytes",
+        "offset": 32,
+        "source": "limits[8:16]",
+        "units": "bytes"
+      },
+      {
+        "bytes": 8,
+        "name": "brk.magic",
+        "offset": 40,
+        "source": "state[0:8]",
+        "units": "format"
+      },
+      {
+        "bytes": 8,
+        "name": "brk.version",
+        "offset": 48,
+        "source": "state[8:16]",
+        "units": "format"
+      },
+      {
+        "bytes": 8,
+        "name": "brk.epoch",
+        "offset": 56,
+        "source": "state[16:24]",
+        "units": "brk_epoch"
+      },
+      {
+        "bytes": 8,
+        "name": "brk.minimum_break",
+        "offset": 64,
+        "source": "state[24:32]",
+        "units": "virtual_address"
+      },
+      {
+        "bytes": 8,
+        "name": "brk.current_break",
+        "offset": 72,
+        "source": "state[32:40]",
+        "units": "virtual_address"
+      },
+      {
+        "bytes": 8,
+        "name": "brk.absolute_address_ceiling",
+        "offset": 80,
+        "source": "state[40:48]",
+        "units": "virtual_address"
+      },
+      {
+        "bytes": 8,
+        "name": "brk.arena_start",
+        "offset": 88,
+        "source": "state[48:56]",
+        "units": "virtual_address"
+      },
+      {
+        "bytes": 8,
+        "name": "brk.arena_end",
+        "offset": 96,
+        "source": "state[56:64]",
+        "units": "virtual_address"
+      }
+    ],
+    "generation_for_resource_limits": false,
+    "previous_output_need_not_be_zero": true,
+    "publication_word_order": [
+      24,
+      32,
+      40,
+      48,
+      56,
+      64,
+      72,
+      80,
+      88,
+      96,
+      8,
+      16,
+      0
+    ],
+    "success_writes_all_bytes": true
+  },
+  "source": "src/disk_init_data_rlimit_snapshot.hepta",
+  "source_inputs": [
+    {
+      "bytes": 23253,
+      "git_blob": "8e21f07008993d3a0522e86b69d9a23bc49e0f21",
+      "path": "src/disk_init_brk_plan.hepta",
+      "sha256": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29"
+    },
+    {
+      "bytes": 8553,
+      "git_blob": "98488b3cd8f1dc1740e8c037fdeac8f939b8187e",
+      "path": "compatibility/disk-init-brk-plan-abi.json",
+      "sha256": "22d3d9d764f6d14896134ffb40d11598c00f5b0935dd41f510655a38e5aa30b1"
+    },
+    {
+      "bytes": 2040,
+      "git_blob": "53846bd15d75648c3eaea9d0e3de4e8abd656353",
+      "path": "compatibility/disk-init-exit-publish-abi.json",
+      "sha256": "478f19f11d7f58839c66dae26e2e47c1c95928b0ea20fc17ae1ea8b7faf71121"
+    },
+    {
+      "bytes": 3203,
+      "git_blob": "2c000c03318e167ca5d43b0ce44298250f16b912",
+      "path": "compatibility/disk-init-user-context-abi.json",
+      "sha256": "6a7f7b7f97bbec20efa2851737ac8c3f6646f075966c66566a9cfa9afc6820b5"
+    },
+    {
+      "bytes": 4658,
+      "git_blob": "fc6c86ad6656d093cadca9bbce75b5b03971b1d4",
+      "path": "compatibility/linux-data-rlimit-abi.json",
+      "sha256": "f2828ae132c49e5491eb50f7d19b9925a8146dbbdfa76005921bb96879b7b19d"
+    },
+    {
+      "bytes": 2595,
+      "git_blob": "dabc591ebc7ecb40cb4a6760d783b44412428b89",
+      "path": "compatibility/linux-source-lock.json",
+      "sha256": "6ad81e258afdd275df6b51739cea1ea47230879921179c44873d7940121bae27"
+    },
+    {
+      "bytes": 2823,
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "path": "compatibility/hia-link-views-toolchain-lock.json",
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67"
+    }
+  ],
+  "source_sha256": "58c4dcf6b7065334667b771da213e9be1ebccc1bac2ae7536209bfcac19feaf7",
+  "state_input": {
+    "bytes": 64,
+    "existing_abi": "compatibility/disk-init-brk-plan-abi.json",
+    "fields": {
+      "current_break": 32,
+      "epoch": 16,
+      "heap_arena_end": 56,
+      "heap_arena_start": 48,
+      "magic": 0,
+      "minimum_break": 24,
+      "resource_byte_limit": 40,
+      "version": 8
+    },
+    "historical_resource_byte_limit_units": "absolute_virtual_address",
+    "maximum_epoch_readonly_snapshot_allowed": true,
+    "validator_retained": true
+  },
+  "status": "AUTHORED_SOURCE_AND_STATIC_DERIVATION_ONLY",
+  "status_codes": {
+    "invalid_brk_state": 2,
+    "invalid_limit_pair": 3,
+    "shape_refused": 1,
+    "success": 0,
+    "values_are_linux_errno": false
+  },
+  "validation_order": [
+    "exact shapes before payload access",
+    "unchanged complete brk state validator",
+    "read full soft/hard pair and check unsigned ordering",
+    "read complete brk state before output writes",
+    "write body and version/resource, then discriminator"
+  ]
+}

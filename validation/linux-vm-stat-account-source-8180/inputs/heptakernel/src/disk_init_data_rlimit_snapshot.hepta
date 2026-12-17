@@ -1,0 +1,186 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_disk_init_data_rlimit_snapshot)
+fn native_disk_init_data_rlimit_snapshot(state:readbuf,limits:readbuf,snapshot:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(state:readbuf,limits:readbuf,snapshot:mutbuf)
+  state_length:usize = buffer.len(state)
+  limits_length:usize = buffer.len(limits)
+  snapshot_length:usize = buffer.len(snapshot)
+  state_bytes:usize = const() {"value":64}
+  limits_bytes:usize = const() {"value":16}
+  snapshot_bytes:usize = const() {"value":104}
+  state_exact:bool = compare.eq(state_length,state_bytes)
+  limits_exact:bool = compare.eq(limits_length,limits_bytes)
+  snapshot_exact:bool = compare.eq(snapshot_length,snapshot_bytes)
+  inputs_exact:bool = bool.and(state_exact,limits_exact)
+  roots_exact:bool = bool.and(inputs_exact,snapshot_exact)
+  branch roots_exact shaped(state,limits,snapshot) shape_refused()
+block shaped(shaped_state:readbuf,shaped_limits:readbuf,shaped_snapshot:mutbuf)
+  state_valid:bool = call(shaped_state) {"function":"data_rlimit_valid_brk_state"}
+  branch state_valid limits_admission(shaped_state,shaped_limits,shaped_snapshot) state_refused()
+block limits_admission(admitted_state:readbuf,admitted_limits:readbuf,admitted_snapshot:mutbuf)
+  soft_at:usize = const() {"value":0}
+  hard_at:usize = const() {"value":8}
+  soft:u64 = call(admitted_limits,soft_at) {"function":"data_rlimit_read_word"}
+  hard:u64 = call(admitted_limits,hard_at) {"function":"data_rlimit_read_word"}
+  limits_ordered:bool = compare.le(soft,hard)
+  branch limits_ordered capture(admitted_state,admitted_snapshot,soft,hard) limits_refused()
+block capture(capture_state:readbuf,capture_snapshot:mutbuf,capture_soft:u64,capture_hard:u64)
+  capture_magic_at:usize = const() {"value":0}
+  capture_magic:u64 = call(capture_state,capture_magic_at) {"function":"data_rlimit_read_word"}
+  capture_version_at:usize = const() {"value":8}
+  capture_version:u64 = call(capture_state,capture_version_at) {"function":"data_rlimit_read_word"}
+  capture_epoch_at:usize = const() {"value":16}
+  capture_epoch:u64 = call(capture_state,capture_epoch_at) {"function":"data_rlimit_read_word"}
+  capture_minimum_break_at:usize = const() {"value":24}
+  capture_minimum_break:u64 = call(capture_state,capture_minimum_break_at) {"function":"data_rlimit_read_word"}
+  capture_current_break_at:usize = const() {"value":32}
+  capture_current_break:u64 = call(capture_state,capture_current_break_at) {"function":"data_rlimit_read_word"}
+  capture_absolute_address_ceiling_at:usize = const() {"value":40}
+  capture_absolute_address_ceiling:u64 = call(capture_state,capture_absolute_address_ceiling_at) {"function":"data_rlimit_read_word"}
+  capture_arena_start_at:usize = const() {"value":48}
+  capture_arena_start:u64 = call(capture_state,capture_arena_start_at) {"function":"data_rlimit_read_word"}
+  capture_arena_end_at:usize = const() {"value":56}
+  capture_arena_end:u64 = call(capture_state,capture_arena_end_at) {"function":"data_rlimit_read_word"}
+  snapshot_magic:u64 = const() {"value":3554537767496206664}
+  snapshot_version:u64 = const() {"value":1}
+  snapshot_resource:u64 = const() {"value":2}
+  output_soft_at:usize = const() {"value":24}
+  written_soft:u32 = call(capture_snapshot,output_soft_at,capture_soft) {"function":"data_rlimit_write_word"}
+  output_hard_at:usize = const() {"value":32}
+  written_hard:u32 = call(capture_snapshot,output_hard_at,capture_hard) {"function":"data_rlimit_write_word"}
+  output_state_magic_at:usize = const() {"value":40}
+  written_state_magic:u32 = call(capture_snapshot,output_state_magic_at,capture_magic) {"function":"data_rlimit_write_word"}
+  output_state_version_at:usize = const() {"value":48}
+  written_state_version:u32 = call(capture_snapshot,output_state_version_at,capture_version) {"function":"data_rlimit_write_word"}
+  output_state_epoch_at:usize = const() {"value":56}
+  written_state_epoch:u32 = call(capture_snapshot,output_state_epoch_at,capture_epoch) {"function":"data_rlimit_write_word"}
+  output_state_minimum_break_at:usize = const() {"value":64}
+  written_state_minimum_break:u32 = call(capture_snapshot,output_state_minimum_break_at,capture_minimum_break) {"function":"data_rlimit_write_word"}
+  output_state_current_break_at:usize = const() {"value":72}
+  written_state_current_break:u32 = call(capture_snapshot,output_state_current_break_at,capture_current_break) {"function":"data_rlimit_write_word"}
+  output_state_absolute_address_ceiling_at:usize = const() {"value":80}
+  written_state_absolute_address_ceiling:u32 = call(capture_snapshot,output_state_absolute_address_ceiling_at,capture_absolute_address_ceiling) {"function":"data_rlimit_write_word"}
+  output_state_arena_start_at:usize = const() {"value":88}
+  written_state_arena_start:u32 = call(capture_snapshot,output_state_arena_start_at,capture_arena_start) {"function":"data_rlimit_write_word"}
+  output_state_arena_end_at:usize = const() {"value":96}
+  written_state_arena_end:u32 = call(capture_snapshot,output_state_arena_end_at,capture_arena_end) {"function":"data_rlimit_write_word"}
+  output_version_at:usize = const() {"value":8}
+  written_version:u32 = call(capture_snapshot,output_version_at,snapshot_version) {"function":"data_rlimit_write_word"}
+  output_resource_at:usize = const() {"value":16}
+  written_resource:u32 = call(capture_snapshot,output_resource_at,snapshot_resource) {"function":"data_rlimit_write_word"}
+  output_magic_at:usize = const() {"value":0}
+  written_magic:u32 = call(capture_snapshot,output_magic_at,snapshot_magic) {"function":"data_rlimit_write_word"}
+  snapshot_success:u32 = const() {"value":0}
+  ret(snapshot_success)
+block shape_refused()
+  shape_status:u32 = const() {"value":1}
+  ret(shape_status)
+block state_refused()
+  state_status:u32 = const() {"value":2}
+  ret(state_status)
+block limits_refused()
+  limits_status:u32 = const() {"value":3}
+  ret(limits_status)
+end
+fn data_rlimit_valid_brk_state(state:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf)
+  state_magic_at:usize = const() {"value":0}
+  state_magic:u64 = call(state,state_magic_at) {"function":"data_rlimit_read_word"}
+  state_version_at:usize = const() {"value":8}
+  state_version:u64 = call(state,state_version_at) {"function":"data_rlimit_read_word"}
+  state_epoch_at:usize = const() {"value":16}
+  state_epoch:u64 = call(state,state_epoch_at) {"function":"data_rlimit_read_word"}
+  state_minimum_at:usize = const() {"value":24}
+  state_minimum:u64 = call(state,state_minimum_at) {"function":"data_rlimit_read_word"}
+  state_current_at:usize = const() {"value":32}
+  state_current:u64 = call(state,state_current_at) {"function":"data_rlimit_read_word"}
+  state_limit_at:usize = const() {"value":40}
+  state_limit:u64 = call(state,state_limit_at) {"function":"data_rlimit_read_word"}
+  state_arena_start_at:usize = const() {"value":48}
+  state_arena_start:u64 = call(state,state_arena_start_at) {"function":"data_rlimit_read_word"}
+  state_arena_end_at:usize = const() {"value":56}
+  state_arena_end:u64 = call(state,state_arena_end_at) {"function":"data_rlimit_read_word"}
+  expected_state_magic:u64 = const() {"value":3544415723411556680}
+  expected_state_version:u64 = const() {"value":1}
+  state_zero:u64 = const() {"value":0}
+  state_page_bytes:u64 = const() {"value":4096}
+  state_page_mask:u64 = const() {"value":4095}
+  state_task_limit:u64 = const() {"value":140737488351232}
+  state_arena_capacity:u64 = const() {"value":262144}
+  state_start_bits:u64 = bit.and(state_arena_start,state_page_mask)
+  state_end_bits:u64 = bit.and(state_arena_end,state_page_mask)
+  state_span:u64 = int.sub.wrap(state_arena_end,state_arena_start)
+  valid_magic:bool = compare.eq(state_magic,expected_state_magic)
+  valid_version:bool = compare.eq(state_version,expected_state_version)
+  valid_epoch:bool = compare.ne(state_epoch,state_zero)
+  valid_start_alignment:bool = compare.eq(state_start_bits,state_zero)
+  valid_end_alignment:bool = compare.eq(state_end_bits,state_zero)
+  valid_low_page:bool = compare.ge(state_arena_start,state_page_bytes)
+  valid_arena_order:bool = compare.gt(state_arena_end,state_arena_start)
+  valid_task_end:bool = compare.le(state_arena_end,state_task_limit)
+  valid_arena_capacity:bool = compare.le(state_span,state_arena_capacity)
+  valid_minimum_in_arena:bool = compare.ge(state_minimum,state_arena_start)
+  valid_current_minimum:bool = compare.ge(state_current,state_minimum)
+  valid_current_limit:bool = compare.le(state_current,state_limit)
+  valid_limit_in_arena:bool = compare.le(state_limit,state_arena_end)
+  state_valid:bool = bool.and(valid_magic,valid_version)
+  state_valid_1:bool = bool.and(state_valid,valid_epoch)
+  state_valid_2:bool = bool.and(state_valid_1,valid_start_alignment)
+  state_valid_3:bool = bool.and(state_valid_2,valid_end_alignment)
+  state_valid_4:bool = bool.and(state_valid_3,valid_low_page)
+  state_valid_5:bool = bool.and(state_valid_4,valid_arena_order)
+  state_valid_6:bool = bool.and(state_valid_5,valid_task_end)
+  state_valid_7:bool = bool.and(state_valid_6,valid_arena_capacity)
+  state_valid_8:bool = bool.and(state_valid_7,valid_minimum_in_arena)
+  state_valid_9:bool = bool.and(state_valid_8,valid_current_minimum)
+  state_valid_10:bool = bool.and(state_valid_9,valid_current_limit)
+  state_valid_11:bool = bool.and(state_valid_10,valid_limit_in_arena)
+  ret(state_valid_11)
+end
+fn data_rlimit_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn data_rlimit_write_word(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  write_first:usize = const() {"value":0}
+  jump loop(buffer,at,value,write_first)
+block loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)
+  write_bytes:usize = const() {"value":8}
+  write_more:bool = compare.lt(loop_index,write_bytes)
+  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()
+block byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  write_pos:usize = int.add.wrap(byte_at,byte_index)
+  write_byte_bits:usize = const() {"value":8}
+  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)
+  write_shift:u64 = int.cast(write_shift_size) {"mode":"wrap"}
+  write_moved:u64 = int.shr.checked(byte_value,write_shift)
+  write_byte:u8 = int.cast(write_moved) {"mode":"wrap"}
+  _ = buffer.store(byte_buffer,write_pos,write_byte)
+  write_one:usize = const() {"value":1}
+  write_next:usize = int.add.wrap(byte_index,write_one)
+  jump loop(byte_buffer,byte_at,byte_value,write_next)
+block done()
+  write_success:u32 = const() {"value":0}
+  ret(write_success)
+end

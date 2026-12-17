@@ -1,0 +1,218 @@
+{
+  "architecture": {
+    "CONFIG_STACK_GROWSUP": false,
+    "VM_STACK_alias": "VM_GROWSDOWN",
+    "actual_runtime_dot_config_authenticated": false,
+    "data_model": "LP64",
+    "flag_values": {
+      "VM_EXEC": 4,
+      "VM_GROWSDOWN": 256,
+      "VM_SHARED": 8,
+      "VM_STACK": 256,
+      "VM_WRITE": 2
+    },
+    "machine": "x86_64",
+    "page_size_used": false,
+    "shadow_stack_configuration_required_for_these_predicates": false,
+    "stack_direction_is_explicit_profile_premise": true,
+    "unsigned_long_bits": 64,
+    "upward_stack_profile_included": false,
+    "x32_or_ILP32_included": false
+  },
+  "calling_convention": {
+    "arguments": [
+      "rdi"
+    ],
+    "c_bool_register_abi_equivalence_claimed": false,
+    "native_wrapper_observed": false,
+    "result": "rax",
+    "result_meaning": "Numeric zero-extension of the C boolean result to u64: false is 0, true is 1.",
+    "target": "ELF64 x86-64 SysV scalar"
+  },
+  "compiler_contract": {
+    "compiler_bytes": 762835,
+    "compiler_or_lock_modified": false,
+    "compiler_sha256": "399b766d97008563dcc2d1d504b4c1f056e5ea9e79ced34fe869f01a53427936",
+    "core_authoring_commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+    "lock": "compatibility/hia-link-scalar-toolchain-lock.json",
+    "lock_git_blob_sha": "2dc048e20e4c208c0eccb1bf280792bbc342ef08",
+    "maximum_scalar_parameters": 6,
+    "metadata_is_expected_until_original_compilation": true,
+    "profile": "hepta.hia.program.link-scalar.v1"
+  },
+  "effects": [],
+  "exports": [
+    "native_linux_is_data_mapping"
+  ],
+  "future_call_contract": {
+    "accounting_category_is_not_this_boolean": true,
+    "acquires_mm_or_vma_lock": false,
+    "current_vma_flags_must_be_supplied_by_authoritative_caller": true,
+    "existing_may_expand_vm_source_or_abi_modified": false,
+    "new_runtime_route_enabled": false,
+    "reads_current_task_mm_or_credentials": false,
+    "updates_existing_may_expand_vm_record": false,
+    "updates_mm_counters": false
+  },
+  "imports": [],
+  "linux_basis": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "expression": "(flags & (VM_WRITE | VM_SHARED | VM_STACK)) == VM_WRITE",
+    "files": [
+      {
+        "git_blob_sha": "36973abaa015a8747001e7b55930f444019c4d3b",
+        "path": "mm/vma.h",
+        "purpose": "Exact is_exec_mapping, is_data_mapping, and adjacent is_stack_mapping predicates.",
+        "sha256": "3ec00c6d083d7968d23a5e7801953e161feb3d679c78f74598a7ce3b5c1bac8b"
+      },
+      {
+        "git_blob_sha": "dd09c438fa23ec8d3980ece2e8d833a3c5598f48",
+        "path": "include/linux/mm.h",
+        "purpose": "VM flag bit numbers, CONFIG_STACK_GROWSUP branch, INIT_VM_FLAG, and shadow-stack alternatives.",
+        "sha256": "c294397b9973040f9431604ad4088c957ac7101c777a8e4be91d0ea3f2a37e80"
+      },
+      {
+        "git_blob_sha": "f3e5a2fadbe5b78e61d7fe47392919eac0b1e7bf",
+        "path": "include/linux/mm_types.h",
+        "purpose": "vm_flags_t is unsigned long; live MM counter types.",
+        "sha256": "3f3687985aff94dfa0301edc45158905d13944bed310f3697e65ed61848f0e99"
+      },
+      {
+        "git_blob_sha": "5d72c84588388793d0d54a21b8252c48af3347d6",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+        "purpose": "LP64 unsigned-long width, explicitly excluding __ILP32__.",
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+      },
+      {
+        "git_blob_sha": "15fd9ec5ecacb76a6dce6a99aaf0808c2e23ff63",
+        "path": "arch/x86/Kconfig",
+        "purpose": "x86 architecture context and configurable X86_USER_SHADOW_STACK; not an actual build .config.",
+        "sha256": "936da05210edf71a42bfb22ff0b7db793f90439f14e8002667e1dddbd69b6a7d"
+      },
+      {
+        "git_blob_sha": "d3afac2f0d9be9ed99407373dd8281067465d890",
+        "path": "arch/parisc/Kconfig",
+        "purpose": "Explicit alternative architecture with STACK_GROWSUP=y; excluded profile.",
+        "sha256": "734e2323f351c60d72ee2d23cc63c046296123019d1399c41b917d8728d1cc22"
+      },
+      {
+        "git_blob_sha": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77",
+        "path": "mm/mmap.c",
+        "purpose": "vm_stat_account uses exec, then stack, then data; may_expand_vm separately consumes the data predicate.",
+        "sha256": "8e51fb1c10fee6943c9edc26b72952137b4098b00cc050ea1e6ade6e27197feb"
+      },
+      {
+        "git_blob_sha": "b7509f15718e620d5508040e84c456c9ce96618f",
+        "path": "include/linux/bits.h",
+        "purpose": "Includes vdso/bits.h for BIT definition.",
+        "sha256": "6a9733a90bf9287535cbe4b5da6362d7107c1fc505bf2b24186ac3c7f514a77c"
+      },
+      {
+        "git_blob_sha": "388b212088ea6a38383918d9d46b82321b11c3d3",
+        "path": "include/vdso/bits.h",
+        "purpose": "BIT(nr) is UL(1) shifted by nr.",
+        "sha256": "ef5190bae70874421bd1cd564885f483787203cb65485af5104d57991238538b"
+      },
+      {
+        "git_blob_sha": "94b385ad438d3c0e1f120c89a9147cdbac1166b3",
+        "path": "include/vdso/const.h",
+        "purpose": "UL aliases _UL for typed unsigned-long constants.",
+        "sha256": "063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490"
+      },
+      {
+        "git_blob_sha": "565f309b9df8b158b8c5f91ccec25b55e957480d",
+        "path": "include/uapi/linux/const.h",
+        "purpose": "C unsigned-long literal suffix construction.",
+        "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855"
+      }
+    ],
+    "function": "is_data_mapping",
+    "function_lines": [
+      618,
+      621
+    ],
+    "repository": "gregkh/linux"
+  },
+  "machine_argument_words": 1,
+  "memory_roots": [],
+  "metadata": {
+    "expected_contract_word": 0,
+    "expected_section_bytes": 352,
+    "exports": [
+      {
+        "call_sites": 0,
+        "effects": 0,
+        "kind": 2,
+        "name": "native_linux_is_data_mapping",
+        "parameters": [
+          "u64"
+        ],
+        "result": "u64"
+      }
+    ],
+    "imports": [],
+    "magic": "HIALNK01",
+    "qualification": "Expected descriptor only; no object has been compiled in this delivery.",
+    "record_count": 1,
+    "record_stride": 320,
+    "reserved_fields_must_be_zero": true,
+    "section": ".hia.abi",
+    "version": 1
+  },
+  "numeric_contract": {
+    "all_u64_inputs_have_a_numeric_result": true,
+    "arithmetic_overflow_checks": false,
+    "comparisons": "equality of u64 bit patterns",
+    "expected_u64_decimal": "2",
+    "flag_authentication": false,
+    "flags_dereferenced": false,
+    "integer_addition_or_shifts_in_source": false,
+    "irrelevant_bit_count": 61,
+    "irrelevant_bits_policy": "Ignored exactly as in the pinned mask; no known-flag, address, or encoding admission is added.",
+    "mask_flags": [
+      "VM_WRITE",
+      "VM_SHARED",
+      "VM_STACK"
+    ],
+    "mask_u64_decimal": "266",
+    "mask_u64_hex": "0x10a",
+    "relevant_bit_count": 3,
+    "relevant_bit_positions": [
+      1,
+      3,
+      8
+    ],
+    "result_is_one_iff": "WRITE is set; SHARED and GROWSDOWN are clear.",
+    "result_values": [
+      0,
+      1
+    ],
+    "unknown_bits_refused": false,
+    "word_bits": 64
+  },
+  "parameters": [
+    {
+      "linux_value": "vm_flags_t flags (unsigned long in the scoped LP64 profile)",
+      "name": "flags",
+      "type": "u64"
+    }
+  ],
+  "profile": "hepta.hia.program.link-scalar.v1",
+  "qualification": {
+    "full_linux_compatibility": false,
+    "guest_executions": 0,
+    "linker_invocations": 0,
+    "native_compiler_invocations": 0,
+    "native_libraries_loaded": 0,
+    "python_ast_parser_executed": false,
+    "python_author_executed": false,
+    "runtime_activation": false,
+    "source_interpreter_calls": 0,
+    "status": "AUTHORED_SOURCE_ONLY_OFFLINE",
+    "subject_entries_executed": 0
+  },
+  "result": "u64",
+  "schema": "heptakernel.linux-is-data-mapping-abi.v1",
+  "source": "src/linux_is_data_mapping.hepta",
+  "source_sha256": "0035958517dbc1456240abb30e64b2ef2fd1fbfc4d19223605539300308ce9bd"
+}

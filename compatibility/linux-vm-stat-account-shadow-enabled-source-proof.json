@@ -1,0 +1,269 @@
+{
+  "abi": "compatibility/linux-vm-stat-account-shadow-enabled-abi.json",
+  "abi_sha256": "48be44fe1ceaf845ae6b9f244dffbe2b193371ed7fcfd76c1715308bb4a5d46e",
+  "actual_execution": {
+    "guest": 0,
+    "library_load": 0,
+    "linker": 0,
+    "native_compiler": 0,
+    "native_subject": 0,
+    "provider": 0,
+    "source_model": 0
+  },
+  "arithmetic_reasoning": [
+    "Each Linux counter is unsigned long and npages is signed long. In LP64 they have equal rank and width; the signed operand is converted to unsigned long before addition.",
+    "A negative long's two's-complement bit pattern therefore denotes the exact unsigned addend modulo 2^64; no separate sign branch or conversion is needed.",
+    "HIA int.add.wrap performs precisely that modulo-2^64 addition for total and for the selected category.",
+    "The input domains are all six u64 words. There is no hidden nonnegative delta, no total>=category assumption and no sum-of-categories check.",
+    "The exact original word helpers process offsets base+i for i=0..7. The largest read offset is 47 and the largest store offset is 31; all shifts are 0,8,...,56.",
+    "The two frozen scalar classifier bodies are reused byte for byte as private functions. Only the new snapshot export is public.",
+    "The exec branch is selected before the stack check. The data classifier is called only after both earlier checks failed.",
+    "Only shape failure is a component refusal. Valid shapes always produce a full 32-byte output, even if no category matched or the delta is zero."
+  ],
+  "byte_ranges": {
+    "every_input_word_is_read_before_every_output_store": true,
+    "first_output_write_block": "publish",
+    "input_words": [
+      [
+        0,
+        8
+      ],
+      [
+        8,
+        16
+      ],
+      [
+        16,
+        24
+      ],
+      [
+        24,
+        32
+      ],
+      [
+        32,
+        40
+      ],
+      [
+        40,
+        48
+      ]
+    ],
+    "length_guard_dominates_every_content_load_and_store": true,
+    "output_words": [
+      [
+        0,
+        8
+      ],
+      [
+        8,
+        16
+      ],
+      [
+        16,
+        24
+      ],
+      [
+        24,
+        32
+      ]
+    ],
+    "output_write_order": [
+      "total",
+      "exec",
+      "stack",
+      "data"
+    ],
+    "shape_refusal_claim_excludes_implementation_stack_writes": true,
+    "shape_refusal_explicit_buffer_stores": 0
+  },
+  "cases": [
+    {
+      "condition": "observation length != 48 or output length != 32",
+      "content_loads": 0,
+      "output": "Unchanged",
+      "path": [
+        "shape",
+        "refused"
+      ],
+      "status": 1,
+      "stores": 0
+    },
+    {
+      "condition": "exact shapes and X",
+      "output": [
+        "(T+N) mod M",
+        "(E+N) mod M",
+        "S",
+        "D"
+      ],
+      "path": [
+        "shape",
+        "read_values",
+        "exec_update",
+        "publish"
+      ],
+      "status": 0
+    },
+    {
+      "condition": "exact shapes and !X and K",
+      "output": [
+        "(T+N) mod M",
+        "E",
+        "(S+N) mod M",
+        "D"
+      ],
+      "path": [
+        "shape",
+        "read_values",
+        "stack_kind",
+        "stack_update",
+        "publish"
+      ],
+      "status": 0
+    },
+    {
+      "condition": "exact shapes and !X and !K and Y",
+      "output": [
+        "(T+N) mod M",
+        "E",
+        "S",
+        "(D+N) mod M"
+      ],
+      "path": [
+        "shape",
+        "read_values",
+        "stack_kind",
+        "data_kind",
+        "data_update",
+        "publish"
+      ],
+      "status": 0
+    },
+    {
+      "condition": "exact shapes and !X and !K and !Y",
+      "output": [
+        "(T+N) mod M",
+        "E",
+        "S",
+        "D"
+      ],
+      "path": [
+        "shape",
+        "read_values",
+        "stack_kind",
+        "data_kind",
+        "publish"
+      ],
+      "status": 0
+    }
+  ],
+  "definitions": {
+    "D": "old_data_vm",
+    "E": "old_exec_vm",
+    "F": "flags",
+    "K": "((F & 256) == 256) || ((F & SHADOW_MASK) != 0)",
+    "M": "2^64",
+    "N": "unsigned value of npages_i64_bits",
+    "S": "old_stack_vm",
+    "T": "old_total_vm",
+    "X": "(F & 262) == 4",
+    "Y": "(F & 266) == 2"
+  },
+  "limitations": [
+    "This is a serialized value transformation, not Linux mm_struct layout or live MM mutation.",
+    "It does not implement READ_ONCE/WRITE_ONCE atomicity, barriers, locks or any concurrent observation order.",
+    "A complete output record has four writes even though the original live C code updates total and at most one category; the relation concerns resulting values under a stable snapshot premise.",
+    "It does not obtain or authenticate old counters, delta events, VMA flags, task/MM identity, lifetime, credentials or policy facts.",
+    "It does not implement mapping/unmapping/mprotect/brk commit and rollback or attach to any active provider.",
+    "Original compiler, linker, machine-code, stack and native transport qualification remain absent for the new source.",
+    "Python author, Python AST parsing and source models have not run in this delivery."
+  ],
+  "method": "Conditional source relation by exact retained-function bytes, shape domination, four mutually exclusive priority cases, and modulo-2^64 unsigned arithmetic. No HIA or native entry was executed.",
+  "premises": [
+    "Valid fully allocated roots with accurate pointer/length descriptors.",
+    "The output is disjoint from the input and all active stack frames, as required by the unchanged borrowed-view profile.",
+    "The input remains stable and the output exclusively writable throughout the synchronous call.",
+    "Pinned HIA u64, byte load/store, branch, loop and wrap semantics, including the retained fixed word helpers.",
+    "The explicitly selected x86_64 LP64 downward-stack and shadow configuration profile.",
+    "The delta transport is the signed long's unsigned conversion modulo 2^64, encoded as a little-endian u64 bit pattern in the scoped x86 ABI."
+  ],
+  "profile_inverse": {
+    "native_object_bytes_inferred": false,
+    "normalized_sha256": "b6ee51c7dd8036c6b4168da2910881b37e1160d92b4e2477fa881144563a8ad2",
+    "transformation": "Replace the public export/function name and the single shadow_stack_mask constant; all other source bytes match."
+  },
+  "retained_functions": [
+    {
+      "body": {
+        "bytes": 1216,
+        "git_blob_sha": "bf5d12d43c083a6a129f72c2999132648e08a285",
+        "sha256": "bf21e610053fc2e391b5dfb4d803571c94058ce6904edbcb3cdabb3f731dd617"
+      },
+      "name": "data_rlimit_read_word",
+      "role": "Original fixed eight-byte little-endian reader, copied without renaming or body changes.",
+      "source": "src/disk_init_data_rlimit_snapshot.hepta",
+      "source_blob": "5f0de1dd78f4189aa21054321212dd1a2181a488"
+    },
+    {
+      "body": {
+        "bytes": 1187,
+        "git_blob_sha": "108e77ec37fc4c5443cbfd5dc6a5faf6b0435d77",
+        "sha256": "fd3412c7192bc795e088dd609933d70f546ffab022f2fcff98c35fc709c1fb89"
+      },
+      "name": "data_rlimit_write_word",
+      "role": "Original fixed eight-byte little-endian writer, copied without renaming or body changes.",
+      "source": "src/disk_init_data_rlimit_snapshot.hepta",
+      "source_blob": "5f0de1dd78f4189aa21054321212dd1a2181a488"
+    },
+    {
+      "body": {
+        "bytes": 461,
+        "git_blob_sha": "fa81fc0ca83cf199d9c339747abf83ac20ae8d32",
+        "sha256": "c537a889ac6dce9097ea40656ecff80a29ad946f6b004eda37579962a67e30d6"
+      },
+      "name": "native_linux_is_exec_mapping",
+      "role": "Frozen source-only classifier retained as a private local function; no native qualification inherited.",
+      "source": "src/linux_is_exec_mapping.hepta",
+      "source_blob": "021beac506326b19fb8aad18e655533b4a21ac70"
+    },
+    {
+      "body": {
+        "bytes": 461,
+        "git_blob_sha": "88d38d1e9d1a99689b803e3213a7b46a0457f2a2",
+        "sha256": "52dced78863a0117c4b9a6352ee36ac41982017b81b0f1485a44a439927bc99e"
+      },
+      "name": "native_linux_is_data_mapping",
+      "role": "Frozen source-only classifier retained as a private local function; no native qualification inherited.",
+      "source": "src/linux_is_data_mapping.hepta",
+      "source_blob": "56e752e1c854af541b8b8b32c72fe4201ca36f2b"
+    }
+  ],
+  "schema": "heptakernel.linux-vm-stat-account-shadow-enabled-source-proof.v1",
+  "scope": "Snapshot projection of the pinned LP64 vm_stat_account numeric updates; no live mm_struct, concurrency primitive or current-task authority.",
+  "shadow_profile": {
+    "CONFIG_X86_USER_SHADOW_STACK": true,
+    "SHADOW_MASK": "137438953472",
+    "automatically_selected": false
+  },
+  "source": "src/linux_vm_stat_account_shadow_enabled.hepta",
+  "source_sha256": "04b701c1706e4d9c6d1f4dd13aa827ae747a81446b18d6af0465bcdc94cb826f",
+  "source_structure": {
+    "blocks": 23,
+    "effect_statements": 1,
+    "functions": 5,
+    "imported_call_sites": 0,
+    "local_call_sites": 12,
+    "maximum_function_machine_argument_words": 4,
+    "maximum_local_call_depth": 2,
+    "maximum_source_calls_on_success": 12,
+    "native_or_runtime_stack_bound_provided": false,
+    "new_function_bodies": 1,
+    "private_word_loop_iterations_source_derived": 8,
+    "range_borrows": 0,
+    "retained_function_bodies": 4,
+    "terminators": 23,
+    "total_instructions": 109,
+    "typed_value_instructions": 85
+  }
+}
