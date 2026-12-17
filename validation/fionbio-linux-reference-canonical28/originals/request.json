@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,tarfile,time\nfrom pathlib import Path\nD=Path('/data/heptakernel-284970-build/fionbio-canonical-preservation34')\nassert not D.exists();D.mkdir(mode=0o700)\nroots=[Path('/data/heptakernel-284970-build/fionbio-reference-canonical27'),\n Path('/data/heptakernel-284970-build/fionbio-reference-canonical28')]\ndef identity(p):\n raw=Path(p).read_bytes()\n return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\nfiles={}\nfor root in roots:\n assert root.is_dir()\n for p in sorted(root.rglob('*')):\n  if p.is_symlink():raise AssertionError(('unexpected alias',str(p)))\n  if p.is_file():\n   name=root.name+'/'+str(p.relative_to(root));files[name]=identity(p)\nassert files\nmanifest=dict(schema='heptakernel.fionbio-canonical-original-files.v1',files=files,\n source_directories=[str(x) for x in roots],original27_failure_preserved=True,\n original28_success_preserved=True,new_native_or_guest_execution=0,\n full_linux_acceptance='HOLD')\n(D/'manifest.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\\n')\narchive=D/'canonical27-and28-originals.tar.xz'\nwith tarfile.open(archive,'w:xz') as tar:\n for name,row in files.items():tar.add(row['path'],arcname=name,recursive=False)\n tar.add(D/'manifest.json',arcname='manifest.json',recursive=False)\nfor name,row in files.items():assert identity(row['path'])==row\nwith tarfile.open(archive,'r:xz') as tar:\n members=tar.getmembers();assert len(members)==len(files)+1\n assert len({m.name for m in members})==len(members)\n for member in members:\n  assert member.isfile()\n  raw=tar.extractfile(member).read()\n  if member.name=='manifest.json':assert raw==(D/'manifest.json').read_bytes()\n  else:\n   row=files[member.name];assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']\nrecord=dict(schema='heptakernel.fionbio-canonical-original-archive-readback.v1',\n status='PASS',manifest=identity(D/'manifest.json'),archive=identity(archive),\n member_count=len(files)+1,original_bytes=sum(row['bytes'] for row in files.values()),\n all_members_reopened_and_hash_checked=True,all_originals_reread_unchanged=True,\n new_native_or_guest_execution=0,full_linux_acceptance='HOLD')\n(D/'receipt.json').write_text(json.dumps(record,indent=2,sort_keys=True)+'\\n')\nprint(json.dumps(record,sort_keys=True),flush=True)\n"
+  ],
+  "cwd": "/tmp",
+  "idempotency_key": "heptakernel-284970-fionbio-canonical-originals-preserve34",
+  "timeout_seconds": 180,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 536870912,
+  "nice": 15
+}

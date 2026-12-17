@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,sys\nfrom pathlib import Path\nP=json.load(sys.stdin);B=Path('/data/heptakernel-284970-build/native106-94056ce96251')\nraw=(B/'evidence/source-freeze-before.json').read_bytes()\nassert hashlib.sha256(raw).hexdigest()=='d1d0a43e496ee1788fb29fd4f559115a3264ca713e66420c8fba824976f6cc55'\nbase=json.loads(raw)['all_files'];rows={}\nfor name,item in P.items():\n p=Path(item['source']);assert p.is_file() and not p.is_symlink()\n value=p.read_bytes();blob=hashlib.sha1(b'blob '+str(len(value)).encode()+b'\\0'+value).hexdigest()\n assert blob==item['sha'] and len(value)==item['size'],name\n if p.suffix=='.py':compile(ast.parse(value,filename=str(p)),str(p),'exec')\n rows[name]=dict(source=str(p),bytes=len(value),git_blob_sha1=blob,previously_staged=name in base,\n  sha256=hashlib.sha256(value).hexdigest(),new_mode=item['mode'])\nprint(json.dumps(dict(schema='heptakernel.native106-next-stage-input-preflight.v1',status='PASS',\n original_staged_files=len(base),overrides=rows,new_staged_files=len(set(base)|set(P)),\n native_compiles=0,guest_executions=0,source_mutations=0),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797551220377,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a28666e699-774e-381c",
+    "idempotency_key": "heptakernel-284970-fionbio-next-source-preflight34",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28666e699-774e-381c",
+    "request_digest": "1fc020020e997303e3a968ead4d1fd2c53426e9d96c423874b9c637d73f8ad38",
+    "request_fingerprint": 2287863803911172867,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a28666e699-774e-381c"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a28666e699-774e-381c"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

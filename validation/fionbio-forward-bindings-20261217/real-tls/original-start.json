@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,subprocess,sys,time,shutil\nfrom pathlib import Path\np=json.load(sys.stdin);D=Path('/data/heptakernel-284970-build/native106-tls-real-elf-preflight04')\nassert not D.exists();assert shutil.disk_usage(D.parent).free>1073741824\nD.mkdir(mode=0o700);R=D/'source';R.mkdir();(D/'tmp').mkdir()\n(D/'request.json').write_text(json.dumps(p,indent=2)+'\\n');(D/'sources.json').write_text(json.dumps(p['sources'],indent=2)+'\\n')\n(D/'observer.py').write_text(p['observer'])\nfor row in p['sources']:\n source=Path(row['source_path']);raw=source.read_bytes()\n assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['git_blob_sha1']\n target=R/row['path'];target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw);target.chmod(0o644)\nP=Path('/data/heptakernel-284970-build/python312-original-release-001/root')\nassert hashlib.sha256((P/'usr/bin/python3.12').read_bytes()).hexdigest()=='6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410'\nO=Path('/data/heptakernel-284970-build/native105-4b95e1d0c83c')\nargv=['/usr/bin/bwrap','--ro-bind','/','/','--dev','/dev',\n '--ro-bind','/home/qian-qi/heptakernel-284970-build/native105-4b95e1d0c83c-build',str(O/'source/build'),\n '--ro-bind',str(O/'output/runtime'),str(O/'source/build/disk-init-runtime'),\n '--ro-bind',str(P/'usr/bin/python3.12'),'/usr/bin/python3.12',\n '--ro-bind',str(P/'usr/lib/python3.12'),'/usr/lib/python3.12',\n '--bind',str(D),str(D),'--unsetenv','LD_LIBRARY_PATH','--unsetenv','LD_PRELOAD',\n '--setenv','PATH','/usr/sbin:/usr/bin:/sbin:/bin','--setenv','LC_ALL','C',\n '--setenv','PYTHONDONTWRITEBYTECODE','1','--setenv','TMPDIR',str(D/'tmp'),\n '--chdir',str(R),'--','/usr/bin/python3.12','-I','-S','-B',str(D/'observer.py')]\n(D/'command.json').write_text(json.dumps(argv,indent=2)+'\\n')\nstart=time.monotonic();timed_out=False\ntry:\n process=subprocess.run(argv,capture_output=True,timeout=900);code=process.returncode;out=process.stdout;err=process.stderr\nexcept subprocess.TimeoutExpired as e:code=124;out=e.stdout or b'';err=e.stderr or b'';timed_out=True\n(D/'stdout').write_bytes(out);(D/'stderr').write_bytes(err)\nstatus=dict(exit_code=code,timed_out=timed_out,duration_seconds=time.monotonic()-start,stdout_bytes=len(out),stderr_bytes=len(err),source_files=len(p['sources']))\n(D/'status.json').write_text(json.dumps(status,indent=2)+'\\n')\nprint(json.dumps(status,sort_keys=True),flush=True);sys.stdout.buffer.write(out);sys.stderr.buffer.write(err);sys.stdout.flush();sys.stderr.flush();sys.exit(code)\n"
+    ],
+    "created_unix_ms": 1797551182070,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2866650f6-774e-3814",
+    "idempotency_key": "heptakernel-284970-native106-tls-real-elf-controls30",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2866650f6-774e-3814",
+    "request_digest": "7e2524fb8c9dfff48f5a21d00fd038b5a047a354f5c730845141b31a368b9ac8",
+    "request_fingerprint": 9089712085731770356,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2866650f6-774e-3814"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2866650f6-774e-3814"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

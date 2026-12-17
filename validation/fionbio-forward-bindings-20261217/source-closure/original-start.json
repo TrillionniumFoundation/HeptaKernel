@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,sys\nfrom pathlib import Path\np=json.load(sys.stdin);D=Path('/data/heptakernel-284970-build/fionbio-source-closure35')\nassert not D.exists();D.mkdir(mode=0o700)\npath=D/'source/tools/build_disk_init_fionbio_runtime.py';path.parent.mkdir(parents=True)\nvalue=p['content'].encode();blob=hashlib.sha1(b'blob '+str(len(value)).encode()+b'\\0'+value).hexdigest()\nassert blob==p['git_blob'];path.write_bytes(value);path.chmod(0o755)\ntree=ast.parse(value,filename=str(path));compile(tree,str(path),'exec')\nold=Path('/data/heptakernel-284970-build/native106-94056ce96251/source/tools/build_disk_init_fionbio_runtime.py')\nbefore=old.read_bytes();assert hashlib.sha1(b'blob '+str(len(before)).encode()+b'\\0'+before).hexdigest()=='63baea61975574b9fd1a7ba3cfb5833a7c863282'\noriginal=ast.parse(before);functions=lambda t:{n.name:n for n in t.body if isinstance(n,ast.FunctionDef)}\na,b=functions(original),functions(tree);assert set(a)==set(b)\nsame=[]\nfor name,node in a.items():\n if name=='runtime_source_paths':continue\n assert ast.dump(node,include_attributes=False)==ast.dump(b[name],include_attributes=False),name\n same.append(name)\nadded=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='FIONBIO_QUALIFICATION_SOURCES' for t in n.targets))\npaths=ast.literal_eval(added.value);assert tuple(p['paths'])==paths and len(paths)==len(set(paths))==10\nassert old.read_bytes()==before\nreport=dict(schema='heptakernel.fionbio-qualified-source-closure-static.v1',status='PASS',\n source=dict(path=str(path),bytes=len(value),git_blob_sha1=blob,sha256=hashlib.sha256(value).hexdigest()),\n additional_explicit_source_paths=paths,all_other_functions_exact_AST=same,\n original_source_unchanged=True,whole_source_graph_evaluation_pending_fresh_freeze=True,\n native_compiles=0,guest_executions=0)\n(D/'report.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\\n')\nprint(json.dumps(report,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797551403774,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a28669b2fe-774e-384b",
+    "idempotency_key": "heptakernel-284970-fionbio-qualified-source-closure35",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28669b2fe-774e-384b",
+    "request_digest": "a762f19e2039a24daa28f80237f1545ae527868e20912a0f8eb040d24c228c85",
+    "request_fingerprint": 12061468413499384397,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a28669b2fe-774e-384b"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a28669b2fe-774e-384b"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
