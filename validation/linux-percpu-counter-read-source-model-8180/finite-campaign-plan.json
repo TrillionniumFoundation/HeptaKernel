@@ -1,0 +1,355 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-read-finite-campaign-plan.v1",
+  "status": "SOURCE_ONLY_NOT_ENUMERATED_OR_EXECUTED",
+  "source": {
+    "path": "src/linux_percpu_counter_read.hepta",
+    "bytes": 5192,
+    "sha256": "c9911c542dcaac1af41015eb19776cb5076763a7d671566c91b4a36aae8f6af7",
+    "git_blob": "194197f3b1a5be924c018c2ea7ea2894670f3e2c"
+  },
+  "driver": {
+    "path": "tools/check_linux_percpu_counter_read_source.py",
+    "bytes": 54095,
+    "sha256": "03021b72050d691bd4f7da84844527a1aeb13d8b67754c3df35e296e54267afe",
+    "git_blob": "07d3ba97b118ee5e5527a475d13b1b05acf84aaa"
+  },
+  "fixed_original_core": {
+    "path": "validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py",
+    "bytes": 44786,
+    "sha256": "df2cdf6458506121611255a6daba778ed9133f6cd042e26bc4b9ea1f42f4620b",
+    "git_blob": "17640f77dd5ccaeb1a67042ca2006145cf1b286d"
+  },
+  "public_exports": [
+    {
+      "name": "native_linux_percpu_counter_read_snapshot",
+      "role": "identity",
+      "input_bytes": 8,
+      "output_bytes": 8,
+      "original_roles": [
+        "CONFIG_SMP=y percpu_counter_read",
+        "CONFIG_SMP=n percpu_counter_read",
+        "CONFIG_SMP=n percpu_counter_read_positive"
+      ],
+      "numeric_oracle": "signed64 interpretation followed by modulo2^64; every negative pattern is preserved"
+    },
+    {
+      "name": "native_linux_percpu_counter_read_positive_smp_snapshot",
+      "role": "positive-smp",
+      "input_bytes": 8,
+      "output_bytes": 8,
+      "original_roles": [
+        "CONFIG_SMP=y percpu_counter_read_positive"
+      ],
+      "numeric_oracle": "max(signed64(word),0), then encode one complete64-bit output word"
+    }
+  ],
+  "phase_dimensions_per_export": [
+    {
+      "phase": "baseline",
+      "dimensions": [
+        18
+      ],
+      "ordinary_cases": 18,
+      "shape": "success"
+    },
+    {
+      "phase": "walking-one",
+      "dimensions": [
+        64
+      ],
+      "ordinary_cases": 64,
+      "shape": "success"
+    },
+    {
+      "phase": "walking-zero",
+      "dimensions": [
+        64
+      ],
+      "ordinary_cases": 64,
+      "shape": "success"
+    },
+    {
+      "phase": "signed-and-width-neighbors",
+      "dimensions": [
+        5,
+        5
+      ],
+      "ordinary_cases": 25,
+      "shape": "success"
+    },
+    {
+      "phase": "high-low32-patterns",
+      "dimensions": [
+        8,
+        8
+      ],
+      "ordinary_cases": 64,
+      "shape": "success"
+    },
+    {
+      "phase": "byte-lane-patterns",
+      "dimensions": [
+        8,
+        6,
+        2
+      ],
+      "ordinary_cases": 96,
+      "shape": "success"
+    },
+    {
+      "phase": "negative-preserve-or-clamp",
+      "dimensions": [
+        10
+      ],
+      "ordinary_cases": 10,
+      "shape": "success"
+    },
+    {
+      "phase": "complete-output",
+      "dimensions": [
+        4,
+        4
+      ],
+      "ordinary_cases": 16,
+      "shape": "success"
+    },
+    {
+      "phase": "mixed-full-width",
+      "dimensions": [
+        128
+      ],
+      "ordinary_cases": 128,
+      "shape": "success"
+    },
+    {
+      "phase": "shape-input",
+      "dimensions": [
+        19
+      ],
+      "ordinary_cases": 19,
+      "shape": "refusal",
+      "length_recipe": "0..16,32,64,256, excluding8"
+    },
+    {
+      "phase": "shape-output",
+      "dimensions": [
+        18
+      ],
+      "ordinary_cases": 18,
+      "shape": "refusal",
+      "length_recipe": "0..16,32,64, excluding8"
+    },
+    {
+      "phase": "paired-shape-cases",
+      "dimensions": [
+        6
+      ],
+      "ordinary_cases": 6,
+      "shape": "refusal",
+      "length_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          16,
+          16
+        ]
+      ],
+      "one_or_both_lengths_wrong": true
+    },
+    {
+      "phase": "shape-before-signed-projection",
+      "dimensions": [
+        4,
+        3
+      ],
+      "ordinary_cases": 12,
+      "shape": "refusal",
+      "input_values": "0,2^63-1,2^63,2^64-1",
+      "output_lengths": [
+        0,
+        7,
+        9
+      ]
+    }
+  ],
+  "symbolic_counts_not_observed": {
+    "ordinary_per_export": 540,
+    "successful_per_export": 485,
+    "shape_refused_per_export": 55,
+    "ordinary_total": 1080,
+    "successful_total": 970,
+    "shape_refused_total": 110,
+    "preentry_alias_attempts": 6,
+    "total_attempts": 1086
+  },
+  "aliases": {
+    "per_export": 3,
+    "variants": [
+      "same-start",
+      "one-byte-tail",
+      "one-byte-head"
+    ],
+    "fully_allocated_storage_bytes": 256,
+    "input_span": [
+      64,
+      72
+    ],
+    "output_spans": [
+      [
+        64,
+        72
+      ],
+      [
+        71,
+        79
+      ],
+      [
+        57,
+        65
+      ]
+    ],
+    "expected_source_entries": 0,
+    "expected_steps": 0,
+    "complete_storage_preserved": true,
+    "these_are_caller_contract_refusals_not_HIA_return_codes": true
+  },
+  "exact_receipt_algebra": {
+    "original_tick_basis": "one tick per function entry, one per block entry, one per body operation, one per terminator",
+    "formula": "steps = sum(function_entries) + 2*sum(block_entries) + sum(operation_counts)",
+    "read_helper": {
+      "function_entries": 1,
+      "block_entries": 19,
+      "body_operations": 100,
+      "steps": 139,
+      "reads": 8,
+      "writes": 0
+    },
+    "write_helper": {
+      "function_entries": 1,
+      "block_entries": 19,
+      "body_operations": 92,
+      "steps": 131,
+      "reads": 0,
+      "writes": 8
+    },
+    "shape_refusal": {
+      "function_entries": 1,
+      "block_entries": 2,
+      "body_operations": 8,
+      "steps": 13,
+      "maximum_depth": 1,
+      "reads": 0,
+      "writes": 0
+    },
+    "identity_success": {
+      "function_entries": 3,
+      "block_entries": 40,
+      "body_operations": 203,
+      "steps": 286,
+      "maximum_depth": 2,
+      "reads": 8,
+      "writes": 8
+    },
+    "smp_nonnegative_success": {
+      "function_entries": 3,
+      "block_entries": 41,
+      "body_operations": 206,
+      "steps": 291,
+      "maximum_depth": 2,
+      "reads": 8,
+      "writes": 8
+    },
+    "smp_negative_success": {
+      "function_entries": 3,
+      "block_entries": 42,
+      "body_operations": 207,
+      "steps": 294,
+      "maximum_depth": 2,
+      "reads": 8,
+      "writes": 8
+    },
+    "derivation_method": "Hand-derived from the entire frozen HIA and the unchanged17640 tick/call/block implementation; neither source nor fixtures executed."
+  },
+  "access_contract": {
+    "read_word_offsets": [
+      0
+    ],
+    "read_byte_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "write_byte_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "complete_input_before_first_store": true,
+    "shape_refusal_access_event_digest": "SHA256(empty)",
+    "guards_per_root_prefix_and_suffix": 32,
+    "full_before_after_allocations_saved": true
+  },
+  "original_limits": {
+    "MAX_CASES": 3000,
+    "MAX_STEPS": 2000000,
+    "MAX_DEPTH": 32,
+    "MAX_RAW_TRACE_BYTES": 67108864,
+    "MAX_SAVED_LINE_BYTES": 65536,
+    "MAX_SOURCE_BYTES": 1048576,
+    "MAX_FUNCTIONS": 128,
+    "MAX_BLOCKS": 1536,
+    "MAX_STATEMENTS": 8192
+  },
+  "frozen_dependency_count": 18,
+  "prospective_source_input_count": 19,
+  "prospective_complete_model_files": 24,
+  "result_fields": {
+    "schema": "heptakernel.linux-percpu-counter-read-source-model.v1",
+    "status": "SOURCE_MODEL_NUMERIC_PASS",
+    "actual_report": null,
+    "actual_model_calls": null,
+    "actual_read_once_or_atomicity": false,
+    "actual_producer_or_caller_authority": false,
+    "actual_configuration_authenticated": false,
+    "full_linux_acceptance": "HOLD"
+  },
+  "current_executions": {
+    "AST": 0,
+    "recipe_enumeration": 0,
+    "HIA_parser": 0,
+    "source_model": 0,
+    "compiler": 0,
+    "linker": 0,
+    "native": 0,
+    "CI": 0,
+    "ref_updates": 0
+  }
+}
