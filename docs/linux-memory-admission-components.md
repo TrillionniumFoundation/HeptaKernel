@@ -10,6 +10,8 @@ component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
+The [SUM original compiler observation](../validation/linux-percpu-counter-sum-original-compile-ci-50094561070/root-observation.json) now records official success and two identical reported objects; its full artifact and direct object qualification remain pending. [COMPARE's published gzip readback](../validation/linux-percpu-counter-compare-saved-review-ci-50082545310/published-binary-readback.json) closes the separate direct-binary retention step for the qualified saved-data review.
+
 The corrected add_batch original-compiler CI [completed successfully](../validation/linux-percpu-counter-add-batch-original-compile-ci-50066430049/root-log-observation.json): all 11 official steps passed and all five original log-exported files were recovered without alteration. Its two original compiler calls reported identical 8,112-byte outputs; complete artifact and direct object-byte review are still pending. FOLD's verified original-gzip prefix now reaches 2,533,376 of 18,408,147 bytes, with the subsequent SSH read failure retained.
 
 The [FOLD original compiler result](../validation/linux-percpu-counter-fold-original-compile-ci-50045197076/CURRENT.md) now has a complete preserved 4,648-byte ELF and independent/root data reviews. Both original compiler calls returned the same object; all eight ELF sections, the single effects14 export and the complete 258-file original identity/mode map match. All 83 source inputs were rehashed. The already-read artifact's segmented Git transport remains partial at 2,304,000 of 18,408,147 compressed bytes; no runtime or stack acceptance is asserted.
