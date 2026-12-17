@@ -1,0 +1,167 @@
+{
+  "schema": "heptakernel.exact-original-linker-dependency-independent-source-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "reviewer_role": "kernel_state_audit",
+  "scope": "Complete read-only checker/workflow review, frozen evidence metadata and exact-byte/string/integer comparisons. No Python AST, YAML parser, shell, package setup, checker, linker, ldd, HIA model or native code was executed by this review.",
+  "reviewed_sources": [
+    {
+      "path": "tools/check_exact_original_linker_dependencies.py",
+      "git_blob": "a4947a4f494be4dd1e1bc6f24f833217a4cbade5",
+      "bytes": 25187,
+      "sha256": "bdb855a4add115afbb3689df43693f1bf960b9d3339b3cf37493ca890cdd3d7c"
+    },
+    {
+      "path": ".github/workflows/exact-original-linker-dependencies.yml",
+      "git_blob": "6c6d32e8f2a175c9783b00a0b664672e5866004b",
+      "bytes": 10641,
+      "sha256": "de598f2f0297a81eba8aa15feb7993c73a7eb47762a8d2e5faa9da6b5ed09de5"
+    },
+    {
+      "path": "validation/exact-original-linker-dependencies-8180/ready-tree.json",
+      "git_blob": "8ce001cf91c633719dacbb7b0e54298c1cb58c4e",
+      "bytes": 6658,
+      "sha256": "d82aca6a7f8ba84774a405510870cad697e9269882c223ffc9f70d62b7c32217"
+    }
+  ],
+  "supporting_files_fetched_and_hash_checked": [
+    {
+      "path": "validation/exact-original-linker-dependencies-8180/feasibility-source-stage.json",
+      "git_blob": "307cbd5d4e7f122e47898e157c653851e53414ff",
+      "bytes": 6965,
+      "sha256": "37abcac3356cd89a2b533322cc9197f665a324e62cf4f962e52fc9e5661642bc"
+    },
+    {
+      "path": "docs/exact-original-linker-dependencies.md",
+      "git_blob": "9fb7a6f27c64fe7bda454f19f529ef297ea0eaed",
+      "bytes": 5689,
+      "sha256": "ca92fa3fd30f5d4fe63c63f517df462c0cd44b820e9c1b82fa0aa638a4402381"
+    },
+    {
+      "path": "validation/exact-original-linker-dependencies-8180/environment-reference/job-154027210163-observation.json",
+      "git_blob": "4af5942ad51a4ec04fdf66e8bcee0940e53b9c56",
+      "bytes": 4379,
+      "sha256": "b89a83a058434859751a40c52a311b0cbc10ac09ea0435c1811175bd9a515ccc"
+    },
+    {
+      "path": "validation/exact-original-linker-dependencies-8180/archive-static-inspection.json",
+      "git_blob": "6ef61cfd69638b7424c292dae433f8c43316babd",
+      "bytes": 37347,
+      "sha256": "b036f266f423bf1a1abda92e01bbb1dc34f168b63918b23f5c5d373e0fb5acd4"
+    },
+    {
+      "path": "validation/exact-original-linker-dependencies-8180/archived-input-availability.json",
+      "git_blob": "e4a0f209d9f2e16c3635a1fb670c0e74bdd26484",
+      "bytes": 62447,
+      "sha256": "e2b930862037e24794198ae4f7ae64d44798ff0bba2c40eebfcf2d4878dc7dfc"
+    }
+  ],
+  "original_linker_required_identity": {
+    "bytes": 1861256,
+    "sha256": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b",
+    "git_blob": "6d18c4bf72892c9c4b92ffa368da1353b696878a"
+  },
+  "exact_container": "debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+  "twelve_package_pairs_equal_in_checker_and_workflow": {
+    "binutils": "2.44-3",
+    "binutils-common": "2.44-3",
+    "binutils-x86-64-linux-gnu": "2.44-3",
+    "libbinutils": "2.44-3",
+    "libctf0": "2.44-3",
+    "libctf-nobfd0": "2.44-3",
+    "libsframe1": "2.44-3",
+    "libjansson4": "2.14-2+b3",
+    "python3": "3.13.5-1",
+    "git": "1:2.47.3-0+deb13u1",
+    "libc6": "2.41-12+deb13u6",
+    "ca-certificates": "20250419+deb13u1"
+  },
+  "historical_metadata_cross_checks": {
+    "graph_objects": 96,
+    "compiler_files": 43,
+    "source_inputs": 47,
+    "artifacts": 101
+  },
+  "source_findings": [
+    {
+      "area": "execution boundary",
+      "result": "PASS",
+      "detail": "The checker contains only the ten stated standard-library imports. It reads files/ELF metadata and writes inert evidence; there is no subprocess, os execution, ctypes, mmap, dynamic project import, eval/exec/compile, ld/ldd, HIA/model or subject entry path. Package setup and GitHub actions are separate workflow environment operations and are not misrepresented as checker operations."
+    },
+    {
+      "area": "exact linker",
+      "result": "PASS",
+      "detail": "The installed /usr/bin/x86_64-linux-gnu-ld.bfd must match all original1,861,256 bytes, SHA256 d2766988..., and Git6d18c4... before its dependency metadata is used. This agrees with both fixed historical inspection records; package versions alone cannot satisfy the identity gate."
+    },
+    {
+      "area": "ELF bounds and metadata",
+      "result": "PASS_WITH_EXPLICIT_SCOPE",
+      "detail": "The parser restricts ET_DYN ELF64 little-endian x86-64, bounded program/dynamic tables, unique file-backed address mapping, terminated strings, direct basenames and bounded version chains. Missing/duplicate metadata and out-of-range records refuse. It rejects RPATH/RUNPATH, audit/filter/auxiliary hooks and NODEFLIB. This is metadata inspection, not full ELF validity, relocation or CPU proof."
+    },
+    {
+      "area": "canonical dependency closure",
+      "result": "PASS_WITH_EXPLICIT_SCOPE",
+      "detail": "The queue follows every recorded DT_NEEDED edge from the exact linker and interpreter. Canonical path probes are finite and reread; all found candidates are captured, byte-conflicting candidates refuse, SONAMEs must match, and requested version names must exist in provider definitions. Hardware-capability alternatives at the enumerated canonical directories refuse. Node/file/total-byte bounds are enforced."
+    },
+    {
+      "area": "actual loader distinction",
+      "result": "PASS",
+      "detail": "Both graph fields and top report explicitly set actual loader resolution and symbol binding/execution qualification to false. ld.so.cache/configuration are recorded as evidence, not interpreted as the complete glibc search algorithm. Version-name presence is not equated with symbol relocation or a successful ld launch. New package dependencies are not represented as historical archived library bytes."
+    },
+    {
+      "area": "complete retained bytes",
+      "result": "PASS",
+      "detail": "Reads.capture binds regular-file bytes and resolved paths, checks read stability, preserves exact content by SHA under raw/, and sets evidence mode0600. Final readback compares every requested target, original mode, full source bytes, saved bytes/mode and canonical existence probe. The final raw-file inventory and exact report bytes are reread after report writing."
+    },
+    {
+      "area": "failure receipt",
+      "result": "PASS",
+      "detail": "Fresh writes use xb plus a created flag and remove only a file actually created by a failed write/readback. Main catches BaseException, removes an unverified success receipt before secondary inventory, records FAILED, protects failure-inventory/write handling, cleans a partial failure receipt, and returns1. Existing output directories are refused before ownership or cleanup."
+    },
+    {
+      "area": "workflow scope and inputs",
+      "result": "PASS",
+      "detail": "Push is limited to codex/hia-shared-vm-8180 and exactly three paths. Permissions are contents:read; checkout/upload use immutable action IDs; credentials are not retained. Sparse checkout includes checker, workflow, trigger and both fixed evidence inputs. HEAD/GITHUB_SHA and clean source are checked before and after. There is no schedule, PR/manual/main route, privileged-container option or runtime workflow invocation."
+    },
+    {
+      "area": "environment and observation flow",
+      "result": "PASS",
+      "detail": "The fixed container and all12 package name/version pairs match the checker. Apt update/install streams and exit are preserved. Exactly one checker command is requested after complete raw-source/Git/AST verification. The workflow never invokes examined ld, ldd, a compiler, source model, object or provider. Selected raw receipts use base64 transport without JSON reconstruction; all inert copies remain in the artifact."
+    }
+  ],
+  "trigger_paths": [
+    ".github/workflows/exact-original-linker-dependencies.yml",
+    "tools/check_exact_original_linker_dependencies.py",
+    "validation/exact-original-linker-dependencies-8180/trigger.txt"
+  ],
+  "blocking_findings": [],
+  "future_acceptance_boundary": {
+    "intended_checker_status": "STATIC_DEPENDENCY_PREFLIGHT_PASS_LINK_NOT_RUN",
+    "new_container_available_or_measured_by_this_review": false,
+    "installed_ld_hash_measured_by_this_review": false,
+    "dependency_closure_executed_by_this_review": false,
+    "actual_loader_resolution_qualified": false,
+    "successful_linker_launch_qualified": false,
+    "actual_98_object_graph_built": false,
+    "archived_libraries_restored": false
+  },
+  "execution_counts": {
+    "Python_AST": 0,
+    "YAML_parser": 0,
+    "shell": 0,
+    "apt_or_dpkg": 0,
+    "checker": 0,
+    "ld": 0,
+    "ldd": 0,
+    "compiler": 0,
+    "HIA_model": 0,
+    "native_subject": 0,
+    "guest": 0,
+    "workflow_triggers": 0,
+    "refs_changed": 0
+  },
+  "limitations": [
+    "Historical archive inspections were read and cross-checked as fixed data; this review did not repeat their full archive decompression.",
+    "No syntax-check or package-availability result is claimed while the executor is unavailable.",
+    "Any future PASS remains the stated static canonical-candidate and byte-custody result, not observed dynamic-loader resolution or an executed link."
+  ]
+}

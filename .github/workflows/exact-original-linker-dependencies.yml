@@ -1,0 +1,211 @@
+name: Inspect exact original linker dependencies
+
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - ".github/workflows/exact-original-linker-dependencies.yml"
+      - "tools/check_exact_original_linker_dependencies.py"
+      - "validation/exact-original-linker-dependencies-8180/trigger.txt"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exact-original-linker-dependencies-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  read-dependency-bytes:
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      HEPTA_DEPENDENCY_CONTAINER_IMAGE: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    steps:
+      - name: Install explicitly observed package versions in the isolated container
+        run: |
+          set -euo pipefail
+          hepta_audit_root="$RUNNER_TEMP/exact-original-linker-dependencies-01"
+          mkdir -p "$hepta_audit_root/package-install"
+          trap 'hepta_status=$?; printf "%s\n" "$hepta_status" > "$RUNNER_TEMP/exact-original-linker-dependencies-01/package-install/step.exit"' EXIT
+          printf '%s\n' 'apt-get update' > "$hepta_audit_root/package-install/update.argv.txt"
+          apt-get update > "$hepta_audit_root/package-install/update.stdout" 2> "$hepta_audit_root/package-install/update.stderr"
+          hepta_packages=(
+            'binutils=2.44-3'
+            'binutils-common=2.44-3'
+            'binutils-x86-64-linux-gnu=2.44-3'
+            'libbinutils=2.44-3'
+            'libctf0=2.44-3'
+            'libctf-nobfd0=2.44-3'
+            'libsframe1=2.44-3'
+            'libjansson4=2.14-2+b3'
+            'libc6=2.41-12+deb13u6'
+            'python3=3.13.5-1'
+            'git=1:2.47.3-0+deb13u1'
+            'ca-certificates=20250419+deb13u1'
+          )
+          printf '%s\n' apt-get install -y --no-install-recommends "${hepta_packages[@]}" > "$hepta_audit_root/package-install/install.argv.txt"
+          apt-get install -y --no-install-recommends "${hepta_packages[@]}" > "$hepta_audit_root/package-install/install.stdout" 2> "$hepta_audit_root/package-install/install.stderr"
+
+      - name: Read the exact pushed preflight and frozen evidence
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/exact-original-linker-dependencies.yml
+            /tools/check_exact_original_linker_dependencies.py
+            /validation/exact-original-linker-dependencies-8180/trigger.txt
+            /validation/exact-original-linker-dependencies-8180/archive-static-inspection.json
+            /validation/exact-original-linker-dependencies-8180/archived-input-availability.json
+
+      - name: Validate source bytes and Python syntax without executing the checker
+        run: |
+          set -euo pipefail
+          hepta_audit_root="$RUNNER_TEMP/exact-original-linker-dependencies-01"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_REF" = 'refs/heads/codex/hia-shared-vm-8180'
+          git rev-parse HEAD > "$hepta_audit_root/source-head.before"
+          git status --porcelain --untracked-files=all > "$hepta_audit_root/source-status.before"
+          test "$(cat "$hepta_audit_root/source-head.before")" = "$GITHUB_SHA"
+          test ! -s "$hepta_audit_root/source-status.before"
+          git show "$GITHUB_SHA:tools/check_exact_original_linker_dependencies.py" > "$hepta_audit_root/verified-checker.py"
+          cmp "$hepta_audit_root/verified-checker.py" tools/check_exact_original_linker_dependencies.py
+          chmod 600 "$hepta_audit_root/verified-checker.py"
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import ast, hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "exact-original-linker-dependencies-01"
+          source = root / "verified-checker.py"
+          raw = source.read_bytes()
+          assert len(raw) == 25187
+          assert hashlib.sha256(raw).hexdigest() == "bdb855a4add115afbb3689df43693f1bf960b9d3339b3cf37493ca890cdd3d7c"
+          tree = ast.parse(raw, filename="verified-checker.py")
+          expected = {"pathlib", "argparse", "base64", "hashlib", "json", "os", "re", "stat", "struct", "sys"}
+          imports = set()
+          for node in ast.walk(tree):
+              if isinstance(node, ast.Import):
+                  imports.update(alias.name for alias in node.names)
+              elif isinstance(node, ast.ImportFrom):
+                  imports.add(node.module)
+              elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                  assert node.func.id not in {"eval", "exec", "compile", "__import__"}
+          assert imports == expected
+          row = {
+              "schema": "heptakernel.exact-linker-preflight-source-validation.v1",
+              "status": "SOURCE_BYTES_AND_AST_PASS_CHECKER_NOT_YET_RUN",
+              "source_commit": os.environ["GITHUB_SHA"],
+              "checker": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                          "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()},
+              "only_standard_library_imports": sorted(imports),
+              "source_model_compiler_linker_or_subject_calls": 0,
+          }
+          target = root / "source-validation.json"
+          data = (json.dumps(row, sort_keys=True, indent=2) + "\n").encode()
+          created = False
+          try:
+              with target.open("xb") as stream:
+                  created = True
+                  assert stream.write(data) == len(data)
+              target.chmod(0o600)
+              assert target.read_bytes() == data
+              assert source.read_bytes() == raw
+          except BaseException:
+              if created:
+                  target.unlink(missing_ok=True)
+              raise
+          PY
+
+      - name: Read exact linker and canonical dependency bytes once
+        run: |
+          set -euo pipefail
+          hepta_audit_root="$RUNNER_TEMP/exact-original-linker-dependencies-01"
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "exact-original-linker-dependencies-01"
+          data = {
+              "schema": "heptakernel.exact-linker-preflight-parent-invocation.v1",
+              "source_commit": os.environ["GITHUB_SHA"],
+              "argv": ["/usr/bin/python3", "-I", "-S", "-B", str(root / "verified-checker.py"),
+                       "--repository", os.environ["GITHUB_WORKSPACE"], "--output", str(root / "preflight")],
+              "source": "Parent command recorded before its single checker invocation.",
+              "linker_ldd_compiler_model_or_subject_requested": False,
+          }
+          raw = (json.dumps(data, sort_keys=True, indent=2) + "\n").encode()
+          path = root / "invocation.json"
+          created = False
+          try:
+              with path.open("xb") as stream:
+                  created = True
+                  assert stream.write(raw) == len(raw)
+              path.chmod(0o600)
+              assert path.read_bytes() == raw
+          except BaseException:
+              if created:
+                  path.unlink(missing_ok=True)
+              raise
+          PY
+          set +e
+          /usr/bin/python3 -I -S -B "$hepta_audit_root/verified-checker.py" --repository "$GITHUB_WORKSPACE" --output "$hepta_audit_root/preflight" > "$hepta_audit_root/checker.stdout" 2> "$hepta_audit_root/checker.stderr"
+          hepta_checker_status=$?
+          set -e
+          printf '%s\n' "$hepta_checker_status" > "$hepta_audit_root/checker.exit"
+          git rev-parse HEAD > "$hepta_audit_root/source-head.after"
+          git status --porcelain --untracked-files=all > "$hepta_audit_root/source-status.after"
+          test "$(cat "$hepta_audit_root/source-head.after")" = "$GITHUB_SHA"
+          test ! -s "$hepta_audit_root/source-status.after"
+          cmp "$hepta_audit_root/source-head.before" "$hepta_audit_root/source-head.after"
+          exit "$hepta_checker_status"
+
+      - name: Export selected original raw receipts for offline readback
+        if: always()
+        run: |
+          set -euo pipefail
+          hepta_audit_root="$RUNNER_TEMP/exact-original-linker-dependencies-01"
+          if ! test -x /usr/bin/python3; then
+            printf '%s\n' 'HEPTA_EXACT_LD_EXPORT_UNAVAILABLE: Python package setup did not complete.'
+            exit 0
+          fi
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import base64, hashlib, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "exact-original-linker-dependencies-01"
+          names = [
+              "source-validation.json", "invocation.json", "checker.exit",
+              "checker.stdout", "checker.stderr", "preflight/report.json",
+              "source-head.before", "source-head.after", "source-status.before",
+              "source-status.after", "package-install/step.exit",
+          ]
+          for name in names:
+              path = root / name
+              if not path.is_file() or path.is_symlink():
+                  print("HEPTA_EXACT_LD_MISSING " + name, flush=True)
+                  continue
+              raw = path.read_bytes()
+              digest = hashlib.sha256(raw).hexdigest()
+              blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+              print("BEGIN_HEPTA_EXACT_LD_FILE " + name + " " + str(len(raw)) + " " + digest + " " + blob, flush=True)
+              text = base64.b64encode(raw).decode("ascii")
+              for offset in range(0, len(text), 4096):
+                  print(text[offset:offset + 4096], flush=True)
+              print("END_HEPTA_EXACT_LD_FILE " + name, flush=True)
+              assert path.read_bytes() == raw
+          PY
+
+      - name: Preserve raw package streams, checker streams and all inert library copies
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-original-linker-dependencies-${{ github.sha }}
+          path: ${{ runner.temp }}/exact-original-linker-dependencies-01/
+          if-no-files-found: error
+          retention-days: 14
