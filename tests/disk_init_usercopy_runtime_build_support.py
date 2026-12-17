@@ -234,7 +234,7 @@ def linked_binding(built,linked,image,*,userviews_inventory=None):
     metadata=object_elf(caller)['sections'][user_contract.SECTION]['data'];images,added=[],[];inventories=[]
     if userviews_inventory is not None:
         import disk_init_tls_runtime_binding_support as inventory_support
-        assert userviews_inventory['kind']==inventory_support.TLS_GET_KIND
+        assert userviews_inventory['kind'] in (inventory_support.TLS_GET_KIND,inventory_support.NONBLOCK_KIND)
         assert userviews_inventory['object_paths'][:77]==built['object_paths']
         assert userviews_inventory['object_sha256'][:77]==built['object_sha256']
     for path,retained in zip((linked,image),previous['images'],strict=True):

@@ -26,6 +26,14 @@ from hia_link_scalar_support import elf as object_elf
 from virtio_blk_legacy_support import elf as image_elf
 TLS_FRAME_KIND='disk-init-stop-activation-paging-boot-observe-tls-set-v1'
 TLS_GET_KIND='disk-init-stop-activation-paging-boot-observe-tls-get-v1'
+NONBLOCK_KIND='disk-init-stop-activation-paging-boot-observe-tls-get-nonblock-v1'
+NONBLOCK_EXPORTS={
+ 'native_disk_init_nonblock_begin':([7,7],1,14,0),
+ 'native_disk_init_nonblock_end':([7,7,3],1,14,0)}
+NONBLOCK_SOURCE=ROOT/'src/disk_init_nonblock.hepta'
+NONBLOCK_ABI=ROOT/'compatibility/disk-init-nonblock-abi.json'
+NONBLOCK_SOURCE_SHA='bda4e5cb5830e7e21c17599a4376cfd06a9bcdd274fc98c7857caf35551d96e6'
+NONBLOCK_ABI_SHA='6b3fa385517027ab67932e12a89e5fd561a4e0ea9ae6def0e19deac77290baac'
 GET_EXPORT='native_disk_init_tls_get_copyout'
 GET_IMPORTS={
  'native_disk_init_arch_prctl_validate':([6,6,6],1,10,1),
@@ -56,7 +64,7 @@ def source_paths():
         Path(snapshot_contract.__file__).resolve(),Path(set_contract.__file__).resolve(),
         Path(caller_contract.__file__).resolve(),Path(user_contract.__file__).resolve(),
         Path(original_user_frame.__file__).resolve(),ROOT/'tests/hia_link_scalar_support.py',
-        ROOT/'tests/virtio_blk_legacy_support.py'}
+        ROOT/'tests/virtio_blk_legacy_support.py',NONBLOCK_SOURCE,NONBLOCK_ABI}
 
 
 def _identity(path):
@@ -267,14 +275,49 @@ def _get_contracts(originals,raws,rows,metadata,part):
         component_source_and_provider_admission_separately_required=True,physical_authority_proved=False)
 
 
+def _nonblock_contracts(originals,raws,rows,metadata,part):
+    """Authenticate the one new ordinary owner inside the complete105 image."""
+    assert len(originals)==len(raws)==len(rows)==105
+    assert part['schema']=='heptakernel.disk-init-nonblock-native.v1' and part['status']=='COMPILED'
+    assert part['native_object_count']==1 and part['external_provider_count']==0
+    assert part['binding']['source']==_identity(NONBLOCK_SOURCE)
+    assert part['binding']['abi']==_identity(NONBLOCK_ABI)
+    assert sha(NONBLOCK_SOURCE.read_bytes())==NONBLOCK_SOURCE_SHA
+    assert sha(NONBLOCK_ABI.read_bytes())==NONBLOCK_ABI_SHA
+    caller=part['caller'];row=rows[104]
+    assert caller['path']==row['path'] and caller['object_sha256']==row['object_sha256']==sha(raws[104])
+    assert Path(caller['path']).read_bytes()==raws[104]
+    observed=_ordinary(raws[104],imports={},exports=NONBLOCK_EXPORTS)
+    assert len(observed['records'])==2 and [r['register_words'] for r in observed['records']]==[4,5]
+    assert {r['name'] for r in observed['records']}==set(NONBLOCK_EXPORTS)
+    assert set(row['exports'])==set(NONBLOCK_EXPORTS) and row['relocations']==[]
+    assert all(not section['size'] for section in originals[104]['sections'].values() if section['type'] in (4,9))
+    assert [name for name in originals[104]['sections'] if name.startswith('.hia.')]==['.hia.abi']
+    members=metadata['.hia.abi']['members']
+    assert [member['object_index'] for member in members if member['object_index']>=97]==[98,99,104]
+    member=members[-1];raw_metadata=originals[104]['sections']['.hia.abi']['data']
+    assert member['object_index']==104 and member['path']==caller['path']
+    assert member['bytes']==len(raw_metadata)==672 and member['sha256']==sha(raw_metadata)
+    assert member['offset']+672==metadata['.hia.abi']['bytes']
+    assert not set(row['exports'])&{name for prior in rows[:104] for name in prior['exports']}
+    return dict(object=row,object_index=104,metadata_member=member,contract=observed,
+        source=_identity(NONBLOCK_SOURCE),abi=_identity(NONBLOCK_ABI),
+        original_prefix_objects=104,added_native_objects=1,added_ordinary_records=2,
+        added_external_relocations=0,only_declared_ordinary_suffix=True,
+        full105_metadata_and_export_ledger_required=True,
+        ordinary_subgraph_gate_separately_required=True,whole_runtime_gate_claimed=False)
+
+
 def bind_inventory(final,inventory):
-    """Bind strict103 SET or explicit104 GET; never infer permission from a tail."""
-    assert inventory['kind'] in (TLS_FRAME_KIND,TLS_GET_KIND)
-    is_get=inventory['kind']==TLS_GET_KIND
+    """Bind strict103/104 or the explicit105 owner; reject all unknown tails."""
+    assert inventory['kind'] in (TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND)
+    is_nonblock=inventory['kind']==NONBLOCK_KIND
+    is_get=inventory['kind'] in (TLS_GET_KIND,NONBLOCK_KIND)
     keys={'kind','object_paths','object_sha256','callers','tls_frame'}
     if is_get:keys.add('tls_get_copyout')
+    if is_nonblock:keys.add('nonblock')
     assert set(inventory)==keys
-    count=104 if is_get else 103
+    count=105 if is_nonblock else (104 if is_get else 103)
     paths,digests,part=inventory['object_paths'],inventory['object_sha256'],inventory['tls_frame']
     assert len(paths)==len(digests)==len(set(paths))==len(set(digests))==count
     assert part['schema']=='heptakernel.disk-init-tls-frame-native.v1' and part['status']=='COMPILED'
@@ -321,7 +364,7 @@ def bind_inventory(final,inventory):
     assert len(metadata['.hia.babi'])==2656
     for section,indices in (('.hia.tcabi',[97]),('.hia.kbuf',[100]),('.hia.ktls',[101])):
         assert [row['object_index'] for row in members[section]]==indices
-    assert [row['object_index'] for row in members['.hia.abi'] if row['object_index']>=97]==[98,99]
+    assert [row['object_index'] for row in members['.hia.abi'] if row['object_index']>=97]==([98,99,104] if is_nonblock else [98,99])
     role_sections=(['.hia.tcabi'],['.hia.abi'],['.hia.abi'],['.hia.kbuf'],['.hia.ktls'],[])
     for original,expected in zip(originals[97:103],role_sections,strict=True):
         assert [name for name in original['sections'] if name.startswith('.hia.')]==expected
@@ -348,6 +391,10 @@ def bind_inventory(final,inventory):
         assert actual==expected_calls.get(role,{})
     assert sum(len(row['relocations']) for row in rows[97:103])==9
     get_binding=_get_contracts(originals,raws,rows,metadata_rows,get) if is_get else None
+    nonblock_binding=_nonblock_contracts(originals,raws,rows,metadata_rows,inventory['nonblock']) if is_nonblock else None
+    if is_nonblock:
+        get_binding=dict(get_binding,kind=NONBLOCK_KIND,native_object_count=105,
+            retained_GET_prefix_object_count=104,ordinary_extension_object_index=104)
     for path,raw in zip(paths,raws,strict=True):assert Path(path).read_bytes()==raw
     return dict(schema=SCHEMA,kind=inventory['kind'],native_object_count=count,
         original_runtime_object_count=97,added_native_object_count=6,object_roles=list(ROLES),
@@ -369,10 +416,13 @@ def bind_inventory(final,inventory):
             current_tls_coordinator_object_index=97,tls_coordinator_changed_for_GET=True,
             historical103_objects_all_unchanged_claimed=False,unchanged_historical_role_count=102,
             added_GET_caller_object_index=103,all_104_raw_objects_reread=True,
-            all_104_complete_original_texts_bound=True) if is_get else {}))
+            all_104_complete_original_texts_bound=True) if is_get else {}),
+        **(dict(nonblock=nonblock_binding,nonblock_object=rows[104],
+            retained_current_104_objects=True,all_105_raw_objects_reread=True,
+            all_105_complete_original_texts_bound=True) if is_nonblock else {}))
 
 
 def bind_userviews_inventory(final,inventory):
     """Return only the explicitly admitted two-header User-view inventory."""
-    assert inventory['kind']==TLS_GET_KIND
+    assert inventory['kind'] in (TLS_GET_KIND,NONBLOCK_KIND)
     return bind_inventory(final,inventory)['userviews_binding']

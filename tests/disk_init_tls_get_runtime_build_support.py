@@ -156,8 +156,17 @@ def metadata_inventory(built):
         object_sha256=built['object_sha256'],callers=old['callers'],
         tls_frame=built['tls_frame'],tls_get_copyout=built['tls_get_copyout'])
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,nonblock_inventory=None):
     verify_build(built);inventory=metadata_inventory(built)
+    if nonblock_inventory is not None:
+        extended=nonblock_inventory
+        assert extended['kind']==tls_binding.NONBLOCK_KIND
+        assert set(extended)==set(inventory)|{'nonblock'}
+        assert len(extended['object_paths'])==len(extended['object_sha256'])==105
+        assert extended['object_paths'][:104]==built['object_paths']
+        assert extended['object_sha256'][:104]==built['object_sha256']
+        for key in ('callers','tls_frame','tls_get_copyout'):assert extended[key]==inventory[key]
+        inventory=extended
     previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inventory=inventory)
     images=[];proofs=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):

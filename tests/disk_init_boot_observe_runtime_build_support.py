@@ -159,11 +159,12 @@ def select_inventory(built,bootcall_inventory=None):
     authored=metadata_inventory(built)
     if bootcall_inventory is None:return authored
     kind=bootcall_inventory['kind']
-    assert kind in (bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND)
+    assert kind in (bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND,bootcall_support.NONBLOCK_KIND)
     keys={'kind','object_paths','object_sha256','callers','tls_frame'}
-    if kind==bootcall_support.TLS_GET_KIND:keys.add('tls_get_copyout')
+    if kind in (bootcall_support.TLS_GET_KIND,bootcall_support.NONBLOCK_KIND):keys.add('tls_get_copyout')
+    if kind==bootcall_support.NONBLOCK_KIND:keys.add('nonblock')
     assert set(bootcall_inventory)==keys
-    count=104 if kind==bootcall_support.TLS_GET_KIND else 103
+    count={bootcall_support.TLS_FRAME_KIND:103,bootcall_support.TLS_GET_KIND:104,bootcall_support.NONBLOCK_KIND:105}[kind]
     assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==count
     assert bootcall_inventory['object_paths'][:97]==authored['object_paths']
     assert bootcall_inventory['object_sha256'][:97]==authored['object_sha256']
@@ -202,12 +203,13 @@ def boot_observe_graph_text_binding(built,final,*,bootcall_inventory=None):
     else:
         inventory=select_inventory(built,bootcall_inventory)
         complete=bootcall_support.bind_inventory(final,inventory)
-        assert complete['kind'] in (bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND)
+        assert complete['kind'] in (bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND,bootcall_support.NONBLOCK_KIND)
         members=complete['complete_runtime_metadata_inventory']['sections']['.hia.abi']['members']
         own=[member for member in members if member['object_index']==96]
         assert len(own)==1 and own[0]['path']==row['path'] and own[0]['offset']==offset
         assert own[0]['bytes']==metadata['size'] and own[0]['sha256']==sha(metadata['data'])
-        assert [member['object_index'] for member in members if member['object_index']>96]==[98,99]
+        expected_suffix=[98,99,104] if inventory['kind']==bootcall_support.NONBLOCK_KIND else [98,99]
+        assert [member['object_index'] for member in members if member['object_index']>96]==expected_suffix
     assert loaded['data'][offset:offset+metadata['size']]==metadata['data']
     return {EXPORT:dict(path=row['path'],object_sha256=sha(raw),text_base=address,
         text_bytes=section['size'],original_text_sha256=sha(section['data']),
