@@ -10,6 +10,8 @@ component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
+The [98-object graph binding](disk-init-combined-outline-vm-account-actual-binding.md) now pins the complete original FOUR compiler report, independent ELF review and both real replacement objects. Root verified all five literal changes, the unchanged original graph functions and the111-path restoration contract. The [stack consumer](disk-init-combined-outline-vm-account-sharded-stack.md) now accepts the exact sharded producer schema and checks its three source copies and six receipts; all11 future-result pins remain pending. The original linker, image review, objdump and stack analysis still must produce their actual results.
+
 The [counter-compare source-model CI](linux-percpu-counter-compare-source-model-ci.md) is now activated with its exact original17640 driver,29 complete source inputs and64-file evidence contract. The original Python child,2M-step/depth32 limits, archive limits and timeout cleanup are unchanged. Independent and root reviews confirm that the wrapper takes observed counts from the original report; the2207+6 fixture plan remains unobserved until this run finishes and its complete evidence is recovered.
 
 The [counter-sum saved-data binding](linux-percpu-counter-sum-saved-review-binding.md) now fixes the completed original run, all66 member identities and all2034 records. One actual-evidence literal and its header note changed; all37 complete functions remain identical to the reviewed reader. Root independent review checks all38 future inputs and the complete original statistics against the retained raw reports. The separate saved-data CI still has to produce its actual result.

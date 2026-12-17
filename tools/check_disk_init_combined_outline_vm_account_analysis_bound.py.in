@@ -1,0 +1,581 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE ONLY: bind two actual providers in the reviewed 96-plus-two design.
+
+The four result identities below are the preserved original compiler report,
+its independent saved-object review, and the two complete original ELF files.
+This revision only freezes those inputs; no graph or linker has been run.
+The unchanged original linker, reader, profile, metadata and whole-text gates
+are retained. No compiler, model, native prelink, provider, subject, library
+loader, assembler or guest is invoked by the reviewed analysis design.
+The old 98-object design is not linked as a prerequisite. Entry remains zero.
+"""
+from pathlib import Path
+import argparse
+import ast
+import hashlib
+import json
+import re
+import stat
+import struct
+import subprocess
+import sys
+import time
+
+BASE_GRAPH_SHA = 'f1efe0450d0ff249ac4dfca9f58602a7a0938c73cfdcddbba8c654690895bf71'
+BASE_GRAPH_REVIEW_SHA = 'bf7c30a12724f97cf3c7fc9ac5e883e6cc178e9374d64c92944573b648928154'
+COMPILE_REPORT_SHA = 'de055254c58f597ad719fa50d5e3b91f5688935c144b62e686480e4556b793ad'
+COMPILE_REVIEW_SHA = 'c84b2be9ef83a34fc2668c4e5a971fbdfc9afa46a8d1338e52ff829918eae8ca'
+GRAPH_READER_SHA = '20154e4d7fae1145cba643c66841f4fd75204919fcec68c9d61288046893cb8f'
+SCALAR_SHA = 'a2f723e13d85bb2bcde1e259cfce0cbbaa7e81c785eae24c1e6f73b0e6ee02c7'
+LINKER_SHA = 'd2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b'
+OBJECTS = {
+    'disabled': ('linux-vm-stat-account-shadow-disabled', 'e34d64c8e895ff805659440eb635fa98bbddd233a145dd6fe0070b6becce657b', 'native_linux_vm_stat_account_shadow_disabled'),
+    'enabled': ('linux-vm-stat-account-shadow-enabled', '8963d4b436b9943d8e44a79f7e040d3017f879c651f1d1223a33365552db5480', 'native_linux_vm_stat_account_shadow_enabled'),
+}
+
+
+DESIGN_BASE_SHA = '07e3f12e58221bbc848d7ecafa9e7feed9eb1865352862592cabcef30b67a3d7'
+OUTLINE_COMPILE_REPORT_ID = {"bytes":545247,"sha256":"9d9b7dfba8c2ab4816baee7213ce468ec5272bf2c6c14ffc7db182f220a2a977","git_blob":"d00dc270a9af9c62ed29e4cbe088c574f2ddc33f"}
+OUTLINE_COMPILE_REVIEW_ID = {"bytes":56090,"sha256":"47357487685abaf4a3d30646f895bd4c3717738cd86d0c4184ec1a782a10215b","git_blob":"f50931f1e9171933b5cd483a72848320e4cda2e3"}
+OUTLINE_REVIEW_SCHEMA = "heptakernel.stack-decomposed-sharded-original-objects-independent-review.v1"
+OUTLINE_OBJECT_IDS = {"ordinary":{"bytes":41088,"sha256":"faad557a39eaec830acb9ecb1805dacc15bc444e31dd67c0badf8931805e8893","git_blob":"0e5993ae6a5dd254ad448033d27950a76d0ffd3e"},"vm":{"bytes":199848,"sha256":"59a0c7e20e2a3b847c53027f52473b5fb312a5232041bc2eea0185778759da1b","git_blob":"4791c7bc528da12fed170151207728d41cbafb51"}}
+# Fixed reviewed producer and already-observed prerequisite bytes, not future objects.
+SHARDED_COMPILER_LINEAGE = {
+    "observer": {
+        "bytes": 50496,
+        "sha256": "c76f6e4d2a61abbc59ac3457b1b400ade92b9e0c78997aa7d49326173e2c2b4e",
+        "git_blob": "a8cfb95a95071661e4c08357b72cdeeeee305e80"
+    },
+    "source_catalog": {
+        "bytes": 84704,
+        "sha256": "2037eb2779617b1af1bb472adea9f902abd23f93c3fe01776091fc6ef247e472",
+        "git_blob": "0817975671313a2377339eb71d7bb6d45230f549"
+    },
+    "prerequisites": {
+        "bytes": 1974,
+        "sha256": "7da0af4832e4eec0f4d97a73d4793c0038d24b35f0a55a1880ea72431b506624",
+        "git_blob": "421ddc052d4e5db8c2463b1a77a1e8d961a830c7"
+    },
+    "reports": {
+        "anon_author_check": {
+            "bytes": 477,
+            "sha256": "e889bb36d7af6b97aecc6bfe2bb67a1b214e102f1c539576b123370ad7f95729",
+            "git_blob": "c95276dbe8002cf8f52c1a092a61f3d48113b958"
+        },
+        "vm_author_check": {
+            "bytes": 4899,
+            "sha256": "d9179867373f2c0461c9f5d0adaa31d83fb0acb8eef5f6ed66d6f50edd4d7466",
+            "git_blob": "693eab8150183e100c0a2fb0266850d3bc64b5d0"
+        },
+        "anon_model_shard_0": {
+            "bytes": 16801,
+            "sha256": "bc77fff35df2d7d977fcd2feb85082db002d3f2463160cdd2f7d140402438405",
+            "git_blob": "637d0baca4084e332b212df0f3c3de7f39188f28"
+        },
+        "anon_model_shard_1": {
+            "bytes": 16793,
+            "sha256": "b4c728e48bcdd3d923dda58a32f57cabb9dd9362054c0f540f00bcdfd409b8c2",
+            "git_blob": "696a4c7b9d76d6666d7b116b4c3df8e6d879080e"
+        },
+        "anon_model_shard_2": {
+            "bytes": 16840,
+            "sha256": "559956ec1e3525541aac147ff597703f47a700af417ce0d72d01239a6620099b",
+            "git_blob": "e8e331d41680e476b0ea8ee3f93e41874f3731f9"
+        },
+        "anon_saved_shards_union": {
+            "bytes": 168303,
+            "sha256": "75da2ddd8508f1c9f9ef0119fc06f9827c8f20a875000f88bd23a84cf5ea5175",
+            "git_blob": "823ce1a64aadb39bd65e3862da7be05b7db6ade0"
+        }
+    }
+}
+REPLACEMENTS = {
+    'ordinary': {
+        'retired_label': 'original-58', 'candidate_label': 'anon-map-outlined',
+        'retired_sha256': 'c7829e836aaf7419f9fcf3a240babbf89c14f4453bd30f9ecff3704ebdedaad9',
+        'source': {'bytes': 72419, 'git_blob': 'e2cf73ce9483e83217d7f3c8ba77aae2612fb275',
+                   'sha256': '13324cb953febefc11ef860746ffc66f6173355187ee0f50839629ac808e13c4'},
+        'source_abi': {'bytes': 5479, 'git_blob': '239999dbd85b13e24a4335edd12068c17850f6c7',
+                      'sha256': '082d5801273518ff1db71396e57ca167c483844f56c8ec3f7f6a6d8355488294'},
+        'exports': 1, 'imports': 0, 'external_calls': 0,
+    },
+    'vm': {
+        'retired_label': 'brk-mlock-vm-frame', 'candidate_label': 'brk-mlock-stack-vm-frame',
+        'retired_sha256': '8bbc2f917f312fef2f0b6dc530cefff9718c7af98e3a372618bb1ba5ad1ba03d',
+        'source': {'bytes': 316962, 'git_blob': '33cff122ff4590568e733d550aa99d0fd89ef41a',
+                   'sha256': '38a985e2841d73af703f12cdc847f481e25042b7494a3707688152cb7e98ab5d'},
+        'source_abi': {'bytes': 15834, 'git_blob': '201327cc7cabf40b3f42b88c4598bc376fb68cde',
+                      'sha256': 'd83c211d8b64b52c61f0a176eb9300178ec39c2db6980beeded07fe6eb3ff1ed'},
+        'exports': 7, 'imports': 11, 'external_calls': 19,
+    },
+}
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+
+
+def read(path, digest=None):
+    need(path.is_file() and not path.is_symlink(), 'nonregular file: ' + str(path))
+    raw = path.read_bytes()
+    if digest is not None:
+        need(identity(raw)['sha256'] == digest, 'fixed identity: ' + str(path))
+    return raw
+
+
+def save(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as stream:
+        stream.write(raw)
+    path.chmod(0o600)
+    need(read(path) == raw, 'saved bytes changed')
+
+
+def serialize(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
+
+
+def pure_readers(graph_raw, scalar_raw):
+    graph_tree, scalar_tree = ast.parse(graph_raw), ast.parse(scalar_raw)
+    names = {'need', 'identity', 'metadata', 'object_record', 'signature'}
+    constants = {'PROFILE', 'TERMINALS'}
+    nodes, got_functions, got_constants = [], set(), set()
+    for node in graph_tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in names:
+            nodes.append(node)
+            got_functions.add(node.name)
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in constants:
+                nodes.append(node)
+                got_constants.add(node.targets[0].id)
+    elf_nodes = [n for n in scalar_tree.body if isinstance(n, ast.FunctionDef) and n.name == 'elf']
+    need(got_functions == names and got_constants == constants and len(elf_nodes) == 1,
+         'exact unchanged pure reader definitions')
+    namespace = {'hashlib': hashlib, 'struct': struct, 're': re}
+    exec(compile(ast.Module(body=elf_nodes + nodes, type_ignores=[]), '<fixed-pure-ELF-graph-readers>', 'exec'), namespace)
+    return namespace
+
+
+def static_link(linker, output, objects, report):
+    image = output / 'analysis.elf'
+    argv = [str(linker), '-shared', '--no-undefined', '-Bsymbolic', '-z', 'noexecstack',
+            '-e', '0', '-o', str(image)] + [str(path) for _, path, _ in objects]
+    row = {'argv': argv, 'cwd': str(output), 'environment': {'PATH': '', 'LC_ALL': 'C'},
+           'timeout_seconds': 60, 'started': False}
+    report['commands'].append(row)
+    started = time.monotonic()
+    with (output / 'link.stdout').open('xb') as out, (output / 'link.stderr').open('xb') as err:
+        process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                   env=row['environment'], cwd=output, close_fds=True)
+        row['started'] = True
+        try:
+            process.wait(timeout=60)
+        except BaseException:
+            process.kill()
+            process.wait()
+            raise
+        finally:
+            row['exit_code'] = process.returncode
+            row['seconds'] = round(time.monotonic() - started, 6)
+    for stream in ('stdout', 'stderr'):
+        path = output / ('link.' + stream)
+        path.chmod(0o600)
+        row[stream] = identity(read(path))
+    need(row['exit_code'] == 0 and row['stderr']['bytes'] == 0, 'original static linker refused')
+    image.chmod(0o600)
+    return read(image)
+
+
+def bind_image(raw, objects, readers):
+    elf = readers['elf']
+    image = elf(raw)
+    need(struct.unpack_from('<HH', raw, 16) == (3, 62) and struct.unpack_from('<Q', raw, 24)[0] == 0,
+         'analysis-only ET_DYN entry-zero image')
+    phoff = struct.unpack_from('<Q', raw, 32)[0]
+    phsize, phcount = struct.unpack_from('<HH', raw, 54)
+    need(phsize == 56 and phoff + phsize * phcount <= len(raw), 'complete program header range')
+    ph = [struct.unpack_from('<IIQQQQQQ', raw, phoff + i * phsize) for i in range(phcount)]
+    stacks = [r for r in ph if r[0] == 0x6474e551]
+    need(len(stacks) == 1 and stacks[0][1] & 1 == 0, 'nonexecutable GNU stack')
+    need(not any(s['section'] == 0 for s in image['symbols'].values()), 'undefined linked symbol')
+    need(not any(s['type'] in (4, 9) and s['size'] for s in image['sections'].values()),
+         'remaining dynamic relocations')
+    text = image['sections']['.text']
+    definitions = {name: row['value'] for name, row in image['symbols'].items() if row['section'] != 0}
+    expected_exports = {name for row, _, _ in objects for name in row['exports']}
+    need({name for name, row in image['symbols'].items() if row['info'] == 18} == expected_exports,
+         'complete linked global-function set')
+    spans, calls = [], []
+    metadata = {name: b'' for name in readers['PROFILE']}
+    for row, _, original in objects:
+        parsed = elf(original)
+        for name in metadata:
+            if name in parsed['sections']:
+                metadata[name] += parsed['sections'][name]['data']
+        bases = {definitions[name] - symbol['value'] for name, symbol in row['exports'].items()}
+        need(len(bases) == 1, 'all public entry offsets agree')
+        base = bases.pop()
+        before = parsed['sections']['.text']['data']
+        expected = bytearray(before)
+        for relocation in row['metadata']['relocations']:
+            offset, name = relocation['offset'], relocation['name']
+            target = definitions[name]
+            displacement = target + relocation['addend'] - (base + offset)
+            need(-(1 << 31) <= displacement < 1 << 31, 'CALL displacement')
+            expected[offset:offset + 4] = struct.pack('<i', displacement)
+            calls.append({'caller': row['label'], 'name': name, 'operand_address': base + offset,
+                          'target': target, 'before_hex': before[offset:offset + 4].hex(),
+                          'after_hex': expected[offset:offset + 4].hex()})
+        at = base - text['address']
+        need(at >= 0 and bytes(expected) == text['data'][at:at + len(expected)],
+             'whole object text differs beyond declared CALL operands')
+        for name, symbol in row['exports'].items():
+            current = image['symbols'][name]
+            need(current['value'] == base + symbol['value'] and current['size'] == symbol['size'],
+                 'complete linked export extent')
+        spans.append({'label': row['label'], 'base': base, 'end': base + len(expected),
+                      'original_text': identity(before), 'linked_text': identity(bytes(expected))})
+    spans.sort(key=lambda r: r['base'])
+    need(spans[0]['base'] == text['address'] and spans[-1]['end'] == text['address'] + text['size'],
+         'complete linked text span')
+    need(all(a['end'] <= b['base'] and b['base'] - a['end'] < 16 for a, b in zip(spans, spans[1:])),
+         'nonoverlapping object text and alignment')
+    gaps = [{'start': a['end'], 'end': b['base'],
+             'hex': text['data'][a['end'] - text['address']:b['base'] - text['address']].hex()}
+            for a, b in zip(spans, spans[1:]) if a['end'] != b['base']]
+    need(len(calls) == 130, 'complete external CALL count')
+    observed_metadata = {}
+    for name, content in metadata.items():
+        if content:
+            need(name in image['sections'] and image['sections'][name]['data'] == content,
+                 'whole metadata concatenation: ' + name)
+            observed_metadata[name] = identity(content)
+        else:
+            need(name not in image['sections'], 'unexpected metadata section')
+    return {'image': identity(raw), 'text': identity(text['data']), 'text_virtual_address': text['address'],
+            'bound_object_texts': spans, 'bound_CALL_relocations': calls,
+            'bound_metadata_sections': observed_metadata, 'linker_alignment_gaps': gaps,
+            'linker_padding_instruction_semantics_checked': False, 'nonexecutable_GNU_stack': True,
+            'whole_original_text_bound_except_declared_CALL_operands': True,
+            'whole_metadata_concatenation_preserved': True}
+
+
+def inventory(root):
+    return {p.relative_to(root).as_posix(): {**identity(read(p)), 'mode': stat.S_IMODE(p.stat().st_mode)}
+            for p in sorted(root.rglob('*')) if p.is_file() and p != root / 'report.json'}
+
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--workspace', type=Path, required=True)
+    ap.add_argument('--accounting-compile-directory', type=Path, required=True)
+    ap.add_argument('--accounting-review', type=Path, required=True)
+    ap.add_argument('--baseline-driver', type=Path, required=True)
+    ap.add_argument('--outline-compile-directory', type=Path, required=True)
+    ap.add_argument('--outline-review', type=Path, required=True)
+    ap.add_argument('--output', type=Path, required=True)
+    args = ap.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and __debug__ and not sys.flags.optimize, 'invoke Python -I -S -B')
+    pending = [OUTLINE_COMPILE_REPORT_ID, OUTLINE_COMPILE_REVIEW_ID,
+               OUTLINE_OBJECT_IDS['ordinary'], OUTLINE_OBJECT_IDS['vm']]
+    need(all(isinstance(item, dict) and set(item) == {'bytes', 'sha256', 'git_blob'}
+             and type(item['bytes']) is int and item['bytes'] > 0
+             and isinstance(item['sha256'], str) and re.fullmatch(r'[0-9a-f]{64}', item['sha256'])
+             and item['sha256'] != '0' * 64
+             and isinstance(item['git_blob'], str) and re.fullmatch(r'[0-9a-f]{40}', item['git_blob'])
+             and item['git_blob'] != '0' * 40
+             for item in pending)
+         and isinstance(OUTLINE_REVIEW_SCHEMA, str) and OUTLINE_REVIEW_SCHEMA.startswith('heptakernel.'),
+         'PENDING: two actual outline objects, compile report and independent review are not frozen')
+    base = args.workspace.resolve()
+    compiled = args.accounting_compile_directory.resolve()
+    outlined = args.outline_compile_directory.resolve()
+    output = args.output.absolute()
+    need(not output.exists(), 'new output directory required')
+    output.mkdir(parents=True)
+    inputs, snapshots = {}, {}
+    report = {'schema': 'heptakernel.combined-outline-vm-account-analysis-graph.v1', 'status': 'STARTED', 'commands': [],
+              'compiler_calls': 0, 'subject_entries': 0, 'provider_entries': 0,
+              'native_prelink_entries': 0, 'native_libraries_loaded': 0, 'guest_executions': 0,
+              'assembly_object_included': False, 'whole_assembly_callsite_binding': False,
+              'current_task_authority_qualified': False, 'physical_transactions_qualified': False,
+              'full_integrated_stack_proved': False, 'runtime_activation': False,
+              'actual_runtime_shadow_stack_config_selected': False,
+              'live_MM_counter_capture_or_publication_qualified': False,
+              'accounting_profiles_alternative_not_joint_updates': True,
+              'mapping_scalar_objects_included': False,
+              'source_model_entries': 0, 'old_98_design_linked_first': False,
+              'candidate_native_stack_bound_measured': False,
+              'original_profile_gates_changed': False, 'full_linux_acceptance': 'HOLD'}
+    try:
+        def take(path, digest=None):
+            raw = read(path, digest)
+            inputs[str(path)] = identity(raw)
+            return raw
+        def snapshot(path, raw):
+            need(str(path) not in snapshots, 'duplicate snapshot path')
+            save(path, raw)
+            snapshots[str(path)] = raw
+        adapter_raw = take(Path(__file__).resolve())
+        design_raw = take(args.baseline_driver.resolve(), DESIGN_BASE_SHA)
+        outline_compilation_raw = take(outlined / 'report.json', OUTLINE_COMPILE_REPORT_ID['sha256'])
+        outline_review_raw = take(args.outline_review.resolve(), OUTLINE_COMPILE_REVIEW_ID['sha256'])
+        need(identity(outline_compilation_raw) == OUTLINE_COMPILE_REPORT_ID
+             and identity(outline_review_raw) == OUTLINE_COMPILE_REVIEW_ID,
+             'complete actual outline report/review identities')
+        graph_raw = take(base / 'brk-mlock-analysis-01/report.json', BASE_GRAPH_SHA)
+        graph_review_raw = take(base / 'brk-mlock-analysis-seal/independent-review.json', BASE_GRAPH_REVIEW_SHA)
+        compilation_raw = take(compiled / 'report.json', COMPILE_REPORT_SHA)
+        compile_review_raw = take(args.accounting_review.resolve(), COMPILE_REVIEW_SHA)
+        reader_raw = take(base / 'shared-frame-graph-work/tools/check_disk_init_shared_frame_graph.py', GRAPH_READER_SHA)
+        scalar_raw = take(base / 'restored-frame-toolchains-49924428696/retained/ext2-syscall-vm-views-compiler/inputs/tests/hia_link_scalar_support.py', SCALAR_SHA)
+        linker = Path('/usr/bin/x86_64-linux-gnu-ld.bfd')
+        linker_raw = take(linker, LINKER_SHA)
+        graph, graph_review = json.loads(graph_raw), json.loads(graph_review_raw)
+        compilation, compile_review = json.loads(compilation_raw), json.loads(compile_review_raw)
+        outline_compilation, outline_review = json.loads(outline_compilation_raw), json.loads(outline_review_raw)
+        need(graph['status'] == 'PASS' and graph['candidate_object_count'] == 96
+             and graph['unique_exports'] == 107 and graph['import_record_count'] == 93
+             and graph['actual_external_CALL_relocations'] == 130, 'fixed prior graph result')
+        need(graph_review['status'] == 'PASS' and graph_review['blocking_findings'] == []
+             and graph_review['original_report'] == identity(graph_raw)
+             and graph_review['candidate_objects'] == 96 and graph_review['unique_exports'] == 107
+             and graph_review['typed_import_records'] == 93
+             and graph_review['external_CALL_relocations'] == 130, 'fixed prior graph independent review')
+        need(compilation['status'] == 'PASS' and compilation['actual_original_compiler_calls'] == 4
+             and compilation['scope']['subject_entries'] == compilation['scope']['linker_calls'] == 0,
+             'fixed actual original accounting compiler receipt')
+        need(compile_review['status'] == 'PASS' and compile_review['blocking_findings'] == []
+             and compile_review['original_report'] == identity(compilation_raw)
+             and compile_review['confirmed_original_compiler_invocations'] == 4,
+             'fixed independent original accounting object review')
+        need(outline_compilation['schema'] == 'heptakernel.stack-decomposed-sharded-original-objects.v1'
+             and outline_compilation['status'] == 'PASS'
+             and outline_compilation['actual_original_compiler_calls'] == 4
+             and set(outline_compilation['profiles']) == {'ordinary', 'vm'}
+             and outline_compilation['all_inputs_reread'] is True
+             and outline_compilation['all_saved_input_copies_reread'] is True
+             and outline_compilation['original_toolchain_files_reread'] == 598
+             and outline_compilation['original_command_streams_reread_unchanged'] is True,
+             'actual four-original-compiler outline receipt')
+        need(outline_compilation['source_catalog'] == SHARDED_COMPILER_LINEAGE['source_catalog'],
+             'exact reviewed sharded compiler source catalog')
+        for saved_name, lineage_key in (
+                ('inputs/observer.py.in', 'observer'),
+                ('inputs/source-catalog.json', 'source_catalog'),
+                ('inputs/prerequisites.json', 'prerequisites')):
+            need(outline_compilation['saved_input_copies'][saved_name]
+                 == {**SHARDED_COMPILER_LINEAGE[lineage_key], 'mode': 0o600},
+                 'exact reviewed sharded compiler input copy: ' + saved_name)
+        prerequisites = outline_compilation['source_prerequisites']
+        need(prerequisites['reports'] == SHARDED_COMPILER_LINEAGE['reports']
+             and prerequisites['union_saved_data_qualified'] is True
+             and prerequisites['original_single_run_qualified'] is False
+             and prerequisites['model_rerun'] is False
+             and prerequisites['VM_source_interpreted'] is False
+             and prerequisites['union_math_or_fixture_replayed_by_this_observer'] is False
+             and prerequisites['original_profile_limits_unchanged'] is True,
+             'exact three-shard receipts and saved-union lineage')
+        scope = outline_compilation['scope']
+        need(all(scope[name] == 0 for name in ('linker_calls', 'bootstrap_calls',
+                 'native_prelink_entries', 'subject_entries', 'provider_entries',
+                 'library_loads', 'guest_executions', 'source_model_entries'))
+             and scope['VM_source_interpreted'] is False and scope['runtime_activation'] is False
+             and scope['candidate_stack_bounds_measured'] is False,
+             'outline compiler-only scope')
+        need(outline_review['schema'] == OUTLINE_REVIEW_SCHEMA
+             and outline_review['status'] == 'PASS' and outline_review['blocking_findings'] == []
+             and outline_review['original_report'] == identity(outline_compilation_raw)
+             and outline_review['confirmed_original_compiler_invocations'] == 4,
+             'independent actual outline object review')
+        readers = pure_readers(reader_raw, scalar_raw)
+        elf, object_record, signature = readers['elf'], readers['object_record'], readers['signature']
+        objects, original_rows, retired_objects = [], {}, []
+        retired_labels = {item['retired_label'] for item in REPLACEMENTS.values()}
+        need(retired_labels == {'original-58', 'brk-mlock-vm-frame'}, 'two exact retired roles')
+        for old in graph['candidate_objects']:
+            path = base / 'brk-mlock-analysis-01/objects' / (old['label'] + '.o')
+            raw = take(path, old['identity']['sha256'])
+            row = object_record(raw, elf, old['label'], 'retained-from-exact-96-object-graph', path)
+            for key in ('identity', 'text', 'exports', 'metadata'):
+                need(row[key] == old[key], 'original graph object differs: ' + key)
+            need(row['label'] not in original_rows, 'unique original graph object label')
+            original_rows[row['label']] = row
+            if row['label'] in retired_labels:
+                retired_objects.append(row)
+            else:
+                objects.append((row, output / 'objects' / (row['label'] + '.o'), raw))
+        need(len(original_rows) == 96 and len(objects) == 94
+             and {row['label'] for row in retired_objects} == retired_labels,
+             '94 original objects retained and exactly two original providers retired')
+        replacements = []
+        for profile in ('ordinary', 'vm'):
+            role = REPLACEMENTS[profile]
+            old = original_rows[role['retired_label']]
+            need(old['identity']['sha256'] == role['retired_sha256']
+                 and not (set(old['exports']) & set(readers['TERMINALS'])),
+                 'exact retired object, never a privileged terminal byte binding')
+            path = outlined / profile / 'original.o'
+            raw = take(path, OUTLINE_OBJECT_IDS[profile]['sha256'])
+            compiled_profile = outline_compilation['profiles'][profile]
+            reviewed_profile = outline_review['independently_checked_objects'][profile]
+            need(identity(raw) == OUTLINE_OBJECT_IDS[profile] == compiled_profile['object']
+                 == reviewed_profile['object'] and compiled_profile['complete_outputs_identical'] is True
+                 and compiled_profile['source'] == role['source']
+                 and compiled_profile['source_abi'] == role['source_abi']
+                 and compiled_profile['unchanged_original_profile_and_allowlist'] is True
+                 and compiled_profile['source_or_compiler_rewritten'] is False,
+                 'actual source/ABI/compiler output and independent object review')
+            row = object_record(raw, elf, role['candidate_label'], 'original-outline-compiler-output', path)
+            need(row['label'] not in original_rows and len(row['exports']) == role['exports']
+                 and len(row['metadata']['imports']) == role['imports']
+                 and len(row['metadata']['relocations']) == role['external_calls']
+                 and set(row['exports']) == set(old['exports'])
+                 and set(row['metadata']['exports']) == set(old['metadata']['exports'])
+                 and set(row['metadata']['imports']) == set(old['metadata']['imports'])
+                 and row['metadata']['section'] == old['metadata']['section'],
+                 'replacement preserves all public roles and metadata profile')
+            for kind in ('exports', 'imports'):
+                for name, item in row['metadata'][kind].items():
+                    previous = old['metadata'][kind][name]
+                    need(signature(item) == signature(previous)
+                         and item['calls'] == previous['calls'] and item['contract'] == previous['contract'],
+                         'exact unchanged replacement type/effects/call/contract: ' + name)
+            need(sorted((item['name'], item['addend']) for item in row['metadata']['relocations'])
+                 == sorted((item['name'], item['addend']) for item in old['metadata']['relocations']),
+                 'same external CALL names/addends, new operands observed from actual object')
+            objects.append((row, output / 'objects' / (row['label'] + '.o'), raw))
+            replacements.append({'profile': profile, 'retired_label': old['label'],
+                'retired_identity': old['identity'], 'replacement_label': row['label'],
+                'replacement_identity': row['identity'], 'source': role['source'],
+                'source_abi': role['source_abi'], 'public_signatures_and_import_calls_unchanged': True})
+        # Replace at the original positions; no retired duplicate provider is linked.
+        by_label = {row['label']: (row, path, raw) for row, path, raw in objects}
+        names = {item['retired_label']: item['candidate_label'] for item in REPLACEMENTS.values()}
+        order = [names.get(row['label'], row['label']) for row in graph['candidate_objects']]
+        need(len(objects) == len(by_label) == len(set(order)) == 96
+             and set(order) == set(by_label) and not (retired_labels & set(by_label)),
+             'exact ordered 94-plus-two graph, without duplicate old providers')
+        objects = [by_label[name] for name in order]
+        for profile in ('disabled', 'enabled'):
+            label, digest, export = OBJECTS[profile]
+            path = compiled / profile / 'original.o'
+            raw = take(path, digest)
+            need(identity(raw) == compilation['profiles'][profile]['object']
+                 == compile_review['independently_checked_objects'][profile]['object']
+                 and compilation['profiles'][profile]['complete_outputs_identical'] is True,
+                 'compiled accounting object and independent review binding')
+            row = object_record(raw, elf, label, 'original-vm-stat-account-compiler-output', path)
+            need(set(row['exports']) == {export} and set(row['metadata']['exports']) == {export}
+                 and row['metadata']['imports'] == {} and row['metadata']['relocations'] == []
+                 and row['metadata']['section'] == '.hia.abi', 'closed accounting object')
+            expected = row['metadata']['exports'][export]
+            need(signature(expected) == ([6, 7], 3, 14) and expected['contract'] == 1,
+                 'unchanged readbuf/mutbuf u32 accounting signature')
+            objects.append((row, output / 'objects' / (label + '.o'), raw))
+        need(len(objects) == 98, 'candidate object count')
+        definitions = {}
+        for row, path, raw in objects:
+            save(path, raw)
+            for name in row['exports']:
+                need(name not in definitions, 'duplicate exported symbol: ' + name)
+                definitions[name] = row
+        need(len(definitions) == 109, 'unique export count')
+        imports, calls = [], []
+        for row, _, _ in objects:
+            for name, imported in row['metadata']['imports'].items():
+                need(name in definitions, 'undefined import: ' + name)
+                provider = definitions[name]
+                if name in readers['TERMINALS']:
+                    terminal = graph['terminal_byte_bindings'][name]
+                    need(signature(imported) == tuple(readers['TERMINALS'][name]), 'fixed terminal signature')
+                    need(provider['identity'] == terminal['identity'] and provider['text'] == terminal['text']
+                         and provider['exports'][name]['value'] == terminal['entry_offset'], 'exact terminal bytes and entry')
+                    binding = 'fixed-original-terminal-bytes'
+                else:
+                    need(name in provider['metadata']['exports']
+                         and signature(imported) == signature(provider['metadata']['exports'][name]),
+                         'typed provider signature: ' + name)
+                    binding = 'exact-typed-metadata'
+                rels = [r for r in row['metadata']['relocations'] if r['name'] == name]
+                need(len(rels) == imported['calls'], 'CALL count for import')
+                imports.append({'caller': row['label'], 'name': name, 'provider': provider['label'],
+                                'signature': imported, 'binding': binding, 'CALL_relocations': rels})
+            calls += [{'caller': row['label'], **r} for r in row['metadata']['relocations']]
+        need(len(imports) == 93 and len(calls) == 130, 'complete import and external CALL inventory')
+        report.update(candidate_object_count=98, retained_prior_objects=94,
+                      retained_accounting_objects=2, replaced_prior_objects=2, unique_exports=109,
+                      import_record_count=93, actual_external_CALL_relocations=130,
+                      candidate_objects=[row for row, _, _ in objects], retired_objects=retired_objects,
+                      explicit_replacements=replacements,
+                      exact_prior_role_order_preserved_except_two_replacement_labels=True,
+                      import_bindings=imports, undefined_imports=[], duplicate_exports=[],
+                      terminal_byte_bindings=graph['terminal_byte_bindings'],
+                      graph_parent=identity(graph_raw), graph_parent_review=identity(graph_review_raw),
+                      compiler_receipt=identity(compilation_raw),
+                      independent_compiler_review=identity(compile_review_raw),
+                      outline_compiler_receipt=identity(outline_compilation_raw),
+                      outline_independent_compiler_review=identity(outline_review_raw),
+                      prior_unexecuted_98_design=identity(design_raw))
+        for name, raw in [('outline-compile-report.json', outline_compilation_raw),
+                          ('outline-compile-independent-review.json', outline_review_raw),
+                          ('unexecuted-98-design.py', design_raw),
+                          ('base-graph-report.json', graph_raw), ('base-graph-independent-review.json', graph_review_raw),
+                          ('original-compile-report.json', compilation_raw),
+                          ('accounting-compile-independent-review.json', compile_review_raw),
+                          ('graph-reader.py', reader_raw), ('scalar-reader.py', scalar_raw),
+                          ('linker', linker_raw), ('adapter.py', adapter_raw)]:
+            snapshot(output / 'inputs' / name, raw)
+        image_raw = static_link(linker, output, objects, report)
+        report.update(bind_image(image_raw, objects, readers))
+        for path, ident in inputs.items():
+            need(identity(read(Path(path))) == ident, 'fixed input changed')
+        for row, path, raw in objects:
+            need(read(path) == raw and identity(raw) == row['identity'], 'saved graph object changed')
+        for path, raw in snapshots.items():
+            need(read(Path(path)) == raw, 'original snapshot changed')
+        for stream in ('stdout', 'stderr'):
+            need(identity(read(output / ('link.' + stream))) == report['commands'][0][stream], 'link stream changed')
+        need(read(output / 'analysis.elf') == image_raw, 'analysis image changed')
+        need(read(output / 'inputs/adapter.py') == Path(__file__).read_bytes() == adapter_raw, 'adapter changed')
+        need(len(report['commands']) == 1 and report['commands'][0]['started']
+             and report['commands'][0]['exit_code'] == 0, 'one actual static linker call')
+        report.update(actual_static_linker_calls=1, original_inputs=inputs, all_inputs_reread=True,
+                      original_snapshots={p: identity(r) for p, r in snapshots.items()},
+                      all_snapshots_final_whole_byte_reread=True,
+                      artifacts=inventory(output), status='PASS')
+        need(inventory(output) == report['artifacts'], 'final output inventory changed')
+        save(output / 'report.json', serialize(report))
+        print(json.dumps({'status': 'PASS', 'objects': 98, 'exports': 109, 'imports': 93, 'CALLs': 130,
+                          'static_linker_calls': 1, 'image': report['image'], 'subject_entries': 0}))
+    except BaseException as exc:
+        try:
+            (output / 'report.json').unlink(missing_ok=True)
+        except BaseException as secondary:
+            report['cleanup_error'] = str(secondary)
+        report.update(status='FAILED', error_type=type(exc).__name__, error=str(exc), original_inputs=inputs)
+        try:
+            report['artifacts'] = inventory(output)
+        except BaseException as secondary:
+            report['inventory_error'] = str(secondary)
+        try:
+            save(output / 'report.json', serialize(report))
+        except BaseException:
+            try:
+                (output / 'report.json').unlink(missing_ok=True)
+            except BaseException:
+                pass
+        raise
+
+
+if __name__ == '__main__':
+    main()
