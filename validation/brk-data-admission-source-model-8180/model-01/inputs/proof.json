@@ -1,0 +1,100 @@
+{
+  "abis": {
+    "compatibility/disk-init-brk-data-admission-abi.json": {
+      "bytes": 11120,
+      "git_blob": "3a9d710fa16991599f6df175227d35fece71c58e",
+      "sha256": "7daf0d7354cb2a2aaa533c65490b820832ba133dd43fa09738baf1931b957c21"
+    },
+    "compatibility/disk-init-brk-data-vm-frame-abi.json": {
+      "bytes": 21953,
+      "git_blob": "4101db924a569c348d8f7840bd25dbe0b8b775fb",
+      "sha256": "7c49bd3ed85dd92f144b279b8f42f879efa2d743fdb68adce43f411c972ca122"
+    }
+  },
+  "boundary_reasoning": [
+    "The unchanged six-u64 preflight body keeps all four mutually exclusive source paths, unsigned comparisons and modulo-2^64 arithmetic.",
+    "No PAGE_ALIGN, ceiling subtraction, same-page shortcut, shrink shortcut, saturation or new overflow refusal precedes or replaces the raw byte relation.",
+    "The soft limit at payload112 is a byte count; the absolute ceiling at payload88 is preserved in the exact brk64 binding and remains a separate original-provider condition.",
+    "ELF end_data at payload24 is the original file-backed data end; payload40 is memory end and is not substituted. Fixed BSS/initial heap geometry remains in the original accounting/brk contract.",
+    "The retained formatter implies current>=start_brk and current-start_brk<=262144. Only the heap-live projection adds4095; this bounded addition cannot overflow and shifts by12<64.",
+    "All ordinary functions are internal, use only read/trap or empty effects, and contain no store instruction. Every status preserves every input byte.",
+    "The composed wrapper releases the readonly context loan before any parent access. Only status0 reaches invoke.",
+    "The invoke subviews [0,40960),[40960,53248),[53312,65600) are disjoint. All three loans end before returning.",
+    "Status1 returns the original current_break as u64 without invoking any provider; other metadata refusals return explicit full-width transport errno values.",
+    "On admission the original local provider is called once and its u64 result is returned directly, without a cast, mask, fabricated outcome or replacement provider.",
+    "All71 old VM function bodies and all original external signatures/call sites survive byte-for-byte; the old exposed brk path is still present and can bypass this new inactive entry."
+  ],
+  "full_linux_acceptance": "HOLD",
+  "guest_executions": 0,
+  "largest_explicit_context_word": [
+    8752,
+    8
+  ],
+  "linker_calls": 0,
+  "linux_basis": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "git_blob_sha": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77",
+        "lines": [
+          132,
+          155
+        ],
+        "path": "mm/mmap.c",
+        "purpose": "minimum, raw-byte limit, then page alignment"
+      },
+      {
+        "git_blob_sha": "dd09c438fa23ec8d3980ece2e8d833a3c5598f48",
+        "lines": [
+          4221,
+          4233
+        ],
+        "path": "include/linux/mm.h",
+        "purpose": "finite unsigned-long data-limit relation"
+      }
+    ],
+    "functions": [
+      "SYSCALL_DEFINE1(brk)",
+      "check_data_rlimit"
+    ],
+    "repository": "gregkh/linux"
+  },
+  "method": "Exact function-body retention, complete inverse composition, bounded read offsets, and direct control-flow/unsigned arithmetic reasoning. Not a machine-code proof.",
+  "native_compiler_calls": 0,
+  "native_entries": 0,
+  "ordinary_stores": 0,
+  "read_domains": {
+    "context": [
+      0,
+      40960
+    ],
+    "policy": [
+      0,
+      192
+    ]
+  },
+  "remaining_obligations": [
+    "Real same-MM payload and current resource-limit producers; identity and lifetime authentication.",
+    "Real mmap synchronization and CONFIG_COMPAT_BRK/randomization minimum selection.",
+    "Pinned Linux get_unmapped_area, mlock/capability/locked-page accounting and later VMA checks.",
+    "Fresh unchanged-compiler admission, whole object/link bindings and whole caller stack bounds.",
+    "Explicit boot/callback/active syscall route selection; no active route is changed here.",
+    "Original physical allocator/zero/publisher semantics and architectural return qualification."
+  ],
+  "schema": "heptakernel.disk-init-brk-data-admission-source-proof.v1",
+  "source_interpreter_parsed_ordinary_only": true,
+  "source_model_calls_by_author": 0,
+  "source_numeric_relation": "new < minimum refuses first; otherwise soft==UINT64_MAX permits this check, else ((new-start_brk)+(end_data-start_data)) mod 2^64 <= soft",
+  "sources": {
+    "src/disk_init_brk_data_admission.hepta": {
+      "bytes": 27869,
+      "git_blob": "5475f38c9feb2a88aeb4843bc3d260ecaa99e7f7",
+      "sha256": "4fd8463a2ab81f3ca9a76a7a6055aa321123e64eeeccae020e6530f348386cc8"
+    },
+    "src/disk_init_brk_data_vm_frame.hepta": {
+      "bytes": 250709,
+      "git_blob": "b19f834962788e8d6168590d6b1a7778eff1c545",
+      "sha256": "72514cae608d1cdbb3ff65714e8abf37125b4274dfaa9a2f6269b89e94ce6217"
+    }
+  }
+}
