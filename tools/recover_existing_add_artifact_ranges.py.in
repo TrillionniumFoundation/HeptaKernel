@@ -238,6 +238,35 @@ def prepare(active):
         "network_requests_attempted": 0, "original_prefix_written": False,
         "new_project_or_target_executions": 0}
 
+def transfer_observation(raw, expected_identity):
+    need(type(raw) is str, "connector observation must be exact UTF-8 text")
+    encoded = raw.encode("utf-8")
+    need(0 < len(encoded) <= MAX_RECORD_BYTES, "connector observation exceeds bound")
+    observed = identity(encoded)
+    need(type(expected_identity) is dict and expected_identity == observed,
+         "connector observation raw identity differs")
+    def unique_pairs(pairs):
+        value = {}
+        for key, item in pairs:
+            need(key not in value, "duplicate connector observation field")
+            value[key] = item
+        return value
+    value = json.loads(raw, object_pairs_hook=unique_pairs)
+    need(type(value) is dict and set(value) ==
+         {"schema", "run_id", "artifact_id", "expected_zip", "file_id", "file_name", "mime_type"},
+         "connector observation fields differ")
+    need(value["schema"] == "heptakernel.add-existing-ZIP-connector-transfer.v1" and
+         value["run_id"] == RUN_ID and value["artifact_id"] == ARTIFACT_ID,
+         "connector observation artifact provenance differs")
+    need(value["expected_zip"] == {"bytes": TOTAL_BYTES, "sha256": TOTAL_SHA256},
+         "connector observation original ZIP identity differs")
+    need(type(value["file_id"]) is str and
+         re.fullmatch(r"file_[0-9a-f]{32}", value["file_id"]) is not None,
+         "connector file identifier form differs")
+    need(value["file_name"] == "heptakernel-add-batch-original-compile-50066430049.zip" and
+         value["mime_type"] == "application/zip", "connector filename or MIME differs")
+    return value, observed
+
 class RangeDeadline(TimeoutError):
     pass
 
@@ -254,10 +283,13 @@ def fetch(spec, active):
     prep_id, unused = preparation()
     working_budget()
     transfer = spec["transfer"]
-    need(type(transfer) is dict and transfer.get("file_id") == FILE_ID,
-         "connector file reference differs")
-    need(set(transfer) <= {"file_id", "download_url", "file_name", "mime_type"},
+    descriptor, descriptor_id = transfer_observation(spec["connector_observation_raw"],
+                                                      spec["connector_observation_identity"])
+    need(type(transfer) is dict and
+         set(transfer) == {"file_id", "download_url", "file_name", "mime_type"},
          "unexpected transfer field")
+    need(all(transfer[key] == descriptor[key] for key in ("file_id", "file_name", "mime_type")),
+         "connector transfer differs from its exact observation")
     url = transfer.get("download_url")
     need(type(url) is str, "missing connector signed URL")
     parsed = urllib.parse.urlsplit(url)
@@ -271,6 +303,9 @@ def fetch(spec, active):
     active["failure"] = slot / "failure.json"
     intent = {"schema": "heptakernel.add-existing-ZIP-range-request.v1",
               "run_id": RUN_ID, "artifact_id": ARTIFACT_ID, "file_id": FILE_ID,
+              "transfer_file_id": descriptor["file_id"],
+              "transfer_observation_raw": spec["connector_observation_raw"],
+              "transfer_observation": descriptor_id,
               "segment": index, "start": start, "end": end, "bytes": expected_bytes,
               "range_header": "bytes=" + str(start) + "-" + str(end),
               "expected_content_range": "bytes " + str(start) + "-" + str(end) + "/" + str(TOTAL_BYTES),
@@ -320,6 +355,9 @@ def fetch(spec, active):
     return slot / "report.json", {
         "schema": "heptakernel.add-existing-ZIP-range-segment.v1", "status": "RANGE_BYTES_SAVED",
         "run_id": RUN_ID, "artifact_id": ARTIFACT_ID, "file_id": FILE_ID,
+        "transfer_file_id": descriptor["file_id"],
+        "transfer_observation_raw": spec["connector_observation_raw"],
+        "transfer_observation": descriptor_id,
         "segment": index, "start": start, "end": end, "expected_bytes": expected_bytes,
         "content_range": intent["expected_content_range"], "content_length": str(expected_bytes),
         "body": observed, "original_request": intent_id, "prefix_receipt": prep_id,
@@ -343,6 +381,10 @@ def assemble(active):
              item["status"] == "RANGE_BYTES_SAVED", "segment receipt incomplete")
         need(item["run_id"] == RUN_ID and item["artifact_id"] == ARTIFACT_ID and
              item["file_id"] == FILE_ID and item["segment"] == index, "segment provenance differs")
+        descriptor, descriptor_id = transfer_observation(item["transfer_observation_raw"],
+                                                          item["transfer_observation"])
+        need(item["transfer_file_id"] == descriptor["file_id"],
+             "segment connector file differs from its exact observation")
         need((item["start"], item["end"], item["expected_bytes"]) == (start, end, amount),
              "segment interval differs")
         need(item["body"]["bytes"] == amount and item["network_requests_attempted"] == 1,
@@ -354,6 +396,9 @@ def assemble(active):
         request_value = json.loads(request_raw)
         need(request_value["run_id"] == RUN_ID and request_value["artifact_id"] == ARTIFACT_ID and
              request_value["file_id"] == FILE_ID and request_value["segment"] == index and
+             request_value["transfer_file_id"] == descriptor["file_id"] and
+             request_value["transfer_observation_raw"] == item["transfer_observation_raw"] and
+             request_value["transfer_observation"] == descriptor_id and
              (request_value["start"], request_value["end"], request_value["bytes"]) == (start, end, amount) and
              request_value["range_header"] == "bytes=" + str(start) + "-" + str(end) and
              request_value["expected_content_range"] == item["content_range"] and
@@ -362,7 +407,9 @@ def assemble(active):
              request_value["automatic_retry"] is False, "original Range request differs")
         body_id, unused = input_file(slot / "bytes.bin", item["body"])
         all_segments.append({"index": index, "path": str(slot / "bytes.bin"),
-                             "receipt": receipt_id, "request": request_id, "body": body_id})
+                             "receipt": receipt_id, "request": request_id, "body": body_id,
+                             "transfer_file_id": descriptor["file_id"],
+                             "transfer_observation": descriptor_id})
     working_budget()
     out = ROOT / "assembled"
     out.mkdir(mode=0o700, exist_ok=False)
@@ -406,7 +453,8 @@ def main():
         phase = spec.get("phase")
         need(phase in ("prepare", "fetch", "assemble"), "unsupported data phase")
         active["phase"] = phase
-        need(set(spec) == ({"phase", "segment_index", "transfer"} if phase == "fetch" else {"phase"}),
+        need(set(spec) == ({"phase", "segment_index", "transfer", "connector_observation_raw",
+                            "connector_observation_identity"} if phase == "fetch" else {"phase"}),
              "unexpected input spec fields")
         if phase == "prepare":
             path, value = prepare(active)

@@ -1,0 +1,455 @@
+#!/usr/bin/env python3
+"""SOURCE_ONLY: bounded data continuation of the existing ADD artifact.
+
+This script has not been executed. It never imports project code or starts
+another process. Each fetch invocation makes at most one HTTP Range request.
+A successful original h job result is a separate caller requirement. Preserve
+the failed attempt01 and its partial file; do not run phases concurrently.
+"""
+import hashlib
+import json
+import os
+import pathlib
+import re
+import signal
+import stat
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+RUN_ID = 50066430049
+ARTIFACT_ID = 17126085140
+FILE_ID = "file_00000000ad34821288d23da76e7458b7"
+TOTAL_BYTES = 63478593
+TOTAL_SHA256 = "53297af17f75a9a18db8f2dd19abc3c3fe7bca5bc40f2df9e44ece66499d4555"
+PREFIX_BYTES = 42991616
+PREFIX_SHA256 = "1554993168b740fc9d5df5d36a96320ac2f0587f20cbd5cb3d9911cab515328c"
+ORIGINAL_PREFIX = pathlib.Path("/var/tmp/heptakernel-add-batch-compile-recovery-50066430049-01/original.zip.partial")
+ROOT = pathlib.Path("/var/tmp/heptakernel-add-batch-compile-recovery-50066430049-range-01")
+SEGMENT_BYTES = 1048576
+SEGMENT_COUNT = 20
+NETWORK_DEADLINE_SECONDS = 60
+READ_CHUNK = 65536
+MAX_SPEC_BYTES = 65536
+MAX_RECORD_BYTES = 65536
+MAX_WORKING_BYTES = 134217728
+MAX_WORKING_FILES = 96
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def stable_stat(value):
+    return (value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
+            value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+
+def directory(path):
+    need(path.is_absolute(), "absolute fixed path required")
+    cursor = pathlib.Path(path.anchor)
+    for part in path.parts[1:]:
+        cursor = cursor / part
+        value = os.lstat(cursor)
+        need(stat.S_ISDIR(value.st_mode) and not stat.S_ISLNK(value.st_mode),
+             "directory path contains a non-directory or symlink")
+
+def input_file(path, expected=None, sink=None, collect=False):
+    directory(path.parent)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    chunks = []
+    try:
+        before = os.fstat(fd)
+        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
+             "input must be one regular file")
+        need(stat.S_IMODE(before.st_mode) == 0o600, "input mode must be0600")
+        limit = MAX_RECORD_BYTES if collect else TOTAL_BYTES
+        need(0 <= before.st_size <= limit, "input exceeds fixed bound")
+        if expected is not None:
+            need(before.st_size == expected["bytes"], "input length differs")
+        digest = hashlib.sha256()
+        git = hashlib.sha1(b"blob " + str(before.st_size).encode() + b"\0")
+        amount = 0
+        while True:
+            block = os.read(fd, READ_CHUNK)
+            if not block:
+                break
+            amount += len(block)
+            need(amount <= before.st_size, "input grew while reading")
+            digest.update(block)
+            git.update(block)
+            if sink is not None:
+                need(sink.write(block) == len(block), "short output write")
+            if collect:
+                chunks.append(block)
+        need(amount == before.st_size, "incomplete input")
+        need(stable_stat(os.fstat(fd)) == stable_stat(before),
+             "opened input changed while reading")
+        need(stable_stat(os.lstat(path)) == stable_stat(before),
+             "named input changed while reading")
+        observed = {"bytes": amount, "sha256": digest.hexdigest(), "git_blob": git.hexdigest()}
+        if expected is not None:
+            for key in ("bytes", "sha256", "git_blob"):
+                if key in expected:
+                    need(observed[key] == expected[key], "input identity differs")
+        return observed, (b"".join(chunks) if collect else None)
+    finally:
+        os.close(fd)
+
+def new_file(path):
+    directory(path.parent)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        return os.fdopen(fd, "wb")
+    except BaseException:
+        os.close(fd)
+        raise
+
+def record(path, value):
+    raw = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+    need(len(raw) <= MAX_RECORD_BYTES, "record too large")
+    temporary = path.with_name(path.name + ".writing")
+    temporary_created = False
+    published = False
+    try:
+        with new_file(temporary) as stream:
+            temporary_created = True
+            need(stream.write(raw) == len(raw), "short record write")
+            stream.flush()
+            os.fsync(stream.fileno())
+        expected = identity(raw)
+        input_file(temporary, expected, collect=True)
+        os.link(temporary, path, follow_symlinks=False)
+        published = True
+        temporary.unlink()
+        temporary_created = False
+        observed, again = input_file(path, expected, collect=True)
+        need(again == raw, "record raw readback differs")
+        return observed
+    except BaseException as primary:
+        for candidate, owned in ((temporary, temporary_created), (path, published)):
+            if owned:
+                try:
+                    candidate.unlink(missing_ok=True)
+                except BaseException as secondary:
+                    try:
+                        primary.add_note("record cleanup failed: " + type(secondary).__name__)
+                    except BaseException:
+                        pass
+        raise
+
+def bounds(index):
+    need(type(index) is int and 0 <= index < SEGMENT_COUNT, "segment index outside fixed table")
+    start = PREFIX_BYTES + index * SEGMENT_BYTES
+    stop = min(TOTAL_BYTES, start + SEGMENT_BYTES)
+    need(start < stop, "empty segment")
+    return start, stop - 1, stop - start
+
+def segments():
+    return [{"index": index, "start": bounds(index)[0], "end": bounds(index)[1],
+             "bytes": bounds(index)[2]} for index in range(SEGMENT_COUNT)]
+
+def working_budget():
+    directory(ROOT)
+    names = {"prefix.bin", "prepare.intent.json", "prepare.report.json", "prepare.failure.json"}
+    directories = {"segments", "assembled"}
+    for index in range(SEGMENT_COUNT):
+        prefix = "segments/segment-" + format(index, "06d")
+        directories.add(prefix)
+        for leaf in ("request.json", "bytes.bin", "report.json", "failure.json"):
+            names.add(prefix + "/" + leaf)
+    for leaf in ("intent.json", "original.zip", "report.json", "failure.json"):
+        names.add("assembled/" + leaf)
+    names |= {name + ".writing" for name in tuple(names) if name.endswith(".json")}
+    total = 0
+    count = 0
+    for path in ROOT.rglob("*"):
+        value = os.lstat(path)
+        relative = path.relative_to(ROOT).as_posix()
+        need(not stat.S_ISLNK(value.st_mode), "symlink in working tree")
+        if stat.S_ISDIR(value.st_mode):
+            need(relative in directories, "unexpected working directory")
+            continue
+        need(stat.S_ISREG(value.st_mode) and value.st_nlink == 1,
+             "nonregular or hard-linked working file")
+        need(relative in names and stat.S_IMODE(value.st_mode) == 0o600,
+             "unexpected working path or mode")
+        count += 1
+        total += value.st_size
+        need(count <= MAX_WORKING_FILES and total <= MAX_WORKING_BYTES,
+             "whole working tree bound exceeded")
+    return {"regular_files": count, "bytes": total}
+
+def preparation():
+    observed, raw = input_file(ROOT / "prepare.report.json", collect=True)
+    parsed = json.loads(raw)
+    need(parsed["schema"] == "heptakernel.add-existing-ZIP-range-prefix.v1" and
+         parsed["status"] == "PREFIX_SNAPSHOT_READY", "prefix receipt absent or incomplete")
+    need(parsed["run_id"] == RUN_ID and parsed["artifact_id"] == ARTIFACT_ID and
+         parsed["file_id"] == FILE_ID and parsed["root"] == str(ROOT), "prefix provenance differs")
+    need(parsed["expected_zip"] == {"bytes": TOTAL_BYTES, "sha256": TOTAL_SHA256},
+         "whole original identity differs")
+    need(parsed["original_prefix"]["path"] == str(ORIGINAL_PREFIX) and
+         parsed["original_prefix"]["bytes"] == PREFIX_BYTES and
+         parsed["original_prefix"]["sha256"] == PREFIX_SHA256,
+         "prefix original identity differs")
+    need(parsed["segments"] == segments(), "fixed range table differs")
+    need(parsed["prefix_snapshot"]["path"] == str(ROOT / "prefix.bin") and
+         all(parsed["prefix_snapshot"][key] == parsed["original_prefix"][key]
+             for key in ("bytes", "sha256", "git_blob")), "prefix copy identity differs")
+    unused, intent_raw = input_file(ROOT / "prepare.intent.json", parsed["original_intent"], collect=True)
+    need(json.loads(intent_raw) ==
+         {"phase": "prepare", "source": str(ORIGINAL_PREFIX),
+          "source_identity": {key: parsed["original_prefix"][key] for key in ("bytes", "sha256", "git_blob")},
+          "root": str(ROOT), "original_failed_attempt_preserved": True},
+         "original prefix intent differs")
+    return observed, parsed
+
+def prepare(active):
+    directory(ROOT.parent)
+    expected = {"bytes": PREFIX_BYTES, "sha256": PREFIX_SHA256}
+    original, unused = input_file(ORIGINAL_PREFIX, expected)
+    ROOT.mkdir(mode=0o700, exist_ok=False)
+    active["failure"] = ROOT / "prepare.failure.json"
+    (ROOT / "segments").mkdir(mode=0o700)
+    intent_id = record(ROOT / "prepare.intent.json",
+           {"phase": "prepare", "source": str(ORIGINAL_PREFIX), "source_identity": original,
+            "root": str(ROOT), "original_failed_attempt_preserved": True})
+    with new_file(ROOT / "prefix.bin") as stream:
+        copied, unused = input_file(ORIGINAL_PREFIX, expected, sink=stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    need(copied == original, "original prefix changed between full reads")
+    snapshot, unused = input_file(ROOT / "prefix.bin", original)
+    input_file(ORIGINAL_PREFIX, original)
+    return ROOT / "prepare.report.json", {
+        "schema": "heptakernel.add-existing-ZIP-range-prefix.v1",
+        "status": "PREFIX_SNAPSHOT_READY", "run_id": RUN_ID, "artifact_id": ARTIFACT_ID,
+        "file_id": FILE_ID, "root": str(ROOT),
+        "expected_zip": {"bytes": TOTAL_BYTES, "sha256": TOTAL_SHA256},
+        "original_prefix": {"path": str(ORIGINAL_PREFIX), **original},
+        "prefix_snapshot": {"path": str(ROOT / "prefix.bin"), **snapshot},
+        "segments": segments(), "original_intent": intent_id,
+        "whole_working_tree_before_receipt": working_budget(),
+        "network_requests_attempted": 0, "original_prefix_written": False,
+        "new_project_or_target_executions": 0}
+
+class RangeDeadline(TimeoutError):
+    pass
+
+def deadline(signum, frame):
+    raise RangeDeadline("fixed60s Range deadline")
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        raise ValueError("redirect refused")
+
+def fetch(spec, active):
+    index = spec["segment_index"]
+    start, end, expected_bytes = bounds(index)
+    prep_id, unused = preparation()
+    working_budget()
+    transfer = spec["transfer"]
+    need(type(transfer) is dict and transfer.get("file_id") == FILE_ID,
+         "connector file reference differs")
+    need(set(transfer) <= {"file_id", "download_url", "file_name", "mime_type"},
+         "unexpected transfer field")
+    url = transfer.get("download_url")
+    need(type(url) is str, "missing connector signed URL")
+    parsed = urllib.parse.urlsplit(url)
+    need(parsed.scheme == "https" and parsed.username is None and parsed.password is None and
+         parsed.port in (None, 443) and not parsed.fragment, "unexpected transfer URL form")
+    need(parsed.hostname is not None and parsed.hostname.startswith("sdmntpr") and
+         parsed.hostname.endswith(".oaiusercontent.com"), "unexpected connector transfer origin")
+    slot = ROOT / "segments" / ("segment-" + format(index, "06d"))
+    directory(slot.parent)
+    slot.mkdir(mode=0o700, exist_ok=False)
+    active["failure"] = slot / "failure.json"
+    intent = {"schema": "heptakernel.add-existing-ZIP-range-request.v1",
+              "run_id": RUN_ID, "artifact_id": ARTIFACT_ID, "file_id": FILE_ID,
+              "segment": index, "start": start, "end": end, "bytes": expected_bytes,
+              "range_header": "bytes=" + str(start) + "-" + str(end),
+              "expected_content_range": "bytes " + str(start) + "-" + str(end) + "/" + str(TOTAL_BYTES),
+              "prefix_receipt": prep_id, "deadline_seconds": NETWORK_DEADLINE_SECONDS,
+              "maximum_application_requests": 1, "automatic_retry": False,
+              "URL_and_query_not_published": True}
+    intent_id = record(slot / "request.json", intent)
+    request = urllib.request.Request(url, method="GET",
+                                    headers={"Range": intent["range_header"], "Accept-Encoding": "identity"})
+    opener = urllib.request.build_opener(NoRedirect())
+    digest = hashlib.sha256()
+    git = hashlib.sha1(b"blob " + str(expected_bytes).encode() + b"\0")
+    amount = 0
+    old_handler = signal.signal(signal.SIGALRM, deadline)
+    started = time.monotonic()
+    try:
+        signal.setitimer(signal.ITIMER_REAL, NETWORK_DEADLINE_SECONDS)
+        active["network_requests_attempted"] += 1
+        with opener.open(request, timeout=NETWORK_DEADLINE_SECONDS) as response:
+            need(response.status == 206 and response.geturl() == url, "Range response or redirect differs")
+            need(response.headers.get_all("Content-Range", []) == [intent["expected_content_range"]],
+                 "Content-Range differs or repeats")
+            need(response.headers.get_all("Content-Length", []) == [str(expected_bytes)],
+                 "Content-Length differs or repeats")
+            encoding = response.headers.get_all("Content-Encoding", [])
+            need(encoding in ([], ["identity"]), "encoded Range body refused")
+            with new_file(slot / "bytes.bin") as stream:
+                while amount < expected_bytes:
+                    block = response.read(min(READ_CHUNK, expected_bytes - amount))
+                    need(block, "incomplete Range body")
+                    amount += len(block)
+                    need(amount <= expected_bytes, "Range body exceeds fixed interval")
+                    digest.update(block)
+                    git.update(block)
+                    need(stream.write(block) == len(block), "short Range write")
+                need(response.read(1) == b"", "trailing Range body")
+                stream.flush()
+                os.fsync(stream.fileno())
+        need(time.monotonic() - started <= NETWORK_DEADLINE_SECONDS, "Range deadline exceeded")
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old_handler)
+    observed = {"bytes": amount, "sha256": digest.hexdigest(), "git_blob": git.hexdigest()}
+    input_file(slot / "bytes.bin", observed)
+    prep_again, unused = preparation()
+    need(prep_again == prep_id, "prefix receipt changed during Range request")
+    return slot / "report.json", {
+        "schema": "heptakernel.add-existing-ZIP-range-segment.v1", "status": "RANGE_BYTES_SAVED",
+        "run_id": RUN_ID, "artifact_id": ARTIFACT_ID, "file_id": FILE_ID,
+        "segment": index, "start": start, "end": end, "expected_bytes": expected_bytes,
+        "content_range": intent["expected_content_range"], "content_length": str(expected_bytes),
+        "body": observed, "original_request": intent_id, "prefix_receipt": prep_id,
+        "network_requests_attempted": active["network_requests_attempted"],
+        "elapsed_seconds": round(time.monotonic() - started, 6),
+        "response_body_complete_file_reread": True, "whole_original_ZIP_not_yet_established": True,
+        "whole_working_tree_before_receipt": working_budget(), "original_prefix_written": False,
+        "new_project_or_target_executions": 0}
+
+def assemble(active):
+    prep_id, prep = preparation()
+    input_file(ORIGINAL_PREFIX, {"bytes": PREFIX_BYTES, "sha256": PREFIX_SHA256})
+    prefix_id, unused = input_file(ROOT / "prefix.bin", prep["prefix_snapshot"])
+    all_segments = []
+    for index in range(SEGMENT_COUNT):
+        slot = ROOT / "segments" / ("segment-" + format(index, "06d"))
+        receipt_id, raw = input_file(slot / "report.json", collect=True)
+        item = json.loads(raw)
+        start, end, amount = bounds(index)
+        need(item["schema"] == "heptakernel.add-existing-ZIP-range-segment.v1" and
+             item["status"] == "RANGE_BYTES_SAVED", "segment receipt incomplete")
+        need(item["run_id"] == RUN_ID and item["artifact_id"] == ARTIFACT_ID and
+             item["file_id"] == FILE_ID and item["segment"] == index, "segment provenance differs")
+        need((item["start"], item["end"], item["expected_bytes"]) == (start, end, amount),
+             "segment interval differs")
+        need(item["body"]["bytes"] == amount and item["network_requests_attempted"] == 1,
+             "segment body length or request count differs")
+        need(item["prefix_receipt"] == prep_id and
+             item["content_range"] == "bytes " + str(start) + "-" + str(end) + "/" + str(TOTAL_BYTES) and
+             item["content_length"] == str(amount), "segment Range binding differs")
+        request_id, request_raw = input_file(slot / "request.json", item["original_request"], collect=True)
+        request_value = json.loads(request_raw)
+        need(request_value["run_id"] == RUN_ID and request_value["artifact_id"] == ARTIFACT_ID and
+             request_value["file_id"] == FILE_ID and request_value["segment"] == index and
+             (request_value["start"], request_value["end"], request_value["bytes"]) == (start, end, amount) and
+             request_value["range_header"] == "bytes=" + str(start) + "-" + str(end) and
+             request_value["expected_content_range"] == item["content_range"] and
+             request_value["prefix_receipt"] == prep_id and request_value["maximum_application_requests"] == 1 and
+             request_value["deadline_seconds"] == NETWORK_DEADLINE_SECONDS and
+             request_value["automatic_retry"] is False, "original Range request differs")
+        body_id, unused = input_file(slot / "bytes.bin", item["body"])
+        all_segments.append({"index": index, "path": str(slot / "bytes.bin"),
+                             "receipt": receipt_id, "request": request_id, "body": body_id})
+    working_budget()
+    out = ROOT / "assembled"
+    out.mkdir(mode=0o700, exist_ok=False)
+    active["failure"] = out / "failure.json"
+    record(out / "intent.json",
+           {"phase": "assemble", "prefix_receipt": prep_id, "segments": all_segments,
+            "expected_zip": {"bytes": TOTAL_BYTES, "sha256": TOTAL_SHA256}})
+    with new_file(out / "original.zip") as stream:
+        input_file(ROOT / "prefix.bin", prefix_id, sink=stream)
+        for item in all_segments:
+            input_file(pathlib.Path(item["path"]), item["body"], sink=stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    whole, unused = input_file(out / "original.zip", {"bytes": TOTAL_BYTES, "sha256": TOTAL_SHA256})
+    input_file(ORIGINAL_PREFIX, {"bytes": PREFIX_BYTES, "sha256": PREFIX_SHA256})
+    prep_again, unused = preparation()
+    need(prep_again == prep_id, "prefix receipt changed during assembly")
+    for item in all_segments:
+        slot = pathlib.Path(item["path"]).parent
+        input_file(slot / "report.json", item["receipt"], collect=True)
+        input_file(slot / "request.json", item["request"], collect=True)
+        input_file(pathlib.Path(item["path"]), item["body"])
+    return out / "report.json", {
+        "schema": "heptakernel.add-existing-ZIP-range-assembly.v1",
+        "status": "RECONSTRUCTED_ORIGINAL_ZIP_SHA256_PASS", "run_id": RUN_ID,
+        "artifact_id": ARTIFACT_ID, "file_id": FILE_ID, "zip": whole,
+        "path": str(out / "original.zip"), "prefix_receipt": prep_id, "prefix": prefix_id,
+        "segments": all_segments, "all_twenty_ranges_and_prefix_fully_reread": True,
+        "whole_original_ZIP_SHA256_and_size_matched": True,
+        "original_prefix_written": False, "network_requests_attempted": 0,
+        "ZIP_members_or_inner_archives_not_yet_checked": True,
+        "whole_working_tree_before_receipt": working_budget(), "new_project_or_target_executions": 0}
+
+def main():
+    active = {"phase": None, "failure": None, "success": None, "network_requests_attempted": 0}
+    try:
+        raw = sys.stdin.buffer.read(MAX_SPEC_BYTES + 1)
+        need(len(raw) <= MAX_SPEC_BYTES, "input spec exceeds bound")
+        spec = json.loads(raw)
+        need(type(spec) is dict, "input spec must be an object")
+        phase = spec.get("phase")
+        need(phase in ("prepare", "fetch", "assemble"), "unsupported data phase")
+        active["phase"] = phase
+        need(set(spec) == ({"phase", "segment_index", "transfer"} if phase == "fetch" else {"phase"}),
+             "unexpected input spec fields")
+        if phase == "prepare":
+            path, value = prepare(active)
+        elif phase == "fetch":
+            path, value = fetch(spec, active)
+        else:
+            path, value = assemble(active)
+        result = record(path, value)
+        active["success"] = path
+        working_budget()
+        input_file(path, result, collect=True)
+        print(json.dumps({"phase": phase, "status": value["status"], "report": result,
+                          "report_path": str(path), "new_project_or_target_executions": 0},
+                         sort_keys=True), flush=True)
+        return 0
+    except BaseException as error:
+        cleanup_errors = []
+        if active["success"] is not None:
+            try:
+                active["success"].unlink(missing_ok=True)
+            except BaseException as secondary:
+                cleanup_errors.append(type(secondary).__name__)
+        failure = {"schema": "heptakernel.add-existing-ZIP-range-failure.v1",
+                   "status": "FAILED", "phase": active["phase"],
+                   "error_type": type(error).__name__, "errno": getattr(error, "errno", None),
+                   "http_status": getattr(error, "code", None),
+                   "error_text_excluded_to_avoid_signed_URL_exposure": True,
+                   "network_requests_attempted": active["network_requests_attempted"],
+                   "original_prefix_written": False, "data_files_preserved": True,
+                   "success_record_cleanup_errors": cleanup_errors,
+                   "record_cleanup_notes": [note for note in getattr(error, "__notes__", ())
+                                            if type(note) is str and note.startswith("record cleanup failed: ")],
+                   "automatic_retry": False, "new_project_or_target_executions": 0}
+        if active["failure"] is not None:
+            try:
+                record(active["failure"], failure)
+            except BaseException as secondary:
+                failure["failure_record_error_type"] = type(secondary).__name__
+        try:
+            print(json.dumps(failure, sort_keys=True), flush=True)
+        except BaseException:
+            pass
+        return 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())

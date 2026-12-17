@@ -1,0 +1,190 @@
+{
+  "schema": "heptakernel.add-existing-range-per-request-descriptor-source-relation.v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "baseline": {
+    "bytes": 23364,
+    "sha256": "b0d1855e4f8bd6de0ee32f3322c912ec8a6bddd2b275ad9783fc4121c3ddfa24",
+    "git_blob": "953371bf9dd8e0c19f7afecd4063191bf2f983ed"
+  },
+  "candidate": {
+    "bytes": 26393,
+    "sha256": "df2e254f3eb1fc252d078e2a76f215ddc215b83f1fd9a9a3feca5a3400e75dda",
+    "git_blob": "17540dda17a1e90f25dc401f1679891de6bf7fc9"
+  },
+  "complete_context_patches": [
+    {
+      "before": "class RangeDeadline(TimeoutError):\n",
+      "after": "def transfer_observation(raw, expected_identity):\n    need(type(raw) is str, \"connector observation must be exact UTF-8 text\")\n    encoded = raw.encode(\"utf-8\")\n    need(0 < len(encoded) <= MAX_RECORD_BYTES, \"connector observation exceeds bound\")\n    observed = identity(encoded)\n    need(type(expected_identity) is dict and expected_identity == observed,\n         \"connector observation raw identity differs\")\n    def unique_pairs(pairs):\n        value = {}\n        for key, item in pairs:\n            need(key not in value, \"duplicate connector observation field\")\n            value[key] = item\n        return value\n    value = json.loads(raw, object_pairs_hook=unique_pairs)\n    need(type(value) is dict and set(value) ==\n         {\"schema\", \"run_id\", \"artifact_id\", \"expected_zip\", \"file_id\", \"file_name\", \"mime_type\"},\n         \"connector observation fields differ\")\n    need(value[\"schema\"] == \"heptakernel.add-existing-ZIP-connector-transfer.v1\" and\n         value[\"run_id\"] == RUN_ID and value[\"artifact_id\"] == ARTIFACT_ID,\n         \"connector observation artifact provenance differs\")\n    need(value[\"expected_zip\"] == {\"bytes\": TOTAL_BYTES, \"sha256\": TOTAL_SHA256},\n         \"connector observation original ZIP identity differs\")\n    need(type(value[\"file_id\"]) is str and\n         re.fullmatch(r\"file_[0-9a-f]{32}\", value[\"file_id\"]) is not None,\n         \"connector file identifier form differs\")\n    need(value[\"file_name\"] == \"heptakernel-add-batch-original-compile-50066430049.zip\" and\n         value[\"mime_type\"] == \"application/zip\", \"connector filename or MIME differs\")\n    return value, observed\n\nclass RangeDeadline(TimeoutError):\n"
+    },
+    {
+      "before": "    transfer = spec[\"transfer\"]\n    need(type(transfer) is dict and transfer.get(\"file_id\") == FILE_ID,\n         \"connector file reference differs\")\n    need(set(transfer) <= {\"file_id\", \"download_url\", \"file_name\", \"mime_type\"},\n         \"unexpected transfer field\")\n",
+      "after": "    transfer = spec[\"transfer\"]\n    descriptor, descriptor_id = transfer_observation(spec[\"connector_observation_raw\"],\n                                                      spec[\"connector_observation_identity\"])\n    need(type(transfer) is dict and\n         set(transfer) == {\"file_id\", \"download_url\", \"file_name\", \"mime_type\"},\n         \"unexpected transfer field\")\n    need(all(transfer[key] == descriptor[key] for key in (\"file_id\", \"file_name\", \"mime_type\")),\n         \"connector transfer differs from its exact observation\")\n"
+    },
+    {
+      "before": "              \"run_id\": RUN_ID, \"artifact_id\": ARTIFACT_ID, \"file_id\": FILE_ID,\n              \"segment\": index, \"start\": start, \"end\": end, \"bytes\": expected_bytes,",
+      "after": "              \"run_id\": RUN_ID, \"artifact_id\": ARTIFACT_ID, \"file_id\": FILE_ID,\n              \"transfer_file_id\": descriptor[\"file_id\"],\n              \"transfer_observation_raw\": spec[\"connector_observation_raw\"],\n              \"transfer_observation\": descriptor_id,\n              \"segment\": index, \"start\": start, \"end\": end, \"bytes\": expected_bytes,"
+    },
+    {
+      "before": "        \"run_id\": RUN_ID, \"artifact_id\": ARTIFACT_ID, \"file_id\": FILE_ID,\n        \"segment\": index, \"start\": start, \"end\": end, \"expected_bytes\": expected_bytes,",
+      "after": "        \"run_id\": RUN_ID, \"artifact_id\": ARTIFACT_ID, \"file_id\": FILE_ID,\n        \"transfer_file_id\": descriptor[\"file_id\"],\n        \"transfer_observation_raw\": spec[\"connector_observation_raw\"],\n        \"transfer_observation\": descriptor_id,\n        \"segment\": index, \"start\": start, \"end\": end, \"expected_bytes\": expected_bytes,"
+    },
+    {
+      "before": "             item[\"file_id\"] == FILE_ID and item[\"segment\"] == index, \"segment provenance differs\")\n        need((item[\"start\"]",
+      "after": "             item[\"file_id\"] == FILE_ID and item[\"segment\"] == index, \"segment provenance differs\")\n        descriptor, descriptor_id = transfer_observation(item[\"transfer_observation_raw\"],\n                                                          item[\"transfer_observation\"])\n        need(item[\"transfer_file_id\"] == descriptor[\"file_id\"],\n             \"segment connector file differs from its exact observation\")\n        need((item[\"start\"]"
+    },
+    {
+      "before": "             request_value[\"file_id\"] == FILE_ID and request_value[\"segment\"] == index and\n             (request_value[\"start\"]",
+      "after": "             request_value[\"file_id\"] == FILE_ID and request_value[\"segment\"] == index and\n             request_value[\"transfer_file_id\"] == descriptor[\"file_id\"] and\n             request_value[\"transfer_observation_raw\"] == item[\"transfer_observation_raw\"] and\n             request_value[\"transfer_observation\"] == descriptor_id and\n             (request_value[\"start\"]"
+    },
+    {
+      "before": "        all_segments.append({\"index\": index, \"path\": str(slot / \"bytes.bin\"),\n                             \"receipt\": receipt_id, \"request\": request_id, \"body\": body_id})",
+      "after": "        all_segments.append({\"index\": index, \"path\": str(slot / \"bytes.bin\"),\n                             \"receipt\": receipt_id, \"request\": request_id, \"body\": body_id,\n                             \"transfer_file_id\": descriptor[\"file_id\"],\n                             \"transfer_observation\": descriptor_id})"
+    },
+    {
+      "before": "        need(set(spec) == ({\"phase\", \"segment_index\", \"transfer\"} if phase == \"fetch\" else {\"phase\"}),\n             \"unexpected input spec fields\")",
+      "after": "        need(set(spec) == ({\"phase\", \"segment_index\", \"transfer\", \"connector_observation_raw\",\n                            \"connector_observation_identity\"} if phase == \"fetch\" else {\"phase\"}),\n             \"unexpected input spec fields\")"
+    }
+  ],
+  "patch_count": 8,
+  "full_forward_and_inverse_exact": true,
+  "whole_unchanged_definitions": [
+    {
+      "name": "need",
+      "bytes": 79,
+      "sha256": "1ad0331b7b504f34ad5676cbe1babc9701d0be886d46cec79fd3e5394b2e4cb9",
+      "git_blob": "f92eb438fd7b490d5cbcf2247f84d818c779d506"
+    },
+    {
+      "name": "identity",
+      "bytes": 193,
+      "sha256": "07557cb7fb4ea3d7cba269ce7c40bd427bcba7eccc5be6bff7a34372f435b6bf",
+      "git_blob": "daeb099d3214f2f24cac7bd4932b5cddb2549b8f"
+    },
+    {
+      "name": "stable_stat",
+      "bytes": 161,
+      "sha256": "cf51926cbb3a44a713faeb9ca1040a613db99c6777527f2575051088456fc091",
+      "git_blob": "291ef0492c2e4f7d2716c89ac70b28d9e9380f52"
+    },
+    {
+      "name": "directory",
+      "bytes": 363,
+      "sha256": "5affb42937e835b8f532fd6227ef10c5b46c2aa8f7b97d28db2efc35294450b9",
+      "git_blob": "f72de0a8a0836670792b9ca3b41fb48b23470043"
+    },
+    {
+      "name": "input_file",
+      "bytes": 1904,
+      "sha256": "df59aa0269de14a15c8ae00a226b8cb0827adfb7d0e2a099f078fc34f4c18e49",
+      "git_blob": "54c1754c04a839f1720791911aea243983f8330f"
+    },
+    {
+      "name": "new_file",
+      "bytes": 266,
+      "sha256": "34e9e3b9350b012cb393f21c9ecdf0bcbbfeba486914071c3be2b87d0f3f283f",
+      "git_blob": "352bc155bfc63f74a0900e00db254c77756aa54f"
+    },
+    {
+      "name": "record",
+      "bytes": 1342,
+      "sha256": "4f8379a10ad182ff83368a1e9a9b492b38c08a7e01041a0a08f2e535083c368d",
+      "git_blob": "060b2908f326b8aa26efb90951b5afef58ff9419"
+    },
+    {
+      "name": "bounds",
+      "bytes": 298,
+      "sha256": "a985f85374696761fd88ab88f0c70406bfe57cdbd13ce7cc165eedb7d86678ff",
+      "git_blob": "91f9d6d75af3d603828d6dedfc252009d6ed0f74"
+    },
+    {
+      "name": "segments",
+      "bytes": 173,
+      "sha256": "72662642cb0e9ec6129fb5db6b5151587d23fb48eb557980fd5bd74c487884d2",
+      "git_blob": "fd16cbd579dbe64ebd3221af3c567fb9562816d7"
+    },
+    {
+      "name": "working_budget",
+      "bytes": 1462,
+      "sha256": "69a1f20140e3aeaaa833b53af77c7d9e81e41fc5dca0aa8c05d33d1b7bbd13fc",
+      "git_blob": "3497ee5fe1d40323d972dda21ab04a90dfbf3233"
+    },
+    {
+      "name": "preparation",
+      "bytes": 1622,
+      "sha256": "90bf2b7aa75bb88764f1eb5a25037b965af3f4d1b8211c36273cb721e1b2bf86",
+      "git_blob": "0684026186a24f8e7e8e2ee9cd6e59a9ebf3d9d4"
+    },
+    {
+      "name": "prepare",
+      "bytes": 1609,
+      "sha256": "a12a2e0bb7936833faf5472434824ff0b3e9c57427a7b0c7e8ed9f71747f18f7",
+      "git_blob": "6816f7008b5d0f18fec5a263af351c2bd7dc62e8"
+    },
+    {
+      "name": "RangeDeadline",
+      "bytes": 45,
+      "sha256": "45edd1d455357951b30a6f6d84845f92770d82847c20caa5538a3dd32cee216d",
+      "git_blob": "b7dd06078c59e593b23d597843e4b9aa8e736c0e"
+    },
+    {
+      "name": "deadline",
+      "bytes": 81,
+      "sha256": "36c117901644a21b0e9b1b3fca30de1f01a2d5c6ed335be8a1af35baacb5d166",
+      "git_blob": "81f898c2edbdd5d2a46cfdc7868c1b772bfdac63"
+    },
+    {
+      "name": "NoRedirect",
+      "bytes": 178,
+      "sha256": "4637a9833b782f41a3d506f63e15585cee42c669051bd104ba385344ed7c1b50",
+      "git_blob": "f439ce49218228219a98d64597b4d1c9c3db8832"
+    }
+  ],
+  "changed_definitions": [
+    {
+      "name": "fetch",
+      "bytes": 5618,
+      "sha256": "529aeef6eada5a41134f89acb82afb4e6964ac662be9804bfad61837a252626d",
+      "git_blob": "bf68f529ce16f17b359c059e26386fb23b4e04b7"
+    },
+    {
+      "name": "assemble",
+      "bytes": 5148,
+      "sha256": "85321c01b568ce9415c0f76990b478b67b6c8e1de843f7f0a89da9131c2545ad",
+      "git_blob": "f39c8645d266d07e0c1390a72c7646ae74fcbee0"
+    },
+    {
+      "name": "main",
+      "bytes": 2904,
+      "sha256": "2376c34b364ab888ab7567caaf013597cdca8bd34a3fccbd9f26cfd8172ad32a",
+      "git_blob": "fe1055d36b16c2a1e577465d9c7b121afb7bd06c"
+    }
+  ],
+  "new_definition": {
+    "name": "transfer_observation",
+    "bytes": 1618,
+    "sha256": "5acee006e9938f80cff2bd3ef0970ea5b1794e05985dd692f8a5214b56da0ea8",
+    "git_blob": "d3fce0c47a7b9b76141f579d1640ca78edcb3ae6"
+  },
+  "prepare_and_preparation_whole_text_unchanged": true,
+  "original_FILE_ID_unchanged": true,
+  "all_twenty_interval_and_resource_literals_unchanged": true,
+  "offline_adapter_unchanged": {
+    "bytes": 11526,
+    "sha256": "4c873744635aa96f62621f2b8ea26b18010a328067e93aacbeb3b3acf1ad7624",
+    "git_blob": "08de95e0bba09f9f5f7d8637e6692ef818384e7b"
+  },
+  "inner_reader_unchanged": "70352ee6a1765f2687dfb438b4267a7b7d54f512",
+  "prior_unexecuted_fixed_ID_candidate": {
+    "bytes": 24102,
+    "sha256": "cdd142d713e431210bff00eb17ada5fcebc24f89f7f10767ff0742b5924c75d7",
+    "git_blob": "8140d251cf99a9b70ab475b17f1c07a208472383"
+  },
+  "prior_expiry_observation": {
+    "bytes": 814,
+    "sha256": "ec2be8f9671f4a67a4ce2c6cd73c9e740df930a3af829402c2e2be868c16aa0c",
+    "git_blob": "509fd1d2e1cf36e711bc67e53ade5e2d98c74c3a"
+  },
+  "new_source_calls": 0,
+  "HTTP_Range_requests": 0,
+  "project_or_model_or_compiler_calls": 0
+}
