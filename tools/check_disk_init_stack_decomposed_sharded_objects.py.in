@@ -1,0 +1,803 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE ONLY: unchanged original four-call compilation after three-shard qualification.
+
+PREREQUISITES_SHA remains None until two original author receipts, three raw
+completed shard reports, and one real SHARDED_UNION_DATA_REVIEW_PASS receipt
+are separately frozen and reviewed. The gate stops before input/output work or
+Python helper loading. The original 598 compiler files and exactly two views
+plus two VM calls remain unchanged. This reader binds all original saved data;
+it does not run a fixture, source model or numeric union review. No linker,
+bootstrap, provider, prelink, library, subject, guest or active route is invoked.
+The old single-run timeout remains an incomplete original attempt.
+"""
+from pathlib import Path, PurePosixPath
+import argparse
+import ast
+import hashlib
+import json
+import re
+import stat
+import struct
+import subprocess
+import sys
+import time
+
+SOURCE_CATALOG = 'compatibility/disk-init-stack-decomposed-sharded-compile-inputs.json'
+SOURCE_CATALOG_SHA = '2037eb2779617b1af1bb472adea9f902abd23f93c3fe01776091fc6ef247e472'
+PREREQUISITES_SHA = None
+FRAME_ADAPTER_SHA = 'fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5'
+VIEWS_SHA = '58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4'
+VIEWS_BYTES = 810457
+OWNER_ORIGINAL_REPORT_SHA = '98b8062e34f950e832d4a70c9a0dbed9cf3afd4b88162957221f89e2a2a5c494'
+SELECTION_SHA = 'b9150506d5d096eccf5ddb9f812d71669b8c17729a1ef7c74bdc71d8492dafc9'
+FIXED = {
+    'ordinary': ('src/disk_init_anon_map_outlined.hepta',
+        '13324cb953febefc11ef860746ffc66f6173355187ee0f50839629ac808e13c4',
+        'compatibility/disk-init-anon-map-outlined-abi.json',
+        '082d5801273518ff1db71396e57ca167c483844f56c8ec3f7f6a6d8355488294'),
+    'vm': ('src/disk_init_brk_mlock_stack_vm_frame.hepta',
+        '38a985e2841d73af703f12cdc847f481e25042b7494a3707688152cb7e98ab5d',
+        'compatibility/disk-init-brk-mlock-stack-vm-frame-abi.json',
+        'd83c211d8b64b52c61f0a176eb9300178ec39c2db6980beeded07fe6eb3ff1ed'),
+}
+MODEL_CORE = 'validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py'
+MODEL_DRIVER = 'tools/check_disk_init_anon_map_outlined_source.py'
+SHARD_DRIVER = 'tools/check_disk_init_anon_map_outlined_source_shard.py'
+MODEL_FIXTURE = 'validation/anon-map-outlined-source-8180/inputs/tests/test_disk_init_anon_model.py'
+ORIGINAL_CATALOG = 'compatibility/disk-init-stack-decomposed-compile-inputs.json'
+ANON_MANIFEST = 'validation/anon-map-outlined-source-8180/delivery-manifest.json'
+ANON_REVIEW = 'validation/anon-map-outlined-source-8180/root-source-review.json'
+VM_REVIEW = 'validation/brk-mlock-stack-source-8180/independent-review.json'
+VM_AUTHOR = 'tools/author_disk_init_brk_mlock_stack_vm_frame.py'
+VM_CATALOG = 'compatibility/disk-init-brk-mlock-stack-inputs.json'
+VM_OUTPUTS = (
+    'src/disk_init_brk_mlock_stack_vm_frame.hepta',
+    'compatibility/disk-init-brk-mlock-stack-vm-frame-abi.json',
+    'compatibility/disk-init-brk-mlock-stack-vm-frame-source-proof.json',
+    'docs/disk-init-brk-mlock-stack-vm-frame.md',
+    VM_CATALOG,
+)
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+
+
+def read(path, digest=None):
+    need(path.is_file() and not path.is_symlink(), 'nonregular input: ' + str(path))
+    raw = path.read_bytes()
+    if digest is not None:
+        need(identity(raw)['sha256'] == digest, 'input identity: ' + str(path))
+    return raw
+
+
+def save(path, raw, mode=0o600):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as stream:
+        stream.write(raw)
+    path.chmod(mode)
+    need(path.read_bytes() == raw, 'saved bytes differ: ' + str(path))
+
+
+def json_bytes(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
+
+
+def frame_functions(raw):
+    """Extract complete fixed definitions, without importing/executing main."""
+    names = {'need', 'identity', 'fixed', 'canonical', 'write_new', 'verify_toolchain',
+             'pure_observer', 'source_signatures', 'canonical_object', 'compiler_call'}
+    constants = {'PROFILES', 'SCALAR_SHA', 'ELF_HEADER', 'SECTION', 'SYMBOL',
+                 'TYPE_IDS', 'EFFECT_BITS'}
+    tree = ast.parse(raw)
+    nodes = []
+    seen_functions, seen_constants = set(), set()
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in names:
+            nodes.append(node)
+            seen_functions.add(node.name)
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in constants:
+                nodes.append(node)
+                seen_constants.add(node.targets[0].id)
+    need(seen_functions == names and seen_constants == constants, 'fixed helper definition set')
+    namespace = dict(Path=Path, ast=ast, hashlib=hashlib, json=json, re=re, struct=struct,
+                     subprocess=subprocess, time=time)
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), '<fixed-frame-compiler-functions>', 'exec'), namespace)
+    return namespace
+
+
+def views_inventory(root, prior):
+    expected = prior['compiler_inputs']
+    need(len(expected) == 43, 'original views file count')
+    paths = list(root.rglob('*'))
+    need(not any(p.is_symlink() for p in paths), 'views toolchain symlink')
+    need({p.relative_to(root).as_posix() for p in paths if p.is_file()} == set(expected),
+         'complete views toolchain inventory')
+    result = {}
+    for name, item in expected.items():
+        raw = read(root / name, item['sha256'])
+        ident = identity(raw)
+        need(ident == {k: item[k] for k in ident}, 'original views member changed: ' + name)
+        result[name] = ident
+    release = json.loads(read(root / 'report.json'))
+    lock = json.loads(read(root / 'inputs/compatibility/hia-link-views-toolchain-lock.json'))
+    need(release['status'] == 'PASS' and release['native_successor_rebuilds'] == 3
+         and release['all_four_native_executables_byte_identical'] is True
+         and release['compiler_sha256'] == lock['compiler_sha256'] == VIEWS_SHA
+         and release['producer_sha256'] == lock['native_producer_sha256']
+         and release['source_and_producer_reread_unchanged'] is True, 'original views qualification')
+    for name in ('compiler-seed', 'compiler', 'compiler-rebuilt-1', 'compiler-rebuilt-2'):
+        need(result[name]['bytes'] == VIEWS_BYTES and result[name]['sha256'] == VIEWS_SHA,
+             'fixed original views producer')
+    seed, successor = read(root / 'candidate/candidate-seed.hepta'), read(root / 'candidate/candidate-self.hepta')
+    need(identity(seed)['sha256'] == lock['seed_source_sha256'] == release['seed_source_sha256']
+         and identity(successor)['sha256'] == lock['compiler_source_sha256'] == release['compiler_source_sha256'],
+         'original views compiler source identities')
+    left, right = seed.split(b'\n', 1), successor.split(b'\n', 1)
+    need(len(left) == len(right) == 2 and left[1] == right[1]
+         and left[0].decode() == lock['native_producer_input_header']
+         and right[0].decode() == lock['self_rebuild_input_header'],
+         'original views compiler complete body and headers')
+    return result
+
+
+def inventory(root):
+    return {p.relative_to(root).as_posix(): {**identity(read(p)),
+            'mode': stat.S_IMODE(p.stat().st_mode)}
+            for p in sorted(root.rglob('*')) if p.is_file() and p != root / 'report.json'}
+
+
+def exact_id(item):
+    result = {key: item[key] for key in ('bytes', 'sha256', 'git_blob')}
+    need(type(result['bytes']) is int and result['bytes'] >= 0
+         and re.fullmatch(r'[0-9a-f]{64}', result['sha256'])
+         and re.fullmatch(r'[0-9a-f]{40}', result['git_blob']), 'complete frozen identity')
+    return result
+
+
+def under(root, name):
+    need(isinstance(name, str) and name and '\\' not in name and '\0' not in name,
+         'relative path required')
+    part = PurePosixPath(name)
+    need(not part.is_absolute() and part.as_posix() == name
+         and all(value not in ('', '.', '..') for value in part.parts), 'safe normalized relative path')
+    result = root
+    for value in part.parts:
+        result = result / value
+        need(not result.is_symlink(), 'symlink in path: ' + str(result))
+    return result
+
+
+def exact_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, 'duplicate JSON key')
+            result[key] = value
+        return result
+    def reject(value):
+        raise ValueError('nonfinite JSON token: ' + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+
+
+def ordinary_observation_abi(abi):
+    """Normalize only descriptor field names; bind the original mixed roots.
+
+    This is not a fabricated readonly signature. The source and authored ABI
+    remain unchanged; the observer sees exactly readbuf/mutbuf/mutbuf, u32,
+    effects14, contract1 and six machine words.
+    """
+    name = 'native_disk_init_anon_map'
+    need(abi['schema'] == 'heptakernel.disk-init-anon-map-outlined-abi.v1'
+         and abi['profile'] == 'hepta.hia.program.link-views.v1' and abi['imports'] == []
+         and abi['exports'] == [{'name': name, 'parameters': ['readbuf', 'mutbuf', 'mutbuf'],
+             'parameter_names': ['request', 'reply', 'state'], 'result': 'u32',
+             'effects': ['read', 'write', 'trap'], 'machine_argument_words': 6}],
+         'exact mixed-root public signature')
+    need(abi['metadata_expected_only'] == {'magic': 'HIALVW01', 'version': 1, 'record_count': 1,
+        'bytes': 352, 'parameter_codes': [6, 7, 7], 'result_code': 3, 'effects_mask': 14,
+        'alias_contract': 1, 'qualification': 'NO_CANDIDATE_OBJECT_COMPILED'},
+        'complete original authored metadata expectation')
+    counts = abi['source_counts']
+    need(counts == {'functions': 8, 'blocks': 103, 'typed_value_statements': 494,
+         'unit_discard_statements': 1, 'total_value_or_unit_statements': 495,
+         'local_call_sites': 54, 'imports': 0, 'exports': 1}, 'exact outlined source counts')
+    return {**abi, 'source_sha256': abi['source']['sha256'],
+        'source_counts': {'functions': 8, 'calls': 54},
+        'metadata': {'contract': 1, 'magic': 'HIALVW01', 'section': '.hia.abi', 'records': 1,
+        'external_calls': 0, 'expected_metadata_bytes': 352, 'source_export_order': [name],
+        'source_import_order': [], 'imports': {},
+        'exports': {name: {'parameters': [6, 7, 7], 'result': 3, 'effects': 14, 'call_sites': 0}}}}
+
+
+def check_source_reviews(repo_raw, fixed_ids):
+    ordinary = exact_json(repo_raw[ANON_REVIEW])
+    need(ordinary['schema'] == 'heptakernel.disk-init-anon-map-outline-root-source-review.v1'
+         and ordinary['status'] == 'STATIC_SOURCE_RELATION_REVIEW_PASS_MODEL_AND_COMPILATION_PENDING'
+         and exact_id(ordinary['candidate']) == fixed_ids[FIXED['ordinary'][0]]
+         and ordinary['complete_original_reconstruction_equal'] is True,
+         'original anon source relation review')
+    vm = exact_json(repo_raw[VM_REVIEW])
+    need(vm['schema'] == 'heptakernel.brk-mlock-stack-independent-source-review.v1'
+         and vm['status'] == 'STATIC_SOURCE_REVIEW_PASS' and vm['blocking_findings'] == [],
+         'independent VM source relation review')
+    reviewed = {row['path']: exact_id(row) for row in vm['reviewed_source_entries']}
+    need(len(reviewed) == 9 and all(fixed_ids[path] == item for path, item in reviewed.items()),
+         'complete reviewed VM source package')
+    return {'ordinary': identity(repo_raw[ANON_REVIEW]), 'vm': identity(repo_raw[VM_REVIEW])}
+
+
+def check_prerequisites(root, qualifications, repo_raw, fixed_ids, take, catalog):
+    need(set(qualifications) == {'schema', 'status', 'slots', 'original_evidence_directory',
+                                 'union_artifact_directory'}
+         and qualifications['schema'] == 'heptakernel.stack-decomposed-sharded-compile-prerequisites.v1'
+         and qualifications['status'] == 'FROZEN_ACTUAL_SHARDED_SOURCE_EVIDENCE',
+         'actual three-shard and saved-union prerequisite catalog required')
+    names = {'anon_author_check', 'vm_author_check', 'anon_model_shard_0',
+             'anon_model_shard_1', 'anon_model_shard_2', 'anon_saved_shards_union'}
+    slots = qualifications['slots']
+    need(set(slots) == names, 'exact six original prerequisite roles')
+    records, originals = {}, {}
+    for name in sorted(names):
+        slot = slots[name]
+        need(set(slot) == {'path', 'identity'} and isinstance(slot['path'], str),
+             'pending original prerequisite path or identity: ' + name)
+        raw = take(under(root, slot['path']), exact_id(slot['identity']))
+        records[name], originals[name] = exact_json(raw), raw
+    anon = records['anon_author_check']
+    need(anon['schema'] == 'heptakernel.anon-map-outlined-author.v1'
+         and anon['status'] == 'TEXT_COMPOSITION_CHECK_PASS' and anon['mode'] == 'check'
+         and exact_id(anon['source']) == fixed_ids[FIXED['ordinary'][0]]
+         and anon['original_block_occurrences'] == 76 and anon['whole_original_helpers'] == 5
+         and anon['source_model_entries'] == anon['compiler_processes'] == anon['linker_processes']
+             == anon['native_entries'] == 0 and anon['hardware_or_runtime_qualification'] is False,
+         'actual original anon author check')
+    vm = records['vm_author_check']
+    need(vm['schema'] == 'heptakernel.brk-mlock-stack-author.v1'
+         and vm['status'] == 'PASS' and vm['action'] == 'check'
+         and exact_id(vm['author']) == fixed_ids[VM_AUTHOR]
+         and vm['all_input_and_output_bytes_reread'] is True and vm['python_ast_parsed'] is True
+         and vm['HIA_interpreter_entries'] == vm['compiler_calls'] == vm['linker_calls']
+             == vm['subject_entries'] == vm['provider_entries'] == vm['guest_runs'] == 0
+         and vm['candidate_native_stack_bound_measured'] is False and vm['runtime_activation'] is False,
+         'actual original VM author check with no VM interpretation')
+    outputs = {row['path']: exact_id(row) for row in vm['outputs']}
+    need(len(vm['outputs']) == len(outputs) == 5 and set(outputs) == set(VM_OUTPUTS)
+         and all(outputs[path] == fixed_ids[path] for path in VM_OUTPUTS),
+         'actual five-output VM author readback')
+    need(vm['inputs'] == exact_json(repo_raw[VM_CATALOG])['entries'], 'complete VM author input snapshot')
+
+
+    selected = catalog['sharded_evidence']
+    pins, ci_binding = selected['actual_pins'], selected['CI_binding']
+    need(pins['schema'] == 'heptakernel.anon-map-outlined-shards-actual-pins.v1'
+         and pins['run_id'] == 49991223594 and pins['run_attempt'] == 1
+         and pins['source_commit'] == 'a37b3d9212d7636ba33743b268e106f88b6b9f50'
+         and len(pins['shards']) == 3
+         and [row['shard_index'] for row in pins['shards']] == [0, 1, 2],
+         'the three fixed original completed source-model jobs')
+    model_inputs = {name: exact_id(row) for name, row in selected['model_inputs'].items()}
+    need(len(model_inputs) == 20
+         and all(fixed_ids[name] == row for name, row in model_inputs.items())
+         and MODEL_DRIVER in model_inputs and SHARD_DRIVER in model_inputs,
+         'twenty unchanged complete model inputs are in the fixed source closure')
+    ci_inputs = dict(model_inputs)
+    for role in ('runner', 'workflow', 'source_review'):
+        item = ci_binding[role]
+        need(item['path'] not in ci_inputs and fixed_ids[item['path']] == exact_id(item['identity']),
+             'fixed original shard CI source: ' + role)
+        ci_inputs[item['path']] = exact_id(item['identity'])
+    need(len(ci_inputs) == 23 and sum(row['bytes'] for row in ci_inputs.values()) == 652970,
+         'twenty-three unchanged original CI source files')
+    original_catalog = exact_json(repo_raw[ORIGINAL_CATALOG])
+    need(original_catalog['schema'] == 'heptakernel.stack-decomposed-original-compile-inputs.v1'
+         and original_catalog['fixed_file_count'] == len(original_catalog['fixed_files']) == 46
+         and all(fixed_ids[row['path']] == exact_id(row) for row in original_catalog['fixed_files'])
+         and all(catalog[name] == original_catalog[name]
+                 for name in ('profiles', 'restore', 'readonly_reuse', 'intended_commands')),
+         'all forty-six old source pins and every producer/profile/restore limit are unchanged')
+    peer = exact_json(repo_raw[selected['union_source_review']])
+    need(peer['schema'] == 'heptakernel.anon-map-outlined-saved-shards-independent-source-review.v1'
+         and peer['status'] == 'STATIC_SOURCE_REVIEW_PASS' and peer['blocking_findings'] == []
+         and exact_id(peer['source']) == fixed_ids[selected['unbound_union_reviewer']],
+         'the original independently reviewed whole union source')
+    marker = b'REPOSITORY = "TrillionniumFoundation/HeptaKernel"\n'
+    bound_raw = repo_raw[selected['bound_union_reviewer']]
+    unbound_raw = repo_raw[selected['unbound_union_reviewer']]
+    need(bound_raw.count(marker) == unbound_raw.count(marker) == 1
+         and bound_raw.split(marker, 1)[1] == unbound_raw.split(marker, 1)[1],
+         'the actual-bound union keeps the complete reviewed function and constant suffix')
+    union = records['anon_saved_shards_union']
+    need(union['schema'] == 'heptakernel.anon-map-outlined-saved-shards-data-review.v1'
+         and union['status'] == 'SHARDED_UNION_DATA_REVIEW_PASS'
+         and union['blocking_findings'] == []
+         and union['reviewer_source'] == fixed_ids[selected['bound_union_reviewer']]
+         and union['actual_evidence_pins'] == pins and union['reviewed_CI_binding'] == ci_binding
+         and union['original_source_review'] == ci_inputs[ci_binding['source_review']['path']],
+         'real positive saved-data union of these exact three raw source-model reports')
+    need(union['original_CI_source_inputs'] == ci_inputs
+         and union['original_CI_source_input_count'] == 23
+         and union['original_model_source_input_count'] == 20
+         and union['original_evidence_regular_files'] == 171,
+         'complete original union input identities')
+    true_fields = (
+        'all_original_persistent_histories_unsplit', 'original_shards_disjoint_and_complete',
+        'full_original_roots_guards_and_lifetime_chains_checked',
+        'full_original_access_journals_and_only_declared_eight_byte_difference_checked',
+        'function_block_operation_integer_bookkeeping_checked',
+        'all_original_files_modes_and_complete_bytes_reread',
+        'same_model_step_depth_and_timeout_limits_retained', 'union_saved_data_qualified')
+    false_fields = (
+        'original_model_reports_or_traces_modified_or_reserialized',
+        'original_fixture_or_RNG_inventory_reduced', 'one_process_complete_model_run_qualified',
+        'old_timeout_attempt_converted_to_success', 'native_or_full_runtime_qualification_added',
+        'stack_budget_qualification_added', 'original_single_run_qualified',
+        'original_HIA_core_imported_or_executed', 'new_HIA_interpreter_or_validator',
+        'runtime_activation')
+    zero_fields = ('source_model_calls', 'compiler_calls', 'linker_calls', 'native_subject_entries',
+                   'provider_calls', 'library_loads', 'guest_calls')
+    need(all(union[name] is True for name in true_fields)
+         and all(union[name] is False for name in false_fields)
+         and all(type(union[name]) is int and union[name] == 0 for name in zero_fields)
+         and union['full_linux_acceptance'] == 'HOLD',
+         'saved-data review preserves every original limitation and performs zero new subject calls')
+    need(union['original_complete_ordinary_cases'] == 1190
+         and union['original_source_model_export_entries'] == 2380
+         and union['original_source_model_export_returns'] == 2380
+         and union['original_pre_entry_alias_attempts'] == union['original_pre_entry_alias_refusals'] == 6
+         and union['three_original_source_model_jobs'] == 3,
+         'actual completed counts remain three jobs, never a repaired single-run claim')
+    original_root = under(root, qualifications['original_evidence_directory'])
+    derived_root = under(root, qualifications['union_artifact_directory'])
+    need(original_root.is_dir() and derived_root.is_dir() and original_root != derived_root
+         and not original_root.is_relative_to(derived_root)
+         and not derived_root.is_relative_to(original_root),
+         'separate complete original and separately derived evidence directories')
+    expected_original = {name: exact_id(row) for name, row in pins['api_files'].items()}
+    expected_modes = {}
+    for shard in pins['shards']:
+        prefix = 'shard-' + str(shard['shard_index']) + '/'
+        for name, row in shard['files'].items():
+            expected_original[prefix + name] = exact_id(row)
+        for name, row in shard['members'].items():
+            expected_original[prefix + 'run/' + name] = exact_id(row)
+            expected_modes[prefix + 'run/' + name] = row['mode']
+    observed_original = union['original_evidence_inventory']
+    need(len(expected_original) == len(observed_original) == 171
+         and set(observed_original) == set(expected_original)
+         and all(exact_id(observed_original[name]) == row
+                 for name, row in expected_original.items()),
+         'all three API files and three times fifty-three originals plus transports')
+    entries = list(original_root.rglob('*'))
+    need(not any(path.is_symlink() for path in entries)
+         and {path.relative_to(original_root).as_posix() for path in entries if path.is_file()}
+             == set(expected_original), 'closed complete original evidence directory')
+    original_modes = {}
+    for name, wanted in expected_original.items():
+        path = under(original_root, name)
+        take(path, wanted)
+        mode = stat.S_IMODE(path.stat().st_mode)
+        need(type(observed_original[name]['mode']) is int
+             and mode == observed_original[name]['mode']
+             and mode & 0o400 and not mode & 0o7111 and not mode & 0o022,
+             'complete original nonexecutable input bytes and saved mode: ' + name)
+        if name in expected_modes:
+            need(mode == expected_modes[name], 'original archive member mode: ' + name)
+        original_modes[str(path)] = mode
+    expected_report_rows, selected_ordinals, history_names = [], [], set()
+    for index, count in enumerate((398, 393, 399)):
+        name = 'anon_model_shard_' + str(index)
+        model, raw = records[name], originals[name]
+        shard = pins['shards'][index]
+        model_root = under(original_root, 'shard-' + str(index) + '/run/model')
+        need(identity(raw) == exact_id(shard['model_report'])
+             and raw == take(model_root / 'report.json', exact_id(shard['model_report']))
+             and under(root, slots[name]['path']) == model_root / 'report.json',
+             'one exact raw model receipt at its original restored location')
+        aliases = 6 if index == 0 else 0
+        need(model['schema'] == 'heptakernel.anon-map-outlined-source-model-shard.v1'
+             and model['status'] == 'SOURCE_MODEL_DIFFERENTIAL_SHARD_PASS'
+             and model['shard_count'] == 3 and model['shard_index'] == index
+             and model['combined_union_qualified'] is False
+             and model['completed_differential_cases'] == count
+             and model['source_model_export_entries'] == model['source_model_export_returns'] == 2 * count
+             and model['pre_entry_alias_attempts'] == model['pre_entry_alias_refusals'] == aliases
+             and model['ordinary_history_count'] == len(model['histories']) == 2,
+             'actual positive complete shard and its unchanged separate qualification boundary')
+        need(model['source_input_count'] == 20
+             and model['source_inputs'] == {path: row for path, row in model_inputs.items()
+                                            if path != SHARD_DRIVER}
+             and model['driver'] == {'path': SHARD_DRIVER, **model_inputs[SHARD_DRIVER]}
+             and model['original_driver_baseline'] == model_inputs[MODEL_DRIVER],
+             'nineteen original input rows and the separately identified shard entry')
+        load = model['verified_python_loads']
+        need(load == {'model_core': model_inputs[MODEL_CORE],
+             'fixture_selected_from_complete_raw': model_inputs[MODEL_FIXTURE],
+             'model_loaded_from_same_verified_bytes': True,
+             'core_primitives_or_validator_changed': False, 'source_model_controls_rerun': False,
+             'new_interpreter_implemented': False}
+             and load['model_core']['git_blob'] == '17640f77dd5ccaeb1a67042ca2006145cf1b286d',
+             'all three jobs use the complete unchanged original source model')
+        need(model['executions'] == {'author_processes': 0, 'native_compilers': 0, 'linkers': 0,
+             'native_subject_entries': 0, 'native_library_loads': 0, 'providers': 0,
+             'guests': 0, 'privileged_operations': 0}
+             and model['execution_scope'] == 'original17640 Python source model on ordinary allocated bytearrays'
+             and model['all_inputs_and_complete_artifacts_reread'] is True
+             and model['full_expected_actual_buffers_and_guards_saved'] is True
+             and model['full_ordered_access_journals_saved'] is True
+             and model['native_or_full_runtime_qualified'] is False
+             and model['stack_budget_qualified'] is False
+             and model['remaining_component_policy_bytes'] == 76480
+             and model['component_reservation_bytes'] == 65536,
+             'original ordinary-buffer evidence is not native or stack qualification')
+        artifacts = model['artifact_inventory']
+        wanted_names = {'inputs/' + path for path in model_inputs}
+        wanted_names.update({'fixture-selection.json', 'fixture-inventory.json',
+                             'shard-selection.json', 'cases.jsonl.gz'})
+        need(set(artifacts) == wanted_names and len(artifacts) == model['artifact_count'] == 24,
+             'twenty-four complete original artifacts per shard')
+        for artifact, row in artifacts.items():
+            raw_artifact = take(under(model_root, artifact), exact_id(row))
+            frozen_member = shard['members']['model/' + artifact]
+            need(exact_id(row) == exact_id(frozen_member), 'exact originally archived model artifact')
+            if artifact.startswith('inputs/'):
+                need(raw_artifact == repo_raw[artifact[len('inputs/'):]],
+                     'whole model source snapshot matches current frozen source bytes')
+        need(model['original_full_fixture_inventory'] == selected['original_full_plan']
+             and identity(take(model_root / 'fixture-inventory.json')) == selected['original_full_plan']
+             and identity(take(model_root / 'fixture-selection.json')) == selected['original_fixture_selection']
+             and model['full_planned_differential_cases'] == 1190
+             and model['full_planned_history_count'] == 6,
+             'the unchanged complete plan/RNG inventory was not reduced')
+        selection_raw = take(model_root / 'shard-selection.json', exact_id(model['shard_selection']))
+        selection = exact_json(selection_raw)
+        need(selection['selected_global_ordinals'] == model['selected_global_ordinals']
+             == union['selected_global_ordinals'][index]
+             and selection['selected_histories'] == model['histories'],
+             'the raw original shard selection equals the qualified union selection')
+        need(len(model['selected_global_ordinals']) == count
+             and all(type(value) is int and 1 <= value <= 1190 for value in model['selected_global_ordinals']),
+             'complete original global ordinal range')
+        selected_ordinals.extend(model['selected_global_ordinals'])
+        for history in model['histories']:
+            need(history['lifetime'] not in history_names, 'a complete history appears in exactly one shard')
+            history_names.add(history['lifetime'])
+        expected_report_rows.append({'shard_index': index,
+             'original_model_report': exact_id(shard['model_report']),
+             'original_CI_report': exact_id(shard['CI_report'])})
+    need(sorted(selected_ordinals) == list(range(1, 1191)) and len(history_names) == 6
+         and union['original_reports'] == expected_report_rows,
+         'all original ordinary cases once, all six whole histories, and exact three raw model reports')
+    need(under(root, slots['anon_saved_shards_union']['path']) == derived_root / 'review.json'
+         and originals['anon_saved_shards_union'] ==
+             take(derived_root / 'review.json', slots['anon_saved_shards_union']['identity']),
+         'the original completed saved-data receipt is not regenerated')
+    derived = union['derived_artifacts_excluding_review']
+    need(set(derived) == {'derived-union-trace.jsonl.gz', 'derived-union-permutation.json'}
+         and exact_id(derived['derived-union-trace.jsonl.gz']) == union['derived_union']['compressed_identity']
+         and exact_id(derived['derived-union-permutation.json']) == union['derived_union']['permutation'],
+         'the two explicitly derived artifacts are separately bound')
+    for name, row in derived.items():
+        path = under(derived_root, name)
+        take(path, exact_id(row))
+        need(stat.S_IMODE(path.stat().st_mode) == row['mode'] == 0o600,
+             'the separately saved derived data are complete and nonexecutable')
+        original_modes[str(path)] = row['mode']
+    need(stat.S_IMODE((derived_root / 'review.json').stat().st_mode) == 0o600,
+         'completed saved-data receipt mode')
+    original_modes[str(derived_root / 'review.json')] = 0o600
+    entries = list(derived_root.rglob('*'))
+    need(not any(path.is_symlink() for path in entries)
+         and {path.relative_to(derived_root).as_posix() for path in entries if path.is_file()}
+             == {'review.json', *derived}, 'closed complete saved-union artifact directory')
+    return {
+        'reports': {name: identity(raw) for name, raw in originals.items()},
+        'actual_ordinary_model_cases': 1190, 'actual_original_model_jobs': 3,
+        'actual_original_model_entries': 2380, 'actual_original_pre_entry_refusals': 6,
+        'complete_model_artifacts_reread': 72, 'complete_original_evidence_files_reread': 171,
+        'complete_saved_union_derived_files_reread': 2,
+        'original_input_modes': original_modes,
+        'original_evidence_directory': str(original_root),
+        'original_evidence_names': sorted(expected_original),
+        'saved_union_directory': str(derived_root),
+        'saved_union_names': sorted({'review.json', *derived}),
+        'union_saved_data_qualified': True, 'original_single_run_qualified': False,
+        'model_rerun': False, 'VM_source_interpreted': False,
+        'union_math_or_fixture_replayed_by_this_observer': False,
+        'original_root_custody': fixed_ids[selected['root_three_shard_custody']],
+        'actual_union_reviewer': fixed_ids[selected['bound_union_reviewer']],
+        'actual_union_CI_source': fixed_ids[selected['bound_union_CI_parent']],
+        'original_profile_limits_unchanged': True}, originals
+
+def check_restoration(root, take):
+    raw = take(root / 'report.json')
+    receipt = exact_json(raw)
+    need(receipt['schema'] == 'heptakernel.stack-decomposed-original-toolchain-restore.v1'
+         and receipt['status'] == 'PASS' and receipt['all_262_tar_members_byte_bound'] is True
+         and receipt['all_698_logical_identities_byte_bound'] is True
+         and receipt['selected_restored_file_count'] == 600
+         and receipt['original_toolchain_file_counts'] == {'ordinary': 43, 'vm': 555}
+         and receipt['all_restored_files_mode_0600'] is True and receipt['all_inputs_reread'] is True
+         and receipt['all_saved_input_copies_reread'] is True
+         and receipt['scope'] == {'compiler_calls': 0, 'linker_calls': 0, 'native_entries': 0,
+             'library_loads': 0, 'source_model_entries': 0, 'guest_runs': 0,
+             'restored_files_executed': 0}, 'bytes-only fixed restoration receipt')
+    need(receipt['archive'] == {'bytes': 6002805, 'git_blob': '85e4bb05c4100afcbccefacc7985d5ad8f5f26b0',
+             'sha256': '44e502bd6fbd18fd757b0fe5910f7ab6da7c1f81f6b85484c019a46bbc933c49'}
+         and receipt['archive_manifest']['git_blob'] == 'b74a112db94b37a28debf61cea83518ac106fe20'
+         and receipt['historical_compile_report']['git_blob'] == '484814fa858800e8ee7dd5393c52dfab418c4a69',
+         'single retained original archive provenance')
+    artifacts = receipt['artifacts']
+    paths = list(root.rglob('*'))
+    need(not any(path.is_symlink() for path in paths), 'restored directory symlink')
+    need({path.relative_to(root).as_posix() for path in paths if path.is_file() and path != root / 'report.json'}
+         == set(artifacts) and len(artifacts) == 604, 'complete restored output inventory')
+    for name, item in artifacts.items():
+        path = under(root, name)
+        take(path, exact_id(item))
+        need(stat.S_IMODE(path.stat().st_mode) == item['mode'] == 0o600, 'restored file mode')
+    need(set(receipt['saved_input_copies']) == {'restore.py', 'archive-manifest.json',
+         'original-compile-report.json', 'custody.json'}
+         and all(exact_id(item) == exact_id(artifacts['inputs/' + name])
+                 for name, item in receipt['saved_input_copies'].items()),
+         'four original custody copies finally bound')
+    need(len(receipt['restored']) == 600, 'restored source mapping count')
+    for name, item in receipt['restored'].items():
+        need(exact_id(item) == exact_id(artifacts[name]), 'restored mapping identity')
+    return raw, receipt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repo', required=True, type=Path)
+    parser.add_argument('--restored', required=True, type=Path)
+    parser.add_argument('--evidence-root', required=True, type=Path)
+    parser.add_argument('--prerequisites', required=True, type=Path)
+    parser.add_argument('--output', required=True, type=Path)
+    args = parser.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and not sys.flags.optimize and __debug__, 'invoke with Python -I -S -B')
+    need(type(PREREQUISITES_SHA) is str
+         and re.fullmatch(r'[0-9a-f]{64}', PREREQUISITES_SHA) is not None
+         and PREREQUISITES_SHA != '0' * 64,
+         'PENDING: two raw author checks, three raw models and a real saved-union PASS are not frozen')
+    repo, restored = args.repo.resolve(), args.restored.resolve()
+    evidence_root, output = args.evidence_root.resolve(), args.output.absolute()
+    need(repo.is_dir() and restored.is_dir() and evidence_root.is_dir()
+         and not output.exists() and not output.is_symlink(), 'existing inputs and fresh output required')
+    report = {'schema': 'heptakernel.stack-decomposed-sharded-original-objects.v1',
+              'status': 'STARTED', 'commands': [], 'profiles': {}, 'inputs': {},
+              'scope': {'linker_calls': 0, 'bootstrap_calls': 0, 'native_prelink_entries': 0,
+                  'subject_entries': 0, 'provider_entries': 0, 'library_loads': 0,
+                  'guest_executions': 0, 'source_model_entries': 0,
+                  'VM_source_interpreted': False, 'runtime_activation': False,
+                  'candidate_stack_bounds_measured': False, 'full_linux_acceptance': 'HOLD'}}
+    fixed_inputs, saved_inputs, created = {}, {}, False
+    try:
+        def take(path, expected=None):
+            raw = read(path)
+            ident = identity(raw)
+            if expected is not None:
+                need(ident == exact_id(expected), 'complete input identity: ' + str(path))
+            if str(path) in fixed_inputs:
+                need(fixed_inputs[str(path)] == ident, 'input changed between reads')
+            fixed_inputs[str(path)] = ident
+            return raw
+        def retain(path, raw, mode=0o600):
+            name = path.relative_to(output).as_posix()
+            need(name not in saved_inputs, 'duplicate saved input copy')
+            save(path, raw, mode)
+            saved_inputs[name] = {**identity(raw), 'mode': mode}
+        own = take(Path(__file__))
+        source_catalog_raw = take(under(repo, SOURCE_CATALOG))
+        need(identity(source_catalog_raw)['sha256'] == SOURCE_CATALOG_SHA, 'fixed source-input catalog')
+        catalog = exact_json(source_catalog_raw)
+        need(catalog['schema'] == 'heptakernel.stack-decomposed-sharded-original-compile-inputs.v1'
+             and catalog['status'] == 'SOURCE_ONLY_FIXED_INPUTS_NOT_EXECUTED'
+             and catalog['fixed_file_count'] == len(catalog['fixed_files']) == 57,
+             'complete fixed source catalog')
+        repo_raw, fixed_ids = {}, {}
+        for row in catalog['fixed_files']:
+            path = row['path']
+            need(path not in repo_raw, 'duplicate source path')
+            raw = take(under(repo, path), exact_id(row))
+            repo_raw[path], fixed_ids[path] = raw, identity(raw)
+        reviews = check_source_reviews(repo_raw, fixed_ids)
+        prereq_raw = take(args.prerequisites.absolute())
+        need(identity(prereq_raw)['sha256'] == PREREQUISITES_SHA, 'fixed actual evidence catalog')
+        prerequisites = exact_json(prereq_raw)
+        evidence, evidence_raw = check_prerequisites(evidence_root, prerequisites, repo_raw, fixed_ids, take, catalog)
+        need(not output.is_relative_to(Path(evidence['original_evidence_directory']))
+             and not output.is_relative_to(Path(evidence['saved_union_directory'])),
+             'compile output must not modify either original or derived evidence tree')
+        restored_raw, restored_record = check_restoration(restored, take)
+        need(identity(repo_raw['tools/restore_disk_init_stack_original_compilers.py.in'])
+             == identity(read(restored / 'inputs/restore.py')),
+             'restoration used the exact source-only bytes restorer')
+        need(identity(repo_raw['validation/brk-mlock-original-compile-8180/archive-manifest.json'])
+             == identity(read(restored / 'inputs/archive-manifest.json'))
+             and identity(repo_raw['validation/brk-mlock-original-compile-8180/original-report.json'])
+             == identity(read(restored / 'inputs/original-compile-report.json')),
+             'restored archive and historical report binding')
+        helper_raw = repo_raw['tools/check_disk_init_shared_frame_objects.py']
+        need(identity(helper_raw)['sha256'] == FRAME_ADAPTER_SHA, 'original frame helpers')
+        helper = frame_functions(helper_raw)
+        prior_raw = take(restored / 'original-views-report.json')
+        need(identity(prior_raw)['sha256'] == OWNER_ORIGINAL_REPORT_SHA, 'original views qualification receipt')
+        prior = exact_json(prior_raw)
+        need(prior['status'] == 'PASS' and prior['native_compilations'] == 2, 'historical views receipt')
+        views_root, vm_root = restored / 'ordinary', restored / 'vm'
+        views_before = views_inventory(views_root, prior)
+        selection_raw = take(restored / 'vm-selection.json')
+        need(identity(selection_raw)['sha256'] == SELECTION_SHA, 'original VM selection bytes')
+        selection = exact_json(selection_raw)
+        need(selection['source_commit'] == '255dbe3992576596bbbf57732f1fc01cb13714db'
+             and selection['run_id'] == 49768412257 and selection['artifact_id'] == 17003328898,
+             'fixed original VM toolchain lineage')
+        selected = [row for row in selection['profiles'] if row['profile'] == 'vm']
+        need(len(selected) == 1, 'one original VM toolchain')
+        vm_before = helper['verify_toolchain'](vm_root, selected[0], 'vm')
+        prepared = {}
+        # Check both complete source/ABI contracts before the first process.
+        for profile in ('ordinary', 'vm'):
+            source_name, source_sha, abi_name, abi_sha = FIXED[profile]
+            source, abi_raw = repo_raw[source_name], repo_raw[abi_name]
+            need(identity(source)['sha256'] == source_sha and identity(abi_raw)['sha256'] == abi_sha,
+                 'fixed candidate source/ABI pair')
+            abi = exact_json(abi_raw)
+            text = source.decode('ascii')
+            if profile == 'ordinary':
+                observed = ordinary_observation_abi(abi)
+                config = {'source_profile': 'hepta.hia.program.link-views.v1', 'contract': 1,
+                    'section': '.hia.abi', 'magic': 'HIALVW01', 'records': 1,
+                    'external_calls': 0, 'exports': 1, 'producer': VIEWS_SHA}
+                need(len(re.findall(r'(?m)^block ', text)) == 103, 'ordinary complete block count')
+                compiler_root, original_files = views_root, views_before
+                observer, scalar_raw, observer_raw = None, None, None
+                words = 6
+            else:
+                observed = {**abi, 'source_counts': {**abi['source_counts'],
+                    'calls': abi['source_counts']['call_sites']}}
+                config = {**helper['PROFILES']['vm'], 'source': source_name, 'abi': abi_name,
+                          'records': 18, 'exports': 7}
+                need(abi['source_counts'] == {'all_instruction_lines': 3752, 'blocks': 473,
+                     'call_sites': 782, 'defined_plus_import_names': 126, 'exports': 7,
+                     'external_call_sites': 19, 'functions': 115, 'imports': 11,
+                     'value_instructions': 3585}
+                     and abi['machine_argument_words'] == 5
+                     and len(abi['metadata']['imports']) == 11
+                     and len(abi['metadata']['exports']) == 7
+                     and len(re.findall(r'(?m)^block ', text)) == 473
+                     and len(re.findall(r'(?m)^  \w+:\w+ = ', text)) == 3585
+                     and len(re.findall(r'(?m)^  (?:\w+:\w+|_) = ', text)) == 3752,
+                     'complete VM source capacity and signature inventory')
+                compiler_root, original_files = vm_root, vm_before
+                observer, scalar_raw, observer_raw = helper['pure_observer'](vm_root, config)
+                words = 5
+            signatures = helper['source_signatures'](source, observed, config)
+            public = observed['metadata']['exports'][observed['metadata']['source_export_order'][-1]]
+            need(sum(2 if ty in (6, 7) else 1 for ty in public['parameters']) == words,
+                 'unmodified public machine-word contract')
+            binary_raw = read(compiler_root / 'compiler-rebuilt-2', config['producer'])
+            expected_binary_size = 810457 if profile == 'ordinary' else 885855
+            need(len(binary_raw) == expected_binary_size, 'original compiler complete bytes')
+            prepared[profile] = (source, abi_raw, observed, config, signatures, compiler_root,
+                original_files, binary_raw, observer, scalar_raw, observer_raw, words)
+        output.mkdir(parents=True)
+        created = True
+        for name, raw in repo_raw.items():
+            retain(under(output / 'inputs/repo', name), raw)
+        for name, raw in [('observer.py.in', own), ('source-catalog.json', source_catalog_raw),
+                          ('prerequisites.json', prereq_raw), ('restoration.json', restored_raw),
+                          ('original-views-report.json', prior_raw), ('vm-selection.json', selection_raw)]:
+            retain(output / 'inputs' / name, raw)
+        for name, raw in evidence_raw.items():
+            retain(output / 'inputs/evidence' / (name + '.json'), raw)
+        report['source_reviews'] = reviews
+        report['source_prerequisites'] = evidence
+        report['source_catalog'] = identity(source_catalog_raw)
+        report['restoration'] = identity(restored_raw)
+        for profile in ('ordinary', 'vm'):
+            (source, abi_raw, observed, config, signatures, compiler_root, original_files,
+             binary_raw, observer, scalar_raw, observer_raw, words) = prepared[profile]
+            folder = output / profile
+            folder.mkdir()
+            if observer is not None:
+                retain(folder / 'inputs/scalar-reader.py', scalar_raw)
+                retain(folder / 'inputs/profile-reader.py', observer_raw)
+            binary = folder / 'inputs/original-compiler'
+            retain(binary, binary_raw, 0o500)
+            state = {'source': identity(source), 'source_abi': identity(abi_raw),
+                'expected_signatures': signatures, 'source_argument_words': words,
+                'original_compiler': identity(binary_raw), 'original_toolchain_root': str(compiler_root),
+                'original_toolchain_files': original_files,
+                'unchanged_original_profile_and_allowlist': True,
+                'source_or_compiler_rewritten': False}
+            report['profiles'][profile] = state
+            first = helper['compiler_call'](binary, source, folder, profile + '-compile-1', report)
+            second = helper['compiler_call'](binary, source, folder, profile + '-compile-2', report)
+            need(first == second, 'two complete original compiler outputs differ')
+            save(folder / 'original.o', first)
+            state['object'] = identity(first)
+            state['complete_outputs_identical'] = True
+            state['canonical_layout'] = helper['canonical_object'](first, observed['metadata'], config)
+            state['original_profile_observer'] = observer(first, **signatures) if observer else None
+            state['ordinary_metadata_complete_readback'] = profile == 'ordinary'
+            need(read(binary, config['producer']) == binary_raw, 'invoked original compiler changed')
+        need(views_inventory(views_root, prior) == views_before, 'original views toolchain changed')
+        need(helper['verify_toolchain'](vm_root, selected[0], 'vm') == vm_before,
+             'original VM toolchain changed')
+        for path, ident in fixed_inputs.items():
+            need(identity(read(Path(path))) == ident, 'final complete input reread')
+        for path, mode in evidence['original_input_modes'].items():
+            need(stat.S_IMODE(Path(path).stat().st_mode) == mode, 'final original evidence mode changed')
+        for directory_key, names_key in (('original_evidence_directory', 'original_evidence_names'),
+                                        ('saved_union_directory', 'saved_union_names')):
+            directory = Path(evidence[directory_key])
+            entries = list(directory.rglob('*'))
+            need(not any(path.is_symlink() for path in entries)
+                 and {path.relative_to(directory).as_posix() for path in entries if path.is_file()}
+                     == set(evidence[names_key]), 'final closed original evidence directory changed')
+        need(Path(__file__).read_bytes() == read(output / 'inputs/observer.py.in'), 'observer changed')
+        need(len(report['commands']) == 4
+             and all(row.get('started') and row.get('exit_code') == 0 for row in report['commands']),
+             'exactly four actual original compiler calls')
+        for command in report['commands']:
+            for stream in ('stdout', 'stderr'):
+                path = Path(command['cwd']) / (command['label'] + '.' + stream)
+                need(identity(read(path)) == command[stream], 'original compiler stream changed')
+        for profile, state in report['profiles'].items():
+            need(identity(read(output / profile / 'original.o')) == state['object'], 'saved original object changed')
+            for number in (1, 2):
+                need(identity(read(output / profile / (profile + '-compile-' + str(number) + '.stdout')))
+                     == state['object'], 'complete object differs from original compiler stdout')
+        for name, item in saved_inputs.items():
+            path = under(output, name)
+            need(identity(read(path)) == exact_id(item)
+                 and stat.S_IMODE(path.stat().st_mode) == item['mode'],
+                 'final saved input copy differs from original bytes/mode: ' + name)
+        report['saved_input_copies'] = saved_inputs
+        report['all_saved_input_copies_reread'] = True
+        report.update(actual_original_compiler_calls=4, all_inputs_reread=True,
+            original_toolchain_files_reread=598, original_command_streams_reread_unchanged=True,
+            inputs=fixed_inputs)
+        report['artifacts'] = inventory(output)
+        need(report['artifacts'] == inventory(output), 'final output inventory changed')
+        report['status'] = 'PASS'
+        save(output / 'report.json', json_bytes(report))
+        print(json.dumps({'status': 'PASS', 'actual_original_compiler_calls': 4,
+            'objects': {name: item['object'] for name, item in report['profiles'].items()},
+            'linker_calls': 0, 'native_subject_entries': 0, 'source_model_entries': 0}))
+    except BaseException as error:
+        if created:
+            # Remove any not-finally-verified PASS before secondary fallible work.
+            try:
+                (output / 'report.json').unlink(missing_ok=True)
+            except BaseException as secondary:
+                report['prior_report_cleanup_error'] = str(secondary)
+        report.update(status='FAILED', error_type=type(error).__name__, error=str(error), inputs=fixed_inputs)
+        if created:
+            try:
+                report['artifacts'] = inventory(output)
+            except BaseException as secondary:
+                report['inventory_error_type'] = type(secondary).__name__
+                report['inventory_error'] = str(secondary)
+            try:
+                save(output / 'report.json', json_bytes(report))
+            except BaseException:
+                try:
+                    (output / 'report.json').unlink(missing_ok=True)
+                except BaseException:
+                    pass
+        raise
+
+
+if __name__ == '__main__':
+    main()
