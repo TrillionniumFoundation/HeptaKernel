@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Read complete saved responses for the exhaustive onehot refinement; never run a solver."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import sys
+
+ACTUAL_SELECTION = None
+ORIGINAL_ID = {"bytes":10621,"sha256":"809dfedfd83c83f112dddbe056c5174488c5936754b6d5cae2c60d6ece1389ad","git_blob":"ad37a440c8d1a8d4040c66a547dbe96657b8df3f"}
+CANDIDATE_ID = {"bytes":36087,"sha256":"3e4b8dcc42d0a557d4b185eba79ffacffcbcfad275f2d6a725af52953188abcd","git_blob":"9ed7ff9f08f4ab292c7fbaaa5654d5089aa6ef57"}
+SEGMENTATION_ID = {"bytes":41463,"sha256":"c0100790f8fb54e1599feade64994de3317c9be3cb8df111e8aeb0c3122fa6d3","git_blob":"55c1e11ae4d363f1f084e7f8f9839b7df861927e"}
+ORIGINAL_READER_ID = {"bytes":27476,"sha256":"444216a8116e781f1a4104d97dec04b580933643ea26289f68358566bf6e5c36","git_blob":"195d693bdcf40e0d258edfec6e0dff46c5c6c759"}
+COVERAGE_PROOF_ID = {"bytes":8370,"sha256":"27233139c340c6e9fd1684a395da4bc96a8d1078224938e3f44ec8cf03bd53b5","git_blob":"e1360c625462d2128a2c9196fc96e0088224e8b1"}
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+def main():
+    # Filled only from actual original-segment journal/result after query13 is located.
+    need(ACTUAL_SELECTION is not None, "SOURCE_ONLY: original query13 has not selected this fallback")
+    need(ACTUAL_SELECTION["original_query_ordinal"] == 13
+         and ACTUAL_SELECTION["source"] == ORIGINAL_ID,
+         "exact actual original-query selection")
+    for key in ("journal", "segmented_result", "selection_review"):
+        row=ACTUAL_SELECTION[key]
+        need(set(("bytes","sha256","git_blob")) <= set(row)
+             and type(row["bytes"]) is int and row["bytes"] > 0
+             and len(row["sha256"]) == 64 and len(row["git_blob"]) == 40,
+             "complete actual selection identity")
+    need(len(sys.argv) == 7,
+         "source segmentation original-reader stdout stderr output")
+    source_path,plan_path,reader_path,stdout_path,stderr_path,output=map(Path,sys.argv[1:])
+    raw=source_path.read_bytes();plan_raw=plan_path.read_bytes()
+    reader_raw=reader_path.read_bytes()
+    stdout=stdout_path.read_bytes();stderr=stderr_path.read_bytes()
+    need(identity(raw)==CANDIDATE_ID and identity(plan_raw)==SEGMENTATION_ID,
+         "complete frozen decomposed source and segmentation")
+    need(identity(reader_raw)==ORIGINAL_READER_ID, "unchanged original saved S-expression reader")
+    need(stderr==b"", "empty original solver stderr")
+    plan=json.loads(plan_raw)
+    need(plan["source"]==CANDIDATE_ID and plan["query_count"]==83
+         and plan["expected_unsat"]==78 and plan["expected_sat_controls"]==5,
+         "exact complete decomposed query counts")
+    cursor=0;queries=[]
+    for part in plan["parts"]:
+        need(part["offset"]==cursor and part["end_offset"]>cursor, "consecutive source bytes")
+        chunk=raw[cursor:part["end_offset"]]
+        need(identity(chunk)=={k:part[k] for k in ("bytes","sha256","git_blob")},
+             "complete exact source segment")
+        cursor=part["end_offset"]
+        if part["query_ordinal"] is not None:
+            need(part["query_ordinal"]==len(queries)+1, "all original/refined query ordinals")
+            queries.append(part)
+        else:
+            need(part["index"]==84 and chunk==b"(exit)\n", "original final exit")
+    need(cursor==len(raw) and len(queries)==83 and len(plan["parts"])==84,
+         "whole source reassembly and no omitted query")
+    namespace={"__name__":"unchanged_original_saved_response_parser"}
+    exec(compile(reader_raw,str(reader_path),"exec"),namespace)
+    values=namespace["read_sexpressions"](stdout)
+    need(len(values)==2*len(queries), "exact marker/result pairs with no extra output")
+    results=[]
+    for index,query in enumerate(queries):
+        marker,response=values[2*index:2*index+2]
+        need(marker==query["marker"] and response==query["expected"],
+             "actual response differs: "+query["marker"])
+        results.append({"ordinal":query["query_ordinal"],"marker":marker,"result":response,
+                        "role":query["role"],"original_query_ordinal":query["original_query_ordinal"],
+                        "bit_index":query["bit_index"]})
+    need(results[12]["role"]=="onehot_bidirectional_coverage"
+         and [q["bit_index"] for q in results[13:77]]==list(range(64)),
+         "actual complete coverage and every onehot branch")
+    need([q["original_query_ordinal"] for q in results[77:]]==list(range(14,20)),
+         "unchanged original14 and all five negative controls")
+    need(source_path.read_bytes()==raw and plan_path.read_bytes()==plan_raw
+         and reader_path.read_bytes()==reader_raw
+         and stdout_path.read_bytes()==stdout and stderr_path.read_bytes()==stderr,
+         "all original input bytes reread unchanged")
+    report={"schema":"heptakernel.gcd-terminal-factor-onehot-saved-responses.v1",
+            "status":"DECOMPOSED_FULL_DOMAIN_RESPONSES_PASS",
+            "original_source":ORIGINAL_ID,"actual_decomposed_source":identity(raw),
+            "segmentation":identity(plan_raw),"unchanged_original_reader":identity(reader_raw),
+            "coverage_proof":COVERAGE_PROOF_ID,"actual_selection":ACTUAL_SELECTION,
+            "stdout":identity(stdout),"stderr":identity(stderr),
+            "query_count":83,"unsat":78,"sat_negative_controls":5,"queries":results,
+            "original_query13_direct_solver_response":None,
+            "original_query13_logical_consequence":"UNSAT from exhaustive coverage plus all64 branch responses",
+            "original_19_query_stream_execution_changed_to_pass":False,
+            "original_whole_call_failure_preserved":True,
+            "solver_or_subject_executed_by_this_reader":False}
+    encoded=json.dumps(report,sort_keys=True,indent=2).encode()+b"\n"
+    created=False
+    try:
+        with output.open("xb") as f:
+            created=True
+            f.write(encoded);f.flush();os.fsync(f.fileno())
+        need(output.read_bytes()==encoded, "complete saved response report readback")
+        print(json.dumps(identity(encoded),sort_keys=True))
+    except BaseException as original_error:
+        if created:
+            try:
+                output.unlink()
+            except BaseException as cleanup_error:
+                original_error.add_note("response-report cleanup failed: "+repr(cleanup_error))
+        raise
+
+if __name__ == "__main__":
+    main()
