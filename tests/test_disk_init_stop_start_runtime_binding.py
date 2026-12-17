@@ -30,6 +30,9 @@ STACKS = (('boot', 65536), ('fault', 16384), ('syscall', 262144), ('irq', 262144
 
 def stop_start_layer(current):
     """Retain the exact 94-object stop owner under explicit activation95/paging96."""
+    if current['schema']=='heptakernel.disk-init-fionbio-runtime-native-build.v1':
+        from disk_init_fionbio_forward_binding_support import read_preserved_nonblock
+        return stop_start_layer(read_preserved_nonblock(current))
     if current['schema']=='heptakernel.disk-init-nonblock-runtime-native-build.v1':
         import disk_init_nonblock_runtime_build_support as current_owner
         previous=current_owner.read_preserved_runtime(current)
@@ -152,10 +155,13 @@ def run(runtime_report, output):
         built = runtime.verify_runtime(runtime_report)
         current = built['native']
         current_native_object_count = len(current['object_paths'])
-        assert current_native_object_count in (94,95,96,97,103,104,105)
+        assert current_native_object_count in (94,95,96,97,103,104,105,106)
+        if current_native_object_count==106:
+            from disk_init_fionbio_forward_binding_support import verify_current
+            verify_current(built)
         layer = stop_start_layer(current)
         bootcall_inventory = None if current['schema']==owner.SCHEMA else runtime.profile(built).native.metadata_inventory(current)
-        expected_call_sites = {94:31,95:30,96:29,97:36,103:39,104:41,105:43}[current_native_object_count]
+        expected_call_sites = {94:31,95:30,96:29,97:36,103:39,104:41,105:43,106:44}[current_native_object_count]
         def text_binding(selected, final):
             return owner.stop_start_text_binding(selected,final,bootcall_inventory=bootcall_inventory)
         owner.verify_build(layer)

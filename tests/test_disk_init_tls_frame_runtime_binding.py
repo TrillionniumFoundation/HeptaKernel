@@ -36,6 +36,118 @@ SECTIONS=('.hia.abi','.hia.tcabi','.hia.kbuf','.hia.ktls')
 
 
 
+def fionbio_context(built,selected):
+    """Authenticate all106 bytes and metadata before exposing the retained105."""
+    native=selected.native;current=built['native']
+    assert selected.NATIVE_OBJECT_COUNT==106
+    assert native.SCHEMA=='heptakernel.disk-init-fionbio-runtime-native-build.v1'
+    assert current['schema']==native.SCHEMA and current['status']=='COMPILED'
+    assert len(current['object_paths'])==len(current['object_sha256'])==current['linked_object_count']==106
+    paths=[Path(built['executable'][key]['path']) for key in ('linked','image')]
+    images=[runtime.elf(path.read_bytes()) for path in paths]
+    assert [image['bits'] for image in images]==[64,32]
+    for key,path in zip(('linked','image'),paths,strict=True):
+        assert owner.identity(path)==built['executable'][key]
+    inventory=native.metadata_inventory(current)
+    assert inventory['kind']==support.FIONBIO_KIND
+    observed=support.bind_inventory(images[0],inventory)
+    assert observed==support.bind_inventory(images[1],inventory)
+    executable=built['executable']['executable_binding']
+    assert observed==executable['tls_frame_binding']==executable['tls_get_binding']
+    assert observed['kind']==support.FIONBIO_KIND and observed['native_object_count']==106
+    assert observed['retained_current_105_objects'] is True
+    assert observed['all_106_raw_objects_reread'] is True
+    assert observed['all_106_complete_original_texts_bound'] is True
+    assert observed['fionbio_object']==executable['fionbio_owner_native_text']
+    assert observed['fionbio_binding']==executable['fionbio_binding']
+    metadata=observed['metadata_inventory']
+    assert metadata==executable['fionbio_complete_metadata_inventory']
+    assert metadata['kind']==support.FIONBIO_KIND and metadata['native_object_count']==106
+    members=metadata['sections']['.hia.uabi']
+    assert members['bytes']==9376
+    assert [row['object_index'] for row in members['members']]==[75,103,105]
+    assert [row['offset'] for row in members['members']]==[0,6432,7744]
+    assert [row['bytes'] for row in members['members']]==[6432,1312,1632]
+    assert members['complete_ordered_raw_concatenation'] and members['unknown_tail_rejected']
+    userviews=observed['userviews_binding']
+    assert userviews['kind']==support.FIONBIO_KIND and userviews['native_object_count']==106
+    assert userviews['owner_object_indices']==[75,103,105]
+    assert userviews['metadata_bytes']==9376 and userviews['metadata_offsets']==[0,6432,7744]
+    assert userviews['metadata_member_bytes']==[6432,1312,1632]
+    assert userviews['caller_count']==3 and userviews['record_counts']==[20,4,5]
+    assert userviews['caller_external_call_counts']==[35,3,2]
+    assert userviews['retained_NONBLOCK_prefix_object_count']==105
+    assert userviews['explicit_three_caller_inventory'] is True
+    for image in executable['images']:
+        assert len(image['native'])==106 and image['native'][105]==observed['fionbio_object']
+        assert [row['path'] for row in image['native']]==current['object_paths']
+        assert [row['object_sha256'] for row in image['native']]==current['object_sha256']
+    proof=built['syscall_exit_stack_proof']
+    assert proof['schema']=='heptakernel.disk-init-fionbio-syscall-exit-stack-proof.v1'
+    assert proof['status']=='PASS' and proof['native_regions']==106
+    assert proof['complete106_authenticated'] is True
+    assert proof['original105_prefix_reused_without_count_relaxation'] is True
+    bound=proof['fionbio_complete_inventory_binding']
+    assert bound['input']==built['executable']['fionbio_metadata_inventory']
+    assert owner.identity(bound['input']['path'])==bound['input']
+    assert bound['complete_metadata']==metadata and bound['fionbio']==observed['fionbio_binding']
+    assert bound['original_nonblock_owner']==observed['nonblock']
+    assert bound['all106_objects_bound'] and bound['all105_prefix_objects_preserved_in_order']
+    assert bound['full_section_tails_bound'] is True
+    previous=native.read_preserved_runtime(current)
+    assert previous['schema']=='heptakernel.disk-init-nonblock-runtime-native-build.v1'
+    assert previous['status']=='COMPILED' and previous['linked_object_count']==105
+    assert current['object_paths'][:105]==previous['object_paths']
+    assert current['object_sha256'][:105]==previous['object_sha256']
+    return dict(native=native,current=current,previous=previous,inventory=inventory,
+        observed=observed,paths=paths,images=images)
+
+
+def fionbio_extension_controls(context,output,controls):
+    """Reject extra106 corruption without weakening any retained105 control."""
+    start=len(controls);native=context['native'];current=context['current']
+    inventory=context['inventory'];images=context['images']
+    key='preserved_fionbio_runtime_report'
+    for label,field,value in (
+            ('digest','sha256','0'*64),('size','bytes',current[key]['bytes']+1),
+            ('path','path',str(output/'unrequested-fionbio-predecessor.json'))):
+        changed=copy.deepcopy(current);changed[key][field]=value
+        reject('fionbio-tls-predecessor-'+label,lambda:native.read_preserved_runtime(changed),
+            controls,'authenticated106-to105-prefix')
+    changed=copy.deepcopy(current);changed['fionbio_predecessor_storage']='unbound-json'
+    reject('fionbio-tls-predecessor-storage',lambda:native.read_preserved_runtime(changed),
+        controls,'authenticated106-to105-prefix')
+    def check(label,changed):
+        reject('fionbio-tls-inventory-'+label,lambda:support.bind_inventory(images[0],changed),
+            controls,'strict106-complete-inventory')
+    changed=copy.deepcopy(inventory);del changed['fionbio'];check('missing-component',changed)
+    changed=copy.deepcopy(inventory)
+    for key in ('object_paths','object_sha256'):del changed[key][105]
+    check('missing-object105',changed)
+    changed=copy.deepcopy(inventory);changed['object_sha256'][105]='0'*64
+    check('object105-digest',changed)
+    changed=copy.deepcopy(inventory);changed['kind']=support.NONBLOCK_KIND
+    check('old105-kind-with106-tail',changed)
+    changed=copy.deepcopy(inventory);changed['allow_unknown_tail']=True
+    check('unknown-field',changed)
+    changed=copy.deepcopy(inventory)
+    for key in ('object_paths','object_sha256'):
+        changed[key][104],changed[key][105]=changed[key][105],changed[key][104]
+    check('owner-order',changed)
+    changed=copy.deepcopy(inventory);changed['fionbio']['status']='FAIL'
+    check('component-status',changed)
+    changed=copy.deepcopy(inventory);changed['fionbio']['native']['object_sha256']='0'*64
+    check('component-digest',changed)
+    changed=copy.deepcopy(inventory);changed['fionbio']['native']['contract']['records'][0]['effects']=0
+    check('component-contract',changed)
+    strict=native.base.metadata_inventory(context['previous'])
+    assert strict['kind']==support.NONBLOCK_KIND and len(strict['object_paths'])==105
+    for image in images:
+        reject(str(image['bits'])+'-strict105-cannot-ignore-FIONBIO',
+            lambda:support.bind_inventory(image,strict),controls,'strict105-default-remains-strict')
+    assert len(controls)-start==15
+
+
 def tls_frame_layer(current):
     """Select the exact hash-bound103 prefix under the declared104/105 owner."""
     if current['schema']==owner.SCHEMA:return current
@@ -85,6 +197,8 @@ def transport_controls(paths,images,symbols,output,controls):
         a=s['tls_authorize_arguments_site'];f=s['tls_frame_arguments_site']
         g=s['tls_authorize_call_return'];d=s['tls_frame_call_return']
         get_mode='tls_get_owned_call_site' in s
+        fionbio='fionbio_call_site' in s
+        if fionbio:assert get_mode and 'fionbio_arguments_site' in s
         variants.extend([
             ('sample-high-word-truncated',a,b'\x41\x89\xc0'),
             ('expected-gs-substituted-for-sample',a,b'\x4d\x89\xc8'),
@@ -102,8 +216,8 @@ def transport_controls(paths,images,symbols,output,controls):
                 struct.pack('<i',s['bridge_arguments_site']-(d+9)) if get_mode else struct.pack('<b',s['bridge_arguments_site']-(d+5))),
             ('delegate-u32-status-compare',d+(9 if get_mode else 5),b'\x40'),
             ('delegate-wrong-status',d+(12 if get_mode else 8),b'\x02'),
-            ('delegate-inverted-fatal-branch',d+(26 if get_mode else 10),b'\x84'),
-            ('delegate-guard-skips-fatal',d+(27 if get_mode else 11),struct.pack('<i',s['bridge_arguments_site']-(d+(31 if get_mode else 15)))),
+            ('delegate-inverted-fatal-branch',d+(30 if fionbio else (26 if get_mode else 10)),b'\x84'),
+            ('delegate-guard-skips-fatal',d+(31 if fionbio else (27 if get_mode else 11)),struct.pack('<i',s['bridge_arguments_site']-(d+(35 if fionbio else (31 if get_mode else 15))))),
         ])
         for label,address in (
             ('authorize-tls-root-displacement',a+6),
@@ -123,7 +237,7 @@ def transport_controls(paths,images,symbols,output,controls):
     assert len(controls)-start==50
 
 
-def symbol_controls(paths,symbols,controls,*,nonblock_runtime=None):
+def symbol_controls(paths,symbols,controls,*,nonblock_runtime=None,fionbio_runtime=None):
     start=len(controls)
     names=(
         'tls_active_gs_call_site','tls_active_gs_call_return',
@@ -140,9 +254,12 @@ def symbol_controls(paths,symbols,controls,*,nonblock_runtime=None):
         changed=dict(symbols);changed[name]+=1
         # Under105 the retained bridge is bracketed after TLS delegation.
         # Keep its original negative control against the actual bridge owner.
-        binder=(nonblock_runtime.nonblock_callback_binding
-            if nonblock_runtime is not None and name=='bridge_arguments_site'
-            else runtime.tls_frame_binding)
+        if fionbio_runtime is not None and name=='bridge_arguments_site':
+            binder=fionbio_runtime.fionbio_callback_binding
+        else:
+            binder=(nonblock_runtime.nonblock_callback_binding
+                if nonblock_runtime is not None and name=='bridge_arguments_site'
+                else runtime.tls_frame_binding)
         reject('symbol-'+name,lambda:binder(*paths,changed),
                controls,'actual-tls-symbol-boundary')
     assert len(controls)-start==22
@@ -358,11 +475,12 @@ def run(runtime_report,output):
     try:
         built=runtime.verify_runtime(runtime_report)
         current=built['native'];current_count=current['linked_object_count']
-        assert current_count in (103,104,105)
+        assert current_count in (103,104,105,106)
         current_runtime=runtime.profile(built);nonblock=current_count==105
-        has_get=current_count in (104,105)
+        fionbio=current_count==106;has_get=current_count in (104,105,106)
         if nonblock:assert current_runtime.NATIVE_OBJECT_COUNT==105
-        layer=tls_frame_layer(current);part=layer['tls_frame']
+        extension=fionbio_context(built,current_runtime) if fionbio else None
+        layer=tls_frame_layer(extension['previous'] if fionbio else current);part=layer['tls_frame']
         tls_kind='hia-tls-get-frame-v1' if has_get else 'hia-tls-set-frame-v1'
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==103
         previous=owner.read_preserved_runtime(layer)
@@ -389,7 +507,8 @@ def run(runtime_report,output):
         assert transport['sampled_active_gs_bits']==64 and transport['extra_stack_saves']==0
         lengths=dict(sample_call_bytes_hex=5,authorize_argument_bytes_hex=34,
             authorize_call_bytes_hex=5,authorize_guard_bytes_hex=9,
-            frame_argument_bytes_hex=24,frame_call_bytes_hex=5,frame_dispatch_bytes_hex=31 if has_get else 15)
+            frame_argument_bytes_hex=24,frame_call_bytes_hex=5,
+            frame_dispatch_bytes_hex=35 if fionbio else (31 if has_get else 15))
         assert {name:len(bytes.fromhex(transport[name])) for name in lengths}==lengths
         for name in ('sampled_active_gs_passed_in_r8','expected_gs_from_original_descriptor',
                 'process_from_original_lifecycle_root','same_tls_root_for_authorize_and_frame',
@@ -397,7 +516,7 @@ def run(runtime_report,output):
             assert transport[name] is True
         assert (transport['handled_status'],transport['delegate_status'])==(0,1)
         assert transport['handled_next_export']=='native_disk_init_callback_finish'
-        assert transport['delegated_next_export']==('native_disk_init_nonblock_begin' if nonblock else 'native_disk_init_usercopy_frame')
+        assert transport['delegated_next_export']==('native_disk_init_nonblock_begin' if nonblock or fionbio else 'native_disk_init_usercopy_frame')
         assert transport['ordinary_user_return_qualified'] is False
         assert transport['general_linux_arch_prctl_qualified'] is False
         views=runtime.tls_frame_physical_views(s,loads,roots)
@@ -436,7 +555,7 @@ def run(runtime_report,output):
         assert metadata['sections']['.hia.babi']['bytes']==2656
         assert [row['offset'] for row in metadata['sections']['.hia.babi']['members']]==[0,672,1664]
         assert [row['object_index'] for row in metadata['sections']['.hia.abi']['members']
-                if row['object_index']>=97]==([98,99,104] if nonblock else [98,99])
+                if row['object_index']>=97]==([98,99,104] if nonblock or fionbio else [98,99])
         for name,index in (('.hia.tcabi',97),('.hia.kbuf',100),('.hia.ktls',101)):
             assert [row['object_index'] for row in metadata['sections'][name]['members']]==[index]
         for row in metadata['sections'].values():
@@ -449,17 +568,24 @@ def run(runtime_report,output):
         assert boot_metadata['native_object_count']==current_count and boot_metadata['metadata_bytes']==2656
         assert not boot_metadata['original_whole_section_observer_executed']
         calls=runtime.call_binding(*paths,s)
-        assert len(calls)==({103:39,104:41,105:43}[current_count])
+        assert len(calls)==({103:39,104:41,105:43,106:44}[current_count])
         counts=Counter(row['target_symbol'] for row in calls.values())
-        assert len(counts)==({103:30,104:31,105:33}[current_count])
+        assert len(counts)==({103:30,104:31,105:33,106:34}[current_count])
         assert counts==Counter(current_runtime.CALLS.values())
         assert all(counts[name]==1 for name in EXPORTS)
         proof=built['syscall_exit_stack_proof']
         expected_schema={103:'heptakernel.disk-init-syscall-exit-stack-proof.v4',
             104:'heptakernel.disk-init-syscall-exit-stack-proof.v5',
-            105:'heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1'}[current_count]
+            105:'heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1',
+            106:'heptakernel.disk-init-fionbio-syscall-exit-stack-proof.v1'}[current_count]
         assert proof['schema']==expected_schema
         if nonblock:
+            assert proof['complete105_authenticated'] is True
+            assert proof['original104_prefix_reused_without_count_relaxation'] is True
+            assert observed['all_105_raw_objects_reread'] is True
+            assert observed['all_105_complete_original_texts_bound'] is True
+        if fionbio:
+            assert observed==extension['observed']
             assert proof['complete105_authenticated'] is True
             assert proof['original104_prefix_reused_without_count_relaxation'] is True
             assert observed['all_105_raw_objects_reread'] is True
@@ -493,12 +619,16 @@ def run(runtime_report,output):
         controls=[]
         predecessor_controls(layer,output,controls)
         transport_controls(paths,images,s,output,controls)
-        symbol_controls(paths,s,controls,nonblock_runtime=current_runtime if nonblock else None)
+        symbol_controls(paths,s,controls,nonblock_runtime=current_runtime if nonblock else None,
+            fionbio_runtime=current_runtime if fionbio else None)
         physical_controls(s,loads,roots,controls)
         inventory_controls(layer,inventory,images,controls)
         assert metadata_controls(layer,inventory,paths,images,output,controls)==observed
         raw_contract_controls(layer,output,controls)
         assert len(controls)==len({row['name'] for row in controls})==243
+        if fionbio:
+            fionbio_extension_controls(extension,output,controls)
+            assert len(controls)==len({row['name'] for row in controls})==258
         assert owner.identity(runtime_report)==report['runtime_report']
         assert owner.identity(layer['tls_frame_report']['path'])==layer['tls_frame_report']
         for name,path in zip(('linked','image'),paths,strict=True):
@@ -517,7 +647,7 @@ def run(runtime_report,output):
                 'initial_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes','native_regions')},
             original97_objects_preserved=True,native_objects_added=6,
             mixed_graph_objects=5,mixed_graph_records=22,mixed_graph_external_calls=9,
-            independent_active_gs_leaf_objects=1,actual_all_native_call_sites=({103:39,104:41,105:43}[current_count]),
+            independent_active_gs_leaf_objects=1,actual_all_native_call_sites=({103:39,104:41,105:43,106:44}[current_count]),
             current_source_TLS_logical_prefix=True,historical103_bytes_all_unchanged_claimed=False,
             actual_tls_call_sites=3,metadata_bootcall_bytes=2656,
             complete_metadata_sections_bound=True,ordinary_metadata_ordered_full_section_bound=True,

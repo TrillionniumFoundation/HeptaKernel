@@ -39,6 +39,9 @@ EXPECTED_CONTROLS=375
 
 
 def boot_observe_layer(current):
+    if current['schema']=='heptakernel.disk-init-fionbio-runtime-native-build.v1':
+        from disk_init_fionbio_forward_binding_support import read_preserved_nonblock
+        return boot_observe_layer(read_preserved_nonblock(current))
     if current['schema']=='heptakernel.disk-init-nonblock-runtime-native-build.v1':
         import disk_init_nonblock_runtime_build_support as current_owner
         previous=current_owner.read_preserved_runtime(current)
@@ -433,10 +436,13 @@ def run(runtime_report,output):
     try:
         built=runtime.verify_runtime(runtime_report)
         current=built['native'];current_count=current['linked_object_count']
-        assert current_count in (97,103,104,105)
+        assert current_count in (97,103,104,105,106)
+        if current_count==106:
+            from disk_init_fionbio_forward_binding_support import verify_current
+            verify_current(built)
         layer=boot_observe_layer(current)
         bootcall_inventory=None if current_count==97 else runtime.profile(built).native.metadata_inventory(current)
-        expected_calls={97:36,103:39,104:41,105:43}[current_count]
+        expected_calls={97:36,103:39,104:41,105:43,106:44}[current_count]
         previous=owner.read_preserved_runtime(layer);part=layer['boot_observe']
         assert previous['linked_object_count']==96
         assert layer['object_paths'][:96]==previous['object_paths']
@@ -497,8 +503,8 @@ def run(runtime_report,output):
         assert metadata['metadata_owner_object_indices']==[93,94,95]
         assert metadata['ordinary_tail_object_indices']==[96] and metadata['ordinary_tail_export']==owner.EXPORT
         assert metadata['all_95_raw_objects_reread'] and metadata['all_96_raw_objects_reread'] and metadata['all_97_raw_objects_reread']
-        if current_count in (103,104,105):
-            assert metadata['kind']==({103:inventory_support.TLS_FRAME_KIND,104:inventory_support.TLS_GET_KIND,105:inventory_support.NONBLOCK_KIND}[current_count])
+        if current_count in (103,104,105,106):
+            assert metadata['kind']==({103:inventory_support.TLS_FRAME_KIND,104:inventory_support.TLS_GET_KIND,105:inventory_support.NONBLOCK_KIND,106:inventory_support.FIONBIO_KIND}[current_count])
             assert metadata['all_103_raw_objects_reread']
             complete=metadata['complete_runtime_metadata_inventory']
             assert complete==executable['tls_complete_metadata_inventory']
@@ -506,8 +512,12 @@ def run(runtime_report,output):
                 assert complete==executable['nonblock_complete_metadata_inventory']
                 assert executable['nonblock_retained_current_prefix_objects']==104
                 assert executable['nonblock_complete_added_metadata_bound'] is True
+            if current_count==106:
+                assert complete==executable['fionbio_complete_metadata_inventory']
+                assert executable['fionbio_retained_current_prefix_objects']==105
+                assert executable['fionbio_complete_added_metadata_bound'] is True
             ordinary=complete['sections']['.hia.abi']['members']
-            assert [row['object_index'] for row in ordinary if row['object_index']>96]==([98,99,104] if current_count==105 else [98,99])
+            assert [row['object_index'] for row in ordinary if row['object_index']>96]==([98,99,104] if current_count in (105,106) else [98,99])
             assert complete['sections']['.hia.abi']['complete_ordered_raw_concatenation']
             assert executable['boot_observe_strict97_object_inventory'] is False
         assert metadata['ordinary_tail_has_no_bootcall_metadata'] and metadata['ordinary_tail_has_no_elf_relocations']
@@ -541,7 +551,7 @@ def run(runtime_report,output):
         assert graph['reachable_native_functions']==part['stack']['reachable_functions']==4
         assert graph['export_stack_bytes']==part['stack']['export_stack_bytes']==2440
         calls=runtime.call_binding(*paths,symbols);counts=Counter(row['target_symbol'] for row in calls.values())
-        assert len(calls)==expected_calls and len(counts)==({97:27,103:30,104:31,105:33}[current_count]) and counts==Counter(runtime.profile(built).CALLS.values())
+        assert len(calls)==expected_calls and len(counts)==({97:27,103:30,104:31,105:33,106:34}[current_count]) and counts==Counter(runtime.profile(built).CALLS.values())
         assert counts[owner.EXPORT]==7 and counts[owner.EXPORTS['boot_progress']]==4
         for provider in ('descriptors','loader_alias_retire','timer_start'):assert counts[owner.EXPORTS[provider]]==1
         controls=[]
@@ -575,8 +585,8 @@ def run(runtime_report,output):
             default_strict95_metadata_preserved=True,default_strict94_observer_preserved=True,
             mixed_profile_native_prelink_gate_claimed=False,
             ordinary_export_symbol_size_bound=True,ordinary_metadata_final_tail_bound=current_count==97,
-            ordinary_metadata_ordered_full_section_bound=current_count in (103,104,105),
-            explicit_tls_inventory_required=current_count in (103,104,105),
+            ordinary_metadata_ordered_full_section_bound=current_count in (103,104,105,106),
+            explicit_tls_inventory_required=current_count in (103,104,105,106),
             all_original_objects_reread=True,copied_image_controls_bypass_image_receipt=True,
             changed_images_executed=0,privileged_terminal_executions=0,
             boot_stack_proof={key:proof[key] for key in ('maximum_stack_bytes','required_stack_bytes',

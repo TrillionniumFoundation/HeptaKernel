@@ -116,7 +116,7 @@ def bind_variant(original,linked,physical,case):
         for name in ('native_disk_init_boot_observe','native_disk_init_loader_alias_retire'):
             assert parsed['symbols'][name]['value']==symbols[name]
     standard_calls=support.runtime.call_binding(linked['linked']['path'],linked['image']['path'],symbols)
-    expected_calls={104:41,105:43}[selected_runtime.NATIVE_OBJECT_COUNT]
+    expected_calls={104:41,105:43,106:44}[selected_runtime.NATIVE_OBJECT_COUNT]
     assert len(standard_calls)==len(selected_runtime.CALLS)==expected_calls
     stack=support.runtime.stack_binding(linked['linked']['path'],linked['image']['path'],symbols)
     policy=support.runtime.boot_policy_binding(linked['linked']['path'],linked['image']['path'],symbols)

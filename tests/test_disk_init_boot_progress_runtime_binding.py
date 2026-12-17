@@ -31,6 +31,9 @@ STACKS = (('boot', 65536), ('fault', 16384),
 
 def boot_progress_layer(current):
     """Select the exact preserved 93-object layer from a later runtime."""
+    if current['schema']=='heptakernel.disk-init-fionbio-runtime-native-build.v1':
+        from disk_init_fionbio_forward_binding_support import read_preserved_nonblock
+        return boot_progress_layer(read_preserved_nonblock(current))
     if current['schema'] == owner.SCHEMA:
         return current
     receipt = current['preserved_boot_progress_runtime_report']
@@ -88,6 +91,9 @@ def run(runtime_report, output):
     try:
         built = runtime.verify_runtime(runtime_report)
         current_native_object_count = len(built['native']['object_paths'])
+        if current_native_object_count==106:
+            from disk_init_fionbio_forward_binding_support import verify_current
+            verify_current(built)
         layer = boot_progress_layer(built['native'])
         owner.verify_build(layer)
         assert layer['schema'] == owner.SCHEMA and layer['linked_object_count'] == 93
@@ -147,8 +153,8 @@ def run(runtime_report, output):
         assert symbols['enter_progress_guard_return'] == symbols['enter_arguments_site']
 
         calls = runtime.call_binding(*paths, symbols)
-        expected_calls = {104: 41, 105: 43}[current_native_object_count]
-        expected_exports = {104: 31, 105: 33}[current_native_object_count]
+        expected_calls = {104: 41, 105: 43, 106: 44}[current_native_object_count]
+        expected_exports = {104: 31, 105: 33, 106: 34}[current_native_object_count]
         assert len(calls) == expected_calls
         assert set(calls) == set(runtime.profile(built).CALLS)
         export_counts = Counter(row['target_symbol'] for row in calls.values())
