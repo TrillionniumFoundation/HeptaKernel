@@ -382,3 +382,8 @@ The [HIA counter read snapshots](linux-percpu-counter-read.md) now preserve the 
 ## Add_batch saved-data source review
 
 The [independently reviewed reader](linux-percpu-counter-add-batch-saved-data-review.md) retains all59 original archive members, complete guarded roots and six separate pre-entry alias refusals. Root reviewed29 full source inputs,16 exact inverse patches and22 unchanged definitions. Retry preserves old high32 and replaces only observed low32. The sole actual-pins literal now also passes independent root review, preserving all37 functions and binding33 runtime input files. The [single saved-data CI](linux-percpu-counter-add-batch-saved-review-ci.md) is now activated with33 fixed sources,six original evidence files and the46-member output contract. Root independently checked all source relations and unchanged process/archive limits; its actual numeric result remains pending.
+
+## Captured per-CPU sum
+
+The [new HIA captured sum](linux-percpu-counter-sum.md) now folds the global64-bit count and a length-derived list of signed-low32 local values, then applies the SMP-positive clamp only to the final total. Both UP roles reuse the existing identity export. Root independent review covers all14 fixed references, the exact original2403-byte helper suffix and the bounded-offset/all-input-before-output argument. The new source has two exports,5functions and22blocks; its original-model and original-compiler results remain pending.
+

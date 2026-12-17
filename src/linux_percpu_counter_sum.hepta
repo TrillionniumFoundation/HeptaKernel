@@ -1,0 +1,135 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_percpu_counter_sum_smp_snapshot,native_linux_percpu_counter_sum_positive_smp_snapshot)
+fn native_linux_percpu_counter_sum_smp_snapshot(observation:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(shape)
+block shape(observation:readbuf,output:mutbuf)
+  observed_bytes:usize = buffer.len(observation)
+  minimum_bytes:usize = const() {"value":8}
+  enough_input:bool = compare.ge(observed_bytes,minimum_bytes)
+  alignment_mask:usize = const() {"value":7}
+  alignment_remainder:usize = bit.and(observed_bytes,alignment_mask)
+  zero_remainder:usize = const() {"value":0}
+  aligned_input:bool = compare.eq(alignment_remainder,zero_remainder)
+  output_bytes:usize = buffer.len(output)
+  required_output:usize = const() {"value":8}
+  exact_output:bool = compare.eq(output_bytes,required_output)
+  valid_input:bool = bool.and(enough_input,aligned_input)
+  valid_shape:bool = bool.and(valid_input,exact_output)
+  branch valid_shape capture(observation,output) refused()
+block capture(capture_observation:readbuf,capture_output:mutbuf)
+  capture_sum:u64 = call(capture_observation) {"function":"percpu_sum_capture"}
+  capture_output_at:usize = const() {"value":0}
+  capture_written:u32 = call(capture_output,capture_output_at,capture_sum) {"function":"data_rlimit_write_word"}
+  capture_success:u32 = const() {"value":0}
+  ret(capture_success)
+block refused()
+  refused_status:u32 = const() {"value":1}
+  ret(refused_status)
+end
+fn native_linux_percpu_counter_sum_positive_smp_snapshot(observation:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(shape)
+block shape(observation:readbuf,output:mutbuf)
+  observed_bytes:usize = buffer.len(observation)
+  minimum_bytes:usize = const() {"value":8}
+  enough_input:bool = compare.ge(observed_bytes,minimum_bytes)
+  alignment_mask:usize = const() {"value":7}
+  alignment_remainder:usize = bit.and(observed_bytes,alignment_mask)
+  zero_remainder:usize = const() {"value":0}
+  aligned_input:bool = compare.eq(alignment_remainder,zero_remainder)
+  output_bytes:usize = buffer.len(output)
+  required_output:usize = const() {"value":8}
+  exact_output:bool = compare.eq(output_bytes,required_output)
+  valid_input:bool = bool.and(enough_input,aligned_input)
+  valid_shape:bool = bool.and(valid_input,exact_output)
+  branch valid_shape capture(observation,output) refused()
+block capture(capture_observation:readbuf,capture_output:mutbuf)
+  capture_sum:u64 = call(capture_observation) {"function":"percpu_sum_capture"}
+  capture_sign:u64 = const() {"value":9223372036854775808}
+  capture_negative:bool = compare.ge(capture_sum,capture_sign)
+  branch capture_negative negative(capture_output) publish(capture_output,capture_sum)
+block negative(negative_output:mutbuf)
+  negative_zero:u64 = const() {"value":0}
+  jump publish(negative_output,negative_zero)
+block publish(publish_output:mutbuf,publish_sum:u64)
+  publish_at:usize = const() {"value":0}
+  publish_written:u32 = call(publish_output,publish_at,publish_sum) {"function":"data_rlimit_write_word"}
+  publish_success:u32 = const() {"value":0}
+  ret(publish_success)
+block refused()
+  refused_status:u32 = const() {"value":1}
+  ret(refused_status)
+end
+fn percpu_sum_capture(observation:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(observation:readbuf)
+  capture_global_at:usize = const() {"value":0}
+  capture_global:u64 = call(observation,capture_global_at) {"function":"data_rlimit_read_word"}
+  capture_bytes:usize = buffer.len(observation)
+  capture_first_local:usize = const() {"value":8}
+  jump loop(observation,capture_bytes,capture_first_local,capture_global)
+block loop(loop_observation:readbuf,loop_bytes:usize,loop_at:usize,loop_sum:u64)
+  loop_more:bool = compare.lt(loop_at,loop_bytes)
+  branch loop_more local(loop_observation,loop_bytes,loop_at,loop_sum) done(loop_sum)
+block local(local_observation:readbuf,local_bytes:usize,local_at:usize,local_sum:u64)
+  local_word:u64 = call(local_observation,local_at) {"function":"data_rlimit_read_word"}
+  local_low:u32 = int.cast(local_word) {"mode":"wrap"}
+  local_wide:u64 = int.cast(local_low) {"mode":"wrap"}
+  local_sign:u64 = const() {"value":2147483648}
+  local_negative:bool = compare.ge(local_wide,local_sign)
+  branch local_negative negative(local_observation,local_bytes,local_at,local_sum,local_wide) add(local_observation,local_bytes,local_at,local_sum,local_wide)
+block negative(negative_observation:readbuf,negative_bytes:usize,negative_at:usize,negative_sum:u64,negative_local:u64)
+  negative_width:u64 = const() {"value":4294967296}
+  negative_extended:u64 = int.sub.wrap(negative_local,negative_width)
+  jump add(negative_observation,negative_bytes,negative_at,negative_sum,negative_extended)
+block add(add_observation:readbuf,add_bytes:usize,add_at:usize,add_sum:u64,add_local:u64)
+  add_result:u64 = int.add.wrap(add_sum,add_local)
+  add_stride:usize = const() {"value":8}
+  add_next:usize = int.add.wrap(add_at,add_stride)
+  jump loop(add_observation,add_bytes,add_next,add_result)
+block done(done_sum:u64)
+  ret(done_sum)
+end
+fn data_rlimit_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn data_rlimit_write_word(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  write_first:usize = const() {"value":0}
+  jump loop(buffer,at,value,write_first)
+block loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)
+  write_bytes:usize = const() {"value":8}
+  write_more:bool = compare.lt(loop_index,write_bytes)
+  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()
+block byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  write_pos:usize = int.add.wrap(byte_at,byte_index)
+  write_byte_bits:usize = const() {"value":8}
+  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)
+  write_shift:u64 = int.cast(write_shift_size) {"mode":"wrap"}
+  write_moved:u64 = int.shr.checked(byte_value,write_shift)
+  write_byte:u8 = int.cast(write_moved) {"mode":"wrap"}
+  _ = buffer.store(byte_buffer,write_pos,write_byte)
+  write_one:usize = const() {"value":1}
+  write_next:usize = int.add.wrap(byte_index,write_one)
+  jump loop(byte_buffer,byte_at,byte_value,write_next)
+block done()
+  write_success:u32 = const() {"value":0}
+  ret(write_success)
+end

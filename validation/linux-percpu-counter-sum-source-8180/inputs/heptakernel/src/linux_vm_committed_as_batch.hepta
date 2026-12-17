@@ -1,0 +1,162 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_vm_committed_as_batch_snapshot)
+fn native_linux_vm_committed_as_batch_snapshot(observation:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(shape)
+block shape(observation:readbuf,output:mutbuf)
+  input_length:usize = buffer.len(observation)
+  input_required:usize = const() {"value":24}
+  input_exact:bool = compare.eq(input_length,input_required)
+  output_length:usize = buffer.len(output)
+  output_required:usize = const() {"value":8}
+  output_exact:bool = compare.eq(output_length,output_required)
+  shape_valid:bool = bool.and(input_exact,output_exact)
+  branch shape_valid count_gate(observation,output) shape_refused()
+block count_gate(count_input:readbuf,count_output:mutbuf)
+  count_offset:usize = const() {"value":16}
+  count_word:u64 = call(count_input,count_offset) {"function":"data_rlimit_read_word"}
+  count_low:u32 = int.cast(count_word) {"mode":"wrap"}
+  count_zero:u32 = const() {"value":0}
+  count_maximum:u32 = const() {"value":2147483647}
+  count_positive:bool = compare.gt(count_low,count_zero)
+  count_signed_domain:bool = compare.le(count_low,count_maximum)
+  count_valid:bool = bool.and(count_positive,count_signed_domain)
+  branch count_valid capture(count_input,count_output,count_low) cpu_refused()
+block capture(capture_input:readbuf,capture_output:mutbuf,capture_count:u32)
+  capture_policy_offset:usize = const() {"value":0}
+  capture_ram_offset:usize = const() {"value":8}
+  capture_policy_word:u64 = call(capture_input,capture_policy_offset) {"function":"data_rlimit_read_word"}
+  capture_policy:u32 = int.cast(capture_policy_word) {"mode":"wrap"}
+  capture_ram:u64 = call(capture_input,capture_ram_offset) {"function":"data_rlimit_read_word"}
+  capture_count_wide:u64 = int.cast(capture_count) {"mode":"wrap"}
+  capture_batch:u64 = call(capture_policy,capture_ram,capture_count_wide) {"function":"committed_batch_calculate"}
+  capture_out_offset:usize = const() {"value":0}
+  capture_write_status:u32 = call(capture_output,capture_out_offset,capture_batch) {"function":"data_rlimit_write_word"}
+  capture_success:u32 = const() {"value":0}
+  ret(capture_success)
+block shape_refused()
+  shape_status:u32 = const() {"value":1}
+  ret(shape_status)
+block cpu_refused()
+  cpu_status:u32 = const() {"value":2}
+  ret(cpu_status)
+end
+fn committed_batch_calculate(policy:u32,ram:u64,nr:u64) -> (u64) effects(trap) entry(start)
+block start(policy:u32,ram:u64,nr:u64)
+  per_cpu_pages:u64 = call(ram,nr) {"function":"committed_batch_divide_positive_i32"}
+  strict_policy:u32 = const() {"value":2}
+  strict:bool = compare.eq(policy,strict_policy)
+  branch strict strict_scale(per_cpu_pages,nr) loose_scale(per_cpu_pages,nr)
+block strict_scale(strict_pages:u64,strict_nr:u64)
+  strict_shift:u64 = const() {"value":8}
+  strict_scaled:u64 = int.shr.checked(strict_pages,strict_shift)
+  jump clamp(strict_scaled,strict_nr)
+block loose_scale(loose_pages:u64,loose_nr:u64)
+  loose_shift:u64 = const() {"value":2}
+  loose_scaled:u64 = int.shr.checked(loose_pages,loose_shift)
+  jump clamp(loose_scaled,loose_nr)
+block clamp(clamp_scaled:u64,clamp_nr:u64)
+  clamp_maximum:u64 = const() {"value":2147483647}
+  clamp_needed:bool = compare.gt(clamp_scaled,clamp_maximum)
+  branch clamp_needed capped(clamp_nr) uncapped(clamp_scaled,clamp_nr)
+block capped(capped_nr:u64)
+  capped_value:u64 = const() {"value":2147483647}
+  jump cpu_floor(capped_value,capped_nr)
+block uncapped(uncapped_value:u64,uncapped_nr:u64)
+  jump cpu_floor(uncapped_value,uncapped_nr)
+block cpu_floor(floor_memory:u64,floor_nr:u64)
+  floor_one:u64 = const() {"value":1}
+  floor_doubled:u64 = int.shl.checked(floor_nr,floor_one)
+  floor_sign:u64 = const() {"value":2147483648}
+  floor_minimum:u64 = const() {"value":32}
+  floor_negative:bool = compare.ge(floor_doubled,floor_sign)
+  floor_small:bool = compare.le(floor_doubled,floor_minimum)
+  floor_use_minimum:bool = bool.or(floor_negative,floor_small)
+  branch floor_use_minimum minimum(floor_memory) doubled(floor_memory,floor_doubled)
+block minimum(minimum_memory:u64)
+  minimum_value:u64 = const() {"value":32}
+  jump choose(minimum_memory,minimum_value)
+block doubled(doubled_memory:u64,doubled_value:u64)
+  jump choose(doubled_memory,doubled_value)
+block choose(choose_memory:u64,choose_cpu:u64)
+  choose_memory_larger:bool = compare.ge(choose_memory,choose_cpu)
+  branch choose_memory_larger memory_result(choose_memory) cpu_result(choose_cpu)
+block memory_result(memory_value:u64)
+  ret(memory_value)
+block cpu_result(cpu_value:u64)
+  ret(cpu_value)
+end
+fn committed_batch_divide_positive_i32(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  count:u64 = const() {"value":64}
+  zero:u64 = const() {"value":0}
+  jump loop(value,divisor,count,zero,zero)
+block loop(loop_value:u64,loop_divisor:u64,loop_remaining:u64,loop_remainder:u64,loop_quotient:u64)
+  loop_zero:u64 = const() {"value":0}
+  loop_has_bit:bool = compare.ne(loop_remaining,loop_zero)
+  branch loop_has_bit consume(loop_value,loop_divisor,loop_remaining,loop_remainder,loop_quotient) done(loop_quotient)
+block consume(consume_value:u64,consume_divisor:u64,consume_remaining:u64,consume_remainder:u64,consume_quotient:u64)
+  consume_one:u64 = const() {"value":1}
+  consume_position:u64 = int.sub.wrap(consume_remaining,consume_one)
+  consume_shifted:u64 = int.shr.checked(consume_value,consume_position)
+  consume_bit:u64 = bit.and(consume_shifted,consume_one)
+  consume_twice_remainder:u64 = int.shl.checked(consume_remainder,consume_one)
+  consume_next_remainder:u64 = int.add.wrap(consume_twice_remainder,consume_bit)
+  consume_quotient_shifted:u64 = int.shl.checked(consume_quotient,consume_one)
+  consume_subtract:bool = compare.ge(consume_next_remainder,consume_divisor)
+  branch consume_subtract reduce(consume_value,consume_divisor,consume_position,consume_next_remainder,consume_quotient_shifted) advance(consume_value,consume_divisor,consume_position,consume_next_remainder,consume_quotient_shifted)
+block reduce(reduce_value:u64,reduce_divisor:u64,reduce_remaining:u64,reduce_remainder:u64,reduce_quotient:u64)
+  reduce_one:u64 = const() {"value":1}
+  reduce_reduced:u64 = int.sub.wrap(reduce_remainder,reduce_divisor)
+  reduce_with_bit:u64 = bit.or(reduce_quotient,reduce_one)
+  jump loop(reduce_value,reduce_divisor,reduce_remaining,reduce_reduced,reduce_with_bit)
+block advance(advance_value:u64,advance_divisor:u64,advance_remaining:u64,advance_remainder:u64,advance_quotient:u64)
+  jump loop(advance_value,advance_divisor,advance_remaining,advance_remainder,advance_quotient)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn data_rlimit_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn data_rlimit_write_word(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  write_first:usize = const() {"value":0}
+  jump loop(buffer,at,value,write_first)
+block loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)
+  write_bytes:usize = const() {"value":8}
+  write_more:bool = compare.lt(loop_index,write_bytes)
+  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()
+block byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  write_pos:usize = int.add.wrap(byte_at,byte_index)
+  write_byte_bits:usize = const() {"value":8}
+  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)
+  write_shift:u64 = int.cast(write_shift_size) {"mode":"wrap"}
+  write_moved:u64 = int.shr.checked(byte_value,write_shift)
+  write_byte:u8 = int.cast(write_moved) {"mode":"wrap"}
+  _ = buffer.store(byte_buffer,write_pos,write_byte)
+  write_one:usize = const() {"value":1}
+  write_next:usize = int.add.wrap(byte_index,write_one)
+  jump loop(byte_buffer,byte_at,byte_value,write_next)
+block done()
+  write_success:u32 = const() {"value":0}
+  ret(write_success)
+end

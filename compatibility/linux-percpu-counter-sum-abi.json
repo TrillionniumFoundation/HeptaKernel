@@ -1,0 +1,327 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-sum-abi.v1",
+  "status": "SOURCE_ONLY_NOT_AST_PARSED_OR_EXECUTED",
+  "source": {
+    "path": "src/linux_percpu_counter_sum.hepta",
+    "bytes": 7509,
+    "sha256": "ed8f4eba9de31bfd4fd4b3dbfb06385bb86e420c2faa5bc2d22ffef37e8403be",
+    "git_blob": "e28872288d33fec8e39065e8949f563e14586c33"
+  },
+  "source_profile": "hepta.hia.program.link-views.v1",
+  "configuration_map": {
+    "path": "compatibility/linux-percpu-counter-sum-config-map.json",
+    "bytes": 11469,
+    "sha256": "edeefc8f38c8f2aee2fbb8129ec9b15f1e85c2d71678d7dc4deb92f95631f025",
+    "git_blob": "51aee56e0b6290568d334038a07977bf3a7cbb59"
+  },
+  "exports": [
+    {
+      "name": "native_linux_percpu_counter_sum_smp_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 4,
+      "input_bytes": {
+        "minimum": 8,
+        "stride": 8,
+        "length_formula": "8 + 8*N",
+        "N": "Any nonnegative integer consistent with the fully backed usize-length input; no component-specific maximum."
+      },
+      "output_bytes": 8,
+      "input_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "captured_global_signed64_bits",
+          "encoding": "Complete little-endian64-bit global count pattern."
+        },
+        {
+          "offset": "8 + 8*i",
+          "bytes": 8,
+          "index": "0 <= i < N",
+          "name": "captured_local_signed32_carrier",
+          "encoding": "Eight ordinary little-endian bytes. Only low32 bits contribute; interpreted as signed32 and sign extended to64 bits. All eight bytes are still read. Upper32 carrier bits are ignored, not validated or authenticated."
+        }
+      ],
+      "output_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "sum_result_signed64_bits",
+          "encoding": "Complete little-endian64-bit result; the u32 return is only a private component status."
+        }
+      ],
+      "exact_read_word_order": "0,8,16,...,L-8, where L is the admitted input byte length",
+      "exact_write_word_order": [
+        0
+      ],
+      "original_C_return_type": "s64",
+      "public_C_ABI_identity_claimed": false,
+      "numeric_rule": "Let u0=global_bits and delta_i=sign_extend64(low32(local_carrier_i)); u(i+1)=(u(i)+delta_i) modulo2^64. Write uN unchanged.",
+      "applicable_original_roles": [
+        "__percpu_counter_sum numerical fold under CONFIG_SMP=y",
+        "percpu_counter_sum under CONFIG_SMP=y"
+      ]
+    },
+    {
+      "name": "native_linux_percpu_counter_sum_positive_smp_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 4,
+      "input_bytes": {
+        "minimum": 8,
+        "stride": 8,
+        "length_formula": "8 + 8*N",
+        "N": "Any nonnegative integer consistent with the fully backed usize-length input; no component-specific maximum."
+      },
+      "output_bytes": 8,
+      "input_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "captured_global_signed64_bits",
+          "encoding": "Complete little-endian64-bit global count pattern."
+        },
+        {
+          "offset": "8 + 8*i",
+          "bytes": 8,
+          "index": "0 <= i < N",
+          "name": "captured_local_signed32_carrier",
+          "encoding": "Eight ordinary little-endian bytes. Only low32 bits contribute; interpreted as signed32 and sign extended to64 bits. All eight bytes are still read. Upper32 carrier bits are ignored, not validated or authenticated."
+        }
+      ],
+      "output_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "sum_result_signed64_bits",
+          "encoding": "Complete little-endian64-bit result; the u32 return is only a private component status."
+        }
+      ],
+      "exact_read_word_order": "0,8,16,...,L-8, where L is the admitted input byte length",
+      "exact_write_word_order": [
+        0
+      ],
+      "original_C_return_type": "s64",
+      "public_C_ABI_identity_claimed": false,
+      "numeric_rule": "Perform the same entire modulo64 fold. If uN >=2^63, write0; otherwise write uN. Do not clamp intermediate totals.",
+      "applicable_original_roles": [
+        "percpu_counter_sum_positive under CONFIG_SMP=y",
+        "numeric return projection of vm_memory_committed under CONFIG_SMP=y on the locked LP64 target"
+      ]
+    }
+  ],
+  "reused_UP_projection": {
+    "source": {
+      "path": "src/linux_percpu_counter_read.hepta",
+      "bytes": 5192,
+      "sha256": "c9911c542dcaac1af41015eb19776cb5076763a7d671566c91b4a36aae8f6af7",
+      "git_blob": "194197f3b1a5be924c018c2ea7ea2894670f3e2c"
+    },
+    "ABI": {
+      "path": "compatibility/linux-percpu-counter-read-abi.json",
+      "bytes": 9810,
+      "sha256": "9e098945692c6eb390b774a73d9150fd475a34a1cb1b6ededc4510848c1643ee",
+      "git_blob": "743884a9dd93a5e10b3edea882c61d7148bbc1f4"
+    },
+    "export": "native_linux_percpu_counter_read_snapshot",
+    "input_bytes": 8,
+    "output_bytes": 8,
+    "roles": [
+      "percpu_counter_sum under CONFIG_SMP=n",
+      "percpu_counter_sum_positive under CONFIG_SMP=n",
+      "numeric LP64 return projection of vm_memory_committed under CONFIG_SMP=n"
+    ],
+    "rule": "Identity, including negative signed64 patterns. No new UP body or automatic SMP/UP switch is added."
+  },
+  "status_codes": {
+    "0": "L>=8 and L divisible by8 and output length8; entire input captured, complete output written.",
+    "1": "Malformed input or output shape; no payload load, call to a byte helper, or store."
+  },
+  "no_other_value_refusal": true,
+  "shape_rule": "Read only input/output length metadata first. Require input length>=8, (input_length &7)==0, and output length==8.",
+  "access_contract": {
+    "success_byte_reads": "L = 8 + 8*N",
+    "success_byte_writes": 8,
+    "all_input_bytes_read_before_first_store": true,
+    "private_aggregate_has_no_mutable_argument": true,
+    "all_input_octets_read_once_in_ascending_order": true,
+    "all_output_octets_written_once_in_ascending_order": true,
+    "readonly_input_preserved": true,
+    "output_fully_overwritten_on_status0": true,
+    "shape_failure_payload_reads": 0,
+    "shape_failure_payload_stores": 0,
+    "shape_failure_preserves_output": true,
+    "no_subviews_or_retained_views": true,
+    "output_is_an_ordinary_record_not_atomic_publication": true
+  },
+  "caller_contract": [
+    "The read-only input and writable8-byte output are fully backed, stable ordinary views for the synchronous call. Every mutable view remains disjoint from all other live arguments and relevant active storage under the unchanged released views contract.",
+    "The packet is already captured data, not struct percpu_counter, a CPU mask, a pointer, a lock, or authority to access a live counter. Length and numeric values authenticate none of those.",
+    "A real SMP producer must supply the global value and each selected local value as observed by the original loop over cpu_online_mask OR cpu_dying_mask, once per selected CPU in that loop's order, under the original raw_spin_lock_irqsave/unlock protocol.",
+    "The producer must preserve the original capture ordering and synchronization semantics; this component does not require or prove a stronger simultaneous snapshot of all CPUs. Eight byte loads per carrier are not live s32 or s64 atomic operations.",
+    "The original C local contributions are s32. The upper32 bits of each8-byte carrier are nonsemantic padding, matching the existing fold component's low32 conversion convention. The entire carrier must nevertheless be backed and stable.",
+    "Choose the helper matching actual CONFIG_SMP and original sum/positive role. For UP both original functions are identity and use the existing8-byte read projection; do not apply the new SMP clamp to UP.",
+    "No per-CPU local is reset or folded back into live storage. This read projection performs no lock, IRQ, CPU migration, hotplug, owner, task, MM, live publication, or vm_memory_committed call."
+  ],
+  "arithmetic_relation": {
+    "global": "Interpret global bits as s64 for the conditional C relation, but preserve the full unsigned64 encoding in HIA.",
+    "local": "x = carrier modulo2^32; delta=x when x<2^31, otherwise x-2^32. The source uses original wrap casts u64→u32→u64 and subtract2^32 on the negative branch.",
+    "induction": "After k admitted local slots, accumulator bits equal (global_bits + sum_{i<k} delta_i) modulo2^64.",
+    "signed_C_equivalence": "Exact for captured original read values when every original signed64 intermediate sum is representable. No claim is made that arbitrary signed C overflow matches the numeric extension.",
+    "C_signed_overflow_build_semantics": "OPEN; no compiler flags, original C sources, or toolchain locks are changed.",
+    "positive": "Only the final accumulated signed64 bit pattern is tested. A negative result becomes literal0; otherwise all final bits remain unchanged.",
+    "minimum": "S64_MIN and INT32_MIN need no absolute value or signed negation. INT32_MIN sign extension is represented by modulo subtraction; the final minimum result clamps only in the SMP-positive export.",
+    "unsigned_long_caller": "The pinned object profile is ELF64 x86-64. Under its LP64 target, vm_memory_committed's s64-to-unsigned-long conversion preserves the resulting64 bits. No32-bit unsigned-long ABI equivalence is claimed."
+  },
+  "loop_and_trap_reasoning": {
+    "accepted_length": "L is a finite usize, L>=8 and L%8=0. N=(L-8)/8; no stored count or maximum CPU constant is used.",
+    "invariant": "At the outer loop, at=8+8*k, 0<=k<=N, at<=L; accumulator includes exactly k local contributions.",
+    "guarded_read": "When at<L, alignment implies at<=L-8. The unchanged helper reads at..at+7, all within [0,L).",
+    "next_offset": "On a taken body, at+8<=L, so int.add.wrap cannot wrap an admitted offset. Loop reaches at=L after N iterations.",
+    "global_and_output": "The global read at0 and output write at0 each have an admitted8-byte extent.",
+    "shift_counts": "Original helpers use index0..7 and shift counts0,8,...,56; their checked shifts retain trap effects even though valid-shape backing makes their counts safe.",
+    "qualification": "Source reasoning only; no machine-code trap analysis, source model, HIA validation or compiler qualification has run."
+  },
+  "helper_reuse": {
+    "original_fold": {
+      "path": "src/linux_percpu_counter_fold.hepta",
+      "bytes": 5300,
+      "sha256": "c2f1e7ad951fbdf696e96d6623b10eb7232451b9031a146976dda4a1f14c8efe",
+      "git_blob": "33a2d22c66ee75466e992dd2f8aa278023b9ebe7"
+    },
+    "existing_read": {
+      "path": "src/linux_percpu_counter_read.hepta",
+      "bytes": 5192,
+      "sha256": "c9911c542dcaac1af41015eb19776cb5076763a7d671566c91b4a36aae8f6af7",
+      "git_blob": "194197f3b1a5be924c018c2ea7ea2894670f3e2c"
+    },
+    "complete_suffix": {
+      "bytes": 2403,
+      "sha256": "5d8a12217b6594840e1c1aa91c4182c173fff3ceec5b58c41d67925671c59113",
+      "git_blob": "a76ee506fa20680abca61603ea6e494c3ba31e10"
+    },
+    "functions": [
+      "data_rlimit_read_word",
+      "data_rlimit_write_word"
+    ],
+    "complete_original_bytes_unchanged": true
+  },
+  "compiler_contract": {
+    "lock_path": "compatibility/hia-link-views-toolchain-lock.json",
+    "lock_git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "machine_word_limit": 6,
+    "public_machine_words": [
+      4,
+      4
+    ],
+    "private_function_machine_words": {
+      "percpu_sum_capture": 2,
+      "data_rlimit_read_word": 3,
+      "data_rlimit_write_word": 4
+    },
+    "maximum_block_parameter_words": 6,
+    "effect_bits": {
+      "read": 2,
+      "write": 4,
+      "trap": 8
+    },
+    "effects_mask": 14,
+    "no_imports": true,
+    "no_new_primitive_or_validator": true,
+    "compiler_profile_lock_or_effects_modified": false,
+    "runtime_alias_check_claimed": false
+  },
+  "metadata_expectation": {
+    "section": ".hia.abi",
+    "magic": "HIALVW01",
+    "version": 1,
+    "record_count": 2,
+    "record_stride": 320,
+    "header_bytes": 32,
+    "section_bytes": 672,
+    "ordered_exports": [
+      "native_linux_percpu_counter_sum_smp_snapshot",
+      "native_linux_percpu_counter_sum_positive_smp_snapshot"
+    ],
+    "records": [
+      {
+        "kind": 2,
+        "arity": 2,
+        "parameter_type_codes": [
+          6,
+          7
+        ],
+        "result_type_code": 3,
+        "effects_mask": 14,
+        "contract": 1,
+        "external_call_sites": 0
+      },
+      {
+        "kind": 2,
+        "arity": 2,
+        "parameter_type_codes": [
+          6,
+          7
+        ],
+        "result_type_code": 3,
+        "effects_mask": 14,
+        "contract": 1,
+        "external_call_sites": 0
+      }
+    ],
+    "imports": 0,
+    "expected_external_relocations": 0,
+    "observed_object_exists": false,
+    "expectation_not_observed_metadata": true
+  },
+  "source_counts": {
+    "method": "Literal text counts only; not a HIA parser, type validator, AST or execution.",
+    "functions": 5,
+    "blocks": 22,
+    "typed_value_statements": 78,
+    "unit_store_statements": 1,
+    "terminators": 22,
+    "local_call_sites": 6,
+    "imports": 0,
+    "exports": 2,
+    "total_statements": 101
+  },
+  "qualification": {
+    "source_only": true,
+    "Python_AST": 0,
+    "HIA_parser_calls": 0,
+    "source_model_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "provider_entries": 0,
+    "library_loads": 0,
+    "guest_entries": 0,
+    "CI_runs": 0,
+    "actual_live_CPU_set_authenticated": false,
+    "actual_lock_or_IRQ_execution": false,
+    "actual_atomic_capture_qualified": false,
+    "actual_counter_update": false,
+    "actual_vm_memory_committed_integration": false,
+    "runtime_integration": false,
+    "refs_changed": false
+  },
+  "full_linux_acceptance": "HOLD"
+}
