@@ -54,8 +54,8 @@ CASES={'unaligned-request':dict(calls=1,status=6,retired=False,request_delta=1),
        'occupied-receipt-replay':dict(calls=2,status=17,retired=True,request_delta=0)}
 
 
-def source_paths():
-    paths=set(support.runtime.source_paths())|{Path(__file__).resolve(),support.disk.USER_PROGRAM_TEMPLATE}
+def source_paths(original):
+    paths=set(support.runtime.profile(original).source_paths())|{Path(__file__).resolve(),support.disk.USER_PROGRAM_TEMPLATE}
     for module in tuple(sys.modules.values()):
         name=getattr(module,'__file__',None)
         if name:
@@ -66,9 +66,10 @@ def source_paths():
 
 def bind_variant(original,linked,physical,case):
     """Bind changed provider arguments while retaining ordinary HIA publications."""
+    selected_runtime=support.runtime.profile(original)
     symbols=physical['symbols'];segments=[];observations=[]
     assert linked['sealed_inputs']['object_sha256']==original['native']['object_sha256']
-    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])==104
+    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])==selected_runtime.NATIVE_OBJECT_COUNT
     assert symbols['loader_alias_retire_count_site']==symbols['elf_pages_guard_return']
     def publication(prefix,event):
         name=prefix+('_count' if event==0 else '_status')+'_observe'
@@ -115,7 +116,8 @@ def bind_variant(original,linked,physical,case):
         for name in ('native_disk_init_boot_observe','native_disk_init_loader_alias_retire'):
             assert parsed['symbols'][name]['value']==symbols[name]
     standard_calls=support.runtime.call_binding(linked['linked']['path'],linked['image']['path'],symbols)
-    assert len(standard_calls)==len(support.runtime.CALLS)==41
+    expected_calls={104:41,105:43}[selected_runtime.NATIVE_OBJECT_COUNT]
+    assert len(standard_calls)==len(selected_runtime.CALLS)==expected_calls
     stack=support.runtime.stack_binding(linked['linked']['path'],linked['image']['path'],symbols)
     policy=support.runtime.boot_policy_binding(linked['linked']['path'],linked['image']['path'],symbols)
     assert len(observations)==case['calls']*2
@@ -131,7 +133,8 @@ def bind_variant(original,linked,physical,case):
 
 
 def build_variant(output,name,case,original):
-    output.mkdir();source=support.runtime.BOOT.read_bytes()
+    selected_runtime=support.runtime.profile(original)
+    output.mkdir();source=selected_runtime.BOOT.read_bytes()
     assert source.count(ARGUMENTS)==source.count(GUARD)==1
     if case['request_delta']:
         replacement=ARGUMENTS.replace(b'paging_request(%rip)',b'paging_request+1(%rip)')
@@ -143,11 +146,11 @@ def build_variant(output,name,case,original):
     assert changed!=source
     source_path,obj=output/'caller.S',output/'caller.o';source_path.write_bytes(changed);commands=[]
     command(output,'assemble',[original['tools']['cc']['path'],'-m64','-c','-nostdlib','-fno-pie',source_path,'-o',obj],commands)
-    linked=support.runtime.native.link_native(output/'linked',obj,support.runtime.LINKER,original['native'])
+    linked=selected_runtime.native.link_native(output/'linked',obj,selected_runtime.LINKER,original['native'])
     physical=support.runtime.physical_binding(linked['linked']['path'])
     result=dict(schema='heptakernel.loader-alias-retire-api-image.v1',variant=name,
         test_only_caller_variant=True,standard_caller_binding_claimed=False,
-        original_boot_source=identity(support.runtime.BOOT),caller_source=identity(source_path),
+        original_boot_source=identity(selected_runtime.BOOT),caller_source=identity(source_path),
         executable=linked,physical_binding=physical,argument_binding=bind_variant(original,linked,physical,case),
         native_object_sha256=original['native']['object_sha256'],commands=commands)
     support.write_json(output/'variant.json',result);return result
@@ -253,6 +256,7 @@ def main():
     args=parser.parse_args()
     for name,value in vars(args).items():setattr(args,name,value.resolve())
     original=support.runtime.verify_runtime(args.runtime_report);output=args.output;output.mkdir(parents=True,exist_ok=False)
+    selected_runtime=support.runtime.profile(original)
     report=dict(schema='heptakernel.loader-alias-retire-api-qualification.v1',status='FAIL',output=str(output),
         runtime_report=identity(args.runtime_report),original_image=original['executable']['image'],
         full_linux_acceptance='HOLD',runtime_qualified=False,test_only_caller_variants=True,
@@ -260,7 +264,7 @@ def main():
         live_guest_memory_modified=False,live_cpu_control_state_modified=False,variants={},results=[])
     def save():support.write_json(output/'report.json',report)
     try:
-        inputs=source_paths();sources={str(path.relative_to(ROOT)):identity(path) for path in inputs}
+        inputs=source_paths(original);sources={str(path.relative_to(ROOT)):identity(path) for path in inputs}
         for path in inputs:
             target=output/'inputs'/path.relative_to(ROOT);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(path.read_bytes())
         tools={n:identity(executable(n)) for n in ('as','ld','objdump')}
@@ -287,7 +291,7 @@ def main():
         for row in tools.values():assert identity(row['path'])==row
         for name,candidate in report['variants'].items():
             linked=candidate['executable']
-            assert support.runtime.native.linked_binding(original['native'],linked['linked']['path'],linked['image']['path'])==linked['executable_binding']
+            assert selected_runtime.native.linked_binding(original['native'],linked['linked']['path'],linked['image']['path'])==linked['executable_binding']
             assert support.runtime.physical_binding(linked['linked']['path'])==candidate['physical_binding']
             assert bind_variant(original,linked,candidate['physical_binding'],CASES[name])==candidate['argument_binding']
             for field in ('linked','image','observer','linker'):assert identity(linked[field]['path'])==linked[field]
