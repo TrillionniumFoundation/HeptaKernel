@@ -1,0 +1,502 @@
+{
+  "schema": "heptakernel.linux-int-sqrt-source-relation.v1",
+  "status": "SOURCE_ONLY_MATHEMATICAL_RELATION_NOT_EXECUTED",
+  "source": {
+    "path": "src/linux_int_sqrt.hepta.in",
+    "bytes": 2877,
+    "sha256": "fc43747fd637802644ba1d558110195a57a8bc4801dc27dce0d0cc7f554af14b",
+    "git_blob": "83a2b8935219c06c846d42b9895727f15c524522"
+  },
+  "original_C": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "lib/math/int_sqrt.c",
+    "bytes": 1179,
+    "sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846",
+    "git_blob": "a8170bb9142f396263a4164db4d83ba56665bdef"
+  },
+  "original_C_function": {
+    "name": "int_sqrt",
+    "return_type": "unsigned long",
+    "parameter": "unsigned long x",
+    "source_slice": "unsigned long int_sqrt(unsigned long x)\n{\n\tunsigned long b, m, y = 0;\n\n\tif (x <= 1)\n\t\treturn x;\n\n\tm = 1UL << (__fls(x) & ~1UL);\n\twhile (m != 0) {\n\t\tb = y + m;\n\t\ty >>= 1;\n\n\t\tif (x >= b) {\n\t\t\tx -= b;\n\t\t\ty += m;\n\t\t}\n\t\tm >>= 2;\n\t}\n\n\treturn y;\n}\n",
+    "identity": {
+      "bytes": 241,
+      "sha256": "ff624664bcecb9fa51b9025ab2b519b89738f3ece2f43338c4ad452d2cca0185",
+      "git_blob": "de493aa901c014b805272271de0718027796faac"
+    },
+    "start_byte": 449,
+    "end_byte_exclusive": 690,
+    "unique_start_anchor": "unsigned long int_sqrt(unsigned long x)\n{",
+    "following_anchor": "EXPORT_SYMBOL(int_sqrt);",
+    "boundary_description": "Unique exact declaration through its balanced closing brace and final LF; EXPORT_SYMBOL is the immediate next original line."
+  },
+  "public_declaration": {
+    "path": "include/linux/math.h",
+    "source_slice": "unsigned long int_sqrt(unsigned long);\n",
+    "identity": {
+      "bytes": 39,
+      "sha256": "80ed82a22c6d39eccfbe39ac26e466958f0e18dd7cd3bb93c90ea6408939f3b4",
+      "git_blob": "64b83410536fac73f640cd121b5a0e2807e5cee2"
+    },
+    "file": {
+      "bytes": 6091,
+      "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1",
+      "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46"
+    }
+  },
+  "highest_bit_references": [
+    {
+      "path": "arch/x86/include/asm/bitops.h",
+      "file": {
+        "bytes": 11342,
+        "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008",
+        "git_blob": "c2ce213f2b9bf66960fe9ad9884b312875389db2"
+      },
+      "function": {
+        "source_slice": "static __always_inline __attribute_const__ unsigned long __fls(unsigned long word)\n{\n\tif (__builtin_constant_p(word))\n\t\treturn BITS_PER_LONG - 1 - __builtin_clzl(word);\n\n\tasm(\"bsr %1,%0\"\n\t    : \"=r\" (word)\n\t    : ASM_INPUT_RM (word));\n\treturn word;\n}\n",
+        "identity": {
+          "bytes": 251,
+          "sha256": "182e6a8827b636b975a3891eee60a6cd8617569cfd375e0052029944c02b7d0b",
+          "git_blob": "5f3e7cbf11a8d58efdea5c5fd648c3998d42dee3"
+        },
+        "start_byte": 7333,
+        "end_byte_exclusive": 7584,
+        "unique_start_anchor": "static __always_inline __attribute_const__ unsigned long __fls(unsigned long word)\n{",
+        "following_anchor": null
+      },
+      "zero_based": true,
+      "zero_argument_defined": false,
+      "used_only_for_original_C_semantic_mapping": true
+    },
+    {
+      "path": "include/asm-generic/bitops/__fls.h",
+      "file": {
+        "bytes": 1038,
+        "sha256": "47f63d0e7220ccc8fb9fe469f2abbb315ae199870271685475e8a55b3e67ac6e",
+        "git_blob": "35f33780ca6c37275b71db029b27b8c1d2f8968b"
+      },
+      "function": {
+        "source_slice": "static __always_inline __attribute_const__ unsigned int generic___fls(unsigned long word)\n{\n\tunsigned int num = BITS_PER_LONG - 1;\n\n#if BITS_PER_LONG == 64\n\tif (!(word & (~0ul << 32))) {\n\t\tnum -= 32;\n\t\tword <<= 32;\n\t}\n#endif\n\tif (!(word & (~0ul << (BITS_PER_LONG-16)))) {\n\t\tnum -= 16;\n\t\tword <<= 16;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-8)))) {\n\t\tnum -= 8;\n\t\tword <<= 8;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-4)))) {\n\t\tnum -= 4;\n\t\tword <<= 4;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-2)))) {\n\t\tnum -= 2;\n\t\tword <<= 2;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-1))))\n\t\tnum -= 1;\n\treturn num;\n}\n",
+        "identity": {
+          "bytes": 599,
+          "sha256": "bcdfef1395dbbed4f10876666974d0a1ce9715b9978dc08c5757f7f0208cb5a3",
+          "git_blob": "8044a2f43a447da365c5a11135a875465306ef3f"
+        },
+        "start_byte": 322,
+        "end_byte_exclusive": 921,
+        "unique_start_anchor": "static __always_inline __attribute_const__ unsigned int generic___fls(unsigned long word)\n{",
+        "following_anchor": null
+      },
+      "zero_based": true,
+      "zero_argument_defined": false,
+      "used_only_for_original_C_semantic_mapping": true
+    }
+  ],
+  "configurations": {
+    "selected": {
+      "architecture": "x86_64",
+      "data_model": "LP64",
+      "BITS_PER_LONG": 64,
+      "__x86_64__": true,
+      "__ILP32__": false,
+      "public_name": "int_sqrt",
+      "input_unsigned_bits": 64,
+      "result_unsigned_bits": 64
+    },
+    "excluded": [
+      {
+        "case": "BITS_PER_LONG < 64",
+        "symbol": "int_sqrt64",
+        "reason": "separate external C definition; not this component's ABI"
+      },
+      {
+        "case": "LP64 include/linux/math.h inline int_sqrt64",
+        "symbol": "int_sqrt64",
+        "reason": "u32 inline wrapper is preserved as reference only; no second HIA export"
+      }
+    ],
+    "word_width_reference": {
+      "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+      "bytes": 321,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6"
+    }
+  },
+  "block_relations": [
+    {
+      "block": "start",
+      "HIA_source_slice": "block start(word:u64)\n  small_limit:u64 = const() {\"value\":1}\n  small_input:bool = compare.le(word,small_limit)\n  branch small_input return_small(word) initialize(word)\n",
+      "HIA_slice_identity": {
+        "bytes": 169,
+        "sha256": "bbcddad366af5910dd36fae44dc926715c3c4fae62af33b43784dc291d190c96",
+        "git_blob": "98250040b02da5d40c10083d9bbbb7ce42bcac3e"
+      },
+      "C_source_slice": "\tif (x <= 1)\n\t\treturn x;\n",
+      "C_slice_identity": {
+        "bytes": 25,
+        "sha256": "06b09840d1c4956b54501d8ffb82fae68e9f2ea5e3072a5c04c04504a17ef8db",
+        "git_blob": "b1249ab79433d8f1a74bd93b967b88cf4fc95ab8"
+      },
+      "relation": "same unsigned early guard; else enters initialization"
+    },
+    {
+      "block": "return_small",
+      "HIA_source_slice": "block return_small(small_word:u64)\n  ret(small_word)\n",
+      "HIA_slice_identity": {
+        "bytes": 53,
+        "sha256": "e54f60c9baf3aeb5539fd6f9b2ef18426c4be2e0cd6947ddd31fe0493374e5eb",
+        "git_blob": "a288882691f4fcb3992d7a13aa320d08a1cbffa6"
+      },
+      "C_source_slice": "\t\treturn x;\n",
+      "C_slice_identity": {
+        "bytes": 12,
+        "sha256": "02fcd843761f5b028ab0b51364c61dff2c5200fdf8c5c2f3b20b5d02d7d5c3fa",
+        "git_blob": "43d9048870331124af55618f2afeca72c3b117f7"
+      },
+      "relation": "same complete original input; no invented truncation"
+    },
+    {
+      "block": "initialize",
+      "HIA_source_slice": "block initialize(initial_word:u64)\n  shift1:u64 = const() {\"value\":1}\n  shift2:u64 = const() {\"value\":2}\n  shift4:u64 = const() {\"value\":4}\n  shift8:u64 = const() {\"value\":8}\n  shift16:u64 = const() {\"value\":16}\n  shift32:u64 = const() {\"value\":32}\n  shifted1:u64 = int.shr.checked(initial_word,shift1)\n  spread1:u64 = bit.or(initial_word,shifted1)\n  shifted2:u64 = int.shr.checked(spread1,shift2)\n  spread2:u64 = bit.or(spread1,shifted2)\n  shifted4:u64 = int.shr.checked(spread2,shift4)\n  spread4:u64 = bit.or(spread2,shifted4)\n  shifted8:u64 = int.shr.checked(spread4,shift8)\n  spread8:u64 = bit.or(spread4,shifted8)\n  shifted16:u64 = int.shr.checked(spread8,shift16)\n  spread16:u64 = bit.or(spread8,shifted16)\n  shifted32:u64 = int.shr.checked(spread16,shift32)\n  spread32:u64 = bit.or(spread16,shifted32)\n  spread_half:u64 = int.shr.checked(spread32,shift1)\n  highest_bit:u64 = int.sub.wrap(spread32,spread_half)\n  even_positions:u64 = const() {\"value\":6148914691236517205}\n  highest_even:u64 = bit.and(highest_bit,even_positions)\n  highest_half:u64 = int.shr.checked(highest_bit,shift1)\n  preceding_even:u64 = bit.and(highest_half,even_positions)\n  initial_mask:u64 = bit.or(highest_even,preceding_even)\n  initial_result:u64 = const() {\"value\":0}\n  jump iteration(initial_word,initial_mask,initial_result)\n",
+      "HIA_slice_identity": {
+        "bytes": 1311,
+        "sha256": "499f8d93dca4d582e987ba6a018e3ee50f6398a5e8202bf0d8eb838dea79116e",
+        "git_blob": "ddaecda119b0e4d16bd75c84156907a3435623b1"
+      },
+      "C_source_slice": "\tm = 1UL << (__fls(x) & ~1UL);\n",
+      "C_slice_identity": {
+        "bytes": 31,
+        "sha256": "44b5b328a62c82edbab40f9b00e3d93275d82c2ae77ef0f6191b7f0d60a79efc",
+        "git_blob": "03117c403bf68516d5dfc61e9620dd73ed742907"
+      },
+      "relation": "smear/highest-even-bit arithmetic replaces only this expression; y=0 moved to the non-early path without observable side effects"
+    },
+    {
+      "block": "iteration",
+      "HIA_source_slice": "block iteration(remainder:u64,mask:u64,partial:u64)\n  finished_mask:u64 = const() {\"value\":0}\n  finished:bool = compare.eq(mask,finished_mask)\n  branch finished result(partial) trial(remainder,mask,partial)\n",
+      "HIA_slice_identity": {
+        "bytes": 207,
+        "sha256": "d724b5429b03f962a64320e69796a710de85f7e4bc844b3372940569f58583da",
+        "git_blob": "752310088e028d3c3caebdcd3028841de7609985"
+      },
+      "C_source_slice": "\twhile (m != 0) {\n",
+      "C_slice_identity": {
+        "bytes": 18,
+        "sha256": "64faecc6cdc8b904cb0d62d3afeb16014fc732c78517736b5e4aa5f54222d15a",
+        "git_blob": "4676cbc8cf3cba25c809d02e9718d9d61852ef72"
+      },
+      "relation": "zero-mask loop termination; carried remainder/mask/partial are x/m/y"
+    },
+    {
+      "block": "trial",
+      "HIA_source_slice": "block trial(trial_remainder:u64,trial_mask:u64,trial_partial:u64)\n  trial_value:u64 = int.add.wrap(trial_partial,trial_mask)\n  trial_shift:u64 = const() {\"value\":1}\n  half_partial:u64 = int.shr.checked(trial_partial,trial_shift)\n  accepted:bool = compare.ge(trial_remainder,trial_value)\n  branch accepted accept_bit(trial_remainder,trial_mask,half_partial,trial_value) advance(trial_remainder,trial_mask,half_partial)\n",
+      "HIA_slice_identity": {
+        "bytes": 418,
+        "sha256": "930c6a58c3314fb97bfe019856301b3ff54110a4ca34705dc659e00168bb5e5a",
+        "git_blob": "7ed2b616e72b1ea081ae1873ffe0a470ce4b9045"
+      },
+      "C_source_slice": "\t\tb = y + m;\n\t\ty >>= 1;\n\n\t\tif (x >= b) {\n",
+      "C_slice_identity": {
+        "bytes": 41,
+        "sha256": "cafa0d55e8e01dea8c9df635b4cfc52b609833e5d7ecb4f198349ee0dc56dcb0",
+        "git_blob": "f5d945a16ec1a9d0703980985cb1ac3b7c72dc7b"
+      },
+      "relation": "same trial before halving and same non-strict unsigned acceptance"
+    },
+    {
+      "block": "accept_bit",
+      "HIA_source_slice": "block accept_bit(accepted_remainder:u64,accepted_mask:u64,accepted_partial:u64,accepted_trial:u64)\n  next_remainder:u64 = int.sub.wrap(accepted_remainder,accepted_trial)\n  next_partial:u64 = int.add.wrap(accepted_partial,accepted_mask)\n  jump advance(next_remainder,accepted_mask,next_partial)\n",
+      "HIA_slice_identity": {
+        "bytes": 294,
+        "sha256": "d6738c2d76c46a5598998a0825c3719d7f7463ffcdaf5192e11ced70df51dd6f",
+        "git_blob": "b6f9234ee425839dc1f8edb4758315fed850dd9a"
+      },
+      "C_source_slice": "\t\t\tx -= b;\n\t\t\ty += m;\n",
+      "C_slice_identity": {
+        "bytes": 22,
+        "sha256": "4a7f5605cc0f7030772dca8a5da66cd610880c6d1200a45381826d2b725b6e4c",
+        "git_blob": "c5b9d21455842e7effcee91c180a474d6052d556"
+      },
+      "relation": "guarded residual subtraction and accepted prefix update"
+    },
+    {
+      "block": "advance",
+      "HIA_source_slice": "block advance(advanced_remainder:u64,advanced_mask:u64,advanced_partial:u64)\n  mask_shift:u64 = const() {\"value\":2}\n  next_mask:u64 = int.shr.checked(advanced_mask,mask_shift)\n  jump iteration(advanced_remainder,next_mask,advanced_partial)\n",
+      "HIA_slice_identity": {
+        "bytes": 240,
+        "sha256": "970a8cc9519425451f4037f2c15bec24ff55b27e2d795b6e2b44b9254a3308c4",
+        "git_blob": "5c474c21392c661947ccbd3f381019a05630e594"
+      },
+      "C_source_slice": "\t\tm >>= 2;\n",
+      "C_slice_identity": {
+        "bytes": 11,
+        "sha256": "a59abe420346dcab5a41ebb98f2f47e20a92dc6a3ff6c2b522a9635ad69c1e7d",
+        "git_blob": "85b08079e05e7e70151b5a60b724fec5c764f915"
+      },
+      "relation": "both branches advance by two bits and recur"
+    },
+    {
+      "block": "result",
+      "HIA_source_slice": "block result(result_word:u64)\n  ret(result_word)\n",
+      "HIA_slice_identity": {
+        "bytes": 49,
+        "sha256": "ce2363e30d8ae55ed4e5ff3e61cbba25ca4f0828b15f7dbee185dee4c64fbccc",
+        "git_blob": "b9b7109f715c3caf03b89f2aef72b5ba556efe25"
+      },
+      "C_source_slice": "\treturn y;\n",
+      "C_slice_identity": {
+        "bytes": 11,
+        "sha256": "a2f802cf2456d235fad5a8be776e0f6a951d45156ac52c0f682dbc0616a8f964",
+        "git_blob": "9600bb0595e0100276c1e58d52204a88f229b159"
+      },
+      "relation": "return the carried partial after mask reaches zero"
+    }
+  ],
+  "initialization_relation": {
+    "domain": "2<=N<2^64",
+    "h": "__fls(N)=floor(log2(N)), zero-based",
+    "smear": "S=N|(N>>1), then S|=S>>2,4,8,16,32; S=2^(h+1)-1",
+    "highest": "S-(S>>1)=2^h",
+    "even_mask": "0x5555555555555555 selects even bit positions",
+    "result": "(highest&even)|((highest>>1)&even)=2^(2*floor(h/2))",
+    "original_expression": "1UL << (__fls(N) & ~1UL)",
+    "source_import_required": false
+  },
+  "recurrence": {
+    "before": "x=N-P^2; m=D^2; y=2DP; 0<=x<4DP+4D^2; D=2^k; P multiple of2D",
+    "trial": "b=y+m=(P+D)^2-P^2",
+    "condition": "x>=b",
+    "accepted": "P'=P+D; x'=x-b; y'=y/2+m=DP'",
+    "refused": "P'=P; x'=x; y'=y/2=DP'",
+    "common_next": "m'=m>>2; next interval0<=x'<2DP'+D^2",
+    "exit": "k=0 implies m'=0 and y'=P' with P'^2<=N<(P'+1)^2"
+  },
+  "totality": {
+    "all_u64_inputs": true,
+    "early_inputs": [
+      "0",
+      "1"
+    ],
+    "checked_shift_counts": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "mathematical_round_limit": 32,
+    "artificial_HIA_iteration_limit": false,
+    "all_reachable_additions_in_u64": true,
+    "subtraction_guarded": true,
+    "signed_C_arithmetic": false,
+    "upper_squares_unbounded": true
+  },
+  "proof": {
+    "path": "docs/linux-int-sqrt-proof.md",
+    "bytes": 12840,
+    "sha256": "65a507bec989477bbe6932e1202e303715f8b534726534c69f66c85fa25e8fd2",
+    "git_blob": "2e239ba3cf2940a5b4550c16a383ee4b77cf5db1"
+  },
+  "SMT_source": {
+    "path": "validation/linux-int-sqrt-source-8180/smt/counterexamples.smt2",
+    "bytes": 43207,
+    "sha256": "12cd3153992397d92ac773d4896d0621a416b1fb11b3fae7ac7359813106aa89",
+    "git_blob": "4de56cf2834882fa1c662506e954512d7c57e63d"
+  },
+  "original_HIA_bytes_modified": false,
+  "original_C_bytes_modified": false,
+  "original_compiler_source_or_locks_modified": false,
+  "references": [
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/linux/lib/math/int_sqrt.c",
+      "bytes": 1179,
+      "sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846",
+      "git_blob": "a8170bb9142f396263a4164db4d83ba56665bdef",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "lib/math/int_sqrt.c"
+      },
+      "role": "complete original LP64 and excluded ILP32 reference"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/linux/include/linux/math.h",
+      "bytes": 6091,
+      "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1",
+      "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/math.h"
+      },
+      "role": "complete original declaration, highest-bit, or word-width reference; never executed"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/linux/include/linux/bitops.h",
+      "bytes": 10494,
+      "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+      "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/bitops.h"
+      },
+      "role": "complete original declaration, highest-bit, or word-width reference; never executed"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/linux/include/asm-generic/bitops/__fls.h",
+      "bytes": 1038,
+      "sha256": "47f63d0e7220ccc8fb9fe469f2abbb315ae199870271685475e8a55b3e67ac6e",
+      "git_blob": "35f33780ca6c37275b71db029b27b8c1d2f8968b",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/bitops/__fls.h"
+      },
+      "role": "complete original declaration, highest-bit, or word-width reference; never executed"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/linux/arch/x86/include/asm/bitops.h",
+      "bytes": 11342,
+      "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008",
+      "git_blob": "c2ce213f2b9bf66960fe9ad9884b312875389db2",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "arch/x86/include/asm/bitops.h"
+      },
+      "role": "complete original declaration, highest-bit, or word-width reference; never executed"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h",
+      "bytes": 321,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h"
+      },
+      "role": "complete original declaration, highest-bit, or word-width reference; never executed"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_effects.py",
+      "bytes": 13948,
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf",
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original effect encoding alloc1/read2/write4/trap8"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/original/generate_hia_selfhost.py",
+      "bytes": 86483,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original unsigned operations/type encoding generator snapshot"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/original/hia_link_scalar_overlay.py",
+      "bytes": 17992,
+      "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872",
+      "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original 320-byte record writer and symbol ordering"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/original/hia_link_views_overlay.py",
+      "bytes": 13305,
+      "sha256": "81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b",
+      "git_blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original HIALVW01 and contract1 overlay"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_names.py",
+      "bytes": 45863,
+      "sha256": "09f5f8c2f2ef8220622be4daf9d921a8ca8d6264bb7e3de62e4dc5697a96efb7",
+      "git_blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original identifiers and function names"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_exports.py",
+      "bytes": 6932,
+      "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382",
+      "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original public exports and wrapper behavior"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/original/hia-link-views-toolchain-lock.json",
+      "bytes": 2823,
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "unchanged original43-file toolchain lock"
+    },
+    {
+      "path": "validation/linux-int-sqrt-source-8180/inputs/original/link-views-bootstrap-report.json",
+      "bytes": 140141,
+      "sha256": "af7824cc5dd781eb594d0517042e668eb43c5afe49d05edcd5d7638d6e1b99b6",
+      "git_blob": "8a68197413aa12d3412e3557c551a394bc571b14",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "8a68197413aa12d3412e3557c551a394bc571b14",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "historical unchanged original58c four-image byte-identity receipt"
+    }
+  ],
+  "source_critique": {
+    "status": "AUTHOR_TEXT_AND_MATHEMATICAL_REVIEW_ONLY",
+    "blocking_findings": [],
+    "clarified_points": [
+      "__fls is zero-based; one-based fls would produce a wrong mask at bit boundaries.",
+      "The proof upper bound can equal2^64 and is never truncated.",
+      "There is one exact unsigned-long export; numeric32-bit result range does not narrow its ABI.",
+      "Effect8 and predicted352 metadata follow the frozen original encoder, without graph allowlist changes."
+    ],
+    "no_independent_review_receipt_fabricated": true
+  },
+  "actual": {
+    "Python_AST_parses": 0,
+    "HIA_validator_calls": 0,
+    "HIA_model_calls": 0,
+    "SMT_solver_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "CI_runs": 0
+  }
+}

@@ -1,0 +1,191 @@
+# INACTIVE SOURCE_ONLY. The root integrator reviews and activates exact bytes.
+name: Recover the completed original98 inspector archive as bounded saved-data slices
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - .github/workflows/disk-init-combined-outline-inspector.yml
+      - .github/workflows/original98-inspector-data-recovery.yml
+      - tools/check_disk_init_combined_outline_inspector_ci.py
+      - tools/inspect_disk_init_combined_outline_vm_account_text_bound.py.in
+      - tools/recover_existing_original98_inspector_ci.py
+      - validation/combined-outline-original98-inspector-bound-8180/actual-binding.json
+      - validation/combined-outline-original98-inspector-ci-50114185774/api-artifacts.json
+      - validation/combined-outline-original98-inspector-ci-50114185774/api-jobs.json
+      - validation/combined-outline-original98-inspector-ci-50114185774/api-run.json
+      - compatibility/combined-outline-original98-inspector-ci-inputs.json
+      - validation/combined-outline-original98-inspector-data-recovery-source-8180/inputs/original-recovery-a0c701.yml.txt
+      - validation/combined-outline-original98-inspector-data-recovery-source-8180/inputs/original-recovery-ed345.py.txt
+      - validation/combined-outline-original98-inspector-data-recovery-source-8180/source-inputs.json
+      - validation/combined-outline-original98-link-ci-50078267297/original-environment-observation.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: original98-inspector-data-recovery-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  recover_original:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.recover.outputs.matrix }}
+      plan_b64: ${{ steps.recover.outputs.plan_b64 }}
+      plan_sha256: ${{ steps.recover.outputs.plan_sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Require exact clean tracked source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Read the fixed original ZIP and all saved inspector bytes once
+        id: recover
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECOVERY_STAGE: recover
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export EXPECTED_ENTRY_GIT_BLOB="$(git rev-parse HEAD:tools/recover_existing_original98_inspector_ci.py)"
+          export EXPECTED_WORKFLOW_GIT_BLOB="$(git rev-parse HEAD:.github/workflows/original98-inspector-data-recovery.yml)"
+          python -I -S -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import sys
+          path = Path("tools/recover_existing_original98_inspector_ci.py").resolve(strict=True)
+          raw = path.read_bytes()
+          observed = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+          if observed != os.environ["EXPECTED_ENTRY_GIT_BLOB"]:
+              raise SystemExit("pure data entry differs from its exact HEAD Git blob")
+          stage = os.environ["RECOVERY_STAGE"]
+          if stage not in ("recover", "part"):
+              raise SystemExit("fixed data recovery role required")
+          args = [str(path), "--stage", stage]
+          label = "recover"
+          if stage == "part":
+              index = os.environ["RECOVERY_PART_INDEX"]
+              if not index.isdecimal() or str(int(index)) != index or not 0 <= int(index) < 18:
+                  raise SystemExit("one bounded exact matrix index required")
+              args += ["--part-index", index]
+              label = "part-" + index
+          output = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True) / ("heptakernel-original98-inspector-data-recovery-" + label)
+          sys.argv = args + ["--output", str(output)]
+          namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
+          exec(compile(raw, str(path), "exec", dont_inherit=True), namespace)
+          PY
+      - name: Recheck exact tracked source after the attempt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Preserve whole original ZIP gzip raw reports and data custody
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original98-inspector-data-recovery
+          path: ${{ runner.temp }}/heptakernel-original98-inspector-data-recovery-recover/
+          retention-days: 14
+          include-hidden-files: true
+          if-no-files-found: error
+
+  export_original_gzip_part:
+    needs: recover_original
+    if: needs.recover_original.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.recover_original.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Require exact clean tracked source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Read the same immutable original ZIP and emit one exact original gzip slice
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECOVERY_STAGE: part
+          RECOVERY_PART_INDEX: ${{ matrix.part }}
+          RECOVERY_PLAN_B64: ${{ needs.recover_original.outputs.plan_b64 }}
+          EXPECTED_RECOVERY_PLAN_SHA256: ${{ needs.recover_original.outputs.plan_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export EXPECTED_ENTRY_GIT_BLOB="$(git rev-parse HEAD:tools/recover_existing_original98_inspector_ci.py)"
+          export EXPECTED_WORKFLOW_GIT_BLOB="$(git rev-parse HEAD:.github/workflows/original98-inspector-data-recovery.yml)"
+          python -I -S -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import sys
+          path = Path("tools/recover_existing_original98_inspector_ci.py").resolve(strict=True)
+          raw = path.read_bytes()
+          observed = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+          if observed != os.environ["EXPECTED_ENTRY_GIT_BLOB"]:
+              raise SystemExit("pure data entry differs from its exact HEAD Git blob")
+          stage = os.environ["RECOVERY_STAGE"]
+          if stage not in ("recover", "part"):
+              raise SystemExit("fixed data recovery role required")
+          args = [str(path), "--stage", stage]
+          label = "recover"
+          if stage == "part":
+              index = os.environ["RECOVERY_PART_INDEX"]
+              if not index.isdecimal() or str(int(index)) != index or not 0 <= int(index) < 18:
+                  raise SystemExit("one bounded exact matrix index required")
+              args += ["--part-index", index]
+              label = "part-" + index
+          output = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True) / ("heptakernel-original98-inspector-data-recovery-" + label)
+          sys.argv = args + ["--output", str(output)]
+          namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
+          exec(compile(raw, str(path), "exec", dont_inherit=True), namespace)
+          PY
+      - name: Recheck exact tracked source after the attempt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Preserve original ZIP gzip exact slice and complete data receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original98-inspector-gzip-part-${{ matrix.part }}
+          path: ${{ runner.temp }}/heptakernel-original98-inspector-data-recovery-part-${{ matrix.part }}/
+          retention-days: 14
+          include-hidden-files: true
+          if-no-files-found: error

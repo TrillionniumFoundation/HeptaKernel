@@ -1,0 +1,220 @@
+{
+  "schema": "heptakernel.linux-int-sqrt-abi.v1",
+  "status": "SOURCE_ABI_SPECIFICATION_NOT_COMPILED",
+  "source": {
+    "path": "src/linux_int_sqrt.hepta.in",
+    "bytes": 2877,
+    "sha256": "fc43747fd637802644ba1d558110195a57a8bc4801dc27dce0d0cc7f554af14b",
+    "git_blob": "83a2b8935219c06c846d42b9895727f15c524522"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "architecture": "x86_64",
+  "C_data_model": "LP64",
+  "C_widths": {
+    "unsigned_int": 32,
+    "unsigned_long": 64,
+    "__u64": 64
+  },
+  "endianness": "little",
+  "exports": [
+    {
+      "name": "int_sqrt",
+      "input_type": "u64",
+      "input_bits": 64,
+      "result_type": "u64",
+      "result_bits": 64,
+      "type_code": 1,
+      "result_range": [
+        "0",
+        "4294967295"
+      ],
+      "mathematical_result": "the unique r satisfying r^2 <= N < (r+1)^2 over unbounded integers",
+      "machine_argument_words": 1,
+      "symbol_index": 2,
+      "kind": 2,
+      "effects": [
+        "trap"
+      ],
+      "effect_mask": 8,
+      "contract": 1,
+      "source_calls": 0,
+      "metadata_calls": 0
+    }
+  ],
+  "imports": [],
+  "source_shape": {
+    "functions": 1,
+    "blocks": 8,
+    "typed_instructions": 38,
+    "terminators": 8,
+    "return_terminators": 2,
+    "source_calls": 0,
+    "memory_operations": 0,
+    "branches": 3,
+    "jumps": 3,
+    "loops": 1,
+    "mutable_roots": 0
+  },
+  "effects_encoding": {
+    "alloc": 1,
+    "read": 2,
+    "write": 4,
+    "trap": 8
+  },
+  "metadata": {
+    "magic": "HIALVW01",
+    "version": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "record_count": 1,
+    "bytes": 352,
+    "expected_raw_bytes": {
+      "bytes": 352,
+      "sha256": "5821f4c60b0114f82b6a7329b07626f8275aeaaa951626be12bdd09b807afe16",
+      "git_blob": "0c4b522a389782d8ff2b78abb71202947c571ec7"
+    },
+    "expected_hex_file": "validation/linux-int-sqrt-source-8180/expected-metadata.hex",
+    "expected_hex_identity": {
+      "bytes": 705,
+      "sha256": "23d668953480ac63b0f07788a3e9eadcac887e4d894a763e6727354d3c165f06",
+      "git_blob": "b0dfa8aa6fc41a870098e8b9743705836b1bfb0c"
+    },
+    "header_layout": [
+      [
+        "magic",
+        0,
+        8
+      ],
+      [
+        "version",
+        8,
+        8
+      ],
+      [
+        "record_count",
+        16,
+        8
+      ],
+      [
+        "record_bytes",
+        24,
+        8
+      ]
+    ],
+    "record_layout": [
+      [
+        "kind",
+        0,
+        8
+      ],
+      [
+        "name_length",
+        8,
+        8
+      ],
+      [
+        "arity",
+        16,
+        8
+      ],
+      [
+        "result_type",
+        24,
+        8
+      ],
+      [
+        "effect_mask",
+        32,
+        8
+      ],
+      [
+        "sixteen_param_type_slots",
+        40,
+        128
+      ],
+      [
+        "name_ascii_zero_padded",
+        168,
+        128
+      ],
+      [
+        "symbol_index",
+        296,
+        8
+      ],
+      [
+        "calls",
+        304,
+        8
+      ],
+      [
+        "contract",
+        312,
+        8
+      ]
+    ]
+  },
+  "ELF_expectations": {
+    "class": "ELF64",
+    "data": "LSB",
+    "type": "ET_REL",
+    "machine": "EM_X86_64",
+    "global_function_symbols": [
+      "int_sqrt"
+    ],
+    "undefined_symbols": [],
+    "symbol_table_entries": 3,
+    "sections": [
+      "",
+      ".text",
+      ".symtab",
+      ".strtab",
+      ".shstrtab",
+      ".note.GNU-stack",
+      ".rela.text",
+      ".hia.abi"
+    ],
+    "external_relocations": 0,
+    "source_calls": 0,
+    "wrapper_internal_calls": 1,
+    "wrapper_calls_are_resolved_by_original_compiler": true,
+    "text_size": null,
+    "object_size": null,
+    "actual_object_identity": null
+  },
+  "source_preconditions": [
+    "Every unsigned64 input is permitted, including 0, 1 and 2^64-1; no input narrowing or artificial iteration cap is introduced.",
+    "The source uses only scalar words. There are no borrowed-memory, alias, disjointness, allocation or mutable-root preconditions.",
+    "All right-shift counts are constants from {1,2,4,8,16,32}, strictly below 64. The original trap effect remains declared.",
+    "The proof bounds each reachable addition and guards subtraction; wrap operations agree with mathematical arithmetic on all reachable states."
+  ],
+  "C_mapping": {
+    "int_sqrt": "The exact public unsigned long int_sqrt(unsigned long) under x86-64 LP64, with zero-based __fls and the same unsigned shift/subtract recurrence.",
+    "BITS_PER_LONG_64": "The Linux public declaration in include/linux/math.h and x86 bitsperlong selection are bound as complete source references.",
+    "int_sqrt64": "No separate int_sqrt64 export is introduced. Neither the BITS_PER_LONG<64 external branch nor the LP64 header's u32 inline wrapper is this component's external ABI."
+  },
+  "semantic_bounds": {
+    "nontrivial_loop_iterations_max": 32,
+    "early_return_inputs": [
+      "0",
+      "1"
+    ],
+    "nonzero_mask_range": [
+      "1",
+      "4611686018427387904"
+    ],
+    "highest_bit_index": "h=__fls(N)=floor(log2(N)), zero based, for N>=2",
+    "initial_stage": "k=floor(h/2), in [0,31]",
+    "final_upper_square_uses_unbounded_integers": true
+  },
+  "qualification_boundaries": {
+    "SMT_solver_executed": false,
+    "native_C_ABI_test_executed": false,
+    "original_compiler_executed": false,
+    "actual_metadata_readback": false,
+    "existing_graph_effect_allowlist_changed": false,
+    "ILP32_native_ABI_qualified": false,
+    "int_sqrt64_external_ABI_qualified": false,
+    "kernel_runtime_replacement_qualified": false
+  }
+}
