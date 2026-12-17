@@ -1,0 +1,32 @@
+{
+  "schema": "heptakernel.linux-vm-commit-policy-model-cleanup-source-delta.v1",
+  "status": "UNEXECUTED_MINIMAL_SOURCE_CORRECTION",
+  "original": {
+    "bytes": 50217,
+    "sha256": "b62821959f2758d2a8d6f3c7476d39a9b50d41c5531e460787929350c7ad2094",
+    "git_blob": "b76c543a7b2f10bfbf2aeba23e8d1dd566377290"
+  },
+  "final": {
+    "bytes": 50791,
+    "sha256": "291f7ddf887cbbbd06491ac92544c0b01765f940479a24c69313c697dc888e96",
+    "git_blob": "7ee499965b3cd57fc394a1210b7a4e6b98fad38d"
+  },
+  "changes": [
+    {
+      "before": "    except BaseException:\n        if created:\n            try:\n                path.unlink(missing_ok=True)\n            except OSError:\n                pass\n        raise\n",
+      "after": "    except BaseException as primary_error:\n        if created:\n            try:\n                path.unlink(missing_ok=True)\n            except BaseException as cleanup_error:\n                try:\n                    primary_error.add_note(\"partial-file cleanup failed: \" + type(cleanup_error).__name__\n                                           + \": \" + str(cleanup_error))\n                except BaseException:\n                    pass\n        raise\n"
+    },
+    {
+      "before": "        # Remove an unverified PASS before every fallible secondary I/O operation.\n        try:\n            report_path.unlink(missing_ok=True)\n        except OSError:\n            pass\n",
+      "after": "        # Remove an unverified PASS before every fallible secondary I/O operation.\n        report_cleanup_error = None\n        try:\n            report_path.unlink(missing_ok=True)\n        except BaseException as cleanup_error:\n            report_cleanup_error = {\"type\": type(cleanup_error).__name__, \"error\": str(cleanup_error)}\n"
+    },
+    {
+      "before": "                   \"status\": \"FAILED\", \"error_type\": type(exc).__name__, \"error\": str(exc),\n",
+      "after": "                   \"status\": \"FAILED\", \"error_type\": type(exc).__name__, \"error\": str(exc),\n                   \"primary_exception_notes\": list(getattr(exc, \"__notes__\", ())),\n                   \"report_cleanup_error\": report_cleanup_error,\n"
+    }
+  ],
+  "inverse_restores_all_original_bytes": true,
+  "Python_AST": 0,
+  "model_calls": 0,
+  "independent_review_note": "The reviewer confirmed five exact inverse text replacements and25unchanged definitions; no Python AST or candidate execution."
+}
