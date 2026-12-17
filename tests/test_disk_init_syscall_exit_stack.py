@@ -395,6 +395,12 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
                  expected_stop_kind=stack.STOP_KINDS[0],expected_tls_kind=proof.TLS_KINDS[0]):
     runtime_report=Path(runtime_report).resolve();output=Path(output).resolve()
     selected=json.loads(runtime_report.read_bytes())
+    if selected['schema']=='heptakernel.disk-init-fionbio-runtime-build.v1':
+        import test_disk_init_fionbio_runtime_binding as fionbio_controls
+        return fionbio_controls.run_controls(runtime_report,output,
+            expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
+            expected_finish_kind=expected_finish_kind,expected_stop_kind=expected_stop_kind,
+            expected_tls_kind=expected_tls_kind)
     if selected['schema']=='heptakernel.disk-init-nonblock-runtime-build.v1':
         import test_disk_init_nonblock_runtime_binding as nonblock_controls
         return nonblock_controls.run_controls(runtime_report,output,
