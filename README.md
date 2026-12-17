@@ -20,6 +20,8 @@ ownership and active-runtime requirements.
 
 ### Shared-VM and initial-task component progress
 
+The [counter-add-batch compiler CI](docs/linux-percpu-counter-add-batch-compile-ci.md) now runs the reviewed original two-call compiler observer on this development branch. Independent and root review cover all87 fixed inputs,29 preserved evidence files,49 restored toolchain files and the complete261-file conditional output layout. The existing compiler, four-word ABI, effects14 and archive/process limits are unchanged. Actual object bytes and complete artifact custody remain pending the new run. The two original sum-model gzip files also have complete direct binary readback at their published commit.
+
 The [counter-read compiler binding](docs/linux-percpu-counter-read-compile-binding.md) now fixes the original1080-return model and complete1086-record saved-data review. Independent and root review check the one changed prerequisite literal,16 unchanged definitions,34 original source inputs and all25 restored files. The saved-review gzip has also been read directly from its exact published Git commit. The original two-compiler collector is the next execution step; no new read object is claimed.
 
 The [98-object static-link source](docs/disk-init-combined-outline-vm-account-analysis.md) now accepts the exact sharded original-compiler report interface and checks its three saved source copies and six prerequisite receipts. Three whole-file inverse patches, nine unchanged definitions and the complete original downstream linking checks pass independent and root review. Actual object identities and their independent output review remain unbound until complete artifact recovery.
