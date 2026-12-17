@@ -1,0 +1,399 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-read-source-relation.v1",
+  "status": "SOURCE_ONLY_CONDITIONAL_NUMERIC_DERIVATION",
+  "source": {
+    "path": "src/linux_percpu_counter_read.hepta",
+    "bytes": 5192,
+    "sha256": "c9911c542dcaac1af41015eb19776cb5076763a7d671566c91b4a36aae8f6af7",
+    "git_blob": "194197f3b1a5be924c018c2ea7ea2894670f3e2c"
+  },
+  "ABI": {
+    "path": "compatibility/linux-percpu-counter-read-abi.json",
+    "bytes": 9810,
+    "sha256": "9e098945692c6eb390b774a73d9150fd475a34a1cb1b6ededc4510848c1643ee",
+    "git_blob": "743884a9dd93a5e10b3edea882c61d7148bbc1f4"
+  },
+  "configuration_map": {
+    "path": "compatibility/linux-percpu-counter-read-config-map.json",
+    "bytes": 4668,
+    "sha256": "a9c7ae41493f710bf22ef89d5e5847c7a76df4bfe108df7f4eb780c638fa385f",
+    "git_blob": "eeb08ea7c6fe3a76500a39e0c762ee1399716986"
+  },
+  "source_construction": {
+    "method": "Literal UTF-8 public-function prefix followed by the complete unmodified2403-byte helper suffix from the frozen fold HIA. No author, AST, HIA parser, model or compiler is invoked.",
+    "literal_public_prefix": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_linux_percpu_counter_read_snapshot,native_linux_percpu_counter_read_positive_smp_snapshot)\nfn native_linux_percpu_counter_read_snapshot(observation:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(shape)\nblock shape(observation:readbuf,output:mutbuf)\n  observation_bytes:usize = buffer.len(observation)\n  required_observation:usize = const() {\"value\":8}\n  observation_exact:bool = compare.eq(observation_bytes,required_observation)\n  output_bytes:usize = buffer.len(output)\n  required_output:usize = const() {\"value\":8}\n  output_exact:bool = compare.eq(output_bytes,required_output)\n  exact_shape:bool = bool.and(observation_exact,output_exact)\n  branch exact_shape capture(observation,output) refused()\nblock capture(capture_observation:readbuf,capture_output:mutbuf)\n  capture_at:usize = const() {\"value\":0}\n  capture_count:u64 = call(capture_observation,capture_at) {\"function\":\"data_rlimit_read_word\"}\n  capture_written:u32 = call(capture_output,capture_at,capture_count) {\"function\":\"data_rlimit_write_word\"}\n  capture_success:u32 = const() {\"value\":0}\n  ret(capture_success)\nblock refused()\n  refused_status:u32 = const() {\"value\":1}\n  ret(refused_status)\nend\nfn native_linux_percpu_counter_read_positive_smp_snapshot(observation:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(shape)\nblock shape(observation:readbuf,output:mutbuf)\n  observation_bytes:usize = buffer.len(observation)\n  required_observation:usize = const() {\"value\":8}\n  observation_exact:bool = compare.eq(observation_bytes,required_observation)\n  output_bytes:usize = buffer.len(output)\n  required_output:usize = const() {\"value\":8}\n  output_exact:bool = compare.eq(output_bytes,required_output)\n  exact_shape:bool = bool.and(observation_exact,output_exact)\n  branch exact_shape capture(observation,output) refused()\nblock capture(capture_observation:readbuf,capture_output:mutbuf)\n  capture_at:usize = const() {\"value\":0}\n  capture_count:u64 = call(capture_observation,capture_at) {\"function\":\"data_rlimit_read_word\"}\n  capture_sign:u64 = const() {\"value\":9223372036854775808}\n  capture_negative:bool = compare.ge(capture_count,capture_sign)\n  branch capture_negative negative(capture_output) publish(capture_output,capture_count)\nblock negative(negative_output:mutbuf)\n  negative_zero:u64 = const() {\"value\":0}\n  jump publish(negative_output,negative_zero)\nblock publish(publish_output:mutbuf,publish_count:u64)\n  publish_at:usize = const() {\"value\":0}\n  publish_written:u32 = call(publish_output,publish_at,publish_count) {\"function\":\"data_rlimit_write_word\"}\n  publish_success:u32 = const() {\"value\":0}\n  ret(publish_success)\nblock refused()\n  refused_status:u32 = const() {\"value\":1}\n  ret(refused_status)\nend\n",
+    "public_prefix_identity": {
+      "bytes": 2789,
+      "sha256": "d22c938665de7e34b1ae3b576eb621fa6e33af4fde118b0eadf0061f6e63697c",
+      "git_blob": "415aed578c8520ea0f8fc6b014a62e4f017882c2"
+    },
+    "original_helper_source": {
+      "path": "src/linux_percpu_counter_fold.hepta",
+      "bytes": 5300,
+      "sha256": "c2f1e7ad951fbdf696e96d6623b10eb7232451b9031a146976dda4a1f14c8efe",
+      "git_blob": "33a2d22c66ee75466e992dd2f8aa278023b9ebe7"
+    },
+    "original_suffix_start_marker": "fn data_rlimit_read_word(",
+    "original_helper_suffix": {
+      "bytes": 2403,
+      "sha256": "5d8a12217b6594840e1c1aa91c4182c173fff3ceec5b58c41d67925671c59113",
+      "git_blob": "a76ee506fa20680abca61603ea6e494c3ba31e10"
+    },
+    "helper_function_identities": [
+      {
+        "name": "data_rlimit_read_word",
+        "bytes": 1216,
+        "sha256": "bf21e610053fc2e391b5dfb4d803571c94058ce6904edbcb3cdabb3f731dd617",
+        "git_blob": "bf5d12d43c083a6a129f72c2999132648e08a285",
+        "exact_original_suffix_slice": true
+      },
+      {
+        "name": "data_rlimit_write_word",
+        "bytes": 1187,
+        "sha256": "fd3412c7192bc795e088dd609933d70f546ffab022f2fcff98c35fc709c1fb89",
+        "git_blob": "108e77ec37fc4c5443cbfd5dc6a5faf6b0435d77",
+        "exact_original_suffix_slice": true
+      }
+    ],
+    "full_source_recomposition_exact": true,
+    "full_source_identity": {
+      "bytes": 5192,
+      "sha256": "c9911c542dcaac1af41015eb19776cb5076763a7d671566c91b4a36aae8f6af7",
+      "git_blob": "194197f3b1a5be924c018c2ea7ea2894670f3e2c"
+    },
+    "only_new_public_operations": [
+      "buffer.len",
+      "const",
+      "compare.eq",
+      "bool.and",
+      "call",
+      "compare.ge"
+    ],
+    "source_has_no_blank_line_or_CR": true,
+    "source_ends_with_one_LF": true
+  },
+  "fixed_input_count": 9,
+  "fixed_input_bytes": 121124,
+  "fixed_inputs": [
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/linux/include/linux/percpu_counter.h",
+      "bytes": 6977,
+      "sha256": "4a107bc381b3b5425b8ff441f7487d97ba6883dc6f5b426c4bd361ad7cbef896",
+      "git_blob": "3a44dd1e33d241589fce9fb8b629cd6fa32c6a12",
+      "origin": {
+        "repository": "gregkh/linux",
+        "path": "include/linux/percpu_counter.h",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
+      }
+    },
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/linux/mm/util.c",
+      "bytes": 43965,
+      "sha256": "4dfcce2b8fa8f18c350565950a10248b3590e3d3c0c9335fef6d47daa7a9e1f2",
+      "git_blob": "bf0513d1d3d0866759c84340ba892c338849c3c8",
+      "origin": {
+        "repository": "gregkh/linux",
+        "path": "mm/util.c",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
+      }
+    },
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/linux/lib/percpu_counter.c",
+      "bytes": 10932,
+      "sha256": "2c26e67751f939dfb21ff6221884280ae84a2a94a54de4468fb9dc8746130d6d",
+      "git_blob": "2891f94a11c654958fb52f8d965d06b62719500c",
+      "origin": {
+        "repository": "gregkh/linux",
+        "path": "lib/percpu_counter.c",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
+      }
+    },
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/heptakernel/src/linux_percpu_counter_fold.hepta",
+      "bytes": 5300,
+      "sha256": "c2f1e7ad951fbdf696e96d6623b10eb7232451b9031a146976dda4a1f14c8efe",
+      "git_blob": "33a2d22c66ee75466e992dd2f8aa278023b9ebe7",
+      "origin": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "path": "src/linux_percpu_counter_fold.hepta",
+        "fixed_blob_snapshot": true
+      }
+    },
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/heptakernel/compatibility/linux-percpu-counter-fold-abi.json",
+      "bytes": 5882,
+      "sha256": "6c8d3381f2a68d60f2ff34c3fb6eb2345e0d2ad6917832fa17666a6d74c90d61",
+      "git_blob": "77bb4ddcdea54d521fa13224f9e5acdbae75ca29",
+      "origin": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "path": "compatibility/linux-percpu-counter-fold-abi.json",
+        "fixed_blob_snapshot": true
+      }
+    },
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/heptakernel/compatibility/hia-link-views-toolchain-lock.json",
+      "bytes": 2823,
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "origin": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "path": "compatibility/hia-link-views-toolchain-lock.json",
+        "fixed_blob_snapshot": true
+      }
+    },
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/heptakernel/tools/hia_link_views_overlay.py",
+      "bytes": 13305,
+      "sha256": "81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b",
+      "git_blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+      "origin": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "path": "tools/hia_link_views_overlay.py",
+        "fixed_blob_snapshot": true
+      }
+    },
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py",
+      "bytes": 17992,
+      "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872",
+      "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+      "origin": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "path": "tools/hia_link_scalar_overlay.py",
+        "fixed_blob_snapshot": true
+      }
+    },
+    {
+      "path": "validation/linux-percpu-counter-read-source-8180/inputs/hepta/tools/hia_selfhost_effects.py",
+      "bytes": 13948,
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf",
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+      "origin": {
+        "repository": "TrillionniumFoundation/Hepta",
+        "path": "tools/hia_selfhost_effects.py",
+        "fixed_blob_snapshot": true
+      }
+    }
+  ],
+  "original_C_config_relation": {
+    "upstream_repository": "gregkh/linux",
+    "upstream_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "header_identity": {
+      "bytes": 6977,
+      "sha256": "4a107bc381b3b5425b8ff441f7487d97ba6883dc6f5b426c4bd361ad7cbef896",
+      "git_blob": "3a44dd1e33d241589fce9fb8b629cd6fa32c6a12"
+    },
+    "branches": [
+      {
+        "configuration": "CONFIG_SMP=y",
+        "original_function": "percpu_counter_read",
+        "header_lines": [
+          108,
+          111
+        ],
+        "projection": "identity"
+      },
+      {
+        "configuration": "CONFIG_SMP=n",
+        "original_function": "percpu_counter_read",
+        "header_lines": [
+          231,
+          234
+        ],
+        "projection": "identity"
+      },
+      {
+        "configuration": "CONFIG_SMP=y",
+        "original_function": "percpu_counter_read_positive",
+        "header_lines": [
+          118,
+          126
+        ],
+        "projection": "negative signed64 becomes0; nonnegative bits unchanged",
+        "original_capture": "READ_ONCE(fbc->count)",
+        "capture_implemented": false
+      },
+      {
+        "configuration": "CONFIG_SMP=n",
+        "original_function": "percpu_counter_read_positive",
+        "header_lines": [
+          240,
+          243
+        ],
+        "projection": "identity, even for supplied negative bit patterns"
+      }
+    ],
+    "configuration_choice": "There is no runtime CONFIG_SMP switch or credential field in the input. The correct explicit export is a future caller obligation.",
+    "read_positive_name_does_not_imply_universal_clamp": true,
+    "C_ABI_mapping": "Original helpers return s64 from a struct pointer. These exports return a u32 component status and write a numeric result into separate ordinary bytes; no direct C ABI identity is claimed."
+  },
+  "mathematical_derivation": [
+    {
+      "claim": "Identity",
+      "argument": "The original read helper reconstructs the one little-endian64-bit input word; the original write helper serializes the same word. No public numeric transform or narrowing occurs.",
+      "applies_to": "Both original read configurations and UP read_positive."
+    },
+    {
+      "claim": "SMP signed sign test",
+      "argument": "For u in[0,2^64), signed64(u) is negative exactly when u>=2^63. The new public function tests that unsigned comparison, selecting literal0 on the negative branch and the original word otherwise.",
+      "applies_to": "Only CONFIG_SMP=y read_positive after an independently captured count."
+    },
+    {
+      "claim": "No signed overflow decision",
+      "argument": "The new public result calculation uses no sum, subtraction or abs. Zero and every positive s64 pattern are unchanged; S64_MIN and all other negative patterns produce0 only for the SMP-positive export."
+    },
+    {
+      "claim": "Configuration distinction",
+      "argument": "The original UP function returns fbc->count directly. A comment that the count should never be negative is not an executable check. Preserving the original numeric function therefore keeps negative supplied patterns rather than applying the SMP clamp."
+    },
+    {
+      "claim": "Shape-first preservation",
+      "argument": "Both entry shape blocks use length observations, constants, equality and conjunction only. If either length differs from8 they immediately return status1 without calling either helper. No payload byte can be loaded or stored on that path."
+    },
+    {
+      "claim": "Capture before write",
+      "argument": "After both shapes pass, exactly one complete read_word call returns before any write_word call. The SMP branch operates only on the captured scalar. Both success paths write one complete word and return status0."
+    },
+    {
+      "claim": "Original helper range",
+      "argument": "The copied read/write loops visit indices0..7 and byte shifts0..56. Given truthful8-byte stable views, accesses stay in bounds and the existing checked shifts retain their original declared trap effect. This is source reasoning, not a native safety proof."
+    }
+  ],
+  "boundary_examples": [
+    {
+      "input_hex": "0000000000000000",
+      "identity_output_hex": "0000000000000000",
+      "SMP_positive_output_hex": "0000000000000000"
+    },
+    {
+      "input_hex": "0000000000000001",
+      "identity_output_hex": "0000000000000001",
+      "SMP_positive_output_hex": "0000000000000001"
+    },
+    {
+      "input_hex": "7fffffffffffffff",
+      "identity_output_hex": "7fffffffffffffff",
+      "SMP_positive_output_hex": "7fffffffffffffff"
+    },
+    {
+      "input_hex": "8000000000000000",
+      "identity_output_hex": "8000000000000000",
+      "SMP_positive_output_hex": "0000000000000000"
+    },
+    {
+      "input_hex": "ffffffffffffffff",
+      "identity_output_hex": "ffffffffffffffff",
+      "SMP_positive_output_hex": "0000000000000000"
+    }
+  ],
+  "boundary_example_notation": "Hex strings denote the64-bit numeric word, not byte-order serialization. Actual input/output words use little-endian bytes.",
+  "consumer_and_sum_boundary": {
+    "mm_util_identity": {
+      "bytes": 43965,
+      "sha256": "4dfcce2b8fa8f18c350565950a10248b3590e3d3c0c9335fef6d47daa7a9e1f2",
+      "git_blob": "bf0513d1d3d0866759c84340ba892c338849c3c8"
+    },
+    "strict_policy_call": {
+      "function": "__vm_enough_memory",
+      "line": 994,
+      "text": "if (percpu_counter_read_positive(&vm_committed_as) < allowed)",
+      "projection_role": "This source establishes only a possible numeric input transform; it does not install a producer or wire this consumer."
+    },
+    "different_public_metric": {
+      "function": "vm_memory_committed",
+      "line": 939,
+      "text": "return percpu_counter_sum_positive(&vm_committed_as);",
+      "covered": false
+    },
+    "lib_counter_identity": {
+      "bytes": 10932,
+      "sha256": "2c26e67751f939dfb21ff6221884280ae84a2a94a54de4468fb9dc8746130d6d",
+      "git_blob": "2891f94a11c654958fb52f8d965d06b62719500c"
+    },
+    "summation": {
+      "function": "__percpu_counter_sum",
+      "lines": [
+        171,
+        185
+      ],
+      "covered": false,
+      "reason": "The original sum locks and visits online/dying CPU-local counts. Neither new export implements this sum or synchronization."
+    },
+    "synchronization": {
+      "function": "percpu_counter_sync",
+      "lines": [
+        146,
+        156
+      ],
+      "covered": false
+    },
+    "actual_live_policy_consumption": false
+  },
+  "unchanged_profile_boundary": {
+    "profile": "hepta.hia.program.link-views.v1",
+    "lock": {
+      "bytes": 2823,
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e"
+    },
+    "public_word_limit": 6,
+    "actual_declared_public_words": [
+      4,
+      4
+    ],
+    "declared_private_word_counts": [
+      3,
+      4
+    ],
+    "effect_mapping": {
+      "read": 2,
+      "write": 4,
+      "trap": 8
+    },
+    "public_effects": 14,
+    "no_import_or_privileged_operation": true,
+    "no_new_language_parser_validator_or_model": true,
+    "original_compiler_locks_effect_gates_and_alias_contract_unchanged": true,
+    "public_runtime_alias_check_claimed": false,
+    "disjoint_fully_backed_stable_inputs_required": true,
+    "metadata": "The ABI's HIALVW01 section has two records and totals672 bytes. This is a future object expectation, not observed native output."
+  },
+  "source_counts": {
+    "method": "Plain source-text counts only; no parser or type qualification.",
+    "functions": 4,
+    "blocks": 16,
+    "typed_body_lines": 54,
+    "unit_body_lines": 1,
+    "terminator_lines": 16,
+    "internal_call_sites": 4,
+    "imports": 0,
+    "total_statements": 71,
+    "exports": 2
+  },
+  "actual_preparation": {
+    "complete_original_fixed_blob_reads": 9,
+    "generic_source_byte_recomposition": true,
+    "generic_hash_and_text_counts": true,
+    "Python_AST": 0,
+    "author_processes": 0,
+    "HIA_parser_calls": 0,
+    "source_model_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "provider_entries": 0,
+    "library_loads": 0,
+    "guest_entries": 0,
+    "CI_runs": 0,
+    "ref_changes": 0
+  },
+  "unproven_obligations": [
+    "An authentic original count producer with the correct CONFIG_SMP and helper role.",
+    "Actual READ_ONCE semantics, single machine read/atomicity, live count stability and memory ordering.",
+    "Real counter lifetime, allocation/owner/CPU authority and caller disjoint-view/stack validity.",
+    "Locks, IRQ/migration control, synchronization, CPU-local sum or fold, counter update and publication.",
+    "Original HIA parser/type admission, released compiler object output, machine behavior and runtime consumer integration."
+  ],
+  "actual_result_report": null,
+  "full_linux_acceptance": "HOLD"
+}

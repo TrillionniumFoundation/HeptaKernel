@@ -374,3 +374,7 @@ A failed size4 CAS updates only the low32 of the prior signed64 cursor. Retry re
 ## Fold saved-data and original compilation
 
 The [saved-data reviewer](linux-percpu-counter-fold-saved-data-review.md) and [original two-call compiler template](linux-percpu-counter-fold-original-compile-template.md) now have independent source review. The reviewer binds the 25 model / 28 CI / 63-member original interface and independently checks signed-low32 addition, full guards and 13/713/715 receipt algebra. The compiler template retains the original 58c compiler and restorer 1c, with 40 fixed files and an expected 86-file output. The actual original fold model is now available with complete63-member custody and1,793 ordinary returns plus three pre-entry refusals. The saved-data and compiler prerequisite gates remain unbound until their separately reviewed bindings and required results exist. No original compile or runtime result is inferred.
+
+## Per-CPU counter read snapshots
+
+The [HIA counter read snapshots](linux-percpu-counter-read.md) now preserve the pinned Linux configuration difference: ordinary read and UP read_positive return all count bits unchanged, while SMP read_positive maps negative signed64 to zero. Both entries require separate exact8-byte views and capture all input before writing. Independent root source review checks all9 frozen references, the unchanged2403-byte helpers and the original six-word/effect contract. Actual READ_ONCE capture, original model and compiler qualification, and live caller integration remain pending.

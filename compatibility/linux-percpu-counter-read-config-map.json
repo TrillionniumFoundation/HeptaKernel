@@ -1,0 +1,97 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-read-config-map.v1",
+  "status": "SOURCE_ONLY_NUMERIC_PROJECTION",
+  "source": {
+    "path": "src/linux_percpu_counter_read.hepta",
+    "bytes": 5192,
+    "sha256": "c9911c542dcaac1af41015eb19776cb5076763a7d671566c91b4a36aae8f6af7",
+    "git_blob": "194197f3b1a5be924c018c2ea7ea2894670f3e2c"
+  },
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/percpu_counter.h",
+    "bytes": 6977,
+    "sha256": "4a107bc381b3b5425b8ff441f7487d97ba6883dc6f5b426c4bd361ad7cbef896",
+    "git_blob": "3a44dd1e33d241589fce9fb8b629cd6fa32c6a12"
+  },
+  "mappings": [
+    {
+      "configuration": "CONFIG_SMP=y",
+      "function": "percpu_counter_read",
+      "export": "native_linux_percpu_counter_read_snapshot",
+      "rule": "Return all captured count bits unchanged.",
+      "capture": "The actual C read of fbc->count belongs to a future trusted producer.",
+      "raw": "static inline s64 percpu_counter_read(struct percpu_counter *fbc)\n{\n\treturn fbc->count;\n}\n",
+      "original_function_identity": {
+        "bytes": 90,
+        "sha256": "0ec33e71620fe7d93babe0d965aa588d2219712a0fcdcfb7cfed597d3cdac78c",
+        "git_blob": "f09923319f9650c59c7cc4f401b1dfbf91343017"
+      }
+    },
+    {
+      "configuration": "CONFIG_SMP=n",
+      "function": "percpu_counter_read",
+      "export": "native_linux_percpu_counter_read_snapshot",
+      "rule": "Return all captured count bits unchanged.",
+      "capture": "The actual C read of fbc->count belongs to a future trusted producer.",
+      "raw": "static inline s64 percpu_counter_read(struct percpu_counter *fbc)\n{\n\treturn fbc->count;\n}\n",
+      "original_function_identity": {
+        "bytes": 90,
+        "sha256": "0ec33e71620fe7d93babe0d965aa588d2219712a0fcdcfb7cfed597d3cdac78c",
+        "git_blob": "f09923319f9650c59c7cc4f401b1dfbf91343017"
+      }
+    },
+    {
+      "configuration": "CONFIG_SMP=y",
+      "function": "percpu_counter_read_positive",
+      "export": "native_linux_percpu_counter_read_positive_smp_snapshot",
+      "rule": "For a captured s64 bit pattern, return0 when bit63 is1; otherwise return the original bits.",
+      "capture": "The original READ_ONCE(fbc->count) operation, its single-read and architecture memory semantics are not implemented by the bytearray snapshot.",
+      "raw": "static inline s64 percpu_counter_read_positive(struct percpu_counter *fbc)\n{\n\t/* Prevent reloads of fbc->count */\n\ts64 ret = READ_ONCE(fbc->count);\n\n\tif (ret >= 0)\n\t\treturn ret;\n\treturn 0;\n}\n",
+      "original_function_identity": {
+        "bytes": 191,
+        "sha256": "e6e92e1c73e69a4233b6c34ba41b4d43affc6b043af62a69d67f955fd64088de",
+        "git_blob": "81e5cda0cf0028f3cf1b55cba8778be33ab177ba"
+      }
+    },
+    {
+      "configuration": "CONFIG_SMP=n",
+      "function": "percpu_counter_read_positive",
+      "export": "native_linux_percpu_counter_read_snapshot",
+      "rule": "Return all captured count bits unchanged, including negative patterns. Do not add the SMP clamp to this configuration.",
+      "capture": "The upstream comment says the UP count should not be negative, but the original function still returns count directly and this projection preserves that function.",
+      "raw": "static inline s64 percpu_counter_read_positive(struct percpu_counter *fbc)\n{\n\treturn fbc->count;\n}\n",
+      "original_function_identity": {
+        "bytes": 99,
+        "sha256": "487f946190d8aa8db12804177979d47e6fc4c16e6146adb9097227e9be4f4598",
+        "git_blob": "31af6286ec1e88ebf3df7dcc6c243f3d4da24fc1"
+      }
+    }
+  ],
+  "selection": "The future caller must select the export matching its real CONFIG_SMP and original helper role. No boolean or numeric record authenticates that configuration or a live count.",
+  "configuration_observed": false,
+  "no_default_cross_configuration_clamp": true,
+  "snapshot_format": "One complete little-endian64-bit already-captured signed count in ordinary input bytes; one64-bit result word in separate ordinary output bytes.",
+  "not_equivalent_to": [
+    "The C pointer/return-value ABI",
+    "Actual READ_ONCE execution or an atomic8-byte source load",
+    "Summing or synchronizing CPU-local counters",
+    "CPU, task, MM, owner or allocation authentication",
+    "Any live counter mutation or kernel policy installation"
+  ],
+  "actual_executions": {
+    "Python_AST": 0,
+    "HIA_parser": 0,
+    "model": 0,
+    "compiler": 0,
+    "linker": 0,
+    "native": 0,
+    "library": 0,
+    "provider": 0,
+    "guest": 0,
+    "CI": 0
+  },
+  "refs_changed": false,
+  "full_linux_acceptance": "HOLD"
+}
