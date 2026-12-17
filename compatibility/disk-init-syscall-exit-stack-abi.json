@@ -1,5 +1,5 @@
 {
-  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v3",
+  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v4",
   "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's normal-return, terminal-exit or fail-stop branch",
   "syscall_stack_bytes": 262144,
   "stack_alignment": 16,
@@ -105,7 +105,7 @@
     "Entry is an architectural CPL3 64-bit legacy SYSCALL with FRED and CET shadow-stack transitions disabled.",
     "IA32_FMASK clears live IF before entry; NMI, machine check, nested entry and further exceptions are excluded.",
     "Admitted HIA roots, mappings, loans and callee memory safety remain obligations of their unchanged contracts.",
-    "The unchanged u32 bridge status selector chooses normal completion, terminal exit or fail-stop; every synchronous path is bound to its actual bytes and stack debt."
+    "The explicit TLS path requires zero=handled, one=old bridge, and every other full-u64 result=fail-stop; the unchanged u32 bridge selector then chooses normal completion, terminal exit or fail-stop. Every synchronous path is bound to actual bytes and debt."
   ],
   "limitations": [
     "This bounds actual stack allocation and stack-pointer depth; it is not a proof of the compiler or arbitrary memory safety.",
@@ -141,5 +141,23 @@
   "finish_scalar_equals_frame_root": true,
   "finish_status_is_not_returned_frame": true,
   "finish_source_sha256": "ae67bf920330d8a1dca46ad774cacd2f74caf999d649c0e327ce40afb0558330",
-  "ordinary_user_return_stack_bound": true
+  "ordinary_user_return_stack_bound": true,
+  "accepted_tls_kinds": [
+    "no-tls-runtime-v1",
+    "hia-tls-set-frame-v1"
+  ],
+  "default_expected_tls_kind": "no-tls-runtime-v1",
+  "tls_root_bytes": 1024,
+  "tls_authorize_machine_words": 6,
+  "tls_frame_machine_words": 4,
+  "tls_status_bits": 64,
+  "tls_transports": {
+    "active_gs_call_bytes": 5,
+    "authorize_arguments_bytes": 34,
+    "authorize_guard_bytes": 9,
+    "frame_arguments_bytes": 24,
+    "frame_dispatch_bytes": 15
+  },
+  "tls_analyzer_sha256": "5ca7c09a8a166efbf10928fa3de535ea7379de6705738e9b48a2070ecedcd895",
+  "tls_source_sha256": "d8a46e3068f31bc047af2935a7eda19c46ef4fb0161ef768abd09bb3c6aec841"
 }

@@ -38,6 +38,19 @@ ROOTS=(('descriptor_state',16),('loader_alias_retire_state',16),
 EXPECTED_CONTROLS=375
 
 
+def boot_observe_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    assert current['schema']=='heptakernel.disk-init-tls-frame-runtime-native-build.v1'
+    receipt=current['preserved_boot_observe_runtime_report'];path=Path(receipt['path']).resolve()
+    assert path==(Path(current['output'])/'boot-observe-runtime/report.json').resolve()
+    raw=path.read_bytes();assert receipt==dict(path=str(path),bytes=len(raw),sha256=owner.sha(raw))
+    layer=json.loads(raw)
+    assert layer['schema']==owner.SCHEMA and layer['status']=='COMPILED' and layer['linked_object_count']==97
+    assert current['object_paths'][:97]==layer['object_paths']
+    assert current['object_sha256'][:97]==layer['object_sha256']
+    return layer
+
+
 def boundary_binding(linked,image,symbols):
     runtime.call_binding(linked,image,symbols)
     observed=runtime.boot_observe_binding(linked,image,symbols)
@@ -70,7 +83,7 @@ def native_observe_graph(proof,symbols,native_text,other_proofs):
     assert all(first<=call['target']<last for address in reached
                for call in functions[address]['calls'])
     for other in other_proofs:
-        assert other['native_regions']==97
+        assert other['native_regions']==proof['native_regions']
         assert not any(first<=row['start']<last for row in other['functions'])
         assert not any(first<=call['target']<last
                        for row in other['functions'] for call in row['calls'])
@@ -117,19 +130,19 @@ def symbol_entry_field(raw,image,name,field):
     return offset,encoding,value
 
 
-def metadata_controls(layer,previous,paths,images,output,controls):
+def metadata_controls(layer,previous,paths,images,output,controls,*,bootcall_inventory=None):
     before=len(controls)
-    inventory=owner.metadata_inventory(layer)
+    inventory=owner.select_inventory(layer,bootcall_inventory)
     observed=inventory_support.bind_inventory(images[0],inventory)
     assert observed==inventory_support.bind_inventory(images[1],inventory)
-    assert observed['kind']==inventory_support.BOOT_OBSERVE_KIND
-    assert observed['native_object_count']==97 and observed['metadata_bytes']==2656
+    assert observed['kind']==inventory['kind']
+    assert observed['native_object_count']==len(inventory['object_paths']) and observed['metadata_bytes']==2656
     for path,image in zip(paths,images,strict=True):
         prefix=str(image['bits']);raw=path.read_bytes()
-        row=owner.boot_observe_graph_text_binding(layer,image)[owner.EXPORT]
+        row=owner.boot_observe_graph_text_binding(layer,image,bootcall_inventory=bootcall_inventory)[owner.EXPORT]
         def check(changed):
             parsed=runtime.elf(changed.read_bytes())
-            owner.boot_observe_graph_text_binding(layer,parsed)
+            owner.boot_observe_graph_text_binding(layer,parsed,bootcall_inventory=bootcall_inventory)
             inventory_support.bind_inventory(parsed,inventory)
         at=row['text_base'];text=image['sections']['.text']
         byte=text['data'][at-text['address']:at-text['address']+1]
@@ -190,8 +203,13 @@ def metadata_controls(layer,previous,paths,images,output,controls):
         row.update(path=str(changed_path.resolve()),object_sha256=owner.sha(changed_path.read_bytes()),
                    abi=owner.component.abi_records(changed_path))
         changed['object_paths'][96]=row['path'];changed['object_sha256'][96]=row['object_sha256']
+        changed_inventory=None
+        if bootcall_inventory is not None:
+            changed_inventory=copy.deepcopy(bootcall_inventory)
+            changed_inventory['object_paths'][96]=row['path']
+            changed_inventory['object_sha256'][96]=row['object_sha256']
         reject('raw-ordinary-'+label,
-            lambda:owner.boot_observe_graph_text_binding(changed,images[0]),
+            lambda:owner.boot_observe_graph_text_binding(changed,images[0],bootcall_inventory=changed_inventory),
             controls,'raw-ordinary-signature-with-digest-and-records-recomputed')
 
     def inventory_reject(label,changed):
@@ -204,7 +222,7 @@ def metadata_controls(layer,previous,paths,images,output,controls):
     changed=copy.deepcopy(inventory);changed['arbitrary_tail_allowed']=True
     inventory_reject('inventory-unknown-field',changed)
     changed=copy.deepcopy(inventory)
-    for key in ('object_paths','object_sha256'):changed[key].pop()
+    for key in ('object_paths','object_sha256'):del changed[key][96]
     inventory_reject('inventory-ordinary-tail-omitted',changed)
     changed=copy.deepcopy(inventory)
     for key in ('object_paths','object_sha256'):changed[key].append(changed[key][-1])
@@ -402,7 +420,11 @@ def run(runtime_report,output):
         privileged_host_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report)
-        layer=built['native'];assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==97
+        current=built['native'];current_count=current['linked_object_count']
+        assert current_count in (97,103)
+        layer=boot_observe_layer(current)
+        bootcall_inventory=None if current_count==97 else runtime.native.metadata_inventory(current)
+        expected_calls={97:36,103:39}[current_count]
         previous=owner.read_preserved_runtime(layer);part=layer['boot_observe']
         assert previous['linked_object_count']==96
         assert layer['object_paths'][:96]==previous['object_paths']
@@ -453,39 +475,47 @@ def run(runtime_report,output):
                 'each_root_has_one_writable_load','existing_resident_roots_unchanged','physical_provenance_bound'):
             assert views[key] is True
         executable=built['executable']['executable_binding']
-        inventory=owner.metadata_inventory(layer)
+        inventory=owner.select_inventory(layer,bootcall_inventory)
         metadata=inventory_support.bind_inventory(images[0],inventory)
         assert metadata==inventory_support.bind_inventory(images[1],inventory)
         assert metadata==executable['bootcall_metadata_inventory']==executable['stop_start_metadata_inventory_binding']
-        assert metadata['kind']==inventory_support.BOOT_OBSERVE_KIND
-        assert (metadata['native_object_count'],metadata['metadata_bytes'],metadata['caller_count'],metadata['provider_count'])==(97,2656,3,5)
+        assert metadata['kind']==inventory['kind']
+        assert (metadata['native_object_count'],metadata['metadata_bytes'],metadata['caller_count'],metadata['provider_count'])==(current_count,2656,3,5)
         assert metadata['metadata_offsets']==[0,672,1664] and metadata['metadata_member_bytes']==[672,992,992]
         assert metadata['metadata_owner_object_indices']==[93,94,95]
         assert metadata['ordinary_tail_object_indices']==[96] and metadata['ordinary_tail_export']==owner.EXPORT
         assert metadata['all_95_raw_objects_reread'] and metadata['all_96_raw_objects_reread'] and metadata['all_97_raw_objects_reread']
+        if current_count==103:
+            assert metadata['kind']==inventory_support.TLS_FRAME_KIND and metadata['all_103_raw_objects_reread']
+            complete=metadata['complete_runtime_metadata_inventory']
+            assert complete==executable['tls_complete_metadata_inventory']
+            ordinary=complete['sections']['.hia.abi']['members']
+            assert [row['object_index'] for row in ordinary if row['object_index']>96]==[98,99]
+            assert complete['sections']['.hia.abi']['complete_ordered_raw_concatenation']
+            assert executable['boot_observe_strict97_object_inventory'] is False
         assert metadata['ordinary_tail_has_no_bootcall_metadata'] and metadata['ordinary_tail_has_no_elf_relocations']
         assert metadata['ordinary_tail_whole_text_bound'] and not metadata['ordinary_tail_prelink_gate_claimed']
         assert not metadata['original_whole_section_observer_executed'] and not metadata['mixed_profile_native_prelink_gate_claimed']
         assert executable['stop_start_contract_binding'] is None
-        assert executable['stop_start_contract_binding_kind']==inventory_support.BOOT_OBSERVE_KIND
+        assert executable['stop_start_contract_binding_kind']==inventory['kind']
         assert not executable['activation_start_explicit_two_caller_metadata_inventory']
         assert executable['activation_start_preserved_two_caller_metadata_prefix_bound']
         assert executable['paging_activate_explicit_three_caller_metadata_inventory']
         assert not executable['paging_activate_strict96_object_inventory']
         assert executable['paging_activate_preserved96_object_prefix_bound']
         assert executable['boot_observe_explicit_three_caller_plus_ordinary_inventory']
-        texts=[owner.boot_observe_graph_text_binding(layer,image) for image in images]
+        texts=[owner.boot_observe_graph_text_binding(layer,image,bootcall_inventory=bootcall_inventory) for image in images]
         assert texts[0]==texts[1]==executable['boot_observe_graph_native_text'];native_text=texts[0]
         row=native_text[owner.EXPORT]
         assert row['text_bytes']==3576 and row['relocations']==[]
         assert row['metadata_section']=='.hia.abi' and row['metadata_bytes']==352
         for key,value in metadata['ordinary_tail_binding'].items():assert row[key]==value
         for image in executable['images']:
-            assert len(image['native'])==97
+            assert len(image['native'])==current_count
             assert [item for item in image['native'] if owner.EXPORT in item['exports']]==[row]
         proof=built['boot_stack_proof']
         assert proof['status']=='PASS' and proof['candidate_only'] is False
-        assert proof['native_regions']==97 and proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==65536
+        assert proof['native_regions']==current_count and proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==65536
         assert proof['minimum_capacity_multiple']==3 and proof['additional_reserve_bytes']==4096
         assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096==65056<=65536
         assert proof['all_reachable_direct_calls_analyzed'] and proof['interrupt_flag_cannot_be_enabled_before_handoff']
@@ -494,12 +524,12 @@ def run(runtime_report,output):
         assert graph['reachable_native_functions']==part['stack']['reachable_functions']==4
         assert graph['export_stack_bytes']==part['stack']['export_stack_bytes']==2440
         calls=runtime.call_binding(*paths,symbols);counts=Counter(row['target_symbol'] for row in calls.values())
-        assert len(calls)==36 and len(counts)==27 and counts==Counter(runtime.CALLS.values())
+        assert len(calls)==expected_calls and len(counts)==({97:27,103:30}[current_count]) and counts==Counter(runtime.CALLS.values())
         assert counts[owner.EXPORT]==7 and counts[owner.EXPORTS['boot_progress']]==4
         for provider in ('descriptors','loader_alias_retire','timer_start'):assert counts[owner.EXPORTS[provider]]==1
         controls=[]
         predecessor_controls(layer,previous,output,controls)
-        assert metadata_controls(layer,previous,paths,images,output,controls)==metadata
+        assert metadata_controls(layer,previous,paths,images,output,controls,bootcall_inventory=bootcall_inventory)==metadata
         instruction_controls(paths,images,symbols,output,controls)
         symbol_controls(paths,symbols,controls)
         physical_controls(symbols,loads,roots,output,controls)
@@ -509,6 +539,7 @@ def run(runtime_report,output):
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(runtime.ROOT/name)==receipt
         report.update(status='PASS',native_object_count=97,preserved_predecessor_objects=96,
+            current_native_object_count=current_count,preserved97_native_call_sites=36,
             rejected_controls=len(controls),controls=controls,controls_by_stage=dict(Counter(row['stage'] for row in controls)),
             transport=binding,physical=views,native_text=native_text,native_boot_observe_graph=graph,
             component_report=layer['boot_observe_report'],native_boot_observe_source=part['binding']['source'],
@@ -516,7 +547,7 @@ def run(runtime_report,output):
             metadata_offsets=[0,672,1664],metadata_owner_object_indices=[93,94,95],ordinary_tail_object_index=96,
             original96_objects_preserved=True,ordinary_graphs_added=1,ordinary_graph_objects=1,
             ordinary_abi_records=1,ordinary_graph_relocations=0,ordinary_gate_capacity=24,
-            actual_all_native_call_sites=36,actual_boot_observe_call_sites=7,
+            actual_all_native_call_sites=expected_calls,actual_boot_observe_call_sites=7,
             boot_observe_export_stack_bytes=2440,boot_observe_call_stack_bytes=[2448]*7,
             boot_observe_reachable_native_functions=4,observer_not_reachable_from_fault_or_syscall=True,
             all_original_provider_arguments_reloaded=True,descriptor_u32_result_zero_extension_bound=True,
@@ -526,7 +557,9 @@ def run(runtime_report,output):
             explicit_three_caller_plus_ordinary_inventory_required=True,default_strict96_metadata_preserved=True,
             default_strict95_metadata_preserved=True,default_strict94_observer_preserved=True,
             mixed_profile_native_prelink_gate_claimed=False,
-            ordinary_export_symbol_size_bound=True,ordinary_metadata_final_tail_bound=True,
+            ordinary_export_symbol_size_bound=True,ordinary_metadata_final_tail_bound=current_count==97,
+            ordinary_metadata_ordered_full_section_bound=current_count==103,
+            explicit_tls_inventory_required=current_count==103,
             all_original_objects_reread=True,copied_image_controls_bypass_image_receipt=True,
             changed_images_executed=0,privileged_terminal_executions=0,
             boot_stack_proof={key:proof[key] for key in ('maximum_stack_bytes','required_stack_bytes',
@@ -548,3 +581,4 @@ def main():
 
 
 if __name__=='__main__':main()
+

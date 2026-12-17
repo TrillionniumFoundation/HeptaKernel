@@ -94,7 +94,15 @@ and SET build reports, validates the released TLS-call producer, compiles the
 coordinator twice with an empty PATH, and invokes the native mixed prelink gate
 on sealed original objects. The linked image binds all complete object text and
 all metadata sections. Only declared `rel32` call fields are changed by linking.
-The expected graph is five objects, 18 ABI records and eight external call
+The ordinary owner now also exports its authenticated-caller snapshot-acceptance
+transition. This coordinator does not invoke that new transition: its complete
+HIA source, original eight calls and original SET ordering remain unchanged.
+The enclosing runtime must accept legitimate user selector changes before
+calling this coordinator, while preserving PENDING/FAILED fail-stop. The former
+18-record qualification remains historical evidence for its exact owner source;
+the current extended owner is checked with a strict 19-record inventory.
+
+The expected graph is five objects, 19 ABI records and eight external call
 relocations, including the owner's existing call to the original validator.
 
 The original privileged stack analyzer measures both complete coordinator call

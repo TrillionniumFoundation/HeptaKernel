@@ -274,7 +274,7 @@ def main():
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
     assert built['native_pmm_binding'],'PMM graph and call must be bound before guest execution'
-    assert built['native_linked_object_count']==built['native']['linked_object_count']==97
+    assert built['native_linked_object_count']==built['native']['linked_object_count']==103
     coordinator=built['native_memory_start_binding']
     assert coordinator['native_export']=='native_disk_init_memory_start'
     assert coordinator['root_bytes']==[16384,61504,32] and coordinator['status_bits']==64
@@ -348,3 +348,4 @@ def main():
         actual_cpl3_irqs=report['actual_cpl3_irqs'],report=str(output/'report.json'))))
 
 if __name__=='__main__':main()
+

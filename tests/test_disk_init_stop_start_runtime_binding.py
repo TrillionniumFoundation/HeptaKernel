@@ -33,7 +33,9 @@ def stop_start_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     assert current['schema'] in ('heptakernel.disk-init-activation-start-runtime-native-build.v1',
-        'heptakernel.disk-init-paging-activate-runtime-native-build.v1')
+        'heptakernel.disk-init-paging-activate-runtime-native-build.v1',
+        'heptakernel.disk-init-boot-observe-runtime-native-build.v1',
+        'heptakernel.disk-init-tls-frame-runtime-native-build.v1')
     receipt=current['preserved_stop_start_runtime_report']
     path=Path(receipt['path']).resolve();raw=path.read_bytes()
     assert receipt==dict(path=str(path),bytes=len(raw),sha256=owner.sha(raw))
@@ -138,10 +140,10 @@ def run(runtime_report, output):
         built = runtime.verify_runtime(runtime_report)
         current = built['native']
         current_native_object_count = len(current['object_paths'])
-        assert current_native_object_count in (94,95,96,97)
+        assert current_native_object_count in (94,95,96,97,103)
         layer = stop_start_layer(current)
         bootcall_inventory = None if current['schema']==owner.SCHEMA else runtime.native.metadata_inventory(current)
-        expected_call_sites = {94:31,95:30,96:29,97:36}[current_native_object_count]
+        expected_call_sites = {94:31,95:30,96:29,97:36,103:39}[current_native_object_count]
         def text_binding(selected, final):
             return owner.stop_start_text_binding(selected,final,bootcall_inventory=bootcall_inventory)
         owner.verify_build(layer)
@@ -472,3 +474,4 @@ def main():
 
 if __name__=='__main__':
     main()
+

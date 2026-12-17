@@ -29,6 +29,7 @@ admitted by this contract.
 | `begin` | binding read64 | material read208 | owner mut320 |
 | `validate` | binding read64 | material read208 | owner read320 |
 | `complete` | evidence read200 | material read208 | owner mut320 |
+| `accept_user_snapshot` | current binding read64 | fresh authoritative snapshot read32 | owner mut320 |
 
 Every word below is little-endian and eight bytes wide.
 
@@ -115,6 +116,32 @@ proved recovery procedure; the component deliberately supplies no reset API.
 The immutable canonical plan's original pending words are never cleared or
 repurposed. Lifecycle state lives entirely in the owner header and status.
 
+`accept_user_snapshot` handles a legitimate user change to an FS or GS selector
+between transactions. Clearing CR4.FSGSBASE alone does not exclude such selector
+loads. The enclosing runtime must authenticate the current task, incarnation,
+CPU, ownership epoch and actual active kernel-GS base, and obtain a fresh complete
+hardware snapshot after capturing that task. Supplying matching ordinary bytes
+does not provide this authority. The original snapshot provider reports FS base,
+inactive user-GS base and both selectors; it does not itself authenticate the
+active kernel-GS base.
+
+The transition first checks all three full-width descriptor lengths. It then
+uses the unchanged identity checker, rejects PENDING with `-16` and FAILED with
+`-5`, and admits only IDLE with generation zero or COMPLETE with a positive
+generation, both with last status zero. The two fresh selector words must fit
+unsigned 16 bits. Any refusal preserves all 320 owner bytes and both read-only
+roots. Success replaces exactly the four cached snapshot words at `[64,96)` and
+returns zero. It preserves the phase, identity, generation, active kernel GS,
+frozen 208-byte material, last status and reserved word. COMPLETE at
+`UINT64_MAX` can accept the observation, but its next `begin` still returns
+`-75`; this transition neither wraps nor resets the generation.
+
+An enclosing callback must not clear an owner to recover from a refusal or
+permit a PENDING/FAILED owner to escape through another syscall. Acceptance is
+an ordinary observation update under exclusive authority; it does not attest
+that a selector was legal at CPL3, execute a hardware instruction, reconcile a
+failed SET, or create an authenticated task identity.
+
 Shape/format refusals return `-22`. Wrong identity or stale lifecycle material
 returns `-116`. An already pending owner refuses another begin with `-16`.
 These are component dispositions; they do not on their own authorize a Linux
@@ -131,7 +158,7 @@ ordinary prelink gate, and binds the complete two text sections and ABI sections
 to the linked library. The sole allowed native text change during linking is
 the declared rel32 call to the original validator.
 
-The canonical stack analyzer checks all four owner exports and both preserved
+The canonical stack analyzer checks all five owner exports and both preserved
 planner exports. Each uses the unchanged standalone rule
 `3 × (measured export bytes + 8) + 4096 <= 65536`. This does not establish the
 transitive runtime syscall stack or asynchronous entry safety.
@@ -145,6 +172,16 @@ repeat completion, sequential SETs and generation exhaustion. Incorrect-length
 cases retain complete accessible backing storage. No invalid pointer, protected
 page, modified instruction stream or deliberate hardware fault is executed.
 
+The original lifecycle test remains unchanged and runs against the extended
+owner. A separate accept-user-snapshot campaign checks exact cache-only writes,
+all owner phases, complete identity and generation, full-width selector errors,
+guarded wrong shapes, and same-allocation refresh/SET/completion sequences. Its
+independent byte oracle is also required to reject separately compiled dishonest
+HIA variants. The author checks the SHA-256 of each of the original 16 function
+bodies before appending the two new functions. The owner object is recompiled;
+only the separate original planner object is preserved in full. The graph has
+two objects, eight ordinary ABI records and one external relocation.
+
 Build and run with the existing qualified producers:
 
 ```sh
@@ -155,6 +192,9 @@ python3 -B tests/disk_init_tls_owner_build_support.py \
 python3 -B tests/test_disk_init_tls_owner.py \
   --native-report build/tls-owner-component/report.json \
   --output build/tls-owner-host
+python3 -B tests/test_disk_init_tls_accept_user_snapshot.py \
+  --native-report build/tls-owner-component/report.json \
+  --output build/tls-accept-user-snapshot-host
 ```
 
 Only an actual completed report establishes the observed native call count and

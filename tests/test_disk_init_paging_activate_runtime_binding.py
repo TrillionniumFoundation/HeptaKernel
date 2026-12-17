@@ -29,6 +29,8 @@ EXPECTED_CONTROLS=161
 def paging_activate_layer(current):
     """Select the exact preserved96 report under the authored observer97 layer."""
     if current['schema']==owner.SCHEMA:return current
+    assert current['schema'] in ('heptakernel.disk-init-boot-observe-runtime-native-build.v1',
+        'heptakernel.disk-init-tls-frame-runtime-native-build.v1')
     receipt=current['preserved_paging_activate_runtime_report']
     path=Path(receipt['path']);assert str(path.resolve())==receipt['path']
     raw=path.read_bytes();assert receipt==dict(path=str(path),bytes=len(raw),sha256=owner.sha(raw))
@@ -350,10 +352,10 @@ def run(runtime_report,output):
     try:
         built=runtime.verify_runtime(runtime_report)
         current=built['native'];current_count=current['linked_object_count']
-        assert current_count in (96,97)
+        assert current_count in (96,97,103)
         layer=paging_activate_layer(current);owner.verify_build(layer)
         bootcall_inventory=None if current_count==96 else runtime.native.metadata_inventory(current)
-        expected_calls={96:29,97:36}[current_count]
+        expected_calls={96:29,97:36,103:39}[current_count]
         previous=owner.read_preserved_runtime(layer);part=layer['paging_activate']
         assert layer['linked_object_count']==len(layer['object_paths'])==96
         assert previous['linked_object_count']==95
@@ -416,7 +418,8 @@ def run(runtime_report,output):
         assert (metadata['native_object_count'],metadata['metadata_bytes'],metadata['caller_count'],metadata['provider_count'])==(current_count,2656,3,5)
         assert metadata['metadata_offsets']==[0,672,1664] and metadata['metadata_member_bytes']==[672,992,992]
         assert metadata['all_95_raw_objects_reread'] and metadata['all_96_raw_objects_reread']
-        if current_count==97:assert metadata['all_97_raw_objects_reread']
+        if current_count>=97:assert metadata['all_97_raw_objects_reread']
+        if current_count==103:assert metadata['all_103_raw_objects_reread']
         assert not metadata['original_whole_section_observer_executed']
         assert not metadata['mixed_profile_native_prelink_gate_claimed']
         assert executable['stop_start_contract_binding'] is None
@@ -473,7 +476,7 @@ def run(runtime_report,output):
             native_paging_source=part['binding']['source'],ordinary_graphs_added=0,
             original_providers_reused_once_each=True,mixed_profile_native_prelink_gate_claimed=False,
             explicit_three_caller_inventory_required=True,default_strict95_metadata_preserved=True,
-            explicit_ordinary_tail_inventory_required=current_count==97,default_strict96_metadata_preserved=True,
+            explicit_ordinary_tail_inventory_required=current_count>=97,explicit_tls_inventory_required=current_count==103,default_strict96_metadata_preserved=True,
             default_strict94_observer_preserved=True,full_u64_status_transport_bound=True,
             cr3_then_pic_order_owned_by_hia=True,borrowed_original_observation_bytes=32,
             borrowed_original_observation_members=2,new_resident_roots=0,
@@ -499,3 +502,4 @@ def main():
 
 
 if __name__=='__main__':main()
+

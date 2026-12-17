@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import author_disk_init_tls_set as author
 import bootstrap_hia_tlscall as producer
+import tls_released_compiler_support as released
 import check_hia_kernel_tls_stack as stack
 import disk_init_tls_owner_build_support as owner
 import hia_tls_prelink as prelink
@@ -34,7 +35,7 @@ OBJECT_ROLES = ('coordinator', 'owner', 'planner', 'snapshot', 'set')
 
 def source_paths():
     return sorted(set(owner.source_paths()) | set(snapshot.source_paths()) | set(terminal.source_paths()) |
-                  set(producer.input_paths()) | set(stack.source_paths()) |
+                  set(producer.input_paths()) | set(released.source_paths()) | set(stack.source_paths()) |
                   {SOURCE, ABI, DOC, Path(__file__).resolve(), Path(author.__file__).resolve(),
                    Path(prelink.__file__).resolve(), prelink.SOURCE, prelink.LOCK, producer.LOCK})
 
@@ -44,7 +45,7 @@ def source_binding():
     assert SOURCE.read_bytes() == raw
     assert ABI.read_bytes() == (json.dumps(spec, indent=2, sort_keys=True) + '\n').encode()
     assert spec['root_bytes'] == 1024
-    assert spec['graph'] == dict(objects=5, abi_records=18, external_relocations=8, native_gate_capacity=24)
+    assert spec['graph'] == dict(objects=5, abi_records=19, external_relocations=8, native_gate_capacity=24)
     assert spec['provider_return_offset'] == 912 and spec['result_offset'] == 920
     assert spec['preserved_tail'] == [928, 96]
     assert not any(token in raw for token in (b'x86.', b'buffer.address', b'borrow.address', b'mmio.'))
@@ -122,8 +123,8 @@ def build(output, *, owner_native_report, snapshot_native_report, set_native_rep
                          set=str(Path(set_native_report).resolve()))
         owned, sampled, applied = verify_provider_reports(providers)
         directory = Path(tlscall_compiler_dir).resolve()
-        qualification = producer.validate_compiler(directory)
-        compiler = directory / 'compiler-rebuilt-2'
+        qualification = released.validate_tlscall(directory)
+        compiler = Path(qualification['compiler']['path'])
         core = Path(core_compiler).resolve()
         assert sha(core.read_bytes()) == json.loads(producer.CORE_LOCK.read_bytes())['compiler_sha256']
         inputs = {str(path.relative_to(ROOT)): identity(path) for path in source_paths()}
@@ -141,11 +142,12 @@ def build(output, *, owner_native_report, snapshot_native_report, set_native_rep
         paths = [Path(objects[role]['path']) for role in OBJECT_ROLES]
         digests = [objects[role]['sha256'] for role in OBJECT_ROLES]
         linked = prelink.link_graph(output / 'mixed-link', paths, digests, core, EXPORTS[1])
-        assert (linked['graph']['objects'], linked['graph']['records'], linked['graph']['calls']) == (5, 18, 8)
+        assert (linked['graph']['objects'], linked['graph']['records'], linked['graph']['calls']) == (5, 19, 8)
         graph_path = output / 'mixed-link/graph.elf'
         result.update(status='COMPILED', source_binding=binding, source_inputs=inputs,
                       provider_reports={role: identity(path) for role, path in providers.items()},
-                      compiler_qualification=qualification, compiler=identity(compiler), core_compiler=identity(core),
+                      compiler_directory=str(directory), compiler_qualification=qualification,
+                      compiler=identity(compiler), core_compiler=identity(core),
                       coordinator=coordinator, objects=objects, object_roles=list(OBJECT_ROLES),
                       linked=linked, linked_image=identity(graph_path),
                       stack=measure_stack(graph_path))
@@ -174,7 +176,8 @@ def verify(result):
     assert result['objects']['set'] == applied['caller']['object']
     assert identity(result['compiler']['path']) == result['compiler']
     assert identity(result['core_compiler']['path']) == result['core_compiler']
-    assert result['compiler_qualification'] == producer.validate_compiler(Path(result['compiler']['path']).parent)
+    assert result['compiler_qualification'] == released.validate_tlscall(result['compiler_directory'])
+    assert result['compiler'] == result['compiler_qualification']['compiler']
     assert result['core_compiler']['sha256'] == json.loads(producer.CORE_LOCK.read_bytes())['compiler_sha256']
     caller = result['coordinator']
     assert caller['source'] == identity(SOURCE) and caller['compiler'] == result['compiler']
@@ -207,7 +210,7 @@ def verify(result):
     assert identity(result['linked_image']['path']) == result['linked_image']
     ordered = [raws[index] for index in graph['order']]
     assert prelink.linked_binding(ordered, result['linked_image']['path']) == linked['binding']
-    assert (graph['objects'], graph['records'], graph['calls']) == (5, 18, 8)
+    assert (graph['objects'], graph['records'], graph['calls']) == (5, 19, 8)
     assert linked['seal_mask'] == 15 and linked['host_subject_calls'] == 0
     assert result['stack'] == measure_stack(result['linked_image']['path'])
     assert result['privileged_host_calls'] == result['guest_executions'] == 0

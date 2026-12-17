@@ -13,7 +13,8 @@ import build_disk_init_runtime as runtime
 COMPILERS = ("core-compiler", "kernel-compiler-dir", "views-compiler-dir",
              "subviews-compiler-dir", "disjoint-compiler-dir",
              "capture-compiler-dir", "user-frame-compiler-dir", "irq-compiler-dir",
-             "vm-views-compiler-dir", "user-views-compiler-dir", "anoncall-compiler-dir", "bootcall-compiler-dir")
+             "vm-views-compiler-dir", "user-views-compiler-dir", "anoncall-compiler-dir", "bootcall-compiler-dir",
+             "tls-snapshot-compiler", "kernel-tls-compiler-report", "tlscall-compiler-dir")
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -125,3 +126,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

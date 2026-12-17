@@ -155,7 +155,18 @@ def metadata_inventory(built):
         object_paths=built['object_paths'],object_sha256=built['object_sha256'],
         callers=old['callers'])
 
-def boot_observe_graph_text_binding(built,final):
+def select_inventory(built,bootcall_inventory=None):
+    authored=metadata_inventory(built)
+    if bootcall_inventory is None:return authored
+    assert set(bootcall_inventory)=={'kind','object_paths','object_sha256','callers','tls_frame'}
+    assert bootcall_inventory['kind']==bootcall_support.TLS_FRAME_KIND
+    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==103
+    assert bootcall_inventory['object_paths'][:97]==authored['object_paths']
+    assert bootcall_inventory['object_sha256'][:97]==authored['object_sha256']
+    assert bootcall_inventory['callers']==authored['callers']
+    return bootcall_inventory
+
+def boot_observe_graph_text_binding(built,final,*,bootcall_inventory=None):
     """Bind the complete unmodified object text and ABI in a final ELF image."""
     assert built['linked_object_count']==97
     row=built['boot_observe']['caller']
@@ -182,7 +193,17 @@ def boot_observe_graph_text_binding(built,final):
     metadata=parsed['sections']['.hia.abi'];loaded=final['sections']['.hia.abi']
     offset=native_metadata_offset(built,row['path'])
     assert loaded['type']==1 and loaded['flags']==0 and loaded['alignment']==8
-    assert offset+metadata['size']==loaded['size']
+    if bootcall_inventory is None:
+        assert offset+metadata['size']==loaded['size']
+    else:
+        inventory=select_inventory(built,bootcall_inventory)
+        complete=bootcall_support.bind_inventory(final,inventory)
+        assert complete['kind']==bootcall_support.TLS_FRAME_KIND
+        members=complete['complete_runtime_metadata_inventory']['sections']['.hia.abi']['members']
+        own=[member for member in members if member['object_index']==96]
+        assert len(own)==1 and own[0]['path']==row['path'] and own[0]['offset']==offset
+        assert own[0]['bytes']==metadata['size'] and own[0]['sha256']==sha(metadata['data'])
+        assert [member['object_index'] for member in members if member['object_index']>96]==[98,99]
     assert loaded['data'][offset:offset+metadata['size']]==metadata['data']
     return {EXPORT:dict(path=row['path'],object_sha256=sha(raw),text_base=address,
         text_bytes=section['size'],original_text_sha256=sha(section['data']),
@@ -190,20 +211,20 @@ def boot_observe_graph_text_binding(built,final):
         metadata_section='.hia.abi',metadata_offset=offset,metadata_bytes=metadata['size'],
         metadata_sha256=sha(metadata['data']),abi_records=records)}
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,bootcall_inventory=None):
     verify_build(built)
-    inventory=metadata_inventory(built)
+    inventory=select_inventory(built,bootcall_inventory)
     previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inventory=inventory)
     images=[];graphs=[];inventories=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
         observed=bootcall_support.bind_inventory(final,inventory)
-        assert observed['kind']==bootcall_support.BOOT_OBSERVE_KIND
-        assert observed['native_object_count']==97 and observed['metadata_bytes']==2656
+        assert observed['kind']==inventory['kind']
+        assert observed['native_object_count']==len(inventory['object_paths']) and observed['metadata_bytes']==2656
         assert observed['caller_count']==3 and observed['provider_count']==5
         assert observed['metadata_offsets']==[0,672,1664]
         inventories.append(observed)
-        graph=boot_observe_graph_text_binding(built,final);row=graph[EXPORT]
+        graph=boot_observe_graph_text_binding(built,final,bootcall_inventory=bootcall_inventory);row=graph[EXPORT]
         for old in retained['native']:
             assert row['text_base']+row['text_bytes']<=old['text_base'] or old['text_base']+old['text_bytes']<=row['text_base']
         graphs.append(graph);images.append({**retained,'native':retained['native']+[row]})
@@ -216,6 +237,8 @@ def linked_binding(built,linked,image):
         boot_observe_ordinary_graphs_added=1,boot_observe_new_closed_ordinary_graph=True,
         boot_observe_mixed_native_prelink_gate_claimed=False,
         boot_observe_explicit_three_caller_plus_ordinary_inventory=True,
+        boot_observe_strict97_object_inventory=bootcall_inventory is None,
+        boot_observe_metadata_inventory_kind=inventories[0]['kind'],
         bootcall_metadata_inventory=inventories[0])
 
 def link_native(output,observer,linker,built):
@@ -237,3 +260,4 @@ def link_native(output,observer,linker,built):
     result=dict(linked=identity(linked),image=identity(image),observer=observer_id,linker=linker_id,
         sealed_inputs=sealing,executable_binding=proof,image_frozen_monotonic_ns=time.monotonic_ns())
     write_json(output/'link-report.json',result);return result
+

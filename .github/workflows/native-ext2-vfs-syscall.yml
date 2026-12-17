@@ -37,8 +37,9 @@ jobs:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
     # Run 49736201799 reached the last of 82 targets at the 180-minute limit.
-    # Keep the complete matrix and allow budget for the final guest campaign.
-    timeout-minutes: 240
+    # The exact 97-object local build exhausted its separate 1800-second budget.
+    # Keep all 96 prior targets and admit the three TLS campaigns within this bound.
+    timeout-minutes: 360
     steps:
       - name: Install the qualified emulator and filesystem tools
         run: |
@@ -184,6 +185,15 @@ jobs:
             --anoncall-compiler-dir build/ext2-syscall-anoncall-compiler \
             --core-compiler build/ext2-syscall-core-compiler/native-compiler \
             --output build/ext2-syscall-bootcall-compiler
+      - name: Qualify original released TLS compiler closures on this runner
+        run: |
+          python3 -B tools/prepare_released_tls_producers.py \
+            --repository . \
+            --upstream-kernel .upstream/hepta-kernel \
+            --upstream-author .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --output build/ext2-syscall-tls-producers
       - name: Qualify owned-buffer caller ordering and physical transport
         run: |
           python3 -B tests/disk_init_usercopy_frame_build_support.py \
@@ -258,7 +268,7 @@ jobs:
             --output build/linux-owned-cloexec-reference
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-native-disk-init-boot-observe test-disk-init-boot-observe-binding test-native-disk-init-paging-activate test-disk-init-paging-activate-binding test-native-disk-init-activation-start test-disk-init-activation-start-binding test-native-disk-init-stop-start test-disk-init-stop-start-binding test-native-disk-init-boot-progress test-disk-init-boot-progress-binding test-native-disk-init-storage-prepare test-disk-init-storage-prepare-binding test-native-disk-init-callback-finish test-disk-init-callback-finish-binding test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-transport test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding test-disk-init-fault-stack test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
+          make test-native-disk-init-boot-observe test-disk-init-boot-observe-binding test-native-disk-init-paging-activate test-disk-init-paging-activate-binding test-native-disk-init-activation-start test-disk-init-activation-start-binding test-native-disk-init-stop-start test-disk-init-stop-start-binding test-native-disk-init-boot-progress test-disk-init-boot-progress-binding test-native-disk-init-storage-prepare test-disk-init-storage-prepare-binding test-native-disk-init-callback-finish test-disk-init-callback-finish-binding test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-transport test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding test-disk-init-fault-stack test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime test-native-disk-init-tls-user-snapshot test-disk-init-tls-frame-binding test-disk-init-tls-set-runtime \
             PYTHON=python3 \
             HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
@@ -275,6 +285,9 @@ jobs:
             HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
             HEPTA_BOOTCALL_COMPILER_DIR=build/ext2-syscall-bootcall-compiler \
+            HEPTA_TLS_SNAPSHOT_COMPILER=build/ext2-syscall-tls-producers/snapshot-compiler \
+            HEPTA_KERNEL_TLS_COMPILER_REPORT=build/ext2-syscall-tls-producers/kernel-tls/producer/report.json \
+            HEPTA_TLSCALL_COMPILER_DIR=build/ext2-syscall-tls-producers/tlscall \
             DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
             DISK_INIT_BOOT_OBSERVE_TEST_OUTPUT=build/disk-init-boot-observe-host \
             DISK_INIT_BOOT_OBSERVE_BINDING_TEST_OUTPUT=build/disk-init-boot-observe-binding \
@@ -343,8 +356,29 @@ jobs:
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
           runtime_identity = identity(path)
-          assert native['schema'] == 'heptakernel.disk-init-boot-observe-runtime-native-build.v1'
-          assert built['native_linked_object_count'] == native['linked_object_count'] == 97
+          assert native['schema'] == 'heptakernel.disk-init-tls-frame-runtime-native-build.v1'
+          assert built['native_linked_object_count'] == native['linked_object_count'] == 103
+          boot_observe_layer_receipt = native['preserved_boot_observe_runtime_report']
+          assert identity(boot_observe_layer_receipt['path']) == boot_observe_layer_receipt
+          boot_observe_layer = json.loads(Path(boot_observe_layer_receipt['path']).read_bytes())
+          assert boot_observe_layer['schema'] == 'heptakernel.disk-init-boot-observe-runtime-native-build.v1'
+          assert boot_observe_layer['status'] == 'COMPILED' and boot_observe_layer['linked_object_count'] == 97
+          assert native['object_paths'][:97] == boot_observe_layer['object_paths']
+          assert native['object_sha256'][:97] == boot_observe_layer['object_sha256']
+          assert native['ordinary_graph_sizes'] == boot_observe_layer['ordinary_graph_sizes']
+          assert native['compiler_identities'] == boot_observe_layer['compiler_identities']
+          assert native['toolchains'] == boot_observe_layer['toolchains']
+          assert native['tls_frame_added_object_count'] == 6 and native['tls_frame_existing_objects_unchanged'] == 97
+          assert native['base_native_object_count'] == 97 and native['new_native_object_count'] == 6
+          assert native['tls_frame_mixed_graph_object_count'] == 5 and native['tls_frame_independent_scalar_leaf_count'] == 1
+          assert native['tls_frame_subgraph_native_prelink_gate_required'] is True
+          assert native['tls_frame_whole_runtime_prelink_gate_claimed'] is False
+          assert native['tls_set_syscall_owned_by_hia'] is built['tls_set_syscall_owned_by_hia'] is True
+          assert native['tls_active_gs_sample_owned_by_hia'] is native['tls_user_snapshot_acceptance_owned_by_hia'] is True
+          assert native['tls_set_syscall_number'] == built['tls_set_syscall_number'] == 158
+          assert native['tls_set_options'] == built['tls_set_options'] == [4097,4098]
+          assert native['tls_get_options_not_integrated'] == built['tls_get_options_not_integrated'] == [4099,4100]
+          assert native['tls_context_bytes'] == built['tls_context_bytes'] == 1024
           assert native['boot_observe_existing_objects_unchanged'] == 96
           paging_layer_receipt = native['preserved_paging_activate_runtime_report']
           assert identity(paging_layer_receipt['path']) == paging_layer_receipt
@@ -482,7 +516,7 @@ jobs:
           assert exit_host['schema'] == 'heptakernel.disk-init-exit-publish-host.v1'
           assert exit_transport['schema'] == 'heptakernel.disk-init-exit-publish-transport.v1'
           assert exit_binding['schema'] == 'heptakernel.disk-init-exit-publish-runtime-binding.v1'
-          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v3'
+          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v4'
           exit_component = native['exit_publish_report']
           assert identity(exit_component['path']) == exit_component
           assert exit_host['native_report'] == exit_transport['native_report'] == exit_component
@@ -500,11 +534,14 @@ jobs:
           assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
           assert exit_binding['component_report'] == exit_component
           assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
-          assert exit_binding['current_native_object_count'] == 97
+          assert exit_binding['current_native_object_count'] == 103
           assert exit_binding['rejected_controls'] == 53
-          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 93
+          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 134
           assert syscall_controls['preserved_rejection_controls'] == 80
+          assert syscall_controls['preserved_pre_tls_rejection_controls'] == 93
+          assert syscall_controls['tls_argument_authority_dispatch_physical_and_native_controls'] == 41
           assert syscall_controls['stop_argument_alignment_restore_controls'] == 13
+          assert syscall_controls['actual_tls_kind'] == syscall_controls['expected_tls_kind'] == 'hia-tls-set-frame-v1'
           assert syscall_controls['expected_stop_kind'] == syscall_controls['fatal_path_kind'] == 'hia-stop-start-v1'
           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
           assert syscall_controls['actual_callback_kind'] == syscall_controls['expected_callback_kind'] == 'hia-callback-observe-v1'
@@ -512,11 +549,25 @@ jobs:
           assert identity(syscall_controls['proof']['path']) == syscall_controls['proof']
           syscall_proof = json.loads(Path(syscall_controls['proof']['path']).read_bytes())
           assert syscall_proof == built['syscall_exit_stack_proof'] == exit_binding['syscall_exit_stack_proof']
-          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v3'
+          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v4'
           assert syscall_proof['status'] == 'PASS'
           assert syscall_proof['actual_exit_kind'] == syscall_proof['expected_exit_kind'] == 'hia-exit-publish-v1'
           assert syscall_proof['actual_callback_kind'] == syscall_proof['expected_callback_kind'] == 'hia-callback-observe-v1'
           assert syscall_proof['actual_finish_kind'] == syscall_proof['expected_finish_kind'] == 'hia-callback-finish-v1'
+          assert syscall_proof['actual_tls_kind'] == syscall_proof['expected_tls_kind'] == 'hia-tls-set-frame-v1'
+          tls_stack_graph = syscall_proof['tls_graph']
+          assert tls_stack_graph['kind'] == 'hia-tls-set-frame-v1' and tls_stack_graph['native_regions'] == 6
+          assert tls_stack_graph['object_paths'] == native['object_paths'][97:]
+          assert tls_stack_graph['cross_object_call_count'] == len(tls_stack_graph['cross_object_calls']) == 9
+          for key in ('all_six_object_roles_reachable','exact_released_analyzer_unchanged','swapgs_has_zero_synchronous_stack_debt'):
+              assert tls_stack_graph[key] is True
+          assert tls_stack_graph['asynchronous_safety_qualified'] is False
+          assert set(tls_stack_graph['exports']) == {'native_disk_init_tls_active_gs','native_disk_init_tls_authorize','native_disk_init_tls_frame'}
+          for name, row in tls_stack_graph['exports'].items():
+              assert row['export_stack_bytes'] > 0
+              assert row['with_one_call_return_bytes'] == row['export_stack_bytes'] + 8
+              assert row['with_callback_debt_bytes'] == row['export_stack_bytes'] + 8 + 224
+              assert syscall_proof['component_bounds'][name] == row['with_callback_debt_bytes']
           assert syscall_proof['required_fault_capture_kind'] == 'hia-fault-publish-v1'
           assert syscall_proof['observer_transitive_bound_bytes'] > 0
           assert syscall_proof['component_bounds']['callback_observation'] == 224 + 8 + syscall_proof['observer_transitive_bound_bytes']
@@ -616,7 +667,7 @@ jobs:
           assert identity(progress_early_read['library']['path']) == progress_early_read['library']
           assert progress_binding['runtime_report'] == runtime_identity
           assert progress_binding['native_object_count'] == 93 and progress_binding['preserved_predecessor_objects'] == 92
-          assert progress_binding['current_native_object_count'] == 97
+          assert progress_binding['current_native_object_count'] == 103
           assert progress_binding['rejected_controls'] == len(progress_binding['controls']) == 136
           assert all(row['status'] == 'REJECT' for row in progress_binding['controls'])
           assert progress_binding['native_executions'] == progress_binding['guest_executions'] == 0
@@ -642,10 +693,10 @@ jobs:
           assert progress_binding['unexpected_entry_return_status_not_overwritten'] is True
           assert progress_binding['copied_image_instruction_controls_bypass_image_receipt'] is True
           assert progress_binding['actual_boot_progress_call_sites'] == 4
-          assert progress_binding['actual_all_native_call_sites'] == 36
+          assert progress_binding['actual_all_native_call_sites'] == 39
           progress_stack = built['boot_stack_proof']
           assert progress_stack['status'] == 'PASS' and progress_stack['candidate_only'] is False
-          assert progress_stack['native_regions'] == 97
+          assert progress_stack['native_regions'] == 103
           assert progress_stack['configured_stack_bytes'] == progress_stack['evaluated_stack_bytes'] == 65536
           assert progress_stack['minimum_capacity_multiple'] == 3 and progress_stack['additional_reserve_bytes'] == 4096
           assert progress_stack['required_stack_bytes'] == 3 * progress_stack['maximum_stack_bytes'] + 4096 <= 65536
@@ -733,7 +784,7 @@ jobs:
           assert identity(storage_early_read['library']['path']) == storage_early_read['library']
           assert storage_binding['runtime_report'] == runtime_identity
           assert storage_binding['native_object_count'] == 92 and storage_binding['preserved_predecessor_objects'] == 91
-          assert storage_binding['current_native_object_count'] == 97
+          assert storage_binding['current_native_object_count'] == 103
           assert storage_binding['rejected_controls'] == len(storage_binding['controls']) == 88
           assert all(row['status'] == 'REJECT' for row in storage_binding['controls'])
           assert storage_binding['native_executions'] == storage_binding['guest_executions'] == 0
@@ -761,7 +812,7 @@ jobs:
           assert storage_binding['copied_image_instruction_controls_bypass_image_receipt'] is True
           storage_stack = built['boot_stack_proof']
           assert storage_stack['status'] == 'PASS' and storage_stack['candidate_only'] is False
-          assert storage_stack['native_regions'] == 97
+          assert storage_stack['native_regions'] == 103
           assert storage_stack['configured_stack_bytes'] == storage_stack['evaluated_stack_bytes'] == 65536
           assert storage_stack['minimum_capacity_multiple'] == 3 and storage_stack['additional_reserve_bytes'] == 4096
           assert storage_stack['required_stack_bytes'] == 3 * storage_stack['maximum_stack_bytes'] + 4096 <= 65536
@@ -858,7 +909,7 @@ jobs:
           assert observer_transport['expected_rsp_derived_before_callback_call'] is True
           assert observer_binding['runtime_report'] == runtime_identity
           assert observer_binding['native_object_count'] == 90
-          assert observer_binding['current_native_object_count'] == 97
+          assert observer_binding['current_native_object_count'] == 103
           assert observer_binding['preserved_predecessor_objects'] == 89
           assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
           assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
@@ -887,7 +938,7 @@ jobs:
           assert fault_stack_controls['stop_argument_alignment_restore_controls'] == 13
           assert fault_stack_controls['expected_stop_kind'] == fault_stack_controls['fatal_path_kind'] == 'hia-stop-start-v1'
           assert fault_binding['native_object_count'] == 88
-          assert fault_binding['current_native_object_count'] == 97
+          assert fault_binding['current_native_object_count'] == 103
           assert fault_binding['preserved_predecessor_objects'] == 87
           assert fault_binding['runtime_report'] == runtime_identity
           assert fault_binding['component_report'] == fault_layer['fault_publish_report']
@@ -965,7 +1016,7 @@ jobs:
           assert all(row['result'] == (1 << 64) - 22 and row['observations'] == [0] * 4 for row in stop_protected['cases'])
           assert stop_binding['runtime_report'] == runtime_identity
           assert stop_binding['native_object_count'] == 94 and stop_binding['preserved_predecessor_objects'] == 93
-          assert stop_binding['current_native_object_count'] == 97
+          assert stop_binding['current_native_object_count'] == 103
           assert stop_binding['preserved94_native_call_sites'] == 31
           assert stop_binding['rejected_controls'] == len(stop_binding['controls']) == 96
           assert all(row['status'] == 'REJECT' for row in stop_binding['controls'])
@@ -1014,11 +1065,11 @@ jobs:
           assert native['object_paths'].count(stop_reporter['path']) == native['object_sha256'].count(stop_reporter['object_sha256']) == 1
           assert stop_binding['stop_start_export_stack_bytes'] == 3784
           assert stop_binding['original_reporter_export_stack_bytes'] == 2584
-          assert stop_binding['stop_reachable_native_functions'] == 7 and stop_binding['actual_all_native_call_sites'] == 36
+          assert stop_binding['stop_reachable_native_functions'] == 7 and stop_binding['actual_all_native_call_sites'] == 39
           stop_proofs = dict(boot=stack,fault=fault_stack,syscall=syscall_proof)
           assert set(stop_binding['stack_proofs']) == set(stop_binding['native_stop_graphs']) == set(stop_proofs)
           for name, proof in stop_proofs.items():
-              assert proof['status'] == 'PASS' and proof['native_regions'] == 97
+              assert proof['status'] == 'PASS' and proof['native_regions'] == 103
               assert proof['expected_stop_kind'] == proof['fatal_path_kind'] == 'hia-stop-start-v1'
               assert proof['stop_binding'] == stop_envelope
               assert proof['minimum_capacity_multiple'] == 3 and proof['additional_reserve_bytes'] == 4096
@@ -1062,7 +1113,7 @@ jobs:
           assert stop_paths['actual_guest_executions'] == stop_paths['delivered_exceptions'] == 4
           assert stop_paths['native_stop_report_calls'] == stop_paths['native_stop_start_calls'] == 4
           assert stop_paths['exact_debug_bytes_compared'] == 264 and stop_paths['actual_syscalls'] == 0
-          assert stop_paths['unchanged_native_object_count'] == 97
+          assert stop_paths['unchanged_native_object_count'] == 103
           assert len(stop_paths['results']) == 4 and all(row['status'] == 'PASS' for row in stop_paths['results'])
           assert len({row['runtime_image']['sha256'] for row in stop_paths['results']}) == 1
           assert stop_paths['stop_coordination_owned_by_hia'] is True
@@ -1255,10 +1306,10 @@ jobs:
           executable_binding = built['executable']['executable_binding']
           bootcall_inventory = executable_binding['bootcall_metadata_inventory']
           assert bootcall_inventory['schema'] == 'heptakernel.disk-init-bootcall-runtime-inventory.v1'
-          assert bootcall_inventory['kind'] == 'disk-init-stop-activation-paging-boot-observe-v1'
+          assert bootcall_inventory['kind'] == 'disk-init-stop-activation-paging-boot-observe-tls-set-v1'
           assert bootcall_inventory['metadata_section'] == '.hia.babi' and bootcall_inventory['metadata_magic'] == 'HIABCW01'
           assert bootcall_inventory['metadata_contract'] == 6 and bootcall_inventory['metadata_bytes'] == 2656
-          assert bootcall_inventory['native_object_count'] == 97 and bootcall_inventory['caller_count'] == 3 and bootcall_inventory['provider_count'] == 5
+          assert bootcall_inventory['native_object_count'] == 103 and bootcall_inventory['caller_count'] == 3 and bootcall_inventory['provider_count'] == 5
           assert bootcall_inventory['metadata_offsets'] == [0,672,1664] and bootcall_inventory['metadata_member_bytes'] == [672,992,992]
           assert bootcall_inventory['metadata_offsets'][:2] == [0,672] and sum(bootcall_inventory['metadata_member_bytes'][:2]) == 1664
           assert [row['name'] for row in bootcall_inventory['metadata_members']] == ['native_disk_init_stop_start','native_disk_init_activation_start','native_disk_init_paging_activate']
@@ -1312,7 +1363,7 @@ jobs:
           assert executable_binding['paging_activate_preserved96_object_prefix_bound'] is True
           assert executable_binding['paging_activate_metadata_inventory_kind'] == bootcall_inventory['kind']
           assert executable_binding['paging_activate_existing_objects_unchanged'] == 95
-          assert executable_binding['total_native_object_count'] == 97 and executable_binding['new_native_object_count'] == 1
+          assert executable_binding['total_native_object_count'] == 103 and executable_binding['new_native_object_count'] == 6
           for key in ('paging_activate_complete_added_native_text_bound','paging_activate_complete_added_metadata_bound',
                       'paging_activate_whole_provider_objects_preserved','paging_activate_ordinary_gate_groups_unchanged'):
               assert executable_binding[key] is True
@@ -1406,7 +1457,7 @@ jobs:
           assert activation_binding['schema'] == 'heptakernel.disk-init-activation-start-runtime-binding.v1'
           assert activation_binding['runtime_report'] == runtime_identity and activation_binding['component_report'] == activation_component
           assert activation_binding['native_object_count'] == 95 and activation_binding['preserved_predecessor_objects'] == 94
-          assert activation_binding['current_native_object_count'] == 97
+          assert activation_binding['current_native_object_count'] == 103
           assert activation_binding['preserved95_metadata_bytes'] == 1664 and activation_binding['preserved95_metadata_callers'] == 2
           assert activation_binding['preserved95_native_call_sites'] == 30
           assert activation_binding['explicit_two_caller_inventory_required'] is False
@@ -1432,7 +1483,7 @@ jobs:
           assert activation_binding['bootcall_metadata_inventory'] == bootcall_inventory
           assert activation_binding['bootcall_metadata_bytes'] == 2656 and activation_binding['bootcall_metadata_callers'] == 3
           assert activation_binding['metadata_offsets'] == [0,672,1664]
-          assert activation_binding['actual_all_native_call_sites'] == 36
+          assert activation_binding['actual_all_native_call_sites'] == 39
           assert activation_binding['native_text'] == activation_text
           activation_transport = activation_binding['transport']
           assert activation_transport == built['native_activation_start_binding']
@@ -1477,14 +1528,14 @@ jobs:
           assert activation_binding['boot_stack_proof'] == {key:stack[key] for key in (
               'maximum_stack_bytes','required_stack_bytes','configured_stack_bytes',
               'minimum_capacity_multiple','additional_reserve_bytes','native_regions')}
-          assert stack['native_regions'] == 97 and stack['configured_stack_bytes'] == stack['evaluated_stack_bytes'] == 65536
+          assert stack['native_regions'] == 103 and stack['configured_stack_bytes'] == stack['evaluated_stack_bytes'] == 65536
           assert stack['minimum_capacity_multiple'] == 3 and stack['additional_reserve_bytes'] == 4096
           assert stack['required_stack_bytes'] == 3 * stack['maximum_stack_bytes'] + 4096 <= 65536
           paging_activate_binding, paging_activate_binding_receipt = passed_report('build/disk-init-paging-activate-binding/report.json')
           assert paging_activate_binding['schema'] == 'heptakernel.disk-init-paging-activate-runtime-binding.v1'
           assert paging_activate_binding['runtime_report'] == runtime_identity and paging_activate_binding['component_report'] == paging_activate_component
           assert paging_activate_binding['native_object_count'] == 96 and paging_activate_binding['preserved_predecessor_objects'] == 95
-          assert paging_activate_binding['current_native_object_count'] == 97
+          assert paging_activate_binding['current_native_object_count'] == 103
           assert paging_activate_binding['preserved96_native_call_sites'] == 29
           assert paging_activate_binding['explicit_ordinary_tail_inventory_required'] is paging_activate_binding['default_strict96_metadata_preserved'] is True
           assert paging_activate_binding['rejected_controls'] == len(paging_activate_binding['controls']) == len({row['name'] for row in paging_activate_binding['controls']}) == 161
@@ -1505,7 +1556,7 @@ jobs:
           assert paging_activate_binding['bootcall_metadata_inventory'] == bootcall_inventory
           assert paging_activate_binding['bootcall_metadata_bytes'] == 2656 and paging_activate_binding['bootcall_metadata_callers'] == 3
           assert paging_activate_binding['metadata_offsets'] == [0,672,1664]
-          assert paging_activate_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 36
+          assert paging_activate_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 39
           assert paging_activate_binding['native_text'] == paging_activate_text
           paging_activate_transport = paging_activate_binding['transport']
           assert paging_activate_transport == built['native_paging_activate_binding']
@@ -1563,6 +1614,10 @@ jobs:
           assert boot_observe_binding['schema'] == 'heptakernel.disk-init-boot-observe-runtime-binding.v1'
           assert boot_observe_binding['runtime_report'] == runtime_identity and boot_observe_binding['component_report'] == boot_observe_component
           assert boot_observe_binding['native_object_count'] == 97 and boot_observe_binding['preserved_predecessor_objects'] == 96
+          assert boot_observe_binding['current_native_object_count'] == 103
+          assert boot_observe_binding['ordinary_metadata_final_tail_bound'] is False
+          assert boot_observe_binding['ordinary_metadata_ordered_full_section_bound'] is True
+          assert boot_observe_binding['preserved97_native_call_sites'] == 36
           assert boot_observe_binding['rejected_controls'] == len(boot_observe_binding['controls']) == len({row['name'] for row in boot_observe_binding['controls']}) == 375
           assert all(row['status'] == 'REJECT' for row in boot_observe_binding['controls'])
           assert sum(boot_observe_binding['controls_by_stage'].values()) == 375
@@ -1577,7 +1632,7 @@ jobs:
                       'all_publications_owned_by_hia','original_privileged_providers_preserved',
                       'explicit_three_caller_plus_ordinary_inventory_required','default_strict96_metadata_preserved',
                       'default_strict95_metadata_preserved','default_strict94_observer_preserved',
-                      'ordinary_export_symbol_size_bound','ordinary_metadata_final_tail_bound',
+                      'ordinary_export_symbol_size_bound','ordinary_metadata_ordered_full_section_bound',
                       'all_original_objects_reread','copied_image_controls_bypass_image_receipt'):
               assert boot_observe_binding[key] is True
           assert boot_observe_binding['native_boot_observe_source'] == native['boot_observe']['binding']['source']
@@ -1606,9 +1661,9 @@ jobs:
           for key, value in bootcall_inventory['ordinary_tail_binding'].items():
               assert boot_observe_caller[key] == value
           for image_binding in executable_binding['images']:
-              assert len(image_binding['native']) == 97
+              assert len(image_binding['native']) == 103
               assert [row for row in image_binding['native'] if 'native_disk_init_boot_observe' in row['exports']] == [boot_observe_caller]
-          assert boot_observe_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 36
+          assert boot_observe_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 39
           assert boot_observe_binding['actual_boot_observe_call_sites'] == 7
           boot_observe_transport = boot_observe_binding['transport']
           assert boot_observe_transport == built['native_boot_observe_binding']
@@ -1671,10 +1726,172 @@ jobs:
               'maximum_stack_bytes','required_stack_bytes','configured_stack_bytes',
               'minimum_capacity_multiple','additional_reserve_bytes','native_regions')}
           assert stack['maximum_stack_bytes'] == 20320 and stack['required_stack_bytes'] == 65056
+          tls_component_receipt = native['tls_frame_report']
+          assert identity(tls_component_receipt['path']) == tls_component_receipt
+          tls_component = json.loads(Path(tls_component_receipt['path']).read_bytes())
+          assert tls_component == native['tls_frame']
+          assert tls_component['schema'] == 'heptakernel.disk-init-tls-frame-native.v1'
+          assert tls_component['status'] == 'COMPILED' and tls_component['native_object_count'] == 6
+          tls_roles = ['coordinator','owner','planner','snapshot','set','active_gs']
+          assert tls_component['object_roles'] == tls_roles and tls_component['mixed_graph_roles'] == tls_roles[:5]
+          assert [tls_component['objects'][role]['path'] for role in tls_roles] == native['object_paths'][97:]
+          assert [tls_component['objects'][role]['sha256'] for role in tls_roles] == native['object_sha256'][97:]
+          for row in tls_component['objects'].values():
+              assert identity(row['path']) == row
+          tls_gate = tls_component['linked']['graph']
+          assert (tls_gate['objects'],tls_gate['records'],tls_gate['calls']) == (5,22,9)
+          assert tls_component['active_gs_leaf_outside_mixed_gate'] is tls_component['tlscall_import_allowlist_unchanged'] is True
+          assert tls_component['privileged_host_calls'] == tls_component['guest_executions'] == 0
+          assert tls_component['runtime_qualified'] is False and tls_component['full_linux_acceptance'] == 'HOLD'
+          tls_release = tls_component['released_compiler_validation']
+          assert tls_release['mode'] == 'isolated-release-project'
+          assert tls_release['compiler'] == tls_component['compiler'] == native['tls_compiler_inputs']['tlscall']
+          assert tls_release['compiler']['sha256'] == '47bbf68b9567fb1884090dfefb5946c8d1fd14d240f5a9c57f20b72ec8a1edd4'
+          for key in ('original_validation_assertions_executed','original_source_inventory_and_tools_verified',
+                      'original_recursive_producer_artifact_inventory_verified'):
+              assert tls_release[key] is True
+          assert tls_release['validator_or_lock_modified'] is tls_release['current_runtime_source_used_as_release_source'] is False
+          tls_leaf = tls_component['active_gs']
+          assert tls_leaf['object'] == tls_component['objects']['active_gs']
+          assert tls_leaf['stack']['export_stack_bytes'] == 712
+          assert tls_leaf['stack']['with_one_call_return_bytes'] == 720
+          assert tls_leaf['stack']['exactly_one_reachable_RDMSR'] is True
+          assert tls_leaf['stack']['hardware_writes'] == tls_leaf['stack']['selector_writes'] == tls_leaf['stack']['swapgs'] == 0
+          tls_inventory = executable_binding['tls_frame_binding']
+          assert tls_inventory['kind'] == bootcall_inventory['kind']
+          assert tls_inventory['native_object_count'] == 103 and tls_inventory['original_runtime_object_count'] == 97
+          assert tls_inventory['added_native_object_count'] == 6 and tls_inventory['object_roles'] == tls_roles
+          assert tls_inventory['typed_object_count'] == 5 and tls_inventory['typed_record_count'] == 22
+          assert tls_inventory['typed_external_relocations'] == 9 and tls_inventory['independent_active_gs_leaf_count'] == 1
+          for key in ('all_103_raw_objects_reread','all_103_complete_original_texts_bound',
+                      'unique_export_ledger_bound','complete_metadata_sections_bound',
+                      'only_declared_rel32_fields_changed','all_native_text_resides_in_executable_load',
+                      'original_tls_gate_qualified_only_for_five_object_subgraph',
+                      'active_gs_leaf_has_no_typed_metadata','tlscall_import_allowlist_unchanged'):
+              assert tls_inventory[key] is True
+          assert tls_inventory['original_tls_gate_whole_runtime_observer_executed'] is False
+          assert tls_inventory['native_executions'] == tls_inventory['privileged_host_executions'] == tls_inventory['guest_executions'] == 0
+          tls_metadata = tls_inventory['metadata_inventory']
+          assert tls_metadata == executable_binding['tls_complete_metadata_inventory'] == bootcall_inventory['complete_runtime_metadata_inventory']
+          assert tls_metadata['schema'] == 'heptakernel.disk-init-complete-runtime-metadata.v1'
+          assert tls_metadata['native_object_count'] == 103 and tls_metadata['all_complete_sections_bound'] is True
+          assert tls_metadata['bootcall_owner_object_indices'] == [93,94,95]
+          assert tls_metadata['bootcall_metadata_bytes'] == 2656 and tls_metadata['tls_object_indices'] == list(range(97,103))
+          for section, indices in (('.hia.tcabi',[97]),('.hia.kbuf',[100]),('.hia.ktls',[101])):
+              assert [row['object_index'] for row in tls_metadata['sections'][section]['members']] == indices
+          assert [row['object_index'] for row in tls_metadata['sections']['.hia.abi']['members'] if row['object_index']>=97] == [98,99]
+          for row in tls_metadata['sections'].values():
+              assert row['complete_ordered_raw_concatenation'] is row['unknown_tail_rejected'] is True
+          assert bootcall_inventory['all_103_raw_objects_reread'] is True
+          for row in executable_binding['images']:
+              assert row['native'][97:] == tls_inventory['objects']
+          tls_transport = built['native_tls_frame_binding']
+          assert tls_transport['kind'] == 'hia-tls-set-frame-v1'
+          assert tls_transport['native_exports'] == ['native_disk_init_tls_active_gs','native_disk_init_tls_authorize','native_disk_init_tls_frame']
+          assert tls_transport['root_bytes'] == [1024,32,160]
+          assert (tls_transport['authorize_machine_words'],tls_transport['frame_machine_words']) == (6,4)
+          assert [len(bytes.fromhex(tls_transport[key])) for key in
+              ('sample_call_bytes_hex','authorize_argument_bytes_hex','authorize_call_bytes_hex','authorize_guard_bytes_hex',
+               'frame_argument_bytes_hex','frame_call_bytes_hex','frame_dispatch_bytes_hex')] == [5,34,5,9,24,5,15]
+          assert tls_transport['sampled_active_gs_bits'] == 64 and tls_transport['extra_stack_saves'] == 0
+          assert tls_transport['handled_status'] == 0 and tls_transport['delegate_status'] == 1
+          for key in ('sampled_active_gs_passed_in_r8','expected_gs_from_original_descriptor',
+                      'process_from_original_lifecycle_root','same_tls_root_for_authorize_and_frame',
+                      'full_u64_control_result','other_control_results_fail_stop','syscall_stack_proof_required'):
+              assert tls_transport[key] is True
+          assert tls_transport['handled_next_export'] == 'native_disk_init_callback_finish'
+          assert tls_transport['ordinary_user_return_qualified'] is tls_transport['general_linux_arch_prctl_qualified'] is False
+          tls_physical = built['physical_binding']['native_tls_frame_containment']
+          assert tls_physical['views'] == built['physical_binding']['native_tls_frame_views']
+          assert tls_physical['root_bytes'] == 1024 and tls_physical['process_root_bytes'] == 32
+          assert tls_physical['captured_frame_bytes'] == 160 and tls_physical['expected_active_gs'] == symbols['gs_descriptor']
+          assert tls_physical['actual_process_root'] == symbols['process_state']
+          assert tls_physical['all_original_resident_parents_bound'] is True
+          assert tls_physical['original_resident_parents'] == [
+              dict(name=name,start=symbols[name],end=symbols[name]+size,bytes=size,kind=kind)
+              for name,size,kind in (('system_context',122880,'system-context'),
+                  ('captured_frame',8,'mutable'),('user_context',192,'mutable'))]
+          assert tls_physical['views'] == [dict(name=name,address=symbols[symbol],bytes=size,readonly=readonly)
+              for name,symbol,size,readonly in (('tls','tls_context',1024,False),('process','process_state',32,True),
+                  ('captured_frame_slot','captured_frame',8,True),('gs_descriptor','gs_descriptor',32,True))]
+          assert symbols['tls_context'] % 16 == 0 and symbols['tls_context_end'] - symbols['tls_context'] == 1024
+          for key in ('all_resident_views_disjoint','tls_root_excludes_all_reserved_stacks',
+                      'old_resident_root_offsets_unchanged','initialization_after_actual_capture_required','single_process_single_bsp'):
+              assert tls_physical[key] is True
+          tls_snapshot_host, tls_snapshot_host_receipt = passed_report('build/disk-init-tls-user-snapshot-host/report.json')
+          assert tls_snapshot_host['schema'] == 'heptakernel.disk-init-tls-accept-user-snapshot-host.v1'
+          assert tls_snapshot_host['native_report'] == native['tls_provider_reports']['owner']
+          tls_host_counts = tls_snapshot_host['observations']
+          tls_expected_counts = dict(original_guarded_calls=3921,original_control_witnesses=11,
+              rejected_compiled_source_controls=11,compiled_source_variants=13,guarded_native_normal_returns=3943,
+              protected_original_normal_returns=18,controlled_fault_entries=4,total_native_normal_returns=3961,
+              total_native_entries=3965,reused_root_observations=662,independent_replay_adds_calls=0)
+          assert {key:tls_host_counts[key] for key in tls_expected_counts} == tls_expected_counts
+          assert sum(tls_host_counts['categories'].values()) == 3921
+          assert sum(tls_host_counts['return_counts'].values()) == 3943
+          assert tls_host_counts['complete_guard_bytes'] == 3943 * 6 * 64
+          assert tls_host_counts['complete_payload_bytes'] > 0
+          for key in ('loaded_text_reread','complete_owned_roots_compared','accepted_refresh_mutates_exact_cache32_only'):
+              assert tls_snapshot_host[key] is True
+          assert tls_snapshot_host['guest_executions'] == tls_snapshot_host['privileged_provider_calls'] == tls_snapshot_host['hardware_snapshot_calls'] == 0
+          assert tls_snapshot_host['physical_task_authentication'] is tls_snapshot_host['runtime_qualified'] is False
+          tls_runtime_binding, tls_runtime_binding_receipt = passed_report('build/disk-init-tls-frame-binding/report.json')
+          assert tls_runtime_binding['schema'] == 'heptakernel.disk-init-tls-frame-runtime-binding.v1'
+          assert tls_runtime_binding['runtime_report'] == runtime_identity and tls_runtime_binding['component_report'] == tls_component_receipt
+          assert tls_runtime_binding['native_object_count'] == 103 and tls_runtime_binding['preserved_predecessor_objects'] == 97
+          assert tls_runtime_binding['rejected_controls'] == len(tls_runtime_binding['controls']) == len({row['name'] for row in tls_runtime_binding['controls']}) == 243
+          assert all(row['status']=='REJECT' for row in tls_runtime_binding['controls'])
+          assert sum(tls_runtime_binding['controls_by_stage'].values()) == 243
+          assert tls_runtime_binding['controls_by_stage'] == {stage:sum(row['stage']==stage for row in tls_runtime_binding['controls']) for stage in {row['stage'] for row in tls_runtime_binding['controls']}}
+          assert tls_runtime_binding['transport'] == tls_transport and tls_runtime_binding['physical'] == tls_physical
+          assert tls_runtime_binding['metadata_inventory'] == tls_metadata and tls_runtime_binding['tls_frame_binding'] == tls_inventory
+          assert tls_runtime_binding['bootcall_metadata_inventory'] == bootcall_inventory
+          assert tls_runtime_binding['tls_native_graph'] == tls_stack_graph
+          assert tls_runtime_binding['syscall_exit_stack_proof'] == {key:syscall_proof[key] for key in (
+              'schema','maximum_stack_bytes','required_stack_bytes','configured_stack_bytes',
+              'initial_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes','native_regions')}
+          assert tls_runtime_binding['actual_all_native_call_sites'] == 39 and tls_runtime_binding['actual_tls_call_sites'] == 3
+          assert tls_runtime_binding['native_objects_added'] == 6 and tls_runtime_binding['independent_active_gs_leaf_objects'] == 1
+          assert (tls_runtime_binding['mixed_graph_objects'],tls_runtime_binding['mixed_graph_records'],tls_runtime_binding['mixed_graph_external_calls']) == (5,22,9)
+          assert tls_runtime_binding['metadata_bootcall_bytes'] == 2656 and tls_runtime_binding['extra_stack_saves'] == 0
+          for key in ('original97_objects_preserved','complete_metadata_sections_bound','ordinary_metadata_ordered_full_section_bound',
+                      'sampled_gs_authority_transport_bound','raw_frame_captured_slot_bound','token_consumption_requires_original_source_binding',
+                      'public_contracts_and_cross_profile_imports_bound','tlscall_import_allowlist_unchanged',
+                      'all_original_objects_reread','copied_image_controls_bypass_image_receipt'):
+              assert tls_runtime_binding[key] is True
+          assert tls_runtime_binding['changed_images_executed'] == tls_runtime_binding['privileged_terminal_executions'] == 0
+          assert tls_runtime_binding['native_executions'] == tls_runtime_binding['privileged_host_executions'] == tls_runtime_binding['guest_executions'] == 0
+          assert tls_runtime_binding['runtime_qualified'] is False and tls_runtime_binding['full_linux_acceptance'] == 'HOLD'
+          assert tls_runtime_binding['general_linux_arch_prctl_qualified'] is False
+          tls_guest, tls_guest_receipt = passed_report('build/disk-init-tls-set-runtime/report.json')
+          assert tls_guest['schema'] == 'heptakernel.disk-init-tls-set-runtime.v1'
+          assert tls_guest['runtime_report'] == runtime_identity and tls_guest['runtime_image'] == image
+          assert tls_guest['runtime_qualified'] is True and tls_guest['full_linux_acceptance'] == 'HOLD'
+          assert tls_guest['complete_linux_arch_prctl'] is tls_guest['GET_copyout_qualified'] is False
+          assert tls_guest['single_bsp_single_initial_task'] is True and tls_guest['SMP_NMI_SMI_MCE_qualified'] is False
+          assert tls_guest['boots'] == len(tls_guest['results']) == 6
+          assert tls_guest['actual_syscalls'] == tls_guest['completed_returns'] == 204
+          assert tls_guest['successful_sets'] == 120 and tls_guest['invalid_sets'] == 30
+          assert tls_guest['actual_segment_reads'] == 278
+          assert {(row['case']['board'],row['case']['variant'],row['case']['readonly']) for row in tls_guest['results']} == {
+              (board,variant,readonly) for board in ('pc','q35') for variant,readonly in (('a',False),('b',False),('b',True))}
+          for row in tls_guest['results']:
+              assert row['status'] == 'PASS' and row['runtime_image'] == image and row['disk_unchanged'] is True
+              assert row['tls']['complete_root_bytes_compared'] == 1024 and row['tls']['record_bytes_compared'] == 1088
+              assert row['tls']['full_return_register_bytes_compared'] == 5440
+              assert row['tls']['generation'] == row['tls']['successful_sets'] == 20 and row['tls']['invalid_sets'] == 5
+              assert row['tls']['delegated_syscalls'] == row['observations']['actual_native_frame_bridge_calls'] == 9
+              assert row['tls']['actual_segment_reads'] == (51 if row['case']['variant']=='a' else 44)
+              assert row['observations']['actual_syscalls'] == row['observations']['completed_returns'] == 34
+              assert row['observations']['full_final_user_code_data_stack_bytes_compared'] == 24576
+              assert row['observations']['full_device_snapshot_bytes_compared'] == row['backing_disk_bytes_compared'] == 4194304
+              assert row['tls']['final_full_u64_bases_compared'] is row['tls']['frozen_last_successful_material_preserved'] is True
+          assert tls_guest['all_sources_tools_runtime_and_disks_reread'] is True
+
           cr3_refusal, cr3_refusal_receipt = passed_report('build/disk-init-cr3-refusal/report.json')
           assert cr3_refusal['schema'] == 'heptakernel.disk-init-cr3-refusal-qualification.v1'
           assert cr3_refusal['runtime_report'] == runtime_identity and cr3_refusal['original_image'] == image
-          assert cr3_refusal['unchanged_native_object_count'] == 97
+          assert cr3_refusal['unchanged_native_object_count'] == 103
           assert cr3_refusal['actual_guest_executions'] == cr3_refusal['native_cr3_refusals'] == len(cr3_refusal['results']) == 4
           assert cr3_refusal['actual_syscalls'] == cr3_refusal['device_initialization_calls'] == 0
           assert cr3_refusal['runtime_qualified'] is False and cr3_refusal['full_linux_acceptance'] == 'HOLD'
@@ -1725,14 +1942,22 @@ jobs:
               assert {key:observed[key] for key in ('bytes','sha256')} == row
           report = dict(schema='heptakernel.coordinated-runtime-ci-receipt.v1',
               status='OBSERVED_AFTER_COMPLETE_RUNTIME_MATRIX',
-              runtime_target_count=96,
-              preserved_runtime_target_count=94,
-              added_runtime_targets=['test-native-disk-init-boot-observe','test-disk-init-boot-observe-binding'],
-              requested_runtime_targets=["test-native-disk-init-boot-observe","test-disk-init-boot-observe-binding","test-native-disk-init-paging-activate","test-disk-init-paging-activate-binding","test-native-disk-init-activation-start","test-disk-init-activation-start-binding","test-native-disk-init-stop-start","test-disk-init-stop-start-binding","test-native-disk-init-boot-progress","test-disk-init-boot-progress-binding","test-native-disk-init-storage-prepare","test-disk-init-storage-prepare-binding","test-native-disk-init-callback-finish","test-disk-init-callback-finish-binding","test-native-disk-init-callback-observe","test-disk-init-callback-observe-transport","test-disk-init-callback-observe-binding","test-native-disk-init-exit-publish","test-disk-init-exit-publish-transport","test-disk-init-exit-publish-binding","test-disk-init-syscall-exit-stack","test-native-disk-init-fault-publish","test-disk-init-fault-publish-transport","test-disk-init-fault-publish-binding","test-disk-init-fault-stack","test-disk-init-paging-start-binding","test-native-disk-init-paging-start","test-disk-init-anon-start-binding","test-native-disk-init-anon-start","test-disk-init-pages-start-binding","test-disk-init-context-start-binding","test-disk-init-stack-start-binding","test-disk-init-resource-layout","test-disk-init-arena-entry","test-disk-init-boot-stack","test-native-disk-init-exec-fetch","test-native-disk-init-exec-prepare","test-native-disk-init-exec-start","test-disk-init-exec-start-binding","test-disk-init-exec-fetch-runtime","test-native-disk-boot-memory","test-native-disk-init-user-paging","test-native-disk-init-descriptors","test-native-disk-init-elf-pages","test-native-disk-init-user-context","test-native-disk-init-elf-layout","test-native-disk-init-start-stack","test-native-vfs-fstat","test-disk-init-runtime-cache","test-native-vfs-frame-bridge","test-disk-init-runtime","test-disk-init-runtime-readonly","test-disk-init-process","test-disk-init-cr3-refusal","test-disk-init-stop-paths","test-disk-init-timer","test-native-disk-init-pmm","test-native-disk-init-memory-admit","test-disk-init-memory-admit-binding","test-native-disk-init-memory-start","test-disk-init-memory-start-binding","test-native-disk-init-user-memory-claim","test-disk-init-pmm-runtime","test-disk-init-loader-alias-retire-reference","test-disk-init-loader-alias-retire-refusal","test-native-disk-init-anon-model","test-native-disk-init-anon-ownership","test-native-disk-init-anon-coordinator","test-native-disk-init-anon-zero-readers","test-disk-init-anon-runtime","test-disk-init-mprotect-runtime","test-disk-init-mprotect-faults","test-native-disk-init-usercopy-plan","test-native-vfs-path-stat","test-native-vfs-newfstatat","test-disk-init-path-stat-runtime","test-disk-init-newfstatat-runtime","test-disk-init-usercopy-runtime","test-disk-init-owned-fstat-runtime","test-disk-init-owned-pio-runtime","test-disk-init-owned-stat-runtime","test-disk-init-owned-stat-metadata","test-disk-init-owned-path-caller","test-disk-init-owned-path-runtime","test-disk-init-owned-open-caller","test-disk-init-owned-open-runtime","test-disk-init-owned-iovec-caller","test-disk-init-owned-iovec-runtime","test-disk-init-owned-piov-caller","test-disk-init-owned-piov-runtime","test-disk-init-owned-piov2-caller","test-disk-init-owned-piov2-runtime","test-disk-init-owned-fionread-caller","test-disk-init-owned-fionread-runtime","test-disk-init-ioctl-cloexec-caller","test-disk-init-ioctl-cloexec-runtime"],
+              runtime_target_count=99,
+              preserved_runtime_target_count=96,
+              added_runtime_targets=['test-native-disk-init-tls-user-snapshot','test-disk-init-tls-frame-binding','test-disk-init-tls-set-runtime'],
+              requested_runtime_targets=["test-native-disk-init-boot-observe","test-disk-init-boot-observe-binding","test-native-disk-init-paging-activate","test-disk-init-paging-activate-binding","test-native-disk-init-activation-start","test-disk-init-activation-start-binding","test-native-disk-init-stop-start","test-disk-init-stop-start-binding","test-native-disk-init-boot-progress","test-disk-init-boot-progress-binding","test-native-disk-init-storage-prepare","test-disk-init-storage-prepare-binding","test-native-disk-init-callback-finish","test-disk-init-callback-finish-binding","test-native-disk-init-callback-observe","test-disk-init-callback-observe-transport","test-disk-init-callback-observe-binding","test-native-disk-init-exit-publish","test-disk-init-exit-publish-transport","test-disk-init-exit-publish-binding","test-disk-init-syscall-exit-stack","test-native-disk-init-fault-publish","test-disk-init-fault-publish-transport","test-disk-init-fault-publish-binding","test-disk-init-fault-stack","test-disk-init-paging-start-binding","test-native-disk-init-paging-start","test-disk-init-anon-start-binding","test-native-disk-init-anon-start","test-disk-init-pages-start-binding","test-disk-init-context-start-binding","test-disk-init-stack-start-binding","test-disk-init-resource-layout","test-disk-init-arena-entry","test-disk-init-boot-stack","test-native-disk-init-exec-fetch","test-native-disk-init-exec-prepare","test-native-disk-init-exec-start","test-disk-init-exec-start-binding","test-disk-init-exec-fetch-runtime","test-native-disk-boot-memory","test-native-disk-init-user-paging","test-native-disk-init-descriptors","test-native-disk-init-elf-pages","test-native-disk-init-user-context","test-native-disk-init-elf-layout","test-native-disk-init-start-stack","test-native-vfs-fstat","test-disk-init-runtime-cache","test-native-vfs-frame-bridge","test-disk-init-runtime","test-disk-init-runtime-readonly","test-disk-init-process","test-disk-init-cr3-refusal","test-disk-init-stop-paths","test-disk-init-timer","test-native-disk-init-pmm","test-native-disk-init-memory-admit","test-disk-init-memory-admit-binding","test-native-disk-init-memory-start","test-disk-init-memory-start-binding","test-native-disk-init-user-memory-claim","test-disk-init-pmm-runtime","test-disk-init-loader-alias-retire-reference","test-disk-init-loader-alias-retire-refusal","test-native-disk-init-anon-model","test-native-disk-init-anon-ownership","test-native-disk-init-anon-coordinator","test-native-disk-init-anon-zero-readers","test-disk-init-anon-runtime","test-disk-init-mprotect-runtime","test-disk-init-mprotect-faults","test-native-disk-init-usercopy-plan","test-native-vfs-path-stat","test-native-vfs-newfstatat","test-disk-init-path-stat-runtime","test-disk-init-newfstatat-runtime","test-disk-init-usercopy-runtime","test-disk-init-owned-fstat-runtime","test-disk-init-owned-pio-runtime","test-disk-init-owned-stat-runtime","test-disk-init-owned-stat-metadata","test-disk-init-owned-path-caller","test-disk-init-owned-path-runtime","test-disk-init-owned-open-caller","test-disk-init-owned-open-runtime","test-disk-init-owned-iovec-caller","test-disk-init-owned-iovec-runtime","test-disk-init-owned-piov-caller","test-disk-init-owned-piov-runtime","test-disk-init-owned-piov2-caller","test-disk-init-owned-piov2-runtime","test-disk-init-owned-fionread-caller","test-disk-init-owned-fionread-runtime","test-disk-init-ioctl-cloexec-caller","test-disk-init-ioctl-cloexec-runtime","test-native-disk-init-tls-user-snapshot","test-disk-init-tls-frame-binding","test-disk-init-tls-set-runtime"],
+              tls_component_report=tls_component_receipt,tls_released_compiler_validation=tls_release,
+              tls_complete_metadata_inventory=tls_metadata,tls_transport=tls_transport,tls_physical=tls_physical,
+              tls_snapshot_host_report=tls_snapshot_host_receipt,tls_snapshot_host_observations=tls_host_counts,
+              tls_runtime_binding_report=tls_runtime_binding_receipt,
+              tls_guest_report=tls_guest_receipt,tls_guest_observations={key:tls_guest[key] for key in
+                  ('boots','actual_syscalls','completed_returns','successful_sets','invalid_sets','actual_segment_reads')},
               source_commit=os.environ['GITHUB_SHA'],
               build_report_sha256=hashlib.sha256(raw).hexdigest(),
               image=image, native_object_count=native['linked_object_count'],
-              preserved_predecessor_objects=native['boot_observe_existing_objects_unchanged'],
+              preserved_predecessor_objects=native['tls_frame_existing_objects_unchanged'],
+              preserved_boot_observe_predecessor_objects=native['boot_observe_existing_objects_unchanged'],
+              preserved_boot_observe_runtime_report=boot_observe_layer_receipt,
               preserved_paging_activate_predecessor_objects=native['paging_activate_existing_objects_unchanged'],
               preserved_paging_activate_runtime_report=paging_layer_receipt,
               preserved_activation_start_predecessor_objects=native['activation_start_existing_objects_unchanged'],
@@ -1968,7 +2193,7 @@ jobs:
               fault_stack={key:fault_stack[key] for key in ('configured_stack_bytes',
                   'required_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
               full_linux_acceptance='HOLD', full_hia_rewrite_complete=False)
-          assert report['runtime_target_count'] == len(report['requested_runtime_targets']) == len(set(report['requested_runtime_targets'])) == 94
+          assert report['runtime_target_count'] == len(report['requested_runtime_targets']) == len(set(report['requested_runtime_targets'])) == 99
           assert report['preserved_runtime_target_count'] + len(report['added_runtime_targets']) == report['runtime_target_count']
           output = Path('build/disk-init-coordination-summary')
           output.mkdir()
@@ -1986,6 +2211,8 @@ jobs:
             build/ext2-syscall-environment/
             build/pinned-linux-shmem-cloexec/
             build/linux-owned-cloexec-reference/
+            build/ext2-syscall-tls-producers/
+            build/disk-init-tls-*/
             build/disk-init-usercopy-*/
             build/disk-init-owned-fstat-*/
             build/disk-init-owned-pio-*/
@@ -2085,3 +2312,4 @@ jobs:
             build/disk-init-newfstatat-runtime-guest/
           if-no-files-found: error
           retention-days: 7
+

@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import struct
 import sys
 
 if sys.flags.optimize or not __debug__:
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import disk_init_tls_set_build_support as native
 import test_disk_init_tls_owner as owner_host
+import test_disk_init_tls_accept_user_snapshot as refresh_host
 import test_disk_init_tls_set_host as set_host
 import test_disk_init_tls_set_normal as normal
 
@@ -96,6 +98,98 @@ def verify_host(directory, original):
                 actual_privileged_provider_calls=0, replay_adds_calls=0)
 
 
+
+def verify_refresh_host(directory, original):
+    """Bind the complete fresh-snapshot trace, control sources and native objects."""
+    directory = Path(directory).resolve()
+    report = read_report(directory / 'report.json',
+                         'heptakernel.disk-init-tls-accept-user-snapshot-host.v1')
+    assert report['native_report'] == identity(original)
+    build = json.loads(Path(original).read_bytes())
+    native.owner.verify(build)
+    observed = refresh_host.verify_saved(directory)
+    assert report['observations'] == observed
+    assert (observed['original_guarded_calls'], observed['original_control_witnesses'],
+            observed['rejected_compiled_source_controls'], observed['compiled_source_variants'],
+            observed['protected_original_normal_returns'], observed['controlled_fault_entries'],
+            observed['total_native_normal_returns'], observed['total_native_entries']) == (
+                3921, 11, 11, 13, 18, 4, 3961, 3965)
+    assert observed['independent_replay_adds_calls'] == 0
+    assert report['component'] == dict(owner_object=build['objects']['owner'],
+        planner_object=build['objects']['planner'], shared_library=build['shared_library'],
+        stack=build['stack'])
+    assert report['original_lifecycle_oracle_source'] == identity(Path(owner_host.__file__))
+    assert report['guest_executions'] == report['privileged_provider_calls'] == report['hardware_snapshot_calls'] == 0
+    assert report['physical_task_authentication'] is report['runtime_qualified'] is False
+    assert report['pending_failed_recovery_claimed'] is False
+    assert report['accepted_refresh_mutates_exact_cache32_only'] is True
+    assert report['loaded_text_reread'] is report['complete_owned_roots_compared'] is True
+    assert report['protected_probes_have_complete_virtual_extents'] is True
+    assert report['protected_probes_are_extra_shape_refusal_observations'] is True
+    assert report['full_linux_acceptance'] == 'HOLD'
+    expected_inputs = {str(path.relative_to(ROOT)) for path in refresh_host.source_paths()}
+    assert set(report['source_inputs']) == expected_inputs
+    for name, row in report['source_inputs'].items():
+        assert identity(ROOT / name) == row
+        assert identity(directory / 'inputs' / name)['sha256'] == row['sha256']
+    planned = {row['name']: refresh_host.variant(row) for row in refresh_host.controls()}
+    first = 'block start(binding:readbuf,snapshot:readbuf,owner:mutbuf)\n'
+    planned['early-payload-read'] = refresh_host.variant(dict(name='early-payload-read',
+        old=first, new=first + '  early_at:usize = const() {"value":0}\n'
+            '  early_byte:u8 = buffer.load(binding,early_at)\n'))
+    original_source = native.owner.SOURCE.read_bytes()
+    start = original_source.index(('fn ' + refresh_host.EXPORT + '(').encode())
+    prefix, tail = original_source[:start], original_source[start:]
+    for index, root in ((1, 'binding'), (4, 'snapshot'), (7, 'owner')):
+        old = f'  tls_v{index}:usize = buffer.len({root})'.encode()
+        new = (f'  full_{root}:usize = buffer.len({root})\n'
+               f'  low_{root}:u32 = int.cast(full_{root}) {{"mode":"wrap"}}\n'
+               f'  tls_v{index}:usize = int.cast(low_{root}) {{"mode":"wrap"}}').encode()
+        assert tail.count(old) == 1
+        tail = tail.replace(old, new)
+    planned['truncate-shape-lengths'] = prefix + tail
+    assert [part['name'] for part in report['compiled_controls']] == list(planned)
+    for part in report['compiled_controls']:
+        name = part['name']
+        control = directory / 'controls' / name
+        assert json.loads((control / 'report.json').read_bytes()) == part
+        caller = part['objects']['owner']
+        assert Path(caller['path']).resolve() == control / 'objects/owner.o'
+        assert (control / 'objects/owner.hepta').read_bytes() == planned[name]
+        assert caller['source_sha256'] == part['source_sha256'] == native.sha(planned[name])
+        assert caller['compiler_sha256'] == build['compilers']['disjoint']['sha256']
+        assert caller['empty_PATH_identical_compiles'] == 2
+        native.owner.inspect(caller, 'owner')
+        raw = Path(caller['path']).read_bytes()
+        for generation in range(2):
+            assert (control / f'objects/owner.compile-{generation}.stdout').read_bytes() == raw
+            assert (control / f'objects/owner.compile-{generation}.stderr').read_bytes() == b''
+        assert part['objects']['planner'] == build['objects']['planner']
+        provider_raw = Path(part['objects']['planner']['path']).read_bytes()
+        assert native.owner.text_bindings(part['objects'], part['graph']['linked']['path']) == part['binding']
+        gate = part['graph']['prelink']
+        assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (2, 8, 1, 24, 0)
+        assert gate['admitted_object_sha256'] == [native.sha(raw), native.sha(provider_raw)]
+        assert gate['linux_memfd_seals'] == 15
+        assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
+        bundle = native.owner.unified.bundle([raw, provider_raw])
+        assert (control / 'admission/bundle.bin').read_bytes() == bundle
+        assert native.sha(bundle) == gate['input_sha256']
+        answer = (control / 'admission/gate-output.bin').read_bytes()
+        assert len(answer) == 256 and answer[:8] == b'HIALVO01'
+        assert struct.unpack_from('<3Q', answer, 8) == (2, 8, 1)
+        assert list(struct.unpack_from('<2Q', answer, 32)) == gate['order']
+        assert sorted(gate['order']) == [0, 1] and answer[48:] == bytes(208)
+        assert native.sha(answer) == gate['output_sha256']
+        assert native.sha((control / 'admission/gate-workspace.bin').read_bytes()) == gate['workspace_sha256']
+    paths = {str(path.relative_to(directory)) for path in directory.rglob('*')
+             if path.is_file() and path != directory / 'report.json'}
+    assert set(report['artifacts']) == paths
+    for name, row in report['artifacts'].items():
+        assert identity(directory / name) == row
+    return observed
+
+
 def record(campaign, output):
     campaign, output = Path(campaign).resolve(), Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -114,6 +208,7 @@ def record(campaign, output):
         owner_observations = owner_host.verify_saved(campaign / 'owner-host')
         assert owner_observations == owner['observations']
         assert owner['privileged_provider_calls'] == owner['guest_executions'] == 0
+        refresh = verify_refresh_host(campaign / 'owner-user-snapshot-host', campaign / 'owner-native/report.json')
         host = verify_host(campaign / 'coordinator-host', original)
         guest_path = campaign / 'coordinator-normal/report.json'
         guest = normal.verify(guest_path)
@@ -125,7 +220,7 @@ def record(campaign, output):
         assert gate['original_tls_provider_objects'] and gate['altered_linked_text_rejected']
         assert gate['host_subject_calls'] == gate['guest_executions'] == 0
         source_paths = set(native.source_paths()) | {
-            Path(__file__).resolve(), Path(owner_host.__file__).resolve(),
+            Path(__file__).resolve(), Path(owner_host.__file__).resolve(), Path(refresh_host.__file__).resolve(),
             Path(set_host.__file__).resolve(), Path(normal.__file__).resolve(),
             ROOT / 'tests/test_hia_tls_prelink.py', ROOT / '.github/workflows/native-disk-init-tls-set.yml'}
         source_paths.update(ROOT / name for name in guest['source_inputs'])
@@ -148,6 +243,7 @@ def record(campaign, output):
             github_actions=os.environ.get('GITHUB_ACTIONS') == 'true',
             original_native_graph=identity(original), normal_guest_report=identity(guest_path),
             native_gate_calls=gate['native_gate_calls'], owner_host=owner_observations,
+            owner_user_snapshot_host=refresh,
             coordinator_host=host, coordinator_guest=guest_observations,
             source_inputs=sources, retained_files=artifacts,
             source_inputs_reread=len(sources), retained_files_reread=len(artifacts))
@@ -166,7 +262,7 @@ def main():
     args = parser.parse_args()
     report = record(args.campaign, args.output)
     print(json.dumps({key: report[key] for key in ('status', 'source_commit', 'native_gate_calls',
-        'owner_host', 'coordinator_host', 'coordinator_guest', 'source_inputs_reread', 'retained_files_reread')},
+        'owner_host', 'owner_user_snapshot_host', 'coordinator_host', 'coordinator_guest', 'source_inputs_reread', 'retained_files_reread')},
         sort_keys=True))
 
 

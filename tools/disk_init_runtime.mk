@@ -2,6 +2,12 @@
 HEPTA_USER_VIEWS_COMPILER_DIR ?= .toolchain/user-views-compiler
 HEPTA_ANONCALL_COMPILER_DIR ?= .toolchain/anoncall-compiler
 HEPTA_BOOTCALL_COMPILER_DIR ?= .toolchain/bootcall-compiler
+HEPTA_TLS_SNAPSHOT_COMPILER ?= .toolchain/tls-snapshot-compiler/compiler
+HEPTA_KERNEL_TLS_COMPILER_REPORT ?= .toolchain/kernel-tls-compiler/report.json
+HEPTA_TLSCALL_COMPILER_DIR ?= .toolchain/tlscall-release
+DISK_INIT_TLS_USER_SNAPSHOT_TEST_OUTPUT ?= build/disk-init-tls-user-snapshot-host
+DISK_INIT_TLS_FRAME_BINDING_TEST_OUTPUT ?= build/disk-init-tls-frame-binding
+DISK_INIT_TLS_SET_RUNTIME_TEST_OUTPUT ?= build/disk-init-tls-set-runtime
 DISK_INIT_RUNTIME_OUTPUT ?= build/disk-init-runtime
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
@@ -222,6 +228,7 @@ test-disk-init-syscall-exit-stack: disk-init-runtime
 	  --exit-kind hia-exit-publish-v1 \
 	  --callback-kind hia-callback-observe-v1 \
 	  --finish-kind hia-callback-finish-v1 \
+	  --tls-kind hia-tls-set-frame-v1 \
 	  --stop-kind hia-stop-start-v1 \
 	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
 
@@ -625,10 +632,16 @@ test-native-vfs-fstat:
 
 disk-init-runtime:
 	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" --bootcall-compiler-dir "$(HEPTA_BOOTCALL_COMPILER_DIR)" \
+	  --tls-snapshot-compiler "$(HEPTA_TLS_SNAPSHOT_COMPILER)" \
+	  --kernel-tls-compiler-report "$(HEPTA_KERNEL_TLS_COMPILER_REPORT)" \
+	  --tlscall-compiler-dir "$(HEPTA_TLSCALL_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_RUNTIME_OUTPUT)"
 
 test-disk-init-runtime-cache: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_build_cache.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" --bootcall-compiler-dir "$(HEPTA_BOOTCALL_COMPILER_DIR)" \
+	  --tls-snapshot-compiler "$(HEPTA_TLS_SNAPSHOT_COMPILER)" \
+	  --kernel-tls-compiler-report "$(HEPTA_KERNEL_TLS_COMPILER_REPORT)" \
+	  --tlscall-compiler-dir "$(HEPTA_TLSCALL_COMPILER_DIR)" \
 	  --runtime-cache "$(DISK_INIT_RUNTIME_OUTPUT)" \
 	  --output "$(DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT)"
 
@@ -771,3 +784,22 @@ test-disk-init-fault-stack: disk-init-runtime
 	  --capture-kind hia-fault-publish-v1 \
 	  --stop-kind hia-stop-start-v1 \
 	  --output "$(DISK_INIT_FAULT_STACK_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-tls-frame-binding test-disk-init-tls-set-runtime
+test-disk-init-tls-frame-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_tls_frame_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_TLS_FRAME_BINDING_TEST_OUTPUT)"
+
+test-disk-init-tls-set-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_tls_set_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_TLS_SET_RUNTIME_TEST_OUTPUT)"
+
+
+.PHONY: test-native-disk-init-tls-user-snapshot
+test-native-disk-init-tls-user-snapshot: disk-init-runtime
+	$(PYTHON) -I -S -B tests/test_disk_init_tls_accept_user_snapshot.py \
+	  --native-report $(call disk_init_component_report,tls_provider_reports.owner) \
+	  --output "$(DISK_INIT_TLS_USER_SNAPSHOT_TEST_OUTPUT)"

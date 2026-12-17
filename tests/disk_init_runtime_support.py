@@ -936,7 +936,17 @@ def observe_exec_fetch(get,fixture,kind,attempted):
         assembly_parser_adapter_calls=0)
 
 
-def observe(output,built,fixture,machine,kind,module=None):
+def observe(output,built,fixture,machine,kind,module=None,*,calls_reference=None,
+            data_extension=None,expected_user_gs=0x3b):
+    """Compare the complete guest state against an independently supplied model.
+
+    Existing callers retain the original VFS oracle and selector expectation.
+    An extension can only add expected user-data bytes before the same complete
+    six-page comparison; it receives no observed guest memory.
+    """
+    assert 0 <= expected_user_gs <= 0xffff
+    assert kind == 'positive' or (calls_reference is None and data_extension is None
+                                 and expected_user_gs == 0x3b)
     output=Path(output);symbols=built['physical_binding']['symbols'];start=symbols['__kernel_start']
     memory=Path(machine['dumps']['kernel-memory']['file']['path']).read_bytes()
     def at(address,size):
@@ -972,7 +982,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         expected[8]=1 if kind in ('missing-init','oversize-init') else 2
         expected[9]=int(kind in ('positive','bad-elf','bad-layout','empty-init'))
         expected[20]=0 if kind=='missing-init' else fixture['metadata']['/bin/init'][2]
-    wanted=expected_calls(fixture) if positive else []
+    wanted=(expected_calls if calls_reference is None else calls_reference)(fixture) if positive else []
     if positive:
         count=len(wanted);expected[4]=expected[5]=count;expected[10]=expected[11]=5
         expected[12]=expected[13]=1;expected[14]=wanted[-1]['result'];expected[21]=program['entry'];expected[22]=USER_RSP
@@ -1025,6 +1035,9 @@ def observe(output,built,fixture,machine,kind,module=None):
             data[HASH_OFFSET+i*8:HASH_OFFSET+(i+1)*8]=words(page_digest(row['user'],i))
         data[SCRATCH_OFFSET:SCRATCH_OFFSET+160]=last['user_registers']
         data[COUNTER_OFFSET:COUNTER_OFFSET+8]=words(len(wanted));data[DONE_OFFSET:DONE_OFFSET+8]=words(program['token'])
+        if data_extension is not None:
+            data_extension(data,wanted,fixture)
+            assert len(data)==DATA_BYTES
         stack=bytearray(expected_stack(program['entry']));struct.pack_into('<Q',stack,3896,0x202)
         allocated_memory=observe_allocated_user_memory(machine,pmm,
             expected_stack=stack,expected_code=image[:4096],expected_data=data)
@@ -1054,7 +1067,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     assert cpu['cr0']&0x80010001==0x80010001 and cpu['cr4']&0x20 and not cpu['cr4']&0x211000
     assert not cpu['smm'] and not cpu['rfl']&0x400
     if positive:
-        assert (cpu['cpl'],cpu['cs'],cpu['ss'],cpu['gs'],cpu['rsp'],cpu['hlt'],cpu['efer'])==(3,0x43,0x3b,0x3b,USER_RSP,0,0xd01)
+        assert (cpu['cpl'],cpu['cs'],cpu['ss'],cpu['gs'],cpu['rsp'],cpu['hlt'],cpu['efer'])==(3,0x43,0x3b,expected_user_gs,USER_RSP,0,0xd01)
         assert program['symbols']['user_pause']<=cpu['rip']<program['symbols']['user_pause_end']
         assert cpu['rfl']&0x200 and cpu['rax']==program['token']
         assert machine['stopped_reason']=='user-owned-pause-loop'
@@ -1106,7 +1119,7 @@ def observe(output,built,fixture,machine,kind,module=None):
     write_json(output/'expected-calls.json',summaries)
     result=dict(status='PASS',kind=kind,memory_admission=memory_proof,module_proof=module_proof,
         actual_syscalls=len(wanted),completed_returns=len(wanted),persistent_cycles=len(wanted)//22,
-        actual_native_frame_bridge_calls=len(wanted),assembly_frame_adapter_calls=0,
+        actual_native_frame_bridge_calls=sum(row.get('bridge_called',True) for row in wanted),assembly_frame_adapter_calls=0,
         internal_frame_adapter_call_counts_measured=False,
         internal_resident_bridge_call_counts_measured=False,
         internal_bridge_step_call_counts_measured=False,all_returned_general_registers_and_user_if_df_compared=True,
@@ -1133,3 +1146,4 @@ def observe(output,built,fixture,machine,kind,module=None):
         execve_qualified=False,per_read_ext2_backend=False,faultable_usercopy_qualified=False,
         external_stop_and_termination=True,build_runtime_image_sha256=built['executable']['image']['sha256'])
     write_json(output/'observations.json',result);return result
+

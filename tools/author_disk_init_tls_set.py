@@ -195,7 +195,7 @@ def compose():
                  for name, (params, result, effects, calls) in IMPORTS.items()},
         intervals={name: list(interval) for name, interval in SLICES.items()},
         provider_return_offset=912, result_offset=920, preserved_tail=[928, 96],
-        graph=dict(objects=5, abi_records=18, external_relocations=8, native_gate_capacity=24),
+        graph=dict(objects=5, abi_records=19, external_relocations=8, native_gate_capacity=24),
         ordering=['original_hardware_snapshot', 'original_canonical_plan', 'owner_begin',
                   'copy_actual_pending_generation_to_binding', 'owner_validate',
                   'original_hardware_SET', 'copy_current_binding_receipt_and_full_return',

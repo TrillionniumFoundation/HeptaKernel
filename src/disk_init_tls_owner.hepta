@@ -1,5 +1,5 @@
 hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
-exports(native_disk_init_tls_initialize,native_disk_init_tls_begin,native_disk_init_tls_validate,native_disk_init_tls_complete)
+exports(native_disk_init_tls_initialize,native_disk_init_tls_begin,native_disk_init_tls_validate,native_disk_init_tls_complete,native_disk_init_tls_accept_user_snapshot)
 import native_disk_init_arch_prctl_validate(readbuf,readbuf,readbuf) -> (u64) effects(read,trap)
 fn native_disk_init_tls_initialize(binding:readbuf,snapshot:readbuf,owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(binding:readbuf,snapshot:readbuf,owner:mutbuf)
@@ -730,4 +730,114 @@ block byte(callback_finish_byte_work:mutbuf,callback_finish_byte_at:usize,callba
 block done(callback_finish_done_word:u64)
   callback_finish_v172:u32 = const() {"value":0}
   ret(callback_finish_v172)
+end
+fn native_disk_init_tls_accept_user_snapshot(binding:readbuf,snapshot:readbuf,owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(binding:readbuf,snapshot:readbuf,owner:mutbuf)
+  tls_v1:usize = buffer.len(binding)
+  tls_v2:usize = const() {"value":64}
+  tls_v3:bool = compare.eq(tls_v1,tls_v2)
+  tls_v4:usize = buffer.len(snapshot)
+  tls_v5:usize = const() {"value":32}
+  tls_v6:bool = compare.eq(tls_v4,tls_v5)
+  tls_v7:usize = buffer.len(owner)
+  tls_v8:usize = const() {"value":320}
+  tls_v9:bool = compare.eq(tls_v7,tls_v8)
+  tls_v10:bool = bool.and(tls_v3,tls_v6)
+  tls_v11:bool = bool.and(tls_v10,tls_v9)
+  branch tls_v11 check(binding,snapshot,owner) invalid()
+block check(cb:readbuf,cs:readbuf,co:mutbuf)
+  tls_v12:readbuf = borrow.read(co)
+  tls_v13:u64 = call(cb,cs,tls_v12) {"function":"tls_snapshot_accept_check"}
+  _ = loan.end(tls_v12)
+  tls_v14:u64 = const() {"value":0}
+  tls_v15:bool = compare.eq(tls_v13,tls_v14)
+  branch tls_v15 publish(cs,co) refused(tls_v13)
+block publish(ps:readbuf,po:mutbuf)
+  tls_v16:usize = const() {"value":0}
+  tls_v17:u64 = call(ps,tls_v16) {"function":"tls_read"}
+  tls_v18:usize = const() {"value":64}
+  tls_v19:u32 = call(po,tls_v18,tls_v17) {"function":"tls_write"}
+  tls_v20:usize = const() {"value":8}
+  tls_v21:u64 = call(ps,tls_v20) {"function":"tls_read"}
+  tls_v22:usize = const() {"value":72}
+  tls_v23:u32 = call(po,tls_v22,tls_v21) {"function":"tls_write"}
+  tls_v24:usize = const() {"value":16}
+  tls_v25:u64 = call(ps,tls_v24) {"function":"tls_read"}
+  tls_v26:usize = const() {"value":80}
+  tls_v27:u32 = call(po,tls_v26,tls_v25) {"function":"tls_write"}
+  tls_v28:usize = const() {"value":24}
+  tls_v29:u64 = call(ps,tls_v28) {"function":"tls_read"}
+  tls_v30:usize = const() {"value":88}
+  tls_v31:u32 = call(po,tls_v30,tls_v29) {"function":"tls_write"}
+  tls_v32:u64 = const() {"value":0}
+  ret(tls_v32)
+block refused(refused_status:u64)
+  ret(refused_status)
+block invalid()
+  tls_v33:u64 = const() {"value":18446744073709551594}
+  ret(tls_v33)
+end
+fn tls_snapshot_accept_check(binding:readbuf,snapshot:readbuf,owner:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(binding:readbuf,snapshot:readbuf,owner:readbuf)
+  tls_v34:u64 = call(binding,owner) {"function":"tls_identity"}
+  tls_v35:u64 = const() {"value":0}
+  tls_v36:bool = compare.eq(tls_v34,tls_v35)
+  branch tls_v36 phase(snapshot,owner) refused(tls_v34)
+block phase(ps:readbuf,po:readbuf)
+  tls_v37:usize = const() {"value":8}
+  tls_v38:u64 = call(po,tls_v37) {"function":"tls_read"}
+  tls_v39:u64 = const() {"value":1}
+  tls_v40:bool = compare.eq(tls_v38,tls_v39)
+  branch tls_v40 busy() failed_check(ps,po,tls_v38)
+block failed_check(fs:readbuf,fo:readbuf,fp:u64)
+  tls_v41:u64 = const() {"value":3}
+  tls_v42:bool = compare.eq(fp,tls_v41)
+  branch tls_v42 failed() state(fs,fo,fp)
+block state(ss:readbuf,so:readbuf,sp:u64)
+  tls_v43:u64 = const() {"value":0}
+  tls_v44:bool = compare.eq(sp,tls_v43)
+  tls_v45:usize = const() {"value":48}
+  tls_v46:u64 = call(so,tls_v45) {"function":"tls_read"}
+  tls_v47:u64 = const() {"value":0}
+  tls_v48:bool = compare.eq(tls_v46,tls_v47)
+  tls_v49:bool = bool.and(tls_v44,tls_v48)
+  tls_v50:u64 = const() {"value":2}
+  tls_v51:bool = compare.eq(sp,tls_v50)
+  tls_v52:usize = const() {"value":48}
+  tls_v53:u64 = call(so,tls_v52) {"function":"tls_read"}
+  tls_v54:u64 = const() {"value":0}
+  tls_v55:bool = compare.gt(tls_v53,tls_v54)
+  tls_v56:bool = bool.and(tls_v51,tls_v55)
+  tls_v57:bool = bool.or(tls_v49,tls_v56)
+  tls_v58:usize = const() {"value":304}
+  tls_v59:u64 = call(so,tls_v58) {"function":"tls_read"}
+  tls_v60:u64 = const() {"value":0}
+  tls_v61:bool = compare.eq(tls_v59,tls_v60)
+  tls_v62:bool = bool.and(tls_v57,tls_v61)
+  branch tls_v62 snapshot_format(ss) invalid()
+block snapshot_format(qs:readbuf)
+  tls_v63:usize = const() {"value":16}
+  tls_v64:u64 = call(qs,tls_v63) {"function":"tls_read"}
+  tls_v65:u64 = const() {"value":65535}
+  tls_v66:bool = compare.le(tls_v64,tls_v65)
+  tls_v67:usize = const() {"value":24}
+  tls_v68:u64 = call(qs,tls_v67) {"function":"tls_read"}
+  tls_v69:u64 = const() {"value":65535}
+  tls_v70:bool = compare.le(tls_v68,tls_v69)
+  tls_v71:bool = bool.and(tls_v66,tls_v70)
+  branch tls_v71 accepted() invalid()
+block accepted()
+  tls_v72:u64 = const() {"value":0}
+  ret(tls_v72)
+block busy()
+  tls_v73:u64 = const() {"value":18446744073709551600}
+  ret(tls_v73)
+block failed()
+  tls_v74:u64 = const() {"value":18446744073709551611}
+  ret(tls_v74)
+block invalid()
+  tls_v75:u64 = const() {"value":18446744073709551594}
+  ret(tls_v75)
+block refused(refused_status:u64)
+  ret(refused_status)
 end

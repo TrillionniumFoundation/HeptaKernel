@@ -1,4 +1,30 @@
 {
+  "accept_user_snapshot": {
+    "COMPLETE_requires_positive_generation": true,
+    "IDLE_requires_generation_zero": true,
+    "all_refusals_preserve_complete_owner": true,
+    "export": "native_disk_init_tls_accept_user_snapshot",
+    "freshness_and_current_task_are_external_preconditions": true,
+    "full_u64_bases_preserved": true,
+    "full_u64_selectors_must_fit_u16": true,
+    "generation_exhaustion_not_cleared": true,
+    "hardware_execution_claimed": false,
+    "identity_generation_phase_and_transaction_material_preserved": true,
+    "mutable_range": [
+      64,
+      32
+    ],
+    "required_last_status": 0,
+    "required_phases": [
+      "IDLE",
+      "COMPLETE"
+    ],
+    "roots": [
+      64,
+      32,
+      320
+    ]
+  },
   "binding_words": [
     "version",
     "task",
@@ -82,12 +108,29 @@
         208,
         320
       ]
+    },
+    {
+      "effect_bits": 14,
+      "name": "native_disk_init_tls_accept_user_snapshot",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        64,
+        32,
+        320
+      ]
     }
   ],
   "external_preconditions": [
     "The three declared roots are fully allocated, pairwise disjoint and exclusively owned.",
     "The caller authenticates the current task/incarnation/CPU/ownership epoch and active kernel GS.",
     "Initialization uses an authoritative complete hardware snapshot, including hidden selector bases.",
+    "Accept-user-snapshot receives a fresh complete hardware observation from the current captured user task, after the caller authenticates task/incarnation/CPU/ownership epoch and active kernel GS.",
+    "Accept-user-snapshot is not recovery: PENDING and FAILED owners cannot be refreshed, cleared or reinitialized by this transition.",
     "One owner excludes migration, scheduling, reentrancy and conflicting updates for the full transaction.",
     "The validated material remains immutable from begin through the actual provider and completion.",
     "Completion receives the actual current invocation return and receipt, not caller-invented evidence.",
@@ -95,7 +138,7 @@
     "Any failed completion prevents runtime return until separate recovery proves hardware/task consistency."
   ],
   "graph": {
-    "abi_records": 7,
+    "abi_records": 8,
     "external_relocations": 1,
     "native_gate_capacity": 24,
     "objects": 2,
@@ -169,6 +212,35 @@
       "PENDING": 1
     }
   },
+  "preserved_original_owner": {
+    "all_16_original_function_bodies_unchanged": true,
+    "complete_original_owner_object_unchanged": false,
+    "function_body_sha256": {
+      "native_disk_init_tls_begin": "6cd106964983503fe181d05300664e342b3cccd076f55d31565ab56b57122fe4",
+      "native_disk_init_tls_complete": "3010e7e5a847fa8bb8fbe55cad9919c5b2be16843b49e019fadca224647553ee",
+      "native_disk_init_tls_initialize": "163119c1b491478e4be8f82416df24dfcadd024ce0629f97c0cb301821db1df0",
+      "native_disk_init_tls_validate": "86bc2d5039852bafb0f49b25eb47a3a87002ba8b72663a457b3e99e18c3b8076",
+      "tls_begin_check": "81dc152e669b681cd066877340146f2aafb6f68ebfd7cf9ebbe6585792b76c83",
+      "tls_binding_valid": "bd88601b9318d9e1d475160a4def09785a7eb374da6b6704bd7f48ced173d464",
+      "tls_cache_matches": "1daaedbd6d4156979d1589c04d29f70d2e50ee9de24f0485e908347a2af11b44",
+      "tls_equal": "b0c1e42b754f2b5ad8269707a1386b553fe0bab5785e0a0a3f55c31f00fd1748",
+      "tls_identity": "04075a5061736e15afdeadf43f4e94483a427f165ab0bf6bfc784a54f37a1b2b",
+      "tls_material_check": "3ea2549885e9d14a7aa98df785f0fce3154c6f4baa829ec3008c7ffb8f1b6f00",
+      "tls_material_copy": "85b919d2f3d42d96a2f0f591204f1fc5e73d4ceeb0d0b42260d140c1b8fe429c",
+      "tls_pending_check": "d8a4c8a32589b7bd7c9463e3c33397a826e2577ff27a070af167294b79793210",
+      "tls_read": "89057018879deb8a38dc7f3fef3eeb45933c6a686bcf9643784b227bc1b62600",
+      "tls_receipt_matches": "fe51528d80ad608d2a2c2c3948d7548c9fa03025506917f1a5e6198567f18a5e",
+      "tls_write": "f2efae1fff6ebaead09d814191006c406ee3bdd3e2ccfed331564cca06cbdde8",
+      "tls_zero": "0ecf437bd26c16324ba0b23048eef4a7a560f251cf56e7ff80a44840d2c3c23e"
+    },
+    "original_four_exports_unchanged": [
+      "native_disk_init_tls_initialize",
+      "native_disk_init_tls_begin",
+      "native_disk_init_tls_validate",
+      "native_disk_init_tls_complete"
+    ],
+    "source_sha256": "cec7e42c33c0d07ac30b15089ddf7181ca4d1490d077b94944c1689109d02b3b"
+  },
   "profile": "hepta.hia.program.disjoint.v1",
   "retained_helpers": {
     "tls_read": {
@@ -209,7 +281,7 @@
     "runtime_qualified": false
   },
   "source": "src/disk_init_tls_owner.hepta",
-  "source_sha256": "cec7e42c33c0d07ac30b15089ddf7181ca4d1490d077b94944c1689109d02b3b",
+  "source_sha256": "7188eb7e2e6e19a1d5c42c38dad3d3acb30183ab68d8bffb3f2f8d2906f5de11",
   "statuses": {
     "SET_base_denied": -1,
     "busy": -16,

@@ -16,7 +16,26 @@ PLANNER = ROOT / 'src/disk_init_arch_prctl_plan.hepta'
 PLANNER_SHA = 'bb76c87937f7f7d1238c7ffadae50fa614c6f6cfc0c782f746614cb85d882b62'
 PROVIDER = 'native_disk_init_arch_prctl_validate'
 EXPORTS = tuple('native_disk_init_tls_' + name for name in
-                ('initialize', 'begin', 'validate', 'complete'))
+                ('initialize', 'begin', 'validate', 'complete', 'accept_user_snapshot'))
+ORIGINAL_OWNER_SHA = 'cec7e42c33c0d07ac30b15089ddf7181ca4d1490d077b94944c1689109d02b3b'
+ORIGINAL_FUNCTION_SHA256 = {
+    "native_disk_init_tls_initialize": "163119c1b491478e4be8f82416df24dfcadd024ce0629f97c0cb301821db1df0",
+    "native_disk_init_tls_begin": "6cd106964983503fe181d05300664e342b3cccd076f55d31565ab56b57122fe4",
+    "native_disk_init_tls_validate": "86bc2d5039852bafb0f49b25eb47a3a87002ba8b72663a457b3e99e18c3b8076",
+    "native_disk_init_tls_complete": "3010e7e5a847fa8bb8fbe55cad9919c5b2be16843b49e019fadca224647553ee",
+    "tls_binding_valid": "bd88601b9318d9e1d475160a4def09785a7eb374da6b6704bd7f48ced173d464",
+    "tls_identity": "04075a5061736e15afdeadf43f4e94483a427f165ab0bf6bfc784a54f37a1b2b",
+    "tls_material_check": "3ea2549885e9d14a7aa98df785f0fce3154c6f4baa829ec3008c7ffb8f1b6f00",
+    "tls_cache_matches": "1daaedbd6d4156979d1589c04d29f70d2e50ee9de24f0485e908347a2af11b44",
+    "tls_begin_check": "81dc152e669b681cd066877340146f2aafb6f68ebfd7cf9ebbe6585792b76c83",
+    "tls_pending_check": "d8a4c8a32589b7bd7c9463e3c33397a826e2577ff27a070af167294b79793210",
+    "tls_receipt_matches": "fe51528d80ad608d2a2c2c3948d7548c9fa03025506917f1a5e6198567f18a5e",
+    "tls_zero": "0ecf437bd26c16324ba0b23048eef4a7a560f251cf56e7ff80a44840d2c3c23e",
+    "tls_equal": "b0c1e42b754f2b5ad8269707a1386b553fe0bab5785e0a0a3f55c31f00fd1748",
+    "tls_material_copy": "85b919d2f3d42d96a2f0f591204f1fc5e73d4ceeb0d0b42260d140c1b8fe429c",
+    "tls_read": "89057018879deb8a38dc7f3fef3eeb45933c6a686bcf9643784b227bc1b62600",
+    "tls_write": "f2efae1fff6ebaead09d814191006c406ee3bdd3e2ccfed331564cca06cbdde8"
+}
 MASK = (1 << 64) - 1
 PHASES = {'IDLE': 0, 'PENDING': 1, 'COMPLETE': 2, 'FAILED': 3}
 
@@ -360,6 +379,49 @@ def memory_helpers(t):
     t.line('end')
 
 
+def accept_user_snapshot(t):
+    t.fn(EXPORTS[4], 'binding:readbuf,snapshot:readbuf,owner:mutbuf', effects='read,write,trap')
+    t.shape((('binding', 64), ('snapshot', 32), ('owner', 320)), 'check(binding,snapshot,owner)')
+    t.line('block check(cb:readbuf,cs:readbuf,co:mutbuf)')
+    view = t.op('readbuf', 'borrow.read', 'co')
+    status = t.call('u64', 'tls_snapshot_accept_check', 'cb', 'cs', view)
+    t.end(view)
+    t.line('  branch ' + t.eq(status, 0) + ' publish(cs,co) refused(' + status + ')')
+    t.line('block publish(ps:readbuf,po:mutbuf)')
+    for index in range(4):
+        t.write('po', 64 + 8 * index, t.read('ps', 8 * index))
+    t.ret(t.c(0))
+    t.line('block refused(refused_status:u64)')
+    t.ret('refused_status')
+    t.result('invalid', -22)
+    t.line('end')
+
+
+def snapshot_accept_check(t):
+    t.fn('tls_snapshot_accept_check', 'binding:readbuf,snapshot:readbuf,owner:readbuf')
+    status = t.call('u64', 'tls_identity', 'binding', 'owner')
+    t.line('  branch ' + t.eq(status, 0) + ' phase(snapshot,owner) refused(' + status + ')')
+    t.line('block phase(ps:readbuf,po:readbuf)')
+    phase = t.read('po', 8)
+    t.line('  branch ' + t.eq(phase, PHASES['PENDING']) + ' busy() failed_check(ps,po,' + phase + ')')
+    t.line('block failed_check(fs:readbuf,fo:readbuf,fp:u64)')
+    t.line('  branch ' + t.eq('fp', PHASES['FAILED']) + ' failed() state(fs,fo,fp)')
+    t.line('block state(ss:readbuf,so:readbuf,sp:u64)')
+    idle = t.all(t.eq('sp', PHASES['IDLE']), t.eq(t.read('so', 48), 0))
+    complete = t.all(t.eq('sp', PHASES['COMPLETE']),
+                     t.op('bool', 'compare.gt', t.read('so', 48), t.c(0)))
+    allowed = t.all(t.either(idle, complete), t.eq(t.read('so', 304), 0))
+    t.line('  branch ' + allowed + ' snapshot_format(ss) invalid()')
+    t.line('block snapshot_format(qs:readbuf)')
+    selectors = [t.op('bool', 'compare.le', t.read('qs', at), t.c(65535)) for at in (16, 24)]
+    t.line('  branch ' + t.all(*selectors) + ' accepted() invalid()')
+    for label, value in (('accepted', 0), ('busy', -16), ('failed', -5), ('invalid', -22)):
+        t.result(label, value)
+    t.line('block refused(refused_status:u64)')
+    t.ret('refused_status')
+    t.line('end')
+
+
 def compose():
     original = PLANNER.read_bytes()
     assert sha(original) == PLANNER_SHA
@@ -380,6 +442,13 @@ def compose():
         source += body.replace(before.encode(), after.encode())
         retained[after] = {'source_function': before, 'bytes': len(body), 'sha256': sha(body),
                            'only_function_name_renamed': True}
+    preserved = {name.decode(): sha(body) for body, name in re.findall(
+        rb'^(fn ([A-Za-z0-9_]+)\(.*?^end\n)', source, re.M | re.S)}
+    assert preserved == ORIGINAL_FUNCTION_SHA256
+    extension = Text()
+    accept_user_snapshot(extension)
+    snapshot_accept_check(extension)
+    source += extension.bytes()
     contract = {
         'schema': 'heptakernel.disk-init-tls-owner-abi.v1',
         'source': str(SOURCE.relative_to(ROOT)), 'source_sha256': sha(source),
@@ -388,7 +457,8 @@ def compose():
             {'name': name, 'parameters': ['readbuf', 'readbuf', 'readbuf' if i == 2 else 'mutbuf'],
              'root_bytes': sizes, 'result': 'u64', 'effect_bits': 10 if i == 2 else 14}
             for i, (name, sizes) in enumerate(zip(EXPORTS, ([64, 32, 320], [64, 208, 320],
-                                                          [64, 208, 320], [200, 208, 320])))],
+                                                          [64, 208, 320], [200, 208, 320],
+                                                          [64, 32, 320])))],
         'imports': [{'name': PROVIDER, 'parameters': ['readbuf'] * 3,
                      'root_bytes': [16, 32, 160], 'result': 'u64', 'effect_bits': 10}],
         'binding_words': ['version', 'task', 'incarnation', 'cpu', 'ownership_epoch',
@@ -410,8 +480,21 @@ def compose():
                              'complete_provider_object_preserved': True,
                              'canonical_plan_mutated': False},
         'retained_helpers': retained,
-        'graph': {'objects': 2, 'ordinary_contract': 1, 'abi_records': 7,
+        'graph': {'objects': 2, 'ordinary_contract': 1, 'abi_records': 8,
                   'external_relocations': 1, 'native_gate_capacity': 24},
+        'preserved_original_owner': {'source_sha256': ORIGINAL_OWNER_SHA,
+                  'function_body_sha256': preserved, 'all_16_original_function_bodies_unchanged': True,
+                  'original_four_exports_unchanged': list(EXPORTS[:4]),
+                  'complete_original_owner_object_unchanged': False},
+        'accept_user_snapshot': {
+            'export': EXPORTS[4], 'roots': [64, 32, 320], 'mutable_range': [64, 32],
+            'required_phases': ['IDLE', 'COMPLETE'], 'required_last_status': 0,
+            'IDLE_requires_generation_zero': True, 'COMPLETE_requires_positive_generation': True,
+            'full_u64_selectors_must_fit_u16': True, 'full_u64_bases_preserved': True,
+            'identity_generation_phase_and_transaction_material_preserved': True,
+            'all_refusals_preserve_complete_owner': True, 'generation_exhaustion_not_cleared': True,
+            'freshness_and_current_task_are_external_preconditions': True,
+            'hardware_execution_claimed': False},
         'rules': {'initialize_requires_entire_zero_owner': True,
                   'begin_requires_snapshot_equal_cached_authoritative_snapshot': True,
                   'begin_checks_original_validator': True,
@@ -425,6 +508,8 @@ def compose():
             'The three declared roots are fully allocated, pairwise disjoint and exclusively owned.',
             'The caller authenticates the current task/incarnation/CPU/ownership epoch and active kernel GS.',
             'Initialization uses an authoritative complete hardware snapshot, including hidden selector bases.',
+            'Accept-user-snapshot receives a fresh complete hardware observation from the current captured user task, after the caller authenticates task/incarnation/CPU/ownership epoch and active kernel GS.',
+            'Accept-user-snapshot is not recovery: PENDING and FAILED owners cannot be refreshed, cleared or reinitialized by this transition.',
             'One owner excludes migration, scheduling, reentrancy and conflicting updates for the full transaction.',
             'The validated material remains immutable from begin through the actual provider and completion.',
             'Completion receives the actual current invocation return and receipt, not caller-invented evidence.',

@@ -38,6 +38,9 @@ COMPILER_ARGUMENTS = (
     "user_views_compiler_dir",
     "anoncall_compiler_dir",
     "bootcall_compiler_dir",
+    "tls_snapshot_compiler",
+    "kernel_tls_compiler_report",
+    "tlscall_compiler_dir",
 )
 
 
@@ -78,13 +81,15 @@ def exposed_links(output: Path) -> None:
 
 
 def run_logged(command: list[str], directory: Path, stem: str) -> int:
+    # The exact 97-object build exhausted the earlier 1800-second budget.
+    # Preserve every compile/readback gate and allow its complete closure.
     write_json(directory / (stem + ".command.json"), command)
     with (directory / (stem + ".stdout")).open("xb") as stdout, \
          (directory / (stem + ".stderr")).open("xb") as stderr:
         try:
             completed = subprocess.run(
                 command, cwd=ROOT, stdin=subprocess.DEVNULL,
-                stdout=stdout, stderr=stderr, timeout=1800, check=False,
+                stdout=stdout, stderr=stderr, timeout=7200, check=False,
             )
             status = completed.returncode
         except subprocess.TimeoutExpired:
@@ -128,6 +133,10 @@ def resolve_arguments(args: argparse.Namespace) -> list[str]:
             if found is None:
                 raise ValueError(f"native Core compiler was not found: {value}")
             path = Path(found).resolve()
+        elif name in ("tls_snapshot_compiler", "kernel_tls_compiler_report"):
+            path = Path(value).resolve()
+            if not path.is_file():
+                raise ValueError(f"TLS compiler input file does not exist: {path}")
         else:
             path = Path(value).resolve()
             if not path.is_dir():
@@ -238,3 +247,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

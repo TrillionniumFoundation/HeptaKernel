@@ -1,0 +1,696 @@
+hia-asm.v1 hepta.hia.program.tlscall.v1 selfhost_elf
+exports(native_disk_init_tls_set_initialize,native_disk_init_tls_set,native_disk_init_tls_authorize,native_disk_init_tls_frame)
+import native_x86_tls_snapshot(mutbuf) -> (u64) effects(privilege,write,trap)
+import native_disk_init_arch_prctl_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_tls_initialize(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_tls_begin(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_tls_validate(readbuf,readbuf,readbuf) -> (u64) effects(read,trap)
+import native_x86_tls_set_commit(readbuf,mutbuf,u32,u64) -> (u64) effects(privilege,atomic,read,write,trap)
+import native_disk_init_tls_complete(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_tls_accept_user_snapshot(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_tls_set_initialize(root:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(root:mutbuf)
+  tls_v1:usize = buffer.len(root)
+  tls_v2:usize = const() {"value":1024}
+  tls_v3:bool = compare.eq(tls_v1,tls_v2)
+  branch tls_v3 snapshot(root) invalid()
+block snapshot(sr:mutbuf)
+  tls_v4:u64 = call(sr) {"function":"ts_snapshot"}
+  tls_v5:u64 = const() {"value":0}
+  tls_v6:bool = compare.eq(tls_v4,tls_v5)
+  branch tls_v6 initialize(sr) finish(sr,tls_v4)
+block initialize(ir:mutbuf)
+  tls_v7:u64 = call(ir) {"function":"ts_initialize"}
+  jump finish(ir,tls_v7)
+block finish(fr:mutbuf,fs:u64)
+  tls_v8:u64 = call(fr,fs) {"function":"ts_finish"}
+  ret(tls_v8)
+block invalid()
+  tls_v9:u64 = const() {"value":18446744073709551594}
+  ret(tls_v9)
+end
+fn native_disk_init_tls_set(root:mutbuf) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:mutbuf)
+  tls_v10:usize = buffer.len(root)
+  tls_v11:usize = const() {"value":1024}
+  tls_v12:bool = compare.eq(tls_v10,tls_v11)
+  branch tls_v12 snapshot(root) invalid()
+block snapshot(snapshot_root:mutbuf)
+  tls_v13:u64 = call(snapshot_root) {"function":"ts_snapshot"}
+  tls_v14:u64 = const() {"value":0}
+  tls_v15:bool = compare.eq(tls_v13,tls_v14)
+  branch tls_v15 plan(snapshot_root) finish(snapshot_root,tls_v13)
+block plan(plan_root:mutbuf)
+  tls_v16:u64 = call(plan_root) {"function":"ts_plan"}
+  tls_v17:u64 = const() {"value":0}
+  tls_v18:bool = compare.eq(tls_v16,tls_v17)
+  branch tls_v18 begin(plan_root) finish(plan_root,tls_v16)
+block begin(begin_root:mutbuf)
+  tls_v19:u64 = call(begin_root) {"function":"ts_begin"}
+  tls_v20:u64 = const() {"value":0}
+  tls_v21:bool = compare.eq(tls_v19,tls_v20)
+  branch tls_v21 advance(begin_root) finish(begin_root,tls_v19)
+block validate(validate_root:mutbuf)
+  tls_v22:u64 = call(validate_root) {"function":"ts_validate"}
+  tls_v23:u64 = const() {"value":0}
+  tls_v24:bool = compare.eq(tls_v22,tls_v23)
+  branch tls_v24 hardware(validate_root) finish(validate_root,tls_v22)
+block advance(ar:mutbuf)
+  tls_v25:readbuf = borrow.read(ar)
+  tls_v26:usize = const() {"value":320}
+  tls_v27:u64 = call(tls_v25,tls_v26) {"function":"ts_read"}
+  _ = loan.end(tls_v25)
+  tls_v28:usize = const() {"value":40}
+  tls_v29:u32 = call(ar,tls_v28,tls_v27) {"function":"ts_write"}
+  jump validate(ar)
+block hardware(hr:mutbuf)
+  tls_v30:u64 = call(hr) {"function":"ts_hardware"}
+  tls_v31:u32 = call(hr,tls_v30) {"function":"ts_evidence"}
+  tls_v32:u64 = call(hr) {"function":"ts_complete"}
+  jump finish(hr,tls_v32)
+block finish(fr:mutbuf,fs:u64)
+  tls_v33:u64 = call(fr,fs) {"function":"ts_finish"}
+  ret(tls_v33)
+block invalid()
+  tls_v34:u64 = const() {"value":18446744073709551594}
+  ret(tls_v34)
+end
+fn ts_snapshot(root:mutbuf) -> (u64) effects(privilege,write,trap) entry(start)
+block start(root:mutbuf)
+  tls_v35:usize = const() {"value":80}
+  tls_v36:usize = const() {"value":32}
+  tls_v37:mutbuf = borrow.mut_range(root,tls_v35,tls_v36)
+  tls_v38:u64 = call(tls_v37) {"function":"native_x86_tls_snapshot"}
+  _ = loan.end(tls_v37)
+  ret(tls_v38)
+end
+fn ts_initialize(root:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf)
+  tls_v39:usize = const() {"value":0}
+  tls_v40:usize = const() {"value":64}
+  tls_v41:readbuf = borrow.read_range(root,tls_v39,tls_v40)
+  tls_v42:usize = const() {"value":80}
+  tls_v43:usize = const() {"value":32}
+  tls_v44:readbuf = borrow.read_range(root,tls_v42,tls_v43)
+  tls_v45:usize = const() {"value":272}
+  tls_v46:usize = const() {"value":320}
+  tls_v47:mutbuf = borrow.mut_range(root,tls_v45,tls_v46)
+  tls_v48:u64 = call(tls_v41,tls_v44,tls_v47) {"function":"native_disk_init_tls_initialize"}
+  _ = loan.end(tls_v47)
+  _ = loan.end(tls_v44)
+  _ = loan.end(tls_v41)
+  ret(tls_v48)
+end
+fn ts_plan(root:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf)
+  tls_v49:usize = const() {"value":64}
+  tls_v50:usize = const() {"value":16}
+  tls_v51:readbuf = borrow.read_range(root,tls_v49,tls_v50)
+  tls_v52:usize = const() {"value":80}
+  tls_v53:usize = const() {"value":32}
+  tls_v54:readbuf = borrow.read_range(root,tls_v52,tls_v53)
+  tls_v55:usize = const() {"value":112}
+  tls_v56:usize = const() {"value":160}
+  tls_v57:mutbuf = borrow.mut_range(root,tls_v55,tls_v56)
+  tls_v58:u64 = call(tls_v51,tls_v54,tls_v57) {"function":"native_disk_init_arch_prctl_plan"}
+  _ = loan.end(tls_v57)
+  _ = loan.end(tls_v54)
+  _ = loan.end(tls_v51)
+  ret(tls_v58)
+end
+fn ts_begin(root:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf)
+  tls_v59:usize = const() {"value":0}
+  tls_v60:usize = const() {"value":64}
+  tls_v61:readbuf = borrow.read_range(root,tls_v59,tls_v60)
+  tls_v62:usize = const() {"value":64}
+  tls_v63:usize = const() {"value":208}
+  tls_v64:readbuf = borrow.read_range(root,tls_v62,tls_v63)
+  tls_v65:usize = const() {"value":272}
+  tls_v66:usize = const() {"value":320}
+  tls_v67:mutbuf = borrow.mut_range(root,tls_v65,tls_v66)
+  tls_v68:u64 = call(tls_v61,tls_v64,tls_v67) {"function":"native_disk_init_tls_begin"}
+  _ = loan.end(tls_v67)
+  _ = loan.end(tls_v64)
+  _ = loan.end(tls_v61)
+  ret(tls_v68)
+end
+fn ts_validate(root:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(root:mutbuf)
+  tls_v69:usize = const() {"value":0}
+  tls_v70:usize = const() {"value":64}
+  tls_v71:readbuf = borrow.read_range(root,tls_v69,tls_v70)
+  tls_v72:usize = const() {"value":64}
+  tls_v73:usize = const() {"value":208}
+  tls_v74:readbuf = borrow.read_range(root,tls_v72,tls_v73)
+  tls_v75:usize = const() {"value":272}
+  tls_v76:usize = const() {"value":320}
+  tls_v77:readbuf = borrow.read_range(root,tls_v75,tls_v76)
+  tls_v78:u64 = call(tls_v71,tls_v74,tls_v77) {"function":"native_disk_init_tls_validate"}
+  _ = loan.end(tls_v77)
+  _ = loan.end(tls_v74)
+  _ = loan.end(tls_v71)
+  ret(tls_v78)
+end
+fn ts_complete(root:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf)
+  tls_v79:usize = const() {"value":720}
+  tls_v80:usize = const() {"value":200}
+  tls_v81:readbuf = borrow.read_range(root,tls_v79,tls_v80)
+  tls_v82:usize = const() {"value":64}
+  tls_v83:usize = const() {"value":208}
+  tls_v84:readbuf = borrow.read_range(root,tls_v82,tls_v83)
+  tls_v85:usize = const() {"value":272}
+  tls_v86:usize = const() {"value":320}
+  tls_v87:mutbuf = borrow.mut_range(root,tls_v85,tls_v86)
+  tls_v88:u64 = call(tls_v81,tls_v84,tls_v87) {"function":"native_disk_init_tls_complete"}
+  _ = loan.end(tls_v87)
+  _ = loan.end(tls_v84)
+  _ = loan.end(tls_v81)
+  ret(tls_v88)
+end
+fn ts_hardware(root:mutbuf) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:mutbuf)
+  tls_v89:usize = const() {"value":64}
+  tls_v90:usize = const() {"value":16}
+  tls_v91:readbuf = borrow.read_range(root,tls_v89,tls_v90)
+  tls_v92:usize = const() {"value":0}
+  tls_v93:u64 = call(tls_v91,tls_v92) {"function":"ts_read"}
+  tls_v94:usize = const() {"value":8}
+  tls_v95:u64 = call(tls_v91,tls_v94) {"function":"ts_read"}
+  tls_v96:u32 = int.cast(tls_v93) {"mode":"wrap"}
+  _ = loan.end(tls_v91)
+  tls_v97:usize = const() {"value":80}
+  tls_v98:usize = const() {"value":32}
+  tls_v99:readbuf = borrow.read_range(root,tls_v97,tls_v98)
+  tls_v100:usize = const() {"value":592}
+  tls_v101:usize = const() {"value":128}
+  tls_v102:mutbuf = borrow.mut_range(root,tls_v100,tls_v101)
+  tls_v103:u64 = call(tls_v99,tls_v102,tls_v96,tls_v95) {"function":"native_x86_tls_set_commit"}
+  _ = loan.end(tls_v102)
+  _ = loan.end(tls_v99)
+  ret(tls_v103)
+end
+fn ts_evidence(root:mutbuf,returned:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(root:mutbuf,returned:u64)
+  tls_v104:usize = const() {"value":0}
+  tls_v105:usize = const() {"value":64}
+  tls_v106:readbuf = borrow.read_range(root,tls_v104,tls_v105)
+  tls_v107:usize = const() {"value":720}
+  tls_v108:usize = const() {"value":64}
+  tls_v109:mutbuf = borrow.mut_range(root,tls_v107,tls_v108)
+  tls_v110:u32 = call(tls_v106,tls_v109) {"function":"ts_copy"}
+  _ = loan.end(tls_v109)
+  _ = loan.end(tls_v106)
+  tls_v111:usize = const() {"value":592}
+  tls_v112:usize = const() {"value":128}
+  tls_v113:readbuf = borrow.read_range(root,tls_v111,tls_v112)
+  tls_v114:usize = const() {"value":784}
+  tls_v115:usize = const() {"value":128}
+  tls_v116:mutbuf = borrow.mut_range(root,tls_v114,tls_v115)
+  tls_v117:u32 = call(tls_v113,tls_v116) {"function":"ts_copy"}
+  _ = loan.end(tls_v116)
+  _ = loan.end(tls_v113)
+  tls_v118:usize = const() {"value":912}
+  tls_v119:u32 = call(root,tls_v118,returned) {"function":"ts_write"}
+  tls_v120:u32 = const() {"value":0}
+  ret(tls_v120)
+end
+fn ts_finish(root:mutbuf,status:u64) -> (u64) effects(write,trap) entry(start)
+block start(root:mutbuf,status:u64)
+  tls_v121:usize = const() {"value":920}
+  tls_v122:u32 = call(root,tls_v121,status) {"function":"ts_write"}
+  ret(status)
+end
+fn ts_copy(source:readbuf,target:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf)
+  tls_v123:usize = const() {"value":0}
+  jump loop(source,target,tls_v123)
+block loop(ls:readbuf,lt:mutbuf,li:usize)
+  tls_v124:usize = buffer.len(ls)
+  tls_v125:bool = compare.lt(li,tls_v124)
+  branch tls_v125 word(ls,lt,li) done()
+block word(ws:readbuf,wt:mutbuf,wi:usize)
+  tls_v126:u64 = call(ws,wi) {"function":"ts_read"}
+  tls_v127:u32 = call(wt,wi,tls_v126) {"function":"ts_write"}
+  tls_v128:usize = const() {"value":8}
+  tls_v129:usize = int.add.wrap(wi,tls_v128)
+  jump loop(ws,wt,tls_v129)
+block done()
+  tls_v130:u32 = const() {"value":0}
+  ret(tls_v130)
+end
+fn ts_read(work:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:readbuf,at:usize)
+  callback_finish_v147:usize = const() {"value":0}
+  callback_finish_v148:u64 = const() {"value":0}
+  jump loop(work,at,callback_finish_v147,callback_finish_v148)
+block loop(callback_finish_loop_work:readbuf,callback_finish_loop_at:usize,callback_finish_loop_index:usize,callback_finish_loop_word:u64)
+  callback_finish_v149:usize = const() {"value":8}
+  callback_finish_v150:bool = compare.lt(callback_finish_loop_index,callback_finish_v149)
+  branch callback_finish_v150 byte(callback_finish_loop_work,callback_finish_loop_at,callback_finish_loop_index,callback_finish_loop_word) done(callback_finish_loop_word)
+block byte(callback_finish_byte_work:readbuf,callback_finish_byte_at:usize,callback_finish_byte_index:usize,callback_finish_byte_word:u64)
+  callback_finish_v151:usize = int.add.wrap(callback_finish_byte_at,callback_finish_byte_index)
+  callback_finish_v152:usize = const() {"value":8}
+  callback_finish_v153:usize = int.mul.wrap(callback_finish_byte_index,callback_finish_v152)
+  callback_finish_v154:u64 = int.cast(callback_finish_v153) {"mode":"wrap"}
+  callback_finish_v155:u8 = buffer.load(callback_finish_byte_work,callback_finish_v151)
+  callback_finish_v156:u64 = int.cast(callback_finish_v155) {"mode":"wrap"}
+  callback_finish_v157:u64 = int.shl.checked(callback_finish_v156,callback_finish_v154)
+  callback_finish_v158:u64 = bit.or(callback_finish_byte_word,callback_finish_v157)
+  callback_finish_v159:usize = const() {"value":1}
+  callback_finish_v160:usize = int.add.wrap(callback_finish_byte_index,callback_finish_v159)
+  jump loop(callback_finish_byte_work,callback_finish_byte_at,callback_finish_v160,callback_finish_v158)
+block done(callback_finish_done_word:u64)
+  ret(callback_finish_done_word)
+end
+fn ts_write(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  callback_finish_v161:usize = const() {"value":0}
+  jump loop(work,at,callback_finish_v161,value)
+block loop(callback_finish_loop_work:mutbuf,callback_finish_loop_at:usize,callback_finish_loop_index:usize,callback_finish_loop_word:u64)
+  callback_finish_v162:usize = const() {"value":8}
+  callback_finish_v163:bool = compare.lt(callback_finish_loop_index,callback_finish_v162)
+  branch callback_finish_v163 byte(callback_finish_loop_work,callback_finish_loop_at,callback_finish_loop_index,callback_finish_loop_word) done(callback_finish_loop_word)
+block byte(callback_finish_byte_work:mutbuf,callback_finish_byte_at:usize,callback_finish_byte_index:usize,callback_finish_byte_word:u64)
+  callback_finish_v164:usize = int.add.wrap(callback_finish_byte_at,callback_finish_byte_index)
+  callback_finish_v165:usize = const() {"value":8}
+  callback_finish_v166:usize = int.mul.wrap(callback_finish_byte_index,callback_finish_v165)
+  callback_finish_v167:u64 = int.cast(callback_finish_v166) {"mode":"wrap"}
+  callback_finish_v168:u64 = int.shr.checked(callback_finish_byte_word,callback_finish_v167)
+  callback_finish_v169:u8 = int.cast(callback_finish_v168) {"mode":"wrap"}
+  _ = buffer.store(callback_finish_byte_work,callback_finish_v164,callback_finish_v169)
+  callback_finish_v170:usize = const() {"value":1}
+  callback_finish_v171:usize = int.add.wrap(callback_finish_byte_index,callback_finish_v170)
+  jump loop(callback_finish_byte_work,callback_finish_byte_at,callback_finish_v171,callback_finish_byte_word)
+block done(callback_finish_done_word:u64)
+  callback_finish_v172:u32 = const() {"value":0}
+  ret(callback_finish_v172)
+end
+fn tf_zero(view:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(view:readbuf)
+  tf_v1:usize = const() {"value":0}
+  jump scan(view,tf_v1)
+block scan(sv:readbuf,si:usize)
+  tf_v2:usize = buffer.len(sv)
+  tf_v3:bool = compare.lt(si,tf_v2)
+  branch tf_v3 byte(sv,si) success()
+block byte(bv:readbuf,bi:usize)
+  tf_v4:u8 = buffer.load(bv,bi)
+  tf_v5:u8 = const() {"value":0}
+  tf_v6:bool = compare.eq(tf_v4,tf_v5)
+  tf_v7:usize = const() {"value":1}
+  tf_v8:usize = int.add.wrap(bi,tf_v7)
+  branch tf_v6 scan(bv,tf_v8) failure()
+block success()
+  tf_v9:u64 = const() {"value":1}
+  ret(tf_v9)
+block failure()
+  tf_v10:u64 = const() {"value":0}
+  ret(tf_v10)
+end
+fn tf_existing(root:readbuf,active:u64) -> (u64) effects(read,trap) entry(start)
+block start(root:readbuf,active:u64)
+  tf_v11:usize = const() {"value":0}
+  tf_v12:u64 = call(root,tf_v11) {"function":"ts_read"}
+  tf_v13:u64 = const() {"value":1}
+  tf_v14:bool = compare.eq(tf_v12,tf_v13)
+  tf_v15:usize = const() {"value":8}
+  tf_v16:u64 = call(root,tf_v15) {"function":"ts_read"}
+  tf_v17:u64 = const() {"value":1}
+  tf_v18:bool = compare.eq(tf_v16,tf_v17)
+  tf_v19:usize = const() {"value":16}
+  tf_v20:u64 = call(root,tf_v19) {"function":"ts_read"}
+  tf_v21:u64 = const() {"value":1}
+  tf_v22:bool = compare.eq(tf_v20,tf_v21)
+  tf_v23:usize = const() {"value":24}
+  tf_v24:u64 = call(root,tf_v23) {"function":"ts_read"}
+  tf_v25:u64 = const() {"value":0}
+  tf_v26:bool = compare.eq(tf_v24,tf_v25)
+  tf_v27:usize = const() {"value":32}
+  tf_v28:u64 = call(root,tf_v27) {"function":"ts_read"}
+  tf_v29:u64 = const() {"value":1}
+  tf_v30:bool = compare.eq(tf_v28,tf_v29)
+  tf_v31:usize = const() {"value":56}
+  tf_v32:u64 = call(root,tf_v31) {"function":"ts_read"}
+  tf_v33:u64 = const() {"value":0}
+  tf_v34:bool = compare.eq(tf_v32,tf_v33)
+  tf_v35:usize = const() {"value":272}
+  tf_v36:u64 = call(root,tf_v35) {"function":"ts_read"}
+  tf_v37:u64 = const() {"value":1}
+  tf_v38:bool = compare.eq(tf_v36,tf_v37)
+  tf_v39:usize = const() {"value":288}
+  tf_v40:u64 = call(root,tf_v39) {"function":"ts_read"}
+  tf_v41:u64 = const() {"value":1}
+  tf_v42:bool = compare.eq(tf_v40,tf_v41)
+  tf_v43:usize = const() {"value":296}
+  tf_v44:u64 = call(root,tf_v43) {"function":"ts_read"}
+  tf_v45:u64 = const() {"value":1}
+  tf_v46:bool = compare.eq(tf_v44,tf_v45)
+  tf_v47:usize = const() {"value":304}
+  tf_v48:u64 = call(root,tf_v47) {"function":"ts_read"}
+  tf_v49:u64 = const() {"value":0}
+  tf_v50:bool = compare.eq(tf_v48,tf_v49)
+  tf_v51:usize = const() {"value":312}
+  tf_v52:u64 = call(root,tf_v51) {"function":"ts_read"}
+  tf_v53:u64 = const() {"value":1}
+  tf_v54:bool = compare.eq(tf_v52,tf_v53)
+  tf_v55:usize = const() {"value":584}
+  tf_v56:u64 = call(root,tf_v55) {"function":"ts_read"}
+  tf_v57:u64 = const() {"value":0}
+  tf_v58:bool = compare.eq(tf_v56,tf_v57)
+  tf_v59:usize = const() {"value":48}
+  tf_v60:u64 = call(root,tf_v59) {"function":"ts_read"}
+  tf_v61:bool = compare.eq(tf_v60,active)
+  tf_v62:usize = const() {"value":328}
+  tf_v63:u64 = call(root,tf_v62) {"function":"ts_read"}
+  tf_v64:bool = compare.eq(tf_v63,active)
+  tf_v65:usize = const() {"value":40}
+  tf_v66:u64 = call(root,tf_v65) {"function":"ts_read"}
+  tf_v67:usize = const() {"value":320}
+  tf_v68:u64 = call(root,tf_v67) {"function":"ts_read"}
+  tf_v69:bool = compare.eq(tf_v66,tf_v68)
+  tf_v70:bool = bool.and(tf_v14,tf_v18)
+  tf_v71:bool = bool.and(tf_v70,tf_v22)
+  tf_v72:bool = bool.and(tf_v71,tf_v26)
+  tf_v73:bool = bool.and(tf_v72,tf_v30)
+  tf_v74:bool = bool.and(tf_v73,tf_v34)
+  tf_v75:bool = bool.and(tf_v74,tf_v38)
+  tf_v76:bool = bool.and(tf_v75,tf_v42)
+  tf_v77:bool = bool.and(tf_v76,tf_v46)
+  tf_v78:bool = bool.and(tf_v77,tf_v50)
+  tf_v79:bool = bool.and(tf_v78,tf_v54)
+  tf_v80:bool = bool.and(tf_v79,tf_v58)
+  tf_v81:bool = bool.and(tf_v80,tf_v61)
+  tf_v82:bool = bool.and(tf_v81,tf_v64)
+  tf_v83:bool = bool.and(tf_v82,tf_v69)
+  branch tf_v83 phase(root) stale()
+block phase(pr:readbuf)
+  tf_v84:usize = const() {"value":280}
+  tf_v85:u64 = call(pr,tf_v84) {"function":"ts_read"}
+  tf_v86:u64 = const() {"value":1}
+  tf_v87:bool = compare.eq(tf_v85,tf_v86)
+  branch tf_v87 busy() failed_phase(pr,tf_v85)
+block failed_phase(fr:readbuf,fp:u64)
+  tf_v88:u64 = const() {"value":3}
+  tf_v89:bool = compare.eq(fp,tf_v88)
+  branch tf_v89 failed() healthy(fr,fp)
+block healthy(hr:readbuf,hp:u64)
+  tf_v90:usize = const() {"value":320}
+  tf_v91:u64 = call(hr,tf_v90) {"function":"ts_read"}
+  tf_v92:u64 = const() {"value":0}
+  tf_v93:bool = compare.eq(hp,tf_v92)
+  tf_v94:u64 = const() {"value":0}
+  tf_v95:bool = compare.eq(tf_v91,tf_v94)
+  tf_v96:bool = bool.and(tf_v93,tf_v95)
+  tf_v97:u64 = const() {"value":2}
+  tf_v98:bool = compare.eq(hp,tf_v97)
+  tf_v99:u64 = const() {"value":0}
+  tf_v100:bool = compare.gt(tf_v91,tf_v99)
+  tf_v101:bool = bool.and(tf_v98,tf_v100)
+  tf_v102:bool = bool.or(tf_v96,tf_v101)
+  tf_v103:usize = const() {"value":576}
+  tf_v104:u64 = call(hr,tf_v103) {"function":"ts_read"}
+  tf_v105:u64 = const() {"value":0}
+  tf_v106:bool = compare.eq(tf_v104,tf_v105)
+  tf_v107:bool = bool.and(tf_v102,tf_v106)
+  branch tf_v107 success() invalid()
+block success()
+  tf_v108:u64 = const() {"value":0}
+  ret(tf_v108)
+block stale()
+  tf_v109:u64 = const() {"value":18446744073709551500}
+  ret(tf_v109)
+block busy()
+  tf_v110:u64 = const() {"value":18446744073709551600}
+  ret(tf_v110)
+block failed()
+  tf_v111:u64 = const() {"value":18446744073709551611}
+  ret(tf_v111)
+block invalid()
+  tf_v112:u64 = const() {"value":18446744073709551594}
+  ret(tf_v112)
+end
+fn native_disk_init_tls_authorize(root:mutbuf,process:readbuf,observed_gs:u64,expected_gs:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(root:mutbuf,process:readbuf,observed_gs:u64,expected_gs:u64)
+  tf_v113:usize = buffer.len(root)
+  tf_v114:usize = const() {"value":1024}
+  tf_v115:bool = compare.eq(tf_v113,tf_v114)
+  tf_v116:usize = buffer.len(process)
+  tf_v117:usize = const() {"value":32}
+  tf_v118:bool = compare.eq(tf_v116,tf_v117)
+  tf_v119:bool = bool.and(tf_v115,tf_v118)
+  branch tf_v119 context(root,process,observed_gs,expected_gs) invalid()
+block context(cr:mutbuf,cp:readbuf,co:u64,ce:u64)
+  tf_v120:u64 = call(cp) {"function":"tf_zero"}
+  tf_v121:u64 = const() {"value":1}
+  tf_v122:bool = compare.eq(tf_v120,tf_v121)
+  tf_v123:bool = compare.eq(co,ce)
+  tf_v124:u64 = const() {"value":0}
+  tf_v125:bool = compare.gt(ce,tf_v124)
+  tf_v126:u64 = const() {"value":140737488355328}
+  tf_v127:bool = compare.lt(ce,tf_v126)
+  tf_v128:u64 = const() {"value":7}
+  tf_v129:u64 = bit.and(ce,tf_v128)
+  tf_v130:u64 = const() {"value":0}
+  tf_v131:bool = compare.eq(tf_v129,tf_v130)
+  tf_v132:bool = bool.and(tf_v122,tf_v123)
+  tf_v133:bool = bool.and(tf_v132,tf_v125)
+  tf_v134:bool = bool.and(tf_v133,tf_v127)
+  tf_v135:bool = bool.and(tf_v134,tf_v131)
+  branch tf_v135 token(cr,co) stale()
+block token(tr:mutbuf,ta:u64)
+  tf_v136:usize = const() {"value":928}
+  tf_v137:usize = const() {"value":96}
+  tf_v138:readbuf = borrow.read_range(tr,tf_v136,tf_v137)
+  tf_v139:u64 = call(tf_v138) {"function":"tf_zero"}
+  tf_v140:u64 = const() {"value":1}
+  tf_v141:bool = compare.eq(tf_v139,tf_v140)
+  _ = loan.end(tf_v138)
+  branch tf_v141 version(tr,ta) busy()
+block version(vr:mutbuf,va:u64)
+  tf_v142:readbuf = borrow.read(vr)
+  tf_v143:usize = const() {"value":0}
+  tf_v144:u64 = call(tf_v142,tf_v143) {"function":"ts_read"}
+  _ = loan.end(tf_v142)
+  tf_v145:u64 = const() {"value":0}
+  tf_v146:bool = compare.eq(tf_v144,tf_v145)
+  branch tf_v146 virgin(vr,va) existing(vr,va)
+block virgin(zr:mutbuf,za:u64)
+  tf_v147:readbuf = borrow.read(zr)
+  tf_v148:u64 = call(tf_v147) {"function":"tf_zero"}
+  tf_v149:u64 = const() {"value":1}
+  tf_v150:bool = compare.eq(tf_v148,tf_v149)
+  _ = loan.end(tf_v147)
+  branch tf_v150 initialize(zr,za) invalid()
+block initialize(ir:mutbuf,ia:u64)
+  tf_v151:u64 = const() {"value":1}
+  tf_v152:usize = const() {"value":0}
+  tf_v153:u32 = call(ir,tf_v152,tf_v151) {"function":"ts_write"}
+  tf_v154:u64 = const() {"value":1}
+  tf_v155:usize = const() {"value":8}
+  tf_v156:u32 = call(ir,tf_v155,tf_v154) {"function":"ts_write"}
+  tf_v157:u64 = const() {"value":1}
+  tf_v158:usize = const() {"value":16}
+  tf_v159:u32 = call(ir,tf_v158,tf_v157) {"function":"ts_write"}
+  tf_v160:u64 = const() {"value":0}
+  tf_v161:usize = const() {"value":24}
+  tf_v162:u32 = call(ir,tf_v161,tf_v160) {"function":"ts_write"}
+  tf_v163:u64 = const() {"value":1}
+  tf_v164:usize = const() {"value":32}
+  tf_v165:u32 = call(ir,tf_v164,tf_v163) {"function":"ts_write"}
+  tf_v166:u64 = const() {"value":0}
+  tf_v167:usize = const() {"value":40}
+  tf_v168:u32 = call(ir,tf_v167,tf_v166) {"function":"ts_write"}
+  tf_v169:u64 = const() {"value":0}
+  tf_v170:usize = const() {"value":56}
+  tf_v171:u32 = call(ir,tf_v170,tf_v169) {"function":"ts_write"}
+  tf_v172:usize = const() {"value":48}
+  tf_v173:u32 = call(ir,tf_v172,ia) {"function":"ts_write"}
+  tf_v174:u64 = call(ir) {"function":"native_disk_init_tls_set_initialize"}
+  tf_v175:u64 = const() {"value":0}
+  tf_v176:bool = compare.eq(tf_v174,tf_v175)
+  branch tf_v176 publish(ir) refused(tf_v174)
+block existing(er:mutbuf,ea:u64)
+  tf_v177:readbuf = borrow.read(er)
+  tf_v178:u64 = call(tf_v177,ea) {"function":"tf_existing"}
+  _ = loan.end(tf_v177)
+  tf_v179:u64 = const() {"value":0}
+  tf_v180:bool = compare.eq(tf_v178,tf_v179)
+  branch tf_v180 snapshot(er) refused(tf_v178)
+block snapshot(sr:mutbuf)
+  tf_v181:u64 = call(sr) {"function":"ts_snapshot"}
+  tf_v182:u64 = const() {"value":0}
+  tf_v183:bool = compare.eq(tf_v181,tf_v182)
+  branch tf_v183 accept(sr) refused(tf_v181)
+block accept(ar:mutbuf)
+  tf_v184:u64 = call(ar) {"function":"tf_accept"}
+  tf_v185:u64 = const() {"value":0}
+  tf_v186:bool = compare.eq(tf_v184,tf_v185)
+  branch tf_v186 publish(ar) refused(tf_v184)
+block publish(pr:mutbuf)
+  tf_v187:u64 = const() {"value":1}
+  tf_v188:usize = const() {"value":928}
+  tf_v189:u32 = call(pr,tf_v188,tf_v187) {"function":"ts_write"}
+  tf_v190:u64 = const() {"value":0}
+  ret(tf_v190)
+block refused(rs:u64)
+  ret(rs)
+block invalid()
+  tf_v191:u64 = const() {"value":18446744073709551594}
+  ret(tf_v191)
+block stale()
+  tf_v192:u64 = const() {"value":18446744073709551500}
+  ret(tf_v192)
+block busy()
+  tf_v193:u64 = const() {"value":18446744073709551600}
+  ret(tf_v193)
+end
+fn native_disk_init_tls_frame(raw:mutbuf,root:mutbuf) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(raw:mutbuf,root:mutbuf)
+  tf_v194:usize = buffer.len(raw)
+  tf_v195:usize = const() {"value":160}
+  tf_v196:bool = compare.eq(tf_v194,tf_v195)
+  tf_v197:usize = buffer.len(root)
+  tf_v198:usize = const() {"value":1024}
+  tf_v199:bool = compare.eq(tf_v197,tf_v198)
+  tf_v200:bool = bool.and(tf_v196,tf_v199)
+  branch tf_v200 token(raw,root) invalid()
+block token(traw:mutbuf,tr:mutbuf)
+  tf_v201:readbuf = borrow.read(tr)
+  tf_v202:usize = const() {"value":928}
+  tf_v203:u64 = call(tf_v201,tf_v202) {"function":"ts_read"}
+  _ = loan.end(tf_v201)
+  tf_v204:usize = const() {"value":936}
+  tf_v205:usize = const() {"value":88}
+  tf_v206:readbuf = borrow.read_range(tr,tf_v204,tf_v205)
+  tf_v207:u64 = call(tf_v206) {"function":"tf_zero"}
+  tf_v208:u64 = const() {"value":1}
+  tf_v209:bool = compare.eq(tf_v207,tf_v208)
+  _ = loan.end(tf_v206)
+  tf_v210:u64 = const() {"value":1}
+  tf_v211:bool = compare.eq(tf_v203,tf_v210)
+  tf_v212:bool = bool.and(tf_v211,tf_v209)
+  branch tf_v212 identity(traw,tr) stale()
+block identity(iraw:mutbuf,ir:mutbuf)
+  tf_v213:readbuf = borrow.read(ir)
+  tf_v214:usize = const() {"value":48}
+  tf_v215:u64 = call(tf_v213,tf_v214) {"function":"ts_read"}
+  _ = loan.end(tf_v213)
+  tf_v216:readbuf = borrow.read(ir)
+  tf_v217:u64 = call(tf_v216,tf_v215) {"function":"tf_existing"}
+  _ = loan.end(tf_v216)
+  tf_v218:u64 = const() {"value":0}
+  tf_v219:bool = compare.eq(tf_v217,tf_v218)
+  branch tf_v219 consume(iraw,ir) refused(tf_v217)
+block consume(craw:mutbuf,cr:mutbuf)
+  tf_v220:u64 = const() {"value":0}
+  tf_v221:usize = const() {"value":928}
+  tf_v222:u32 = call(cr,tf_v221,tf_v220) {"function":"ts_write"}
+  tf_v223:readbuf = borrow.read(craw)
+  tf_v224:usize = const() {"value":112}
+  tf_v225:u64 = call(tf_v223,tf_v224) {"function":"ts_read"}
+  _ = loan.end(tf_v223)
+  tf_v226:u64 = const() {"value":4294967295}
+  tf_v227:u64 = bit.and(tf_v225,tf_v226)
+  tf_v228:u64 = const() {"value":158}
+  tf_v229:bool = compare.eq(tf_v227,tf_v228)
+  branch tf_v229 option(craw,cr) unhandled()
+block option(oraw:mutbuf,orr:mutbuf)
+  tf_v230:readbuf = borrow.read(oraw)
+  tf_v231:usize = const() {"value":72}
+  tf_v232:u64 = call(tf_v230,tf_v231) {"function":"ts_read"}
+  _ = loan.end(tf_v230)
+  tf_v233:u64 = const() {"value":4294967295}
+  tf_v234:u64 = bit.and(tf_v232,tf_v233)
+  tf_v235:u64 = const() {"value":4097}
+  tf_v236:bool = compare.eq(tf_v234,tf_v235)
+  tf_v237:u64 = const() {"value":4098}
+  tf_v238:bool = compare.eq(tf_v234,tf_v237)
+  tf_v239:bool = bool.or(tf_v236,tf_v238)
+  branch tf_v239 request(oraw,orr,tf_v232) unhandled()
+block request(qraw:mutbuf,qr:mutbuf,qo:u64)
+  tf_v240:readbuf = borrow.read(qraw)
+  tf_v241:usize = const() {"value":80}
+  tf_v242:u64 = call(tf_v240,tf_v241) {"function":"ts_read"}
+  _ = loan.end(tf_v240)
+  tf_v243:usize = const() {"value":64}
+  tf_v244:u32 = call(qr,tf_v243,qo) {"function":"ts_write"}
+  tf_v245:usize = const() {"value":72}
+  tf_v246:u32 = call(qr,tf_v245,tf_v242) {"function":"ts_write"}
+  tf_v247:u64 = call(qr) {"function":"native_disk_init_tls_set"}
+  jump status(qraw,qr,tf_v247,tf_v242)
+block status(sraw:mutbuf,sr:mutbuf,ss:u64,sd:u64)
+  tf_v248:u64 = const() {"value":0}
+  tf_v249:bool = compare.eq(ss,tf_v248)
+  branch tf_v249 success_state(sraw,sr,ss,sd) denied(sraw,sr,ss,sd)
+block denied(draw:mutbuf,dr:mutbuf,ds:u64,dd:u64)
+  tf_v250:u64 = const() {"value":18446744073709551615}
+  tf_v251:bool = compare.eq(ds,tf_v250)
+  tf_v252:u64 = const() {"value":140737488351232}
+  tf_v253:bool = compare.ge(dd,tf_v252)
+  tf_v254:bool = bool.and(tf_v251,tf_v253)
+  branch tf_v254 healthy(draw,dr,ds) refused(ds)
+block success_state(praw:mutbuf,pr:mutbuf,ps:u64,pd:u64)
+  tf_v255:u64 = const() {"value":140737488351232}
+  tf_v256:bool = compare.lt(pd,tf_v255)
+  tf_v257:readbuf = borrow.read(pr)
+  tf_v258:usize = const() {"value":280}
+  tf_v259:u64 = call(tf_v257,tf_v258) {"function":"ts_read"}
+  _ = loan.end(tf_v257)
+  tf_v260:u64 = const() {"value":2}
+  tf_v261:bool = compare.eq(tf_v259,tf_v260)
+  tf_v262:bool = bool.and(tf_v256,tf_v261)
+  branch tf_v262 healthy(praw,pr,ps) internal()
+block healthy(hraw:mutbuf,hr:mutbuf,hs:u64)
+  tf_v263:readbuf = borrow.read(hr)
+  tf_v264:usize = const() {"value":48}
+  tf_v265:u64 = call(tf_v263,tf_v264) {"function":"ts_read"}
+  _ = loan.end(tf_v263)
+  tf_v266:readbuf = borrow.read(hr)
+  tf_v267:u64 = call(tf_v266,tf_v265) {"function":"tf_existing"}
+  _ = loan.end(tf_v266)
+  tf_v268:u64 = const() {"value":0}
+  tf_v269:bool = compare.eq(tf_v267,tf_v268)
+  branch tf_v269 publish(hraw,hs) refused(tf_v267)
+block publish(final_raw:mutbuf,final_status:u64)
+  tf_v270:usize = const() {"value":112}
+  tf_v271:u32 = call(final_raw,tf_v270,final_status) {"function":"ts_write"}
+  tf_v272:u64 = const() {"value":0}
+  ret(tf_v272)
+block refused(rs:u64)
+  tf_v273:u64 = const() {"value":1}
+  tf_v274:bool = compare.eq(rs,tf_v273)
+  branch tf_v274 internal() diagnostic(rs)
+block diagnostic(diagnostic_status:u64)
+  ret(diagnostic_status)
+block unhandled()
+  tf_v275:u64 = const() {"value":1}
+  ret(tf_v275)
+block invalid()
+  tf_v276:u64 = const() {"value":18446744073709551594}
+  ret(tf_v276)
+block stale()
+  tf_v277:u64 = const() {"value":18446744073709551500}
+  ret(tf_v277)
+block internal()
+  tf_v278:u64 = const() {"value":18446744073709551611}
+  ret(tf_v278)
+end
+fn tf_accept(root:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf)
+  tf_v279:usize = const() {"value":0}
+  tf_v280:usize = const() {"value":64}
+  tf_v281:readbuf = borrow.read_range(root,tf_v279,tf_v280)
+  tf_v282:usize = const() {"value":80}
+  tf_v283:usize = const() {"value":32}
+  tf_v284:readbuf = borrow.read_range(root,tf_v282,tf_v283)
+  tf_v285:usize = const() {"value":272}
+  tf_v286:usize = const() {"value":320}
+  tf_v287:mutbuf = borrow.mut_range(root,tf_v285,tf_v286)
+  tf_v288:u64 = call(tf_v281,tf_v284,tf_v287) {"function":"native_disk_init_tls_accept_user_snapshot"}
+  _ = loan.end(tf_v287)
+  _ = loan.end(tf_v284)
+  _ = loan.end(tf_v281)
+  ret(tf_v288)
+end

@@ -27,6 +27,7 @@ IDT='native_disk_init_idt_activate'
 TSS='native_disk_init_tss_activate'
 PAGING_KIND='disk-init-stop-activation-paging-bootcall-v1'
 BOOT_OBSERVE_KIND='disk-init-stop-activation-paging-boot-observe-v1'
+TLS_FRAME_KIND='disk-init-stop-activation-paging-boot-observe-tls-set-v1'
 BOOT_OBSERVE='native_disk_init_boot_observe'
 PAGING='native_disk_init_paging_activate'
 RELOAD='native_disk_init_cr3_reload'
@@ -41,7 +42,8 @@ sha=lambda raw:hashlib.sha256(raw).hexdigest()
 
 
 def source_paths():
-    return {Path(__file__).resolve(),Path(contract.__file__).resolve(),
+    import disk_init_tls_runtime_binding_support as tls_support
+    return tls_support.source_paths() | {Path(__file__).resolve(),Path(contract.__file__).resolve(),
         ROOT/'tests/virtio_blk_legacy_support.py',ROOT/'tests/hia_link_scalar_support.py'}
 
 
@@ -77,11 +79,18 @@ def bind_inventory(final,inventory):
     No inventory shape or signature is inferred from the inspected image.
     The ordinary source, compiler and closed-graph gate are separate obligations.
     """
+    tls_binding=None
     if 'kind' in inventory:
-        assert set(inventory)=={'kind','object_paths','object_sha256','callers'}
-        assert inventory['kind'] in (PAGING_KIND,BOOT_OBSERVE_KIND)
+        assert inventory['kind'] in (PAGING_KIND,BOOT_OBSERVE_KIND,TLS_FRAME_KIND)
         kind=inventory['kind']
-        specs,object_count,metadata_size=SPECS+(PAGING_SPEC,),(97 if kind==BOOT_OBSERVE_KIND else 96),2656
+        expected_keys={'kind','object_paths','object_sha256','callers'}
+        if kind==TLS_FRAME_KIND:expected_keys.add('tls_frame')
+        assert set(inventory)==expected_keys
+        specs,object_count,metadata_size=SPECS+(PAGING_SPEC,),{PAGING_KIND:96,BOOT_OBSERVE_KIND:97,TLS_FRAME_KIND:103}[kind],2656
+        if kind==TLS_FRAME_KIND:
+            import disk_init_tls_runtime_binding_support as tls_support
+            assert tls_support.TLS_FRAME_KIND==TLS_FRAME_KIND
+            tls_binding=tls_support.bind_inventory(final,inventory)
         offsets=[0,672,1664];provider_names=(REPORT,IDT,TSS,RELOAD,PIC)
     else:
         assert set(inventory)=={'object_paths','object_sha256','callers'}
@@ -107,7 +116,11 @@ def bind_inventory(final,inventory):
         for name,row in original['symbols'].items():
             if row['info']==18 and row['section']==text['index']:
                 definitions.setdefault(name,[]).append(path)
-    if kind!=BOOT_OBSERVE_KIND:
+    # Every historic mode covers the entire actual function-export ledger.
+    # Unchanged bootcall metadata cannot hide appended TLS or arbitrary code.
+    assert all(len(owners)==1 for owners in definitions.values())
+    assert {name for name,row in final['symbols'].items() if row['info']==18}==set(definitions)
+    if kind not in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND):
         # The97 section has the same2656 bytes; its known ordinary tail must
         # never be silently admitted through the old96 default inventory.
         assert BOOT_OBSERVE not in definitions and BOOT_OBSERVE not in final['symbols']
@@ -140,8 +153,8 @@ def bind_inventory(final,inventory):
         caller_paths.append(path);contracts[name]=observed
         expected_metadata.extend(metadata['data'])
     assert caller_paths==metadata_paths==paths[93:93+len(specs)]
-    if kind==BOOT_OBSERVE_KIND:
-        assert len(paths)==97 and len(paths[96:])==1
+    if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND):
+        assert len(paths)==object_count and paths[96] not in caller_paths
     else:
         assert caller_paths==paths[93:]
     assert len(expected_metadata)==metadata_size
@@ -195,7 +208,7 @@ def bind_inventory(final,inventory):
             original_text_sha256=sha(text['data']),loaded_text_sha256=sha(text['data']),
             exports=exports,relocations=[])
     ordinary_tail=None
-    if kind==BOOT_OBSERVE_KIND:
+    if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND):
         path=paths[96];raw,original,digest=objects[path]
         assert definitions[BOOT_OBSERVE]==[path]
         assert contract.SECTION not in original['sections']
@@ -231,4 +244,9 @@ def bind_inventory(final,inventory):
             ordinary_tail_object_indices=[96],ordinary_tail_export=BOOT_OBSERVE,
             ordinary_tail_binding=ordinary_tail,ordinary_tail_has_no_bootcall_metadata=True,
             ordinary_tail_has_no_elf_relocations=True,ordinary_tail_whole_text_bound=True,
-            ordinary_tail_prelink_gate_claimed=False) if kind==BOOT_OBSERVE_KIND else {}))
+            ordinary_tail_prelink_gate_claimed=False) if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND) else {}),
+        **(dict(all_103_raw_objects_reread=True,tls_object_indices=list(range(97,103)),
+            complete_runtime_metadata_inventory=tls_binding['metadata_inventory'],
+            tls_typed_record_count=22,tls_typed_external_relocations=9,
+            tls_original_whole_runtime_native_gate_claimed=False) if tls_binding else {}))
+

@@ -143,7 +143,7 @@ def main():
         parser.error('runtime execution requires --runtime-report, --qemu and --qemu-binary')
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==97 and built['native']['usercopy_frame']['binding']['contract']['vectored_syscalls']==[19,20,295,296,327,328]
+    assert built['native']['linked_object_count']==103 and built['native']['usercopy_frame']['binding']['contract']['vectored_syscalls']==[19,20,295,296,327,328]
     assert built['owned_usercopy_rwf_vectored_syscalls']==[327,328] and built['owned_usercopy_outer_context_bytes']==122880
     records=built['native']['usercopy_frame']['native']['contract']['records']
     for name,parameters in (('vfs_read_stage',[6,7,7]),('native_vfs_write_commit',[7,7,7])):
@@ -206,3 +206,4 @@ def main():
     print(json.dumps({key:report.get(key) for key in ('status','boots','actual_syscalls','vector_calls','vector_import_bytes','vector_payload_bytes','bounded_owned_piov2_qualified')}))
 
 if __name__=='__main__':main()
+

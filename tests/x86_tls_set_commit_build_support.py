@@ -22,6 +22,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import kernel_tls_contract as contract
 import check_hia_kernel_tls_stack as stack
 import bootstrap_hia_kernel_tls as producer_support
+import kernel_tls_released_compiler_support as released_producer
 from hia_link_scalar_support import elf
 
 SOURCE = ROOT / "src/x86_tls_set_commit.hepta"
@@ -77,7 +78,7 @@ def source_paths():
         ROOT / "src/disk_init_arch_prctl_plan.hepta",
         ROOT / "compatibility/disk-init-arch-prctl-plan-abi.json",
         *(ROOT / row["path"] for row in json.loads(ABI.read_bytes())["linux_reference"]["files"]),
-        *stack.source_paths(),
+        *stack.source_paths(), *released_producer.source_paths(),
     }
 
 
@@ -248,7 +249,8 @@ def build(output, *, compiler_report):
     output.mkdir(parents=True, exist_ok=False)
     source = check_source()
     compiler_report = Path(compiler_report).resolve()
-    qualification = producer_support.verify(compiler_report)
+    released = released_producer.verify_report(compiler_report)
+    qualification = released["qualification"]
     qualification_identity = identity(compiler_report)
     compiler = Path(qualification["compiler"]["path"])
     producer = identity(compiler)
@@ -311,6 +313,7 @@ def build(output, *, compiler_report):
         schema=SCHEMA, status="COMPILED", source=identity(SOURCE), abi=identity(ABI),
         compiler=producer, compiler_qualification=qualification_identity,
         compiler_qualification_profile=contract.PROFILE,
+        compiler_release_context=released["source_context"],
         compiler_qualification_is_new_tls_producer=True,
         caller=caller,
         shared_library=identity(library), structural_contract=inspected,
@@ -340,7 +343,9 @@ def verify(path):
     assert checked_bytes(report["source"]) == source
     assert checked_bytes(report["abi"]) == ABI.read_bytes()
     checked_bytes(report["compiler_qualification"])
-    qualification = producer_support.verify(report["compiler_qualification"]["path"])
+    released = released_producer.verify_report(report["compiler_qualification"]["path"])
+    qualification = released["qualification"]
+    assert report["compiler_release_context"] == released["source_context"]
     assert report["compiler"] == qualification["compiler"]
     assert report["compiler_qualification_profile"] == qualification["profile"] == contract.PROFILE
     assert report["compiler_qualification_is_new_tls_producer"] is True

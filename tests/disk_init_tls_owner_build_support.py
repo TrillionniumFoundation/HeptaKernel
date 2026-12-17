@@ -58,7 +58,7 @@ def source_binding():
     raw, contract = author.compose()
     assert SOURCE.read_bytes() == raw
     assert ABI.read_bytes() == (json.dumps(contract, indent=2, sort_keys=True) + '\n').encode()
-    assert contract['graph'] == dict(objects=2, ordinary_contract=1, abi_records=7,
+    assert contract['graph'] == dict(objects=2, ordinary_contract=1, abi_records=8,
                                    external_relocations=1, native_gate_capacity=24)
     assert re.findall(rb'^import ([A-Za-z0-9_]+)\(', raw, re.M) == [author.PROVIDER.encode()]
     assert raw.count(('"function":"' + author.PROVIDER + '"').encode()) == 1
@@ -167,7 +167,8 @@ def measure_stack(library):
         required = total * 3 + 4096
         assert required <= 65536, (name, required)
         bounds[name] = dict(export_stack_bytes=measured['bytes'], with_one_call_return_bytes=total,
-                            required_stack_bytes=required, critical_chain=measured['chain'])
+                            required_stack_bytes=required, critical_chain=measured['chain'],
+                            reachable_native_functions=len(analyzer.functions))
     assert identity(library) == before and identity(decoder) == decoder_identity
     return dict(exports=bounds, required_stack_bytes=max(row['required_stack_bytes'] for row in bounds.values()),
                 fixed_stack_bytes=65536, minimum_capacity_multiple=3, additional_reserve_bytes=4096,
@@ -253,7 +254,7 @@ def verify(result):
     assert graph['object_paths'] == [result['objects'][role]['path'] for role in ('owner', 'planner')]
     assert graph['object_sha256'] == [result['objects'][role]['object_sha256'] for role in ('owner', 'planner')]
     gate = graph['prelink']
-    assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (2, 7, 1, 24, 0)
+    assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (2, 8, 1, 24, 0)
     assert gate['admitted_object_sha256'] == graph['object_sha256']
     assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
     assert gate['linux_memfd_seals'] == 15

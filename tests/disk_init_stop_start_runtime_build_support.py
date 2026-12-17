@@ -213,7 +213,7 @@ def stop_start_text_binding(built,final,*,bootcall_inventory=None):
         assert bootcall_inventory['callers'][0]['row']==row
         inventory_binding=bootcall_support.bind_inventory(final,bootcall_inventory)
         assert inventory_binding['kind'] in (bootcall_support.KIND,bootcall_support.PAGING_KIND,
-            bootcall_support.BOOT_OBSERVE_KIND)
+            bootcall_support.BOOT_OBSERVE_KIND,bootcall_support.TLS_FRAME_KIND)
         assert inventory_binding['callers'][EXPORT]['metadata_offset']==0
         assert loaded['data'][:metadata['size']]==metadata['data']
     wanted=bytearray(text['data']);relocations=[]
@@ -318,3 +318,4 @@ def link_native(output,observer,linker,built):
     result=dict(linked=identity(linked),image=identity(image),observer=observer_id,linker=linker_id,
         sealed_inputs=sealing,executable_binding=proof,image_frozen_monotonic_ns=time.monotonic_ns())
     write_json(output/'link-report.json',result);return result
+

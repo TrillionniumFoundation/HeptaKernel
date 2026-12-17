@@ -124,7 +124,7 @@ def run(runtime_report, output):
                 lambda: owner.callback_observe_graph_text_binding(layer, runtime.elf(target.read_bytes())), controls)
         for name in ('syscall_callback', 'boot_flow_end', 'callback_observe_arguments_site',
                      'callback_observe_call_site', 'callback_observe_call_return',
-                     'callback_observe_guard_return', 'bridge_arguments_site'):
+                     'callback_observe_guard_return', 'tls_active_gs_call_site'):
             changed = dict(symbols); changed[name] += 1
             reject('symbol-' + name, lambda: runtime.callback_observe_binding(*paths, changed), controls)
         for name in ('runtime_state', 'exec_fetch_context', 'exec_fetch_context_end',
@@ -178,3 +178,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

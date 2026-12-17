@@ -120,7 +120,7 @@ def main():
         prepare(args.output);return
     if any(getattr(args,n) is None for n in ('runtime_report','qemu','qemu_binary')):parser.error('runtime execution requires --runtime-report, --qemu and --qemu-binary')
     built=support.runtime.verify_runtime(args.runtime_report)
-    assert built['status']=='BUILT' and built['runtime_qualified'] is False and built['native']['linked_object_count']==97
+    assert built['status']=='BUILT' and built['runtime_qualified'] is False and built['native']['linked_object_count']==103
     assert built['owned_ioctl_syscalls']==[16] and built['owned_fionread_contract']['complete_admission_before_any_user_write'] is True
     assert built['owned_fionread_contract']['provider_unsupported_command_errno']==-95
     assert built['owned_fionread_contract']['unsupported_command_errno']==-25
@@ -178,3 +178,4 @@ def main():
     print(json.dumps({k:report.get(k) for k in ('status','boots','actual_syscalls','fionread_calls','fionread_faults','native_copied_bytes','bounded_owned_fionread_qualified')}))
 
 if __name__=='__main__':main()
+

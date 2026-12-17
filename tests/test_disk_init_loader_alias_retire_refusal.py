@@ -68,7 +68,7 @@ def bind_variant(original,linked,physical,case):
     """Bind changed provider arguments while retaining ordinary HIA publications."""
     symbols=physical['symbols'];segments=[];observations=[]
     assert linked['sealed_inputs']['object_sha256']==original['native']['object_sha256']
-    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])==97
+    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])==103
     assert symbols['loader_alias_retire_count_site']==symbols['elf_pages_guard_return']
     def publication(prefix,event):
         name=prefix+('_count' if event==0 else '_status')+'_observe'
@@ -115,7 +115,7 @@ def bind_variant(original,linked,physical,case):
         for name in ('native_disk_init_boot_observe','native_disk_init_loader_alias_retire'):
             assert parsed['symbols'][name]['value']==symbols[name]
     standard_calls=support.runtime.call_binding(linked['linked']['path'],linked['image']['path'],symbols)
-    assert len(standard_calls)==len(support.runtime.CALLS)==36
+    assert len(standard_calls)==len(support.runtime.CALLS)==39
     stack=support.runtime.stack_binding(linked['linked']['path'],linked['image']['path'],symbols)
     policy=support.runtime.boot_policy_binding(linked['linked']['path'],linked['image']['path'],symbols)
     assert len(observations)==case['calls']*2
@@ -303,3 +303,4 @@ def main():
     print(json.dumps({k:report[k] for k in ('status','actual_guest_executions','actual_native_retirement_calls','native_successes','native_refusals','unchanged_native_object_count')},sort_keys=True))
 
 if __name__=='__main__':main()
+

@@ -472,6 +472,36 @@ callback_observe_call_return:
     testq %rax,%rax
     jne fatal_status
 callback_observe_guard_return:
+/* HIA authenticates the sole live process after capture has activated kernel GS. */
+tls_active_gs_call_site:
+    call native_disk_init_tls_active_gs
+tls_active_gs_call_return:
+tls_authorize_arguments_site:
+    movq %rax,%r8
+    leaq tls_context(%rip),%rdi
+    movl $1024,%esi
+    leaq process_state(%rip),%rdx
+    movl $32,%ecx
+    leaq gs_descriptor(%rip),%r9
+tls_authorize_call_site:
+    call native_disk_init_tls_authorize
+tls_authorize_call_return:
+    testq %rax,%rax
+    jne fatal_status
+tls_authorize_guard_return:
+tls_frame_arguments_site:
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq tls_context(%rip),%rdx
+    movl $1024,%ecx
+tls_frame_call_site:
+    call native_disk_init_tls_frame
+tls_frame_call_return:
+    testq %rax,%rax
+    je callback_finish_arguments_site
+    cmpq $1,%rax
+    jne fatal_status
+tls_frame_guard_return:
 bridge_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi
@@ -862,5 +892,12 @@ elf_file: .skip ELF_MAX
 exec_start_late_end:
 /* Cross-alignment offsets are proved from actual final ELF symbols by
  * exec_start_physical_views in the mandatory runtime build verifier. */
+.balign 16
+.global tls_context,tls_context_end
+tls_context: .skip 1024
+tls_context_end:
+.if tls_context_end - tls_context != 1024
+.error "TLS frame owner root must remain 1024 bytes"
+.endif
 .section .note.GNU-stack,"",@progbits
 

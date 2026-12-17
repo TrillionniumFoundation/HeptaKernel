@@ -1,0 +1,51 @@
+{
+  "schema": "heptakernel.disk-init-tls-active-gs-abi.v1",
+  "source": {
+    "path": "src/disk_init_tls_active_gs.hepta",
+    "bytes": 258,
+    "sha256": "1ed4b748aabbfa8fb7279ceae668ee55c5b3953dec9e64946bfb3504fe779f89"
+  },
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "source_export": "f0",
+  "native_export": "native_disk_init_tls_active_gs",
+  "parameters": [],
+  "register_words": 0,
+  "result": "u64",
+  "effect_bits": 24,
+  "effects": [
+    "privilege",
+    "trap"
+  ],
+  "operation": {
+    "name": "x86.msr.read",
+    "index_u32": 3221225729,
+    "msr": "0xc0000101",
+    "meaning": "actual current active GS base",
+    "result_bits": 64
+  },
+  "native_object": {
+    "imports": [],
+    "external_relocations": 0,
+    "typed_metadata_present": false,
+    "ordinary_prelink_gate": false,
+    "only_public_symbol_renamed": true,
+    "original_native_instruction_bytes_preserved": true
+  },
+  "external_preconditions": [
+    "CPL0 in supported x86-64 long mode; the fixed MSR is readable.",
+    "The caller supplies the actual proved SysV stack and keeps its original return frame live.",
+    "For TLS authority, actual native syscall capture has already executed SWAPGS.",
+    "The actual full RAX result reaches the HIA authorize observed_gs parameter without narrowing, replacement, or an intervening GS-domain change.",
+    "No task, process, epoch, descriptor equality or exclusion is established by this raw hardware read alone."
+  ],
+  "scope": {
+    "hardware_read_only": true,
+    "hardware_writes": 0,
+    "selector_writes": 0,
+    "swapgs": 0,
+    "host_subject_calls": 0,
+    "typed_TLS_import": false,
+    "privileged_allowlist_expanded": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}

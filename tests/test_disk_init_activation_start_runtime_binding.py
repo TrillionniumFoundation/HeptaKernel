@@ -31,7 +31,9 @@ EXPECTED_CONTROLS=151
 def activation_start_layer(current):
     """Select the original 95-object owner under explicit paging96."""
     if current['schema']==owner.SCHEMA:return current
-    assert current['schema']=='heptakernel.disk-init-paging-activate-runtime-native-build.v1'
+    assert current['schema'] in ('heptakernel.disk-init-paging-activate-runtime-native-build.v1',
+        'heptakernel.disk-init-boot-observe-runtime-native-build.v1',
+        'heptakernel.disk-init-tls-frame-runtime-native-build.v1')
     receipt=current['preserved_activation_start_runtime_report']
     path=Path(receipt['path']).resolve();raw=path.read_bytes()
     assert receipt==dict(path=str(path),bytes=len(raw),sha256=owner.sha(raw))
@@ -337,12 +339,12 @@ def run(runtime_report,output):
     try:
         built=runtime.verify_runtime(runtime_report)
         current=built['native'];current_count=current['linked_object_count']
-        assert current_count in (95,96,97)
+        assert current_count in (95,96,97,103)
         layer=activation_start_layer(current);owner.verify_build(layer)
         bootcall_inventory=None if current_count==95 else runtime.native.metadata_inventory(current)
         inventory=owner.select_inventory(layer,bootcall_inventory)
         metadata_size,caller_count,provider_count=(1664,2,3) if current_count==95 else (2656,3,5)
-        expected_calls={95:30,96:29,97:36}[current_count]
+        expected_calls={95:30,96:29,97:36,103:39}[current_count]
         previous=owner.read_preserved_runtime(layer);part=layer['activation_start']
         assert layer['linked_object_count']==len(layer['object_paths'])==95
         assert previous['linked_object_count']==94
@@ -400,7 +402,8 @@ def run(runtime_report,output):
         assert metadata['metadata_member_bytes']==([672,992] if current_count==95 else [672,992,992])
         assert metadata['native_object_count']==current_count and metadata['all_95_raw_objects_reread']
         if current_count>=96:assert metadata['all_96_raw_objects_reread']
-        if current_count==97:assert metadata['all_97_raw_objects_reread']
+        if current_count>=97:assert metadata['all_97_raw_objects_reread']
+        if current_count==103:assert metadata['all_103_raw_objects_reread']
         assert executable['activation_start_explicit_two_caller_metadata_inventory'] is (current_count==95)
         assert executable['activation_start_preserved_two_caller_metadata_prefix_bound'] is True
         assert not metadata['original_whole_section_observer_executed']
@@ -450,7 +453,7 @@ def run(runtime_report,output):
             explicit_two_caller_inventory_required=current_count==95,
             preserved95_two_caller_metadata_prefix_required=True,
             explicit_three_caller_inventory_required=current_count>=96,
-            explicit_ordinary_tail_inventory_required=current_count==97,default_single_caller_observer_preserved=True,
+            explicit_ordinary_tail_inventory_required=current_count>=97,explicit_tls_inventory_required=current_count==103,default_single_caller_observer_preserved=True,
             descriptor_status_publication_kind='hia-boot-observe-v1',descriptor_u32_result_zero_extension_bound=True,
             full_u64_status_transport_bound=True,idt_then_tss_order_owned_by_hia=True,
             all_original_objects_reread=True,copied_image_instruction_and_metadata_controls_bypass_image_receipt=True,
@@ -475,3 +478,4 @@ def main():
 
 
 if __name__=='__main__':main()
+

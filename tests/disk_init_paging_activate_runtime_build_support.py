@@ -196,9 +196,13 @@ def select_inventory(built,bootcall_inventory=None):
     """Default to strict96; observer97 preserves the entire authored prefix."""
     authored=metadata_inventory(built)
     if bootcall_inventory is None:return authored
-    assert set(bootcall_inventory)=={'kind','object_paths','object_sha256','callers'}
-    assert bootcall_inventory['kind']==bootcall_support.BOOT_OBSERVE_KIND
-    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==97
+    kind=bootcall_inventory['kind']
+    assert kind in (bootcall_support.BOOT_OBSERVE_KIND,bootcall_support.TLS_FRAME_KIND)
+    keys={'kind','object_paths','object_sha256','callers'}
+    if kind==bootcall_support.TLS_FRAME_KIND:keys.add('tls_frame')
+    assert set(bootcall_inventory)==keys
+    count=103 if kind==bootcall_support.TLS_FRAME_KIND else 97
+    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==count
     assert bootcall_inventory['object_paths'][:96]==authored['object_paths']
     assert bootcall_inventory['object_sha256'][:96]==authored['object_sha256']
     assert bootcall_inventory['callers']==authored['callers']
@@ -276,3 +280,4 @@ def link_native(output,observer,linker,built):
     result=dict(linked=identity(linked),image=identity(image),observer=observer_id,linker=linker_id,
         sealed_inputs=sealing,executable_binding=proof,image_frozen_monotonic_ns=time.monotonic_ns())
     write_json(output/'link-report.json',result);return result
+
