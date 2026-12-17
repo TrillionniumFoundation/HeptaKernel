@@ -1,5 +1,18 @@
 # Current CPL3 syscall-exit stack proof (v2)
 
+## Normal-return extension in the 91-object runtime
+
+The v3 checker also follows ordinary callback completion into the released
+capture entry's complete guard, register-restore, SWAPGS and IRETQ sequence.
+It binds the original HIA completion owner, all 27 argument bytes, the
+full-width status guard and the required captured-frame reload into RAX.
+The normal path uses the original 262,144-byte capacity and unchanged
+three-times-maximum plus 4,096-byte reserve rule. The original terminal and
+fail-stop checks remain. See [the completion integration](native-disk-init-callback-finish-runtime.md)
+for the exact scope and reproduction commands. Historical v2 observations
+below remain attributed to their original terminal-only sources.
+
+
 This is a separate proof of the existing 262144-byte syscall reservation for
 the current single-BSP terminal-exit path. It leaves the boot and IST1 fault
 checkers, their policies, every compiler lock, and every stack extent unchanged.

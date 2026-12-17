@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bound the current CPL3 SYSCALL callback's exit path on its existing stack.
+"""Bound the current CPL3 SYSCALL callback and architectural return on its existing stack.
 
 This is an additional exact-image proof. The complete runtime verifier still
 owns native admission, compiler custody and guest qualification. No original
@@ -32,10 +32,14 @@ PUBLISHER_EXPORT = 'native_disk_init_exit_publish'
 OBSERVER_EXPORT = 'native_disk_init_callback_observe'
 OBSERVER_SOURCE = ROOT / 'src/disk_init_callback_observe.hepta'
 OBSERVER_ABI = ROOT / 'compatibility/disk-init-callback-observe-abi.json'
+FINISH_EXPORT = 'native_disk_init_callback_finish'
+FINISH_SOURCE = ROOT / 'src/disk_init_callback_finish.hepta'
+FINISH_ABI = ROOT / 'compatibility/disk-init-callback-finish-abi.json'
 PUBLISHER_SOURCE = ROOT / 'src/disk_init_exit_publish.hepta'
 PUBLISHER_ABI = ROOT / 'compatibility/disk-init-exit-publish-abi.json'
 KINDS = ('original-assembly-publication-v1', 'hia-exit-publish-v1')
 CALLBACK_KINDS = ('original-assembly-observation-v1', 'hia-callback-observe-v1')
+FINISH_KINDS = ('original-assembly-finish-v1', 'hia-callback-finish-v1')
 FAULT_CAPTURE_KIND = 'hia-fault-publish-v1'
 GPRS = ('rax','rbx','rcx','rdx','rsi','rdi','rbp','r8','r9','r10','r11','r12','r13','r14','r15')
 SAVED = ('rbx','rbp','r12','r13','r14','r15')
@@ -52,6 +56,7 @@ def source_paths():
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
         PUBLISHER_SOURCE, PUBLISHER_ABI, ROOT / 'tests/disk_init_exit_publish_build_support.py',
         OBSERVER_SOURCE, OBSERVER_ABI, ROOT / 'tests/disk_init_callback_observe_build_support.py',
+        FINISH_SOURCE, FINISH_ABI, ROOT / 'tests/disk_init_callback_finish_build_support.py',
         ROOT / 'tools/bootstrap_hia_syscall_capture.py',
         ROOT / 'tests/test_disk_init_syscall_exit_stack.py',
         ROOT / 'docs/native-disk-init-syscall-exit-stack.md',
@@ -61,8 +66,8 @@ def source_paths():
 def load_policy():
     policy = json.loads(POLICY.read_bytes())
     require(policy['required_fault_capture_kind']==FAULT_CAPTURE_KIND, 'required native fault capture kind changed')
-    require(policy['schema']=='heptakernel.disk-init-syscall-exit-stack-abi.v2', 'unknown syscall-exit stack policy')
-    require(policy['scope']=="single-BSP legacy CPL3 64-bit SYSCALL through the current callback's terminal-exit or fail-stop branch",
+    require(policy['schema']=='heptakernel.disk-init-syscall-exit-stack-abi.v3', 'unknown syscall-exit stack policy')
+    require(policy['scope']=="single-BSP legacy CPL3 64-bit SYSCALL through the current callback's normal-return, terminal-exit or fail-stop branch",
             'syscall-exit scope changed')
     require((policy['syscall_stack_bytes'],policy['stack_alignment'],
              policy['minimum_capacity_multiple'],policy['additional_reserve_bytes'])==(262144,16,3,4096),
@@ -85,6 +90,15 @@ def load_policy():
             'legacy callback observation must not qualify the HIA observer')
     require(policy['observer_root_bytes']==[512,8] and policy['observer_machine_argument_words']==6,
             'callback observer root or scalar transport changed')
+    require(policy['accepted_finish_kinds']==list(FINISH_KINDS) and
+            policy['default_expected_finish_kind']==FINISH_KINDS[1],
+            'legacy callback completion must not qualify the HIA finish owner')
+    require(policy['finish_root_bytes']==[160,512] and policy['finish_machine_argument_words']==5 and
+            policy['finish_scalar_equals_frame_root'] is True and
+            policy['finish_status_is_not_returned_frame'] is True,
+            'callback finish root or return transport changed')
+    require(policy['ordinary_user_return_stack_bound'] is True,
+            'ordinary architectural return stack proof is required')
     require(policy['source_sha256']==SOURCE_HASHES, 'privileged entry source pin changed')
     for path,digest in SOURCE_HASHES.items():
         require(sha((ROOT/path).read_bytes())==digest, 'privileged entry source changed: '+path)
@@ -118,6 +132,13 @@ def load_policy():
             observer['parameters']==['mutbuf','mutbuf','u64','u64'] and
             observer['exact_root_bytes']==[512,8] and observer['machine_argument_words']==6,
             'callback observer ABI changed')
+    finish=json.loads(FINISH_ABI.read_bytes())
+    require(finish['schema']=='heptakernel.disk-init-callback-finish-abi.v1' and
+            finish['source_sha256']==sha(FINISH_SOURCE.read_bytes())==
+            policy['finish_source_sha256'], 'reviewed callback finish source changed')
+    require(finish['export']==FINISH_EXPORT and finish['parameters']==['readbuf','mutbuf','u64'] and
+            finish['exact_root_bytes']==[160,512] and finish['public_register_words']==5,
+            'callback finish ABI changed')
     old=stack.load_policy()
     require(old['separate_stack_bytes']['syscall']==262144, 'original syscall reservation changed')
     require(old['minimum_capacity_multiple']==3 and old['additional_reserve_bytes']==4096, 'original stack policy changed')
@@ -506,10 +527,115 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind):
         terminal_compare=dict(address=comparison.address,hex=comparison.raw.hex()),
         terminal_branch=dict(address=exit_branch.address,hex=exit_branch.raw.hex(),target=s['process_exit']),
         refusal_branch=dict(address=refusal.address,hex=refusal.raw.hex(),target=s['fatal_status']),
+        normal_continuation=refusal.following,
         raw_frame=dict(address=s['syscall_top']-capture['captured_frame_bytes'],bytes=160,
             upper_exclusive=s['syscall_top'],separate_from_callback_and_native_frames=True),
         live_frame_root_is_intentionally_inside_owned_capture_prefix=True,
         callback_return_address_and_callee_saves_outside_raw_frame=True)
+
+
+def bind_finish(images,s,capture,callback,expected_finish_kind):
+    """Bind every normal callback byte, including restoring RAX to the frame.
+
+    The frame lives above the callback's return address and saved registers.
+    All new root/scalar arguments derive from its original resident slot.
+    A successful ordinary finish call returns zero; that status must never
+    become the architectural capture's frame pointer.
+    """
+    require(expected_finish_kind in FINISH_KINDS, 'unknown requested callback finish kind')
+    new_names={'callback_finish_arguments_site','callback_finish_call_site',
+        'callback_finish_call_return','callback_finish_guard_return','callback_restore_frame_site',
+        'callback_saved_restore_site','callback_return_site','callback_return_end',FINISH_EXPORT}
+    present=new_names&set(s)
+    require(not present or present==new_names, 'partial HIA callback finish symbols')
+    kind=FINISH_KINDS[1] if present else FINISH_KINDS[0]
+    require(kind==expected_finish_kind, 'actual callback finish differs from explicitly requested kind')
+    base=callback['normal_continuation'];code,parts,emit,rip=sequence(base)
+    call=None
+    if kind==FINISH_KINDS[0]:
+        rip('phase13',bytes.fromhex('48 c7 05'),s['runtime_state']+16,struct.pack('<I',13))
+        rip('load_result_frame',bytes.fromhex('48 8b 05'),s['captured_frame'])
+        emit('read_result',bytes.fromhex('48 8b 50 70'))
+        rip('publish_result',bytes.fromhex('48 89 15'),s['runtime_state']+112)
+        rip('count_completed_return',bytes.fromhex('48 ff 05'),s['runtime_state']+40)
+        rip('restore_returned_frame',bytes.fromhex('48 8b 05'),s['captured_frame'])
+        rip('publish_returned_frame',bytes.fromhex('48 89 05'),s['runtime_state']+200)
+        rip('phase11',bytes.fromhex('48 c7 05'),s['runtime_state']+16,struct.pack('<I',11))
+    else:
+        require(base==s['callback_finish_arguments_site'], 'callback finish does not follow bridge success')
+        rip('finish_frame_root',bytes.fromhex('48 8b 3d'),s['captured_frame'])
+        emit('finish_frame_length',b'\xbe'+struct.pack('<I',160))
+        rip('finish_runtime_root',bytes.fromhex('48 8d 15'),s['exec_fetch_context'])
+        emit('finish_runtime_length',b'\xb9'+struct.pack('<I',512))
+        emit('finish_frame_scalar',bytes.fromhex('49 89 f8'))
+        require(len(code)==27 and base+len(code)==s['callback_finish_call_site'] and
+                s['callback_finish_call_return']==s['callback_finish_call_site']+5,
+                'callback finish call boundary changed')
+        call=dict(address=s['callback_finish_call_site'],return_site=s['callback_finish_call_return'],
+            target=s[FINISH_EXPORT],target_name=FINISH_EXPORT)
+        emit('finish_call',b'\xe8'+struct.pack('<i',call['target']-call['return_site']))
+        emit('finish_refusal_guard',b'\x48\x85\xc0\x0f\x85'+
+            struct.pack('<i',s['fatal_status']-(call['return_site']+9)))
+        require(base+len(code)==s['callback_finish_guard_return']==s['callback_restore_frame_site'],
+                'callback finish full-u64 guard boundary changed')
+        rip('restore_returned_frame',bytes.fromhex('48 8b 05'),s['captured_frame'])
+        require(base+len(code)==s['callback_saved_restore_site'], 'full-width callback frame reload changed')
+    debt=callback['derived_before_native_call_bytes']
+    emit('unalign_callback',bytes.fromhex('48 83 c4 08'),stack_change=-8);debt-=8
+    for register in reversed(SAVED):
+        index=stack.REG64.index(register)
+        raw=(b'\x41' if index>=8 else b'')+bytes([0x58+index%8])
+        emit('pop_'+register,raw,stack_change=-8);debt-=8
+    require(debt==capture['callback_entry_debt'], 'callback saves do not restore original entry depth')
+    if call:require(base+len(code)==s['callback_return_site'], 'callback RET label changed')
+    emit('return_to_capture',b'\xc3',stack_change=-8);debt-=8
+    require(debt==capture['captured_frame_bytes']==160, 'callback RET does not leave the original raw frame')
+    require(base+len(code)==s['process_exit'], 'unbound normal callback bytes before terminal exit')
+    if call:require(base+len(code)==s['callback_return_end'], 'callback return end changed')
+    for image in images:
+        require(image_binding.section_bytes(image,base,len(code))==code,
+                'normal callback finish/guard/frame-restoration bytes changed')
+    return dict(kind=kind,site=base,end=base+len(code),hex=code.hex(),parts=parts,call=call,
+        exact_root_bytes=[160,512],scalar_frame_address=callback['raw_frame']['address'],
+        frame_root_and_scalar_from_same_captured_slot=True,full_width_frame_restored_to_rax=True,
+        status_is_not_architectural_frame=True,callee_saved_registers_restored=list(reversed(SAVED)),
+        callback_ret_stack_bytes=debt,callback_capture_return=capture['callback_return'],
+        copied_frame_bytes=0,ordinary_publications_owned_by_hia=bool(call),
+        native_return_validation_required=True)
+
+
+def capture_return(instructions,symbols,capture,finish):
+    """Consume released post-callback guards, exact GPR pops, SWAPGS and IRETQ.
+
+    The instruction boundary returns to the original capture object. No
+    compiler-generated helper is permitted to modify RSP on this route.
+    IRETQ is the explicit CPL3 handoff, not an ordinary function return.
+    """
+    require(finish['full_width_frame_restored_to_rax'] is True and
+            finish['callback_capture_return']==capture['callback_return'],
+            'native return lacks the original callback frame provenance')
+    c=EntryCursor(instructions,capture['callback_return'],symbols['syscall_top']%16)
+    c.debt=c.maximum=finish['callback_ret_stack_bytes']
+    frame_guards(c)
+    require(len(c.guards)==15 and c.debt==160 and c.maximum==168,
+            'post-callback native frame guard depth changed')
+    c.take('mov','rsp,rax',raw=bytes.fromhex('48 89 c4'),label='restore_original_capture_stack')
+    for register in reversed(GPRS):
+        index=stack.REG64.index(register)
+        raw=(b'\x41' if index>=8 else b'')+bytes([0x58+index%8])
+        c.take('pop',register,raw=raw,change=-8,label='restore_'+register)
+    require(c.debt==40, 'native return did not leave exactly the five-word IRET frame')
+    c.take('swapgs',raw=bytes.fromhex('0f 01 f8'),label='restore_user_gs')
+    handoff=c.take('iretq',raw=bytes.fromhex('48 cf'),change=-40,label='architectural_user_return')
+    require(c.debt==0, 'IRETQ local stack consumption changed')
+    c.take('ud2',raw=bytes.fromhex('0f 0b'),label='unreachable_after_iret')
+    return dict(site=capture['callback_return'],end=c.at,guards=c.guards,steps=c.steps,
+        guard_count=len(c.guards),captured_frame_bytes=160,maximum_stack_bytes=c.maximum,
+        restored_gprs=list(reversed(GPRS)),iret_frame_bytes=40,
+        handoff_site=handoff.address,architectural_handoff='iretq',
+        full_width_original_frame_provenance=True,local_stack_debt_at_handoff=0,
+        user_rsp_restored_by_iret=True,ordinary_return_calls=0,
+        privileged_execution_observed=False,guest_executions=0)
 
 
 def bind_exit(images,s,expected_kind):
@@ -554,7 +680,7 @@ def bind_exit(images,s,expected_kind):
         cli_retained=True,halt_retained=True,returns_to_user=False)
 
 
-def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind):
+def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,expected_finish_kind):
     s=physical['symbols']
     checked=image_binding.bind_symbols(images,physical,FAULT_CAPTURE_KIND)
     names={'process_exit','process_halt','process_state','frame_bridge_context','frame_bridge_context_end',
@@ -569,6 +695,10 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind):
     if expected_callback_kind==CALLBACK_KINDS[1]:
         names.update(('callback_observe_arguments_site','callback_observe_call_site',
                       'callback_observe_call_return','callback_observe_guard_return',OBSERVER_EXPORT))
+    if expected_finish_kind==FINISH_KINDS[1]:
+        names.update(('callback_finish_arguments_site','callback_finish_call_site',
+            'callback_finish_call_return','callback_finish_guard_return','callback_restore_frame_site',
+            'callback_saved_restore_site','callback_return_site','callback_return_end',FINISH_EXPORT))
     require(names<=set(s), 'missing syscall exit symbol')
     for image in images:
         require(names<=set(image['symbols']) and
@@ -578,6 +708,8 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind):
                 'legacy proof cannot hide an actual HIA publisher')
         require(bool(OBSERVER_EXPORT in image['symbols'])==(expected_callback_kind==CALLBACK_KINDS[1]),
                 'legacy callback proof cannot hide an actual HIA observer')
+        require(bool(FINISH_EXPORT in image['symbols'])==(expected_finish_kind==FINISH_KINDS[1]),
+                'legacy callback finish proof cannot hide an actual HIA finish owner')
         data_names={'process_state','frame_bridge_context','frame_bridge_context_end',
             'system_context','system_context_end','user_context','user_context_end',
             'initial_frame','user_context_request','gs_descriptor','captured_frame'}
@@ -589,16 +721,19 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind):
     return checked
 
 
-def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1]):
+def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],
+          expected_finish_kind=FINISH_KINDS[1]):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
     require(expected_exit_kind in KINDS, 'unsupported explicit exit proof kind')
     require(expected_callback_kind in CALLBACK_KINDS, 'unsupported explicit callback proof kind')
+    require(expected_finish_kind in FINISH_KINDS, 'unsupported explicit callback finish proof kind')
     source_before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths())}
     policy=load_policy();s=physical_binding['symbols']
     before_digest=sha(json.dumps(dict(executable=executable,physical=physical_binding,
-        expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind),sort_keys=True,separators=(',',':')).encode())
+        expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
+        expected_finish_kind=expected_finish_kind),sort_keys=True,separators=(',',':')).encode())
     images,raw_images,rows=image_binding.bind_images(executable,s)
-    symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind)
+    symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,expected_finish_kind)
     physical=bind_physical(images,physical_binding)
     spans,names,bound_text=image_binding.bind_native(images,rows,s)
     bound_objects=bind_original_objects(images,rows,s)
@@ -618,6 +753,10 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     instructions=stack.decode(image_binding.section_bytes(images[0],start,end-start),start,objdump)
     capture=capture_entry(instructions,s)
     callback=bind_callback(images,s,capture,instructions,expected_callback_kind)
+    finish_binding=bind_finish(images,s,capture,callback,expected_finish_kind)
+    native_normal_return=capture_return(instructions,s,capture,finish_binding)
+    require(native_normal_return['end']==capture_release['text_base']+capture_release['text_bytes'],
+            'native architectural return does not consume the complete released capture tail')
     exit_binding=bind_exit(images,s,expected_exit_kind)
     debt=callback['derived_before_native_call_bytes']
     require(debt==policy['expected_derived_callback_debt'], 'callback debt differs from checked policy')
@@ -628,6 +767,10 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         require(observer['return_sites']>0, 'ordinary callback observer cannot return')
     bridge=analyzer.function(s[BRIDGE_EXPORT])
     require(bridge['return_sites']>0, 'current bridge has no normal return to the terminal selector')
+    finish=None
+    if finish_binding['call'] is not None:
+        finish=analyzer.function(s[FINISH_EXPORT])
+        require(finish['return_sites']>0, 'ordinary callback finish owner cannot return')
     publisher=None
     if exit_binding['call'] is not None:
         publisher=analyzer.function(s[PUBLISHER_EXPORT])
@@ -655,6 +798,8 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     bounds=dict(capture_and_guard=capture['maximum_before_callback'],
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),
         bridge_call=debt+8+bridge['bytes'],
+        callback_finish=debt+(8+finish['bytes'] if finish else 0),
+        normal_native_return=native_normal_return['maximum_stack_bytes'],
         terminal_publication=debt+(8+publisher['bytes'] if publisher else 0),
         same_stack_fail_stop=debt+fatal['bytes'])
     maximum=max(bounds.values())
@@ -671,13 +816,15 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     for key,raw in zip(('linked','image'),raw_images,strict=True):
         require(Path(executable[key]['path']).read_bytes()==raw, 'syscall image changed during proof')
     require(sha(json.dumps(dict(executable=executable,physical=physical_binding,
-        expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind),sort_keys=True,separators=(',',':')).encode())==before_digest,
+        expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
+        expected_finish_kind=expected_finish_kind),sort_keys=True,separators=(',',':')).encode())==before_digest,
         'syscall input receipt changed during proof')
     functions=[dict(row,name=names.get(address,'fatal_status' if address==s['fatal_status'] else 'function@'+hex(address)))
         for (address,mode),row in sorted(analyzer.functions.items())]
-    return dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v2',status='PASS',
+    return dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v3',status='PASS',
         scope=policy['scope'],expected_exit_kind=expected_exit_kind,actual_exit_kind=exit_binding['kind'],
         expected_callback_kind=expected_callback_kind,actual_callback_kind=callback['observation_kind'],
+        expected_finish_kind=expected_finish_kind,actual_finish_kind=finish_binding['kind'],
         required_fault_capture_kind=FAULT_CAPTURE_KIND,
         baseline_runtime_verification_required=True,configured_stack_bytes=262144,evaluated_stack_bytes=262144,
         hardware_stack_bytes=0,initial_stack_bytes=debt,initial_stack_bytes_derived_from_actual_instructions=True,
@@ -685,12 +832,14 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         callback_local_bytes=callback['callback_local_bytes'],
         observer_transitive_bound_bytes=observer['bytes'] if observer else 0,
         bridge_transitive_bound_bytes=bridge['bytes'],
+        finish_transitive_bound_bytes=finish['bytes'] if finish else 0,
         publisher_transitive_bound_bytes=publisher['bytes'] if publisher else 0,
         fatal_transitive_bound_bytes=fatal['bytes'],component_bounds=bounds,
         maximum_stack_bytes=maximum,required_stack_bytes=required,
         minimum_capacity_multiple=3,additional_reserve_bytes=4096,unused_stack_bytes=262144-maximum,
         syscall_stack_address=s['syscall_stack'],syscall_top_address=s['syscall_top'],
         entry=capture,callback=callback,exit_binding=exit_binding,msr_setup=setup,
+        finish_binding=finish_binding,native_normal_return=native_normal_return,
         capture_release=capture_release,critical_original_providers=critical,
         physical_binding=physical,relevant_symbol_binding=symbols,
         native_regions=len(spans),complete_native_text_binding=bound_text,
@@ -706,6 +855,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         unchanged_boot_and_fault_analyzer=True,old_stack_reservations_unchanged=True,
         raw_frame_root_preserves_parent_call_frame=True,
         same_stack_fail_stop_bound=True,original_stop_report_reachable=True,
+        ordinary_user_return_stack_bound=True,normal_return_frame_restored=True,
         ordinary_user_return_qualified=False,irq_or_nested_entry_qualified=False,
         fred_or_shadow_stack_qualified=False,runtime_qualified=False,guest_executions=0,
         privileged_host_executions=0,changed_image_executions=0,full_linux_acceptance='HOLD',
@@ -716,12 +866,13 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         policy=source_before[str(POLICY.relative_to(ROOT))],all_inputs_reread=True)
 
 
-def qualify(runtime_report,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1]):
+def qualify(runtime_report,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],
+            expected_finish_kind=FINISH_KINDS[1]):
     import build_disk_init_runtime as runtime
     runtime_report=Path(runtime_report).resolve();raw=runtime_report.read_bytes()
     verified=runtime.verify_runtime(runtime_report)
     result=prove(verified['executable'],verified['physical_binding'],expected_exit_kind=expected_exit_kind,
-                 expected_callback_kind=expected_callback_kind)
+                 expected_callback_kind=expected_callback_kind,expected_finish_kind=expected_finish_kind)
     require(runtime_report.read_bytes()==raw, 'runtime report changed during syscall proof')
     for relative,receipt in verified['source_inputs'].items():
         require(identity(ROOT/relative)==receipt, 'runtime source changed during syscall qualification')
@@ -740,19 +891,22 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--exit-kind',choices=KINDS,default=KINDS[1])
     parser.add_argument('--callback-kind',choices=CALLBACK_KINDS,default=CALLBACK_KINDS[1])
+    parser.add_argument('--finish-kind',choices=FINISH_KINDS,default=FINISH_KINDS[1])
     args=parser.parse_args()
-    result=dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v2',status='FAIL',
+    result=dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v3',status='FAIL',
         runtime_qualified=False,guest_executions=0,full_linux_acceptance='HOLD')
     try:
-        result=qualify(args.runtime_report,expected_exit_kind=args.exit_kind,expected_callback_kind=args.callback_kind)
+        result=qualify(args.runtime_report,expected_exit_kind=args.exit_kind,expected_callback_kind=args.callback_kind,
+            expected_finish_kind=args.finish_kind)
     except BaseException as error:
         result.update(status='FAIL',error=repr(error));raise
     finally:
         args.output.parent.mkdir(parents=True,exist_ok=True)
         args.output.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
-    print(json.dumps({key:result[key] for key in ('status','actual_exit_kind','actual_callback_kind','initial_stack_bytes',
+    print(json.dumps({key:result[key] for key in ('status','actual_exit_kind','actual_callback_kind','actual_finish_kind','initial_stack_bytes',
         'maximum_stack_bytes','required_stack_bytes','configured_stack_bytes','guest_executions')}))
 
 
 if __name__=='__main__':
     main()
+

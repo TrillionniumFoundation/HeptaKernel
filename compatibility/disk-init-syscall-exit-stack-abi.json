@@ -1,6 +1,6 @@
 {
-  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v2",
-  "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's terminal-exit or fail-stop branch",
+  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v3",
+  "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's normal-return, terminal-exit or fail-stop branch",
   "syscall_stack_bytes": 262144,
   "stack_alignment": 16,
   "minimum_capacity_multiple": 3,
@@ -105,12 +105,12 @@
     "Entry is an architectural CPL3 64-bit legacy SYSCALL with FRED and CET shadow-stack transitions disabled.",
     "IA32_FMASK clears live IF before entry; NMI, machine check, nested entry and further exceptions are excluded.",
     "Admitted HIA roots, mappings, loans and callee memory safety remain obligations of their unchanged contracts.",
-    "The current u32 status-16 branch selects process exit; only its publication and fail-stop alternatives are qualified here."
+    "The unchanged u32 bridge status selector chooses normal completion, terminal exit or fail-stop; every synchronous path is bound to its actual bytes and stack debt."
   ],
   "limitations": [
     "This bounds actual stack allocation and stack-pointer depth; it is not a proof of the compiler or arbitrary memory safety.",
     "No IRQ, NMI, exception, nested callback, SMP scheduling or reentrant stack ownership is qualified.",
-    "The ordinary user-return path and post-callback native IRET validation are outside this proof's exit scope.",
+    "The exact ordinary callback restoration, released post-callback frame checks and IRETQ tail are statically bound; actual architectural return still requires guest execution.",
     "FRED, CET shadow stacks and speculative-execution safety are not qualified.",
     "Raw caller values or static MSR initialization bytes are not observations of a running CPU.",
     "No general Linux process exit, signals, wait/reaping or guest execution credit is granted."
@@ -127,5 +127,19 @@
   ],
   "observer_machine_argument_words": 6,
   "observer_source_sha256": "492c14df8e9f25c7ef1e2d173a10608c4d95d28720902b7a7ce8607ed2a9b287",
-  "required_fault_capture_kind": "hia-fault-publish-v1"
+  "required_fault_capture_kind": "hia-fault-publish-v1",
+  "accepted_finish_kinds": [
+    "original-assembly-finish-v1",
+    "hia-callback-finish-v1"
+  ],
+  "default_expected_finish_kind": "hia-callback-finish-v1",
+  "finish_root_bytes": [
+    160,
+    512
+  ],
+  "finish_machine_argument_words": 5,
+  "finish_scalar_equals_frame_root": true,
+  "finish_status_is_not_returned_frame": true,
+  "finish_source_sha256": "ae67bf920330d8a1dca46ad774cacd2f74caf999d649c0e327ce40afb0558330",
+  "ordinary_user_return_stack_bound": true
 }
