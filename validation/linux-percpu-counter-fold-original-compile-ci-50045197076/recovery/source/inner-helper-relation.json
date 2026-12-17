@@ -1,0 +1,36 @@
+{
+  "schema": "heptakernel.fold-existing-archive-data-helper-four-layer-delta.v1",
+  "status": "PURE_DATA_SOURCE_ADAPTATION",
+  "baseline": {
+    "bytes": 5705,
+    "sha256": "9e457f546a51e633dc7eb4683ca774cd978a54118c50d39aeff290af35a5838c",
+    "git_blob": "259c7d03b2d59e9523f0b21602e261fccb477fc4"
+  },
+  "candidate": {
+    "bytes": 5773,
+    "sha256": "b68472048c37d11785491654342726d7e20e2038235ff16c7b21585f3a80927c",
+    "git_blob": "70352ee6a1765f2687dfb438b4267a7b7d54f512"
+  },
+  "patches": [
+    {
+      "before": " if s[\"key\"] in (\"policy\",\"batch\"):\n",
+      "after": " if s[\"key\"] in (\"policy\",\"batch\",\"fold\"):\n"
+    },
+    {
+      "before": "  for label,prefix in ((\"objects\",\"run/objects/\"),(\"toolchains\",\"run/toolchains/\"),(\"source-model\",\"run/evidence/source-model/\")):\n",
+      "after": "  for label,prefix in (((\"sources\",\"run/inputs/\"),) if s[\"key\"]==\"fold\" else ()) + ((\"objects\",\"run/objects/\"),(\"toolchains\",\"run/toolchains/\"),(\"source-model\",\"run/evidence/source-model/\")):\n"
+    }
+  ],
+  "whole_inverse_bytes_equal": true,
+  "all_existing_function_bodies_unchanged": true,
+  "added_scope": "When key is fold, inspect the complete original sources nested archive against run/inputs, followed by all three retained nested archives. Same original ZIP/USTAR byte and mode checks and size limit. No source-model trace decompression under fold.",
+  "expected_actual_archives": {
+    "outer": 18,
+    "sources": 83,
+    "objects": 86,
+    "toolchains": 49,
+    "source-model": 30
+  },
+  "candidate_HIA_or_compiler_execution": false,
+  "existing_byte_reader_only": true
+}
