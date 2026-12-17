@@ -339,6 +339,8 @@ The [combined outline graph template](disk-init-combined-outline-vm-account-anal
 
 The original four-call compiler observer and the combined graph remain separate stages. Actual source-model and author receipts must be bound before compilation, and independently checked actual new objects must be bound before linking. The original 96-object image and its measured stack bounds remain the latest actual results.
 
+The [combined five-entry stack templates](disk-init-combined-outline-vm-account-component-stack-draft.md) now require the same actual replacement objects, graph and independent review before any observation. Independent review and root text comparison preserve all original Analyzer rules and the `(bound + 8) * 3 + 4096` capacity calculation. The exact source relation recovers both original templates through 24 inverse changes. Actual object, image and objdump identities remain pending; no new bound is reported.
+
 ## Overcommit decision source
 
 The new [Linux overcommit snapshots](linux-vm-commit-policy.md) implement the pinned commit-limit calculation and admission decision in ordinary HIA, with explicit signed/unsigned conversions, administrator and process reserves, and an exact rollback-request record. A 64-step HIA divider preserves the original wrapped-product-before-division order without adding an opcode. Both source reviews are complete; original source-model and compiler qualification, genuine MM observations and per-CPU accounting integration remain pending.

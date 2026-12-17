@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""DRAFT: observe only a reviewed combined-outline 98-object analysis ELF.
+
+New actual graph/review/image/object identities remain None. The draft refuses
+before output creation and before its sole original objdump process site.
+No compiler, linker, HIA, Analyzer, provider, library or subject is invoked.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+IMAGE_SHA = None
+LINK_REPORT_SHA = None
+LINK_REVIEW_SHA = None
+LINK_REVIEW_SCHEMA = None
+OUTLINE_OBJECT_IDS = {'ordinary': None, 'vm': None}
+TOOL = Path('/usr/bin/x86_64-linux-gnu-objdump')
+TOOL_SHA = '96afb8521834982d0e711b5d6e9785252bf82129fb0106b93a6bd54d83fae11f'
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+
+
+def save(path, raw):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with path.open('xb') as stream:
+        stream.write(raw)
+    path.chmod(0o600)
+    need(path.read_bytes()==raw,'complete saved-byte readback')
+    return identity(raw)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--image',type=Path,required=True)
+    parser.add_argument('--link-report',type=Path,required=True)
+    parser.add_argument('--link-review',type=Path,required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and not sys.flags.optimize and __debug__, 'Python -I -S -B')
+    need(all(isinstance(value,str) and len(value)==64 and value!='0'*64
+                 and all(c in '0123456789abcdef' for c in value)
+                 for value in (IMAGE_SHA,LINK_REPORT_SHA,LINK_REVIEW_SHA))
+         and isinstance(LINK_REVIEW_SCHEMA,str) and LINK_REVIEW_SCHEMA.startswith('heptakernel.')
+         and all(isinstance(item,dict) and set(item)=={'bytes','sha256','git_blob'}
+                 and type(item['bytes']) is int and item['bytes']>0
+                 and isinstance(item['sha256'],str) and len(item['sha256'])==64
+                 and item['sha256']!='0'*64 and all(c in '0123456789abcdef' for c in item['sha256'])
+                 and isinstance(item['git_blob'],str) and len(item['git_blob'])==40
+                 and item['git_blob']!='0'*40 and all(c in '0123456789abcdef' for c in item['git_blob'])
+                 for item in OUTLINE_OBJECT_IDS.values()),
+         'PENDING: actual combined graph/review/image/two replacement identities are not frozen')
+    need(not args.output.exists(), 'fresh output')
+    need(all(path.is_file() and not path.is_symlink()
+             for path in (Path(__file__),args.image,TOOL,args.link_report,args.link_review)),
+         'regular source/image/tool/graph/review inputs')
+    source=Path(__file__).read_bytes(); image=args.image.read_bytes(); tool=TOOL.read_bytes()
+    graph_raw=args.link_report.read_bytes();review_raw=args.link_review.read_bytes()
+    need(identity(image)['sha256']==IMAGE_SHA and identity(tool)['sha256']==TOOL_SHA
+         and identity(graph_raw)['sha256']==LINK_REPORT_SHA and identity(review_raw)['sha256']==LINK_REVIEW_SHA,
+         'fixed original image/tool and actual combined graph/review')
+    graph,review=json.loads(graph_raw),json.loads(review_raw)
+    need(graph['schema']=='heptakernel.combined-outline-vm-account-analysis-graph.v1'
+         and graph['status']=='PASS' and graph['image']==identity(image)
+         and graph['candidate_object_count']==98 and graph['retained_prior_objects']==94
+         and graph['replaced_prior_objects']==2 and graph['retained_accounting_objects']==2
+         and graph['unique_exports']==109 and graph['import_record_count']==93
+         and graph['actual_external_CALL_relocations']==130
+         and graph['actual_static_linker_calls']==1,
+         'same actual combined 98-object image')
+    need(review['schema']==LINK_REVIEW_SCHEMA and review['status']=='PASS'
+         and review['blocking_findings']==[] and review['original_report']==identity(graph_raw)
+         and review['candidate_objects']==98 and review['unique_exports']==109
+         and review['typed_import_records']==93 and review['external_CALL_relocations']==130,
+         'exact independent review of this image')
+    need(len(graph['candidate_objects'])==98
+         and len({row['label'] for row in graph['candidate_objects']})==98,
+         'complete unique object roles before observation')
+    for profile,label in (('ordinary','anon-map-outlined'),('vm','brk-mlock-stack-vm-frame')):
+        need(next(row for row in graph['candidate_objects'] if row['label']==label)['identity']
+             ==OUTLINE_OBJECT_IDS[profile],'exact actual replacement object')
+    args.output.mkdir(parents=True)
+    report=dict(schema='heptakernel.combined-outline-vm-account-objdump-observation.v1',status='STARTED',
+        image=identity(image),objdump=identity(tool),observer=identity(source),
+        graph=identity(graph_raw),independent_graph_review=identity(review_raw),outline_objects=OUTLINE_OBJECT_IDS,
+        compiler_invocations=0,linker_invocations=0,subject_entries=0,native_libraries_loaded=0,
+        source_interpreter_entries=0,provider_entries=0,prelink_entries=0,guest_executions=0,
+        readonly_objdump_process_starts=0)
+    receipt=args.output/'report.json'
+    try:
+        report['snapshots']={
+            'image':save(args.output/'inputs/analysis.elf',image),
+            'tool':save(args.output/'inputs/objdump',tool),
+            'observer':save(args.output/'inputs/observer.py',source),
+            'graph':save(args.output/'inputs/graph-report.json',graph_raw),
+            'graph_review':save(args.output/'inputs/graph-independent-review.json',review_raw)}
+        argv=[str(TOOL),'-d','-z','-w','-M','intel','--insn-width=16','--section=.text',str((args.output/'inputs/analysis.elf').resolve())]
+        report['command']=dict(argv=argv,environment=dict(PATH='',LC_ALL='C'),timeout_seconds=60)
+        with (args.output/'objdump.stdout').open('xb') as out,(args.output/'objdump.stderr').open('xb') as err:
+            proc=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=out,stderr=err,
+                cwd=args.output.resolve(),env=report['command']['environment'],close_fds=True)
+            report['readonly_objdump_process_starts']=1
+            try:
+                proc.wait(timeout=60)
+            except BaseException:
+                proc.kill();proc.wait();raise
+            finally:
+                report['command']['exit_code']=proc.returncode
+        for name in ('stdout','stderr'):
+            path=args.output/('objdump.'+name);path.chmod(0o600);raw=path.read_bytes()
+            report[name]=identity(raw);need(path.read_bytes()==raw,'stream readback')
+        need(report['command']['exit_code']==0 and report['stderr']['bytes']==0,'objdump refused')
+        need(args.image.read_bytes()==image and TOOL.read_bytes()==tool and Path(__file__).read_bytes()==source
+             and args.link_report.read_bytes()==graph_raw and args.link_review.read_bytes()==review_raw,
+             'original immutable observation inputs changed')
+        for name,relative in [('image','inputs/analysis.elf'),('tool','inputs/objdump'),('observer','inputs/observer.py'),
+                              ('graph','inputs/graph-report.json'),('graph_review','inputs/graph-independent-review.json')]:
+            need(identity((args.output/relative).read_bytes())==report['snapshots'][name], 'saved observation input changed')
+        report['status']='PASS';report['complete_observation_readback']=True
+        raw=(json.dumps(report,indent=2,sort_keys=True)+'\n').encode();save(receipt,raw)
+        print(json.dumps(dict(status='PASS',report=identity(raw),readonly_objdump_process_starts=1,subject_entries=0),sort_keys=True))
+        return 0
+    except BaseException as error:
+        cleanup=[]
+        try:
+            receipt.unlink(missing_ok=True)
+        except BaseException as secondary:
+            cleanup.append('unverified receipt cleanup: '+repr(secondary))
+        report.update(status='FAIL',error_type=type(error).__name__,error=str(error),secondary_failure_errors=cleanup)
+        try:
+            raw=(json.dumps(report,indent=2,sort_keys=True)+'\n').encode();save(receipt,raw)
+        except BaseException as secondary:
+            cleanup.append('failed receipt write/readback: '+repr(secondary))
+            try:
+                receipt.unlink(missing_ok=True)
+            except BaseException as failure:
+                cleanup.append('failed receipt cleanup: '+repr(failure))
+        print(json.dumps(dict(status='FAIL',error=str(error),secondary_failure_errors=cleanup,
+            readonly_objdump_process_starts=report['readonly_objdump_process_starts']),sort_keys=True))
+        return 1
+
+
+if __name__=='__main__':
+    raise SystemExit(main())
+
