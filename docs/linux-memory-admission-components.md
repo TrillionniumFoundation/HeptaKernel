@@ -71,6 +71,9 @@ The [source model](mm-policy-source-model.md) has 575 snapshot and 1,478 payload
 
 ## Shared-VM and initial-task migration components
 
+
+The [original98 link stage](../docs/disk-init-combined-outline-original98-link-ci.md) has passed [root source review](../validation/combined-outline-original98-link-ci-source-8180/root-source-review.json) and is activated only on `codex/hia-shared-vm-8180`. Its original 111 runtime roles and complete old archive were checked as data. It will run the unchanged bound graph and one original linker; a successful new image and independent byte review are required before the separately frozen inspector and stack observer can be bound. The planned 49-member outer archive preserves 281 logical original files and retains all 246 packing copies within the original global byte cap. Actual new image and stack results remain pending.
+
 The newer source line provides an independent initial-task owner for PID/TGID 1
 and PPID 0, while leaving the live-child lifecycle contract unchanged. Its
 [ordinary-buffer source model](disk-init-task-owner-source-model.md) has 3,377
