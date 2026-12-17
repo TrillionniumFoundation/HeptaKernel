@@ -1,0 +1,199 @@
+{
+  "schema": "heptakernel.nonblock105-default-receipt-static-validation.v1",
+  "status": "PASS_AST_COMPILE_EXACT_INVERSE_AND_SOURCE_REGRESSION_CONTROLS",
+  "parent": "676ea950c1db864428b8033cca2ff4679b81d4d7",
+  "source": {
+    "path": "tools/check_disk_init_nonblock_default_receipts.py",
+    "git_blob": "13af64abdb967487ac75bdf7e47a355fdb9a8822",
+    "bytes": 216222
+  },
+  "launch": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import ast,hashlib,json,sys\np=json.load(sys.stdin);raw=p[\"candidate\"].encode()\ngit_blob=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()\nassert git_blob==p[\"candidate_git_blob\"]\nassert hashlib.sha256(p[\"original\"].encode()).hexdigest()==p[\"original_sha256\"]\noriginal_tree=ast.parse(p[\"original\"],filename=\"original-step30.py\")\ncandidate_tree=ast.parse(p[\"candidate\"],filename=p[\"path\"])\ncompile(candidate_tree,p[\"path\"],\"exec\",dont_inherit=True,optimize=0)\ndef unwrap(content):\n assert content.startswith(p[\"header\"]) and content.endswith(p[\"footer\"])\n wrapped=content[len(p[\"header\"]):-len(p[\"footer\"])]\n lines=wrapped.split(\"\\n\")\n assert all(not line or line.startswith(\"    \") for line in lines)\n return \"\\n\".join(line[4:] if line else \"\" for line in lines)\ndef strip_blocks(body):\n for block in p[\"blocks\"]:\n  assert body.count(block[\"content\"])==1,block[\"name\"]\n  body=body.replace(block[\"content\"],\"\")\n return body\ndef restore(body):\n for row in reversed(p[\"mappings\"]):\n  needle=row[\"replacement\"]+\"\\n\"\n  assert body.count(needle)==1,row[\"workflow_line\"]\n  body=body.replace(needle,row[\"original\"]+\"\\n\")\n return body\nmapped=strip_blocks(unwrap(p[\"candidate\"]))\nassert restore(mapped)==p[\"original\"]\ndef assertions(tree): return sorted((n for n in ast.walk(tree) if isinstance(n,ast.Assert)),key=lambda n:n.lineno)\noriginal_asserts=assertions(original_tree);mapped_asserts=assertions(ast.parse(mapped))\nassert len(original_asserts)==len(mapped_asserts)==1432\nchanged=[]\nfor before,after in zip(original_asserts,mapped_asserts):\n if ast.dump(before,include_attributes=False)!=ast.dump(after,include_attributes=False):\n  changed.append(before.lineno+348)\nassert changed==[row[\"workflow_line\"] for row in p[\"mappings\"]]\nassert len(changed)==44 and 1432-len(changed)==1388\nmain=next(n for n in candidate_tree.body if isinstance(n,ast.FunctionDef) and n.name==\"main\")\nnative_assignments=[n for n in ast.walk(main) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==\"native\" for t in n.targets)]\nassert len(native_assignments)==1 and ast.dump(native_assignments[0].value,include_attributes=False)==ast.dump(ast.parse(\"built['native']\",mode=\"eval\").body,include_attributes=False)\nfor n in ast.walk(main):\n if isinstance(n,ast.Assign):\n  for t in n.targets:\n   if isinstance(t,ast.Subscript) and isinstance(t.value,ast.Name):\n    assert t.value.id not in (\"built\",\"native\",\"syscall_proof\")\nmutations=[\n (\"preserved-host-controls\", \"assert stop_replay['boundary_replays'] == 32 and stop_replay['compiled_control_calls'] == 41\", \"assert stop_replay['boundary_replays'] == 32 and stop_replay['compiled_control_calls'] == 40\"),\n (\"historical-GET104-relabeled\", \"assert get_binding['native_object_count'] == 104 and get_binding['current_source_predecessor_objects'] == 103\", \"assert get_binding['native_object_count'] == 105 and get_binding['current_source_predecessor_objects'] == 103\"),\n (\"current105-relaxed\", \"assert built['native_linked_object_count'] == native['linked_object_count'] == 105\", \"assert built['native_linked_object_count'] >= native['linked_object_count'] >= 105\"),\n (\"complete-profile-admission-deleted\", \"assert _nb_facade.profile(built) is _nb_runtime\", \"pass\"),\n (\"fullLinux-falsely-promoted\", \"full_linux_acceptance='HOLD',full_hia_rewrite_complete=False)\", \"full_linux_acceptance='PASS',full_hia_rewrite_complete=True)\"),\n]\ncontrols=[]\nfor name,before,after in mutations:\n assert p[\"candidate\"].count(before)==1,name\n altered=p[\"candidate\"].replace(before,after)\n try:\n  reconstructed=restore(strip_blocks(unwrap(altered)))\n  assert reconstructed==p[\"original\"]\n except AssertionError:\n  controls.append(dict(name=name,status=\"REJECT\"))\n else:\n  raise AssertionError(\"source constraint regression escaped: \"+name)\nassert len(controls)==5\nprint(json.dumps(dict(status=\"PASS\",path=p[\"path\"],git_blob=git_blob,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),python=sys.version,\n original_python_bytes=len(p[\"original\"].encode()),original_python_sha256=p[\"original_sha256\"],\n original_assert_statements=1432,mapped_assertions=44,unchanged_assertions=1388,\n candidate_assert_statements=len(assertions(candidate_tree)),added_assert_statements=len(assertions(candidate_tree))-1432,\n exact_inverse_source_reconstruction=True,whole_current_native_never_replaced_with_prefix=True,\n source_regression_controls=controls,added_blocks=[b[\"name\"] for b in p[\"blocks\"]],\n AST_compiled=True,checker_business_logic_executed=False,native_executions=0,guest_boots=0,\n default105_qualified=False,full_linux_acceptance=\"HOLD\"),sort_keys=True))\n"
+      ],
+      "created_unix_ms": 1797541051605,
+      "cwd": null,
+      "env_keys": [],
+      "executable": "/usr/bin/python3",
+      "execution_mode": "operator",
+      "host": "mac",
+      "id": "1a285cbbcd5-774e-2f7f",
+      "idempotency_key": "heptakernel-nonblock-default-receipts-13af64-ast-inverse-v1",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a285cbbcd5-774e-2f7f",
+      "request_digest": "3afb56fb72b3f7832661c1fad5f6f415dc5d002692833767388068022ce29a9a",
+      "request_fingerprint": 4250086311315372000,
+      "ssh_target": "hepta-mac-local",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a285cbbcd5-774e-2f7f"
+    },
+    "launch": {
+      "backend": "detached",
+      "launcher_pid": 41169,
+      "ok": true,
+      "systemd_error": "systemd user units unavailable on this platform",
+      "unit": "hepta-runtime-job-1a285cbbcd5-774e-2f7f"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "authoritative_status": {
+    "at_unix_ms": 1797541052210,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a285cbbcd5-774e-2f7f",
+    "launch_nonce": "43500972e9072ed029f6c477682d8112",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 1364,
+        "stored": 1364
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "stdout_bytes": 1364,
+  "stderr_bytes": 0,
+  "stdout": "{\"AST_compiled\": true, \"added_assert_statements\": 194, \"added_blocks\": [\"imports\", \"complete_current_native\", \"full105_proof_and_controls\", \"whole_metadata_tail\", \"GET_current_scope\", \"bounded_receipt_scope\"], \"bytes\": 216222, \"candidate_assert_statements\": 1626, \"checker_business_logic_executed\": false, \"default105_qualified\": false, \"exact_inverse_source_reconstruction\": true, \"full_linux_acceptance\": \"HOLD\", \"git_blob\": \"13af64abdb967487ac75bdf7e47a355fdb9a8822\", \"guest_boots\": 0, \"mapped_assertions\": 44, \"native_executions\": 0, \"original_assert_statements\": 1432, \"original_python_bytes\": 182506, \"original_python_sha256\": \"dc1c4f0028ed291d1cbeb44db231c6125b017548199bd67395ef7cb5e0e4a8b5\", \"path\": \"tools/check_disk_init_nonblock_default_receipts.py\", \"python\": \"3.9.6 (default, Nov 10 2026, 20:15:48) \\n[Clang 21.0.0 (clang-2100.5.3.3)]\", \"sha256\": \"2ab4f0de7b2212966d2913855bce558b6d0bebc6ecc5fff4baf043855b6a4754\", \"source_regression_controls\": [{\"name\": \"preserved-host-controls\", \"status\": \"REJECT\"}, {\"name\": \"historical-GET104-relabeled\", \"status\": \"REJECT\"}, {\"name\": \"current105-relaxed\", \"status\": \"REJECT\"}, {\"name\": \"complete-profile-admission-deleted\", \"status\": \"REJECT\"}, {\"name\": \"fullLinux-falsely-promoted\", \"status\": \"REJECT\"}], \"status\": \"PASS\", \"unchanged_assertions\": 1388, \"whole_current_native_never_replaced_with_prefix\": true}\n",
+  "stderr": "",
+  "result": {
+    "AST_compiled": true,
+    "added_assert_statements": 194,
+    "added_blocks": [
+      "imports",
+      "complete_current_native",
+      "full105_proof_and_controls",
+      "whole_metadata_tail",
+      "GET_current_scope",
+      "bounded_receipt_scope"
+    ],
+    "bytes": 216222,
+    "candidate_assert_statements": 1626,
+    "checker_business_logic_executed": false,
+    "default105_qualified": false,
+    "exact_inverse_source_reconstruction": true,
+    "full_linux_acceptance": "HOLD",
+    "git_blob": "13af64abdb967487ac75bdf7e47a355fdb9a8822",
+    "guest_boots": 0,
+    "mapped_assertions": 44,
+    "native_executions": 0,
+    "original_assert_statements": 1432,
+    "original_python_bytes": 182506,
+    "original_python_sha256": "dc1c4f0028ed291d1cbeb44db231c6125b017548199bd67395ef7cb5e0e4a8b5",
+    "path": "tools/check_disk_init_nonblock_default_receipts.py",
+    "python": "3.9.6 (default, Nov 10 2026, 20:15:48) \n[Clang 21.0.0 (clang-2100.5.3.3)]",
+    "sha256": "2ab4f0de7b2212966d2913855bce558b6d0bebc6ecc5fff4baf043855b6a4754",
+    "source_regression_controls": [
+      {
+        "name": "preserved-host-controls",
+        "status": "REJECT"
+      },
+      {
+        "name": "historical-GET104-relabeled",
+        "status": "REJECT"
+      },
+      {
+        "name": "current105-relaxed",
+        "status": "REJECT"
+      },
+      {
+        "name": "complete-profile-admission-deleted",
+        "status": "REJECT"
+      },
+      {
+        "name": "fullLinux-falsely-promoted",
+        "status": "REJECT"
+      }
+    ],
+    "status": "PASS",
+    "unchanged_assertions": 1388,
+    "whole_current_native_never_replaced_with_prefix": true
+  },
+  "original_workflow": {
+    "root_review_git_blob": "add60d48aa04c6b6c158e96ff1f00bec4026bd4e",
+    "current_branch": {
+      "path": ".github/workflows/native-ext2-vfs-syscall.yml",
+      "git_blob": "412be438e2f577ae987a88f7c793d2e6d55297ce",
+      "body_exact": true,
+      "bytes": 182506
+    },
+    "python_sha256": "dc1c4f0028ed291d1cbeb44db231c6125b017548199bd67395ef7cb5e0e4a8b5",
+    "declared_prerequisite_steps": 25,
+    "github_ui_prerequisite_steps_previous_description": 27,
+    "clarification": "25 declared prerequisite steps; earlier27 counted UI setup entries. Receipt body has1432 assertions independent of step ordinal."
+  },
+  "prior_transport_observations": {
+    "status": {
+      "content": [
+        {
+          "type": "text",
+          "text": "tool call error: tool call failed for `codex_apps/h.process_status`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+        }
+      ],
+      "isError": true
+    },
+    "read": {
+      "content": [
+        {
+          "type": "text",
+          "text": "tool call error: tool call failed for `codex_apps/h.process_read`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+        }
+      ],
+      "isError": true
+    },
+    "client_read_wait_ended": {
+      "operation": "read-only h.process_status",
+      "host": "mac",
+      "job_id": "1a285cbbcd5-774e-2f7f",
+      "reason": "Cancelled only the pending client status-read cell after the previous status/read batch returned MCP request timed out; durable job was not stopped or restarted.",
+      "job_execution_result": "UNKNOWN_UNTIL_RECONCILED"
+    },
+    "job_cancelled": false,
+    "job_restarted": false,
+    "meaning": "MCP read-only transport timeouts; not test failures or approval/security rejections. Same original job later returned authoritative exit0 and complete output."
+  },
+  "independent_producer_review": "0d6f5559e5784931df766aeb399b9667e1490e01",
+  "execution_scope": {
+    "actual_python_AST_and_compile": true,
+    "original1432_assertion_AST_compared": true,
+    "exact_full_original_source_reconstructed": true,
+    "source_tamper_controls": 5,
+    "checker_business_logic_executed": false,
+    "original102_matrix_executed": false,
+    "native_compiles": 0,
+    "stack_proof_executions": 0,
+    "guest_boots": 0,
+    "default_promoted": false,
+    "runtime_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
