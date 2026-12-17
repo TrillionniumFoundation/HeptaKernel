@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import sys,json,pathlib,hashlib,gzip,tarfile,io,zipfile,os,stat\ns=json.load(sys.stdin);root=pathlib.Path(s[\"root\"]);out=root/\"inner-archive-readback\";out.mkdir(mode=0o700)\ndef identity(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef write(path,b):\n path.parent.mkdir(parents=True,mode=0o700,exist_ok=True)\n with path.open(\"xb\") as f:f.write(b);f.flush();os.fsync(f.fileno())\n path.chmod(0o600)\n if path.read_bytes()!=b:raise ValueError(\"saved raw byte mismatch\")\n return identity(b)\ndef safe(name):\n if not name or name.startswith(\"/\") or \"\\\\\" in name or \":\" in name or any(x in (\"\",\".\",\"..\") for x in name.split(\"/\")):raise ValueError(\"unsafe tar name\")\n return pathlib.PurePosixPath(name)\ndef equal(actual,expected,mode=None):\n for k in (\"bytes\",\"sha256\",\"git_blob\"):\n  if actual[k]!=expected[k]:raise ValueError(\"archive identity mismatch for \"+k)\n if mode is not None and mode!=expected[\"mode\"]:raise ValueError(\"archive mode differs\")\ntry:\n archive=root/\"original.zip\";h=hashlib.sha256();n=0\n with archive.open(\"rb\") as f:\n  for b in iter(lambda:f.read(1048576),b\"\"):h.update(b);n+=len(b)\n if n!=s[\"zip_bytes\"] or h.hexdigest()!=s[\"zip_sha256\"]:raise ValueError(\"original ZIP changed\")\n outer=json.loads((root/\"recovery-report.json\").read_bytes())\n outer_index={x[\"path\"]:x for x in outer[\"members\"]}\n with zipfile.ZipFile(archive) as z:\n  manifest_raw=z.read(\"archive-manifest.json\");manifest=json.loads(manifest_raw);compressed=z.read(\"evidence.tar.gz\")\n checks=[];saved=[];gathered={}\n def inspect(label,data,man,outer_prefix):\n  equal(identity(data),man[\"archive\"])\n  plain=gzip.decompress(data)\n  if len(plain)>134217728:raise ValueError(\"original 128MiB archive bound exceeded\")\n  expected=man[\"members\"];observed={};raws={};missing=[]\n  with tarfile.open(fileobj=io.BytesIO(plain),mode=\"r:\") as tar:\n   for member in tar:\n    path=safe(member.name)\n    if not member.isfile() or member.issym() or member.islnk():raise ValueError(\"nonregular tar member\")\n    if member.name in observed or member.name not in expected:raise ValueError(\"unexpected or duplicate tar member\")\n    b=tar.extractfile(member).read(member.size+1)\n    if len(b)!=member.size:raise ValueError(\"incomplete tar payload\")\n    ident=identity(b);equal(ident,expected[member.name],member.mode)\n    observed[member.name]={**ident,\"mode\":member.mode}\n    raw_outer=outer_index.get(outer_prefix+member.name)\n    if raw_outer:\n     equal(ident,raw_outer)\n     if stat.S_IMODE(raw_outer[\"zip_external_mode\"])!=member.mode:raise ValueError(\"outer ZIP mode differs from original tar\")\n    else:missing.append(member.name)\n    need=(member.name==\"report.json\" or not raw_outer or (s[\"key\"]==\"anon\" and member.name==\"review/derived-union-trace.jsonl.gz\"))\n    if need:\n     dest=out/label/path;write(dest,b);saved.append({\"archive\":label,\"member\":member.name,\"path\":str(dest),**ident,\"original_mode\":member.mode})\n    raws[member.name]=b\n  if set(observed)!=set(expected):raise ValueError(\"incomplete original archive inventory\")\n  checks.append({\"label\":label,\"compressed\":identity(data),\"complete_gzip_CRC_ISIZE_verified\":True,\"decompressed\":identity(plain),\"regular_member_count\":len(observed),\"regular_member_bytes\":sum(x[\"bytes\"] for x in observed.values()),\"members\":observed,\"outer_prefix\":outer_prefix,\"not_present_as_regular_outer_ZIP_member\":missing,\"all_member_bytes_and_modes_equal_original_manifest\":True})\n  return raws\n top=inspect(\"outer\",compressed,manifest,\"run/\" if s[\"key\"]==\"anon\" else \"packet/\")\n if s[\"key\"] in (\"policy\",\"batch\"):\n  for label,prefix in ((\"objects\",\"run/objects/\"),(\"toolchains\",\"run/toolchains/\"),(\"source-model\",\"run/evidence/source-model/\")):\n   inspect(label,top[label+\"/evidence.tar.gz\"],json.loads(top[label+\"/archive-manifest.json\"]),prefix)\n if s[\"key\"]==\"anon\":\n  raw=top[\"review/derived-union-trace.jsonl.gz\"]\n  sha=hashlib.sha256();length=0;lines=0;last=b\"\"\n  with gzip.GzipFile(fileobj=io.BytesIO(raw),mode=\"rb\") as stream:\n   for b in iter(lambda:stream.read(1048576),b\"\"):\n    length+=len(b);sha.update(b);lines+=b.count(b\"\\n\");last=b[-1:]\n  trace={\"compressed\":identity(raw),\"decompressed_bytes\":length,\"decompressed_sha256\":sha.hexdigest(),\"complete_lines\":lines,\"ends_with_LF\":last==b\"\\n\",\"complete_gzip_CRC_ISIZE_verified\":True,\"numeric_or_HIA_execution\":False}\n else:trace=None\n report={\"schema\":\"heptakernel.existing-CI-inner-archive-data-readback.v1\",\"status\":\"ORIGINAL_INNER_ARCHIVES_COMPLETE_BYTE_READBACK_PASS\",\"key\":s[\"key\"],\"original_CI_conclusion\":s[\"original_CI_conclusion\"],\"zip\":{\"bytes\":n,\"sha256\":h.hexdigest()},\"archive_checks\":checks,\"saved_original_files\":saved,\"derived_trace_byte_only_readback\":trace,\"original_reports_reserialized\":False,\"new_model_or_reviewer_calls\":0,\"new_compiler_calls\":0,\"new_linker_calls\":0,\"new_subject_calls\":0}\n raw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode();rid=write(out/\"report.json\",raw)\n print(json.dumps({\"status\":report[\"status\"],\"key\":s[\"key\"],\"archives\":[{\"label\":c[\"label\"],\"members\":c[\"regular_member_count\"],\"not_separate_in_ZIP\":c[\"not_present_as_regular_outer_ZIP_member\"]} for c in checks],\"saved_files\":len(saved),\"report\":rid,\"report_path\":str(out/\"report.json\"),\"trace\":trace},sort_keys=True),flush=True)\nexcept BaseException as e:\n error={\"schema\":\"heptakernel.existing-CI-inner-archive-data-failure.v1\",\"status\":\"FAILED\",\"key\":s[\"key\"],\"error_type\":type(e).__name__,\"error\":str(e),\"new_original_candidate_executions\":0}\n try:write(out/\"failure.json\",(json.dumps(error,sort_keys=True,indent=2)+\"\\n\").encode())\n except BaseException:pass\n print(json.dumps(error,sort_keys=True),flush=True);sys.exit(1)\n"
+    ],
+    "created_unix_ms": 1797503405024,
+    "cwd": "/var/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2838d4be0-774e-1838",
+    "idempotency_key": "runtime-gap-batch-inner-50023838996-01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2838d4be0-774e-1838",
+    "request_digest": "1ca95d59769fee2a30d93206cc443c95577a966dbb0fc14de8d8fa314ecbc83f",
+    "request_fingerprint": 2065284542949748266,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2838d4be0-774e-1838"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2838d4be0-774e-1838"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
