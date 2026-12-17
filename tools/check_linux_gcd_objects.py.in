@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE_ONLY: compile the fixed single-export gcd source twice with original58c.
+
+The prerequisite gate binds a frozen independent source/ABI/proof and SMT-input
+text review before output, helper extraction and every compiler process. It does
+not assert that any solver, source model, compiler or native ABI check has run.
+The original43-file views toolchain, fixed helper definitions and 120s compiler
+bound remain unchanged. Exact scalar effect8 is observed through the original
+generic metadata reader; no existing graph effect allowlist is widened.
+No HIA interpreter, solver, linker, native subject, provider or guest is called.
+"""
+from pathlib import Path, PurePosixPath
+import argparse
+import ast
+import hashlib
+import json
+import re
+import stat
+import struct
+import subprocess
+import sys
+import time
+
+SOURCE_CATALOG = 'compatibility/linux-gcd-compile-inputs.json'
+SOURCE_CATALOG_SHA = '3d51ebc28caca5c6da568daa8d0f5af53b77d24536a0c56c73952b69de654591'
+PREREQUISITES_SHA = '1cc549f0bbe61f6e71447cefac8de4f7e1b76f9ad0f4c6ee749acd3d49d9760b'
+FRAME_ADAPTER_SHA = 'fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5'
+VIEWS_SHA = '58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4'
+VIEWS_BYTES = 810457
+OWNER_ORIGINAL_REPORT_SHA = '98b8062e34f950e832d4a70c9a0dbed9cf3afd4b88162957221f89e2a2a5c494'
+SOURCE_PATH = 'src/linux_gcd.hepta.in'
+ABI_PATH = 'compatibility/linux-gcd-abi.json'
+RELATION_PATH = 'validation/linux-gcd-source-8180/source-relation.json'
+PROOF_PATH = 'docs/linux-gcd-proof.md'
+SMT_PATH = 'validation/linux-gcd-source-8180/gcd-local-obligations.smt2'
+METADATA_HEX_PATH = 'validation/linux-gcd-source-8180/expected-metadata.hex'
+SOURCE_MANIFEST = 'validation/linux-gcd-source-8180/manifest.json'
+RESTORER_PATH = 'tools/restore_linux_vm_commit_policy_views_compiler.py.in'
+EXPORTS = ('gcd',)
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+
+
+def read(path, digest=None):
+    need(path.is_file() and not path.is_symlink(), 'nonregular input: ' + str(path))
+    raw = path.read_bytes()
+    if digest is not None:
+        need(identity(raw)['sha256'] == digest, 'input identity: ' + str(path))
+    return raw
+
+
+def save(path, raw, mode=0o600):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as stream:
+        stream.write(raw)
+    path.chmod(mode)
+    need(path.read_bytes() == raw, 'saved bytes differ: ' + str(path))
+
+
+def json_bytes(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
+
+
+def frame_functions(raw):
+    """Extract complete fixed definitions, without importing/executing main."""
+    names = {'need', 'identity', 'fixed', 'canonical', 'write_new', 'verify_toolchain',
+             'pure_observer', 'source_signatures', 'canonical_object', 'compiler_call'}
+    constants = {'PROFILES', 'SCALAR_SHA', 'ELF_HEADER', 'SECTION', 'SYMBOL',
+                 'TYPE_IDS', 'EFFECT_BITS'}
+    tree = ast.parse(raw)
+    nodes = []
+    seen_functions, seen_constants = set(), set()
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in names:
+            nodes.append(node)
+            seen_functions.add(node.name)
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in constants:
+                nodes.append(node)
+                seen_constants.add(node.targets[0].id)
+    need(seen_functions == names and seen_constants == constants, 'fixed helper definition set')
+    namespace = dict(Path=Path, ast=ast, hashlib=hashlib, json=json, re=re, struct=struct,
+                     subprocess=subprocess, time=time)
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), '<fixed-frame-compiler-functions>', 'exec'), namespace)
+    return namespace
+
+
+def views_inventory(root, prior):
+    expected = prior['compiler_inputs']
+    need(len(expected) == 43, 'original views file count')
+    paths = list(root.rglob('*'))
+    need(not any(p.is_symlink() for p in paths), 'views toolchain symlink')
+    need({p.relative_to(root).as_posix() for p in paths if p.is_file()} == set(expected),
+         'complete views toolchain inventory')
+    result = {}
+    for name, item in expected.items():
+        raw = read(root / name, item['sha256'])
+        ident = identity(raw)
+        need(ident == {k: item[k] for k in ident}, 'original views member changed: ' + name)
+        result[name] = ident
+    release = json.loads(read(root / 'report.json'))
+    lock = json.loads(read(root / 'inputs/compatibility/hia-link-views-toolchain-lock.json'))
+    need(release['status'] == 'PASS' and release['native_successor_rebuilds'] == 3
+         and release['all_four_native_executables_byte_identical'] is True
+         and release['compiler_sha256'] == lock['compiler_sha256'] == VIEWS_SHA
+         and release['producer_sha256'] == lock['native_producer_sha256']
+         and release['source_and_producer_reread_unchanged'] is True, 'original views qualification')
+    for name in ('compiler-seed', 'compiler', 'compiler-rebuilt-1', 'compiler-rebuilt-2'):
+        need(result[name]['bytes'] == VIEWS_BYTES and result[name]['sha256'] == VIEWS_SHA,
+             'fixed original views producer')
+    seed, successor = read(root / 'candidate/candidate-seed.hepta'), read(root / 'candidate/candidate-self.hepta')
+    need(identity(seed)['sha256'] == lock['seed_source_sha256'] == release['seed_source_sha256']
+         and identity(successor)['sha256'] == lock['compiler_source_sha256'] == release['compiler_source_sha256'],
+         'original views compiler source identities')
+    left, right = seed.split(b'\n', 1), successor.split(b'\n', 1)
+    need(len(left) == len(right) == 2 and left[1] == right[1]
+         and left[0].decode() == lock['native_producer_input_header']
+         and right[0].decode() == lock['self_rebuild_input_header'],
+         'original views compiler complete body and headers')
+    return result
+
+
+def inventory(root):
+    return {p.relative_to(root).as_posix(): {**identity(read(p)),
+            'mode': stat.S_IMODE(p.stat().st_mode)}
+            for p in sorted(root.rglob('*')) if p.is_file() and p != root / 'report.json'}
+
+
+def exact_id(item):
+    result = {key: item[key] for key in ('bytes', 'sha256', 'git_blob')}
+    need(type(result['bytes']) is int and result['bytes'] >= 0
+         and re.fullmatch(r'[0-9a-f]{64}', result['sha256'])
+         and re.fullmatch(r'[0-9a-f]{40}', result['git_blob']), 'complete frozen identity')
+    return result
+
+
+def under(root, name):
+    need(isinstance(name, str) and name and '\\' not in name and '\0' not in name,
+         'relative path required')
+    part = PurePosixPath(name)
+    need(not part.is_absolute() and part.as_posix() == name
+         and all(value not in ('', '.', '..') for value in part.parts), 'safe normalized relative path')
+    result = root
+    for value in part.parts:
+        result = result / value
+        need(not result.is_symlink(), 'symlink in path: ' + str(result))
+    return result
+
+
+def exact_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, 'duplicate JSON key')
+            result[key] = value
+        return result
+    def reject(value):
+        raise ValueError('nonfinite JSON token: ' + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+
+
+def ordinary_observation_abi(abi):
+    """Only adapt this fixed scalar descriptor to the unchanged generic reader."""
+    need(abi['schema']=='heptakernel.linux-gcd-abi.v1'
+         and abi['status']=='SOURCE_ABI_SPECIFICATION_NOT_COMPILED'
+         and abi['profile']=='hepta.hia.program.link-views.v1'
+         and abi['source']['path']==SOURCE_PATH
+         and abi['source']['git_blob']=='9836c7fd0bf6ccd48cb4071b5365da450f847d87',
+         'exact gcd source contract')
+    need(abi['architecture']=='x86_64' and abi['C_data_model']=='LP64'
+         and abi['unsigned_long_bits']==64 and abi['endianness']=='little',
+         'exact public unsigned-long64 C data model')
+    need(len(abi['exports'])==1 and abi['imports']==[], 'one export without imports')
+    item=abi['exports'][0]
+    need(item['name']=='gcd'
+         and item['C_prototype']=='unsigned long gcd(unsigned long a, unsigned long b);'
+         and item['parameters']==[
+             {'name':'left','type':'u64','type_code':1,'bits':64},
+             {'name':'right','type':'u64','type_code':1,'bits':64}]
+         and item['result']=={'type':'u64','type_code':1,'bits':64}
+         and item['machine_argument_words']==2 and item['result_words']==1
+         and item['kind']==2 and item['symbol_index']==2
+         and item['effects']==['trap'] and item['effect_mask']==8
+         and item['contract']==1 and item['metadata_calls']==0,
+         'complete original two-unsigned-long64 gcd contract')
+    need(abi['source_shape']=={'functions':1,'blocks':15,'typed_instructions':31,
+         'u64_instructions':22,'bool_instructions':9,'terminators':15,'branches':9,
+         'jumps':5,'returns':1,'statement_lines':46,'source_calls':0,
+         'memory_operations':0,'borrows':0,'recursion':False,'maximum_block_parameter_words':3},
+         'exact source loops and instruction inventory')
+    need(abi['checked_shift_counts']==[1] and abi['semantics']['numeric_refusal'] is False,
+         'constant-one checked shifts and no new numeric refusal')
+    need(abi['metadata']['magic']=='HIALVW01' and abi['metadata']['version']==1
+         and abi['metadata']['header_bytes']==32 and abi['metadata']['record_bytes']==320
+         and abi['metadata']['record_count']==1 and abi['metadata']['bytes']==352,
+         'one complete original metadata record')
+    return {**abi,'source_sha256':abi['source']['sha256'],
+        'source_counts':{'functions':1,'calls':0},
+        'metadata':{'contract':1,'magic':'HIALVW01','section':'.hia.abi','records':1,
+          'external_calls':0,'expected_metadata_bytes':352,
+          'source_export_order':list(EXPORTS),'source_import_order':[],'imports':{},
+          'exports':{'gcd':{'parameters':[1,1],'result':1,'effects':8,'call_sites':0}}}}
+
+
+def check_source_reviews(repo_raw, fixed_ids):
+    relation=exact_json(repo_raw[RELATION_PATH])
+    manifest=exact_json(repo_raw[SOURCE_MANIFEST])
+    need(relation['schema']=='heptakernel.linux-gcd-source-relation.v1'
+         and relation['status']=='SOURCE_ONLY_MATHEMATICAL_RELATION_NOT_EXECUTED'
+         and exact_id(relation['source'])==fixed_ids[SOURCE_PATH]
+         and relation['original_C_bytes_modified'] is False
+         and relation['original_compiler_locks_profiles_or_validators_modified'] is False,
+         'unchanged fixed source relation')
+    need(manifest['schema']=='heptakernel.linux-gcd-source-delivery.v1'
+         and manifest['status']=='SOURCE_ONLY_READY_FOR_INDEPENDENT_REVIEW'
+         and manifest['file_count']==len(manifest['files'])==24
+         and manifest['complete_reference_count']==15
+         and all(value is None for value in manifest['actual'].values())
+         and all(type(value) is int and value==0 for value in manifest['executions'].values()),
+         'original source package does not claim execution')
+    for row in manifest['files']:
+        need(exact_id(row)==fixed_ids[row['path']], 'complete source manifest identity')
+    return {'source_relation':fixed_ids[RELATION_PATH],
+            'source_manifest':fixed_ids[SOURCE_MANIFEST],
+            'mathematical_proof':fixed_ids[PROOF_PATH],'SMT_source':fixed_ids[SMT_PATH]}
+
+def check_prerequisites(repo, qualifications, fixed_ids, take):
+    need(qualifications['schema']=='heptakernel.linux-gcd-compile-prerequisites.v1'
+         and qualifications['status']=='INDEPENDENT_SOURCE_REVIEW_FROZEN',
+         'PENDING: actual independent gcd source review must be frozen')
+    fields={'source':SOURCE_PATH,'source_abi':ABI_PATH,'source_relation':RELATION_PATH,
+            'mathematical_proof':PROOF_PATH,'SMT_source':SMT_PATH,
+            'expected_metadata_hex':METADATA_HEX_PATH,'source_manifest':SOURCE_MANIFEST}
+    for key,path in fields.items():
+        need(exact_id(qualifications[key])==fixed_ids[path], 'exact source qualification: '+key)
+    row=qualifications['independent_source_review']
+    need(row['schema']=='heptakernel.linux-gcd-independent-source-review.v1'
+         and row['status']=='STATIC_SOURCE_REVIEW_PASS','exact independent review contract')
+    raw=take(under(repo,row['path']),exact_id(row['identity']))
+    review=exact_json(raw)
+    need(review['schema']==row['schema'] and review['status']==row['status']
+         and review['blocking_findings']==[], 'independent source review has no blocking finding')
+    for key,path in {'source':SOURCE_PATH,'abi':ABI_PATH,'source_relation':RELATION_PATH,
+                     'proof':PROOF_PATH,'SMT_source':SMT_PATH,
+                     'expected_metadata_hex':METADATA_HEX_PATH,'source_manifest':SOURCE_MANIFEST}.items():
+        need(exact_id(review[key])==fixed_ids[path], 'review binds exact gcd input: '+key)
+    return {'independent_source_review':identity(raw),
+            'qualification_kind':'static source/ABI/proof review; not SMT or native execution'}, raw
+
+
+def check_restoration(root, take):
+    raw = take(root / 'report.json')
+    receipt = exact_json(raw)
+    need(receipt['schema'] == 'heptakernel.linux-vm-commit-policy-original-views-restore.v1'
+         and receipt['status'] == 'PASS' and receipt['all_262_tar_members_byte_bound'] is True
+         and receipt['all_698_logical_identities_byte_bound'] is True
+         and receipt['selected_restored_file_count'] == 44
+         and receipt['original_toolchain_file_counts'] == {'ordinary': 43}
+         and receipt['all_restored_files_mode_0600'] is True and receipt['all_inputs_reread'] is True
+         and receipt['all_saved_input_copies_reread'] is True
+         and receipt['scope'] == {'compiler_calls': 0, 'linker_calls': 0, 'native_entries': 0,
+             'library_loads': 0, 'source_model_entries': 0, 'guest_runs': 0,
+             'restored_files_executed': 0}, 'bytes-only fixed restoration receipt')
+    need(receipt['archive'] == {'bytes': 6002805, 'git_blob': '85e4bb05c4100afcbccefacc7985d5ad8f5f26b0',
+             'sha256': '44e502bd6fbd18fd757b0fe5910f7ab6da7c1f81f6b85484c019a46bbc933c49'}
+         and receipt['archive_manifest']['git_blob'] == 'b74a112db94b37a28debf61cea83518ac106fe20'
+         and receipt['historical_compile_report']['git_blob'] == '484814fa858800e8ee7dd5393c52dfab418c4a69',
+         'single retained original archive provenance')
+    artifacts = receipt['artifacts']
+    paths = list(root.rglob('*'))
+    need(not any(path.is_symlink() for path in paths), 'restored directory symlink')
+    need({path.relative_to(root).as_posix() for path in paths if path.is_file() and path != root / 'report.json'}
+         == set(artifacts) and len(artifacts) == 48, 'complete restored output inventory')
+    for name, item in artifacts.items():
+        path = under(root, name)
+        take(path, exact_id(item))
+        need(stat.S_IMODE(path.stat().st_mode) == item['mode'] == 0o600, 'restored file mode')
+    need(set(receipt['saved_input_copies']) == {'restore.py', 'archive-manifest.json',
+         'original-compile-report.json', 'custody.json'}
+         and all(exact_id(item) == exact_id(artifacts['inputs/' + name])
+                 for name, item in receipt['saved_input_copies'].items()),
+         'four original custody copies finally bound')
+    need(len(receipt['restored']) == 44, 'restored source mapping count')
+    for name, item in receipt['restored'].items():
+        need(exact_id(item) == exact_id(artifacts[name]), 'restored mapping identity')
+    return raw, receipt
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    for name in ('repo','restored','prerequisites','output'):
+        parser.add_argument('--'+name,required=True,type=Path)
+    args=parser.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and not sys.flags.optimize and __debug__,'invoke with Python -I -S -B')
+    need(isinstance(PREREQUISITES_SHA,str) and re.fullmatch(r'[0-9a-f]{64}',PREREQUISITES_SHA)
+         and PREREQUISITES_SHA!='0'*64,
+         'PENDING: independent gcd source/ABI/proof review is not frozen')
+    repo,restored=args.repo.resolve(),args.restored.resolve()
+    output=args.output.absolute()
+    need(repo.is_dir() and restored.is_dir() and not output.exists() and not output.is_symlink(),
+         'existing inputs and fresh output required')
+    need(all(not output.is_relative_to(root) and not root.is_relative_to(output)
+             for root in (repo,restored)), 'separate output and input roots')
+    report={'schema':'heptakernel.linux-gcd-original-objects.v1',
+        'status':'STARTED','commands':[],'profiles':{},'inputs':{},
+        'scope':{'linker_calls':0,'bootstrap_calls':0,'VM_compiler_calls':0,'SMT_solver_calls':0,
+                 'native_prelink_entries':0,'subject_entries':0,'provider_entries':0,
+                 'library_loads':0,'guest_executions':0,'source_model_entries':0,
+                 'runtime_activation':False,'native_C_ABI_qualified':False,
+                 'candidate_stack_bounds_measured':False,'full_linux_acceptance':'HOLD'}}
+    fixed_inputs,saved_inputs,created={},{},False
+    try:
+        def take(path,expected=None):
+            raw=read(path);ident=identity(raw)
+            if expected is not None:
+                need(ident==exact_id(expected),'complete input identity: '+str(path))
+            if str(path) in fixed_inputs:
+                need(fixed_inputs[str(path)]==ident,'input changed between reads')
+            fixed_inputs[str(path)]=ident
+            return raw
+        def retain(path,raw,mode=0o600):
+            name=path.relative_to(output).as_posix()
+            need(name not in saved_inputs,'duplicate saved input copy')
+            save(path,raw,mode);saved_inputs[name]={**identity(raw),'mode':mode}
+        own=take(Path(__file__))
+        source_catalog_raw=take(under(repo,SOURCE_CATALOG))
+        need(identity(source_catalog_raw)['sha256']==SOURCE_CATALOG_SHA,'fixed source-input catalog')
+        catalog=exact_json(source_catalog_raw)
+        need(catalog['schema']=='heptakernel.linux-gcd-original-compile-inputs.v1'
+             and catalog['status']=='SOURCE_ONLY_FIXED_INPUTS_NOT_EXECUTED'
+             and catalog['fixed_file_count']==len(catalog['fixed_files'])==31,
+             'complete fixed gcd source catalog')
+        repo_raw,fixed_ids={},{}
+        for row in catalog['fixed_files']:
+            path=row['path'];need(path not in repo_raw,'duplicate source path')
+            raw=take(under(repo,path),exact_id(row))
+            repo_raw[path],fixed_ids[path]=raw,identity(raw)
+        reviews=check_source_reviews(repo_raw,fixed_ids)
+        prereq_raw=take(args.prerequisites.absolute())
+        need(identity(prereq_raw)['sha256']==PREREQUISITES_SHA,'exact source-review qualification')
+        qualification=exact_json(prereq_raw)
+        evidence,review_raw=check_prerequisites(repo,qualification,fixed_ids,take)
+        restored_raw,restored_record=check_restoration(restored,take)
+        need(identity(repo_raw[RESTORER_PATH])==identity(read(restored/'inputs/restore.py')),
+             'unchanged ordinary-only bytes restorer used')
+        for name,source_path in [
+            ('archive-manifest.json','validation/brk-mlock-original-compile-8180/archive-manifest.json'),
+            ('original-compile-report.json','validation/brk-mlock-original-compile-8180/original-report.json')]:
+            need(identity(repo_raw[source_path])==identity(read(restored/'inputs'/name)),
+                 'restored complete archive and historical receipt binding')
+        helper_raw=repo_raw['tools/check_disk_init_shared_frame_objects.py']
+        need(identity(helper_raw)['sha256']==FRAME_ADAPTER_SHA,'fixed original frame helper definitions')
+        helper=frame_functions(helper_raw)
+        prior_raw=take(restored/'original-views-report.json')
+        need(identity(prior_raw)['sha256']==OWNER_ORIGINAL_REPORT_SHA,'original qualification receipt')
+        prior=exact_json(prior_raw)
+        need(prior['status']=='PASS' and prior['native_compilations']==2,'historical views qualification')
+        views_root=restored/'ordinary'
+        views_before=views_inventory(views_root,prior)
+        source,abi_raw=repo_raw[SOURCE_PATH],repo_raw[ABI_PATH]
+        abi=exact_json(abi_raw);observed=ordinary_observation_abi(abi)
+        need(abi['source']=={'path':SOURCE_PATH,**identity(source)},'complete original HIA source identity')
+        text=source.decode('ascii')
+        need(len(re.findall(r'(?m)^block ',text))==15
+             and len(re.findall(r'(?m)^  \w+:\w+ = ',text))==31
+             and len(re.findall(r'(?m)^  ret\(',text))==1
+             and len(re.findall(r'(?m)^  branch ',text))==9
+             and len(re.findall(r'(?m)^  jump ',text))==5
+             and not re.findall(r'(?m)^  _ = ',text), 'fixed gcd source inventory')
+        config={'source_profile':'hepta.hia.program.link-views.v1','contract':1,
+                'section':'.hia.abi','magic':'HIALVW01','records':1,'external_calls':0,
+                'exports':1,'producer':VIEWS_SHA}
+        signatures=helper['source_signatures'](source,observed,config)
+        need(set(signatures['exports'])==set(EXPORTS) and signatures['imports']=={},
+             'one exact scalar public signature and no imported provider')
+        for name in EXPORTS:
+            need(signatures['exports'][name]==([1,1],1,8,0),
+                 'original two-word/scalar/effect8 contract: '+name)
+        metadata_hex=repo_raw[METADATA_HEX_PATH]
+        need(metadata_hex.endswith(b'\n') and re.fullmatch(b'[0-9a-f]{704}\n',metadata_hex),
+             'complete canonical expected metadata hex framing')
+        expected_metadata=bytes.fromhex(metadata_hex[:-1].decode('ascii'))
+        need(identity(expected_metadata)==exact_id(abi['metadata']['expected_raw_bytes']),
+             'complete predicted352 metadata identity')
+        binary_raw=take(views_root/'compiler-rebuilt-2')
+        need(len(binary_raw)==VIEWS_BYTES and identity(binary_raw)['sha256']==VIEWS_SHA,
+             'complete original compiler, never a new producer')
+        output.mkdir(parents=True);created=True
+        for name,raw in repo_raw.items():
+            retain(under(output/'inputs/repo',name),raw)
+        for name,raw in [('observer.py.in',own),('source-catalog.json',source_catalog_raw),
+                         ('prerequisites.json',prereq_raw),('restoration.json',restored_raw),
+                         ('original-views-report.json',prior_raw),
+                         ('independent-source-review.json',review_raw)]:
+            retain(output/'inputs'/name,raw)
+        report['source_reviews']=reviews;report['source_prerequisites']=evidence
+        report['source_catalog']=identity(source_catalog_raw);report['restoration']=identity(restored_raw)
+        folder=output/'ordinary';folder.mkdir()
+        retain(folder/'inputs/source.hepta',source)
+        retain(folder/'inputs/source-abi.json',abi_raw)
+        binary=folder/'inputs/original-compiler'
+        retain(binary,binary_raw,0o500)
+        state={'source':identity(source),'source_abi':identity(abi_raw),
+               'expected_signatures':signatures,'source_argument_words_by_export':{name:2 for name in EXPORTS},
+               'original_compiler':identity(binary_raw),'original_toolchain_root':str(views_root),
+               'original_toolchain_files':views_before,'unchanged_original_profile_and_allowlist':True,
+               'source_or_compiler_rewritten':False,'VM_compiler_used':False,
+               'source_calls':0,'external_relocations':0,'original_wrapper_internal_calls':1}
+        report['profiles']['ordinary']=state
+        first=helper['compiler_call'](binary,source,folder,'ordinary-compile-1',report)
+        second=helper['compiler_call'](binary,source,folder,'ordinary-compile-2',report)
+        need(first==second,'two complete original compiler outputs differ')
+        save(folder/'original.o',first)
+        state['object']=identity(first);state['complete_outputs_identical']=True
+        state['canonical_layout']=helper['canonical_object'](first,observed['metadata'],config)
+        need(state['canonical_layout']['metadata']==identity(expected_metadata),
+             'actual complete original metadata equals all352 predicted bytes')
+        need(len(state['canonical_layout']['export_spans'])==1,
+             'one original exported function span')
+        state['ordinary_metadata_complete_readback']=True
+        need(read(binary,VIEWS_SHA)==binary_raw,'invoked original compiler changed')
+        need(views_inventory(views_root,prior)==views_before,'all43 original views files changed')
+        for path,ident in fixed_inputs.items():
+            need(identity(read(Path(path)))==ident,'final complete original input reread')
+        need(Path(__file__).read_bytes()==read(output/'inputs/observer.py.in'),'observer changed')
+        need(len(report['commands'])==2
+             and all(row.get('started') and row.get('exit_code')==0 for row in report['commands']),
+             'exactly two original ordinary compiler calls')
+        for command in report['commands']:
+            for stream in ('stdout','stderr'):
+                path=Path(command['cwd'])/(command['label']+'.'+stream)
+                need(identity(read(path))==command[stream],'original compiler stream changed')
+        need(identity(read(folder/'original.o'))==state['object'],'saved original object changed')
+        for number in (1,2):
+            need(read(folder/('ordinary-compile-'+str(number)+'.stdout'))==first,
+                 'saved object equals both complete original compiler stdout streams')
+        for name,item in saved_inputs.items():
+            path=under(output,name)
+            need(identity(read(path))==exact_id(item)
+                 and stat.S_IMODE(path.stat().st_mode)==item['mode'],
+                 'saved input/output snapshot differs from initial bytes or mode: '+name)
+        for path in output.rglob('*'):
+            need(not path.is_symlink() and (path.is_file() or path.is_dir()),
+                 'regular output file or directory required')
+        report.update(saved_input_copies=saved_inputs,all_saved_input_copies_reread=True,
+            actual_original_compiler_calls=2,all_inputs_reread=True,original_toolchain_files_reread=43,
+            original_command_streams_reread_unchanged=True,inputs=fixed_inputs)
+        report['artifacts']=inventory(output)
+        need(len(report['artifacts'])==45 and report['artifacts']==inventory(output),
+             'complete45 pre-report output inventory changed')
+        report['status']='PASS';save(output/'report.json',json_bytes(report))
+        print(json.dumps({'status':'PASS','actual_original_compiler_calls':2,'object':state['object'],
+            'metadata':state['canonical_layout']['metadata'],'linker_calls':0,
+            'VM_compiler_calls':0,'native_subject_entries':0,'source_model_entries':0}))
+    except BaseException as error:
+        if created:
+            try:
+                (output/'report.json').unlink(missing_ok=True)
+            except BaseException as secondary:
+                report['prior_report_cleanup_error']=str(secondary)
+        report.update(status='FAILED',error_type=type(error).__name__,error=str(error),inputs=fixed_inputs)
+        if created:
+            try:
+                report['artifacts']=inventory(output)
+            except BaseException as secondary:
+                report['inventory_error_type']=type(secondary).__name__;report['inventory_error']=str(secondary)
+            try:
+                save(output/'report.json',json_bytes(report))
+            except BaseException:
+                try:
+                    (output/'report.json').unlink(missing_ok=True)
+                except BaseException:
+                    pass
+        raise
+
+
+if __name__=='__main__':
+    main()

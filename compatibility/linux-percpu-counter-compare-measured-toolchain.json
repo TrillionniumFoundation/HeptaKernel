@@ -112,7 +112,6 @@
       "-m64",
       "OPT_LEVEL",
       "-fno-sanitize=all",
-      "-fno-trapv",
       "-fno-strict-overflow",
       "-fwrapv",
       "-save-temps=obj",
@@ -130,12 +129,15 @@
     "source_model_entries": 0,
     "privileged_or_kernel_subject_entries": 0,
     "compiler_specific_flags": {
-      "gcc": [],
+      "gcc": [
+        "-fno-trapv"
+      ],
       "clang": [
         "--no-default-config"
       ]
     },
-    "metadata_Clang_configuration": "--no-default-config is also passed to Clang --version/-dumpmachine so target/version observation uses the same explicitly configured driver."
+    "metadata_Clang_configuration": "--no-default-config is also passed to Clang --version/-dumpmachine so target/version observation uses the same explicitly configured driver.",
+    "compiler_flag_placement": "GCC alone keeps -fno-trapv immediately after -fno-sanitize=all, preserving its original full argv. Clang alone keeps --no-default-config before common flags and receives no -fno-trapv. Both retain -fno-strict-overflow, -fwrapv and -fno-sanitize=all; original argv is preserved in each measured command receipt."
   },
   "bounds": {
     "solver_seconds": 120,
@@ -173,7 +175,14 @@
     "include_hidden_files": true,
     "log_transport": "Complete gzip plus original archive-manifest/report/invocation-ledger bytes are planned together under24MiB before the first marker. Failure to fit is a real transport failure, never success inferred from child results. Always preserve the full artifact.",
     "remote_artifact_custody_is_a_later_independent_observation": true,
-    "reports_are_original_raw_bytes": true
+    "reports_are_original_raw_bytes": true,
+    "allowed_empty_product_directories": [
+      "run/products/gcc-O0",
+      "run/products/gcc-O2",
+      "run/products/clang-O0",
+      "run/products/clang-O2"
+    ],
+    "empty_product_directory_rule": "These four exact paths may be empty after an attempted compile. Any other directory still needs an expected-file ancestor relationship; every nonempty product remains subject to the exact original file identity/mode inventory. No arbitrary empty-directory or file exception is added."
   },
   "actual_results": {
     "measured_toolchain": null,
@@ -240,5 +249,36 @@
       "url": "https://releases.llvm.org/19.1.0/tools/clang/docs/ClangCommandLineReference.html",
       "role": "--no-default-config disables implicit default configuration; explicit -fwrapv two's-complement semantics"
     }
-  ]
+  ],
+  "corrective_revision": {
+    "status": "SOURCE_ONLY_CORRECTION_NOT_EXECUTED",
+    "baseline_contract": {
+      "bytes": 11773,
+      "sha256": "d4322fa0f859c4508aa6ffc73684e8c078acdd7d086f393a3e314c507dba8619",
+      "git_blob": "bb3f5f0a8b8efb0a54899916b8a9714235fe0efc"
+    },
+    "baseline_runner": {
+      "bytes": 59670,
+      "sha256": "aede1f15b1cd44af25425b02d1b1707bccfb119d5ac49cea70d6846fa9e3b170",
+      "git_blob": "826b31b12492bd0d343be92b4391e9c1c6b48d46"
+    },
+    "failed_original_CI": {
+      "run_id": 50123595846,
+      "job_id": 154551937309,
+      "status": "FAILURE_PRESERVED",
+      "artifact_id": 17150430459
+    },
+    "original_clang_O0_stderr": {
+      "path": "run/streams/clang-O0-compile.stderr",
+      "bytes": 373,
+      "sha256": "35e44a27410e7c1f22772915f10f0342ae983cdd596e6b3633bab3e1f761aae3",
+      "git_blob": "cc95bbc5a31f84a57e523cdf0756ff0b3675244e"
+    },
+    "primary_finding": "The pinned actual Clang19 rejected the GCC-only -fno-trapv option.",
+    "secondary_finding": "The original failure export rejected an empty, already declared clang-O0 product directory because allowed directories were derived only from retained files.",
+    "original_proof_SMT_C_fixture_or_historical_qualifications_changed": false,
+    "limits_or_acceptance_changed": false,
+    "prior_successful_steps_or_failed_CI_relabelled": false,
+    "current_revision_actual_result": null
+  }
 }

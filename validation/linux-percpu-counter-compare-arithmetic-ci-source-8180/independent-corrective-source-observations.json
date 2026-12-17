@@ -1,0 +1,877 @@
+{
+  "schema": "heptakernel.compare-arithmetic-compiler-flag-correction-independent-observations.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "source": {
+    "path": "tools/check_linux_percpu_counter_compare_arithmetic_ci.py.in",
+    "bytes": 60005,
+    "sha256": "a1bf04e3bd454c7f84dc43ff3a9d3b319184f2e8e0e1ab14da5324dbd432b726",
+    "git_blob": "972ee9cf6c163c4b28e425ace916c38d12373b94"
+  },
+  "method_contract": {
+    "path": "compatibility/linux-percpu-counter-compare-measured-toolchain.json",
+    "bytes": 14032,
+    "sha256": "e71ab6bd6db34bba3a49f5ff21191ca3c5e93d474ed86cfb926cf4b66ffd6680",
+    "git_blob": "b6f6f6bb246e5511fa3f30414f8f62e7c27de973"
+  },
+  "workflow": {
+    "path": ".github/workflows/linux-percpu-counter-compare-arithmetic.yml.in",
+    "bytes": 9627,
+    "sha256": "94846726c0b5b96ac29665d7f54b90c0f854c23032bda0ac20237c9e9ae8c35b",
+    "git_blob": "f218ae0895d1167d28a4182f79e97346bebc2989"
+  },
+  "baseline_source": {
+    "path": "tools/check_linux_percpu_counter_compare_arithmetic_ci.py.in",
+    "bytes": 59670,
+    "sha256": "aede1f15b1cd44af25425b02d1b1707bccfb119d5ac49cea70d6846fa9e3b170",
+    "git_blob": "826b31b12492bd0d343be92b4391e9c1c6b48d46"
+  },
+  "baseline_method_contract": {
+    "path": "compatibility/linux-percpu-counter-compare-measured-toolchain.json",
+    "bytes": 11773,
+    "sha256": "d4322fa0f859c4508aa6ffc73684e8c078acdd7d086f393a3e314c507dba8619",
+    "git_blob": "bb3f5f0a8b8efb0a54899916b8a9714235fe0efc"
+  },
+  "baseline_root_review": {
+    "path": "validation/linux-percpu-counter-compare-arithmetic-ci-source-8180/root-source-review.json",
+    "bytes": 19556,
+    "sha256": "1a10272e2f9ebc45f64119078c1b3e5d9d7f4d37c5c50153321bf2353b489256",
+    "git_blob": "039feb9abd2357432c2bfbbfb2087bd4adcdfaa1"
+  },
+  "source_catalog": {
+    "path": "compatibility/linux-percpu-counter-compare-arithmetic-ci-inputs.json",
+    "bytes": 11494,
+    "sha256": "87fdec2027d6c5c76e68b7be95453304ae536781f18523b7a903d2348ad3c386",
+    "git_blob": "3d8c4c43bdd57d0957f58164669a9034ea1bcfeb"
+  },
+  "output_layout": {
+    "path": "validation/linux-percpu-counter-compare-arithmetic-ci-source-8180/output-layout.json",
+    "bytes": 26368,
+    "sha256": "eb7789b13f2908a3a3373722fd21c5ac594e4b80eab1fac3e303d49d8d35c533",
+    "git_blob": "112768ca97a3a3eff55de3a2c497e8e18bbf016d"
+  },
+  "scope": "Independent complete final source, unchanged workflow and method-contract reading, with full raw inverse and fixed-input byte checks. No candidate, original fixture, solver, compiler or native process was evaluated.",
+  "actual_failure_basis": {
+    "original_CI": {
+      "run_id": 50123595846,
+      "job_id": 154551937309,
+      "artifact_id": 17150430459,
+      "status": "FAILURE_PRESERVED"
+    },
+    "original_stderr": {
+      "path": "run/streams/clang-O0-compile.stderr",
+      "bytes": 373,
+      "sha256": "35e44a27410e7c1f22772915f10f0342ae983cdd596e6b3633bab3e1f761aae3",
+      "git_blob": "cc95bbc5a31f84a57e523cdf0756ff0b3675244e"
+    },
+    "primary_error": "Pinned Clang19 explicitly rejected unknown argument '-fno-trapv'. Its suggestion '-fno-wrapv' is not adopted.",
+    "independently_read_exact_373_bytes": true,
+    "this_peer_did_not_recompute_original_solver_or_GCC_results": true,
+    "prior_successful_substeps_do_not_promote_original_campaign": true
+  },
+  "full_source_inverse": {
+    "patches": [
+      {
+        "label": "common flags",
+        "before": "C_FLAGS = (\"-std=gnu11\", \"-m64\", \"-fno-sanitize=all\", \"-fno-trapv\",\n           \"-fno-strict-overflow\", \"-fwrapv\", \"-save-temps=obj\", \"-v\")",
+        "after": "C_FLAGS = (\"-std=gnu11\", \"-m64\", \"-fno-sanitize=all\",\n           \"-fno-strict-overflow\", \"-fwrapv\", \"-save-temps=obj\", \"-v\")"
+      },
+      {
+        "label": "new exact contract identity",
+        "before": "  \"compatibility/linux-percpu-counter-compare-measured-toolchain.json\": {\n    \"bytes\": 11773,\n    \"sha256\": \"d4322fa0f859c4508aa6ffc73684e8c078acdd7d086f393a3e314c507dba8619\",\n    \"git_blob\": \"bb3f5f0a8b8efb0a54899916b8a9714235fe0efc\"",
+        "after": "  \"compatibility/linux-percpu-counter-compare-measured-toolchain.json\": {\n    \"bytes\": 14032,\n    \"sha256\": \"e71ab6bd6db34bba3a49f5ff21191ca3c5e93d474ed86cfb926cf4b66ffd6680\",\n    \"git_blob\": \"b6f6f6bb246e5511fa3f30414f8f62e7c27de973\""
+      },
+      {
+        "label": "compiler-specific argv position",
+        "before": "                    *C_FLAGS[2:], str(source), \"-o\", str(destination)]",
+        "after": "                    *C_FLAGS[2:3], *([\"-fno-trapv\"] if compiler == \"gcc\" else []),\n                    *C_FLAGS[3:], str(source), \"-o\", str(destination)]"
+      },
+      {
+        "label": "four exact empty product names",
+        "before": "    observed, directories = set(), {\"run\", \"run/scratch\", \"run/products\", \"run/streams\"}\n",
+        "after": "    observed, directories = set(), {\"run\", \"run/scratch\", \"run/products\", \"run/streams\"}\n    allowed_empty_products = {\"run/products/gcc-O0\", \"run/products/gcc-O2\",\n                              \"run/products/clang-O0\", \"run/products/clang-O2\"}\n"
+      },
+      {
+        "label": "actual empty check",
+        "before": "            need(name in directories, \"no unexplained output directory\")",
+        "after": "            need(name in directories\n                 or (name in allowed_empty_products and not any(path.iterdir())),\n                 \"no unexplained output directory\")"
+      },
+      {
+        "label": "measured flag report",
+        "before": "            \"compiler_specific_flags\": {\"gcc\": [], \"clang\": [\"--no-default-config\"]},",
+        "after": "            \"compiler_specific_flags\": {\"gcc\": [\"-fno-trapv\"], \"clang\": [\"--no-default-config\"]},"
+      }
+    ],
+    "forward_identity": {
+      "bytes": 60005,
+      "sha256": "a1bf04e3bd454c7f84dc43ff3a9d3b319184f2e8e0e1ab14da5324dbd432b726",
+      "git_blob": "972ee9cf6c163c4b28e425ace916c38d12373b94"
+    },
+    "inverse_identity": {
+      "bytes": 59670,
+      "sha256": "aede1f15b1cd44af25425b02d1b1707bccfb119d5ac49cea70d6846fa9e3b170",
+      "git_blob": "826b31b12492bd0d343be92b4391e9c1c6b48d46"
+    },
+    "full_exact_both_directions": true
+  },
+  "definition_comparison": {
+    "method": "Whole top-level def-delimited source text, including uppercase C_observations; no AST.",
+    "definitions": 36,
+    "unchanged": [
+      {
+        "name": "need",
+        "bytes": 73,
+        "sha256": "f84eba4fbe9c9f241b68c2185d67c80d4701cc83d491a1de62b87f2d3cb009df",
+        "git_blob": "00a10e5b5fe31bc422a692cd1d73f0ae1768d8c3"
+      },
+      {
+        "name": "identity",
+        "bytes": 200,
+        "sha256": "ef60592dc82a054379632968840cd1588c075d798655dcc6379d3cd40be54633",
+        "git_blob": "e799b945e2617bffaa8ca4d689173b911000f458"
+      },
+      {
+        "name": "serialized",
+        "bytes": 104,
+        "sha256": "7c15f476fd1d70ae6703309f36a39177ef8aed9c2e204969860d912427fed9fb",
+        "git_blob": "808e439d403aa27f8242c2dbc90ad540e8a5cae1"
+      },
+      {
+        "name": "read",
+        "bytes": 329,
+        "sha256": "b92a4b1c21f8964d982213b36abef6aa66c90324c7418387fe93a884c678d043",
+        "git_blob": "313fba08bf7607b8c4635763a515b55391140db0"
+      },
+      {
+        "name": "safe_path",
+        "bytes": 459,
+        "sha256": "671e768f509698b1e73762701cde42c438c4ec247eca7e70d9f47d9665d637af",
+        "git_blob": "de4dbf3ae106ec4cc36ef6ed5adca77d6e24df3e"
+      },
+      {
+        "name": "remove_created",
+        "bytes": 381,
+        "sha256": "08cdccc0dd37874ae1ed3fc1186e4d0e80f6d6d2d0ee93585df109a5e5de73f6",
+        "git_blob": "bdfedb6d04abbbf7116d145e01356eb186a48fd1"
+      },
+      {
+        "name": "save",
+        "bytes": 472,
+        "sha256": "d89ae753e178ae205009fef74d3c732b7d59f393b25ce305945e47b3c1d32164",
+        "git_blob": "6bcfabfd3b14776d4990d13d581f84e5a9ca1a74"
+      },
+      {
+        "name": "inventory",
+        "bytes": 598,
+        "sha256": "25c5a7d491fb4c7282b659299dcfc34fd64921547177e24dd9791670948e8ebe",
+        "git_blob": "c28bc03f4330c4aafedd9c45de6d8dbe1cfa4c62"
+      },
+      {
+        "name": "export_plan",
+        "bytes": 446,
+        "sha256": "7dac2e884c9d1d108486419429258b03136252201397bec252a483ef55eadc07",
+        "git_blob": "1317f86e61789ded5163fc624206bfaa786b9dec"
+      },
+      {
+        "name": "publish_original_bytes",
+        "bytes": 511,
+        "sha256": "60d73022b98a3164b0c1d695f20fb34d4862030f9409a973ba023150a1816b9f",
+        "git_blob": "bd5f7a3beb816cc76112528c229df77ddccb2481"
+      },
+      {
+        "name": "exact_id",
+        "bytes": 328,
+        "sha256": "c6186ca673ed39fc104fcde094e05636637ce11a4fc550af19f1b429182a3ba6",
+        "git_blob": "34c793d183d7603829b0dc5bfef245b438923cc8"
+      },
+      {
+        "name": "under",
+        "bytes": 508,
+        "sha256": "b14aeed81716cc52817bed328ed10f29a5c95a93a3d208dea202e9cfe5e50fe6",
+        "git_blob": "c15c55dd83bd8b4a749ff7ec2a83608c26ca24a7"
+      },
+      {
+        "name": "exact_json",
+        "bytes": 366,
+        "sha256": "36748e12e4ffbab58e8f293daa3279a807a62f5a954f8b6182bff2b56081b35d",
+        "git_blob": "9ed2666e32543f04f8e59cc6c8b7fc0828d9a667"
+      },
+      {
+        "name": "checked_name",
+        "bytes": 352,
+        "sha256": "f9a5133d5d706396a4b90c9af10652b4b383b48a4fb72d4d8a45f401ac0f4238",
+        "git_blob": "3998b614d0d00e61460a19041025321ba7d5e138"
+      },
+      {
+        "name": "package_inventory",
+        "bytes": 854,
+        "sha256": "f1ad9a5f637815ed6606866cdfa6a5c580b2245950562df97a7e75b3e6ed9471",
+        "git_blob": "a011a840e119abe6366920fafd21dc08273e9e5a"
+      },
+      {
+        "name": "archive",
+        "bytes": 1938,
+        "sha256": "a592609838e433f1486baee1078a92c0e4c720eec6b472a9ad98a443f3532ffb",
+        "git_blob": "7b76d0e4210a5eb5f5b3d56d63c32499972a4e75"
+      },
+      {
+        "name": "remaining_time",
+        "bytes": 172,
+        "sha256": "1564ea0d914bd60509d8f09df71d3a6c63cd9d6dd84874c858b8b21986e996a1",
+        "git_blob": "e302ccbc4d8c96aa6f0dd49552e72ff7168a34a2"
+      },
+      {
+        "name": "file_version",
+        "bytes": 226,
+        "sha256": "66c680697264c479227de1cdf9625ffd2e0d77c3fdc1d2b8d611783b77f61cd7",
+        "git_blob": "1daa60c1d6002c657992077e2a1d3be9308fee9d"
+      },
+      {
+        "name": "hash_tool_file",
+        "bytes": 1316,
+        "sha256": "c05a3816a0a975e3245b96fb5dccf97ef4540738e7dc339f0f2a30213f647dd5",
+        "git_blob": "bc9ab10654697588ec73b3c7480ecf8d3620d5ee"
+      },
+      {
+        "name": "scan_environment",
+        "bytes": 4288,
+        "sha256": "10b55eebdc42fc83069826ac75df6554747ed1b0a645bd606a58bee03ab99f8a",
+        "git_blob": "fb675f09c895223eb39491726aafbfe3933fcd24"
+      },
+      {
+        "name": "source_inputs",
+        "bytes": 2678,
+        "sha256": "3c59a240cb25131c42576fa9c110bff7942ea69a977572f6a923c72d8da69b5c",
+        "git_blob": "102f7142b5b67925812699d1a925732e306f9ec3"
+      },
+      {
+        "name": "read_setup",
+        "bytes": 800,
+        "sha256": "4c6d1b313de3657b11884192ddb4f25ba0dd1845b2c21f7e970876a9afab500a",
+        "git_blob": "f01ee0261ad9831e3112cb27bb03c73a8ce91ec5"
+      },
+      {
+        "name": "append_ledger",
+        "bytes": 623,
+        "sha256": "174a0a83f2c8139b0f36071f9557686b410642efd56e33c7500755f98d13b729",
+        "git_blob": "4d0561e7a27f2606193605094d91ccc6227d7e96"
+      },
+      {
+        "name": "retain_file",
+        "bytes": 245,
+        "sha256": "c3931b300445fbf8e3c2f02b15c1bbd66dfb48001d779ac9a6c7af42197ce807",
+        "git_blob": "b9907d5b600add6715fff9d926397881403f08df"
+      },
+      {
+        "name": "run_command",
+        "bytes": 5339,
+        "sha256": "dc629fe0278a5b941a338024cde706906b1c3c0a223d8d22e3e57f08e356ac50",
+        "git_blob": "58a072cb974e6cc86082056cef13a6031067ef84"
+      },
+      {
+        "name": "metadata_observations",
+        "bytes": 1365,
+        "sha256": "6eaf163f3be9ceeea2a74e1b4fa538e7253a9e77d6b47f7db187af331c8fb1b8",
+        "git_blob": "d367c4174de76493df4aa8d2ecffc16b185bf16f"
+      },
+      {
+        "name": "solver_answers",
+        "bytes": 685,
+        "sha256": "d9916d4b4a3c64d8311aa542320f02dc3019ed2081e5c49346a11047d9b33374",
+        "git_blob": "ad30b88a6f667fa3ee0ffe58082ab037830de29f"
+      },
+      {
+        "name": "solver_observations",
+        "bytes": 2958,
+        "sha256": "13e612917bc9582c1a09aba72abc6e659f305e76e2a8c9045d36c2accf4d9b5a",
+        "git_blob": "b24df4f4cf6cce3588d2e1d0213c7c2eae69eb0f"
+      },
+      {
+        "name": "signed_value",
+        "bytes": 88,
+        "sha256": "1eb641a11c4fcaf259f0d9851bab7cdcfb04a3a7122edd27bfc7a130f8849234",
+        "git_blob": "f5913640495b4f8605b827c8a161c84f2fb213d9"
+      },
+      {
+        "name": "finite_oracle",
+        "bytes": 1014,
+        "sha256": "7e76e0bc621c53131b61dac31d990b10bad318339145675817554ae941348a68",
+        "git_blob": "ac68110f9f6c926c674373ff2fb0db7e312d99af"
+      },
+      {
+        "name": "finite_output",
+        "bytes": 1704,
+        "sha256": "b35d4c54ed817ab5ae08a6296f66af63a53576142670fb191ea8275071952944",
+        "git_blob": "807ce13ad693ba37dad3d62f6fc8f6b9d8144f87"
+      },
+      {
+        "name": "compiled_products",
+        "bytes": 1600,
+        "sha256": "7cdb3fb6c7feceae7d45fe62d12b152fb16bbd457a5172dcc48090c2bc69d895",
+        "git_blob": "466c3d5504ee662ae9b49c139cfc02d4775f7f26"
+      },
+      {
+        "name": "source_reread",
+        "bytes": 371,
+        "sha256": "fc43af9c866cd92599c6bec69d52dbc42db103c0f99b9bf6e62a4df390ef5b84",
+        "git_blob": "7ca944361568a5d6320c6c6649f3c333c8668771"
+      }
+    ],
+    "changed": [
+      "C_observations",
+      "complete_output",
+      "main"
+    ]
+  },
+  "contract_semantic_delta": [
+    {
+      "path": "/body_matrix/compiler_common_flags",
+      "before": [
+        "-std=gnu11",
+        "-m64",
+        "OPT_LEVEL",
+        "-fno-sanitize=all",
+        "-fno-trapv",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v"
+      ],
+      "after": [
+        "-std=gnu11",
+        "-m64",
+        "OPT_LEVEL",
+        "-fno-sanitize=all",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v"
+      ]
+    },
+    {
+      "path": "/body_matrix/compiler_specific_flags/gcc",
+      "before": [],
+      "after": [
+        "-fno-trapv"
+      ]
+    },
+    {
+      "path": "/body_matrix/compiler_flag_placement",
+      "after": "GCC alone keeps -fno-trapv immediately after -fno-sanitize=all, preserving its original full argv. Clang alone keeps --no-default-config before common flags and receives no -fno-trapv. Both retain -fno-strict-overflow, -fwrapv and -fno-sanitize=all; original argv is preserved in each measured command receipt."
+    },
+    {
+      "path": "/evidence/allowed_empty_product_directories",
+      "after": [
+        "run/products/gcc-O0",
+        "run/products/gcc-O2",
+        "run/products/clang-O0",
+        "run/products/clang-O2"
+      ]
+    },
+    {
+      "path": "/evidence/empty_product_directory_rule",
+      "after": "These four exact paths may be empty after an attempted compile. Any other directory still needs an expected-file ancestor relationship; every nonempty product remains subject to the exact original file identity/mode inventory. No arbitrary empty-directory or file exception is added."
+    },
+    {
+      "path": "/corrective_revision",
+      "after": {
+        "status": "SOURCE_ONLY_CORRECTION_NOT_EXECUTED",
+        "baseline_contract": {
+          "bytes": 11773,
+          "sha256": "d4322fa0f859c4508aa6ffc73684e8c078acdd7d086f393a3e314c507dba8619",
+          "git_blob": "bb3f5f0a8b8efb0a54899916b8a9714235fe0efc"
+        },
+        "baseline_runner": {
+          "bytes": 59670,
+          "sha256": "aede1f15b1cd44af25425b02d1b1707bccfb119d5ac49cea70d6846fa9e3b170",
+          "git_blob": "826b31b12492bd0d343be92b4391e9c1c6b48d46"
+        },
+        "failed_original_CI": {
+          "run_id": 50123595846,
+          "job_id": 154551937309,
+          "status": "FAILURE_PRESERVED",
+          "artifact_id": 17150430459
+        },
+        "original_clang_O0_stderr": {
+          "path": "run/streams/clang-O0-compile.stderr",
+          "bytes": 373,
+          "sha256": "35e44a27410e7c1f22772915f10f0342ae983cdd596e6b3633bab3e1f761aae3",
+          "git_blob": "cc95bbc5a31f84a57e523cdf0756ff0b3675244e"
+        },
+        "primary_finding": "The pinned actual Clang19 rejected the GCC-only -fno-trapv option.",
+        "secondary_finding": "The original failure export rejected an empty, already declared clang-O0 product directory because allowed directories were derived only from retained files.",
+        "original_proof_SMT_C_fixture_or_historical_qualifications_changed": false,
+        "limits_or_acceptance_changed": false,
+        "prior_successful_steps_or_failed_CI_relabelled": false,
+        "current_revision_actual_result": null
+      }
+    }
+  ],
+  "command_array_text_checks": [
+    {
+      "variant": "gcc-O0",
+      "previous": [
+        "/usr/bin/x86_64-linux-gnu-gcc-14",
+        "-std=gnu11",
+        "-m64",
+        "-O0",
+        "-fno-sanitize=all",
+        "-fno-trapv",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v",
+        "<same frozen fixture path>",
+        "-o",
+        "<same fixed variant destination>"
+      ],
+      "next": [
+        "/usr/bin/x86_64-linux-gnu-gcc-14",
+        "-std=gnu11",
+        "-m64",
+        "-O0",
+        "-fno-sanitize=all",
+        "-fno-trapv",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v",
+        "<same frozen fixture path>",
+        "-o",
+        "<same fixed variant destination>"
+      ],
+      "delta": "none",
+      "evaluated_candidate": false
+    },
+    {
+      "variant": "gcc-O2",
+      "previous": [
+        "/usr/bin/x86_64-linux-gnu-gcc-14",
+        "-std=gnu11",
+        "-m64",
+        "-O2",
+        "-fno-sanitize=all",
+        "-fno-trapv",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v",
+        "<same frozen fixture path>",
+        "-o",
+        "<same fixed variant destination>"
+      ],
+      "next": [
+        "/usr/bin/x86_64-linux-gnu-gcc-14",
+        "-std=gnu11",
+        "-m64",
+        "-O2",
+        "-fno-sanitize=all",
+        "-fno-trapv",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v",
+        "<same frozen fixture path>",
+        "-o",
+        "<same fixed variant destination>"
+      ],
+      "delta": "none",
+      "evaluated_candidate": false
+    },
+    {
+      "variant": "clang-O0",
+      "previous": [
+        "/usr/bin/clang-19",
+        "--no-default-config",
+        "-std=gnu11",
+        "-m64",
+        "-O0",
+        "-fno-sanitize=all",
+        "-fno-trapv",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v",
+        "<same frozen fixture path>",
+        "-o",
+        "<same fixed variant destination>"
+      ],
+      "next": [
+        "/usr/bin/clang-19",
+        "--no-default-config",
+        "-std=gnu11",
+        "-m64",
+        "-O0",
+        "-fno-sanitize=all",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v",
+        "<same frozen fixture path>",
+        "-o",
+        "<same fixed variant destination>"
+      ],
+      "delta": "remove one -fno-trapv only",
+      "evaluated_candidate": false
+    },
+    {
+      "variant": "clang-O2",
+      "previous": [
+        "/usr/bin/clang-19",
+        "--no-default-config",
+        "-std=gnu11",
+        "-m64",
+        "-O2",
+        "-fno-sanitize=all",
+        "-fno-trapv",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v",
+        "<same frozen fixture path>",
+        "-o",
+        "<same fixed variant destination>"
+      ],
+      "next": [
+        "/usr/bin/clang-19",
+        "--no-default-config",
+        "-std=gnu11",
+        "-m64",
+        "-O2",
+        "-fno-sanitize=all",
+        "-fno-strict-overflow",
+        "-fwrapv",
+        "-save-temps=obj",
+        "-v",
+        "<same frozen fixture path>",
+        "-o",
+        "<same fixed variant destination>"
+      ],
+      "delta": "remove one -fno-trapv only",
+      "evaluated_candidate": false
+    }
+  ],
+  "fixed_source_closure": {
+    "count": 27,
+    "bytes": 583109,
+    "fixed_count": 25,
+    "fixed_bytes": 513477,
+    "own_HEAD_inputs": 2,
+    "files": [
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/queries/equivalence.smt2",
+        "bytes": 6583,
+        "sha256": "c3038c7397676e93b0a9e097f7467865eb25a62f1ed4c435f4cd0507579c9516",
+        "git_blob": "68f85ea0eb2d4c6ab757523ae7232b25727e8763",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/queries/negative-controls.smt2",
+        "bytes": 4369,
+        "sha256": "c292af230b92a055980513359f0223a8c66545a543aa5e7e6dbcc97311a502ef",
+        "git_blob": "cbd31c40b74ff58d5e2a5f08d2c2a72ad52fd6c6",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/fixtures/compare-wrap-conformance.c",
+        "bytes": 9703,
+        "sha256": "94e8be319c6bab69ae926783a0378e70f6fc9a304b36b579a080e547b59378be",
+        "git_blob": "03273a9e3634a69425f58034524c7fcdf6b0de21",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/primary-references.json",
+        "bytes": 3306,
+        "sha256": "79ce7ee3bc8b396556e42723fc3da86dd495f4b696894acb4be189b26acbffa3",
+        "git_blob": "10465f16a7981c92abbdcd109e7fb2328a25f1a8",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/query-manifest.json",
+        "bytes": 10081,
+        "sha256": "ce51fe9e0875106f707c02d21021d149a088c37e0abf24936c96f6df90be0be5",
+        "git_blob": "083f3b175a3ec5b20e57cdae802e28d07d097972",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/conditional-contract.json",
+        "bytes": 4212,
+        "sha256": "e0192d8fdf16baae4f8370017eebb24d7609a99155654d4626a60f609f764635",
+        "git_blob": "41124f16fb0bb23c84090df9a65754420a552d31",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/execution-plan.json",
+        "bytes": 6509,
+        "sha256": "48d3ac6e9323408d41656e22a4ea9de0e2a8794352621f4e5308b632dc08377d",
+        "git_blob": "c9f9619e656287f770c48564891cbb078e8a1c2d",
+        "complete_readback": true
+      },
+      {
+        "path": "docs/linux-percpu-counter-compare-conditional-arithmetic.md",
+        "bytes": 20827,
+        "sha256": "ba17def033601756c954f076ae0d1541487b17b73767ec170c7112b21f17ad11",
+        "git_blob": "af0c2b07e0d7dfb21839a26b7d81e0a20a509c20",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/source-relation.json",
+        "bytes": 18355,
+        "sha256": "893106e822b3512368d5090c1d2ec1834ceda5566487e47b1cb10fde2e6d6c5a",
+        "git_blob": "eb262e5db6e18839e2c5b60340fea45e8c5a7598",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/source-catalog.json",
+        "bytes": 7335,
+        "sha256": "5fbe9cfc4e6c82776429aedf4bc1d5e440bfaf1a12dd7ef654d2c6a64683a9d2",
+        "git_blob": "ccf54b0ccab7424a9801607b1a9c8d598ab2bdc8",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/src/linux_percpu_counter_compare.hepta",
+        "bytes": 9517,
+        "sha256": "2ea59eeec2f2ab22a792083a33bfacd2321bcd59b9f120c103b84dc4674b81e5",
+        "git_blob": "98ed4ffda574db32ef7db56fb673da158de340f7",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/compatibility/linux-percpu-counter-compare-abi.json",
+        "bytes": 9603,
+        "sha256": "75940eacc8f20b7b4ebb27d1cac885e9776896f30c0e97e5e4404006a8373697",
+        "git_blob": "b7ca0f5169ef55c31980195b1c1b729415f45bce",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/compatibility/linux-percpu-counter-compare-source-relation.json",
+        "bytes": 15789,
+        "sha256": "207f0e4518d2b02ca81529d887170af00e629c3d3accacb3eccf8992ebe0a6c5",
+        "git_blob": "0d5fc98515bafbdef6d73b84b42d5a62df5f870b",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/compatibility/linux-percpu-counter-compare-config-map.json",
+        "bytes": 4069,
+        "sha256": "1f26e96c5398a53c27a85e2ca50c0e322dcb6ed14b56d63d60b7f7809653e103",
+        "git_blob": "02be3657ee89c693091f4635bb062144b58913af",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/lib/percpu_counter.c",
+        "bytes": 10932,
+        "sha256": "2c26e67751f939dfb21ff6221884280ae84a2a94a54de4468fb9dc8746130d6d",
+        "git_blob": "2891f94a11c654958fb52f8d965d06b62719500c",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/include/linux/math.h",
+        "bytes": 6091,
+        "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1",
+        "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/include/linux/cpumask.h",
+        "bytes": 41066,
+        "sha256": "8cd3a731ac294cc140f922420180cbd553b1f5a77b8cd0fba5004e6d2cbc19ce",
+        "git_blob": "4c8bb6953107d195916eaaa9c6b975298ffb51f2",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/Makefile",
+        "bytes": 81061,
+        "sha256": "a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77",
+        "git_blob": "05c5b682ad50889915dcd3dd242e9eb00ae5d4a8",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/include/linux/percpu_counter.h",
+        "bytes": 6977,
+        "sha256": "4a107bc381b3b5425b8ff441f7487d97ba6883dc6f5b426c4bd361ad7cbef896",
+        "git_blob": "3a44dd1e33d241589fce9fb8b629cd6fa32c6a12",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/hepta/tools/generate_hia_selfhost.py",
+        "bytes": 86483,
+        "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+        "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py",
+        "bytes": 17992,
+        "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872",
+        "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/delivery-manifest.json",
+        "bytes": 19903,
+        "sha256": "888e9001f2d85de1b465ff90a255fb110576d409f87e921d63fc329e5ffc8a9e",
+        "git_blob": "f880f46c8342744771765819baf1eb24d917cf8a",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-8180/independent-source-review.json",
+        "bytes": 8038,
+        "sha256": "745671f9dd9472e05f13615da2c6ba99da10420c3ddad53f6faf0732af509275",
+        "git_blob": "25c6acc580018d2ed37d414e1a0e146843e06185",
+        "complete_readback": true
+      },
+      {
+        "path": "validation/linux-percpu-counter-compare-arithmetic-ci-source-8180/inputs/original-graph-io.py.txt",
+        "bytes": 90644,
+        "sha256": "70d1cc4c38ed44fcb45c602ea041dd36be43eac988a5aac529d0df1e58c4db89",
+        "git_blob": "3a7ff26d0922c9305966561cb792a0278405a1af",
+        "complete_readback": true
+      },
+      {
+        "path": "compatibility/linux-percpu-counter-compare-measured-toolchain.json",
+        "bytes": 14032,
+        "sha256": "e71ab6bd6db34bba3a49f5ff21191ca3c5e93d474ed86cfb926cf4b66ffd6680",
+        "git_blob": "b6f6f6bb246e5511fa3f30414f8f62e7c27de973",
+        "complete_readback": true
+      },
+      {
+        "path": "tools/check_linux_percpu_counter_compare_arithmetic_ci.py",
+        "bytes": 60005,
+        "sha256": "a1bf04e3bd454c7f84dc43ff3a9d3b319184f2e8e0e1ab14da5324dbd432b726",
+        "git_blob": "972ee9cf6c163c4b28e425ace916c38d12373b94",
+        "complete_readback": true
+      },
+      {
+        "path": ".github/workflows/linux-percpu-counter-compare-arithmetic.yml",
+        "bytes": 9627,
+        "sha256": "94846726c0b5b96ac29665d7f54b90c0f854c23032bda0ac20237c9e9ae8c35b",
+        "git_blob": "f218ae0895d1167d28a4182f79e97346bebc2989",
+        "complete_readback": true
+      }
+    ],
+    "fixed_delta": {
+      "fixed_count": 25,
+      "changed": [
+        "compatibility/linux-percpu-counter-compare-measured-toolchain.json"
+      ],
+      "workflow_sparse_paths": [
+        ".github/workflows/linux-percpu-counter-compare-arithmetic.yml",
+        "compatibility/linux-percpu-counter-compare-measured-toolchain.json",
+        "docs/linux-percpu-counter-compare-conditional-arithmetic.md",
+        "tools/check_linux_percpu_counter_compare_arithmetic_ci.py",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/conditional-contract.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/delivery-manifest.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/execution-plan.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/fixtures/compare-wrap-conformance.c",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/independent-source-review.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/hepta/tools/generate_hia_selfhost.py",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/compatibility/linux-percpu-counter-compare-abi.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/compatibility/linux-percpu-counter-compare-config-map.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/compatibility/linux-percpu-counter-compare-source-relation.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/src/linux_percpu_counter_compare.hepta",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/Makefile",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/include/linux/cpumask.h",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/include/linux/math.h",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/include/linux/percpu_counter.h",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/inputs/linux/lib/percpu_counter.c",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/primary-references.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/queries/equivalence.smt2",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/queries/negative-controls.smt2",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/query-manifest.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/source-catalog.json",
+        "validation/linux-percpu-counter-compare-arithmetic-8180/source-relation.json",
+        "validation/linux-percpu-counter-compare-arithmetic-ci-source-8180/inputs/original-graph-io.py.txt"
+      ],
+      "all27exact": true
+    },
+    "all_original_24_noncontract_fixed_raw_inputs_unchanged": true
+  },
+  "empty_directory_review": {
+    "exception_paths": [
+      "run/products/gcc-O0",
+      "run/products/gcc-O2",
+      "run/products/clang-O0",
+      "run/products/clang-O2"
+    ],
+    "only_when_name_exact_and_actually_empty": true,
+    "original_symlink_and_special_node_rejection_before_directory_gate_preserved": true,
+    "all_files_require_exact_expected_name_full_identity_and_original_mode": true,
+    "all_other_directories_require_original_expected_file_ancestor_relationship": true,
+    "missing_extra_file_closure_preserved": true,
+    "no_regular_file_or_archived_member_added": true,
+    "no_arbitrary_empty_directory_exception": true,
+    "accepted_known_empty_directory_is_not_an_executed_compile_result": true
+  },
+  "unchanged_execution_and_data_contract": {
+    "direct_processes_if_success": 18,
+    "metadata": 6,
+    "solver": 4,
+    "C_compile": 4,
+    "C_finite_probe": 4,
+    "original_order": "6 metadata, z3 equivalence/control, cvc5 equivalence/control, gcc O0 compile/probe, gcc O2 compile/probe, clang O0 compile/probe, clang O2 compile/probe",
+    "solver_per_implementation": {
+      "equivalence_UNSAT": 13,
+      "control_SAT": 4,
+      "exact_order_and_empty_stderr_required": true
+    },
+    "finite_C_rows_per_probe": 18,
+    "oracle_and_CASES_raw_text_unchanged": true,
+    "finite_scope": "FINITE_COMPILER_CONFORMANCE_ONLY",
+    "HIA_source_core_profiles_prior_OPEN_and_null_evidence_unchanged": true,
+    "measured_OS_inventory_does_not_prove_dynamic_loader_selection": true,
+    "raw_OS_binary_bytes_not_claimed_archived": true,
+    "each_tool_immediately_full_rehashed_before_and_after": true,
+    "pre_and_post_whole_environment_scans_retained": true,
+    "original_process_control_timeout_kill_wait_raw_streams_ledger_function_byte_identical": true,
+    "source_and_copies_complete_reread_byte_identical": true,
+    "archive_original_members_and_modes_complete_readback_byte_identical": true,
+    "logs_all_full_exports_planned_under_cap_before_first_marker": true,
+    "failure_keeps_original_partial_data_and_does_not_promote_PREPARED_to_official_success": true
+  },
+  "limits": {
+    "unchanged": true,
+    "solver_seconds": 120,
+    "compiler_seconds": 120,
+    "finite_probe_seconds": 10,
+    "metadata_seconds": 10,
+    "collector_deadline_seconds": 1500,
+    "workflow_minutes": 35,
+    "solver_AS_bytes": 1073741824,
+    "compiler_AS_bytes": 2147483648,
+    "probe_AS_bytes": 268435456,
+    "output_regular_files_max": 96,
+    "output_member_bytes_max": 67108864,
+    "output_plus_external_setup_total_bytes_max": 134217728,
+    "aggregate_log_base64_chars_max": 25165824,
+    "OS_scan_entries_max": 32768,
+    "OS_canonical_file_bytes_max": 268435456,
+    "OS_canonical_total_each_scan_bytes_max": 2147483648
+  },
+  "independently_recounted_layout": {
+    "fixed_source_files": 27,
+    "setup_raw_files": 7,
+    "process_streams": 36,
+    "ledger_files": 1,
+    "environment_files": 4,
+    "C_products_min": 16,
+    "C_products_max": 18,
+    "original_parent_report": 1,
+    "success_archive_files_min": 92,
+    "success_archive_files_max": 94,
+    "outer_archive_and_manifest": 2,
+    "success_physical_output_max": 96,
+    "additional_external_setup_files": 7,
+    "additional_external_setup_original_bytes_charged_to_same_global_cap": true
+  },
+  "blocking_findings": [],
+  "actual_corrected_run": null,
+  "execution": {
+    "Python_AST_parses": 0,
+    "HIA_or_fixture_or_enumerator_entries": 0,
+    "solver_calls": 0,
+    "C_compiler_calls": 0,
+    "native_entries": 0,
+    "host_processes": 0,
+    "CI_runs": 0,
+    "refs_changed": false
+  }
+}

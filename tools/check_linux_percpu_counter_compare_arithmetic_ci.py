@@ -51,7 +51,7 @@ CONFIG_FILES = ("/etc/os-release", "/etc/debian_version", "/etc/ld.so.cache",
                 "/etc/ld.so.conf", "/var/lib/dpkg/status")
 SETUP_FILES = ("update.argv.txt", "update.stdout", "update.stderr",
                "install.argv.txt", "install.stdout", "install.stderr", "step.exit")
-C_FLAGS = ("-std=gnu11", "-m64", "-fno-sanitize=all", "-fno-trapv",
+C_FLAGS = ("-std=gnu11", "-m64", "-fno-sanitize=all",
            "-fno-strict-overflow", "-fwrapv", "-save-temps=obj", "-v")
 ROOT = None
 DEADLINE = None
@@ -198,9 +198,9 @@ FIXED = {
     "git_blob": "3a7ff26d0922c9305966561cb792a0278405a1af"
   },
   "compatibility/linux-percpu-counter-compare-measured-toolchain.json": {
-    "bytes": 11773,
-    "sha256": "d4322fa0f859c4508aa6ffc73684e8c078acdd7d086f393a3e314c507dba8619",
-    "git_blob": "bb3f5f0a8b8efb0a54899916b8a9714235fe0efc"
+    "bytes": 14032,
+    "sha256": "e71ab6bd6db34bba3a49f5ff21191ca3c5e93d474ed86cfb926cf4b66ffd6680",
+    "git_blob": "b6f6f6bb246e5511fa3f30414f8f62e7c27de973"
   }
 }
 
@@ -921,7 +921,8 @@ def C_observations(run, state, measured, saved):
             destination = directory / "compare-wrap-conformance"
             argv = [TOOLS[compiler], *(["--no-default-config"] if compiler == "clang" else []),
                     "-std=gnu11", "-m64", "-" + optimization,
-                    *C_FLAGS[2:], str(source), "-o", str(destination)]
+                    *C_FLAGS[2:3], *(["-fno-trapv"] if compiler == "gcc" else []),
+                    *C_FLAGS[3:], str(source), "-o", str(destination)]
             out, err, compile_record = run_command(
                 label + "-compile", argv, directory, 2 * 1024 * 1024 * 1024, 120,
                 measured["selected_tools"][compiler], run, state)
@@ -949,6 +950,8 @@ def C_observations(run, state, measured, saved):
 
 def complete_output(output, expected, setup_raw):
     observed, directories = set(), {"run", "run/scratch", "run/products", "run/streams"}
+    allowed_empty_products = {"run/products/gcc-O0", "run/products/gcc-O2",
+                              "run/products/clang-O0", "run/products/clang-O2"}
     for name in expected:
         checked_name(name)
         directories.update(parent.as_posix() for parent in PurePosixPath(name).parents
@@ -960,7 +963,9 @@ def complete_output(output, expected, setup_raw):
         need(not path.is_symlink() and (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)),
              "all original output entries are ordinary files/directories")
         if stat.S_ISDIR(info.st_mode):
-            need(name in directories, "no unexplained output directory")
+            need(name in directories
+                 or (name in allowed_empty_products and not any(path.iterdir())),
+                 "no unexplained output directory")
         else:
             need(name in expected and name not in observed, "exact complete output names")
             raw = read(path)
@@ -1046,7 +1051,7 @@ def main():
             "metadata_commands": metadata,
             "explicit_compile_flags": list(C_FLAGS),
             "optimization_levels": ["-O0", "-O2"],
-            "compiler_specific_flags": {"gcc": [], "clang": ["--no-default-config"]},
+            "compiler_specific_flags": {"gcc": ["-fno-trapv"], "clang": ["--no-default-config"]},
             "solver_cli": {"z3": ["-smt2"], "cvc5": ["--lang=smt2", "--incremental", "--no-print-success"]},
             "OS_raw_binaries_archived": False,
             "actual_dynamic_loader_selection_proven": False,

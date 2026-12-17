@@ -2,10 +2,16 @@
 
 ## Current state
 
-This package contains an inactive Python collector and an inactive branch-only
-workflow. Neither source has been parsed with Python/YAML, executed, or activated
-during authoring. No solver, C compiler, C executable, HIA parser/model/compiler,
-kernel entry, provider, guest, remote host process, or workflow was invoked.
+This package is a source-only corrective revision of the arithmetic collector.
+The prior collector826b and the same workflowf218 actually ran in
+run50123595846/job154551937309 and failed. That failure remains unchanged.
+The new collector972ee and method contractb6f6 have not been parsed with Python,
+executed, or activated during this revision. The workflow's complete bytes are
+reused unchanged; they must not be described as a workflow that never ran.
+
+No solver, C compiler, C executable, HIA parser/model/compiler, kernel entry,
+provider, guest, remote host process, or workflow was invoked to author or
+check this correction. Root controls any later activation and scheduling.
 
 The immutable arithmetic package remains the original22-file package
 `986d5a95d65a6f6f8e0387852a557875a9aacd16`. Its independent source review is
@@ -127,11 +133,18 @@ stopped before receipt closure. The workflow itself is limited to35 minutes.
 If the collector's deadline is reached, it fails and retains original evidence.
 
 C commands retain actual signed subtraction and the exact Linux abs macro.
-They specify GNU11,64-bit target, the chosen optimization, no sanitizers, no
-overflow trap, `-fno-strict-overflow`, explicit `-fwrapv`,
-`-save-temps=obj`, and `-v`. The original fixture has its own width/rank/range
-static assertions and signed representation checks. None of its volatile reads
-or noinline attributes is called READ_ONCE, a lock, or a live atomic operation.
+Both compilers receive GNU11, the64-bit target, the chosen optimization,
+`-fno-sanitize=all`, `-fno-strict-overflow`, explicit `-fwrapv`,
+`-save-temps=obj`, and `-v`. GCC alone receives `-fno-trapv`, immediately
+after `-fno-sanitize=all`; its original full argv order is unchanged. Clang
+keeps `--no-default-config` before the shared flags and does not receive the
+unsupported `-fno-trapv`. The complete raw command receipts retain the actual
+compiler-specific argv, and the measured descriptor separates shared flags
+from compiler-specific flags.
+
+The original fixture has its own width/rank/range static assertions and signed
+representation checks. None of its volatile reads or noinline attributes is
+called READ_ONCE, a lock, or a live atomic operation.
 
 Every variant retains complete preprocessed C (.i), assembly (.s), object (.o)
 and executable. An additional Clang .bc file, if emitted, is also required to be
@@ -209,6 +222,40 @@ fits the same bounds. The mandatory artifact retains partial originals even
 when transport cannot be completed. Existing prepared bytes are not rewritten
 to turn a failed attempt into success.
 
+## Preserved failure and the two narrow corrections
+
+The exact original Clang-O0 stderr is373 bytes, Git blob
+`cc95bbc5a31f84a57e523cdf0756ff0b3675244e`, SHA256
+`35e44a27410e7c1f22772915f10f0342ae983cdd596e6b3633bab3e1f761aae3`.
+It was fetched and hashed in full for this correction. The pinned Clang19
+driver rejects `-fno-trapv`. The GCC option is therefore kept only in the GCC
+argv; the C fixture, SMT formulas, compiler versions, sanitization/wrapping
+flags, limits and all success predicates remain unchanged.
+
+The failed compile had already created the exact directory
+`run/products/clang-O0`. The original final inventory accepted only directories
+implied by retained files, so that empty directory also blocked failure export.
+The revised inventory additionally accepts only these four exact empty paths:
+
+- `run/products/gcc-O0`
+- `run/products/gcc-O2`
+- `run/products/clang-O0`
+- `run/products/clang-O2`
+
+The extra branch requires the path to be an ordinary, non-symlink directory and
+actually empty at observation. Every other directory must still be an ancestor
+of an expected file. Every file still has to match its recorded complete raw
+identity and mode. No directory creates a file-budget exemption, and the
+96-file,64MiB-member,128MiB-global and24MiB-log bounds are unchanged. A failure
+archive remains a failure archive; this correction adds no success fallback.
+
+Root separately recovered the failed original artifact17150430459 and reported
+complete CRC checks of79 ZIP members. This authoring packet preserves the exact
+stderr and the original source lineage; it does not claim to have independently
+recovered that full ZIP or rechecked the earlier solver/GCC outputs. The original
+run failure is never relabelled as a successful campaign. Any future run belongs
+to the new source identity and requires its own complete evidence.
+
 ## Source lineage and authoring checks
 
 Fifteen complete generic I/O/data functions are byte-identical to the fixed
@@ -216,11 +263,22 @@ original graph collector3a7ff. The archive function changes only its schema.
 The new measurement, process, result and orchestration functions are new
 source; they are not presented as an unchanged HIA validator.
 
-The relation records four complete literal runner regions and one complete
-workflow replacement. Forward/reverse text checks recover the entire original
-90644-byte collector and original workflow. One runner region accounts only
-for15 inter-definition blank lines; all15 complete original definition texts
-remain byte-identical.
+The current relation records six unique, complete literal corrections from
+the failed59670-byte826b collector to the60005-byte972ee collector. Forward
+and reverse text checks recover every byte in both directions. Exactly three
+of36 top-level definition bodies change: C_observations, complete_output and
+main. The other33 bodies remain complete and byte-identical; this includes
+all measured-file/environment, subprocess, ledger, solver and finite-oracle
+functions, as well as the15 original generic I/O definitions.
+
+The earlier four complete runner regions and one workflow inverse remain
+preserved in the original36b7 relation under history. Composing the new inverse
+with that original relation recovers all90644 bytes of the3a7ff ancestor and
+its original workflow. The f218 workflow, all27 sparse checkout paths, fixed
+image/package versions, isolated invocation, action pins,35-minute limit,
+always-upload and hidden-file preservation are unchanged by this correction.
+The original039feb root review is retained solely as review of the old826b
+source; it is not reused as qualification of the corrected source.
 
 An initial frozen runner be304 and method contract e613 are retained as
 unexecuted history. The final refinement disables Clang default configuration
@@ -257,5 +315,7 @@ documents for its explicit interfaces:
 - Z3Prover/z3 tag z3-4.13.3, src/shell/main.cpp,
   blob26325d3d0a2e6cee7edf8ff3c6c57a249b830823, for -smt2 and -version.
 
-These sources establish documented interfaces. Actual installed bytes, outputs,
-package resolution and outcomes remain pending until the reviewed job runs.
+These sources establish documented interfaces. The current corrective revision
+has no actual result. Earlier original outputs retain their own run and source
+identity; they do not populate this revision's null toolchain/result slots or
+change historical HIA qualification fields.
