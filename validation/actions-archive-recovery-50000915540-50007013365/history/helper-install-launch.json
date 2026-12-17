@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import sys,json,pathlib,os,hashlib\nv=json.load(sys.stdin)\nr=pathlib.Path(v['root']);r.mkdir(mode=0o700)\nh=r/'helpers';h.mkdir(mode=0o700)\nout={}\nfor name,text in v['helpers'].items():\n p=h/name;b=text.encode('utf-8')\n with p.open('xb') as f:f.write(b)\n p.chmod(0o600)\n if p.read_bytes()!=b:raise RuntimeError('helper byte readback failed')\n out[name]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\nprint(json.dumps({'root':str(r),'helpers':out,'new_original_candidate_executions':0},sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797496737213,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a283278dbd-774e-11ac",
+    "idempotency_key": "heptakernel-existing-ci-zip-recovery-install-50000915540-50007013365-01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a283278dbd-774e-11ac",
+    "request_digest": "90eb8d2c9bcf07d75da845d08ea2578898ab3ecffda455bc9cfb10f066d5ace3",
+    "request_fingerprint": 10442595383720740823,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a283278dbd-774e-11ac"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a283278dbd-774e-11ac"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
