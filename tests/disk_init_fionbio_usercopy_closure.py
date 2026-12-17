@@ -333,7 +333,7 @@ def _linked(rows,path):
             changes.append(dict(relocation,displacement=displacement,target_address=target))
         start=base-text['address']
         assert start>=0 and text['data'][start:start+len(expected)]==expected
-        intervals.append((base,base+len(expected),old_text['alignment'],row['role']))
+        intervals.append([base,base+len(expected),old_text['alignment'],row['role']])
         result.append(dict(role=row['role'],object=identity(row['path']),text_base=base,
             text_bytes=len(expected),original_text_sha256=sha(old_text['data']),
             linked_text_sha256=sha(bytes(expected)),exports=sorted(exports),
@@ -394,7 +394,9 @@ def build(output,original105,component):
     except BaseException as error:
         report.update(status='FAIL',error=repr(error));raise
     finally:write_json(output/'report.json',report)
-    return report
+    saved=json.loads((output/'report.json').read_bytes())
+    assert saved==report,'FIONBIO closure differs after JSON persistence'
+    return saved
 
 
 def verify(report,original105,component):

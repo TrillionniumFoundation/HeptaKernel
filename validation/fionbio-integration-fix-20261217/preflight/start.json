@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,subprocess,sys,time,traceback\nfrom pathlib import Path\nparameters=json.load(sys.stdin);D=Path('/data/heptakernel-284970-build/fionbio-integration-preflight30')\nassert not D.exists();D.mkdir(mode=0o700)\nR=D/'source';R.mkdir();(D/'tmp').mkdir()\n(D/'sources.json').write_text(json.dumps(parameters['sources'],indent=2)+'\\n')\n(D/'observer.py').write_text(parameters['observer'])\nfor row in parameters['sources']:\n p=R/row['path'];p.parent.mkdir(parents=True,exist_ok=True);raw=row['content'].encode()\n assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['git_blob']\n p.write_bytes(raw);p.chmod(0o644)\noriginal=Path('/data/heptakernel-284970-build/python312-original-release-001/root/usr/bin/python3.12')\nassert hashlib.sha256(original.read_bytes()).hexdigest()=='6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410'\nprefix=[\"/usr/bin/bwrap\",\"--ro-bind\",\"/\",\"/\",\"--dev\",\"/dev\",\"--ro-bind\",\"/data/heptakernel-284970-build/native106-94056ce96251\",\"/data/heptakernel-284970-build/native106-94056ce96251\",\"--ro-bind\",\"/data/heptakernel-284970-build/native106-94056ce96251/matrix-build\",\"/data/heptakernel-284970-build/native106-94056ce96251/source/build\",\"--ro-bind\",\"/data/heptakernel-284970-build/native106-94056ce96251/output/runtime\",\"/data/heptakernel-284970-build/native106-94056ce96251/source/build/disk-init-runtime\",\"--ro-bind\",\"/data/heptakernel-284970-build/python312-original-release-001/root/usr/bin/python3.12\",\"/usr/bin/python3.12\",\"--ro-bind\",\"/data/heptakernel-284970-build/python312-original-release-001/root/usr/lib/python3.12\",\"/usr/lib/python3.12\",\"--unsetenv\",\"LD_LIBRARY_PATH\",\"--unsetenv\",\"LD_PRELOAD\",\"--setenv\",\"PATH\",\"/usr/sbin:/usr/bin:/sbin:/bin\",\"--setenv\",\"LC_ALL\",\"C\",\"--setenv\",\"PYTHONDONTWRITEBYTECODE\",\"1\",\"--setenv\",\"GITHUB_SHA\",\"94056ce962519c1dafe978e1f77e684b0e3e4241\",\"--setenv\",\"TMPDIR\",\"/data/heptakernel-284970-build/native106-94056ce96251/tmp\",\"--chdir\",\"/data/heptakernel-284970-build/native106-94056ce96251/source\",\"--\"]\nargv=prefix[:-1]+['--bind',str(D),str(D),'--setenv','TMPDIR',str(D/'tmp'),'--chdir',str(R),'--','/usr/bin/python3.12','-I','-S','-B',str(D/'observer.py')]\n(D/'command.json').write_text(json.dumps(argv,indent=2)+'\\n')\nstarted=time.monotonic_ns()\np=subprocess.run(argv,capture_output=True,timeout=300)\n(D/'stdout').write_bytes(p.stdout);(D/'stderr').write_bytes(p.stderr)\nstatus=dict(exit_code=p.returncode,started_monotonic_ns=started,finished_monotonic_ns=time.monotonic_ns(),\n stdout_bytes=len(p.stdout),stderr_bytes=len(p.stderr),source_files=len(parameters['sources']),native_HIA_compile=0,HIA_guest_execution=0)\n(D/'status.json').write_text(json.dumps(status,indent=2)+'\\n')\nprint(json.dumps(status,sort_keys=True),flush=True);sys.stdout.buffer.write(p.stdout);sys.stdout.buffer.write(p.stderr);sys.stdout.flush()\nsys.exit(p.returncode)\n"
+    ],
+    "created_unix_ms": 1797550281927,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2865894c7-774e-3739",
+    "idempotency_key": "heptakernel-284970-fionbio-integration-readonly-preflight30",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2865894c7-774e-3739",
+    "request_digest": "19e88f765da5344a7e7c52a2d999216f2669e7997de107123dee018b30982aeb",
+    "request_fingerprint": 1866899784085091402,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2865894c7-774e-3739"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2865894c7-774e-3739"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

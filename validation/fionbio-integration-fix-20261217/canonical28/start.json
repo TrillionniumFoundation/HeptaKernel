@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,subprocess,sys,time,traceback\nfrom pathlib import Path\nparameters=json.load(sys.stdin);D=Path('/data/heptakernel-284970-build/fionbio-reference-canonical28')\nassert not D.exists();D.mkdir(mode=0o700)\nR=D/'source';R.mkdir();(D/'tmp').mkdir()\n(D/'sources.json').write_text(json.dumps(parameters['sources'],indent=2)+'\\n')\n(D/'observer.py').write_text(parameters['observer'])\nfor row in parameters['sources']:\n p=R/row['path'];p.parent.mkdir(parents=True,exist_ok=True);raw=row['content'].encode()\n assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['git_blob']\n p.write_bytes(raw);p.chmod(0o644)\noriginal=Path('/data/heptakernel-284970-build/python312-original-release-001/root/usr/bin/python3.12')\nassert hashlib.sha256(original.read_bytes()).hexdigest()=='6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410'\nargv=['/usr/bin/bwrap','--ro-bind','/','/','--dev','/dev','--bind',str(D),str(D),\n '--ro-bind',str(original),'/usr/bin/python3.12','--ro-bind',str(original.parents[1]/'lib/python3.12'),'/usr/lib/python3.12',\n '--unsetenv','LD_LIBRARY_PATH','--unsetenv','LD_PRELOAD','--setenv','PATH','/usr/sbin:/usr/bin:/sbin:/bin',\n '--setenv','LC_ALL','C','--setenv','TMPDIR',str(D/'tmp'),\n '--chdir',str(R),'--','/usr/bin/python3.12','-I','-S','-B',str(D/'observer.py')]\n(D/'command.json').write_text(json.dumps(argv,indent=2)+'\\n')\nstarted=time.monotonic_ns()\np=subprocess.run(argv,capture_output=True,timeout=300)\n(D/'stdout').write_bytes(p.stdout);(D/'stderr').write_bytes(p.stderr)\nstatus=dict(exit_code=p.returncode,started_monotonic_ns=started,finished_monotonic_ns=time.monotonic_ns(),\n stdout_bytes=len(p.stdout),stderr_bytes=len(p.stderr),source_files=5,native_HIA_compile=0,HIA_guest_execution=0)\n(D/'status.json').write_text(json.dumps(status,indent=2)+'\\n')\nprint(json.dumps(status,sort_keys=True),flush=True);sys.stdout.buffer.write(p.stdout);sys.stdout.buffer.write(p.stderr);sys.stdout.flush()\nsys.exit(p.returncode)\n"
+    ],
+    "created_unix_ms": 1797549808256,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286515a80-774e-36c2",
+    "idempotency_key": "heptakernel-284970-fionbio-reference-canonical28",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286515a80-774e-36c2",
+    "request_digest": "e2dbcd12fe5b461fd8379c3d7e7cce4f459815d0830649c1bcdcd607e6e4667d",
+    "request_fingerprint": 16346884753931847199,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286515a80-774e-36c2"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286515a80-774e-36c2"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
