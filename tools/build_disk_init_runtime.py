@@ -33,7 +33,10 @@ def profile(report):
     """
     import disk_init_tls_runtime_binding_support as inventory_support
     schema=report['schema']
-    if schema=='heptakernel.disk-init-nonblock-runtime-build.v1':
+    if schema=='heptakernel.disk-init-fionbio-runtime-build.v1':
+        import build_disk_init_fionbio_runtime as selected
+        expected_count,expected_kind=106,inventory_support.FIONBIO_KIND
+    elif schema=='heptakernel.disk-init-nonblock-runtime-build.v1':
         import build_disk_init_nonblock_runtime as selected
         expected_count,expected_kind=105,inventory_support.NONBLOCK_KIND
     else:
@@ -53,7 +56,13 @@ def profile(report):
         assert proof['kind']==expected_kind and proof['native_object_count']==expected_count
         proofs.append(proof)
     assert proofs[0]==proofs[1]
-    if expected_count==105:
+    if expected_count==106:
+        receipt=report['executable']['fionbio_metadata_inventory']
+        assert identity(receipt['path'])==receipt
+        assert selected.native.read_metadata_inventory(receipt['path'])==inventory
+        assert proofs[0]['all_106_raw_objects_reread']
+        assert proofs[0]['all_106_complete_original_texts_bound']
+    elif expected_count==105:
         receipt=report['executable']['nonblock_metadata_inventory']
         assert identity(receipt['path'])==receipt
         assert selected.native.read_metadata_inventory(receipt['path'])==inventory
@@ -72,6 +81,22 @@ def has_nonblock_symbols(symbols):
         assert present==set(NONBLOCK_MARKERS),('partial NONBLOCK symbol identity',sorted(present))
         return True
     return False
+
+
+FIONBIO_MARKERS=('fionbio_arguments_site','fionbio_call_site','fionbio_call_return',
+    'fionbio_decline_return','native_disk_init_fionbio_frame',
+    'native_disk_init_fionbio_preflight','native_disk_init_fionbio_commit')
+
+
+def has_fionbio_symbols(symbols):
+    """Require the whole106 marker set and its original NONBLOCK envelope."""
+    present=set(FIONBIO_MARKERS)&set(symbols)
+    if present:
+        assert present==set(FIONBIO_MARKERS),('partial FIONBIO symbol identity',sorted(present))
+        assert has_nonblock_symbols(symbols), 'FIONBIO lacks the NONBLOCK envelope'
+        return True
+    return False
+
 
 
 CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','memory_start','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','exec_start','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
@@ -640,6 +665,9 @@ def tls_frame_physical_views(symbols,loads,resident_roots):
 
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
+    if has_fionbio_symbols(symbols):
+        import build_disk_init_fionbio_runtime as fionbio_runtime
+        return fionbio_runtime.physical_binding(path)
     if has_nonblock_symbols(symbols):
         import build_disk_init_nonblock_runtime as nonblock_runtime
         return nonblock_runtime.physical_binding(path)
@@ -922,6 +950,9 @@ def physical_binding(path):
       actual_multiboot_resource_admission_required_before_device_writes=True)
 
 def call_binding(linked,boot,symbols):
+    if has_fionbio_symbols(symbols):
+        import build_disk_init_fionbio_runtime as fionbio_runtime
+        return fionbio_runtime.call_binding(linked,boot,symbols)
     if has_nonblock_symbols(symbols):
         import build_disk_init_nonblock_runtime as nonblock_runtime
         return nonblock_runtime.call_binding(linked,boot,symbols)
@@ -1193,6 +1224,9 @@ def storage_prepare_binding(linked,boot,symbols):
 
 def tls_frame_binding(linked,boot,symbols):
     """Bind actual active-GS sampling, authority arguments and full-u64 dispatch."""
+    if has_fionbio_symbols(symbols):
+        import build_disk_init_fionbio_runtime as fionbio_runtime
+        return fionbio_runtime.tls_frame_binding(linked,boot,symbols)
     if has_nonblock_symbols(symbols):
         import build_disk_init_nonblock_runtime as nonblock_runtime
         return nonblock_runtime.tls_frame_binding(linked,boot,symbols)
@@ -1370,6 +1404,9 @@ def callback_finish_binding(linked,boot,symbols):
 
 def exit_publish_binding(linked,boot,symbols):
     """Bind original terminal admission, exact views and full-width refusal."""
+    if has_fionbio_symbols(symbols):
+        import build_disk_init_fionbio_runtime as fionbio_runtime
+        return fionbio_runtime.exit_publish_binding(linked,boot,symbols)
     if has_nonblock_symbols(symbols):
         import build_disk_init_nonblock_runtime as nonblock_runtime
         return nonblock_runtime.exit_publish_binding(linked,boot,symbols)
@@ -2245,7 +2282,8 @@ def verify_runtime(report_or_path):
         path=Path(report_or_path).resolve();report=json.loads(path.read_bytes())
         assert path.parent==Path(report['output']).resolve()
     else:report=report_or_path
-    if report['schema']=='heptakernel.disk-init-nonblock-runtime-build.v1':
+    if report['schema'] in ('heptakernel.disk-init-nonblock-runtime-build.v1',
+            'heptakernel.disk-init-fionbio-runtime-build.v1'):
         return profile(report).verify_runtime(report)
     assert report['schema']=='heptakernel.disk-init-runtime-build.v1'
     assert report['status'] in ('BUILDING','BUILT') and report['runtime_qualified'] is False

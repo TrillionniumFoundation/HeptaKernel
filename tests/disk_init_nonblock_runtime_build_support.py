@@ -172,15 +172,29 @@ def read_metadata_inventory(path):
     return decode_metadata_inventory(Path(path).read_bytes())
 
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,fionbio_inventory=None):
     verify_build(built);inventory=metadata_inventory(built)
     original=read_preserved_runtime(built)
-    previous=base.linked_binding(original,linked,image,nonblock_inventory=inventory)
+    if fionbio_inventory is None:
+        previous=base.linked_binding(original,linked,image,nonblock_inventory=inventory)
+        expected_kind,expected_count=inventory_support.NONBLOCK_KIND,105
+    else:
+        extended=fionbio_inventory
+        assert extended['kind']==inventory_support.FIONBIO_KIND
+        assert set(extended)==set(inventory)|{'fionbio'}
+        assert len(extended['object_paths'])==len(extended['object_sha256'])==106
+        assert extended['object_paths'][:105]==built['object_paths']
+        assert extended['object_sha256'][:105]==built['object_sha256']
+        for key in ('callers','tls_frame','tls_get_copyout','nonblock'):
+            assert extended[key]==inventory[key]
+        inventory=extended
+        previous=base.linked_binding(original,linked,image,fionbio_inventory=inventory)
+        expected_kind,expected_count=inventory_support.FIONBIO_KIND,106
     images=[];proofs=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
         proof=inventory_support.bind_inventory(final,inventory)
-        assert proof['kind']==inventory_support.NONBLOCK_KIND and proof['native_object_count']==105
+        assert proof['kind']==expected_kind and proof['native_object_count']==expected_count
         row=proof['nonblock_object']
         assert row['path']==built['object_paths'][104] and row['object_sha256']==built['object_sha256'][104]
         assert len(retained['native'])==104

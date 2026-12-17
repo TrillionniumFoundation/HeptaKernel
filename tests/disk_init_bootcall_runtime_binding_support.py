@@ -30,6 +30,7 @@ BOOT_OBSERVE_KIND='disk-init-stop-activation-paging-boot-observe-v1'
 TLS_FRAME_KIND='disk-init-stop-activation-paging-boot-observe-tls-set-v1'
 TLS_GET_KIND='disk-init-stop-activation-paging-boot-observe-tls-get-v1'
 NONBLOCK_KIND='disk-init-stop-activation-paging-boot-observe-tls-get-nonblock-v1'
+FIONBIO_KIND='disk-init-stop-activation-paging-boot-observe-tls-get-nonblock-fionbio-v1'
 BOOT_OBSERVE='native_disk_init_boot_observe'
 PAGING='native_disk_init_paging_activate'
 RELOAD='native_disk_init_cr3_reload'
@@ -43,9 +44,10 @@ PAGING_SPEC=(PAGING,992,{RELOAD:([1,1,1],1,24,1),PIC:([],1,16,1)},
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 
 
-def source_paths():
+def source_paths(*,fionbio=False):
+    assert type(fionbio) is bool
     import disk_init_tls_runtime_binding_support as tls_support
-    return tls_support.source_paths() | {Path(__file__).resolve(),Path(contract.__file__).resolve(),
+    return tls_support.source_paths(fionbio=fionbio) | {Path(__file__).resolve(),Path(contract.__file__).resolve(),
         ROOT/'tests/virtio_blk_legacy_support.py',ROOT/'tests/hia_link_scalar_support.py'}
 
 
@@ -83,18 +85,20 @@ def bind_inventory(final,inventory):
     """
     tls_binding=None
     if 'kind' in inventory:
-        assert inventory['kind'] in (PAGING_KIND,BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND)
+        assert inventory['kind'] in (PAGING_KIND,BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND,FIONBIO_KIND)
         kind=inventory['kind']
         expected_keys={'kind','object_paths','object_sha256','callers'}
-        if kind in (TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND):expected_keys.add('tls_frame')
-        if kind in (TLS_GET_KIND,NONBLOCK_KIND):expected_keys.add('tls_get_copyout')
-        if kind==NONBLOCK_KIND:expected_keys.add('nonblock')
+        if kind in (TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND,FIONBIO_KIND):expected_keys.add('tls_frame')
+        if kind in (TLS_GET_KIND,NONBLOCK_KIND,FIONBIO_KIND):expected_keys.add('tls_get_copyout')
+        if kind in (NONBLOCK_KIND,FIONBIO_KIND):expected_keys.add('nonblock')
+        if kind==FIONBIO_KIND:expected_keys.add('fionbio')
         assert set(inventory)==expected_keys
-        specs,object_count,metadata_size=SPECS+(PAGING_SPEC,),{PAGING_KIND:96,BOOT_OBSERVE_KIND:97,TLS_FRAME_KIND:103,TLS_GET_KIND:104,NONBLOCK_KIND:105}[kind],2656
-        if kind in (TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND):
+        specs,object_count,metadata_size=SPECS+(PAGING_SPEC,),{PAGING_KIND:96,BOOT_OBSERVE_KIND:97,TLS_FRAME_KIND:103,TLS_GET_KIND:104,NONBLOCK_KIND:105,FIONBIO_KIND:106}[kind],2656
+        if kind in (TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND,FIONBIO_KIND):
             import disk_init_tls_runtime_binding_support as tls_support
             assert tls_support.TLS_FRAME_KIND==TLS_FRAME_KIND and tls_support.TLS_GET_KIND==TLS_GET_KIND
             assert tls_support.NONBLOCK_KIND==NONBLOCK_KIND
+            if kind==FIONBIO_KIND:assert tls_support.FIONBIO_KIND==FIONBIO_KIND
             tls_binding=tls_support.bind_inventory(final,inventory)
         offsets=[0,672,1664];provider_names=(REPORT,IDT,TSS,RELOAD,PIC)
     else:
@@ -125,7 +129,7 @@ def bind_inventory(final,inventory):
     # Unchanged bootcall metadata cannot hide appended TLS or arbitrary code.
     assert all(len(owners)==1 for owners in definitions.values())
     assert {name for name,row in final['symbols'].items() if row['info']==18}==set(definitions)
-    if kind not in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND):
+    if kind not in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND,FIONBIO_KIND):
         # The97 section has the same2656 bytes; its known ordinary tail must
         # never be silently admitted through the old96 default inventory.
         assert BOOT_OBSERVE not in definitions and BOOT_OBSERVE not in final['symbols']
@@ -158,7 +162,7 @@ def bind_inventory(final,inventory):
         caller_paths.append(path);contracts[name]=observed
         expected_metadata.extend(metadata['data'])
     assert caller_paths==metadata_paths==paths[93:93+len(specs)]
-    if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND):
+    if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND,FIONBIO_KIND):
         assert len(paths)==object_count and paths[96] not in caller_paths
     else:
         assert caller_paths==paths[93:]
@@ -213,7 +217,7 @@ def bind_inventory(final,inventory):
             original_text_sha256=sha(text['data']),loaded_text_sha256=sha(text['data']),
             exports=exports,relocations=[])
     ordinary_tail=None
-    if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND):
+    if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND,FIONBIO_KIND):
         path=paths[96];raw,original,digest=objects[path]
         assert definitions[BOOT_OBSERVE]==[path]
         assert contract.SECTION not in original['sections']
@@ -249,9 +253,15 @@ def bind_inventory(final,inventory):
             ordinary_tail_object_indices=[96],ordinary_tail_export=BOOT_OBSERVE,
             ordinary_tail_binding=ordinary_tail,ordinary_tail_has_no_bootcall_metadata=True,
             ordinary_tail_has_no_elf_relocations=True,ordinary_tail_whole_text_bound=True,
-            ordinary_tail_prelink_gate_claimed=False) if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND) else {}),
+            ordinary_tail_prelink_gate_claimed=False) if kind in (BOOT_OBSERVE_KIND,TLS_FRAME_KIND,TLS_GET_KIND,NONBLOCK_KIND,FIONBIO_KIND) else {}),
         **(dict(all_103_raw_objects_reread=True,tls_object_indices=list(range(97,103)),
             complete_runtime_metadata_inventory=tls_binding['metadata_inventory'],
             tls_typed_record_count=22,tls_typed_external_relocations=9,
-            tls_original_whole_runtime_native_gate_claimed=False) if tls_binding else {}))
+            tls_original_whole_runtime_native_gate_claimed=False) if tls_binding else {}),
+        **(dict(all_106_raw_objects_reread=True,all_106_complete_original_texts_bound=True,
+            fionbio_object=tls_binding['fionbio_object'],fionbio_binding=tls_binding['fionbio_binding'],
+            userviews_binding=tls_binding['userviews_binding'],
+            userviews_owner_object_indices=[75,103,105],userviews_metadata_bytes=9376,
+            userviews_metadata_offsets=[0,6432,7744],userviews_metadata_member_bytes=[6432,1312,1632])
+            if kind==FIONBIO_KIND else {}))
 
