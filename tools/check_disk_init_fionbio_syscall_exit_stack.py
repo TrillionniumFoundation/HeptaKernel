@@ -314,12 +314,12 @@ def bind_tls_callback(images,s,expected_tls_kind=TLS_KINDS[1]):
     else:
         near('frame_handled_finish',b'\x0f\x84',s['callback_finish_arguments_site'])
         emit('frame_unhandled_compare',bytes.fromhex('48 83 f8 01'))
-        short('frame_unhandled_bridge',b'\x74',s['nonblock_begin_arguments_site'])
+        near('frame_unhandled_bridge',b'\x0f\x84',s['nonblock_begin_arguments_site'])
         emit('frame_get_owned_compare',bytes.fromhex('48 83 f8 02'))
         short('frame_get_owned_branch',b'\x74',s['tls_get_owned_arguments_site'])
         emit('frame_get_legacy_compare',bytes.fromhex('48 83 f8 03'))
         near('frame_other_status_fatal',b'\x0f\x85',s['fatal_status'])
-        require(base+len(code)-s['tls_frame_call_return']==31 and
+        require(base+len(code)-s['tls_frame_call_return']==35 and
             base+len(code)==s['tls_frame_guard_return']==s['tls_get_legacy_arguments_site'],
             'GET full-u64 dispatch or legacy adjacency changed')
         for prefix,work,length,following in (
