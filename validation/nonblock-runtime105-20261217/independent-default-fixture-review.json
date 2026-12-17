@@ -1,0 +1,450 @@
+{
+  "schema": "heptakernel.nonblock105-default-tls-get-exit-fixture-patch.v1",
+  "status": "SOURCE_PATCHED_NOT_EXECUTED",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "base_commit": "d6e30b0266beadac5f04a25a03ff8b6925c89911",
+  "task": "/root/kernel_inventory_review/nonblock_guest",
+  "parent_authorization": "Implement exactly three fixture compatibility patches; no ref changes; preserve all old104 control names and counts; parent supplies strict runtime.profile and binder dispatch",
+  "changes": [
+    {
+      "path": "tests/test_disk_init_tls_frame_runtime_binding.py",
+      "original_git_blob": "baf96155dcfd7ce8f94e7227cac35431549702f4",
+      "patched_git_blob": "c84272ba165fc7c63eba59abfcb1845dc2170ff8",
+      "bytes": 33541,
+      "exact_replacements": [
+        {
+          "label": "strict105-to104-to103-layer",
+          "before": "def tls_frame_layer(current):\n    \"\"\"Select the hash-bound current-source103 logical prefix under104.\"\"\"\n    if current['schema']==owner.SCHEMA:return current\n    assert current['schema']=='heptakernel.disk-init-tls-get-runtime-native-build.v1'",
+          "after": "def tls_frame_layer(current):\n    \"\"\"Select the exact hash-bound103 prefix under the declared104/105 owner.\"\"\"\n    if current['schema']==owner.SCHEMA:return current\n    if current['schema']=='heptakernel.disk-init-nonblock-runtime-native-build.v1':\n        import disk_init_nonblock_runtime_build_support as nonblock_owner\n        extended=current;current=nonblock_owner.read_preserved_runtime(extended)\n        assert extended['linked_object_count']==105 and current['linked_object_count']==104\n        assert current['schema']=='heptakernel.disk-init-tls-get-runtime-native-build.v1'\n        assert extended['object_paths'][:104]==current['object_paths']\n        assert extended['object_sha256'][:104]==current['object_sha256']\n    assert current['schema']=='heptakernel.disk-init-tls-get-runtime-native-build.v1'",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "retain-original-bridge-symbol-control-signature",
+          "before": "def symbol_controls(paths,symbols,controls):",
+          "after": "def symbol_controls(paths,symbols,controls,*,nonblock_runtime=None):",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "retain-original-bridge-symbol-control-actual-binder",
+          "before": "        changed=dict(symbols);changed[name]+=1\n        reject('symbol-'+name,lambda:runtime.tls_frame_binding(*paths,changed),\n               controls,'actual-tls-symbol-boundary')",
+          "after": "        changed=dict(symbols);changed[name]+=1\n        # Under105 the retained bridge is bracketed after TLS delegation.\n        # Keep its original negative control against the actual bridge owner.\n        binder=(nonblock_runtime.nonblock_callback_binding\n            if nonblock_runtime is not None and name=='bridge_arguments_site'\n            else runtime.tls_frame_binding)\n        reject('symbol-'+name,lambda:binder(*paths,changed),\n               controls,'actual-tls-symbol-boundary')",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "strict-current-profile-and-get-presence",
+          "before": "        current=built['native'];current_count=current['linked_object_count']\n        assert current_count in (103,104)\n        layer=tls_frame_layer(current);part=layer['tls_frame']\n        tls_kind='hia-tls-get-frame-v1' if current_count==104 else 'hia-tls-set-frame-v1'",
+          "after": "        current=built['native'];current_count=current['linked_object_count']\n        assert current_count in (103,104,105)\n        current_runtime=runtime.profile(built);nonblock=current_count==105\n        has_get=current_count in (104,105)\n        if nonblock:assert current_runtime.NATIVE_OBJECT_COUNT==105\n        layer=tls_frame_layer(current);part=layer['tls_frame']\n        tls_kind='hia-tls-get-frame-v1' if has_get else 'hia-tls-set-frame-v1'",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "GET-native-export-prefix-preserved",
+          "before": "assert transport['native_exports']==list(EXPORTS)+([support.GET_EXPORT] if current_count==104 else [])",
+          "after": "assert transport['native_exports']==list(EXPORTS)+([support.GET_EXPORT] if has_get else [])",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "unchanged-exact-GET-dispatch-bytes",
+          "before": "frame_argument_bytes_hex=24,frame_call_bytes_hex=5,frame_dispatch_bytes_hex=31 if current_count==104 else 15)",
+          "after": "frame_argument_bytes_hex=24,frame_call_bytes_hex=5,frame_dispatch_bytes_hex=31 if has_get else 15)",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "actual105-delegation-owner",
+          "before": "assert transport['delegated_next_export']=='native_disk_init_usercopy_frame'",
+          "after": "assert transport['delegated_next_export']==('native_disk_init_nonblock_begin' if nonblock else 'native_disk_init_usercopy_frame')",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "full-profile-metadata-inventory",
+          "before": "inventory=runtime.native.metadata_inventory(current)",
+          "after": "inventory=current_runtime.native.metadata_inventory(current)",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "exact-complete-ordinary-metadata-members",
+          "before": "if row['object_index']>=97]==[98,99]",
+          "after": "if row['object_index']>=97]==([98,99,104] if nonblock else [98,99])",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "exact-complete-profile-call-ledger",
+          "before": "        assert len(calls)==({103:39,104:41}[current_count])\n        counts=Counter(row['target_symbol'] for row in calls.values())\n        assert len(counts)==({103:30,104:31}[current_count]) and counts==Counter(runtime.CALLS.values())",
+          "after": "        assert len(calls)==({103:39,104:41,105:43}[current_count])\n        counts=Counter(row['target_symbol'] for row in calls.values())\n        assert len(counts)==({103:30,104:31,105:33}[current_count])\n        assert counts==Counter(current_runtime.CALLS.values())",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "exact-full105-stack-proof-schema",
+          "before": "        assert proof['schema']==('heptakernel.disk-init-syscall-exit-stack-proof.v5' if current_count==104 else 'heptakernel.disk-init-syscall-exit-stack-proof.v4')\n        assert proof['status']=='PASS' and proof['actual_tls_kind']==tls_kind",
+          "after": "        expected_schema={103:'heptakernel.disk-init-syscall-exit-stack-proof.v4',\n            104:'heptakernel.disk-init-syscall-exit-stack-proof.v5',\n            105:'heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1'}[current_count]\n        assert proof['schema']==expected_schema\n        if nonblock:\n            assert proof['complete105_authenticated'] is True\n            assert proof['original104_prefix_reused_without_count_relaxation'] is True\n            assert observed['all_105_raw_objects_reread'] is True\n            assert observed['all_105_complete_original_texts_bound'] is True\n        assert proof['status']=='PASS' and proof['actual_tls_kind']==tls_kind",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "retain22-symbol-controls",
+          "before": "        symbol_controls(paths,s,controls)",
+          "after": "        symbol_controls(paths,s,controls,nonblock_runtime=current_runtime if nonblock else None)",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "report-real-current-calls-preserve103-prefix",
+          "before": "independent_active_gs_leaf_objects=1,actual_all_native_call_sites=({103:39,104:41}[current_count]),",
+          "after": "independent_active_gs_leaf_objects=1,actual_all_native_call_sites=({103:39,104:41,105:43}[current_count]),",
+          "exact_occurrences": 1
+        }
+      ]
+    },
+    {
+      "path": "tests/test_disk_init_tls_get_runtime_binding.py",
+      "original_git_blob": "76b5f1658908093615a62d4b7786d67c8364a49e",
+      "patched_git_blob": "0a87214c88bc509ed2477d6b2a9553074a79fb3d",
+      "bytes": 30911,
+      "exact_replacements": [
+        {
+          "label": "strict-current104-layer-under105",
+          "before": "def predecessor_controls(layer,output,controls):",
+          "after": "def tls_get_layer(current):\n    \"\"\"Read the authenticated104 logical prefix without admitting unknown tails.\"\"\"\n    if current['schema']==owner.SCHEMA:\n        assert current['linked_object_count']==104\n        return current\n    import disk_init_nonblock_runtime_build_support as nonblock_owner\n    assert current['schema']==nonblock_owner.SCHEMA and current['linked_object_count']==105\n    layer=nonblock_owner.read_preserved_runtime(current)\n    assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==104\n    assert current['object_paths'][:104]==layer['object_paths']\n    assert current['object_sha256'][:104]==layer['object_sha256']\n    return layer\n\n\ndef predecessor_controls(layer,output,controls):",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "retain-missing-caller103-control-meaning",
+          "before": "    for key in ('object_paths','object_sha256'):changed[key].pop()",
+          "after": "    for key in ('object_paths','object_sha256'):del changed[key][103]",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "exact105-legacy-guard-width",
+          "before": "            assert c-a==37 and g==c+5 and s[p+'_guard_return']==g+11",
+          "after": "            nonblock='nonblock_begin_arguments_site' in s\n            guard_bytes=14 if nonblock and mode=='legacy' else 11\n            assert c-a==37 and g==c+5 and s[p+'_guard_return']==g+guard_bytes",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "retain-finish-mutations-at-real-branch-encoding",
+          "before": "            assert original(g+9,1)==b'\\xeb'\n            add(mode+'-finish-deleted',g+9,b'\\x90')\n            value=struct.unpack('<b',original(g+10,1))[0]\n            add(mode+'-finish-target',g+10,struct.pack('<b',value+1))",
+          "after": "            # The105 legacy continuation crosses178 bytes and uses rel32;\n            # the owned continuation crosses125 bytes and retains rel8.\n            wide=nonblock and mode=='legacy'\n            assert original(g+9,1)==(b'\\xe9' if wide else b'\\xeb')\n            add(mode+'-finish-deleted',g+9,b'\\x90')\n            encoding,size=('<i',4) if wide else ('<b',1)\n            value=struct.unpack(encoding,original(g+10,size))[0]\n            add(mode+'-finish-target',g+10,struct.pack(encoding,value+1))",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "exact-full-profile-stack-graph",
+          "before": "def validate_graph(proof,part,inventory,userviews):\n    assert proof['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v5'\n    assert proof['status']=='PASS' and proof['expected_tls_kind']==proof['actual_tls_kind']==KIND\n    assert proof['native_regions']==104 and proof['initial_stack_bytes']==224",
+          "after": "def validate_graph(proof,part,inventory,userviews,*,native_count=104):\n    expected_schema={104:'heptakernel.disk-init-syscall-exit-stack-proof.v5',\n        105:'heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1'}[native_count]\n    assert proof['schema']==expected_schema\n    if native_count==105:\n        assert proof['complete105_authenticated'] is True\n        assert proof['original104_prefix_reused_without_count_relaxation'] is True\n    assert proof['status']=='PASS' and proof['expected_tls_kind']==proof['actual_tls_kind']==KIND\n    assert proof['native_regions']==native_count and proof['initial_stack_bytes']==224",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "separate-full-current-profile-and-retained-GET-layer",
+          "before": "        current=built['native']\n        assert current['schema']==owner.SCHEMA and current['linked_object_count']==104\n        previous=owner.read_preserved_runtime(current)",
+          "after": "        current=built['native'];current_count=current['linked_object_count']\n        assert current_count in (104,105)\n        current_runtime=runtime.profile(built);nonblock=current_count==105\n        assert current_runtime.NATIVE_OBJECT_COUNT==current_count\n        layer=tls_get_layer(current)\n        previous=owner.read_preserved_runtime(layer)",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "bind-part-from-authenticated104-prefix",
+          "before": "        part=current['tls_get_copyout']",
+          "after": "        part=layer['tls_get_copyout'];assert current['tls_get_copyout']==part",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "verify-exact-mode-specific-GET-guards",
+          "before": "            assert [len(bytes.fromhex(row[key])) for key in\n                ('argument_bytes_hex','call_bytes_hex','guard_bytes_hex')]==[37,5,11]",
+          "after": "            guard_bytes=14 if nonblock and row['mode']=='legacy' else 11\n            assert [len(bytes.fromhex(row[key])) for key in\n                ('argument_bytes_hex','call_bytes_hex','guard_bytes_hex')]==[37,5,guard_bytes]",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "full105-inventory-from-correct-native-owner",
+          "before": "        inventory=owner.metadata_inventory(current)",
+          "after": "        inventory=current_runtime.native.metadata_inventory(current)",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "complete105-text-and-metadata-while-retaining104-prefix",
+          "before": "        assert observed['native_object_count']==104 and observed['all_104_raw_objects_reread']\n        assert observed['all_104_complete_original_texts_bound']",
+          "after": "        assert observed['native_object_count']==current_count and observed['all_104_raw_objects_reread']\n        assert observed['all_104_complete_original_texts_bound']\n        if nonblock:\n            assert observed['kind']==support.NONBLOCK_KIND\n            assert observed['retained_current_104_objects'] is True\n            assert observed['all_105_raw_objects_reread'] is True\n            assert observed['all_105_complete_original_texts_bound'] is True",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "complete-current-image-row-count",
+          "before": "            assert len(image['native'])==104",
+          "after": "            assert len(image['native'])==current_count",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "complete-userviews-profile-kind",
+          "before": "        assert userviews['kind']==support.TLS_GET_KIND and userviews['native_object_count']==104",
+          "after": "        assert userviews['kind']==(support.NONBLOCK_KIND if nonblock else support.TLS_GET_KIND)\n        assert userviews['native_object_count']==current_count\n        if nonblock:\n            assert userviews['retained_GET_prefix_object_count']==104\n            assert userviews['ordinary_extension_object_index']==104",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "exact-current-call-counter-and-two-GET-sites",
+          "before": "        assert len(calls)==41 and len(counts)==31 and counts==Counter(runtime.CALLS.values())\n        assert counts[EXPORT]==2",
+          "after": "        assert len(calls)=={104:41,105:43}[current_count]\n        assert len(counts)=={104:31,105:33}[current_count]\n        assert counts==Counter(current_runtime.CALLS.values())\n        assert counts[EXPORT]==2\n        assert {name for name,row in calls.items() if row['target_symbol']==EXPORT}=={\n            'tls_get_legacy','tls_get_owned'}",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "validate-complete-stack-with-preserved-five-object-GET-graph",
+          "before": "        graph=validate_graph(built['syscall_exit_stack_proof'],part,inventory,userviews)",
+          "after": "        graph=validate_graph(built['syscall_exit_stack_proof'],part,inventory,userviews,native_count=current_count)",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "boot-fault-authenticate-complete-current-image",
+          "before": "            proof=built[key];assert proof['status']=='PASS' and proof['native_regions']==104",
+          "after": "            proof=built[key];assert proof['status']=='PASS' and proof['native_regions']==current_count",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "original-prefix-controls-receive-exact104-layer",
+          "before": "        predecessor_controls(current,output,controls)\n        inventory_controls(current,inventory,images,controls)",
+          "after": "        predecessor_controls(layer,output,controls)\n        inventory_controls(layer,inventory,images,controls)",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "retain-historical104-report-count-expose-current-count",
+          "before": "        report.update(status='PASS',native_object_count=104,current_source_predecessor_objects=103,",
+          "after": "        report.update(status='PASS',native_object_count=104,current_native_object_count=current_count,current_source_predecessor_objects=103,",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "component-receipt-from-retained104-layer",
+          "before": "            component_report=current['tls_get_copyout_report'],rejected_controls=len(controls),",
+          "after": "            component_report=layer['tls_get_copyout_report'],rejected_controls=len(controls),",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "report-actual-current-call-count",
+          "before": "            actual_all_native_call_sites=41,actual_get_copyout_call_sites=2,",
+          "after": "            actual_all_native_call_sites={104:41,105:43}[current_count],actual_get_copyout_call_sites=2,",
+          "exact_occurrences": 1
+        }
+      ]
+    },
+    {
+      "path": "tests/test_disk_init_exit_publish_runtime_binding.py",
+      "original_git_blob": "19805552063d6e3d4435593cfbd5e0bdeab3d33c",
+      "patched_git_blob": "c7986301b6bfff6775da2409207cb09d151f3c07",
+      "bytes": 15468,
+      "exact_replacements": [
+        {
+          "label": "strict-profile-before-historical89-layer",
+          "before": "        runtime.verify_runtime(built)\n        layer = exit_publish_layer(built['native'])",
+          "after": "        runtime.verify_runtime(built)\n        current_runtime = runtime.profile(built)\n        nonblock = current_runtime.NATIVE_OBJECT_COUNT == 105\n        if nonblock:\n            assert built['native']['schema'] == current_runtime.native.SCHEMA\n            assert built['native']['linked_object_count'] == 105\n        layer = exit_publish_layer(built['native'])",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "bind-real-terminal-selection-after-end-reconciliation",
+          "before": "        assert binding['terminal_bridge_status'] == contract['terminal_bridge_status'] == 16\n        for name in ('process_view_readonly', 'root_views_pairwise_disjoint', 'root_views_disjoint_from_all_stacks',",
+          "after": "        assert binding['terminal_bridge_status'] == contract['terminal_bridge_status'] == 16\n        assert binding['terminal_bridge_return'] == symbols['bridge_call_return']\n        terminal_bytes = bytes.fromhex(binding['terminal_branch_bytes_hex'])\n        if nonblock:\n            terminal_site = symbols['nonblock_end_call_return']\n            assert binding['terminal_selection_return'] == terminal_site\n            assert binding['terminal_selection_status_bits'] == 64\n            assert binding['terminal_selection_after_nonblock_reconciliation'] is True\n            assert len(terminal_bytes) == 6 and terminal_bytes[:5] == bytes.fromhex('48 83 f8 10 74')\n            terminal_offsets = (3, 4, 5)\n        else:\n            terminal_site = symbols['bridge_call_return']\n            assert len(terminal_bytes) == 5 and terminal_bytes[:4] == bytes.fromhex('83 f8 10 74')\n            terminal_offsets = (2, 3, 4)\n        for name in ('process_view_readonly', 'root_views_pairwise_disjoint', 'root_views_disjoint_from_all_stacks',",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "full105-stack-required-before-terminal-controls",
+          "before": "        stack = built['syscall_exit_stack_proof']\n        assert stack['status'] == 'PASS' and stack['actual_exit_kind'] == 'hia-exit-publish-v1'",
+          "after": "        stack = built['syscall_exit_stack_proof']\n        if nonblock:\n            assert stack['schema'] == 'heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1'\n            assert stack['native_regions'] == 105 and stack['complete105_authenticated'] is True\n            assert stack['original104_prefix_reused_without_count_relaxation'] is True\n        assert stack['status'] == 'PASS' and stack['actual_exit_kind'] == 'hia-exit-publish-v1'",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "derive-three-original-control-addresses-from-exact-profile",
+          "before": "        bridge = symbols['bridge_call_return']\n        targets = [('process-register', site + 2),",
+          "after": "        terminal_status, terminal_condition, terminal_target = (\n            terminal_site + offset for offset in terminal_offsets)\n        targets = [('process-register', site + 2),",
+          "exact_occurrences": 1
+        },
+        {
+          "label": "retain-original-terminal-control-names",
+          "before": "                   ('terminal-status', bridge + 2), ('terminal-condition', bridge + 3), ('terminal-target', bridge + 4),",
+          "after": "                   ('terminal-status', terminal_status), ('terminal-condition', terminal_condition), ('terminal-target', terminal_target),",
+          "exact_occurrences": 1
+        }
+      ]
+    }
+  ],
+  "supporting_source_blobs": [
+    {
+      "path": "tools/build_disk_init_runtime.py",
+      "sha": "47b855974c08037d96398887fabb23d2a15d3a8e"
+    },
+    {
+      "path": "arch/x86_64/disk_init_nonblock_boot.S",
+      "sha": "da4ca16c9e88cc617be74416741907ea8835815f"
+    },
+    {
+      "path": "tests/disk_init_nonblock_runtime_build_support.py",
+      "sha": "5b4beaafd5d6b11e3431087b7b886a7e93c931ba"
+    },
+    {
+      "path": "tests/disk_init_tls_runtime_binding_support.py",
+      "sha": "d16de547fd0dd9170a8a879e781f5bddb3e3c5ab"
+    },
+    {
+      "path": "tests/disk_init_tls_frame_runtime_build_support.py",
+      "sha": "0989edf3a8aa30235cfec6dc4ee4058f871d5b5c"
+    },
+    {
+      "path": "tests/disk_init_tls_get_runtime_build_support.py",
+      "sha": "9e9e7ba198990a5c11d538f90949883a90e245c3"
+    },
+    {
+      "path": "tools/check_disk_init_nonblock_syscall_exit_stack.py",
+      "sha": "e502f4b6f767124b54af114b536dd546c783376e"
+    },
+    {
+      "path": "tools/disk_init_runtime.mk",
+      "sha": "786e07f5c35a06b00491ac4736ea7e514c5b0cd5"
+    }
+  ],
+  "static_checks": [
+    {
+      "path": "tests/test_disk_init_tls_frame_runtime_binding.py",
+      "original_blob": "baf96155dcfd7ce8f94e7227cac35431549702f4",
+      "patched_blob": "c84272ba165fc7c63eba59abfcb1845dc2170ff8",
+      "bytes": 33541,
+      "exact_single_replacements": 13,
+      "full_blob_readback": true,
+      "all_original_control_cardinality_lines_unchanged": true,
+      "control_cardinality_assertions": [
+        "    assert len(controls)-start==3",
+        "        assert len(variants)==25",
+        "    assert len(controls)-start==50",
+        "    assert len(names)==22",
+        "    assert len(controls)-start==22",
+        "    assert len(controls)-start==34",
+        "    assert len(controls)-start==18",
+        "    assert len(controls)-start==98",
+        "    assert len(variants)==18",
+        "    assert len(controls)-start==18",
+        "        assert len(controls)==len({row['name'] for row in controls})==243"
+      ],
+      "all_original_hyphenated_string_labels_retained": true,
+      "retained_hyphenated_labels": 70,
+      "exact_reverse_reconstruction_of_original": true
+    },
+    {
+      "path": "tests/test_disk_init_tls_get_runtime_binding.py",
+      "original_blob": "76b5f1658908093615a62d4b7786d67c8364a49e",
+      "patched_blob": "0a87214c88bc509ed2477d6b2a9553074a79fb3d",
+      "bytes": 30911,
+      "exact_single_replacements": 19,
+      "full_blob_readback": true,
+      "all_original_control_cardinality_lines_unchanged": true,
+      "control_cardinality_assertions": [
+        "    assert len(controls)-start==3",
+        "    assert len(controls)-start==14",
+        "        assert len(variants)==8",
+        "        assert len(variants)==36",
+        "    assert len(controls)-start==72",
+        "    assert len(controls)-start==10",
+        "    assert len(controls)-start==8",
+        "    assert len(controls)-start==46",
+        "    assert len(variants)==18",
+        "    assert len(controls)-start==18",
+        "        assert len(controls)==len({row['name'] for row in controls})==171"
+      ],
+      "all_original_hyphenated_string_labels_retained": true,
+      "retained_hyphenated_labels": 48,
+      "exact_reverse_reconstruction_of_original": true
+    },
+    {
+      "path": "tests/test_disk_init_exit_publish_runtime_binding.py",
+      "original_blob": "19805552063d6e3d4435593cfbd5e0bdeab3d33c",
+      "patched_blob": "c7986301b6bfff6775da2409207cb09d151f3c07",
+      "bytes": 15468,
+      "exact_single_replacements": 5,
+      "full_blob_readback": true,
+      "all_original_control_cardinality_lines_unchanged": true,
+      "control_cardinality_assertions": [
+        "        assert len(targets) == 16",
+        "        assert len(controls) == len({row['name'] for row in controls}) == 53"
+      ],
+      "all_original_hyphenated_string_labels_retained": true,
+      "retained_hyphenated_labels": 27,
+      "exact_reverse_reconstruction_of_original": true
+    }
+  ],
+  "source_count_contracts": {
+    "tls_frame_original_controls": 243,
+    "tls_get_original_controls": 171,
+    "exit_publish_original_controls": 53,
+    "strict_full_profile_objects": [
+      103,
+      104,
+      105
+    ],
+    "strict_full_profile_calls": {
+      "103": 39,
+      "104": 41,
+      "105": 43
+    },
+    "strict_full_profile_distinct_exports": {
+      "103": 30,
+      "104": 31,
+      "105": 33
+    },
+    "original_TLS_logical_prefix": 103,
+    "original_GET_logical_prefix": 104,
+    "original_exit_publish_logical_prefix": 89,
+    "TLS_roles": 6,
+    "GET_roles": 5,
+    "GET_raw_metadata_bytes": 7744,
+    "GET_owner_indices": [
+      75,
+      103
+    ],
+    "GET_metadata_member_bytes": [
+      6432,
+      1312
+    ],
+    "GET_export_call_sites": [
+      "tls_get_legacy",
+      "tls_get_owned"
+    ]
+  },
+  "semantic_changes": [
+    "Only the exact NONBLOCK native schema selects the authenticated105-to104-to103 report chain. Full profile inventory remains105; historical subgraph helpers receive their actual104/103/89 layers.",
+    "The complete105 ordinary metadata member order is exactly [98,99,104] for indices at least97; original103/104 remains [98,99].",
+    "Current call bindings use the strict selected profile CALLS counter, with exact43 calls and33 exports for105; historical counters remain39/30 and41/31.",
+    "The original bridge_arguments_site symbol refusal is retained. Under105 the actual nonblock_callback_binding checks that original bridge boundary; TLS delegation itself correctly targets nonblock_begin.",
+    "GET missing-caller103 deletes exact index103 in both profiles. Removing the last object would delete the105 NONBLOCK owner and silently change the negative control's meaning.",
+    "At fixed candidate assembly, legacy GET finish jump spans178 bytes and uses rel32: guard14. Owned finish jump spans125 bytes and retains rel8: guard11. All72 original GET transport controls retain their names and counts.",
+    "The full105 proof uses heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1 and requires complete105_authenticated plus original104_prefix_reused_without_count_relaxation; original104 remains exact v5.",
+    "The same three terminal status/condition/target controls bind nonblock_end_call_return offsets3/4/5 for105. Original104 bridge_call_return offsets2/3/4 and total53 controls remain.",
+    "All existing exact TLS6/GET5 graph,73-function,24376-byte GET bound, typed metadata,179/243/171/53 historical obligations remain source assertions; no observed execution result is asserted here."
+  ],
+  "branch_encoding_derivation": {
+    "candidate_assembly_blob": "da4ca16c9e88cc617be74416741907ea8835815f",
+    "nonblock_begin_bytes": 38,
+    "original_bridge_bytes": 40,
+    "nonblock_end_arguments_and_call_bytes": 32,
+    "end_result_selection_bytes": 15,
+    "owned_finish_rel8_displacement": 125,
+    "owned_GET_arguments_call_guard_bytes": 53,
+    "legacy_finish_rel32_displacement": 178,
+    "candidate_TLS_dispatch_bytes": 31,
+    "candidate_TLS_delegate_rel8_displacement": 125,
+    "assembled_or_executed": false
+  },
+  "required_parent_interfaces": [
+    "runtime.profile(built) returns original104 module or exact new105 module by strict build schema",
+    "selected module exposes NATIVE_OBJECT_COUNT and native.metadata_inventory",
+    "runtime.verify_runtime fully dispatches105 to new verifier",
+    "runtime.call_binding/physical_binding/tls_frame_binding/exit_publish_binding dispatch only on actual NONBLOCK symbols to new exact binders",
+    "new105 module exposes nonblock_callback_binding"
+  ],
+  "tests": {
+    "full_Git_blob_readback": true,
+    "exact_reverse_source_reconstruction": true,
+    "all_original_control_cardinality_assertions_textually_retained": true,
+    "all_original_hyphenated_labels_textually_retained": true,
+    "Python_AST": false,
+    "py_compile": false,
+    "native_build": false,
+    "controls_executed": false,
+    "Linux_history_execution": false,
+    "PC_Q35": false
+  },
+  "limitations": [
+    "Textual preservation and strict source edits do not establish that any controls passed.",
+    "Fresh105 runtime must be rebuilt after source fixture changes because source identities are part of admission.",
+    "Original104 path must also execute its unchanged243/171/53 controls after facade integration.",
+    "This patch does not add same-history pinned Linux7.3.4 evidence or default runtime qualification."
+  ],
+  "refs_modified": false,
+  "forbidden_scopes_touched": false,
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD",
+  "previous_four_source_receipt": "391206418c6cb256e7d3ed4a5229dec4ab26a786"
+}

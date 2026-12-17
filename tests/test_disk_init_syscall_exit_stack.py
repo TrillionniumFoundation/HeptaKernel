@@ -394,6 +394,14 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
                  expected_callback_kind=proof.CALLBACK_KINDS[1],expected_finish_kind=proof.FINISH_KINDS[1],
                  expected_stop_kind=stack.STOP_KINDS[0],expected_tls_kind=proof.TLS_KINDS[0]):
     runtime_report=Path(runtime_report).resolve();output=Path(output).resolve()
+    selected=json.loads(runtime_report.read_bytes())
+    if selected['schema']=='heptakernel.disk-init-nonblock-runtime-build.v1':
+        import test_disk_init_nonblock_runtime_binding as nonblock_controls
+        return nonblock_controls.run_controls(runtime_report,output,
+            expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
+            expected_finish_kind=expected_finish_kind,expected_stop_kind=expected_stop_kind,
+            expected_tls_kind=expected_tls_kind)
+    assert selected['schema']=='heptakernel.disk-init-runtime-build.v1'
     output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
         full_linux_acceptance='HOLD',guest_executions=0,changed_images_executed=0,

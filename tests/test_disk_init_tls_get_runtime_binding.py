@@ -34,6 +34,20 @@ GET_SYMBOLS=(EXPORT,)+tuple('tls_get_'+mode+suffix
     ('_arguments_site','_call_site','_call_return','_guard_return'))
 
 
+def tls_get_layer(current):
+    """Read the authenticated104 logical prefix without admitting unknown tails."""
+    if current['schema']==owner.SCHEMA:
+        assert current['linked_object_count']==104
+        return current
+    import disk_init_nonblock_runtime_build_support as nonblock_owner
+    assert current['schema']==nonblock_owner.SCHEMA and current['linked_object_count']==105
+    layer=nonblock_owner.read_preserved_runtime(current)
+    assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==104
+    assert current['object_paths'][:104]==layer['object_paths']
+    assert current['object_sha256'][:104]==layer['object_sha256']
+    return layer
+
+
 def predecessor_controls(layer,output,controls):
     start=len(controls);key='preserved_tls_frame_runtime_report'
     for label,field,value in (
@@ -60,7 +74,7 @@ def inventory_controls(layer,inventory,images,controls):
     changed=copy.deepcopy(inventory);changed['allow_unknown_tail']=True
     check('unknown-field',changed)
     changed=copy.deepcopy(inventory)
-    for key in ('object_paths','object_sha256'):changed[key].pop()
+    for key in ('object_paths','object_sha256'):del changed[key][103]
     check('missing-caller103',changed)
     changed=copy.deepcopy(inventory)
     for key in ('object_paths','object_sha256'):changed[key][103]=changed[key][75]
@@ -129,7 +143,9 @@ def transport_controls(paths,images,symbols,output,controls):
         assert len(variants)==8
         for mode,size in (('legacy',8192),('owned',122880)):
             p='tls_get_'+mode;a=s[p+'_arguments_site'];c=s[p+'_call_site'];g=s[p+'_call_return']
-            assert c-a==37 and g==c+5 and s[p+'_guard_return']==g+11
+            nonblock='nonblock_begin_arguments_site' in s
+            guard_bytes=14 if nonblock and mode=='legacy' else 11
+            assert c-a==37 and g==c+5 and s[p+'_guard_return']==g+guard_bytes
             add(mode+'-captured-address-instead-of-value',a+1,b'\x8d')
             displacement(mode+'-captured-slot',a+3)
             add(mode+'-captured-size',a+8,struct.pack('<I',168))
@@ -142,10 +158,14 @@ def transport_controls(paths,images,symbols,output,controls):
             add(mode+'-status-narrowed',g,b'\x40')
             add(mode+'-status-reversed',g+4,b'\x84')
             displacement(mode+'-status-target',g+5)
-            assert original(g+9,1)==b'\xeb'
+            # The105 legacy continuation crosses178 bytes and uses rel32;
+            # the owned continuation crosses125 bytes and retains rel8.
+            wide=nonblock and mode=='legacy'
+            assert original(g+9,1)==(b'\xe9' if wide else b'\xeb')
             add(mode+'-finish-deleted',g+9,b'\x90')
-            value=struct.unpack('<b',original(g+10,1))[0]
-            add(mode+'-finish-target',g+10,struct.pack('<b',value+1))
+            encoding,size=('<i',4) if wide else ('<b',1)
+            value=struct.unpack(encoding,original(g+10,size))[0]
+            add(mode+'-finish-target',g+10,struct.pack(encoding,value+1))
         assert len(variants)==36
         for label,address,after in variants:
             name=bits+'-get-'+label
@@ -274,10 +294,15 @@ def raw_contract_controls(part,output,controls):
     assert len(controls)-start==18
 
 
-def validate_graph(proof,part,inventory,userviews):
-    assert proof['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v5'
+def validate_graph(proof,part,inventory,userviews,*,native_count=104):
+    expected_schema={104:'heptakernel.disk-init-syscall-exit-stack-proof.v5',
+        105:'heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1'}[native_count]
+    assert proof['schema']==expected_schema
+    if native_count==105:
+        assert proof['complete105_authenticated'] is True
+        assert proof['original104_prefix_reused_without_count_relaxation'] is True
     assert proof['status']=='PASS' and proof['expected_tls_kind']==proof['actual_tls_kind']==KIND
-    assert proof['native_regions']==104 and proof['initial_stack_bytes']==224
+    assert proof['native_regions']==native_count and proof['initial_stack_bytes']==224
     assert proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==262144
     assert (proof['minimum_capacity_multiple'],proof['additional_reserve_bytes'])==(3,4096)
     assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=262144
@@ -318,9 +343,12 @@ def run(runtime_report,output):
         changed_images_executed=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report)
-        current=built['native']
-        assert current['schema']==owner.SCHEMA and current['linked_object_count']==104
-        previous=owner.read_preserved_runtime(current)
+        current=built['native'];current_count=current['linked_object_count']
+        assert current_count in (104,105)
+        current_runtime=runtime.profile(built);nonblock=current_count==105
+        assert current_runtime.NATIVE_OBJECT_COUNT==current_count
+        layer=tls_get_layer(current)
+        previous=owner.read_preserved_runtime(layer)
         assert previous['linked_object_count']==103
         assert current['object_paths'][:103]==previous['object_paths']
         assert current['object_sha256'][:103]==previous['object_sha256']
@@ -329,7 +357,7 @@ def run(runtime_report,output):
         assert original97['linked_object_count']==97
         assert current['object_paths'][:97]==original97['object_paths']
         assert current['object_sha256'][:97]==original97['object_sha256']
-        part=current['tls_get_copyout']
+        part=layer['tls_get_copyout'];assert current['tls_get_copyout']==part
         assert part['schema']=='heptakernel.disk-init-tls-get-copyout-native.v1'
         assert part['status']=='COMPILED' and part['object_roles']==list(support.GET_ROLES)
         assert part['native_object_count']==5 and len(part['native']['contract']['records'])==4
@@ -351,8 +379,9 @@ def run(runtime_report,output):
             assert row['work_root']==work and row['work_address']==s[work]
             assert row['work_bytes']==size and row['token']==token
             assert row['root_bytes']==[160,1024,size] and row['machine_words']==6
+            guard_bytes=14 if nonblock and row['mode']=='legacy' else 11
             assert [len(bytes.fromhex(row[key])) for key in
-                ('argument_bytes_hex','call_bytes_hex','guard_bytes_hex')]==[37,5,11]
+                ('argument_bytes_hex','call_bytes_hex','guard_bytes_hex')]==[37,5,guard_bytes]
             assert row['full_u64_result'] and row['handled_result']==0 and row['extra_stack_saves']==0
             assert row['next_export']=='native_disk_init_callback_finish'
         views=runtime.tls_frame_physical_views(s,loads,roots)
@@ -366,26 +395,35 @@ def run(runtime_report,output):
                  bytes=122880,kind='system-context',one_shot_token=2),
             dict(name='user_first',start=s['user_first'],end=s['user_first']+8192,
                  bytes=8192,kind='copy-window',one_shot_token=3)]
-        inventory=owner.metadata_inventory(current)
+        inventory=current_runtime.native.metadata_inventory(current)
         observed=support.bind_inventory(images[0],inventory)
         assert observed==support.bind_inventory(images[1],inventory)
         executable=built['executable']['executable_binding']
         assert observed==executable['tls_get_binding']
         assert observed['metadata_inventory']==executable['tls_get_complete_metadata_inventory']
-        assert observed['native_object_count']==104 and observed['all_104_raw_objects_reread']
+        assert observed['native_object_count']==current_count and observed['all_104_raw_objects_reread']
         assert observed['all_104_complete_original_texts_bound']
+        if nonblock:
+            assert observed['kind']==support.NONBLOCK_KIND
+            assert observed['retained_current_104_objects'] is True
+            assert observed['all_105_raw_objects_reread'] is True
+            assert observed['all_105_complete_original_texts_bound'] is True
         assert observed['historical103_objects_all_unchanged_claimed'] is False
         assert observed['current_tls_coordinator_object_index']==97
         assert observed['added_GET_caller_object_index']==103
         assert observed['typed_object_count']==5 and observed['typed_record_count']==22
         assert observed['typed_external_relocations']==9 and observed['independent_active_gs_leaf_count']==1
         for image in executable['images']:
-            assert len(image['native'])==104
+            assert len(image['native'])==current_count
             assert image['native'][103]==observed['get_copyout_object']
             assert image['native'][97:103]==observed['objects']
         metadata=observed['metadata_inventory'];userviews=observed['userviews_binding']
         assert metadata['bootcall_owner_object_indices']==[93,94,95] and metadata['bootcall_metadata_bytes']==2656
-        assert userviews['kind']==support.TLS_GET_KIND and userviews['native_object_count']==104
+        assert userviews['kind']==(support.NONBLOCK_KIND if nonblock else support.TLS_GET_KIND)
+        assert userviews['native_object_count']==current_count
+        if nonblock:
+            assert userviews['retained_GET_prefix_object_count']==104
+            assert userviews['ordinary_extension_object_index']==104
         assert userviews['owner_object_indices']==[75,103]
         assert userviews['metadata_bytes']==7744 and userviews['metadata_offsets']==[0,6432]
         assert userviews['metadata_member_bytes']==[6432,1312] and userviews['record_counts']==[20,4]
@@ -407,16 +445,20 @@ def run(runtime_report,output):
         assert boot_metadata['complete_runtime_metadata_inventory']==metadata
         calls=runtime.call_binding(*paths,s)
         counts=Counter(row['target_symbol'] for row in calls.values())
-        assert len(calls)==41 and len(counts)==31 and counts==Counter(runtime.CALLS.values())
+        assert len(calls)=={104:41,105:43}[current_count]
+        assert len(counts)=={104:31,105:33}[current_count]
+        assert counts==Counter(current_runtime.CALLS.values())
         assert counts[EXPORT]==2
+        assert {name for name,row in calls.items() if row['target_symbol']==EXPORT}=={
+            'tls_get_legacy','tls_get_owned'}
         for name in ('native_disk_init_tls_active_gs','native_disk_init_tls_authorize','native_disk_init_tls_frame'):
             assert counts[name]==1
-        graph=validate_graph(built['syscall_exit_stack_proof'],part,inventory,userviews)
+        graph=validate_graph(built['syscall_exit_stack_proof'],part,inventory,userviews,native_count=current_count)
         for key in ('boot_stack_proof','fault_stack_proof'):
-            proof=built[key];assert proof['status']=='PASS' and proof['native_regions']==104
+            proof=built[key];assert proof['status']=='PASS' and proof['native_regions']==current_count
             assert all(row['start']!=s[EXPORT] for row in proof['functions'])
-        predecessor_controls(current,output,controls)
-        inventory_controls(current,inventory,images,controls)
+        predecessor_controls(layer,output,controls)
+        inventory_controls(layer,inventory,images,controls)
         transport_controls(paths,images,s,output,controls)
         symbol_controls(paths,s,controls)
         physical_controls(s,loads,roots,controls)
@@ -430,18 +472,18 @@ def run(runtime_report,output):
         for path,digest in zip(current['object_paths'],current['object_sha256'],strict=True):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(runtime.ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=104,current_source_predecessor_objects=103,
+        report.update(status='PASS',native_object_count=104,current_native_object_count=current_count,current_source_predecessor_objects=103,
             preserved_original_runtime_objects=97,current_source_logical_prefix=True,
             historical103_objects_all_unchanged_claimed=False,rewritten_coordinator_object_index=97,
             new_get_caller_object_index=103,runtime_report=owner.identity(runtime_report),
-            component_report=current['tls_get_copyout_report'],rejected_controls=len(controls),
+            component_report=layer['tls_get_copyout_report'],rejected_controls=len(controls),
             controls_by_stage=dict(Counter(row['stage'] for row in controls)),
             transport=transport,physical=views,metadata_inventory=metadata,userviews_binding=userviews,
             bootcall_metadata_inventory=boot_metadata,get_native_graph=graph,
             syscall_exit_stack_proof={key:built['syscall_exit_stack_proof'][key] for key in (
                 'schema','maximum_stack_bytes','required_stack_bytes','configured_stack_bytes',
                 'initial_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes','native_regions')},
-            actual_all_native_call_sites=41,actual_get_copyout_call_sites=2,
+            actual_all_native_call_sites={104:41,105:43}[current_count],actual_get_copyout_call_sites=2,
             get_graph_objects=5,get_graph_external_calls=4,get_caller_direct_imports=3,
             tls_graph_objects=6,tls_graph_external_calls=9,
             metadata_userviews_bytes=7744,metadata_bootcall_bytes=2656,

@@ -464,7 +464,7 @@ def main():
             setattr(args, name, value.resolve())
     built = support.runtime.verify_runtime(args.runtime_report)
     assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
-    assert built['native_linked_object_count'] == built['native']['linked_object_count'] == 104
+    assert built['native_linked_object_count'] == built['native']['linked_object_count'] == support.runtime.profile(built).NATIVE_OBJECT_COUNT
     assert built['tls_set_syscall_number'] == 158
     assert built['tls_set_options'] == [SET_GS, SET_FS]
     assert built['tls_get_options'] == [GET_FS, GET_GS] and built['tls_get_syscall_owned_by_hia'] is True

@@ -37,8 +37,8 @@ CASES = {
 }
 
 
-def source_paths():
-    selected = set(support.runtime.source_paths()) | {Path(__file__).resolve(), support.disk.USER_PROGRAM_TEMPLATE}
+def source_paths(original):
+    selected = set(support.runtime.profile(original).source_paths()) | {Path(__file__).resolve(), support.disk.USER_PROGRAM_TEMPLATE}
     for module in tuple(sys.modules.values()):
         name = getattr(module, '__file__', None)
         if name:
@@ -109,7 +109,8 @@ def bind_variant(original, linked, physical, case):
 
 def build_variant(output, name, case, original):
     output.mkdir()
-    source = support.runtime.BOOT.read_bytes()
+    selected_runtime = support.runtime.profile(original)
+    source = selected_runtime.BOOT.read_bytes()
     assert source.count(ARGUMENTS) == 1, 'exact current HIA CR3/PIC coordinator argument block'
     replacement = ARGUMENTS
     if case['expected_delta']:
@@ -123,13 +124,13 @@ def build_variant(output, name, case, original):
     commands = []
     command(output, 'assemble', [original['tools']['cc']['path'], '-m64', '-c', '-nostdlib',
                                '-fno-pie', source_path, '-o', observer], commands)
-    executable_image = support.runtime.native.link_native(output / 'linked', observer,
-                                                          support.runtime.LINKER, original['native'])
+    executable_image = selected_runtime.native.link_native(output / 'linked', observer,
+                                                          selected_runtime.LINKER, original['native'])
     physical = support.runtime.physical_binding(executable_image['linked']['path'])
     binding = bind_variant(original, executable_image, physical, case)
     result = dict(schema='heptakernel.disk-init-cr3-refusal-image.v1', variant=name,
                   test_only_caller_variant=True, standard_caller_binding_claimed=False,
-                  original_boot_source=identity(support.runtime.BOOT), caller_source=identity(source_path),
+                  original_boot_source=identity(selected_runtime.BOOT), caller_source=identity(source_path),
                   executable=executable_image, physical_binding=physical, argument_binding=binding,
                   native_object_sha256=original['native']['object_sha256'], commands=commands)
     support.write_json(output / 'variant.json', result)
@@ -240,6 +241,7 @@ def main():
     for name, value in vars(args).items():
         setattr(args, name, value.resolve())
     original = support.runtime.verify_runtime(args.runtime_report)
+    selected_runtime = support.runtime.profile(original)
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema='heptakernel.disk-init-cr3-refusal-qualification.v1', status='FAIL',
@@ -252,7 +254,7 @@ def main():
         support.write_json(output / 'report.json', report)
 
     try:
-        inputs = source_paths()
+        inputs = source_paths(original)
         report['source_inputs'] = {str(path.relative_to(ROOT)): identity(path) for path in inputs}
         for path in inputs:
             copy = output / 'inputs' / path.relative_to(ROOT)
@@ -302,7 +304,7 @@ def main():
             assert identity(row['path']) == row
         for name, candidate in report['variants'].items():
             linked = candidate['executable']
-            assert support.runtime.native.linked_binding(original['native'], linked['linked']['path'], linked['image']['path']) == linked['executable_binding']
+            assert selected_runtime.native.linked_binding(original['native'], linked['linked']['path'], linked['image']['path']) == linked['executable_binding']
             assert support.runtime.physical_binding(linked['linked']['path']) == candidate['physical_binding']
             assert bind_variant(original, linked, candidate['physical_binding'], CASES[name]) == candidate['argument_binding']
             for key in ('linked', 'image', 'observer', 'linker'):

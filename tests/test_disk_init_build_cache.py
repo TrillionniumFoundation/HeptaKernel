@@ -56,6 +56,60 @@ def proof_readback_controls(build: dict) -> list[dict]:
             raise AssertionError(("modified mandatory proof was accepted", name))
     return controls
 
+def profile_readback_controls(build: dict, output: Path) -> list[dict]:
+    """Reject schema confusion against the complete original ELF metadata."""
+    selected = runtime.profile(build)
+    controls = []
+    names = ["unknown-build-schema", "wrong-native-schema", "wrong-native-count",
+             "raw-prefix-order", "raw-tail-omitted"]
+    if selected.NATIVE_OBJECT_COUNT == 105:
+        names += ["authentic104-report-over105-image", "missing105-inventory",
+                  "altered105-inventory-receipt"]
+    else:
+        assert selected.NATIVE_OBJECT_COUNT == 104
+        names += ["old104-native-cannot-claim105"]
+    for name in names:
+        changed = copy.deepcopy(build)
+        if name == "unknown-build-schema":
+            changed["schema"] = "heptakernel.disk-init-unknown-runtime-build.v1"
+        elif name == "wrong-native-schema":
+            changed["native"]["schema"] += ".unrecognized"
+        elif name == "wrong-native-count":
+            changed["native"]["linked_object_count"] += 1
+        elif name == "raw-prefix-order":
+            for key in ("object_paths", "object_sha256"):
+                changed["native"][key][0], changed["native"][key][1] = (
+                    changed["native"][key][1], changed["native"][key][0])
+        elif name == "raw-tail-omitted":
+            for key in ("object_paths", "object_sha256"):
+                changed["native"][key].pop()
+        elif name == "authentic104-report-over105-image":
+            changed["native"] = selected.native.read_preserved_runtime(build["native"])
+            changed["schema"] = "heptakernel.disk-init-runtime-build.v1"
+            changed["native_linked_object_count"] = 104
+            assert changed["native"]["schema"] == runtime.native.SCHEMA
+            assert changed["native"]["linked_object_count"] == 104
+        elif name == "missing105-inventory":
+            del changed["executable"]["nonblock_metadata_inventory"]
+        elif name == "altered105-inventory-receipt":
+            changed["executable"]["nonblock_metadata_inventory"]["sha256"] = "0" * 64
+        else:
+            assert name == "old104-native-cannot-claim105"
+            changed["schema"] = "heptakernel.disk-init-nonblock-runtime-build.v1"
+            changed["native_linked_object_count"] = 105
+        write_json(output / ("profile-control-" + name + ".json"), changed)
+        try:
+            runtime.profile(changed)
+        except (AssertionError, KeyError, ValueError) as error:
+            controls.append(dict(name=name, status="REJECT",
+                exception_type=type(error).__name__, error=str(error),
+                changed_images_executed=0, qualification_claimed=False))
+        else:
+            raise AssertionError(("profile confusion was accepted", name))
+    assert len(controls) == (8 if selected.NATIVE_OBJECT_COUNT == 105 else 6)
+    return controls
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     for name in COMPILERS:
@@ -69,9 +123,13 @@ def main() -> None:
                   runtime_qualified=False, qemu_boots=0, failure_injection_qualified=False,
                   power_loss_durability_qualified=False, output=str(output))
     try:
+        original = json.loads((cache / "report.json").read_bytes())
+        selected_profile = runtime.profile(original)
+        builder_path = Path(selected_profile.__file__).resolve()
+        wrapper_path = selected_profile.WRAPPER
         sources = {p: sha(p.read_bytes()) for p in
-                   (Path(__file__).resolve(), ROOT / "tools/ensure_disk_init_runtime.py",
-                    ROOT / "tools/build_disk_init_runtime.py")}
+                   {Path(__file__).resolve(), Path(runtime.__file__).resolve(),
+                    wrapper_path, builder_path}}
         for path, digest in sources.items():
             data = path.read_bytes()
             assert sha(data) == digest
@@ -90,7 +148,7 @@ def main() -> None:
             (output / ("before-" + name)).write_bytes(data)
         arguments = [value for name in COMPILERS
                      for value in ("--" + name, getattr(args, name.replace("-", "_")))]
-        invoke([sys.executable, "-B", str(ROOT / "tools/ensure_disk_init_runtime.py"),
+        invoke([sys.executable, "-B", str(wrapper_path),
                 *arguments, "--output", str(cache)], output, "repeat-build")
         assert (cache / "current").resolve() == selected
         assert sorted(p.name for p in (cache / "revisions").iterdir()) == revisions
@@ -99,10 +157,12 @@ def main() -> None:
             actual = (cache / name).read_bytes()
             assert actual == data, name
             (output / ("after-" + name)).write_bytes(actual)
-        invoke([sys.executable, "-B", str(ROOT / "tools/build_disk_init_runtime.py"),
+        invoke([sys.executable, "-B", str(builder_path),
                 "--verify-only", str(cache / "report.json")], output, "stable-report")
         build = json.loads(before["report.json"])
+        assert build == original
         proof_controls = proof_readback_controls(build)
+        profile_controls = profile_readback_controls(build, output)
         assert (cache / "kernel-multiboot.elf").resolve() == Path(build["executable"]["image"]["path"])
         assert (cache / "kernel.elf").resolve() == Path(build["executable"]["linked"]["path"])
         assert all(sha(path.read_bytes()) == digest for path, digest in sources.items())
@@ -111,6 +171,10 @@ def main() -> None:
                       complete_reports_and_images_unchanged=True, stable_symlinks=links,
                       boot_stack_proof_recomputed=True, same_process_positive_readback=True,
                       proof_readback_controls=proof_controls,
+                      profile_readback_controls=profile_controls,
+                      selected_profile_schema=build["schema"],
+                      selected_profile_objects=selected_profile.NATIVE_OBJECT_COUNT,
+                      complete_metadata_profile_authentication_required=True,
                       revisions=revisions, image=build["executable"]["image"],
                       identities={name: dict(bytes=len(data), sha256=sha(data))
                                   for name, data in before.items()},

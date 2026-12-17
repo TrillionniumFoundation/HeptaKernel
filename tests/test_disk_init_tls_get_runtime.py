@@ -241,7 +241,7 @@ def main():
         if isinstance(value,Path):setattr(args,name,value.resolve())
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==104
+    assert built['native']['linked_object_count']==support.runtime.profile(built).NATIVE_OBJECT_COUNT
     assert built['tls_get_syscall_owned_by_hia'] is True and built['tls_get_options']==[4099,4100]
     assert built['tls_get_copyout_bytes']==8 and built['tls_get_complete_range_admission_before_write'] is True
     assert built['native']['preserved_vm_runtime_native']['linked_object_count']==64

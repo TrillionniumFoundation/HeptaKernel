@@ -92,3 +92,55 @@ Checkpoint93353ec contained a stale callback-prefix frontier at the old bridge l
 ## Default promotion work remains open
 
 Qualification of the explicit candidate is a prerequisite. Promotion must then route the default builder/cache to this exact105 composition and update each applicable final-image fixture to105 objects,43 call sites and33 targets, while retaining all historical subgraph counts and strict old-mode branches. The existing full runtime target matrix, metadata, stack, transport and guest assertions must run against the promoted image. The default workflow remains owned by the integration change; this independent branch does not replace its serial publication or bounded concurrency plan.
+
+## Default-runtime integration and admission
+
+The compatibility preparation keeps the default build at104. The original
+builder retains its104 implementation and adds a strict report selector.
+Selection authenticates the complete build/native schemas, explicit metadata
+kind, both immutable ELF identities and all raw object and metadata bytes.
+A real retained104 native report cannot authorize a105 image: its extra
+NONBLOCK exports and metadata tail are rejected by the exact104 inventory.
+Partial NONBLOCK symbol marker sets fail instead of falling back to104.
+
+Historical93/94/95/96/97/103/104 layer reports remain exact. Full105 fixtures
+check105 objects,43 call sites and33 exports while preserving GET twice,
+progress four times and observation seven times. TLS frame/GET/exit publish
+keep their243/171/53 rejection controls. The same terminal controls move to
+the actual full64-bit end result; legacy GET checks its actual rel32
+continuation, while owned GET retains its rel8 continuation. The original
+syscall-stack target dispatches105 to223 controls, preserving all179 original
+obligations. Old104 continues to use its unchanged checker and policy.
+
+The cache test chooses the ensurer from the authenticated profile, preserves
+all four mandatory boot-proof controls, and adds eight105 or six104 schema
+and full-metadata rejection controls. Caller-variant tests select the actual
+profile BOOT source, linker and complete105 object inventory.
+
+With the same locked producer, QEMU and Linux-reference arguments supplied
+to the existing default CI, the executable full-matrix entry is:
+
+```sh
+make test-disk-init-nonblock-default-matrix
+```
+
+This publishes and tests the selected105 cache serially with the existing
+`test-disk-init-runtime-cache` target, then runs the other101 original targets
+with bounded concurrency2 and `--keep-going`. Their original order, outputs,
+tests, assertions and reference prerequisites are retained. It does not
+create replacement Linux reference observations or accept missing producers.
+
+The general `disk-init-runtime` target can also select an explicit candidate
+through `DISK_INIT_RUNTIME_ENSURER=tools/ensure_disk_init_nonblock_runtime.py`.
+Its default remains `tools/ensure_disk_init_runtime.py` until real candidate
+and full-matrix qualification have completed. No source checkpoint, syntax
+check, transport double or historical execution sets runtime qualification.
+After actual admission the final integration change must switch that default
+and record the exact source, runtime, proof, controls and guest receipts.
+
+Current state: compatibility source is prepared; fresh compilation, stack
+proofs, all rejection controls, both guest boards and the entire102-target
+default matrix still require execution on this source. The same-history
+pinned Linux replay remains a separate evidence requirement from the
+independent604-case baseline. `runtime_qualified` stays false and full Linux
+acceptance stays HOLD.

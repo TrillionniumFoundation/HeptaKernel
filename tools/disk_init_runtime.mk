@@ -12,6 +12,8 @@ DISK_INIT_TLS_GET_COPYOUT_TEST_OUTPUT ?= build/disk-init-tls-get-copyout-host
 DISK_INIT_TLS_GET_BINDING_TEST_OUTPUT ?= build/disk-init-tls-get-binding
 DISK_INIT_TLS_GET_RUNTIME_TEST_OUTPUT ?= build/disk-init-tls-get-runtime
 DISK_INIT_RUNTIME_OUTPUT ?= build/disk-init-runtime
+# Explicit qualification may select105 while the default remains104 until admission.
+DISK_INIT_RUNTIME_ENSURER ?= tools/ensure_disk_init_runtime.py
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
 DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT ?= build/disk-init-runtime-cache-test
@@ -634,7 +636,7 @@ test-native-vfs-fstat:
 	  --output "$(VFS_FSTAT_TEST_OUTPUT)"
 
 disk-init-runtime:
-	$(PYTHON) -B tools/ensure_disk_init_runtime.py $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" --bootcall-compiler-dir "$(HEPTA_BOOTCALL_COMPILER_DIR)" \
+	$(PYTHON) -B $(DISK_INIT_RUNTIME_ENSURER) $(EXT2_VFS_BRIDGE_COMPILERS) --irq-compiler-dir "$(HEPTA_IRQ_USER_COMPILER_DIR)" --vm-views-compiler-dir "$(HEPTA_VM_VIEWS_COMPILER_DIR)" --user-views-compiler-dir "$(HEPTA_USER_VIEWS_COMPILER_DIR)" --anoncall-compiler-dir "$(HEPTA_ANONCALL_COMPILER_DIR)" --bootcall-compiler-dir "$(HEPTA_BOOTCALL_COMPILER_DIR)" \
 	  --tls-snapshot-compiler "$(HEPTA_TLS_SNAPSHOT_COMPILER)" \
 	  --kernel-tls-compiler-report "$(HEPTA_KERNEL_TLS_COMPILER_REPORT)" \
 	  --tlscall-compiler-dir "$(HEPTA_TLSCALL_COMPILER_DIR)" \

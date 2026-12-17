@@ -50,6 +50,11 @@ def run(runtime_report, output):
     try:
         built = json.loads(runtime_report.read_bytes())
         runtime.verify_runtime(built)
+        current_runtime = runtime.profile(built)
+        nonblock = current_runtime.NATIVE_OBJECT_COUNT == 105
+        if nonblock:
+            assert built['native']['schema'] == current_runtime.native.SCHEMA
+            assert built['native']['linked_object_count'] == 105
         layer = exit_publish_layer(built['native'])
         owner.verify_build(layer)
         assert layer['schema'] == owner.SCHEMA and layer['linked_object_count'] == 89
@@ -82,6 +87,19 @@ def run(runtime_report, output):
         assert binding['success_status'] == contract['success_status'] == 0
         assert binding['terminal_bridge_status_bits'] == contract['terminal_bridge_status_bits'] == 32
         assert binding['terminal_bridge_status'] == contract['terminal_bridge_status'] == 16
+        assert binding['terminal_bridge_return'] == symbols['bridge_call_return']
+        terminal_bytes = bytes.fromhex(binding['terminal_branch_bytes_hex'])
+        if nonblock:
+            terminal_site = symbols['nonblock_end_call_return']
+            assert binding['terminal_selection_return'] == terminal_site
+            assert binding['terminal_selection_status_bits'] == 64
+            assert binding['terminal_selection_after_nonblock_reconciliation'] is True
+            assert len(terminal_bytes) == 6 and terminal_bytes[:5] == bytes.fromhex('48 83 f8 10 74')
+            terminal_offsets = (3, 4, 5)
+        else:
+            terminal_site = symbols['bridge_call_return']
+            assert len(terminal_bytes) == 5 and terminal_bytes[:4] == bytes.fromhex('83 f8 10 74')
+            terminal_offsets = (2, 3, 4)
         for name in ('process_view_readonly', 'root_views_pairwise_disjoint', 'root_views_disjoint_from_all_stacks',
                      'root_backing_writable_nonexecutable', 'process_exit_publication_owned_by_hia',
                      'architecture_halt_retained', 'syscall_exit_stack_proof_required', 'terminal_path_only'):
@@ -107,6 +125,10 @@ def run(runtime_report, output):
         assert native_row['metadata_offset'] >= 0 and not native_row['relocations']
         assert len(native_row['abi_records']) == 1
         stack = built['syscall_exit_stack_proof']
+        if nonblock:
+            assert stack['schema'] == 'heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1'
+            assert stack['native_regions'] == 105 and stack['complete105_authenticated'] is True
+            assert stack['original104_prefix_reused_without_count_relaxation'] is True
         assert stack['status'] == 'PASS' and stack['actual_exit_kind'] == 'hia-exit-publish-v1'
         assert stack['required_fault_capture_kind'] == 'hia-fault-publish-v1'
         assert stack['configured_stack_bytes'] == stack['evaluated_stack_bytes'] == contract['callback_stack_bytes'] == 262144
@@ -127,12 +149,13 @@ def run(runtime_report, output):
             change(changed)
             reject(name, lambda: owner.read_preserved_runtime(changed), controls)
         site, returned = symbols['exit_publish_arguments_site'], symbols['exit_publish_call_return']
-        bridge = symbols['bridge_call_return']
+        terminal_status, terminal_condition, terminal_target = (
+            terminal_site + offset for offset in terminal_offsets)
         targets = [('process-register', site + 2), ('process-address', site + 3), ('process-length', site + 8),
                    ('runtime-register', site + 14), ('runtime-address', site + 15), ('runtime-length', site + 20),
                    ('native-call-target', symbols['exit_publish_call_site'] + 1),
                    ('guard-width', returned), ('guard-condition', returned + 4), ('guard-target', returned + 5),
-                   ('terminal-status', bridge + 2), ('terminal-condition', bridge + 3), ('terminal-target', bridge + 4),
+                   ('terminal-status', terminal_status), ('terminal-condition', terminal_condition), ('terminal-target', terminal_target),
                    ('terminal-cli', symbols['exit_publish_guard_return']),
                    ('terminal-hlt', symbols['process_halt']), ('terminal-loop', symbols['process_halt'] + 1)]
         assert len(targets) == 16

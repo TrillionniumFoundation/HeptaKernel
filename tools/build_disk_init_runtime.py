@@ -20,6 +20,60 @@ LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir','user-views-compiler-dir','anoncall-compiler-dir','bootcall-compiler-dir','tls-snapshot-compiler','kernel-tls-compiler-report','tlscall-compiler-dir')
+NATIVE_OBJECT_COUNT=104
+NONBLOCK_MARKERS=('nonblock_state','nonblock_begin_call_site','nonblock_end_call_site',
+    'native_disk_init_nonblock_begin','native_disk_init_nonblock_end')
+
+
+def profile(report):
+    """Select only an exact schema whose complete raw metadata is authenticated.
+
+    This authenticates the profile, not guest qualification. The selected
+    verifier must still check source, tool, callback, physical and stack inputs.
+    """
+    import disk_init_tls_runtime_binding_support as inventory_support
+    schema=report['schema']
+    if schema=='heptakernel.disk-init-nonblock-runtime-build.v1':
+        import build_disk_init_nonblock_runtime as selected
+        expected_count,expected_kind=105,inventory_support.NONBLOCK_KIND
+    else:
+        assert schema=='heptakernel.disk-init-runtime-build.v1',('unknown runtime schema',schema)
+        selected=sys.modules[__name__]
+        expected_count,expected_kind=104,inventory_support.TLS_GET_KIND
+    native_report=report['native']
+    assert native_report['schema']==selected.native.SCHEMA and native_report['status']=='COMPILED'
+    assert report['native_linked_object_count']==native_report['linked_object_count']==expected_count
+    inventory=selected.native.metadata_inventory(native_report)
+    assert inventory['kind']==expected_kind
+    assert len(inventory['object_paths'])==len(inventory['object_sha256'])==expected_count
+    proofs=[]
+    for field in ('linked','image'):
+        row=report['executable'][field];assert identity(row['path'])==row
+        proof=inventory_support.bind_inventory(elf(Path(row['path']).read_bytes()),inventory)
+        assert proof['kind']==expected_kind and proof['native_object_count']==expected_count
+        proofs.append(proof)
+    assert proofs[0]==proofs[1]
+    if expected_count==105:
+        receipt=report['executable']['nonblock_metadata_inventory']
+        assert identity(receipt['path'])==receipt
+        assert json.loads(Path(receipt['path']).read_bytes())==inventory
+        assert proofs[0]['all_105_raw_objects_reread']
+        assert proofs[0]['all_105_complete_original_texts_bound']
+    else:
+        assert proofs[0]['all_104_raw_objects_reread']
+        assert proofs[0]['all_104_complete_original_texts_bound']
+    return selected
+
+
+def has_nonblock_symbols(symbols):
+    """A partial marker set must fail instead of falling back to104 bindings."""
+    present=set(NONBLOCK_MARKERS)&set(symbols)
+    if present:
+        assert present==set(NONBLOCK_MARKERS),('partial NONBLOCK symbol identity',sorted(present))
+        return True
+    return False
+
+
 CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','idt_activate','tss_activate','memory','memory_start','paging','paging_reload','loader_alias_retire','anon_init','pic_mask','stop_report','snapshot','exec_start','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
 CALLS['memory']=native.EXPORTS['memory_admit']
 CALLS['stack']=native.EXPORTS['stack_start']
@@ -586,6 +640,9 @@ def tls_frame_physical_views(symbols,loads,resident_roots):
 
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
+    if has_nonblock_symbols(symbols):
+        import build_disk_init_nonblock_runtime as nonblock_runtime
+        return nonblock_runtime.physical_binding(path)
     start,end=symbols['__kernel_start'],symbols['__kernel_end']
     assert start==0x100000 and end%4096==0 and end<=0x5df000
     ranges=[dict(name=n,start=start if a is None else a,end=end if b is None else b) for n,a,b in RESERVATIONS]
@@ -865,6 +922,9 @@ def physical_binding(path):
       actual_multiboot_resource_admission_required_before_device_writes=True)
 
 def call_binding(linked,boot,symbols):
+    if has_nonblock_symbols(symbols):
+        import build_disk_init_nonblock_runtime as nonblock_runtime
+        return nonblock_runtime.call_binding(linked,boot,symbols)
     rows={}
     for name,target in CALLS.items():
         site,end=symbols[name+'_call_site'],symbols[name+'_call_return'];assert end==site+5
@@ -1133,6 +1193,9 @@ def storage_prepare_binding(linked,boot,symbols):
 
 def tls_frame_binding(linked,boot,symbols):
     """Bind actual active-GS sampling, authority arguments and full-u64 dispatch."""
+    if has_nonblock_symbols(symbols):
+        import build_disk_init_nonblock_runtime as nonblock_runtime
+        return nonblock_runtime.tls_frame_binding(linked,boot,symbols)
     s=symbols
     assert s['callback_observe_guard_return']==s['tls_active_gs_call_site']
     assert s['tls_active_gs_call_return']==s['tls_active_gs_call_site']+5
@@ -1307,6 +1370,9 @@ def callback_finish_binding(linked,boot,symbols):
 
 def exit_publish_binding(linked,boot,symbols):
     """Bind original terminal admission, exact views and full-width refusal."""
+    if has_nonblock_symbols(symbols):
+        import build_disk_init_nonblock_runtime as nonblock_runtime
+        return nonblock_runtime.exit_publish_binding(linked,boot,symbols)
     site=symbols['exit_publish_arguments_site']
     assert site==symbols['process_exit']
     arguments=bytearray()
@@ -2179,6 +2245,8 @@ def verify_runtime(report_or_path):
         path=Path(report_or_path).resolve();report=json.loads(path.read_bytes())
         assert path.parent==Path(report['output']).resolve()
     else:report=report_or_path
+    if report['schema']=='heptakernel.disk-init-nonblock-runtime-build.v1':
+        return profile(report).verify_runtime(report)
     assert report['schema']=='heptakernel.disk-init-runtime-build.v1'
     assert report['status'] in ('BUILDING','BUILT') and report['runtime_qualified'] is False
     native.verify_build(report['native'])
