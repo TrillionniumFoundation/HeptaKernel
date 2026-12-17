@@ -10,7 +10,11 @@ component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
-The original fold-model CI [run50008073814](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50008073814) has now completed successfully according to the official run record. Its raw model report and complete archive are being recovered before recording actual case counts or advancing the saved-data and compiler prerequisites.
+The four-compiler observer now has [root-reviewed real prerequisites](../validation/disk-init-stack-decomposed-sharded-bound-compile-8180/root-source-review.json): the original six receipts,171 shard files, three unchanged union artifacts and two author receipts form176 evidence paths. The sole prerequisite-hash substitution preserves the complete original observer. The collector and actual compilation remain separate pending work.
+
+The counter-read saved-data reader is now [bound to the original1080+6 result](../validation/linux-percpu-counter-read-saved-review-bound-50028407932/README.md). Its independent baseline source review and root one-literal binding review preserve37 definitions and29 exact readonly inputs; the new saved numeric result remains pending.
+
+The original fold-model CI [run50008073814](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50008073814) and the independent saved-data CI [run50025766557](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50025766557) now have complete original custody. They establish1793 ordinary returns, three alias refusals and1796 saved records; the actual original-compiler result remains pending.
 
 The [actual-bound batch compiler adapter](linux-vm-committed-as-batch-original-compile-bound.md) now freezes the original 2,283 model returns and three alias refusals together with the independent 2,286-record saved-data review. Root review verifies the sole prerequisite-hash substitution, all 16 unchanged complete functions, 28 fixed source files and the complete 23-file evidence-root mapping. The original unbound observer remains intact. The two original compiler invocations and their 352-byte metadata result remain pending. The [inactive compiler transport design](linux-vm-batch-compile-transport-design.md) explains the retained policy log-export failure and a future artifact-based delivery contract; no collector, workflow, limit or original failure verdict is changed by that design.
 
