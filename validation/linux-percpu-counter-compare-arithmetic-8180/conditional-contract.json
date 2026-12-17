@@ -1,0 +1,100 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-compare-conditional-arithmetic-contract.v1",
+  "status": "CONDITIONAL_DERIVATION_AND_VERIFICATION_INPUTS_SOURCE_ONLY",
+  "theorem_scope": "For every count,rhs,batch_word,cpu_word in BV64, the frozen plan output pair and exact output match the specified C signed-wrap projection under all listed premises.",
+  "premises": [
+    {
+      "id": "P1_ABI",
+      "text": "C uses two's-complement signed64 without padding/trap representations for count/rhs; signed int and unsigned int have32-bit object representations and equal rank, with signed range[-2^31,2^31-1] and unsigned range[0,2^32-1]; signed64 can represent every unsigned32 value."
+    },
+    {
+      "id": "P2_SIGNED_WRAP",
+      "text": "The actual C implementation defines both count-rhs and unary negation in the selected signed64 type modulo2^64 for every operand, including overflowing subtraction and negation of MIN."
+    },
+    {
+      "id": "P3_OPTIONS",
+      "text": "The exact compiler binary, target, preprocessing, final effective ordered flags and instrumentation preserve P1/P2. No effective trap or sanitizer path changes these operations."
+    },
+    {
+      "id": "P4_CAPTURE",
+      "text": "Both projections consume the same captured count/rhs/low32 batch/low32 CPU bits; no authority, timing, atomicity or live configuration is inferred from their numeric values."
+    },
+    {
+      "id": "P5_HIA",
+      "text": "Frozen HIA primitives retain their qualified unsigned u64/u32 modular and unsigned-comparison semantics; the same original read/write helper and little-endian representation remain."
+    },
+    {
+      "id": "P6_BUFFER",
+      "text": "Existing exact-shape, stable-input, exclusive-output and disjoint-root/caller/stack contracts remain in force; complete prereads do not expand the allowed alias contract."
+    },
+    {
+      "id": "P7_PRECISE",
+      "text": "Conditional full-C composition requires the same authentic raw signed64 precise sum and original rhs on the later exact call. Positive-clamped sum cannot be substituted."
+    }
+  ],
+  "artifacts_unchanged": {
+    "HIA": "98ed4ffda574db32ef7db56fb673da158de340f7",
+    "ABI": "b7ca0f5169ef55c31980195b1c1b729415f45bce",
+    "source_relation": "0d5fc98515bafbdef6d73b84b42d5a62df5f870b",
+    "config_map": "02be3657ee89c693091f4635bb062144b58913af"
+  },
+  "full_domain_includes": {
+    "delta_MIN": true,
+    "all_signed_subtraction_overflows": true,
+    "negative_batch": true,
+    "zero_CPU_word": true,
+    "all_unsigned32_products": true,
+    "nonzero_high32_words": true,
+    "equal_count_rhs": true,
+    "equal_magnitude_threshold": true
+  },
+  "theorem_excludes": {
+    "unextended_ISO_C_signed_overflow": true,
+    "unqualified_target_compiler": true,
+    "real_precise_sum_capture": true,
+    "raw_sum_overflow_semantics": true,
+    "caller_or_CPU_authority": true,
+    "physical_READ_ONCE_atomicity_or_locking": true,
+    "native_HIA_lowering_or_runtime_execution": true
+  },
+  "result_representation": {
+    "plan": {
+      "input_bytes": 32,
+      "output_bytes": 16,
+      "route0_result": "signed +1 or -1 encoded in64 bits",
+      "route1_result": "zero placeholder; no equality claim"
+    },
+    "exact": {
+      "input_bytes": 16,
+      "output_bytes": 8,
+      "result": "signed -1/0/+1 encoded in64 bits"
+    },
+    "status": "u32 0 for valid shapes,1 for bad shape; no new numeric refusal"
+  },
+  "source_derivation_status": "authored mathematical argument awaiting independent review",
+  "solver_result": null,
+  "C_target_conformance_result": null,
+  "effective_C_compiler_or_flags_observed": false,
+  "actual_C_signed_overflow_equivalence": false,
+  "actual_C_abs_MIN_equivalence": false,
+  "no_historical_report_or_qualification_rewritten": true,
+  "no_existing_compiler_CI_changed_by_this_arithmetic_package": true,
+  "live_authority_qualified": false,
+  "runtime_activation": false,
+  "full_linux_acceptance": "HOLD",
+  "execution": {
+    "AST": 0,
+    "SMT_parser": 0,
+    "solver": 0,
+    "C_compiler": 0,
+    "C_fixture": 0,
+    "HIA_model": 0,
+    "HIA_compiler": 0,
+    "native_subject": 0,
+    "provider": 0,
+    "library": 0,
+    "linker": 0,
+    "CI": 0,
+    "refs": 0
+  }
+}

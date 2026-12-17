@@ -1,0 +1,142 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-compare-arithmetic-independent-source-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "blocking_findings": [],
+  "scope": "Independent complete text, raw-byte, identity, and mathematical review of the immutable22-file SOURCE_ONLY package. This is a conditional arithmetic source review, not a solver result, compiled-C qualification, execution authorization, or live-kernel qualification.",
+  "source_package": {
+    "ready": {
+      "git_blob": "986d5a95d65a6f6f8e0387852a557875a9aacd16"
+    },
+    "manifest": {
+      "bytes": 19903,
+      "sha256": "888e9001f2d85de1b465ff90a255fb110576d409f87e921d63fc329e5ffc8a9e",
+      "git_blob": "f880f46c8342744771765819baf1eb24d917cf8a"
+    },
+    "file_count": 22,
+    "total_bytes": 400763
+  },
+  "equivalence_source": {
+    "path": "validation/linux-percpu-counter-compare-arithmetic-8180/queries/equivalence.smt2",
+    "bytes": 6583,
+    "sha256": "c3038c7397676e93b0a9e097f7467865eb25a62f1ed4c435f4cd0507579c9516",
+    "git_blob": "68f85ea0eb2d4c6ab757523ae7232b25727e8763"
+  },
+  "negative_control_source": {
+    "path": "validation/linux-percpu-counter-compare-arithmetic-8180/queries/negative-controls.smt2",
+    "bytes": 4369,
+    "sha256": "c292af230b92a055980513359f0223a8c66545a543aa5e7e6dbcc97311a502ef",
+    "git_blob": "cbd31c40b74ff58d5e2a5f08d2c2a72ad52fd6c6"
+  },
+  "C_fixture": {
+    "path": "validation/linux-percpu-counter-compare-arithmetic-8180/fixtures/compare-wrap-conformance.c",
+    "bytes": 9703,
+    "sha256": "94e8be319c6bab69ae926783a0378e70f6fc9a304b36b579a080e547b59378be",
+    "git_blob": "03273a9e3634a69425f58034524c7fcdf6b0de21"
+  },
+  "contract": {
+    "bytes": 4212,
+    "sha256": "e0192d8fdf16baae4f8370017eebb24d7609a99155654d4626a60f609f764635",
+    "git_blob": "41124f16fb0bb23c84090df9a65754420a552d31"
+  },
+  "execution_plan": {
+    "bytes": 6509,
+    "sha256": "48d3ac6e9323408d41656e22a4ea9de0e2a8794352621f4e5308b632dc08377d",
+    "git_blob": "c9f9619e656287f770c48564891cbb078e8a1c2d"
+  },
+  "documentation": {
+    "bytes": 20827,
+    "sha256": "ba17def033601756c954f076ae0d1541487b17b73767ec170c7112b21f17ad11",
+    "git_blob": "af0c2b07e0d7dfb21839a26b7d81e0a20a509c20"
+  },
+  "observations": {
+    "path": "validation/linux-percpu-counter-compare-arithmetic-8180/independent-source-observations.json",
+    "bytes": 20419,
+    "sha256": "9ce62aeb206fcfae70c3020a18858e5b3b33136a34c07c46c67b39dc0d65896b",
+    "git_blob": "51c7af903b12bea5a9ff14f06a1fbddf074736ef"
+  },
+  "checks": {
+    "whole_package_readback": {
+      "files": 22,
+      "bytes": 400763,
+      "all_original_bytes_preserved": true,
+      "fixed_references": 11,
+      "fixed_reference_bytes": 289580
+    },
+    "original_source_relation": {
+      "HIA": "98ed4ffda574db32ef7db56fb673da158de340f7",
+      "ABI": "b7ca0f5169ef55c31980195b1c1b729415f45bce",
+      "configuration": "02be3657ee89c693091f4635bb062144b58913af",
+      "complete_literal_HIA_anchors": 7,
+      "complete_original_C_fragments": 4,
+      "original_abs_macro_bytes": 597,
+      "original_helpers_bytes": 2403,
+      "unique_literal_occurrences_verified": true
+    },
+    "SMT_text": {
+      "logic": "QF_BV",
+      "equivalence_queries": 13,
+      "negative_controls": 4,
+      "complete_echo_push_assert_check_pop_sequences_verified": true,
+      "no_global_assertions": true,
+      "all_relevant_count_rhs_batch_CPU_patterns_unrestricted": true,
+      "bitvector_widths_and_signed_unsigned_operators_manually_read": true,
+      "expected_equivalence_answers": "13 UNSAT, mathematical obligations only",
+      "expected_negative_control_answers": "4 SAT, concrete manually derived error witnesses only",
+      "actual_solver_answers": null,
+      "source_parser_executed": false
+    },
+    "signed_order": "For every64-bit pattern u, unsigned(u XOR2^63)=signed64(u)+2^63. This exact order is used for both the magnitude threshold and original count/rhs comparisons. The frozen HIA rough branch never substitutes the sign of wrapped count-rhs for the full original signed count/rhs ordering.",
+    "C_product": "Pinned num_online_cpus returns unsigned int or1U. With the explicitly fixed equal-rank32-bit int/unsigned-int profile, signed batch converts to unsigned32; multiplication wraps modulo2^32 before zero-extension. The64-bit signed magnitude can represent every resulting threshold. All batch/CPU upper32 wire bits are ignored without imposing extra numeric refusal.",
+    "overflow_and_MIN": "The full-domain arithmetic result is conditional on both signed subtraction and unary negation being defined modulo2^64 by the target implementation. MIN negation therefore remains MIN, which is signed negative and cannot exceed any unsigned32-derived nonnegative threshold. The original abs macro itself warns of undefined signed-MIN behaviour in unextended C; no compiler equivalence is inferred merely from a Makefile option string.",
+    "strict_threshold": "Magnitude equal to threshold stays on the precise route, including zero/zero. Equal count/rhs cannot take the fast branch. A successful rough decision returns only+1 or-1.",
+    "conditional_composition": "Q13 relates the later exact comparison only if the same authentic raw signed64 precise sum and the original rhs are supplied. It does not prove that the sum was captured, establish sum-intermediate overflow behaviour, choose online/dying CPUs, or authenticate synchronization. Positive-clamped sum is explicitly excluded; route1/result0 remains a placeholder rather than equality.",
+    "C_fixture_text": {
+      "finite_rows": 18,
+      "original_abs_macro_exact": true,
+      "actual_signed_subtraction_and_negation_retained": true,
+      "unsigned_expression_is_separate": true,
+      "ABI_static_assertions_and_bit_representation_checks_present": true,
+      "seven_result_fields_compared": true,
+      "authored_route_result_composed_values_manually_checked": true,
+      "all_input_rows_preserved": true,
+      "volatile_reads_and_noinline_not_a_live_READ_ONCE_claim": true,
+      "finite_success_status": "FINITE_COMPILER_CONFORMANCE_ONLY",
+      "actual_compiler": null,
+      "actual_output": null
+    },
+    "buffer_and_existing_HIA_contract": "Plan32->16 and exact16->8, shape statuses0/1, all-input prereads, complete output, disjoint-root and caller/stack contracts remain the original fixed HIA/ABI rules. These numeric arguments add no alias permission, HIA evaluator, lowering rule, runtime dispatch, or new status.",
+    "history_and_execution_plan": "Original HIA/ABI/configuration/model/qualification records remain unchanged. The reviewed old execution-plan keeps solver/compiler/environment bindings and outcomes null. The author's later measured-toolchain proposal is a separate package outside this review; it is not silently substituted for this plan.",
+    "web_reference_scope": "The peer reread the exact repository snapshots and source package. Listed GCC/Clang/ISO-C/SMT documentation URLs remain author references; this receipt does not claim full-byte web-document custody or independently observed compiler-option behaviour."
+  },
+  "decision": {
+    "source_math_review": "PASS within the explicit conditional contract",
+    "source_revision_required": false,
+    "solver_result": "NOT_RUN",
+    "finite_C_result": "NOT_RUN",
+    "actual_C_signed_overflow_equivalence": false,
+    "actual_C_abs_MIN_equivalence": false,
+    "original_HIA_machine_code_equivalence": false,
+    "authentic_precise_sum_capture": false,
+    "live_CPU_lock_or_atomicity_qualified": false,
+    "full_linux_acceptance": "HOLD",
+    "historical_false_or_null_fields_rewritten": false
+  },
+  "execution": {
+    "ordinary_byte_hash_and_literal_checks": true,
+    "JSON_read": true,
+    "SMT_parser": 0,
+    "solver": 0,
+    "C_compiler": 0,
+    "C_fixture": 0,
+    "AST": 0,
+    "HIA_parser": 0,
+    "HIA_model": 0,
+    "HIA_compiler": 0,
+    "enumerator": 0,
+    "project_module_import": 0,
+    "native_subject": 0,
+    "h_process": 0,
+    "CI": 0,
+    "refs": 0
+  }
+}
