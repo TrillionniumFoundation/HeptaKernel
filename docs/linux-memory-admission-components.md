@@ -130,6 +130,70 @@ giving a conditional 175,072-byte requirement. Actual linked assembly,
 descriptor/GS authority, interrupt nesting and architectural return remain
 unqualified for the new candidate.
 
+## Growth mlock and VMA limit predicates
+
+The later [closed mlock admission](disk-init-brk-mlock-admission.md) extends the
+same readonly policy192/context40960 contract with a supplied capability word.
+It preserves all nine earlier data-admission functions and the exact original
+mlock scalar body. Six original planner helpers are retained under a checked
+read-only symbol/offset adaptation. All sixteen stored plan words must equal
+their independent recomputation from the full request and current brk state;
+the first mismatch returns status 138. Only growth decision 2 reaches the
+lock predicate. The source checks the span in bytes at context offset 880,
+the locked-page count at policy offset 176, and the soft memlock limit in bytes
+at policy offset 128. It preserves the original modulo-u64 page addition.
+
+The [complete source-model archive](disk-init-brk-mlock-admission-source-model.md)
+records 2,474 completed calls, including all 739 earlier prefix fixtures, every
+bit of all sixteen plan words, every one-to-64-page growth span, capability
+encoding and wrapping boundaries, non-growth paths and seven readonly-alias
+cases. It retains 222,258,329 decompressed transcript bytes, full input
+allocations and original interpreter receipts. No stores, composed VM route
+or provider was executed. Independent saved-trace review is pending; the
+original report and archive remain byte-preserved.
+
+The [composed mlock source](disk-init-brk-mlock-vm-frame.md) retains all 81
+previous VM functions and all nineteen closed-helper bodies. Its seventh
+export, `native_disk_init_brk_mlock_syscall`, checks the data prefix, then
+preserves the original provider guards and actual planning call. Full-u64
+planner success and growth classification precede the mlock gate; the gate
+precedes receipt-plan publication, preparation, staging, physical allocation
+and final publication. Temporary views end within each block, preserving
+the original borrow restrictions. Refusal may already have updated the
+private plan and transaction receipt; it returns the complete old break
+before downstream physical work.
+
+The composed source has a static source review. A small
+[CFG receipt-field correction](../validation/brk-mlock-vm-frame-source-8180/CFG-field-erratum.json)
+preserves that original report and supplies the actual pre-growth block
+inventory; the original field had contained identity-dictionary keys. This
+does not change source bytes or establish execution. The prepared original
+compiler observer has its own independent review; a local dispatch lost its
+executor connection before returning any process result. No mlock object,
+new linked graph or new stack bound is claimed from that attempt.
+
+The separate [`may_expand_vm` predicate](linux-may-expand-vm.md) reads a
+64-byte observation containing total and data pages, requested pages, address
+space and data limits, and strict data-mapping/ignore-limit Booleans. It
+matches the pinned Linux numeric return order:
+
+1. The wrapped total-page addition is compared with the floor-shifted
+   RLIMIT_AS limit first.
+2. A non-data mapping then passes.
+3. Data growth within the soft limit passes; when that soft limit is zero,
+   the original hard-limit exception is retained.
+4. The remaining numeric decision uses the supplied ignore-limit Boolean.
+
+Its [2,444-case source/trace review](linux-may-expand-vm.md) and
+[two original compilations](linux-may-expand-vm-compile.md) are complete.
+Both output files equal the 4,448-byte original object, with 3,339 text bytes,
+one 352-byte metadata record and no imports or relocations. It is a numeric
+predicate over supplied observations; the Linux one-time diagnostic side
+effect, actual VMA classification/accounting producers, coherent MM ownership,
+a live mapping transaction and component stack qualification remain open.
+The existing 192-byte payload has not been enlarged or treated as if it
+already contained these additional accounting facts.
+
 ## Semantics to preserve
 
 The ELF file-backed and memory-backed endpoints differ. Its record is not an accepted process image or current break. The brk state's `resource_byte_limit` is an absolute virtual-address ceiling, distinct from Linux `RLIMIT_DATA`. Soft/hard resource limits are bytes; `locked_vm` is pages.
@@ -146,10 +210,12 @@ The retained standalone shared-VM coordinator has ten imports. The composed
 VM frame has eleven imports and the composed usercopy frame has nineteen.
 The new explicit data-syscall entry now calls the raw minimum/data admission
 before reaching `native_disk_init_brk_syscall -> bc_plan -> native_disk_init_brk_plan`.
-The old brk entry still reaches that provider route directly, and the frozen
-data-admission candidate does not yet add the growth mlock gate. The active
-default VM frame still selects v1 `native_disk_init_anon_ownership`; the new
-candidate and its stable export wrappers have not replaced that active graph.
+The old brk entry still reaches that provider route directly. The separately
+authored mlock entry adds the ordered growth gate in source; it has not yet
+replaced the six-export VM object in the qualified 94-object graph or the
+active caller route. The active default VM frame still selects v1
+`native_disk_init_anon_ownership`; the new candidate and its stable export
+wrappers have not replaced that active graph.
 
 Two concrete producer conflicts are now identified. The default frame bridge supplies PID/TID 1 and parent PID 0, while the unchanged task-terminal ledger requires a positive, distinct parent. The live-child lifecycle correctly refuses that init identity. The independent init-owner source and original compilation now exist; real context/allocation and lifetime binding remain open.
 

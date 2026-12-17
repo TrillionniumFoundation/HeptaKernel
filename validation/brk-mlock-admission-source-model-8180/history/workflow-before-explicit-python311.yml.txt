@@ -1,0 +1,73 @@
+name: Review archived brk mlock source model
+
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - ".github/workflows/brk-mlock-saved-model-review.yml"
+      - "tools/review_disk_init_brk_mlock_saved_model.py"
+      - "validation/brk-mlock-admission-source-model-8180/independent-review-inputs.json"
+      - "validation/brk-mlock-admission-source-model-8180/run_saved_review_ci.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brk-mlock-saved-model-review-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  review-saved-records:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read the exact pushed source and saved model records
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /validation/brk-mlock-admission-source-model-8180/model-01/inputs/abi.json
+            /validation/brk-mlock-admission-source-model-8180/model-01/inputs/proof.json
+            /validation/brk-mlock-admission-source-model-8180/model-01/inputs/admission.hepta
+            /compatibility/disk-init-brk-data-admission-abi.json
+            /compatibility/disk-init-brk-data-admission-source-proof.json
+            /compatibility/disk-init-brk-data-vm-frame-abi.json
+            /compatibility/disk-init-brk-plan-abi.json
+            /compatibility/disk-init-mm-policy-payload-abi.json
+            /compatibility/hia-link-views-toolchain-lock.json
+            /compatibility/hia-vm-views-toolchain-lock.json
+            /compatibility/linux-mlock-future-abi.json
+            /compatibility/linux-mlock-future-static-proof.json
+            /src/disk_init_brk_data_admission.hepta
+            /src/disk_init_brk_data_vm_frame.hepta
+            /src/disk_init_brk_plan.hepta
+            /src/disk_init_mm_policy_payload.hepta
+            /src/linux_mlock_future.hepta
+            /tests/linux_reference/brk_locked/mm/mmap.c
+            /tools/check_mm_policy_source_model.py
+            /tools/hia_vm_views_overlay.py
+            /tools/vm_views_contract.py
+            /validation/brk-mlock-admission-source-model-8180/model-01/cases.jsonl.gz.base64
+            /validation/brk-mlock-admission-source-model-8180/model-01/inputs/driver.py
+            /validation/brk-mlock-admission-source-model-8180/model-01/inputs/prefix-oracle-original-driver.py
+            /validation/brk-mlock-admission-source-model-8180/model-01/inputs/source-model.py
+            /validation/brk-mlock-admission-source-model-8180/model-01/report.json
+            /tools/review_disk_init_brk_mlock_saved_model.py
+            /validation/brk-mlock-admission-source-model-8180/independent-review-inputs.json
+            /validation/brk-mlock-admission-source-model-8180/run_saved_review_ci.py
+      - name: Restore fixed bytes and audit the existing 2474 rows once
+        run: >-
+          python3 -I -S -B validation/brk-mlock-admission-source-model-8180/run_saved_review_ci.py
+          --repository .
+          --output ci-brk-mlock-saved-model-review-01
+      - name: Preserve original audit streams, reports and frozen input copies
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: brk-mlock-saved-model-review-${{ github.sha }}
+          path: ci-brk-mlock-saved-model-review-01/
+          if-no-files-found: error
+          retention-days: 14

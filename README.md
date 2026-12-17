@@ -20,7 +20,7 @@ ownership and active-runtime requirements.
 
 ### Shared-VM and initial-task component progress
 
-The inactive migration branch now contains a [94-object brk data-admission graph](docs/disk-init-brk-data-analysis.md),
+The latest qualified static image is the [94-object brk data-admission graph](docs/disk-init-brk-data-analysis.md),
 with 104 unique exports, 93 import records and 130 external CALL relocations.
 It retains 92 exact objects from the preceding
 [93-object candidate](docs/disk-init-shared-frame-candidate-graph.md), replaces
@@ -37,6 +37,23 @@ decision before same-page or shrink handling. Its new composed entry returns
 the full current break on a data-limit refusal and reaches the unchanged
 provider route only after admission. The old public entries remain present;
 the active caller still needs an explicit migration to this new entry.
+
+The subsequent [closed mlock admission](docs/disk-init-brk-mlock-admission.md)
+recomputes and binds all sixteen brk plan words before applying the original
+future-lock predicate to growth. Its [new composed entry](docs/disk-init-brk-mlock-vm-frame.md)
+places that check after a successful original plan and before physical
+preparation, allocation and publication. Both sources have independent static
+reviews. The complete [2,474-case ordinary source campaign](docs/disk-init-brk-mlock-admission-source-model.md)
+is retained; independent saved-trace review is pending. Mlock object compilation
+and a replacement static image are not yet qualified, so these sources are
+separate from the 94-object image above.
+
+The [VM growth-limit predicate](docs/linux-may-expand-vm.md) projects the pinned
+Linux `may_expand_vm` return decisions, including RLIMIT_AS precedence and the
+zero-soft-data-limit exception. Its 2,444 ordinary source calls and independent
+trace review passed. Two [original compiler invocations](docs/linux-may-expand-vm-compile.md)
+produce the same 4,448-byte object, with full ELF/metadata byte review. That
+object is not yet part of a qualified replacement image or an active MM route.
 
 | HIA component | Retained result | Scope |
 | --- | --- | --- |

@@ -1,0 +1,312 @@
+
+
+def function_bytes(raw, name):
+    at = raw.index(b'fn ' + name.encode() + b'(')
+    end = raw.index(b'\nend\n', at) + 5
+    return raw[at:end]
+
+
+def source_binding(read, source, abi, proof, driver, prefix_driver):
+    deps = {}
+    for name, wanted in abi['source_inputs'].items():
+        raw = read(WORK / 'inputs' / name)
+        need(identity(raw) == wanted, 'all original source/ABI/lock pins: ' + name)
+        deps[name] = raw
+    need(abi['source_sha256'] == identity(source)['sha256']
+         and proof['source'] == identity(source), 'ABI/proof exact source')
+    need(abi['exports'] == [ENTRY] and abi['imports'] == [] and abi['machine_argument_words'] == 5
+         and abi['effects'] == ['read', 'trap'] and abi['result'] == 'u32'
+         and abi['read_only_roots_may_alias'] is True, 'closed mixed signature and read-only alias contract')
+    need(abi['metadata'] == {'arity': 3, 'bytes': 352, 'call_sites': 0, 'contract_word': 1,
+         'effects': 10, 'kind': 2, 'magic': 'HIALVW01', 'parameter_types': [6, 6, 1],
+         'records': 1, 'result_type': 3, 'stride': 320, 'version': 1}, 'source metadata declaration only')
+    need(abi['plan_word_meanings'] == ['magic', 'version', 'requested', 'decision', 'target',
+         'old_page_end', 'new_page_end', 'span_start', 'span_bytes', 'span_pages', 'state_epoch',
+         'minimum', 'current', 'absolute_ceiling', 'arena_start', 'arena_end'], 'all sixteen field meanings')
+    old_prefix = deps['src/disk_init_brk_data_admission.hepta']
+    old_plan = deps['src/disk_init_brk_plan.hepta']
+    for fn in proof['prefix_functions_unchanged']:
+        need(function_bytes(source, fn) == function_bytes(old_prefix, fn), 'original prefix body: ' + fn)
+    need(len(proof['prefix_functions_unchanged']) == 9, 'nine retained prefix functions')
+    need(function_bytes(source, SCALAR) == function_bytes(deps['src/linux_mlock_future.hepta'], SCALAR), 'original mlock scalar body retained')
+    adaptation = abi['plan_readonly_symbol_adaptation']
+    need(len(adaptation) == 6 and adaptation == proof['plan_adaptations'], 'six exact plan adaptations')
+    for old_name, row in adaptation.items():
+        original = function_bytes(old_plan, old_name)
+        adapted = function_bytes(source, row['new_name'])
+        need(identity(original) == row['original'] and identity(adapted) == row['adapted'], 'plan body identities')
+        inverse = adapted
+        for from_name, old_row in adaptation.items():
+            inverse = inverse.replace(old_row['new_name'].encode(), from_name.encode())
+        inverse = inverse.replace(b'mlock_state_word', b'brk_read_word').replace(b'mlock_plan_word_read', b'brk_read_word')
+        need(inverse == original, 'exact plan read-bias inverse: ' + old_name)
+    scalar = function_bytes(source, SCALAR)
+    need(b'int.add.wrap(requested_pages,budget_locked_pages)' in scalar
+         and scalar.count(b'int.shr.checked(') == 2
+         and b'page_shift:u64 = const() {"value":12}' in scalar
+         and b'compare.le(total_locked_pages,limit_pages)' in scalar, 'original shift/add/unsigned relation')
+    # Parse only. No selected AST or project module is compiled or executed here.
+    tree = ast.parse(driver)
+    ast.parse(prefix_driver)
+    selected = []
+    selected_names = []
+    constants = ('MASK', 'START', 'END', 'DATA', 'PROFILE_WORDS')
+    fnames = ('need', 'identity', 'json_bytes', 'word', 'put', 'fixture', 'oracle', 'cases')
+    for node in ast.parse(prefix_driver).body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name in constants:
+                selected.append(node)
+                selected_names.append(name)
+        elif isinstance(node, ast.FunctionDef) and node.name in fnames:
+            selected.append(node)
+            selected_names.append(node.name)
+    need(tuple(selected_names) == constants + fnames, 'original thirteen selected pure definitions')
+    selected_digest = hashlib.sha256(ast.dump(ast.Module(body=selected, type_ignores=[]),
+                                             annotate_fields=True, include_attributes=False).encode()).hexdigest()
+    need(selected_digest == '05cb7b50e4226f207e332e22b265d1ff94bbcff867d33c39b0cb44ce369e70e5', 'original prefix AST selection fingerprint')
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(x.name for x in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imported.add(node.module)
+    need(imported == {'pathlib', 'collections', 'argparse', 'ast', 'gzip', 'hashlib', 'json', 'struct', 'sys', 'time', 'types'}, 'driver only fixed standard-library imports')
+    export_calls = [x for x in ast.walk(tree) if isinstance(x, ast.Call)
+                    and isinstance(x.func, ast.Attribute) and x.func.attr == 'call_export']
+    need(len(export_calls) == 1 and isinstance(export_calls[0].args[0], ast.Name)
+         and export_calls[0].args[0].id == 'EXPORT', 'only closed public HIA call in original driver')
+    text = driver.decode()
+    need("EXPORT = '" + ENTRY + "'" in text
+         and 'exec(compile(core, module.__file__, \'exec\'), module.__dict__)' in text
+         and "program = module.parse_program(source)" in text, 'original same-verified-source model loading')
+    need("failure_path.unlink()" in text and 'write_verified(failure_path, pretty_bytes(report))' in text
+         and 'if created:\n            path.unlink(missing_ok=True)' in text, 'original failed-output cleanup inspected')
+    return {'frozen_dependencies': len(deps), 'unchanged_data_prefix_functions': 9,
+            'unchanged_mlock_scalar_functions': 1, 'inverse_verified_plan_helpers': 6,
+            'selected_prefix_ast_sha256': selected_digest,
+            'project_python_executed_by_reviewer': False, 'native_metadata_qualification_added': False,
+            'reviewed_driver_failure_cleanup': 'write_verified clears unverified/partial output; main clears unverified PASS before FAILED write'}
+
+
+def main():
+    need(not (OUT / 'review.json').exists(), 'fresh review output')
+    ledger = {}
+    def read(path):
+        need(path.is_file() and not path.is_symlink(), 'ordinary input file: ' + str(path))
+        raw = path.read_bytes()
+        ledger[str(path)] = identity(raw)
+        return raw
+    bound = {}
+    for name, git in PINS.items():
+        raw = read(MODEL / name)
+        need(identity(raw)['git_blob'] == git, 'fixed original bytes: ' + name)
+        if name != 'cases.jsonl.gz':
+            bound[name] = raw
+    report = json.loads(bound['report.json'])
+    need(report['status'] == 'PASS' and report['schema'] == 'heptakernel.brk-mlock-admission-source-model.v1', 'one original successful receipt')
+    need(set(report['artifacts']) == set(PINS) - {'report.json'}, 'all seven original outputs in report inventory')
+    for name, wanted in report['artifacts'].items():
+        need(ledger[str(MODEL / name)] == wanted, 'original artifact full identity: ' + name)
+    for name, info in report['fixed_inputs'].items():
+        raw = read(Path(info['path']))
+        need(identity(raw) == info['identity'] and raw == bound['inputs/' + name], 'original input and snapshot still equal: ' + name)
+    source = bound['inputs/admission.hepta']
+    abi, proof = json.loads(bound['inputs/abi.json']), json.loads(bound['inputs/proof.json'])
+    need(proof['abi'] == identity(bound['inputs/abi.json']), 'proof ABI identity')
+    binding = source_binding(read, source, abi, proof, bound['inputs/driver.py'], bound['inputs/prefix-oracle-original-driver.py'])
+    functions, blocks, source_counts = static_inventory(source)
+    need(report['source'] == identity(source) and report['model'] == identity(bound['inputs/source-model.py'])
+         and report['driver'] == identity(bound['inputs/driver.py']), 'subject/model/driver bound in raw report')
+    need(report['source_structure']['functions'] == 19, 'reported source structure')
+    for name in ('native_subject_entries', 'provider_entries', 'provider_doubles', 'native_library_loads',
+                 'compiler_calls', 'linker_calls', 'guest_executions', 'actual_brk_plan_provider_calls'):
+        need(report[name] == 0, 'original explicit zero counter: ' + name)
+    need(report['VM_route_interpreted'] is False and report['runtime_activation'] is False
+         and report['plan_fixture_generation_is_python_integer_oracle'] is True
+         and report['full_linux_acceptance'] == 'HOLD', 'original qualification boundaries')
+    # Inspect the reviewer's own AST to reject accidental project execution paths.
+    own = read(Path(__file__))
+    own_tree = ast.parse(own)
+    prohibited = {'exec', 'eval', 'compile', '__import__', 'call_export', 'parse_program', 'Machine',
+                  'CDLL', 'PyDLL', 'Popen', 'system', 'run', 'check_call', 'check_output'}
+    for node in ast.walk(own_tree):
+        if isinstance(node, ast.Call):
+            name = node.func.id if isinstance(node.func, ast.Name) else (node.func.attr if isinstance(node.func, ast.Attribute) else '')
+            need(name not in prohibited, 'review is data/static only: ' + name)
+    categories, statuses, reasons, decisions, aggregate_branches = Counter(), Counter(), Counter(), Counter(), Counter()
+    steps = roots = guards = plans = scalars = budgets = aliases = retained = 0
+    largest_steps = largest_depth = largest_static_depth = 0
+    names, mutations, spans = set(), set(), set()
+    per_delta, alias_statuses, no_growth_statuses = Counter(), Counter(), Counter()
+    complete_hash = hashlib.sha256()
+    ordered_hash = hashlib.sha256()
+    decoded_bytes = count = wrapping = maximum_limit_budget = invalid_cap_unlocked = 0
+    generated = iter(fixtures())
+    with gzip.open(MODEL / 'cases.jsonl.gz', 'rb') as stream:
+        for raw in stream:
+            complete_hash.update(raw)
+            decoded_bytes += len(raw)
+            row = json.loads(raw)
+            fixture = next(generated, None)
+            need(fixture is not None, 'no extra trace row')
+            name, p, c, cap, alias, category, facts = fixture
+            need(name not in names, 'unique declared case')
+            names.add(name)
+            need((row['case'], row['category'], row['facts'], row['cap_ipc_lock'], row['readonly_alias_offset'])
+                 == (name, category, facts, cap, alias), 'exact ordered fixture identity: ' + name)
+            status, info = expectation(p, c, cap)
+            need(type(row['actual_status']) is int and row['actual_status'] == row['expected_status'] == status
+                 and row['expectation'] == info, 'independent complete numeric/plan relation: ' + name)
+            need(row['ordinary_source_model_only'] is True, 'original scope flag')
+            left, right = bytes(range(32)), bytes(range(255, 223, -1))
+            if alias is None:
+                expected_allocations = {'policy': left + p + right, 'context': left + c + right}
+                views = [{'label': 'policy', 'storage': 'policy', 'start': 32, 'length': len(p), 'mutable': False},
+                         {'label': 'context', 'storage': 'context', 'start': 32, 'length': len(c), 'mutable': False}]
+            else:
+                need(c[alias:alias + len(p)] == p, 'complete overlapping read-only roots')
+                expected_allocations = {'shared': left + c + right}
+                views = [{'label': 'policy', 'storage': 'shared', 'start': 32 + alias, 'length': len(p), 'mutable': False},
+                         {'label': 'context', 'storage': 'shared', 'start': 32, 'length': len(c), 'mutable': False}]
+            need(row['views'] == views and set(row['allocations']) == set(expected_allocations), 'exact root/view/guard layout: ' + name)
+            for label, expected_allocation in expected_allocations.items():
+                allocation = row['allocations'][label]
+                saved = bytes.fromhex(allocation['complete_before_hex'])
+                need(saved == expected_allocation, 'full fixture byte reconstruction: ' + name + '/' + label)
+                need(allocation['before'] == allocation['after'] == identity(saved)
+                     and allocation['complete_bytes_equal'] is True, 'saved complete-after observation/identity and unchanged guards')
+                roots += len(saved) - 64
+                guards += 64
+            receipt = row['receipt']
+            structural_depth = check_receipt(receipt, functions, blocks)
+            check_paths(receipt, p, c, cap, status, info)
+            count += 1
+            statuses[str(status)] += 1
+            categories[category] += 1
+            reasons[info['reason']] += 1
+            aggregate_branches.update(receipt['branch_counts'])
+            steps += receipt['steps']
+            largest_steps = max(largest_steps, receipt['steps'])
+            largest_depth = max(largest_depth, receipt['maximum_call_depth'])
+            largest_static_depth = max(largest_static_depth, structural_depth)
+            plans += info['expected_plan_match_calls']
+            scalars += info['expected_mlock_scalar_calls']
+            budgets += info['expected_mlock_budget_blocks']
+            aliases += alias is not None
+            retained += category.startswith('retained-prefix:')
+            wrapping += info.get('page_addition_wrapped', False)
+            maximum_limit_budget += info.get('expected_mlock_budget_blocks', 0) and info.get('memlock_soft_bytes') == MAX
+            invalid_cap_unlocked += (info['reason'] == 'growth-Boolean-encoding-refusal' and info.get('def_locked') == 0)
+            if 'plan_decision' in info:
+                decisions[str(info['plan_decision'])] += 1
+            if 'plan_mutation_word' in facts:
+                mutations.add((facts['plan_mutation_word'], facts['plan_mutation_bit']))
+                need(status == 138 and info['expected_mlock_scalar_calls'] == 0, 'each isolated plan-bit fault refuses before scalar')
+            if category == 'all-growth-spans-and-byte-rounding':
+                spans.add(facts['growth_pages'])
+                per_delta[str(facts['soft_byte_delta']) + ':' + str(status)] += 1
+            if category == 'non-growth-and-query-do-not-call-mlock':
+                need(info['expected_mlock_scalar_calls'] == 0, 'non-growth does not evaluate capability/budget')
+                no_growth_statuses[str(status)] += 1
+            if alias is not None:
+                alias_statuses[str(status)] += 1
+            ordered_hash.update(compact({'case': name, 'policy': identity(p), 'context': identity(c),
+                                         'cap': cap, 'alias': alias, 'category': category, 'facts': facts,
+                                         'expected_status': status, 'expectation': info}))
+    need(next(generated, None) is None, 'no missing trace rows')
+    need(count == 2474 and retained == 739 and aliases == 7, 'complete original campaign size and attribution')
+    need(mutations == {(field, bit) for field in range(16) for bit in range(64)}
+         and spans == set(range(1, 65)), 'all 1024 plan bits and 64 admitted heap spans')
+    need(per_delta == Counter({'-1:2': 64, '0:0': 64, '1:0': 64}), 'unsigned page budget at every tested span boundary')
+    need(ordered_hash.hexdigest() == report['ordered_case_inventory_sha256']
+         == report['prepared_inventory']['ordered_case_inventory_sha256'], 'complete canonical ordered inventory hash')
+    need(decoded_bytes == report['full_trace']['decoded_bytes'] == 222258329
+         and complete_hash.hexdigest() == report['full_trace']['decoded_sha256'], 'all gzip decompressed bytes/lines bound')
+    aggregates = {'source_model_calls': count, 'completed_model_calls': count,
+                  'status_counts': dict(statuses), 'category_counts': dict(categories),
+                  'reason_counts': dict(reasons), 'branch_counts': dict(aggregate_branches),
+                  'plan_decision_counts_after_prefix': dict(decisions),
+                  'observed_plan_match_calls': plans, 'observed_mlock_scalar_calls': scalars,
+                  'observed_mlock_budget_blocks': budgets, 'plan_bit_cases_executed': len(mutations),
+                  'growth_page_spans_executed': sorted(spans), 'steps_total': steps,
+                  'maximum_case_steps': largest_steps, 'maximum_call_depth': largest_depth,
+                  'complete_root_bytes_compared': roots, 'redzone_bytes_compared': guards}
+    for name, value in aggregates.items():
+        need(report[name] == value, 'all raw report counters recomputed: ' + name)
+    prepared = report['prepared_inventory']
+    for name, value in {'cases': count, 'retained_prefix_cases': retained,
+                        'expected_status_counts': dict(statuses), 'category_counts': dict(categories),
+                        'plan_decision_counts_after_prefix': dict(decisions),
+                        'expected_mlock_scalar_calls': scalars, 'expected_mlock_budget_blocks': budgets,
+                        'readonly_alias_cases': aliases, 'plan_bit_cases': len(mutations),
+                        'growth_page_spans': sorted(spans), 'HIA_calls': 0}.items():
+        need(prepared[name] == value, 'independent regenerated fixture inventory: ' + name)
+    for path, wanted in ledger.items():
+        need(identity(Path(path).read_bytes()) == wanted, 'final exact input readback: ' + path)
+    result = {
+        'schema': 'heptakernel.brk-mlock-admission-saved-model-independent-review.v1',
+        'status': 'PASS', 'blocking_findings': [],
+        'method': 'Independent integer predicate and full fixture reconstruction; pure static source/AST and saved-count conservation. No project Python or HIA execution.',
+        'original_raw_report': ledger[str(MODEL / 'report.json')],
+        'original_compressed_trace': ledger[str(MODEL / 'cases.jsonl.gz')],
+        'source_binding': binding, 'static_source_counts': source_counts,
+        'independently_checked_original_counts': aggregates,
+        'complete_trace_decoded_bytes': decoded_bytes,
+        'complete_trace_decoded_sha256': complete_hash.hexdigest(),
+        'ordered_inventory_sha256': ordered_hash.hexdigest(),
+        'scope_attribution': {
+            'original_attempts_and_source_returns': count, 'retained_prefix_cases': retained,
+            'new_cases': count - retained, 'readonly_alias_returns': aliases,
+            'new_reviewer_HIA_entries': 0, 'new_reviewer_project_module_loads': 0,
+            'new_reviewer_compiler_linker_native_provider_library_guest_entries': 0,
+            'original_planner_or_provider_calls': 0,
+            'actual_plan_generation': 'ordinary Python fixture relation; no successful real planner history is inferred',
+            'full_linux_acceptance': 'HOLD', 'runtime_activation': False},
+        'additional_boundary_checks': {
+            'all_16_plan_words_all_64_bits': len(mutations),
+            'growth_span_counts': sorted(spans),
+            'all_span_limit_rounding_statuses': dict(per_delta),
+            'page_addition_wrap_cases_entering_budget': wrapping,
+            'maximum_soft_limit_cases_still_entering_budget': maximum_limit_budget,
+            'invalid_capability_encoding_refused_even_when_unlocked': invalid_cap_unlocked,
+            'nongrowth_category_status_counts': dict(no_growth_statuses),
+            'readonly_alias_status_counts': dict(alias_statuses),
+            'largest_active_static_call_graph_depth': largest_static_depth,
+            'receipt_checks': ['exact closed function/block set', 'all opcode multiplicities from source blocks',
+                               'CALL/entry/return conservation', 'all branch/edge incoming conservation',
+                               'step accounting', 'depth bounded by active static graph',
+                               'zero stores and loans', 'byte-load census',
+                               'exact public/prefix-gate, scalar and plan-index branch partitions',
+                               'first mismatch stops plan scan; exact plan scans all sixteen words',
+                               'all aggregate fields compared with raw report and prepared inventory']},
+        'observations': [
+            'Prefix admission is byte-accurate and precedes plan classification, including shrink/same-page and raw request zero.',
+            'All sixteen words bind to the original plan formulas, retaining the full u64 request and epoch; decision4 is skipped by mlock but remains an original planner refusal.',
+            'Growth uses page-rounded span bytes, not requested-current or an already shifted count; bytes and MEMLOCK bytes each shift by12 before the modulo64 page sum comparison.',
+            'Invalid capability encoding is refused before the unlocked/capable fast paths; values are supplied facts, not a credential authentication operation.',
+            'Every saved complete-before allocation and guard equals separately regenerated bytes. Recorded after identities and complete equality observations agree, and fixed helper source contains no stores.',
+            'The old active runtime is unchanged. Source-model coverage does not establish native/compiler, MM lifetime, owner, physical capacity or real placement qualification.'
+        ],
+        'limitations': [
+            'This audits the one original saved campaign; it does not rerun the original interpreter, prefix oracle, driver, source, composed VM or any provider.',
+            'Per-case access_event_sha256 is preserved and format-checked, not independently recomputed from ordered read events. Total read/operation and CFG/call counts are independently checked.',
+            'The transcript retains complete before bytes and after identity/equality observations, not a second complete after-hex payload. This review validates saved observations, not current process memory.',
+            'The finite fixture set is not exhaustive over all64-bit inputs; no theorem about the complete machine architecture or deployed syscall implementation is claimed.'
+        ],
+        'input_files': ledger, 'final_input_files_reread': len(ledger), 'reviewer': identity(own)}
+    payload = (json.dumps(result, indent=2, sort_keys=True) + '\n').encode()
+    destination = OUT / 'review.json'
+    try:
+        with destination.open('xb') as stream:
+            stream.write(payload)
+        need(destination.read_bytes() == payload, 'review exact final self-read')
+    except BaseException:
+        destination.unlink(missing_ok=True)
+        raise
+    print(json.dumps({'status': 'PASS', 'review': identity(payload), 'cases_checked': count,
+                      'new_HIA_calls': 0, 'new_native_calls': 0}, sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()
