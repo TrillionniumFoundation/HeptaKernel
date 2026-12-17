@@ -20,14 +20,29 @@ ownership and active-runtime requirements.
 
 ### Shared-VM and initial-task component progress
 
-The inactive migration branch now contains a complete [93-object candidate graph](docs/disk-init-shared-frame-candidate-graph.md):
-84 unchanged original objects and nine exact v2 objects, with 102 unique exports,
-93 import records and 130 external CALL relocations. All imports and complete
-signatures are bound. One static link preserves every original code byte except
-the declared CALL operands. This candidate has not replaced the active runtime.
+The inactive migration branch now contains a [94-object brk data-admission graph](docs/disk-init-brk-data-analysis.md),
+with 104 unique exports, 93 import records and 130 external CALL relocations.
+It retains 92 exact objects from the preceding
+[93-object candidate](docs/disk-init-shared-frame-candidate-graph.md), replaces
+the VM frame with its six-export data-admission version and adds the closed
+readonly admission object. All imports and complete signatures are bound.
+The single static link preserves every original code byte except the declared
+CALL operands; the ELF has entry address zero. It has not replaced the active
+runtime.
+
+The new [HIA brk admission](docs/disk-init-brk-data-admission.md) binds the
+192-byte policy payload to the same v2 context, brk state, mapping generations
+and raw syscall request. It performs the original raw minimum/RLIMIT_DATA
+decision before same-page or shrink handling. Its new composed entry returns
+the full current break on a data-limit refusal and reaches the unchanged
+provider route only after admission. The old public entries remain present;
+the active caller still needs an explicit migration to this new entry.
 
 | HIA component | Retained result | Scope |
 | --- | --- | --- |
+| [Brk admission source model](docs/disk-init-brk-data-admission-source-model.md) | 739 completed calls: 330 admissions, 246 minimum/data refusals and 163 metadata/binding refusals | Complete ordinary-buffer cases; zero stores and zero composed/provider entries |
+| [Brk original objects](docs/disk-init-brk-data-original-objects.md) | Two original compiler outputs each for readonly admission and composed VM; 18,360-byte and 166,520-byte objects | Complete original objects, metadata and independent byte review |
+| [Brk component stacks](docs/disk-init-brk-data-component-stack.md) | Incoming-inclusive 8,384 bytes for admission and 24,256 for composed syscall | Original policy requires 29,248 and 76,864 component-only bytes; the composed entry does not fit the 65,536-byte boot allocation |
 | [VM and usercopy frames](docs/disk-init-shared-frame-compilation.md) | Two original compilations per source; five VM exports and two usercopy exports | Exact objects and ABI; stable public init/usercopy names retained |
 | [Shared-VM seed](docs/disk-init-shared-vm-seed-source-model.md) | 2,483 completed source calls plus three pre-entry alias refusals; 105 successful publications | Ordinary-buffer source model; 120 byte stores per success, magic last |
 | [Initial-task owner](docs/disk-init-task-owner-source-model.md) | 3,374 completed source calls plus three pre-entry alias refusals | Readonly preflight, conditional publication and retirement |
@@ -39,9 +54,18 @@ The [eight-root frame stack analysis](docs/disk-init-shared-frame-component-stac
 uses the unchanged original analyzer and capacity policy. The stable usercopy
 entry requires 174,400 component-only bytes against the 262,144-byte syscall
 stack. The original anon-start entry requires 61,600 against 65,536 boot bytes,
-leaving only 3,936 bytes before accounting for its real outer caller. Two
+leaving 3,936 bytes of policy margin, equivalent to 1,312 additional raw caller
+bytes under the three-times rule. Two
 indirect calls elsewhere in the complete image are retained outside these
 eight entry closures; they receive no stack qualification from this analysis.
+
+The separate [original caller-source analysis](docs/disk-init-boot-caller-source-stack.md)
+finds zero additional caller RSP debt at all 20 normal boot CALL sites,
+conditional on balanced preceding returns. The original stable-usercopy path
+has 224 bytes of caller debt and requires 175,072 bytes with that debt included.
+These conditional results bind the named original assembly and component
+image. They do not qualify a newly assembled entry, a changed callback
+descriptor, nested interrupts or complete architectural return.
 
 Seed configuration, conditional owner metadata and component stack bounds still
 require a real kernel-owned allocation, current-task/MM authority, actual caller

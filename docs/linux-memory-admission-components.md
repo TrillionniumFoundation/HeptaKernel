@@ -4,7 +4,7 @@ This guide distinguishes the retained active runtime at
 `255dbe3992576596bbbf57732f1fc01cb13714db`, inactive HIA migration sources and
 their separately qualified component results. The [full-target audit](../validation/full-target-blockers-8180-20261216/audit.json)
 retains its earlier inventory snapshot. A [fresh full-byte readback](../validation/full-target-blockers-8180-20261216/source-identity-readback-current.json)
-at `010129a40c878d0c326ddb4f5372bd8004bca23c` confirms that the five audited
+at `51ab46f0af06cbcfdb47f728a4d44d10ec654c4e` confirms that the five audited
 ledger/active-wiring files are unchanged. The new source and evidence below add
 component progress; they do not reclassify a complete Linux obligation.
 
@@ -73,6 +73,63 @@ bytes of its 262,144-byte syscall capacity; anon-start requires 61,600 of 65,536
 boot bytes. Those figures include the incoming CALL but exclude the actual
 outer caller, exception/interrupt nesting and complete architectural entry.
 
+## Brk data admission and the 94-object candidate
+
+The [closed brk admission](disk-init-brk-data-admission.md) takes the unchanged
+192-byte payload and complete 40,960-byte v2 context as readonly roots. It
+checks the normalized syscall phase/number, complete brk state, mapping epoch,
+anonymous/heap generations and active-page projection, then calls the original
+raw minimum/data predicate. File-backed ELF end-data, ELF memory end and the
+absolute virtual-address ceiling remain distinct fields.
+
+The [ordinary source-model campaign](disk-init-brk-data-admission-source-model.md)
+completed all 739 cases: 330 admissions, 246 minimum/data-limit refusals and
+163 metadata, phase, number or stale-binding refusals. Every full allocation
+and guard region remained unchanged; the source performed zero stores. Its
+complete case stream retains the input bytes and original interpreter receipts.
+The original successful driver/run and a later receipt-I/O-only correction are
+separately identified; the correction did not rerun HIA cases.
+
+The explicit composed entry, `native_disk_init_brk_data_syscall`, receives
+policy192 plus mutable system65600. These roots must be disjoint, including
+from its live stack. It returns the complete current break on a minimum/data
+refusal without provider calls. Admission zero reaches the unchanged local
+brk provider. All 71 original VM bodies and the old five exports remain intact;
+removing the appended functions and new export recovers their complete source.
+
+Both sources have [two identical original compiler outputs](disk-init-brk-data-original-objects.md).
+The readonly object is 18,360 bytes with one export and zero external calls;
+the composed object is 166,520 bytes with six exports, eleven imports and
+nineteen external calls. The original source, full object layouts and metadata
+have independent reviews and complete archived command streams.
+
+The [94-object static graph](disk-init-brk-data-analysis.md) retains 92 exact
+objects from the older 93-object graph, substitutes the new VM object and
+adds the readonly admission object. Its
+104 exports, 93 import records and 130 CALL relocations are fully bound. One
+fixed original linker produced a 2,503,400-byte zero-entry analysis ELF. All
+original code bytes, metadata and declared CALL operands were independently
+checked. The old entry routes remain in the graph; graph closure alone does
+not direct a syscall caller through the new admission entry.
+
+The [new component stack analysis](disk-init-brk-data-component-stack.md)
+uses the unchanged original Analyzer and three-times-plus-4,096 policy.
+The readonly admission's incoming-inclusive bound is 8,384 bytes, requiring
+29,248 bytes. The composed syscall's bound is 24,256 bytes, requiring 76,864
+bytes. That component exceeds the 65,536-byte boot allocation by 11,328 bytes;
+the 262,144-byte syscall capacity has 185,280 bytes of conditional policy
+margin before any new caller debt or nesting is added.
+
+The [original assembly-source caller analysis](disk-init-boot-caller-source-stack.md)
+is separate from those new brk roots. Its 20 normal boot calls have zero caller
+debt under balanced-return assumptions; the original anon-start component
+therefore retains its 61,600-byte requirement. Its 3,936-byte policy margin
+allows only 1,312 extra raw caller bytes under the original multiplier.
+The existing stable-usercopy caller adds 224 bytes before its incoming CALL,
+giving a conditional 175,072-byte requirement. Actual linked assembly,
+descriptor/GS authority, interrupt nesting and architectural return remain
+unqualified for the new candidate.
+
 ## Semantics to preserve
 
 The ELF file-backed and memory-backed endpoints differ. Its record is not an accepted process image or current break. The brk state's `resource_byte_limit` is an absolute virtual-address ceiling, distinct from Linux `RLIMIT_DATA`. Soft/hard resource limits are bytes; `locked_vm` is pages.
@@ -85,13 +142,14 @@ Raw minimum and data-limit checks precede alignment, same-page and shrink handli
 
 ## Current missing integration
 
-The retained standalone shared-VM coordinator has ten imports. The newer
-composed VM frame has eleven imports and the composed usercopy frame has
-nineteen. In these frozen sources, the brk route remains
-`native_disk_init_brk_syscall -> bc_plan -> native_disk_init_brk_plan`: it does
-not call the data-limit/brk-preflight or mlock entries. The active default
-VM frame still selects v1 `native_disk_init_anon_ownership`; the new candidate
-and its stable export wrappers have not replaced that active graph.
+The retained standalone shared-VM coordinator has ten imports. The composed
+VM frame has eleven imports and the composed usercopy frame has nineteen.
+The new explicit data-syscall entry now calls the raw minimum/data admission
+before reaching `native_disk_init_brk_syscall -> bc_plan -> native_disk_init_brk_plan`.
+The old brk entry still reaches that provider route directly, and the frozen
+data-admission candidate does not yet add the growth mlock gate. The active
+default VM frame still selects v1 `native_disk_init_anon_ownership`; the new
+candidate and its stable export wrappers have not replaced that active graph.
 
 Two concrete producer conflicts are now identified. The default frame bridge supplies PID/TID 1 and parent PID 0, while the unchanged task-terminal ledger requires a positive, distinct parent. The live-child lifecycle correctly refuses that init identity. The independent init-owner source and original compilation now exist; real context/allocation and lifetime binding remain open.
 
